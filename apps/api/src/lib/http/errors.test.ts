@@ -72,6 +72,20 @@ describe("error handling", () => {
     }
   });
 
+  // Hono 5 hands a thrown value that is not an Error to onError (wrapped, the value as `cause`)
+  it("answers a thrown string or object with the same generic error", async () => {
+    const spy = spyOn(console, "error").mockImplementation(() => {});
+    try {
+      for (const thrown of ["secret detail", { secret: "detail" }]) {
+        const response = await appThatThrows(thrown).request("/boom");
+        expect(response.status).toBe(500);
+        expect(await jsonOf(response)).toEqual({ error: "internal" });
+      }
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   it("is installed on the real app", async () => {
     const test = createTestContext();
     try {

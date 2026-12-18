@@ -363,4 +363,22 @@ describe("rate limit", () => {
     expect((await get("", "203.0.113.8")).status).toBe(200);
     expect((await get("/images/cover", "203.0.113.7")).status).toBe(404);
   });
+
+  // The image limit is middleware on `/:token/images/*`; it must also cover the step pictures one segment deeper
+  it("counts every image path in one bucket and blocks step pictures too", async () => {
+    test.cleanup();
+    start({ RISU_AUTH_RATE_LIMIT_ENABLED: "true" });
+    const { owner } = await setup();
+    const created = await share(owner, await createRecipe(owner));
+    const get = (path: string, peerIp: string) => request(app, `/api/v1/shared/${created.token}${path}`, { peerIp });
+    const paths = ["/images/cover", "/images/cover-thumb", "/images/steps/s1"];
+    for (let index = 0; index < rateLimits.sharedImage.max; index++) {
+      expect((await get(paths[index % paths.length]!, "203.0.113.9")).status).toBe(404);
+    }
+    for (const path of paths) {
+      expect((await get(path, "203.0.113.9")).status).toBe(429);
+    }
+    // The recipe itself has its own bucket
+    expect((await get("", "203.0.113.9")).status).toBe(200);
+  });
 });
