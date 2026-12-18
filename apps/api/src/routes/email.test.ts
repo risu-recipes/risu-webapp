@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, spyOn } from "bun:test";
+import { afterEach, describe, expect, it } from "bun:test";
 import { createApp } from "../app";
 import { createResetLink } from "../lib/admin/users";
 import { createTestUser, jsonOf, request, testPassword } from "../test/authHelpers";
@@ -167,15 +167,10 @@ describe("password reset mails", () => {
   });
 
   it("still answers 200 when the mail cannot be sent", async () => {
-    const quiet = spyOn(console, "error").mockImplementation(() => {});
-    try {
-      const { app } = await setup();
-      await createTestUser(test.ctx, { email: "forgot@example.com" });
-      test.mail.failNext();
-      expect((await forgot(app, "forgot@example.com")).status).toBe(200);
-    } finally {
-      quiet.mockRestore();
-    }
+    const { app } = await setup();
+    await createTestUser(test.ctx, { email: "forgot@example.com" });
+    test.mail.failNext();
+    expect((await forgot(app, "forgot@example.com")).status).toBe(200);
   });
 
   it("answers without waiting for the mail server, so a known address does not take longer", async () => {
@@ -227,17 +222,12 @@ describe("password reset mails", () => {
   });
 
   it("answers 502 email_failed when the admin's reset mail cannot be sent", async () => {
-    const quiet = spyOn(console, "error").mockImplementation(() => {});
-    try {
-      const { app, admin } = await setup();
-      const user = await createTestUser(test.ctx, { email: "forgot@example.com" });
-      test.mail.failNext();
-      const response = await request(app, `/api/v1/admin/users/${user.id}/reset-link`, { method: "POST", cookie: admin.cookie });
-      expect(response.status).toBe(502);
-      expect((await jsonOf(response)).error).toBe("email_failed");
-    } finally {
-      quiet.mockRestore();
-    }
+    const { app, admin } = await setup();
+    const user = await createTestUser(test.ctx, { email: "forgot@example.com" });
+    test.mail.failNext();
+    const response = await request(app, `/api/v1/admin/users/${user.id}/reset-link`, { method: "POST", cookie: admin.cookie });
+    expect(response.status).toBe(502);
+    expect((await jsonOf(response)).error).toBe("email_failed");
   });
 });
 

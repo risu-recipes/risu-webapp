@@ -1,5 +1,6 @@
 import type { LiveEvent } from "@risu/shared/live";
 import { describe, expect, it } from "bun:test";
+import { createMemoryLogger } from "../logging/logger";
 import { createHub, maxTopicsPerConnection } from "./hub";
 
 function listener() {
@@ -66,8 +67,9 @@ describe("hub", () => {
     expect(first.id).not.toBe(second.id);
   });
 
-  it("keeps delivering when one listener throws", () => {
-    const hub = createHub();
+  it("keeps delivering when one listener throws, and logs the failure", () => {
+    const log = createMemoryLogger();
+    const hub = createHub(log);
     const b = listener();
     hub.subscribe(["t"], {
       onEvent: () => {
@@ -76,11 +78,9 @@ describe("hub", () => {
       onClose: () => {},
     });
     hub.subscribe(["t"], b.subscriber);
-    const original = console.error;
-    console.error = () => {};
     hub.publish("t", "changed", { resource: "x" });
-    console.error = original;
     expect(b.state.events).toHaveLength(1);
+    expect(log.records).toEqual([expect.objectContaining({ level: "error", area: "live", fields: expect.objectContaining({ topic: "t", error: expect.objectContaining({ message: "boom" }) }) })]);
   });
 
   it("refuses more topics than the cap", () => {

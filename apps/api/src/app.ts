@@ -8,8 +8,9 @@ import { apiKeyAccess } from "./lib/apiKeys/access";
 import { authHandler } from "./lib/auth/authHandler";
 import { loadSession } from "./lib/auth/sessionMiddleware";
 import { resolveClient } from "./lib/http/clientIpMiddleware";
-import { errorHandler, notFoundHandler } from "./lib/http/errors";
+import { createErrorHandler, notFoundHandler } from "./lib/http/errors";
 import { limitJsonBodies, maxJsonBodyBytes } from "./lib/http/jsonBodyLimit";
+import { logRequests } from "./lib/logging/httpLog";
 import { serveWeb } from "./lib/web/serveWeb";
 import { adminRoutes } from "./routes/admin";
 import { apiKeyRoutes } from "./routes/apiKeys";
@@ -42,6 +43,9 @@ export function createApp(ctx: AppContext): Hono<AppEnv> {
   const app = new Hono<AppEnv>();
   // Better Auth answers in its own format; everything else of ours uses the shared error shape
   app.use("*", resolveClient(ctx.config.server.trusted_proxies));
+  if (ctx.log.isEnabled("debug")) {
+    app.use("*", logRequests(ctx.log));
+  }
   // The admin plugin's own HTTP routes (set-role, remove-user, impersonate-user, ...) would skip every rule in
   // lib/admin; we only call them in-process through ctx.auth.api
   app.all("/api/auth/admin/*", (c) => c.notFound());
@@ -93,6 +97,6 @@ export function createApp(ctx: AppContext): Hono<AppEnv> {
   }
 
   app.notFound(notFoundHandler);
-  app.onError(errorHandler);
+  app.onError(createErrorHandler(ctx.log));
   return app;
 }

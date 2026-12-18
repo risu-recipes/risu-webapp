@@ -1,4 +1,5 @@
 import type { loadConfig } from "../config/loadConfig";
+import type { Logger } from "../logging/logger";
 import type { Mailer } from "./mailer";
 import { createTransport } from "nodemailer";
 import { MailError } from "./mailer";
@@ -11,7 +12,7 @@ function reasonOf(error: unknown): string {
   return typeof code === "string" && /^[A-Z0-9_]{2,40}$/.test(code) ? code : "UNKNOWN";
 }
 
-export function createSmtpMailer({ smtp, from }: ReturnType<typeof loadConfig>["email"]): Mailer {
+export function createSmtpMailer({ smtp, from }: ReturnType<typeof loadConfig>["email"], log: Logger): Mailer {
   const transport = createTransport({
     host: smtp.host,
     port: smtp.port,
@@ -30,7 +31,7 @@ export function createSmtpMailer({ smtp, from }: ReturnType<typeof loadConfig>["
         await transport.sendMail({ from, ...message });
       } catch (error) {
         const reason = reasonOf(error);
-        console.error(`Sending an email failed: ${reason}`);
+        log.warn("email", "Sending an email failed", { reason });
         throw new MailError(reason);
       }
     },

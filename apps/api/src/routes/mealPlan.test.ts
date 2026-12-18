@@ -3,7 +3,7 @@ import type { MealPlanEntry, MealPlanFillResult, MealPlanInfo, MealPlanRule, Mea
 import type { ShoppingList } from "@risu/shared/shopping";
 import { householdTopic, userTopic } from "@risu/shared/live";
 import { mergeItems } from "@risu/shared/shopping";
-import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { eq } from "drizzle-orm";
 import { createApp } from "../app";
 import { categories, householdMembers, households, mealPlanEntries, mealPlans, mealPlanSlots, user as userTable } from "../db/schema";
@@ -521,13 +521,10 @@ describe("the daily fill", () => {
     const broken = await planWithRule(alice);
     await planWithRule(bob);
     test.ctx.db.$client.run("UPDATE meal_plan_rules SET weekdays = 'not json' WHERE slot_ids LIKE ?", [`%${broken.dinner}%`]);
-    const logged = spyOn(console, "error").mockImplementation(() => {});
-    try {
-      expect(runDailyFill(test.ctx, new Date("2026-12-16T12:00:00Z"), createRandom(1))).toBe(1);
-      expect(logged).toHaveBeenCalledTimes(1);
-    } finally {
-      logged.mockRestore();
-    }
+    expect(runDailyFill(test.ctx, new Date("2026-12-16T12:00:00Z"), createRandom(1))).toBe(1);
+    const failures = test.logs.filter((entry) => entry.level === "error");
+    expect(failures).toEqual([expect.objectContaining({ area: "meal_plan", message: "Daily meal plan fill failed for a plan" })]);
+    expect(failures[0]!.fields).toMatchObject({ planId: expect.any(String), error: { message: expect.any(String) } });
     expect((await entriesOf(bob, "2026-12-16", "2026-12-16")).length).toBe(1);
   });
 

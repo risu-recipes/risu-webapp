@@ -41,6 +41,7 @@ describe("defaults", () => {
   it("applies the documented defaults when only the required keys are set", () => {
     const config = loadConfig(minimal());
     expect(config.server).toMatchObject({ port: 3000, host: "0.0.0.0", timezone: "UTC", trusted_proxies: [], web_dir: "" });
+    expect(config.server).toMatchObject({ log_level: "info", log_format: "text", log_keep_days: 14, log_keep_entries: 10_000 });
     expect(config.storage.max_upload_mb).toBe(10);
     expect(config.storage.backups.keep).toBe(5);
     expect(config.auth).toMatchObject({ session_days: 30, password_login: true, oidc: [] });
@@ -247,10 +248,18 @@ describe("validation", () => {
     expect(problemsOf({ ...minimal(), RISU_SERVER_PORT: "70000" })).toContain("server.port (RISU_SERVER_PORT)");
   });
 
-  it("rejects server.log_level, which no longer exists", () => {
-    writeYaml("server:\n  log_level: debug\n");
-    expect(problemsOf(minimal())).toContain("server");
-    expect(problemsOf(minimal())).toContain("log_level");
+  it("reads the log settings from the file and the environment", () => {
+    writeYaml("server:\n  log_level: debug\n  log_keep_days: 3\n");
+    const config = loadConfig({ ...minimal(), RISU_SERVER_LOG_FORMAT: "json", RISU_SERVER_LOG_KEEP_ENTRIES: "0" });
+    expect(config.server).toMatchObject({ log_level: "debug", log_format: "json", log_keep_days: 3, log_keep_entries: 0 });
+    expect(loadConfig({ ...minimal(), RISU_SERVER_LOG_LEVEL: "error" }).server.log_level).toBe("error");
+  });
+
+  it("rejects an unknown log level or format and retention out of range", () => {
+    expect(problemsOf({ ...minimal(), RISU_SERVER_LOG_LEVEL: "loud" })).toContain("server.log_level (RISU_SERVER_LOG_LEVEL)");
+    expect(problemsOf({ ...minimal(), RISU_SERVER_LOG_FORMAT: "xml" })).toContain("server.log_format");
+    expect(problemsOf({ ...minimal(), RISU_SERVER_LOG_KEEP_DAYS: "0" })).toContain("server.log_keep_days");
+    expect(problemsOf({ ...minimal(), RISU_SERVER_LOG_KEEP_ENTRIES: "-1" })).toContain("server.log_keep_entries");
   });
 
   it("rejects an unknown time zone in the config file", () => {

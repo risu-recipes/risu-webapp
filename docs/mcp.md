@@ -142,6 +142,7 @@ register an account, make it an admin and take over the instance in the browser.
 | `create_label`, `update_label`, `delete_label` | Labels (listed by text; they have no order of their own) |
 | `list_reports`, `get_report`, `resolve_report`, `dismiss_report`, `make_reported_content_private`, `suspend_reported_owner` | Reports |
 | `list_backups`, `create_backup` | Backups |
+| `list_logs` | Recent log entries, filtered by level, area, time and text (the download stays in the web app) |
 
 ## Resources
 

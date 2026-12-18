@@ -13,7 +13,7 @@ import { assertCanRead } from "../recipes/permissions";
 import { findRecipeRow } from "../recipes/recipeRows";
 import { notifyReport, notifyReportResolved } from "./reportHooks";
 
-type Ctx = Pick<AppContext, "db" | "config" | "live" | "mailer">;
+type Ctx = Pick<AppContext, "db" | "config" | "live" | "mailer" | "log">;
 type Db = Ctx["db"];
 
 export function displayNameOf(user: { name: string; displayName: string | null }): string {
@@ -103,7 +103,7 @@ export interface CloseOptions {
 }
 
 /** Closes every open report of a target in one go and tells the reporters; returns how many were closed */
-export function closeOpenReports(ctx: Pick<Ctx, "db" | "config" | "live" | "mailer">, type: ReportTargetType, targetId: string, options: CloseOptions): number {
+export function closeOpenReports(ctx: Pick<Ctx, "db" | "config" | "live" | "mailer" | "log">, type: ReportTargetType, targetId: string, options: CloseOptions): number {
   const closed = ctx.db
     .update(reports)
     .set({
@@ -135,7 +135,7 @@ export function countOpenReportTargets(db: Db): number {
  * the owner" no longer applies. Every report about the user's content then names the placeholder, not the person.
  * Reports the user filed keep existing; their reporter becomes null through the foreign key.
  */
-export function settleReportsOfUser(ctx: Pick<Ctx, "db" | "config" | "live" | "mailer">, userId: string): void {
+export function settleReportsOfUser(ctx: Pick<Ctx, "db" | "config" | "live" | "mailer" | "log">, userId: string): void {
   closeOpenReports(ctx, "user", userId, { resolution: "target_gone" });
   // Their collections go with the account
   const collectionIds = ctx.db
@@ -154,17 +154,17 @@ export function settleReportsOfUser(ctx: Pick<Ctx, "db" | "config" | "live" | "m
  * Open reports on a deleted recipe close by themselves. A recipe that only turned private keeps its reports open
  * (shown as not available), so an owner cannot shake them off by hiding it for a moment.
  */
-export function closeReportsOfRecipe(ctx: Pick<Ctx, "db" | "config" | "live" | "mailer">, recipeId: string): void {
+export function closeReportsOfRecipe(ctx: Pick<Ctx, "db" | "config" | "live" | "mailer" | "log">, recipeId: string): void {
   closeOpenReports(ctx, "recipe", recipeId, { resolution: "target_gone" });
 }
 
 /** Open reports on a deleted collection close by themselves; a private one keeps them, as for recipes */
-export function closeReportsOfCollection(ctx: Pick<Ctx, "db" | "config" | "live" | "mailer">, collectionId: string): void {
+export function closeReportsOfCollection(ctx: Pick<Ctx, "db" | "config" | "live" | "mailer" | "log">, collectionId: string): void {
   closeOpenReports(ctx, "collection", collectionId, { resolution: "target_gone" });
 }
 
 /** Closes the open reports about a user and all their content (recipes, collections), e.g. after suspending them */
-export function closeOpenReportsOfOwner(ctx: Pick<Ctx, "db" | "config" | "live" | "mailer">, ownerId: string, options: CloseOptions): number {
+export function closeOpenReportsOfOwner(ctx: Pick<Ctx, "db" | "config" | "live" | "mailer" | "log">, ownerId: string, options: CloseOptions): number {
   const targets = ctx.db
     .selectDistinct({ type: reports.targetType, id: reports.targetId })
     .from(reports)

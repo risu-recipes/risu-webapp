@@ -12,7 +12,7 @@ import { matchesRule } from "./planFill";
 import { planFor, slotsOf, timezoneOf } from "./plans";
 import { existingIds, healthOf, loadCandidates, rulesOf, toFillRule } from "./pool";
 
-type Ctx = Pick<AppContext, "db" | "config" | "live" | "mailer" | "webhooks">;
+type Ctx = Pick<AppContext, "db" | "config" | "live" | "mailer" | "webhooks" | "log">;
 
 function toRule(row: MealPlanRuleRow, existing: ReturnType<typeof existingIds>, candidates: Candidate[], today: string): MealPlanRule {
   const health = healthOf(row, existing);

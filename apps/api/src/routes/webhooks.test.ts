@@ -625,3 +625,33 @@ describe("retries", () => {
     expect(deliveries).toHaveLength(20);
   });
 });
+
+describe("the log", () => {
+  it("records a delivery with its status, host and timing, never the payload, the secret or the full URL", async () => {
+    const { alice } = await users();
+    const created = await create(alice, { url: "https://hooks.example.com/in?token=sekrit" });
+    await recipe(alice, "Secret family soup");
+    await test.ctx.webhooks.processDue();
+    const entries = test.logs.filter((entry) => entry.area === "webhooks");
+    expect(entries).toEqual([expect.objectContaining({ level: "info", message: "Webhook delivered" })]);
+    expect(entries[0]!.fields).toMatchObject({ webhookId: created.webhook.id, userId: alice.id, event: "recipe.created", host: "hooks.example.com", status: 200, attempt: 1 });
+    const text = JSON.stringify(entries);
+    expect(text).not.toContain("Secret family soup");
+    expect(text).not.toContain("sekrit");
+    expect(text).not.toContain(created.secret);
+  });
+
+  it("records a failed attempt that will be retried, and a warning when the retries are used up", async () => {
+    const { alice } = await users();
+    await create(alice);
+    answer = () => new Response("nope", { status: 503 });
+    await recipe(alice);
+    await test.ctx.webhooks.processDue();
+    expect(test.logs.at(-1)).toMatchObject({ level: "info", message: "Webhook delivery failed, will retry", fields: { status: 503, error: "http_503", retryInSeconds: retryDelaysSeconds[0] } });
+    for (const delay of retryDelaysSeconds) {
+      await advance(delay);
+    }
+    const failed = test.logs.filter((entry) => entry.message === "Webhook delivery failed");
+    expect(failed).toEqual([expect.objectContaining({ level: "warn", fields: expect.objectContaining({ attempt: maxAttempts, status: 503 }) })]);
+  });
+});

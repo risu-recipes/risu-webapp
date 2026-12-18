@@ -1,7 +1,9 @@
 import { branding } from "@risu/shared/branding";
 import { instanceSettingsSchema } from "@risu/shared/instance";
+import { logLevels } from "@risu/shared/log";
 import { z } from "zod";
 import { isIpOrCidr } from "../http/clientIp";
+import { logFormats } from "../logging/format";
 
 // Optional text keys use an empty string as "not set", like the config reference says
 const text = z.string().default("");
@@ -40,6 +42,11 @@ export const configSchema = z.strictObject({
     web_dir: text,
     trusted_proxies: z.array(z.string().refine(isIpOrCidr, "must be an IP address or a CIDR range")).default([]),
     timezone: z.string().refine(isTimeZone, "unknown time zone").default("UTC"),
+    log_level: z.enum(logLevels).default("info"),
+    log_format: z.enum(logFormats).default("text"),
+    // What the admin logs page can show; 0 entries keeps nothing in the database (the console still gets everything)
+    log_keep_days: z.number().int().min(1).max(365).default(14),
+    log_keep_entries: z.number().int().min(0).max(1_000_000).default(10_000),
   }),
   storage: z.strictObject({
     data_dir: z.string().min(1).default("/data"),

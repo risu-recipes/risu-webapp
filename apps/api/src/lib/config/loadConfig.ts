@@ -3,6 +3,7 @@ import { join } from "node:path";
 import process from "node:process";
 import { branding } from "@risu/shared/branding";
 import { isTimeZone } from "@risu/shared/user";
+import { consoleLogger } from "../logging/logger";
 import { configKeys, envName } from "./keys";
 import { configSchema } from "./schema";
 import { loadOrCreateSecret } from "./secret";
@@ -56,7 +57,7 @@ function withoutPosixTimeZone(env: Env, warn: (message: string) => void): Env {
  * Builds the configuration: defaults, then the YAML file, then RISU_* variables,
  * then their *_FILE variants. Throws a ConfigError naming every bad key.
  */
-export function loadConfig(givenEnv: Env = process.env, warn: (message: string) => void = console.warn): Readonly<Frozen<Config>> {
+export function loadConfig(givenEnv: Env = process.env, warn: (message: string) => void = (message) => consoleLogger.warn("config", message)): Readonly<Frozen<Config>> {
   const env = withoutPosixTimeZone(givenEnv, warn);
   const prefix = branding.envPrefix;
   const explicitFile = env[`${prefix}CONFIG_FILE`];

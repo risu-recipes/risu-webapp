@@ -4,6 +4,7 @@ import type { ApiKeyScope } from "@risu/shared/apiKey";
 import type { z } from "zod";
 import type { AppContext } from "../../context";
 import type { AuthUser } from "../auth/types";
+import type { Logger } from "../logging/logger";
 import { hasScope } from "@risu/shared/apiKey";
 import { HTTPException } from "hono/http-exception";
 import { ZodError } from "zod";
@@ -33,7 +34,7 @@ export function toolError(message: string): CallToolResult {
  * What a model may be told about a failure. Errors we raised on purpose (not found, forbidden, invalid) carry
  * their message; anything else is logged and stays generic, so internals do not leak.
  */
-export function describeFailure(error: unknown): string {
+export function describeFailure(error: unknown, log: Logger): string {
   if (error instanceof ZodError) {
     return `Invalid input: ${error.issues.map((issue) => `${issue.path.join(".") || "input"}: ${issue.message}`).join("; ")}`;
   }
@@ -43,8 +44,14 @@ export function describeFailure(error: unknown): string {
   if (error instanceof HTTPException && error.status < 500 && error.message) {
     return error.message;
   }
-  console.error(error);
+  log.error("mcp", "A tool failed", { error });
   return "Something went wrong on the server";
+}
+
+/** The id a tool acted on, for the log; tool inputs name it `id` */
+function targetOf(args: unknown): { targetId?: string } {
+  const id = (args as { id?: unknown } | null)?.id;
+  return typeof id === "string" ? { targetId: id } : {};
 }
 
 interface ToolConfig<S extends z.ZodObject> {
@@ -78,9 +85,13 @@ export function defineTool<S extends z.ZodObject>(
       return toolError(`This API key needs the ${config.scope} scope to use ${name}. Create a key with that scope in the settings.`);
     }
     try {
-      return await run(args);
+      const result = await run(args);
+      if (config.admin && !config.readOnly && !result.isError) {
+        caller.ctx.log.info("admin", `Admin action via MCP: ${name}`, { tool: name, actorId: caller.user.id, ...targetOf(args) });
+      }
+      return result;
     } catch (error) {
-      return toolError(describeFailure(error));
+      return toolError(describeFailure(error, caller.ctx.log));
     }
   };
   server.registerTool(

@@ -8,6 +8,7 @@ export * from "./households";
 export * from "./images";
 export * from "./instance";
 export * from "./labels";
+export * from "./logs";
 export * from "./mealPlan";
 export * from "./notifications";
 export * from "./ratings";

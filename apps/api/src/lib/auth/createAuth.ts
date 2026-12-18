@@ -1,6 +1,7 @@
 import type { Db } from "../../db/connection";
 import type { loadConfig } from "../config/loadConfig";
 import type { Mailer } from "../email/mailer";
+import type { Logger } from "../logging/logger";
 import { branding } from "@risu/shared/branding";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
@@ -12,6 +13,7 @@ import { resetLinkMinutes, sendConfirmEmailChangeMail, sendQuietly, sendResetPas
 import { clientIpHeader } from "../http/clientIpHeader";
 import { readSettings } from "../instance/settings";
 import { claimInvite, findInviteByToken, findOpenInvite, setInviteUser } from "../invites/invites";
+import { logAuthOutcome } from "./authLog";
 import { explainBan } from "./bannedNotice";
 import { isRealUser, isReservedEmail } from "./deletedUser";
 import { hasAccounts, hasPassword } from "./logins";
@@ -75,7 +77,7 @@ export interface AuthHooks {
 const logOutEverywherePaths = new Set(["/revoke-other-sessions", "/revoke-sessions"]);
 
 /** Better Auth wired to our database and config */
-export function createAuth(config: Pick<ReturnType<typeof loadConfig>, "auth" | "server" | "defaults" | "email">, db: Db, mailer: Mailer, hooks: AuthHooks = {}) {
+export function createAuth(config: Pick<ReturnType<typeof loadConfig>, "auth" | "server" | "defaults" | "email">, db: Db, mailer: Mailer, log: Logger, hooks: AuthHooks = {}) {
   const { public_url } = config.server;
   const settings = () => readSettings({ db, config });
   const userCount = () => db.select({ value: count() }).from(schema.user).where(isRealUser).get()?.value ?? 0;
@@ -102,7 +104,7 @@ export function createAuth(config: Pick<ReturnType<typeof loadConfig>, "auth" | 
         const offered = offerResetLink({ url, expiresAt: new Date(Date.now() + resetLinkMinutes * 60 * 1000) });
         // Not awaited: a slow SMTP server would otherwise make known addresses answer later than unknown ones
         if (!offered && mailer.enabled && hasPassword(db, user.id)) {
-          void sendQuietly(() => sendResetPasswordMail(mailEnv, { to: user.email, userLocale: (user as { locale?: string | null }).locale, link: url }));
+          void sendQuietly(log, () => sendResetPasswordMail(mailEnv, { to: user.email, userLocale: (user as { locale?: string | null }).locale, link: url }));
         }
       },
     },
@@ -112,7 +114,7 @@ export function createAuth(config: Pick<ReturnType<typeof loadConfig>, "auth" | 
           emailVerification: {
             sendOnSignUp: true,
             sendVerificationEmail: async ({ user, url }: { user: { email: string; locale?: string | null }; url: string }) => {
-              await sendQuietly(() => sendVerifyEmailMail(mailEnv, { to: user.email, userLocale: user.locale, link: url }));
+              await sendQuietly(log, () => sendVerifyEmailMail(mailEnv, { to: user.email, userLocale: user.locale, link: url }));
             },
           },
         }
@@ -125,7 +127,7 @@ export function createAuth(config: Pick<ReturnType<typeof loadConfig>, "auth" | 
         updateEmailWithoutVerification: !config.email.smtp.host,
         // A verified address is asked first; the link then sends the confirmation to the new one
         sendChangeEmailConfirmation: async ({ user, newEmail, url }) => {
-          await sendQuietly(() => sendConfirmEmailChangeMail(mailEnv, { to: user.email, userLocale: (user as { locale?: string | null }).locale, newEmail, link: url }));
+          await sendQuietly(log, () => sendConfirmEmailChangeMail(mailEnv, { to: user.email, userLocale: (user as { locale?: string | null }).locale, newEmail, link: url }));
         },
       },
       additionalFields: {
@@ -159,6 +161,16 @@ export function createAuth(config: Pick<ReturnType<typeof loadConfig>, "auth" | 
       ipAddress: { ipAddressHeaders: [clientIpHeader] },
     },
     rateLimit: betterAuthRateLimit(config.auth.rate_limit.enabled),
+    // Its warnings repeat what logAuthOutcome says per request ("Invalid password"), so only its errors keep their level.
+    // Other arguments may hold request data and are left out, except an error. At "debug", "warn" or "error" it would
+    // also print every refused request to the console past this function, so the level stays at "info"
+    logger: {
+      level: "info",
+      log: (level, message, ...args: unknown[]) => {
+        const error = args.find((arg) => arg instanceof Error);
+        log.log(level === "error" ? "error" : "debug", "auth", `Better Auth: ${message}`, error ? { error } : undefined);
+      },
+    },
     plugins: [
       admin({ defaultRole: "user", adminRoles: ["admin"] }),
       twoFactor({
@@ -194,7 +206,7 @@ export function createAuth(config: Pick<ReturnType<typeof loadConfig>, "auth" | 
         }
 
         refuseUnvalidatedUserFields(ctx.path, ctx.body);
-        await refuseLockedPassword(db, ctx);
+        await refuseLockedPassword(db, log, ctx);
         refuseTooManyResetMails(db, config.auth.rate_limit.enabled, ctx);
         // A posted ID token signs in without the callback, where the registration, invite and setup rules run
         if ((ctx.path === socialSignInPath || ctx.path === "/link-social") && ctx.body?.idToken) {
@@ -236,7 +248,9 @@ export function createAuth(config: Pick<ReturnType<typeof loadConfig>, "auth" | 
         }
       }),
       after: createAuthMiddleware(async (ctx) => {
-        await countPasswordCheck(db, ctx);
+        await countPasswordCheck(db, log, ctx);
+        // Before explainBan, which throws its own refusal
+        await logAuthOutcome(log, db, ctx);
         explainBan(db, ctx);
         // Logging out everywhere also takes the API keys, so a leaked key goes with a leaked session
         const session = ctx.context.session;
@@ -310,7 +324,7 @@ export function createAuth(config: Pick<ReturnType<typeof loadConfig>, "auth" | 
           before: async (session, context) => {
             const provider = oidcProviders.get(oidcProviderIdOf(context) ?? "");
             if (provider?.admin_group) {
-              syncAdminGroup(db, session.userId, provider.admin_group, groupsOfLogin());
+              syncAdminGroup(db, log, session.userId, provider.admin_group, groupsOfLogin());
             }
           },
         },

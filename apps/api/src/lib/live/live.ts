@@ -1,4 +1,5 @@
 import type { LiveEvent } from "@risu/shared/live";
+import type { Logger } from "../logging/logger";
 import type { Hub, LiveOwner } from "./hub";
 import { publicTopic } from "@risu/shared/live";
 import { createHub } from "./hub";
@@ -25,9 +26,9 @@ export interface Live {
   heartbeatMs: number;
 }
 
-export function createLive(overrides: Partial<Live> = {}): Live {
+export function createLive(overrides: Partial<Live> = {}, log?: Logger): Live {
   return {
-    hub: createHub(),
+    hub: createHub(log),
     resolveTopics: () => [publicTopic],
     heartbeatMs: defaultHeartbeatMs,
     ...overrides,

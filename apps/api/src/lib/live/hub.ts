@@ -1,4 +1,6 @@
 import type { LiveEvent, LiveEventPayloads, LiveEventType } from "@risu/shared/live";
+import type { Logger } from "../logging/logger";
+import { consoleLogger } from "../logging/logger";
 
 export const maxTopicsPerConnection = 20;
 
@@ -19,7 +21,7 @@ export interface Subscriber {
 }
 
 /** In-process pub/sub by topic. One instance per server process. */
-export function createHub() {
+export function createHub(log: Logger = consoleLogger) {
   const subscribersByTopic = new Map<string, Set<Subscriber>>();
   const topicsOf = new Map<Subscriber, string[]>();
   let counter = 0;
@@ -74,7 +76,7 @@ export function createHub() {
         try {
           subscriber.onEvent(event);
         } catch (error) {
-          console.error(error);
+          log.error("live", "A live listener failed", { topic, type, error });
         }
       }
       return event;

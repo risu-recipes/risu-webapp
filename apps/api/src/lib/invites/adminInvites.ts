@@ -18,7 +18,7 @@ export async function createInviteAndMail(ctx: AppContext, createdBy: string, in
     } catch (error) {
       created.emailStatus = "failed";
       if (!(error instanceof MailError)) {
-        console.error("Preparing the invite email failed", error);
+        ctx.log.error("email", "Preparing the invite email failed", { inviteId: invite.id, error });
       }
     }
   }

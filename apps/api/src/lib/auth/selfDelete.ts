@@ -6,7 +6,7 @@ import { deleteAccount } from "./accounts";
 /** An account without a password (OIDC only) may delete itself only soon after it signed in */
 export const freshSessionMinutes = 10;
 
-type Ctx = Pick<AppContext, "auth" | "db" | "config" | "images" | "live" | "mailer">;
+type Ctx = Pick<AppContext, "auth" | "db" | "config" | "images" | "live" | "mailer" | "log">;
 
 /**
  * Deletes the signed-in user's own account after proving it is them: the current password when the account has one,

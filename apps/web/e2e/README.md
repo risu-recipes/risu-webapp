@@ -28,7 +28,7 @@ sets up, so their names sort after it. They create accounts and invites through 
 (`support/api.ts`; `support/totp.ts` computes authenticator codes) and then walk the screens. Rate limiting is
 off for the e2e server, since every spec signs in from the same address.
 
-The account and admin specs (`manageInvites`, `manageUsers`, `manageCategoriesLabels`, `shoppingList`, `securitySettings`, `settingsPreferences`,
+The account and admin specs (`manageInvites`, `manageUsers`, `manageCategoriesLabels`, `manageLogs`, `shoppingList`, `securitySettings`, `settingsPreferences`,
 `settingsDeleteAccount`, `recipeEditor`) sign in through the login page as the admin or as an account they make through the API, so
 their names sort after `flow.spec.ts` too. `support/ui.ts` has the sign-in helper.
 

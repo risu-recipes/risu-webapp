@@ -12,7 +12,7 @@ import { imageInfoFor } from "../recipes/recipeImages";
 import { summariesFor } from "../recipes/recipes";
 import { ownerOf } from "../users/owners";
 
-type Ctx = Pick<AppContext, "db" | "config" | "images" | "live" | "mailer" | "webhooks">;
+type Ctx = Pick<AppContext, "db" | "config" | "images" | "live" | "mailer" | "webhooks" | "log">;
 type Db = Ctx["db"];
 
 export function displayNameOf(user: { name: string; displayName: string | null }): string {

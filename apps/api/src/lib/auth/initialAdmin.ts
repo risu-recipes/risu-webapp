@@ -8,17 +8,17 @@ export async function ensureInitialAdmin(ctx: AppContext): Promise<boolean> {
     return false;
   }
   if (!email || !password) {
-    console.warn("auth.initial_admin needs both email and password; ignoring it");
+    ctx.log.warn("config", "auth.initial_admin needs both email and password; ignoring it");
     return false;
   }
   if (!needsSetup(ctx.db)) {
     return false;
   }
   if (!ctx.config.auth.password_login) {
-    console.warn("auth.initial_admin is ignored while auth.password_login is off");
+    ctx.log.warn("config", "auth.initial_admin is ignored while auth.password_login is off");
     return false;
   }
-  await createSetup(ctx).createFirstAdmin({ email, password });
-  console.warn(`Created the initial admin account for ${email}`);
+  const { user } = await createSetup(ctx).createFirstAdmin({ email, password });
+  ctx.log.info("startup", "Created the initial admin account from auth.initial_admin", { userId: user.id, username: user.username });
   return true;
 }

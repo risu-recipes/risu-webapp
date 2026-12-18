@@ -21,7 +21,7 @@ import { escapeLike } from "../search/escapeLike";
 import { publishHouseholdChanged, publishInvitesChanged } from "./householdEvents";
 import { assertNotInHousehold, getHousehold, isOpenInvite, requireManagedHousehold } from "./households";
 
-type Ctx = Pick<AppContext, "db" | "config" | "live" | "mailer">;
+type Ctx = Pick<AppContext, "db" | "config" | "live" | "mailer" | "log">;
 type Db = Ctx["db"];
 
 const dayMs = 24 * 60 * 60 * 1000;

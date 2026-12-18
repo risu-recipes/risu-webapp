@@ -28,7 +28,7 @@ import { readableRow } from "./recipeRows";
 import { hasSaved, markSavedRecipesDeleted, refreshSavedTitle, savedIdsOf } from "./saved";
 import { matchQueryOf, recipeSearch } from "./search";
 
-type Ctx = Pick<AppContext, "db" | "config" | "images" | "live" | "mailer" | "webhooks">;
+type Ctx = Pick<AppContext, "db" | "config" | "images" | "live" | "mailer" | "webhooks" | "log">;
 type Owner = { id: string; name: string; username: string; displayName: string | null };
 
 type Extras = RecipeImageInfo & RecipeLinks & Pick<Recipe, "lastCookedAt" | "saved" | "basedOn" | "community">;

@@ -48,7 +48,7 @@ curl -H "Authorization: Bearer risu_..." https://recipes.example.com/api/v1/reci
 Every operation in the spec names what it needs in `x-required-scope`. Routes with `null` there are session only: sign-in,
 password and two-factor, account deletion, the data export, the calendar feed link, webhooks, the key management
 itself, and in the admin area changing a user's role, creating sign-up invites, password reset links, marking an email
-as verified, deleting users and backup files. A key is refused on them
+as verified, deleting users, backup files and the log download. A key is refused on them
 whatever its scopes (`403 forbidden`). A key without the needed scope gets `403 insufficient_scope`.
 Public read-only routes (health, instance, shared recipes, calendar feeds, the spec) need no scope, and `/api/v1/openapi.json`
 answers to any valid key; `GET /api/v1/me` needs `profile:read`. The table lives in `apps/api/src/lib/apiKeys/access.ts`, and new
@@ -66,6 +66,18 @@ revoked, its key is revoked, or the user is banned, deleted, or leaves or is rem
 and get the topics they may have now. Every stream starts with a `hello` event once it listens, and nothing sent before
 that is replayed, so a client loads again whatever it loaded before the `hello`, on the first connection as after a
 reconnect. The web app does that.
+
+### Logs
+
+Admins read the server's recent log entries (see [configuration](configuration.md#logs) for what is logged and kept):
+
+- `GET /api/v1/admin/logs` lists them newest first, `pageSize` entries at a time (50 by default, at most 200). Filters:
+  `level` (exactly that level), `minLevel` (that level and more severe), `area`, `from` and `to` (ISO times with an
+  offset, `to` excluded) and `q`, a case-insensitive search in the message and the details. A key with `admin:read` may
+  call it.
+- `GET /api/v1/admin/logs/download` returns every entry the same filters select, oldest first, as a file: `format=ndjson`
+  (the default, one JSON entry per line) or `format=text` (the lines the server prints). Session only, 10 a minute per
+  client address.
 
 ## Examples
 
@@ -120,7 +132,7 @@ request, 401, 403, 404, 409, 429, 500.
 Every API key is limited to 120 requests per 60 seconds by default (`auth.rate_limit.api_key_per_minute`, when `auth.rate_limit.enabled` is on). Over the limit you get
 `429 rate_limited` and a `Retry-After` header (seconds). On top of that, limits apply per client address to the sensitive routes:
 sign-in, sign-up, 2FA codes and password resets, the setup route, invite and username checks, the data export, account deletion, shared recipe
-pages and calendar feeds, to reports, "make public" requests, picture uploads (30 per 10 minutes by default, `auth.rate_limit.uploads_per_10_minutes`) and the webhook test button
+pages and calendar feeds, the admin log download (10 a minute), to reports, "make public" requests, picture uploads (30 per 10 minutes by default, `auth.rate_limit.uploads_per_10_minutes`) and the webhook test button
 (10 a minute) per user, and to household invites (20 per day) per household.
 Every `429` carries a `Retry-After` header: the seconds until the limit's window ends. Sign-in routes under `/api/auth`
 send it too, and repeat it as `retryAfter` in the JSON body (the password lockout, `PASSWORD_LOCKED`, and the reset

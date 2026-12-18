@@ -126,6 +126,7 @@ const adminTools = [
   "list_admin_categories",
   "list_backups",
   "list_invites",
+  "list_logs",
   "list_reports",
   "list_users",
   "make_reported_content_private",

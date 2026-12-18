@@ -7,7 +7,7 @@ import { categories, cookedEvents, labels, mealPlanRules, recipeCategories, reci
 import { availableSavedIds } from "../recipes/saved";
 import { memberIdsOf, timezoneOf } from "./plans";
 
-type Ctx = Pick<AppContext, "db" | "config" | "live" | "mailer" | "webhooks">;
+type Ctx = Pick<AppContext, "db" | "config" | "live" | "mailer" | "webhooks" | "log">;
 
 /**
  * The recipes a plan may pick: its members' own (for a household only those set to Household or Public, private

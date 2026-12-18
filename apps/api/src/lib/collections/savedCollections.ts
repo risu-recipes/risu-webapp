@@ -11,7 +11,7 @@ import { ownerOf } from "../users/owners";
 import { canReadCollection, findCollection, readableCollection } from "./collectionAccess";
 import { displayNameOf, toCollectionStub, toCollectionSummary } from "./collectionView";
 
-type Ctx = Pick<AppContext, "db" | "config" | "images" | "live" | "mailer" | "webhooks">;
+type Ctx = Pick<AppContext, "db" | "config" | "images" | "live" | "mailer" | "webhooks" | "log">;
 
 /** Only someone else's public collection can be saved: 404 when the viewer cannot open it, 400 otherwise */
 export function saveCollection(ctx: Ctx, viewer: { id: string }, collectionId: string): void {

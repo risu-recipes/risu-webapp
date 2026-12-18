@@ -4,6 +4,7 @@ import type { loadConfig } from "./lib/config/loadConfig";
 import type { Mailer } from "./lib/email/mailer";
 import type { ImageService } from "./lib/images/imageService";
 import type { Live } from "./lib/live/live";
+import type { Logger } from "./lib/logging/logger";
 import type { Storage } from "./lib/storage/storage";
 import type { WebhookService } from "./lib/webhooks/service";
 
@@ -17,4 +18,5 @@ export interface AppContext {
   live: Live;
   mailer: Mailer;
   webhooks: WebhookService;
+  log: Logger;
 }

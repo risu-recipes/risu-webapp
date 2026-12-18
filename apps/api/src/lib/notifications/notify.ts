@@ -10,7 +10,7 @@ import { sendNotificationMail, sendQuietly } from "../email/mails";
 import { unreadCount } from "./notifications";
 import { channelsFor } from "./preferences";
 
-export type NotifyCtx = Pick<AppContext, "db" | "config" | "live" | "mailer">;
+export type NotifyCtx = Pick<AppContext, "db" | "config" | "live" | "mailer" | "log">;
 
 type MailParts = { kind: Extract<MailKind, `notify${string}`>; values: Record<string, string>; path: string };
 
@@ -52,7 +52,7 @@ export function notify<K extends NotificationKind>(ctx: NotifyCtx, userIds: stri
     if (email && ctx.mailer.enabled) {
       const parts = mailParts(kind, data);
       const link = `${ctx.config.server.public_url.replace(/\/$/, "")}${parts.path}`;
-      void sendQuietly(() => sendNotificationMail(ctx, { to: recipient.email, userLocale: recipient.locale, mail: { kind: parts.kind, values: parts.values, link } }));
+      void sendQuietly(ctx.log, () => sendNotificationMail(ctx, { to: recipient.email, userLocale: recipient.locale, mail: { kind: parts.kind, values: parts.values, link } }));
     }
   }
 }

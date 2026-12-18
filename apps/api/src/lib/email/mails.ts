@@ -1,4 +1,5 @@
 import type { AppContext } from "../../context";
+import type { Logger } from "../logging/logger";
 import { readSettings } from "../instance/settings";
 import { MailError } from "./mailer";
 import { mailLocale, mailTemplates } from "./templates";
@@ -45,13 +46,13 @@ export function sendNotificationMail(env: MailEnv, input: { to: string; userLoca
 }
 
 /** For mails nobody waits on (Better Auth callbacks): a failure is logged, never thrown */
-export async function sendQuietly(send: () => Promise<void>): Promise<void> {
+export async function sendQuietly(log: Logger, send: () => Promise<void>): Promise<void> {
   try {
     await send();
   } catch (error) {
     // The mailer already logged why a delivery failed
     if (!(error instanceof MailError)) {
-      console.error("Preparing an email failed", error);
+      log.error("email", "Preparing an email failed", { error });
     }
   }
 }

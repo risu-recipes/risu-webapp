@@ -14,7 +14,7 @@ import { listSaved } from "../recipes/saved";
 import { readList } from "../shopping/shoppingList";
 import { exportCollections, exportMealPlan, exportRatings } from "./exportPlanning";
 
-type Ctx = Pick<AppContext, "db" | "config" | "images" | "live" | "mailer" | "webhooks">;
+type Ctx = Pick<AppContext, "db" | "config" | "images" | "live" | "mailer" | "webhooks" | "log">;
 
 function exportedRecipe(ctx: Ctx, user: AuthUser, id: string): ExportedRecipe {
   const { lastCookedAt: _lastCookedAt, saved: _saved, ...recipe } = getRecipe(ctx, user, id);

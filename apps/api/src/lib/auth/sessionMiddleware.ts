@@ -12,7 +12,7 @@ export function sessionOfHeaders(auth: Auth, headers: Headers) {
   return auth.api.getSession({ headers });
 }
 
-type Ctx = Pick<AppContext, "auth" | "db" | "config">;
+type Ctx = Pick<AppContext, "auth" | "db" | "config" | "log">;
 
 /**
  * Puts the user of the request on it (null for visitors); the guards in permissions.ts decide what that allows.
@@ -29,6 +29,7 @@ export function loadSession(ctx: Ctx): MiddlewareHandler<AppEnv> {
       }
       const found = authenticateKey(ctx.db, secret);
       if (!found) {
+        ctx.log.warn("auth", "Refused an invalid or expired API key", { ip: c.get("clientIp") });
         throw new HTTPException(401, { message: "Invalid or expired API key" });
       }
       if (ctx.config.auth.rate_limit.enabled) {

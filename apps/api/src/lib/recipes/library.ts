@@ -7,7 +7,7 @@ import { CodedHttpException } from "../http/errors";
 import { narrowByQuery, pageOf } from "./recipes";
 import { availableSavedIds, stubsFor } from "./saved";
 
-type Ctx = Pick<AppContext, "db" | "config" | "images" | "live" | "mailer" | "webhooks">;
+type Ctx = Pick<AppContext, "db" | "config" | "images" | "live" | "mailer" | "webhooks" | "log">;
 
 /**
  * `scope=all`: the viewer's own recipes and the ones they saved, for the main list. `source` narrows it to

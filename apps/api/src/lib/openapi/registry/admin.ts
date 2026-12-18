@@ -2,6 +2,7 @@ import { banInputSchema, inviteInputSchema, inviteListQuerySchema, userListQuery
 import { categoryInputSchema, categoryPatchSchema } from "@risu/shared/category";
 import { instanceSettingsPatchSchema } from "@risu/shared/instance";
 import { labelInputSchema, labelPatchSchema } from "@risu/shared/label";
+import { logAreas, logDownloadQuerySchema, logLevels, logListQuerySchema } from "@risu/shared/log";
 import { reportActionSchema, reportListQuerySchema } from "@risu/shared/report";
 import { z } from "zod";
 import { tagged } from "../routeDoc";
@@ -12,6 +13,19 @@ const admin = tagged("Admin");
 const inviteBody = named("CreateInviteInput", inviteInputSchema);
 const roleBody = named("SetRoleInput", userRoleInputSchema);
 const banBody = named("BanInput", banInputSchema);
+
+const logEntry = named(
+  "LogEntry",
+  z.object({
+    id: z.number().int(),
+    time: z.iso.datetime(),
+    level: z.enum(logLevels),
+    area: z.enum(logAreas),
+    message: z.string(),
+    fields: z.record(z.string(), z.unknown()).describe("Details; secrets are replaced with \"[redacted]\" before an entry is written"),
+  })
+);
+const logPage = named("LogEntryPage", z.object({ items: z.array(logEntry), total: z.number().int(), page: z.number().int(), pageSize: z.number().int() }));
 
 export const adminRoutes = [
   admin.get("/api/v1/admin/overview", "Instance overview", "admin", { response: anyObject }),
@@ -49,4 +63,15 @@ export const adminRoutes = [
   admin.post("/api/v1/admin/backups", "Create a backup now", "admin", { rateLimited: true, response: z.object({ backup: anyObject }), status: 201 }),
   admin.get("/api/v1/admin/backups/:name", "Download a backup", "admin", { rateLimited: true, contentType: "application/octet-stream" }),
   admin.delete("/api/v1/admin/backups/:name", "Delete a backup", "admin"),
+  admin.get("/api/v1/admin/logs", "List recent log entries", "admin", {
+    description: "Newest first. `level` keeps one level, `minLevel` that level and the more severe ones; `q` searches the message and the details.",
+    query: logListQuerySchema,
+    response: logPage,
+  }),
+  admin.get("/api/v1/admin/logs/download", "Download log entries", "admin", {
+    description: "The entries matching the same filters as the list, oldest first, as NDJSON or as the console's text lines.",
+    query: logDownloadQuerySchema,
+    rateLimited: true,
+    contentType: "application/x-ndjson",
+  }),
 ];

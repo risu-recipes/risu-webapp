@@ -14,7 +14,7 @@ import { pickForSlot } from "./planFill";
 import { memberIdsOf, planFor, slotsOf, toPlanInfo } from "./plans";
 import { fillRulesOf, loadCandidates } from "./pool";
 
-type Ctx = Pick<AppContext, "db" | "config" | "live" | "mailer" | "webhooks">;
+type Ctx = Pick<AppContext, "db" | "config" | "live" | "mailer" | "webhooks" | "log">;
 type Tx = Pick<Db, "select" | "insert" | "update" | "delete">;
 
 const notFound = (what: string) => new CodedHttpException(404, "not_found", `${what} not found`);

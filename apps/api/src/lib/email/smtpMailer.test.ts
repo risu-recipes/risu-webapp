@@ -1,5 +1,6 @@
 import type { Socket } from "bun";
-import { afterEach, describe, expect, it, spyOn } from "bun:test";
+import { afterEach, describe, expect, it } from "bun:test";
+import { createMemoryLogger } from "../logging/logger";
 import { createMailer, disabledMailer, MailError } from "./mailer";
 import { createSmtpMailer } from "./smtpMailer";
 
@@ -62,7 +63,7 @@ const smtp = { host: "127.0.0.1", port: 25, security: "none" as const, username:
 
 describe("createMailer", () => {
   it("is disabled without a host", () => {
-    const mailer = createMailer({ smtp: { ...smtp, host: "" }, from: "" });
+    const mailer = createMailer({ smtp: { ...smtp, host: "" }, from: "" }, createMemoryLogger());
     expect(mailer.enabled).toBe(false);
   });
 
@@ -74,7 +75,7 @@ describe("createMailer", () => {
 describe("the SMTP mailer", () => {
   it("hands a message to the server with the configured sender", async () => {
     const server = startFakeSmtp();
-    const mailer = createSmtpMailer({ smtp: { ...smtp, port: server.port }, from: "Recipes <recipes@example.com>" });
+    const mailer = createSmtpMailer({ smtp: { ...smtp, port: server.port }, from: "Recipes <recipes@example.com>" }, createMemoryLogger());
     expect(mailer.enabled).toBe(true);
     await mailer.sendMail({ to: "cook@example.com", subject: "Hello there", text: "Plain body", html: "<p>Html body</p>" });
     expect(server.received).toHaveLength(1);
@@ -86,18 +87,17 @@ describe("the SMTP mailer", () => {
   });
 
   it("fails with a short reason that leaves out the credentials", async () => {
-    const quiet = spyOn(console, "error").mockImplementation(() => {});
-    try {
-      // Nothing listens on port 1
-      const mailer = createSmtpMailer({ smtp: { ...smtp, port: 1, username: "mailuser", password: "s3cret-pass" }, from: "r@example.com" });
-      const failure = await mailer.sendMail({ to: "a@example.com", subject: "s", text: "t", html: "h" }).catch((error: unknown) => error);
-      expect(failure).toBeInstanceOf(MailError);
-      const logged = JSON.stringify(quiet.mock.calls) + String((failure as MailError).message);
-      expect(logged).not.toContain("s3cret-pass");
-      expect(logged).not.toContain("mailuser");
-      expect((failure as MailError).reason).toMatch(/^[A-Z]+$/);
-    } finally {
-      quiet.mockRestore();
-    }
+    const log = createMemoryLogger();
+    // Nothing listens on port 1
+    const mailer = createSmtpMailer({ smtp: { ...smtp, port: 1, username: "mailuser", password: "s3cret-pass" }, from: "r@example.com" }, log);
+    const failure = await mailer.sendMail({ to: "a@example.com", subject: "s", text: "t", html: "h" }).catch((error: unknown) => error);
+    expect(failure).toBeInstanceOf(MailError);
+    expect(log.records).toHaveLength(1);
+    expect(log.records[0]).toMatchObject({ level: "warn", area: "email", message: "Sending an email failed" });
+    const logged = JSON.stringify(log.records) + String((failure as MailError).message);
+    expect(logged).not.toContain("s3cret-pass");
+    expect(logged).not.toContain("mailuser");
+    expect(logged).not.toContain("a@example.com");
+    expect((failure as MailError).reason).toMatch(/^[A-Z]+$/);
   });
 });

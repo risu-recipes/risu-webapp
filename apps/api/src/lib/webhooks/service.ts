@@ -13,7 +13,7 @@ import { signPayload } from "./signature";
 import { checkTarget, resolveHost, TargetError } from "./targets";
 import { deliveriesKept, findWebhook, toDelivery } from "./webhooks";
 
-type Ctx = Pick<AppContext, "db" | "config">;
+type Ctx = Pick<AppContext, "db" | "config" | "log">;
 
 /** Seconds to wait after the first, second, ... failed attempt; one more attempt follows each */
 export const retryDelaysSeconds = [10, 60, 300, 1800];
@@ -44,6 +44,14 @@ export interface WebhookEmit {
   data: WebhookPayload["data"];
 }
 
+function hostOf(url: string): string | undefined {
+  try {
+    return new URL(url).host;
+  } catch {
+    return undefined;
+  }
+}
+
 export function createWebhookService(ctx: Ctx, deps: WebhookServiceDeps = {}) {
   const send = deps.fetch ?? createPinnedFetch({ allowPrivate: ctx.config.webhooks.allow_private_targets }, deps.lookup ?? resolveHost);
   const now = deps.now ?? (() => new Date());
@@ -52,7 +60,8 @@ export function createWebhookService(ctx: Ctx, deps: WebhookServiceDeps = {}) {
   let running: Promise<void> | undefined;
   let stopping = false;
 
-  const { db } = ctx;
+  const { db, log } = ctx;
+  const logFailure = (error: unknown) => log.error("webhooks", "Sending webhooks failed", { error });
 
   function enqueue(webhookId: string, event: WebhookDeliveryEvent, data: WebhookPayload["data"]): WebhookDeliveryRow {
     const at = now();
@@ -151,11 +160,34 @@ export function createWebhookService(ctx: Ctx, deps: WebhookServiceDeps = {}) {
       .where(eq(webhookDeliveries.id, delivery.id))
       .returning()
       .get();
+    logAttempt(hook, delivery, result, { attempts, succeeded, giveUp, once });
     if (!once && (succeeded || giveUp)) {
       recordOutcome(hook, succeeded);
     }
     prune(hook.id);
     return updated;
+  }
+
+  /** Status, error and timing only: the payload and the full URL (which may carry a token) stay out of the log */
+  function logAttempt(hook: WebhookRow, delivery: WebhookDeliveryRow, result: { httpStatus: number | null; durationMs: number; error: string | null }, outcome: { attempts: number; succeeded: boolean; giveUp: boolean; once: boolean }): void {
+    const fields = {
+      webhookId: hook.id,
+      deliveryId: delivery.id,
+      userId: hook.userId,
+      event: delivery.event,
+      host: hostOf(hook.url),
+      status: result.httpStatus,
+      durationMs: result.durationMs,
+      attempt: outcome.attempts,
+      ...(outcome.once ? { test: true } : {}),
+    };
+    if (outcome.succeeded) {
+      log.info("webhooks", "Webhook delivered", fields);
+    } else if (outcome.giveUp) {
+      log.warn("webhooks", "Webhook delivery failed", { ...fields, error: result.error });
+    } else {
+      log.info("webhooks", "Webhook delivery failed, will retry", { ...fields, error: result.error, retryInSeconds: retryDelaysSeconds[outcome.attempts - 1] });
+    }
   }
 
   function recordOutcome(hook: WebhookRow, succeeded: boolean): void {
@@ -170,6 +202,7 @@ export function createWebhookService(ctx: Ctx, deps: WebhookServiceDeps = {}) {
       .where(eq(webhooks.id, hook.id))
       .run();
     if (pause) {
+      log.warn("webhooks", "Webhook paused after failed deliveries in a row", { webhookId: hook.id, userId: hook.userId, failures });
       db.update(webhookDeliveries)
         .set({ status: "failed", error: "webhook_disabled", finishedAt: now() })
         .where(and(eq(webhookDeliveries.webhookId, hook.id), eq(webhookDeliveries.status, "pending")))
@@ -189,7 +222,7 @@ export function createWebhookService(ctx: Ctx, deps: WebhookServiceDeps = {}) {
       .orderBy(asc(webhookDeliveries.nextAttemptAt))
       .limit(batchSize)
       .all();
-    await Promise.all(due.map((delivery) => run(delivery).catch((error) => console.error(error))));
+    await Promise.all(due.map((delivery) => run(delivery).catch(logFailure)));
     if (due.length === batchSize) {
       await processDueOnce();
     }
@@ -224,7 +257,7 @@ export function createWebhookService(ctx: Ctx, deps: WebhookServiceDeps = {}) {
         }
       }
       if (queued && autoRun && !stopping) {
-        void processDue().catch((error) => console.error(error));
+        void processDue().catch(logFailure);
       }
     },
 
@@ -242,9 +275,9 @@ export function createWebhookService(ctx: Ctx, deps: WebhookServiceDeps = {}) {
       if (timer || !ctx.config.webhooks.enabled) {
         return;
       }
-      timer = setInterval(() => void processDue().catch((error) => console.error(error)), pollMs);
+      timer = setInterval(() => void processDue().catch(logFailure), pollMs);
       timer.unref();
-      void processDue().catch((error) => console.error(error));
+      void processDue().catch(logFailure);
     },
 
     /** Picks up nothing new and waits for the deliveries in flight, at most `timeoutMs` */

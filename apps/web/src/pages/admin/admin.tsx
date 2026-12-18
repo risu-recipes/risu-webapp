@@ -1,6 +1,6 @@
 import type { FC } from "react";
 import { Card, ListBox, Skeleton } from "@heroui/react";
-import { DatabaseBackup, Flag, LayoutGrid, Mail, Settings, Tags, Users } from "lucide-react";
+import { DatabaseBackup, Flag, LayoutGrid, Mail, ScrollText, Settings, Tags, Users } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { getOverview } from "../../api/admin";
@@ -58,6 +58,7 @@ export const Admin: FC = () => {
               onPress={() => navigate("/admin/reports")}
             />
             <SettingsRow id="backups" icon={<DatabaseBackup />} title={t("overview.backupsLink")} description={t("overview.backupsText")} onPress={() => navigate("/admin/backups")} />
+            <SettingsRow id="logs" icon={<ScrollText />} title={t("overview.logsLink")} description={t("overview.logsText")} onPress={() => navigate("/admin/logs")} />
             <SettingsRow id="settings" icon={<Settings />} title={t("overview.settingsLink")} description={t("overview.settingsText")} onPress={() => navigate("/admin/settings")} />
             <SettingsRow id="categories" icon={<LayoutGrid />} title={t("overview.categoriesLink")} description={t("overview.categoriesText")} onPress={() => navigate("/admin/categories")} />
             <SettingsRow id="labels" icon={<Tags />} title={t("overview.labelsLink")} description={t("overview.labelsText")} onPress={() => navigate("/admin/labels")} />

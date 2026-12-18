@@ -9,7 +9,7 @@ import { publishRecipeChanged } from "./recipeEvents";
 import { readableRow } from "./recipeRows";
 import { getRecipe } from "./recipes";
 
-type Ctx = Pick<AppContext, "db" | "config" | "images" | "live" | "mailer" | "webhooks">;
+type Ctx = Pick<AppContext, "db" | "config" | "images" | "live" | "mailer" | "webhooks" | "log">;
 
 /**
  * A copy of someone else's recipe points at it. A copy of your own keeps the origin your recipe had (none for

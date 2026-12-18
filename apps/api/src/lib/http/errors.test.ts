@@ -1,20 +1,24 @@
 import { isApiError } from "@risu/shared/errors";
-import { describe, expect, it, spyOn } from "bun:test";
+import { describe, expect, it } from "bun:test";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
 import { createApp } from "../../app";
 import { jsonOf } from "../../test/authHelpers";
 import { createTestContext } from "../../test/createTestContext";
-import { CodedHttpException, errorCodeForStatus, errorHandler, notFoundHandler, RateLimitedException } from "./errors";
+import { createMemoryLogger } from "../logging/logger";
+import { CodedHttpException, createErrorHandler, errorCodeForStatus, notFoundHandler, RateLimitedException } from "./errors";
 
-function appThatThrows(error: unknown) {
+function appThatThrows(error: unknown, log = createMemoryLogger()) {
   const app = new Hono();
+  app.get("/boom/:token", () => {
+    throw error;
+  });
   app.get("/boom", () => {
     throw error;
   });
   app.notFound(notFoundHandler);
-  app.onError(errorHandler);
+  app.onError(createErrorHandler(log));
   return app;
 }
 
@@ -68,28 +72,28 @@ describe("error handling", () => {
     expect(json.issues).toContainEqual({ path: ["tags", 0], message: expect.any(String) });
   });
 
-  it("hides the details of unexpected errors", async () => {
-    const spy = spyOn(console, "error").mockImplementation(() => {});
-    try {
-      const response = await appThatThrows(new Error("secret detail")).request("/boom");
-      expect(response.status).toBe(500);
-      expect(await jsonOf(response)).toEqual({ error: "internal" });
-    } finally {
-      spy.mockRestore();
-    }
+  it("hides the details of unexpected errors from the client and logs them with the route pattern", async () => {
+    const log = createMemoryLogger();
+    const response = await appThatThrows(new Error("secret detail"), log).request("/boom/abc123?key=x");
+    expect(response.status).toBe(500);
+    expect(await jsonOf(response)).toEqual({ error: "internal" });
+    expect(log.records).toHaveLength(1);
+    expect(log.records[0]).toMatchObject({ level: "error", area: "http", message: "Unhandled error", fields: { method: "GET", route: "/boom/:token", error: { message: "secret detail" } } });
+    expect(JSON.stringify(log.records)).not.toContain("abc123");
+  });
+
+  it("logs nothing for errors a client caused", async () => {
+    const log = createMemoryLogger();
+    await appThatThrows(new HTTPException(404, { message: "Not here" }), log).request("/boom");
+    expect(log.records).toEqual([]);
   });
 
   // Hono 5 hands a thrown value that is not an Error to onError (wrapped, the value as `cause`)
   it("answers a thrown string or object with the same generic error", async () => {
-    const spy = spyOn(console, "error").mockImplementation(() => {});
-    try {
-      for (const thrown of ["secret detail", { secret: "detail" }]) {
-        const response = await appThatThrows(thrown).request("/boom");
-        expect(response.status).toBe(500);
-        expect(await jsonOf(response)).toEqual({ error: "internal" });
-      }
-    } finally {
-      spy.mockRestore();
+    for (const thrown of ["secret detail", { secret: "detail" }]) {
+      const response = await appThatThrows(thrown).request("/boom");
+      expect(response.status).toBe(500);
+      expect(await jsonOf(response)).toEqual({ error: "internal" });
     }
   });
 

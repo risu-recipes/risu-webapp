@@ -30,6 +30,32 @@ configuration page of the README later.
 | `server.web_dir` | `RISU_SERVER_WEB_DIR` | empty | Folder with the built web app. When set, the server serves it (with `index.html` for app routes); the Docker image sets it to `/app/web`. Leave empty in development, where Vite serves the web app |
 | `server.trusted_proxies` | `RISU_SERVER_TRUSTED_PROXIES` | empty | IPs or CIDR ranges (IPv4 and IPv6) of reverse proxies whose `X-Forwarded-For` is trusted. Needed for correct rate limiting behind a proxy: the header is only believed when the direct connection comes from one of these, so list the addresses of your proxy, not a broad range that also covers clients. Without it the connection's own address is used |
 | `server.timezone` | `TZ` | `UTC` | Time zone for dates, as an IANA name such as `Europe/Berlin` (standard Docker variable). A `TZ` that is not an IANA name, such as the POSIX rule `UTC0`, is ignored with a warning in the log, and the value from `config.yaml` or `UTC` is used |
+| `server.log_level` | `RISU_SERVER_LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error`. Entries below the level are neither printed nor kept for the admin logs page. `debug` adds one line per request (method, route pattern, status, duration) |
+| `server.log_format` | `RISU_SERVER_LOG_FORMAT` | `text` | `text` prints one readable line per entry (`2026-12-18T09:30:00.000Z INFO  auth Signed in userId=… username=ann`); `json` prints one JSON object per line for log collectors |
+| `server.log_keep_days` | `RISU_SERVER_LOG_KEEP_DAYS` | `14` | How many days of log entries the database keeps for the admin logs page (1 to 365) |
+| `server.log_keep_entries` | `RISU_SERVER_LOG_KEEP_ENTRIES` | `10000` | The most log entries the database keeps; older ones are removed first. `0` keeps none (the console still gets every entry) |
+
+### Logs
+
+The server writes one line per entry to the console: `debug` and `info` to stdout, `warn` and `error` to stderr
+(`docker logs` shows both). Each entry has a level, an area (`startup`, `http`, `auth`, `admin`, `backups`, `webhooks`,
+`meal_plan`, `email`, `mcp`, `live`, `config`), a message and details. What it logs:
+
+- start-up, the migrations applied and the address it listens on, and the shutdown
+- sign-ins (user id, username and how: password, two-factor or the provider), sign-ups, sign-outs, wrong passwords and
+  2FA codes, refused sign-ins of suspended accounts, and password lockouts, with the client address
+- every change an admin makes (the route or MCP tool, the admin's user id, the id it acted on), and backup downloads
+- backups made, deleted and failed, and the pre-migration copies
+- webhook deliveries: success or failure, the HTTP status, the error, the attempt, the receiver's host; never the payload
+- the hourly meal plan fill (how many plans were filled, and failures)
+- failed mails (a short reason only), and any unhandled error with its stack
+
+Passwords, tokens, secrets, API keys, cookies, authorization headers, email addresses, mail bodies and recipe content are
+never logged: any detail whose name looks like one of these is replaced with `[redacted]` before it is printed or stored.
+
+Entries at or above `server.log_level` are also kept in the database for the admin logs page (Admin > Logs,
+`GET /api/v1/admin/logs`), at most `server.log_keep_entries` entries and `server.log_keep_days` days. Older entries are
+removed while new ones are written (checked every 100 entries and at least every 10 minutes).
 
 ## Storage
 

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, spyOn } from "bun:test";
+import { afterEach, describe, expect, it } from "bun:test";
 import { createApp } from "../../app";
 import { cookieOf, jsonOf, request, testPassword } from "../../test/authHelpers";
 import { createTestContext } from "../../test/createTestContext";
@@ -16,13 +16,11 @@ const env = { RISU_AUTH_INITIAL_ADMIN_EMAIL: "root@example.com", RISU_AUTH_INITI
 describe("ensureInitialAdmin", () => {
   it("creates the admin from the config on an empty instance and logs once", async () => {
     test = createTestContext(env);
-    const warn = spyOn(console, "warn").mockImplementation(() => {});
-    try {
-      expect(await ensureInitialAdmin(test.ctx)).toBe(true);
-      expect(warn).toHaveBeenCalledTimes(1);
-    } finally {
-      warn.mockRestore();
-    }
+    expect(await ensureInitialAdmin(test.ctx)).toBe(true);
+    expect(test.logs.map((entry) => entry.message)).toContain("Created the initial admin account from auth.initial_admin");
+    expect(test.logs.filter((entry) => entry.area === "startup")).toHaveLength(1);
+    expect(JSON.stringify(test.logs)).not.toContain("root@example.com");
+    expect(JSON.stringify(test.logs)).not.toContain(testPassword);
 
     const app = createApp(test.ctx);
     expect(await (await request(app, "/api/v1/setup")).json()).toEqual({ needsSetup: false });
@@ -33,14 +31,9 @@ describe("ensureInitialAdmin", () => {
 
   it("does nothing on the next start", async () => {
     test = createTestContext(env);
-    const warn = spyOn(console, "warn").mockImplementation(() => {});
-    try {
-      await ensureInitialAdmin(test.ctx);
-      expect(await ensureInitialAdmin(test.ctx)).toBe(false);
-      expect(warn).toHaveBeenCalledTimes(1);
-    } finally {
-      warn.mockRestore();
-    }
+    await ensureInitialAdmin(test.ctx);
+    expect(await ensureInitialAdmin(test.ctx)).toBe(false);
+    expect(test.logs.filter((entry) => entry.area === "startup")).toHaveLength(1);
     expect(test.ctx.db.$client.query("SELECT count(*) AS n FROM user").get()).toEqual({ n: 1 });
   });
 
@@ -52,12 +45,8 @@ describe("ensureInitialAdmin", () => {
 
   it("ignores a half-set admin", async () => {
     test = createTestContext({ RISU_AUTH_INITIAL_ADMIN_EMAIL: "root@example.com" });
-    const warn = spyOn(console, "warn").mockImplementation(() => {});
-    try {
-      expect(await ensureInitialAdmin(test.ctx)).toBe(false);
-    } finally {
-      warn.mockRestore();
-    }
+    expect(await ensureInitialAdmin(test.ctx)).toBe(false);
+    expect(test.logs).toEqual([expect.objectContaining({ level: "warn", area: "config", message: "auth.initial_admin needs both email and password; ignoring it" })]);
     expect(test.ctx.db.$client.query("SELECT count(*) AS n FROM user").get()).toEqual({ n: 0 });
   });
 

@@ -4,6 +4,7 @@ import { banInputSchema, inviteListQuerySchema, userListQuerySchema } from "@ris
 import { categoryInputSchema, categoryPatchSchema } from "@risu/shared/category";
 import { instanceSettingsPatchSchema } from "@risu/shared/instance";
 import { labelInputSchema, labelPatchSchema } from "@risu/shared/label";
+import { logListQuerySchema } from "@risu/shared/log";
 import { reportActionSchema, reportListQuerySchema } from "@risu/shared/report";
 import { z } from "zod";
 import { adminOverview, adminSettings } from "../admin/overview";
@@ -16,6 +17,7 @@ import { updateSettings } from "../instance/settings";
 import { revokeOpenInvite } from "../invites/adminInvites";
 import { listInvites } from "../invites/invites";
 import { createLabel, deleteLabel, updateLabel } from "../labels/labels";
+import { listLogEntries } from "../logging/logQueries";
 import { dismissReport, getReport, listReports, makeReportedPrivate, resolveReport, suspendReportedOwner } from "../reports/adminReports";
 import { defineTool, toolResult } from "./defineTool";
 
@@ -70,10 +72,19 @@ const updateLabelInput = z.object({
 const listReportsInput = reportListQuerySchema.extend({
   status: reportListQuerySchema.shape.status.describe("open (default), resolved, dismissed, or closed for resolved and dismissed together"),
 });
+const listLogsInput = logListQuerySchema.extend({
+  level: logListQuerySchema.shape.level.describe("Only entries of exactly this level"),
+  minLevel: logListQuerySchema.shape.minLevel.describe("This level and the more severe ones, e.g. warn for warnings and errors"),
+  area: logListQuerySchema.shape.area.describe("Only entries of this part of the server"),
+  from: logListQuerySchema.shape.from.describe("Only entries at or after this time, ISO 8601"),
+  to: logListQuerySchema.shape.to.describe("Only entries before this time, ISO 8601"),
+  q: logListQuerySchema.shape.q.describe("Search text: matches the message and the details"),
+});
+
 const reportActionInput = reportActionSchema.extend({ id: reportId, note: reportActionSchema.shape.note.describe("A note for the other admins about what was done") });
 
 /**
- * The admin area: users, invites, instance settings, categories, labels, reports and backups (admins only). Role
+ * The admin area: users, invites, instance settings, categories, labels, reports, backups and logs (admins only). Role
  * changes and new sign-up invites stay in the web app, so a leaked key cannot make itself an admin account.
  */
 export function registerAdminTools(server: McpServer, caller: McpCaller): void {
@@ -84,6 +95,7 @@ export function registerAdminTools(server: McpServer, caller: McpCaller): void {
   registerLabelTools(server, caller);
   registerReportTools(server, caller);
   registerBackupTools(server, caller);
+  registerLogTools(server, caller);
 }
 
 function registerInstanceTools(server: McpServer, caller: McpCaller): void {
@@ -444,6 +456,29 @@ function registerBackupTools(server: McpServer, caller: McpCaller): void {
       limitAction(ctx, `backup-create:user:${user.id}`, rateLimits.backupCreate);
       const backup = await createBackup(ctx);
       return toolResult(`Created backup ${backup.name}`, { ...backup });
+    }
+  );
+}
+
+/** Reading only: the download of the whole log stays in the web app (see lib/apiKeys/access.ts) */
+function registerLogTools(server: McpServer, caller: McpCaller): void {
+  const { ctx } = caller;
+
+  defineTool(
+    server,
+    caller,
+    "list_logs",
+    {
+      title: "List recent log entries",
+      description: "Lists the server's recent log entries, newest first: sign-ins, admin actions, webhook deliveries, backups, errors. Secrets in the details are redacted.",
+      scope: "admin:read",
+      input: listLogsInput,
+      readOnly: true,
+      admin: true,
+    },
+    (query) => {
+      const page = listLogEntries(ctx.db, query);
+      return toolResult(`${page.total} log entries, page ${page.page}`, { ...page });
     }
   );
 }

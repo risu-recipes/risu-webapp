@@ -6,34 +6,49 @@ import { DatabaseNewerError } from "./db/migrate";
 import { ensureInitialAdmin } from "./lib/auth/initialAdmin";
 import { loadConfig } from "./lib/config/loadConfig";
 import { ConfigError } from "./lib/config/sources";
+import { consoleLogger, createLogger } from "./lib/logging/logger";
 import { startDailyFill } from "./lib/mealPlan/fill";
+import { appVersion } from "./lib/version";
 import { createShutdown } from "./shutdown";
 
 async function main() {
   let config;
+  // The level is only known once the config is read, so its warnings wait for the real logger
+  const configWarnings: string[] = [];
   try {
-    config = loadConfig();
+    config = loadConfig(process.env, (message) => configWarnings.push(message));
   } catch (error) {
     if (error instanceof ConfigError) {
-      console.error(error.message);
+      consoleLogger.error("config", error.message);
       process.exit(1);
     }
     throw error;
   }
+  const log = createLogger({ level: config.server.log_level, format: config.server.log_format });
+  for (const warning of configWarnings) {
+    log.warn("config", warning);
+  }
+  log.info("startup", "Starting", { version: appVersion, logLevel: config.server.log_level });
 
   let started;
   try {
-    started = createContext(config);
+    started = createContext(config, { log });
   } catch (error) {
     if (error instanceof DatabaseNewerError) {
-      console.error(error.message);
+      log.error("startup", error.message);
       process.exit(1);
     }
+    log.error("startup", "Starting failed", { error });
     throw error;
   }
   const { ctx, migration } = started;
   if (migration.pending > 0) {
-    console.warn(`Applied ${migration.pending} database migration(s)${migration.backupFile ? `, copy of the old database: ${migration.backupFile}` : ""}`);
+    log.info("startup", `Applied ${migration.pending} database migration(s)`, { migrations: migration.pending });
+    if (migration.backupFile) {
+      log.info("backups", "Copied the database before migrating", { file: migration.backupFile });
+    }
+  } else {
+    log.debug("startup", "The database is up to date");
   }
 
   await ensureInitialAdmin(ctx);
@@ -48,7 +63,7 @@ async function main() {
     // The peer address is what lib/http/clientIp.ts needs to know whether X-Forwarded-For may be believed
     fetch: (request, bunServer) => app.fetch(request, { peerIp: bunServer.requestIP(request)?.address }),
   });
-  console.warn(`API listening on ${server.url}`);
+  log.info("startup", "Listening", { url: server.url.toString(), publicUrl: config.server.public_url });
 
   const stopDailyFill = startDailyFill(ctx);
   const shutdown = createShutdown({
@@ -58,9 +73,12 @@ async function main() {
     stopServer: (force) => server.stop(force),
     closeDatabase: () => closeDatabase(ctx.db),
   });
-  const exitAfterShutdown = () => void shutdown().then(() => process.exit(0));
-  process.on("SIGINT", exitAfterShutdown);
-  process.on("SIGTERM", exitAfterShutdown);
+  const exitAfterShutdown = (signal: string) => {
+    log.info("startup", "Shutting down", { signal });
+    void shutdown().then(() => process.exit(0));
+  };
+  process.on("SIGINT", () => exitAfterShutdown("SIGINT"));
+  process.on("SIGTERM", () => exitAfterShutdown("SIGTERM"));
 }
 
 void main();

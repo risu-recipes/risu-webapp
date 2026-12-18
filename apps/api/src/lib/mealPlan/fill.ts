@@ -11,7 +11,7 @@ import { planFill, takenKey } from "./planFill";
 import { planFor, slotsOf, timezoneOf, toPlanInfo } from "./plans";
 import { fillRulesOf, loadCandidates } from "./pool";
 
-type Ctx = Pick<AppContext, "db" | "config" | "live" | "mailer" | "webhooks">;
+type Ctx = Pick<AppContext, "db" | "config" | "live" | "mailer" | "webhooks" | "log">;
 
 /** How far around a fill the plan is read for the no-repeat filter; the longest no-repeat setting is a year */
 const repeatWindowDays = 366;
@@ -82,7 +82,7 @@ export function runDailyFill(ctx: Ctx, now = new Date(), random?: () => number):
       ctx.db.update(mealPlans).set({ lastFilledOn: range.from }).where(eq(mealPlans.id, plan.id)).run();
       filled += 1;
     } catch (error) {
-      console.error(`Daily meal plan fill failed for plan ${plan.id}`, error);
+      ctx.log.error("meal_plan", "Daily meal plan fill failed for a plan", { planId: plan.id, ownerType: plan.ownerType, error });
     }
   }
   return filled;
@@ -91,10 +91,13 @@ export function runDailyFill(ctx: Ctx, now = new Date(), random?: () => number):
 /** Runs the daily fill now and then every `intervalMs`; returns the function that stops it */
 export function startDailyFill(ctx: Ctx, intervalMs = 60 * 60 * 1000): () => void {
   const run = () => {
+    const started = Date.now();
     try {
-      runDailyFill(ctx);
+      const filled = runDailyFill(ctx);
+      // It runs every hour and usually has nothing to do, which is only worth a line at debug
+      ctx.log.log(filled > 0 ? "info" : "debug", "meal_plan", "Daily meal plan fill done", { filled, durationMs: Date.now() - started });
     } catch (error) {
-      console.error("Daily meal plan fill failed", error);
+      ctx.log.error("meal_plan", "Daily meal plan fill failed", { error });
     }
   };
   run();

@@ -11,7 +11,7 @@ import { isBanned } from "../auth/permissions";
 import { CodedHttpException } from "../http/errors";
 import { listRecipes } from "../recipes/recipes";
 
-type Ctx = Pick<AppContext, "db" | "config" | "images" | "live" | "mailer" | "webhooks">;
+type Ctx = Pick<AppContext, "db" | "config" | "images" | "live" | "mailer" | "webhooks" | "log">;
 
 /**
  * The public profile of a user. Visitors see it only while the admin allows public content (`listRecipes` decides);

@@ -20,6 +20,7 @@
     "./instance": "./src/instance.ts",
     "./label": "./src/label.ts",
     "./live": "./src/live.ts",
+    "./log": "./src/log.ts",
     "./mealPlan": "./src/mealPlan.ts",
     "./notification": "./src/notification.ts",
     "./recipe": "./src/recipe.ts",

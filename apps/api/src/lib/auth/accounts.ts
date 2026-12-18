@@ -10,7 +10,7 @@ import { settleReportsOfUser } from "../reports/reports";
 import { deletedUserId } from "./deletedUser";
 import { isBanned } from "./permissions";
 
-type Ctx = Pick<AppContext, "auth" | "db" | "config" | "images" | "live" | "mailer">;
+type Ctx = Pick<AppContext, "auth" | "db" | "config" | "images" | "live" | "mailer" | "log">;
 type Target = { id: string; role: string };
 
 /** Whether an admin other than `userId` is left who is not banned */

@@ -1,8 +1,11 @@
 import type { ApiError, ErrorCode } from "@risu/shared/errors";
 import type { Context } from "hono";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
+import type { Logger } from "../logging/logger";
 import { HTTPException } from "hono/http-exception";
+import { routePath } from "hono/route";
 import { ZodError } from "zod";
+import { consoleLogger } from "../logging/logger";
 
 const codeByStatus: Record<number, ErrorCode> = {
   400: "validation_failed",
@@ -47,8 +50,14 @@ export function notFoundHandler(c: Context) {
   return errorResponse(c, 404, { error: "not_found" });
 }
 
-/** Turns anything a route throws into the shared error shape */
-export function errorHandler(error: Error, c: Context) {
+/** Turns anything a route throws into the shared error shape; unexpected errors are logged with their stack */
+export function createErrorHandler(log: Logger) {
+  return (error: Error, c: Context) => handleError(error, c, log);
+}
+
+export const errorHandler = createErrorHandler(consoleLogger);
+
+function handleError(error: Error, c: Context, log: Logger) {
   if (error instanceof ZodError) {
     const issues = error.issues.map((issue) => ({ path: issue.path.map((part) => (typeof part === "symbol" ? String(part) : part)), message: issue.message }));
     return errorResponse(c, 400, { error: "validation_failed", message: "The request is not valid", issues });
@@ -62,6 +71,7 @@ export function errorHandler(error: Error, c: Context) {
     // Messages of server errors may leak details, so those stay generic (unless we named the cause ourselves)
     return errorResponse(c, status, { error: code, ...(code !== "internal" && error.message ? { message: error.message } : {}) });
   }
-  console.error(error);
+  // The route pattern, not the path: paths can carry tokens (share links, reset links, calendar feeds)
+  log.error("http", "Unhandled error", { method: c.req.method, route: routePath(c, -1), error });
   return errorResponse(c, 500, { error: "internal" });
 }

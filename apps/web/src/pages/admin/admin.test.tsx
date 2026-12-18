@@ -31,10 +31,10 @@ describe("admin overview", () => {
     expect(screen.getByText("3 open reports")).toBeTruthy();
   });
 
-  it("links to the admin pages, the categories and the labels", async () => {
+  it("links to the admin pages, the logs, the categories and the labels", async () => {
     mocks.getOverview.mockResolvedValue({ users: 1, admins: 1, openInvites: 0, openReports: 0, recipes: 0, storageBytes: 0, version: "1.0.0" });
     renderAdmin();
-    for (const name of ["Users", "Invites", "Reports", "Backups", "Instance settings", "Categories", "Labels"]) {
+    for (const name of ["Users", "Invites", "Reports", "Backups", "Logs", "Instance settings", "Categories", "Labels"]) {
       expect(await screen.findByRole("option", { name: new RegExp(name) })).toBeTruthy();
     }
   });

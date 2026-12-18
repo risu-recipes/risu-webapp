@@ -17,7 +17,7 @@ import { ownerOf } from "../users/owners";
 import { emitRecipeEvent } from "../webhooks/events";
 import { closeOpenReports, closeOpenReportsOfOwner, displayNameOf } from "./reports";
 
-type Ctx = Pick<AppContext, "auth" | "db" | "config" | "images" | "live" | "mailer" | "webhooks">;
+type Ctx = Pick<AppContext, "auth" | "db" | "config" | "images" | "live" | "mailer" | "webhooks" | "log">;
 type Db = Ctx["db"];
 
 function statusWhere(status: ReportStatusFilter) {

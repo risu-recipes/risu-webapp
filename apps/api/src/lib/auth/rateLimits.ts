@@ -25,6 +25,7 @@ export const rateLimits = {
   calendarFeed: { window: 60, max: 30 },
   backupCreate: { window: 900, max: 5 },
   backupDownload: { window: 60, max: 10 },
+  logDownload: { window: 60, max: 10 },
   dataExport: { window: 900, max: 5 },
   /** Per email address, whether or not it has an account */
   resetMail: { window: 60 * 60, max: 3 },

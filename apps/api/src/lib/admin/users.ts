@@ -15,7 +15,7 @@ import { CodedHttpException } from "../http/errors";
 import { escapeLike } from "../search/escapeLike";
 import { recipeCountsByUser } from "./userCounts";
 
-type Ctx = Pick<AppContext, "auth" | "db" | "config" | "images" | "live" | "mailer">;
+type Ctx = Pick<AppContext, "auth" | "db" | "config" | "images" | "live" | "mailer" | "log">;
 type UserRow = typeof userTable.$inferSelect;
 
 function toAdminUser(row: UserRow, recipeCount: number): AdminUser {

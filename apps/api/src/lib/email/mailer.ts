@@ -1,4 +1,5 @@
 import type { loadConfig } from "../config/loadConfig";
+import type { Logger } from "../logging/logger";
 import { createSmtpMailer } from "./smtpMailer";
 
 export interface MailMessage {
@@ -30,6 +31,6 @@ export const disabledMailer: Mailer = {
   sendMail: () => Promise.reject(new MailError("not_configured")),
 };
 
-export function createMailer(email: ReturnType<typeof loadConfig>["email"]): Mailer {
-  return email.smtp.host ? createSmtpMailer(email) : disabledMailer;
+export function createMailer(email: ReturnType<typeof loadConfig>["email"], log: Logger): Mailer {
+  return email.smtp.host ? createSmtpMailer(email, log) : disabledMailer;
 }

@@ -16,7 +16,7 @@ import { findCollection, ownedCollection, readableCollection } from "./collectio
 import { entryIds, hasOpenEntry, toCollection, toCollectionSummary } from "./collectionView";
 import { collectionSavers, refreshSavedName, savedCollectionItems } from "./savedCollections";
 
-type Ctx = Pick<AppContext, "db" | "config" | "images" | "live" | "mailer" | "webhooks">;
+type Ctx = Pick<AppContext, "db" | "config" | "images" | "live" | "mailer" | "webhooks" | "log">;
 
 /** Tells the owner's and the savers' open devices to reload the collection */
 export function publishChanged(ctx: Ctx, collection: Pick<CollectionRow, "id" | "ownerId">): void {

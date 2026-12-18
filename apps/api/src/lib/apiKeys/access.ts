@@ -37,7 +37,7 @@ interface Rule {
  * refused there whatever its scopes. A new route group is therefore closed to keys until it is added here.
  * Secrets that grant access on their own (the calendar feed, password reset links) are never handed to a key,
  * and neither are steps that cannot be undone (deleting a user, backup files) or that hand out the instance (role
- * changes, sign-up invites). Share links are such a secret too,
+ * changes, sign-up invites), and neither is the log download. Share links are such a secret too,
  * so they have scopes of their own that `recipes:*` does not include.
  */
 const rules: Rule[] = [
@@ -82,6 +82,8 @@ const rules: Rule[] = [
   { prefix: "/api/v1/admin/users", pattern: /^\/api\/v1\/admin\/users\/[^/]+\/?$/, methods: ["DELETE"], requirement: "admin", closed: true },
   { prefix: "/api/v1/admin/backups", requirement: "admin", exact: true },
   { prefix: "/api/v1/admin/backups", requirement: "admin", closed: true },
+  // The whole log in one file (sign-ins with addresses, every admin action) stays in the browser like backup files
+  { prefix: "/api/v1/admin/logs/download", requirement: "admin", exact: true, closed: true },
   { prefix: "/api/v1/admin", requirement: "admin" },
   // Public pages (share links, calendar feeds) answer without any login; the key adds nothing
   { prefix: "/api/v1/shared", requirement: "open", readOnly: true },

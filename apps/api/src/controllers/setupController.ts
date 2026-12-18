@@ -21,10 +21,11 @@ export function getSetupStatus(setup: Setup) {
   return (c: Context) => c.json({ needsSetup: setup.needsSetup() });
 }
 
-export function postSetup(_ctx: AppContext, setup: Setup) {
+export function postSetup(ctx: AppContext, setup: Setup) {
   return async (c: Context) => {
     const body = setupBody.parse(await c.req.json().catch(() => null));
     const { user, headers } = await setup.createFirstAdmin(body);
+    ctx.log.info("startup", "Set up the instance with the first admin account", { userId: user.id, username: user.username });
     // The new account is signed in right away
     for (const cookie of headers.getSetCookie()) {
       c.header("Set-Cookie", cookie, { append: true });

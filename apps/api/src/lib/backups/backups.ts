@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { backupKindOf } from "@risu/shared/backup";
 import { CodedHttpException } from "../http/errors";
 
-type Ctx = Pick<AppContext, "db" | "config">;
+type Ctx = Pick<AppContext, "db" | "config" | "log">;
 
 export function backupDirOf(config: AppContext["config"]): string {
   return join(config.storage.data_dir, "backups");
@@ -36,15 +36,19 @@ export async function createBackup(ctx: Ctx, options: { now?: Date; pause?: () =
     }
     const partial = `${file}.tmp`;
     rmSync(partial, { force: true });
+    const started = Date.now();
     try {
       ctx.db.$client.run("VACUUM INTO ?", [partial]);
       renameSync(partial, file);
     } catch (error) {
       // A full disk can leave a half-written copy that would otherwise stay until the next backup
       rmSync(partial, { force: true });
+      ctx.log.error("backups", "Backup failed", { name, error });
       throw error;
     }
-    return describe(dir, name)!;
+    const backup = describe(dir, name)!;
+    ctx.log.info("backups", "Backup created", { name, sizeBytes: backup.sizeBytes, durationMs: Date.now() - started });
+    return backup;
   } finally {
     running.delete(ctx.db);
   }
@@ -86,4 +90,5 @@ export function backupPath(ctx: Ctx, name: string): { path: string; backup: Back
 
 export function deleteBackup(ctx: Ctx, name: string): void {
   rmSync(backupPath(ctx, name).path);
+  ctx.log.info("backups", "Backup deleted", { name });
 }

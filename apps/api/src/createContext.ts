@@ -1,6 +1,7 @@
 import type { AppContext } from "./context";
 import type { loadConfig } from "./lib/config/loadConfig";
 import type { Mailer } from "./lib/email/mailer";
+import type { Logger } from "./lib/logging/logger";
 import type { WebhookServiceDeps } from "./lib/webhooks/service";
 import { closeDatabase, openDatabase } from "./db/connection";
 import { assertNotNewer, pendingMigrations, runMigrations } from "./db/migrate";
@@ -16,6 +17,8 @@ import { readSettings } from "./lib/instance/settings";
 import { notifyInstanceInviteAccepted } from "./lib/invites/inviteEvents";
 import { seedDefaultLabels } from "./lib/labels/defaultLabels";
 import { createLive } from "./lib/live/live";
+import { createLogger } from "./lib/logging/logger";
+import { createLogStore, retentionOf } from "./lib/logging/logStore";
 import { createDiskStorage } from "./lib/storage/diskStorage";
 import { createWebhookService } from "./lib/webhooks/service";
 
@@ -26,10 +29,13 @@ interface ContextOverrides {
   webhooks?: WebhookServiceDeps;
   /** False for tools that must not change the schema: they check `migration.pending` instead */
   migrate?: boolean;
+  /** The server's logger (index.ts makes it before the context, to log start-up problems); one is made from the config otherwise */
+  log?: Logger;
 }
 
 /** Opens the database, applies pending migrations and wires storage and services; throws `DatabaseNewerError` for a newer database */
 export function createContext(config: Config, overrides: ContextOverrides = {}): { ctx: AppContext; migration: ReturnType<typeof runMigrations> } {
+  const log = overrides.log ?? createLogger({ level: config.server.log_level, format: config.server.log_format });
   const db = openDatabase(config.storage.database_file);
   let migration: ReturnType<typeof runMigrations>;
   try {
@@ -43,22 +49,27 @@ export function createContext(config: Config, overrides: ContextOverrides = {}):
     closeDatabase(db);
     throw error;
   }
+  // A database that still waits for migrations may not have the table yet
+  if (migration.pending === 0 || overrides.migrate !== false) {
+    log.addSink(createLogStore(db, retentionOf(config)));
+  }
   if (overrides.migrate !== false) {
     const locale = mailLocale(undefined, readSettings({ db, config }).defaultLanguage);
     seedDefaultCategories(db, locale);
     seedDefaultLabels(db, locale);
   }
   const storage = createDiskStorage(config.storage.images_dir);
-  const mailer = overrides.mailer ?? createMailer(config.email);
+  const mailer = overrides.mailer ?? createMailer(config.email, log);
   // The auth hooks need the finished context (live and mailer), which needs auth
   let ready: AppContext | undefined;
-  const auth = createAuth(config, db, mailer, {
+  const auth = createAuth(config, db, mailer, log, {
     inviteAccepted: (inviteId, userId) => ready && notifyInstanceInviteAccepted(ready, inviteId, userId),
     sessionEnded: (session) => ready?.live.hub.closeSession(session.id),
     loggedOutEverywhere: (userId) => ready && revokeAllApiKeys(ready, userId),
   });
-  const live = createLive({ resolveTopics: resolveUserTopics(auth, db) });
-  const ctx: AppContext = { config, db, auth, storage, images: createImageService(db, storage), live, mailer, webhooks: createWebhookService({ db, config }, overrides.webhooks) };
+  const live = createLive({ resolveTopics: resolveUserTopics(auth, db) }, log);
+  const webhooks = createWebhookService({ db, config, log }, overrides.webhooks);
+  const ctx: AppContext = { config, db, auth, storage, images: createImageService(db, storage), live, mailer, webhooks, log };
   ready = ctx;
   return { ctx, migration };
 }

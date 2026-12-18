@@ -23,6 +23,7 @@ const adminTools = [
   "list_admin_categories",
   "list_backups",
   "list_invites",
+  "list_logs",
   "list_reports",
   "list_users",
   "make_reported_content_private",
@@ -123,6 +124,27 @@ describe("users", () => {
     expect(await t.toolData(secret, "suspend_user", { id: alice.id, reason: "Spam" })).toMatchObject({ banned: true, banReason: "Spam" });
     expect(await t.toolData(secret, "unsuspend_user", { id: alice.id })).toMatchObject({ banned: false });
     expect(await t.toolData(secret, "revoke_user_sessions", { id: alice.id })).toEqual({ id: alice.id });
+  });
+
+  it("logs each change with the admin and the id it acted on, and no reads", async () => {
+    const { secret, admin, alice } = await t.setupAdmin();
+    t.test.logs.length = 0;
+    await t.toolData(secret, "list_users");
+    await t.toolData(secret, "suspend_user", { id: alice.id, reason: "Spam" });
+    expect(t.test.logs.filter((entry) => entry.area === "admin")).toEqual([
+      expect.objectContaining({ level: "info", message: "Admin action via MCP: suspend_user", fields: { tool: "suspend_user", actorId: admin.id, targetId: alice.id } }),
+    ]);
+  });
+});
+
+describe("logs", () => {
+  it("lists recent entries with filters, redacted, for admin:read", async () => {
+    const { admin } = await t.setup();
+    const reader = await t.createKey(admin, ["admin:read"]);
+    t.test.ctx.log.warn("webhooks", "Webhook delivery failed", { status: 500, token: "abc" });
+    const page = await t.toolData(reader, "list_logs", { area: "webhooks", minLevel: "warn" });
+    expect(page).toMatchObject({ total: 1, page: 1 });
+    expect(page.items[0]).toMatchObject({ level: "warn", area: "webhooks", message: "Webhook delivery failed", fields: { status: 500, token: "[redacted]" } });
   });
 });
 

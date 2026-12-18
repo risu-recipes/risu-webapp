@@ -18,6 +18,7 @@ const AdminLabels = lazyPage(() => import("./admin/labels/labels"), "AdminLabels
 const AdminSettings = lazyPage(() => import("./admin/settings/adminSettings"), "AdminSettings");
 const AdminBackups = lazyPage(() => import("./admin/backups/backups"), "Backups");
 const AdminReports = lazyPage(() => import("./admin/reports/reports"), "Reports");
+const AdminLogs = lazyPage(() => import("./admin/logs/logs"), "Logs");
 const Invites = lazyPage(() => import("./admin/invites/invites"), "Invites");
 const Users = lazyPage(() => import("./admin/users/users"), "Users");
 const AddRecipe = lazyPage(() => import("./addRecipe/addRecipe"), "AddRecipe");
@@ -80,6 +81,7 @@ const routes = createRoutesFromElements(
     <Route path="/admin/labels" element={<AdminLabels />} />
     <Route path="/admin/reports" element={<AdminReports />} />
     <Route path="/admin/backups" element={<AdminBackups />} />
+    <Route path="/admin/logs" element={<AdminLogs />} />
     <Route path="/admin/settings" element={<AdminSettings />} />
     <Route path="/household/join" element={<HouseholdJoin />} />
     <Route path="/u/:username" element={<UserProfilePage />} />

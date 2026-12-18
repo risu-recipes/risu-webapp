@@ -7,14 +7,17 @@ import { getBackupFile, getBackups, postBackup, removeBackup } from "../controll
 import { getAdminCategories, patchCategory, postCategory, removeCategory } from "../controllers/categoriesController";
 import { deleteInvite, getInvites, postInvite } from "../controllers/invitesController";
 import { patchLabel, postLabel, removeLabel } from "../controllers/labelsController";
+import { getLogDownload, getLogs } from "../controllers/logsController";
 import { getAdminReport, getAdminReports, postDismiss, postMakePrivate, postResolve, postSuspendOwner } from "../controllers/reportsController";
 import { requireAdmin } from "../lib/auth/permissions";
 import { rateLimits } from "../lib/auth/rateLimits";
 import { limitRequests } from "../lib/http/rateLimit";
+import { logAdminActions } from "../lib/logging/httpLog";
 
 export function adminRoutes(ctx: AppContext) {
   return new Hono<AppEnv>()
     .use(requireAdmin)
+    .use(logAdminActions(ctx.log))
     .get("/overview", getOverview(ctx))
     .get("/settings", getSettings(ctx))
     .patch("/settings", patchSettings(ctx))
@@ -46,5 +49,7 @@ export function adminRoutes(ctx: AppContext) {
     .get("/backups", getBackups(ctx))
     .post("/backups", limitRequests(ctx, "backup-create", rateLimits.backupCreate), postBackup(ctx))
     .get("/backups/:name", limitRequests(ctx, "backup-download", rateLimits.backupDownload), getBackupFile(ctx))
-    .delete("/backups/:name", removeBackup(ctx));
+    .delete("/backups/:name", removeBackup(ctx))
+    .get("/logs", getLogs(ctx))
+    .get("/logs/download", limitRequests(ctx, "log-download", rateLimits.logDownload), getLogDownload(ctx));
 }

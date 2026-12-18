@@ -66,6 +66,7 @@ doesn't exist yet, **change** = exists and needs changes, **same** = stays as it
 | Labels | `/admin/labels` | new | 3 | Create / edit / delete labels: text, color, icon. Labels have no order: they are listed alphabetically here and everywhere else. Create and edit open in a sheet over the list |
 | Reports | `/admin/reports` | new | 5 | Open / resolved reports on public content: open, make private, dismiss, suspend owner |
 | Backups | `/admin/backups` | new | 7 | "Back up now", list of backups to download, automatic pre-migration copies |
+| Logs | `/admin/logs` | new | 7 | Recent server log entries, newest first: search, minimum level, area, time range (last hour, 24 hours (default), 7 days, everything kept), auto-refresh every 10 seconds, download as text or JSON lines; an entry opens to show its details. Secrets are never logged |
 
 ## Logged-out visitors
 
