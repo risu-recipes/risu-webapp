@@ -1,0 +1,79 @@
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ShareLinks } from "./shareLinks";
+
+const mocks = vi.hoisted(() => ({
+  listRecipeShareLinks: vi.fn(),
+  createShareLink: vi.fn(),
+  revokeShareLink: vi.fn(),
+  toast: { success: vi.fn(), danger: vi.fn() },
+}));
+
+vi.mock("../../api/shareLinks", () => ({
+  listRecipeShareLinks: mocks.listRecipeShareLinks,
+  createShareLink: mocks.createShareLink,
+  revokeShareLink: mocks.revokeShareLink,
+}));
+vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: mocks.toast }));
+
+const link = { id: "l1", recipeId: "r1", createdAt: "2026-12-01T10:00:00.000Z", expiresAt: null, expired: false };
+
+describe("share links of a recipe", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.listRecipeShareLinks.mockResolvedValue([link]);
+  });
+
+  it("lists the existing links with their lifetime", async () => {
+    mocks.listRecipeShareLinks.mockResolvedValue([link, { ...link, id: "l2", expiresAt: "2026-12-10T10:00:00.000Z", expired: true }]);
+    render(<ShareLinks recipeId="r1" />);
+    const list = await screen.findByRole("list", { name: "Links of this recipe" });
+    expect(within(list).getAllByRole("listitem")).toHaveLength(2);
+    expect(list.textContent).toContain("Created 1 Dec 2026 · no expiry");
+    expect(list.textContent).toContain("expired 10 Dec 2026");
+  });
+
+  it("creates a link that does not expire and shows its url once", async () => {
+    mocks.createShareLink.mockResolvedValue({ link, token: "tok", url: "https://recipes.example.com/s/tok" });
+    render(<ShareLinks recipeId="r1" />);
+    await screen.findByRole("list", { name: "Links of this recipe" });
+    fireEvent.click(screen.getByRole("button", { name: "Create link" }));
+    const created = await screen.findByRole("region", { name: "Your new link" });
+    expect(created.textContent).toContain("https://recipes.example.com/s/tok");
+    expect(mocks.createShareLink).toHaveBeenCalledWith("r1", {});
+    fireEvent.click(within(created).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("region", { name: "Your new link" })).toBeNull();
+  });
+
+  it("creates a link with an expiry", async () => {
+    mocks.createShareLink.mockResolvedValue({ link, token: "tok", url: "https://x/s/tok" });
+    render(<ShareLinks recipeId="r1" />);
+    await screen.findByRole("list", { name: "Links of this recipe" });
+    fireEvent.click(screen.getByRole("button", { name: /Link works for/ }));
+    fireEvent.click(await screen.findByRole("option", { name: "7 days" }));
+    fireEvent.click(screen.getByRole("button", { name: "Create link" }));
+    await waitFor(() => expect(mocks.createShareLink).toHaveBeenCalledWith("r1", { expiresInDays: 7 }));
+  });
+
+  it("revokes a link", async () => {
+    mocks.revokeShareLink.mockResolvedValue(undefined);
+    render(<ShareLinks recipeId="r1" />);
+    fireEvent.click(await screen.findByRole("button", { name: "Revoke" }));
+    await waitFor(() => expect(mocks.revokeShareLink).toHaveBeenCalledWith("r1", "l1"));
+    await waitFor(() => expect(mocks.listRecipeShareLinks).toHaveBeenCalledTimes(2));
+  });
+
+  it("says so without links", async () => {
+    mocks.listRecipeShareLinks.mockResolvedValue([]);
+    render(<ShareLinks recipeId="r1" />);
+    expect(await screen.findByText("No links yet.")).toBeTruthy();
+  });
+
+  it("offers to try again when the links cannot be loaded", async () => {
+    mocks.listRecipeShareLinks.mockRejectedValueOnce(new Error("offline")).mockResolvedValue([link]);
+    render(<ShareLinks recipeId="r1" />);
+    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("list", { name: "Links of this recipe" })).toBeTruthy();
+  });
+});

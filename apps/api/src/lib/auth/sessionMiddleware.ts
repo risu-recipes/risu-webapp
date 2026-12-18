@@ -1,0 +1,55 @@
+import type { MiddlewareHandler } from "hono";
+import type { AppContext } from "../../context";
+import type { Auth } from "./createAuth";
+import type { AppEnv } from "./types";
+import { HTTPException } from "hono/http-exception";
+import { authenticateKey, bearerKeyOf } from "../apiKeys/apiKeys";
+import { consumeRateLimit } from "../http/rateLimit";
+import { rateLimits } from "./rateLimits";
+
+export function sessionOfHeaders(auth: Auth, headers: Headers) {
+  return auth.api.getSession({ headers });
+}
+
+type Ctx = Pick<AppContext, "auth" | "db" | "config">;
+
+/**
+ * Puts the user of the request on it (null for visitors); the guards in permissions.ts decide what that allows.
+ * An `Authorization: Bearer risu_...` header authenticates as the key's user and wins over a cookie; a bad
+ * key is a 401 instead of falling back to the session, and so is any key while `api.enabled` is off. Which
+ * routes a key may reach is access.ts.
+ */
+export function loadSession(ctx: Ctx): MiddlewareHandler<AppEnv> {
+  return async (c, next) => {
+    const secret = bearerKeyOf(c.req.raw.headers);
+    if (secret) {
+      if (!ctx.config.api.enabled) {
+        throw new HTTPException(401, { message: "API keys are turned off on this server" });
+      }
+      const found = authenticateKey(ctx.db, secret);
+      if (!found) {
+        throw new HTTPException(401, { message: "Invalid or expired API key" });
+      }
+      if (ctx.config.auth.rate_limit.enabled) {
+        const result = consumeRateLimit(ctx.db, `risu:api-key:${found.key.id}`, rateLimits.apiKey);
+        if (!result.allowed) {
+          c.header("Retry-After", String(result.retryAfter));
+          throw new HTTPException(429, { message: "Too many requests, try again later" });
+        }
+      }
+      c.set("user", found.user);
+      c.set("session", null);
+      c.set("apiKey", found.key);
+      return next();
+    }
+    const { headers, response: result } = await ctx.auth.api.getSession({ headers: c.req.raw.headers, returnHeaders: true });
+    c.set("user", result?.user ?? null);
+    c.set("session", result?.session ?? null);
+    c.set("apiKey", null);
+    await next();
+    // Better Auth moves the session's end on use; the cookie has to move with it or the browser drops it after `session_days`
+    for (const cookie of headers.getSetCookie()) {
+      c.header("Set-Cookie", cookie, { append: true });
+    }
+  };
+}

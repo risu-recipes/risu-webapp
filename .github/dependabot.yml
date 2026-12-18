@@ -1,0 +1,37 @@
+# Keeps dependencies up to date with one grouped pull request per kind each week.
+# Major updates come one by one, because they often need code changes.
+version: 2
+updates:
+  - package-ecosystem: npm # reads pnpm-lock.yaml for the whole workspace
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+    commit-message:
+      prefix: Update
+
+  - package-ecosystem: github-actions # the actions in .github/workflows, pinned to commits
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: Update
+
+  - package-ecosystem: docker # the base images in the Dockerfile, pinned to digests
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      base-images:
+        patterns: ["*"]
+    commit-message:
+      prefix: Update

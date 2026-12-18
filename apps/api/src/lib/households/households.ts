@@ -1,0 +1,170 @@
+import type { createHouseholdSchema, Household, HouseholdMember, updateHouseholdSchema } from "@risu/shared/household";
+import type { z } from "zod";
+import type { AppContext } from "../../context";
+import type { HouseholdRow } from "../../db/schema";
+import { isOwnAvatarUrl } from "@risu/shared/image";
+import { and, asc, eq, gt, isNull, ne } from "drizzle-orm";
+import { householdInvites, householdMembers, households, shoppingLists, user as userTable } from "../../db/schema";
+import { CodedHttpException } from "../http/errors";
+import { deleteMealPlansOf } from "../mealPlan/plans";
+import { householdIdOf } from "../recipes/permissions";
+import { publishHouseholdChanged } from "./householdEvents";
+
+type Ctx = Pick<AppContext, "db" | "config" | "live">;
+type Db = Ctx["db"];
+
+function membersOf(db: Db, householdId: string, managerUserId: string): HouseholdMember[] {
+  return db
+    .select({ userId: householdMembers.userId, joinedAt: householdMembers.joinedAt, name: userTable.name, username: userTable.username, displayName: userTable.displayName, image: userTable.image })
+    .from(householdMembers)
+    .innerJoin(userTable, eq(userTable.id, householdMembers.userId))
+    .where(eq(householdMembers.householdId, householdId))
+    .orderBy(asc(householdMembers.joinedAt), asc(householdMembers.userId))
+    .all()
+    .map((row) => ({
+      userId: row.userId,
+      username: row.username,
+      displayName: row.displayName || row.name,
+      avatarUrl: isOwnAvatarUrl(row.image) ? row.image : null,
+      role: row.userId === managerUserId ? "manager" : "member",
+      joinedAt: row.joinedAt.toISOString(),
+    }));
+}
+
+function toHousehold(db: Db, row: HouseholdRow, viewerId: string): Household {
+  return {
+    id: row.id,
+    name: row.name,
+    timezone: row.timezone,
+    createdAt: row.createdAt.toISOString(),
+    role: row.managerUserId === viewerId ? "manager" : "member",
+    members: membersOf(db, row.id, row.managerUserId),
+  };
+}
+
+/** The household of a user, or null */
+export function findHouseholdOf(db: Db, userId: string): HouseholdRow | null {
+  const id = householdIdOf(db, userId);
+  return id ? (db.select().from(households).where(eq(households.id, id)).get() ?? null) : null;
+}
+
+export function getHousehold(ctx: Ctx, userId: string): Household | null {
+  const row = findHouseholdOf(ctx.db, userId);
+  return row ? toHousehold(ctx.db, row, userId) : null;
+}
+
+/** 404 for people outside a household, so the answer does not reveal which households exist */
+export function requireHousehold(db: Db, userId: string): HouseholdRow {
+  const row = findHouseholdOf(db, userId);
+  if (!row) {
+    throw new CodedHttpException(404, "not_found", "You are not in a household");
+  }
+  return row;
+}
+
+/** The household of a user who manages it; 404 outside a household, 403 for plain members */
+export function requireManagedHousehold(db: Db, userId: string): HouseholdRow {
+  const row = requireHousehold(db, userId);
+  if (row.managerUserId !== userId) {
+    throw new CodedHttpException(403, "forbidden", "Only the manager can do this");
+  }
+  return row;
+}
+
+/** An open invite stops working when its creator no longer manages the household */
+export function revokeOpenInvitesBy(db: Pick<Db, "update">, householdId: string, userId: string, now = new Date()): void {
+  db.update(householdInvites)
+    .set({ revokedAt: now })
+    .where(and(eq(householdInvites.householdId, householdId), eq(householdInvites.createdBy, userId), isOpenInvite(now)))
+    .run();
+}
+
+export function isOpenInvite(now: Date) {
+  return and(isNull(householdInvites.usedAt), isNull(householdInvites.declinedAt), isNull(householdInvites.revokedAt), gt(householdInvites.expiresAt, now));
+}
+
+export function assertNotInHousehold(db: Pick<Db, "select">, userId: string): void {
+  if (householdIdOf(db, userId)) {
+    throw new CodedHttpException(409, "already_in_household", "You are already in a household");
+  }
+}
+
+export function createHousehold(ctx: Ctx, userId: string, input: z.output<typeof createHouseholdSchema>): Household {
+  const { db } = ctx;
+  const row = db.transaction((tx) => {
+    assertNotInHousehold(tx, userId);
+    const created = tx
+      .insert(households)
+      .values({ name: input.name, timezone: input.timezone ?? ctx.config.server.timezone, managerUserId: userId })
+      .returning()
+      .get();
+    tx.insert(householdMembers).values({ householdId: created.id, userId }).run();
+    return created;
+  });
+  publishHouseholdChanged(ctx, null, [userId]);
+  return toHousehold(db, row, userId);
+}
+
+export function updateHousehold(ctx: Ctx, userId: string, patch: z.output<typeof updateHouseholdSchema>): Household {
+  const { db } = ctx;
+  const current = requireManagedHousehold(db, userId);
+  const row = db.update(households).set(patch).where(eq(households.id, current.id)).returning().get();
+  publishHouseholdChanged(ctx, row.id);
+  return toHousehold(db, row, userId);
+}
+
+/** Drops the membership; the last member takes the household (and its shopping list) with them */
+function removeMembership(ctx: Ctx, household: HouseholdRow, memberId: string): void {
+  ctx.db.transaction((tx) => {
+    tx.delete(householdMembers).where(eq(householdMembers.userId, memberId)).run();
+    const remaining = tx.select({ userId: householdMembers.userId }).from(householdMembers).where(eq(householdMembers.householdId, household.id)).get();
+    if (remaining) {
+      revokeOpenInvitesBy(tx, household.id, memberId);
+    } else {
+      tx.delete(shoppingLists).where(and(eq(shoppingLists.ownerType, "household"), eq(shoppingLists.ownerId, household.id))).run();
+      deleteMealPlansOf(tx, "household", household.id);
+      tx.delete(households).where(eq(households.id, household.id)).run();
+    }
+  });
+  publishHouseholdChanged(ctx, household.id, [memberId]);
+  // Their open connections still listen to the household; they reconnect without it
+  ctx.live.hub.closeUser(memberId);
+}
+
+/** A manager hands the role over first, unless they are the last one in the household */
+export function leaveHousehold(ctx: Ctx, userId: string): void {
+  const household = requireHousehold(ctx.db, userId);
+  if (household.managerUserId === userId) {
+    const others = ctx.db.select({ userId: householdMembers.userId }).from(householdMembers).where(and(eq(householdMembers.householdId, household.id), ne(householdMembers.userId, userId))).all();
+    if (others.length > 0) {
+      throw new CodedHttpException(409, "manager_must_hand_over", "Hand the manager role to another member before you leave");
+    }
+  }
+  removeMembership(ctx, household, userId);
+}
+
+export function removeMember(ctx: Ctx, managerId: string, memberId: string): Household {
+  const household = requireManagedHousehold(ctx.db, managerId);
+  if (memberId === managerId) {
+    throw new CodedHttpException(409, "manager_must_hand_over", "Hand the manager role over and leave instead");
+  }
+  if (householdIdOf(ctx.db, memberId) !== household.id) {
+    throw new CodedHttpException(404, "not_found", "Member not found");
+  }
+  removeMembership(ctx, household, memberId);
+  return toHousehold(ctx.db, household, managerId);
+}
+
+export function handOverManager(ctx: Ctx, managerId: string, memberId: string): Household {
+  const { db } = ctx;
+  const household = requireManagedHousehold(db, managerId);
+  if (memberId === managerId || householdIdOf(db, memberId) !== household.id) {
+    throw new CodedHttpException(404, "not_found", "Member not found");
+  }
+  db.transaction((tx) => {
+    tx.update(households).set({ managerUserId: memberId }).where(eq(households.id, household.id)).run();
+    revokeOpenInvitesBy(tx, household.id, managerId);
+  });
+  publishHouseholdChanged(ctx, household.id);
+  return toHousehold(db, { ...household, managerUserId: memberId }, managerId);
+}

@@ -1,0 +1,124 @@
+# REST API
+
+Everything the web app does goes through the REST API under `/api/v1`, and you can use it from your own scripts too.
+This is version 1. Within `v1` we only add things (new routes, new optional fields); a breaking change would come as `/api/v2`,
+with `v1` kept running for a while.
+
+- **Spec:** `<public_url>/api/v1/openapi.json` (OpenAPI 3.1, public, cached for an hour, `ETag` supported)
+- **Docs page:** `<public_url>/api/docs`, a plain HTML list of every route with its parameters, bodies and the scope a key needs.
+  It needs no JavaScript and loads nothing from other sites.
+- **Switch off:** `api.docs_enabled: false` (`RISU_API_DOCS_ENABLED=false`) answers 404 on both. The API itself keeps working.
+
+Not in the spec: sign-in (`/api/auth/*`, Better Auth), the live update stream (`/api/v1/live`) and the MCP endpoint
+(see [MCP](mcp.md)).
+
+The spec is generated from the same zod schemas the API validates with, and a test fails when a route is missing from it
+(`apps/api/src/lib/openapi/`). Answers whose shape is not spelled out yet show as a plain JSON object.
+
+## Authenticate
+
+A route takes either the session cookie (what the web app uses) or a personal API key.
+
+1. In the settings, create an API key. Pick only the scopes the script needs; set an expiry if it is temporary.
+2. Copy the secret (`risu_...`). It is shown once and cannot be read again; lose it and you create a new key.
+   A key works until it expires or is revoked. "Log out everywhere else" in the security settings (and "Log out
+   everywhere" by an admin) revokes all of a user's keys; changing or resetting the password does not.
+   While `api.enabled` is off on the server every key gets `401` (the public instance info at `/api/v1/instance` says
+   `apiEnabled`, `mcpEnabled` and `webhooksEnabled`, and the settings grey out what is off).
+3. Send it as a bearer token:
+
+```sh
+curl -H "Authorization: Bearer risu_..." https://recipes.example.com/api/v1/recipes
+```
+
+### Scopes
+
+| Scope | Allows |
+|---|---|
+| `recipes:read` | Reading recipes, collections, saved recipes, discover, images, categories, labels and public profiles |
+| `recipes:write` | Creating, changing and deleting recipes and collections, uploads, ratings, cooked entries, saving, reporting a recipe or collection |
+| `share_links:read`, `share_links:write` | Listing your share links, and creating and revoking them. A share link is a public URL, so `recipes:write` does not include it |
+| `shopping_list:read`, `shopping_list:write` | The shopping list |
+| `meal_plan:read`, `meal_plan:write` | The meal plan (not the calendar feed link, which is a secret) |
+| `household:read`, `household:write` | Your household, its members and invites (joining by an invite link stays in the browser) |
+| `profile:read`, `profile:write` | Your profile (with your username), avatar and preferences, and checking whether a username is free |
+| `notifications:read`, `notifications:write` | Your notifications and their settings |
+| `admin:read`, `admin:write` | The admin area. Only admins can create keys with these scopes, such keys must have an expiry, and the admin role is checked on every request |
+
+Every operation in the spec names what it needs in `x-required-scope`. Routes with `null` there are session only: sign-in,
+password and two-factor, account deletion, the data export, the calendar feed link, webhooks, the key management
+itself, and in the admin area changing a user's role, creating sign-up invites, password reset links, marking an email
+as verified, deleting users and backup files. A key is refused on them
+whatever its scopes (`403 forbidden`). A key without the needed scope gets `403 insufficient_scope`.
+Public read-only routes (health, instance, shared recipes, calendar feeds, the spec) need no scope, and `/api/v1/openapi.json`
+answers to any valid key; `GET /api/v1/me` needs `profile:read`. The table lives in `apps/api/src/lib/apiKeys/access.ts`, and new
+route groups stay closed to keys until they are added there.
+
+### Live updates
+
+`GET /api/v1/live` is a server-sent event stream that tells open apps what to reload (`changed` events with a resource
+name, an id or a version, never content). A key needs at least one read scope and only gets events about what its scopes
+can read: `recipe`, `collection`, `categories` and `labels` with `recipes:read`, `shoppingList` with `shopping_list:read`,
+`mealPlan` with `meal_plan:read`, `household` and `householdInvites` with `household:read`, and `notifications` (with the
+unread count) with `notifications:read`. A key that can read none of these gets `403`. A session gets every event.
+The topics are chosen when the stream opens, so the server ends it when access changes: when its session signs out or is
+revoked, its key is revoked, or the user is banned, deleted, or leaves or is removed from their household. Clients reconnect
+and get the topics they may have now.
+
+## Examples
+
+```sh
+# Search public recipes
+curl "https://recipes.example.com/api/v1/discover?q=lasagne&sort=relevance"
+
+# Your own recipes, newest first, 20 per page (needs recipes:read)
+curl -H "Authorization: Bearer risu_..." \
+  "https://recipes.example.com/api/v1/recipes?scope=mine&sort=newest&pageSize=20"
+
+# Create a recipe (needs recipes:write); send the whole recipe, unset fields get defaults
+curl -X POST -H "Authorization: Bearer risu_..." -H "Content-Type: application/json" \
+  -d '{"title":"Pancakes","language":"en","amountsTo":{"amount":4,"unit":"servings"}}' \
+  https://recipes.example.com/api/v1/recipes
+
+# Add a manual item to the shopping list (needs shopping_list:write)
+curl -X POST -H "Authorization: Bearer risu_..." -H "Content-Type: application/json" \
+  -d '{"name":"Milk","amount":1,"unit":"l"}' \
+  https://recipes.example.com/api/v1/shopping-list/items
+
+# A public profile by username (recipe owners carry their username)
+curl -H "Authorization: Bearer risu_..." https://recipes.example.com/api/v1/users/by-username/anna/profile
+
+# Upload a cover image: the bytes are the body
+curl -X PUT -H "Authorization: Bearer risu_..." -H "Content-Type: image/jpeg" \
+  --data-binary @cover.jpg https://recipes.example.com/api/v1/recipes/<id>/cover
+```
+
+Lists answer `{ "items": [...], "total": 0, "page": 1, "pageSize": 50 }`; pass `page` and `pageSize`.
+
+Replacing a recipe (`PUT /api/v1/recipes/<id>`) takes an optional `baseUpdatedAt` beside the recipe's fields: the
+`updatedAt` of the version you read. If the recipe changed since, the answer is `409 recipe_changed` and nothing is saved,
+so you do not overwrite someone else's newer edit. Without it, the last save wins.
+
+## Errors
+
+Every error of `/api/v1` has the same shape:
+
+```json
+{ "error": "validation_failed", "message": "The request is not valid", "issues": [{ "path": ["title"], "message": "Too small" }] }
+```
+
+Decide on `error`, not on `message` (which is English and for people). Codes: `not_found`, `unauthorized`, `forbidden`,
+`conflict`, `validation_failed`, `rate_limited`, `internal`, `insufficient_scope`, and the specific causes the web app reacts
+to (`email_not_configured`, `email_failed`, `wrong_password`, `reauth_required`, `last_admin`, `already_in_household`,
+`manager_must_hand_over`, `unsupported_image`, `image_too_large`, `share_link_limit`, `recipe_changed`, `username_taken`). The status codes are the usual ones: 400 or 422 for a bad
+request, 401, 403, 404, 409, 429, 500.
+
+## Rate limits
+
+Every API key is limited to 120 requests per 60 seconds (when `auth.rate_limit.enabled` is on). Over the limit you get
+`429 rate_limited` and a `Retry-After` header (seconds). On top of that, limits apply per client address to the sensitive routes:
+sign-in, sign-up, 2FA codes and password resets, the setup route, invite and username checks, the data export, account deletion, shared recipe
+pages and calendar feeds, to reports, "make public" requests, picture uploads (30 per 10 minutes) and the webhook test button
+(10 a minute) per user, and to household invites (20 per day) per household.
+Switch limiting off with `auth.rate_limit.enabled: false`; behind a reverse proxy set `server.trusted_proxies`
+(see [configuration](configuration.md)).

@@ -1,0 +1,84 @@
+import type { createAuthMiddleware } from "better-auth/api";
+import type { Db } from "../../db/connection";
+import { APIError, getSessionFromCtx, isAPIError } from "better-auth/api";
+import { eq } from "drizzle-orm";
+import { rateLimit } from "../../db/schema";
+
+/** Wrong passwords for one address within `windowSeconds` that lock its password checks for `windowSeconds` */
+export const passwordLockout = { maxFailures: 10, windowSeconds: 15 * 60 };
+
+// Keyed by the address, not the account, so an address without an account locks the same way and the lock tells nothing
+const keyOf = (email: string) => `risu:password-lock:${email.trim().toLowerCase()}`;
+
+/**
+ * The failures live in the shared `rate_limit` table: `lastRequest` is the start of the window, and moves to the
+ * failure that reached the limit, so the lock lasts the full window from there.
+ */
+export function isPasswordLocked(db: Db, email: string, now = Date.now()): boolean {
+  const row = db.select().from(rateLimit).where(eq(rateLimit.key, keyOf(email))).get();
+  return Boolean(row && row.count >= passwordLockout.maxFailures && now - row.lastRequest < passwordLockout.windowSeconds * 1000);
+}
+
+export function recordPasswordFailure(db: Db, email: string, now = Date.now()): void {
+  const key = keyOf(email);
+  db.transaction((tx) => {
+    const row = tx.select().from(rateLimit).where(eq(rateLimit.key, key)).get();
+    if (!row) {
+      tx.insert(rateLimit).values({ id: crypto.randomUUID(), key, count: 1, lastRequest: now }).run();
+      return;
+    }
+    if (now - row.lastRequest >= passwordLockout.windowSeconds * 1000) {
+      tx.update(rateLimit).set({ count: 1, lastRequest: now }).where(eq(rateLimit.id, row.id)).run();
+      return;
+    }
+    const count = row.count + 1;
+    tx.update(rateLimit)
+      .set({ count, ...(count === passwordLockout.maxFailures ? { lastRequest: now } : {}) })
+      .where(eq(rateLimit.id, row.id))
+      .run();
+  });
+}
+
+export function clearPasswordFailures(db: Db, email: string): void {
+  db.delete(rateLimit).where(eq(rateLimit.key, keyOf(email))).run();
+}
+
+type HookContext = Parameters<Parameters<typeof createAuthMiddleware>[0]>[0];
+
+const signInPath = "/sign-in/email";
+const changePasswordPath = "/change-password";
+
+async function checkedEmail(ctx: HookContext): Promise<string | undefined> {
+  if (ctx.path === signInPath) {
+    return typeof ctx.body?.email === "string" ? ctx.body.email : undefined;
+  }
+  if (ctx.path === changePasswordPath) {
+    return (ctx.context.session ?? (await getSessionFromCtx(ctx)))?.user.email;
+  }
+  return undefined;
+}
+
+/** Before hook: refuses the password check of a locked address, even with the right password */
+export async function refuseLockedPassword(db: Db, ctx: HookContext): Promise<void> {
+  const email = await checkedEmail(ctx);
+  if (email && isPasswordLocked(db, email)) {
+    throw new APIError("TOO_MANY_REQUESTS", { message: "Too many wrong passwords. Try again in 15 minutes.", code: "PASSWORD_LOCKED" });
+  }
+}
+
+/** After hook: counts a wrong password, and forgets the count after the right one */
+export async function countPasswordCheck(db: Db, ctx: HookContext): Promise<void> {
+  const email = await checkedEmail(ctx);
+  if (!email) {
+    return;
+  }
+  const returned = ctx.context.returned;
+  if (!isAPIError(returned)) {
+    clearPasswordFailures(db, email);
+    return;
+  }
+  const wrong = ctx.path === signInPath ? returned.statusCode === 401 : returned.body?.code === "INVALID_PASSWORD";
+  if (wrong) {
+    recordPasswordFailure(db, email);
+  }
+}

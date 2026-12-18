@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Recipe: my own</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.hb{position:absolute;top:14px;width:40px;height:40px;border:0;border-radius:9px;background:#2d2925;color:#f4efe8;display:flex;align-items:center;justify-content:center}
+.cat{height:24px;padding:0 8px;border-radius:9px;background:#201d1a;font-size:12px;font-weight:500;display:inline-flex;align-items:center}
+.tile{border-radius:12px;background:#211e1a;padding:8px 10px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.tl{font-size:12px;line-height:16px;color:#b5aca1}
+.tv{font-size:15px;line-height:20px;font-weight:600;white-space:nowrap}
+.lbl{margin:0;font-size:12px;line-height:16px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#b5aca1}
+.row{display:flex;align-items:center;gap:12px;min-height:48px;border-bottom:1px solid #2a2622}
+.av{width:32px;height:32px;flex:none;border-radius:6px;background:#2d2925;color:#b5aca1;display:flex;align-items:center;justify-content:center}
+.nm{flex:1;min-width:0;font-size:16px}
+.nm span{color:#b5aca1;font-size:14px}
+.am{font-size:16px;font-weight:600}
+.seg{flex:1;height:24px;border:0;border-radius:7px;background:transparent;color:#b5aca1;font:500 13px Inter,sans-serif}
+</style>
+</helmet>
+<div style="width:390px;height:1426px;display:flex;flex-direction:column;overflow:hidden;background:#131210;color:#f4efe8;font-family:Inter,system-ui,sans-serif">
+  <div style="position:relative;height:256px;flex:none;background:#584535;color:#e5a375;display:flex;align-items:center;justify-content:center">
+    <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 2-2.3 2.3a3 3 0 0 0 0 4.2l1.8 1.8a3 3 0 0 0 4.2 0L22 8"/><path d="M15 15 3.3 3.3a4.2 4.2 0 0 0 0 6l7.3 7.3c.7.7 2 .7 2.8 0L15 15Zm0 0 7 7"/><path d="m2.1 21.8 6.4-6.3"/><path d="m19 5-7 7"/></svg>
+    <a href="#" aria-label="Back" class="hb" style="left:16px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></a>
+    <button aria-label="Edit recipe" class="hb" style="right:64px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/></svg></button>
+    <button aria-label="More: share link, collection, labels, delete" class="hb" style="right:16px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></svg></button>
+  </div>
+  <div style="position:relative;margin-top:-24px;flex:1;border-radius:12px 12px 0 0;background:#131210;padding:16px 20px 24px;display:flex;flex-direction:column;gap:20px">
+    <div style="display:flex;flex-direction:column">
+      <div style="display:flex;align-items:center;gap:6px">
+        <span class="cat">Dinner</span><span class="cat">Lunch</span>
+        <span style="display:inline-flex;align-items:center;gap:4px;color:#4ade80;font-size:12px;font-weight:600;margin-left:2px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528"/></svg>To try</span>
+      </div>
+      <h1 style="margin:8px 0 0;font:700 30px/38px 'Bricolage Grotesque',system-ui,sans-serif;letter-spacing:-0.02em">Chili Miso Pork Noodles</h1>
+      <p style="margin:12px 0 0;font-size:15px;line-height:20px;color:#b5aca1">Ground pork caramelized until sticky and dark, tossed with egg noodles in a deep umami miso-chili sauce.</p>
+      <p style="margin:12px 0 0;font-size:14px;line-height:20px;color:#b5aca1">Source: <a href="#" style="color:#f0a53a;font-weight:500;text-decoration:none">Chef Fatty ↗</a></p>
+      <div style="margin-top:14px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px">
+        <div class="tile"><span class="tl">Prep</span><span class="tv">5 min</span></div>
+        <div class="tile"><span class="tl">Cook</span><span class="tv">15 min</span></div>
+        <div class="tile"><span class="tl">Level</span><span class="tv">Easy</span></div>
+        <div class="tile"><span class="tl">Rating</span><span class="tv" style="color:#f0a53a;display:flex;align-items:center;gap:4px"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/></svg>4</span></div>
+      </div>
+      <div style="margin-top:8px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.45fr);gap:8px">
+        <div class="tile" style=""><span class="tl">Community</span><span class="tv"><span style="color:#f0a53a">★ 4.6</span> <span style="font-weight:400;color:#b5aca1;font-size:13px">(12)</span></span></div>
+        <div class="tile" style="flex-direction:row;align-items:center;gap:8px;">
+          <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span class="tl">Cooked 4×</span><span class="tv">24 Nov</span></div>
+          <button style="height:32px;padding:0 10px;border:0;border-radius:9px;background:#2d2925;color:#f4efe8;font:600 13px Inter,sans-serif;display:flex;align-items:center;gap:4px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Cooked it</button>
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <div role="tablist" aria-label="Recipe" style="height:40px;box-sizing:border-box;padding:4px;border-radius:8px;background:#2d2925;display:flex">
+        <button role="tab" aria-selected="true" style="flex:1;border:0;border-radius:9px;background:#48423b;color:#f4efe8;font:500 14px Inter,sans-serif">Ingredients</button>
+        <button role="tab" aria-selected="false" style="flex:1;border:0;border-radius:9px;background:transparent;color:#b5aca1;font:500 14px Inter,sans-serif">Steps · 9</button>
+      </div>
+      <div style="padding:0 8px;display:flex;flex-direction:column;gap:12px">
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <p style="margin:0;font-size:16px;font-weight:600">Servings <span style="font-weight:400;font-size:14px;color:#b5aca1">· servings</span></p>
+          <div style="display:flex;align-items:center;height:34px;border:1px solid #3a3530;border-radius:9px;background:#1c1a17">
+            <button aria-label="Fewer servings" style="width:40px;height:100%;border:0;background:transparent;color:#f4efe8;font-size:20px">−</button>
+            <span style="width:64px;height:100%;border-left:1px solid #3a3530;border-right:1px solid #3a3530;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:600">2</span>
+            <button aria-label="More servings" style="width:40px;height:100%;border:0;background:transparent;color:#f4efe8;font-size:20px">+</button>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column">
+          <p class="lbl" style="margin-top:4px">Pork</p>
+          <div class="row"><span class="av" style="background:#5a2a2a"></span><span class="nm">Ground pork</span><span class="am">450 g</span></div>
+          <div class="row"><span class="av"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="8" cy="15" r="4"/><circle cx="16" cy="15" r="4"/><circle cx="12" cy="7" r="4"/></svg></span><span class="nm">Neutral oil</span><span class="am">1 tsp</span></div>
+          <div class="row"><span class="av" style="background:#4a4a46"></span><span class="nm">Salt</span><span class="am">to taste</span></div>
+          <div class="row"><span class="av" style="background:#5a5246"></span><span class="nm">Garlic <span>· minced</span></span><span class="am">5 cloves</span></div>
+          <div class="row"><span class="av"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="8" cy="15" r="4"/><circle cx="16" cy="15" r="4"/><circle cx="12" cy="7" r="4"/></svg></span><span class="nm">White miso paste</span><span class="am">1 tbsp</span></div>
+          <div class="row" style="border-bottom:0"><span class="av"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="8" cy="15" r="4"/><circle cx="16" cy="15" r="4"/><circle cx="12" cy="7" r="4"/></svg></span><span class="nm">Chili crisp</span><span class="am">2 tbsp</span></div>
+          <p class="lbl" style="margin-top:20px">Noodles</p>
+          <div class="row" style="border-bottom:0"><span class="av" style="background:#6a4a2a"></span><span class="nm">Egg noodles</span><span class="am">225 g</span></div>
+          <p class="lbl" style="margin-top:20px">To finish</p>
+          <div class="row"><span class="av" style="background:#2f4a2a"></span><span class="nm">Scallions <span>· thinly sliced</span></span><span class="am">to taste</span></div>
+          <div class="row" style="border-bottom:0"><span class="av"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="8" cy="15" r="4"/><circle cx="16" cy="15" r="4"/><circle cx="12" cy="7" r="4"/></svg></span><span class="nm">Sesame seeds <span>· toasted</span></span><span class="am">to taste</span></div>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <p class="lbl">Notes</p>
+        <p style="margin:0;font-size:16px;line-height:24px">Amounts converted from US units: 1 lb pork ≈ 450 g, 8 oz egg noodles ≈ 225 g.</p>
+      </div>
+    </div>
+  </div>
+  <div style="flex:none;background:#1a1815;border-top:1px solid #36312c;padding:12px 16px 24px;display:flex;gap:10px">
+    <button aria-label="Add to shopping list" style="width:40px;height:40px;border:0;border-radius:9px;background:transparent;box-shadow:inset 0 0 0 1px #5c554d;color:#f4efe8;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg></button>
+    <button style="flex:1;height:40px;border:0;border-radius:9px;background:#f0a53a;color:#1a1208;font:600 14px Inter,sans-serif;display:flex;align-items:center;justify-content:center;gap:8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg>Start cooking</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1426}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

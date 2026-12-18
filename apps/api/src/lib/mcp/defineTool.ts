@@ -1,0 +1,93 @@
+import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import type { ApiKeyScope } from "@risu/shared/apiKey";
+import type { z } from "zod";
+import type { AppContext } from "../../context";
+import type { AuthUser } from "../auth/types";
+import { hasScope } from "@risu/shared/apiKey";
+import { HTTPException } from "hono/http-exception";
+import { ZodError } from "zod";
+import { isAdmin } from "../auth/permissions";
+
+/** Who is calling: the user behind the API key and what that key may do */
+export interface McpCaller {
+  ctx: AppContext;
+  user: AuthUser;
+  scopes: readonly ApiKeyScope[];
+}
+
+/** Structured content must be an object, so lists are wrapped (`{ items }`) */
+export type ToolData = Record<string, unknown>;
+
+/** The data for clients that read structured content, and a short text line plus the same data for the ones that only show text */
+export function toolResult(summary: string, data: ToolData): CallToolResult {
+  return { content: [{ type: "text", text: `${summary}\n${JSON.stringify(data)}` }], structuredContent: data };
+}
+
+export function toolError(message: string): CallToolResult {
+  return { isError: true, content: [{ type: "text", text: message }] };
+}
+
+/**
+ * What a model may be told about a failure. Errors we raised on purpose (not found, forbidden, invalid) carry
+ * their message; anything else is logged and stays generic, so internals do not leak.
+ */
+export function describeFailure(error: unknown): string {
+  if (error instanceof ZodError) {
+    return `Invalid input: ${error.issues.map((issue) => `${issue.path.join(".") || "input"}: ${issue.message}`).join("; ")}`;
+  }
+  if (error instanceof HTTPException && error.status < 500 && error.message) {
+    return error.message;
+  }
+  console.error(error);
+  return "Something went wrong on the server";
+}
+
+interface ToolConfig<S extends z.ZodObject> {
+  title: string;
+  description: string;
+  /** The API key scope the tool needs */
+  scope: ApiKeyScope;
+  input: S;
+  /** Whether the tool leaves everything as it is (a hint for clients that confirm writes) */
+  readOnly: boolean;
+  /** Whether a write can delete or overwrite something that was there before */
+  destructive?: boolean;
+  /** Only for admins: checked on every call, since a key outlives a change of role */
+  admin?: boolean;
+}
+
+/** Registers a tool that checks the key's scope first and turns failures into tool errors */
+export function defineTool<S extends z.ZodObject>(
+  server: McpServer,
+  caller: McpCaller,
+  name: string,
+  config: ToolConfig<S>,
+  run: (args: z.output<S>) => CallToolResult | Promise<CallToolResult>
+): void {
+  // The SDK has already validated the arguments against the schema
+  const callback = async (args: z.output<S>): Promise<CallToolResult> => {
+    if (config.admin && !isAdmin(caller.user)) {
+      return toolError(`Only admins can use ${name}.`);
+    }
+    if (!hasScope(caller.scopes, config.scope)) {
+      return toolError(`This API key needs the ${config.scope} scope to use ${name}. Create a key with that scope in the settings.`);
+    }
+    try {
+      return await run(args);
+    } catch (error) {
+      return toolError(describeFailure(error));
+    }
+  };
+  server.registerTool(
+    name,
+    {
+      title: config.title,
+      description: `${config.description} Needs the ${config.scope} scope.`,
+      inputSchema: config.input,
+      annotations: { readOnlyHint: config.readOnly, destructiveHint: config.destructive ?? false, openWorldHint: false },
+    },
+    // The SDK's callback type cannot follow a generic schema
+    callback as never
+  );
+}

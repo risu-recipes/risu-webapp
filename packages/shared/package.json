@@ -1,0 +1,50 @@
+{
+  "name": "@risu/shared",
+  "version": "0.1.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    "./admin": "./src/admin.ts",
+    "./apiKey": "./src/apiKey.ts",
+    "./backup": "./src/backup.ts",
+    "./branding": "./src/branding.ts",
+    "./calendarDate": "./src/calendarDate.ts",
+    "./category": "./src/category.ts",
+    "./collection": "./src/collection.ts",
+    "./errors": "./src/errors.ts",
+    "./export": "./src/export.ts",
+    "./household": "./src/household.ts",
+    "./image": "./src/image.ts",
+    "./instance": "./src/instance.ts",
+    "./label": "./src/label.ts",
+    "./live": "./src/live.ts",
+    "./mealPlan": "./src/mealPlan.ts",
+    "./notification": "./src/notification.ts",
+    "./recipe": "./src/recipe.ts",
+    "./report": "./src/report.ts",
+    "./share": "./src/share.ts",
+    "./shopping": "./src/shopping.ts",
+    "./units": "./src/units.ts",
+    "./user": "./src/user.ts",
+    "./username": "./src/username.ts",
+    "./visuals": "./src/visuals.ts",
+    "./webhook": "./src/webhook.ts"
+  },
+  "scripts": {
+    "test": "vitest run --passWithNoTests",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix"
+  },
+  "devDependencies": {
+    "@risu/eslint-config": "workspace:*",
+    "eslint": "^10.17.0",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  }
+}

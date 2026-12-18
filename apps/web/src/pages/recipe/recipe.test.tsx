@@ -1,0 +1,340 @@
+import type { PublicUser } from "@risu/shared/user";
+import type { Recipe } from "../../models/recipe";
+import { deletedUserId } from "@risu/shared/user";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter, Route, Routes } from "react-router";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { i18n } from "../../i18n/i18n";
+import { makeRecipe } from "../../test/recipeFixtures";
+import { RecipeView } from "./recipe";
+
+const mocks = vi.hoisted(() => ({
+  user: null as Partial<PublicUser> | null,
+  useRecipe: vi.fn(),
+  deleteRecipe: vi.fn(),
+  updateRecipe: vi.fn(),
+  listRecipeShareLinks: vi.fn(),
+  reload: vi.fn(),
+  setRecipeLabels: vi.fn(),
+  listSaved: vi.fn(),
+  saveRecipe: vi.fn(),
+  unsaveRecipe: vi.fn(),
+  copyRecipe: vi.fn(),
+  createReport: vi.fn(),
+  rateRecipe: vi.fn(),
+  toast: { success: vi.fn(), danger: vi.fn() },
+}));
+
+vi.mock("../../contexts/authContext", () => ({ useAuth: () => ({ user: mocks.user, userLoggedIn: mocks.user !== null }) }));
+vi.mock("../../contexts/shoppingListContext", () => ({
+  useShoppingList: () => ({ list: null, addRecipe: vi.fn() }),
+}));
+vi.mock("../../hooks/useRecipe", () => ({ useRecipe: mocks.useRecipe }));
+vi.mock("../../hooks/useLabels", () => ({
+  useLabels: () => ({
+    labels: [
+      { id: "l1", text: "To try", color: "mint", icon: "flag", position: 0 },
+      { id: "l2", text: "Quick", color: "sky", icon: "flag", position: 1 },
+    ],
+    isLoading: false,
+  }),
+}));
+vi.mock("../../hooks/useCooked", () => ({
+  useCooked: () => ({
+    events: [
+      { id: "e1", cookedAt: "2025-11-24T18:00:00Z" },
+      { id: "e2", cookedAt: "2025-12-01T18:00:00Z" },
+    ],
+    cookedNow: vi.fn(),
+  }),
+}));
+vi.mock("../../api/recipes", () => ({
+  deleteRecipe: mocks.deleteRecipe,
+  updateRecipe: mocks.updateRecipe,
+  setRecipeLabels: mocks.setRecipeLabels,
+}));
+vi.mock("../../api/saved", () => ({
+  listSaved: mocks.listSaved,
+  saveRecipe: mocks.saveRecipe,
+  unsaveRecipe: mocks.unsaveRecipe,
+  copyRecipe: mocks.copyRecipe,
+  requestPublic: vi.fn(),
+}));
+vi.mock("../../api/ratings", () => ({ rateRecipe: mocks.rateRecipe, unrateRecipe: vi.fn() }));
+vi.mock("../../api/reports", () => ({ createReport: mocks.createReport }));
+vi.mock("../../api/shareLinks", () => ({
+  listRecipeShareLinks: mocks.listRecipeShareLinks,
+  createShareLink: vi.fn(),
+  revokeShareLink: vi.fn(),
+}));
+vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: mocks.toast }));
+
+const loaded = (recipe: Recipe) => mocks.useRecipe.mockReturnValue({ recipe, isLoading: false, error: null, retry: vi.fn(), reload: mocks.reload });
+
+const renderPage = () =>
+  render(
+    <MemoryRouter initialEntries={["/recipe/r1"]}>
+      <Routes>
+        <Route path="/" element={<p>Recipe list</p>} />
+        <Route path="/recipe/:id" element={<RecipeView />} />
+      </Routes>
+    </MemoryRouter>
+  );
+
+const soup = makeRecipe({
+  id: "r1",
+  title: "Soup",
+  description: "Warm and quick.",
+  owner: { id: "u1", username: "jan", displayName: "Jan" },
+  visibility: "private",
+  labelIds: ["l1"],
+  rating: 4,
+  amountsTo: { amount: 2, unit: "servings" },
+  ingredientCategories: [{ name: "", ingredients: [{ id: "i1", name: "Flour", amount: 1, unit: "lb" }] }],
+  stepCategories: [{ name: "", steps: [{ id: "s1", text: "Stir.", ingredientRefs: [] }] }],
+});
+
+describe("recipeView", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+    mocks.user = { id: "u1", units: "original" };
+    mocks.listSaved.mockResolvedValue([]);
+    loaded(soup);
+  });
+
+  it("shows the own recipe with its labels, visibility, rating, cooked count and edit button", () => {
+    renderPage();
+    expect(screen.getByRole("heading", { name: "Soup" })).toBeTruthy();
+    expect(screen.getByText("To try")).toBeTruthy();
+    expect(screen.getByText("Private")).toBeTruthy();
+    expect(screen.getByText("★ 4.0")).toBeTruthy();
+    expect(screen.getByText("Cooked 2×")).toBeTruthy();
+    expect(screen.getByText("1 Dec 2025")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Edit recipe" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Add to shopping list" })).toBeTruthy();
+  });
+
+  it("shows amounts in the unit system of the account", () => {
+    mocks.user = { id: "u1", units: "metric" };
+    renderPage();
+    expect(screen.getByText("455 g")).toBeTruthy();
+  });
+
+  it("names the owner of someone else's recipe and hides the owner's own rating and edit button", () => {
+    mocks.user = { id: "u2", units: "original" };
+    loaded({ ...soup, rating: null, visibility: "public" });
+    renderPage();
+    expect(screen.getByText("by Jan")).toBeTruthy();
+    expect(screen.queryByText("Rating")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Edit recipe" })).toBeNull();
+  });
+
+  it("names the owner of a deleted account in the app language", async () => {
+    mocks.user = { id: "u2", units: "original" };
+    loaded({ ...soup, rating: null, visibility: "public", owner: { id: deletedUserId, username: "deleted-user", displayName: "Deleted user" } });
+    await i18n.changeLanguage("de");
+    try {
+      renderPage();
+      expect(screen.getByText("von Gelöschter Nutzer")).toBeTruthy();
+    } finally {
+      await i18n.changeLanguage("en");
+    }
+  });
+
+  it("lets a visitor read a public recipe without any button to change something", () => {
+    mocks.user = null;
+    loaded({ ...soup, visibility: "public", labelIds: [], lastCookedAt: null });
+    renderPage();
+    expect(screen.getByRole("heading", { name: "Soup" })).toBeTruthy();
+    expect(screen.getByText("by Jan")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "More" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Cooked it" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Add to shopping list" })).toBeNull();
+  });
+
+  it("says a recipe it cannot load is not available, without claiming it was deleted", async () => {
+    mocks.useRecipe.mockReturnValue({ recipe: null, isLoading: false, error: "not-found", retry: vi.fn(), reload: vi.fn() });
+    renderPage();
+    expect(await screen.findByRole("heading", { name: "This recipe is not available" })).toBeTruthy();
+  });
+
+  it("offers a saved recipe that is not available anymore to ask for or remove", async () => {
+    mocks.listSaved.mockResolvedValue([
+      { recipeId: "r1", title: "Soup", owner: { id: "u2", username: "anna", displayName: "Anna" }, available: false, savedAt: "2026-01-01T00:00:00Z", requestedAt: null },
+    ]);
+    mocks.useRecipe.mockReturnValue({ recipe: null, isLoading: false, error: "not-found", retry: vi.fn(), reload: vi.fn() });
+    renderPage();
+    expect(await screen.findByRole("heading", { name: "This recipe is no longer available" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Ask Anna to make it public again" })).toBeTruthy();
+  });
+
+  describe("someone else's public recipe", () => {
+    const others = () =>
+      makeRecipe({
+        ...soup,
+        owner: { id: "u2", username: "leo", displayName: "Leo" },
+        visibility: "public",
+        rating: null,
+        community: { average: 4.8, count: 5, mine: 3 },
+      });
+
+    beforeEach(() => {
+      mocks.user = { id: "u1", units: "original" };
+      loaded(others());
+    });
+
+    it("shows the community rating and the viewer's own stars", () => {
+      renderPage();
+      expect(screen.getByText("Community")).toBeTruthy();
+      expect(screen.getByText("★ 4.8")).toBeTruthy();
+      expect(screen.getByRole("button", { name: "3 stars" }).getAttribute("aria-pressed")).toBe("true");
+    });
+
+    it("rates the recipe and reloads it", async () => {
+      mocks.rateRecipe.mockResolvedValue({});
+      renderPage();
+      await userEvent.click(screen.getByRole("button", { name: "5 stars" }));
+      expect(mocks.rateRecipe).toHaveBeenCalledWith("r1", 5);
+      expect(mocks.reload).toHaveBeenCalled();
+    });
+
+    it("saves the recipe with the bookmark", async () => {
+      mocks.saveRecipe.mockResolvedValue({});
+      renderPage();
+      await userEvent.click(screen.getByRole("button", { name: "Save recipe" }));
+      expect(mocks.saveRecipe).toHaveBeenCalledWith("r1");
+      expect(mocks.reload).toHaveBeenCalled();
+    });
+
+    it("makes a copy from the actions sheet and opens it", async () => {
+      mocks.copyRecipe.mockResolvedValue({ id: "copy1" });
+      renderPage();
+      await userEvent.click(screen.getByRole("button", { name: "More" }));
+      await userEvent.click(await screen.findByRole("option", { name: /Make an editable copy/ }));
+      expect(mocks.copyRecipe).toHaveBeenCalledWith("r1");
+    });
+
+    it("reports the recipe from the actions sheet", async () => {
+      mocks.createReport.mockResolvedValue({ id: "x", createdAt: "" });
+      renderPage();
+      await userEvent.click(screen.getByRole("button", { name: "More" }));
+      await userEvent.click(await screen.findByRole("option", { name: "Report recipe" }));
+      await userEvent.click(await screen.findByRole("button", { name: "Send report" }));
+      expect(mocks.createReport).toHaveBeenCalledWith({ targetType: "recipe", targetId: "r1", reason: "spam", note: undefined });
+    });
+
+    it("names an owner whose account is gone in the app language in the report sheet", async () => {
+      loaded({ ...others(), owner: { id: deletedUserId, username: "deleted-user", displayName: "Deleted user" } });
+      await i18n.changeLanguage("de");
+      try {
+        renderPage();
+        await userEvent.click(screen.getByRole("button", { name: "Mehr" }));
+        await userEvent.click(await screen.findByRole("option", { name: "Rezept melden" }));
+        expect(await screen.findByText("Soup von Gelöschter Nutzer")).toBeTruthy();
+      } finally {
+        await i18n.changeLanguage("en");
+      }
+    });
+
+    it("has no rating, save or copy for a visitor", () => {
+      mocks.user = null;
+      renderPage();
+      expect(screen.getByText("★ 4.8")).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "3 stars" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Save recipe" })).toBeNull();
+    });
+
+    it("has none of them on a household recipe", () => {
+      loaded({ ...others(), visibility: "household" });
+      renderPage();
+      expect(screen.queryByText("Community")).toBeNull();
+      expect(screen.queryByRole("button", { name: "Save recipe" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "3 stars" })).toBeNull();
+    });
+
+    it("still lets the viewer remove a saved recipe that is now only shared with the household", async () => {
+      mocks.unsaveRecipe.mockResolvedValue(undefined);
+      loaded({ ...others(), visibility: "household", saved: true });
+      renderPage();
+      await userEvent.click(screen.getByRole("button", { name: "Remove from saved" }));
+      expect(mocks.unsaveRecipe).toHaveBeenCalledWith("r1");
+      await userEvent.click(screen.getByRole("button", { name: "More" }));
+      expect(screen.queryByRole("option", { name: "Report recipe" })).toBeNull();
+    });
+  });
+
+  it("says what a copy is based on, with links to the original while it is available and to its owner", () => {
+    loaded({ ...soup, basedOn: { recipeId: "orig", ownerId: "u2", title: "Miso ramen", ownerName: "Leo", ownerUsername: "leo", available: true } });
+    renderPage();
+    expect(screen.getByRole("link", { name: "Miso ramen" }).getAttribute("href")).toBe("/recipe/orig");
+    expect(screen.getByRole("link", { name: "Leo" }).getAttribute("href")).toBe("/u/leo");
+  });
+
+  it("changes the visibility from the actions sheet", async () => {
+    mocks.updateRecipe.mockResolvedValue(soup);
+    renderPage();
+    await userEvent.click(screen.getByRole("button", { name: "More" }));
+    await userEvent.click(await screen.findByRole("radio", { name: "Household" }));
+    expect(mocks.updateRecipe).toHaveBeenCalledWith("r1", expect.objectContaining({ visibility: "household" }), soup.updatedAt);
+  });
+
+  it("keeps the first new label when a second one is tapped before the recipe reloaded", async () => {
+    mocks.setRecipeLabels.mockResolvedValue(soup);
+    loaded({ ...soup, labelIds: [] });
+    renderPage();
+    await userEvent.click(screen.getByRole("button", { name: "More" }));
+    await userEvent.click(await screen.findByRole("button", { name: "To try" }));
+    await userEvent.click(screen.getByRole("button", { name: "Quick" }));
+    expect(mocks.setRecipeLabels).toHaveBeenLastCalledWith("r1", ["l1", "l2"]);
+  });
+
+  it("offers labels on someone else's recipe once it is saved", async () => {
+    mocks.user = { id: "u2", units: "original" };
+    loaded({ ...soup, visibility: "public", labelIds: [], saved: true });
+    renderPage();
+    await userEvent.click(screen.getByRole("button", { name: "More" }));
+    expect(await screen.findByRole("button", { name: "To try" })).toBeTruthy();
+  });
+
+  it("offers no labels on someone else's recipe that is not saved, since only owners and savers may label it", async () => {
+    mocks.user = { id: "u2", units: "original" };
+    loaded({ ...soup, visibility: "public", labelIds: [] });
+    renderPage();
+    await userEvent.click(screen.getByRole("button", { name: "More" }));
+    await screen.findByRole("dialog");
+    expect(screen.queryByRole("group", { name: "My labels" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "To try" })).toBeNull();
+  });
+
+  it("opens the share links from the actions sheet of the owner", async () => {
+    mocks.listRecipeShareLinks.mockResolvedValue([]);
+    renderPage();
+    await userEvent.click(screen.getByRole("button", { name: "More" }));
+    await userEvent.click(await screen.findByRole("option", { name: /Share link/ }));
+    expect(await screen.findByRole("button", { name: "Create link" })).toBeTruthy();
+    expect(mocks.listRecipeShareLinks).toHaveBeenCalledWith("r1");
+  });
+
+  it("offers no share link for a recipe of someone else", async () => {
+    loaded({ ...soup, owner: { id: "u2", username: "mia", displayName: "Mia" } });
+    renderPage();
+    await userEvent.click(screen.getByRole("button", { name: "More" }));
+    await screen.findByRole("dialog");
+    expect(screen.queryByRole("option", { name: /Share link/ })).toBeNull();
+  });
+
+  it("deletes after the title is typed to confirm", async () => {
+    mocks.deleteRecipe.mockResolvedValue(undefined);
+    renderPage();
+    await userEvent.click(screen.getByRole("button", { name: "More" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Delete recipe" }));
+    const confirm = await screen.findByRole("button", { name: "Delete" });
+    expect(confirm.hasAttribute("disabled") || confirm.getAttribute("aria-disabled") === "true").toBe(true);
+    await userEvent.type(screen.getByLabelText("Confirmation"), "Soup");
+    await userEvent.click(confirm);
+    expect(mocks.deleteRecipe).toHaveBeenCalledWith("r1");
+    expect(await screen.findByText("Recipe list")).toBeTruthy();
+  });
+});

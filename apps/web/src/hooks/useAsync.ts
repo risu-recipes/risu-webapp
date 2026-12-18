@@ -1,0 +1,48 @@
+import { useEffect, useState } from "react";
+import { isApiRequestError } from "../api/client";
+
+interface AsyncResult<T> {
+  load: (refreshKey: number) => Promise<T>;
+  attempt: number;
+  data?: T;
+  error?: unknown;
+}
+
+/**
+ * Runs `load` on mount and whenever its identity changes (wrap it in
+ * useCallback when it depends on props). Responses of outdated calls are
+ * ignored. `retry` runs it again. A changed `refreshKey` (passed to `load`) loads again too, but keeps
+ * showing the data until the new one arrives, and after that load failed (for changes announced by the live channel) unless the API answered 403 or 404.
+ */
+export function useAsync<T>(load: (refreshKey: number) => Promise<T>, refreshKey = 0) {
+  const [attempt, setAttempt] = useState(0);
+  const [result, setResult] = useState<AsyncResult<T> | null>(null);
+
+  useEffect(() => {
+    let isStale = false;
+    load(refreshKey).then(
+      (data) => {
+        if (!isStale) setResult({ load, attempt, data });
+      },
+      (error) => {
+        if (isStale) return;
+        console.error(error);
+        // A failed reload for a changed refresh key keeps the data on screen (an open editor stays mounted),
+        // unless the answer says it is gone or no longer readable
+        const gone = isApiRequestError(error) && (error.status === 403 || error.status === 404);
+        setResult((previous) => (!gone && previous?.load === load && previous.attempt === attempt && previous.data !== undefined ? previous : { load, attempt, error }));
+      }
+    );
+    return () => {
+      isStale = true;
+    };
+  }, [load, attempt, refreshKey]);
+
+  const isLoading = result?.load !== load || result.attempt !== attempt;
+  return {
+    data: isLoading ? undefined : result?.data,
+    error: isLoading ? undefined : result?.error,
+    isLoading,
+    retry: () => setAttempt((count) => count + 1),
+  };
+}

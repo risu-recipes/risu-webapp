@@ -1,0 +1,58 @@
+import type { FC } from "react";
+import { Button, Card, Skeleton } from "@heroui/react";
+import { LogOut } from "lucide-react";
+import { useCallback, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { listSessions, revokeOtherSessions, revokeSession } from "../../../../api/auth";
+import { useAsync } from "../../../../hooks/useAsync";
+import { useToastAction } from "../../../../hooks/useToastAction";
+import { sessionViews } from "../../../../utils/auth/sessions";
+import { SessionRow } from "./sessionRow";
+
+/** The sessions of the account with the one of this browser marked, and buttons to end them. */
+export const Sessions: FC = () => {
+  const { t } = useTranslation(["settings", "common"]);
+  const [version, setVersion] = useState(0);
+  const load = useCallback(() => listSessions(), []);
+  const { data, error, retry } = useAsync(load, version);
+  const { isPending, run } = useToastAction();
+  const views = useMemo(() => (data ? sessionViews(data.sessions, data.currentId) : []), [data]);
+  const [now] = useState(() => new Date());
+  const reload = () => setVersion((count) => count + 1);
+
+  if (error) {
+    return (
+      <Card className="gap-2">
+        <p className="hint">{t("security.loadFailed")}</p>
+        <Button variant="secondary" onPress={retry}>{t("common:actions.tryAgain")}</Button>
+      </Card>
+    );
+  }
+  if (!data) return <Skeleton className="h-32 w-full rounded-card" />;
+
+  const logOut = async (token: string) => {
+    if (await run(() => revokeSession(token), { success: t("sessions.loggedOut"), failure: t("sessions.failed") })) reload();
+  };
+  const logOutOthers = async () => {
+    if (await run(revokeOtherSessions, { success: t("sessions.loggedOutOthers"), failure: t("sessions.failed") })) reload();
+  };
+
+  return (
+    <div className="flex flex-col gap-3">
+      <Card className="list-card">
+        {views.map((session) => (
+          <SessionRow key={session.id} session={session} now={now} isDisabled={isPending} onLogOut={() => void logOut(session.token)} />
+        ))}
+      </Card>
+      {views.length > 1 && (
+        <>
+          <Button variant="danger-soft" fullWidth isDisabled={isPending} onPress={() => void logOutOthers()}>
+            <LogOut />
+            {t("sessions.logOutOthers")}
+          </Button>
+          <p className="hint px-1">{t("sessions.logOutOthersText")}</p>
+        </>
+      )}
+    </div>
+  );
+};

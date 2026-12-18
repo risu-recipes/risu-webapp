@@ -1,0 +1,59 @@
+import type { BetterAuthOptions } from "better-auth";
+import type { RateRule } from "../http/rateLimit";
+
+/** Per client address unless the rule says otherwise */
+export const rateLimits = {
+  signIn: { window: 60, max: 10 },
+  signUp: { window: 60, max: 5 },
+  twoFactor: { window: 60, max: 10 },
+  passwordResetRequest: { window: 900, max: 5 },
+  passwordReset: { window: 60, max: 10 },
+  changeEmail: { window: 900, max: 5 },
+  setup: { window: 60, max: 5 },
+  accountDelete: { window: 60, max: 5 },
+  setPassword: { window: 60, max: 5 },
+  inviteCheck: { window: 60, max: 20 },
+  // The sign-up and profile forms ask while the person types (debounced)
+  usernameCheck: { window: 60, max: 30 },
+  /** Per household manager: the invite sheet searches while the person types (debounced) */
+  inviteeSearch: { window: 60, max: 60 },
+  // A shared recipe page loads the recipe once and a picture per step, so images get more room
+  sharedRecipe: { window: 60, max: 60 },
+  sharedImage: { window: 60, max: 300 },
+  report: { window: 900, max: 5 },
+  calendarFeed: { window: 60, max: 30 },
+  /** Per API key */
+  apiKey: { window: 60, max: 120 },
+  backupCreate: { window: 900, max: 5 },
+  backupDownload: { window: 60, max: 10 },
+  dataExport: { window: 900, max: 5 },
+  /** Per email address, whether or not it has an account */
+  resetMail: { window: 60 * 60, max: 3 },
+  /** Per user: recipe covers, step pictures and avatars */
+  upload: { window: 10 * 60, max: 30 },
+  /** Per household */
+  householdInvite: { window: 24 * 60 * 60, max: 20 },
+  /** Per user: each test sends a request from the server to the webhook's URL */
+  webhookTest: { window: 60, max: 10 },
+} satisfies Record<string, RateRule>;
+
+// Better Auth deletes rows of the shared `rate_limit` table that are older than the longest window it knows of
+const longestWindow = Math.max(...Object.values(rateLimits).map((rule) => rule.window));
+
+/** Better Auth's `rateLimit` option: its own routes use these instead of its defaults (3 requests per 10 seconds) */
+export function betterAuthRateLimit(enabled: boolean): NonNullable<BetterAuthOptions["rateLimit"]> {
+  return {
+    enabled,
+    storage: "database",
+    customRules: {
+      "/sign-in/*": rateLimits.signIn,
+      "/sign-up/*": rateLimits.signUp,
+      "/two-factor/*": rateLimits.twoFactor,
+      "/request-password-reset": rateLimits.passwordResetRequest,
+      "/reset-password": rateLimits.passwordReset,
+      "/change-email": rateLimits.changeEmail,
+      // No such route: it only tells Better Auth's clean-up to keep our longer windows (a day for invites)
+      "/risu-longest-window": { window: longestWindow, max: 1 },
+    },
+  };
+}

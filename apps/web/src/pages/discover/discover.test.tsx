@@ -1,0 +1,147 @@
+import type { PublicUser } from "@risu/shared/user";
+import { deletedUserId } from "@risu/shared/user";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter, useLocation } from "react-router";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { i18n } from "../../i18n/i18n";
+import { makeCollectionSummary } from "../../test/collectionFixtures";
+import { makeCategory, makeOverview } from "../../test/recipeFixtures";
+import { Discover } from "./discover";
+
+const mocks = vi.hoisted(() => ({
+  user: null as Partial<PublicUser> | null,
+  listDiscover: vi.fn(),
+  listPublicCollections: vi.fn(),
+  saveRecipe: vi.fn(),
+  unsaveRecipe: vi.fn(),
+}));
+
+vi.mock("../../contexts/authContext", () => ({ useAuth: () => ({ user: mocks.user }) }));
+vi.mock("../../hooks/useCategories", () => ({ useCategories: () => [makeCategory({ id: "c1", name: "Dinner" })] }));
+vi.mock("../../api/discover", () => ({ listDiscover: mocks.listDiscover }));
+vi.mock("../../api/collections", () => ({ listPublicCollections: mocks.listPublicCollections, saveCollection: vi.fn(), unsaveCollection: vi.fn() }));
+vi.mock("../../api/saved", () => ({ saveRecipe: mocks.saveRecipe, unsaveRecipe: mocks.unsaveRecipe }));
+
+const curry = makeOverview({ id: "r1", title: "Green curry", owner: { id: "u2", username: "anna", displayName: "Anna" }, community: { average: 4.6, count: 23, mine: null } });
+const own = makeOverview({ id: "r2", title: "My soup", owner: { id: "u1", username: "jan", displayName: "Jan" } });
+const page = (items: unknown[], total = items.length) => ({ items, total, page: 1, pageSize: 24 });
+
+const Where: React.FC = () => {
+  const { search } = useLocation();
+  return <output>{search}</output>;
+};
+
+const renderDiscover = (url = "/discover") =>
+  render(
+    <MemoryRouter initialEntries={[url]}>
+      <Discover />
+      <Where />
+    </MemoryRouter>
+  );
+
+describe("discover", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.user = { id: "u1" };
+    mocks.listDiscover.mockResolvedValue(page([curry, own]));
+    mocks.listPublicCollections.mockResolvedValue(page([makeCollectionSummary({ id: "c7", name: "Summer salads", owner: { id: "u2", username: "leo", displayName: "Leo" }, visibility: "public", recipeCount: 7 })]));
+    mocks.saveRecipe.mockResolvedValue(undefined);
+  });
+
+  it("lists public recipes with owner and community rating, newest first", async () => {
+    renderDiscover();
+    expect(await screen.findByText("Green curry")).toBeTruthy();
+    expect(screen.getByText("by Anna")).toBeTruthy();
+    expect(screen.getByText("★ 4.6")).toBeTruthy();
+    expect(screen.getByText("(23)")).toBeTruthy();
+    expect(mocks.listDiscover).toHaveBeenCalledWith(expect.objectContaining({ sort: "newest", page: 1 }), expect.anything());
+  });
+
+  it("names an owner whose account is gone in the app language", async () => {
+    mocks.listDiscover.mockResolvedValue(page([makeOverview({ id: "r3", title: "Old stew", owner: { id: deletedUserId, username: "deleted-user", displayName: "Deleted user" } })]));
+    await i18n.changeLanguage("de");
+    try {
+      renderDiscover();
+      expect(await screen.findByText("von Gelöschter Nutzer")).toBeTruthy();
+    } finally {
+      await i18n.changeLanguage("en");
+    }
+  });
+
+  it("searches by relevance once typing pauses", async () => {
+    renderDiscover();
+    await screen.findByText("Green curry");
+    await userEvent.type(screen.getByRole("searchbox", { name: "Search" }), "curry");
+    await waitFor(() => expect(mocks.listDiscover).toHaveBeenLastCalledWith(expect.objectContaining({ q: "curry", sort: "relevance" }), expect.anything()));
+    await waitFor(() => expect(screen.getByText("?q=curry")).toBeTruthy());
+  });
+
+  it("filters by a category chip and by language in the sheet", async () => {
+    renderDiscover();
+    await screen.findByText("Green curry");
+    await userEvent.click(screen.getByRole("radio", { name: "Dinner" }));
+    await waitFor(() => expect(mocks.listDiscover).toHaveBeenLastCalledWith(expect.objectContaining({ category: "c1" }), expect.anything()));
+
+    await userEvent.click(screen.getByRole("button", { name: "Filter and sort" }));
+    await userEvent.click(await screen.findByRole("radio", { name: "Deutsch" }));
+    await waitFor(() => expect(mocks.listDiscover).toHaveBeenLastCalledWith(expect.objectContaining({ category: "c1", language: "de" }), expect.anything()));
+  });
+
+  it("saves someone else's recipe and has no button on one's own", async () => {
+    renderDiscover();
+    await userEvent.click(await screen.findByRole("button", { name: "Save Green curry" }));
+    expect(mocks.saveRecipe).toHaveBeenCalledWith("r1");
+    expect(await screen.findByRole("button", { name: "Remove Green curry from saved" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /My soup/ })).toBeNull();
+  });
+
+  it("switches to public collections with the first chip", async () => {
+    renderDiscover();
+    await userEvent.click(await screen.findByRole("radio", { name: "Public collections" }));
+    expect(await screen.findByText("Summer salads")).toBeTruthy();
+    expect(screen.getByText("?view=collections")).toBeTruthy();
+    expect(screen.getByText("by Leo · 7 recipes")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Save collection Summer salads" })).toBeTruthy();
+  });
+
+  it("says so when the search finds nothing, and clears it", async () => {
+    mocks.listDiscover.mockResolvedValue(page([]));
+    renderDiscover("/discover?q=lasagne");
+    expect(await screen.findByRole("heading", { name: "No recipes match \"lasagne\"" })).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(await screen.findByRole("heading", { name: "Nothing to discover yet" })).toBeTruthy();
+    expect(screen.getByRole("searchbox", { name: "Search" })).toHaveProperty("value", "");
+    expect(screen.getByRole("status").textContent).toBe("");
+  });
+
+  it("goes back from public collections to all recipes with the All chip", async () => {
+    renderDiscover("/discover?view=collections");
+    await screen.findByText("Summer salads");
+    await userEvent.click(screen.getByRole("radio", { name: "All" }));
+    expect(await screen.findByText("Green curry")).toBeTruthy();
+    expect(screen.queryByText("Summer salads")).toBeNull();
+  });
+
+  it("offers more public collections when none of the loaded ones match the name", async () => {
+    mocks.listPublicCollections.mockResolvedValue(page([makeCollectionSummary({ id: "c7", name: "Summer salads", visibility: "public" })], 30));
+    renderDiscover("/discover?view=collections&q=soup");
+    expect(await screen.findByRole("heading", { name: /soup/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Show more" })).toBeTruthy();
+  });
+
+  it("is the start page of a visitor: app name, log in, no save buttons", async () => {
+    mocks.user = null;
+    renderDiscover();
+    expect(await screen.findByText("Green curry")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Log in" }).getAttribute("href")).toBe("/login");
+    expect(screen.queryByRole("button", { name: /^Save / })).toBeNull();
+  });
+
+  it("explains an empty instance", async () => {
+    mocks.listDiscover.mockResolvedValue(page([]));
+    renderDiscover();
+    expect(await screen.findByRole("heading", { name: "Nothing to discover yet" })).toBeTruthy();
+  });
+});

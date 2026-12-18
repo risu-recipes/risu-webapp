@@ -1,0 +1,111 @@
+import type { FillInput, MealPlanFillResult } from "@risu/shared/mealPlan";
+import type { AppContext } from "../../context";
+import type { MealPlanRow } from "../../db/schema";
+import { addDays, dateInZone, datesBetween } from "@risu/shared/calendarDate";
+import { and, between, eq, inArray, or } from "drizzle-orm";
+import { mealPlanEntries, mealPlans, recipes } from "../../db/schema";
+import { activeOwnerOf } from "../households/activeOwner";
+import { getPlanView } from "./entries";
+import { markPlanChanged } from "./planEvents";
+import { planFill, takenKey } from "./planFill";
+import { planFor, slotsOf, timezoneOf, toPlanInfo } from "./plans";
+import { fillRulesOf, loadCandidates } from "./pool";
+
+type Ctx = Pick<AppContext, "db" | "config" | "live" | "mailer" | "webhooks">;
+
+/** How far around a fill the plan is read for the no-repeat filter; the longest no-repeat setting is a year */
+const repeatWindowDays = 366;
+
+/**
+ * Fills the free slots of `from` to `to` (both included) from the plan's rules. Free means no entry at all:
+ * manual entries, earlier fills and slots someone emptied are left alone, so running it again changes nothing.
+ * `regenerate` first frees the slots rules filled and the emptied ones; manual entries and rule picks someone
+ * edited or moved stay. Returns how many entries were created.
+ */
+export function fillRange(ctx: Ctx, plan: MealPlanRow, from: string, to: string, options: { regenerate?: boolean; random?: () => number } = {}): number {
+  const { db } = ctx;
+  const slotIds = slotsOf(db, plan.id).map((slot) => slot.id);
+  const rules = fillRulesOf(ctx, plan.id);
+  const candidates = loadCandidates(ctx, plan);
+  const inRange = and(eq(mealPlanEntries.planId, plan.id), between(mealPlanEntries.date, from, to));
+  const { created, freed } = db.transaction((tx) => {
+    let freedCount = 0;
+    if (options.regenerate) {
+      const untouchedPick = and(eq(mealPlanEntries.sourceType, "rule"), eq(mealPlanEntries.touched, false));
+      freedCount = tx.delete(mealPlanEntries).where(and(inRange, or(eq(mealPlanEntries.cleared, true), untouchedPick))).returning({ id: mealPlanEntries.id }).all().length;
+    }
+    const taken = new Set(tx.select({ date: mealPlanEntries.date, slotId: mealPlanEntries.slotId }).from(mealPlanEntries).where(inRange).all().map((row) => takenKey(row.date, row.slotId)));
+    const planned = tx
+      .select({ date: mealPlanEntries.date, recipeId: mealPlanEntries.recipeId })
+      .from(mealPlanEntries)
+      .where(and(eq(mealPlanEntries.planId, plan.id), between(mealPlanEntries.date, addDays(from, -repeatWindowDays), addDays(to, repeatWindowDays))))
+      .all()
+      .flatMap((row) => (row.recipeId ? [{ date: row.date, recipeId: row.recipeId }] : []));
+    const placements = planFill({ dates: datesBetween(from, to), slotIds, rules, taken, planned, candidates, random: options.random ?? Math.random });
+    if (placements.length > 0) {
+      const titles = new Map(tx.select({ id: recipes.id, title: recipes.title }).from(recipes).where(inArray(recipes.id, [...new Set(placements.map((placement) => placement.recipeId))])).all().map((row) => [row.id, row.title]));
+      tx.insert(mealPlanEntries)
+        .values(placements.map((placement) => ({ planId: plan.id, date: placement.date, slotId: placement.slotId, recipeId: placement.recipeId, title: titles.get(placement.recipeId) ?? "", sourceType: "rule" as const, ruleId: placement.ruleId, ruleName: placement.ruleName })))
+        .run();
+    }
+    return { created: placements.length, freed: freedCount };
+  });
+  if (created > 0 || freed > 0) {
+    markPlanChanged(ctx, plan);
+  }
+  return created;
+}
+
+/** Today and the days after it, as many as the plan looks ahead */
+export function defaultFillRange(ctx: Ctx, plan: MealPlanRow, now = new Date()): { from: string; to: string } {
+  const from = dateInZone(now, timezoneOf(ctx, plan));
+  return { from, to: addDays(from, plan.fillDays - 1) };
+}
+
+/**
+ * The daily job: for every plan whose local day has not been filled yet, fills the next `fillDays` days. The day
+ * is the plan's own (household or user time zone), so each plan is filled shortly after its midnight, however
+ * often this runs. A user's own plan is skipped while they are in a household. Returns the plans it filled.
+ */
+export function runDailyFill(ctx: Ctx, now = new Date(), random?: () => number): number {
+  let filled = 0;
+  for (const plan of ctx.db.select().from(mealPlans).all()) {
+    if (plan.ownerType === "user" && activeOwnerOf(ctx.db, plan.ownerId).ownerType === "household") {
+      continue;
+    }
+    try {
+      const range = defaultFillRange(ctx, plan, now);
+      if (plan.lastFilledOn === range.from) {
+        continue;
+      }
+      fillRange(ctx, plan, range.from, range.to, { random });
+      ctx.db.update(mealPlans).set({ lastFilledOn: range.from }).where(eq(mealPlans.id, plan.id)).run();
+      filled += 1;
+    } catch (error) {
+      console.error(`Daily meal plan fill failed for plan ${plan.id}`, error);
+    }
+  }
+  return filled;
+}
+
+/** Runs the daily fill now and then every `intervalMs`; returns the function that stops it */
+export function startDailyFill(ctx: Ctx, intervalMs = 60 * 60 * 1000): () => void {
+  const run = () => {
+    try {
+      runDailyFill(ctx);
+    } catch (error) {
+      console.error("Daily meal plan fill failed", error);
+    }
+  };
+  run();
+  const timer = setInterval(run, intervalMs);
+  return () => clearInterval(timer);
+}
+
+/** What `POST /meal-plan/fill` and the MCP tool do: fill the given range (default: today and the next days) and return it with the plan */
+export function fillPlan(ctx: Ctx, userId: string, input: FillInput): MealPlanFillResult {
+  const plan = planFor(ctx, userId);
+  const { from, to } = input.from !== undefined && input.to !== undefined ? { from: input.from, to: input.to } : defaultFillRange(ctx, plan);
+  const filled = fillRange(ctx, plan, from, to, { regenerate: input.regenerate });
+  return { ...getPlanView(ctx, userId, from, to), plan: toPlanInfo(ctx, planFor(ctx, userId)), filled };
+}

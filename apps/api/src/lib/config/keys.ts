@@ -1,0 +1,71 @@
+import { branding } from "@risu/shared/branding";
+
+export type KeyKind = "string" | "number" | "boolean" | "list";
+
+export interface ConfigKey {
+  /** Dotted path in config.yaml, e.g. server.public_url */
+  path: string;
+  kind: KeyKind;
+  /** Environment variable; defaults to the prefix + the path in capitals */
+  env: string;
+}
+
+const definitions: Array<[path: string, kind: KeyKind, env?: string]> = [
+  ["server.port", "number"],
+  ["server.host", "string"],
+  ["server.public_url", "string"],
+  ["server.web_dir", "string"],
+  ["server.trusted_proxies", "list"],
+  ["server.timezone", "string", "TZ"],
+  ["storage.data_dir", "string"],
+  ["storage.database_file", "string"],
+  ["storage.images_dir", "string"],
+  ["storage.max_upload_mb", "number"],
+  ["storage.backups.keep", "number"],
+  ["auth.secret", "string"],
+  ["auth.session_days", "number"],
+  ["auth.password_login", "boolean"],
+  ["auth.initial_admin.email", "string"],
+  ["auth.initial_admin.password", "string"],
+  ["auth.rate_limit.enabled", "boolean"],
+  ["email.smtp.host", "string"],
+  ["email.smtp.port", "number"],
+  ["email.smtp.security", "string"],
+  ["email.smtp.username", "string"],
+  ["email.smtp.password", "string"],
+  ["email.from", "string"],
+  ["defaults.instance_name", "string"],
+  ["defaults.language", "string"],
+  ["defaults.registration", "string"],
+  ["defaults.public_content", "boolean"],
+  ["api.enabled", "boolean"],
+  ["api.docs_enabled", "boolean"],
+  ["mcp.enabled", "boolean"],
+  ["webhooks.enabled", "boolean"],
+  ["webhooks.allow_private_targets", "boolean"],
+  ["webhooks.timeout_seconds", "number"],
+];
+
+export function envName(path: string): string {
+  return branding.envPrefix + path.replaceAll(".", "_").toUpperCase();
+}
+
+export const configKeys: ConfigKey[] = definitions.map(([path, kind, env]) => ({
+  path,
+  kind,
+  env: env ?? envName(path),
+}));
+
+/** Fields of one OIDC provider; env vars are RISU_AUTH_OIDC_<index>_<FIELD> */
+export const oidcFields: Array<{ field: string; kind: KeyKind }> = [
+  { field: "id", kind: "string" },
+  { field: "name", kind: "string" },
+  { field: "discovery_url", kind: "string" },
+  { field: "client_id", kind: "string" },
+  { field: "client_secret", kind: "string" },
+  { field: "scopes", kind: "list" },
+  { field: "allow_sign_up", kind: "boolean" },
+  { field: "trust_email", kind: "boolean" },
+  { field: "admin_group", kind: "string" },
+  { field: "icon", kind: "string" },
+];

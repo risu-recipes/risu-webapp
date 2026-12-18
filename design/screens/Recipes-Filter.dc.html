@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Filter and sort</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.chip{flex:none;height:40px;padding:0 16px;border-radius:9px;background:#2d2925;color:#f4efe8;font:600 14px Inter,sans-serif;border:0}
+.card{display:block;min-width:0;text-decoration:none;color:#f4efe8}
+.ph{position:relative;height:127px;border-radius:12px;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.time{position:absolute;left:8px;bottom:8px;height:24px;padding:0 8px;border-radius:9px;background:#2d2925;color:#f4efe8;font-size:12px;font-weight:500;display:inline-flex;align-items:center}
+.t{margin:8px 0 0;font:600 16px/24px 'Bricolage Grotesque',system-ui,sans-serif;letter-spacing:-0.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m{margin:0;font-size:12px;line-height:16px;color:#b5aca1;display:flex;align-items:center;gap:4px;white-space:nowrap}
+.tab{flex:1;height:32px;border:0;border-radius:9px;background:transparent;color:#b5aca1;font:500 14px Inter,sans-serif}
+</style>
+</helmet>
+<div style="width:390px;height:844px;display:flex;flex-direction:column;overflow:hidden;background:#131210;color:#f4efe8;font-family:Inter,system-ui,sans-serif;position:relative">
+  <div style="flex:1;min-height:0;overflow:hidden;padding:16px 20px 0;display:flex;flex-direction:column">
+    <div style="display:flex;gap:8px">
+    <label style="flex:1;min-width:0;height:36px;box-sizing:border-box;border-radius:9px;border:1px solid #3a3530;background:#1c1a17;display:flex;align-items:center;gap:4px;padding:0 10px;color:#b5aca1">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      <input placeholder="Search recipes" aria-label="Search recipes" style="flex:1;min-width:0;border:0;background:transparent;color:#f4efe8;font:16px Inter,sans-serif;padding:0 6px;outline:none">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Filter and sort"><path d="M21 4h-7"/><path d="M10 4H3"/><path d="M21 12h-9"/><path d="M8 12H3"/><path d="M21 20h-5"/><path d="M12 20H3"/><path d="M14 2v4"/><path d="M8 10v4"/><path d="M16 18v4"/></svg>
+    </label>
+      <button aria-label="Discover recipes from others" style="width:36px;height:36px;flex:none;border:0;border-radius:9px;background:#2d2925;color:#f4efe8;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m16.24 7.76-2.12 6.36-6.36 2.12 2.12-6.36 6.36-2.12z"/></svg></button>
+    </div>
+    <div style="margin-top:12px;display:flex;gap:4px;overflow:hidden">
+      <button class="chip" aria-label="Collections" aria-pressed="false" style="width:40px;padding:0;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="8" height="18" x="3" y="3" rx="1"/><path d="M7 3v18"/><path d="M20.4 18.9c.2.5-.1 1.1-.6 1.3l-1.9.7c-.5.2-1.1-.1-1.3-.6L11.1 5.1c-.2-.5.1-1.1.6-1.3l1.9-.7c.5-.2 1.1.1 1.3.6Z"/></svg></button>
+      <button class="chip" style="background:#f0a53a;color:#1a1208">All</button>
+      <button class="chip">Mine</button>
+      <button class="chip">Saved</button>
+      <button class="chip">Dinner</button>
+      <button class="chip">Work food</button>
+    </div>
+    <p style="margin:16px 0 0;font-size:12px;line-height:16px;color:#b5aca1">45 recipes · newest first</p>
+    <div style="margin-top:12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px">
+      <a href="#" class="card">
+        <div class="ph" style="background:#584535;color:#e5a375"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 2-2.3 2.3a3 3 0 0 0 0 4.2l1.8 1.8a3 3 0 0 0 4.2 0L22 8"/><path d="M15 15 3.3 3.3a4.2 4.2 0 0 0 0 6l7.3 7.3c.7.7 2 .7 2.8 0L15 15Zm0 0 7 7"/><path d="m2.1 21.8 6.4-6.3"/><path d="m19 5-7 7"/></svg><span class="time">20 min</span></div>
+        <p class="t">Chili Miso Pork Noodles</p>
+        <p class="m">Easy · <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="To try"><path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528"/></svg></p>
+      </a>
+      <a href="#" class="card">
+        <div class="ph" style="background:#40474c;color:#7aacd6"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h20"/><path d="M20 12v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8"/><path d="m4 8 16-4"/><path d="m8.86 6.78-.45-1.81a2 2 0 0 1 1.45-2.43l1.94-.48a2 2 0 0 1 2.43 1.46l.45 1.8"/></svg><span class="time">45 min</span></div>
+        <p class="t">Miso ramen</p>
+        <p class="m">Medium · by Leo · <span style="color:#f0a53a">★ 4.8</span></p>
+      </a>
+      <a href="#" class="card">
+        <div class="ph" style="background:#464a36;color:#96bb77"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 21h10"/><path d="M12 21a9 9 0 0 0 9-9H3a9 9 0 0 0 9 9Z"/><path d="M11.38 12a2.4 2.4 0 0 1-.4-4.77 2.4 2.4 0 0 1 3.2-2.77 2.4 2.4 0 0 1 3.47-.63 2.4 2.4 0 0 1 3.37 3.37 2.4 2.4 0 0 1-1.1 3.7 2.51 2.51 0 0 1 .03 1.1"/><path d="m13 12 4-4"/></svg><span class="time">1 h 15</span></div>
+        <p class="t">Peruvian Lomo Saltado</p>
+        <p class="m">Medium · <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="To try"><path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528"/></svg></p>
+      </a>
+      <a href="#" class="card">
+        <div class="ph" style="background:#563e44;color:#d185ac"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a10 10 0 1 0 10 10 4 4 0 0 1-5-5 4 4 0 0 1-5-5"/><path d="M8.5 8.5v.01"/><path d="M16 15.5v.01"/><path d="M12 12v.01"/><path d="M11 17v.01"/><path d="M7 14v.01"/></svg><span class="time">35 min</span></div>
+        <p class="t">Baked Brie with Fig Jam</p>
+        <p class="m">Easy · <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Private"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></p>
+      </a>
+      <a href="#" class="card">
+        <div class="ph" style="background:#583d32;color:#d78369"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg><span class="time">20 min</span></div>
+        <p class="t">Thai Peanut Noodles</p>
+        <p class="m">Easy · <span style="color:#f0a53a">★ 4.0</span> · <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Verified"><path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"/><path d="m9 12 2 2 4-4"/></svg></p>
+      </a>
+      <a href="#" class="card">
+        <div class="ph" style="background:#5d4d32;color:#eabd69"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 22 16 8"/><path d="M3.47 12.53 5 11l1.53 1.53a3.5 3.5 0 0 1 0 4.94L5 19l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z"/><path d="M7.47 8.53 9 7l1.53 1.53a3.5 3.5 0 0 1 0 4.94L9 15l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z"/><path d="M11.47 4.53 13 3l1.53 1.53a3.5 3.5 0 0 1 0 4.94L13 11l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z"/><path d="M20 2h2v2a4 4 0 0 1-4 4h-2V6a4 4 0 0 1 4-4Z"/></svg><span class="time">1 h 20</span></div>
+        <p class="t">Brioche Buns</p>
+        <p class="m">Easy · by Anna · <span style="color:#f0a53a">★ 4.7</span></p>
+      </a>
+    </div>
+  </div>
+  <dc-import name="TabBar" active="recipes" hint-size="390px,70px"></dc-import>
+  <div style="position:absolute;inset:0;background:rgba(0,0,0,0.6)"></div>
+  <div role="dialog" aria-labelledby="ft" style="position:absolute;left:0;right:0;bottom:0;background:#24211d;border-radius:16px 16px 0 0;padding:10px 20px 28px;display:flex;flex-direction:column;gap:14px">
+    <div style="width:36px;height:4px;border-radius:2px;background:#5c554d;margin:0 auto"></div>
+    <h2 id="ft" style="font:700 20px/28px 'Bricolage Grotesque',system-ui,sans-serif;letter-spacing:-0.02em;margin:0">Filter &amp; sort</h2>
+    <div style="display:flex;flex-direction:column;gap:20px">
+      <div style="display:flex;flex-direction:column;gap:8px"><p style="margin:0;font-size:12px;line-height:16px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#b5aca1">Sort by</p><div role="radiogroup" aria-label="Sort by" style="height:40px;box-sizing:border-box;padding:4px;border-radius:9px;background:#2d2925;display:flex;gap:2px"><button role="radio" aria-checked="true" style="flex:1;border:0;border-radius:7px;background:#48423b;color:#f4efe8;font:500 14px Inter,sans-serif">Newest</button><button role="radio" aria-checked="false" style="flex:1;border:0;border-radius:7px;background:transparent;color:#b5aca1;font:500 14px Inter,sans-serif">Rating</button><button role="radio" aria-checked="false" style="flex:1;border:0;border-radius:7px;background:transparent;color:#b5aca1;font:500 14px Inter,sans-serif">Quickest</button><button role="radio" aria-checked="false" style="flex:1;border:0;border-radius:7px;background:transparent;color:#b5aca1;font:500 14px Inter,sans-serif">A–Z</button></div></div>
+      <div style="display:flex;flex-direction:column;gap:8px"><p style="margin:0;font-size:12px;line-height:16px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#b5aca1">Total time</p><div style="display:flex;flex-wrap:wrap;gap:8px"><button aria-pressed="true" style="height:40px;padding:0 16px;border:0;border-radius:9px;background:#f0a53a;color:#1a1208;font:600 14px Inter,sans-serif;display:inline-flex;align-items:center;gap:6px">Any</button><button aria-pressed="false" style="height:40px;padding:0 16px;border:0;border-radius:9px;background:#2d2925;color:#f4efe8;font:600 14px Inter,sans-serif;display:inline-flex;align-items:center;gap:6px">Under 30 min</button><button aria-pressed="false" style="height:40px;padding:0 16px;border:0;border-radius:9px;background:#2d2925;color:#f4efe8;font:600 14px Inter,sans-serif;display:inline-flex;align-items:center;gap:6px">Under 1 h</button></div></div>
+      <div style="display:flex;flex-direction:column;gap:8px"><p style="margin:0;font-size:12px;line-height:16px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#b5aca1">Difficulty</p><div style="display:flex;flex-wrap:wrap;gap:8px"><button aria-pressed="true" style="height:40px;padding:0 16px;border:0;border-radius:9px;background:#f0a53a;color:#1a1208;font:600 14px Inter,sans-serif;display:inline-flex;align-items:center;gap:6px">Any</button><button aria-pressed="false" style="height:40px;padding:0 16px;border:0;border-radius:9px;background:#2d2925;color:#f4efe8;font:600 14px Inter,sans-serif;display:inline-flex;align-items:center;gap:6px">Easy</button><button aria-pressed="false" style="height:40px;padding:0 16px;border:0;border-radius:9px;background:#2d2925;color:#f4efe8;font:600 14px Inter,sans-serif;display:inline-flex;align-items:center;gap:6px">Medium</button><button aria-pressed="false" style="height:40px;padding:0 16px;border:0;border-radius:9px;background:#2d2925;color:#f4efe8;font:600 14px Inter,sans-serif;display:inline-flex;align-items:center;gap:6px">Hard</button></div></div>
+      <div style="display:flex;flex-direction:column;gap:8px" style=""><p style="margin:0;font-size:12px;line-height:16px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#b5aca1">Labels</p><div style="display:flex;flex-wrap:wrap;gap:8px"><button aria-pressed="true" style="height:40px;padding:0 16px;border:0;border-radius:9px;background:#f0a53a;color:#1a1208;font:600 14px Inter,sans-serif;display:inline-flex;align-items:center;gap:6px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528"/></svg>To try</button><button aria-pressed="false" style="height:40px;padding:0 16px;border:0;border-radius:9px;background:#2d2925;color:#f4efe8;font:600 14px Inter,sans-serif;display:inline-flex;align-items:center;gap:6px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"/><path d="m9 12 2 2 4-4"/></svg>Verified</button><button aria-pressed="false" style="height:40px;padding:0 16px;border:0;border-radius:9px;background:#2d2925;color:#f4efe8;font:600 14px Inter,sans-serif;display:inline-flex;align-items:center;gap:6px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>Needs work</button></div></div>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:2px">
+      <button style="flex:none;height:40px;padding:0 20px;border:0;border-radius:9px;background:#2d2925;color:#f4efe8;font:600 14px Inter,sans-serif">Reset</button>
+      <button style="flex:1;height:40px;border:0;border-radius:9px;background:#f0a53a;color:#1a1208;font:600 14px Inter,sans-serif">Show 24 results</button>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

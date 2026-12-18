@@ -1,0 +1,65 @@
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { AddToCollectionSheet } from "./addToCollectionSheet";
+
+const mocks = vi.hoisted(() => ({
+  listRecipeCollections: vi.fn(),
+  addCollectionRecipe: vi.fn(),
+  removeCollectionRecipe: vi.fn(),
+  createCollection: vi.fn(),
+}));
+
+vi.mock("../../../api/collections", () => mocks);
+
+const membership = (id: string, name: string, contains: boolean) => ({ id, name, visibility: "public", recipeCount: 8, contains });
+
+const renderSheet = (onOpenChange = vi.fn()) =>
+  render(<AddToCollectionSheet recipeId="r1" isOpen onOpenChange={onOpenChange} />);
+
+describe("add to collection sheet", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.listRecipeCollections.mockResolvedValue([membership("c1", "Weeknight dinners", true), membership("c2", "Baking day", false)]);
+    mocks.addCollectionRecipe.mockResolvedValue({});
+    mocks.removeCollectionRecipe.mockResolvedValue(undefined);
+    mocks.createCollection.mockResolvedValue({ id: "c3" });
+  });
+
+  it("ticks the collections that hold the recipe", async () => {
+    renderSheet();
+    expect((await screen.findByRole("checkbox", { name: /Weeknight dinners/ }) as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByRole("checkbox", { name: /Baking day/ }) as HTMLInputElement).checked).toBe(false);
+    expect(mocks.listRecipeCollections).toHaveBeenCalledWith("r1");
+  });
+
+  it("adds the recipe to a collection and removes it from another", async () => {
+    renderSheet();
+    await userEvent.click(await screen.findByRole("checkbox", { name: /Baking day/ }));
+    expect(mocks.addCollectionRecipe).toHaveBeenCalledWith("c2", "r1");
+    await userEvent.click(screen.getByRole("checkbox", { name: /Weeknight dinners/ }));
+    expect(mocks.removeCollectionRecipe).toHaveBeenCalledWith("c1", "r1");
+  });
+
+  it("creates a collection with the recipe in it", async () => {
+    renderSheet();
+    await userEvent.click(await screen.findByRole("button", { name: "New collection" }));
+    await userEvent.type(screen.getByLabelText("Name of the new collection"), "Christmas menu");
+    await userEvent.click(screen.getByRole("button", { name: "Create and add" }));
+    await waitFor(() => expect(mocks.addCollectionRecipe).toHaveBeenCalledWith("c3", "r1"));
+    expect(mocks.createCollection).toHaveBeenCalledWith({ name: "Christmas menu" });
+  });
+
+  it("closes with Done", async () => {
+    const onOpenChange = vi.fn();
+    renderSheet(onOpenChange);
+    await userEvent.click(await screen.findByRole("button", { name: "Done" }));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it("does not load anything while closed", () => {
+    render(<AddToCollectionSheet recipeId="r1" isOpen={false} onOpenChange={vi.fn()} />);
+    expect(mocks.listRecipeCollections).not.toHaveBeenCalled();
+  });
+});

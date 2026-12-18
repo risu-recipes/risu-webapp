@@ -1,0 +1,59 @@
+import type { FC } from "react";
+import { Button, Card, Skeleton } from "@heroui/react";
+import { BellOff } from "lucide-react";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
+import { ErrorState } from "../../components/errorState/errorState";
+import { PageState } from "../../components/pageState/pageState";
+import { SubPage } from "../../components/subPage/subPage";
+import { NotificationRow } from "./notificationRow";
+import { useNotifications } from "./useNotifications";
+
+/** `/notifications`: what happened for the user, with the actions right in the list. */
+export const Notifications: FC = () => {
+  const { t } = useTranslation(["notifications", "common"]);
+  const notifications = useNotifications();
+  const [now] = useState(() => new Date());
+  const { items, unread, error, retry } = notifications;
+
+  if (error) return <ErrorState onRetry={retry} />;
+
+  return (
+    <SubPage title={t("title")} backTo="/settings">
+      {!items ? (
+        <Skeleton className="h-40 w-full rounded-card" />
+      ) : items.length === 0 ? (
+        <PageState icon={BellOff} title={t("empty.title")}>
+          {t("empty.text")}
+        </PageState>
+      ) : (
+        <>
+          <div className="flex items-center justify-between px-1">
+            <p className="hint" aria-live="polite">{t("unread", { count: unread })}</p>
+            {unread > 0 && (
+              <Button variant="ghost" isDisabled={notifications.isPending} onPress={() => void notifications.markAllRead()}>
+                {t("markAllRead")}
+              </Button>
+            )}
+          </div>
+          <Card className="list-card">
+            <ul aria-label={t("title")}>
+              {items.map((notification) => (
+                <NotificationRow key={notification.id} notification={notification} actions={notifications} now={now} />
+              ))}
+            </ul>
+          </Card>
+          {notifications.hasMore && (
+            <Button variant="secondary" onPress={notifications.showMore}>
+              {t("showMore")}
+            </Button>
+          )}
+        </>
+      )}
+      <p className="hint px-1 text-center">
+        <Link to="/settings/notifications" className="underline">{t("emailHint")}</Link>
+      </p>
+    </SubPage>
+  );
+};

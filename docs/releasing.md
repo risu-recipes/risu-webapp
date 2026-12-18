@@ -1,0 +1,46 @@
+# Releasing
+
+The version lives in the root `package.json` (`apps/api` and `apps/web` carry the same number; a test checks that).
+The API reports it at `GET /api/v1/health` and on the admin overview. The image gets it from the `VERSION` build
+argument (`RISU_VERSION`), which the release workflow sets from the tag.
+
+## Steps
+
+1. Set the new version in `package.json`, `apps/api/package.json` and `apps/web/package.json`.
+2. In `CHANGELOG.md`, rename `## [Unreleased]` to `## [x.y.z] - YYYY-MM-DD`, add a fresh empty `## [Unreleased]` above
+   it, and fix the compare links if you keep any. The section becomes the release notes.
+3. Merge to `main` once CI is green.
+4. Tag and push: `git tag vX.Y.Z && git push origin vX.Y.Z`.
+
+The tag starts `.github/workflows/release.yml`:
+- It first runs the whole CI workflow (checks, end-to-end tests, Docker build) on the tagged commit. If any of it
+  fails, nothing is built or published; fix it, delete the tag and tag the fixed commit.
+- It stops if the tag differs from the version in `package.json`.
+- It builds `linux/amd64` and `linux/arm64` and pushes `ghcr.io/risu-recipes/risu-webapp` with the tags `X.Y.Z`, `X.Y` and `X`,
+  plus `latest` (the image name in lowercase, as registries need it). A 0.x version gets no `0` tag, since before
+  1.0 a minor version may break things. A pre-release (`X.Y.Z-rc.1`) gets only its own tag, no `latest`. The image has a provenance
+  attestation and an SBOM.
+- It creates the GitHub release from the changelog section (or GitHub's generated notes if there is none).
+
+The first time, set the package to public (repository > Packages > the image > Package settings) so people can pull it.
+
+## Dry run
+
+CI builds both architectures without pushing on a manual run of the CI workflow (Actions > CI > Run workflow); do that as a dry run before tagging.
+Locally: `docker buildx build --platform linux/amd64,linux/arm64 .` (needs QEMU, `docker run --privileged --rm tonistiigi/binfmt --install all`).
+
+## Pinned versions
+
+Every GitHub Action is pinned by its full commit SHA, with the version in a comment (`@<sha> # v4.4.0`), and the base
+images in the `Dockerfile` by digest (`node:24-slim@sha256:...`). A moved tag upstream therefore changes nothing here.
+To update one, look up the new release's commit (`gh api repos/<owner>/<repo>/git/ref/tags/<tag>`, and for an
+annotated tag follow it with `gh api repos/<owner>/<repo>/git/tags/<sha>`) or the new image digest
+(`docker buildx imagetools inspect node:24-slim`), and change the SHA and the comment together. Images are not signed.
+
+## Architectures
+
+- The web app is built once on the builder's own architecture (the output is plain files).
+- The API stage runs on the target architecture, so `sharp` installs its prebuilt libvips binary for amd64 or arm64
+  (musl is not used: `node:24-slim` and `oven/bun:slim` are both Debian/glibc, and both are multi-arch).
+- arm64 runs under QEMU on the GitHub runners, which makes that part of the build slow (a few minutes); the layer
+  cache (`type=gha`) helps on later runs. Check a new native dependency has arm64 binaries before adding it.

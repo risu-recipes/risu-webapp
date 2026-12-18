@@ -1,0 +1,181 @@
+import type { CookedEvent, Recipe } from "@risu/shared/recipe";
+import { describe, expect, it } from "bun:test";
+import { recipeBody, useMcpTestApp } from "../../test/mcpHelpers";
+
+const mcp = useMcpTestApp();
+
+/** alice with a full key, and the admin as another user with a key of their own */
+async function twoUsers() {
+  const { admin, alice, secret } = await mcp.setup();
+  return { admin, alice, secret, other: await mcp.createKey(admin) };
+}
+
+const create = (secret: string, overrides: Record<string, unknown> = {}) => mcp.toolData<{ id: string; recipe: Recipe }>(secret, "create_recipe", recipeBody(overrides)).then((data) => data.recipe);
+
+describe("delete_recipe", () => {
+  it("deletes your own recipe", async () => {
+    const { secret } = await mcp.setup();
+    const recipe = await create(secret);
+    expect(await mcp.toolData(secret, "delete_recipe", { id: recipe.id })).toEqual({ id: recipe.id, deleted: true });
+    expect(await mcp.toolError(secret, "get_recipe", { id: recipe.id })).toBe("Recipe not found");
+  });
+
+  it("refuses someone else's recipe", async () => {
+    const { secret, other } = await twoUsers();
+    const hidden = await create(other);
+    const shown = await create(other, { visibility: "public" });
+    expect(await mcp.toolError(secret, "delete_recipe", { id: hidden.id })).toBe("Recipe not found");
+    expect(await mcp.toolError(secret, "delete_recipe", { id: shown.id })).toBe("Only the owner can change this recipe");
+  });
+
+  it("needs the recipes:write scope", async () => {
+    const { alice, secret } = await mcp.setup();
+    const recipe = await create(secret);
+    const readOnly = await mcp.createKey(alice, ["recipes:read"]);
+    expect(await mcp.toolError(readOnly, "delete_recipe", { id: recipe.id })).toContain("recipes:write");
+  });
+});
+
+describe("update_recipe", () => {
+  it("refuses to overwrite a newer version when given the version it read", async () => {
+    const { secret } = await mcp.setup();
+    const read = await create(secret, { title: "Bread", description: "Crusty" });
+    const updated = await mcp.toolData<{ recipe: Recipe }>(secret, "update_recipe", { id: read.id, changes: { title: "Sourdough" }, baseUpdatedAt: read.updatedAt });
+    expect(updated.recipe).toMatchObject({ title: "Sourdough", description: "Crusty" });
+    expect(await mcp.toolError(secret, "update_recipe", { id: read.id, changes: { title: "Rye" }, baseUpdatedAt: read.updatedAt })).toContain("changed since you opened it");
+    expect((await mcp.toolData<Recipe>(secret, "get_recipe", { id: read.id })).title).toBe("Sourdough");
+  });
+
+  it("changes only the fields sent and keeps the rest", async () => {
+    const { secret } = await mcp.setup();
+    const recipe = await create(secret, { description: "Crusty", note: "Use rye", prepTime: 600, sources: [{ name: "Grandma", url: "" }] });
+    const { recipe: updated } = await mcp.toolData<{ recipe: Recipe }>(secret, "update_recipe", { id: recipe.id, changes: { title: "Sourdough", cookingTime: 2400 } });
+    expect(updated).toMatchObject({ title: "Sourdough", cookingTime: 2400, description: "Crusty", note: "Use rye", prepTime: 600, sources: [{ name: "Grandma", url: "" }] });
+    expect(updated.amountsTo).toEqual({ amount: 4, unit: "servings" });
+    expect(updated.ingredientCategories).toEqual(recipe.ingredientCategories);
+    expect(updated.stepCategories).toEqual(recipe.stepCategories);
+  });
+
+  it("replaces a list that is sent as a whole", async () => {
+    const { secret } = await mcp.setup();
+    const recipe = await create(secret);
+    const ingredients = [{ name: "", ingredients: [{ id: "flour", name: "Flour", amount: 400, unit: "g" }, { id: "salt", name: "Salt", amount: 10, unit: "g" }] }];
+    const { recipe: updated } = await mcp.toolData<{ recipe: Recipe }>(secret, "update_recipe", { id: recipe.id, changes: { ingredientCategories: ingredients } });
+    expect(updated.ingredientCategories[0].ingredients.map((item) => [item.id, item.amount])).toEqual([["flour", 400], ["salt", 10]]);
+    expect(updated.stepCategories).toEqual(recipe.stepCategories);
+    const { recipe: cleared } = await mcp.toolData<{ recipe: Recipe }>(secret, "update_recipe", { id: recipe.id, changes: { rating: 4, sources: [] } });
+    expect(cleared).toMatchObject({ rating: 4, sources: [], title: "Bread" });
+  });
+
+  it("wants at least one change and checks the result like a full recipe", async () => {
+    const { secret } = await mcp.setup();
+    const recipe = await create(secret);
+    expect(await mcp.toolError(secret, "update_recipe", { id: recipe.id, changes: {} })).toContain("Send at least one field to change");
+    const duplicate = [{ name: "", steps: [{ id: "bake", text: "a" }, { id: "bake", text: "b" }] }];
+    expect(await mcp.toolError(secret, "update_recipe", { id: recipe.id, changes: { stepCategories: duplicate } })).toContain("Step ids must be unique");
+    expect((await mcp.toolData<Recipe>(secret, "get_recipe", { id: recipe.id })).stepCategories).toEqual(recipe.stepCategories);
+  });
+
+  it("refuses someone else's recipe", async () => {
+    const { secret, other } = await twoUsers();
+    const shown = await create(other, { visibility: "public" });
+    expect(await mcp.toolError(secret, "update_recipe", { id: shown.id, changes: { title: "Mine now" } })).toBe("Only the owner can change this recipe");
+  });
+});
+
+describe("cooked history", () => {
+  it("lists and deletes your entries", async () => {
+    const { secret } = await mcp.setup();
+    const recipe = await create(secret);
+    const event = await mcp.toolData<CookedEvent>(secret, "mark_cooked", { id: recipe.id, cookedAt: "2026-12-01T18:00:00+01:00" });
+    const { items } = await mcp.toolData<{ items: CookedEvent[] }>(secret, "list_cooked", { id: recipe.id });
+    expect(items.map((item) => [item.id, item.own])).toEqual([[event.id, true]]);
+
+    expect(await mcp.toolData(secret, "delete_cooked_entry", { id: recipe.id, eventId: event.id })).toEqual({ id: event.id, deleted: true });
+    expect((await mcp.toolData(secret, "list_cooked", { id: recipe.id })).items).toEqual([]);
+  });
+
+  it("refuses the history of a recipe you cannot read and entries of others", async () => {
+    const { secret, other } = await twoUsers();
+    const hidden = await create(other);
+    expect(await mcp.toolError(secret, "list_cooked", { id: hidden.id })).toBe("Recipe not found");
+
+    const shown = await create(other, { visibility: "public" });
+    const event = await mcp.toolData<CookedEvent>(other, "mark_cooked", { id: shown.id });
+    expect(await mcp.toolError(secret, "delete_cooked_entry", { id: shown.id, eventId: event.id })).toBe("Entry not found");
+  });
+
+  it("needs recipes:write to delete an entry", async () => {
+    const { alice, secret } = await mcp.setup();
+    const recipe = await create(secret);
+    const event = await mcp.toolData<CookedEvent>(secret, "mark_cooked", { id: recipe.id });
+    const readOnly = await mcp.createKey(alice, ["recipes:read"]);
+    expect((await mcp.toolData(readOnly, "list_cooked", { id: recipe.id })).items).toHaveLength(1);
+    expect(await mcp.toolError(readOnly, "delete_cooked_entry", { id: recipe.id, eventId: event.id })).toContain("recipes:write");
+  });
+});
+
+describe("set_recipe_labels", () => {
+  it("replaces your labels on your recipe", async () => {
+    const { secret } = await mcp.setup();
+    const recipe = await create(secret);
+    const labels = (await mcp.toolData<{ items: { id: string }[] }>(secret, "list_labels")).items;
+    const first = await mcp.toolData<Recipe>(secret, "set_recipe_labels", { id: recipe.id, labelIds: [labels[0]!.id, labels[1]!.id] });
+    expect(first.labelIds.sort()).toEqual([labels[0]!.id, labels[1]!.id].sort());
+
+    const second = await mcp.toolData<Recipe>(secret, "set_recipe_labels", { id: recipe.id, labelIds: [] });
+    expect(second.labelIds).toEqual([]);
+  });
+
+  it("labels a public recipe only once you saved it, and refuses unknown labels", async () => {
+    const { secret, other } = await twoUsers();
+    const shown = await create(other, { visibility: "public" });
+    const own = await create(secret);
+    const label = (await mcp.toolData<{ items: { id: string }[] }>(secret, "list_labels")).items[0]!.id;
+    expect(await mcp.toolError(secret, "set_recipe_labels", { id: shown.id, labelIds: [label] })).toBe("You can only label your own and your saved recipes");
+
+    await mcp.toolData(secret, "save_recipe", { id: shown.id });
+    expect((await mcp.toolData<Recipe>(secret, "set_recipe_labels", { id: shown.id, labelIds: [label] })).labelIds).toEqual([label]);
+    expect(await mcp.toolError(secret, "set_recipe_labels", { id: own.id, labelIds: ["nope"] })).toContain("label");
+  });
+});
+
+describe("copy_recipe", () => {
+  it("copies someone else's public recipe into a private one of yours", async () => {
+    const { alice, secret, other } = await twoUsers();
+    const original = await create(other, { title: "Soup", visibility: "public" });
+    const { id, recipe } = await mcp.toolData<{ id: string; recipe: Recipe }>(secret, "copy_recipe", { id: original.id });
+    expect(id).not.toBe(original.id);
+    expect(recipe.title).toBe("Soup");
+    expect(recipe.owner.id).toBe(alice.id);
+    expect(recipe.basedOn?.recipeId).toBe(original.id);
+    expect(recipe.visibility).toBe("private");
+  });
+
+  it("refuses a private recipe of someone else and a read-only key", async () => {
+    const { alice, secret, other } = await twoUsers();
+    const hidden = await create(other);
+    expect(await mcp.toolError(secret, "copy_recipe", { id: hidden.id })).toBe("Recipe not found");
+    const readOnly = await mcp.createKey(alice, ["recipes:read"]);
+    expect(await mcp.toolError(readOnly, "copy_recipe", { id: hidden.id })).toContain("recipes:write");
+  });
+});
+
+describe("list_recipe_collections", () => {
+  it("lists your collections and whether they contain the recipe", async () => {
+    const { secret } = await mcp.setup();
+    const recipe = await create(secret);
+    const withIt = await mcp.toolData<{ id: string }>(secret, "create_collection", { name: "Dinner" });
+    const without = await mcp.toolData<{ id: string }>(secret, "create_collection", { name: "Baking" });
+    await mcp.toolData(secret, "add_recipe_to_collection", { id: withIt.id, recipeId: recipe.id });
+
+    const { items } = await mcp.toolData<{ items: { id: string; contains: boolean }[] }>(secret, "list_recipe_collections", { id: recipe.id });
+    expect(Object.fromEntries(items.map((item) => [item.id, item.contains]))).toEqual({ [withIt.id]: true, [without.id]: false });
+  });
+
+  it("refuses a recipe you cannot read", async () => {
+    const { secret, other } = await twoUsers();
+    const hidden = await create(other);
+    expect(await mcp.toolError(secret, "list_recipe_collections", { id: hidden.id })).toBe("Recipe not found");
+  });
+});

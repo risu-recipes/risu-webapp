@@ -1,0 +1,61 @@
+import type { MealPlanEntry, MealPlanInfo, MealPlanRule, MealPlanView } from "@risu/shared/mealPlan";
+
+/** A plan with the three default slots, as the API returns it for a user without a household */
+export function makePlan(patch: Partial<MealPlanInfo> = {}): MealPlanInfo {
+  return {
+    id: "plan1",
+    version: 1,
+    household: null,
+    timezone: "Europe/Berlin",
+    today: "2026-12-16",
+    fillDays: 7,
+    slots: [
+      { id: "breakfast", name: "Breakfast", key: "breakfast", position: 0 },
+      { id: "lunch", name: "Lunch", key: "lunch", position: 1 },
+      { id: "dinner", name: "Dinner", key: "dinner", position: 2 },
+    ],
+    ...patch,
+  };
+}
+
+/** An entry with a recipe, by hand; every field can be overridden */
+export function makeEntry(patch: Partial<MealPlanEntry> = {}): MealPlanEntry {
+  return {
+    id: "e1",
+    date: "2026-12-16",
+    slotId: "dinner",
+    title: "Shakshuka",
+    recipeId: "r1",
+    available: true,
+    recipe: { title: "Shakshuka", totalTime: 1800, difficulty: 1, servings: 4, hasCover: false, imageVersion: 0 },
+    servings: null,
+    note: "",
+    source: { type: "manual", ruleId: null, ruleName: null },
+    addedBy: { userId: "u1", displayName: "Jan", username: "jan" },
+    ...patch,
+  };
+}
+
+export function makeRule(patch: Partial<MealPlanRule> = {}): MealPlanRule {
+  return {
+    id: "rule1",
+    name: "Weeknight dinners",
+    slotIds: ["dinner"],
+    weekdays: [1, 2, 3, 4],
+    categoryIds: [],
+    labelId: null,
+    labelScope: "household",
+    maxTotalMinutes: 30,
+    maxDifficulty: null,
+    noRepeatDays: 14,
+    notCookedDays: null,
+    createdBy: "u1",
+    matchCount: 23,
+    broken: false,
+    ...patch,
+  };
+}
+
+export function makeView(entries: MealPlanEntry[] = [], plan: MealPlanInfo = makePlan()): MealPlanView {
+  return { plan, from: "2026-12-14", to: "2026-12-20", entries };
+}

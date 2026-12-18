@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Shared links</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#f0a53a}
+p{margin:0}
+.card{background:#211e1a;border-radius:12px;box-shadow:0 0 0 1px #36312c}
+.lbl{margin:0 0 8px;font:700 12px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#b5aca1}
+.btn{height:40px;padding:0 16px;border-radius:9px;border:0;background:#2d2925;color:#f4efe8;font:600 14px Inter,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:8px;flex:none}
+.pri{background:#f0a53a;color:#1a1208}
+.dng{background:transparent;color:#fb7185;box-shadow:inset 0 0 0 1px #fb7185}
+.fld{height:40px;border:1px solid #3a3530;background:#1c1a17;border-radius:9px;padding:0 12px;color:#f4efe8;font:15px Inter,sans-serif;box-sizing:border-box;width:100%}
+.hint{font-size:14px;color:#b5aca1;line-height:1.4}
+.meta{font-size:12px;color:#b5aca1}
+.ttl{font-size:16px;font-weight:600}
+.chip{height:24px;padding:0 8px;border-radius:9px;background:#2d2925;color:#f4efe8;font:500 12px Inter,sans-serif;display:inline-flex;align-items:center}
+.row{padding:12px 16px;border-top:1px solid #2a2622}
+.fl{display:block;font-size:14px;font-weight:500;margin-bottom:6px}
+</style>
+</helmet>
+<div style="width:390px;height:364px;display:flex;flex-direction:column;overflow:hidden;background:#131210;color:#f4efe8;font-family:Inter,system-ui,sans-serif">
+  <dc-import name="AppHeader" title="Shared links" show-back="{{true}}" hint-size="390px,64px"></dc-import>
+  <div style="flex:1;min-height:0;overflow:hidden;padding:4px 20px 0;display:flex;flex-direction:column;gap:16px">
+    <div>
+      <p class="hint">Anyone with a link can open it without an account.</p>
+    </div>
+    <div>
+      <p class="lbl">Recipe share links</p>
+      <div class="card" style="overflow:hidden">
+        <div class="row" style="display:flex;align-items:center;gap:12px;border-top:0"><div style="flex:1;min-width:0"><p class="ttl">Plum cake</p><p class="meta">Created 3 Dec</p></div><button class="btn dng" style="height:36px;padding:0 12px;font-size:14px">Revoke</button></div>
+        <div class="row" style="display:flex;align-items:center;gap:12px;"><div style="flex:1;min-width:0"><p class="ttl">Banana bread</p><p class="meta">Created 28 Nov</p></div><button class="btn dng" style="height:36px;padding:0 12px;font-size:14px">Revoke</button></div>
+      </div>
+    </div>
+    <a href="#" class="card" style="display:flex;align-items:center;gap:12px;min-height:56px;padding:0 16px;color:#f4efe8;text-decoration:none"><span style="flex:none;width:24px;display:flex;justify-content:center;color:#b5aca1"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg></span><span style="flex:1;min-width:0"><span class="ttl" style="display:block">Calendar feed</span><span class="meta" style="display:block">In Meal plan settings</span></span><span style="color:#b5aca1;display:flex"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":364}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

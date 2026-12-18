@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Link expired</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+button,input{font-family:Inter,system-ui,sans-serif}
+input::placeholder{color:#8d857a}
+.lbl{margin:0 0 8px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#b5aca1}
+.card{background:#211e1a;border-radius:12px;box-shadow:0 0 0 1px #36312c}
+.row{display:flex;align-items:center;gap:12px;min-height:56px;padding:0 16px;border-top:1px solid #2a2622;box-sizing:border-box}
+.row:first-child{border-top:0}
+.hint{margin:0;font-size:14px;color:#b5aca1;line-height:1.4}
+.fl{display:block;margin:0 0 6px;font-size:14px;font-weight:500}
+.in{width:100%;box-sizing:border-box;height:40px;border:1px solid #3a3530;background:#1c1a17;border-radius:9px;padding:0 12px;color:#f4efe8;font:15px Inter,sans-serif;outline:none}
+.btn{height:40px;padding:0 16px;border-radius:9px;border:0;background:#2d2925;color:#f4efe8;font:600 14px Inter,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box}
+.w{width:100%}
+.pri{background:#f0a53a;color:#1a1208}
+.out{background:transparent;box-shadow:inset 0 0 0 1px #5c554d}
+.dng{background:transparent;color:#fb7185;box-shadow:inset 0 0 0 1px #fb7185}
+.h1{margin:0;font-family:'Bricolage Grotesque',system-ui,sans-serif;font-weight:700;letter-spacing:-0.02em}
+.av{flex:none;border-radius:50%;font-weight:700;display:flex;align-items:center;justify-content:center}
+.badge{height:24px;padding:0 8px;border-radius:9px;background:#2d2925;font-size:12px;font-weight:500;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+</style>
+</helmet>
+<div style="width:390px;height:844px;display:flex;flex-direction:column;overflow:hidden;background:#131210;color:#f4efe8;font-family:Inter,system-ui,sans-serif">
+<main style="flex:1;min-height:0;overflow:hidden;padding:64px 24px 24px;display:flex;flex-direction:column;align-items:center;gap:20px;text-align:center">
+<div style="width:72px;height:72px;border-radius:36px;background:#211e1a;box-shadow:0 0 0 1px #36312c;color:#f0a53a;display:flex;align-items:center;justify-content:center;margin-top:40px"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18.84 12.25 1.72-1.71h-.02a5.004 5.004 0 0 0-.12-7.07 5.006 5.006 0 0 0-6.95 0l-1.72 1.71"/><path d="m5.17 11.75-1.71 1.71a5.004 5.004 0 0 0 .12 7.07 5.006 5.006 0 0 0 6.95 0l1.71-1.71"/><line x1="8" x2="8" y1="2" y2="5"/><line x1="2" x2="5" y1="8" y2="8"/><line x1="16" x2="16" y1="19" y2="22"/><line x1="19" x2="22" y1="16" y2="16"/></svg></div>
+<h1 class="h1" style="font-size:24px">This link has expired</h1>
+<p style="margin:0;font-size:15px;line-height:1.5;color:#b5aca1;max-width:320px">Invite and password reset links work once and expire. Ask your admin for a new invite, or request a new reset link.</p>
+<div style="display:flex;flex-direction:column;gap:10px;width:100%;margin-top:12px"><button class="btn w">Request a new reset link</button><button class="btn out w">Back to login</button></div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

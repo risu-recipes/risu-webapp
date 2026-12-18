@@ -1,0 +1,69 @@
+import { addDays, dateInZone, datesBetween, isoWeekday } from "@risu/shared/calendarDate";
+
+export const planViews = ["week", "month"] as const;
+export type PlanView = (typeof planViews)[number];
+
+export interface DateRange {
+  from: string;
+  to: string;
+}
+
+/** The Monday of the week the date is in */
+export function weekStart(date: string): string {
+  return addDays(date, 1 - isoWeekday(date));
+}
+
+export function weekDays(date: string): string[] {
+  const start = weekStart(date);
+  return datesBetween(start, addDays(start, 6));
+}
+
+export function firstOfMonth(date: string): string {
+  return `${date.slice(0, 7)}-01`;
+}
+
+/** The first day of the month `step` months after (or before, when negative) the date's month */
+export function shiftMonth(date: string, step: number): string {
+  const [year, month] = date.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1 + step, 1)).toISOString().slice(0, 10);
+}
+
+export function lastOfMonth(date: string): string {
+  return addDays(shiftMonth(date, 1), -1);
+}
+
+/** Whole weeks, Monday to Sunday, that cover the month: the 35 or 42 days a month view shows */
+export function monthGrid(date: string): string[] {
+  return datesBetween(weekStart(firstOfMonth(date)), addDays(weekStart(lastOfMonth(date)), 6));
+}
+
+export function isInMonth(date: string, anchor: string): boolean {
+  return date.slice(0, 7) === anchor.slice(0, 7);
+}
+
+/** The days a view shows around the anchor date; what the API is asked for */
+export function viewRange(view: PlanView, anchor: string): DateRange {
+  const days = view === "week" ? weekDays(anchor) : monthGrid(anchor);
+  return { from: days[0], to: days[days.length - 1] };
+}
+
+/** The anchor one week or month further (or back, with -1) */
+export function shiftAnchor(view: PlanView, anchor: string, step: 1 | -1): string {
+  return view === "week" ? addDays(anchor, 7 * step) : shiftMonth(anchor, step);
+}
+
+/** The part of the range from today on, where filling makes sense; null when it is all in the past */
+export function futureRange(range: DateRange, today: string): DateRange | null {
+  const from = range.from < today ? today : range.from;
+  return from > range.to ? null : { from, to: range.to };
+}
+
+/** The days "add to shopping list" starts with: the week, or the month itself (not the grid's days of the neighbouring months) */
+export function shoppingRange(view: PlanView, anchor: string): DateRange {
+  return view === "week" ? viewRange("week", anchor) : { from: firstOfMonth(anchor), to: lastOfMonth(anchor) };
+}
+
+/** The date on this device, for the first load; the plan's own zone decides "today" once it is known */
+export function deviceToday(): string {
+  return dateInZone(new Date(), new Intl.DateTimeFormat().resolvedOptions().timeZone);
+}

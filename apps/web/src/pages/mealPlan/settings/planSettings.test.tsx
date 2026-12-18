@@ -1,0 +1,137 @@
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { makePlan } from "../../../test/mealPlanFixtures";
+import { PlanSettings } from "./planSettings";
+
+const mocks = vi.hoisted(() => ({
+  api: { saveSlots: vi.fn(), saveFillDays: vi.fn(), getCalendarFeed: vi.fn(), renewCalendarFeed: vi.fn(), disableCalendarFeed: vi.fn() },
+  plan: { plan: undefined as unknown, error: undefined as unknown, retry: vi.fn(), reload: vi.fn() },
+  toast: { success: vi.fn(), danger: vi.fn() },
+  copy: vi.fn(),
+}));
+
+vi.mock("../../../api/mealPlan", () => mocks.api);
+vi.mock("../usePlanInfo", () => ({ usePlanInfo: () => mocks.plan }));
+vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<typeof import("@heroui/react")>()), toast: mocks.toast }));
+vi.mock("../../../utils/clipboard", () => ({ copyText: mocks.copy }));
+
+const renderPage = () =>
+  render(
+    <MemoryRouter>
+      <PlanSettings />
+    </MemoryRouter>
+  );
+
+describe("meal plan settings", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.plan = { plan: makePlan(), error: undefined, retry: vi.fn(), reload: vi.fn() };
+    mocks.api.saveSlots.mockResolvedValue({});
+    mocks.api.saveFillDays.mockResolvedValue({});
+    mocks.api.getCalendarFeed.mockResolvedValue({ enabled: false, url: null, createdAt: null });
+    mocks.api.renewCalendarFeed.mockResolvedValue({ enabled: true, url: "https://recipes.example.org/calendar/abc.ics", createdAt: "2026-12-16T10:00:00.000Z" });
+    mocks.api.disableCalendarFeed.mockResolvedValue(undefined);
+  });
+
+  describe("slots", () => {
+    const slotsList = () => screen.getByRole("list", { name: "Meal slots" });
+
+    it("lists the slots by their translated names", () => {
+      renderPage();
+      expect(within(slotsList()).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Breakfast", "Lunch", "Dinner"]);
+    });
+
+    it("saves the whole list with the new slot at the end", async () => {
+      renderPage();
+      await userEvent.click(screen.getByRole("button", { name: "Add slot" }));
+      const dialog = await screen.findByRole("dialog");
+      await userEvent.type(within(dialog).getByRole("textbox", { name: /Name/ }), "Snack");
+      await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+      await waitFor(() => expect(mocks.api.saveSlots).toHaveBeenCalledWith([{ id: "breakfast", name: "Breakfast" }, { id: "lunch", name: "Lunch" }, { id: "dinner", name: "Dinner" }, { name: "Snack" }]));
+      expect(mocks.plan.reload).toHaveBeenCalled();
+    });
+
+    it("renames a slot", async () => {
+      renderPage();
+      await userEvent.click(screen.getByRole("button", { name: "Rename Lunch" }));
+      const dialog = await screen.findByRole("dialog");
+      const name = within(dialog).getByRole("textbox", { name: /Name/ });
+      expect((name as HTMLInputElement).value).toBe("Lunch");
+      await userEvent.clear(name);
+      await userEvent.type(name, "Brunch");
+      await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+      await waitFor(() => expect(mocks.api.saveSlots).toHaveBeenCalledWith([{ id: "breakfast", name: "Breakfast" }, { id: "lunch", name: "Brunch" }, { id: "dinner", name: "Dinner" }]));
+    });
+
+    it("does not save a name that did not change", async () => {
+      renderPage();
+      await userEvent.click(screen.getByRole("button", { name: "Rename Lunch" }));
+      await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Save" }));
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      expect(mocks.api.saveSlots).not.toHaveBeenCalled();
+    });
+
+    it("moves a slot", async () => {
+      renderPage();
+      await userEvent.click(screen.getByRole("button", { name: "Move Dinner up" }));
+      await waitFor(() => expect(mocks.api.saveSlots).toHaveBeenCalledWith([{ id: "breakfast", name: "Breakfast" }, { id: "dinner", name: "Dinner" }, { id: "lunch", name: "Lunch" }]));
+    });
+
+    it("warns before removing a slot with its meals", async () => {
+      renderPage();
+      await userEvent.click(screen.getByRole("button", { name: "Remove Lunch" }));
+      const dialog = await screen.findByRole("alertdialog");
+      expect(within(dialog).getByText(/removed with it/)).toBeTruthy();
+      await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+      await waitFor(() => expect(mocks.api.saveSlots).toHaveBeenCalledWith([{ id: "breakfast", name: "Breakfast" }, { id: "dinner", name: "Dinner" }]));
+    });
+
+    it("keeps the last slot", () => {
+      mocks.plan.plan = makePlan({ slots: [{ id: "breakfast", name: "Breakfast", key: "breakfast", position: 0 }] });
+      renderPage();
+      expect((screen.getByRole("button", { name: "Remove Breakfast" }) as HTMLButtonElement).disabled).toBe(true);
+    });
+  });
+
+  it("saves how many days ahead to fill", async () => {
+    renderPage();
+    await userEvent.click(screen.getByRole("button", { name: /Increase/ }));
+    await waitFor(() => expect(mocks.api.saveFillDays).toHaveBeenCalledWith(8));
+  });
+
+  it("shows the plan's time zone", () => {
+    renderPage();
+    expect(screen.getByText("Europe/Berlin")).toBeTruthy();
+  });
+
+  describe("calendar feed", () => {
+    it("turns the feed on and shows the link with copy and renew", async () => {
+      mocks.api.getCalendarFeed.mockResolvedValueOnce({ enabled: false, url: null, createdAt: null }).mockResolvedValue({ enabled: true, url: "https://recipes.example.org/calendar/abc.ics", createdAt: null });
+      renderPage();
+      await userEvent.click(await screen.findByRole("button", { name: "Turn on" }));
+      const link = await screen.findByText("https://recipes.example.org/calendar/abc.ics");
+      expect(link).toBeTruthy();
+      await userEvent.click(screen.getByRole("button", { name: "Copy link" }));
+      expect(mocks.copy).toHaveBeenCalledWith("https://recipes.example.org/calendar/abc.ics", expect.anything());
+      expect(screen.getByRole("button", { name: /Renew link/ })).toBeTruthy();
+    });
+
+    it("renews and turns off", async () => {
+      mocks.api.getCalendarFeed.mockResolvedValue({ enabled: true, url: "https://recipes.example.org/calendar/old.ics", createdAt: null });
+      renderPage();
+      await userEvent.click(await screen.findByRole("button", { name: /Renew link/ }));
+      await waitFor(() => expect(mocks.api.renewCalendarFeed).toHaveBeenCalled());
+      await userEvent.click(await screen.findByRole("button", { name: "Turn off" }));
+      await waitFor(() => expect(mocks.api.disableCalendarFeed).toHaveBeenCalled());
+    });
+
+    it("asks to renew a link that cannot be shown any more", async () => {
+      mocks.api.getCalendarFeed.mockResolvedValue({ enabled: true, url: null, createdAt: "2026-12-16T10:00:00.000Z" });
+      renderPage();
+      expect(await screen.findByText(/cannot be shown any more/)).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Renew link" })).toBeTruthy();
+    });
+  });
+});

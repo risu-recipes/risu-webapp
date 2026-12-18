@@ -1,0 +1,67 @@
+import { describe, expect, it } from "bun:test";
+import { keyAccessFor } from "./access";
+
+describe("keyAccessFor", () => {
+  it("counts the rule preview as a read, since it changes nothing", () => {
+    expect(keyAccessFor("POST", "/api/v1/meal-plan/rules/preview")).toEqual({ allowed: true, scope: "meal_plan:read" });
+    expect(keyAccessFor("POST", "/api/v1/meal-plan/rules")).toEqual({ allowed: true, scope: "meal_plan:write" });
+  });
+
+  it("picks the read or write scope by method", () => {
+    expect(keyAccessFor("GET", "/api/v1/recipes/:id")).toEqual({ allowed: true, scope: "recipes:read" });
+    expect(keyAccessFor("PUT", "/api/v1/recipes/:id")).toEqual({ allowed: true, scope: "recipes:write" });
+    expect(keyAccessFor("POST", "/api/v1/shopping-list/items")).toEqual({ allowed: true, scope: "shopping_list:write" });
+  });
+
+  it("knows the open and any-read routes", () => {
+    expect(keyAccessFor("GET", "/api/v1/openapi.json")).toEqual({ allowed: true, scope: "open" });
+    expect(keyAccessFor("POST", "/api/v1/openapi.json")).toEqual({ allowed: false });
+    expect(keyAccessFor("GET", "/api/v1/live")).toEqual({ allowed: true, scope: "any_read" });
+  });
+
+  it("refuses session-only and closed routes", () => {
+    expect(keyAccessFor("GET", "/api/v1/api-keys")).toEqual({ allowed: false });
+    expect(keyAccessFor("GET", "/api/v1/meal-plan/calendar-feed")).toEqual({ allowed: false });
+    expect(keyAccessFor("POST", "/api/v1/discover")).toEqual({ allowed: false });
+  });
+
+  it("puts share links under their own scopes, not the recipe ones", () => {
+    expect(keyAccessFor("GET", "/api/v1/recipes/:id/share-links")).toEqual({ allowed: true, scope: "share_links:read" });
+    expect(keyAccessFor("POST", "/api/v1/recipes/:id/share-links")).toEqual({ allowed: true, scope: "share_links:write" });
+    expect(keyAccessFor("DELETE", "/api/v1/recipes/:id/share-links/:linkId")).toEqual({ allowed: true, scope: "share_links:write" });
+    expect(keyAccessFor("GET", "/api/v1/me/share-links")).toEqual({ allowed: true, scope: "share_links:read" });
+  });
+
+  it("closes only the methods a rule names, and lets the others fall through", () => {
+    expect(keyAccessFor("DELETE", "/api/v1/admin/users/:id")).toEqual({ allowed: false });
+    expect(keyAccessFor("GET", "/api/v1/admin/users/:id")).toEqual({ allowed: true, scope: "admin:read" });
+    expect(keyAccessFor("POST", "/api/v1/admin/users/:id/ban")).toEqual({ allowed: true, scope: "admin:write" });
+    expect(keyAccessFor("POST", "/api/v1/admin/users/:id/reset-link")).toEqual({ allowed: false });
+    expect(keyAccessFor("POST", "/api/v1/admin/users/:id/verify-email")).toEqual({ allowed: false });
+  });
+
+  it("keeps setting a password session-only", () => {
+    expect(keyAccessFor("POST", "/api/v1/me/password")).toEqual({ allowed: false });
+  });
+
+  it("reads profiles by username like by id, and checks a free username with the profile scope", () => {
+    expect(keyAccessFor("GET", "/api/v1/users/by-username/:username/profile")).toEqual({ allowed: true, scope: "recipes:read" });
+    expect(keyAccessFor("GET", "/api/v1/users/:id/profile")).toEqual({ allowed: true, scope: "recipes:read" });
+    expect(keyAccessFor("GET", "/api/v1/users/username-available")).toEqual({ allowed: true, scope: "profile:read" });
+    expect(keyAccessFor("PATCH", "/api/v1/me/profile")).toEqual({ allowed: true, scope: "profile:write" });
+  });
+
+  it("never lets a key change a role or make a sign-up invite", () => {
+    expect(keyAccessFor("PUT", "/api/v1/admin/users/:id/role")).toEqual({ allowed: false });
+    expect(keyAccessFor("POST", "/api/v1/admin/invites")).toEqual({ allowed: false });
+    expect(keyAccessFor("GET", "/api/v1/admin/invites")).toEqual({ allowed: true, scope: "admin:read" });
+    expect(keyAccessFor("DELETE", "/api/v1/admin/invites/:id")).toEqual({ allowed: true, scope: "admin:write" });
+  });
+
+  it("opens the backup list and creating a backup, never the backup files", () => {
+    expect(keyAccessFor("GET", "/api/v1/admin/backups")).toEqual({ allowed: true, scope: "admin:read" });
+    expect(keyAccessFor("POST", "/api/v1/admin/backups")).toEqual({ allowed: true, scope: "admin:write" });
+    expect(keyAccessFor("GET", "/api/v1/admin/backups/:name")).toEqual({ allowed: false });
+    expect(keyAccessFor("DELETE", "/api/v1/admin/backups/:name")).toEqual({ allowed: false });
+  });
+});

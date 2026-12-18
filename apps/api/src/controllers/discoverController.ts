@@ -1,0 +1,13 @@
+import type { Context } from "hono";
+import type { AppContext } from "../context";
+import { discoverQuerySchema } from "@risu/shared/recipe";
+import { viewerOf } from "../lib/recipes/permissions";
+import { listRecipes } from "../lib/recipes/recipes";
+
+/** Open to visitors while the admin allows public content (checked by listRecipes) */
+export function getDiscover(ctx: AppContext) {
+  return (c: Context) => {
+    const query = discoverQuerySchema.parse(c.req.query());
+    return c.json(listRecipes(ctx, viewerOf(c), { ...query, scope: "public" }));
+  };
+}

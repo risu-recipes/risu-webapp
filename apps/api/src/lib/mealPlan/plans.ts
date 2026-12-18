@@ -1,0 +1,136 @@
+import type { MealSlot } from "@risu/shared/category";
+import type { MealPlanInfo, MealPlanSlot, planSettingsSchema, slotsSchema } from "@risu/shared/mealPlan";
+import type { z } from "zod";
+import type { AppContext } from "../../context";
+import type { Db } from "../../db/connection";
+import type { MealPlanRow, MealPlanSlotRow } from "../../db/schema";
+import { dateInZone } from "@risu/shared/calendarDate";
+import { mealSlots } from "@risu/shared/category";
+import { isTimeZone } from "@risu/shared/user";
+import { and, asc, eq } from "drizzle-orm";
+import { categories, householdMembers, households, mealPlanRules, mealPlans, mealPlanSlots, user as userTable } from "../../db/schema";
+import { defaultSlotOf } from "../categories/defaultCategories";
+import { activeOwnerOf } from "../households/activeOwner";
+import { CodedHttpException } from "../http/errors";
+import { markPlanChanged } from "./planEvents";
+
+type Ctx = Pick<AppContext, "db" | "config" | "live" | "mailer" | "webhooks">;
+
+const defaultSlotNames: Record<MealSlot, string> = { breakfast: "Breakfast", lunch: "Lunch", dinner: "Dinner" };
+
+/**
+ * First use of a plan: the three default slots, and one rule per slot from the categories named like it
+ * ("Dinner" or "Abendessen" for dinner), so a plan with the default categories fills right away. A slot without
+ * such a category gets no rule: a rule without categories would take every recipe.
+ */
+function createPlan(db: Db, owner: { ownerType: "user" | "household"; ownerId: string }, userId: string): MealPlanRow {
+  return db.transaction((tx) => {
+    const plan = tx.insert(mealPlans).values(owner).onConflictDoNothing().returning().get();
+    if (!plan) {
+      return tx.select().from(mealPlans).where(and(eq(mealPlans.ownerType, owner.ownerType), eq(mealPlans.ownerId, owner.ownerId))).get()!;
+    }
+    const slots = tx
+      .insert(mealPlanSlots)
+      .values(mealSlots.map((key, position) => ({ planId: plan.id, name: defaultSlotNames[key], key, position })))
+      .returning()
+      .all();
+    const tied = tx.select({ id: categories.id, name: categories.name }).from(categories).all().map((category) => ({ id: category.id, slot: defaultSlotOf(category.name) }));
+    const rules = slots.flatMap((slot, position) => {
+      const categoryIds = tied.filter((category) => category.slot === slot.key).map((category) => category.id);
+      return categoryIds.length === 0
+        ? []
+        : [{ planId: plan.id, name: slot.name, slotIds: [slot.id], weekdays: [1, 2, 3, 4, 5, 6, 7], categoryIds, labelScope: "household" as const, noRepeatDays: 7, createdBy: userId, position }];
+    });
+    if (rules.length > 0) {
+      tx.insert(mealPlanRules).values(rules).run();
+    }
+    return plan;
+  });
+}
+
+/** The plan a user works on (their household's, else their own; created on first use) */
+export function planFor(ctx: Pick<AppContext, "db">, userId: string): MealPlanRow {
+  const owner = activeOwnerOf(ctx.db, userId);
+  return ctx.db.select().from(mealPlans).where(and(eq(mealPlans.ownerType, owner.ownerType), eq(mealPlans.ownerId, owner.ownerId))).get() ?? createPlan(ctx.db, owner, userId);
+}
+
+/** Who the plan belongs to: the members of its household, or the one user */
+export function memberIdsOf(db: Pick<Db, "select">, plan: Pick<MealPlanRow, "ownerType" | "ownerId">): string[] {
+  if (plan.ownerType === "user") {
+    return [plan.ownerId];
+  }
+  return db.select({ id: householdMembers.userId }).from(householdMembers).where(eq(householdMembers.householdId, plan.ownerId)).all().map((row) => row.id);
+}
+
+/** The household's time zone, else the user's own, else the server's */
+export function timezoneOf(ctx: Pick<AppContext, "db" | "config">, plan: Pick<MealPlanRow, "ownerType" | "ownerId">): string {
+  const row =
+    plan.ownerType === "household"
+      ? ctx.db.select({ timezone: households.timezone }).from(households).where(eq(households.id, plan.ownerId)).get()
+      : ctx.db.select({ timezone: userTable.timezone }).from(userTable).where(eq(userTable.id, plan.ownerId)).get();
+  // A zone the runtime does not know (stored before validation, or dropped from ICU) would make every date call throw
+  return row?.timezone && isTimeZone(row.timezone) ? row.timezone : ctx.config.server.timezone;
+}
+
+export function slotsOf(db: Pick<Db, "select">, planId: string): MealPlanSlotRow[] {
+  return db.select().from(mealPlanSlots).where(eq(mealPlanSlots.planId, planId)).orderBy(asc(mealPlanSlots.position)).all();
+}
+
+const toSlot = ({ id, name, key, position }: MealPlanSlotRow): MealPlanSlot => ({ id, name, key, position });
+
+export function toPlanInfo(ctx: Pick<AppContext, "db" | "config">, plan: MealPlanRow, now = new Date()): MealPlanInfo {
+  const household = plan.ownerType === "household" ? ctx.db.select({ id: households.id, name: households.name }).from(households).where(eq(households.id, plan.ownerId)).get() : undefined;
+  const timezone = timezoneOf(ctx, plan);
+  return { id: plan.id, version: plan.version, household: household ?? null, timezone, today: dateInZone(now, timezone), fillDays: plan.fillDays, slots: slotsOf(ctx.db, plan.id).map(toSlot) };
+}
+
+/** Replaces the slot list: kept slots are renamed and reordered, new ones added, missing ones removed with their entries */
+export function updateSlots(ctx: Ctx, userId: string, input: z.output<typeof slotsSchema>): MealPlanInfo {
+  const plan = planFor(ctx, userId);
+  ctx.db.transaction((tx) => {
+    const existing = new Map(slotsOf(tx, plan.id).map((slot) => [slot.id, slot]));
+    const kept = new Set<string>();
+    input.slots.forEach((slot, position) => {
+      if (!slot.id) {
+        tx.insert(mealPlanSlots).values({ planId: plan.id, name: slot.name, position }).run();
+        return;
+      }
+      const current = existing.get(slot.id);
+      if (!current || kept.has(slot.id)) {
+        throw new CodedHttpException(400, "validation_failed", "Unknown or repeated slot id");
+      }
+      kept.add(slot.id);
+      // A renamed default slot is no longer "Breakfast" to the clients
+      tx.update(mealPlanSlots)
+        .set({ name: slot.name, position, key: slot.name === current.name ? current.key : null })
+        .where(eq(mealPlanSlots.id, slot.id))
+        .run();
+    });
+    const removed = [...existing.keys()].filter((id) => !kept.has(id));
+    for (const id of removed) {
+      tx.delete(mealPlanSlots).where(eq(mealPlanSlots.id, id)).run();
+    }
+    if (removed.length > 0) {
+      for (const rule of tx.select().from(mealPlanRules).where(eq(mealPlanRules.planId, plan.id)).all()) {
+        const slotIds = rule.slotIds.filter((id) => !removed.includes(id));
+        if (slotIds.length !== rule.slotIds.length) {
+          tx.update(mealPlanRules).set({ slotIds }).where(eq(mealPlanRules.id, rule.id)).run();
+        }
+      }
+    }
+  });
+  markPlanChanged(ctx, plan);
+  return toPlanInfo(ctx, planFor(ctx, userId));
+}
+
+export function updateSettings(ctx: Ctx, userId: string, patch: z.output<typeof planSettingsSchema>): MealPlanInfo {
+  const plan = planFor(ctx, userId);
+  ctx.db.update(mealPlans).set(patch).where(eq(mealPlans.id, plan.id)).run();
+  markPlanChanged(ctx, plan);
+  return toPlanInfo(ctx, planFor(ctx, userId));
+}
+
+/** Plans go with their owner (rules, slots and entries cascade); no foreign key points at the owner */
+export function deleteMealPlansOf(db: Pick<Db, "delete">, ownerType: "user" | "household", ownerId: string): void {
+  db.delete(mealPlans).where(and(eq(mealPlans.ownerType, ownerType), eq(mealPlans.ownerId, ownerId))).run();
+}

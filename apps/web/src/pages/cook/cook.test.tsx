@@ -1,0 +1,166 @@
+import type { PublicUser } from "@risu/shared/user";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter, Route, Routes } from "react-router";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { makeRecipe } from "../../test/recipeFixtures";
+import { Cook } from "./cook";
+
+const mocks = vi.hoisted(() => ({
+  user: null as Partial<PublicUser> | null,
+  cookedNow: vi.fn(),
+  isWakeLockSupported: true,
+  events: [] as { id: string; cookedAt: string }[],
+  toast: { success: vi.fn(), danger: vi.fn() },
+}));
+
+vi.mock("../../contexts/authContext", () => ({ useAuth: () => ({ user: mocks.user, userLoggedIn: mocks.user !== null }) }));
+vi.mock("../../hooks/useRecipe", () => ({
+  useRecipe: () => ({
+    recipe: makeRecipe({
+      id: "r1",
+      title: "Curry",
+      ingredientCategories: [{ name: "", ingredients: [{ id: "i1", name: "Flour", amount: 1, unit: "lb" }] }],
+      stepCategories: [{
+        name: "Curry",
+        steps: [
+          { id: "s1", text: "Fry the paste.", ingredientRefs: [] },
+          { id: "s2", text: "Add the flour.", ingredientRefs: ["i1"] },
+        ],
+      }],
+      stepPictureIds: ["s2"],
+      imageVersion: 2,
+    }),
+    isLoading: false,
+    error: null,
+    retry: vi.fn(),
+  }),
+}));
+vi.mock("../../hooks/useCooked", () => ({ useCooked: () => ({ events: mocks.events, cookedNow: mocks.cookedNow }) }));
+vi.mock("../../hooks/useWakeLock", () => ({ useWakeLock: () => ({ isSupported: mocks.isWakeLockSupported, isActive: true }) }));
+vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: mocks.toast }));
+
+const renderCook = () =>
+  render(
+    <MemoryRouter initialEntries={["/recipe/r1/cook"]}>
+      <Routes>
+        <Route path="/recipe/:id/cook" element={<Cook />} />
+        <Route path="/recipe/:id" element={<p>Recipe page</p>} />
+      </Routes>
+    </MemoryRouter>
+  );
+
+const next = () => userEvent.click(screen.getByRole("button", { name: /^(Next step|Finish)$/ }));
+
+describe("cook mode", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+    mocks.user = { id: "u1", units: "original" };
+    mocks.events = [];
+    mocks.isWakeLockSupported = true;
+    mocks.cookedNow.mockResolvedValue(undefined);
+  });
+
+  it("shows the first step with where we are, and no way back", () => {
+    renderCook();
+    expect(screen.getByText("Step 1 of 2")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Fry the paste." })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Previous step" }).hasAttribute("disabled")).toBe(true);
+    expect(screen.getByRole("button", { name: "Keep screen on" })).toBeTruthy();
+  });
+
+  it("shows the step's picture and the ingredients it needs in the unit system of the account", async () => {
+    mocks.user = { id: "u1", units: "metric" };
+    renderCook();
+    await next();
+    expect(screen.getByText("Step 2 of 2")).toBeTruthy();
+    expect(document.querySelector("img")?.getAttribute("src")).toContain("/steps/s2");
+    expect(screen.getByText("Flour")).toBeTruthy();
+    expect(screen.getByText("455 g")).toBeTruthy();
+  });
+
+  it("goes back a step", async () => {
+    renderCook();
+    await next();
+    await userEvent.click(screen.getByRole("button", { name: "Previous step" }));
+    expect(screen.getByText("Step 1 of 2")).toBeTruthy();
+  });
+
+  it("ends with the done screen after the last step and logs it with Cooked it", async () => {
+    mocks.events = [{ id: "e1", cookedAt: "2025-11-24T18:00:00Z" }];
+    renderCook();
+    await next();
+    await next();
+    expect(screen.getByRole("heading", { name: "Last step done" })).toBeTruthy();
+    expect(screen.getByText("Add the flour.")).toBeTruthy();
+    expect(screen.getByText("You cooked this 1 time · last on 24 Nov 2025")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Cooked it" }));
+    expect(mocks.cookedNow).toHaveBeenCalledTimes(1);
+    expect(await screen.findByText("Recipe page")).toBeTruthy();
+  });
+
+  it("goes back from the done screen to the last step", async () => {
+    renderCook();
+    await next();
+    await next();
+    await userEvent.keyboard("{ArrowLeft}");
+    expect(screen.getByRole("heading", { name: "Add the flour." })).toBeTruthy();
+    expect(screen.getByText("Step 2 of 2")).toBeTruthy();
+  });
+
+  it("starts at the first step when opened again after finishing", async () => {
+    const { unmount } = renderCook();
+    await next();
+    await next();
+    expect(screen.getByRole("heading", { name: "Last step done" })).toBeTruthy();
+    unmount();
+    renderCook();
+    expect(screen.getByText("Step 1 of 2")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Fry the paste." })).toBeTruthy();
+  });
+
+  it("keeps where it was when opened again before the last step", async () => {
+    const { unmount } = renderCook();
+    await next();
+    unmount();
+    renderCook();
+    expect(screen.getByText("Step 2 of 2")).toBeTruthy();
+  });
+
+  it("closes without logging", async () => {
+    renderCook();
+    await next();
+    await next();
+    await userEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(mocks.cookedNow).not.toHaveBeenCalled();
+    expect(await screen.findByText("Recipe page")).toBeTruthy();
+  });
+
+  it("stays on the done screen when logging fails", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.cookedNow.mockRejectedValue(new Error("offline"));
+    renderCook();
+    await next();
+    await next();
+    await userEvent.click(screen.getByRole("button", { name: "Cooked it" }));
+    expect(mocks.toast.danger).toHaveBeenCalled();
+    expect(screen.getByRole("heading", { name: "Last step done" })).toBeTruthy();
+  });
+
+  it("offers a visitor only to close", async () => {
+    mocks.user = null;
+    renderCook();
+    await next();
+    await next();
+    expect(screen.queryByRole("button", { name: "Cooked it" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Close" })).toBeTruthy();
+  });
+
+  it("has no screen-on toggle where the browser cannot keep the screen on", () => {
+    mocks.isWakeLockSupported = false;
+    renderCook();
+    expect(screen.queryByRole("button", { name: "Keep screen on" })).toBeNull();
+    expect(screen.getByText("Step 1 of 2")).toBeTruthy();
+  });
+});

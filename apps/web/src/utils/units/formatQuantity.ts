@@ -1,0 +1,25 @@
+import type { ConvertedQuantity, UnitId, UnitSystem } from "@risu/shared/units";
+import { convertQuantity, formatFraction, MEASURE_UNITS } from "@risu/shared/units";
+import { i18n } from "../../i18n/i18n";
+import { formatNumber } from "../numberUtils";
+
+/** The unit's name in the app language, e.g. "cup" or "cups" in English. */
+export function unitLabel(unit: UnitId, amount: number): string {
+  // "½ cup" and "1 cup", but "1 ½ cups"
+  return i18n.t(`units:${unit}`, { count: amount > 1 ? 2 : 1 });
+}
+
+/** Display text of a converted amount, e.g. "1.5 kg" or "1 ½ cups". */
+export function formatConverted({ amount, unit }: ConvertedQuantity): string {
+  const number = MEASURE_UNITS[unit].system === "metric" ? formatNumber(amount) : formatFraction(amount, formatNumber);
+  return `${number} ${unitLabel(unit, amount)}`;
+}
+
+/**
+ * Display text of an amount in `system`, e.g. "200 g" or "1 ½ cups". Amounts that are not
+ * converted keep the unit as written; `adjusted` ones (scaled, added up) get the unit that fits their size.
+ */
+export function formatQuantity(amount: number, unit: string, system: UnitSystem, adjusted = false): string {
+  const converted = convertQuantity(amount, unit, system, { adjusted });
+  return converted ? formatConverted(converted) : `${formatNumber(amount)} ${unit}`.trim();
+}

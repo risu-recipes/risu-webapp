@@ -1,0 +1,57 @@
+import type { AppContext } from "../../context";
+import { readSettings } from "../instance/settings";
+import { MailError } from "./mailer";
+import { mailLocale, mailTemplates } from "./templates";
+
+type MailEnv = Pick<AppContext, "db" | "mailer"> & { config: Pick<AppContext["config"], "defaults"> };
+
+export const resetLinkMinutes = 60;
+
+function look(env: MailEnv, userLocale?: string | null) {
+  const { instanceName, defaultLanguage } = readSettings(env);
+  return { instanceName, locale: mailLocale(userLocale, defaultLanguage) };
+}
+
+/** Each function sends one kind of mail and throws a MailError when delivery fails */
+export function sendInviteMail(env: MailEnv, input: { to: string; link: string; days: number }) {
+  const mail = mailTemplates.invite({ ...look(env), link: input.link, days: input.days });
+  return env.mailer.sendMail({ to: input.to, ...mail });
+}
+
+export function sendResetPasswordMail(env: MailEnv, input: { to: string; userLocale?: string | null; link: string }) {
+  const mail = mailTemplates.resetPassword({ ...look(env, input.userLocale), link: input.link, minutes: resetLinkMinutes });
+  return env.mailer.sendMail({ to: input.to, ...mail });
+}
+
+export function sendVerifyEmailMail(env: MailEnv, input: { to: string; userLocale?: string | null; link: string }) {
+  const mail = mailTemplates.verifyEmail({ ...look(env, input.userLocale), link: input.link });
+  return env.mailer.sendMail({ to: input.to, ...mail });
+}
+
+/** Goes to the current address; the link applies the change to `newEmail` */
+export function sendConfirmEmailChangeMail(env: MailEnv, input: { to: string; userLocale?: string | null; newEmail: string; link: string }) {
+  const mail = mailTemplates.confirmEmailChange({ ...look(env, input.userLocale), link: input.link, newEmail: input.newEmail });
+  return env.mailer.sendMail({ to: input.to, ...mail });
+}
+
+export function sendTestMail(env: MailEnv, input: { to: string; userLocale?: string | null }) {
+  return env.mailer.sendMail({ to: input.to, ...mailTemplates.test(look(env, input.userLocale)) });
+}
+
+/** One mail for a notification the user turned email on for; `kind`, `values` and `link` come from `notificationMail` */
+export function sendNotificationMail(env: MailEnv, input: { to: string; userLocale?: string | null; mail: Omit<Parameters<typeof mailTemplates.notification>[0], "locale" | "instanceName"> }) {
+  const mail = mailTemplates.notification({ ...look(env, input.userLocale), ...input.mail });
+  return env.mailer.sendMail({ to: input.to, ...mail });
+}
+
+/** For mails nobody waits on (Better Auth callbacks): a failure is logged, never thrown */
+export async function sendQuietly(send: () => Promise<void>): Promise<void> {
+  try {
+    await send();
+  } catch (error) {
+    // The mailer already logged why a delivery failed
+    if (!(error instanceof MailError)) {
+      console.error("Preparing an email failed", error);
+    }
+  }
+}

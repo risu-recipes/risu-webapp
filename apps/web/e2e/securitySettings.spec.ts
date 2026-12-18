@@ -1,0 +1,50 @@
+import { expect, test } from "@playwright/test";
+import { adminApi, createUser } from "./support/api";
+import { totpCode } from "./support/totp";
+import { signInThroughUi } from "./support/ui";
+
+const user = { name: "Tess", email: "tess@example.com", password: "tomato-soup-2027" };
+
+test("a user turns on two-factor on the security screen and signs in with the code", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "mobile", "The accounts are made by the first project");
+
+  const api = await adminApi();
+  await createUser(api, user);
+  await api.dispose();
+
+  await signInThroughUi(page, user.email, user.password);
+  await page.goto("/settings/security");
+  await expect(page.getByText("Two-factor is off")).toBeVisible();
+  await page.getByRole("button", { name: "Set up" }).click();
+
+  const secret = await test.step("confirm the password and read the key shown next to the QR code", async () => {
+    await page.getByLabel("Current password").fill(user.password);
+    await page.getByRole("button", { name: "Continue" }).click();
+    await expect(page.getByRole("img", { name: "QR code for your authenticator app" })).toBeVisible();
+    await expect(page.getByRole("list", { name: "Save your backup codes" }).getByRole("listitem").first()).toBeAttached();
+    return ((await page.getByTestId("totp-secret").textContent()) ?? "").replaceAll(" ", "");
+  });
+
+  await test.step("the first code from the app turns it on", async () => {
+    await page.getByLabel("Code from the app").fill(totpCode(secret));
+    await page.getByRole("button", { name: "Turn on" }).click();
+    await expect(page).toHaveURL(/\/settings\/security$/);
+    await expect(page.getByText("Two-factor is on")).toBeVisible();
+  });
+
+  await test.step("the next sign-in asks for the code", async () => {
+    await page.goto("/settings");
+    await page.getByRole("option", { name: "Log out" }).click();
+    await page.getByLabel("Email").fill(user.email);
+    await page.getByLabel("Password", { exact: true }).fill(user.password);
+    await page.getByRole("button", { name: "Log in" }).click();
+    await expect(page).toHaveURL(/\/login\/2fa$/);
+    await page.getByLabel("6-digit code").fill(totpCode(secret));
+    await expect(page.getByRole("searchbox", { name: "Search recipes" })).toBeVisible();
+  });
+
+  await test.step("this browser is the current session", async () => {
+    await page.goto("/settings/security");
+    await expect(page.getByText("Current")).toBeVisible();
+  });
+});

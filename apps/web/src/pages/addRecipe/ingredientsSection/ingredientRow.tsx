@@ -1,0 +1,103 @@
+import type { FC, KeyboardEvent } from "react";
+import type { Ingredient } from "../../../models/recipe";
+import { Input, NumberField, TextField } from "@heroui/react";
+import { useTranslation } from "react-i18next";
+import { DecimalInput } from "../../../components/decimalInput/decimalInput";
+import { NUMBER_FIELD_FORMAT } from "../../../utils/numberUtils";
+import { ingredientScales } from "../../../utils/recipeUtils/ingredientAmount";
+import { RowMenu } from "../rowMenu/rowMenu";
+import { numberOrZero } from "../utils/editorInput";
+import { UNIT_LIST_ID } from "./unitSuggestions";
+
+interface IngredientRowProps {
+  ingredient: Ingredient;
+  index: number;
+  count: number;
+  onChange: (ingredient: Ingredient) => void;
+  onMove: (up: boolean) => void;
+  onRemove: () => void;
+  onEnter: (e: KeyboardEvent) => void;
+}
+
+export const IngredientRow: FC<IngredientRowProps> = ({
+  ingredient,
+  index,
+  count,
+  onChange,
+  onMove,
+  onRemove,
+  onEnter,
+}) => {
+  const { t } = useTranslation("editor");
+  const scales = ingredientScales(ingredient);
+  // The field shows once the ingredient has a description, even an empty one just added
+  const hasDescription = ingredient.info !== undefined;
+  const toggleDescription = () => {
+    if (hasDescription) onChange(withoutDescription(ingredient));
+    else onChange({ ...ingredient, info: "" });
+  };
+  return (
+    <div className="flex flex-col gap-1">
+      <div className="flex items-center gap-1">
+        <NumberField
+          formatOptions={NUMBER_FIELD_FORMAT}
+          aria-label={t("ingredients.amount")}
+          minValue={0}
+          className="w-16 shrink-0"
+          value={ingredient.amount}
+          onChange={(amount) =>
+            onChange({ ...ingredient, amount: numberOrZero(amount) })}
+        >
+          <NumberField.Group>
+            <DecimalInput onKeyDown={onEnter} />
+          </NumberField.Group>
+        </NumberField>
+        <TextField
+          aria-label={t("ingredients.unit")}
+          className="w-16 shrink-0"
+          value={ingredient.unit}
+          onChange={(unit) => onChange({ ...ingredient, unit })}
+        >
+          <Input list={UNIT_LIST_ID} placeholder={t("ingredients.unitPlaceholder")} onKeyDown={onEnter} />
+        </TextField>
+        <TextField
+          isRequired
+          aria-label={t("ingredients.ingredient")}
+          className="min-w-0 flex-1"
+          value={ingredient.name}
+          onChange={(name) => onChange({ ...ingredient, name })}
+        >
+          <Input placeholder={t("ingredients.ingredient")} onKeyDown={onEnter} />
+        </TextField>
+        <RowMenu
+          index={index}
+          count={count}
+          onMove={onMove}
+          onRemove={onRemove}
+          scales={{
+            isOn: scales,
+            onToggle: () => onChange({ ...ingredient, scales: !scales }),
+          }}
+          description={{ hasOne: hasDescription, onToggle: toggleDescription }}
+        />
+      </div>
+      {hasDescription && (
+        <TextField
+          aria-label={ingredient.name
+            ? t("ingredients.descriptionOf", { name: ingredient.name })
+            : t("ingredients.descriptionOfUnnamed")}
+          className="ingredient-description"
+          value={ingredient.info}
+          onChange={(info) => onChange({ ...ingredient, info })}
+        >
+          <Input placeholder={t("ingredients.descriptionPlaceholder")} onKeyDown={onEnter} />
+        </TextField>
+      )}
+    </div>
+  );
+};
+
+/** The ingredient without its `info` field. */
+function withoutDescription({ info: _info, ...rest }: Ingredient): Ingredient {
+  return rest;
+}

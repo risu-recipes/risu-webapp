@@ -1,0 +1,35 @@
+# Webhooks
+
+Every user can register up to 10 webhooks in the settings (`/api/v1/webhooks`, session only; API keys cannot manage them).
+We send a signed `POST` with a JSON body to the URL when something changes. Turn the feature off with `webhooks.enabled`;
+which targets are allowed is described under `webhooks.allow_private_targets` in [configuration](configuration.md).
+
+## Events
+
+Events only concern the webhook owner's own data, and payloads carry no more than an id and what is needed to fetch the rest.
+
+| Event | `data` |
+|---|---|
+| `recipe.created`, `recipe.updated`, `recipe.deleted` | `id`, `title`, `visibility` (of the owner's recipes). `recipe.updated` also comes when the cover or a step picture is added or removed; ratings send nothing |
+| `recipe.cooked` | `id` (recipe), `title`, `cookedAt` |
+| `shopping_list.changed` | `id` (list), `version`, `scope` (`user` or `household`; all household members get it, without item details) |
+| `meal_plan.changed` | `id` (plan), `scope` |
+| `ping` | `id` (webhook), `message`; only from the test button |
+
+Body: `{ "event": "recipe.created", "occurredAt": "2026-12-16T12:00:00.000Z", "data": { "id": "..." } }`
+
+## Verifying a request
+
+Headers: `X-Webhook-Event`, `X-Webhook-Id` (delivery id, the same on every retry), `X-Webhook-Timestamp` (unix seconds) and
+`X-Webhook-Signature`: `sha256=` and the hex HMAC-SHA256 of `<timestamp>.<raw body>`, keyed with the webhook's secret
+(shown once when creating the webhook or regenerating it). Compare in constant time and refuse timestamps more than 5
+minutes old. Reference: `apps/api/src/lib/webhooks/signature.ts`.
+
+## Delivery
+
+Any 2xx answer is a success; redirects are not followed and count as failures. A failed delivery is retried after 10 s,
+1 min, 5 min and 30 min (5 attempts in total) and survives a restart. After 10 failed deliveries in a row the webhook
+switches itself off (`active: false`, `disabledReason: "failures"`); switching it on again resets that. The latest 20
+deliveries per webhook (status, duration, error) are kept and returned with `GET /api/v1/webhooks/:id`. Webhooks of banned
+users are paused. `POST /api/v1/webhooks/:id/test` sends a ping once, without retries, and works 10 times a minute per user (`429` with `Retry-After` above that, while `auth.rate_limit.enabled` is on). When the server stops, deliveries
+in flight get up to 5 seconds to finish; whatever is not done by then stays queued and is sent after the restart.

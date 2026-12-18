@@ -1,0 +1,55 @@
+import type { Context } from "hono";
+import type { AppContext } from "../context";
+import { addRecipeSchema, checkItemsSchema, manualItemPatchSchema, manualItemSchema, recipeServingsSchema, restoreSchema } from "@risu/shared/shopping";
+import { currentUser } from "../lib/auth/permissions";
+import { parseJsonBody } from "../lib/http/parseBody";
+import { addManualItem, addRecipe, checkItems, clearAll, clearChecked, deleteItem, editManualItem, getShoppingList, removeRecipe, restoreRemoved, setRecipeServings } from "../lib/shopping/shoppingList";
+
+const id = (c: Context) => c.req.param("id") ?? "";
+
+export function getList(ctx: AppContext) {
+  return (c: Context) => c.json(getShoppingList(ctx, currentUser(c).id));
+}
+
+export function postRecipe(ctx: AppContext) {
+  return async (c: Context) => c.json(addRecipe(ctx, currentUser(c).id, addRecipeSchema.parse(await parseJsonBody(c))), 201);
+}
+
+export function patchRecipe(ctx: AppContext) {
+  return async (c: Context) => c.json(setRecipeServings(ctx, currentUser(c).id, id(c), recipeServingsSchema.parse(await parseJsonBody(c)).amountMultiplier));
+}
+
+export function deleteRecipe(ctx: AppContext) {
+  return (c: Context) => c.json(removeRecipe(ctx, currentUser(c).id, id(c)));
+}
+
+export function postItem(ctx: AppContext) {
+  return async (c: Context) => c.json(addManualItem(ctx, currentUser(c).id, manualItemSchema.parse(await parseJsonBody(c))), 201);
+}
+
+export function patchItem(ctx: AppContext) {
+  return async (c: Context) => c.json(editManualItem(ctx, currentUser(c).id, id(c), manualItemPatchSchema.parse(await parseJsonBody(c))));
+}
+
+export function deleteOneItem(ctx: AppContext) {
+  return (c: Context) => c.json(deleteItem(ctx, currentUser(c).id, id(c)));
+}
+
+export function postCheck(ctx: AppContext) {
+  return async (c: Context) => {
+    const { ids, checked } = checkItemsSchema.parse(await parseJsonBody(c));
+    return c.json(checkItems(ctx, currentUser(c).id, ids, checked));
+  };
+}
+
+export function postClearChecked(ctx: AppContext) {
+  return (c: Context) => c.json(clearChecked(ctx, currentUser(c).id));
+}
+
+export function postClear(ctx: AppContext) {
+  return (c: Context) => c.json(clearAll(ctx, currentUser(c).id));
+}
+
+export function postRestore(ctx: AppContext) {
+  return async (c: Context) => c.json(restoreRemoved(ctx, currentUser(c).id, restoreSchema.parse(await parseJsonBody(c)).removed));
+}

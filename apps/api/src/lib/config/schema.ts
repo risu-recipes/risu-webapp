@@ -1,0 +1,99 @@
+import { branding } from "@risu/shared/branding";
+import { instanceSettingsSchema } from "@risu/shared/instance";
+import { z } from "zod";
+import { isIpOrCidr } from "../http/clientIp";
+
+// Optional text keys use an empty string as "not set", like the config reference says
+const text = z.string().default("");
+
+const oidcProvider = z.strictObject({
+  // Ends up in the callback URL
+  id: z.string().regex(/^[\w-]+$/, "may only contain letters, digits, - and _"),
+  name: z.string().min(1),
+  discovery_url: z.url(),
+  client_id: z.string().min(1),
+  client_secret: z.string().min(1),
+  scopes: z
+    .union([z.string(), z.array(z.string())])
+    .transform((value) => (typeof value === "string" ? value.split(/[\s,]+/).filter(Boolean) : value))
+    .default(["openid", "email", "profile"]),
+  allow_sign_up: z.boolean().default(false),
+  trust_email: z.boolean().default(false),
+  admin_group: text,
+  icon: text,
+});
+
+function isTimeZone(value: string): boolean {
+  try {
+    return new Intl.DateTimeFormat(undefined, { timeZone: value }).resolvedOptions().timeZone !== "";
+  } catch {
+    return false;
+  }
+}
+
+export const configSchema = z.strictObject({
+  server: z.strictObject({
+    port: z.number().int().min(1).max(65535).default(3000),
+    host: z.string().min(1).default("0.0.0.0"),
+    // Better Auth takes a path in its base URL as its own base path, so /api/auth would answer 404
+    public_url: z.url({ protocol: /^https?$/ }).refine((url) => new URL(url).pathname === "/", "must not contain a path (sub-paths are not supported)"),
+    web_dir: text,
+    trusted_proxies: z.array(z.string().refine(isIpOrCidr, "must be an IP address or a CIDR range")).default([]),
+    timezone: z.string().refine(isTimeZone, "unknown time zone").default("UTC"),
+  }),
+  storage: z.strictObject({
+    data_dir: z.string().min(1).default("/data"),
+    database_file: z.string().min(1).optional(),
+    images_dir: z.string().min(1).optional(),
+    max_upload_mb: z.number().positive().default(10),
+    backups: z.strictObject({
+      keep: z.number().int().min(0).default(5),
+    }).prefault({}),
+  }).prefault({}),
+  auth: z.strictObject({
+    secret: z.string().min(32, "must be at least 32 characters").optional(),
+    session_days: z.number().positive().default(30),
+    password_login: z.boolean().default(true),
+    initial_admin: z.strictObject({
+      email: text,
+      password: text,
+    }).prefault({}),
+    rate_limit: z.strictObject({
+      enabled: z.boolean().default(true),
+    }).prefault({}),
+    oidc: z
+      .array(oidcProvider)
+      .default([])
+      .refine((providers) => new Set(providers.map((provider) => provider.id)).size === providers.length, "provider ids must be unique"),
+  }).prefault({}),
+  email: z.strictObject({
+    smtp: z.strictObject({
+      host: text,
+      port: z.number().int().min(1).max(65535).default(587),
+      security: z.enum(["starttls", "tls", "none"]).default("starttls"),
+      username: text,
+      password: text,
+    }).prefault({}),
+    from: text,
+  }).prefault({}),
+  defaults: z.strictObject({
+    // The same rules as the admin settings; a value they refuse would be stored and then break /instance
+    instance_name: instanceSettingsSchema.shape.instanceName.default(branding.name),
+    language: instanceSettingsSchema.shape.defaultLanguage.default("en"),
+    registration: z.enum(["open", "invite", "closed"]).default("invite"),
+    public_content: z.boolean().default(false),
+  }).prefault({}),
+  api: z.strictObject({ enabled: z.boolean().default(true), docs_enabled: z.boolean().default(true) }).prefault({}),
+  mcp: z.strictObject({ enabled: z.boolean().default(true) }).prefault({}),
+  webhooks: z.strictObject({
+    enabled: z.boolean().default(true),
+    allow_private_targets: z.boolean().default(false),
+    timeout_seconds: z.number().positive().default(10),
+  }).prefault({}),
+}).superRefine((config, ctx) => {
+  if (config.email.smtp.host && !config.email.from) {
+    ctx.addIssue({ code: "custom", path: ["email", "from"], message: "required when email.smtp.host is set" });
+  }
+});
+
+export type RawConfig = z.infer<typeof configSchema>;

@@ -1,0 +1,76 @@
+import { apiKeyInputSchema } from "@risu/shared/apiKey";
+import { notificationListQuerySchema, notificationPreferencesPatchSchema } from "@risu/shared/notification";
+import { maxDisplayNameLength, preferencesSchema, profileSchema } from "@risu/shared/user";
+import { usernameSchema } from "@risu/shared/username";
+import { webhookInputSchema, webhookPatchSchema } from "@risu/shared/webhook";
+import { z } from "zod";
+import { tagged } from "../routeDoc";
+import { anyObject, apiKeyListSchema, createdApiKeySchema, healthSchema, meSchema, named, publicInstanceSchema, publicUserSchema } from "../schemas";
+
+const system = tagged("System");
+const account = tagged("Account");
+const keys = tagged("API keys");
+const notifications = tagged("Notifications");
+const webhooks = tagged("Webhooks");
+
+const setupBody = named("SetupInput", z.strictObject({
+  email: z.email().max(254),
+  password: z.string().min(8).max(128),
+  displayName: z.string().trim().min(1).max(maxDisplayNameLength).optional(),
+  username: usernameSchema.optional().describe("Made from the name when left out"),
+}));
+const deleteBody = named("DeleteAccountInput", z.strictObject({ password: z.string().max(128).optional() }));
+const setPasswordBody = named("SetPasswordInput", z.strictObject({ newPassword: z.string().min(8).max(128) }));
+const unread = named("UnreadCount", z.object({ unread: z.number().int() }));
+const webhookList = named("WebhookList", z.object({ webhooks: z.array(anyObject) }));
+
+export const accountRoutes = [
+  system.get("/api/v1/health", "Health check", "none", { description: "Answers 503 with `status: error` when the database is unreachable.", response: healthSchema }),
+  system.get("/api/v1/openapi.json", "This OpenAPI document", "none", { description: "Cached for an hour; switched off with `api.docs_enabled`.", response: anyObject }),
+  system.get("/api/v1/instance", "Public instance settings", "none", { description: "Name, registration mode, sign-in options: what a client needs before anyone signs in.", response: publicInstanceSchema }),
+  system.get("/api/v1/setup", "Whether first-run setup is still open", "none", { response: z.object({ needsSetup: z.boolean() }) }),
+  system.post("/api/v1/setup", "Create the first admin", "none", {
+    description: "Only works while no user exists; rate limited per address.",
+    body: setupBody,
+    response: z.object({ user: publicUserSchema }),
+    status: 201,
+  }),
+  system.get("/api/v1/invites/:token", "Check an invite token", "none", {
+    description: "Rate limited per address.",
+    response: z.object({ valid: z.boolean(), email: z.string().nullable() }),
+  }),
+  account.get("/api/v1/me", "The signed-in user", "session", { description: "Also works with any valid API key; it needs no scope.", response: meSchema }),
+  account.get("/api/v1/me/export", "Export all your data as JSON", "session", { description: "Rate limited per address.", response: anyObject }),
+  account.patch("/api/v1/me/preferences", "Change your preferences", "session", { body: preferencesSchema, response: meSchema }),
+  account.patch("/api/v1/me/profile", "Change your public profile", "session", {
+    description: "A new `username` answers 409 `username_taken` when someone else has it; links to the old username stop working.",
+    body: profileSchema,
+    response: meSchema,
+  }),
+  account.get("/api/v1/me/share-links", "All your share links", "session", { response: z.object({ items: z.array(anyObject) }) }),
+  account.put("/api/v1/me/avatar", "Upload your avatar", "session", { body: "image", response: z.object({ image: z.string() }) }),
+  account.delete("/api/v1/me/avatar", "Remove your avatar", "session"),
+  account.post("/api/v1/me/password", "Add a password to an account that signs in through a provider only", "session", {
+    description: "Needs a sign-in within the last 10 minutes (403 `reauth_required`); 409 when the account has a password already.",
+    body: setPasswordBody,
+    status: 204,
+  }),
+  account.post("/api/v1/me/delete", "Delete your account", "session", { body: deleteBody, bodyOptional: true, status: 204 }),
+  keys.get("/api/v1/api-keys", "List your API keys", "session", { feature: "api.enabled", description: "Keys are managed with a session only, never with a key.", response: apiKeyListSchema }),
+  keys.post("/api/v1/api-keys", "Create an API key", "session", { feature: "api.enabled", description: "The secret is in the answer once and cannot be read again.", body: apiKeyInputSchema, response: createdApiKeySchema, status: 201 }),
+  keys.delete("/api/v1/api-keys/:id", "Revoke an API key", "session", { feature: "api.enabled" }),
+  notifications.get("/api/v1/notifications", "List notifications", "session", { query: notificationListQuerySchema, response: anyObject }),
+  notifications.get("/api/v1/notifications/unread-count", "Number of unread notifications", "session", { response: unread }),
+  notifications.get("/api/v1/notifications/preferences", "Notification preferences", "session", { response: anyObject }),
+  notifications.patch("/api/v1/notifications/preferences", "Change notification preferences", "session", { body: notificationPreferencesPatchSchema, response: anyObject }),
+  notifications.post("/api/v1/notifications/read-all", "Mark all as read", "session", { response: unread }),
+  notifications.post("/api/v1/notifications/:id/read", "Mark one as read", "session", { response: unread }),
+  notifications.delete("/api/v1/notifications/:id", "Delete a notification", "session", { response: unread }),
+  webhooks.get("/api/v1/webhooks", "List your webhooks", "session", { feature: "webhooks.enabled", response: webhookList }),
+  webhooks.post("/api/v1/webhooks", "Create a webhook", "session", { feature: "webhooks.enabled", description: "The signing secret is in the answer once.", body: webhookInputSchema, response: anyObject, status: 201 }),
+  webhooks.get("/api/v1/webhooks/:id", "Get a webhook with its recent deliveries", "session", { feature: "webhooks.enabled", response: anyObject }),
+  webhooks.patch("/api/v1/webhooks/:id", "Change a webhook", "session", { feature: "webhooks.enabled", body: webhookPatchSchema, response: anyObject }),
+  webhooks.delete("/api/v1/webhooks/:id", "Delete a webhook", "session", { feature: "webhooks.enabled" }),
+  webhooks.post("/api/v1/webhooks/:id/regenerate-secret", "Create a new signing secret", "session", { feature: "webhooks.enabled", response: anyObject }),
+  webhooks.post("/api/v1/webhooks/:id/test", "Send a test event", "session", { feature: "webhooks.enabled", response: anyObject }),
+];

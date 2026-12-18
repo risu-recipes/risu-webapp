@@ -1,0 +1,55 @@
+import { describe, expect, it } from "vitest";
+import { applyChange } from "./liveContext";
+
+const start = { recipes: 0, categories: 0, labels: 0, household: 0, householdInvites: 0, mealPlan: 0, shoppingListVersion: 0, notifications: 0, unreadNotifications: null, deletedRecipeIds: null };
+
+describe("applyChange", () => {
+  it("counts changes of recipes, categories and labels", () => {
+    const state = applyChange(applyChange(start, { resource: "recipe", id: "r1" }), { resource: "recipe", id: "r2" });
+    expect(state.recipes).toBe(2);
+    expect(state.deletedRecipeIds).toBeNull();
+    expect(applyChange(start, { resource: "categories" }).categories).toBe(1);
+    expect(applyChange(start, { resource: "labels" }).labels).toBe(1);
+  });
+
+  it("remembers which recipes were deleted", () => {
+    const state = applyChange(applyChange(start, { resource: "recipe", id: "r1", deleted: true }), { resource: "recipe", id: "r2" });
+    expect(state.deletedRecipeIds).toEqual(["r1"]);
+    expect(state.recipes).toBe(2);
+  });
+
+  it("counts changes of the meal plan", () => {
+    expect(applyChange(applyChange(start, { resource: "mealPlan", version: 2 }), { resource: "mealPlan", version: 3 }).mealPlan).toBe(2);
+  });
+
+  it("keeps the highest shopping list version", () => {
+    const first = applyChange(start, { resource: "shoppingList", version: 5 });
+    expect(first.shoppingListVersion).toBe(5);
+    expect(applyChange(first, { resource: "shoppingList", version: 3 }).shoppingListVersion).toBe(5);
+    expect(applyChange(first, { resource: "shoppingList", version: 9 }).shoppingListVersion).toBe(9);
+  });
+
+  it("counts changes of the household and of the received invites", () => {
+    expect(applyChange(start, { resource: "household" }).household).toBe(1);
+    expect(applyChange(start, { resource: "householdInvites" }).householdInvites).toBe(1);
+  });
+
+  it("starts the shopping list version over for a new household", () => {
+    const withList = applyChange(start, { resource: "shoppingList", version: 7 });
+    const moved = applyChange(withList, { resource: "household" });
+    expect(moved.shoppingListVersion).toBe(0);
+    expect(applyChange(moved, { resource: "shoppingList", version: 2 }).shoppingListVersion).toBe(2);
+  });
+
+  it("counts notification changes and keeps the latest unread count", () => {
+    const first = applyChange(start, { resource: "notifications", unread: 3 });
+    expect(first).toMatchObject({ notifications: 1, unreadNotifications: 3 });
+    const second = applyChange(first, { resource: "notifications" });
+    expect(second).toMatchObject({ notifications: 2, unreadNotifications: 3 });
+    expect(applyChange(second, { resource: "notifications", unread: 0 }).unreadNotifications).toBe(0);
+  });
+
+  it("ignores an unknown resource", () => {
+    expect(applyChange(start, { resource: "other" } as never)).toBe(start);
+  });
+});

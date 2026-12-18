@@ -1,0 +1,102 @@
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { makePlan } from "../../../test/mealPlanFixtures";
+import { makeCategory } from "../../../test/recipeFixtures";
+import { emptyRuleForm } from "../utils/ruleForm";
+import { RuleEditForm } from "./ruleEditForm";
+
+const mocks = vi.hoisted(() => ({
+  api: { createRule: vi.fn(), replaceRule: vi.fn(), deleteRule: vi.fn(), previewRule: vi.fn() },
+  toast: { success: vi.fn(), danger: vi.fn() },
+  navigate: vi.fn(),
+}));
+
+vi.mock("../../../api/mealPlan", () => mocks.api);
+vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<typeof import("@heroui/react")>()), toast: mocks.toast }));
+vi.mock("react-router", async (importOriginal) => ({ ...(await importOriginal<typeof import("react-router")>()), useNavigate: () => mocks.navigate }));
+
+const plan = makePlan();
+const categories = [makeCategory({ id: "c1", name: "Pasta" }), makeCategory({ id: "c2", name: "Soup" })];
+
+const renderForm = (ruleId?: string) =>
+  render(
+    <MemoryRouter>
+      <RuleEditForm ruleId={ruleId} initial={{ ...emptyRuleForm("breakfast"), ...(ruleId ? { name: "Weeknight dinners", slotIds: ["dinner"], weekdays: [1, 2, 3, 4], maxTotalMinutes: 30 } : {}) }} plan={plan} categories={categories} labels={[]} />
+    </MemoryRouter>
+  );
+
+describe("rule editor", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.api.previewRule.mockResolvedValue({ matchCount: 23 });
+    mocks.api.createRule.mockResolvedValue({});
+    mocks.api.replaceRule.mockResolvedValue({});
+    mocks.api.deleteRule.mockResolvedValue(undefined);
+  });
+
+  it("shows how many recipes match, and asks again when a filter changes", async () => {
+    renderForm();
+    expect(await screen.findByText("23 recipes match")).toBeTruthy();
+    mocks.api.previewRule.mockResolvedValue({ matchCount: 4 });
+    await userEvent.click(screen.getByRole("button", { name: "Pasta" }));
+    expect(await screen.findByText("4 recipes match", {}, { timeout: 2000 })).toBeTruthy();
+    expect(mocks.api.previewRule).toHaveBeenLastCalledWith(expect.objectContaining({ categoryIds: ["c1"] }), expect.anything());
+  });
+
+  it("asks for a name before saving", async () => {
+    renderForm();
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByText("Give the rule a name.")).toBeTruthy();
+    expect(mocks.api.createRule).not.toHaveBeenCalled();
+  });
+
+  it("asks for a slot and a weekday", async () => {
+    renderForm();
+    await userEvent.type(screen.getByRole("textbox", { name: /Name/ }), "Lunches");
+    await userEvent.click(screen.getByRole("button", { name: "Breakfast" }));
+    for (const day of ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]) await userEvent.click(screen.getByRole("button", { name: day }));
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByText("Pick at least one slot.")).toBeTruthy();
+    expect(screen.getByText("Pick at least one weekday.")).toBeTruthy();
+    expect(mocks.api.createRule).not.toHaveBeenCalled();
+  });
+
+  it("creates a rule with its slots, weekdays and filters and returns to the list", async () => {
+    renderForm();
+    await userEvent.type(screen.getByRole("textbox", { name: /Name/ }), "  Weekend soup ");
+    await userEvent.click(screen.getByRole("button", { name: "Breakfast" }));
+    await userEvent.click(screen.getByRole("button", { name: "Lunch" }));
+    for (const day of ["Mon", "Tue", "Wed", "Thu", "Fri"]) await userEvent.click(screen.getByRole("button", { name: day }));
+    await userEvent.click(screen.getByRole("button", { name: "Soup" }));
+    await userEvent.click(screen.getByRole("switch", { name: "No repeats within" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(mocks.api.createRule).toHaveBeenCalled());
+    expect(mocks.api.createRule).toHaveBeenCalledWith(expect.objectContaining({ name: "Weekend soup", slotIds: ["lunch"], weekdays: [6, 7], categoryIds: ["c2"], noRepeatDays: 14, maxTotalMinutes: null, labelId: null }));
+    expect(mocks.navigate).toHaveBeenCalledWith("/meal-plan/rules", { replace: true });
+  });
+
+  it("saves changes to an existing rule", async () => {
+    renderForm("rule1");
+    const name = screen.getByRole("textbox", { name: /Name/ });
+    await userEvent.clear(name);
+    await userEvent.type(name, "Quick dinners");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(mocks.api.replaceRule).toHaveBeenCalledWith("rule1", expect.objectContaining({ name: "Quick dinners", maxTotalMinutes: 30 })));
+  });
+
+  it("deletes a rule after asking", async () => {
+    renderForm("rule1");
+    await userEvent.click(screen.getByRole("button", { name: "Delete rule" }));
+    const dialog = await screen.findByRole("alertdialog");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(mocks.api.deleteRule).toHaveBeenCalledWith("rule1"));
+    expect(mocks.navigate).toHaveBeenCalledWith("/meal-plan/rules", { replace: true });
+  });
+
+  it("has no delete button for a new rule", () => {
+    renderForm();
+    expect(screen.queryByRole("button", { name: "Delete rule" })).toBeNull();
+  });
+});

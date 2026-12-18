@@ -1,0 +1,13 @@
+services:
+  risu:
+    image: ghcr.io/risu-recipes/risu-webapp:latest   # or build locally with `docker build -t risu .`
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:3000"   # reachable only from this host, where your reverse proxy runs
+    volumes:
+      - risu-data:/data
+    environment:
+      RISU_SERVER_PUBLIC_URL: https://recipes.example.com
+
+volumes:
+  risu-data:

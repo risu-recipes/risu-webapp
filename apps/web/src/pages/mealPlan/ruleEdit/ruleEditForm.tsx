@@ -1,0 +1,114 @@
+import type { Category } from "@risu/shared/category";
+import type { Label as RecipeLabel } from "@risu/shared/label";
+import type { MealPlanInfo } from "@risu/shared/mealPlan";
+import type { FC, FormEvent } from "react";
+import type { RuleForm } from "../utils/ruleForm";
+import { Button, FieldError, Form, Input, Label, TextField } from "@heroui/react";
+import { maxRuleNameLength } from "@risu/shared/mealPlan";
+import { Trash2 } from "lucide-react";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { DeleteDialog } from "../../../components/deleteDialog/deleteDialog";
+import { SubPage } from "../../../components/subPage/subPage";
+import { weekdayShort } from "../utils/planDates";
+import { slotLabel } from "../utils/planEntries";
+import { allWeekdays, filterDefaults, hasErrors, previewFilters, validateRuleForm } from "../utils/ruleForm";
+import { ChipGroup } from "./chipGroup";
+import { DaysFilter } from "./daysFilter";
+import { DifficultyFilter } from "./difficultyFilter";
+import { LabelFilter } from "./labelFilter";
+import { RulePreview } from "./rulePreview";
+import { TimeFilter } from "./timeFilter";
+import { useRuleEditor } from "./useRuleEditor";
+import { useRulePreview } from "./useRulePreview";
+
+const FORM_ID = "rule-form";
+
+interface RuleEditFormProps {
+  /** Unset for a new rule */
+  ruleId: string | undefined;
+  initial: RuleForm;
+  plan: MealPlanInfo;
+  categories: Category[];
+  labels: RecipeLabel[];
+}
+
+/** The fields of a rule, a live count of the recipes it matches, and the save and delete buttons. */
+export const RuleEditForm: FC<RuleEditFormProps> = ({ ruleId, initial, plan, categories, labels }) => {
+  const { t } = useTranslation(["mealPlan", "common"]);
+  const [form, setForm] = useState(initial);
+  const [showErrors, setShowErrors] = useState(false);
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const editor = useRuleEditor(ruleId);
+  const matchCount = useRulePreview(previewFilters(form, plan.slots[0]?.id ?? ""));
+  const errors = validateRuleForm(form);
+  const update = (patch: Partial<RuleForm>) => setForm((current) => ({ ...current, ...patch }));
+  const toNumbers = (ids: string[]) => ids.map(Number);
+
+  const handleSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    setShowErrors(true);
+    if (!hasErrors(errors)) void editor.save(form);
+  };
+
+  const footer = (
+    <div className="action-footer">
+      {ruleId && (
+        <Button size="lg" variant="danger-soft" onPress={() => setIsDeleteOpen(true)}>
+          <Trash2 />
+          {t("rules.form.delete")}
+        </Button>
+      )}
+      <Button type="submit" form={FORM_ID} size="lg" variant="primary" className="flex-1" isPending={editor.isPending}>
+        {t("rules.form.save")}
+      </Button>
+    </div>
+  );
+
+  return (
+    <SubPage title={t(ruleId ? "rules.form.editTitle" : "rules.form.newTitle")} backTo="/meal-plan/rules" footer={footer}>
+      <Form id={FORM_ID} className="flex flex-col gap-6" onSubmit={handleSubmit}>
+        <TextField fullWidth maxLength={maxRuleNameLength} value={form.name} onChange={(name) => update({ name })} isInvalid={showErrors && errors.name !== null}>
+          <Label>{t("rules.form.name")}</Label>
+          <Input placeholder={t("rules.form.namePlaceholder")} />
+          <FieldError>{errors.name && t(`rules.form.nameError.${errors.name}`)}</FieldError>
+        </TextField>
+        <ChipGroup
+          label={t("rules.form.slots")}
+          options={plan.slots.map((slot) => ({ id: slot.id, label: slotLabel(slot) }))}
+          value={form.slotIds}
+          onChange={(slotIds) => update({ slotIds })}
+          note={showErrors && errors.slots && <p className="text-danger text-sm">{t("rules.form.slotsError")}</p>}
+        />
+        <ChipGroup
+          isEven
+          label={t("rules.form.weekdays")}
+          options={allWeekdays.map((day) => ({ id: String(day), label: weekdayShort(`2026-12-${13 + day}`) }))}
+          value={form.weekdays.map(String)}
+          onChange={(ids) => update({ weekdays: toNumbers(ids) })}
+          note={showErrors && errors.weekdays && <p className="text-danger text-sm">{t("rules.form.weekdaysError")}</p>}
+        />
+        <section className="flex flex-col gap-4">
+          <div>
+            <p className="section-label">{t("rules.form.filters")}</p>
+            <p className="hint">{t("rules.form.filtersHint")}</p>
+          </div>
+          <ChipGroup
+            label={t("rules.form.categories")}
+            options={categories.map((category) => ({ id: category.id, label: category.name }))}
+            value={form.categoryIds}
+            onChange={(categoryIds) => update({ categoryIds })}
+            note={form.categoryIds.length === 0 && <p className="hint">{t("rules.form.allCategories")}</p>}
+          />
+          <LabelFilter labels={labels} labelId={form.labelId} labelScope={form.labelScope} householdName={plan.household?.name ?? null} onChange={update} />
+          <TimeFilter value={form.maxTotalMinutes} onChange={(maxTotalMinutes) => update({ maxTotalMinutes })} />
+          <DifficultyFilter value={form.maxDifficulty} onChange={(maxDifficulty) => update({ maxDifficulty })} />
+          <DaysFilter label={t("rules.form.noRepeat")} value={form.noRepeatDays} initial={filterDefaults.noRepeatDays} onChange={(noRepeatDays) => update({ noRepeatDays })} />
+          <DaysFilter label={t("rules.form.notCooked")} value={form.notCookedDays} initial={filterDefaults.notCookedDays} onChange={(notCookedDays) => update({ notCookedDays })} />
+        </section>
+        <RulePreview matchCount={matchCount} />
+      </Form>
+      <DeleteDialog isOpen={isDeleteOpen} onClose={() => setIsDeleteOpen(false)} onDelete={editor.remove} title={t("rules.form.deleteTitle", { name: form.name })} description={t("rules.form.deleteDescription")} />
+    </SubPage>
+  );
+};

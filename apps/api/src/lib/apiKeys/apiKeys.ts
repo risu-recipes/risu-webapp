@@ -1,0 +1,104 @@
+import type { ApiKey, ApiKeyInput, ApiKeyScope, CreatedApiKey } from "@risu/shared/apiKey";
+import type { AppContext } from "../../context";
+import type { ApiKeyRow } from "../../db/schema";
+import type { AuthUser } from "../auth/types";
+import { randomBytes } from "node:crypto";
+import { apiKeyPrefix } from "@risu/shared/apiKey";
+import { and, asc, eq } from "drizzle-orm";
+import { apiKeys, user as userTable } from "../../db/schema";
+import { CodedHttpException } from "../http/errors";
+import { hashToken } from "../invites/invites";
+
+type Db = AppContext["db"];
+
+/** "risu_" plus the first characters of the random part stay visible in the list */
+const visiblePrefixLength = apiKeyPrefix.length + 8;
+/** A key that is in use is written at most this often, so reads do not turn into writes */
+export const lastUsedThrottleMs = 60_000;
+
+/** Key management switched off in the config answers 404, like webhooks */
+export function assertApiKeysEnabled(ctx: Pick<AppContext, "config">): void {
+  if (!ctx.config.api.enabled) {
+    throw new CodedHttpException(404, "not_found", "API keys are turned off on this server");
+  }
+}
+
+export function toApiKey(row: ApiKeyRow): ApiKey {
+  return {
+    id: row.id,
+    name: row.name,
+    prefix: row.prefix,
+    scopes: row.scopes,
+    expiresAt: row.expiresAt?.toISOString() ?? null,
+    lastUsedAt: row.lastUsedAt?.toISOString() ?? null,
+    createdAt: row.createdAt.toISOString(),
+  };
+}
+
+export function listApiKeys(db: Db, userId: string): ApiKey[] {
+  return db.select().from(apiKeys).where(eq(apiKeys.userId, userId)).orderBy(asc(apiKeys.createdAt)).all().map(toApiKey);
+}
+
+/** The secret is returned here and never again; only its hash is stored */
+export function createApiKey(db: Db, userId: string, input: ApiKeyInput): CreatedApiKey {
+  const secret = `${apiKeyPrefix}${randomBytes(32).toString("base64url")}`;
+  const row = db
+    .insert(apiKeys)
+    .values({
+      userId,
+      name: input.name,
+      prefix: secret.slice(0, visiblePrefixLength),
+      keyHash: hashToken(secret),
+      scopes: input.scopes,
+      expiresAt: input.expiresAt ? new Date(input.expiresAt) : null,
+    })
+    .returning()
+    .get();
+  return { key: toApiKey(row), secret };
+}
+
+/** Whether a key of that user was deleted */
+export function revokeApiKey(db: Db, userId: string, id: string): boolean {
+  return db.delete(apiKeys).where(and(eq(apiKeys.id, id), eq(apiKeys.userId, userId))).returning({ id: apiKeys.id }).all().length > 0;
+}
+
+/**
+ * "Log out everywhere" (the user's own, or an admin's for them): every key of the user goes, and so do the live
+ * streams opened with them. A password reset or change leaves keys alone.
+ */
+export function revokeAllApiKeys(ctx: Pick<AppContext, "db" | "live">, userId: string): void {
+  const revoked = ctx.db.delete(apiKeys).where(eq(apiKeys.userId, userId)).returning({ id: apiKeys.id }).all();
+  for (const { id } of revoked) {
+    ctx.live.hub.closeKey(id);
+  }
+}
+
+export interface KeyAuth {
+  user: AuthUser;
+  key: { id: string; scopes: ApiKeyScope[] };
+}
+
+/**
+ * The user behind a key secret, or null when the key is unknown, revoked (deleted) or expired. A banned
+ * user is still returned: the guards in permissions.ts answer those with 403, as for sessions.
+ */
+export function authenticateKey(db: Db, secret: string, now = new Date()): KeyAuth | null {
+  const row = db.select().from(apiKeys).where(eq(apiKeys.keyHash, hashToken(secret))).get();
+  if (!row || (row.expiresAt && row.expiresAt <= now)) {
+    return null;
+  }
+  const user = db.select().from(userTable).where(eq(userTable.id, row.userId)).get();
+  if (!user) {
+    return null;
+  }
+  if (!row.lastUsedAt || now.getTime() - row.lastUsedAt.getTime() >= lastUsedThrottleMs) {
+    db.update(apiKeys).set({ lastUsedAt: now }).where(eq(apiKeys.id, row.id)).run();
+  }
+  return { user: user as AuthUser, key: { id: row.id, scopes: row.scopes } };
+}
+
+/** The secret of an `Authorization: Bearer risu_...` header; other schemes (and other bearer tokens) are not ours */
+export function bearerKeyOf(headers: Headers): string | null {
+  const match = /^Bearer\s+(\S+)$/i.exec(headers.get("authorization") ?? "");
+  return match && match[1].startsWith(apiKeyPrefix) ? match[1] : null;
+}

@@ -1,0 +1,38 @@
+# Data export and backups
+
+## Personal export
+
+`GET /api/v1/me/export` (signed in, not banned; 5 per 15 minutes per address) returns one JSON file with everything the
+user owns. The shape is `UserExport` in `packages/shared/src/export.ts`.
+
+`formatVersion` is `1`. It counts up when a change could break a reader (a field removed or renamed, a meaning changed);
+new fields can appear without a new version, so readers should ignore fields they do not know.
+
+| Field | Content |
+|---|---|
+| `profile` | The account as `GET /api/v1/me` shows it, including preferences (units, theme, language, time zone) |
+| `recipes` | Every recipe the user owns (any visibility) in full, with `coverUrl` and `stepPictureUrls` (paths on this server; fetching them needs a login) |
+| `categories` | The categories the exported recipes are in; recipes refer to them by id |
+| `labels`, `labelAssignments` | The labels the user used, and which recipe each was put on (own and saved recipes) |
+| `cooked` | The user's own "cooked it" entries (id, recipe id, time), not their household's |
+| `saved` | References to other people's public recipes the user saved (no content) |
+| `shoppingList` | The user's personal list; null if there is none. A household list belongs to the household and is not included |
+| `household` | Name and role of the user's household, nothing about the other members |
+| `collections` | The user's own collections with their recipe ids in order (other people's recipes as ids only) |
+| `savedCollections` | References to other people's collections the user saved: id, name and owner as last seen, whether the user can still open it, and when it was saved (no recipes) |
+| `ratings` | The stars the user gave (recipe id, stars, time) |
+| `notificationPreferences` | The channels (in-app, email) per notification kind that applies to the user |
+| `mealPlan` | The user's own plan: slots, fill rules and planned entries; null if they never opened it. A household plan belongs to the household and is not included |
+
+Pictures are not embedded; the file only points at them.
+
+## Backups (admins)
+
+`POST /api/v1/admin/backups` makes a consistent copy of the database (`VACUUM INTO`, safe while the app is running)
+as `<data_dir>/backups/backup-<time>.db`. Only one runs at a time (`409` otherwise). `GET /api/v1/admin/backups` lists
+them together with the automatic pre-migration copies (`kind` is `manual` or `auto`), `GET /api/v1/admin/backups/:name`
+downloads one and `DELETE` removes it. Only files with these names are ever served or deleted.
+
+A backup holds the database only. Uploaded pictures live in `storage.images_dir` and are backed up as files
+(for example with `rsync`). Manual backups are kept until an admin deletes them; automatic copies are pruned by
+`storage.backups.keep`.

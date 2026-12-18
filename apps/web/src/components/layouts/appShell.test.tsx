@@ -1,0 +1,113 @@
+import type { PublicInstance } from "@risu/shared/instance";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter, Route, Routes } from "react-router";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { testInstance } from "../../test/instanceFixtures";
+import { AppShell } from "./appShell";
+
+const mocks = vi.hoisted(() => ({
+  auth: { user: null as { id: string; role?: string } | null, isLoading: false, isBanned: false, loadFailed: false, retry: vi.fn() },
+  instance: null as PublicInstance | null,
+}));
+
+vi.mock("../../contexts/authContext", () => ({ useAuth: () => mocks.auth }));
+vi.mock("../../hooks/useInstance", () => ({ useInstance: () => ({ instance: mocks.instance, isLoading: false, isError: false }) }));
+vi.mock("../navigation/topNav", () => ({ TopNav: () => <nav>top nav</nav> }));
+
+const renderAt = (url: string) =>
+  render(
+    <MemoryRouter initialEntries={[url]}>
+      <Routes>
+        <Route element={<AppShell />}>
+          <Route path="/" element={<p>recipes</p>} />
+          <Route path="/discover" element={<p>discover</p>} />
+          <Route path="/shopping-list" element={<p>shopping list</p>} />
+          <Route path="/admin" element={<p>admin page</p>} />
+          <Route path="/login" element={<p>login page</p>} />
+          <Route path="/setup" element={<p>setup page</p>} />
+        </Route>
+      </Routes>
+    </MemoryRouter>
+  );
+
+describe("app shell guard", () => {
+  beforeEach(() => {
+    mocks.auth = { user: null, isLoading: false, isBanned: false, loadFailed: false, retry: vi.fn() };
+    mocks.instance = testInstance();
+  });
+
+  it("lets a visitor see the public start page, which is Discover", () => {
+    renderAt("/");
+    expect(screen.getByText("discover")).toBeTruthy();
+    expect(screen.getByText("top nav")).toBeTruthy();
+  });
+
+  it("starts someone signed in at the recipe list", () => {
+    mocks.auth = { ...mocks.auth, user: { id: "u1" } };
+    renderAt("/");
+    expect(screen.getByText("recipes")).toBeTruthy();
+  });
+
+  it("sends a visitor from a page that needs an account to the login", () => {
+    renderAt("/shopping-list");
+    expect(screen.getByText("login page")).toBeTruthy();
+  });
+
+  it("leaves visitors only the login when public content is off", () => {
+    mocks.instance = testInstance({ publicContent: false });
+    renderAt("/");
+    expect(screen.getByText("login page")).toBeTruthy();
+  });
+
+  it("shows no top navigation on the login page", () => {
+    renderAt("/login");
+    expect(screen.queryByText("top nav")).toBeNull();
+  });
+
+  it("sends everything to the setup of a new instance", () => {
+    mocks.instance = testInstance({ needsSetup: true });
+    renderAt("/");
+    expect(screen.getByText("setup page")).toBeTruthy();
+  });
+
+  it("lets a signed-in user in, and away from the login", () => {
+    mocks.auth = { ...mocks.auth, user: { id: "u1" } };
+    renderAt("/shopping-list");
+    expect(screen.getByText("shopping list")).toBeTruthy();
+  });
+
+  it("opens the admin pages for an admin only", () => {
+    mocks.auth = { ...mocks.auth, user: { id: "u1", role: "admin" }, isLoading: false, isBanned: false };
+    renderAt("/admin");
+    expect(screen.getByText("admin page")).toBeTruthy();
+  });
+
+  it("sends a regular user from the admin pages to the start page", () => {
+    mocks.auth = { ...mocks.auth, user: { id: "u1", role: "user" }, isLoading: false, isBanned: false };
+    renderAt("/admin");
+    expect(screen.getByText("recipes")).toBeTruthy();
+  });
+
+  it("keeps a banned account at the login", () => {
+    mocks.auth = { ...mocks.auth, user: null, isLoading: false, isBanned: true };
+    renderAt("/");
+    expect(screen.getByText("login page")).toBeTruthy();
+  });
+
+  it("shows the loading screen while the session is read", () => {
+    mocks.auth = { ...mocks.auth, user: null, isLoading: true, isBanned: false };
+    renderAt("/shopping-list");
+    expect(screen.queryByText("login page")).toBeNull();
+    expect(screen.queryByText("shopping list")).toBeNull();
+  });
+
+  it("shows an error with a retry, not visitor mode, when the session could not be read", async () => {
+    mocks.auth = { ...mocks.auth, loadFailed: true };
+    renderAt("/");
+    expect(screen.getByText("Something went wrong")).toBeTruthy();
+    expect(screen.queryByText("discover")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(mocks.auth.retry).toHaveBeenCalledTimes(1);
+  });
+});

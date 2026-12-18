@@ -1,0 +1,96 @@
+import type { Page } from "./admin";
+import type { RecipeSummary } from "./recipe";
+import type { UnitSystem } from "./units";
+import { z } from "zod";
+import { recipeListQuerySchema } from "./recipe";
+import { unitSystems } from "./units";
+import { usernameSchema } from "./username";
+
+export const userRoles = ["admin", "user"] as const;
+
+/** Id of the reserved account that public recipes of deleted users move to; it has no profile */
+export const deletedUserId = "deleted-user";
+
+export const themes = ["system", "light", "dark"] as const;
+export type Theme = (typeof themes)[number];
+
+/** Languages of the app, as stored in `locale` */
+export const locales = ["en", "de"] as const;
+
+/** Whether `value` is an IANA time zone name the runtime knows */
+export function isTimeZone(value: string): boolean {
+  try {
+    return new Intl.DateTimeFormat("en", { timeZone: value }).resolvedOptions().timeZone.length > 0;
+  } catch {
+    return false;
+  }
+}
+
+/** Body of `PATCH /api/v1/me/preferences`; send only what changes. `null` resets locale and timezone to "not set" */
+export const preferencesSchema = z
+  .strictObject({
+    units: z.enum(unitSystems),
+    theme: z.enum(themes),
+    locale: z.enum(locales).nullable(),
+    timezone: z
+      .string()
+      .max(64)
+      .refine(isTimeZone, "Unknown time zone")
+      .nullable(),
+  })
+  .partial()
+  .refine((patch) => Object.keys(patch).length > 0, "Send at least one field");
+
+/** Longest name a person can show to others, counted after trimming */
+export const maxDisplayNameLength = 50;
+
+/** Longest bio on a public profile, counted after trimming */
+export const maxBioLength = 300;
+
+/** Body of `PATCH /api/v1/me/profile`. An empty text clears the field; a new username frees the old one, and links to it stop working */
+export const profileSchema = z
+  .strictObject({
+    displayName: z.string().trim().max(maxDisplayNameLength).transform((value) => value || null),
+    bio: z.string().trim().max(maxBioLength).transform((value) => value || null),
+    username: usernameSchema,
+  })
+  .partial()
+  .refine((patch) => Object.keys(patch).length > 0, "Send at least one field");
+
+export type UserRole = (typeof userRoles)[number];
+
+/** What `GET /api/v1/me` returns: the signed-in user's own profile */
+export interface PublicUser {
+  id: string;
+  email: string;
+  name: string;
+  /** Unique, lower case; the profile is at `/u/:username` */
+  username: string;
+  displayName: string | null;
+  bio: string | null;
+  locale: string | null;
+  timezone: string | null;
+  units: UnitSystem;
+  theme: Theme;
+  image: string | null;
+  role: UserRole;
+  twoFactorEnabled: boolean;
+  createdAt: string;
+}
+
+/** Query of `GET /api/v1/users/:id/profile` and `GET /api/v1/users/by-username/:username/profile`: which page of the public recipes */
+export const profileQuerySchema = recipeListQuerySchema.pick({ sort: true, page: true, pageSize: true });
+
+/** What the profile endpoints return; only what the person chose to make public */
+export interface UserProfile {
+  id: string;
+  username: string;
+  displayName: string;
+  /** Only avatars this server serves; a picture from a login provider is never passed on */
+  avatarUrl: string | null;
+  bio: string | null;
+  /** ISO time the account was created */
+  memberSince: string;
+  publicRecipeCount: number;
+  recipes: Page<RecipeSummary>;
+}

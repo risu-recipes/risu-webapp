@@ -1,0 +1,92 @@
+import type { UserRole } from "./user";
+import { z } from "zod";
+import { userRoles } from "./user";
+
+export interface AdminUser {
+  id: string;
+  email: string;
+  name: string;
+  username: string;
+  displayName: string | null;
+  /** Unverified accounts cannot take a provider login in SSO-only mode; an admin can mark them verified */
+  emailVerified: boolean;
+  role: UserRole;
+  banned: boolean;
+  banReason: string | null;
+  /** ISO time; null for a permanent ban */
+  banExpires: string | null;
+  createdAt: string;
+  /** Counts only, admins never see the content of private recipes */
+  recipeCount: number;
+}
+
+export interface Page<T> {
+  items: T[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export const inviteStatuses = ["open", "used", "expired", "revoked"] as const;
+export type InviteStatus = (typeof inviteStatuses)[number];
+
+/** The longest page of the admin user list */
+export const maxAdminPageSize = 100;
+export const maxInviteDays = 90;
+
+/** Query of `GET /api/v1/admin/users`; `q` matches email, name, display name and username */
+export const userListQuerySchema = z.object({
+  q: z.string().max(100).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(maxAdminPageSize).default(25),
+});
+
+/** Body of `PUT /api/v1/admin/users/:id/role` */
+export const userRoleInputSchema = z.strictObject({ role: z.enum(userRoles) });
+
+/** Body of `POST /api/v1/admin/users/:id/ban`; permanent without `expiresAt` */
+export const banInputSchema = z.strictObject({ reason: z.string().trim().max(200).optional(), expiresAt: z.iso.datetime().optional() });
+
+/** Query of `GET /api/v1/admin/invites` */
+export const inviteListQuerySchema = z.strictObject({ status: z.enum(inviteStatuses).optional() });
+
+/** Body of `POST /api/v1/admin/invites`; with an email only that address can use the invite */
+export const inviteInputSchema = z.strictObject({
+  email: z.email().max(254).optional(),
+  expiresInDays: z.number().int().min(1).max(maxInviteDays).optional(),
+});
+
+export interface AdminInvite {
+  id: string;
+  email: string | null;
+  status: InviteStatus;
+  createdAt: string;
+  expiresAt: string;
+  usedAt: string | null;
+  usedBy: string | null;
+  revokedAt: string | null;
+}
+
+/** Creating an invite is the only time the link is visible */
+export interface CreatedInvite extends AdminInvite {
+  link: string;
+  /** `sent` when the invite is for an email address and SMTP is on; `failed` keeps the invite, the link can still be shared */
+  emailStatus: "sent" | "failed" | "not_sent";
+}
+
+export interface AdminOverview {
+  users: number;
+  admins: number;
+  openInvites: number;
+  /** Reported targets with at least one open report (what the Reports tab counts) */
+  openReports: number;
+  recipes: number;
+  storageBytes: number;
+  version: string;
+}
+
+export interface ResetLink {
+  /** The link for the admin to pass on; null when it was mailed to the user (email is set up) */
+  link: string | null;
+  expiresAt: string;
+}

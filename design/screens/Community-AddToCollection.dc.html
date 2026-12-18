@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Add to collection</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#f0a53a}
+.chip{flex:none;height:40px;padding:0 16px;border-radius:9px;background:#2d2925;color:#f4efe8;font:600 14px Inter,sans-serif;border:0;display:inline-flex;align-items:center;gap:6px}
+.card{display:block;min-width:0;text-decoration:none;color:#f4efe8}
+.ph{position:relative;aspect-ratio:4/3;border-radius:12px;display:flex;align-items:center;justify-content:center}
+.time{position:absolute;left:8px;bottom:8px;height:24px;padding:0 8px;border-radius:9px;background:#2d2925;color:#f4efe8;font-size:12px;font-weight:500;display:inline-flex;align-items:center}
+.save{position:absolute;right:4px;top:4px;width:44px;height:44px;border:0;background:transparent;display:flex;align-items:center;justify-content:center;padding:0}
+.save span{width:32px;height:32px;border-radius:16px;background:rgba(19,18,16,.7);color:#f4efe8;display:flex;align-items:center;justify-content:center}
+.t{margin:8px 0 0;font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m{margin:0;font-size:12px;color:#b5aca1;display:flex;align-items:center;gap:4px}
+</style>
+</helmet>
+<div style="width:390px;height:844px;display:flex;flex-direction:column;overflow:hidden;background:#131210;color:#f4efe8;font-family:Inter,system-ui,sans-serif;position:relative">
+  <dc-import name="AppHeader" title="Green Thai curry" show-back="{{true}}" hint-size="390px,64px"></dc-import>
+  <div style="flex:1;min-height:0;overflow:hidden;padding:4px 20px 0;display:flex;flex-direction:column;gap:12px">
+    <div class="ph" style="background:#584535;color:#e5a375;aspect-ratio:16/9"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ><path d="M2 12h20"/><path d="M20 12v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8"/><path d="m4 8 16-4"/></svg></div>
+    <h2 style="margin:0;font:700 24px 'Bricolage Grotesque',system-ui,sans-serif;letter-spacing:-0.02em">Green Thai curry</h2>
+    <p style="margin:0;font-size:14px;color:#b5aca1">by Anna · &#9733; 4.6 (23) · 35 min</p>
+    <div style="display:flex;gap:8px"><button class="chip" style="flex:1;justify-content:center">Saved</button><button class="chip" style="flex:1;justify-content:center">Add to collection</button></div>
+  </div>
+  <div style="position:absolute;inset:0;background:rgba(0,0,0,0.6)"></div>
+  <section aria-label="Add to collection" style="position:absolute;left:0;right:0;bottom:0;background:#24211d;border-radius:16px 16px 0 0;padding:10px 20px 28px;box-sizing:border-box;display:flex;flex-direction:column;gap:14px">
+    <div style="width:36px;height:4px;border-radius:2px;background:#5c554d;align-self:center"></div>
+    <h2 style="margin:0;font:700 20px 'Bricolage Grotesque',system-ui,sans-serif;letter-spacing:-0.02em">Add to collection</h2>
+    <div style="background:#211e1a;border-radius:12px;box-shadow:0 0 0 1px #36312c;overflow:hidden">
+      <label style="display:flex;align-items:center;gap:12px;min-height:56px;padding:0 16px;box-sizing:border-box;">
+        <input type="checkbox" checked style="flex:none;width:22px;height:22px;margin:0;accent-color:#f0a53a">
+        <span style="flex:1;min-width:0"><span style="display:block;font-size:16px;font-weight:600">Weeknight dinners</span><span style="display:block;font-size:12px;color:#b5aca1">8 recipes · Public</span></span>
+      </label>
+      <label style="display:flex;align-items:center;gap:12px;min-height:56px;padding:0 16px;box-sizing:border-box;border-top:1px solid #2a2622;">
+        <input type="checkbox" style="flex:none;width:22px;height:22px;margin:0;accent-color:#f0a53a">
+        <span style="flex:1;min-width:0"><span style="display:block;font-size:16px;font-weight:600">Summer salads</span><span style="display:block;font-size:12px;color:#b5aca1">6 recipes · Public</span></span>
+      </label>
+      <label style="display:flex;align-items:center;gap:12px;min-height:56px;padding:0 16px;box-sizing:border-box;border-top:1px solid #2a2622;">
+        <input type="checkbox" style="flex:none;width:22px;height:22px;margin:0;accent-color:#f0a53a">
+        <span style="flex:1;min-width:0"><span style="display:block;font-size:16px;font-weight:600">Baking day</span><span style="display:block;font-size:12px;color:#b5aca1">5 recipes · Private</span></span>
+      </label>
+      <label style="display:flex;align-items:center;gap:12px;min-height:56px;padding:0 16px;box-sizing:border-box;border-top:1px solid #2a2622;">
+        <input type="checkbox" style="flex:none;width:22px;height:22px;margin:0;accent-color:#f0a53a">
+        <span style="flex:1;min-width:0"><span style="display:block;font-size:16px;font-weight:600">Christmas menu</span><span style="display:block;font-size:12px;color:#b5aca1">11 recipes · Private</span></span>
+      </label>
+      <button style="width:100%;display:flex;align-items:center;gap:12px;min-height:56px;padding:0 16px;box-sizing:border-box;border:0;border-top:1px solid #2a2622;background:transparent;color:#f0a53a;font:600 16px Inter,sans-serif"><span style="flex:none;width:22px;display:flex;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ><path d="M5 12h14"/><path d="M12 5v14"/></svg></span>New collection</button>
+    </div>
+    <button style="height:40px;border:0;border-radius:9px;background:#f0a53a;color:#1a1208;font:600 14px Inter,sans-serif">Done</button>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

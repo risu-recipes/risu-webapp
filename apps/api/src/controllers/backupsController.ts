@@ -1,0 +1,32 @@
+import type { Context } from "hono";
+import type { AppContext } from "../context";
+import { backupPath, createBackup, deleteBackup, listBackups } from "../lib/backups/backups";
+
+export function getBackups(ctx: AppContext) {
+  return (c: Context) => c.json({ backups: listBackups(ctx) });
+}
+
+export function postBackup(ctx: AppContext) {
+  return async (c: Context) => c.json({ backup: await createBackup(ctx) }, 201);
+}
+
+export function getBackupFile(ctx: AppContext) {
+  return (c: Context) => {
+    const name = c.req.param("name") ?? "";
+    const { path, backup } = backupPath(ctx, name);
+    return c.body(Bun.file(path).stream(), 200, {
+      "Content-Type": "application/vnd.sqlite3",
+      "Content-Length": String(backup.sizeBytes),
+      "Content-Disposition": `attachment; filename="${backup.name}"`,
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
+    });
+  };
+}
+
+export function removeBackup(ctx: AppContext) {
+  return (c: Context) => {
+    deleteBackup(ctx, c.req.param("name") ?? "");
+    return c.body(null, 204);
+  };
+}

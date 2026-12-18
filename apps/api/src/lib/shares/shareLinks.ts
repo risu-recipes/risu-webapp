@@ -1,0 +1,124 @@
+import type { CreatedShareLink, MyShareLink, ShareLink } from "@risu/shared/share";
+import type { AppContext } from "../../context";
+import type { RecipeRow, ShareLinkRow } from "../../db/schema";
+import { randomBytes } from "node:crypto";
+import { maxShareLinksPerRecipe } from "@risu/shared/share";
+import { and, count, desc, eq, gt, isNull, or } from "drizzle-orm";
+import { recipes, shareLinks, user as userTable } from "../../db/schema";
+import { isBanned } from "../auth/permissions";
+import { CodedHttpException } from "../http/errors";
+import { hashToken } from "../invites/invites";
+import { assertCanEdit } from "../recipes/permissions";
+import { readableRow } from "../recipes/recipeRows";
+
+type Ctx = Pick<AppContext, "db" | "config">;
+
+const dayMs = 24 * 60 * 60 * 1000;
+
+function toShareLink(row: ShareLinkRow, now = new Date()): ShareLink {
+  return {
+    id: row.id,
+    recipeId: row.recipeId,
+    createdAt: row.createdAt.toISOString(),
+    expiresAt: row.expiresAt?.toISOString() ?? null,
+    expired: row.expiresAt !== null && row.expiresAt <= now,
+  };
+}
+
+/** The recipe row when the viewer owns it: 404 if they cannot read it, 403 if they can but it is not theirs */
+function ownedRow(ctx: Ctx, viewer: { id: string }, recipeId: string): RecipeRow {
+  const row = readableRow(ctx, viewer, recipeId);
+  assertCanEdit(viewer, row);
+  return row;
+}
+
+/**
+ * Any recipe of the owner can get a link, public ones too: it keeps working if the recipe turns private
+ * later, and for a public one it is simply one more way in. At most `maxShareLinksPerRecipe` work at once.
+ */
+export function createShareLink(ctx: Ctx, viewer: { id: string }, recipeId: string, input: { expiresInDays?: number }): CreatedShareLink {
+  ownedRow(ctx, viewer, recipeId);
+  const now = new Date();
+  const isWorking = and(eq(shareLinks.recipeId, recipeId), isNull(shareLinks.revokedAt), or(isNull(shareLinks.expiresAt), gt(shareLinks.expiresAt, now)));
+  const working = ctx.db.select({ value: count() }).from(shareLinks).where(isWorking).get()?.value ?? 0;
+  if (working >= maxShareLinksPerRecipe) {
+    throw new CodedHttpException(409, "share_link_limit", `A recipe can have at most ${maxShareLinksPerRecipe} working share links; revoke one first`);
+  }
+  const token = randomBytes(32).toString("base64url");
+  const row = ctx.db
+    .insert(shareLinks)
+    .values({
+      tokenHash: hashToken(token),
+      recipeId,
+      createdBy: viewer.id,
+      createdAt: now,
+      expiresAt: input.expiresInDays ? new Date(now.getTime() + input.expiresInDays * dayMs) : null,
+    })
+    .returning()
+    .get();
+  return { link: toShareLink(row, now), token, url: `${ctx.config.server.public_url.replace(/\/$/, "")}/s/${token}` };
+}
+
+/** The recipe's links that are not revoked, newest first */
+export function listShareLinks(ctx: Ctx, viewer: { id: string }, recipeId: string): ShareLink[] {
+  ownedRow(ctx, viewer, recipeId);
+  return ctx.db
+    .select()
+    .from(shareLinks)
+    .where(and(eq(shareLinks.recipeId, recipeId), isNull(shareLinks.revokedAt)))
+    .orderBy(desc(shareLinks.createdAt))
+    .all()
+    .map((row) => toShareLink(row));
+}
+
+/** All links of the user that are not revoked, with the recipe's title, for the settings page */
+export function listMyShareLinks(ctx: Ctx, userId: string): MyShareLink[] {
+  return ctx.db
+    .select({ link: shareLinks, title: recipes.title })
+    .from(shareLinks)
+    .innerJoin(recipes, eq(recipes.id, shareLinks.recipeId))
+    .where(and(eq(shareLinks.createdBy, userId), isNull(shareLinks.revokedAt)))
+    .orderBy(desc(shareLinks.createdAt))
+    .all()
+    .map(({ link, title }) => ({ ...toShareLink(link), recipe: { id: link.recipeId, title } }));
+}
+
+/** Revoking twice is fine; a link that does not belong to the recipe is 404 */
+export function revokeShareLink(ctx: Ctx, viewer: { id: string }, recipeId: string, linkId: string): void {
+  ownedRow(ctx, viewer, recipeId);
+  const row = ctx.db
+    .select()
+    .from(shareLinks)
+    .where(and(eq(shareLinks.id, linkId), eq(shareLinks.recipeId, recipeId)))
+    .get();
+  if (!row) {
+    throw new CodedHttpException(404, "not_found", "Share link not found");
+  }
+  if (!row.revokedAt) {
+    ctx.db.update(shareLinks).set({ revokedAt: new Date() }).where(eq(shareLinks.id, linkId)).run();
+  }
+}
+
+/** Moderation: every link of the recipe stops working */
+export function revokeAllShareLinks(db: Ctx["db"], recipeId: string): void {
+  db.update(shareLinks).set({ revokedAt: new Date() }).where(and(eq(shareLinks.recipeId, recipeId), isNull(shareLinks.revokedAt))).run();
+}
+
+/**
+ * The recipe a token opens, or 404 for every reason alike (unknown, revoked, expired, recipe gone,
+ * owner banned), so the answer reveals nothing. Whether public content is on does not matter.
+ */
+export function resolveShare(ctx: Ctx, token: string): RecipeRow {
+  const found = ctx.db
+    .select({ link: shareLinks, recipe: recipes, owner: userTable })
+    .from(shareLinks)
+    .innerJoin(recipes, eq(recipes.id, shareLinks.recipeId))
+    .innerJoin(userTable, eq(userTable.id, recipes.ownerId))
+    .where(eq(shareLinks.tokenHash, hashToken(token)))
+    .get();
+  const now = new Date();
+  if (!found || found.link.revokedAt || (found.link.expiresAt && found.link.expiresAt <= now) || isBanned(found.owner, now)) {
+    throw new CodedHttpException(404, "not_found", "This link does not work");
+  }
+  return found.recipe;
+}

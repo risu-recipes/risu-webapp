@@ -1,0 +1,99 @@
+import type { AppContext } from "../../context";
+import type { MealPlanRow, MealPlanRuleRow } from "../../db/schema";
+import type { Candidate, FillRule } from "./planFill";
+import { dateInZone } from "@risu/shared/calendarDate";
+import { and, eq, inArray, max, ne } from "drizzle-orm";
+import { categories, cookedEvents, labels, mealPlanRules, recipeCategories, recipes, userRecipeLabels } from "../../db/schema";
+import { availableSavedIds } from "../recipes/saved";
+import { memberIdsOf, timezoneOf } from "./plans";
+
+type Ctx = Pick<AppContext, "db" | "config" | "live" | "mailer" | "webhooks">;
+
+/**
+ * The recipes a plan may pick: its members' own (for a household only those set to Household or Public, private
+ * ones stay private) and the public recipes they saved, with the facts the rules look at.
+ */
+export function loadCandidates(ctx: Ctx, plan: MealPlanRow): Candidate[] {
+  const { db } = ctx;
+  const memberIds = memberIdsOf(db, plan);
+  const owned = db
+    .select({ id: recipes.id })
+    .from(recipes)
+    .where(plan.ownerType === "household" ? and(inArray(recipes.ownerId, memberIds), ne(recipes.visibility, "private")) : inArray(recipes.ownerId, memberIds))
+    .all()
+    .map((row) => row.id);
+  const ids = [...new Set([...owned, ...memberIds.flatMap((id) => availableSavedIds(ctx, id))])];
+  if (ids.length === 0) {
+    return [];
+  }
+  const rows = db.select({ id: recipes.id, prepTime: recipes.prepTime, cookingTime: recipes.cookingTime, difficulty: recipes.difficulty }).from(recipes).where(inArray(recipes.id, ids)).all();
+  const categoryIds = new Map<string, Set<string>>();
+  for (const row of db.select().from(recipeCategories).where(inArray(recipeCategories.recipeId, ids)).all()) {
+    categoryIds.set(row.recipeId, (categoryIds.get(row.recipeId) ?? new Set()).add(row.categoryId));
+  }
+  const labelsByRecipe = new Map<string, Map<string, Set<string>>>();
+  for (const row of db
+    .select()
+    .from(userRecipeLabels)
+    .where(and(inArray(userRecipeLabels.recipeId, ids), inArray(userRecipeLabels.userId, memberIds)))
+    .all()) {
+    const byUser = labelsByRecipe.get(row.recipeId) ?? new Map<string, Set<string>>();
+    byUser.set(row.userId, (byUser.get(row.userId) ?? new Set()).add(row.labelId));
+    labelsByRecipe.set(row.recipeId, byUser);
+  }
+  const timezone = timezoneOf(ctx, plan);
+  const cooked = new Map(
+    db
+      .select({ recipeId: cookedEvents.recipeId, last: max(cookedEvents.cookedAt) })
+      .from(cookedEvents)
+      .where(and(inArray(cookedEvents.recipeId, ids), inArray(cookedEvents.userId, memberIds)))
+      .groupBy(cookedEvents.recipeId)
+      .all()
+      .flatMap((row) => (row.last ? [[row.recipeId, dateInZone(new Date(row.last), timezone)] as const] : []))
+  );
+  return rows.map((row) => ({
+    id: row.id,
+    totalMinutes: (row.prepTime + row.cookingTime) / 60,
+    difficulty: row.difficulty,
+    categoryIds: categoryIds.get(row.id) ?? new Set(),
+    labelsByUser: labelsByRecipe.get(row.id) ?? new Map(),
+    lastCookedOn: cooked.get(row.id) ?? null,
+  }));
+}
+
+/** The ids of categories and labels that still exist */
+export function existingIds(db: Ctx["db"]): { categories: Set<string>; labels: Set<string> } {
+  return { categories: new Set(db.select({ id: categories.id }).from(categories).all().map((row) => row.id)), labels: new Set(db.select({ id: labels.id }).from(labels).all().map((row) => row.id)) };
+}
+
+export interface RuleHealth {
+  categoryIds: string[];
+  broken: boolean;
+  matchNothing: boolean;
+}
+
+/** What is left of a rule's categories and label after deletions; see `MealPlanRule.broken` */
+export function healthOf(rule: Pick<MealPlanRuleRow, "slotIds" | "categoryIds" | "labelId">, existing: ReturnType<typeof existingIds>): RuleHealth {
+  const categoryIds = rule.categoryIds.filter((id) => existing.categories.has(id));
+  const labelGone = rule.labelId !== null && !existing.labels.has(rule.labelId);
+  const allCategoriesGone = rule.categoryIds.length > 0 && categoryIds.length === 0;
+  return {
+    categoryIds,
+    broken: categoryIds.length !== rule.categoryIds.length || labelGone || rule.slotIds.length === 0,
+    matchNothing: allCategoriesGone || labelGone || rule.slotIds.length === 0,
+  };
+}
+
+export function toFillRule(row: MealPlanRuleRow, existing: ReturnType<typeof existingIds>): FillRule {
+  const health = healthOf(row, existing);
+  return { ...row, categoryIds: health.categoryIds, matchNothing: health.matchNothing };
+}
+
+export function rulesOf(ctx: Pick<Ctx, "db">, planId: string): MealPlanRuleRow[] {
+  return ctx.db.select().from(mealPlanRules).where(eq(mealPlanRules.planId, planId)).orderBy(mealPlanRules.position, mealPlanRules.createdAt).all();
+}
+
+export const fillRulesOf = (ctx: Pick<Ctx, "db">, planId: string): FillRule[] => {
+  const existing = existingIds(ctx.db);
+  return rulesOf(ctx, planId).map((row) => toFillRule(row, existing));
+};

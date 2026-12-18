@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Data</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#f0a53a}
+p{margin:0}
+.card{background:#211e1a;border-radius:12px;box-shadow:0 0 0 1px #36312c}
+.lbl{margin:0 0 8px;font:700 12px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#b5aca1}
+.btn{height:40px;padding:0 16px;border-radius:9px;border:0;background:#2d2925;color:#f4efe8;font:600 14px Inter,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:8px;flex:none}
+.pri{background:#f0a53a;color:#1a1208}
+.dng{background:transparent;color:#fb7185;box-shadow:inset 0 0 0 1px #fb7185}
+.fld{height:40px;border:1px solid #3a3530;background:#1c1a17;border-radius:9px;padding:0 12px;color:#f4efe8;font:15px Inter,sans-serif;box-sizing:border-box;width:100%}
+.hint{font-size:14px;color:#b5aca1;line-height:1.4}
+.meta{font-size:12px;color:#b5aca1}
+.ttl{font-size:16px;font-weight:600}
+.chip{height:24px;padding:0 8px;border-radius:9px;background:#2d2925;color:#f4efe8;font:500 12px Inter,sans-serif;display:inline-flex;align-items:center}
+.row{padding:12px 16px;border-top:1px solid #2a2622}
+.fl{display:block;font-size:14px;font-weight:500;margin-bottom:6px}
+</style>
+</helmet>
+<div style="width:390px;height:948px;display:flex;flex-direction:column;overflow:hidden;background:#131210;color:#f4efe8;font-family:Inter,system-ui,sans-serif">
+  <dc-import name="AppHeader" title="Data" show-back="{{true}}" hint-size="390px,64px"></dc-import>
+  <div style="flex:1;min-height:0;overflow:hidden;padding:4px 20px 0;display:flex;flex-direction:column;gap:16px">
+    <div>
+      <p class="hint">Your data belongs to you. Take a copy or remove it.</p>
+    </div>
+    <div class="card" style="padding:16px;display:flex;flex-direction:column;gap:12px">
+      <p class="ttl">Download all my data as JSON</p>
+      <p class="hint">One file with your recipes, collections, ratings, labels and meal plan.</p>
+      <button class="btn pri" style="width:100%"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg> Export</button>
+    </div>
+    <div class="card" style="padding:16px;display:flex;flex-direction:column;gap:12px;box-shadow:0 0 0 1px #fb7185">
+      <p class="lbl" style="color:#fb7185;margin:0">Danger zone</p>
+      <p class="ttl">Delete my account</p>
+      <p class="hint">Your private recipes are deleted. Your public recipes stay, shown as by &quot;deleted user&quot;.</p>
+      <button class="btn dng" style="width:100%">Delete my account</button>
+    </div>
+    <p class="lbl" style="margin:8px 0 -8px">Confirmation (after tapping Delete)</p>
+    <div class="card" style="padding:16px;display:flex;flex-direction:column;gap:12px;background:#24211d">
+      <p style="font-family:'Bricolage Grotesque',system-ui,sans-serif;font-weight:700;letter-spacing:-0.02em;font-size:20px">Delete your account?</p>
+      <p class="hint">This can't be undone. Your private recipes will be deleted. Your public recipes stay, shown as by &quot;deleted user&quot;.</p>
+      <div>
+        <label class="fl" for="confirm-user">Type your username (jan) to confirm</label>
+        <input id="confirm-user" class="fld" value="jan" autocomplete="off">
+      </div>
+      <div style="display:flex;gap:10px">
+        <button class="btn" style="flex:1">Cancel</button>
+        <button class="btn" style="flex:1;background:#fb7185;color:#1a1208">Delete forever</button>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":948}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

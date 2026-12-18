@@ -1,0 +1,66 @@
+import type { Page } from "@risu/shared/admin";
+import type { Collection, CollectionListItem, CollectionMembership, CollectionSummary, CollectionVisibility, createCollectionSchema, updateCollectionSchema } from "@risu/shared/collection";
+import type { z } from "zod";
+import { request } from "./client";
+
+type CollectionInput = z.input<typeof createCollectionSchema>;
+type CollectionPatch = z.input<typeof updateCollectionSchema>;
+
+const path = (id: string) => `/collections/${encodeURIComponent(id)}`;
+
+/** The viewer's own collections and the ones they saved; saved ones that are gone come as stubs, last */
+export async function listCollections(signal?: AbortSignal): Promise<CollectionListItem[]> {
+  const { items } = await request<{ items: CollectionListItem[] }>("/collections", { signal });
+  return items;
+}
+
+/** Public collections of everyone, or of one owner for their profile */
+export function listPublicCollections(query: { ownerId?: string; page?: number; pageSize?: number } = {}, signal?: AbortSignal): Promise<Page<CollectionSummary>> {
+  return request("/collections/public", { query, signal });
+}
+
+export function getCollection(id: string): Promise<Collection> {
+  return request(path(id));
+}
+
+export function createCollection(input: CollectionInput): Promise<Collection> {
+  return request("/collections", { method: "POST", body: input });
+}
+
+export function updateCollection(id: string, patch: CollectionPatch): Promise<Collection> {
+  return request(path(id), { method: "PATCH", body: patch });
+}
+
+export function setCollectionVisibility(id: string, visibility: CollectionVisibility): Promise<Collection> {
+  return updateCollection(id, { visibility });
+}
+
+export function deleteCollection(id: string): Promise<void> {
+  return request(path(id), { method: "DELETE" });
+}
+
+export function addCollectionRecipe(id: string, recipeId: string): Promise<Collection> {
+  return request(`${path(id)}/recipes/${encodeURIComponent(recipeId)}`, { method: "PUT" });
+}
+
+export function removeCollectionRecipe(id: string, recipeId: string): Promise<void> {
+  return request(`${path(id)}/recipes/${encodeURIComponent(recipeId)}`, { method: "DELETE" });
+}
+
+export function reorderCollection(id: string, recipeIds: string[]): Promise<Collection> {
+  return request(`${path(id)}/order`, { method: "PUT", body: { recipeIds } });
+}
+
+export function saveCollection(id: string): Promise<Collection> {
+  return request(`${path(id)}/save`, { method: "PUT" });
+}
+
+export function unsaveCollection(id: string): Promise<void> {
+  return request(`${path(id)}/save`, { method: "DELETE" });
+}
+
+/** All of the viewer's own collections, each with whether it holds the recipe */
+export async function listRecipeCollections(recipeId: string, signal?: AbortSignal): Promise<CollectionMembership[]> {
+  const { items } = await request<{ items: CollectionMembership[] }>(`/recipes/${encodeURIComponent(recipeId)}/collections`, { signal });
+  return items;
+}

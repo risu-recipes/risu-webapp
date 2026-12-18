@@ -1,0 +1,33 @@
+# Changelog
+
+All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and versions follow [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+A self-hosted recipe app that runs from one Docker image.
+
+### Added
+- A Bun + Hono API with a SQLite database and image files on disk, served together with the web app; configuration
+  through an optional `config.yaml` and `RISU_*` environment variables.
+- Accounts with email and password, sign-in with OIDC providers, two-factor codes with backup codes, roles
+  (admin and user), invites, registration modes, optional SMTP mail, and a `reset-admin` command for lockouts.
+- Households that share a shopping list, a meal plan and what they cooked; public profiles at a unique,
+  changeable username (`/u/<username>`).
+- Recipes with public, household and private visibility, labels, admin-managed categories, one picture per step,
+  "cooked it" history, saved recipes and editable copies, ratings, search and discovery.
+- Shopping list with merged ingredients, servings and undo, updated live on every open device.
+- A meal plan, shared in a household, that rules can fill on their own, with a private calendar feed (iCal) for
+  calendar apps.
+- Collections of recipes that others can save when they are public, and share links that open a recipe without an
+  account.
+- Reports about recipes, profiles and collections, with a list for admins to act on (dismiss, make private,
+  suspend the owner).
+- Notifications in the app and, if you turn it on, by email.
+- An installable app (PWA) for the home screen.
+- Unit conversion (original, metric, imperial) from the account settings.
+- Admin screens for users, invites and instance settings; backups with a "Back up now" button and downloads; a JSON
+  export of everything a user owns.
+- Personal API keys with scopes for a REST API, webhooks, and a built-in MCP server that lets AI assistants do
+  almost everything the web app can, including the admin area for admins.
+- Multi-arch (amd64 and arm64) images on GitHub Container Registry, one per release.

@@ -1,0 +1,117 @@
+import type { Locator, Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { admin } from "./support/accounts";
+import { adminApi, createRecipe } from "./support/api";
+import { signInThroughUi } from "./support/ui";
+
+/** Today on this machine as `YYYY-MM-DD` (the page shows the week of the device's today) */
+const localToday = () => new Date().toLocaleDateString("sv");
+
+const mondayOf = (date: string) => {
+  const day = new Date(`${date}T00:00:00Z`);
+  day.setUTCDate(day.getUTCDate() - ((day.getUTCDay() + 6) % 7));
+  return day.toISOString().slice(0, 10);
+};
+
+const dayCard = (page: Page, weekday: string): Locator => page.getByRole("group", { name: new RegExp(`^${weekday} \\d+$`) });
+
+// Builds on the instance and the administrator the flow spec sets up. The recipe titles avoid "e2e", which the recipe list spec counts.
+test("plan meals, move one, fill the week from a rule, shop for the week and subscribe to the calendar", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "mobile", "The instance is set up by the first project");
+  test.setTimeout(180_000);
+
+  const api = await adminApi();
+  await api.post("/api/v1/shopping-list/clear");
+  const soupId = await createRecipe(api, { title: "Mealplan Soup", servings: 4, ingredients: [{ name: "Carrots", amount: 400, unit: "g" }] });
+  const stewId = await createRecipe(api, { title: "Mealplan Stew", servings: 2, ingredients: [{ name: "Beef", amount: 300, unit: "g" }] });
+  const monday = mondayOf(localToday());
+  // Starts the plan fresh: the default rules go, so only the rule made below fills it
+  const { rules } = (await (await api.get("/api/v1/meal-plan/rules")).json()) as { rules: { id: string }[] };
+  for (const rule of rules) await api.delete(`/api/v1/meal-plan/rules/${rule.id}`);
+
+  await signInThroughUi(page, admin.email, admin.password);
+  await page.goto("/meal-plan");
+  await expect(page.getByRole("heading", { name: "Meal plan" })).toBeVisible();
+  await expect(page.locator(".plan-day[data-today=true]")).toBeVisible();
+
+  await test.step("a text goes into an empty slot", async () => {
+    await dayCard(page, "Mon").getByRole("button", { name: /Add recipe for Dinner/ }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("radio", { name: "Own text" }).click();
+    await dialog.getByRole("textbox", { name: "Meal" }).fill("Leftover pizza");
+    await dialog.getByRole("button", { name: "Add", exact: true }).click();
+    await expect(dayCard(page, "Mon").getByRole("button", { name: /Leftover pizza/ })).toBeVisible();
+  });
+
+  await test.step("a recipe is found by search and picked", async () => {
+    await dayCard(page, "Tue").getByRole("button", { name: /Add recipe for Lunch/ }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("searchbox", { name: "Search recipes" }).fill("Mealplan So");
+    await expect(dialog.getByRole("button", { name: /Mealplan Stew/ })).toHaveCount(0);
+    await dialog.getByRole("button", { name: /Mealplan Soup/ }).click();
+    await expect(dayCard(page, "Tue").getByRole("button", { name: /Mealplan Soup/ })).toBeVisible();
+    await expect(dayCard(page, "Tue").getByRole("link", { name: "Open Mealplan Soup" })).toHaveAttribute("href", `/recipe/${soupId}`);
+  });
+
+  await test.step("moving the recipe onto the text swaps the two", async () => {
+    await dayCard(page, "Tue").getByRole("button", { name: /Mealplan Soup/ }).click();
+    await page.getByRole("button", { name: /Move to another day/ }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Day").fill(monday);
+    await dialog.getByRole("radio", { name: "Dinner" }).click();
+    await expect(dialog.getByText("This swaps places with Leftover pizza.")).toBeVisible();
+    await dialog.getByRole("button", { name: "Swap", exact: true }).click();
+    await expect(dayCard(page, "Mon").getByRole("button", { name: /Mealplan Soup/ })).toBeVisible();
+    await expect(dayCard(page, "Tue").getByRole("button", { name: /Leftover pizza/ })).toBeVisible();
+  });
+
+  await test.step("a rule fills the empty dinners of the week", async () => {
+    await page.getByRole("link", { name: "Rules" }).click();
+    await expect(page).toHaveURL(/\/meal-plan\/rules$/);
+    await page.getByRole("link", { name: "New rule" }).click();
+    await page.getByRole("textbox", { name: "Name" }).fill("All dinners");
+    const slots = page.getByRole("toolbar", { name: "Slots" });
+    await slots.getByRole("button", { name: "Breakfast" }).click();
+    await slots.getByRole("button", { name: "Dinner" }).click();
+    await expect(page.getByText(/recipes? match/)).toBeVisible();
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByRole("link", { name: "Edit rule All dinners" })).toBeVisible();
+    await page.goto("/meal-plan");
+    await page.getByRole("button", { name: "Fill now" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Fill empty slots" }).click();
+    await expect(page.getByText("by rule: All dinners").first()).toBeVisible();
+  });
+
+  await test.step("the week goes on the shopping list with the added and the left out", async () => {
+    await page.getByRole("button", { name: "Add these days to the shopping list" }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByRole("list", { name: "Planned recipes" })).toBeVisible();
+    await dialog.getByRole("button", { name: "Add to list" }).click();
+    await expect(dialog.getByText(/Added \d+ recipes? to the shopping list/)).toBeVisible();
+    await expect(dialog.getByText("Leftover pizza")).toBeVisible();
+    await expect(dialog.getByText("not a recipe")).toBeVisible();
+    await dialog.getByRole("link", { name: "Open shopping list" }).click();
+    await expect(page).toHaveURL(/\/shopping-list$/);
+    await expect(page.getByRole("link", { name: "Mealplan Soup", exact: true })).toBeVisible();
+  });
+
+  await test.step("the calendar feed is turned on and its link serves the plan", async () => {
+    await page.goto("/meal-plan/settings");
+    await page.getByRole("button", { name: "Turn on" }).click();
+    const link = (await page.getByRole("group", { name: "Calendar feed link" }).locator("output").textContent()) ?? "";
+    const path = new URL(link).pathname;
+    const feed = await page.request.get(path);
+    expect(feed.ok()).toBe(true);
+    expect(feed.headers()["content-type"]).toContain("text/calendar");
+    const body = await feed.text();
+    expect(body).toContain("BEGIN:VCALENDAR");
+    expect(body).toContain("Mealplan Soup");
+
+    await page.getByRole("button", { name: "Turn off" }).click();
+    await expect(page.getByRole("button", { name: "Turn on" })).toBeVisible();
+    expect((await page.request.get(path)).status()).toBe(404);
+  });
+
+  for (const id of [soupId, stewId]) await api.delete(`/api/v1/recipes/${id}`);
+  await api.dispose();
+});

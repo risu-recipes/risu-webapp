@@ -1,0 +1,153 @@
+import { ratingInputSchema, recipeInputSchema, recipeListQuerySchema } from "./recipe";
+
+const minimal = { title: "Soup", language: "en" };
+
+describe("recipeInputSchema", () => {
+  it("fills defaults for everything but title and language", () => {
+    expect(recipeInputSchema.parse(minimal)).toEqual({
+      title: "Soup",
+      language: "en",
+      description: "",
+      visibility: "private",
+      difficulty: 0,
+      rating: null,
+      prepTime: 0,
+      cookingTime: 0,
+      amountsTo: { amount: 0, unit: "" },
+      ingredientCategories: [],
+      stepCategories: [],
+      note: "",
+      sources: [],
+      categoryIds: [],
+    });
+  });
+
+  it("drops duplicate category ids", () => {
+    expect(recipeInputSchema.parse({ ...minimal, categoryIds: ["a", "b", "a"] }).categoryIds).toEqual(["a", "b"]);
+  });
+
+  it("requires a title and a language", () => {
+    expect(recipeInputSchema.safeParse({ language: "en" }).success).toBe(false);
+    expect(recipeInputSchema.safeParse({ title: "  ", language: "en" }).success).toBe(false);
+    expect(recipeInputSchema.safeParse({ title: "Soup" }).success).toBe(false);
+  });
+
+  it.each(["en", "de", "pt-BR", "zh-Hans"])("accepts the language %s", (language) => {
+    expect(recipeInputSchema.safeParse({ ...minimal, language }).success).toBe(true);
+  });
+
+  it.each(["", "english", "EN", "e", "en_US"])("rejects the language %j", (language) => {
+    expect(recipeInputSchema.safeParse({ ...minimal, language }).success).toBe(false);
+  });
+
+  it("generates ids for steps and ingredients without one and keeps given ids", () => {
+    const parsed = recipeInputSchema.parse({
+      ...minimal,
+      ingredientCategories: [{ ingredients: [{ name: "Flour", amount: 200, unit: "g" }, { id: "i2", name: "Salt" }] }],
+      stepCategories: [{ name: "", steps: [{ text: "Mix" }, { id: "s2", text: "Bake", ingredientRefs: ["i2"] }] }],
+    });
+    const [first, second] = parsed.stepCategories[0].steps;
+    expect(first.id).toBeTruthy();
+    expect(first.ingredientRefs).toEqual([]);
+    expect(second).toEqual({ id: "s2", text: "Bake", ingredientRefs: ["i2"] });
+    expect(parsed.ingredientCategories[0].ingredients[0].id).toBeTruthy();
+    expect(parsed.ingredientCategories[0].ingredients[1].id).toBe("i2");
+  });
+
+  it.each(["", "../cover", "a b", "a.b", "x".repeat(65)])("rejects the step and ingredient id %j", (id) => {
+    expect(recipeInputSchema.safeParse({ ...minimal, stepCategories: [{ steps: [{ id, text: "Mix" }] }] }).success).toBe(false);
+    expect(recipeInputSchema.safeParse({ ...minimal, ingredientCategories: [{ ingredients: [{ id, name: "Salt" }] }] }).success).toBe(false);
+  });
+
+  it("accepts uuids and short ids for steps and ingredients", () => {
+    const id = crypto.randomUUID();
+    expect(recipeInputSchema.safeParse({ ...minimal, stepCategories: [{ steps: [{ id, text: "Mix" }, { id: "s_2", text: "Bake" }] }] }).success).toBe(true);
+    expect(recipeInputSchema.safeParse({ ...minimal, ingredientCategories: [{ ingredients: [{ id: "x".repeat(64), name: "Salt" }] }] }).success).toBe(true);
+  });
+
+  it("rejects duplicate step ids, also across groups", () => {
+    const result = recipeInputSchema.safeParse({
+      ...minimal,
+      stepCategories: [{ steps: [{ id: "a", text: "1" }] }, { steps: [{ id: "a", text: "2" }] }],
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects duplicate ingredient ids, also across groups", () => {
+    const result = recipeInputSchema.safeParse({
+      ...minimal,
+      ingredientCategories: [{ ingredients: [{ id: "a", name: "Flour" }] }, { ingredients: [{ id: "a", name: "Salt" }] }],
+    });
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0]).toMatchObject({ path: ["ingredientCategories"], message: "Ingredient ids must be unique" });
+  });
+
+  it("limits the length of an ingredient reference like an id", () => {
+    const step = (ref: string) => ({ ...minimal, stepCategories: [{ steps: [{ text: "Mix", ingredientRefs: [ref] }] }] });
+    expect(recipeInputSchema.safeParse(step("x".repeat(64))).success).toBe(true);
+    expect(recipeInputSchema.safeParse(step("x".repeat(65))).success).toBe(false);
+  });
+
+  it("limits rating and difficulty", () => {
+    expect(recipeInputSchema.safeParse({ ...minimal, rating: 0 }).success).toBe(false);
+    expect(recipeInputSchema.safeParse({ ...minimal, rating: 6 }).success).toBe(false);
+    expect(recipeInputSchema.safeParse({ ...minimal, rating: 5, difficulty: 5 }).success).toBe(true);
+    expect(recipeInputSchema.safeParse({ ...minimal, difficulty: 6 }).success).toBe(false);
+  });
+
+  it("rejects an unknown visibility and negative times", () => {
+    expect(recipeInputSchema.safeParse({ ...minimal, visibility: "friends" }).success).toBe(false);
+    expect(recipeInputSchema.safeParse({ ...minimal, prepTime: -1 }).success).toBe(false);
+  });
+
+  it("drops fields it does not know, like the old status and image", () => {
+    const parsed = recipeInputSchema.parse({ ...minimal, status: "verified", image: "https://x.test/a.jpg", id: "x" });
+    expect(parsed).not.toHaveProperty("status");
+    expect(parsed).not.toHaveProperty("image");
+    expect(parsed).not.toHaveProperty("id");
+  });
+});
+
+describe("recipeListQuerySchema", () => {
+  it("defaults to my newest recipes", () => {
+    expect(recipeListQuerySchema.parse({})).toEqual({ scope: "mine", sort: "newest", page: 1, pageSize: 50 });
+  });
+
+  it("rejects unknown scopes and sorts", () => {
+    expect(recipeListQuerySchema.safeParse({ scope: "everything" }).success).toBe(false);
+    expect(recipeListQuerySchema.safeParse({ sort: "popular" }).success).toBe(false);
+  });
+});
+
+describe("recipeListQuerySchema library", () => {
+  it("takes scope all with an own or saved source", () => {
+    expect(recipeListQuerySchema.parse({ scope: "all", source: "saved" })).toMatchObject({ scope: "all", source: "saved" });
+    expect(recipeListQuerySchema.safeParse({ scope: "all", source: "other" }).success).toBe(false);
+  });
+});
+
+describe("recipeListQuerySchema filters", () => {
+  it("takes a category and a label id", () => {
+    expect(recipeListQuerySchema.parse({ category: "c1", label: "l1" })).toMatchObject({ category: "c1", label: "l1" });
+    expect(recipeListQuerySchema.parse({})).not.toHaveProperty("category");
+  });
+
+  it("rejects an empty filter", () => {
+    expect(recipeListQuerySchema.safeParse({ category: "" }).success).toBe(false);
+  });
+});
+
+describe("ratingInputSchema", () => {
+  it("takes whole stars from 1 to 5", () => {
+    for (const stars of [1, 3, 5]) {
+      expect(ratingInputSchema.safeParse({ stars }).success).toBe(true);
+    }
+    for (const stars of [0, 6, 2.5, "4", undefined]) {
+      expect(ratingInputSchema.safeParse({ stars }).success).toBe(false);
+    }
+  });
+
+  it("is a listing sort", () => {
+    expect(recipeListQuerySchema.parse({ sort: "rating" }).sort).toBe("rating");
+  });
+});

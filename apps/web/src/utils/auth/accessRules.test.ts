@@ -1,0 +1,168 @@
+import { describe, expect, it } from "vitest";
+import { decideAccess, isAdminPath, isAuthPath, isSharedPath, isUserOnlyPath, loginPath, safeReturnPath, twoFactorPath } from "./accessRules";
+
+const user = { id: "u1" } as never;
+const base = { fullPath: "/", returnTo: null, isAuthLoading: false, user: null, isBanned: false, instance: { needsSetup: false, publicContent: true } };
+const decide = (pathname: string, overrides: Partial<Parameters<typeof decideAccess>[0]> = {}) =>
+  decideAccess({ ...base, pathname, fullPath: pathname, ...overrides });
+
+describe("path kinds", () => {
+  it("knows the auth pages", () => {
+    expect(isAuthPath("/login")).toBe(true);
+    expect(isAuthPath("/login/2fa")).toBe(true);
+    expect(isAuthPath("/reset-password/abc")).toBe(true);
+    expect(isAuthPath("/settings")).toBe(false);
+    expect(isAuthPath("/loginx")).toBe(false);
+  });
+
+  it("knows the pages that need an account", () => {
+    expect(isUserOnlyPath("/shopping-list")).toBe(true);
+    expect(isUserOnlyPath("/edit/abc")).toBe(true);
+    expect(isUserOnlyPath("/recipe/abc")).toBe(false);
+    expect(isUserOnlyPath("/settings")).toBe(false);
+    expect(isUserOnlyPath("/settings/security")).toBe(true);
+    expect(isUserOnlyPath("/admin/users")).toBe(true);
+    expect(isUserOnlyPath("/settings/household")).toBe(true);
+    expect(isUserOnlyPath("/household/join")).toBe(true);
+    expect(isUserOnlyPath("/u/abc")).toBe(false);
+    expect(isUserOnlyPath("/notifications")).toBe(true);
+    expect(isUserOnlyPath("/settings/api-keys")).toBe(true);
+    expect(isUserOnlyPath("/settings/shared-links")).toBe(true);
+  });
+
+  it("knows the shared recipe pages", () => {
+    expect(isSharedPath("/s/abc")).toBe(true);
+    expect(isSharedPath("/settings")).toBe(false);
+    expect(isSharedPath("/shopping-list")).toBe(false);
+  });
+
+  it("knows the pages for admins", () => {
+    expect(isAdminPath("/admin")).toBe(true);
+    expect(isAdminPath("/admin/invites")).toBe(true);
+    expect(isAdminPath("/administrator")).toBe(false);
+    expect(isAdminPath("/settings")).toBe(false);
+  });
+});
+
+describe("safeReturnPath", () => {
+  it("keeps paths of the app", () => {
+    expect(safeReturnPath("/recipe/1?x=2")).toBe("/recipe/1?x=2");
+  });
+
+  it("drops anything that could leave the site", () => {
+    expect(safeReturnPath("https://evil.example")).toBeNull();
+    expect(safeReturnPath("//evil.example")).toBeNull();
+    expect(safeReturnPath("/\\evil.example")).toBeNull();
+    expect(safeReturnPath("")).toBeNull();
+    expect(safeReturnPath(null)).toBeNull();
+  });
+
+  it("drops control characters, which browsers strip into a way off the site", () => {
+    expect(safeReturnPath("/\t/evil.example")).toBeNull();
+    expect(safeReturnPath("/\n/evil.example")).toBeNull();
+    expect(safeReturnPath("/recipe/1\u0000")).toBeNull();
+    expect(safeReturnPath("/recipe/1\u007F")).toBeNull();
+  });
+
+  it("keeps only paths that stay on this origin", () => {
+    expect(safeReturnPath("/%2F/evil.example")).toBe("/%2F/evil.example");
+    expect(safeReturnPath("/recipe/1#steps")).toBe("/recipe/1#steps");
+  });
+});
+
+describe("loginPath", () => {
+  it("carries the page to return to", () => {
+    expect(loginPath("/shopping-list?a=1")).toBe("/login?returnTo=%2Fshopping-list%3Fa%3D1");
+  });
+
+  it("needs no return for the start page or a bad address", () => {
+    expect(loginPath("/")).toBe("/login");
+    expect(loginPath("//x")).toBe("/login");
+    expect(loginPath()).toBe("/login");
+  });
+
+  it("keeps an invite", () => {
+    expect(loginPath("/recipe/1", "tok en")).toBe("/login?returnTo=%2Frecipe%2F1&invite=tok%20en");
+    expect(loginPath("/", "tok")).toBe("/login?invite=tok");
+  });
+});
+
+describe("twoFactorPath", () => {
+  it("keeps the way back to the page the visitor wanted", () => {
+    expect(twoFactorPath("/recipe/1")).toBe("/login/2fa?returnTo=%2Frecipe%2F1");
+    expect(twoFactorPath(null)).toBe("/login/2fa");
+  });
+});
+
+describe("decideAccess", () => {
+  it("waits while the session is read", () => {
+    expect(decide("/", { isAuthLoading: true })).toEqual({ kind: "wait" });
+  });
+
+  it("sends everything to the setup of a new instance", () => {
+    expect(decide("/", { instance: { needsSetup: true, publicContent: false } })).toEqual({ kind: "redirect", to: "/setup" });
+    expect(decide("/setup", { instance: { needsSetup: true, publicContent: false } })).toEqual({ kind: "allow" });
+  });
+
+  it("lets a signed-in user through, and away from the login", () => {
+    expect(decide("/shopping-list", { user })).toEqual({ kind: "allow" });
+    expect(decide("/login", { user })).toEqual({ kind: "redirect", to: "/" });
+    expect(decide("/login", { user, returnTo: "/recipe/1" })).toEqual({ kind: "redirect", to: "/recipe/1" });
+    expect(decide("/login", { user, returnTo: "//evil" })).toEqual({ kind: "redirect", to: "/" });
+  });
+
+  it("shows the failure instead of visitor mode when the session could not be read", () => {
+    expect(decide("/", { loadFailed: true })).toEqual({ kind: "failed" });
+    expect(decide("/shopping-list", { loadFailed: true })).toEqual({ kind: "failed" });
+    expect(decide("/login", { loadFailed: true })).toEqual({ kind: "allow" });
+    expect(decide("/s/abc", { loadFailed: true })).toEqual({ kind: "allow" });
+    expect(decide("/", { loadFailed: true, user })).toEqual({ kind: "allow" });
+  });
+
+  it("opens a reset link for a signed-in user too", () => {
+    expect(decide("/reset-password/tok-1", { user })).toEqual({ kind: "allow" });
+    expect(decide("/forgot-password", { user })).toEqual({ kind: "redirect", to: "/" });
+  });
+
+  it("keeps the admin pages for admins", () => {
+    expect(decide("/admin/users", { user: { id: "u1", role: "admin" } as never })).toEqual({ kind: "allow" });
+    expect(decide("/admin/users", { user: { id: "u1", role: "user" } as never })).toEqual({ kind: "redirect", to: "/" });
+    expect(decide("/admin", { user: null, fullPath: "/admin" })).toEqual({ kind: "redirect", to: "/login?returnTo=%2Fadmin" });
+  });
+
+  it("lets visitors browse public content when the instance allows it", () => {
+    expect(decide("/discover")).toEqual({ kind: "allow" });
+    expect(decide("/settings")).toEqual({ kind: "allow" });
+    expect(decide("/recipe/1")).toEqual({ kind: "allow" });
+  });
+
+  it("makes Discover the start page of visitors", () => {
+    expect(decide("/")).toEqual({ kind: "redirect", to: "/discover" });
+    expect(decide("/", { user: { id: "u1", role: "user" } as never })).toEqual({ kind: "allow" });
+  });
+
+  it("sends visitors to the login from pages that need an account, with a way back", () => {
+    expect(decide("/shopping-list")).toEqual({ kind: "redirect", to: "/login?returnTo=%2Fshopping-list" });
+  });
+
+  it("leaves visitors only the auth pages when public content is off", () => {
+    const closed = { instance: { needsSetup: false, publicContent: false } };
+    expect(decide("/", closed)).toEqual({ kind: "redirect", to: "/login" });
+    expect(decide("/recipe/1", closed)).toEqual({ kind: "redirect", to: "/login?returnTo=%2Frecipe%2F1" });
+    expect(decide("/register", closed)).toEqual({ kind: "allow" });
+  });
+
+  it("opens a shared recipe for visitors even when public content is off", () => {
+    expect(decide("/s/abc", { instance: { needsSetup: false, publicContent: false } })).toEqual({ kind: "allow" });
+  });
+
+  it("keeps a banned account at the login", () => {
+    expect(decide("/", { isBanned: true })).toEqual({ kind: "redirect", to: "/login" });
+    expect(decide("/login", { isBanned: true })).toEqual({ kind: "allow" });
+  });
+
+  it("waits for the instance before judging a visitor's page", () => {
+    expect(decide("/", { instance: null })).toEqual({ kind: "wait" });
+    expect(decide("/login", { instance: null })).toEqual({ kind: "allow" });
+  });
+});

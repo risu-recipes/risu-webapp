@@ -1,0 +1,102 @@
+import type { LinkedAccount } from "../../../api/auth";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter, useLocation } from "react-router";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { Security } from "./security";
+
+const mocks = vi.hoisted(() => ({ listLinkedAccounts: vi.fn(), setPassword: vi.fn(), toastDanger: vi.fn(), toastSuccess: vi.fn(), passwordLogin: true }));
+
+vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: { danger: mocks.toastDanger, success: mocks.toastSuccess } }));
+vi.mock("../../../api/me", () => ({ setPassword: mocks.setPassword }));
+vi.mock("../../../api/auth", () => ({
+  listLinkedAccounts: mocks.listLinkedAccounts,
+  listSessions: () => Promise.resolve({ sessions: [], currentId: null }),
+  changeEmail: vi.fn(),
+  changePassword: vi.fn(),
+}));
+vi.mock("../../../contexts/authContext", () => ({ useAuth: () => ({ user: { email: "ada@example.com", twoFactorEnabled: false }, refresh: vi.fn() }) }));
+vi.mock("../../../hooks/useInstance", () => ({ useInstance: () => ({ instance: { oidcProviders: [], emailEnabled: false, passwordLogin: mocks.passwordLogin } }) }));
+
+const password: LinkedAccount = { id: "a1", providerId: "credential", accountId: "u1" };
+const Where = () => {
+  const { pathname, search } = useLocation();
+  return <p data-testid="where">{pathname + search}</p>;
+};
+const renderSecurity = (url = "/settings/security") =>
+  render(
+    <MemoryRouter initialEntries={[url]}>
+      <Security />
+      <Where />
+    </MemoryRouter>
+  );
+
+describe("security", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.passwordLogin = true;
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  it("shows the sections for an account with a password", async () => {
+    mocks.listLinkedAccounts.mockResolvedValue([password]);
+    renderSecurity();
+    expect(await screen.findByRole("option", { name: /Change email/ })).toBeTruthy();
+    expect(screen.getByRole("option", { name: "Change password" })).toBeTruthy();
+    expect(screen.getByText("Two-factor authentication")).toBeTruthy();
+    expect(screen.getByText("Active sessions")).toBeTruthy();
+    expect(screen.getByText("ada@example.com")).toBeTruthy();
+  });
+
+  it("tells why linking a provider failed and drops the error from the address", async () => {
+    mocks.listLinkedAccounts.mockResolvedValue([password]);
+    renderSecurity("/settings/security?error=email_does_not_match");
+    await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/settings/security"));
+    expect(mocks.toastDanger).toHaveBeenCalledExactlyOnceWith(
+      "The provider account has a different email address than yours, so it was not linked."
+    );
+  });
+
+  it("leaves out the password change for an account without a password", async () => {
+    mocks.listLinkedAccounts.mockResolvedValue([{ id: "a2", providerId: "authentik", accountId: "sub" }]);
+    renderSecurity();
+    expect(await screen.findByRole("option", { name: /Change email/ })).toBeTruthy();
+    expect(screen.queryByRole("option", { name: "Change password" })).toBeNull();
+  });
+
+  it("lets an account without a password set one, and then offers to change it", async () => {
+    const sso = { id: "a2", providerId: "authentik", accountId: "sub" };
+    mocks.listLinkedAccounts.mockResolvedValueOnce([sso]).mockResolvedValue([sso, password]);
+    mocks.setPassword.mockResolvedValue(undefined);
+    renderSecurity();
+    fireEvent.click(await screen.findByRole("option", { name: /Set a password/ }));
+    fireEvent.change(await screen.findByLabelText("New password"), { target: { value: "a brand new password" } });
+    fireEvent.change(screen.getByLabelText("Confirm new password"), { target: { value: "a brand new password" } });
+    fireEvent.click(screen.getByRole("button", { name: "Set password" }));
+    await waitFor(() => expect(mocks.setPassword).toHaveBeenCalledWith("a brand new password"));
+    expect(await screen.findByRole("option", { name: "Change password" })).toBeTruthy();
+    expect(mocks.toastSuccess).toHaveBeenCalledWith("Password set", expect.anything());
+  });
+
+  it("does not offer to set a password when password login is off", async () => {
+    mocks.passwordLogin = false;
+    mocks.listLinkedAccounts.mockResolvedValue([{ id: "a2", providerId: "authentik", accountId: "sub" }]);
+    renderSecurity();
+    expect(await screen.findByRole("option", { name: /Change email/ })).toBeTruthy();
+    expect(screen.queryByRole("option", { name: /Set a password/ })).toBeNull();
+  });
+
+  it("opens the password dialog with current, new and confirmation fields", async () => {
+    mocks.listLinkedAccounts.mockResolvedValue([password]);
+    renderSecurity();
+    fireEvent.click(await screen.findByRole("option", { name: "Change password" }));
+    expect(await screen.findByLabelText("Current password")).toBeTruthy();
+    expect(screen.getByLabelText("New password")).toBeTruthy();
+    expect(screen.getByLabelText("Confirm new password")).toBeTruthy();
+  });
+
+  it("offers to try again when loading failed", async () => {
+    mocks.listLinkedAccounts.mockRejectedValue(new Error("offline"));
+    renderSecurity();
+    expect(await screen.findByRole("button", { name: "Try again" })).toBeTruthy();
+  });
+});

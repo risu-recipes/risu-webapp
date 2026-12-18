@@ -1,0 +1,149 @@
+# Configuration reference (draft)
+
+Started 2026-12-16 as part of the [self-hosting plan](self-hosting-plan.md). Becomes the
+configuration page of the README later.
+
+## How configuration works
+
+- **Config file:** `/data/config.yaml` (YAML). Optional; when it is missing the app starts with defaults.
+- **Environment variables:** every key can also be set as an environment variable, which wins over
+  the file. Name: `RISU_` + the key path in capitals, with `_` between levels
+  (`server.public_url` → `RISU_SERVER_PUBLIC_URL`).
+- **Another config file:** `RISU_CONFIG_FILE` points to a YAML file somewhere else, used instead of
+  `<data_dir>/config.yaml`. That file must exist: when it is missing, the app does not start.
+- **Secrets from files:** any variable can be given as `<NAME>_FILE` pointing to a file (Docker
+  secrets), e.g. `RISU_AUTH_SECRET_FILE=/run/secrets/auth_secret`.
+- **Validation:** the file is checked with a zod schema at startup. Unknown keys or wrong values
+  stop the app with a clear message naming the key.
+- **What does not belong here:** settings an admin changes while the app runs (registration mode,
+  public visibility, categories, labels) are stored in the database and edited in the admin
+  screens. The config file only holds things needed to start the server or that must not be
+  changeable from the browser.
+
+## Server
+
+| Key | Env | Default | Description |
+|---|---|---|---|
+| `server.port` | `RISU_SERVER_PORT` | `3000` | Port the server listens on inside the container |
+| `server.host` | `RISU_SERVER_HOST` | `0.0.0.0` | Address to bind to |
+| `server.public_url` | `RISU_SERVER_PUBLIC_URL` | - **required** | Full URL users open, e.g. `https://recipes.example.com`. Used for login callbacks, links in emails, invite and reset links, cookies. The app runs at the root of its own (sub)domain; sub-paths are not supported |
+| `server.web_dir` | `RISU_SERVER_WEB_DIR` | empty | Folder with the built web app. When set, the server serves it (with `index.html` for app routes); the Docker image sets it to `/app/web`. Leave empty in development, where Vite serves the web app |
+| `server.trusted_proxies` | `RISU_SERVER_TRUSTED_PROXIES` | empty | IPs or CIDR ranges (IPv4 and IPv6) of reverse proxies whose `X-Forwarded-For` is trusted. Needed for correct rate limiting behind a proxy: the header is only believed when the direct connection comes from one of these, so list the addresses of your proxy, not a broad range that also covers clients. Without it the connection's own address is used |
+| `server.timezone` | `TZ` | `UTC` | Time zone for dates, as an IANA name such as `Europe/Berlin` (standard Docker variable). A `TZ` that is not an IANA name, such as the POSIX rule `UTC0`, is ignored with a warning in the log, and the value from `config.yaml` or `UTC` is used |
+
+## Storage
+
+| Key | Env | Default | Description |
+|---|---|---|---|
+| `storage.data_dir` | `RISU_STORAGE_DATA_DIR` | `/data` | Folder for the database, images and backups |
+| `storage.database_file` | `RISU_STORAGE_DATABASE_FILE` | `<data_dir>/risu.db` | SQLite file |
+| `storage.images_dir` | `RISU_STORAGE_IMAGES_DIR` | `<data_dir>/images` | Uploaded photos and thumbnails |
+| `storage.max_upload_mb` | `RISU_STORAGE_MAX_UPLOAD_MB` | `10` | Largest accepted upload before compression |
+| `storage.backups.keep` | `RISU_STORAGE_BACKUPS_KEEP` | `5` | How many automatic pre-migration database copies to keep. Manual backups (Admin > Backups, `POST /api/v1/admin/backups`) are never deleted automatically: remove them there |
+
+Later (S3 option): `storage.driver` (`disk` / `s3`), `storage.s3.endpoint`, `bucket`, `region`,
+`access_key_id`, `secret_access_key`.
+
+## Auth
+
+| Key | Env | Default | Description |
+|---|---|---|---|
+| `auth.secret` | `RISU_AUTH_SECRET` | generated | At least 32 random characters; signs sessions. If unset, a random secret is generated on first start and saved as `/data/secret`. Changing it signs everyone out and makes existing calendar feed links unreadable: they stop working and show as off until a new link is created |
+| `auth.session_days` | `RISU_AUTH_SESSION_DAYS` | `30` | How long a login lasts without being used: each day the app is used moves the end, so people who use it at least once in that time stay signed in |
+| `auth.password_login` | `RISU_AUTH_PASSWORD_LOGIN` | `true` | Allow email + password login. Turn off for SSO-only instances (see the note on existing accounts below) |
+| `auth.initial_admin.email` | `RISU_AUTH_INITIAL_ADMIN_EMAIL` | empty | Creates the first admin on first start instead of the setup page |
+| `auth.initial_admin.password` | `RISU_AUTH_INITIAL_ADMIN_PASSWORD` | empty | Password for that admin (use `_FILE`) |
+| `auth.rate_limit.enabled` | `RISU_AUTH_RATE_LIMIT_ENABLED` | `true` | Rate limiting per client address for sign-in (10 per minute), sign-up (5 per minute), 2FA codes (10 per minute), password reset requests (5 per 15 minutes, and 3 reset mails per email address per hour), the setup route and invite checks; per user 30 picture uploads per 10 minutes; per household 20 invites per day. Answers `429`. Counters live in the database. Separately and always on: 10 wrong passwords for one email address within 15 minutes (sign-in or change password, from any address) pause password checks for that address for 15 minutes (`429` with code `PASSWORD_LOCKED`) |
+
+### OIDC providers (list)
+
+Configured in the file as a list. As environment variables, one numbered set per provider
+(`RISU_AUTH_OIDC_0_ID`, `RISU_AUTH_OIDC_0_NAME`, …).
+
+| Key | Default | Description |
+|---|---|---|
+| `id` | - required | Short id (letters, digits, `-`, `_`; unique) used in the callback URL: `<public_url>/api/auth/callback/<id>`. Register exactly that redirect URI with the provider |
+| `name` | - required | Button text, e.g. "Authentik" |
+| `discovery_url` | - required | The provider's `.well-known/openid-configuration` URL |
+| `client_id` | - required | |
+| `client_secret` | - required | Use `_FILE` |
+| `scopes` | `openid email profile` | |
+| `allow_sign_up` | `false` | Create accounts for unknown users who log in through this provider, whatever the instance's registration mode. When `false`, the registration mode decides: `open` lets them in, `invite` needs an invite, `closed` refuses |
+| `trust_email` | `false` | Link a login through this provider to an existing account with the same email (the account's email must be verified). Only turn it on for a provider that checks its users' email addresses: anyone who can get an account with your email there can then sign in as you. When `false`, people link the provider themselves while signed in (security page) |
+| `admin_group` | empty | Optional: users whose `groups` claim contains this name become admin at every login, and lose admin when they are not in it any more (the last admin is never demoted). Add `groups` to `scopes` if the provider needs it; a login without a `groups` claim changes nothing. When unset, roles are only managed in the app |
+| `icon` | empty | Optional icon for the button |
+
+How logins through a provider behave:
+
+- The web app starts a login with `POST /api/auth/sign-in/social` (`{ "provider": "<id>", "callbackURL": ... }`) and sends the
+  browser to the returned `url`. To sign up with an invite, send the invite token in the `x-invite-token` header of that
+  request; it is carried through the login and used up when the account is created (an invite for an email address only
+  fits that address).
+- With `trust_email: true`, a person who is already known by email is linked to their account and signed in, if the account's
+  email is verified. Otherwise (the default, and for accounts created with a password on an instance without SMTP, which are not
+  verified) the login is refused and those users link the provider while signed in (security page) instead.
+- 2FA is not asked for after an OIDC login: the provider is trusted to handle it.
+- SSO-only (`auth.password_login: false`) with existing password accounts: those people can only come in through a provider
+  that has `trust_email: true`, and only when their account's email is verified. Without SMTP nobody verified it, so an admin
+  marks it verified first (user list, "mark email as confirmed", or `POST /api/v1/admin/users/<id>/verify-email`).
+- With `auth.password_login: false` there is no setup page: the first OIDC login on an empty instance creates the admin,
+  whatever the registration mode and `allow_sign_up`. With password login on, the first account has to come from the setup page.
+
+## Email (optional)
+
+Without `email.smtp.host`, no email is sent: invite and reset links are shown to the admin to copy, the
+login page has no "forgot password" link (the public instance info says `emailEnabled: false`), and household
+managers invite with a link only (an invite by email answers `409 email_not_configured`, since nobody's address is
+confirmed without mail).
+With it, the app sends:
+
+- invite emails (when the admin enters an address; the link is still shown to copy),
+- password reset emails for "forgot password" (at most 3 per address per hour; the link works for 1 hour). Only accounts
+  that already have a password get one; an account that signs in through a provider only gets the same answer as an
+  unknown address and adds a password from the security page instead,
+- password reset emails for a link an admin makes for a user: the admin only sees that it was sent, never the link
+  (without SMTP the admin gets the link to pass on; it also works for accounts without a password),
+- a confirmation email when someone changes their email address, and a verification email on sign-up.
+
+Emails are written in the recipient's language, or the instance default language. The admin settings page
+shows the SMTP host and sender (never the credentials) and can send a test email to the admin. A failed
+delivery is logged with a short reason (e.g. `ECONNREFUSED`, `EAUTH`) and never includes the credentials.
+Without SMTP, an account whose email is not verified changes its address directly.
+
+| Key | Env | Default | Description |
+|---|---|---|---|
+| `email.smtp.host` | `RISU_EMAIL_SMTP_HOST` | empty | Turns email on |
+| `email.smtp.port` | `RISU_EMAIL_SMTP_PORT` | `587` | |
+| `email.smtp.security` | `RISU_EMAIL_SMTP_SECURITY` | `starttls` | `starttls`, `tls` or `none` |
+| `email.smtp.username` | `RISU_EMAIL_SMTP_USERNAME` | empty | |
+| `email.smtp.password` | `RISU_EMAIL_SMTP_PASSWORD` | empty | Use `_FILE` |
+| `email.from` | `RISU_EMAIL_FROM` | - required with SMTP | e.g. `Recipes <recipes@example.com>` |
+
+## Instance defaults
+
+Initial values only: written to the database on first start, then changed in the admin
+screens.
+
+| Key | Env | Default | Description |
+|---|---|---|---|
+| `defaults.instance_name` | `RISU_DEFAULTS_INSTANCE_NAME` | `Risu` | Name shown in the header and emails |
+| `defaults.language` | `RISU_DEFAULTS_LANGUAGE` | `en` | Language for new users and logged-out visitors, and of the default categories and labels a fresh instance starts with (English or German). Changing the language later renames the defaults nobody renamed |
+| `defaults.registration` | `RISU_DEFAULTS_REGISTRATION` | `invite` | `open`, `invite` or `closed` |
+| `defaults.public_content` | `RISU_DEFAULTS_PUBLIC_CONTENT` | `false` | Logged-out visitors see public recipes, profiles and collections |
+
+## Integrations (later phases)
+
+| Key | Env | Default | Description |
+|---|---|---|---|
+| `api.enabled` | `RISU_API_ENABLED` | `true` | Personal API keys (and so MCP, which needs one). Off refuses every key with 401 and key management answers 404; the REST API the web app uses stays on |
+| `api.docs_enabled` | `RISU_API_DOCS_ENABLED` | `true` | The OpenAPI document (`/api/v1/openapi.json`) and the docs page (`/api/docs`); see [API](api.md). Off answers 404 |
+| `mcp.enabled` | `RISU_MCP_ENABLED` | `true` | MCP endpoint (404 when off) |
+| `webhooks.enabled` | `RISU_WEBHOOKS_ENABLED` | `true` | Outgoing webhooks (`/api/v1/webhooks` answers 404 when off) |
+| `webhooks.allow_private_targets` | `RISU_WEBHOOKS_ALLOW_PRIVATE_TARGETS` | `false` | Allow webhooks to the local network (private, loopback and CGNAT addresses, e.g. Home Assistant on the LAN). Off (the default) blocks them; turn it on only if you trust every account on the instance with your network, since any user can create webhooks. Link-local and other cloud metadata addresses (also `100.100.100.200` and `fd00:ec2::254`), multicast, other reserved ranges and IPv6 forms that carry an IPv4 address (IPv4-compatible, NAT64, 6to4, Teredo) are always blocked. Host names are resolved right before every delivery and the connection goes to the address that passed the check (the request keeps the host name for `Host` and TLS), so a name that switches to an inward address in between (DNS rebinding) is caught too. Plain `http://` only works for local targets; addresses on the internet need `https://` |
+| `webhooks.timeout_seconds` | `RISU_WEBHOOKS_TIMEOUT_SECONDS` | `10` | How long to wait for a receiver; see [webhooks](webhooks.md) |
+
+## Container
+
+| Env | Default | Description |
+|---|---|---|
+| (fixed) | uid/gid `1000` | The app runs as user and group 1000. A mounted `/data` folder must be writable by them (`chown -R 1000:1000 ./data`); `PUID`/`PGID` are not supported |

@@ -1,0 +1,34 @@
+import type { FC } from "react";
+import { Skeleton } from "@heroui/react";
+import { useParams } from "react-router";
+import { ErrorState } from "../../../components/errorState/errorState";
+import { NotFound } from "../../../components/notFound/notFound";
+import { SubPage } from "../../../components/subPage/subPage";
+import { useCategoryList } from "../../../hooks/useCategories";
+import { useLabels } from "../../../hooks/useLabels";
+import { useRules } from "../rules/useRules";
+import { usePlanInfo } from "../usePlanInfo";
+import { emptyRuleForm, ruleToForm } from "../utils/ruleForm";
+import { RuleEditForm } from "./ruleEditForm";
+
+/** `/meal-plan/rules/new` and `/meal-plan/rules/:id`: create or edit a rule. */
+export const RuleEdit: FC = () => {
+  const { id } = useParams();
+  const { rules, error, retry } = useRules();
+  const { plan } = usePlanInfo();
+  const { categories, isLoading: categoriesLoading } = useCategoryList();
+  const { labels, isLoading: labelsLoading } = useLabels();
+  const rule = id ? rules?.find((candidate) => candidate.id === id) : undefined;
+
+  if (error !== undefined && !rules) return <ErrorState onRetry={retry} />;
+  if (!rules || !plan || categoriesLoading || labelsLoading) {
+    return (
+      <SubPage title="" backTo="/meal-plan/rules">
+        <Skeleton className="h-60 w-full rounded-card" />
+      </SubPage>
+    );
+  }
+  if (id && !rule) return <NotFound />;
+
+  return <RuleEditForm key={rule?.id ?? "new"} ruleId={rule?.id} initial={rule ? ruleToForm(rule, { categoryIds: categories.map((category) => category.id), labelIds: labels.map((label) => label.id) }) : emptyRuleForm(plan.slots[0]?.id)} plan={plan} categories={categories} labels={labels} />;
+};

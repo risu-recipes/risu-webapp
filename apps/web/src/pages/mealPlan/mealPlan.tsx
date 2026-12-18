@@ -1,0 +1,79 @@
+import type { MealPlanSlot } from "@risu/shared/mealPlan";
+import type { FC } from "react";
+import type { PlanSheet } from "./utils/planSheet";
+import { Button, buttonVariants, Skeleton } from "@heroui/react";
+import { ListTodo, RefreshCw, ShoppingCart } from "lucide-react";
+import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
+import { ErrorState } from "../../components/errorState/errorState";
+import { Content } from "../../components/layouts/content";
+import { SegmentedControl } from "../../components/segmentedControl/segmentedControl";
+import { MonthView } from "./monthView/monthView";
+import { PlanHeader } from "./planHeader/planHeader";
+import { PlanSheets } from "./planSheets/planSheets";
+import { RangeNav } from "./rangeNav/rangeNav";
+import { useEntryActions } from "./useEntryActions";
+import { useMealPlan } from "./useMealPlan";
+import { usePlanNavigation } from "./usePlanNavigation";
+import { indexEntries } from "./utils/planEntries";
+import { deviceToday, shoppingRange } from "./utils/planRange";
+import { WeekView } from "./weekView/weekView";
+
+/** `/meal-plan`: the stored plan as a week or a month, with its slots, rules and the range to the shopping list. */
+export const MealPlan: FC = () => {
+  const { t } = useTranslation("mealPlan");
+  const nav = usePlanNavigation(useMemo(deviceToday, []));
+  const { view, error, isLoading, retry, reload } = useMealPlan(nav.range);
+  const actions = useEntryActions(reload);
+  const [sheet, setSheet] = useState<PlanSheet>(null);
+
+  const entries = useMemo(() => indexEntries(view?.entries ?? []), [view]);
+  const plan = view?.plan;
+  const today = plan?.today ?? deviceToday();
+  const isShared = plan?.household != null;
+  const onAdd = (date: string, slot: MealPlanSlot) => setSheet({ type: "add", place: { date, slotId: slot.id } });
+
+  if (error !== undefined && !view) return <ErrorState onRetry={retry} />;
+
+  return (
+    <Content narrow>
+      <PlanHeader plan={plan} />
+      <RangeNav view={nav.view} anchor={nav.anchor} today={today} onPrevious={nav.previous} onNext={nav.next} onToday={() => nav.goToToday(today)} />
+      <SegmentedControl
+        label={t("view.label")}
+        value={nav.view}
+        onChange={nav.setView}
+        options={[
+          { id: "week", label: t("view.week") },
+          { id: "month", label: t("view.month") },
+        ]}
+      />
+      <div className="grid grid-cols-2 gap-3">
+        <Link to="/meal-plan/rules" className={buttonVariants({ variant: "secondary", size: "lg", fullWidth: true })}>
+          <ListTodo />
+          {t("rules.link")}
+        </Link>
+        <Button fullWidth variant="primary" size="lg" isDisabled={!plan} onPress={() => setSheet({ type: "fill" })}>
+          <RefreshCw />
+          {t("fill.button")}
+        </Button>
+      </div>
+
+      {isLoading || !plan ? (
+        <Skeleton className="h-96 w-full rounded-card" />
+      ) : nav.view === "week" ? (
+        <WeekView anchor={nav.anchor} today={today} slots={plan.slots} entries={entries} isShared={isShared} onAdd={onAdd} onOpen={(entry) => setSheet({ type: "menu", entry })} />
+      ) : (
+        <MonthView anchor={nav.anchor} today={today} selectedDate={nav.selectedDate} slots={plan.slots} entries={entries} isShared={isShared} onSelect={nav.selectDate} onAdd={onAdd} onOpen={(entry) => setSheet({ type: "menu", entry })} />
+      )}
+
+      <Button fullWidth variant="secondary" isDisabled={!plan} onPress={() => setSheet({ type: "list" })}>
+        <ShoppingCart />
+        {t("list.open")}
+      </Button>
+
+      {plan && <PlanSheets sheet={sheet} plan={plan} entries={entries} range={nav.range} listRange={shoppingRange(nav.view, nav.anchor)} actions={actions} onSheet={setSheet} />}
+    </Content>
+  );
+};

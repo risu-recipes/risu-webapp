@@ -1,0 +1,156 @@
+import type { Collection, CollectionListItem, CollectionMembership, CollectionPage, CollectionSummary, createCollectionSchema, publicCollectionsQuerySchema, updateCollectionSchema } from "@risu/shared/collection";
+import type { z } from "zod";
+import type { AppContext } from "../../context";
+import type { CollectionRow } from "../../db/schema";
+import type { Viewer } from "../recipes/permissions";
+import { maxCollectionRecipes } from "@risu/shared/collection";
+import { userTopic } from "@risu/shared/live";
+import { and, count, desc, eq, max, or } from "drizzle-orm";
+import { collectionRecipes, collections, user as userTable } from "../../db/schema";
+import { notBannedNow } from "../auth/permissions";
+import { CodedHttpException } from "../http/errors";
+import { readSettings } from "../instance/settings";
+import { readableRow } from "../recipes/recipeRows";
+import { closeReportsOfCollection } from "../reports/reports";
+import { findCollection, ownedCollection, readableCollection } from "./collectionAccess";
+import { entryIds, hasOpenEntry, toCollection, toCollectionSummary } from "./collectionView";
+import { collectionSavers, refreshSavedName, savedCollectionItems } from "./savedCollections";
+
+type Ctx = Pick<AppContext, "db" | "config" | "images" | "live" | "mailer" | "webhooks">;
+
+/** Tells the owner's and the savers' open devices to reload the collection */
+export function publishChanged(ctx: Ctx, collection: Pick<CollectionRow, "id" | "ownerId">): void {
+  const payload = { resource: "collection", id: collection.id };
+  for (const userId of [collection.ownerId, ...collectionSavers(ctx.db, collection.id)]) {
+    ctx.live.hub.publish(userTopic(userId), "changed", payload);
+  }
+}
+
+function touch(ctx: Ctx, id: string): CollectionRow {
+  return ctx.db.update(collections).set({ updatedAt: new Date() }).where(eq(collections.id, id)).returning().get();
+}
+
+export function createCollection(ctx: Ctx, viewer: { id: string }, input: z.output<typeof createCollectionSchema>): Collection {
+  const row = ctx.db.insert(collections).values({ ownerId: viewer.id, ...input }).returning().get();
+  publishChanged(ctx, row);
+  return toCollection(ctx, viewer, row);
+}
+
+export function getCollection(ctx: Ctx, viewer: Viewer, id: string): Collection {
+  return toCollection(ctx, viewer, readableCollection(ctx, viewer, id));
+}
+
+export function updateCollection(ctx: Ctx, viewer: { id: string }, id: string, patch: z.output<typeof updateCollectionSchema>): Collection {
+  ownedCollection(ctx, viewer, id);
+  const row = ctx.db.update(collections).set({ ...patch, updatedAt: new Date() }).where(eq(collections.id, id)).returning().get();
+  // Savers may only learn names given while it is public: a rename while private (or while going private) stays
+  // the owner's, and publishing again hands savers the current name
+  if (row.visibility === "public") {
+    refreshSavedName(ctx.db, id, row.name);
+  }
+  publishChanged(ctx, row);
+  return toCollection(ctx, viewer, row);
+}
+
+export function deleteCollection(ctx: Ctx, viewer: { id: string }, id: string): void {
+  const row = ownedCollection(ctx, viewer, id);
+  // Savers are looked up first: their entries stay (as "deleted"), the collection goes
+  const savers = collectionSavers(ctx.db, id);
+  ctx.db.delete(collections).where(eq(collections.id, id)).run();
+  closeReportsOfCollection(ctx, id);
+  for (const userId of [row.ownerId, ...savers]) {
+    ctx.live.hub.publish(userTopic(userId), "changed", { resource: "collection", id });
+  }
+}
+
+/** Adds a recipe the owner can open at the end; adding it twice changes nothing */
+export function addRecipe(ctx: Ctx, viewer: { id: string }, id: string, recipeId: string): Collection {
+  const collection = ownedCollection(ctx, viewer, id);
+  readableRow(ctx, viewer, recipeId);
+  const present = ctx.db.select().from(collectionRecipes).where(and(eq(collectionRecipes.collectionId, id), eq(collectionRecipes.recipeId, recipeId))).get();
+  if (!present) {
+    const stats = ctx.db.select({ total: count(), last: max(collectionRecipes.position) }).from(collectionRecipes).where(eq(collectionRecipes.collectionId, id)).get()!;
+    if (stats.total >= maxCollectionRecipes) {
+      throw new CodedHttpException(400, "validation_failed", `A collection holds at most ${maxCollectionRecipes} recipes`);
+    }
+    ctx.db.insert(collectionRecipes).values({ collectionId: id, recipeId, position: (stats.last ?? -1) + 1 }).run();
+    publishChanged(ctx, touch(ctx, id));
+  }
+  return toCollection(ctx, viewer, findCollection(ctx.db, id) ?? collection);
+}
+
+/** Works for entries the owner cannot open anymore too; removing something that is not in it changes nothing */
+export function removeRecipe(ctx: Ctx, viewer: { id: string }, id: string, recipeId: string): void {
+  ownedCollection(ctx, viewer, id);
+  const removed = ctx.db.delete(collectionRecipes).where(and(eq(collectionRecipes.collectionId, id), eq(collectionRecipes.recipeId, recipeId))).returning().all();
+  if (removed.length > 0) {
+    publishChanged(ctx, touch(ctx, id));
+  }
+}
+
+/** `recipeIds` must name every entry once, including the ones the owner cannot open anymore */
+export function reorderRecipes(ctx: Ctx, viewer: { id: string }, id: string, recipeIds: string[]): Collection {
+  ownedCollection(ctx, viewer, id);
+  const current = entryIds(ctx.db, id);
+  if (recipeIds.length !== current.length || new Set(recipeIds).size !== recipeIds.length || !recipeIds.every((recipeId) => current.includes(recipeId))) {
+    throw new CodedHttpException(400, "validation_failed", "Send every recipe of the collection exactly once");
+  }
+  const row = ctx.db.transaction((tx) => {
+    recipeIds.forEach((recipeId, position) => {
+      tx.update(collectionRecipes).set({ position }).where(and(eq(collectionRecipes.collectionId, id), eq(collectionRecipes.recipeId, recipeId))).run();
+    });
+    return tx.update(collections).set({ updatedAt: new Date() }).where(eq(collections.id, id)).returning().get();
+  });
+  publishChanged(ctx, row);
+  return toCollection(ctx, viewer, row);
+}
+
+/** The viewer's own collections and the ones they saved, last changed first; saved ones that are gone or private come last as stubs */
+export function listCollections(ctx: Ctx, viewer: { id: string }, source?: "own" | "saved"): CollectionListItem[] {
+  const own: CollectionSummary[] =
+    source === "saved" ? [] : ctx.db.select().from(collections).where(eq(collections.ownerId, viewer.id)).orderBy(desc(collections.updatedAt), desc(collections.createdAt)).all().map((row) => toCollectionSummary(ctx, viewer, row));
+  if (source === "own") {
+    return own;
+  }
+  const saved = savedCollectionItems(ctx, viewer.id);
+  const available = [...own, ...(saved.available as CollectionSummary[])].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || a.id.localeCompare(b.id));
+  return [...available, ...saved.stubs];
+}
+
+/**
+ * Public collections of everyone, or of one owner; visitors only while the admin allows public content. Banned owners
+ * are left out, and so are collections with no recipe the viewer can open, except the viewer's own
+ */
+export function listPublicCollections(ctx: Ctx, viewer: Viewer, query: z.output<typeof publicCollectionsQuerySchema>): CollectionPage {
+  if (!viewer && !readSettings(ctx).publicContent) {
+    throw new CodedHttpException(401, "unauthorized", "Sign in first");
+  }
+  const notEmpty = viewer ? or(eq(collections.ownerId, viewer.id), hasOpenEntry(ctx.db, viewer)) : hasOpenEntry(ctx.db, viewer);
+  const where = and(eq(collections.visibility, "public"), notBannedNow(), notEmpty, query.ownerId ? eq(collections.ownerId, query.ownerId) : undefined);
+  const total = ctx.db.select({ value: count() }).from(collections).innerJoin(userTable, eq(userTable.id, collections.ownerId)).where(where).get()?.value ?? 0;
+  const rows = ctx.db
+    .select({ collection: collections })
+    .from(collections)
+    .innerJoin(userTable, eq(userTable.id, collections.ownerId))
+    .where(where)
+    .orderBy(desc(collections.updatedAt), desc(collections.id))
+    .limit(query.pageSize)
+    .offset((query.page - 1) * query.pageSize)
+    .all();
+  return { items: rows.map((row) => toCollectionSummary(ctx, viewer, row.collection)), total, page: query.page, pageSize: query.pageSize };
+}
+
+/** All of the viewer's own collections, with whether each holds the recipe, for the "add to collection" sheet */
+export function collectionsForRecipe(ctx: Ctx, viewer: { id: string }, recipeId: string): CollectionMembership[] {
+  readableRow(ctx, viewer, recipeId);
+  return ctx.db
+    .select()
+    .from(collections)
+    .where(eq(collections.ownerId, viewer.id))
+    .orderBy(desc(collections.updatedAt), desc(collections.createdAt))
+    .all()
+    .map((row) => {
+      const ids = entryIds(ctx.db, row.id);
+      return { id: row.id, name: row.name, visibility: row.visibility, recipeCount: toCollectionSummary(ctx, viewer, row).recipeCount, contains: ids.includes(recipeId) };
+    });
+}

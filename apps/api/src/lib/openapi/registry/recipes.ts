@@ -1,0 +1,62 @@
+import { recipeLabelsSchema } from "@risu/shared/label";
+import { cookedInputSchema, discoverQuerySchema, ratingInputSchema, recipeBaseSchema, recipeInputSchema, recipeListQuerySchema } from "@risu/shared/recipe";
+import { createShareLinkSchema } from "@risu/shared/share";
+import { z } from "zod";
+import { tagged } from "../routeDoc";
+import { anyObject, cookedEventSchema, itemsOf, named, recipePageSchema, recipeSchema } from "../schemas";
+
+const recipes = tagged("Recipes");
+const library = tagged("Discover and library");
+const images = tagged("Images");
+
+const recipeInput = named("RecipeInput", recipeInputSchema);
+const recipeUpdate = named("RecipeUpdate", z.intersection(recipeInputSchema, recipeBaseSchema));
+const upload = { body: "image", response: recipeSchema } as const;
+const cooked = itemsOf("CookedEvents", cookedEventSchema);
+
+export const recipeRoutes = [
+  recipes.get("/api/v1/recipes", "List recipes", "optional", {
+    description: "Own, household, public or saved recipes (see `scope` and `source`). Visitors only get public recipes, and only when the instance shows public content.",
+    query: recipeListQuerySchema,
+    response: recipePageSchema,
+  }),
+  recipes.post("/api/v1/recipes", "Create a recipe", "session", { body: recipeInput, response: recipeSchema, status: 201 }),
+  recipes.get("/api/v1/recipes/:id", "Get a recipe", "optional", { response: recipeSchema }),
+  recipes.put("/api/v1/recipes/:id", "Replace a recipe", "session", {
+    description:
+      "A full replace: send the whole recipe, and keep the step ids so step pictures stay attached. Send `baseUpdatedAt` (the `updatedAt` you read) to get `409 recipe_changed` instead of overwriting a newer version.",
+    body: recipeUpdate,
+    response: recipeSchema,
+  }),
+  recipes.delete("/api/v1/recipes/:id", "Delete a recipe", "session"),
+  recipes.get("/api/v1/recipes/:id/cooked", "List the times a recipe was cooked", "session", { response: cooked }),
+  recipes.post("/api/v1/recipes/:id/cooked", "Log that a recipe was cooked", "session", { body: cookedInputSchema, bodyOptional: true, response: cookedEventSchema, status: 201 }),
+  recipes.delete("/api/v1/recipes/:id/cooked/:eventId", "Delete one of your cooked entries", "session"),
+  recipes.put("/api/v1/recipes/:id/labels", "Set your labels on a recipe", "session", { body: recipeLabelsSchema, response: recipeSchema }),
+  recipes.put("/api/v1/recipes/:id/save", "Save someone else's public recipe", "session", { response: recipeSchema }),
+  recipes.delete("/api/v1/recipes/:id/save", "Remove a saved recipe", "session"),
+  recipes.put("/api/v1/recipes/:id/rating", "Rate a recipe", "session", { body: ratingInputSchema, response: recipeSchema }),
+  recipes.delete("/api/v1/recipes/:id/rating", "Remove your rating", "session", { response: recipeSchema }),
+  recipes.get("/api/v1/recipes/:id/collections", "Collections a recipe is in", "session", { response: itemsOf("RecipeCollections") }),
+  recipes.get("/api/v1/recipes/:id/share-links", "List the share links of a recipe", "session", { response: itemsOf("ShareLinks") }),
+  recipes.post("/api/v1/recipes/:id/share-links", "Create a share link", "session", { body: createShareLinkSchema, bodyOptional: true, response: anyObject, status: 201 }),
+  recipes.delete("/api/v1/recipes/:id/share-links/:linkId", "Revoke a share link", "session"),
+  recipes.post("/api/v1/recipes/:id/copy", "Copy a recipe into your own", "session", { response: recipeSchema, status: 201 }),
+  recipes.put("/api/v1/recipes/:id/cover", "Upload the cover image", "session", upload),
+  recipes.delete("/api/v1/recipes/:id/cover", "Remove the cover image", "session", { response: recipeSchema }),
+  recipes.put("/api/v1/recipes/:id/steps/:stepId/picture", "Upload a step picture", "session", upload),
+  recipes.delete("/api/v1/recipes/:id/steps/:stepId/picture", "Remove a step picture", "session", { response: recipeSchema }),
+  library.get("/api/v1/discover", "Search public recipes", "optional", {
+    description: "Public recipes of active members; `q` is a full-text search and `sort=relevance` ranks by it.",
+    query: discoverQuerySchema,
+    response: recipePageSchema,
+  }),
+  library.get("/api/v1/saved", "List saved recipes", "session", { description: "Recipes you saved; ones that are gone or no longer public stay as stubs.", response: itemsOf("SavedRecipes") }),
+  library.post("/api/v1/saved/:id/request-public", "Ask the owner to make a saved recipe public again", "session", { response: anyObject, status: 201 }),
+  images.get("/api/v1/images/recipes/:id/cover", "Recipe cover image", "optional", { contentType: "image/*" }),
+  images.get("/api/v1/images/recipes/:id/cover-thumb", "Recipe cover thumbnail", "optional", { contentType: "image/*" }),
+  images.get("/api/v1/images/recipes/:id/steps/:stepId", "Step picture", "optional", { contentType: "image/*" }),
+  images.get("/api/v1/images/avatars/:userId", "Avatar of a user", "optional", { contentType: "image/*" }),
+  library.get("/api/v1/categories", "List categories", "optional", { response: z.array(anyObject).describe("Categories in display order") }),
+  library.get("/api/v1/labels", "List labels", "optional", { response: z.array(anyObject).describe("Labels in display order") }),
+];

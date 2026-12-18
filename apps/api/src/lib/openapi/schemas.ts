@@ -1,0 +1,157 @@
+import { apiKeyInputSchema, apiKeyScopeSchema } from "@risu/shared/apiKey";
+import { recipeFieldsSchema } from "@risu/shared/recipe";
+import { userRoles } from "@risu/shared/user";
+import { z } from "zod";
+
+const names = new Map<z.ZodType, string>();
+
+/** Gives a schema its name in `components.schemas` (otherwise the document derives one from the route) */
+export function named<T extends z.ZodType>(name: string, schema: T): T {
+  names.set(schema, name);
+  return schema;
+}
+
+export function schemaName(schema: z.ZodType): string | undefined {
+  return names.get(schema);
+}
+
+/** For answers whose shape is not spelled out in the document yet */
+export const anyObject = named("AnyObject", z.looseObject({}));
+
+const owner = z.object({ id: z.string(), username: z.string().describe("The profile is at /u/:username in the web app"), displayName: z.string() });
+
+const recipeMeta = {
+  id: z.string(),
+  owner,
+  totalTime: z.number().int().describe("Prep plus cooking time, seconds"),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+  hasCover: z.boolean(),
+  stepPictureIds: z.array(z.string()),
+  imageVersion: z.number().int(),
+  labelIds: z.array(z.string()).describe("The viewer's own labels"),
+  lastCookedAt: z.iso.datetime().nullable(),
+  saved: z.boolean(),
+  basedOn: z
+    .object({
+      recipeId: z.string(),
+      ownerId: z.string(),
+      title: z.string(),
+      ownerName: z.string(),
+      ownerUsername: z.string().nullable().describe("For the link to /u/:username; null once the owner's account is gone"),
+      available: z.boolean(),
+    })
+    .nullable(),
+  community: z.object({ average: z.number().nullable(), count: z.number().int(), mine: z.number().int().nullable() }),
+};
+
+export const cookedEventSchema = named(
+  "CookedEvent",
+  z.object({
+    id: z.string(),
+    recipeId: z.string(),
+    userId: z.string(),
+    userName: z.string().describe("Display name of whoever cooked it"),
+    username: z.string().nullable().describe("For the link to /u/:username; null for the placeholder of deleted accounts"),
+    cookedAt: z.iso.datetime(),
+    own: z.boolean().describe("Only your own entries can be deleted"),
+  })
+);
+
+export const recipeSchema = named("Recipe", recipeFieldsSchema.extend(recipeMeta));
+
+export const recipeSummarySchema = named(
+  "RecipeSummary",
+  recipeFieldsSchema.omit({ ingredientCategories: true, stepCategories: true, note: true, sources: true }).extend(recipeMeta)
+);
+
+export function pageOf<T extends z.ZodType>(name: string, item: T) {
+  return named(name, z.object({ items: z.array(item), total: z.number().int(), page: z.number().int(), pageSize: z.number().int() }));
+}
+
+export const recipePageSchema = pageOf("RecipePage", recipeSummarySchema);
+
+export const userProfileSchema = named(
+  "UserProfile",
+  z.object({
+    id: z.string(),
+    username: z.string(),
+    displayName: z.string(),
+    avatarUrl: z.string().nullable(),
+    bio: z.string().nullable(),
+    memberSince: z.iso.datetime(),
+    publicRecipeCount: z.number().int(),
+    recipes: recipePageSchema,
+  })
+);
+
+export const usernameAvailabilitySchema = named(
+  "UsernameAvailability",
+  z.object({
+    username: z.string().describe("As it would be stored: trimmed, lower case"),
+    available: z.boolean(),
+    reason: z.enum(["tooShort", "tooLong", "invalid", "reserved", "taken"]).nullable(),
+  })
+);
+
+export const apiKeySchema = named(
+  "ApiKey",
+  z.object({
+    id: z.string(),
+    name: z.string(),
+    prefix: z.string().describe("The start of the key, e.g. risu_4f2a9c1d"),
+    scopes: z.array(apiKeyScopeSchema),
+    expiresAt: z.iso.datetime().nullable(),
+    lastUsedAt: z.iso.datetime().nullable(),
+    createdAt: z.iso.datetime(),
+  })
+);
+
+named("ApiKeyInput", apiKeyInputSchema);
+
+export const apiKeyListSchema = named("ApiKeyList", z.object({ keys: z.array(apiKeySchema) }));
+
+export const createdApiKeySchema = named("CreatedApiKey", z.object({ key: apiKeySchema, secret: z.string().describe("Shown only once") }));
+
+export const healthSchema = named("Health", z.object({ status: z.enum(["ok", "error"]), version: z.string(), database: z.string() }));
+
+export const publicUserSchema = named(
+  "PublicUser",
+  z.object({
+    id: z.string(),
+    email: z.string(),
+    name: z.string(),
+    username: z.string(),
+    displayName: z.string().nullable(),
+    bio: z.string().nullable(),
+    locale: z.string().nullable(),
+    timezone: z.string().nullable(),
+    units: z.string(),
+    theme: z.string(),
+    image: z.string().nullable(),
+    role: z.enum(userRoles),
+    twoFactorEnabled: z.boolean(),
+    createdAt: z.iso.datetime(),
+  })
+);
+
+export const meSchema = named("Me", z.object({ user: publicUserSchema }));
+
+export const publicInstanceSchema = named(
+  "PublicInstance",
+  z.object({
+    instanceName: z.string(),
+    defaultLanguage: z.string(),
+    registration: z.enum(["open", "invite", "closed"]),
+    publicContent: z.boolean(),
+    needsSetup: z.boolean(),
+    passwordLogin: z.boolean(),
+    emailEnabled: z.boolean(),
+    apiEnabled: z.boolean().describe("`api.enabled`: personal API keys work"),
+    mcpEnabled: z.boolean().describe("`mcp.enabled`: the MCP endpoint is there"),
+    webhooksEnabled: z.boolean().describe("`webhooks.enabled`"),
+    oidcProviders: z.array(z.object({ id: z.string(), name: z.string(), icon: z.string() })),
+  })
+);
+
+export const itemsOf = (name: string, item: z.ZodType = anyObject) => named(name, z.object({ items: z.array(item) }));

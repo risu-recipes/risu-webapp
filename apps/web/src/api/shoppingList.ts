@@ -1,0 +1,48 @@
+import type { ShoppingList, ShoppingRemoval, ShoppingRemoved } from "@risu/shared/shopping";
+import { request } from "./client";
+
+const base = "/shopping-list";
+
+export function getShoppingList(): Promise<ShoppingList> {
+  return request(base);
+}
+
+export function addRecipeToList(recipeId: string, amountMultiplier: number): Promise<ShoppingList> {
+  return request(`${base}/recipes`, { method: "POST", body: { recipeId, amountMultiplier } });
+}
+
+export function setGroupServings(groupId: string, amountMultiplier: number): Promise<ShoppingList> {
+  return request(`${base}/recipes/${encodeURIComponent(groupId)}`, { method: "PATCH", body: { amountMultiplier } });
+}
+
+export function removeGroup(groupId: string): Promise<ShoppingRemoval> {
+  return request(`${base}/recipes/${encodeURIComponent(groupId)}`, { method: "DELETE" });
+}
+
+export function checkItems(ids: string[], checked: boolean): Promise<ShoppingList> {
+  return request(`${base}/items/check`, { method: "POST", body: { ids, checked } });
+}
+
+export function clearChecked(): Promise<ShoppingRemoval> {
+  return request(`${base}/clear-checked`, { method: "POST" });
+}
+
+/** Puts back what a removal took out (undo) */
+export function restoreRemoved(removed: ShoppingRemoved): Promise<ShoppingList> {
+  return request(`${base}/restore`, { method: "POST", body: { removed } });
+}
+
+export interface ManualItemInput {
+  name: string;
+  /** Null for no amount */
+  amount: number | null;
+  unit: string;
+}
+
+export function addManualItem(input: ManualItemInput): Promise<ShoppingList> {
+  return request(`${base}/items`, { method: "POST", body: input });
+}
+
+export function removeItem(id: string): Promise<ShoppingRemoval> {
+  return request(`${base}/items/${encodeURIComponent(id)}`, { method: "DELETE" });
+}

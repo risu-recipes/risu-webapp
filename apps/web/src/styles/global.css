@@ -1,0 +1,612 @@
+@import "tailwindcss";
+@import "@heroui/styles";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/bricolage-grotesque";
+
+/* ---------------------------------------------------------------------------
+ * Theme: "Night kitchen". Overrides the HeroUI v3 default theme variables.
+ * Light is the warm daytime variant, dark is the design's original palette.
+ * ------------------------------------------------------------------------ */
+@layer base {
+  :root,
+  :host {
+    /*
+     * HeroUI derives every radius from --radius (its buttons use radius * 3).
+     * Our own elements use the two semantic radii below, so everything matches:
+     *   rounded-control: buttons, chips, nav items, small tiles
+     *   rounded-card:    cards, photos, sheets
+     */
+    --radius: 0.1875rem;
+    --field-radius: calc(var(--radius) * 3);
+    --field-border-width: 1px;
+  }
+
+  :root,
+  .light,
+  [data-theme="light"] {
+    --background: #faf6f0;
+    --foreground: #1f1a15;
+
+    --surface: #ffffff;
+    --surface-secondary: #f2ebe1;
+    --surface-tertiary: #e6ddd0;
+    --overlay: #ffffff;
+
+    --default: #ebe2d5;
+    --default-foreground: var(--foreground);
+    --muted: #6b6155;
+
+    /* Bright amber fill; dark text on it reads at 7.5:1 (white would be 2.4:1). */
+    --accent: #ec9b30;
+    --accent-foreground: #1a1208;
+    /* Amber for text and icons on light surfaces (at least 4.5:1 on the background, surfaces and soft accent fills). */
+    --accent-ink: #a34a07;
+    --accent-soft-foreground: var(--accent-ink);
+    --link: var(--accent-ink);
+    /* Verified recipes (4.7:1 on the background). */
+    --verified: #2563eb;
+    /* Status "needs work" and "to try" (at least 4.5:1 on the background). */
+    --needs-work: #be123c;
+    --to-try: #15803d;
+
+    --segment: #ffffff;
+    --segment-foreground: var(--foreground);
+
+    --field-background: #ffffff;
+    --field-foreground: var(--foreground);
+    --field-border: #d9cfc1;
+
+    --border: #ddd3c5;
+    --separator: #ebe3d8;
+    --strong-border: #b9ad9d;
+    --cook-background: var(--background);
+
+    --surface-shadow: 0 0 0 1px var(--border), 0 1px 2px 0 rgba(60, 40, 20, 0.06);
+  }
+
+  .dark,
+  [data-theme="dark"] {
+    --background: #131210;
+    --foreground: #f4efe8;
+
+    --surface: #211e1a;
+    --surface-secondary: #1a1815;
+    --surface-tertiary: #36312b;
+    --overlay: #24211d;
+
+    --default: #2d2925;
+    --default-foreground: var(--foreground);
+    --muted: #b5aca1;
+
+    --accent: #f0a53a;
+    --accent-foreground: #1a1208;
+    --accent-ink: var(--accent);
+    --link: var(--accent-ink);
+    --verified: #60a5fa;
+    --needs-work: #fb7185;
+    --to-try: #4ade80;
+
+    --segment: #48423b;
+    --segment-foreground: var(--foreground);
+
+    --field-background: #1c1a17;
+    --field-foreground: var(--foreground);
+    --field-border: #3a3530;
+
+    --border: #36312c;
+    --separator: #2a2622;
+    --strong-border: #5c554d;
+    --cook-background: #0e0d0b;
+
+    --surface-shadow: 0 0 0 1px var(--border);
+    --field-shadow: none;
+  }
+
+  /* Tints for photo placeholders, one per recipe category type. */
+  :root {
+    --tint-breakfast: #e8b04a;
+    --tint-sunflower: #ecc94b;
+    --tint-apricot: #e08f56;
+    --tint-coral: #ec7f6d;
+    --tint-dinner: #d0684a;
+    --tint-rose: #d98c8c;
+    --tint-dessert: #c86b9e;
+    --tint-fuchsia: #d466c0;
+    --tint-lavender: #ab8ee6;
+    --tint-work: #8c7bd0;
+    --tint-indigo: #7b88e6;
+    --tint-snack: #5a9bd0;
+    --tint-sky: #4fb4e0;
+    --tint-turquoise: #3fbfb4;
+    --tint-teal: #4fa89c;
+    --tint-mint: #5fc795;
+    --tint-lunch: #7fae5a;
+    --tint-lime: #a8c94a;
+    --tint-neutral: #9a9a9a;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-display font-bold tracking-tight;
+  }
+}
+
+@theme inline {
+  --radius-control: calc(var(--radius) * 3);
+  --radius-card: calc(var(--radius) * 4);
+  --font-sans: "Inter Variable", system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque Variable", system-ui, sans-serif;
+  --color-accent-ink: var(--accent-ink);
+  --color-verified: var(--verified);
+  --color-needs-work: var(--needs-work);
+  --color-to-try: var(--to-try);
+  --color-strong-border: var(--strong-border);
+  --color-cook-background: var(--cook-background);
+}
+
+/* ---------------------------------------------------------------------------
+ * Group rules: shared look for whole component families.
+ * ------------------------------------------------------------------------ */
+@layer components {
+  .button,
+  .toggle-button {
+    @apply font-semibold;
+  }
+
+  /* Cards are a bit rounder than controls. */
+  .card {
+    @apply rounded-card;
+  }
+
+  .chip {
+    @apply rounded-control;
+  }
+
+  /* The tab track sits one step above the page, so the active tab stands out. */
+  .tabs__list-container {
+    @apply bg-default;
+  }
+
+  /* Secondary buttons read in the neutral text colour, not the amber soft one. */
+  .button--secondary {
+    --button-fg: var(--default-foreground);
+  }
+
+  .button--outline {
+    @apply border-strong-border;
+  }
+
+  /* Segmented controls highlight the selection neutrally… */
+  .toggle-button-group:not(.toggle-button-group--detached) .toggle-button {
+    --toggle-button-bg-selected: var(--segment);
+    --toggle-button-bg-selected-hover: var(--segment);
+    --toggle-button-bg-selected-pressed: var(--segment);
+    --toggle-button-fg-selected: var(--segment-foreground);
+  }
+
+  .toggle-button-group:not(.toggle-button-group--detached) .toggle-button[data-selected="true"] {
+    box-shadow: inset 0 0 0 1px var(--strong-border);
+  }
+
+  /* …chip groups (detached toggle buttons, or a lone `chip-toggle`) fill it with the accent. */
+  .toggle-button-group--detached .toggle-button,
+  .toggle-button.chip-toggle {
+    --toggle-button-bg-selected: var(--accent);
+    --toggle-button-bg-selected-hover: var(--accent-hover);
+    --toggle-button-bg-selected-pressed: var(--accent-hover);
+    --toggle-button-fg-selected: var(--accent-foreground);
+  }
+
+  /* Titles: page (in the content), hero (recipe, login) and section (cards, lists, header). */
+  .page-title {
+    @apply text-2xl;
+  }
+
+  .hero-title {
+    @apply text-3xl leading-tight;
+  }
+
+  .section-title,
+  .card__title {
+    @apply font-display text-lg leading-snug font-bold tracking-tight;
+  }
+
+  /* Secondary text: descriptions, captions, durations. */
+  .hint {
+    @apply text-muted text-sm;
+  }
+
+  /* Title of a row or tile in a list (recipe card, meal, account). */
+  .row-title {
+    @apply text-base font-semibold;
+  }
+
+  /* Sheet and dialog titles use the display heading style. */
+  .drawer__heading,
+  .modal__heading,
+  .alert-dialog__heading {
+    @apply font-display text-xl font-bold tracking-tight;
+  }
+
+  /* Small uppercase label above a group of content (CURRY, ACCOUNT, …). */
+  .section-label {
+    @apply font-sans text-xs font-bold tracking-wider text-muted uppercase;
+  }
+
+  /* Card whose content is a list of full-width rows. */
+  .list-card {
+    @apply gap-0 p-0;
+  }
+
+  /* Numbered circle of a step in a list or an explanation. */
+  .step-number {
+    @apply bg-accent text-accent-foreground flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold;
+  }
+
+  /* Step marker on the recipe page: upcoming, current (data-state) and done. */
+  .step-dot {
+    @apply border-strong-border rounded-full border-2 text-xs font-bold;
+    --button-fg: var(--muted);
+
+    &[data-state="current"] {
+      @apply border-accent;
+      --button-fg: var(--accent-ink);
+    }
+
+    &[data-state="done"] {
+      @apply border-accent;
+      --button-bg: var(--accent);
+      --button-bg-hover: var(--accent-hover);
+      --button-fg: var(--accent-foreground);
+    }
+  }
+
+  /* Small status with an icon (Verified, Private) on recipe cards and the recipe page. */
+  .meta-badge {
+    @apply text-muted inline-flex items-center gap-1 text-xs font-semibold;
+  }
+
+  .meta-badge > svg {
+    @apply size-3.5;
+  }
+
+  /* A label shows its icon and text in the label's colour. */
+  .meta-badge[data-tint] {
+    color: color-mix(in oklab, var(--tint) 80%, var(--foreground));
+  }
+
+  .meta-badge--new {
+    @apply text-accent-ink;
+  }
+
+  .meta-badge--verified {
+    @apply text-verified;
+  }
+
+  .meta-badge--needs-work {
+    @apply text-needs-work;
+  }
+
+  .meta-badge--to-try {
+    @apply text-to-try;
+  }
+
+  /* "or" with a line on each side, between a form and the provider buttons. */
+  .or-divider {
+    @apply flex items-center gap-3 font-sans text-xs font-bold tracking-wider text-muted uppercase;
+  }
+
+  .or-divider::before,
+  .or-divider::after {
+    @apply bg-separator h-px flex-1 content-[''];
+  }
+
+  /* Dot between two groups of steps in the cooking mode progress bar. */
+  .cook-progress__group-gap {
+    @apply bg-muted size-1 shrink-0 rounded-full;
+  }
+
+  /* A step's picture in the cooking mode: a wide crop, not the whole photo. */
+  .cook-step-picture {
+    @apply rounded-card h-56 w-full object-cover;
+  }
+
+  /* The check mark on the screen after the last step of the cooking mode. */
+  .cook-done-icon {
+    @apply bg-success/15 text-success flex size-18 items-center justify-center rounded-full;
+  }
+
+  /* Small stat (prep time, level, …) on the recipe page. */
+  .stat-tile {
+    @apply rounded-card px-2.5 py-2;
+  }
+
+  /* Icons in list items: small and muted, as in the HeroUI examples. */
+  .list-box-item > svg {
+    @apply size-4 text-muted;
+  }
+
+  /* A select shows the chosen option like the list does: icon inline before the text */
+  .select__value {
+    @apply flex items-center gap-2;
+  }
+
+  .select__value > svg {
+    @apply size-4 shrink-0 text-muted;
+  }
+
+  /* Fallback icon of an avatar (e.g. ingredients without a picture). */
+  .avatar__fallback > svg {
+    @apply size-4 text-muted;
+  }
+
+  /* Icons in danger list items follow the text colour. */
+  .list-box-item--danger > svg {
+    @apply text-danger;
+  }
+
+  /* Switch row: text on the left, switch on the right, description below. */
+  .switch--row {
+    @apply w-full;
+  }
+
+  .switch--row .switch__content {
+    @apply w-full flex-row-reverse justify-between;
+  }
+
+  .switch--row > [data-slot="description"] {
+    @apply ps-0;
+  }
+
+  /* Row of the shopping list: a checkbox with name and amount, optionally a button after it. */
+  .shopping-row {
+    @apply border-separator flex items-center border-t first:border-t-0;
+  }
+  .checkbox--row,
+  .checkbox--option {
+    @apply min-w-0 flex-1;
+  }
+  .checkbox--row .checkbox__content,
+  .checkbox--option .checkbox__content {
+    @apply min-h-14 w-full gap-3 px-4 text-base;
+  }
+  /* Checked rows are struck through and dimmed. */
+  .checkbox--row[data-selected="true"] .checkbox__content {
+    @apply text-muted line-through;
+  }
+  /* Photo or its placeholder when a recipe has no image. */
+  .photo {
+    @apply bg-surface-tertiary text-muted flex items-center justify-center object-cover text-xs;
+  }
+
+  /* Round button in the corner of a card photo (save). */
+  .photo-action {
+    @apply bg-surface/80 absolute top-2 right-2 backdrop-blur-sm;
+  }
+
+  /* Placeholder tinted by the recipe's category type (see RecipePhoto); category icon tiles look the same. */
+  .photo[data-tint],
+  .tint-tile[data-tint] {
+    background-color: color-mix(in oklab, var(--tint) 22%, var(--surface-tertiary));
+    color: color-mix(in oklab, var(--tint) 80%, var(--foreground));
+  }
+
+  :is(.photo, .tint-tile, .category-chip, .meta-badge)[data-tint="breakfast"] { --tint: var(--tint-breakfast); }
+  :is(.photo, .tint-tile, .category-chip, .meta-badge)[data-tint="sunflower"] { --tint: var(--tint-sunflower); }
+  :is(.photo, .tint-tile, .category-chip, .meta-badge)[data-tint="apricot"] { --tint: var(--tint-apricot); }
+  :is(.photo, .tint-tile, .category-chip, .meta-badge)[data-tint="coral"] { --tint: var(--tint-coral); }
+  :is(.photo, .tint-tile, .category-chip, .meta-badge)[data-tint="dinner"] { --tint: var(--tint-dinner); }
+  :is(.photo, .tint-tile, .category-chip, .meta-badge)[data-tint="rose"] { --tint: var(--tint-rose); }
+  :is(.photo, .tint-tile, .category-chip, .meta-badge)[data-tint="dessert"] { --tint: var(--tint-dessert); }
+  :is(.photo, .tint-tile, .category-chip, .meta-badge)[data-tint="fuchsia"] { --tint: var(--tint-fuchsia); }
+  :is(.photo, .tint-tile, .category-chip, .meta-badge)[data-tint="lavender"] { --tint: var(--tint-lavender); }
+  :is(.photo, .tint-tile, .category-chip, .meta-badge)[data-tint="work"] { --tint: var(--tint-work); }
+  :is(.photo, .tint-tile, .category-chip, .meta-badge)[data-tint="indigo"] { --tint: var(--tint-indigo); }
+  :is(.photo, .tint-tile, .category-chip, .meta-badge)[data-tint="snack"] { --tint: var(--tint-snack); }
+  :is(.photo, .tint-tile, .category-chip, .meta-badge)[data-tint="sky"] { --tint: var(--tint-sky); }
+  :is(.photo, .tint-tile, .category-chip, .meta-badge)[data-tint="turquoise"] { --tint: var(--tint-turquoise); }
+  :is(.photo, .tint-tile, .category-chip, .meta-badge)[data-tint="teal"] { --tint: var(--tint-teal); }
+  :is(.photo, .tint-tile, .category-chip, .meta-badge)[data-tint="mint"] { --tint: var(--tint-mint); }
+  :is(.photo, .tint-tile, .category-chip, .meta-badge)[data-tint="lunch"] { --tint: var(--tint-lunch); }
+  :is(.photo, .tint-tile, .category-chip, .meta-badge)[data-tint="lime"] { --tint: var(--tint-lime); }
+  /* Categories without a colour */
+  :is(.tint-tile, .category-chip)[data-tint="neutral"] { --tint: var(--tint-neutral); }
+
+  /* Small square with a category icon, tinted like the photo placeholder. */
+  .tint-tile {
+    @apply bg-surface-tertiary text-muted rounded-control flex size-10 shrink-0 items-center justify-center;
+  }
+
+  .tint-tile > svg {
+    @apply size-5;
+  }
+
+  /* Category chip in the recipe editor: the icon in the category's colour, and once
+     selected the whole chip (dark text reads at least 4.7:1 on every tint). */
+  .category-chip[data-tint] {
+    --toggle-button-bg-selected: var(--tint);
+    --toggle-button-bg-selected-hover: color-mix(in oklab, var(--tint) 88%, black);
+    --toggle-button-bg-selected-pressed: color-mix(in oklab, var(--tint) 88%, black);
+    --toggle-button-fg-selected: var(--accent-foreground);
+  }
+
+  .category-chip[data-tint]:not([data-selected="true"]) > svg {
+    color: color-mix(in oklab, var(--tint) 80%, var(--foreground));
+  }
+
+  /* Description field under an ingredient in the editor, aligned with its name
+     (after the amount and unit fields) and short of the row menu. */
+  .ingredient-description {
+    @apply ms-34 me-10;
+  }
+
+  /* Thumbnail of a step's picture in the editor. */
+  .step-picture-thumb {
+    @apply rounded-control size-20 shrink-0 object-cover;
+  }
+
+  /* A link or code in one line with a copy button beside it. */
+  .copy-field {
+    @apply border-border bg-surface-secondary rounded-control flex items-center gap-2 border py-1 ps-3 pe-1;
+  }
+
+  .copy-field__value {
+    @apply block min-w-0 flex-1 truncate font-mono text-sm;
+  }
+
+  /* White tile behind a QR code: scanners need dark on light, in the dark theme too. */
+  .qr-code {
+    @apply rounded-card mx-auto w-fit bg-white p-3;
+  }
+
+  /* One backup code. */
+  .code-tile {
+    @apply border-border bg-surface-secondary rounded-control border px-3 py-2 text-center font-mono text-sm;
+  }
+
+  /* A block of code or config to copy. */
+  .code-snippet {
+    @apply border-border bg-surface-secondary rounded-control border p-3 font-mono text-xs break-all whitespace-pre-wrap;
+  }
+
+  /* Card for what cannot be undone. */
+  .danger-card {
+    @apply border-danger border;
+  }
+
+  /* Card that confirms something just made, e.g. a secret that is shown once. */
+  .success-card {
+    @apply border-success border;
+  }
+
+  /* Big number of the admin overview. */
+  .stat-value {
+    @apply font-display text-3xl font-bold tracking-tight;
+  }
+
+  /* A row inside a list (ingredients, shopping items, meals). */
+  .list-row {
+    @apply flex min-h-12 items-center gap-3 border-b border-separator last:border-b-0;
+  }
+
+  /* A row that explains one thing: a muted icon and a line of text (what a household shares). */
+  .info-row {
+    @apply flex min-h-12 items-center gap-3 border-b border-separator px-4 py-3 last:border-b-0;
+  }
+
+  .info-row > svg {
+    @apply text-muted size-5 shrink-0;
+  }
+
+  /* Meal plan: a day is a card of slot rows; today is outlined in the accent colour. */
+  .plan-day[data-today="true"] {
+    @apply border-accent border-2;
+  }
+
+  .plan-slot-label {
+    @apply text-muted w-20 shrink-0 text-xs font-bold;
+  }
+
+  /* Empty slot: a dashed button to add a recipe. */
+  .plan-add {
+    @apply border-dashed font-medium;
+  }
+
+  /* Day of the month view; the dots below the number show which slots are planned. */
+  .calendar-day {
+    @apply aspect-square h-auto min-w-0 flex-col gap-0.5 p-0 text-sm font-semibold;
+  }
+
+  .calendar-day[data-outside="true"] {
+    @apply opacity-50;
+  }
+
+  .calendar-day[data-today="true"] {
+    @apply border-accent text-accent-ink border-2;
+  }
+
+  .calendar-day[data-selected="true"] {
+    @apply border-foreground border-2;
+  }
+
+  .slot-dot {
+    @apply size-1.5 rounded-full;
+  }
+
+  /* Row of the entry menu and card of a rule in the list. */
+  .menu-row {
+    @apply h-auto justify-start gap-3 rounded-none px-4 py-3 text-start;
+  }
+
+  .menu-row .hint {
+    @apply font-normal;
+  }
+
+  .menu-row--danger,
+  .menu-row--danger .hint {
+    @apply text-danger;
+  }
+
+  .rule-card[data-broken="true"] {
+    @apply border-danger border;
+  }
+
+  /* Bottom bar with the page's main action(s). */
+  .action-footer {
+    @apply bg-surface-secondary border-border sticky bottom-0 z-10 flex gap-2.5 border-t px-4 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] md:bg-background md:border-transparent md:px-5;
+  }
+
+  /* Centered page column: phone width on mobile, wider on desktop. */
+  .app-column {
+    @apply mx-auto flex min-h-dvh w-full max-w-screen-md flex-col md:min-h-[calc(100dvh-4rem)] md:max-w-6xl md:px-4;
+  }
+
+  /* Main navigation at the bottom of the tab pages (mobile only). */
+  .tab-bar {
+    @apply bg-surface-secondary border-border sticky bottom-0 z-20 grid grid-cols-5 items-center border-t px-2 pt-1.5 pb-[max(1.125rem,env(safe-area-inset-bottom))] md:hidden;
+  }
+
+  /* Visitors only have two tabs. */
+  .tab-bar--visitor {
+    @apply grid-cols-2;
+  }
+
+  .tab-bar__item {
+    @apply text-muted flex flex-col items-center justify-center gap-1 text-[11px] font-medium;
+  }
+
+  .tab-bar__item.active {
+    @apply text-accent-ink font-semibold;
+  }
+
+  /* Main navigation at the top (desktop only). */
+  .top-nav {
+    @apply bg-surface-secondary border-border sticky top-0 z-30 hidden h-16 border-b md:block;
+  }
+
+  .top-nav__inner {
+    @apply mx-auto flex h-full max-w-6xl items-center gap-6 px-8;
+  }
+
+  .top-nav__item {
+    @apply text-muted hover:bg-default hover:text-foreground flex h-10 items-center gap-2 rounded-control px-4 text-sm font-semibold transition-colors;
+  }
+
+  .top-nav__item.active {
+    @apply bg-default text-foreground;
+  }
+
+  /* Text in the top nav is hidden below 1000px; only icons remain. */
+  .top-nav__label {
+    @apply hidden min-[1000px]:inline;
+  }
+
+  .top-nav__item svg {
+    @apply size-[18px];
+  }
+}

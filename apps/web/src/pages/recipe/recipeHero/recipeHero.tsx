@@ -1,0 +1,67 @@
+import type { FC, ReactNode } from "react";
+import type { Recipe } from "../../../models/recipe";
+import { Button } from "@heroui/react";
+import { ChevronLeft, Ellipsis, Pencil } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { useNavigate } from "react-router";
+import { RecipePhoto } from "../../../components/recipePhoto/recipePhoto";
+import { useAuth } from "../../../contexts/authContext";
+import { canEditRecipe } from "../../../utils/permissions";
+
+interface RecipeHeroProps {
+  recipe: Recipe;
+  /** Opens the actions sheet; visitors have none. */
+  onMore?: () => void;
+  /** Buttons before the edit and more buttons, e.g. save. */
+  actions?: ReactNode;
+}
+
+export const RecipeHero: FC<RecipeHeroProps> = ({ recipe, onMore, actions }) => {
+  const { t } = useTranslation(["recipe", "common"]);
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const canEdit = canEditRecipe(recipe, user);
+
+  const handleBack = () => navigate("/");
+
+  return (
+    <div className="relative">
+      <RecipePhoto
+        recipe={recipe}
+        size="full"
+        categories={recipe.categories}
+        loading="eager"
+        className="h-64 w-full lg:h-80 lg:rounded-card"
+        iconClassName="size-14"
+      />
+      <div className="absolute inset-x-4 top-3.5 flex justify-between">
+        <Button
+          isIconOnly
+          variant="secondary"
+          aria-label={t("common:actions.back")}
+          onPress={handleBack}
+        >
+          <ChevronLeft />
+        </Button>
+        <div className="flex gap-2">
+          {actions}
+          {canEdit && (
+            <Button
+              isIconOnly
+              variant="secondary"
+              aria-label={t("hero.edit")}
+              onPress={() => navigate(`/edit/${recipe.id}`)}
+            >
+              <Pencil />
+            </Button>
+          )}
+          {onMore && (
+            <Button isIconOnly variant="secondary" aria-label={t("hero.more")} onPress={onMore}>
+              <Ellipsis />
+            </Button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};

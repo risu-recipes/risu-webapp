@@ -1,0 +1,49 @@
+import type { RecipeOverview } from "../../../models/recipe";
+import { render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
+import { describe, expect, it } from "vitest";
+import { RecipeCard } from "./recipeCard";
+
+const recipe = (ownerId: string, displayName: string) =>
+  ({
+    id: "r1",
+    title: "Green curry",
+    owner: { id: ownerId, username: displayName.toLowerCase().replaceAll(" ", "-"), displayName },
+    totalTime: 600,
+    hasCover: false,
+    categoryIds: [],
+    categories: [],
+    labelIds: [],
+    visibility: "public",
+    difficulty: 0,
+    imageVersion: 0,
+    stepPictureIds: [],
+    rating: null,
+    community: { average: null, count: 0, mine: null },
+  }) as unknown as RecipeOverview;
+
+const renderCard = (overrides: { ownerId?: string; name?: string; viewerId?: string } = {}) =>
+  render(
+    <MemoryRouter>
+      <RecipeCard recipe={recipe(overrides.ownerId ?? "u2", overrides.name ?? "Anna")} labels={[]} viewerId={overrides.viewerId ?? "u1"} />
+    </MemoryRouter>
+  );
+
+describe("recipe card", () => {
+  it("opens the recipe from the picture and title and the profile from the owner's name", () => {
+    renderCard();
+    expect(screen.getByRole("link", { name: /Green curry/ }).getAttribute("href")).toBe("/recipe/r1");
+    expect(screen.getByRole("link", { name: "by Anna" }).getAttribute("href")).toBe("/u/anna");
+  });
+
+  it("names no owner for the viewer's own recipes", () => {
+    renderCard({ viewerId: "u2" });
+    expect(screen.queryByText("by Anna")).toBeNull();
+  });
+
+  it("shows a deleted owner without a link", () => {
+    renderCard({ ownerId: "deleted-user", name: "Deleted user" });
+    expect(screen.getByText("by Deleted user")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "by Deleted user" })).toBeNull();
+  });
+});

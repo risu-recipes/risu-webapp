@@ -1,0 +1,145 @@
+import type { FC } from "react";
+import type { RecipeDraft } from "../../../models/recipe";
+import type { SavedPictures } from "./useRecipeEditor";
+import { Button, Card, Form, Label, TextArea, TextField, useOverlayState } from "@heroui/react";
+import { Braces, Eye, History, X } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { useNavigate } from "react-router";
+import { ActionFooter } from "../../../components/actionFooter/actionFooter";
+import { Content } from "../../../components/layouts/content";
+import { PageHeader } from "../../../components/pageHeader/pageHeader";
+import { BasicsSection } from "../basicsSection/basicsSection";
+import { DiscardDialog } from "../discardDialog/discardDialog";
+import { ImportAlerts } from "../importAlerts/importAlerts";
+import { IngredientsSection } from "../ingredientsSection/ingredientsSection";
+import { JsonView } from "../jsonView/jsonView";
+import { PhotoSection } from "../photoSection/photoSection";
+import { ProblemsAlert } from "../problemsAlert/problemsAlert";
+import { RestoreRecipe } from "../restoreRecipe/restoreRecipe";
+import { SourcesSection } from "../sourcesSection/sourcesSection";
+import { StepsSection } from "../stepsSection/stepsSection";
+import { TimesSection } from "../timesSection/timesSection";
+import { titleProblem } from "../utils/validateRecipe";
+import { noPictures, useRecipeEditor } from "./useRecipeEditor";
+
+const FORM_ID = "recipe-form";
+
+interface RecipeEditorProps {
+  /** Set when editing an existing recipe. */
+  recipeId?: string;
+  /** Read once; the editor owns the state from then on. */
+  initialRecipe: RecipeDraft;
+  /** The saved recipe's cover and step pictures; a new recipe has none. */
+  saved?: SavedPictures;
+  /** The `updatedAt` of the recipe being edited, so saving cannot overwrite a newer version. */
+  baseUpdatedAt?: string;
+}
+
+export const RecipeEditor: FC<RecipeEditorProps> = ({ recipeId, initialRecipe, saved = noPictures, baseUpdatedAt }) => {
+  const { t } = useTranslation("editor");
+  const navigate = useNavigate();
+  const restoreState = useOverlayState();
+  const editor = useRecipeEditor({ recipeId, initialRecipe, saved, baseUpdatedAt });
+  const { recipe, update, photo, json, problems } = editor;
+  const isJsonView = json !== null;
+  const titleError = titleProblem(problems) ? t("problems.titleRequired") : undefined;
+
+  // With unsaved changes the leave guard holds this and asks first, as for any other way out
+  const close = () => navigate(-1);
+
+  return (
+    <>
+      <PageHeader
+        title={recipeId ? t("page.editTitle") : t("page.newTitle")}
+        backIcon={<X />}
+        backLabel={t("page.close")}
+        onBack={close}
+        end={(
+          <>
+            <Button
+              isIconOnly
+              variant="ghost"
+              aria-label={t("page.restore")}
+              isDisabled={isJsonView}
+              onPress={restoreState.open}
+            >
+              <History />
+            </Button>
+            <Button
+              isIconOnly
+              variant={isJsonView ? "secondary" : "ghost"}
+              aria-label={isJsonView ? t("page.previewJsonInForm") : t("page.editJson")}
+              onPress={isJsonView ? editor.previewJson : editor.showJson}
+            >
+              <Braces />
+            </Button>
+            <Button type="submit" form={FORM_ID} size="sm" variant="ghost" isPending={editor.isSaving} isDisabled={editor.isCompressing || isJsonView}>
+              {t("page.save")}
+            </Button>
+          </>
+        )}
+      />
+      <RestoreRecipe
+        setRecipe={editor.setRecipe}
+        recipe={recipe}
+        isOpen={restoreState.isOpen}
+        onOpenChange={restoreState.setOpen}
+      />
+      <DiscardDialog
+        isOpen={editor.leaveGuard.isAsking}
+        onOpenChange={(isOpen) => !isOpen && editor.leaveGuard.stay()}
+        onDiscard={editor.leaveGuard.leave}
+      />
+      {isJsonView && (
+        <Content narrow>
+          <JsonView value={json} onChange={editor.changeJson} error={editor.jsonError} />
+        </Content>
+      )}
+      <Form id={FORM_ID} validationBehavior="aria" onSubmit={editor.save} className={isJsonView ? "hidden" : "contents"}>
+        <Content narrow>
+          {problems.length > 0 && <ProblemsAlert problems={problems} />}
+          {editor.imported && (
+            <ImportAlerts imported={editor.imported} recipe={recipe} allCategories={editor.allCategories} />
+          )}
+          <PhotoSection
+            cover={saved}
+            title={recipe.title}
+            categories={editor.allCategories.filter((c) => recipe.categoryIds.includes(c.id))}
+            photoChange={photo.photoChange}
+            isCompressing={photo.isCompressing}
+            onPick={photo.pick}
+            onRemove={photo.remove}
+          />
+          <BasicsSection recipe={recipe} allCategories={editor.allCategories} titleError={titleError} onChange={update} />
+          <SourcesSection recipe={recipe} onChange={update} />
+          <TimesSection recipe={recipe} onChange={update} />
+          <IngredientsSection recipe={recipe} onChange={update} />
+          <StepsSection recipe={recipe} pictures={editor.pictures} onChange={update} />
+          <Card>
+            <Card.Content>
+              <TextField value={recipe.note} onChange={(note) => update({ note })}>
+                <Label>{t("notes.label")}</Label>
+                <TextArea rows={3} placeholder={t("notes.placeholder")} />
+              </TextField>
+            </Card.Content>
+          </Card>
+        </Content>
+      </Form>
+      <ActionFooter>
+        {isJsonView
+          ? (
+              // Another key from the save button: the click that applies the JSON must not land on a submit button
+              <Button key="preview" variant="primary" fullWidth onPress={editor.previewJson}>
+                <Eye />
+                {t("page.previewRecipe")}
+              </Button>
+            )
+          : (
+              <Button key="save" type="submit" form={FORM_ID} variant="primary" fullWidth isPending={editor.isSaving} isDisabled={editor.isCompressing}>
+                {t("page.saveRecipe")}
+              </Button>
+            )}
+      </ActionFooter>
+    </>
+  );
+};

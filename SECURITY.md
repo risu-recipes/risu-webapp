@@ -1,0 +1,40 @@
+# Security policy
+
+## Supported versions
+
+Only the latest release receives security fixes. Please update before reporting, and say which version you run
+(Admin overview, or `GET /api/v1/health`).
+
+## Reporting a vulnerability
+
+Please do not open a public issue. Report it privately through GitHub:
+**Security > Report a vulnerability** on the repository page (private vulnerability reporting).
+If that is not available, email info@kiwwi.net.
+
+Include what you found, how to reproduce it, and the impact you expect. You will get an answer within a few days;
+we will work on a fix with you and credit you in the changelog if you like.
+
+## Scope
+
+In scope: this repository's API, web app and Docker image, for example authentication and sessions, permission
+checks on recipes and images, injection, and leaks of other users' private data.
+
+This is software you host yourself, so some things are yours to take care of and not vulnerabilities of the project:
+
+- Keep the host, Docker and the image up to date, and serve the app over HTTPS through a reverse proxy.
+- Set `RISU_SERVER_TRUSTED_PROXIES` to your proxy only, so client addresses and rate limits can be trusted.
+- Finish the setup (or set the initial admin) before the instance is reachable from the internet: on a fresh
+  instance the first person to open it creates the admin account.
+- Protect `/data`: it holds the database, pictures, backups and the session secret. Backups are not encrypted
+  and contain everyone's data, including private recipes.
+- Admins can manage accounts, download backups and read the database file on the host; they cannot open other users'
+  private recipes in the app. Choose admins accordingly.
+- Do not put the database on a network share (see the README).
+- Webhooks cannot reach local addresses unless you turn on `webhooks.allow_private_targets` (off by default). Every
+  user can create webhooks, not only admins, so while it is on any account on your instance can make the server send
+  requests into your local network (a router, a NAS, Home Assistant) and see from the delivery log whether something
+  answers. Turn it on only if you trust every user on the instance with your internal network, and never on an instance
+  with open registration.
+- Weak passwords, open registration on a public instance, and third-party OIDC providers are your configuration choices.
+
+No telemetry is sent from your instance, so we cannot see your deployments; fixes reach you only through new releases.

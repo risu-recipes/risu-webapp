@@ -1,0 +1,39 @@
+import { intlLocale } from "../i18n/i18n";
+import { round } from "./mathUtils";
+
+/** A number rounded to two decimals in the app language, e.g. "0.5" or "0,5". */
+export function formatNumber(number: number): string {
+  return new Intl.NumberFormat(intlLocale(), {
+    maximumFractionDigits: 2,
+    useGrouping: false,
+  }).format(round(number, 2));
+}
+
+/**
+ * Format of number inputs. Without digit grouping, a German "1.5" is refused
+ * as typed instead of being read as 15 ("." groups thousands there).
+ */
+export const NUMBER_FIELD_FORMAT: Intl.NumberFormatOptions = { useGrouping: false };
+
+/** The decimal separator of a locale, e.g. "," for "de-DE". */
+export function decimalSeparator(locale: string): string {
+  return new Intl.NumberFormat(locale)
+    .formatToParts(1.1)
+    .find((part) => part.type === "decimal")
+    ?.value ?? ".";
+}
+
+/**
+ * Typed or pasted text with the other common separator ("." or ",") turned
+ * into the locale's decimal separator, so "1.5" and "1,5" both mean 1.5 in
+ * any language. Undefined when nothing needs changing, and for text that
+ * already has the locale's separator too (like "1.500,5"), which stays as is.
+ */
+export function withDecimalSeparator(
+  text: string | null,
+  decimal: string
+): string | undefined {
+  const other = decimal === "," ? "." : ",";
+  if (!text?.includes(other) || text.includes(decimal)) return undefined;
+  return text.replaceAll(other, decimal);
+}

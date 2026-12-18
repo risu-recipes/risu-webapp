@@ -1,0 +1,357 @@
+import type { Recipe } from "../../models/recipe";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { createMemoryRouter, createRoutesFromElements, Link, Outlet, Route, RouterProvider } from "react-router";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ApiRequestError } from "../../api/client";
+import { makeCategory, makeRecipe } from "../../test/recipeFixtures";
+import { AddRecipe } from "./addRecipe";
+
+const mocks = vi.hoisted(() => ({
+  useRecipe: vi.fn(),
+  createRecipe: vi.fn(),
+  updateRecipe: vi.fn(),
+  putCover: vi.fn(),
+  deleteCover: vi.fn(),
+  putStepPicture: vi.fn(),
+  deleteStepPicture: vi.fn(),
+  compressRecipePhoto: vi.fn(),
+  copyAiInstructions: vi.fn(),
+  toast: { success: vi.fn(), danger: vi.fn() },
+}));
+
+vi.mock("../../contexts/authContext", () => ({
+  useAuth: () => ({ user: { id: "u1", units: "original" }, userLoggedIn: true, isLoading: false }),
+}));
+vi.mock("../../hooks/useRecipe", () => ({ useRecipe: mocks.useRecipe }));
+vi.mock("../../hooks/useCategories", () => ({
+  useCategories: () => [makeCategory({ id: "c1", name: "Dinner" }), makeCategory({ id: "c2", name: "Lunch" })],
+}));
+vi.mock("../../api/recipes", () => ({ createRecipe: mocks.createRecipe, updateRecipe: mocks.updateRecipe }));
+vi.mock("../../api/images", () => ({
+  putCover: mocks.putCover,
+  deleteCover: mocks.deleteCover,
+  putStepPicture: mocks.putStepPicture,
+  deleteStepPicture: mocks.deleteStepPicture,
+}));
+vi.mock("../../utils/imageUtils/compressImage", () => ({ compressRecipePhoto: mocks.compressRecipePhoto }));
+vi.mock("../../utils/recipeUtils/aiInstructions", () => ({ copyAiInstructions: mocks.copyAiInstructions }));
+vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: mocks.toast }));
+
+const picture = new Blob(["picture"], { type: "image/webp" });
+const imageFile = new File(["x"], "step.png", { type: "image/png" });
+
+const curry = makeRecipe({
+  id: "r1",
+  title: "Curry",
+  visibility: "private",
+  amountsTo: { amount: 4, unit: "servings" },
+  ingredientCategories: [{ name: "", ingredients: [{ id: "i1", name: "Rice", amount: 200, unit: "g" }] }],
+  stepCategories: [{
+    name: "",
+    steps: [
+      { id: "s1", text: "Fry the paste.", ingredientRefs: [] },
+      { id: "s2", text: "Add the milk.", ingredientRefs: ["i1"] },
+    ],
+  }],
+  stepPictureIds: ["s1"],
+  imageVersion: 3,
+});
+
+/** The editor needs a data router: it holds navigation while there are unsaved changes */
+const renderEditor = (path: string) => {
+  const router = createMemoryRouter(
+    createRoutesFromElements(
+      <Route element={<><Link to="/recipe/other">Other recipe</Link><Outlet /></>}>
+        <Route path="/previous" element={<p>Previous page</p>} />
+        <Route path="/add-recipe" element={<AddRecipe />} />
+        <Route path="/edit/:id" element={<AddRecipe />} />
+        <Route path="/" element={<p>Home</p>} />
+        <Route path="/recipe/:id" element={<p>Recipe page</p>} />
+      </Route>
+    ),
+    { initialEntries: ["/previous", path], initialIndex: 1 }
+  );
+  const view = render(<RouterProvider router={router} />);
+  return { ...view, router, rerender: () => view.rerender(<RouterProvider router={router} />) };
+};
+
+const loaded = (recipe: Recipe) => mocks.useRecipe.mockReturnValue({ recipe, isLoading: false, error: null, retry: vi.fn() });
+
+/** The step's row: the text field's ancestor that also holds its picture buttons */
+const stepRow = (text: string) => screen.getByDisplayValue(text).closest("div.flex.flex-col.gap-2") as HTMLElement;
+
+describe("recipe editor", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+    mocks.useRecipe.mockReturnValue({ recipe: null, isLoading: false, error: null, retry: vi.fn() });
+    mocks.createRecipe.mockResolvedValue({ id: "new" });
+    mocks.updateRecipe.mockResolvedValue({ id: "r1" });
+    mocks.compressRecipePhoto.mockResolvedValue(picture);
+    URL.createObjectURL = vi.fn(() => "blob:preview");
+    URL.revokeObjectURL = vi.fn();
+    window.scrollTo = vi.fn();
+  });
+
+  it("creates a recipe from a blank form in the app language, private, and opens it", async () => {
+    renderEditor("/add-recipe");
+    expect(screen.getByRole("heading", { name: "New recipe" })).toBeTruthy();
+    await userEvent.type(screen.getByLabelText("Title"), "Soup");
+    await userEvent.click(screen.getByRole("radio", { name: "Public" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save recipe" }));
+    expect(mocks.createRecipe).toHaveBeenCalledWith(expect.objectContaining({
+      title: "Soup",
+      language: "en",
+      visibility: "public",
+      categoryIds: [],
+    }));
+    expect(await screen.findByText("Recipe page")).toBeTruthy();
+  });
+
+  it("saves the categories that were chosen", async () => {
+    renderEditor("/add-recipe");
+    await userEvent.type(screen.getByLabelText("Title"), "Soup");
+    await userEvent.click(screen.getByRole("button", { name: "Dinner" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save recipe" }));
+    expect(mocks.createRecipe).toHaveBeenCalledWith(expect.objectContaining({ categoryIds: ["c1"] }));
+  });
+
+  it("starts an edit from the saved recipe and replaces it keeping the step ids", async () => {
+    loaded(curry);
+    renderEditor("/edit/r1");
+    expect(screen.getByRole("heading", { name: "Edit recipe" })).toBeTruthy();
+    expect((screen.getByLabelText("Title") as HTMLInputElement).value).toBe("Curry");
+    expect(screen.getByRole("radio", { name: "Private" }).getAttribute("aria-checked")).toBe("true");
+    await userEvent.click(screen.getByRole("radio", { name: "Household" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save recipe" }));
+    expect(mocks.updateRecipe).toHaveBeenCalledWith("r1", expect.objectContaining({
+      title: "Curry",
+      visibility: "household",
+      stepCategories: [{
+        name: "",
+        steps: [
+          { id: "s1", text: "Fry the paste.", ingredientRefs: [] },
+          { id: "s2", text: "Add the milk.", ingredientRefs: ["i1"] },
+        ],
+      }],
+    }), curry.updatedAt);
+  });
+
+  it("keeps the edit and says why when the recipe changed somewhere else since it was opened", async () => {
+    loaded(curry);
+    const { rerender } = renderEditor("/edit/r1");
+    // A live reload brings the newer version; the draft still starts from the old one
+    loaded({ ...curry, title: "Curry from the phone", updatedAt: "2030-01-01T00:00:00.000Z" });
+    rerender();
+    mocks.updateRecipe.mockRejectedValue(new ApiRequestError(409, "recipe_changed", "changed"));
+    await userEvent.clear(screen.getByLabelText("Title"));
+    await userEvent.type(screen.getByLabelText("Title"), "Green curry");
+    await userEvent.click(screen.getByRole("button", { name: "Save recipe" }));
+    expect(mocks.updateRecipe).toHaveBeenCalledWith("r1", expect.objectContaining({ title: "Green curry" }), curry.updatedAt);
+    await waitFor(() => expect(mocks.toast.danger).toHaveBeenCalledWith(expect.stringContaining("was changed somewhere else")));
+    expect((screen.getByLabelText("Title") as HTMLInputElement).value).toBe("Green curry");
+    expect(screen.queryByText("Recipe page")).toBeNull();
+  });
+
+  it("keeps a step's id and picture when the step is moved", async () => {
+    loaded(curry);
+    renderEditor("/edit/r1");
+    expect(within(stepRow("Fry the paste.")).getByRole("img", { name: "Picture of step 1" })).toBeTruthy();
+    await userEvent.click(within(stepRow("Fry the paste.")).getByRole("button", { name: "Row options" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Move down" }));
+    const moved = within(stepRow("Fry the paste."));
+    expect(moved.getByRole("img", { name: "Picture of step 2" }).getAttribute("src")).toContain("/steps/s1");
+    await userEvent.click(screen.getByRole("button", { name: "Save recipe" }));
+    const [, payload] = mocks.updateRecipe.mock.calls[0];
+    expect(payload.stepCategories[0].steps.map((step: { id: string }) => step.id)).toEqual(["s2", "s1"]);
+  });
+
+  it("shows what is wrong instead of saving", async () => {
+    renderEditor("/add-recipe");
+    await userEvent.click(screen.getByRole("button", { name: "Save recipe" }));
+    expect(mocks.createRecipe).not.toHaveBeenCalled();
+    expect(screen.getByText("Check the recipe before saving")).toBeTruthy();
+    expect(screen.getAllByText("Give the recipe a title.").length).toBeGreaterThan(0);
+    await userEvent.type(screen.getByLabelText("Title"), "S");
+    expect(screen.queryByText("Check the recipe before saving")).toBeNull();
+  });
+
+  it("uploads the pictures of new steps after saving, and deletes a removed one", async () => {
+    loaded(curry);
+    renderEditor("/edit/r1");
+    await userEvent.click(within(stepRow("Fry the paste.")).getByRole("button", { name: "Remove" }));
+    expect(within(stepRow("Fry the paste.")).queryByRole("img")).toBeNull();
+    const second = stepRow("Add the milk.");
+    await userEvent.upload(second.querySelector("input[type=file]") as HTMLInputElement, imageFile);
+    expect(await within(second).findByRole("img", { name: "Picture of step 2" })).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Save recipe" }));
+    await waitFor(() => expect(mocks.putStepPicture).toHaveBeenCalledWith("r1", "s2", picture));
+    expect(mocks.deleteStepPicture).toHaveBeenCalledWith("r1", "s1");
+    expect(mocks.updateRecipe.mock.invocationCallOrder[0]).toBeLessThan(mocks.putStepPicture.mock.invocationCallOrder[0]);
+  });
+
+  it("uploads a cover chosen for a new recipe", async () => {
+    renderEditor("/add-recipe");
+    await userEvent.type(screen.getByLabelText("Title"), "Soup");
+    await userEvent.upload(document.querySelector("input[type=file]") as HTMLInputElement, imageFile);
+    await screen.findByRole("button", { name: "Remove photo" });
+    await userEvent.click(screen.getByRole("button", { name: "Save recipe" }));
+    await waitFor(() => expect(mocks.putCover).toHaveBeenCalledWith("new", picture));
+  });
+
+  it("closes at once when nothing was changed", async () => {
+    renderEditor("/add-recipe");
+    await userEvent.click(screen.getByRole("button", { name: "Close without saving" }));
+    expect(await screen.findByText("Previous page")).toBeTruthy();
+  });
+
+  it("starts empty when a new recipe is opened right after editing one", async () => {
+    loaded(curry);
+    const { router } = renderEditor("/edit/r1");
+    await userEvent.type(screen.getByLabelText("Title"), " edited");
+    await act(() => router.navigate("/add-recipe"));
+    await userEvent.click(await screen.findByRole("button", { name: "Discard" }));
+    expect(await screen.findByRole("heading", { name: "New recipe" })).toBeTruthy();
+    expect((screen.getByLabelText("Title") as HTMLInputElement).value).toBe("");
+    await userEvent.type(screen.getByLabelText("Title"), "Soup");
+    await userEvent.click(screen.getByRole("button", { name: "Save recipe" }));
+    expect(mocks.createRecipe).toHaveBeenCalledWith(expect.objectContaining({ title: "Soup" }));
+    expect(mocks.updateRecipe).not.toHaveBeenCalled();
+  });
+
+  it("asks before discarding unsaved changes", async () => {
+    renderEditor("/add-recipe");
+    await userEvent.type(screen.getByLabelText("Title"), "Soup");
+    await userEvent.click(screen.getByRole("button", { name: "Close without saving" }));
+    expect(await screen.findByText("Discard your changes?")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Keep editing" }));
+    expect(screen.queryByText("Previous page")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Close without saving" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Discard" }));
+    expect(await screen.findByText("Previous page")).toBeTruthy();
+  });
+
+  it("asks before following a link or going back with unsaved changes", async () => {
+    const { router } = renderEditor("/add-recipe");
+    await userEvent.type(screen.getByLabelText("Title"), "Soup");
+    await userEvent.click(screen.getByRole("link", { name: "Other recipe" }));
+    expect(await screen.findByText("Discard your changes?")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Keep editing" }));
+    expect(screen.queryByText("Recipe page")).toBeNull();
+    expect((screen.getByLabelText("Title") as HTMLInputElement).value).toBe("Soup");
+    // The back gesture
+    await act(() => router.navigate(-1));
+    expect(await screen.findByText("Discard your changes?")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Discard" }));
+    expect(await screen.findByText("Previous page")).toBeTruthy();
+  });
+
+  it("lets links through when nothing was changed", async () => {
+    renderEditor("/add-recipe");
+    await userEvent.click(screen.getByRole("link", { name: "Other recipe" }));
+    expect(await screen.findByText("Recipe page")).toBeTruthy();
+    expect(screen.queryByText("Discard your changes?")).toBeNull();
+  });
+});
+
+describe("recipe editor JSON view", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+    loaded(curry);
+    mocks.updateRecipe.mockResolvedValue({ id: "r1" });
+    window.scrollTo = vi.fn();
+  });
+
+  const jsonField = () => screen.getByLabelText("Recipe as JSON") as HTMLTextAreaElement;
+  const replaceJson = async (text: string) => {
+    await userEvent.clear(jsonField());
+    // Typing braces needs escaping in user-event, so the text is pasted
+    await userEvent.click(jsonField());
+    await userEvent.paste(text);
+  };
+
+  it("shows the recipe as JSON with the AI import, and comes back to the form with the change applied", async () => {
+    renderEditor("/edit/r1");
+    await userEvent.click(screen.getByRole("button", { name: "Edit as JSON" }));
+    expect(screen.getByText("From an AI chat")).toBeTruthy();
+    const json = JSON.parse(jsonField().value);
+    expect(json.title).toBe("Curry");
+    await replaceJson(JSON.stringify({ ...json, title: "Green curry" }));
+    await userEvent.click(screen.getByRole("button", { name: "Preview recipe" }));
+    expect((screen.getByLabelText("Title") as HTMLInputElement).value).toBe("Green curry");
+    // Applying the JSON is not saving
+    expect(mocks.updateRecipe).not.toHaveBeenCalled();
+    // The edited text is an import: what was read is shown
+    expect(screen.getByText(/Read 1 ingredient and 2 steps/)).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Save recipe" }));
+    expect(mocks.updateRecipe).toHaveBeenCalledWith("r1", expect.objectContaining({ title: "Green curry", visibility: "private" }), curry.updatedAt);
+  });
+
+  it("asks before discarding JSON text that was not put into the form yet", async () => {
+    renderEditor("/edit/r1");
+    await userEvent.click(screen.getByRole("button", { name: "Edit as JSON" }));
+    await replaceJson(JSON.stringify({ title: "Green curry" }));
+    await userEvent.click(screen.getByRole("button", { name: "Close without saving" }));
+    expect(await screen.findByText("Discard your changes?")).toBeTruthy();
+  });
+
+  it("takes the language of an imported recipe", async () => {
+    renderEditor("/edit/r1");
+    await userEvent.click(screen.getByRole("button", { name: "Edit as JSON" }));
+    await replaceJson(JSON.stringify({ ...JSON.parse(jsonField().value), language: "de" }));
+    await userEvent.click(screen.getByRole("button", { name: "Preview recipe" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save recipe" }));
+    expect(mocks.updateRecipe).toHaveBeenCalledWith("r1", expect.objectContaining({ language: "de" }), curry.updatedAt);
+  });
+
+  it("names an ingredient that has an amount but no name instead of dropping it", async () => {
+    renderEditor("/edit/r1");
+    await userEvent.click(screen.getByRole("button", { name: "Edit as JSON" }));
+    const json = JSON.parse(jsonField().value);
+    const rice = json.ingredientCategories[0].ingredients[0];
+    json.ingredientCategories[0].ingredients.push({ ...rice, id: "i2", name: "", amount: 500 });
+    await replaceJson(JSON.stringify(json));
+    await userEvent.click(screen.getByRole("button", { name: "Preview recipe" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save recipe" }));
+    expect(mocks.updateRecipe).not.toHaveBeenCalled();
+    expect(screen.getByText("Ingredient 2 has no name. Give it one or clear the row.")).toBeTruthy();
+  });
+
+  it("stays in the JSON view and names the line of a mistake", async () => {
+    renderEditor("/edit/r1");
+    await userEvent.click(screen.getByRole("button", { name: "Edit as JSON" }));
+    await replaceJson("{\n  \"title\": \"Curry\"\n  \"prepTime\": 15\n}");
+    await userEvent.click(screen.getByRole("button", { name: "Preview recipe" }));
+    expect(screen.getByText(/^Line 3: this is not valid JSON/)).toBeTruthy();
+    expect(document.getElementById("recipe-form")?.classList.contains("hidden")).toBe(true);
+    // Editing the text takes the message away
+    await userEvent.type(jsonField(), " ");
+    expect(screen.queryByText(/^Line 3/)).toBeNull();
+  });
+
+  it("names a field of the recipe that is not valid", async () => {
+    renderEditor("/edit/r1");
+    await userEvent.click(screen.getByRole("button", { name: "Edit as JSON" }));
+    await replaceJson(JSON.stringify({ title: "" }));
+    await userEvent.click(screen.getByRole("button", { name: "Preview recipe" }));
+    expect(screen.getByText("title: Title is required")).toBeTruthy();
+  });
+
+  it("copies the AI instructions", async () => {
+    renderEditor("/edit/r1");
+    await userEvent.click(screen.getByRole("button", { name: "Edit as JSON" }));
+    await userEvent.click(screen.getByRole("button", { name: "Copy AI instructions" }));
+    expect(mocks.copyAiInstructions).toHaveBeenCalled();
+    expect(mocks.toast.success).toHaveBeenCalledWith("AI instructions copied");
+  });
+
+  it("loads a file over the JSON", async () => {
+    renderEditor("/edit/r1");
+    await userEvent.click(screen.getByRole("button", { name: "Edit as JSON" }));
+    const file = new File([JSON.stringify({ title: "From file" })], "recipe.json", { type: "application/json" });
+    await userEvent.upload(document.querySelector("input[type=file]") as HTMLInputElement, file);
+    await waitFor(() => expect(JSON.parse(jsonField().value).title).toBe("From file"));
+  });
+});

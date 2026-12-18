@@ -1,0 +1,86 @@
+import type { FC } from "react";
+import type { RecipeDraft } from "../../../models/recipe";
+import { Button, Card, Input, NumberField, TextField } from "@heroui/react";
+import { Plus } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { DecimalInput } from "../../../components/decimalInput/decimalInput";
+import { NUMBER_FIELD_FORMAT } from "../../../utils/numberUtils";
+import { numberOrZero } from "../utils/editorInput";
+import { moveAt, removeAt, replaceAt } from "../utils/listOps";
+import { IngredientGroup, newIngredient } from "./ingredientGroup";
+import { UNIT_LIST_ID, UnitSuggestions } from "./unitSuggestions";
+
+interface IngredientsSectionProps {
+  recipe: RecipeDraft;
+  onChange: (patch: Partial<RecipeDraft>) => void;
+}
+
+export const IngredientsSection: FC<IngredientsSectionProps> = ({
+  recipe,
+  onChange,
+}) => {
+  const { t } = useTranslation("editor");
+  const groups = recipe.ingredientCategories;
+  const setGroups = (ingredientCategories: typeof groups) =>
+    onChange({ ingredientCategories });
+
+  return (
+    <Card>
+      <UnitSuggestions />
+      <Card.Header className="gap-2">
+        <Card.Title>{t("ingredients.title")}</Card.Title>
+        <div className="hint flex items-center gap-2">
+          {t("ingredients.makes")}
+          <NumberField
+            formatOptions={NUMBER_FIELD_FORMAT}
+            aria-label={t("ingredients.amountMade")}
+            minValue={0}
+            className="w-20"
+            value={recipe.amountsTo.amount}
+            onChange={(amount) =>
+              onChange({
+                amountsTo: {
+                  ...recipe.amountsTo,
+                  amount: numberOrZero(amount),
+                },
+              })}
+          >
+            <NumberField.Group>
+              <DecimalInput />
+            </NumberField.Group>
+          </NumberField>
+          <TextField
+            aria-label={t("ingredients.unitMade")}
+            className="w-28"
+            value={recipe.amountsTo.unit}
+            onChange={(unit) =>
+              onChange({ amountsTo: { ...recipe.amountsTo, unit } })}
+          >
+            <Input list={UNIT_LIST_ID} placeholder={t("ingredients.unitMadePlaceholder")} />
+          </TextField>
+        </div>
+      </Card.Header>
+      <Card.Content className="flex flex-col gap-3">
+        {groups.map((group, index) => (
+          <IngredientGroup
+            key={index}
+            group={group}
+            index={index}
+            count={groups.length}
+            onChange={(next) => setGroups(replaceAt(groups, index, next))}
+            onMove={(up) => setGroups(moveAt(groups, index, up))}
+            onRemove={() => setGroups(removeAt(groups, index))}
+          />
+        ))}
+        <Button
+          variant="outline"
+          onPress={() =>
+            setGroups([...groups, { name: "", ingredients: [newIngredient()] }])}
+        >
+          <Plus />
+          {t("ingredients.addGroup")}
+        </Button>
+      </Card.Content>
+    </Card>
+  );
+};

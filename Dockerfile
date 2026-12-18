@@ -1,0 +1,44 @@
+# Build the web app, then run it with the API on Bun.
+#   docker build -t risu .
+
+# Base images are pinned by digest (the tag beside it is for reading); update both together.
+# The web build is platform independent: it runs natively on the builder, also for arm64 images
+FROM --platform=$BUILDPLATFORM node:24-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 AS web
+ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH
+RUN corepack enable
+WORKDIR /repo
+COPY . .
+RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile
+RUN pnpm --filter @risu/web build
+
+# The API with only its production dependencies, @risu/shared included. Runs on the target platform, so
+# sharp installs the prebuilt binary (libvips) for amd64 or arm64
+FROM node:24-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 AS api
+ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH
+RUN corepack enable
+WORKDIR /repo
+COPY . .
+RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm --filter @risu/api --prod deploy /out/api
+
+FROM oven/bun:1.4.5-slim@sha256:b780593f3e10918cbdaec3d5a08d52224b9198069a65eb47812085c2ec007643
+# The release version, shown by the API (set by the release workflow)
+ARG VERSION
+ENV NODE_ENV=production \
+    RISU_VERSION=${VERSION} \
+    RISU_SERVER_WEB_DIR=/app/web \
+    RISU_STORAGE_DATA_DIR=/data
+WORKDIR /app
+COPY --from=api /out/api ./api
+COPY --from=web /repo/apps/web/dist ./web
+# `docker exec <container> reset-admin` for people who are locked out (see README)
+RUN printf '#!/bin/sh\ncd /app/api && exec bun src/cli/resetAdmin.ts "$@"\n' > /usr/local/bin/reset-admin \
+    && chmod 755 /usr/local/bin/reset-admin
+# The image's `bun` user has uid/gid 1000
+RUN mkdir /data && chown 1000:1000 /data
+USER 1000:1000
+VOLUME /data
+EXPOSE 3000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+    CMD ["bun", "/app/api/src/cli/healthcheck.ts"]
+WORKDIR /app/api
+CMD ["bun", "src/index.ts"]

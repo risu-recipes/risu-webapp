@@ -1,0 +1,51 @@
+import type { AppContext } from "../context";
+import type { AppEnv } from "../lib/auth/types";
+import { Hono } from "hono";
+import { getOverview, getSettings, patchSettings, postTestEmail } from "../controllers/adminController";
+import { deleteUser, getUsers, postBan, postResetLink, postRevokeSessions, postUnban, postVerifyEmail, putRole } from "../controllers/adminUsersController";
+import { getBackupFile, getBackups, postBackup, removeBackup } from "../controllers/backupsController";
+import { getAdminCategories, patchCategory, postCategory, removeCategory } from "../controllers/categoriesController";
+import { deleteInvite, getInvites, postInvite } from "../controllers/invitesController";
+import { patchLabel, postLabel, putLabelOrder, removeLabel } from "../controllers/labelsController";
+import { getAdminReport, getAdminReports, postDismiss, postMakePrivate, postResolve, postSuspendOwner } from "../controllers/reportsController";
+import { requireAdmin } from "../lib/auth/permissions";
+import { rateLimits } from "../lib/auth/rateLimits";
+import { limitRequests } from "../lib/http/rateLimit";
+
+export function adminRoutes(ctx: AppContext) {
+  return new Hono<AppEnv>()
+    .use(requireAdmin)
+    .get("/overview", getOverview(ctx))
+    .get("/settings", getSettings(ctx))
+    .patch("/settings", patchSettings(ctx))
+    .post("/settings/test-email", postTestEmail(ctx))
+    .get("/invites", getInvites(ctx))
+    .post("/invites", postInvite(ctx))
+    .delete("/invites/:id", deleteInvite(ctx))
+    .get("/users", getUsers(ctx))
+    .put("/users/:id/role", putRole(ctx))
+    .post("/users/:id/ban", postBan(ctx))
+    .post("/users/:id/unban", postUnban(ctx))
+    .post("/users/:id/reset-link", postResetLink(ctx))
+    .post("/users/:id/revoke-sessions", postRevokeSessions(ctx))
+    .post("/users/:id/verify-email", postVerifyEmail(ctx))
+    .delete("/users/:id", deleteUser(ctx))
+    .get("/categories", getAdminCategories(ctx))
+    .post("/categories", postCategory(ctx))
+    .patch("/categories/:id", patchCategory(ctx))
+    .delete("/categories/:id", removeCategory(ctx))
+    .get("/reports", getAdminReports(ctx))
+    .get("/reports/:id", getAdminReport(ctx))
+    .post("/reports/:id/dismiss", postDismiss(ctx))
+    .post("/reports/:id/resolve", postResolve(ctx))
+    .post("/reports/:id/make-private", postMakePrivate(ctx))
+    .post("/reports/:id/suspend-owner", postSuspendOwner(ctx))
+    .post("/labels", postLabel(ctx))
+    .put("/labels/order", putLabelOrder(ctx))
+    .patch("/labels/:id", patchLabel(ctx))
+    .delete("/labels/:id", removeLabel(ctx))
+    .get("/backups", getBackups(ctx))
+    .post("/backups", limitRequests(ctx, "backup-create", rateLimits.backupCreate), postBackup(ctx))
+    .get("/backups/:name", limitRequests(ctx, "backup-download", rateLimits.backupDownload), getBackupFile(ctx))
+    .delete("/backups/:name", removeBackup(ctx));
+}

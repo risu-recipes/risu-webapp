@@ -1,0 +1,71 @@
+import type { Translation } from "../../translation";
+import type en from "../en/home";
+
+const home: Translation<typeof en> = {
+  search: {
+    label: "Rezepte suchen",
+    placeholder: "Rezepte suchen",
+    filterAndSort: "Filtern und sortieren",
+  },
+  categories: {
+    label: "Kategorie",
+    all: "Alle",
+    mine: "Meine",
+    saved: "Gespeichert",
+  },
+  recipeCount_one: "{{count}} Rezept",
+  recipeCount_other: "{{count}} Rezepte",
+  sort: {
+    custom: "eigene Reihenfolge",
+    presets: {
+      newest: "Neueste",
+      rating: "Bewertung",
+      quickest: "Schnellste",
+      title: "A–Z",
+    },
+    summaries: {
+      newest: "neueste zuerst",
+      rating: "bestbewertete zuerst",
+      quickest: "schnellste zuerst",
+      title: "A–Z",
+    },
+  },
+  recipeCard: {
+    by: "von {{name}}",
+    unavailable: "Nicht mehr verfügbar",
+  },
+  empty: {
+    none: {
+      title: "Noch keine Rezepte",
+      description: "Füge dein erstes Rezept hinzu.",
+      descriptionVisitor: "Bisher hat niemand ein Rezept geteilt.",
+      add: "Rezept hinzufügen",
+    },
+    search: {
+      title: "Keine Rezepte zu \"{{search}}\"",
+      description: "Prüfe die Schreibweise oder versuche ein kürzeres Wort.",
+      clear: "Suche löschen",
+    },
+    filters: {
+      title: "Keine Rezepte zu diesen Filtern",
+      description: "Nimm einen Filter weg.",
+      reset: "Filter zurücksetzen",
+    },
+  },
+  filterSheet: {
+    title: "Filtern & sortieren",
+    reset: "Zurücksetzen",
+    sortBy: "Sortieren nach",
+    totalTime: "Gesamtzeit",
+    difficulty: "Schwierigkeit",
+    labels: "Labels",
+    visibility: "Wer es sehen kann",
+    any: "Alle",
+    under30Min: "Unter 30 Min.",
+    under1Hour: "Unter 1 Std.",
+    showResults_one: "{{count}} Rezept anzeigen",
+    showResults_other: "{{count}} Rezepte anzeigen",
+  },
+};
+
+export default home;

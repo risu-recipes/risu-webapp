@@ -1,0 +1,99 @@
+import type { Notification } from "@risu/shared/notification";
+import type { FC } from "react";
+import type { NotificationAction } from "../../utils/notifications/describeNotification";
+import type { useNotifications } from "./useNotifications";
+import { Button, buttonVariants } from "@heroui/react";
+import { Trash2 } from "lucide-react";
+import { useState } from "react";
+import { Trans, useTranslation } from "react-i18next";
+import { Link } from "react-router";
+import { formatRelativeTime } from "../../utils/formatRelativeTime";
+import { describeNotification, notificationLink } from "../../utils/notifications/describeNotification";
+import { JoinDialog } from "../settings/household/joinDialog";
+import { NotificationAvatar } from "./notificationAvatar";
+
+type Actions = ReturnType<typeof useNotifications>;
+
+interface NotificationRowProps {
+  notification: Notification;
+  actions: Actions;
+  now: Date;
+}
+
+/** One notification: who and what, when, and the buttons its kind offers. */
+export const NotificationRow: FC<NotificationRowProps> = ({ notification, actions, now }) => {
+  const { t } = useTranslation("notifications");
+  const [isJoining, setIsJoining] = useState(false);
+  const view = describeNotification(notification);
+  const link = notificationLink(notification);
+  const isUnread = notification.readAt === null;
+  const values = { ...view.values, ...Object.fromEntries(Object.entries(view.translated).map(([name, key]) => [name, t(key)])) };
+
+  const run: Record<NotificationAction, () => void> = {
+    makePublic: () => void actions.makePublic(notification as Extract<Notification, { kind: "public_request" }>),
+    dismiss: () => void actions.remove(notification.id),
+    accept: () => setIsJoining(true),
+    decline: () => void actions.decline(notification as Extract<Notification, { kind: "household_invite" }>),
+    openReports: () => {},
+    delete: () => void actions.remove(notification.id),
+  };
+  const buttons = view.actions.filter((action) => action !== "delete" && action !== "openReports");
+
+  return (
+    <li className={`list-row items-start px-4 py-3.5 ${isUnread ? "" : "text-muted"}`}>
+      {isUnread ? (
+        <Button isIconOnly size="sm" variant="ghost" aria-label={t("markRead")} isDisabled={actions.isPending} onPress={() => void actions.markRead(notification.id)}>
+          <span className="bg-accent size-2.5 rounded-full" />
+        </Button>
+      ) : (
+        <span className="w-8 shrink-0" aria-hidden />
+      )}
+      <NotificationAvatar name={view.personName} />
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <p>
+          <Trans
+            t={t}
+            i18nKey={view.textKey}
+            values={values}
+            components={{
+              b: <b className="text-foreground" />,
+              recipe: link ? <Link to={link} className="text-foreground font-bold underline" /> : <b className="text-foreground" />,
+            }}
+          />
+        </p>
+        <p className="hint">{formatRelativeTime(notification.createdAt, now)}</p>
+        {(buttons.length > 0 || view.actions.includes("openReports")) && (
+          <div className="flex flex-wrap gap-2 pt-1">
+            {buttons.map((action, index) => (
+              <Button key={action} variant={index === 0 ? "primary" : "secondary"} isDisabled={actions.isPending} onPress={run[action]}>
+                {t(`actions.${action}`)}
+              </Button>
+            ))}
+            {view.actions.includes("openReports") && link && (
+              <Link to={link} className={buttonVariants({ variant: "primary" })}>
+                {t("actions.openReports")}
+              </Link>
+            )}
+          </div>
+        )}
+      </div>
+      {view.actions.includes("delete") && (
+        <Button isIconOnly size="sm" variant="ghost" aria-label={t("delete")} isDisabled={actions.isPending} onPress={run.delete}>
+          <Trash2 />
+        </Button>
+      )}
+      {notification.kind === "household_invite" && (
+        <JoinDialog
+          invite={{ invitedBy: notification.data.inviterName, householdName: notification.data.householdName }}
+          isOpen={isJoining}
+          isPending={actions.isPending}
+          onOpenChange={setIsJoining}
+          onConfirm={() => {
+            setIsJoining(false);
+            void actions.accept(notification);
+          }}
+        />
+      )}
+    </li>
+  );
+};

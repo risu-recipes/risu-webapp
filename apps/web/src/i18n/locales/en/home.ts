@@ -1,0 +1,72 @@
+/** Recipe list, search, filters and sorting. */
+const home = {
+  search: {
+    label: "Search recipes",
+    placeholder: "Search recipes",
+    filterAndSort: "Filter and sort",
+  },
+  categories: {
+    label: "Category",
+    all: "All",
+    mine: "Mine",
+    saved: "Saved",
+  },
+  /** e.g. "1 recipe", "24 recipes". */
+  recipeCount_one: "{{count}} recipe",
+  recipeCount_other: "{{count}} recipes",
+  sort: {
+    /** Shown in the count line when the URL holds a sort no preset matches. */
+    custom: "custom order",
+    presets: {
+      newest: "Newest",
+      rating: "Rating",
+      quickest: "Quickest",
+      title: "A–Z",
+    },
+    /** Used in the count line, e.g. "24 recipes · newest first". */
+    summaries: {
+      newest: "newest first",
+      rating: "best rated first",
+      quickest: "quickest first",
+      title: "A–Z",
+    },
+  },
+  recipeCard: {
+    by: "by {{name}}",
+    unavailable: "No longer available",
+  },
+  empty: {
+    none: {
+      title: "No recipes yet",
+      description: "Add your first recipe to get started.",
+      descriptionVisitor: "Nobody has shared a recipe yet.",
+      add: "Add recipe",
+    },
+    search: {
+      title: "No recipes match \"{{search}}\"",
+      description: "Check the spelling or try a shorter word.",
+      clear: "Clear search",
+    },
+    filters: {
+      title: "No recipes match these filters",
+      description: "Try taking a filter away.",
+      reset: "Reset filters",
+    },
+  },
+  filterSheet: {
+    title: "Filter & sort",
+    reset: "Reset",
+    sortBy: "Sort by",
+    totalTime: "Total time",
+    difficulty: "Difficulty",
+    labels: "Labels",
+    visibility: "Who can see it",
+    any: "Any",
+    under30Min: "Under 30 min",
+    under1Hour: "Under 1 h",
+    showResults_one: "Show {{count}} recipe",
+    showResults_other: "Show {{count}} recipes",
+  },
+};
+
+export default home;

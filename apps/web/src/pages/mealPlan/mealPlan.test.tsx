@@ -1,0 +1,137 @@
+import type { MealPlanEntry } from "@risu/shared/mealPlan";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { makeEntry, makePlan, makeView } from "../../test/mealPlanFixtures";
+import { makeOverview } from "../../test/recipeFixtures";
+import { MealPlan } from "./mealPlan";
+
+const mocks = vi.hoisted(() => ({
+  plan: { view: undefined as unknown, isLoading: false, error: undefined as unknown, retry: vi.fn(), reload: vi.fn() },
+  actions: { isPending: false, place: vi.fn(), move: vi.fn(), clear: vi.fn(), reroll: vi.fn(), fill: vi.fn() },
+  range: [] as unknown[],
+  library: { recipes: [] as unknown[], isLoading: false },
+}));
+
+vi.mock("./useMealPlan", () => ({
+  useMealPlan: (range: unknown) => {
+    mocks.range.push(range);
+    return mocks.plan;
+  },
+}));
+vi.mock("./useEntryActions", () => ({ useEntryActions: () => mocks.actions }));
+vi.mock("./utils/planRange", async (importOriginal) => ({ ...(await importOriginal<typeof import("./utils/planRange")>()), deviceToday: () => "2026-12-16" }));
+vi.mock("../../hooks/useLibrary", () => ({ useLibrary: () => mocks.library }));
+vi.mock("../../api/mealPlan", () => ({ getMealPlan: vi.fn(), addRangeToList: vi.fn() }));
+
+const rule = makeEntry({ id: "e2", slotId: "lunch", title: "Lentil salad", source: { type: "rule", ruleId: "x", ruleName: "Light lunch" }, addedBy: null });
+const entries: MealPlanEntry[] = [makeEntry(), rule, makeEntry({ id: "e3", date: "2026-12-17", slotId: "dinner", title: "Leftovers", recipeId: null, recipe: null })];
+
+const renderPage = () =>
+  render(
+    <MemoryRouter>
+      <MealPlan />
+    </MemoryRouter>
+  );
+
+describe("meal plan page", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.range = [];
+    mocks.library = { recipes: [], isLoading: false };
+    mocks.plan = { view: makeView(entries), isLoading: false, error: undefined, retry: vi.fn(), reload: vi.fn() };
+    for (const action of Object.values(mocks.actions)) {
+      if (typeof action === "function") (action as ReturnType<typeof vi.fn>).mockResolvedValue(true);
+    }
+  });
+
+  it("shows the week with a card per day, marks today and names who or what planned each meal", () => {
+    renderPage();
+    expect(screen.getByRole("heading", { name: "Meal plan" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /14 – 20 Dec/ })).toBeTruthy();
+    const today = screen.getByRole("group", { name: "Wed 16" });
+    expect(today.getAttribute("data-today")).toBe("true");
+    expect(within(today).getByText("Today")).toBeTruthy();
+    expect(within(today).getByText("2 of 3 planned")).toBeTruthy();
+    expect(within(today).getByText("by rule: Light lunch")).toBeTruthy();
+    expect(within(today).getByRole("link", { name: "Open Shakshuka" }).getAttribute("href")).toBe("/recipe/r1");
+    expect(screen.getByRole("group", { name: "Mon 14" }).getAttribute("data-today")).toBe("false");
+  });
+
+  it("asks the plan for the week around today", () => {
+    renderPage();
+    expect(mocks.range[0]).toEqual({ from: "2026-12-14", to: "2026-12-20" });
+  });
+
+  it("names a shared plan after the household and says who added what", () => {
+    mocks.plan.view = makeView(entries, makePlan({ household: { id: "h1", name: "Home" } }));
+    renderPage();
+    expect(screen.getByRole("heading", { name: "Home plan" })).toBeTruthy();
+    expect(screen.getAllByText("added by Jan")).toHaveLength(2);
+  });
+
+  it("steps to the next week and back to today", async () => {
+    renderPage();
+    await userEvent.click(screen.getByRole("button", { name: "Next week" }));
+    expect(mocks.range.at(-1)).toEqual({ from: "2026-12-21", to: "2026-12-27" });
+    await userEvent.click(screen.getByRole("button", { name: /21 – 27 Dec, go to today/ }));
+    expect(mocks.range.at(-1)).toEqual({ from: "2026-12-14", to: "2026-12-20" });
+  });
+
+  it("shows the month with dots for planned meals and lists the picked day", async () => {
+    renderPage();
+    await userEvent.click(screen.getByRole("radio", { name: "Month" }));
+    expect(mocks.range.at(-1)).toEqual({ from: "2026-11-30", to: "2027-01-03" });
+    expect(screen.getByRole("button", { name: "Wed 16 Dec, 2 meals planned" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Thu 17 Dec, 1 meal planned" })).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Thu 17 Dec, 1 meal planned" }));
+    expect(within(screen.getByRole("group", { name: "Thu 17 Dec" })).getByText("Leftovers")).toBeTruthy();
+  });
+
+  it("adds a recipe to an empty slot through the sheet", async () => {
+    renderPage();
+    await userEvent.click(screen.getByRole("button", { name: "Add recipe for Breakfast on Mon 14 Dec" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Breakfast, Mon 14 Dec")).toBeTruthy();
+    await userEvent.click(within(dialog).getByRole("radio", { name: "Own text" }));
+    await userEvent.type(within(dialog).getByRole("textbox", { name: /Meal/ }), "Pancakes");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Add" }));
+    expect(mocks.actions.place).toHaveBeenCalledWith({ date: "2026-12-14", slotId: "breakfast" }, { title: "Pancakes" });
+  });
+
+  it("picks from the library, and in a household plan shows private recipes last and disabled with a hint", async () => {
+    mocks.plan.view = makeView(entries, makePlan({ household: { id: "h1", name: "Home" } }));
+    mocks.library = { recipes: [makeOverview({ id: "p", title: "Apple pie", visibility: "private" }), makeOverview({ id: "s", title: "Stew", visibility: "household" })], isLoading: false };
+    renderPage();
+    await userEvent.click(screen.getByRole("button", { name: "Add recipe for Breakfast on Mon 14 Dec" }));
+    const results = within(await screen.findByRole("list", { name: "Recipes" }));
+    const buttons = results.getAllByRole("button");
+    expect(buttons.map((button) => button.textContent)).toEqual([expect.stringContaining("Stew"), expect.stringContaining("Apple pie")]);
+    expect(buttons[1].hasAttribute("disabled") || buttons[1].getAttribute("aria-disabled") === "true").toBe(true);
+    expect(results.getByText("Private: only you can see it. Set it to Household to plan it here.")).toBeTruthy();
+    await userEvent.click(buttons[0]);
+    expect(mocks.actions.place).toHaveBeenCalledWith({ date: "2026-12-14", slotId: "breakfast" }, { recipeId: "s" });
+  });
+
+  it("opens the menu of an entry, which re-rolls a rule's meal", async () => {
+    renderPage();
+    await userEvent.click(screen.getByRole("button", { name: /Lentil salad/ }));
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.click(within(dialog).getByRole("button", { name: /Re-roll/ }));
+    expect(mocks.actions.reroll).toHaveBeenCalledWith(expect.objectContaining({ id: "e2" }));
+  });
+
+  it("shows an error state with a retry when the plan cannot be loaded", async () => {
+    mocks.plan = { view: undefined, isLoading: false, error: new Error("down"), retry: vi.fn(), reload: vi.fn() };
+    renderPage();
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(mocks.plan.retry).toHaveBeenCalled();
+  });
+
+  it("links to the rules and the settings", () => {
+    renderPage();
+    expect(screen.getByRole("link", { name: "Rules" }).getAttribute("href")).toBe("/meal-plan/rules");
+    expect(screen.getByRole("link", { name: "Meal plan settings" }).getAttribute("href")).toBe("/meal-plan/settings");
+  });
+});

@@ -1,0 +1,26 @@
+export const backupKinds = ["manual", "auto"] as const;
+export type BackupKind = (typeof backupKinds)[number];
+
+/** An entry of `GET /api/v1/admin/backups`; `name` is the file name and the id in the download and delete URLs */
+export interface Backup {
+  name: string;
+  /** `auto` copies are made before a migration at startup */
+  kind: BackupKind;
+  sizeBytes: number;
+  /** ISO time the file was written */
+  createdAt: string;
+}
+
+const manualPattern = /^backup-[\w.-]{1,64}\.db$/;
+const autoPattern = /^pre-migration-[\w.-]{1,64}\.db$/;
+
+/** The kind of backup a file name stands for; null for any other name, so it is never served or deleted */
+export function backupKindOf(name: string): BackupKind | null {
+  if (name.includes("..")) {
+    return null;
+  }
+  if (manualPattern.test(name)) {
+    return "manual";
+  }
+  return autoPattern.test(name) ? "auto" : null;
+}

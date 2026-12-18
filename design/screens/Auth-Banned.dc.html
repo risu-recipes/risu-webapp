@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Account suspended</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+input::placeholder{color:#8d857a}
+</style>
+</helmet>
+<div style="width:390px;height:844px;display:flex;flex-direction:column;overflow:hidden;background:#131210;color:#f4efe8;font-family:Inter,system-ui,sans-serif">
+  <main style="flex:1;min-height:0;overflow:hidden;padding:56px 24px 24px;display:flex;flex-direction:column;gap:20px">
+<div style="display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center"><div style="width:56px;height:56px;border-radius:16px;background:#f0a53a;color:#1a1208;display:flex;align-items:center;justify-content:center"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ><path d="M2 12h20"/><path d="M20 12v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8"/><path d="m4 8 16-4"/></svg></div><div style="font-family:'Bricolage Grotesque',system-ui,sans-serif;font-weight:700;letter-spacing:-0.02em;font-size:20px">Risu</div><div style="font-size:14px;color:#b5aca1">Log in to your recipes</div></div><div role="alert" style="background:rgba(251,113,133,0.12);border-radius:12px;box-shadow:inset 0 0 0 1px rgba(251,113,133,0.45);padding:16px;display:flex;flex-direction:column;gap:10px"><div style="display:flex;gap:10px;align-items:flex-start;color:#fb7185"><span style="flex:none;margin-top:1px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></svg></span><span style="font-size:16px;font-weight:600;line-height:1.35">Your account is suspended</span></div><div style="font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#b5aca1">Reason from your admin</div><p style="margin:0;font-size:15px;line-height:1.5">Several recipes were posted that broke the house rules. We can talk about it when the break is over.</p><p style="margin:0;font-size:15px;font-weight:600;line-height:1.5">This suspension has no end date.</p></div><p style="margin:0;text-align:center;font-size:12px;line-height:1.45;color:#b5aca1">With an end date, the title reads &quot;Your account is suspended until 12 January 2027&quot; and the line about the end date is dropped.</p>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

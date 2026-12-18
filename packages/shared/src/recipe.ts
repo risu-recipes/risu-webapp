@@ -1,0 +1,239 @@
+import { z } from "zod";
+
+export const recipeVisibilities = ["private", "household", "public"] as const;
+export type RecipeVisibility = (typeof recipeVisibilities)[number];
+
+const newId = () => crypto.randomUUID();
+// A step id becomes the step picture's file name, so ids keep to characters that are safe in a path
+const itemIdSchema = z.string().regex(/^[\w-]{1,64}$/, "Use letters, digits, - and _ only (at most 64)").default(newId);
+
+const ingredientSchema = z.object({
+  id: itemIdSchema,
+  name: z.string().max(200),
+  amount: z.number().min(0).default(0),
+  unit: z.string().max(40).default(""),
+  scales: z.boolean().optional(),
+  info: z.string().max(500).optional(),
+});
+
+/** The id is what a step picture hangs on, so it stays when steps are reordered */
+const stepSchema = z.object({
+  id: itemIdSchema,
+  text: z.string().max(5000),
+  ingredientRefs: z.array(z.string().max(64)).max(200).default([]),
+});
+
+const ingredientGroupSchema = z.object({
+  name: z.string().max(100).default(""),
+  ingredients: z.array(ingredientSchema).max(300),
+});
+
+const stepGroupSchema = z.object({
+  name: z.string().max(100).default(""),
+  steps: z.array(stepSchema).max(300),
+});
+
+const sourceSchema = z.object({
+  name: z.string().max(200).default(""),
+  url: z.string().max(2000).default(""),
+});
+
+/** BCP-47 style short code such as `en`, `de` or `pt-BR` */
+export const languageSchema = z.string().trim().regex(/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/, "Use a language code such as en or de");
+
+/**
+ * The fields of a recipe the API accepts, for a create and for a full update (PUT): every field not
+ * sent falls back to its default, so a client sends the whole recipe. Unknown fields are dropped.
+ * The checks across fields follow in `recipeInputSchema`. Labels are personal and set on their own route.
+ */
+export const recipeFieldsSchema = z.object({
+  title: z.string().trim().min(1).max(200),
+  description: z.string().max(5000).default(""),
+  language: languageSchema,
+  visibility: z.enum(recipeVisibilities).default("private"),
+  difficulty: z.number().int().min(0).max(5).default(0),
+  /** The owner's own rating; null for none */
+  rating: z.number().int().min(1).max(5).nullable().default(null),
+  /** Seconds */
+  prepTime: z.number().int().min(0).default(0),
+  /** Seconds */
+  cookingTime: z.number().int().min(0).default(0),
+  /** What the recipe makes, e.g. 4 servings */
+  amountsTo: z.object({ amount: z.number().min(0), unit: z.string().max(40).default("") }).default({ amount: 0, unit: "" }),
+  ingredientCategories: z.array(ingredientGroupSchema).max(50).default([]),
+  stepCategories: z.array(stepGroupSchema).max(50).default([]),
+  note: z.string().max(5000).default(""),
+  sources: z.array(sourceSchema).max(20).default([]),
+  /** Ids of instance categories; unknown ids are rejected by the API */
+  categoryIds: z
+    .array(z.string().min(1).max(64))
+    .max(20)
+    .default([])
+    .transform((ids) => [...new Set(ids)]),
+});
+
+const allUnique = (ids: string[]) => new Set(ids).size === ids.length;
+
+export const recipeInputSchema = recipeFieldsSchema
+  .refine((recipe) => allUnique(recipe.stepCategories.flatMap((group) => group.steps.map((step) => step.id))), {
+    path: ["stepCategories"],
+    message: "Step ids must be unique",
+  })
+  // A step points at its ingredients by id, so two with one id would make the reference ambiguous
+  .refine((recipe) => allUnique(recipe.ingredientCategories.flatMap((group) => group.ingredients.map((ingredient) => ingredient.id))), {
+    path: ["ingredientCategories"],
+    message: "Ingredient ids must be unique",
+  });
+
+export type RecipeInput = z.output<typeof recipeInputSchema>;
+
+/**
+ * Optional beside the recipe in an update: the `updatedAt` of the recipe the edit started from. When the recipe
+ * changed since, the update is refused with 409 `recipe_changed` instead of overwriting the newer version.
+ */
+export const recipeBaseSchema = z.object({ baseUpdatedAt: z.iso.datetime().optional() });
+export type Ingredient = RecipeInput["ingredientCategories"][number]["ingredients"][number];
+export type Step = RecipeInput["stepCategories"][number]["steps"][number];
+
+export interface RecipeOwner {
+  id: string;
+  /** For the profile link `/u/:username`; the placeholder of deleted accounts has a reserved one and no profile */
+  username: string;
+  /** Falls back to the account name; "Deleted user" for the placeholder of deleted accounts */
+  displayName: string;
+}
+
+/** Fields the server adds to every recipe it returns */
+export interface RecipeMeta {
+  id: string;
+  owner: RecipeOwner;
+  /** Prep plus cooking time, seconds */
+  totalTime: number;
+  /** ISO times */
+  createdAt: string;
+  updatedAt: string;
+  hasCover: boolean;
+  /** Ids of the steps that have a picture */
+  stepPictureIds: string[];
+  /** Cache-busting version of the images in URLs; 0 without any */
+  imageVersion: number;
+  /** The viewer's own labels on this recipe, never anyone else's; empty for visitors */
+  labelIds: string[];
+  /** When the viewer or a member of their household last cooked it (ISO time); null if never, and for visitors */
+  lastCookedAt: string | null;
+  /** Whether the viewer has saved this recipe (someone else's public one) */
+  saved: boolean;
+  /** Set on copies: what they were made from; null otherwise */
+  basedOn: RecipeOrigin | null;
+  community: RecipeCommunity;
+}
+
+/** What everyone rated a public recipe. Other states (private, household) show no community rating */
+export interface RecipeCommunity {
+  /** Average stars, null without ratings */
+  average: number | null;
+  count: number;
+  /** The viewer's own stars; null if not rated, for visitors and on their own recipes */
+  mine: number | null;
+}
+
+/** Body of `PUT /api/v1/recipes/:id/rating` */
+export const ratingInputSchema = z.object({
+  stars: z.number().int().min(1).max(5),
+});
+
+/** The original of a copy. Title and owner are live while the original is readable, else what it showed last */
+export interface RecipeOrigin {
+  recipeId: string;
+  ownerId: string;
+  title: string;
+  /** "Deleted user" once the owner's account is gone */
+  ownerName: string;
+  /** The owner's current username, for the profile link; null once the account is gone */
+  ownerUsername: string | null;
+  /** Whether the viewer can still open the original (it is not deleted, and still public or theirs) */
+  available: boolean;
+}
+
+/** A saved recipe that is gone or no longer public: it stays in the list as this stub */
+export interface RecipeStub {
+  id: string;
+  title: string;
+  owner: RecipeOwner;
+  available: false;
+  savedAt: string;
+}
+
+/** An entry of `GET /api/v1/saved` */
+export interface SavedRecipe {
+  recipeId: string;
+  title: string;
+  owner: RecipeOwner;
+  available: boolean;
+  savedAt: string;
+  /** When the viewer last asked the owner to make it public again; null if never */
+  requestedAt: string | null;
+}
+
+/** `GET /api/v1/recipes/:id` and the body of create and update. `rating` is the owner's: others get null */
+export type Recipe = RecipeInput & RecipeMeta;
+
+/** What a list returns: the recipe without the parts that are only needed on its page */
+export type RecipeSummary = Omit<Recipe, "ingredientCategories" | "stepCategories" | "note" | "sources">;
+
+/** `all`: the viewer's own recipes and the ones they saved (gone ones as stubs), see `source` */
+export const recipeScopes = ["mine", "household", "public", "all"] as const;
+export const recipeSources = ["own", "saved"] as const;
+/**
+ * `notCookedRecently`: never cooked first, then the one cooked longest ago (by the viewer or their household).
+ * `rating`: community average, ties by count, then newest; unrated last
+ * `relevance`: best full-text match of `q` first; without `q` it is newest
+ */
+export const recipeSorts = ["newest", "title", "totalTime", "notCookedRecently", "rating", "relevance"] as const;
+export type RecipeSort = (typeof recipeSorts)[number];
+
+export const maxRecipePageSize = 200;
+
+/** Query of `GET /api/v1/recipes` */
+export const recipeListQuerySchema = z.object({
+  scope: z.enum(recipeScopes).default("mine"),
+  sort: z.enum(recipeSorts).default("newest"),
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(maxRecipePageSize).default(50),
+  /** With scope `all`: only own or only saved recipes */
+  source: z.enum(recipeSources).optional(),
+  /** Only recipes in this category */
+  category: z.string().min(1).optional(),
+  /** Only recipes the viewer put this label on */
+  label: z.string().min(1).optional(),
+  /** Full-text search over title, description and ingredients; the last word also matches as a prefix */
+  q: z.string().trim().max(100).optional(),
+  /** Only recipes in this language */
+  language: languageSchema.optional(),
+});
+
+/** Query of `GET /api/v1/discover`: public recipes, no scope or source */
+export const discoverQuerySchema = recipeListQuerySchema.omit({ scope: true, source: true });
+export type DiscoverQuery = z.output<typeof discoverQuerySchema>;
+
+export type RecipeListQuery = z.output<typeof recipeListQuerySchema>;
+
+/** Body of `POST /api/v1/recipes/:id/cooked`; without `cookedAt` it means now. Never in the future */
+export const cookedInputSchema = z.object({
+  cookedAt: z.iso.datetime({ offset: true }).optional(),
+});
+
+/** One "cooked it" entry; the history of a recipe holds the viewer's and their household members' */
+export interface CookedEvent {
+  id: string;
+  recipeId: string;
+  userId: string;
+  /** Display name of whoever cooked it */
+  userName: string;
+  /** Their current username, for the profile link; null for the placeholder of deleted accounts */
+  username: string | null;
+  /** ISO time */
+  cookedAt: string;
+  /** Whether it is the viewer's own entry, the only kind they can delete */
+  own: boolean;
+}

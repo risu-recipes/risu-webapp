@@ -1,0 +1,779 @@
+import type { LiveEvent } from "@risu/shared/live";
+import type { MealPlanEntry, MealPlanFillResult, MealPlanInfo, MealPlanRule, MealPlanView, PlanToListResult } from "@risu/shared/mealPlan";
+import type { ShoppingList } from "@risu/shared/shopping";
+import { householdTopic, userTopic } from "@risu/shared/live";
+import { mergeItems } from "@risu/shared/shopping";
+import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
+import { eq } from "drizzle-orm";
+import { createApp } from "../app";
+import { categories, householdMembers, households, mealPlanEntries, mealPlans, mealPlanSlots, user as userTable } from "../db/schema";
+import { deleteAccount } from "../lib/auth/accounts";
+import { runDailyFill } from "../lib/mealPlan/fill";
+import { createRandom } from "../lib/mealPlan/random";
+import { createTestUser, jsonOf, request } from "../test/authHelpers";
+import { createTestContext } from "../test/createTestContext";
+
+let test: ReturnType<typeof createTestContext>;
+let app: ReturnType<typeof createApp>;
+
+beforeEach(() => {
+  test = createTestContext();
+  app = createApp(test.ctx);
+});
+
+afterEach(() => {
+  test.cleanup();
+});
+
+type TestUser = Awaited<ReturnType<typeof createTestUser>>;
+
+const base = "/api/v1/meal-plan";
+const call = (user: TestUser | undefined, path: string, method = "GET", body?: unknown) => request(app, `${base}${path}`, { method, body, cookie: user?.cookie });
+
+async function ok<T>(user: TestUser, path: string, method = "GET", body?: unknown): Promise<T> {
+  const response = await call(user, path, method, body);
+  expect(response.status).toBeLessThan(300);
+  return response.status === 204 ? (undefined as T) : ((await jsonOf(response)) as T);
+}
+
+const view = (user: TestUser, from = "2026-12-01", to = "2026-12-31") => ok<MealPlanView>(user, `?from=${from}&to=${to}`);
+const slotIds = async (user: TestUser) => Object.fromEntries((await view(user)).plan.slots.map((slot) => [slot.key ?? slot.name, slot.id])) as Record<string, string>;
+
+async function setup() {
+  const admin = await createTestUser(test.ctx, { role: "admin" });
+  return { admin, alice: await createTestUser(test.ctx), bob: await createTestUser(test.ctx) };
+}
+
+async function createRecipe(user: TestUser, overrides: Record<string, unknown> = {}) {
+  const response = await request(app, "/api/v1/recipes", {
+    method: "POST",
+    cookie: user.cookie,
+    body: {
+      title: "Bread",
+      language: "en",
+      amountsTo: { amount: 4, unit: "servings" },
+      ingredientCategories: [{ name: "", ingredients: [{ id: "flour", name: "Flour", amount: 200, unit: "g" }] }],
+      ...overrides,
+    },
+  });
+  expect(response.status).toBe(201);
+  return (await jsonOf(response)) as { id: string; title: string };
+}
+
+async function newCategory(admin: TestUser, name: string) {
+  const response = await request(app, "/api/v1/admin/categories", { method: "POST", body: { name }, cookie: admin.cookie });
+  expect(response.status).toBe(201);
+  return (await jsonOf(response)) as { id: string };
+}
+
+function household(members: TestUser[], timezone = "UTC") {
+  test.ctx.db.insert(households).values({ id: "h", name: "Home", managerUserId: members[0].id, timezone }).run();
+  test.ctx.db.insert(householdMembers).values(members.map((member) => ({ householdId: "h", userId: member.id }))).run();
+}
+
+const leaveHousehold = (user: TestUser) => test.ctx.db.delete(householdMembers).where(eq(householdMembers.userId, user.id)).run();
+
+const putEntry = (user: TestUser, date: string, slotId: string, content: Record<string, unknown>) => ok<MealPlanEntry>(user, "/entries", "POST", { date, slotId, ...content });
+const rule = (slotId: string, overrides: Record<string, unknown> = {}) => ({ name: "Any", slotIds: [slotId], weekdays: [1, 2, 3, 4, 5, 6, 7], ...overrides });
+const newRule = (user: TestUser, body: unknown) => ok<MealPlanRule>(user, "/rules", "POST", body);
+const entriesOf = (user: TestUser, from: string, to: string) => view(user, from, to).then((result) => result.entries);
+
+describe("access", () => {
+  it("answers 401 to visitors and 403 to banned users on every route", async () => {
+    const banned = await createTestUser(test.ctx, { role: "admin", banned: true });
+    const routes: [string, string, unknown?][] = [
+      ["?from=2026-12-01&to=2026-12-07", "GET"],
+      ["/slots", "PUT", { slots: [{ name: "x" }] }],
+      ["/settings", "PATCH", { fillDays: 3 }],
+      ["/rules", "GET"],
+      ["/rules", "POST", rule("s")],
+      ["/rules/preview", "POST", rule("s")],
+      ["/rules/r", "PUT", rule("s")],
+      ["/rules/r", "DELETE"],
+      ["/entries", "POST", { date: "2026-12-01", slotId: "s", title: "x" }],
+      ["/entries/e", "PATCH", { note: "x" }],
+      ["/entries/e", "DELETE"],
+      ["/entries/e/reroll", "POST"],
+      ["/fill", "POST", {}],
+      ["/shopping-list", "POST", { from: "2026-12-01", to: "2026-12-02" }],
+    ];
+    for (const [path, method, body] of routes) {
+      expect((await call(undefined, path, method, body)).status).toBe(401);
+      expect((await call(banned, path, method, body)).status).toBe(403);
+    }
+  });
+
+  it("keeps plans apart: another user's entry, rule and slot are 404 or 400", async () => {
+    const { alice, bob } = await setup();
+    const aliceSlots = await slotIds(alice);
+    const entry = await putEntry(alice, "2026-12-01", aliceSlots.dinner, { title: "Soup" });
+    const created = await newRule(alice, rule(aliceSlots.dinner));
+    await view(bob);
+    expect((await call(bob, `/entries/${entry.id}`, "PATCH", { note: "x" })).status).toBe(404);
+    expect((await call(bob, `/entries/${entry.id}`, "DELETE")).status).toBe(404);
+    expect((await call(bob, `/entries/${entry.id}/reroll`, "POST")).status).toBe(404);
+    expect((await call(bob, `/rules/${created.id}`, "DELETE")).status).toBe(404);
+    expect((await call(bob, "/entries", "POST", { date: "2026-12-01", slotId: aliceSlots.dinner, title: "x" })).status).toBe(400);
+    expect(await entriesOf(bob, "2026-12-01", "2026-12-31")).toEqual([]);
+  });
+});
+
+describe("the plan and its slots", () => {
+  it("starts with breakfast, lunch and dinner in the user's time zone", async () => {
+    const { alice } = await setup();
+    test.ctx.db.update(userTable).set({ timezone: "Europe/Berlin" }).where(eq(userTable.id, alice.id)).run();
+    const { plan } = await view(alice);
+    expect(plan.slots.map((slot) => [slot.name, slot.key, slot.position])).toEqual([["Breakfast", "breakfast", 0], ["Lunch", "lunch", 1], ["Dinner", "dinner", 2]]);
+    expect(plan).toMatchObject({ household: null, timezone: "Europe/Berlin", fillDays: 7, version: 0 });
+    expect(plan.today).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+
+  it("falls back to the server's time zone when the stored one is unknown", async () => {
+    const { alice } = await setup();
+    test.ctx.db.update(userTable).set({ timezone: "Mars/Olympus_Mons" }).where(eq(userTable.id, alice.id)).run();
+    expect((await view(alice)).plan.timezone).toBe(test.ctx.config.server.timezone);
+  });
+
+  it("makes one rule per slot from the categories named like a default one, in any language", async () => {
+    const { admin, alice } = await setup();
+    test.ctx.db.delete(categories).run();
+    const dinner = await newCategory(admin, "Dinner");
+    const dinner2 = await newCategory(admin, "abendessen");
+    const breakfast = await newCategory(admin, "Frühstück");
+    await newCategory(admin, "Cake");
+    await newCategory(admin, "Dessert");
+    const { rules } = await ok<{ rules: MealPlanRule[] }>(alice, "/rules");
+    const slots = await slotIds(alice);
+    expect(rules.map((entry) => [entry.name, entry.slotIds, [...entry.categoryIds].sort()])).toEqual([
+      ["Breakfast", [slots.breakfast], [breakfast.id]],
+      ["Dinner", [slots.dinner], [dinner.id, dinner2.id].sort()],
+    ]);
+    expect(rules[0]).toMatchObject({ weekdays: [1, 2, 3, 4, 5, 6, 7], noRepeatDays: 7, labelScope: "household", broken: false });
+  });
+
+  it("renames, adds, reorders and removes slots, keeping ids", async () => {
+    const { alice } = await setup();
+    const slots = await slotIds(alice);
+    await putEntry(alice, "2026-12-01", slots.lunch, { title: "Soup" });
+    const { slots: all } = (await view(alice)).plan;
+    const result = await ok<MealPlanInfo>(alice, "/slots", "PUT", {
+      slots: [{ name: "Snack" }, { id: slots.dinner, name: "Dinner" }, { id: slots.breakfast, name: "Brunch" }],
+    });
+    expect(result.slots.map((slot) => [slot.name, slot.key])).toEqual([["Snack", null], ["Dinner", "dinner"], ["Brunch", null]]);
+    expect(result.slots[1].id).toBe(slots.dinner);
+    expect(all).toHaveLength(3);
+    // the lunch slot is gone with its entry
+    expect(await entriesOf(alice, "2026-12-01", "2026-12-31")).toEqual([]);
+  });
+
+  it("removes a deleted slot from the rules that used it", async () => {
+    const { alice } = await setup();
+    const slots = await slotIds(alice);
+    const both = await newRule(alice, rule(slots.lunch, { slotIds: [slots.lunch, slots.dinner] }));
+    const only = await newRule(alice, rule(slots.lunch));
+    await ok(alice, "/slots", "PUT", { slots: [{ id: slots.dinner, name: "Dinner" }] });
+    const { rules } = await ok<{ rules: MealPlanRule[] }>(alice, "/rules");
+    expect(rules.find((entry) => entry.id === both.id)?.slotIds).toEqual([slots.dinner]);
+    expect(rules.find((entry) => entry.id === only.id)).toMatchObject({ slotIds: [], broken: true, matchCount: 0 });
+  });
+
+  it("rejects unknown and repeated slot ids, an empty list and too many slots", async () => {
+    const { alice } = await setup();
+    const slots = await slotIds(alice);
+    for (const body of [{ slots: [{ id: "nope", name: "x" }] }, { slots: [{ id: slots.lunch, name: "a" }, { id: slots.lunch, name: "b" }] }, { slots: [] }, { slots: Array.from({ length: 9 }, (_, i) => ({ name: `s${i}` })) }]) {
+      expect((await call(alice, "/slots", "PUT", body)).status).toBe(400);
+    }
+  });
+
+  it("changes the fill-ahead days", async () => {
+    const { alice } = await setup();
+    expect((await ok<MealPlanInfo>(alice, "/settings", "PATCH", { fillDays: 14 })).fillDays).toBe(14);
+    expect((await call(alice, "/settings", "PATCH", { fillDays: 0 })).status).toBe(400);
+    expect((await call(alice, "/settings", "PATCH", { fillDays: 29 })).status).toBe(400);
+  });
+});
+
+describe("entries", () => {
+  it("plans a recipe with servings and a note, and a manual text", async () => {
+    const { alice } = await setup();
+    const slots = await slotIds(alice);
+    const recipe = await createRecipe(alice, { title: "Lentil soup", prepTime: 600, cookingTime: 1200, difficulty: 2 });
+    const planned = await putEntry(alice, "2026-12-16", slots.dinner, { recipeId: recipe.id, servings: 6, note: "for guests" });
+    const text = await putEntry(alice, "2026-12-16", slots.lunch, { title: "Leftovers" });
+    expect(planned).toMatchObject({ title: "Lentil soup", recipeId: recipe.id, available: true, servings: 6, note: "for guests", source: { type: "manual", ruleId: null }, addedBy: { userId: alice.id } });
+    expect(planned.recipe).toMatchObject({ title: "Lentil soup", totalTime: 1800, difficulty: 2, servings: 4, hasCover: false });
+    expect(text).toMatchObject({ title: "Leftovers", recipeId: null, available: true, recipe: null, servings: null });
+    expect((await entriesOf(alice, "2026-12-16", "2026-12-16")).map((entry) => entry.title)).toEqual(["Leftovers", "Lentil soup"]);
+  });
+
+  it("replaces what a slot holds", async () => {
+    const { alice } = await setup();
+    const slots = await slotIds(alice);
+    await putEntry(alice, "2026-12-16", slots.dinner, { title: "Soup" });
+    await putEntry(alice, "2026-12-16", slots.dinner, { title: "Pizza" });
+    expect((await entriesOf(alice, "2026-12-16", "2026-12-16")).map((entry) => entry.title)).toEqual(["Pizza"]);
+  });
+
+  it("answers 400 for bad bodies and 404 for unknown recipes", async () => {
+    const { alice, bob } = await setup();
+    const slots = await slotIds(alice);
+    const secret = await createRecipe(bob, { visibility: "private" });
+    for (const body of [{ date: "2026-12-16", slotId: slots.dinner }, { date: "2026-12-16", slotId: slots.dinner, title: "x", recipeId: "r" }, { date: "16.12.2026", slotId: slots.dinner, title: "x" }, { date: "2026-12-16", slotId: "nope", title: "x" }]) {
+      expect((await call(alice, "/entries", "POST", body)).status).toBe(400);
+    }
+    expect((await call(alice, "/entries", "POST", { date: "2026-12-16", slotId: slots.dinner, recipeId: secret.id })).status).toBe(404);
+    expect((await call(alice, "/entries", "POST", { date: "2026-12-16", slotId: slots.dinner, recipeId: "missing" })).status).toBe(404);
+  });
+
+  it("edits servings and note, and swaps the recipe", async () => {
+    const { alice } = await setup();
+    const slots = await slotIds(alice);
+    const soup = await createRecipe(alice, { title: "Soup" });
+    const bread = await createRecipe(alice, { title: "Bread" });
+    const entry = await putEntry(alice, "2026-12-16", slots.dinner, { recipeId: soup.id });
+    const edited = await ok<MealPlanEntry>(alice, `/entries/${entry.id}`, "PATCH", { servings: 3, note: "less salt", recipeId: bread.id });
+    expect(edited).toMatchObject({ id: entry.id, title: "Bread", recipeId: bread.id, servings: 3, note: "less salt" });
+    expect(await ok<MealPlanEntry>(alice, `/entries/${entry.id}`, "PATCH", { title: "Takeaway", servings: null })).toMatchObject({ recipeId: null, title: "Takeaway", servings: null });
+  });
+
+  it("moves an entry to a free slot and leaves the old one empty for good", async () => {
+    const { alice } = await setup();
+    const slots = await slotIds(alice);
+    const entry = await putEntry(alice, "2026-12-16", slots.dinner, { title: "Soup" });
+    await ok(alice, `/entries/${entry.id}`, "PATCH", { date: "2026-12-17", slotId: slots.lunch });
+    expect(await entriesOf(alice, "2026-12-16", "2026-12-17")).toMatchObject([{ id: entry.id, date: "2026-12-17", slotId: slots.lunch }]);
+    // the old slot is marked as emptied, so a fill leaves it alone
+    const marks = test.ctx.db.select().from(mealPlanEntries).where(eq(mealPlanEntries.cleared, true)).all();
+    expect(marks.map((mark) => [mark.date, mark.slotId])).toEqual([["2026-12-16", slots.dinner]]);
+  });
+
+  it("swaps with the entry it is moved onto", async () => {
+    const { alice } = await setup();
+    const slots = await slotIds(alice);
+    const first = await putEntry(alice, "2026-12-16", slots.dinner, { title: "Soup" });
+    const second = await putEntry(alice, "2026-12-17", slots.dinner, { title: "Pizza" });
+    await ok(alice, `/entries/${first.id}`, "PATCH", { date: "2026-12-17" });
+    const entries = await entriesOf(alice, "2026-12-16", "2026-12-17");
+    expect(entries.map((entry) => [entry.date, entry.title, entry.id])).toEqual([["2026-12-16", "Pizza", second.id], ["2026-12-17", "Soup", first.id]]);
+  });
+
+  it("clears a slot, shows nothing there and tolerates a second clear", async () => {
+    const { alice } = await setup();
+    const slots = await slotIds(alice);
+    const entry = await putEntry(alice, "2026-12-16", slots.dinner, { title: "Soup" });
+    expect((await call(alice, `/entries/${entry.id}`, "DELETE")).status).toBe(204);
+    expect((await call(alice, `/entries/${entry.id}`, "DELETE")).status).toBe(204);
+    expect(await entriesOf(alice, "2026-12-16", "2026-12-16")).toEqual([]);
+    expect((await call(alice, `/entries/${entry.id}`, "PATCH", { note: "x" })).status).toBe(404);
+    // a new entry can go there again
+    await putEntry(alice, "2026-12-16", slots.dinner, { title: "Pizza" });
+    expect(await entriesOf(alice, "2026-12-16", "2026-12-16")).toHaveLength(1);
+  });
+});
+
+describe("range queries", () => {
+  it("returns week and month ranges, also across month and year ends, in date and slot order", async () => {
+    const { alice } = await setup();
+    const slots = await slotIds(alice);
+    for (const [date, slot] of [["2026-12-30", "dinner"], ["2026-12-31", "breakfast"], ["2027-01-01", "lunch"], ["2027-01-01", "breakfast"], ["2027-02-01", "dinner"]] as const) {
+      await putEntry(alice, date, slots[slot], { title: `${date} ${slot}` });
+    }
+    expect((await entriesOf(alice, "2026-12-28", "2027-01-03")).map((entry) => entry.title)).toEqual(["2026-12-30 dinner", "2026-12-31 breakfast", "2027-01-01 breakfast", "2027-01-01 lunch"]);
+    expect(await entriesOf(alice, "2027-01-01", "2027-01-31")).toHaveLength(2);
+    expect(await entriesOf(alice, "2027-02-01", "2027-02-01")).toHaveLength(1);
+    expect((await view(alice, "2026-12-28", "2027-01-03")).from).toBe("2026-12-28");
+  });
+
+  it("rejects missing, reversed, invalid and oversized ranges", async () => {
+    const { alice } = await setup();
+    for (const query of ["", "?from=2026-12-01", "?from=2026-12-10&to=2026-12-01", "?from=2026-02-30&to=2026-03-02", "?from=2026-01-01&to=2026-12-31"]) {
+      expect((await call(alice, query)).status).toBe(400);
+    }
+  });
+});
+
+describe("rules", () => {
+  it("creates, lists, replaces and deletes a rule and checks what it refers to", async () => {
+    const { admin, alice } = await setup();
+    const slots = await slotIds(alice);
+    const soup = await newCategory(admin, "Soup");
+    const created = await newRule(alice, rule(slots.dinner, { name: "Soup night", weekdays: [3, 1], categoryIds: [soup.id], maxTotalMinutes: 30, noRepeatDays: 14 }));
+    expect(created).toMatchObject({ name: "Soup night", weekdays: [1, 3], categoryIds: [soup.id], maxTotalMinutes: 30, noRepeatDays: 14, createdBy: alice.id, matchCount: 0, broken: false });
+    const replaced = await ok<MealPlanRule>(alice, `/rules/${created.id}`, "PUT", rule(slots.lunch, { name: "Soup lunch" }));
+    expect(replaced).toMatchObject({ id: created.id, name: "Soup lunch", slotIds: [slots.lunch], categoryIds: [], maxTotalMinutes: null });
+    expect((await call(alice, "/rules", "POST", rule("nope"))).status).toBe(400);
+    expect((await call(alice, "/rules", "POST", rule(slots.dinner, { categoryIds: ["nope"] }))).status).toBe(400);
+    expect((await call(alice, "/rules", "POST", rule(slots.dinner, { labelId: "nope" }))).status).toBe(400);
+    expect((await call(alice, `/rules/${created.id}`, "DELETE")).status).toBe(204);
+    expect((await call(alice, `/rules/${created.id}`, "DELETE")).status).toBe(404);
+  });
+
+  it("counts the matching recipes and previews filters", async () => {
+    const { admin, alice } = await setup();
+    const slots = await slotIds(alice);
+    const soup = await newCategory(admin, "Soup");
+    await createRecipe(alice, { title: "Quick soup", categoryIds: [soup.id], cookingTime: 600 });
+    await createRecipe(alice, { title: "Slow soup", categoryIds: [soup.id], cookingTime: 7200 });
+    await createRecipe(alice, { title: "Cake" });
+    const body = rule(slots.dinner, { categoryIds: [soup.id], maxTotalMinutes: 30 });
+    expect(await ok(alice, "/rules/preview", "POST", body)).toEqual({ matchCount: 1 });
+    expect(await ok(alice, "/rules/preview", "POST", { ...rule(slots.dinner), name: undefined })).toEqual({ matchCount: 3 });
+    expect((await newRule(alice, body)).matchCount).toBe(1);
+  });
+
+  it("filters by the label of the household or only the rule creator's", async () => {
+    const { admin, alice, bob } = await setup();
+    household([alice, bob]);
+    const slots = await slotIds(alice);
+    const label = (await jsonOf(await request(app, "/api/v1/admin/labels", { method: "POST", body: { text: "Try", color: "coral", icon: "heart" }, cookie: admin.cookie }))) as { id: string };
+    const recipe = await createRecipe(bob, { visibility: "household" });
+    await request(app, `/api/v1/recipes/${recipe.id}/labels`, { method: "PUT", body: { labelIds: [label.id] }, cookie: bob.cookie });
+    const anyone = await newRule(alice, rule(slots.dinner, { labelId: label.id }));
+    const mine = await newRule(alice, rule(slots.dinner, { labelId: label.id, labelScope: "mine" }));
+    const theirs = await newRule(bob, rule(slots.dinner, { labelId: label.id, labelScope: "mine" }));
+    expect([anyone.matchCount, mine.matchCount, theirs.matchCount]).toEqual([1, 0, 1]);
+  });
+
+  it("flags a rule whose category was deleted and lets it match nothing", async () => {
+    const { admin, alice } = await setup();
+    const slots = await slotIds(alice);
+    const soup = await newCategory(admin, "Soup");
+    const pasta = await newCategory(admin, "Pasta");
+    await createRecipe(alice, { categoryIds: [soup.id] });
+    const only = await newRule(alice, rule(slots.dinner, { categoryIds: [soup.id] }));
+    const both = await newRule(alice, rule(slots.dinner, { categoryIds: [soup.id, pasta.id] }));
+    await request(app, `/api/v1/admin/categories/${soup.id}`, { method: "DELETE", cookie: admin.cookie });
+    const { rules } = await ok<{ rules: MealPlanRule[] }>(alice, "/rules");
+    expect(rules.find((entry) => entry.id === only.id)).toMatchObject({ broken: true, matchCount: 0 });
+    expect(rules.find((entry) => entry.id === both.id)).toMatchObject({ broken: true, categoryIds: [soup.id, pasta.id] });
+    const fill = await ok<MealPlanFillResult>(alice, "/fill", "POST", { from: "2026-12-14", to: "2026-12-14" });
+    expect(fill.entries).toEqual([]);
+  });
+});
+
+describe("filling", () => {
+  it("fills a range from the rules, names the rule, and leaves manual entries alone", async () => {
+    const { alice } = await setup();
+    const slots = await slotIds(alice);
+    await createRecipe(alice, { title: "Soup" });
+    await createRecipe(alice, { title: "Pizza" });
+    await newRule(alice, rule(slots.dinner, { name: "Dinners" }));
+    const manual = await putEntry(alice, "2026-12-15", slots.dinner, { title: "Restaurant" });
+    const result = await ok<MealPlanFillResult>(alice, "/fill", "POST", { from: "2026-12-14", to: "2026-12-16" });
+    expect(result.filled).toBe(2);
+    expect(result.entries.map((entry) => [entry.date, entry.source.type])).toEqual([["2026-12-14", "rule"], ["2026-12-15", "manual"], ["2026-12-16", "rule"]]);
+    expect(result.entries[0].source).toMatchObject({ ruleName: "Dinners" });
+    expect(result.entries[1].id).toBe(manual.id);
+    expect(result.entries[0].addedBy).toBeNull();
+    expect(result.plan.version).toBeGreaterThan(0);
+  });
+
+  it("is idempotent and does not refill a cleared slot", async () => {
+    const { alice } = await setup();
+    const slots = await slotIds(alice);
+    await createRecipe(alice);
+    await newRule(alice, rule(slots.dinner));
+    const first = await ok<MealPlanFillResult>(alice, "/fill", "POST", { from: "2026-12-14", to: "2026-12-16" });
+    const again = await ok<MealPlanFillResult>(alice, "/fill", "POST", { from: "2026-12-14", to: "2026-12-16" });
+    expect([first.filled, again.filled]).toEqual([3, 0]);
+    expect(again.entries.map((entry) => entry.id)).toEqual(first.entries.map((entry) => entry.id));
+    await ok(alice, `/entries/${first.entries[1].id}`, "DELETE");
+    expect((await ok<MealPlanFillResult>(alice, "/fill", "POST", { from: "2026-12-14", to: "2026-12-16" })).entries).toHaveLength(2);
+  });
+
+  it("regenerates what rules filled and the emptied slots, but never manual entries", async () => {
+    const { alice } = await setup();
+    const slots = await slotIds(alice);
+    await createRecipe(alice);
+    await newRule(alice, rule(slots.dinner));
+    const manual = await putEntry(alice, "2026-12-14", slots.dinner, { title: "Restaurant" });
+    const first = await ok<MealPlanFillResult>(alice, "/fill", "POST", { from: "2026-12-14", to: "2026-12-16" });
+    await ok(alice, `/entries/${first.entries[2].id}`, "DELETE");
+    const second = await ok<MealPlanFillResult>(alice, "/fill", "POST", { from: "2026-12-14", to: "2026-12-16", regenerate: true });
+    expect(second.filled).toBe(2);
+    expect(second.entries).toHaveLength(3);
+    expect(second.entries[0].id).toBe(manual.id);
+    expect(second.entries[1].id).not.toBe(first.entries[1].id);
+  });
+
+  it("keeps rule picks someone edited or moved when regenerating, and re-rolled ones count as untouched", async () => {
+    const { alice } = await setup();
+    const slots = await slotIds(alice);
+    await createRecipe(alice);
+    await createRecipe(alice, { title: "Soup" });
+    await newRule(alice, rule(slots.dinner));
+    const first = await ok<MealPlanFillResult>(alice, "/fill", "POST", { from: "2026-12-14", to: "2026-12-17" });
+    const [edited, moved, rerolled, untouched] = first.entries;
+    await ok(alice, `/entries/${edited.id}`, "PATCH", { servings: 6 });
+    await ok(alice, `/entries/${moved.id}`, "PATCH", { slotId: slots.lunch });
+    await ok(alice, `/entries/${rerolled.id}`, "PATCH", { note: "Double it" });
+    await ok(alice, `/entries/${rerolled.id}/reroll`, "POST");
+    const second = await ok<MealPlanFillResult>(alice, "/fill", "POST", { from: "2026-12-14", to: "2026-12-17", regenerate: true });
+    const ids = second.entries.map((entry) => entry.id);
+    expect(ids).toContain(edited.id);
+    expect(ids).toContain(moved.id);
+    expect(ids).not.toContain(rerolled.id);
+    expect(ids).not.toContain(untouched.id);
+    expect(second.entries.find((entry) => entry.id === edited.id)?.servings).toBe(6);
+    expect(second.entries.find((entry) => entry.id === moved.id)?.slotId).toBe(slots.lunch);
+  });
+
+  it("fills today and the next days by default, as many as the plan looks ahead", async () => {
+    const { alice } = await setup();
+    const slots = await slotIds(alice);
+    await createRecipe(alice);
+    await newRule(alice, rule(slots.dinner));
+    await ok(alice, "/settings", "PATCH", { fillDays: 3 });
+    const result = await ok<MealPlanFillResult>(alice, "/fill", "POST");
+    expect(result.filled).toBe(3);
+    expect(result.entries[0].date).toBe(result.plan.today);
+  });
+
+  it("only draws from recipes the plan may see: not other people's private or unsaved ones", async () => {
+    const { alice, bob } = await setup();
+    const slots = await slotIds(alice);
+    await createRecipe(bob, { title: "Bob's private", visibility: "private" });
+    await createRecipe(bob, { title: "Bob's household", visibility: "household" });
+    const pub = await createRecipe(bob, { title: "Bob's public", visibility: "public" });
+    await createRecipe(alice, { title: "Mine" });
+    await newRule(alice, rule(slots.dinner));
+    expect((await ok<MealPlanFillResult>(alice, "/fill", "POST", { from: "2026-12-14", to: "2026-12-14" })).entries.map((entry) => entry.title)).toEqual(["Mine"]);
+    // saving the public recipe adds it to the pool
+    await request(app, `/api/v1/recipes/${pub.id}/save`, { method: "PUT", cookie: alice.cookie });
+    expect(await ok(alice, "/rules/preview", "POST", rule(slots.dinner))).toEqual({ matchCount: 2 });
+  });
+
+  it("re-rolls an entry to another recipe of the rule's pool, or answers 409", async () => {
+    const { alice } = await setup();
+    const slots = await slotIds(alice);
+    const soup = await createRecipe(alice, { title: "Soup" });
+    await newRule(alice, rule(slots.dinner, { name: "Dinners" }));
+    const entry = await putEntry(alice, "2026-12-14", slots.dinner, { recipeId: soup.id, servings: 2 });
+    expect((await call(alice, `/entries/${entry.id}/reroll`, "POST")).status).toBe(409);
+    await createRecipe(alice, { title: "Pizza" });
+    const rolled = await ok<MealPlanEntry>(alice, `/entries/${entry.id}/reroll`, "POST");
+    expect(rolled).toMatchObject({ id: entry.id, title: "Pizza", servings: null, source: { type: "rule", ruleName: "Dinners" } });
+  });
+
+  it("rejects a bad range", async () => {
+    const { alice } = await setup();
+    for (const body of [{ from: "2026-12-14" }, { from: "2026-12-16", to: "2026-12-14" }, { from: "2026-01-01", to: "2026-12-31" }]) {
+      expect((await call(alice, "/fill", "POST", body)).status).toBe(400);
+    }
+  });
+});
+
+describe("the daily fill", () => {
+  async function planWithRule(user: TestUser) {
+    const slots = await slotIds(user);
+    await createRecipe(user, { title: "Soup", visibility: "household" });
+    await createRecipe(user, { title: "Pizza", visibility: "household" });
+    await newRule(user, rule(slots.dinner));
+    return slots;
+  }
+
+  it("fills the next days once a day, without overwriting, and again on the next day", async () => {
+    const { alice } = await setup();
+    const slots = await planWithRule(alice);
+    await ok(alice, "/settings", "PATCH", { fillDays: 3 });
+    const manual = await putEntry(alice, "2026-12-17", slots.dinner, { title: "Restaurant" });
+    const noon = new Date("2026-12-16T12:00:00Z");
+    expect(runDailyFill(test.ctx, noon, createRandom(1))).toBe(1);
+    expect((await entriesOf(alice, "2026-12-16", "2026-12-20")).map((entry) => [entry.date, entry.title === "Restaurant"])).toEqual([["2026-12-16", false], ["2026-12-17", true], ["2026-12-18", false]]);
+    // later the same day: nothing, even after someone emptied a slot
+    const [first] = await entriesOf(alice, "2026-12-16", "2026-12-16");
+    await ok(alice, `/entries/${first.id}`, "DELETE");
+    expect(runDailyFill(test.ctx, new Date("2026-12-16T22:00:00Z"), createRandom(2))).toBe(0);
+    expect(await entriesOf(alice, "2026-12-16", "2026-12-16")).toEqual([]);
+    // the next day adds the new day at the end
+    expect(runDailyFill(test.ctx, new Date("2026-12-17T01:00:00Z"), createRandom(3))).toBe(1);
+    expect((await entriesOf(alice, "2026-12-17", "2026-12-20")).map((entry) => entry.date)).toEqual(["2026-12-17", "2026-12-18", "2026-12-19"]);
+    expect((await entriesOf(alice, "2026-12-17", "2026-12-17"))[0].id).toBe(manual.id);
+  });
+
+  it("uses the plan's time zone to decide what today is", async () => {
+    const { alice } = await setup();
+    await planWithRule(alice);
+    await ok(alice, "/settings", "PATCH", { fillDays: 1 });
+    test.ctx.db.update(userTable).set({ timezone: "Pacific/Kiritimati" }).where(eq(userTable.id, alice.id)).run();
+    // 12:00 UTC on the 16th is already the 17th, 02:00, on Kiritimati (UTC+14)
+    runDailyFill(test.ctx, new Date("2026-12-16T12:00:00Z"), createRandom(1));
+    expect((await entriesOf(alice, "2026-12-15", "2026-12-18")).map((entry) => entry.date)).toEqual(["2026-12-17"]);
+    // for the same instant UTC users are still on the 16th, and a household zone beats a member's own
+    const bob = await createTestUser(test.ctx);
+    await planWithRule(bob);
+    await ok(bob, "/settings", "PATCH", { fillDays: 1 });
+    runDailyFill(test.ctx, new Date("2026-12-16T12:00:00Z"), createRandom(1));
+    expect((await entriesOf(bob, "2026-12-15", "2026-12-18")).map((entry) => entry.date)).toEqual(["2026-12-16"]);
+  });
+
+  it("uses the household's time zone for its plan", async () => {
+    const { alice, bob } = await setup();
+    household([alice, bob], "Pacific/Kiritimati");
+    await planWithRule(alice);
+    await ok(alice, "/settings", "PATCH", { fillDays: 1 });
+    runDailyFill(test.ctx, new Date("2026-12-16T12:00:00Z"), createRandom(1));
+    expect((await entriesOf(bob, "2026-12-15", "2026-12-18")).map((entry) => entry.date)).toEqual(["2026-12-17"]);
+  });
+
+  it("keeps filling the other plans when one plan fails", async () => {
+    const { alice, bob } = await setup();
+    const broken = await planWithRule(alice);
+    await planWithRule(bob);
+    test.ctx.db.$client.run("UPDATE meal_plan_rules SET weekdays = 'not json' WHERE slot_ids LIKE ?", [`%${broken.dinner}%`]);
+    const logged = spyOn(console, "error").mockImplementation(() => {});
+    try {
+      expect(runDailyFill(test.ctx, new Date("2026-12-16T12:00:00Z"), createRandom(1))).toBe(1);
+      expect(logged).toHaveBeenCalledTimes(1);
+    } finally {
+      logged.mockRestore();
+    }
+    expect((await entriesOf(bob, "2026-12-16", "2026-12-16")).length).toBe(1);
+  });
+
+  it("leaves a user's own plan alone while they are in a household", async () => {
+    const { alice, bob } = await setup();
+    await planWithRule(alice);
+    household([alice, bob]);
+    expect(runDailyFill(test.ctx, new Date("2026-12-16T12:00:00Z"), createRandom(1))).toBe(0);
+    leaveHousehold(alice);
+    expect(runDailyFill(test.ctx, new Date("2026-12-16T12:00:00Z"), createRandom(1))).toBe(1);
+  });
+});
+
+describe("adding a range to the shopping list", () => {
+  const list = async (user: TestUser) => (await jsonOf(await request(app, "/api/v1/shopping-list", { cookie: user.cookie }))) as ShoppingList;
+
+  it("adds each planned recipe scaled to its servings and merges equal ingredients", async () => {
+    const { alice } = await setup();
+    const slots = await slotIds(alice);
+    const bread = await createRecipe(alice, { title: "Bread" });
+    const cake = await createRecipe(alice, { title: "Cake", amountsTo: { amount: 2, unit: "servings" }, ingredientCategories: [{ name: "", ingredients: [{ id: "f", name: "flour", amount: 100, unit: "g" }, { id: "e", name: "Egg", amount: 2, unit: "" }] }] });
+    await putEntry(alice, "2026-12-16", slots.dinner, { recipeId: bread.id, servings: 8 });
+    await putEntry(alice, "2026-12-17", slots.dinner, { recipeId: cake.id });
+    await putEntry(alice, "2026-12-18", slots.dinner, { recipeId: bread.id, servings: 2 });
+    await putEntry(alice, "2026-12-30", slots.dinner, { recipeId: cake.id });
+    const result = await ok<PlanToListResult>(alice, "/shopping-list", "POST", { from: "2026-12-16", to: "2026-12-18" });
+    expect(result.added).toEqual([
+      { recipeId: bread.id, title: "Bread", servings: 10, amountMultiplier: 2.5, ingredientCount: 1 },
+      { recipeId: cake.id, title: "Cake", servings: 2, amountMultiplier: 1, ingredientCount: 2 },
+    ]);
+    expect(result.skipped).toEqual([]);
+    const onList = await list(alice);
+    expect(onList.recipes.map((group) => [group.recipeTitle, group.amountMultiplier])).toEqual([["Bread", 2.5], ["Cake", 1]]);
+    expect(mergeItems(onList).lines.find((line) => line.name.toLowerCase() === "flour")).toMatchObject({ amount: 600, unit: "g" });
+  });
+
+  it("adds the servings of a second range to the recipe already on the list, unticking what scales", async () => {
+    const { alice } = await setup();
+    const slots = await slotIds(alice);
+    const bread = await createRecipe(alice, { ingredientCategories: [{ name: "", ingredients: [{ id: "flour", name: "Flour", amount: 200, unit: "g" }, { id: "pan", name: "Pan", amount: 1, unit: "", scales: false }] }] });
+    await putEntry(alice, "2026-12-16", slots.dinner, { recipeId: bread.id });
+    await putEntry(alice, "2026-12-23", slots.dinner, { recipeId: bread.id, servings: 2 });
+    await ok(alice, "/shopping-list", "POST", { from: "2026-12-14", to: "2026-12-20" });
+    const first = await list(alice);
+    const ids = first.recipes[0].items.map((item) => item.id);
+    await request(app, "/api/v1/shopping-list/items/check", { method: "POST", cookie: alice.cookie, body: { ids, checked: true } });
+    const result = await ok<PlanToListResult>(alice, "/shopping-list", "POST", { from: "2026-12-21", to: "2026-12-27" });
+    expect(result.added).toEqual([expect.objectContaining({ recipeId: bread.id, servings: 2, amountMultiplier: 0.5 })]);
+    const onList = await list(alice);
+    expect(onList.recipes).toHaveLength(1);
+    expect(onList.recipes[0]).toMatchObject({ id: first.recipes[0].id, amountMultiplier: 1.5 });
+    expect(onList.recipes[0].items.map((item) => [item.name, item.checked])).toEqual([["Flour", false], ["Pan", true]]);
+  });
+
+  it("adds a recipe written without servings as it is", async () => {
+    const { alice } = await setup();
+    const slots = await slotIds(alice);
+    const soup = await createRecipe(alice, { title: "Soup", amountsTo: { amount: 0, unit: "servings" } });
+    await putEntry(alice, "2026-12-16", slots.dinner, { recipeId: soup.id });
+    const result = await ok<PlanToListResult>(alice, "/shopping-list", "POST", { from: "2026-12-16", to: "2026-12-16" });
+    expect(result.added).toEqual([expect.objectContaining({ recipeId: soup.id, amountMultiplier: 1 })]);
+    expect((await list(alice)).recipes.map((group) => group.amountMultiplier)).toEqual([1]);
+  });
+
+  it("takes servings per recipe from the request when given", async () => {
+    const { alice } = await setup();
+    const slots = await slotIds(alice);
+    const bread = await createRecipe(alice);
+    await putEntry(alice, "2026-12-16", slots.dinner, { recipeId: bread.id });
+    const result = await ok<PlanToListResult>(alice, "/shopping-list", "POST", { from: "2026-12-16", to: "2026-12-16", servings: [{ recipeId: bread.id, servings: 2 }] });
+    expect(result.added[0]).toMatchObject({ servings: 2, amountMultiplier: 0.5 });
+  });
+
+  it("skips manual texts and recipes that are gone or no longer readable, and changes nothing if none is left", async () => {
+    const { alice, bob } = await setup();
+    household([alice, bob]);
+    const slots = await slotIds(alice);
+    const gone = await createRecipe(alice, { title: "Gone", visibility: "household" });
+    await putEntry(alice, "2026-12-16", slots.dinner, { recipeId: gone.id });
+    await putEntry(alice, "2026-12-16", slots.lunch, { title: "Leftovers" });
+    await request(app, `/api/v1/recipes/${gone.id}`, { method: "DELETE", cookie: alice.cookie });
+    const result = await ok<PlanToListResult>(bob, "/shopping-list", "POST", { from: "2026-12-16", to: "2026-12-16" });
+    expect(result.added).toEqual([]);
+    expect(result.skipped.map((entry) => [entry.title, entry.reason])).toEqual([["Leftovers", "manual"], ["Gone", "unavailable"]]);
+    expect(result.list.version).toBe(0);
+  });
+
+  it("goes to the household's list, and rejects a bad range", async () => {
+    const { alice, bob } = await setup();
+    household([alice, bob]);
+    const slots = await slotIds(alice);
+    const bread = await createRecipe(alice, { visibility: "household" });
+    await putEntry(alice, "2026-12-16", slots.dinner, { recipeId: bread.id });
+    await ok(bob, "/shopping-list", "POST", { from: "2026-12-16", to: "2026-12-16" });
+    expect((await list(alice)).recipes).toHaveLength(1);
+    expect((await call(alice, "/shopping-list", "POST", { from: "2026-12-17", to: "2026-12-16" })).status).toBe(400);
+  });
+});
+
+describe("households", () => {
+  it("shares one plan between the members and keeps the own plan while they are in it", async () => {
+    const { alice, bob } = await setup();
+    const own = (await view(alice)).plan;
+    const slots = await slotIds(alice);
+    await putEntry(alice, "2026-12-16", slots.dinner, { title: "Mine alone" });
+    household([alice, bob]);
+    const shared = (await view(alice)).plan;
+    expect(shared.id).not.toBe(own.id);
+    expect(shared.household).toEqual({ id: "h", name: "Home" });
+    expect((await view(bob)).plan.id).toBe(shared.id);
+    expect(await entriesOf(alice, "2026-12-16", "2026-12-16")).toEqual([]);
+    const sharedSlots = await slotIds(alice);
+    await putEntry(bob, "2026-12-16", sharedSlots.dinner, { title: "Together" });
+    expect((await entriesOf(alice, "2026-12-16", "2026-12-16")).map((entry) => [entry.title, entry.addedBy?.userId, entry.addedBy?.username])).toEqual([["Together", bob.id, bob.username]]);
+    leaveHousehold(alice);
+    expect((await view(alice)).plan.id).toBe(own.id);
+    expect((await entriesOf(alice, "2026-12-16", "2026-12-16")).map((entry) => entry.title)).toEqual(["Mine alone"]);
+    expect((await entriesOf(bob, "2026-12-16", "2026-12-16")).map((entry) => entry.title)).toEqual(["Together"]);
+  });
+
+  it("names who picked the current recipe or text after a swap, but not after a servings change", async () => {
+    const { alice, bob } = await setup();
+    household([alice, bob]);
+    const slots = await slotIds(alice);
+    const soup = await createRecipe(alice, { title: "Soup", visibility: "household" });
+    const pasta = await createRecipe(bob, { title: "Pasta", visibility: "household" });
+    const entry = await putEntry(alice, "2026-12-14", slots.dinner, { recipeId: soup.id });
+    expect((await ok<MealPlanEntry>(bob, `/entries/${entry.id}`, "PATCH", { servings: 3 })).addedBy?.userId).toBe(alice.id);
+    expect((await ok<MealPlanEntry>(bob, `/entries/${entry.id}`, "PATCH", { recipeId: pasta.id })).addedBy?.userId).toBe(bob.id);
+    expect((await ok<MealPlanEntry>(alice, `/entries/${entry.id}`, "PATCH", { title: "Leftovers" })).addedBy?.userId).toBe(alice.id);
+    await newRule(alice, rule(slots.dinner));
+    const [filled] = (await ok<MealPlanFillResult>(alice, "/fill", "POST", { from: "2026-12-15", to: "2026-12-15" })).entries;
+    expect(filled.addedBy).toBeNull();
+    const swapped = await ok<MealPlanEntry>(bob, `/entries/${filled.id}`, "PATCH", { recipeId: pasta.id });
+    expect(swapped).toMatchObject({ source: { type: "manual" }, addedBy: { userId: bob.id } });
+  });
+
+  it("only takes recipes every member can read", async () => {
+    const { alice, bob } = await setup();
+    household([alice, bob]);
+    const slots = await slotIds(alice);
+    const mine = await createRecipe(alice, { visibility: "private" });
+    const refused = await call(alice, "/entries", "POST", { date: "2026-12-16", slotId: slots.dinner, recipeId: mine.id });
+    expect(refused.status).toBe(400);
+    expect(((await jsonOf(refused)) as { error: string }).error).toBe("recipe_not_shared");
+    const shared = await createRecipe(alice, { visibility: "household" });
+    expect((await call(bob, "/entries", "POST", { date: "2026-12-16", slotId: slots.dinner, recipeId: shared.id })).status).toBe(201);
+  });
+
+  it("keeps a household plan's pool to what members share, and the members' cooked history counts", async () => {
+    const { alice, bob } = await setup();
+    household([alice, bob]);
+    const slots = await slotIds(alice);
+    await createRecipe(alice, { title: "Private", visibility: "private" });
+    const shared = await createRecipe(bob, { title: "Shared", visibility: "household" });
+    await newRule(alice, rule(slots.dinner, { notCookedDays: 30 }));
+    const first = await ok<MealPlanFillResult>(alice, "/fill", "POST", { from: "2026-12-14", to: "2026-12-14" });
+    expect(first.entries.map((entry) => entry.title)).toEqual(["Shared"]);
+    await request(app, `/api/v1/recipes/${shared.id}/cooked`, { method: "POST", body: {}, cookie: alice.cookie });
+    const after = await ok<MealPlanFillResult>(bob, "/fill", "POST", { from: "2026-12-15", to: "2026-12-15" });
+    expect(after.entries).toEqual([]);
+  });
+
+  it("removes the plan with the household and the own plan with the account", async () => {
+    const { alice, bob } = await setup();
+    await view(bob);
+    household([alice]);
+    await view(alice);
+    expect(test.ctx.db.select().from(mealPlans).all()).toHaveLength(2);
+    await deleteAccount(test.ctx, alice.id);
+    expect(test.ctx.db.select().from(mealPlans).all().map((plan) => plan.ownerId)).toEqual([bob.id]);
+    expect(test.ctx.db.select().from(mealPlanSlots).all()).toHaveLength(3);
+    await deleteAccount(test.ctx, bob.id);
+    expect(test.ctx.db.select().from(mealPlans).all()).toEqual([]);
+    expect(test.ctx.db.select().from(mealPlanEntries).all()).toEqual([]);
+  });
+});
+
+describe("recipes that go away", () => {
+  it("keeps the entry with its title, marked unavailable, and skips it when the recipe is no longer readable", async () => {
+    const { alice, bob } = await setup();
+    household([alice, bob]);
+    const slots = await slotIds(alice);
+    const recipe = await createRecipe(alice, { title: "Soup", visibility: "household" });
+    await putEntry(alice, "2026-12-16", slots.dinner, { recipeId: recipe.id });
+    await request(app, `/api/v1/recipes/${recipe.id}`, { method: "PUT", body: { title: "Soup", language: "en", visibility: "private", amountsTo: { amount: 4, unit: "servings" } }, cookie: alice.cookie });
+    expect((await entriesOf(alice, "2026-12-16", "2026-12-16"))[0]).toMatchObject({ available: true });
+    const forBob = (await entriesOf(bob, "2026-12-16", "2026-12-16"))[0];
+    expect(forBob).toMatchObject({ title: "Soup", recipeId: recipe.id, available: false, recipe: null });
+    await request(app, `/api/v1/recipes/${recipe.id}`, { method: "DELETE", cookie: alice.cookie });
+    expect((await entriesOf(alice, "2026-12-16", "2026-12-16"))[0]).toMatchObject({ title: "Soup", available: false, recipe: null });
+  });
+
+  it("shows the recipe's current title while it exists", async () => {
+    const { alice } = await setup();
+    const slots = await slotIds(alice);
+    const recipe = await createRecipe(alice, { title: "Soup" });
+    await putEntry(alice, "2026-12-16", slots.dinner, { recipeId: recipe.id });
+    await request(app, `/api/v1/recipes/${recipe.id}`, { method: "PUT", body: { title: "Better soup", language: "en", amountsTo: { amount: 4, unit: "servings" } }, cookie: alice.cookie });
+    expect((await entriesOf(alice, "2026-12-16", "2026-12-16"))[0].title).toBe("Better soup");
+  });
+});
+
+describe("live events", () => {
+  function listen(topics: string[]) {
+    const events: LiveEvent[] = [];
+    test.ctx.live.hub.subscribe(topics, { onEvent: (event) => events.push(event), onClose: () => {} });
+    return events;
+  }
+
+  it("goes to the user's topic without a household, with the new version", async () => {
+    const { alice, bob } = await setup();
+    const slots = await slotIds(alice);
+    const mine = listen([userTopic(alice.id)]);
+    const theirs = listen([userTopic(bob.id)]);
+    const entry = await putEntry(alice, "2026-12-16", slots.dinner, { title: "Soup" });
+    await ok(alice, `/entries/${entry.id}`, "DELETE");
+    expect(theirs).toEqual([]);
+    expect(mine.map((event) => [event.type, event.payload])).toEqual([["changed", { resource: "mealPlan", version: 1 }], ["changed", { resource: "mealPlan", version: 2 }]]);
+  });
+
+  it("goes to the household topic for members, for every kind of change", async () => {
+    const { alice, bob } = await setup();
+    household([alice, bob]);
+    const slots = await slotIds(bob);
+    const shared = listen([householdTopic("h")]);
+    const own = listen([userTopic(alice.id), userTopic(bob.id)]);
+    const entry = await putEntry(bob, "2026-12-16", slots.dinner, { title: "Soup" });
+    await ok(alice, `/entries/${entry.id}`, "PATCH", { note: "x" });
+    await ok(alice, "/slots", "PUT", { slots: [{ id: slots.dinner, name: "Supper" }] });
+    await ok(alice, "/settings", "PATCH", { fillDays: 5 });
+    const created = await newRule(alice, rule(slots.dinner));
+    await ok(alice, `/rules/${created.id}`, "DELETE");
+    expect(shared).toHaveLength(6);
+    expect(shared.every((event) => event.topic === householdTopic("h") && event.type === "changed" && (event.payload as { resource: string }).resource === "mealPlan")).toBe(true);
+    expect(own).toEqual([]);
+  });
+
+  it("announces a fill that created entries, and stays quiet when it did nothing", async () => {
+    const { alice } = await setup();
+    const slots = await slotIds(alice);
+    await createRecipe(alice);
+    await newRule(alice, rule(slots.dinner));
+    const events = listen([userTopic(alice.id)]);
+    await ok(alice, "/fill", "POST", { from: "2026-12-14", to: "2026-12-14" });
+    await ok(alice, "/fill", "POST", { from: "2026-12-14", to: "2026-12-14" });
+    expect(events).toHaveLength(1);
+  });
+});

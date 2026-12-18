@@ -1,0 +1,80 @@
+import type { FC, FormEvent } from "react";
+import { Button, Form } from "@heroui/react";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { ActionFooter } from "../../../components/actionFooter/actionFooter";
+import { AuthNotice } from "../../../components/authNotice/authNotice";
+import { PasswordField } from "../../../components/passwordField/passwordField";
+import { SubPage } from "../../../components/subPage/subPage";
+import { i18n } from "../../../i18n/i18n";
+import { isCodeComplete } from "../../../utils/auth/twoFactorCode";
+import { SetupCards } from "./setupCards";
+import { useTwoFactorSetup } from "./useTwoFactorSetup";
+
+/**
+ * `/settings/security/two-factor`: confirm the password, scan the code, enter the first code, keep the backup codes.
+ * The code is sent with the button only, since turning it on leaves the page and the backup codes come after the code.
+ */
+export const TwoFactorSetup: FC = () => {
+  const { t } = useTranslation(["settings", "common"]);
+  const { setup, isPending, error, clearError, start, confirm, cancel } = useTwoFactorSetup();
+  const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
+  const [passwordError, setPasswordError] = useState("");
+
+  const handleStart = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!password) {
+      setPasswordError(i18n.t("common:validation.currentPasswordRequired"));
+      return;
+    }
+    setPasswordError("");
+    void start(password);
+  };
+
+  const handleCode = (value: string) => {
+    setCode(value);
+    if (error) clearError();
+  };
+
+  const submitCode = async (value: string) => {
+    if (!isCodeComplete(value, false)) return;
+    await confirm(value);
+    setCode("");
+  };
+
+  if (!setup) {
+    return (
+      <SubPage title={t("twoFactorSetup.title")} backTo="/settings/security">
+        <Form className="flex flex-col gap-3.5" onSubmit={handleStart}>
+          <p className="hint">{t("twoFactorSetup.passwordText")}</p>
+          {error && <AuthNotice status="danger">{error}</AuthNotice>}
+          <PasswordField label={t("accountDialog.currentPassword")} value={password} onChange={setPassword} error={passwordError} autoComplete="current-password" />
+          <Button type="submit" variant="primary" fullWidth isPending={isPending}>
+            {t("twoFactorSetup.start")}
+          </Button>
+        </Form>
+      </SubPage>
+    );
+  }
+
+  return (
+    <SubPage
+      title={t("twoFactorSetup.title")}
+      backTo="/settings/security"
+      footer={(
+        <ActionFooter>
+          <Button variant="secondary" className="flex-1" onPress={cancel}>
+            {t("twoFactorSetup.cancel")}
+          </Button>
+          <Button variant="primary" className="flex-1" isPending={isPending} isDisabled={!isCodeComplete(code, false)} onPress={() => void submitCode(code)}>
+            {t("twoFactorSetup.turnOn")}
+          </Button>
+        </ActionFooter>
+      )}
+    >
+      {error && <AuthNotice status="danger">{error}</AuthNotice>}
+      <SetupCards setup={setup} code={code} onCodeChange={handleCode} isPending={isPending} hasError={!!error} />
+    </SubPage>
+  );
+};

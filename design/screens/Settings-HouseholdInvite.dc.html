@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Household, invite sheet</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+button,input{font-family:Inter,system-ui,sans-serif}
+input::placeholder{color:#b5aca1}
+.lbl{margin:0 0 8px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#b5aca1}
+.card{background:#211e1a;border-radius:12px;box-shadow:0 0 0 1px #36312c}
+.row{display:flex;align-items:center;gap:12px;min-height:56px;padding:0 16px;border-top:1px solid #2a2622;box-sizing:border-box}
+.row:first-child{border-top:0}
+.hint{margin:0;font-size:14px;color:#b5aca1;line-height:1.4}
+.fl{display:block;margin:0 0 6px;font-size:14px;font-weight:500}
+.in{width:100%;box-sizing:border-box;height:40px;border:1px solid #3a3530;background:#1c1a17;border-radius:9px;padding:0 12px;color:#f4efe8;font:15px Inter,sans-serif;outline:none}
+.btn{height:40px;padding:0 16px;border-radius:9px;border:0;background:#2d2925;color:#f4efe8;font:600 14px Inter,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box}
+.w{width:100%}
+.pri{background:#f0a53a;color:#1a1208}
+.out{background:transparent;box-shadow:inset 0 0 0 1px #5c554d}
+.dng{background:transparent;color:#fb7185;box-shadow:inset 0 0 0 1px #fb7185}
+.h1{margin:0;font-family:'Bricolage Grotesque',system-ui,sans-serif;font-weight:700;letter-spacing:-0.02em}
+.av{flex:none;border-radius:50%;font-weight:700;display:flex;align-items:center;justify-content:center}
+.badge{height:24px;padding:0 8px;border-radius:9px;background:#2d2925;font-size:12px;font-weight:500;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+</style>
+</helmet>
+<div style="position:relative;width:390px;height:844px;display:flex;flex-direction:column;overflow:hidden;background:#131210;color:#f4efe8;font-family:Inter,system-ui,sans-serif">
+<dc-import name="AppHeader" title="Household" show-back="{{true}}" hint-size="390px,64px"></dc-import>
+  <div style="flex:1;min-height:0;overflow:hidden;padding:4px 20px 24px;display:flex;flex-direction:column;gap:20px">
+    <div><h2 class="h1" style="font-size:24px">Home</h2><p class="hint" style="margin-top:2px">2 members</p></div>
+    <section><p class="lbl">Members</p><div class="card" style="overflow:hidden">
+      <div class="row" style="padding-top:8px;padding-bottom:8px"><span class="av" style="width:40px;height:40px;background:#4a3d6b;color:#d8ccff;font-size:14px">JN</span><span style="flex:1;min-width:0;font-size:16px;font-weight:600">Jan (you)<span style="display:block;font-size:12px;font-weight:400;color:#b5aca1">Joined 3 Mar 2026</span></span><span style="height:24px;padding:0 8px;border-radius:9px;background:#2d2925;color:#f0a53a;font-size:12px;font-weight:500;display:inline-flex;align-items:center">manager</span></div>
+      <div class="row" style="padding-top:8px;padding-bottom:8px"><span class="av" style="width:40px;height:40px;background:#2f4a3d;color:#a8e0c2;font-size:14px">AM</span><span style="flex:1;min-width:0;font-size:16px;font-weight:600">Anna<span style="display:block;font-size:12px;font-weight:400;color:#b5aca1">Joined 3 Mar 2026</span></span></div></div>
+      <button class="btn out w" style="margin-top:10px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Invite member</button></section>
+  </div>
+<div style="position:absolute;inset:0;background:rgba(0,0,0,.6)"></div>
+<div style="position:absolute;left:0;right:0;bottom:0;background:#24211d;border-radius:16px 16px 0 0;padding:10px 20px 28px;display:flex;flex-direction:column;gap:14px;box-sizing:border-box" role="dialog" aria-label="Invite to Home">
+  <div style="width:36px;height:4px;border-radius:2px;background:#5c554d;margin:0 auto"></div>
+  <h2 class="h1" style="font-size:20px">Invite to Home</h2>
+  <div style="display:flex;flex-direction:column;gap:6px"><label for="un" class="fl" style="margin:0">Invite by username</label><input id="un" class="in" value="mi" placeholder="Username">
+    <div class="card" style="background:#1c1a17;overflow:hidden"><div class="row" style="min-height:56px;padding:0 12px"><span class="av" style="width:40px;height:40px;background:#4a3d6b;color:#d8ccff;font-size:14px">MI</span><span style="flex:1;min-width:0;font-size:15px;font-weight:600">Mia<span style="display:block;font-size:12px;font-weight:400;color:#b5aca1">@mia</span></span><button class="btn pri" style="height:32px;padding:0 12px">Invite</button></div></div></div>
+  <div style="display:flex;align-items:center;gap:12px;color:#b5aca1;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase"><span style="flex:1;height:1px;background:#36312c"></span>or<span style="flex:1;height:1px;background:#36312c"></span></div>
+  <div><button class="btn out w"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>Copy invite link</button><p class="hint" style="margin-top:6px;font-size:12px;text-align:center">Link works once, expires in 7 days</p></div>
+  <section><p class="lbl">Pending invites</p><div class="card" style="overflow:hidden"><div class="row" style="padding:0 8px 0 16px"><span style="flex:1;min-width:0;font-size:15px;font-weight:600">Leo<span style="display:block;font-size:12px;font-weight:400;color:#b5aca1">Invited 2 days ago · expires in 5 days</span></span><button class="btn" style="height:36px;padding:0 12px;background:transparent;color:#fb7185;box-shadow:inset 0 0 0 1px #fb7185">Cancel</button></div></div></section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

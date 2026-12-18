@@ -1,0 +1,48 @@
+import { z } from "zod";
+
+export const registrationModes = ["open", "invite", "closed"] as const;
+export type RegistrationMode = (typeof registrationModes)[number];
+
+export const maxInstanceNameLength = 60;
+
+/** The settings an admin changes at runtime (config only provides the first values) */
+export const instanceSettingsSchema = z.strictObject({
+  instanceName: z.string().trim().min(1).max(maxInstanceNameLength),
+  defaultLanguage: z.string().trim().min(2).max(10),
+  registration: z.enum(registrationModes),
+  publicContent: z.boolean(),
+});
+
+export type InstanceSettings = z.infer<typeof instanceSettingsSchema>;
+
+/** PATCH body: any subset, at least one field */
+export const instanceSettingsPatchSchema = instanceSettingsSchema
+  .partial()
+  .refine((patch) => Object.keys(patch).length > 0, "Send at least one setting");
+
+/** What `GET /api/v1/instance` tells every visitor */
+export interface PublicInstance extends InstanceSettings {
+  needsSetup: boolean;
+  passwordLogin: boolean;
+  /** SMTP is set up: password reset and invite mails get sent */
+  emailEnabled: boolean;
+  /** `api.enabled`: personal API keys work */
+  apiEnabled: boolean;
+  /** `mcp.enabled`: the MCP endpoint is mounted (it also needs API keys) */
+  mcpEnabled: boolean;
+  /** `webhooks.enabled` */
+  webhooksEnabled: boolean;
+  oidcProviders: { id: string; name: string; icon: string }[];
+}
+
+/** What the admin settings page shows about SMTP; never the credentials */
+export interface SmtpStatus {
+  enabled: boolean;
+  host: string;
+  from: string;
+}
+
+/** `GET` and `PATCH /api/v1/admin/settings` */
+export interface AdminSettings extends InstanceSettings {
+  smtp: SmtpStatus;
+}

@@ -1,0 +1,33 @@
+import { describe, expect, it } from "vitest";
+import { DEFAULT_DISCOVER_FILTER, discoverFilterToParams, effectiveSort, parseDiscoverFilter, sortOptions, toDiscoverQuery } from "./discoverFilter";
+
+describe("discover filter", () => {
+  it("reads the filter from the URL and ignores what it does not know", () => {
+    const params = new URLSearchParams("q=curry&language=de&category=c1&sort=rating&view=collections");
+    expect(parseDiscoverFilter(params)).toEqual({ view: "collections", search: "curry", language: "de", category: "c1", sort: "rating" });
+    expect(parseDiscoverFilter(new URLSearchParams("language=Deutsch&sort=relevance&view=x"))).toEqual(DEFAULT_DISCOVER_FILTER);
+  });
+
+  it("writes only what differs from the default", () => {
+    expect(discoverFilterToParams(DEFAULT_DISCOVER_FILTER).toString()).toBe("");
+    const filter = { view: "collections", search: "a b", language: "en", category: "c1", sort: "newest" } as const;
+    expect(parseDiscoverFilter(discoverFilterToParams(filter))).toEqual(filter);
+  });
+
+  it("sorts by relevance only while searching, unless a sort was chosen", () => {
+    expect(effectiveSort({ search: "", sort: undefined })).toBe("newest");
+    expect(effectiveSort({ search: " ", sort: undefined })).toBe("newest");
+    expect(effectiveSort({ search: "soup", sort: undefined })).toBe("relevance");
+    expect(effectiveSort({ search: "soup", sort: "rating" })).toBe("rating");
+  });
+
+  it("builds the API query without empty parts", () => {
+    expect(toDiscoverQuery({ ...DEFAULT_DISCOVER_FILTER, search: " soup ", language: "de" })).toEqual({ q: "soup", language: "de", category: undefined, sort: "relevance" });
+    expect(toDiscoverQuery(DEFAULT_DISCOVER_FILTER)).toEqual({ q: undefined, language: undefined, category: undefined, sort: "newest" });
+  });
+
+  it("offers relevance only with a search", () => {
+    expect(sortOptions(true)).toEqual(["relevance", "newest", "rating"]);
+    expect(sortOptions(false)).toEqual(["newest", "rating"]);
+  });
+});

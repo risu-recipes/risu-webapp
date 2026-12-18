@@ -1,0 +1,93 @@
+import type { Context } from "hono";
+import type { AppContext } from "../context";
+import { entryInputSchema, entryPatchSchema, fillSchema, planSettingsSchema, planToListSchema, rangeQuerySchema, ruleInputSchema, rulePreviewSchema, slotsSchema } from "@risu/shared/mealPlan";
+import { currentUser } from "../lib/auth/permissions";
+import { parseJsonBody } from "../lib/http/parseBody";
+import { disableCalendarFeed, getCalendarFeed, renewCalendarFeed } from "../lib/mealPlan/calendarFeed";
+import { addEntry, clearEntry, getPlanView, patchEntry, rerollEntry } from "../lib/mealPlan/entries";
+import { fillPlan } from "../lib/mealPlan/fill";
+import { updateSettings, updateSlots } from "../lib/mealPlan/plans";
+import { createRule, deleteRule, listRules, previewRule, replaceRule } from "../lib/mealPlan/rules";
+import { addRangeToShoppingList } from "../lib/mealPlan/toShoppingList";
+
+const id = (c: Context) => c.req.param("id") ?? "";
+
+export function getPlan(ctx: AppContext) {
+  return (c: Context) => {
+    const { from, to } = rangeQuerySchema.parse({ from: c.req.query("from"), to: c.req.query("to") });
+    return c.json(getPlanView(ctx, currentUser(c).id, from, to));
+  };
+}
+
+export function putSlots(ctx: AppContext) {
+  return async (c: Context) => c.json(updateSlots(ctx, currentUser(c).id, slotsSchema.parse(await parseJsonBody(c))));
+}
+
+export function patchSettings(ctx: AppContext) {
+  return async (c: Context) => c.json(updateSettings(ctx, currentUser(c).id, planSettingsSchema.parse(await parseJsonBody(c))));
+}
+
+export function getRules(ctx: AppContext) {
+  return (c: Context) => c.json({ rules: listRules(ctx, currentUser(c).id) });
+}
+
+export function postRule(ctx: AppContext) {
+  return async (c: Context) => c.json(createRule(ctx, currentUser(c).id, ruleInputSchema.parse(await parseJsonBody(c))), 201);
+}
+
+export function postRulePreview(ctx: AppContext) {
+  return async (c: Context) => c.json(previewRule(ctx, currentUser(c).id, rulePreviewSchema.parse(await parseJsonBody(c))));
+}
+
+export function putRule(ctx: AppContext) {
+  return async (c: Context) => c.json(replaceRule(ctx, currentUser(c).id, id(c), ruleInputSchema.parse(await parseJsonBody(c))));
+}
+
+export function removeRule(ctx: AppContext) {
+  return (c: Context) => {
+    deleteRule(ctx, currentUser(c).id, id(c));
+    return c.body(null, 204);
+  };
+}
+
+export function postEntry(ctx: AppContext) {
+  return async (c: Context) => c.json(addEntry(ctx, currentUser(c).id, entryInputSchema.parse(await parseJsonBody(c))), 201);
+}
+
+export function patchOneEntry(ctx: AppContext) {
+  return async (c: Context) => c.json(patchEntry(ctx, currentUser(c).id, id(c), entryPatchSchema.parse(await parseJsonBody(c))));
+}
+
+export function deleteEntry(ctx: AppContext) {
+  return (c: Context) => {
+    clearEntry(ctx, currentUser(c).id, id(c));
+    return c.body(null, 204);
+  };
+}
+
+export function postReroll(ctx: AppContext) {
+  return (c: Context) => c.json(rerollEntry(ctx, currentUser(c).id, id(c)));
+}
+
+export function postFill(ctx: AppContext) {
+  return async (c: Context) => c.json(fillPlan(ctx, currentUser(c).id, fillSchema.parse((await parseJsonBody(c)) ?? {})));
+}
+
+export function postToShoppingList(ctx: AppContext) {
+  return async (c: Context) => c.json(addRangeToShoppingList(ctx, currentUser(c).id, planToListSchema.parse(await parseJsonBody(c))));
+}
+
+export function getFeed(ctx: AppContext) {
+  return (c: Context) => c.json(getCalendarFeed(ctx, currentUser(c).id));
+}
+
+export function postFeed(ctx: AppContext) {
+  return (c: Context) => c.json(renewCalendarFeed(ctx, currentUser(c).id), 201);
+}
+
+export function deleteFeed(ctx: AppContext) {
+  return (c: Context) => {
+    disableCalendarFeed(ctx, currentUser(c).id);
+    return c.body(null, 204);
+  };
+}

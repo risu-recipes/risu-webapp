@@ -1,0 +1,114 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ApiRequestError, isApiRequestError, request, toRequestError } from "./client";
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+
+describe("toRequestError", () => {
+  it("reads the format of our API", () => {
+    const error = toRequestError(422, { error: "validation_failed", message: "Invalid", issues: [{ path: ["title"], message: "Required" }] });
+    expect(error).toMatchObject({ status: 422, code: "validation_failed", message: "Invalid" });
+    expect(error.issues).toEqual([{ path: ["title"], message: "Required" }]);
+  });
+
+  it("reads the format of Better Auth", () => {
+    const error = toRequestError(401, { message: "Invalid email or password", code: "INVALID_EMAIL_OR_PASSWORD" });
+    expect(error).toMatchObject({ status: 401, code: "INVALID_EMAIL_OR_PASSWORD", message: "Invalid email or password" });
+    expect(error.issues).toBeUndefined();
+  });
+
+  it("has no code for a plain message", () => {
+    expect(toRequestError(403, { message: "Forbidden" })).toMatchObject({ status: 403, code: undefined, message: "Forbidden" });
+  });
+
+  it("falls back to a message with the status when the body says nothing", () => {
+    expect(toRequestError(502, undefined)).toMatchObject({ status: 502, code: undefined, message: "Request failed (502)" });
+    expect(toRequestError(500, "oops", "Custom").message).toBe("Custom");
+  });
+});
+
+describe("isApiRequestError", () => {
+  it("recognises the class only", () => {
+    expect(isApiRequestError(new ApiRequestError(400, undefined, "x"))).toBe(true);
+    expect(isApiRequestError(new Error("x"))).toBe(false);
+  });
+});
+
+describe("request", () => {
+  const fetchMock = vi.fn();
+
+  beforeEach(() => {
+    fetchMock.mockReset();
+    vi.stubGlobal("fetch", fetchMock);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("calls /api/v1 with the session cookie and returns the parsed JSON", async () => {
+    fetchMock.mockResolvedValue(json({ ok: 1 }));
+    expect(await request("/recipes")).toEqual({ ok: 1 });
+    expect(fetchMock).toHaveBeenCalledWith("/api/v1/recipes", expect.objectContaining({ method: "GET", credentials: "include" }));
+  });
+
+  it("puts the query in the URL and leaves out undefined values", async () => {
+    fetchMock.mockResolvedValue(json({}));
+    await request("/recipes", { query: { scope: "public", page: 2, category: undefined, flag: false } });
+    expect(fetchMock.mock.calls[0][0]).toBe("/api/v1/recipes?scope=public&page=2&flag=false");
+  });
+
+  it("sends a body as JSON", async () => {
+    fetchMock.mockResolvedValue(json({}, 201));
+    await request("/recipes", { method: "POST", body: { title: "Soup" } });
+    const init = fetchMock.mock.calls[0][1] as RequestInit;
+    expect(init.body).toBe("{\"title\":\"Soup\"}");
+    expect(init.headers).toMatchObject({ "Content-Type": "application/json" });
+  });
+
+  it("sends a blob as it is, with its own type", async () => {
+    fetchMock.mockResolvedValue(json({}));
+    const blob = new Blob(["x"], { type: "image/webp" });
+    await request("/recipes/r1/cover", { method: "PUT", body: blob });
+    const init = fetchMock.mock.calls[0][1] as RequestInit;
+    expect(init.body).toBe(blob);
+    expect(init.headers).toMatchObject({ "Content-Type": "image/webp" });
+  });
+
+  it("passes extra headers on", async () => {
+    fetchMock.mockResolvedValue(json({}));
+    await request("/x", { headers: { "x-invite-token": "t" } });
+    expect((fetchMock.mock.calls[0][1] as RequestInit).headers).toMatchObject({ "x-invite-token": "t" });
+  });
+
+  it("resolves with undefined for an empty answer", async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+    expect(await request("/recipes/r1", { method: "DELETE" })).toBeUndefined();
+  });
+
+  it("rejects with the error of our API", async () => {
+    fetchMock.mockResolvedValue(json({ error: "not_found", message: "No such recipe" }, 404));
+    await expect(request("/recipes/x")).rejects.toMatchObject({ name: "ApiRequestError", status: 404, code: "not_found", message: "No such recipe" });
+  });
+
+  it("rejects with the error of Better Auth", async () => {
+    fetchMock.mockResolvedValue(json({ message: "Too short", code: "PASSWORD_TOO_SHORT" }, 400));
+    await expect(request("/x")).rejects.toMatchObject({ status: 400, code: "PASSWORD_TOO_SHORT" });
+  });
+
+  it("rejects with status 0 and code network when the server is down", async () => {
+    fetchMock.mockRejectedValue(new TypeError("Failed to fetch"));
+    await expect(request("/x")).rejects.toMatchObject({ status: 0, code: "network" });
+  });
+
+  it("rethrows an abort as it is", async () => {
+    const abort = new DOMException("aborted", "AbortError");
+    fetchMock.mockRejectedValue(abort);
+    await expect(request("/x")).rejects.toBe(abort);
+  });
+
+  it("copes with an error page that is no JSON", async () => {
+    fetchMock.mockResolvedValue(new Response("<html>Bad gateway</html>", { status: 502 }));
+    await expect(request("/x")).rejects.toMatchObject({ status: 502, code: undefined });
+  });
+});

@@ -1,0 +1,85 @@
+import { isApiError } from "@risu/shared/errors";
+import { describe, expect, it, spyOn } from "bun:test";
+import { Hono } from "hono";
+import { HTTPException } from "hono/http-exception";
+import { z } from "zod";
+import { createApp } from "../../app";
+import { jsonOf } from "../../test/authHelpers";
+import { createTestContext } from "../../test/createTestContext";
+import { CodedHttpException, errorCodeForStatus, errorHandler, notFoundHandler } from "./errors";
+
+function appThatThrows(error: unknown) {
+  const app = new Hono();
+  app.get("/boom", () => {
+    throw error;
+  });
+  app.notFound(notFoundHandler);
+  app.onError(errorHandler);
+  return app;
+}
+
+describe("errorCodeForStatus", () => {
+  it("maps statuses to codes", () => {
+    expect(errorCodeForStatus(401)).toBe("unauthorized");
+    expect(errorCodeForStatus(403)).toBe("forbidden");
+    expect(errorCodeForStatus(404)).toBe("not_found");
+    expect(errorCodeForStatus(409)).toBe("conflict");
+    expect(errorCodeForStatus(413)).toBe("payload_too_large");
+    expect(errorCodeForStatus(429)).toBe("rate_limited");
+    expect(errorCodeForStatus(400)).toBe("validation_failed");
+    expect(errorCodeForStatus(502)).toBe("internal");
+  });
+});
+
+describe("error handling", () => {
+  it("keeps the JSON 404 compatible", async () => {
+    const response = await appThatThrows(new Error("x")).request("/nothing");
+    expect(response.status).toBe(404);
+    expect(await jsonOf(response)).toEqual({ error: "not_found" });
+  });
+
+  it("maps an HTTPException with its message", async () => {
+    const response = await appThatThrows(new HTTPException(409, { message: "Taken" })).request("/boom");
+    expect(response.status).toBe(409);
+    expect(await jsonOf(response)).toEqual({ error: "conflict", message: "Taken" });
+  });
+
+  it("uses the code of a CodedHttpException", async () => {
+    const response = await appThatThrows(new CodedHttpException(502, "email_failed", "Could not send")).request("/boom");
+    expect(response.status).toBe(502);
+    expect(await jsonOf(response)).toEqual({ error: "email_failed", message: "Could not send" });
+  });
+
+  it("maps zod errors to validation_failed with the issues", async () => {
+    const error = z.object({ name: z.string(), tags: z.array(z.string()) }).safeParse({ tags: [1] }).error!;
+    const response = await appThatThrows(error).request("/boom");
+    expect(response.status).toBe(400);
+    const json = await jsonOf(response);
+    expect(isApiError(json)).toBe(true);
+    expect(json.error).toBe("validation_failed");
+    expect(json.issues).toContainEqual({ path: ["name"], message: expect.any(String) });
+    expect(json.issues).toContainEqual({ path: ["tags", 0], message: expect.any(String) });
+  });
+
+  it("hides the details of unexpected errors", async () => {
+    const spy = spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const response = await appThatThrows(new Error("secret detail")).request("/boom");
+      expect(response.status).toBe(500);
+      expect(await jsonOf(response)).toEqual({ error: "internal" });
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("is installed on the real app", async () => {
+    const test = createTestContext();
+    try {
+      const app = createApp(test.ctx);
+      expect(await (await app.request("/api/v1/nothing")).json()).toEqual({ error: "not_found" });
+      expect(await (await app.request("/api/v1/live")).json()).toMatchObject({ error: "unauthorized" });
+    } finally {
+      test.cleanup();
+    }
+  });
+});

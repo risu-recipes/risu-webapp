@@ -1,0 +1,234 @@
+import type { MealSlot } from "./category";
+import type { ShoppingList } from "./shopping";
+import { z } from "zod";
+import { isCalendarDate } from "./calendarDate";
+
+/** Value of `changed.resource` on the plan's topic (the household's or the user's) */
+export const mealPlanResource = "mealPlan";
+
+export const maxSlots = 8;
+export const maxSlotNameLength = 30;
+export const maxRules = 30;
+export const maxRuleNameLength = 60;
+export const maxEntryNoteLength = 300;
+export const maxEntryTitleLength = 200;
+export const defaultFillDays = 7;
+export const maxFillDays = 28;
+/** The longest range any query, fill or shopping list call takes (a month view shows up to 42 days) */
+export const maxRangeDays = 62;
+
+export const ruleLabelScopes = ["household", "mine"] as const;
+export type RuleLabelScope = (typeof ruleLabelScopes)[number];
+
+export const entrySourceTypes = ["manual", "rule"] as const;
+export type EntrySourceType = (typeof entrySourceTypes)[number];
+
+const calendarDate = z.string().refine(isCalendarDate, "Use a date like 2026-12-16");
+const id = z.string().min(1).max(64);
+const note = z.string().trim().max(maxEntryNoteLength);
+const servings = z.number().positive().max(1000);
+
+const rangeFields = { from: calendarDate, to: calendarDate };
+const rangeIsValid = (range: { from: string; to: string }) => range.from <= range.to;
+/** Whether a range of calendar dates spans at most `maxRangeDays` days, both ends included */
+export const rangeFits = (range: { from: string; to: string }) => (Date.parse(range.to) - Date.parse(range.from)) / 86_400_000 < maxRangeDays;
+
+/** Query of `GET /api/v1/meal-plan`; both ends are included */
+export const rangeQuerySchema = z.object(rangeFields).refine(rangeIsValid, "from must not be after to").refine(rangeFits, `At most ${maxRangeDays} days`);
+
+/** Body of `PUT /api/v1/meal-plan/slots`: the full list in order. Slots with an `id` are kept (and renamed), the others are new, missing ones are removed with their entries */
+export const slotsSchema = z.strictObject({
+  slots: z
+    .array(z.strictObject({ id: id.optional(), name: z.string().trim().min(1).max(maxSlotNameLength) }))
+    .min(1)
+    .max(maxSlots),
+});
+
+/** Body of `PATCH /api/v1/meal-plan/settings` */
+export const planSettingsSchema = z
+  .strictObject({ fillDays: z.number().int().min(1).max(maxFillDays) })
+  .partial()
+  .refine((patch) => Object.keys(patch).length > 0, "Send at least one field");
+
+/** An entry holds a recipe or a manual text, never both */
+const entryContent = {
+  recipeId: id.optional(),
+  title: z.string().trim().min(1).max(maxEntryTitleLength).optional(),
+};
+const hasOneContent = (entry: { recipeId?: string; title?: string }) => (entry.recipeId === undefined) !== (entry.title === undefined);
+
+/** Body of `POST /api/v1/meal-plan/entries`; replaces whatever the slot holds */
+export const entryInputSchema = z
+  .strictObject({ date: calendarDate, slotId: id, ...entryContent, servings: servings.nullable().default(null), note: note.default("") })
+  .refine(hasOneContent, "Send a recipeId or a title");
+
+/** Body of `PATCH /api/v1/meal-plan/entries/:id`: swap the recipe or text, or move to another date or slot (swapping with what is there) */
+export const entryPatchSchema = z
+  .strictObject({ date: calendarDate, slotId: id, ...entryContent, servings: servings.nullable(), note })
+  .partial()
+  .refine((patch) => Object.keys(patch).length > 0, "Send at least one field")
+  .refine((patch) => patch.recipeId === undefined || patch.title === undefined, "Send a recipeId or a title, not both");
+
+const weekdays = z
+  .array(z.number().int().min(1).max(7))
+  .min(1)
+  .max(7)
+  .transform((days) => [...new Set(days)].sort((a, b) => a - b));
+
+const ruleFields = {
+  name: z.string().trim().min(1).max(maxRuleNameLength),
+  slotIds: z
+    .array(id)
+    .min(1)
+    .max(maxSlots)
+    .transform((ids) => [...new Set(ids)]),
+  /** 1 (Monday) to 7 (Sunday) */
+  weekdays,
+  /** Empty for any category */
+  categoryIds: z
+    .array(id)
+    .max(50)
+    .transform((ids) => [...new Set(ids)])
+    .default([]),
+  labelId: id.nullable().default(null),
+  labelScope: z.enum(ruleLabelScopes).default("household"),
+  /** Prep plus cooking time, in minutes */
+  maxTotalMinutes: z.number().int().min(1).max(10_000).nullable().default(null),
+  maxDifficulty: z.number().int().min(0).max(5).nullable().default(null),
+  /** Skip recipes planned within this many days of the date, before or after */
+  noRepeatDays: z.number().int().min(1).max(365).nullable().default(null),
+  /** Skip recipes cooked in the last N days */
+  notCookedDays: z.number().int().min(1).max(365).nullable().default(null),
+};
+
+/** Body of `POST` and `PUT /api/v1/meal-plan/rules`; PUT replaces the rule */
+export const ruleInputSchema = z.strictObject(ruleFields);
+
+/** Body of `POST /api/v1/meal-plan/rules/preview`: the filters of a rule being edited */
+export const rulePreviewSchema = z.strictObject({ ...ruleFields, name: ruleFields.name.optional().default("") });
+
+/** Body of `POST /api/v1/meal-plan/fill`. Without a range it fills today and the next `fillDays - 1` days */
+export const fillSchema = z
+  .strictObject({ ...rangeFields, regenerate: z.boolean().default(false) })
+  .partial({ from: true, to: true })
+  .refine((body) => (body.from === undefined) === (body.to === undefined), "Send from and to together")
+  .refine((body) => body.from === undefined || body.to === undefined || (rangeIsValid({ from: body.from, to: body.to }) && rangeFits({ from: body.from, to: body.to })), `from must not be after to, at most ${maxRangeDays} days`);
+
+/**
+ * Body of `POST /api/v1/meal-plan/shopping-list`. `servings` overrides, per recipe, the total servings to shop for
+ * (default: the sum of the entries' servings, each entry counting its own or the recipe's)
+ */
+export const planToListSchema = z
+  .strictObject({ ...rangeFields, servings: z.array(z.strictObject({ recipeId: id, servings })).max(200).default([]) })
+  .refine(rangeIsValid, "from must not be after to")
+  .refine(rangeFits, `At most ${maxRangeDays} days`);
+
+export type EntryInput = z.output<typeof entryInputSchema>;
+export type EntryPatch = z.output<typeof entryPatchSchema>;
+export type RuleInput = z.output<typeof ruleInputSchema>;
+export type RuleFilters = z.output<typeof rulePreviewSchema>;
+export type FillInput = z.output<typeof fillSchema>;
+export type PlanToListInput = z.output<typeof planToListSchema>;
+
+export interface MealPlanSlot {
+  id: string;
+  name: string;
+  /** Set on the three default slots while they keep their name, so clients can show the translated name */
+  key: MealSlot | null;
+  position: number;
+}
+
+export interface MealPlanInfo {
+  id: string;
+  /** Counts up with every change (also fills), for dropping stale responses */
+  version: number;
+  /** Set when the plan belongs to the user's household */
+  household: { id: string; name: string } | null;
+  /** The zone that decides "today" and when the daily fill runs */
+  timezone: string;
+  /** Today in that zone */
+  today: string;
+  fillDays: number;
+  slots: MealPlanSlot[];
+}
+
+export interface EntryRecipe {
+  title: string;
+  /** Prep plus cooking time in seconds */
+  totalTime: number;
+  difficulty: number;
+  /** What the recipe is written for, the servings the shopping list starts at */
+  servings: number;
+  hasCover: boolean;
+  imageVersion: number;
+}
+
+export interface MealPlanEntry {
+  id: string;
+  date: string;
+  slotId: string;
+  /** What to show: the recipe's current title while it exists, the title it had when planned otherwise */
+  title: string;
+  /** Null for a manual text */
+  recipeId: string | null;
+  /** False when the recipe was deleted or the viewer may not read it (private, or no longer public); then `recipe` is null */
+  available: boolean;
+  recipe: EntryRecipe | null;
+  /** Null: use the recipe's own servings when adding to the shopping list */
+  servings: number | null;
+  note: string;
+  /** `rule` for filled entries: the rule's name as it was then (the rule may be gone) */
+  source: { type: EntrySourceType; ruleId: string | null; ruleName: string | null };
+  /** `username` is the current one, for the profile link; null for the placeholder of deleted accounts */
+  addedBy: { userId: string; displayName: string; username: string | null } | null;
+}
+
+export interface MealPlanRule extends RuleInput {
+  id: string;
+  /** Who created it; "mine" label scope counts this person's labels */
+  createdBy: string | null;
+  /** Recipes in the pool that pass the filters, not counting the no-repeat filter (it depends on the date) */
+  matchCount: number;
+  /** A category or the label of the rule was deleted; with only deleted categories (or a deleted label) nothing matches */
+  broken: boolean;
+}
+
+/** `GET /api/v1/meal-plan?from=&to=` */
+export interface MealPlanView {
+  plan: MealPlanInfo;
+  from: string;
+  to: string;
+  entries: MealPlanEntry[];
+}
+
+/** Answer of `POST /api/v1/meal-plan/fill` */
+export interface MealPlanFillResult extends MealPlanView {
+  /** Entries created by this call */
+  filled: number;
+}
+
+/** A recipe `POST /api/v1/meal-plan/shopping-list` put on the list */
+export interface AddedRecipe {
+  recipeId: string;
+  title: string;
+  /** Servings shopped for, and the multiplier that makes of the recipe's own servings */
+  servings: number;
+  amountMultiplier: number;
+  ingredientCount: number;
+}
+
+/** What `POST /api/v1/meal-plan/shopping-list` did */
+export interface PlanToListResult {
+  list: ShoppingList;
+  added: AddedRecipe[];
+  /** Entries left out: manual texts and recipes that are gone or not readable */
+  skipped: { entryId: string; date: string; title: string; reason: "manual" | "unavailable" }[];
+}
+
+/** `GET`, `POST` and `DELETE /api/v1/meal-plan/calendar-feed` */
+export interface CalendarFeed {
+  enabled: boolean;
+  /** The secret link, set whenever the feed is on. Null when it is off, or when the server's auth secret changed since the link was made (create a new one) */
+  url: string | null;
+  createdAt: string | null;
+}
