@@ -121,6 +121,23 @@ describe("buildDocument", () => {
     expect(operation("get", "/api/v1/health").responses["401"]).toBeUndefined();
   });
 
+  it("describes saved recipes and stubs with when the recipe was deleted", () => {
+    expect(document.components.schemas.SavedRecipes.properties.items.items.required).toContain("deletedAt");
+    expect(operation("get", "/api/v1/recipes").responses["200"].content["application/json"].schema).toEqual({ $ref: "#/components/schemas/LibraryPage" });
+    const entries = document.components.schemas.LibraryPage.properties.items.items.anyOf as Json[];
+    expect(entries.some((entry) => entry.required?.includes("deletedAt"))).toBe(true);
+  });
+
+  it("lists 429 with Retry-After on rate limited routes and wherever an API key is counted", () => {
+    const rateLimited = { $ref: "#/components/responses/RateLimited" };
+    expect(operation("put", "/api/v1/me/avatar").responses["429"]).toEqual(rateLimited);
+    expect(operation("post", "/api/v1/household/invites").responses["429"]).toEqual(rateLimited);
+    expect(operation("get", "/api/v1/shared/{token}").responses["429"]).toEqual(rateLimited);
+    expect(operation("get", "/api/v1/recipes").responses["429"]).toEqual(rateLimited);
+    expect(operation("get", "/api/v1/health").responses["429"]).toBeUndefined();
+    expect(document.components.responses.RateLimited.headers["Retry-After"].schema).toEqual({ type: "integer", minimum: 1 });
+  });
+
   it("lists the answers of switched off features", () => {
     for (const [method, path, feature] of [["get", "/api/v1/api-keys", "api.enabled"], ["post", "/api/v1/webhooks", "webhooks.enabled"]] as const) {
       expect(operation(method, path).responses["404"]).toEqual({ $ref: "#/components/responses/NotFound" });

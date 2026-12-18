@@ -8,6 +8,7 @@ import { hasScope } from "@risu/shared/apiKey";
 import { HTTPException } from "hono/http-exception";
 import { ZodError } from "zod";
 import { isAdmin } from "../auth/permissions";
+import { RateLimitedException } from "../http/errors";
 
 /** Who is calling: the user behind the API key and what that key may do */
 export interface McpCaller {
@@ -35,6 +36,9 @@ export function toolError(message: string): CallToolResult {
 export function describeFailure(error: unknown): string {
   if (error instanceof ZodError) {
     return `Invalid input: ${error.issues.map((issue) => `${issue.path.join(".") || "input"}: ${issue.message}`).join("; ")}`;
+  }
+  if (error instanceof RateLimitedException) {
+    return `${error.message} (retry after ${error.retryAfter} seconds)`;
   }
   if (error instanceof HTTPException && error.status < 500 && error.message) {
     return error.message;

@@ -26,13 +26,17 @@ describe("authErrorMessage", () => {
     expect(authErrorMessage(requestError(undefined, 429), "Failed")).toBe("Too many attempts. Try again later.");
   });
 
+  it("says when to try again when the server sent the wait", () => {
+    expect(authErrorMessage(new ApiRequestError(429, undefined, "x", undefined, 45), "Failed")).toBe("Too many attempts. Try again in 45 seconds.");
+  });
+
   it("tells an expired reset link and an expired second step", () => {
     expect(authErrorMessage(requestError("INVALID_TOKEN"), "Failed")).toBe("This link has expired or was already used");
     expect(authErrorMessage(requestError("INVALID_TWO_FACTOR_COOKIE"), "Failed")).toBe("This sign-in timed out. Log in again.");
   });
 
   it("tells a paused password sign-in apart from a rate limit", () => {
-    expect(authErrorMessage(requestError("PASSWORD_LOCKED", 429), "Failed")).toBe("Too many wrong passwords. Password sign-in for this account is paused for 15 minutes.");
+    expect(authErrorMessage(new ApiRequestError(429, "PASSWORD_LOCKED", "x", undefined, 14 * 60 + 10), "Failed")).toBe("Too many wrong passwords. Password sign-in for this account is paused. Try again in 15 minutes.");
   });
 
   it("knows a lockout from the status of the second step", () => {

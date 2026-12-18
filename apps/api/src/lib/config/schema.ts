@@ -60,6 +60,9 @@ export const configSchema = z.strictObject({
     }).prefault({}),
     rate_limit: z.strictObject({
       enabled: z.boolean().default(true),
+      // Every other limit is fixed in code (lib/auth/rateLimits.ts); these two depend on how the instance is used
+      api_key_per_minute: z.number().int().min(1).max(10_000).default(120),
+      uploads_per_10_minutes: z.number().int().min(1).max(1000).default(30),
     }).prefault({}),
     oidc: z
       .array(oidcProvider)

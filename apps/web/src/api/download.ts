@@ -12,7 +12,7 @@ export async function downloadFile(path: string, fallbackName: string): Promise<
     throw new ApiRequestError(0, "network", "The server could not be reached");
   }
   if (!response.ok) {
-    throw toRequestError(response.status, await response.json().catch(() => undefined));
+    throw toRequestError(response.status, await response.json().catch(() => undefined), undefined, response.headers);
   }
   const blob = await response.blob();
   const href = URL.createObjectURL(blob);

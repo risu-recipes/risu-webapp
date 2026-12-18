@@ -24,6 +24,7 @@ const saved = (patch = {}) => ({
   available: false,
   savedAt: "2026-12-01T00:00:00Z",
   requestedAt: null,
+  deletedAt: null,
   ...patch,
 });
 
@@ -50,6 +51,14 @@ describe("useSavedEntry", () => {
     act(() => result.current.saved.retry());
     await waitFor(() => expect(result.current.saved.entry?.title).toBe("Lentil salad"));
     expect(result.current.saved.error).toBeUndefined();
+  });
+
+  it("does not ask for a deleted recipe", async () => {
+    mocks.listSaved.mockResolvedValue([saved({ deletedAt: "2026-12-10T00:00:00Z" })]);
+    const { result } = render();
+    await waitFor(() => expect(result.current.saved.entry?.title).toBe("Lentil salad"));
+    await act(() => result.current.saved.ask());
+    expect(mocks.requestPublic).not.toHaveBeenCalled();
   });
 
   it("finds the unavailable saved entry of the recipe", async () => {

@@ -63,7 +63,9 @@ can read: `recipe`, `collection`, `categories` and `labels` with `recipes:read`,
 unread count) with `notifications:read`. A key that can read none of these gets `403`. A session gets every event.
 The topics are chosen when the stream opens, so the server ends it when access changes: when its session signs out or is
 revoked, its key is revoked, or the user is banned, deleted, or leaves or is removed from their household. Clients reconnect
-and get the topics they may have now.
+and get the topics they may have now. Every stream starts with a `hello` event once it listens, and nothing sent before
+that is replayed, so a client loads again whatever it loaded before the `hello`, on the first connection as after a
+reconnect. The web app does that.
 
 ## Examples
 
@@ -115,10 +117,13 @@ request, 401, 403, 404, 409, 429, 500.
 
 ## Rate limits
 
-Every API key is limited to 120 requests per 60 seconds (when `auth.rate_limit.enabled` is on). Over the limit you get
+Every API key is limited to 120 requests per 60 seconds by default (`auth.rate_limit.api_key_per_minute`, when `auth.rate_limit.enabled` is on). Over the limit you get
 `429 rate_limited` and a `Retry-After` header (seconds). On top of that, limits apply per client address to the sensitive routes:
 sign-in, sign-up, 2FA codes and password resets, the setup route, invite and username checks, the data export, account deletion, shared recipe
-pages and calendar feeds, to reports, "make public" requests, picture uploads (30 per 10 minutes) and the webhook test button
+pages and calendar feeds, to reports, "make public" requests, picture uploads (30 per 10 minutes by default, `auth.rate_limit.uploads_per_10_minutes`) and the webhook test button
 (10 a minute) per user, and to household invites (20 per day) per household.
+Every `429` carries a `Retry-After` header: the seconds until the limit's window ends. Sign-in routes under `/api/auth`
+send it too, and repeat it as `retryAfter` in the JSON body (the password lockout, `PASSWORD_LOCKED`, and the reset
+mail limit, `RESET_MAIL_LIMIT`, included).
 Switch limiting off with `auth.rate_limit.enabled: false`; behind a reverse proxy set `server.trusted_proxies`
 (see [configuration](configuration.md)).

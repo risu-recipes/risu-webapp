@@ -7,7 +7,8 @@ const mocks = vi.hoisted(() => ({ listLabels: vi.fn(), live: { labels: 0 } }));
 vi.mock("../api/labels", () => ({ listLabels: mocks.listLabels }));
 vi.mock("../contexts/liveContext", () => ({ useLive: () => mocks.live }));
 
-const toTry = { id: "l1", text: "To try", color: "mint", icon: "flag", position: 0 };
+const toTry = { id: "l1", text: "To try", color: "mint", icon: "flag" };
+const newLabel = { id: "l2", text: "New", color: "sky", icon: "sparkles" };
 
 describe("useLabels", () => {
   beforeEach(() => {
@@ -20,6 +21,12 @@ describe("useLabels", () => {
     const { result } = renderHook(() => useLabels());
     expect(result.current).toEqual({ labels: [], isLoading: true });
     await waitFor(() => expect(result.current.labels).toEqual([toTry]));
+  });
+
+  it("lists the labels alphabetically", async () => {
+    mocks.listLabels.mockResolvedValue([toTry, newLabel]);
+    const { result } = renderHook(() => useLabels());
+    await waitFor(() => expect(result.current.labels.map((label) => label.text)).toEqual(["New", "To try"]));
   });
 
   it("loads again when the admin changed the labels", async () => {

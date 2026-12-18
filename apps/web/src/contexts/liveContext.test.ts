@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyChange } from "./liveContext";
+import { applyChange, withResyncs } from "./liveContext";
 
 const start = { recipes: 0, categories: 0, labels: 0, household: 0, householdInvites: 0, mealPlan: 0, shoppingListVersion: 0, notifications: 0, unreadNotifications: null, deletedRecipeIds: null };
 
@@ -51,5 +51,29 @@ describe("applyChange", () => {
 
   it("ignores an unknown resource", () => {
     expect(applyChange(start, { resource: "other" } as never)).toBe(start);
+  });
+});
+
+describe("withResyncs", () => {
+  it("changes nothing before the first connection", () => {
+    expect(withResyncs(start, 0)).toBe(start);
+  });
+
+  it("raises every counter on the first connection but the household", () => {
+    expect(withResyncs({ ...start, shoppingListVersion: 3, unreadNotifications: 2 }, 1)).toEqual({
+      ...start,
+      recipes: 1,
+      categories: 1,
+      labels: 1,
+      householdInvites: 1,
+      mealPlan: 1,
+      shoppingListVersion: 4,
+      notifications: 1,
+      unreadNotifications: 2,
+    });
+  });
+
+  it("raises the household too after a reconnect", () => {
+    expect(withResyncs(start, 3)).toMatchObject({ recipes: 3, household: 2, deletedRecipeIds: null });
   });
 });

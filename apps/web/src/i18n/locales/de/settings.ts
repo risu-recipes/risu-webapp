@@ -96,6 +96,7 @@ const settings: Translation<typeof en> = {
     photoUpdated: "Foto aktualisiert",
     photoRemoved: "Foto entfernt",
     photoFailed: "Das Foto konnte nicht geändert werden",
+    photoRateLimited: "Du hast viele Fotos hochgeladen. Versuch es {{when}} noch einmal.",
     displayName: "Anzeigename",
     usernameHint: "{{url}} · eindeutig, kann geändert werden",
     usernameChange: "Wenn du deinen Benutzernamen änderst, funktionieren Links zu deiner alten Profiladresse nicht mehr.",

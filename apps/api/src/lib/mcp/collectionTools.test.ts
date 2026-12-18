@@ -44,7 +44,7 @@ describe("saved recipes", () => {
     await mcp.toolData(other, "update_recipe", { id: recipe.id, changes: { visibility: "private" } });
     const { requestedAt } = await mcp.toolData<{ requestedAt: string }>(secret, "request_public_recipe", { id: recipe.id });
     expect((await mcp.toolData(secret, "list_saved_recipes")).items[0]).toMatchObject({ available: false, requestedAt });
-    expect(await mcp.toolError(secret, "request_public_recipe", { id: recipe.id })).toBe("You can ask once a week per recipe");
+    expect(await mcp.toolError(secret, "request_public_recipe", { id: recipe.id })).toMatch(/^You can ask once a week per recipe \(retry after \d+ seconds\)$/);
   });
 
   it("refuses a request for a recipe you never saved", async () => {

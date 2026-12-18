@@ -34,6 +34,7 @@ const home = {
   recipeCard: {
     by: "by {{name}}",
     unavailable: "No longer available",
+    deleted: "Deleted",
   },
   empty: {
     none: {

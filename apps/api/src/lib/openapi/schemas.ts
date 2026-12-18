@@ -65,11 +65,39 @@ export const recipeSummarySchema = named(
   recipeFieldsSchema.omit({ ingredientCategories: true, stepCategories: true, note: true, sources: true }).extend(recipeMeta)
 );
 
+export const recipeStubSchema = named(
+  "RecipeStub",
+  z.object({
+    id: z.string(),
+    title: z.string().describe("The last title the saver could see"),
+    owner,
+    available: z.literal(false),
+    savedAt: z.iso.datetime(),
+    deletedAt: z.iso.datetime().nullable().describe("When the owner deleted the recipe; null while it exists but is private or no longer shared"),
+  })
+);
+
+export const savedRecipeSchema = named(
+  "SavedRecipe",
+  z.object({
+    recipeId: z.string(),
+    title: z.string(),
+    owner,
+    available: z.boolean(),
+    savedAt: z.iso.datetime(),
+    requestedAt: z.iso.datetime().nullable().describe("When you last asked the owner to make it public again"),
+    deletedAt: z.iso.datetime().nullable().describe("When the owner deleted the recipe; a deleted recipe cannot be asked back"),
+  })
+);
+
 export function pageOf<T extends z.ZodType>(name: string, item: T) {
   return named(name, z.object({ items: z.array(item), total: z.number().int(), page: z.number().int(), pageSize: z.number().int() }));
 }
 
 export const recipePageSchema = pageOf("RecipePage", recipeSummarySchema);
+
+/** `GET /api/v1/recipes`: with `scope=all`, saved recipes that are gone or private come as stubs after the recipes */
+export const libraryPageSchema = pageOf("LibraryPage", z.union([recipeSummarySchema, recipeStubSchema]));
 
 export const userProfileSchema = named(
   "UserProfile",

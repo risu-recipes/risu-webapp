@@ -51,4 +51,12 @@ describe("useAvatar", () => {
     expect(mocks.toast.danger).toHaveBeenCalledWith("This file is not a supported image.");
     expect(mocks.refresh).not.toHaveBeenCalled();
   });
+
+  it("says when to try again after uploading too many photos", async () => {
+    mocks.compressAvatar.mockResolvedValue(new Blob(["x"]));
+    mocks.uploadAvatar.mockRejectedValue(new ApiRequestError(429, "rate_limited", "Too many", undefined, 290));
+    const { result } = renderHook(() => useAvatar());
+    await act(() => result.current.pick(new File(["x"], "me.png")));
+    expect(mocks.toast.danger).toHaveBeenCalledWith("You uploaded a lot of photos. Try again in 5 minutes.");
+  });
 });

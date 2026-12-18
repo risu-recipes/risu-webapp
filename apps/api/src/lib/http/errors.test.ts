@@ -6,7 +6,7 @@ import { z } from "zod";
 import { createApp } from "../../app";
 import { jsonOf } from "../../test/authHelpers";
 import { createTestContext } from "../../test/createTestContext";
-import { CodedHttpException, errorCodeForStatus, errorHandler, notFoundHandler } from "./errors";
+import { CodedHttpException, errorCodeForStatus, errorHandler, notFoundHandler, RateLimitedException } from "./errors";
 
 function appThatThrows(error: unknown) {
   const app = new Hono();
@@ -48,6 +48,13 @@ describe("error handling", () => {
     const response = await appThatThrows(new CodedHttpException(502, "email_failed", "Could not send")).request("/boom");
     expect(response.status).toBe(502);
     expect(await jsonOf(response)).toEqual({ error: "email_failed", message: "Could not send" });
+  });
+
+  it("sends Retry-After in whole seconds for a RateLimitedException", async () => {
+    const response = await appThatThrows(new RateLimitedException(299.2, "Slow down")).request("/boom");
+    expect(response.status).toBe(429);
+    expect(response.headers.get("retry-after")).toBe("300");
+    expect(await jsonOf(response)).toEqual({ error: "rate_limited", message: "Slow down" });
   });
 
   it("maps zod errors to validation_failed with the issues", async () => {

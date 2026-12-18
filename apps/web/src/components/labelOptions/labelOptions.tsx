@@ -2,6 +2,7 @@ import type { Label } from "@risu/shared/label";
 import type { FC } from "react";
 import { ToggleButton, ToggleButtonGroup } from "@heroui/react";
 import { labelVisual } from "../../utils/recipeUtils/labelVisual";
+import { sortLabels } from "../../utils/recipeUtils/sortLabels";
 
 interface LabelOptionsProps {
   title: string;
@@ -24,7 +25,7 @@ export const LabelOptions: FC<LabelOptionsProps> = ({ title, labels, value, isDi
       selectedKeys={value}
       onSelectionChange={(keys) => onChange([...keys].map(String))}
     >
-      {labels.map((label) => {
+      {sortLabels(labels).map((label) => {
         const visual = labelVisual(label.icon);
         return (
           <ToggleButton key={label.id} id={label.id}>

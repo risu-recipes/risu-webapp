@@ -16,8 +16,3 @@ export function updateLabel(id: string, patch: LabelPatch): Promise<Label> {
 export function deleteLabel(id: string): Promise<void> {
   return request(`/admin/labels/${encodeURIComponent(id)}`, { method: "DELETE" });
 }
-
-/** Every label id in the new order */
-export function setLabelOrder(ids: string[]): Promise<Label[]> {
-  return request("/admin/labels/order", { method: "PUT", body: { ids } });
-}

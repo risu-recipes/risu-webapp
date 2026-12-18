@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "bun:test";
 import { createApp } from "../app";
-import { rateLimits } from "../lib/auth/rateLimits";
+import { passwordLockout } from "../lib/auth/passwordLockout";
+import { configuredRateLimits, rateLimits } from "../lib/auth/rateLimits";
 import { createInvite } from "../lib/invites/invites";
 import { createTestUser, jsonOf, request, testPassword } from "../test/authHelpers";
 import { createTestContext } from "../test/createTestContext";
@@ -49,7 +50,10 @@ describe("sign-in", () => {
     expect(await statuses(max, () => signIn(app, { peerIp: "203.0.113.9" }))).toEqual(repeated(max, 401));
     const blocked = await signIn(app, { peerIp: "203.0.113.9" });
     expect(blocked.status).toBe(429);
-    expect(Number(blocked.headers.get("x-retry-after"))).toBeGreaterThan(0);
+    const wait = Number(blocked.headers.get("retry-after"));
+    expect(wait).toBeGreaterThan(0);
+    expect(wait).toBeLessThanOrEqual(rateLimits.signIn.window);
+    expect(await jsonOf(blocked)).toMatchObject({ retryAfter: wait });
     // Even the right password is refused while blocked
     expect((await signIn(app, { peerIp: "203.0.113.9", password: testPassword })).status).toBe(429);
   });
@@ -66,6 +70,20 @@ describe("sign-in", () => {
     const app = await setup({ RISU_AUTH_RATE_LIMIT_ENABLED: "false" });
     const result = await statuses(rateLimits.signIn.max + 5, () => signIn(app, { peerIp: "203.0.113.9" }));
     expect(result).toEqual(repeated(rateLimits.signIn.max + 5, 401));
+  });
+});
+
+describe("the password lockout", () => {
+  it("stays on when auth.rate_limit.enabled is false", async () => {
+    const app = await setup({ RISU_AUTH_RATE_LIMIT_ENABLED: "false" });
+    const attempt = (password: string, index: number) => request(app, "/api/auth/sign-in/email", { body: { email: "ada@example.com", password }, peerIp: `198.51.100.${index}` });
+    expect(await statuses(passwordLockout.maxFailures, (index) => attempt("wrong password", index))).toEqual(repeated(passwordLockout.maxFailures, 401));
+    const locked = await attempt(testPassword, 99);
+    expect(locked.status).toBe(429);
+    const wait = Number(locked.headers.get("retry-after"));
+    expect(wait).toBeGreaterThan(passwordLockout.windowSeconds - 60);
+    expect(wait).toBeLessThanOrEqual(passwordLockout.windowSeconds);
+    expect(await jsonOf(locked)).toMatchObject({ code: "PASSWORD_LOCKED", retryAfter: wait });
   });
 });
 
@@ -143,7 +161,10 @@ describe("other routes", () => {
       expect(result).toEqual([...repeated(rateLimits.resetMail.max, 200), 429]);
     }
     const blocked = await reset("ada@example.com", 50);
-    expect(await jsonOf(blocked)).toMatchObject({ code: "RESET_MAIL_LIMIT" });
+    const wait = Number(blocked.headers.get("retry-after"));
+    expect(wait).toBeGreaterThan(rateLimits.resetMail.window - 60);
+    expect(wait).toBeLessThanOrEqual(rateLimits.resetMail.window);
+    expect(await jsonOf(blocked)).toMatchObject({ code: "RESET_MAIL_LIMIT", retryAfter: wait });
     expect((await reset("bob@example.com", 51)).status).toBe(200);
   });
 
@@ -195,11 +216,24 @@ describe("other routes", () => {
     const user = await createTestUser(test.ctx);
     const other = await createTestUser(test.ctx);
     const upload = (cookie: string, index: number) => request(app, "/api/v1/me/avatar", { method: "PUT", body: "not a picture", cookie, peerIp: `198.51.100.${index}` });
-    const result = await statuses(rateLimits.upload.max + 1, (index) => upload(user.cookie, index));
+    const { max } = configuredRateLimits(test.ctx.config).upload;
+    expect(max).toBe(30);
+    const result = await statuses(max + 1, (index) => upload(user.cookie, index));
     expect(result.slice(0, -1).every((status) => status !== 429)).toBe(true);
     expect(result.at(-1)).toBe(429);
-    expect((await request(app, "/api/v1/recipes/some-id/cover", { method: "PUT", body: "x", cookie: user.cookie })).status).toBe(429);
+    const cover = await request(app, "/api/v1/recipes/some-id/cover", { method: "PUT", body: "x", cookie: user.cookie });
+    expect(cover.status).toBe(429);
+    expect(Number(cover.headers.get("retry-after"))).toBeGreaterThan(9 * 60);
     expect((await upload(other.cookie, 0)).status).not.toBe(429);
+  });
+
+  it("takes the upload limit from auth.rate_limit.uploads_per_10_minutes", async () => {
+    const app = await setup({ RISU_AUTH_RATE_LIMIT_UPLOADS_PER_10_MINUTES: "2" });
+    const user = await createTestUser(test.ctx);
+    const upload = () => request(app, "/api/v1/me/avatar", { method: "PUT", body: "not a picture", cookie: user.cookie });
+    const result = await statuses(3, upload);
+    expect(result.slice(0, 2).every((status) => status !== 429)).toBe(true);
+    expect(result[2]).toBe(429);
   });
 
   it("limits household invites per household and day", async () => {
@@ -209,6 +243,8 @@ describe("other routes", () => {
     const invite = (index: number) => request(app, "/api/v1/household/invites", { body: {}, cookie: manager.cookie, peerIp: `198.51.100.${index}` });
     const result = await statuses(rateLimits.householdInvite.max + 1, invite);
     expect(result).toEqual([...repeated(rateLimits.householdInvite.max, 201), 429]);
-    expect(await jsonOf(await invite(99))).toMatchObject({ error: "rate_limited" });
+    const blocked = await invite(99);
+    expect(await jsonOf(blocked)).toMatchObject({ error: "rate_limited" });
+    expect(Number(blocked.headers.get("retry-after"))).toBeGreaterThan(23 * 60 * 60);
   });
 });

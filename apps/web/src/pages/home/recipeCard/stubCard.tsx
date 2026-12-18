@@ -9,7 +9,7 @@ interface StubCardProps {
   stub: RecipeStub;
 }
 
-/** A saved recipe that is gone or private now; it opens the page where the viewer can ask for it back or remove it. */
+/** A saved recipe that is deleted or private now; it opens the page where the viewer can ask for it back or remove it. */
 export const StubCard: FC<StubCardProps> = ({ stub }) => {
   const { t } = useTranslation("home");
   return (
@@ -21,7 +21,7 @@ export const StubCard: FC<StubCardProps> = ({ stub }) => {
       <p className="text-muted flex items-center gap-1 text-xs">
         <span className="truncate">{t("recipeCard.by", { name: ownerName(stub.owner.id, stub.owner.displayName) })}</span>
         <span aria-hidden="true">·</span>
-        <span>{t("recipeCard.unavailable")}</span>
+        <span>{stub.deletedAt ? t("recipeCard.deleted") : t("recipeCard.unavailable")}</span>
       </p>
     </Link>
   );

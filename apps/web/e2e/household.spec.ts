@@ -76,10 +76,24 @@ test("two people share a household: create, invite by link, join with confirmati
     await ivoPage.goto("/shopping-list");
     await expect(ivoPage.getByRole("heading", { name: "Casa shopping list" })).toBeVisible();
     await expect(ivoPage.getByRole("checkbox", { name: /oat milk/ })).toBeVisible();
+    // Hanna's live connection is held back until Ivo saved his change, so it comes after her list loaded
+    // but before her connection listens. Under load that happened by chance and the change never showed.
+    let release = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route("**/api/v1/live", async (route) => {
+      await held;
+      await route.continue();
+    });
     await page.goto("/shopping-list");
+    await expect(page.getByRole("checkbox", { name: /oat milk/ })).toBeVisible();
     await ivoPage.getByRole("textbox", { name: "Add an item" }).fill("flour");
     await ivoPage.getByRole("textbox", { name: "Add an item" }).press("Enter");
+    await expect(ivoPage.getByRole("checkbox", { name: /flour/ })).toBeVisible();
+    release();
     await expect(page.getByRole("checkbox", { name: /flour/ })).toBeVisible();
+    await page.unroute("**/api/v1/live");
     await page.getByRole("textbox", { name: "Add an item" }).fill("butter");
     await page.getByRole("textbox", { name: "Add an item" }).press("Enter");
     await expect(ivoPage.getByRole("checkbox", { name: /butter/ })).toBeVisible();

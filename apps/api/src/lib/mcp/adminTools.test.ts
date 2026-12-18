@@ -26,7 +26,6 @@ const adminTools = [
   "list_reports",
   "list_users",
   "make_reported_content_private",
-  "reorder_labels",
   "resolve_report",
   "revoke_invite",
   "revoke_user_sessions",
@@ -141,14 +140,12 @@ describe("categories", () => {
 });
 
 describe("labels", () => {
-  it("creates, updates, reorders and deletes labels", async () => {
+  it("creates, updates and deletes labels, listed by text", async () => {
     const { secret } = await t.setupAdmin();
     const created = await t.toolData(secret, "create_label", { text: "Quick", color: "coral", icon: "flag" });
     expect(await t.toolData(secret, "update_label", { id: created.id, text: "Fast" })).toMatchObject({ text: "Fast", color: "coral" });
-    const ids = (await t.toolData(secret, "list_labels")).items.map((label: { id: string }) => label.id);
-    const reversed = [...ids].reverse();
-    expect((await t.toolData(secret, "reorder_labels", { ids: reversed })).items.map((label: { id: string }) => label.id)).toEqual(reversed);
-    expect(await t.toolError(secret, "reorder_labels", { ids: [created.id] })).toBe("The list does not match the current labels");
+    const texts = (await t.toolData(secret, "list_labels")).items.map((label: { text: string }) => label.text);
+    expect(texts).toEqual(["Fast", "Needs work", "New", "To try", "Verified"]);
     expect(await t.toolData(secret, "delete_label", { id: created.id })).toEqual({ id: created.id });
   });
 });
@@ -214,7 +211,7 @@ describe("backups", () => {
         // Distinct timestamps, so no backup trips over a file of the same millisecond
         await Bun.sleep(2);
       }
-      expect((await createBackup()).content[0]?.text).toBe("Too many requests, try again later");
+      expect((await createBackup()).content[0]?.text).toMatch(/^Too many requests, try again later \(retry after \d+ seconds\)$/);
     } finally {
       limited.cleanup();
     }

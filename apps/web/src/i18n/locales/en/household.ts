@@ -52,6 +52,7 @@ const household = {
     copyFailed: "The link could not be copied",
     created: "Invite created",
     createFailed: "The invite could not be created",
+    rateLimited: "You sent a lot of invites. Try again {{when}}.",
     pending: "Pending invites",
     forLink: "Invite link",
     sentAndExpires_one: "Invited {{ago}} · expires in {{count}} day",

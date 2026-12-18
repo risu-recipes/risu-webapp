@@ -4,6 +4,7 @@ import type { FC, Key } from "react";
 import { Label, ListBox, Select } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 import { SegmentedControl } from "../../../components/segmentedControl/segmentedControl";
+import { sortLabels } from "../../../utils/recipeUtils/sortLabels";
 
 const ANY = "any";
 
@@ -33,7 +34,7 @@ export const LabelFilter: FC<LabelFilterProps> = ({ labels, labelId, labelScope,
               {t("rules.form.anyLabel")}
               <ListBox.ItemIndicator />
             </ListBox.Item>
-            {labels.map((label) => (
+            {sortLabels(labels).map((label) => (
               <ListBox.Item key={label.id} id={label.id} textValue={label.text}>
                 {label.text}
                 <ListBox.ItemIndicator />

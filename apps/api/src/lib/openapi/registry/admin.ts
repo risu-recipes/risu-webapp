@@ -1,7 +1,7 @@
 import { banInputSchema, inviteInputSchema, inviteListQuerySchema, userListQuerySchema, userRoleInputSchema } from "@risu/shared/admin";
 import { categoryInputSchema, categoryPatchSchema } from "@risu/shared/category";
 import { instanceSettingsPatchSchema } from "@risu/shared/instance";
-import { labelInputSchema, labelOrderSchema, labelPatchSchema } from "@risu/shared/label";
+import { labelInputSchema, labelPatchSchema } from "@risu/shared/label";
 import { reportActionSchema, reportListQuerySchema } from "@risu/shared/report";
 import { z } from "zod";
 import { tagged } from "../routeDoc";
@@ -43,11 +43,10 @@ export const adminRoutes = [
   admin.post("/api/v1/admin/reports/:id/make-private", "Make the reported recipe private", "admin", { body: reportActionSchema, bodyOptional: true, response: anyObject }),
   admin.post("/api/v1/admin/reports/:id/suspend-owner", "Suspend the owner of the reported content", "admin", { body: reportActionSchema, bodyOptional: true, response: anyObject }),
   admin.post("/api/v1/admin/labels", "Create a label", "admin", { body: labelInputSchema, response: anyObject, status: 201 }),
-  admin.put("/api/v1/admin/labels/order", "Order the labels", "admin", { body: labelOrderSchema, response: z.array(anyObject) }),
   admin.patch("/api/v1/admin/labels/:id", "Change a label", "admin", { body: labelPatchSchema, response: anyObject }),
   admin.delete("/api/v1/admin/labels/:id", "Delete a label", "admin"),
   admin.get("/api/v1/admin/backups", "List backups", "admin", { response: z.object({ backups: z.array(anyObject) }) }),
-  admin.post("/api/v1/admin/backups", "Create a backup now", "admin", { response: z.object({ backup: anyObject }), status: 201 }),
-  admin.get("/api/v1/admin/backups/:name", "Download a backup", "admin", { contentType: "application/octet-stream" }),
+  admin.post("/api/v1/admin/backups", "Create a backup now", "admin", { rateLimited: true, response: z.object({ backup: anyObject }), status: 201 }),
+  admin.get("/api/v1/admin/backups/:name", "Download a backup", "admin", { rateLimited: true, contentType: "application/octet-stream" }),
   admin.delete("/api/v1/admin/backups/:name", "Delete a backup", "admin"),
 ];

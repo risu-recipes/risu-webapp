@@ -5,8 +5,6 @@ const labels = {
   newLabel: "New label",
   hint: "Labels are shared by everyone on this instance. Each person marks their own recipes with them.",
   empty: "No labels yet",
-  moveUp: "Move {{text}} up",
-  moveDown: "Move {{text}} down",
   edit: "Edit {{text}}",
   toast: {
     added: "Label added",
@@ -14,7 +12,6 @@ const labels = {
     saveFailed: "Could not save the label",
     deleted: "Label deleted",
     deleteFailed: "Could not delete the label",
-    orderFailed: "Could not save the order",
   },
   deleteDialog: {
     title: "Delete “{{text}}”?",

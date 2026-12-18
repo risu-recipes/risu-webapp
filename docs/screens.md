@@ -63,7 +63,7 @@ doesn't exist yet, **change** = exists and needs changes, **same** = stays as it
 | Invites | `/admin/invites` | new | 2 | Create invite link (optional email, expiry; invited people always join as regular users), list open invites with expiry, revoke |
 | Instance settings | `/admin/settings` | new | 2 | Instance name, default language, registration mode, logged-out visitors see public content, SMTP status (on/off, host, sender, no credentials) + "send test email" to the admin (disabled without SMTP) |
 | Categories | `/categories` → `/admin/categories` | change | 3 | Exists; moves under admin. Sorted by name; about 30 icons and 18 tints or no colour (shown grey); name required (max 40 characters); delete asks for confirmation naming how many recipes use it. Create and edit open in a sheet over the list (as today's dialog), not inline |
-| Labels | `/admin/labels` | new | 3 | Create / edit / reorder labels: text, color, icon. Create and edit open in a sheet over the list |
+| Labels | `/admin/labels` | new | 3 | Create / edit / delete labels: text, color, icon. Labels have no order: they are listed alphabetically here and everywhere else. Create and edit open in a sheet over the list |
 | Reports | `/admin/reports` | new | 5 | Open / resolved reports on public content: open, make private, dismiss, suspend owner |
 | Backups | `/admin/backups` | new | 7 | "Back up now", list of backups to download, automatic pre-migration copies |
 

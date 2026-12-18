@@ -15,7 +15,6 @@ export const labels = sqliteTable(
     text: text("text").notNull(),
     color: text("color").$type<TintId>().notNull(),
     icon: text("icon").$type<LabelIconId>().notNull(),
-    position: integer("position").notNull(),
     createdAt: integer("created_at", { mode: "timestamp_ms" })
       .notNull()
       .$defaultFn(() => new Date()),

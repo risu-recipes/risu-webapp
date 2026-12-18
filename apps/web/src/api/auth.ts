@@ -12,13 +12,13 @@ const authClient = createAuthClient({ plugins: [twoFactorClient()] });
 
 interface AuthResult<T> {
   data: T | null;
-  error: { status: number; message?: string; code?: string } | null;
+  error: { status: number; message?: string; code?: string; retryAfter?: unknown } | null;
 }
 
 /** Better Auth answers with `{data, error}`; this makes it throw the same error as the rest of the API */
 function unwrap<T>({ data, error }: AuthResult<T>): T {
   if (error) {
-    throw toRequestError(error.status, { message: error.message, code: error.code });
+    throw toRequestError(error.status, { message: error.message, code: error.code, retryAfter: error.retryAfter });
   }
   if (data === null) {
     throw new ApiRequestError(0, "network", "The server could not be reached");

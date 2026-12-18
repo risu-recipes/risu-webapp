@@ -165,6 +165,9 @@ function operationOf(route: RouteDoc, book: SchemaBook): Json {
   if (pathParams(route.path).length > 0 || route.feature) {
     responses["404"] = { $ref: "#/components/responses/NotFound" };
   }
+  if (route.rateLimited || keyScope) {
+    responses["429"] = { $ref: "#/components/responses/RateLimited" };
+  }
 
   const notes: string[] = [];
   if (route.description) {
@@ -236,6 +239,10 @@ export function buildDocument(routes: readonly RouteDoc[], info: DocumentInfo): 
         Unauthorized: errorResponse("Not signed in, or the API key is missing, wrong, expired or revoked, or API keys are turned off on the server (`api.enabled`) (`unauthorized`)"),
         Forbidden: errorResponse("Not allowed (`forbidden`), or the API key lacks the scope (`insufficient_scope`)"),
         NotFound: errorResponse("Not found, or not visible to you (`not_found`)"),
+        RateLimited: {
+          ...errorResponse("Too many requests (`rate_limited`): a limit per client address, user, household or API key. Wait the seconds in `Retry-After`"),
+          headers: { "Retry-After": { description: "Seconds until the limit's window ends and the request may be sent again", schema: { type: "integer", minimum: 1 } } },
+        },
       },
       securitySchemes: {
         sessionCookie: { type: "apiKey", in: "cookie", name: sessionCookieName(info.publicUrl), description: "The session cookie of a signed-in user" },

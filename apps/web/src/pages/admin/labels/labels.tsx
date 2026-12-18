@@ -10,10 +10,10 @@ import { LabelList } from "./labelList";
 import { LabelSheet } from "./labelSheet/labelSheet";
 import { useAdminLabels } from "./useAdminLabels";
 
-/** `/admin/labels`: create, edit, reorder and delete the labels recipes can be marked with. */
+/** `/admin/labels`: create, edit and delete the labels recipes can be marked with; they are listed alphabetically. */
 export const AdminLabels: FC = () => {
   const { t } = useTranslation("labels");
-  const { labels, isLoading, error, retry, isPending, save, remove, move } = useAdminLabels();
+  const { labels, isLoading, error, retry, isPending, save, remove } = useAdminLabels();
   /** The label in the sheet; `null` for a new one */
   const [editing, setEditing] = useState<Label | null | undefined>();
   // Kept after closing, so the dialog keeps its text while it animates out
@@ -27,7 +27,7 @@ export const AdminLabels: FC = () => {
       {isLoading ? (
         <Skeleton className="h-60 w-full rounded-card" />
       ) : (
-        <LabelList labels={labels} onSelect={setEditing} onMove={(label, direction) => void move(label.id, direction)} onNew={() => setEditing(null)} />
+        <LabelList labels={labels} onSelect={setEditing} onNew={() => setEditing(null)} />
       )}
       <p className="hint px-1">{t("hint")}</p>
 

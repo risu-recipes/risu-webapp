@@ -23,7 +23,7 @@ describe("saveStepPictures", () => {
     const failed = await saveStepPictures("r1", { s1: { set: blob, previewUrl: "blob:a" }, s2: "remove" }, ["s1", "s2"]);
     expect(mocks.putStepPicture).toHaveBeenCalledWith("r1", "s1", blob);
     expect(mocks.deleteStepPicture).toHaveBeenCalledWith("r1", "s2");
-    expect(failed).toBe(0);
+    expect(failed).toEqual([]);
   });
 
   it("skips the steps that are not in the saved recipe", async () => {
@@ -32,11 +32,12 @@ describe("saveStepPictures", () => {
     expect(mocks.putStepPicture).toHaveBeenCalledTimes(1);
   });
 
-  it("goes on after a failure and counts it", async () => {
+  it("goes on after a failure and returns its error", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    mocks.putStepPicture.mockRejectedValueOnce(new Error("too large"));
+    const error = new Error("too large");
+    mocks.putStepPicture.mockRejectedValueOnce(error);
     const failed = await saveStepPictures("r1", { s1: { set: blob, previewUrl: "blob:a" }, s2: "remove" }, ["s1", "s2"]);
-    expect(failed).toBe(1);
+    expect(failed).toEqual([error]);
     expect(mocks.deleteStepPicture).toHaveBeenCalledWith("r1", "s2");
   });
 });

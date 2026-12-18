@@ -22,7 +22,7 @@ afterEach(() => {
 });
 
 type TestUser = Awaited<ReturnType<typeof createTestUser>>;
-type Lbl = { id: string; text: string; color: string; icon: string; position: number };
+type Lbl = { id: string; text: string; color: string; icon: string };
 
 /** The first user of a fresh instance is the admin */
 async function setup() {
@@ -36,7 +36,6 @@ const adminPath = "/api/v1/admin/labels";
 const create = (user: TestUser | undefined, payload: unknown) => request(app, adminPath, { method: "POST", body: payload, cookie: user?.cookie });
 const patch = (user: TestUser | undefined, id: string, payload: unknown) => request(app, `${adminPath}/${id}`, { method: "PATCH", body: payload, cookie: user?.cookie });
 const remove = (user: TestUser | undefined, id: string) => request(app, `${adminPath}/${id}`, { method: "DELETE", cookie: user?.cookie });
-const reorder = (user: TestUser | undefined, ids: string[]) => request(app, `${adminPath}/order`, { method: "PUT", body: { ids }, cookie: user?.cookie });
 const listLabels = async (user?: TestUser) => (await jsonOf(await request(app, "/api/v1/labels", { cookie: user?.cookie }))) as Lbl[];
 const label = (text = "Favourite") => ({ text, color: "coral", icon: "heart" });
 
@@ -60,7 +59,7 @@ describe("admin permissions", () => {
     const { admin, alice } = await setup();
     const banned = await createTestUser(test.ctx, { role: "admin", banned: true });
     const [first] = await listLabels(admin);
-    const calls = (user?: TestUser) => [create(user, label()), patch(user, first.id, { text: "X" }), remove(user, first.id), reorder(user, [first.id])];
+    const calls = (user?: TestUser) => [create(user, label()), patch(user, first.id, { text: "X" }), remove(user, first.id)];
     for (const response of await Promise.all(calls())) {
       expect(response.status).toBe(401);
     }
@@ -75,9 +74,9 @@ describe("admin permissions", () => {
 });
 
 describe("GET /api/v1/labels", () => {
-  it("lists the default labels in order for users", async () => {
+  it("lists the default labels by text for users", async () => {
     const { alice } = await setup();
-    expect((await listLabels(alice)).map((item) => item.text)).toEqual(["New", "Verified", "Needs work", "To try"]);
+    expect((await listLabels(alice)).map((item) => item.text)).toEqual(["Needs work", "New", "To try", "Verified"]);
   });
 
   it("is closed to visitors, and open while public content is on", async () => {
@@ -95,12 +94,24 @@ describe("GET /api/v1/labels", () => {
 });
 
 describe("managing labels", () => {
-  it("adds labels at the end, with the text trimmed", async () => {
+  it("adds labels with the text trimmed", async () => {
     const { admin } = await setup();
     const response = await create(admin, label("  Quick "));
     expect(response.status).toBe(201);
-    expect(await jsonOf(response)).toMatchObject({ text: "Quick", color: "coral", icon: "heart", position: 4 });
-    expect((await listLabels(admin)).at(-1)?.text).toBe("Quick");
+    const created = (await jsonOf(response)) as Lbl;
+    expect(created).toEqual({ id: expect.any(String), text: "Quick", color: "coral", icon: "heart" });
+    expect((await listLabels(admin)).map((item) => item.id)).toContain(created.id);
+  });
+
+  it("lists the labels by text, whatever the case, and follows a rename", async () => {
+    const { admin } = await setup();
+    await create(admin, label("apple"));
+    await create(admin, label("Zucchini"));
+    await create(admin, label("banana"));
+    expect((await listLabels(admin)).map((item) => item.text)).toEqual(["apple", "banana", "Needs work", "New", "To try", "Verified", "Zucchini"]);
+    const zucchini = (await listLabels(admin)).at(-1)!;
+    await patch(admin, zucchini.id, { text: "Aubergine" });
+    expect((await listLabels(admin)).map((item) => item.text).slice(0, 2)).toEqual(["apple", "Aubergine"]);
   });
 
   it("validates the input", async () => {
@@ -138,31 +149,11 @@ describe("managing labels", () => {
   });
 });
 
-describe("reordering", () => {
-  it("sets the new order", async () => {
-    const { admin } = await setup();
-    const ids = (await listLabels(admin)).map((item) => item.id).reverse();
-    const response = await reorder(admin, ids);
-    expect(response.status).toBe(200);
-    expect(((await jsonOf(response)) as Lbl[]).map((item) => item.id)).toEqual(ids);
-    expect((await listLabels(admin)).map((item) => [item.id, item.position])).toEqual(ids.map((id, position) => [id, position]));
-  });
-
-  it("puts a label created later after the reordered ones", async () => {
-    const { admin } = await setup();
-    await reorder(admin, (await listLabels(admin)).map((item) => item.id).reverse());
-    const added = await jsonOf(await create(admin, label()));
-    expect((await listLabels(admin)).at(-1)?.id).toBe(added.id);
-  });
-
-  it("refuses a list that misses, repeats or invents labels", async () => {
+describe("ordering", () => {
+  it("is gone: labels have no order the admin sets", async () => {
     const { admin } = await setup();
     const ids = (await listLabels(admin)).map((item) => item.id);
-    for (const bad of [ids.slice(1), [...ids, ids[0]], [...ids.slice(1), "nope"], []]) {
-      expect((await reorder(admin, bad)).status).toBe(409);
-    }
-    expect((await request(app, `${adminPath}/order`, { method: "PUT", body: { ids: "x" }, cookie: admin.cookie })).status).toBe(400);
-    expect((await listLabels(admin)).map((item) => item.id)).toEqual(ids);
+    expect((await request(app, `${adminPath}/order`, { method: "PUT", body: { ids: ids.reverse() }, cookie: admin.cookie })).status).toBe(404);
   });
 });
 
@@ -292,11 +283,10 @@ describe("live updates", () => {
     test.ctx.live.hub.subscribe([instanceTopic], { onEvent: (event) => events.push(event), onClose: () => {} });
     const added = await jsonOf(await create(admin, label()));
     await patch(admin, added.id, { text: "Changed" });
-    await reorder(admin, (await listLabels(admin)).map((item) => item.id));
     await remove(admin, added.id);
-    expect(events.map((event) => event.payload)).toEqual(Array.from({ length: 4 }, () => ({ resource: "labels" })));
+    expect(events.map((event) => event.payload)).toEqual(Array.from({ length: 3 }, () => ({ resource: "labels" })));
     await create(admin, { text: "" });
-    expect(events).toHaveLength(4);
+    expect(events).toHaveLength(3);
   });
 
   it("tell only the user's own devices about their labelling", async () => {

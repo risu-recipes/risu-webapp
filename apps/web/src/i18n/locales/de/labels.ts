@@ -7,8 +7,6 @@ const labels: Translation<typeof en> = {
   newLabel: "Neues Label",
   hint: "Labels gelten für alle auf dieser Instanz. Jeder markiert damit seine eigenen Rezepte.",
   empty: "Noch keine Labels",
-  moveUp: "{{text}} nach oben",
-  moveDown: "{{text}} nach unten",
   edit: "{{text}} bearbeiten",
   toast: {
     added: "Label hinzugefügt",
@@ -16,7 +14,6 @@ const labels: Translation<typeof en> = {
     saveFailed: "Label konnte nicht gespeichert werden",
     deleted: "Label gelöscht",
     deleteFailed: "Label konnte nicht gelöscht werden",
-    orderFailed: "Reihenfolge konnte nicht gespeichert werden",
   },
   deleteDialog: {
     title: "„{{text}}“ löschen?",

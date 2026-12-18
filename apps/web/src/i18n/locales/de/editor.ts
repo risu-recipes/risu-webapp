@@ -16,6 +16,7 @@ const editor: Translation<typeof en> = {
     saveFailed: "Das Rezept konnte nicht gespeichert werden.",
     changedElsewhere: "Das Rezept wurde woanders geändert, seit du es geöffnet hast, deshalb wurde es nicht gespeichert. Deine Änderungen sind noch da: kopiere, was du brauchst, und lade die Seite dann neu.",
     photoFailed: "Das Rezept wurde gespeichert, aber sein Foto konnte nicht hochgeladen werden.",
+    photoRateLimited: "Das Rezept wurde gespeichert, aber du hast viele Fotos hochgeladen, deshalb konnten nicht alle hinzugefügt werden. Versuch es {{when}} noch einmal.",
   },
   discard: {
     title: "Änderungen verwerfen?",

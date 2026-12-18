@@ -5,7 +5,7 @@ import { getRecipeCollections } from "../controllers/collectionsController";
 import { deleteCover, deleteRating, deleteSave, deleteStepPicture, getCooked, getOneRecipe, getRecipes, postCooked, postCopy, postRecipe, putCover, putLabels, putRating, putRecipe, putSave, putStepPicture, removeCooked, removeRecipe } from "../controllers/recipesController";
 import { deleteShareLink, getShareLinks, postShareLink } from "../controllers/shareLinksController";
 import { requireUser } from "../lib/auth/permissions";
-import { rateLimits } from "../lib/auth/rateLimits";
+import { configuredRateLimits } from "../lib/auth/rateLimits";
 import { jsonBodyLimit } from "../lib/http/jsonBodyLimit";
 import { limitPerUser } from "../lib/http/rateLimit";
 
@@ -32,8 +32,8 @@ export function recipeRoutes(ctx: AppContext) {
     .post("/:id/share-links", requireUser, postShareLink(ctx))
     .delete("/:id/share-links/:linkId", requireUser, deleteShareLink(ctx))
     .post("/:id/copy", requireUser, postCopy(ctx))
-    .put("/:id/cover", requireUser, limitPerUser(ctx, "upload", rateLimits.upload), putCover(ctx))
+    .put("/:id/cover", requireUser, limitPerUser(ctx, "upload", configuredRateLimits(ctx.config).upload), putCover(ctx))
     .delete("/:id/cover", requireUser, deleteCover(ctx))
-    .put("/:id/steps/:stepId/picture", requireUser, limitPerUser(ctx, "upload", rateLimits.upload), putStepPicture(ctx))
+    .put("/:id/steps/:stepId/picture", requireUser, limitPerUser(ctx, "upload", configuredRateLimits(ctx.config).upload), putStepPicture(ctx))
     .delete("/:id/steps/:stepId/picture", requireUser, deleteStepPicture(ctx));
 }

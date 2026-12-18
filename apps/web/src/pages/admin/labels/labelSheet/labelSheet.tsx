@@ -55,7 +55,7 @@ export const LabelSheet: FC<LabelSheetProps> = ({ label, isPending, onSave, onDe
           <div className="flex flex-col gap-2">
             <span className="section-label">{t("sheet.preview")}</span>
             <div className="bg-surface-secondary rounded-control flex items-center gap-3 p-3">
-              <LabelBadge label={{ id: "preview", position: 0, text: text.trim() || t("sheet.textPlaceholder"), color, icon }} />
+              <LabelBadge label={{ id: "preview", text: text.trim() || t("sheet.textPlaceholder"), color, icon }} />
               <span className="hint">{t("sheet.previewHint")}</span>
             </div>
           </div>

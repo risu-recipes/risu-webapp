@@ -75,7 +75,7 @@ function registerSavedTools(server: McpServer, caller: McpCaller): void {
     "list_saved_recipes",
     {
       title: "List saved recipes",
-      description: "Lists the public recipes of others that you saved, newest first. available false means the recipe is gone or no longer public; requestedAt is when you last asked its owner to make it public again.",
+      description: "Lists the public recipes of others that you saved, newest first. available false means the recipe is gone or no longer public, and deletedAt is set when its owner deleted it; requestedAt is when you last asked its owner to make it public again.",
       scope: "recipes:read",
       input: z.object({}),
       readOnly: true,
@@ -122,7 +122,7 @@ function registerSavedTools(server: McpServer, caller: McpCaller): void {
     "request_public_recipe",
     {
       title: "Ask to make a saved recipe public again",
-      description: "Asks the owner of a saved recipe that is no longer public (available false in list_saved_recipes) to make it public again. The owner gets a notification. Once a week per recipe.",
+      description: "Asks the owner of a saved recipe that is no longer public (available false and deletedAt null in list_saved_recipes) to make it public again; a deleted recipe cannot be asked back. The owner gets a notification. Once a week per recipe.",
       scope: "recipes:write",
       input: z.object({ id: recipeId }),
       readOnly: false,

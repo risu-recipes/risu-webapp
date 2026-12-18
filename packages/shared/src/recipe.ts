@@ -162,6 +162,8 @@ export interface RecipeStub {
   owner: RecipeOwner;
   available: false;
   savedAt: string;
+  /** When the owner deleted the recipe; null while it still exists (private or no longer shared) */
+  deletedAt: string | null;
 }
 
 /** An entry of `GET /api/v1/saved` */
@@ -173,6 +175,8 @@ export interface SavedRecipe {
   savedAt: string;
   /** When the viewer last asked the owner to make it public again; null if never */
   requestedAt: string | null;
+  /** When the owner deleted the recipe; null while it exists. A deleted recipe cannot be asked back */
+  deletedAt: string | null;
 }
 
 /** `GET /api/v1/recipes/:id` and the body of create and update. `rating` is the owner's: others get null */

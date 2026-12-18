@@ -2,9 +2,9 @@ import type { MiddlewareHandler } from "hono";
 import type { AppContext } from "../../context";
 import type { AppEnv } from "../auth/types";
 import { eq, lt } from "drizzle-orm";
-import { HTTPException } from "hono/http-exception";
 import { rateLimit } from "../../db/schema";
 import { rateLimitSubject } from "./clientIp";
+import { RateLimitedException } from "./errors";
 
 export interface RateRule {
   /** Seconds */
@@ -50,15 +50,14 @@ export function limitPerUser(ctx: Pick<AppContext, "db" | "config">, name: strin
     if (ctx.config.auth.rate_limit.enabled && user) {
       const result = consumeRateLimit(ctx.db, `risu:${name}:user:${user.id}`, rule);
       if (!result.allowed) {
-        c.header("Retry-After", String(result.retryAfter));
-        throw new HTTPException(429, { message: "Too many requests, try again later" });
+        throw new RateLimitedException(result.retryAfter);
       }
     }
     await next();
   };
 }
 
-/** Limits a route per client address; answers 429 `rate_limited` when `auth.rate_limit.enabled` is on and the client is over `rule` */
+/** Limits a route per client address; answers 429 `rate_limited` with `Retry-After` when `auth.rate_limit.enabled` is on and the client is over `rule` */
 export function limitRequests(ctx: Pick<AppContext, "db" | "config">, name: string, rule: RateRule): MiddlewareHandler<AppEnv> {
   return async (c, next) => {
     if (ctx.config.auth.rate_limit.enabled) {
@@ -66,8 +65,7 @@ export function limitRequests(ctx: Pick<AppContext, "db" | "config">, name: stri
       const ip = c.get("clientIp");
       const result = consumeRateLimit(ctx.db, `risu:${name}:${ip ? rateLimitSubject(ip) : "unknown"}`, rule);
       if (!result.allowed) {
-        c.header("Retry-After", String(result.retryAfter));
-        throw new HTTPException(429, { message: "Too many requests, try again later" });
+        throw new RateLimitedException(result.retryAfter);
       }
     }
     await next();
@@ -75,8 +73,12 @@ export function limitRequests(ctx: Pick<AppContext, "db" | "config">, name: stri
 }
 
 /** Counts one action for `key` (an account, a household, an address) and throws 429 `rate_limited` when it is over `rule` */
-export function limitAction(ctx: Pick<AppContext, "db" | "config">, key: string, rule: RateRule): void {
-  if (ctx.config.auth.rate_limit.enabled && !consumeRateLimit(ctx.db, `risu:${key}`, rule).allowed) {
-    throw new HTTPException(429, { message: "Too many requests, try again later" });
+export function limitAction(ctx: Pick<AppContext, "db" | "config">, key: string, rule: RateRule, message?: string): void {
+  if (!ctx.config.auth.rate_limit.enabled) {
+    return;
+  }
+  const result = consumeRateLimit(ctx.db, `risu:${key}`, rule);
+  if (!result.allowed) {
+    throw new RateLimitedException(result.retryAfter, message);
   }
 }

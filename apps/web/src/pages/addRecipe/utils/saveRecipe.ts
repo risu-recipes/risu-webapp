@@ -2,13 +2,14 @@ import type { RecipeDraft } from "../../../models/recipe";
 import type { PhotoChange } from "./photoEditor";
 import type { StepPictureChanges } from "./stepPictures";
 import { createRecipe, updateRecipe } from "../../../api/recipes";
+import { isRateLimited } from "../../../utils/retryWait/retryWait";
 import { saveCover } from "./photoEditor";
 import { saveStepPictures } from "./stepPictures";
 
 export interface SavedRecipe {
   id: string;
-  /** The recipe is saved but a cover or step picture change failed */
-  photoFailed: boolean;
+  /** Set when the recipe is saved but a cover or step picture change failed; a rate limit wins, since it says what to do */
+  photoError?: unknown;
 }
 
 /**
@@ -24,14 +25,15 @@ export async function saveRecipe(
   baseUpdatedAt?: string
 ): Promise<SavedRecipe> {
   const saved = recipeId ? await updateRecipe(recipeId, payload, baseUpdatedAt) : await createRecipe(payload);
-  let photoFailed = false;
+  const failures: unknown[] = [];
   try {
     await saveCover(saved.id, photoChange);
   } catch (error) {
     console.error(error);
-    photoFailed = true;
+    failures.push(error);
   }
   const stepIds = payload.stepCategories.flatMap((group) => group.steps.map((step) => step.id));
-  if ((await saveStepPictures(saved.id, stepPictures, stepIds)) > 0) photoFailed = true;
-  return { id: saved.id, photoFailed };
+  failures.push(...(await saveStepPictures(saved.id, stepPictures, stepIds)));
+  if (failures.length === 0) return { id: saved.id };
+  return { id: saved.id, photoError: failures.find(isRateLimited) ?? failures[0] };
 }

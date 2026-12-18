@@ -9,7 +9,7 @@ import { useAuth } from "./authContext";
 
 /**
  * What the live channel told this device so far. The counters go up with every change of the data,
- * so a hook that lists them in its dependencies loads again by itself. After a reconnect every field
+ * so a hook that lists them in its dependencies loads again by itself. When a connection starts every field
  * that starts as a number goes up too (see `withResyncs`), so a field holding anything else starts as null.
  */
 export interface LiveState {
@@ -65,14 +65,19 @@ export function applyChange(state: LiveState, { resource, id, version, unread, d
 }
 
 /**
- * The state with every counter raised by `resyncs`, so every hook keyed on one loads again. Changes sent
- * while the connection was down are lost, so this follows each reconnect.
+ * The state with every counter raised by `hellos`, the number of connections so far, so every hook keyed on
+ * one loads again. Changes sent while no connection listened are lost: after a reconnect those of the time
+ * it was down, on the first connection those between the first loads and the moment it started to listen.
+ * `household` goes up from the second connection on only: it also makes the shopping list start over with
+ * nothing on screen, and the first connection was opened for the household the first loads used.
  */
-function withResyncs(state: LiveState, resyncs: number): LiveState {
-  if (resyncs === 0) return state;
+export function withResyncs(state: LiveState, hellos: number): LiveState {
+  if (hellos === 0) return state;
   const next: Record<string, unknown> = { ...state };
   for (const [key, start] of Object.entries(initialState)) {
-    if (typeof start === "number") next[key] = (next[key] as number) + resyncs;
+    if (typeof start !== "number") continue;
+    const raise = key === "household" ? hellos - 1 : hellos;
+    next[key] = (next[key] as number) + raise;
   }
   return next as unknown as LiveState;
 }
@@ -81,7 +86,7 @@ function withResyncs(state: LiveState, resyncs: number): LiveState {
 export const LiveProvider: FC<PropsWithChildren> = ({ children }) => {
   const { userLoggedIn, refresh } = useAuth();
   const [state, setState] = useState(initialState);
-  const [resyncs, setResyncs] = useState(0);
+  const [hellos, setHellos] = useState(0);
   const hellosRef = useRef(0);
   const onChanged = useCallback(
     (event: LiveEventOf<"changed">) => {
@@ -90,17 +95,17 @@ export const LiveProvider: FC<PropsWithChildren> = ({ children }) => {
     },
     [refresh]
   );
-  // Every connection starts with a hello, so any but the first one means the connection was lost
+  // Every connection starts with a hello; any but the first one means the connection was lost
   const onHello = useCallback(() => {
     hellosRef.current += 1;
+    setHellos(hellosRef.current);
     if (hellosRef.current > 1) {
-      setResyncs((count) => count + 1);
       // Notifications may have come while the connection was down, so the last count is not to be trusted
       setState((current) => ({ ...current, unreadNotifications: null }));
     }
   }, []);
   // The topics of a connection are chosen when it opens, so a new household needs a new connection
   useLiveEvents({ changed: onChanged, hello: onHello }, { enabled: userLoggedIn, connection: state.household });
-  const value = useMemo(() => withResyncs(state, resyncs), [state, resyncs]);
+  const value = useMemo(() => withResyncs(state, hellos), [state, hellos]);
   return <LiveContext.Provider value={value}>{children}</LiveContext.Provider>;
 };

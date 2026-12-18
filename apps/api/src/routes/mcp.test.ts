@@ -6,7 +6,6 @@ import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { eq } from "drizzle-orm";
 import { createApp } from "../app";
 import { user as userTable } from "../db/schema";
-import { rateLimits } from "../lib/auth/rateLimits";
 import { createTestUser, jsonOf, request } from "../test/authHelpers";
 import { createTestContext } from "../test/createTestContext";
 import { expiryFor } from "../test/mcpHelpers";
@@ -130,7 +129,6 @@ const adminTools = [
   "list_reports",
   "list_users",
   "make_reported_content_private",
-  "reorder_labels",
   "resolve_report",
   "revoke_invite",
   "revoke_user_sessions",
@@ -178,7 +176,6 @@ const adminDestructiveTools = [
   "delete_category",
   "delete_label",
   "make_reported_content_private",
-  "reorder_labels",
   "revoke_invite",
   "revoke_user_sessions",
   "suspend_reported_owner",
@@ -333,7 +330,8 @@ describe("the endpoint", () => {
   });
 
   it("is limited per key", async () => {
-    const limited = createTestContext({ RISU_AUTH_RATE_LIMIT_ENABLED: "true" });
+    const perMinute = 3;
+    const limited = createTestContext({ RISU_AUTH_RATE_LIMIT_ENABLED: "true", RISU_AUTH_RATE_LIMIT_API_KEY_PER_MINUTE: String(perMinute) });
     try {
       const limitedApp = createApp(limited.ctx);
       await createTestUser(limited.ctx);
@@ -341,7 +339,7 @@ describe("the endpoint", () => {
       const created = (await jsonOf(await request(limitedApp, "/api/v1/api-keys", { body: { name: "MCP", scopes: ["recipes:read"] }, cookie: user.cookie }))) as CreatedApiKey;
       const send = () => request(limitedApp, path, { body: { jsonrpc: "2.0", id: 1, method: "tools/list" }, headers: { ...mcpHeaders, authorization: `Bearer ${created.secret}` } });
       let last = 200;
-      for (let i = 0; i <= rateLimits.apiKey.max; i++) {
+      for (let i = 0; i <= perMinute; i++) {
         last = (await send()).status;
       }
       expect(last).toBe(429);

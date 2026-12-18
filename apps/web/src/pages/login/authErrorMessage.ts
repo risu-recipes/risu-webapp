@@ -2,6 +2,7 @@ import type { PublicUser } from "@risu/shared/user";
 import { ApiRequestError, isApiRequestError } from "../../api/client";
 import { i18n } from "../../i18n/i18n";
 import { errorMessage } from "../../utils/errorMessage";
+import { retryWhen } from "../../utils/retryWait/retryWait";
 
 /** Error codes (ours and Better Auth's) with a message of their own, by message key. */
 const MESSAGE_KEYS = {
@@ -46,8 +47,10 @@ const isKnownCode = (code: string): code is keyof typeof MESSAGE_KEYS =>
  */
 export function authErrorMessage(error: unknown, fallback: string): string {
   if (!isApiRequestError(error)) return errorMessage(error, fallback);
-  if (error.code && isKnownCode(error.code)) return i18n.t(MESSAGE_KEYS[error.code]);
-  if (error.status === 429) return i18n.t("auth:errors.tooManyRequests");
+  // Only the wait messages have {{when}}; i18next ignores it for the others
+  const options = { when: retryWhen(error) };
+  if (error.code && isKnownCode(error.code)) return i18n.t(MESSAGE_KEYS[error.code], options);
+  if (error.status === 429) return i18n.t("auth:errors.tooManyRequests", options);
   return fallback;
 }
 

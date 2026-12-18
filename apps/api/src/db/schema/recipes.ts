@@ -60,6 +60,8 @@ export const savedRecipes = sqliteTable(
     savedAt: integer("saved_at", { mode: "timestamp_ms" })
       .notNull()
       .$defaultFn(() => new Date()),
+    // Set when the recipe is deleted, so the entry can tell that apart from a recipe that is only private now
+    recipeDeletedAt: integer("recipe_deleted_at", { mode: "timestamp_ms" }),
   },
   (table) => [primaryKey({ columns: [table.userId, table.recipeId] }), index("saved_recipes_recipe_idx").on(table.recipeId)]
 );

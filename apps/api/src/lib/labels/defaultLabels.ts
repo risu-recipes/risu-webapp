@@ -28,7 +28,7 @@ export function seedDefaultLabels(db: Db, locale: MailLocale): void {
     labelsSeededKey,
     (tx) => (tx.select({ value: count() }).from(labels).get()?.value ?? 0) === 0,
     (tx) => {
-      tx.insert(labels).values(looks.map((label, position) => ({ ...label, text: texts[locale][label.key], position }))).run();
+      tx.insert(labels).values(looks.map((label) => ({ ...label, text: texts[locale][label.key] }))).run();
     }
   );
 }

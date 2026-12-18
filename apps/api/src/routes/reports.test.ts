@@ -139,12 +139,13 @@ describe("POST /reports", () => {
     test = createTestContext({ RISU_AUTH_RATE_LIMIT_ENABLED: "true" });
     app = createApp(test.ctx);
     const { owner, anna } = await setup();
-    const statuses: number[] = [];
+    const responses: Response[] = [];
     for (let index = 0; index <= rateLimits.report.max; index++) {
-      statuses.push((await report(anna, (await createRecipe(owner, `Recipe ${index}`)).id)).status);
+      responses.push(await report(anna, (await createRecipe(owner, `Recipe ${index}`)).id));
     }
-    expect(statuses.slice(0, -1).every((status) => status === 201)).toBe(true);
-    expect(statuses.at(-1)).toBe(429);
+    expect(responses.slice(0, -1).every((response) => response.status === 201)).toBe(true);
+    expect(responses.at(-1)!.status).toBe(429);
+    expect(Number(responses.at(-1)!.headers.get("retry-after"))).toBeGreaterThan(0);
   });
 });
 

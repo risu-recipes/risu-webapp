@@ -70,11 +70,11 @@ describe("forgot password page", () => {
   });
 
   it("says when the address got too many reset mails", async () => {
-    mocks.requestPasswordReset.mockRejectedValue(new ApiRequestError(429, "RESET_MAIL_LIMIT", "x"));
+    mocks.requestPasswordReset.mockRejectedValue(new ApiRequestError(429, "RESET_MAIL_LIMIT", "x", undefined, 40 * 60));
     renderPage();
     await userEvent.type(screen.getByLabelText("Email"), "jan@example.com");
     await userEvent.click(screen.getByRole("button", { name: "Send reset link" }));
-    expect((await screen.findByRole("alert")).textContent).toContain("try again in an hour");
+    expect((await screen.findByRole("alert")).textContent).toContain("try again in 40 minutes");
   });
 
   it("points to the admin when the instance sends no email", () => {

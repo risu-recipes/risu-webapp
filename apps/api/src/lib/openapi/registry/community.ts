@@ -64,6 +64,7 @@ export const communityRoutes = [
   household.delete("/api/v1/household/members/:userId", "Remove a member (manager)", "session", { response: householdAnswer }),
   household.post("/api/v1/household/manager", "Hand the manager role to a member", "session", { body: handOverSchema, response: householdAnswer }),
   household.get("/api/v1/household/invitees", "Search people to invite (manager)", "session", {
+    rateLimited: true,
     description:
       "At least 2 characters (a leading @ is dropped), any case: usernames that start with the query and names that contain it, never emails. Exact username first, then username prefixes, then names, alphabetical within each; at most 8. Banned and deleted accounts are left out. Rate limited per manager (60 a minute).",
     query: householdInviteeSearchSchema,
@@ -71,6 +72,7 @@ export const communityRoutes = [
   }),
   household.get("/api/v1/household/invites", "List the open invites (manager)", "session", { response: householdInvites }),
   household.post("/api/v1/household/invites", "Invite someone (manager)", "session", {
+    rateLimited: true,
     description: "Send one of `userId`, `username` (exact, any case) or `email` to invite only that person, who is notified; none makes a link anyone can use once (not with an API key).",
     body: createHouseholdInviteSchema,
     bodyOptional: true,
@@ -90,13 +92,14 @@ export const communityRoutes = [
     response: userProfileSchema,
   }),
   community.get("/api/v1/users/username-available", "Check whether a username is free", "optional", {
+    rateLimited: true,
     description: "For sign-up and profile forms. Signed in, your own username counts as available. Rate limited per address.",
     query: usernameAvailabilityQuerySchema,
     response: usernameAvailabilitySchema,
   }),
-  community.post("/api/v1/reports", "Report a recipe, collection or user", "session", { body: createReportSchema, response: anyObject, status: 201 }),
-  community.get("/api/v1/shared/:token", "A recipe shared by link", "none", { description: "The share token is the secret; no login needed.", response: anyObject }),
-  community.get("/api/v1/shared/:token/images/cover", "Cover image of a shared recipe", "none", { contentType: "image/*" }),
-  community.get("/api/v1/shared/:token/images/cover-thumb", "Cover thumbnail of a shared recipe", "none", { contentType: "image/*" }),
-  community.get("/api/v1/shared/:token/images/steps/:stepId", "Step picture of a shared recipe", "none", { contentType: "image/*" }),
+  community.post("/api/v1/reports", "Report a recipe, collection or user", "session", { rateLimited: true, body: createReportSchema, response: anyObject, status: 201 }),
+  community.get("/api/v1/shared/:token", "A recipe shared by link", "none", { rateLimited: true, description: "The share token is the secret; no login needed.", response: anyObject }),
+  community.get("/api/v1/shared/:token/images/cover", "Cover image of a shared recipe", "none", { rateLimited: true, contentType: "image/*" }),
+  community.get("/api/v1/shared/:token/images/cover-thumb", "Cover thumbnail of a shared recipe", "none", { rateLimited: true, contentType: "image/*" }),
+  community.get("/api/v1/shared/:token/images/steps/:stepId", "Step picture of a shared recipe", "none", { rateLimited: true, contentType: "image/*" }),
 ];

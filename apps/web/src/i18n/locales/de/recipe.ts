@@ -79,7 +79,9 @@ const recipe: Translation<typeof en> = {
   unavailable: {
     pageTitle: "Gespeichertes Rezept",
     title: "Dieses Rezept ist nicht mehr verfügbar",
-    description: "{{name}} hat es privat gemacht oder gelöscht.",
+    titleDeleted: "Dieses Rezept wurde gelöscht",
+    description: "{{name}} hat es privat gemacht.",
+    descriptionDeleted: "{{name}} hat es gelöscht, es kann also nicht zurückkommen. Du kannst es aus deinen gespeicherten Rezepten entfernen.",
     descriptionGone: "Das Konto der Person, der es gehörte, gibt es nicht mehr.",
     titleBy: "{{title}} von {{name}}",
     ask: "{{name}} bitten, es wieder öffentlich zu machen",

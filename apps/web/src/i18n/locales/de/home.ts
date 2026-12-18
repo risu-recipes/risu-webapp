@@ -33,6 +33,7 @@ const home: Translation<typeof en> = {
   recipeCard: {
     by: "von {{name}}",
     unavailable: "Nicht mehr verfügbar",
+    deleted: "Gelöscht",
   },
   empty: {
     none: {

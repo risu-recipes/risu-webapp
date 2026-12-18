@@ -28,6 +28,8 @@ const definitions: Array<[path: string, kind: KeyKind, env?: string]> = [
   ["auth.initial_admin.email", "string"],
   ["auth.initial_admin.password", "string"],
   ["auth.rate_limit.enabled", "boolean"],
+  ["auth.rate_limit.api_key_per_minute", "number"],
+  ["auth.rate_limit.uploads_per_10_minutes", "number"],
   ["email.smtp.host", "string"],
   ["email.smtp.port", "number"],
   ["email.smtp.security", "string"],

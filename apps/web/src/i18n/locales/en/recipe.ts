@@ -77,7 +77,9 @@ const recipe = {
   unavailable: {
     pageTitle: "Saved recipe",
     title: "This recipe is no longer available",
-    description: "{{name}} made it private or deleted it.",
+    titleDeleted: "This recipe was deleted",
+    description: "{{name}} made it private.",
+    descriptionDeleted: "{{name}} deleted it, so it cannot come back. You can remove it from your saved recipes.",
     descriptionGone: "Its owner's account is gone.",
     titleBy: "{{title}} by {{name}}",
     ask: "Ask {{name}} to make it public again",

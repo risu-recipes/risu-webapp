@@ -8,7 +8,7 @@ import { isBanned } from "../auth/permissions";
 import { rateLimits } from "../auth/rateLimits";
 import { readableCollection } from "../collections/collectionAccess";
 import { CodedHttpException } from "../http/errors";
-import { consumeRateLimit } from "../http/rateLimit";
+import { limitAction } from "../http/rateLimit";
 import { assertCanRead } from "../recipes/permissions";
 import { findRecipeRow } from "../recipes/recipeRows";
 import { notifyReport, notifyReportResolved } from "./reportHooks";
@@ -75,9 +75,7 @@ export function createReport(ctx: Ctx, viewer: AuthUser, input: CreateReportInpu
   if (open) {
     throw new CodedHttpException(409, "conflict", "You already reported this");
   }
-  if (ctx.config.auth.rate_limit.enabled && !consumeRateLimit(ctx.db, `risu:report:${viewer.id}`, rateLimits.report).allowed) {
-    throw new CodedHttpException(429, "rate_limited", "You sent too many reports, try again later");
-  }
+  limitAction(ctx, `report:${viewer.id}`, rateLimits.report, "You sent too many reports, try again later");
   const row = ctx.db
     .insert(reports)
     .values({

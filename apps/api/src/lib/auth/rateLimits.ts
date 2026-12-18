@@ -1,4 +1,5 @@
 import type { BetterAuthOptions } from "better-auth";
+import type { Config } from "../config/loadConfig";
 import type { RateRule } from "../http/rateLimit";
 
 /** Per client address unless the rule says otherwise */
@@ -22,20 +23,26 @@ export const rateLimits = {
   sharedImage: { window: 60, max: 300 },
   report: { window: 900, max: 5 },
   calendarFeed: { window: 60, max: 30 },
-  /** Per API key */
-  apiKey: { window: 60, max: 120 },
   backupCreate: { window: 900, max: 5 },
   backupDownload: { window: 60, max: 10 },
   dataExport: { window: 900, max: 5 },
   /** Per email address, whether or not it has an account */
   resetMail: { window: 60 * 60, max: 3 },
-  /** Per user: recipe covers, step pictures and avatars */
-  upload: { window: 10 * 60, max: 30 },
   /** Per household */
   householdInvite: { window: 24 * 60 * 60, max: 20 },
   /** Per user: each test sends a request from the server to the webhook's URL */
   webhookTest: { window: 60, max: 10 },
 } satisfies Record<string, RateRule>;
+
+/** The two limits an admin sets in `auth.rate_limit`; their windows are fixed, so the setting names can say them */
+export function configuredRateLimits(config: { auth: Pick<Config["auth"], "rate_limit"> }) {
+  return {
+    /** Per API key */
+    apiKey: { window: 60, max: config.auth.rate_limit.api_key_per_minute },
+    /** Per user: recipe covers, step pictures and avatars */
+    upload: { window: 10 * 60, max: config.auth.rate_limit.uploads_per_10_minutes },
+  } satisfies Record<string, RateRule>;
+}
 
 // Better Auth deletes rows of the shared `rate_limit` table that are older than the longest window it knows of
 const longestWindow = Math.max(...Object.values(rateLimits).map((rule) => rule.window));

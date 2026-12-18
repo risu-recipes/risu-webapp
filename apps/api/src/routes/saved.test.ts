@@ -208,8 +208,9 @@ describe("the main list", () => {
     expect(titles(all)).toEqual(["Kept", "Zucchini", "Deleted", "Hidden"]);
     expect(all.total).toBe(4);
     const stub = all.items[2] as RecipeStub;
-    expect(stub).toEqual({ id: deleted.id, title: "Deleted", owner: { id: owner.id, username: expect.any(String), displayName: expect.any(String) }, available: false, savedAt: expect.any(String) });
-    expect(Object.keys(all.items[3]).sort()).toEqual(["available", "id", "owner", "savedAt", "title"]);
+    expect(stub).toEqual({ id: deleted.id, title: "Deleted", owner: { id: owner.id, username: expect.any(String), displayName: expect.any(String) }, available: false, savedAt: expect.any(String), deletedAt: expect.any(String) });
+    expect(Object.keys(all.items[3]).sort()).toEqual(["available", "deletedAt", "id", "owner", "savedAt", "title"]);
+    expect((all.items[3] as RecipeStub).deletedAt).toBeNull();
     // Pages continue into the stubs
     expect(titles(await library(fan, "&sort=title&pageSize=3&page=2"))).toEqual(["Hidden"]);
     expect(titles(await library(fan, "&sort=title&pageSize=3"))).toEqual(["Kept", "Zucchini", "Deleted"]);
@@ -260,7 +261,10 @@ describe("the main list", () => {
     await deleteAccount(test.ctx, owner.id);
     const all = await library(fan, "&sort=title");
     expect(all.items.map((item) => [item.title, item.owner.displayName])).toEqual([["Open", "Deleted user"], ["Hidden", "Deleted user"]]);
-    expect(((await jsonOf(await call(fan, "/saved"))).items as SavedRecipe[]).map((item) => item.available)).toEqual([true, false]);
+    const items = (await jsonOf(await call(fan, "/saved"))).items as SavedRecipe[];
+    expect(items.map((item) => item.available)).toEqual([true, false]);
+    // The private recipe went with the account
+    expect(items.map((item) => item.deletedAt === null)).toEqual([true, false]);
   });
 
   it("loses the user's entries with their account", async () => {
@@ -283,8 +287,22 @@ describe("GET /api/v1/saved", () => {
     await call(fan, `/saved/${b.id}/request-public`, "POST");
     const items = (await jsonOf(await call(fan, "/saved"))).items as SavedRecipe[];
     expect(items).toHaveLength(2);
-    expect(items.find((item) => item.recipeId === a.id)).toMatchObject({ title: "A", available: true, requestedAt: null, owner: { id: owner.id } });
-    expect(items.find((item) => item.recipeId === b.id)).toMatchObject({ title: "B", available: false, requestedAt: expect.any(String) });
+    expect(items.find((item) => item.recipeId === a.id)).toMatchObject({ title: "A", available: true, requestedAt: null, deletedAt: null, owner: { id: owner.id } });
+    expect(items.find((item) => item.recipeId === b.id)).toMatchObject({ title: "B", available: false, requestedAt: expect.any(String), deletedAt: null });
+  });
+
+  it("says when the owner deleted the recipe, for every saver", async () => {
+    const { owner, fan, other } = await setup();
+    const recipe = await createRecipe(owner, "Soup");
+    await call(fan, `/recipes/${recipe.id}/save`, "PUT");
+    await call(other, `/recipes/${recipe.id}/save`, "PUT");
+    const before = Date.now();
+    await call(owner, `/recipes/${recipe.id}`, "DELETE");
+    for (const saver of [fan, other]) {
+      const [item] = (await jsonOf(await call(saver, "/saved"))).items as SavedRecipe[];
+      expect(item).toMatchObject({ recipeId: recipe.id, available: false });
+      expect(new Date(item!.deletedAt!).getTime()).toBeGreaterThanOrEqual(before - 1000);
+    }
   });
 });
 
@@ -310,6 +328,7 @@ describe("request to make a recipe public again", () => {
     const again = await call(fan, `/saved/${recipe.id}/request-public`, "POST");
     expect(again.status).toBe(429);
     expect((await jsonOf(again)).error).toBe("rate_limited");
+    expect(Number(again.headers.get("retry-after"))).toBeGreaterThan(6 * 24 * 60 * 60);
     test.ctx.db.update(publicRequests).set({ requestedAt: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000) }).run();
     expect((await call(fan, `/saved/${recipe.id}/request-public`, "POST")).status).toBe(201);
   });

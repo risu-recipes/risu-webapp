@@ -18,21 +18,21 @@ describe("default labels", () => {
   it("are today's four statuses, in order, with a stable key and a flag for To try", () => {
     test = createTestContext();
     expect(listLabels(test.ctx.db).map((label) => [label.text, label.icon])).toEqual([
-      ["New", "sparkles"],
-      ["Verified", "badge"],
       ["Needs work", "wrench"],
+      ["New", "sparkles"],
       ["To try", "flag"],
+      ["Verified", "badge"],
     ]);
-    const keys = test.ctx.db.select({ key: labels.key, position: labels.position }).from(labels).all();
-    expect(keys.sort((a, b) => a.position - b.position).map((row) => row.key)).toEqual(["new", "verified", "needsWork", "toTry"]);
+    const keys = test.ctx.db.select({ key: labels.key }).from(labels).all();
+    expect(keys.map((row) => row.key).sort()).toEqual(["needsWork", "new", "toTry", "verified"]);
   });
 
   it("are written in the instance language, and follow a change of it while nobody renamed them", () => {
     test = createTestContext({ RISU_DEFAULTS_LANGUAGE: "de" });
-    expect(listLabels(test.ctx.db).map((label) => label.text)).toEqual(["Neu", "Bewährt", "Überarbeiten", "Ausprobieren"]);
+    expect(listLabels(test.ctx.db).map((label) => label.text)).toEqual(["Ausprobieren", "Bewährt", "Neu", "Überarbeiten"]);
     test.ctx.db.update(labels).set({ text: "Später" }).where(eq(labels.key, "toTry")).run();
     updateSettings(test.ctx, { defaultLanguage: "en" });
-    expect(listLabels(test.ctx.db).map((label) => label.text)).toEqual(["New", "Verified", "Needs work", "Später"]);
+    expect(listLabels(test.ctx.db).map((label) => label.text)).toEqual(["Needs work", "New", "Später", "Verified"]);
   });
 
   it("are created once, not again after the admin deleted them all", () => {
@@ -49,7 +49,7 @@ describe("default labels", () => {
     test = createTestContext();
     test.ctx.db.delete(labels).run();
     test.ctx.db.$client.run("DELETE FROM instance_settings WHERE key = 'labelsSeeded'");
-    test.ctx.db.insert(labels).values({ text: "Mine", color: "sky", icon: "star", position: 0 }).run();
+    test.ctx.db.insert(labels).values({ text: "Mine", color: "sky", icon: "star" }).run();
     seedDefaultLabels(test.ctx.db, "en");
     expect(listLabels(test.ctx.db).map((label) => label.text)).toEqual(["Mine"]);
   });

@@ -162,7 +162,7 @@ describe("recipeView", () => {
 
   it("offers a saved recipe that is not available anymore to ask for or remove", async () => {
     mocks.listSaved.mockResolvedValue([
-      { recipeId: "r1", title: "Soup", owner: { id: "u2", username: "anna", displayName: "Anna" }, available: false, savedAt: "2026-01-01T00:00:00Z", requestedAt: null },
+      { recipeId: "r1", title: "Soup", owner: { id: "u2", username: "anna", displayName: "Anna" }, available: false, savedAt: "2026-01-01T00:00:00Z", requestedAt: null, deletedAt: null },
     ]);
     mocks.useRecipe.mockReturnValue({ recipe: null, isLoading: false, error: "not-found", retry: vi.fn(), reload: vi.fn() });
     renderPage();

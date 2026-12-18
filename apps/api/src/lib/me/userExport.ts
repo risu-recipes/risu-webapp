@@ -3,7 +3,7 @@ import type { AppContext } from "../../context";
 import type { AuthUser } from "../auth/types";
 import { exportFormatVersion } from "@risu/shared/export";
 import { recipeCoverUrl, stepPictureUrl } from "@risu/shared/image";
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { cookedEvents, householdMembers, households, labels, recipes, shoppingLists, userRecipeLabels } from "../../db/schema";
 import { toPublicUser } from "../auth/publicUser";
 import { listCategories } from "../categories/categories";
@@ -41,7 +41,7 @@ export function buildUserExport(ctx: Ctx, user: AuthUser, now = new Date()): Use
     .orderBy(asc(userRecipeLabels.recipeId), asc(userRecipeLabels.labelId))
     .all();
   const labelIds = [...new Set(assignments.map((row) => row.labelId))];
-  const usedLabels = labelIds.length === 0 ? [] : db.select().from(labels).where(inArray(labels.id, labelIds)).orderBy(asc(labels.position)).all();
+  const usedLabels = labelIds.length === 0 ? [] : db.select().from(labels).where(inArray(labels.id, labelIds)).orderBy(asc(sql`lower(${labels.text})`), asc(labels.id)).all();
 
   const categoryIds = new Set(exported.flatMap((recipe) => recipe.categoryIds));
 
@@ -73,7 +73,7 @@ export function buildUserExport(ctx: Ctx, user: AuthUser, now = new Date()): Use
     profile: toPublicUser(user),
     recipes: exported,
     categories: listCategories(db).filter((category) => categoryIds.has(category.id)),
-    labels: usedLabels.map((row) => ({ id: row.id, text: row.text, color: row.color, icon: row.icon, position: row.position })),
+    labels: usedLabels.map((row) => ({ id: row.id, text: row.text, color: row.color, icon: row.icon })),
     labelAssignments: assignments,
     cooked,
     saved: listSaved(ctx, user.id),

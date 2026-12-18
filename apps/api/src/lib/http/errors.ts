@@ -25,6 +25,16 @@ export class CodedHttpException extends HTTPException {
   }
 }
 
+/** A 429 that says how long to wait: the error handler sends `retryAfter` (whole seconds) as the `Retry-After` header */
+export class RateLimitedException extends CodedHttpException {
+  readonly retryAfter: number;
+
+  constructor(retryAfter: number, message = "Too many requests, try again later") {
+    super(429, "rate_limited", message);
+    this.retryAfter = Math.max(1, Math.ceil(retryAfter));
+  }
+}
+
 export function errorCodeForStatus(status: number): ErrorCode {
   return codeByStatus[status] ?? "internal";
 }
@@ -46,6 +56,9 @@ export function errorHandler(error: Error, c: Context) {
   if (error instanceof HTTPException) {
     const status = error.status as ContentfulStatusCode;
     const code = error instanceof CodedHttpException ? error.code : errorCodeForStatus(status);
+    if (error instanceof RateLimitedException) {
+      c.header("Retry-After", String(error.retryAfter));
+    }
     // Messages of server errors may leak details, so those stay generic (unless we named the cause ourselves)
     return errorResponse(c, status, { error: code, ...(code !== "internal" && error.message ? { message: error.message } : {}) });
   }

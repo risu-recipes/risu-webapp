@@ -55,6 +55,7 @@ const household: Translation<typeof en> = {
     copyFailed: "Der Link konnte nicht kopiert werden",
     created: "Einladung erstellt",
     createFailed: "Die Einladung konnte nicht erstellt werden",
+    rateLimited: "Du hast viele Einladungen verschickt. Versuch es {{when}} noch einmal.",
     pending: "Offene Einladungen",
     forLink: "Einladungslink",
     sentAndExpires_one: "Eingeladen {{ago}} · läuft in {{count}} Tag ab",

@@ -3,20 +3,19 @@ import type { McpCaller } from "./defineTool";
 import { banInputSchema, inviteListQuerySchema, userListQuerySchema } from "@risu/shared/admin";
 import { categoryInputSchema, categoryPatchSchema } from "@risu/shared/category";
 import { instanceSettingsPatchSchema } from "@risu/shared/instance";
-import { labelInputSchema, labelOrderSchema, labelPatchSchema } from "@risu/shared/label";
+import { labelInputSchema, labelPatchSchema } from "@risu/shared/label";
 import { reportActionSchema, reportListQuerySchema } from "@risu/shared/report";
-import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
 import { adminOverview, adminSettings } from "../admin/overview";
 import { banUser, listUsers, revokeSessions, unbanUser } from "../admin/users";
 import { rateLimits } from "../auth/rateLimits";
 import { createBackup, listBackups } from "../backups/backups";
 import { createCategory, deleteCategory, listAdminCategories, updateCategory } from "../categories/categories";
-import { consumeRateLimit } from "../http/rateLimit";
+import { limitAction } from "../http/rateLimit";
 import { updateSettings } from "../instance/settings";
 import { revokeOpenInvite } from "../invites/adminInvites";
 import { listInvites } from "../invites/invites";
-import { createLabel, deleteLabel, reorderLabels, updateLabel } from "../labels/labels";
+import { createLabel, deleteLabel, updateLabel } from "../labels/labels";
 import { dismissReport, getReport, listReports, makeReportedPrivate, resolveReport, suspendReportedOwner } from "../reports/adminReports";
 import { defineTool, toolResult } from "./defineTool";
 
@@ -67,7 +66,6 @@ const updateLabelInput = z.object({
   color: labelPatchSchema.shape.color.describe("The new colour id"),
   icon: labelPatchSchema.shape.icon.describe("The new icon id"),
 });
-const reorderInput = labelOrderSchema.extend({ ids: labelOrderSchema.shape.ids.describe("Every label id exactly once, in the new order; get them from list_labels") });
 
 const listReportsInput = reportListQuerySchema.extend({
   status: reportListQuerySchema.shape.status.describe("open (default), resolved, dismissed, or closed for resolved and dismissed together"),
@@ -300,7 +298,7 @@ function registerLabelTools(server: McpServer, caller: McpCaller): void {
     server,
     caller,
     "create_label",
-    { title: "Create a label", description: "Creates a label everyone on this instance can put on recipes. It goes last in the order.", scope: "admin:write", input: createLabelInput, readOnly: false, admin: true },
+    { title: "Create a label", description: "Creates a label everyone on this instance can put on recipes. Labels are listed by text.", scope: "admin:write", input: createLabelInput, readOnly: false, admin: true },
     (input) => {
       const label = createLabel(ctx, input);
       return toolResult(`Created label "${label.text}" with id ${label.id}`, { ...label });
@@ -315,17 +313,6 @@ function registerLabelTools(server: McpServer, caller: McpCaller): void {
     ({ id, ...patch }) => {
       const label = updateLabel(ctx, id, labelPatchSchema.parse(patch));
       return toolResult(`Updated label "${label.text}"`, { ...label });
-    }
-  );
-
-  defineTool(
-    server,
-    caller,
-    "reorder_labels",
-    { title: "Reorder the labels", description: "Puts the labels in the given order. Send every label id exactly once.", scope: "admin:write", input: reorderInput, readOnly: false, destructive: true, admin: true },
-    ({ ids }) => {
-      const items = reorderLabels(ctx, ids);
-      return toolResult(`Reordered ${items.length} labels`, { items });
     }
   );
 
@@ -454,9 +441,7 @@ function registerBackupTools(server: McpServer, caller: McpCaller): void {
     { title: "Create a backup", description: "Writes a copy of the database to the backup folder on the server (images are not part of it).", scope: "admin:write", input: z.object({}), readOnly: false, admin: true },
     async () => {
       // The REST endpoint counts per address; a tool call has none, so this counts per user
-      if (ctx.config.auth.rate_limit.enabled && !consumeRateLimit(ctx.db, `risu:backup-create:user:${user.id}`, rateLimits.backupCreate).allowed) {
-        throw new HTTPException(429, { message: "Too many requests, try again later" });
-      }
+      limitAction(ctx, `backup-create:user:${user.id}`, rateLimits.backupCreate);
       const backup = await createBackup(ctx);
       return toolResult(`Created backup ${backup.name}`, { ...backup });
     }

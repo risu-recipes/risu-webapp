@@ -25,7 +25,7 @@ import { imageInfoFor } from "./recipeImages";
 import { assertCategoriesExist, assertLabelsExist, linksFor, setRecipeCategories, setUserRecipeLabels } from "./recipeLinks";
 import { originsFor } from "./recipeOrigins";
 import { readableRow } from "./recipeRows";
-import { hasSaved, refreshSavedTitle, savedIdsOf } from "./saved";
+import { hasSaved, markSavedRecipesDeleted, refreshSavedTitle, savedIdsOf } from "./saved";
 import { matchQueryOf, recipeSearch } from "./search";
 
 type Ctx = Pick<AppContext, "db" | "config" | "images" | "live" | "mailer" | "webhooks">;
@@ -315,7 +315,10 @@ export function setRecipeLabels(ctx: Ctx, viewer: { id: string }, id: string, la
 export async function deleteRecipe(ctx: Ctx, viewer: { id: string }, id: string): Promise<void> {
   const row = readableRow(ctx, viewer, id);
   assertCanEdit(viewer, row);
-  ctx.db.delete(recipes).where(eq(recipes.id, id)).run();
+  ctx.db.transaction((tx) => {
+    markSavedRecipesDeleted(tx, [id]);
+    tx.delete(recipes).where(eq(recipes.id, id)).run();
+  });
   closeReportsOfRecipe(ctx, id);
   await ctx.images.removeRecipeImages(id);
   publishRecipeChanged(ctx, row, [row.visibility], { deleted: true });

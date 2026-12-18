@@ -14,6 +14,7 @@ const editor = {
     saveFailed: "Could not save the recipe.",
     changedElsewhere: "This recipe was changed somewhere else since you opened it, so it was not saved. Your changes are still here: copy what you need, then reload the page.",
     photoFailed: "The recipe was saved, but its photo could not be uploaded.",
+    photoRateLimited: "The recipe was saved, but you uploaded a lot of photos, so not all of them could be added. Try again {{when}}.",
   },
   discard: {
     title: "Discard your changes?",

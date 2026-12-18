@@ -11,7 +11,7 @@ const mocks = vi.hoisted(() => ({ state: {} as Record<string, unknown>, ask: vi.
 vi.mock("./useSavedEntry", () => ({ useSavedEntry: () => ({ ...mocks.state, ask: mocks.ask, remove: mocks.remove }) }));
 vi.mock("../../../contexts/liveContext", () => ({ useLive: () => ({ deletedRecipeIds: mocks.deletedRecipeIds }) }));
 
-const entry = { recipeId: "r1", title: "Lentil salad", owner: { id: "u2", displayName: "Anna" }, available: false, savedAt: "", requestedAt: null };
+const entry = { recipeId: "r1", title: "Lentil salad", owner: { id: "u2", displayName: "Anna" }, available: false, savedAt: "", requestedAt: null, deletedAt: null as string | null };
 
 const renderPage = (state: Record<string, unknown>) => {
   mocks.state = { entry, isLoading: false, isPending: false, hasAsked: false, ...state };
@@ -45,6 +45,15 @@ describe("unavailableRecipe", () => {
 
   it("removes the recipe from the saved ones", async () => {
     renderPage({});
+    await userEvent.click(screen.getByRole("button", { name: "Remove from saved" }));
+    expect(mocks.remove).toHaveBeenCalled();
+  });
+
+  it("says the recipe was deleted and only offers to remove it", async () => {
+    renderPage({ entry: { ...entry, deletedAt: "2026-12-01T00:00:00Z" } });
+    expect(screen.getByRole("heading", { name: "This recipe was deleted" })).toBeTruthy();
+    expect(screen.getByText("Anna deleted it, so it cannot come back. You can remove it from your saved recipes.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Ask/ })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Remove from saved" }));
     expect(mocks.remove).toHaveBeenCalled();
   });

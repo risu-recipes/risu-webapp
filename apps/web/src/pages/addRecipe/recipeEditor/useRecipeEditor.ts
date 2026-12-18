@@ -13,6 +13,7 @@ import { useCategories } from "../../../hooks/useCategories";
 import { usePhotoEditor } from "../photoSection/usePhotoEditor";
 import { useStepPictures } from "../photoSection/useStepPictures";
 import { buildSavePayload } from "../utils/editorRecipe";
+import { photoFailureMessage } from "../utils/photoFailure";
 import { applyRecipeJson, recipeToJson } from "../utils/recipeJson";
 import { saveRecipe } from "../utils/saveRecipe";
 import { stepPictureSource } from "../utils/stepPictures";
@@ -115,7 +116,7 @@ export function useRecipeEditor({ recipeId, initialRecipe, saved, baseUpdatedAt 
     try {
       setIsSaving(true);
       const result = await saveRecipe(recipeId, payload, photo.photoChange, stepPictures.changes, base);
-      if (result.photoFailed) toast.danger(t("page.photoFailed"));
+      if (result.photoError) toast.danger(photoFailureMessage(result.photoError));
       leaveGuard.allowLeaving();
       if (recipeId) {
         // Replace edit page with home so back from recipe goes to home (avoids [recipe, recipe] in history)

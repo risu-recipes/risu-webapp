@@ -6,7 +6,7 @@ import { deleteUser, getUsers, postBan, postResetLink, postRevokeSessions, postU
 import { getBackupFile, getBackups, postBackup, removeBackup } from "../controllers/backupsController";
 import { getAdminCategories, patchCategory, postCategory, removeCategory } from "../controllers/categoriesController";
 import { deleteInvite, getInvites, postInvite } from "../controllers/invitesController";
-import { patchLabel, postLabel, putLabelOrder, removeLabel } from "../controllers/labelsController";
+import { patchLabel, postLabel, removeLabel } from "../controllers/labelsController";
 import { getAdminReport, getAdminReports, postDismiss, postMakePrivate, postResolve, postSuspendOwner } from "../controllers/reportsController";
 import { requireAdmin } from "../lib/auth/permissions";
 import { rateLimits } from "../lib/auth/rateLimits";
@@ -41,7 +41,6 @@ export function adminRoutes(ctx: AppContext) {
     .post("/reports/:id/make-private", postMakePrivate(ctx))
     .post("/reports/:id/suspend-owner", postSuspendOwner(ctx))
     .post("/labels", postLabel(ctx))
-    .put("/labels/order", putLabelOrder(ctx))
     .patch("/labels/:id", patchLabel(ctx))
     .delete("/labels/:id", removeLabel(ctx))
     .get("/backups", getBackups(ctx))

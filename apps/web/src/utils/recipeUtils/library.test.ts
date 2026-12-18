@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { makeOverview } from "../../test/recipeFixtures";
 import { isStub, shownRating, splitLibrary } from "./library";
 
-const stub = { id: "s1", title: "Salad", owner: { id: "u2", username: "anna", displayName: "Anna" }, available: false as const, savedAt: "2026-01-01T00:00:00Z" };
+const stub = { id: "s1", title: "Salad", owner: { id: "u2", username: "anna", displayName: "Anna" }, available: false as const, savedAt: "2026-01-01T00:00:00Z", deletedAt: null };
 
 describe("library", () => {
   it("tells stubs from recipes", () => {

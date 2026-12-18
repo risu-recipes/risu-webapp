@@ -2,10 +2,10 @@ import type { RecipeOwner, RecipeStub, RecipeVisibility, SavedRecipe } from "@ri
 import type { AppContext } from "../../context";
 import type { RecipeRow, SavedRecipeRow } from "../../db/schema";
 import { userTopic } from "@risu/shared/live";
-import { and, asc, desc, eq, gt, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNull } from "drizzle-orm";
 import { publicRequests, recipes, savedRecipes, user as userTable } from "../../db/schema";
 import { deletedUserId } from "../auth/deletedUser";
-import { CodedHttpException } from "../http/errors";
+import { CodedHttpException, RateLimitedException } from "../http/errors";
 import { notify } from "../notifications/notify";
 import { ownerOf } from "../users/owners";
 import { canRead } from "./permissions";
@@ -75,6 +75,13 @@ export function refreshSavedTitle(db: Db, recipeId: string, title: string, visib
   db.update(savedRecipes).set({ title }).where(eq(savedRecipes.recipeId, recipeId)).run();
 }
 
+/** The recipes are being deleted: their saved entries remember it, so nobody is offered to ask for them back */
+export function markSavedRecipesDeleted(db: Pick<Db, "update">, recipeIds: string[], now = new Date()): void {
+  if (recipeIds.length > 0) {
+    db.update(savedRecipes).set({ recipeDeletedAt: now }).where(and(inArray(savedRecipes.recipeId, recipeIds), isNull(savedRecipes.recipeDeletedAt))).run();
+  }
+}
+
 /** The user ids that have saved the recipe, so their devices reload when it changes */
 export function saversOf(db: Db, recipeId: string): string[] {
   return db.select({ userId: savedRecipes.userId }).from(savedRecipes).where(eq(savedRecipes.recipeId, recipeId)).all().map((row) => row.userId);
@@ -108,6 +115,7 @@ export function listSaved(ctx: Ctx, userId: string): SavedRecipe[] {
       available: live !== null,
       savedAt: entry.savedAt.toISOString(),
       requestedAt: requests.get(entry.recipeId)?.toISOString() ?? null,
+      deletedAt: entry.recipeDeletedAt?.toISOString() ?? null,
     };
   });
 }
@@ -121,7 +129,14 @@ export function availableSavedIds(ctx: Ctx, userId: string): string[] {
 export function stubsFor(ctx: Ctx, userId: string): RecipeStub[] {
   return entriesOf(ctx.db, userId)
     .filter((entry) => !isAvailable(ctx, userId, entry))
-    .map((entry) => ({ id: entry.recipeId, title: entry.title, owner: ownerOfEntry(ctx.db, entry), available: false as const, savedAt: entry.savedAt.toISOString() }));
+    .map((entry) => ({
+      id: entry.recipeId,
+      title: entry.title,
+      owner: ownerOfEntry(ctx.db, entry),
+      available: false as const,
+      savedAt: entry.savedAt.toISOString(),
+      deletedAt: entry.recipeDeletedAt?.toISOString() ?? null,
+    }));
 }
 
 /** The owner hears who would like their recipe public again */
@@ -137,19 +152,20 @@ function notifyPublicRequest(ctx: Ctx, request: { requesterId: string; ownerId: 
 export function requestPublic(ctx: Ctx, viewer: { id: string }, recipeId: string, now = new Date()): { requestedAt: string } {
   const entry = ctx.db.select().from(savedRecipes).where(and(eq(savedRecipes.userId, viewer.id), eq(savedRecipes.recipeId, recipeId))).get();
   // A deleted recipe cannot come back, so there is nothing to ask for
-  if (!entry || !findRecipeRow(ctx.db, recipeId)) {
+  if (!entry || entry.recipeDeletedAt || !findRecipeRow(ctx.db, recipeId)) {
     throw new CodedHttpException(404, "not_found", "Saved recipe not found");
   }
   if (isAvailable(ctx, viewer.id, entry)) {
     throw new CodedHttpException(409, "conflict", "This recipe is still available");
   }
   const recent = ctx.db
-    .select({ id: publicRequests.id })
+    .select({ requestedAt: publicRequests.requestedAt })
     .from(publicRequests)
     .where(and(eq(publicRequests.userId, viewer.id), eq(publicRequests.recipeId, recipeId), gt(publicRequests.requestedAt, new Date(now.getTime() - weekMs))))
+    .orderBy(desc(publicRequests.requestedAt))
     .get();
   if (recent) {
-    throw new CodedHttpException(429, "rate_limited", "You can ask once a week per recipe");
+    throw new RateLimitedException((recent.requestedAt.getTime() + weekMs - now.getTime()) / 1000, "You can ask once a week per recipe");
   }
   // Nobody to ask once the owner's account is gone
   const row = ctx.db.insert(publicRequests).values({ userId: viewer.id, recipeId, ownerId: entry.ownerId, requestedAt: now }).returning().get();

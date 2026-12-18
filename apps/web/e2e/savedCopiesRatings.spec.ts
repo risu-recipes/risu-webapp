@@ -13,7 +13,7 @@ async function makePrivate(api: APIRequestContext, id: string): Promise<void> {
 }
 
 // Builds on the instance and the administrator the flow spec sets up
-test("save, rate, copy and report recipes of others, and ask for one that went private", async ({ page }, testInfo) => {
+test("save, rate, copy and report recipes of others, ask for one that went private, and see one that was deleted", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "mobile", "The accounts are made by the first project");
   test.setTimeout(120_000);
 
@@ -99,6 +99,19 @@ test("save, rate, copy and report recipes of others, and ask for one that went p
     await page.getByRole("radio", { name: "Saved" }).click();
     await expect(page).toHaveURL(/source=saved/);
     await expect(page.getByRole("link", { name: /Ramen saved e2e/ })).toHaveCount(0);
+  });
+
+  await test.step("a saved recipe its owner deleted says so and cannot be asked back", async () => {
+    await page.goto(`/recipe/${stewId}`);
+    await page.getByRole("button", { name: "Save recipe" }).click();
+    await expect(page.getByRole("button", { name: "Remove from saved" })).toBeVisible();
+    expect((await api.delete(`/api/v1/recipes/${stewId}`)).ok(), "delete the recipe").toBe(true);
+
+    await page.goto("/?source=saved");
+    await page.getByRole("link", { name: /Stew rated e2e.*Deleted/ }).click();
+    await expect(page.getByRole("heading", { name: "This recipe was deleted" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Ask .* to make it public again/ })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Remove from saved" })).toBeVisible();
   });
 
   await api.dispose();

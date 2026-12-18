@@ -3,7 +3,7 @@ import { cookedInputSchema, discoverQuerySchema, ratingInputSchema, recipeBaseSc
 import { createShareLinkSchema } from "@risu/shared/share";
 import { z } from "zod";
 import { tagged } from "../routeDoc";
-import { anyObject, cookedEventSchema, itemsOf, named, recipePageSchema, recipeSchema } from "../schemas";
+import { anyObject, cookedEventSchema, itemsOf, libraryPageSchema, named, recipePageSchema, recipeSchema, savedRecipeSchema } from "../schemas";
 
 const recipes = tagged("Recipes");
 const library = tagged("Discover and library");
@@ -11,14 +11,14 @@ const images = tagged("Images");
 
 const recipeInput = named("RecipeInput", recipeInputSchema);
 const recipeUpdate = named("RecipeUpdate", z.intersection(recipeInputSchema, recipeBaseSchema));
-const upload = { body: "image", response: recipeSchema } as const;
+const upload = { body: "image", response: recipeSchema, rateLimited: true } as const;
 const cooked = itemsOf("CookedEvents", cookedEventSchema);
 
 export const recipeRoutes = [
   recipes.get("/api/v1/recipes", "List recipes", "optional", {
     description: "Own, household, public or saved recipes (see `scope` and `source`). Visitors only get public recipes, and only when the instance shows public content.",
     query: recipeListQuerySchema,
-    response: recipePageSchema,
+    response: libraryPageSchema,
   }),
   recipes.post("/api/v1/recipes", "Create a recipe", "session", { body: recipeInput, response: recipeSchema, status: 201 }),
   recipes.get("/api/v1/recipes/:id", "Get a recipe", "optional", { response: recipeSchema }),
@@ -51,12 +51,12 @@ export const recipeRoutes = [
     query: discoverQuerySchema,
     response: recipePageSchema,
   }),
-  library.get("/api/v1/saved", "List saved recipes", "session", { description: "Recipes you saved; ones that are gone or no longer public stay as stubs.", response: itemsOf("SavedRecipes") }),
-  library.post("/api/v1/saved/:id/request-public", "Ask the owner to make a saved recipe public again", "session", { response: anyObject, status: 201 }),
+  library.get("/api/v1/saved", "List saved recipes", "session", { description: "Recipes you saved; ones that are gone or no longer public stay as stubs, and `deletedAt` tells the deleted ones apart.", response: itemsOf("SavedRecipes", savedRecipeSchema) }),
+  library.post("/api/v1/saved/:id/request-public", "Ask the owner to make a saved recipe public again", "session", { rateLimited: true, description: "Once a week per recipe (429 with `Retry-After` after that).", response: anyObject, status: 201 }),
   images.get("/api/v1/images/recipes/:id/cover", "Recipe cover image", "optional", { contentType: "image/*" }),
   images.get("/api/v1/images/recipes/:id/cover-thumb", "Recipe cover thumbnail", "optional", { contentType: "image/*" }),
   images.get("/api/v1/images/recipes/:id/steps/:stepId", "Step picture", "optional", { contentType: "image/*" }),
   images.get("/api/v1/images/avatars/:userId", "Avatar of a user", "optional", { contentType: "image/*" }),
   library.get("/api/v1/categories", "List categories", "optional", { response: z.array(anyObject).describe("Categories in display order") }),
-  library.get("/api/v1/labels", "List labels", "optional", { response: z.array(anyObject).describe("Labels in display order") }),
+  library.get("/api/v1/labels", "List labels", "optional", { response: z.array(anyObject).describe("Labels sorted by text, any case") }),
 ];

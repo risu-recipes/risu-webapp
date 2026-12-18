@@ -12,10 +12,10 @@ export function stepPictureSource(change: PhotoChange | undefined, storedUrl: st
 
 /**
  * Uploads and deletes the step pictures as the changes say. A change of a step that is not in the
- * saved recipe anymore is dropped. Returns how many failed: the recipe is saved by then.
+ * saved recipe anymore is dropped. Returns the errors of the ones that failed: the recipe is saved by then.
  */
-export async function saveStepPictures(recipeId: string, changes: StepPictureChanges, stepIds: string[]): Promise<number> {
-  let failed = 0;
+export async function saveStepPictures(recipeId: string, changes: StepPictureChanges, stepIds: string[]): Promise<unknown[]> {
+  const failures: unknown[] = [];
   for (const [stepId, change] of Object.entries(changes)) {
     if (!stepIds.includes(stepId)) continue;
     try {
@@ -23,8 +23,8 @@ export async function saveStepPictures(recipeId: string, changes: StepPictureCha
       else await putStepPicture(recipeId, stepId, change.set);
     } catch (error) {
       console.error(error);
-      failed += 1;
+      failures.push(error);
     }
   }
-  return failed;
+  return failures;
 }

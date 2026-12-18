@@ -4,8 +4,9 @@ import type { Auth } from "./createAuth";
 import type { AppEnv } from "./types";
 import { HTTPException } from "hono/http-exception";
 import { authenticateKey, bearerKeyOf } from "../apiKeys/apiKeys";
+import { RateLimitedException } from "../http/errors";
 import { consumeRateLimit } from "../http/rateLimit";
-import { rateLimits } from "./rateLimits";
+import { configuredRateLimits } from "./rateLimits";
 
 export function sessionOfHeaders(auth: Auth, headers: Headers) {
   return auth.api.getSession({ headers });
@@ -31,10 +32,9 @@ export function loadSession(ctx: Ctx): MiddlewareHandler<AppEnv> {
         throw new HTTPException(401, { message: "Invalid or expired API key" });
       }
       if (ctx.config.auth.rate_limit.enabled) {
-        const result = consumeRateLimit(ctx.db, `risu:api-key:${found.key.id}`, rateLimits.apiKey);
+        const result = consumeRateLimit(ctx.db, `risu:api-key:${found.key.id}`, configuredRateLimits(ctx.config).apiKey);
         if (!result.allowed) {
-          c.header("Retry-After", String(result.retryAfter));
-          throw new HTTPException(429, { message: "Too many requests, try again later" });
+          throw new RateLimitedException(result.retryAfter);
         }
       }
       c.set("user", found.user);

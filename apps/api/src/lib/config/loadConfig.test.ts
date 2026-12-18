@@ -44,7 +44,7 @@ describe("defaults", () => {
     expect(config.storage.max_upload_mb).toBe(10);
     expect(config.storage.backups.keep).toBe(5);
     expect(config.auth).toMatchObject({ session_days: 30, password_login: true, oidc: [] });
-    expect(config.auth.rate_limit.enabled).toBe(true);
+    expect(config.auth.rate_limit).toEqual({ enabled: true, api_key_per_minute: 120, uploads_per_10_minutes: 30 });
     expect(config.email.smtp).toMatchObject({ host: "", port: 587, security: "starttls" });
     expect(config.defaults).toMatchObject({ instance_name: branding.name, language: "en", registration: "invite", public_content: false });
     expect(config.webhooks).toMatchObject({ enabled: true, allow_private_targets: false, timeout_seconds: 10 });
@@ -268,6 +268,22 @@ describe("validation", () => {
 
   it("rejects an unknown registration mode", () => {
     expect(problemsOf({ ...minimal(), RISU_DEFAULTS_REGISTRATION: "everyone" })).toContain("defaults.registration");
+  });
+
+  it("takes the two configurable rate limits as positive whole numbers within their caps", () => {
+    const config = loadConfig({ ...minimal(), RISU_AUTH_RATE_LIMIT_API_KEY_PER_MINUTE: "600", RISU_AUTH_RATE_LIMIT_UPLOADS_PER_10_MINUTES: "100" });
+    expect(config.auth.rate_limit).toMatchObject({ api_key_per_minute: 600, uploads_per_10_minutes: 100 });
+    for (const value of ["0", "-5", "2.5", "10001"]) {
+      expect(problemsOf({ ...minimal(), RISU_AUTH_RATE_LIMIT_API_KEY_PER_MINUTE: value })).toContain("auth.rate_limit.api_key_per_minute (RISU_AUTH_RATE_LIMIT_API_KEY_PER_MINUTE)");
+    }
+    for (const value of ["0", "1001"]) {
+      expect(problemsOf({ ...minimal(), RISU_AUTH_RATE_LIMIT_UPLOADS_PER_10_MINUTES: value })).toContain("auth.rate_limit.uploads_per_10_minutes (RISU_AUTH_RATE_LIMIT_UPLOADS_PER_10_MINUTES)");
+    }
+  });
+
+  it("reads the rate limits from the config file", () => {
+    writeYaml("auth:\n  rate_limit:\n    enabled: false\n    api_key_per_minute: 30\n");
+    expect(loadConfig(minimal()).auth.rate_limit).toEqual({ enabled: false, api_key_per_minute: 30, uploads_per_10_minutes: 30 });
   });
 
   it("lists every problem at once", () => {

@@ -323,6 +323,15 @@ describe("household page", () => {
       await waitFor(() => expect(mocks.api.createInvite).toHaveBeenCalledWith({}));
     });
 
+    it("says when the household may invite again after too many invites", async () => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      mocks.api.createInvite.mockRejectedValue(new ApiRequestError(429, "rate_limited", "Too many", undefined, 3 * 60 * 60));
+      renderPage();
+      fireEvent.click(await screen.findByRole("button", { name: "Invite member" }));
+      fireEvent.click(await screen.findByRole("button", { name: "Create invite link" }));
+      await waitFor(() => expect(mocks.toast.danger).toHaveBeenCalledWith("You sent a lot of invites. Try again in 3 hours."));
+    });
+
     it("rejects a bad address without asking the server", async () => {
       renderPage();
       fireEvent.click(await screen.findByRole("button", { name: "Invite member" }));

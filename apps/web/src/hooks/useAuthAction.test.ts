@@ -80,8 +80,8 @@ describe("useAuthAction", () => {
 
   it("still tells a server error with a message of its own, like a rate limit", async () => {
     const { result } = renderHook(() => useAuthAction());
-    await act(() => result.current.run(() => Promise.reject(new ApiRequestError(429, "RESET_MAIL_LIMIT", "x")), "Could not send"));
-    expect(result.current.error).toBe("We sent several reset links to this address already. Check your inbox, or try again in an hour.");
+    await act(() => result.current.run(() => Promise.reject(new ApiRequestError(429, "RESET_MAIL_LIMIT", "x", undefined, 3600)), "Could not send"));
+    expect(result.current.error).toBe("We sent several reset links to this address already. Check your inbox, or try again in 60 minutes.");
     await act(() => result.current.run(() => Promise.reject(new ApiRequestError(500, undefined, "x")), "Could not send"));
     expect(result.current.error).toBe("Could not send");
   });

@@ -1,9 +1,9 @@
 import type { Context } from "hono";
 import type { AppContext } from "../context";
-import { labelInputSchema, labelOrderSchema, labelPatchSchema } from "@risu/shared/label";
+import { labelInputSchema, labelPatchSchema } from "@risu/shared/label";
 import { parseJsonBody } from "../lib/http/parseBody";
 import { assertCanBrowse } from "../lib/instance/access";
-import { createLabel, deleteLabel, listLabels, reorderLabels, updateLabel } from "../lib/labels/labels";
+import { createLabel, deleteLabel, listLabels, updateLabel } from "../lib/labels/labels";
 import { viewerOf } from "../lib/recipes/permissions";
 
 const labelId = (c: Context) => c.req.param("id") ?? "";
@@ -22,10 +22,6 @@ export function postLabel(ctx: AppContext) {
 
 export function patchLabel(ctx: AppContext) {
   return async (c: Context) => c.json(updateLabel(ctx, labelId(c), labelPatchSchema.parse(await parseJsonBody(c))));
-}
-
-export function putLabelOrder(ctx: AppContext) {
-  return async (c: Context) => c.json(reorderLabels(ctx, labelOrderSchema.parse(await parseJsonBody(c)).ids));
 }
 
 export function removeLabel(ctx: AppContext) {

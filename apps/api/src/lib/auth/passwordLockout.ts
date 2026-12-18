@@ -4,7 +4,10 @@ import { APIError, getSessionFromCtx, isAPIError } from "better-auth/api";
 import { eq } from "drizzle-orm";
 import { rateLimit } from "../../db/schema";
 
-/** Wrong passwords for one address within `windowSeconds` that lock its password checks for `windowSeconds` */
+/**
+ * Wrong passwords for one address within `windowSeconds` that lock its password checks for `windowSeconds`.
+ * Always on, also with `auth.rate_limit.enabled` off: it protects accounts against guessing, not the server against load.
+ */
 export const passwordLockout = { maxFailures: 10, windowSeconds: 15 * 60 };
 
 // Keyed by the address, not the account, so an address without an account locks the same way and the lock tells nothing
@@ -15,8 +18,14 @@ const keyOf = (email: string) => `risu:password-lock:${email.trim().toLowerCase(
  * failure that reached the limit, so the lock lasts the full window from there.
  */
 export function isPasswordLocked(db: Db, email: string, now = Date.now()): boolean {
+  return passwordLockedFor(db, email, now) > 0;
+}
+
+/** Whole seconds until the lock of `email` ends; 0 when it is not locked */
+export function passwordLockedFor(db: Db, email: string, now = Date.now()): number {
   const row = db.select().from(rateLimit).where(eq(rateLimit.key, keyOf(email))).get();
-  return Boolean(row && row.count >= passwordLockout.maxFailures && now - row.lastRequest < passwordLockout.windowSeconds * 1000);
+  const left = row && row.count >= passwordLockout.maxFailures ? row.lastRequest + passwordLockout.windowSeconds * 1000 - now : 0;
+  return left > 0 ? Math.ceil(left / 1000) : 0;
 }
 
 export function recordPasswordFailure(db: Db, email: string, now = Date.now()): void {
@@ -61,8 +70,9 @@ async function checkedEmail(ctx: HookContext): Promise<string | undefined> {
 /** Before hook: refuses the password check of a locked address, even with the right password */
 export async function refuseLockedPassword(db: Db, ctx: HookContext): Promise<void> {
   const email = await checkedEmail(ctx);
-  if (email && isPasswordLocked(db, email)) {
-    throw new APIError("TOO_MANY_REQUESTS", { message: "Too many wrong passwords. Try again in 15 minutes.", code: "PASSWORD_LOCKED" });
+  const retryAfter = email ? passwordLockedFor(db, email) : 0;
+  if (retryAfter > 0) {
+    throw new APIError("TOO_MANY_REQUESTS", { message: "Too many wrong passwords. Try again later.", code: "PASSWORD_LOCKED", retryAfter }, { "Retry-After": String(retryAfter) });
   }
 }
 

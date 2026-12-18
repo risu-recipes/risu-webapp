@@ -1,7 +1,7 @@
 import type { FC } from "react";
 import { Button, Card } from "@heroui/react";
 import { deletedUserId } from "@risu/shared/user";
-import { Bookmark, Check, Lock, Send } from "lucide-react";
+import { Bookmark, Check, Lock, Send, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { ErrorState } from "../../../components/errorState/errorState";
 import { LoadingScreen } from "../../../components/loadingScreen/loadingScreen";
@@ -19,7 +19,7 @@ interface UnavailableRecipeProps {
 
 /**
  * A recipe that cannot be opened. A saved one stays in the list: the viewer can ask its owner to make it
- * public again, or remove it. Anything else was deleted or is not shared with the viewer; the API answers
+ * public again (unless it was deleted), or remove it. Anything else was deleted or is not shared with the viewer; the API answers
  * 404 for both, so only a live delete event tells it was deleted.
  */
 export const UnavailableRecipe: FC<UnavailableRecipeProps> = ({ id }) => {
@@ -37,15 +37,17 @@ export const UnavailableRecipe: FC<UnavailableRecipeProps> = ({ id }) => {
     return <RecipeGone deleted={deletedRecipeIds?.includes(id) ?? false} />;
   }
   const name = ownerName(entry.owner.id, entry.owner.displayName);
-  // Nobody to ask once the account is gone
-  const canAsk = entry.owner.id !== deletedUserId;
+  const isDeleted = Boolean(entry.deletedAt);
+  // Nobody to ask once the account is gone, and nothing to ask for once the recipe is
+  const canAsk = !isDeleted && entry.owner.id !== deletedUserId;
+  const description = isDeleted ? t("unavailable.descriptionDeleted", { name }) : canAsk ? t("unavailable.description", { name }) : t("unavailable.descriptionGone");
 
   return (
     <SubPage title={t("unavailable.pageTitle")} backTo="/">
       <Card className="items-center gap-3 text-center">
-        <Lock className="text-muted size-10" strokeWidth={1.5} aria-hidden />
-        <h1 className="section-title">{t("unavailable.title")}</h1>
-        <p className="hint">{canAsk ? t("unavailable.description", { name }) : t("unavailable.descriptionGone")}</p>
+        {isDeleted ? <Trash2 className="text-muted size-10" strokeWidth={1.5} aria-hidden /> : <Lock className="text-muted size-10" strokeWidth={1.5} aria-hidden />}
+        <h1 className="section-title">{isDeleted ? t("unavailable.titleDeleted") : t("unavailable.title")}</h1>
+        <p className="hint">{description}</p>
         <div className="flex items-center gap-2 text-sm">
           <UserAvatar size="sm" name={name} />
           <span>{t("unavailable.titleBy", { title: entry.title, name })}</span>

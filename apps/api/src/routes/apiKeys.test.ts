@@ -6,7 +6,6 @@ import { createApp } from "../app";
 import { apiKeys, user as userTable } from "../db/schema";
 import { createApiKey } from "../lib/apiKeys/apiKeys";
 import { deleteAccount } from "../lib/auth/accounts";
-import { rateLimits } from "../lib/auth/rateLimits";
 import { createTestUser, jsonOf, request } from "../test/authHelpers";
 import { createTestContext } from "../test/createTestContext";
 import { expiryFor } from "../test/mcpHelpers";
@@ -479,15 +478,16 @@ describe("live updates", () => {
 });
 
 describe("rate limit per key", () => {
-  it("answers 429 over the limit, for that key only", async () => {
+  it("answers 429 over the configured limit, for that key only", async () => {
     test.cleanup();
-    test = createTestContext({ RISU_AUTH_RATE_LIMIT_ENABLED: "true" });
+    const perMinute = 5;
+    test = createTestContext({ RISU_AUTH_RATE_LIMIT_ENABLED: "true", RISU_AUTH_RATE_LIMIT_API_KEY_PER_MINUTE: String(perMinute) });
     app = createApp(test.ctx);
     const { alice } = await setup();
     const first = await createKey(alice);
     const second = await createKey(alice);
 
-    for (let i = 0; i < rateLimits.apiKey.max; i++) {
+    for (let i = 0; i < perMinute; i++) {
       expect((await withKey(first.secret, "/api/v1/recipes")).status).toBe(200);
     }
     const limited = await withKey(first.secret, "/api/v1/recipes");

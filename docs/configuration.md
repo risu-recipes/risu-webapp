@@ -53,7 +53,24 @@ Later (S3 option): `storage.driver` (`disk` / `s3`), `storage.s3.endpoint`, `buc
 | `auth.password_login` | `RISU_AUTH_PASSWORD_LOGIN` | `true` | Allow email + password login. Turn off for SSO-only instances (see the note on existing accounts below) |
 | `auth.initial_admin.email` | `RISU_AUTH_INITIAL_ADMIN_EMAIL` | empty | Creates the first admin on first start instead of the setup page |
 | `auth.initial_admin.password` | `RISU_AUTH_INITIAL_ADMIN_PASSWORD` | empty | Password for that admin (use `_FILE`) |
-| `auth.rate_limit.enabled` | `RISU_AUTH_RATE_LIMIT_ENABLED` | `true` | Rate limiting per client address for sign-in (10 per minute), sign-up (5 per minute), 2FA codes (10 per minute), password reset requests (5 per 15 minutes, and 3 reset mails per email address per hour), the setup route and invite checks; per user 30 picture uploads per 10 minutes; per household 20 invites per day. Answers `429`. Counters live in the database. Separately and always on: 10 wrong passwords for one email address within 15 minutes (sign-in or change password, from any address) pause password checks for that address for 15 minutes (`429` with code `PASSWORD_LOCKED`) |
+| `auth.rate_limit.enabled` | `RISU_AUTH_RATE_LIMIT_ENABLED` | `true` | Turns the rate limits on or off (see "Rate limits" below). Does not turn off the password lockout, which is always on |
+| `auth.rate_limit.api_key_per_minute` | `RISU_AUTH_RATE_LIMIT_API_KEY_PER_MINUTE` | `120` | Requests per minute for each API key (REST and MCP). A whole number from 1 to 10000. Raise it for scripts or assistants that make many calls |
+| `auth.rate_limit.uploads_per_10_minutes` | `RISU_AUTH_RATE_LIMIT_UPLOADS_PER_10_MINUTES` | `30` | Photo uploads per user within 10 minutes, counted over recipe covers, step pictures and avatars. A whole number from 1 to 1000 |
+
+### Rate limits
+
+With `auth.rate_limit.enabled` on, Risu limits per client address sign-in (10 per minute), sign-up (5 per minute),
+2FA codes (10 per minute), password reset requests (5 per 15 minutes, and 3 reset mails per email address per hour),
+the setup route and invite checks; per user photo uploads (`auth.rate_limit.uploads_per_10_minutes`); per API key
+requests (`auth.rate_limit.api_key_per_minute`); per household 20 invites per day. Only those two can be changed,
+every other limit is fixed. Over a limit the answer is `429` with a `Retry-After` header (seconds until the limit's
+window ends). Counters live in the database.
+
+**The password lockout is always on**, whatever `auth.rate_limit.enabled` says: 10 wrong passwords for one email
+address within 15 minutes (sign-in or change password, from any client address) pause password checks for that
+address for 15 minutes (`429` with code `PASSWORD_LOCKED`, even with the right password). It protects accounts
+against guessing rather than the server against load, so turning the rate limits off (for example behind a proxy
+that limits on its own) does not open accounts to unlimited guesses.
 
 ### OIDC providers (list)
 

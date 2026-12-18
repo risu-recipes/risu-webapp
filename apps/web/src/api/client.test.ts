@@ -17,6 +17,13 @@ describe("toRequestError", () => {
     expect(error.issues).toBeUndefined();
   });
 
+  it("reads the wait of a 429 from Retry-After, or from Better Auth's body", () => {
+    expect(toRequestError(429, { error: "rate_limited" }, undefined, new Headers({ "Retry-After": "120" })).retryAfter).toBe(120);
+    expect(toRequestError(429, { message: "Too many", code: "PASSWORD_LOCKED", retryAfter: 600 }).retryAfter).toBe(600);
+    expect(toRequestError(429, { error: "rate_limited" }, undefined, new Headers({ "Retry-After": "Wed, 21 Oct 2015 07:28:00 GMT" })).retryAfter).toBeUndefined();
+    expect(toRequestError(429, { error: "rate_limited" }).retryAfter).toBeUndefined();
+  });
+
   it("has no code for a plain message", () => {
     expect(toRequestError(403, { message: "Forbidden" })).toMatchObject({ status: 403, code: undefined, message: "Forbidden" });
   });
@@ -89,6 +96,11 @@ describe("request", () => {
   it("rejects with the error of our API", async () => {
     fetchMock.mockResolvedValue(json({ error: "not_found", message: "No such recipe" }, 404));
     await expect(request("/recipes/x")).rejects.toMatchObject({ name: "ApiRequestError", status: 404, code: "not_found", message: "No such recipe" });
+  });
+
+  it("rejects a 429 with the wait from Retry-After", async () => {
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ error: "rate_limited" }), { status: 429, headers: { "Content-Type": "application/json", "Retry-After": "300" } }));
+    await expect(request("/me/avatar", { method: "PUT" })).rejects.toMatchObject({ status: 429, code: "rate_limited", retryAfter: 300 });
   });
 
   it("rejects with the error of Better Auth", async () => {

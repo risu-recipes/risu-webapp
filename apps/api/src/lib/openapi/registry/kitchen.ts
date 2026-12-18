@@ -60,6 +60,7 @@ export const kitchenRoutes = [
   plan.delete("/api/v1/meal-plan/calendar-feed", "Switch the calendar feed off", "session"),
   plan.post("/api/v1/meal-plan/shopping-list", "Add the recipes of a date range to the shopping list", "session", { body: planToListSchema, response: anyObject }),
   plan.get("/api/v1/calendar/:file", "iCalendar feed of the meal plan", "none", {
+    rateLimited: true,
     description: "`:file` is `<token>.ics`. The token is the secret; answers `304` when the feed did not change.",
     contentType: "text/calendar",
   }),

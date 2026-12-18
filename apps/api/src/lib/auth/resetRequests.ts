@@ -15,7 +15,9 @@ export function refuseTooManyResetMails(db: Db, enabled: boolean, ctx: HookConte
   if (!enabled || ctx.path !== "/request-password-reset" || isAdminResetRequest() || typeof ctx.body?.email !== "string") {
     return;
   }
-  if (!consumeRateLimit(db, `risu:reset-mail:${ctx.body.email.trim().toLowerCase()}`, rateLimits.resetMail).allowed) {
-    throw new APIError("TOO_MANY_REQUESTS", { message: "Too many reset mails for this address. Try again in an hour.", code: "RESET_MAIL_LIMIT" });
+  const result = consumeRateLimit(db, `risu:reset-mail:${ctx.body.email.trim().toLowerCase()}`, rateLimits.resetMail);
+  if (!result.allowed) {
+    const { retryAfter } = result;
+    throw new APIError("TOO_MANY_REQUESTS", { message: "Too many reset mails for this address. Try again later.", code: "RESET_MAIL_LIMIT", retryAfter }, { "Retry-After": String(retryAfter) });
   }
 }

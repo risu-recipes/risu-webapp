@@ -139,7 +139,7 @@ register an account, make it an admin and take over the instance in the browser.
 | `list_invites`, `revoke_invite` | Invites to the instance (new ones are made in the app) |
 | `list_users`, `suspend_user`, `unsuspend_user`, `revoke_user_sessions` | Users |
 | `list_admin_categories`, `create_category`, `update_category`, `delete_category` | Categories |
-| `create_label`, `update_label`, `reorder_labels`, `delete_label` | Labels |
+| `create_label`, `update_label`, `delete_label` | Labels (listed by text; they have no order of their own) |
 | `list_reports`, `get_report`, `resolve_report`, `dismiss_report`, `make_reported_content_private`, `suspend_reported_owner` | Reports |
 | `list_backups`, `create_backup` | Backups |
 

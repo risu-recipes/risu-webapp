@@ -94,6 +94,7 @@ const settings = {
     photoUpdated: "Photo updated",
     photoRemoved: "Photo removed",
     photoFailed: "Could not update the photo",
+    photoRateLimited: "You uploaded a lot of photos. Try again {{when}}.",
     displayName: "Display name",
     usernameHint: "{{url}} · unique, can be changed",
     usernameChange: "Links to your old profile address stop working when you change your username.",
