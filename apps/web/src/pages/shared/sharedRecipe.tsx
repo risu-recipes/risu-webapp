@@ -3,7 +3,7 @@ import { Chip } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 import { ErrorState } from "../../components/errorState/errorState";
-import { LoadingScreen } from "../../components/loadingScreen/loadingScreen";
+import { PageLoading } from "../../components/loading/pageLoading";
 import { RecipePhoto } from "../../components/recipePhoto/recipePhoto";
 import { RecipePageContext } from "../../contexts/recipePageContext";
 import { useStepProgress } from "../../hooks/useStepProgress";
@@ -20,7 +20,7 @@ export const SharedRecipe: FC = () => {
   const { recipe, shared, isLoading, error, retry } = useSharedRecipe(token);
   const progress = useStepProgress(`shared:${token}`);
 
-  if (isLoading) return <LoadingScreen />;
+  if (isLoading) return <PageLoading />;
   if (error === "gone") return <LinkGone />;
   if (error || !recipe || !shared) return <ErrorState onRetry={retry} />;
 

@@ -1,9 +1,10 @@
 import type { FC } from "react";
-import { Button, Card, Label, ListBox, Select, Skeleton } from "@heroui/react";
+import { Button, Card, Label, ListBox, Select } from "@heroui/react";
 import { Link2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CopyField } from "../../components/copyField/copyField";
+import { SectionLoading } from "../../components/loading/sectionLoading";
 import { DEFAULT_SHARE_DAYS, shareExpiryDays } from "../../utils/share/shareLinkInfo";
 import { ShareLinkRow } from "./shareLinkRow";
 import { useRecipeShareLinks } from "./useRecipeShareLinks";
@@ -59,7 +60,7 @@ export const ShareLinks: FC<{ recipeId: string }> = ({ recipeId }) => {
             <Button variant="secondary" onPress={retry}>{t("sheet.retry")}</Button>
           </div>
         ) : !links ? (
-          <Skeleton className="h-16 w-full rounded-card" />
+          <SectionLoading />
         ) : links.length === 0 ? (
           <p className="hint">{t("sheet.none")}</p>
         ) : (

@@ -1,9 +1,10 @@
 import type { FC } from "react";
-import { Button, Card, Skeleton } from "@heroui/react";
+import { Button, Card } from "@heroui/react";
 import { LogOut } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { listSessions, revokeOtherSessions, revokeSession } from "../../../../api/auth";
+import { SectionLoading } from "../../../../components/loading/sectionLoading";
 import { useAsync } from "../../../../hooks/useAsync";
 import { useToastAction } from "../../../../hooks/useToastAction";
 import { sessionViews } from "../../../../utils/auth/sessions";
@@ -28,7 +29,7 @@ export const Sessions: FC = () => {
       </Card>
     );
   }
-  if (!data) return <Skeleton className="h-32 w-full rounded-card" />;
+  if (!data) return <SectionLoading />;
 
   const logOut = async (token: string) => {
     if (await run(() => revokeSession(token), { success: t("sessions.loggedOut"), failure: t("sessions.failed") })) reload();

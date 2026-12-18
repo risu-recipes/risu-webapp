@@ -1,6 +1,7 @@
 import type { FC } from "react";
-import { Button, Spinner } from "@heroui/react";
+import { Button } from "@heroui/react";
 import { useTranslation } from "react-i18next";
+import { SectionLoading } from "../../../components/loading/sectionLoading";
 import { ResponsiveDialog } from "../../../components/responsiveDialog/responsiveDialog";
 import { useRecipeCollections } from "../../../hooks/useRecipeCollections";
 import { CollectionChoice } from "./collectionChoice";
@@ -13,7 +14,7 @@ export const AddToCollectionContent: FC<{ recipeId: string; onDone: () => void }
   return (
     <>
       <ResponsiveDialog.Body className="flex flex-col gap-3">
-        {isLoading && <Spinner className="self-center" />}
+        {isLoading && <SectionLoading />}
         {isError && <Button variant="secondary" onPress={retry}>{t("addToCollection.failed")}</Button>}
         {!isLoading && !isError && (
           <div className="border-border bg-surface rounded-card divide-border divide-y border">

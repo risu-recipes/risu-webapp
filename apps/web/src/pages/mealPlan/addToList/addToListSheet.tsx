@@ -1,9 +1,10 @@
 import type { MealPlanSlot } from "@risu/shared/mealPlan";
 import type { FC } from "react";
 import type { DateRange } from "../utils/planRange";
-import { Button, buttonVariants, Skeleton } from "@heroui/react";
+import { Button, buttonVariants } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
+import { SectionLoading } from "../../../components/loading/sectionLoading";
 import { ResponsiveDialog } from "../../../components/responsiveDialog/responsiveDialog";
 import { presetRange } from "../utils/rangeToList";
 import { ListResult } from "./listResult";
@@ -34,7 +35,7 @@ export const AddToListSheet: FC<AddToListSheetProps> = ({ initialRange, today, s
             <RangeFields from={state.from} to={state.to} isValid={state.isValid} onFrom={state.setFrom} onTo={state.setTo} onPreset={(preset) => state.setRange(presetRange(preset, today))} />
             <p className="section-label">{t("list.planned", { count: recipes.length })}</p>
             {state.isLoading ? (
-              <Skeleton className="h-40 w-full rounded-card" />
+              <SectionLoading />
             ) : state.error !== undefined ? (
               <Button variant="secondary" onPress={state.retry}>
                 {t("common:actions.tryAgain")}

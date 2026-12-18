@@ -1,9 +1,10 @@
 import type { FC } from "react";
-import { Button, Card, ListBox, Skeleton, toast } from "@heroui/react";
+import { Button, Card, ListBox, toast } from "@heroui/react";
 import { Copy } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { listLinkedAccounts } from "../../../api/auth";
+import { InlineLoading } from "../../../components/loading/inlineLoading";
 import { SubPage } from "../../../components/subPage/subPage";
 import { useAsync } from "../../../hooks/useAsync";
 import { hasPassword } from "../../../utils/auth/linkedAccounts";
@@ -56,7 +57,9 @@ export const Data: FC = () => {
             </Button>
           </>
         ) : (
-          <Skeleton className="h-10 w-full rounded-control" />
+          <div className="flex h-10 items-center justify-center">
+            <InlineLoading />
+          </div>
         )}
       </Card>
       {accounts && <DeleteAccountDialog isOpen={isDeleteOpen} onOpenChange={setIsDeleteOpen} hasPassword={hasPassword(accounts)} />}

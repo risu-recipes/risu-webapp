@@ -1,10 +1,10 @@
 import type { AdminCategory } from "@risu/shared/category";
 import type { FC } from "react";
-import { Skeleton } from "@heroui/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { DeleteDialog } from "../../../components/deleteDialog/deleteDialog";
 import { ErrorState } from "../../../components/errorState/errorState";
+import { SectionLoading } from "../../../components/loading/sectionLoading";
 import { SubPage } from "../../../components/subPage/subPage";
 import { CategoryList } from "./categoryList";
 import { CategorySheet } from "./categorySheet/categorySheet";
@@ -25,7 +25,7 @@ export const AdminCategories: FC = () => {
   return (
     <SubPage title={t("title")} backTo="/admin">
       {isLoading ? (
-        <Skeleton className="h-72 w-full rounded-card" />
+        <SectionLoading />
       ) : (
         <CategoryList categories={categories} onSelect={setEditing} onNew={() => setEditing(null)} />
       )}

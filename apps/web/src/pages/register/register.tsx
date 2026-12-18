@@ -6,7 +6,7 @@ import { AuthNotice } from "../../components/authNotice/authNotice";
 import { AuthPage } from "../../components/authPage/authPage";
 import { ErrorState } from "../../components/errorState/errorState";
 import { LinkExpired } from "../../components/linkExpired/linkExpired";
-import { LoadingScreen } from "../../components/loadingScreen/loadingScreen";
+import { PageLoading } from "../../components/loading/pageLoading";
 import { OrDivider } from "../../components/orDivider/orDivider";
 import { ProviderButtons } from "../../components/providerButtons/providerButtons";
 import { useInstance } from "../../hooks/useInstance";
@@ -25,11 +25,11 @@ export const Register: FC = () => {
   const invite = useInvite(inviteToken);
   const signIn = useSignIn(inviteToken ?? undefined);
 
-  if (isLoading) return <LoadingScreen />;
+  if (isLoading) return <PageLoading />;
   if (!instance) return <ErrorState onRetry={() => window.location.reload()} />;
 
   const mode = registerMode(instance.registration, invite.check);
-  if (mode === "loading") return <LoadingScreen />;
+  if (mode === "loading") return <PageLoading />;
   if (mode === "inviteInvalid") return <LinkExpired kind="invite" />;
   if (mode === "inviteOnly" || mode === "closed") return <RegistrationClosed mode={mode} />;
 

@@ -1,5 +1,7 @@
 import type { Label } from "@risu/shared/label";
 import type { FC } from "react";
+import { CardGrid } from "../../components/cardGrid/cardGrid";
+import { CardGridLoading } from "../../components/cardGrid/cardGridLoading";
 import { ErrorState } from "../../components/errorState/errorState";
 import { Content } from "../../components/layouts/content";
 import { useAuth } from "../../contexts/authContext";
@@ -8,7 +10,6 @@ import { useLabels } from "../../hooks/useLabels";
 import { useLibrary } from "../../hooks/useLibrary";
 import { HomeEmpty } from "./homeEmpty/homeEmpty";
 import { RecipeCard } from "./recipeCard/recipeCard";
-import { RecipeCardLoader } from "./recipeCard/recipeCardLoader";
 import { StubCard } from "./recipeCard/stubCard";
 import { emptyKind, showsStubs } from "./recipeFilter/filterDisplay";
 import { RecipeFilter } from "./recipeFilter/recipeFilter";
@@ -57,19 +58,15 @@ export const Home: FC = () => {
           onClearSearch={() => filterState.setSearchText("")}
           onResetFilters={() => filterState.setFilter({ ...DEFAULT_FILTER })}
         />
+      ) : isLoading ? (
+        <CardGridLoading count={12} />
       ) : (
-        <div className="grid grid-cols-2 gap-x-3 gap-y-3.5 sm:grid-cols-3 md:grid-cols-4">
-          {isLoading
-            ? Array.from({ length: 12 }).map((_, index) => (
-                <RecipeCardLoader key={index} />
-              ))
-            : [
-                ...filterState.result.map((recipe) => (
-                  <RecipeCard key={recipe.id} recipe={recipe} labels={labels} viewerId={user?.id} />
-                )),
-                ...shownStubs.map((stub) => <StubCard key={stub.id} stub={stub} />),
-              ]}
-        </div>
+        <CardGrid>
+          {filterState.result.map((recipe) => (
+            <RecipeCard key={recipe.id} recipe={recipe} labels={labels} viewerId={user?.id} />
+          ))}
+          {shownStubs.map((stub) => <StubCard key={stub.id} stub={stub} />)}
+        </CardGrid>
       )}
     </Content>
   );

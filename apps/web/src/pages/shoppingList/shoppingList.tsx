@@ -1,10 +1,11 @@
 import type { FC } from "react";
-import { buttonVariants, EmptyState, Skeleton } from "@heroui/react";
+import { buttonVariants, EmptyState } from "@heroui/react";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { ErrorState } from "../../components/errorState/errorState";
 import { Content } from "../../components/layouts/content";
+import { SectionLoading } from "../../components/loading/sectionLoading";
 import { SegmentedControl } from "../../components/segmentedControl/segmentedControl";
 import { useAuth } from "../../contexts/authContext";
 import { useShoppingList } from "../../contexts/shoppingListContext";
@@ -43,10 +44,7 @@ export const ShoppingList: FC = () => {
       <h1 className="page-title px-1">{list?.household ? t("householdTitle", { name: list.household.name }) : t("title")}</h1>
 
       {isLoading ? (
-        <div className="grid gap-3 md:grid-cols-2 md:gap-4">
-          <Skeleton className="h-44 w-full" />
-          <Skeleton className="h-44 w-full" />
-        </div>
+        <SectionLoading />
       ) : !user ? (
         <div className="flex flex-col items-start gap-3">
           <p className="hint">{t("logInHint")}</p>

@@ -1,9 +1,10 @@
 import type { FC } from "react";
 import type { InviteFilter } from "./useInvites";
-import { Card, Skeleton, ToggleButton, ToggleButtonGroup } from "@heroui/react";
+import { Card, ToggleButton, ToggleButtonGroup } from "@heroui/react";
 import { inviteStatuses } from "@risu/shared/admin";
 import { useTranslation } from "react-i18next";
 import { ErrorState } from "../../../components/errorState/errorState";
+import { SectionLoading } from "../../../components/loading/sectionLoading";
 import { SubPage } from "../../../components/subPage/subPage";
 import { CreatedInvite } from "./createdInvite";
 import { CreateInviteForm } from "./createInviteForm";
@@ -49,7 +50,7 @@ export const Invites: FC = () => {
           ))}
         </ToggleButtonGroup>
         {!invites ? (
-          <Skeleton className="h-32 w-full rounded-card" />
+          <SectionLoading />
         ) : invites.length === 0 ? (
           <p className="hint px-1">{t("invites.empty")}</p>
         ) : (

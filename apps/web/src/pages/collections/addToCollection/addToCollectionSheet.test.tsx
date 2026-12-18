@@ -27,6 +27,13 @@ describe("add to collection sheet", () => {
     mocks.createCollection.mockResolvedValue({ id: "c3" });
   });
 
+  it("shows the loading spinner until the collections are there", async () => {
+    renderSheet();
+    expect(await screen.findByRole("status", { name: "Loading" })).toBeTruthy();
+    await screen.findByRole("checkbox", { name: /Weeknight dinners/ });
+    expect(screen.queryByRole("status", { name: "Loading" })).toBeNull();
+  });
+
   it("ticks the collections that hold the recipe", async () => {
     renderSheet();
     expect((await screen.findByRole("checkbox", { name: /Weeknight dinners/ }) as HTMLInputElement).checked).toBe(true);

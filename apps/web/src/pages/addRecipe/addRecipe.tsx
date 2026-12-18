@@ -4,7 +4,7 @@ import { Lock } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
 import { ErrorState } from "../../components/errorState/errorState";
-import { LoadingScreen } from "../../components/loadingScreen/loadingScreen";
+import { PageLoading } from "../../components/loading/pageLoading";
 import { NotFound } from "../../components/notFound/notFound";
 import { PageState } from "../../components/pageState/pageState";
 import { PrivateRecipe } from "../../components/privateRecipe/privateRecipe";
@@ -24,7 +24,7 @@ export const AddRecipe: FC = () => {
   const { recipe: loaded, isLoading, error, retry } = useRecipe(recipeId ?? "");
 
   if (isAuthLoading || (recipeId && isLoading)) {
-    return <LoadingScreen />;
+    return <PageLoading />;
   }
 
   if (!recipeId) {

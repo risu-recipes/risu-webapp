@@ -1,7 +1,7 @@
 import type { FC } from "react";
-import { Skeleton } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 import { ErrorState } from "../../../components/errorState/errorState";
+import { SectionLoading } from "../../../components/loading/sectionLoading";
 import { SubPage } from "../../../components/subPage/subPage";
 import { useAuth } from "../../../contexts/authContext";
 import { HouseholdNone } from "./householdNone";
@@ -20,7 +20,7 @@ export const HouseholdPage: FC = () => {
   return (
     <SubPage title={t("title")} backTo="/settings">
       {household === undefined ? (
-        <Skeleton className="h-48 w-full rounded-card" />
+        <SectionLoading />
       ) : household === null ? (
         <HouseholdNone onChanged={reload} />
       ) : (

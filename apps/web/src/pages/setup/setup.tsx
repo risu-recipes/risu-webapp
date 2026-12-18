@@ -4,7 +4,7 @@ import { Navigate } from "react-router";
 import { AuthNotice } from "../../components/authNotice/authNotice";
 import { AuthPage } from "../../components/authPage/authPage";
 import { ErrorState } from "../../components/errorState/errorState";
-import { LoadingScreen } from "../../components/loadingScreen/loadingScreen";
+import { PageLoading } from "../../components/loading/pageLoading";
 import { ProviderButtons } from "../../components/providerButtons/providerButtons";
 import { useInstance } from "../../hooks/useInstance";
 import { useSignIn } from "../login/useSignIn";
@@ -16,7 +16,7 @@ export const Setup: FC = () => {
   const { instance, isLoading } = useInstance();
   const signIn = useSignIn();
 
-  if (isLoading) return <LoadingScreen />;
+  if (isLoading) return <PageLoading />;
   if (!instance) return <ErrorState onRetry={() => window.location.reload()} />;
   // Nothing to set up once an account exists
   if (!instance.needsSetup) return <Navigate to="/" replace />;

@@ -1,10 +1,11 @@
 import type { AdminReportGroup } from "@risu/shared/report";
 import type { FC } from "react";
 import type { ReportTab } from "./useAdminReports";
-import { Button, Card, ListBox, Skeleton } from "@heroui/react";
+import { Button, Card, ListBox } from "@heroui/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorState } from "../../../components/errorState/errorState";
+import { SectionLoading } from "../../../components/loading/sectionLoading";
 import { SegmentedControl } from "../../../components/segmentedControl/segmentedControl";
 import { SubPage } from "../../../components/subPage/subPage";
 import { ReportRow } from "./reportRow";
@@ -29,7 +30,7 @@ export const Reports: FC = () => {
       />
 
       {!data ? (
-        <Skeleton className="h-48 w-full rounded-card" />
+        <SectionLoading />
       ) : data.items.length === 0 ? (
         <p className="hint px-1">{t(tab === "open" ? "reports.emptyOpen" : "reports.emptyResolved")}</p>
       ) : (

@@ -9,6 +9,7 @@ const common: Translation<typeof en> = {
   deletedUser: "Gelöschter Nutzer",
   handle: "@{{username}}",
   loadMoreFailed: "Mehr konnte nicht geladen werden. Bitte versuch es noch einmal.",
+  loading: "Wird geladen",
   actions: {
     back: "Zurück",
     backToRecipes: "Zurück zu den Rezepten",

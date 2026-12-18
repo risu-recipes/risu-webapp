@@ -1,10 +1,11 @@
 import type { MealPlanSlot } from "@risu/shared/mealPlan";
 import type { FC } from "react";
-import { Card, Skeleton } from "@heroui/react";
+import { Card } from "@heroui/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { DeleteDialog } from "../../../components/deleteDialog/deleteDialog";
 import { ErrorState } from "../../../components/errorState/errorState";
+import { SectionLoading } from "../../../components/loading/sectionLoading";
 import { SubPage } from "../../../components/subPage/subPage";
 import { usePlanInfo } from "../usePlanInfo";
 import { slotLabel } from "../utils/planEntries";
@@ -51,12 +52,12 @@ export const PlanSettings: FC = () => {
             onAdd={() => setNaming(null)}
           />
         ) : (
-          <Skeleton className="h-60 w-full rounded-card" />
+          <SectionLoading />
         )}
       </section>
       <section className="flex flex-col gap-2">
         <p className="section-label px-1">{t("settings.fill.title")}</p>
-        {plan ? <FillDaysCard fillDays={plan.fillDays} isDisabled={settings.isPending} onChange={(days) => void settings.changeFillDays(days)} /> : <Skeleton className="h-28 w-full rounded-card" />}
+        {plan ? <FillDaysCard fillDays={plan.fillDays} isDisabled={settings.isPending} onChange={(days) => void settings.changeFillDays(days)} /> : <SectionLoading />}
       </section>
       {plan && (
         <section className="flex flex-col gap-2">

@@ -1,10 +1,11 @@
 import type { AdminUser } from "@risu/shared/admin";
 import type { FC } from "react";
-import { Button, Card, ListBox, SearchField, Skeleton } from "@heroui/react";
+import { Button, Card, ListBox, SearchField } from "@heroui/react";
 import { Lock } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorState } from "../../../components/errorState/errorState";
+import { SectionLoading } from "../../../components/loading/sectionLoading";
 import { SubPage } from "../../../components/subPage/subPage";
 import { useAuth } from "../../../contexts/authContext";
 import { useAdminUsers } from "./useAdminUsers";
@@ -33,7 +34,7 @@ export const Users: FC = () => {
       </SearchField>
 
       {!data ? (
-        <Skeleton className="h-64 w-full rounded-card" />
+        <SectionLoading />
       ) : data.items.length === 0 ? (
         <p className="hint px-1">{t("users.empty")}</p>
       ) : (

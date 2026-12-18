@@ -31,11 +31,21 @@ describe("admin labels", () => {
     };
   });
 
-  it("lists the labels as given, without buttons to move them", () => {
+  it("lists the labels as given, with their icon on its own, without a tile or move buttons", () => {
     renderPage();
-    const items = within(screen.getByRole("list", { name: "Labels" })).getAllByRole("listitem");
+    const items = within(screen.getByRole("listbox", { name: "Labels" })).getAllByRole("option");
     expect(items.map((item) => item.textContent)).toEqual(["Needs work", "New", "To try"]);
+    const icon = items[1].querySelector(".list-icon");
+    expect(icon?.getAttribute("data-tint")).toBe("sky");
+    expect(items[1].querySelector(".tint-tile")).toBeNull();
     expect(screen.queryByRole("button", { name: /Move/ })).toBeNull();
+  });
+
+  it("shows the loading spinner while the labels load", () => {
+    mocks.state.isLoading = true;
+    renderPage();
+    expect(screen.getByRole("status", { name: "Loading" })).toBeTruthy();
+    expect(screen.queryByRole("listbox", { name: "Labels" })).toBeNull();
   });
 
   it("creates a label with text, colour and icon", async () => {
@@ -52,7 +62,7 @@ describe("admin labels", () => {
 
   it("edits a label", async () => {
     renderPage();
-    await userEvent.click(screen.getByRole("button", { name: "Edit To try" }));
+    await userEvent.click(screen.getByRole("option", { name: /To try/ }));
     const dialog = await screen.findByRole("dialog");
     expect((within(dialog).getByRole("textbox", { name: /Text/ }) as HTMLInputElement).value).toBe("To try");
     await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
@@ -61,7 +71,7 @@ describe("admin labels", () => {
 
   it("asks before deleting a label", async () => {
     renderPage();
-    await userEvent.click(screen.getByRole("button", { name: "Edit To try" }));
+    await userEvent.click(screen.getByRole("option", { name: /To try/ }));
     await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Delete" }));
     const confirm = await screen.findByRole("alertdialog");
     expect(within(confirm).getByText("Delete “To try”?")).toBeTruthy();

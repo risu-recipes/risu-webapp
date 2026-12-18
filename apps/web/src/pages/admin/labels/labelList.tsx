@@ -1,9 +1,8 @@
 import type { Label } from "@risu/shared/label";
 import type { FC } from "react";
-import { Button, Card } from "@heroui/react";
-import { Pencil, Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { LabelBadge } from "../../../components/labelBadge/labelBadge";
+import { labelVisual } from "../../../utils/recipeUtils/labelVisual";
+import { EditList } from "../editList/editList";
 
 interface LabelListProps {
   labels: Label[];
@@ -11,25 +10,32 @@ interface LabelListProps {
   onNew: () => void;
 }
 
-/** Card with a row per label, alphabetically, and the button for a new label. */
+/** Card with a row per label, alphabetically (its icon in its colour, without a tile, and its text), and the button for a new one. */
 export const LabelList: FC<LabelListProps> = ({ labels, onSelect, onNew }) => {
   const { t } = useTranslation("labels");
+  const items = labels.map((label) => {
+    const visual = labelVisual(label.icon);
+    return {
+      id: label.id,
+      name: label.text,
+      icon: (
+        <span className="list-icon" data-tint={label.color} aria-hidden>
+          <visual.icon />
+        </span>
+      ),
+      editLabel: t("edit", { text: label.text }),
+    };
+  });
   return (
-    <Card className="list-card" role="list" aria-label={t("listLabel")}>
-      {labels.map((label) => (
-        <div key={label.id} role="listitem" className="list-row py-1 pr-2 pl-1">
-          <Button variant="ghost" className="min-w-0 flex-1 justify-between" aria-label={t("edit", { text: label.text })} onPress={() => onSelect(label)}>
-            <LabelBadge label={label} />
-            <Pencil aria-hidden />
-          </Button>
-        </div>
-      ))}
-      <div className="p-2">
-        <Button fullWidth variant="secondary" onPress={onNew}>
-          <Plus />
-          {t("newLabel")}
-        </Button>
-      </div>
-    </Card>
+    <EditList
+      label={t("listLabel")}
+      items={items}
+      onSelect={(id) => {
+        const label = labels.find((entry) => entry.id === id);
+        if (label) onSelect(label);
+      }}
+      newLabel={t("newLabel")}
+      onNew={onNew}
+    />
   );
 };

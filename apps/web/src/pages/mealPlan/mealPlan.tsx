@@ -1,13 +1,14 @@
 import type { MealPlanSlot } from "@risu/shared/mealPlan";
 import type { FC } from "react";
 import type { PlanSheet } from "./utils/planSheet";
-import { Button, buttonVariants, Skeleton } from "@heroui/react";
+import { Button, buttonVariants } from "@heroui/react";
 import { ListTodo, RefreshCw, ShoppingCart } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { ErrorState } from "../../components/errorState/errorState";
 import { Content } from "../../components/layouts/content";
+import { SectionLoading } from "../../components/loading/sectionLoading";
 import { SegmentedControl } from "../../components/segmentedControl/segmentedControl";
 import { MonthView } from "./monthView/monthView";
 import { PlanHeader } from "./planHeader/planHeader";
@@ -61,7 +62,7 @@ export const MealPlan: FC = () => {
       </div>
 
       {isLoading || !plan ? (
-        <Skeleton className="h-96 w-full rounded-card" />
+        <SectionLoading />
       ) : nav.view === "week" ? (
         <WeekView anchor={nav.anchor} today={today} slots={plan.slots} entries={entries} isShared={isShared} onAdd={onAdd} onOpen={(entry) => setSheet({ type: "menu", entry })} />
       ) : (

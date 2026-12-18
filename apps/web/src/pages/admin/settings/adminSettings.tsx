@@ -1,10 +1,10 @@
 import type { AdminSettings as AdminSettingsData } from "@risu/shared/instance";
 import type { FC } from "react";
-import { Skeleton } from "@heroui/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getAdminSettings } from "../../../api/admin";
 import { ErrorState } from "../../../components/errorState/errorState";
+import { SectionLoading } from "../../../components/loading/sectionLoading";
 import { SubPage } from "../../../components/subPage/subPage";
 import { useAsync } from "../../../hooks/useAsync";
 import { SettingsForm } from "./settingsForm";
@@ -21,7 +21,7 @@ export const AdminSettings: FC = () => {
   if (!current) {
     return (
       <SubPage title={t("settings.title")} backTo="/admin">
-        <Skeleton className="h-96 w-full rounded-card" />
+        <SectionLoading />
       </SubPage>
     );
   }

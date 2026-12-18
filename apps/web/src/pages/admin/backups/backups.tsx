@@ -1,10 +1,11 @@
 import type { FC } from "react";
-import { Button, Card, Skeleton } from "@heroui/react";
+import { Button, Card } from "@heroui/react";
 import { DatabaseBackup } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { DeleteDialog } from "../../../components/deleteDialog/deleteDialog";
 import { ErrorState } from "../../../components/errorState/errorState";
+import { SectionLoading } from "../../../components/loading/sectionLoading";
 import { SubPage } from "../../../components/subPage/subPage";
 import { BackupRow } from "./backupRow";
 import { useBackups } from "./useBackups";
@@ -27,7 +28,7 @@ export const Backups: FC = () => {
       <section className="flex flex-col gap-2">
         <p className="section-label px-1">{t("backups.list")}</p>
         {!backups ? (
-          <Skeleton className="h-32 w-full rounded-card" />
+          <SectionLoading />
         ) : backups.length === 0 ? (
           <p className="hint px-1">{t("backups.empty")}</p>
         ) : (

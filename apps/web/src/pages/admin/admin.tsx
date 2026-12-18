@@ -1,10 +1,11 @@
 import type { FC } from "react";
-import { Card, ListBox, Skeleton } from "@heroui/react";
+import { Card, ListBox } from "@heroui/react";
 import { DatabaseBackup, Flag, LayoutGrid, Mail, ScrollText, Settings, Tags, Users } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { getOverview } from "../../api/admin";
 import { ErrorState } from "../../components/errorState/errorState";
+import { SectionLoading } from "../../components/loading/sectionLoading";
 import { SubPage } from "../../components/subPage/subPage";
 import { useAsync } from "../../hooks/useAsync";
 import { formatBytes } from "../../utils/admin/formatBytes";
@@ -35,7 +36,7 @@ export const Admin: FC = () => {
           <Stat label={t("overview.version")} value={data.version} />
         </div>
       ) : (
-        <Skeleton className="h-52 w-full rounded-card" />
+        <SectionLoading />
       )}
 
       <section className="flex flex-col gap-2">

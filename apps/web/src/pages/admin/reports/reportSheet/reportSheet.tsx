@@ -1,13 +1,14 @@
 import type { AdminReportGroup } from "@risu/shared/report";
 import type { FC } from "react";
 import type { ReportAction } from "../../../../api/adminReports";
-import { Button, Skeleton } from "@heroui/react";
+import { Button } from "@heroui/react";
 import { ExternalLink } from "lucide-react";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { getReport } from "../../../../api/adminReports";
 import { ErrorState } from "../../../../components/errorState/errorState";
+import { SectionLoading } from "../../../../components/loading/sectionLoading";
 import { ResponsiveDialog } from "../../../../components/responsiveDialog/responsiveDialog";
 import { useAsync } from "../../../../hooks/useAsync";
 import { reportActions, reportTargetLinkKey, reportTargetPath } from "../../../../utils/admin/reportActions";
@@ -55,7 +56,7 @@ export const ReportSheet: FC<ReportSheetProps> = ({ group, onClose, onChanged })
               {t(reportTargetLinkKey(current.targetType))}
             </Link>
           )}
-          {error ? <ErrorState onRetry={retry} /> : data ? <ReportEntries entries={data.reports} /> : <Skeleton className="h-24 w-full rounded-card" />}
+          {error ? <ErrorState onRetry={retry} /> : data ? <ReportEntries entries={data.reports} /> : <SectionLoading />}
           {data?.resolution && (
             <p className="hint">
               {t(`reports.resolution.${data.resolution}`)}

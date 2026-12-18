@@ -4,7 +4,7 @@ import { deletedUserId } from "@risu/shared/user";
 import { Bookmark, Check, Lock, Send, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { ErrorState } from "../../../components/errorState/errorState";
-import { LoadingScreen } from "../../../components/loadingScreen/loadingScreen";
+import { PageLoading } from "../../../components/loading/pageLoading";
 import { RecipeGone } from "../../../components/recipeGone/recipeGone";
 import { SubPage } from "../../../components/subPage/subPage";
 import { UserAvatar } from "../../../components/userAvatar/userAvatar";
@@ -28,7 +28,7 @@ export const UnavailableRecipe: FC<UnavailableRecipeProps> = ({ id }) => {
   const { deletedRecipeIds } = useLive();
 
   if (isLoading) {
-    return <LoadingScreen />;
+    return <PageLoading />;
   }
   if (error) {
     return <ErrorState onRetry={retry} />;

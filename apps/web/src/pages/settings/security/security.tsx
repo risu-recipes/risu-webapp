@@ -1,9 +1,10 @@
 import type { FC } from "react";
-import { Card, ListBox, Skeleton } from "@heroui/react";
+import { Card, ListBox } from "@heroui/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { listLinkedAccounts } from "../../../api/auth";
 import { ErrorState } from "../../../components/errorState/errorState";
+import { SectionLoading } from "../../../components/loading/sectionLoading";
 import { SubPage } from "../../../components/subPage/subPage";
 import { useAuth } from "../../../contexts/authContext";
 import { useAsync } from "../../../hooks/useAsync";
@@ -41,7 +42,7 @@ export const Security: FC = () => {
   return (
     <SubPage title={t("security.title")} backTo="/settings">
       {!accounts ? (
-        <Skeleton className="h-96 w-full rounded-card" />
+        <SectionLoading />
       ) : (
         <>
           <section className="flex flex-col gap-2">

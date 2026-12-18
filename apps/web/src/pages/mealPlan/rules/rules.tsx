@@ -1,10 +1,11 @@
 import type { FC } from "react";
-import { Button, buttonVariants, Skeleton } from "@heroui/react";
+import { Button, buttonVariants } from "@heroui/react";
 import { maxRules } from "@risu/shared/mealPlan";
 import { Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { ErrorState } from "../../../components/errorState/errorState";
+import { SectionLoading } from "../../../components/loading/sectionLoading";
 import { SubPage } from "../../../components/subPage/subPage";
 import { useCategories } from "../../../hooks/useCategories";
 import { useLabels } from "../../../hooks/useLabels";
@@ -45,7 +46,7 @@ export const Rules: FC = () => {
       <p className="hint px-1">{t("rules.hint")}</p>
       {isFull && <p className="hint px-1">{t("rules.limitReached", { max: maxRules })}</p>}
       {!rules || !plan ? (
-        <Skeleton className="h-40 w-full rounded-card" />
+        <SectionLoading />
       ) : rules.length === 0 ? (
         <p className="hint px-1">{t("rules.empty")}</p>
       ) : (

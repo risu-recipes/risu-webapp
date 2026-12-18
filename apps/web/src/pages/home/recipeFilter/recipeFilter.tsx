@@ -5,13 +5,13 @@ import type { RecipeFilterState } from "./useRecipeFilter";
 import {
   Button,
   SearchField,
-  Skeleton,
   ToggleButton,
   ToggleButtonGroup,
   useOverlayState,
 } from "@heroui/react";
 import { SlidersHorizontal } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { InlineLoading } from "../../../components/loading/inlineLoading";
 import { CollectionsChip } from "../../collections/collectionsChip";
 import { DiscoverLink } from "../../discover/discoverLink";
 import { ALL_CATEGORIES, chipSelection, formatRecipeCount, selectChip } from "./filterDisplay";
@@ -77,7 +77,9 @@ export const RecipeFilter: FC<RecipeFilterProps> = ({
         <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1">
           {isSignedIn && <CollectionsChip isSelected={false} />}
           {isEmpty ? null : isLoading ? (
-            <Skeleton className="h-9 w-full rounded-control" />
+            <div className="flex h-9 items-center px-2">
+              <InlineLoading />
+            </div>
           ) : (
             <ToggleButtonGroup
               isDetached

@@ -1,10 +1,11 @@
 import type { FC } from "react";
-import { Button, Card, Skeleton } from "@heroui/react";
+import { Button, Card } from "@heroui/react";
 import { BellOff } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { ErrorState } from "../../components/errorState/errorState";
+import { SectionLoading } from "../../components/loading/sectionLoading";
 import { PageState } from "../../components/pageState/pageState";
 import { SubPage } from "../../components/subPage/subPage";
 import { NotificationRow } from "./notificationRow";
@@ -22,7 +23,7 @@ export const Notifications: FC = () => {
   return (
     <SubPage title={t("title")} backTo="/settings">
       {!items ? (
-        <Skeleton className="h-40 w-full rounded-card" />
+        <SectionLoading />
       ) : items.length === 0 ? (
         <PageState icon={BellOff} title={t("empty.title")}>
           {t("empty.text")}

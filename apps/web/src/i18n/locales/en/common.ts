@@ -10,6 +10,8 @@ const common = {
   handle: "@{{username}}",
   /** A "Load more" that failed; what was loaded stays */
   loadMoreFailed: "More could not be loaded. Please try again.",
+  /** Accessible name of every loading spinner */
+  loading: "Loading",
   actions: {
     back: "Back",
     backToRecipes: "Back to recipes",

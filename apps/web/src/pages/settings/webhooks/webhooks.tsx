@@ -1,10 +1,11 @@
 import type { FC } from "react";
 import type { WebhookAction } from "./webhookConfirm";
-import { Button, Skeleton } from "@heroui/react";
+import { Button } from "@heroui/react";
 import { Plus } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorState } from "../../../components/errorState/errorState";
+import { SectionLoading } from "../../../components/loading/sectionLoading";
 import { SubPage } from "../../../components/subPage/subPage";
 import { useInstance } from "../../../hooks/useInstance";
 import { integrationsOff } from "../../../utils/integrations/features";
@@ -45,7 +46,7 @@ const WebhooksPage: FC = () => {
       )}
 
       {!webhooks ? (
-        <Skeleton className="h-24 w-full rounded-card" />
+        <SectionLoading />
       ) : (
         <ul aria-label={t("webhooks.title")} className="flex flex-col gap-2">
           {webhooks.map((webhook) => (

@@ -1,10 +1,11 @@
 import type { FC } from "react";
-import { Button, buttonVariants, Skeleton } from "@heroui/react";
+import { Button, buttonVariants } from "@heroui/react";
 import { House, LinkIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { ErrorState } from "../../components/errorState/errorState";
 import { Content } from "../../components/layouts/content";
+import { SectionLoading } from "../../components/loading/sectionLoading";
 import { PageState } from "../../components/pageState/pageState";
 import { JoinExplanation } from "../settings/household/joinExplanation";
 import { useHousehold } from "../settings/household/useHousehold";
@@ -26,7 +27,7 @@ export const HouseholdJoin: FC = () => {
   if (lookup.status === "loading" || household === undefined) {
     return (
       <Content narrow>
-        <Skeleton className="h-64 w-full rounded-card" />
+        <SectionLoading />
       </Content>
     );
   }

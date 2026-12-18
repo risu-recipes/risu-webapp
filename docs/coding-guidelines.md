@@ -25,6 +25,25 @@ not covered here, for code as well as infrastructure.
   danger styles, stepper, recipe card, list rows, sheet) map to one component or global rule
   each.
 
+## Loading states
+
+One small set, in `apps/web/src/components/loading/` (and the card grid). Each one is
+named "Loading" for screen readers (translated) and fades in only after a short wait, so a
+quick load shows nothing instead of a flicker. Never use HeroUI's `Spinner` or `Skeleton`
+directly in a page.
+
+- `PageLoading`: the whole screen is waiting (a route, the session, a recipe before the
+  page can show anything). Large spinner with a cooking hint below it.
+- `SectionLoading`: part of a page or a sheet is waiting (a settings card, an admin list,
+  a sheet body). Medium spinner centred in the space the content will take.
+- `InlineLoading`: a spot inside a row or line is waiting (the category chips, a single
+  control in a card). Small spinner in the text colour.
+- `CardGridLoading`: a grid of recipe or collection cards is waiting. Placeholder cards
+  in the shape of the real ones.
+- A button that is working gets `isPending`; a global rule in `global.css` shows the same
+  small spinner before its label (in place of the icon on icon-only buttons), and React
+  Aria tells screen readers. Do not put a spinner inside a button by hand.
+
 ## Components
 
 - Keep components small and readable: a component should give an overview of what the

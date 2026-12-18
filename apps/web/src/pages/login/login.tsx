@@ -4,7 +4,7 @@ import { useSearchParams } from "react-router";
 import { AuthNotice } from "../../components/authNotice/authNotice";
 import { AuthPage } from "../../components/authPage/authPage";
 import { ErrorState } from "../../components/errorState/errorState";
-import { LoadingScreen } from "../../components/loadingScreen/loadingScreen";
+import { PageLoading } from "../../components/loading/pageLoading";
 import { OrDivider } from "../../components/orDivider/orDivider";
 import { ProviderButtons } from "../../components/providerButtons/providerButtons";
 import { useAuth } from "../../contexts/authContext";
@@ -29,7 +29,7 @@ export const Login: FC = () => {
   const signIn = useSignIn(inviteToken, returnTo);
   useOidcErrorToast();
 
-  if (isLoading) return <LoadingScreen />;
+  if (isLoading) return <PageLoading />;
   if (!instance) return <ErrorState onRetry={() => window.location.reload()} />;
 
   const view = loginView(instance, inviteToken !== undefined);

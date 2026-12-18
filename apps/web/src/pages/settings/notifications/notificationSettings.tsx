@@ -1,9 +1,10 @@
 import type { NotificationChannels } from "@risu/shared/notification";
 import type { FC } from "react";
-import { Card, Skeleton } from "@heroui/react";
+import { Card } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 import { AuthNotice } from "../../../components/authNotice/authNotice";
 import { ErrorState } from "../../../components/errorState/errorState";
+import { SectionLoading } from "../../../components/loading/sectionLoading";
 import { SubPage } from "../../../components/subPage/subPage";
 import { ChannelSwitch } from "./channelSwitch";
 import { applicableKinds, useNotificationPreferences } from "./useNotificationPreferences";
@@ -20,7 +21,7 @@ export const NotificationSettings: FC = () => {
   return (
     <SubPage title={t("settings.title")} backTo="/settings">
       {!preferences ? (
-        <Skeleton className="h-48 w-full rounded-card" />
+        <SectionLoading />
       ) : (
         <>
           {!preferences.emailAvailable && (

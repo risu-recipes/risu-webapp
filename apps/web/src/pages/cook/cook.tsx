@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router";
 import { ErrorState } from "../../components/errorState/errorState";
-import { LoadingScreen } from "../../components/loadingScreen/loadingScreen";
+import { PageLoading } from "../../components/loading/pageLoading";
 import { NotFound } from "../../components/notFound/notFound";
 import { PageState } from "../../components/pageState/pageState";
 import { PrivateRecipe } from "../../components/privateRecipe/privateRecipe";
@@ -38,7 +38,7 @@ export const Cook: FC = () => {
   const { recipe, isLoading, error, retry } = useRecipe(id);
 
   if (isLoading) {
-    return <LoadingScreen />;
+    return <PageLoading />;
   }
 
   if (error === "not-found") {

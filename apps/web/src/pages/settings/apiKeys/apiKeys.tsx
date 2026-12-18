@@ -1,10 +1,11 @@
 import type { ApiKey } from "@risu/shared/apiKey";
 import type { FC } from "react";
-import { Card, Skeleton } from "@heroui/react";
+import { Card } from "@heroui/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ConfirmDialog } from "../../../components/confirmDialog/confirmDialog";
 import { ErrorState } from "../../../components/errorState/errorState";
+import { SectionLoading } from "../../../components/loading/sectionLoading";
 import { SubPage } from "../../../components/subPage/subPage";
 import { useInstance } from "../../../hooks/useInstance";
 import { integrationsOff } from "../../../utils/integrations/features";
@@ -42,7 +43,7 @@ const ApiKeysPage: FC = () => {
       <section className="flex flex-col gap-2">
         <p className="section-label px-1">{t("apiKeys.yourKeys")}</p>
         {!keys ? (
-          <Skeleton className="h-24 w-full rounded-card" />
+          <SectionLoading />
         ) : keys.length === 0 ? (
           <p className="hint px-1">{t("apiKeys.empty")}</p>
         ) : (

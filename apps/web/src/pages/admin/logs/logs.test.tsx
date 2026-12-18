@@ -63,6 +63,12 @@ describe("logs", () => {
     expect(await screen.findByText("No details")).toBeTruthy();
   });
 
+  it("shows the section spinner while the entries load", () => {
+    mocks.listLogs.mockReturnValue(new Promise(() => {}));
+    renderLogs();
+    expect(screen.getByRole("status", { name: "Loading" })).toBeTruthy();
+  });
+
   it("says when nothing matches", async () => {
     mocks.listLogs.mockResolvedValue(page([]));
     renderLogs();

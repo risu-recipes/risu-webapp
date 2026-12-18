@@ -1,8 +1,9 @@
 import type { FC } from "react";
-import { Accordion, Button, Card, Dropdown, Skeleton } from "@heroui/react";
+import { Accordion, Button, Card, Dropdown } from "@heroui/react";
 import { Download, Lock } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { ErrorState } from "../../../components/errorState/errorState";
+import { SectionLoading } from "../../../components/loading/sectionLoading";
 import { SubPage } from "../../../components/subPage/subPage";
 import { useToastAction } from "../../../hooks/useToastAction";
 import { LogFilters } from "./logFilters";
@@ -46,7 +47,7 @@ export const Logs: FC = () => {
       </div>
 
       {!data ? (
-        <Skeleton className="h-64 w-full rounded-card" />
+        <SectionLoading />
       ) : data.items.length === 0 ? (
         <p className="hint px-1">{t("logs.empty")}</p>
       ) : (

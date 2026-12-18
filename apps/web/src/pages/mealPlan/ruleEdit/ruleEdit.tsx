@@ -1,7 +1,7 @@
 import type { FC } from "react";
-import { Skeleton } from "@heroui/react";
 import { useParams } from "react-router";
 import { ErrorState } from "../../../components/errorState/errorState";
+import { SectionLoading } from "../../../components/loading/sectionLoading";
 import { NotFound } from "../../../components/notFound/notFound";
 import { SubPage } from "../../../components/subPage/subPage";
 import { useCategoryList } from "../../../hooks/useCategories";
@@ -24,7 +24,7 @@ export const RuleEdit: FC = () => {
   if (!rules || !plan || categoriesLoading || labelsLoading) {
     return (
       <SubPage title="" backTo="/meal-plan/rules">
-        <Skeleton className="h-60 w-full rounded-card" />
+        <SectionLoading />
       </SubPage>
     );
   }

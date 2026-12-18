@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Link, Navigate } from "react-router";
 import { AuthNotice } from "../../components/authNotice/authNotice";
 import { AuthPage } from "../../components/authPage/authPage";
-import { LoadingScreen } from "../../components/loadingScreen/loadingScreen";
+import { PageLoading } from "../../components/loading/pageLoading";
 import { useInstance } from "../../hooks/useInstance";
 import { ForgotPasswordForm } from "./forgotPasswordForm/forgotPasswordForm";
 import { ForgotPasswordSent } from "./forgotPasswordSent/forgotPasswordSent";
@@ -16,7 +16,7 @@ export const ForgotPassword: FC = () => {
   const { instance, isLoading } = useInstance();
   const [sentTo, setSentTo] = useState<string | null>(null);
 
-  if (isLoading) return <LoadingScreen />;
+  if (isLoading) return <PageLoading />;
   // Without a password there is nothing to reset
   if (instance && !instance.passwordLogin) return <Navigate to="/login" replace />;
 

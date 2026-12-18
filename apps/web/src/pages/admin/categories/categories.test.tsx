@@ -48,6 +48,13 @@ describe("admin categories", () => {
     expect(screen.getByText("1 recipe")).toBeTruthy();
   });
 
+  it("shows each category icon on its tinted tile, with an edit pencil", () => {
+    renderPage();
+    const row = screen.getByRole("option", { name: /Dinner/ });
+    expect(row.querySelector(".tint-tile")?.getAttribute("data-tint")).toBe("dinner");
+    expect(within(row).getByRole("img", { name: "Edit Dinner" })).toBeTruthy();
+  });
+
   it("offers to try again when loading failed", () => {
     mocks.state.error = new Error("offline");
     renderPage();

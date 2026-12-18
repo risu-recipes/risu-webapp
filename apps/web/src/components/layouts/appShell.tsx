@@ -7,7 +7,7 @@ import { useRouteAccess } from "../../hooks/useRouteAccess";
 import { useThemeColor } from "../../hooks/useThemeColor";
 import { isAuthPath, isSharedPath } from "../../utils/auth/accessRules";
 import { ErrorState } from "../errorState/errorState";
-import { LoadingScreen } from "../loadingScreen/loadingScreen";
+import { PageLoading } from "../loading/pageLoading";
 import { TabBar } from "../navigation/tabBar";
 import { TopNav } from "../navigation/topNav";
 
@@ -25,11 +25,11 @@ export const AppShell: FC = () => {
       {!isCookMode && !isAuthPath(pathname) && !isSharedPath(pathname) && <TopNav />}
       <main className="app-column">
         {access.kind === "wait" ? (
-          <LoadingScreen />
+          <PageLoading />
         ) : access.kind === "failed" ? (
           <ErrorState onRetry={() => void retry()} />
         ) : (
-          <Suspense fallback={<LoadingScreen />}>
+          <Suspense fallback={<PageLoading />}>
             <Outlet />
           </Suspense>
         )}

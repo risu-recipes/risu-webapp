@@ -1,10 +1,11 @@
 import type { Label } from "@risu/shared/label";
 import type { FC } from "react";
-import { Button, Skeleton } from "@heroui/react";
+import { Button } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 import { Navigate, useParams } from "react-router";
 import { isApiRequestError } from "../../api/client";
 import { ErrorState } from "../../components/errorState/errorState";
+import { SectionLoading } from "../../components/loading/sectionLoading";
 import { NotFound } from "../../components/notFound/notFound";
 import { ProfileCollections } from "../../components/profileCollections/profileCollections";
 import { SubPage } from "../../components/subPage/subPage";
@@ -33,7 +34,7 @@ const ProfileContent: FC<{ username: string }> = ({ username }) => {
   return (
     <SubPage title={profile ? t("common:handle", { username: profile.username }) : t("title")}>
       {!profile ? (
-        <Skeleton className="h-40 w-full rounded-card" />
+        <SectionLoading />
       ) : (
         <>
           <ProfileHeader profile={profile} />

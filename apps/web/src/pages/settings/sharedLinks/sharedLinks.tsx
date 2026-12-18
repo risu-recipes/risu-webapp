@@ -1,7 +1,8 @@
 import type { FC } from "react";
-import { Card, Skeleton } from "@heroui/react";
+import { Card } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 import { ErrorState } from "../../../components/errorState/errorState";
+import { SectionLoading } from "../../../components/loading/sectionLoading";
 import { SubPage } from "../../../components/subPage/subPage";
 import { ShareLinkRow } from "../../sharing/shareLinkRow";
 import { useMyShareLinks } from "./useMyShareLinks";
@@ -20,7 +21,7 @@ export const SharedLinks: FC = () => {
         <p className="hint">{t("list.text")}</p>
       </section>
       {!links ? (
-        <Skeleton className="h-32 w-full rounded-card" />
+        <SectionLoading />
       ) : links.length === 0 ? (
         <p className="hint px-1">{t("list.empty")}</p>
       ) : (

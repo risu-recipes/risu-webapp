@@ -83,7 +83,7 @@ test("the admin creates, edits and deletes a label, listed alphabetically", asyn
   await page.getByRole("option", { name: /Labels/ }).click();
   await expect(page).toHaveURL(/\/admin\/labels$/);
   const before = await labelTexts();
-  const labelList = page.getByRole("list", { name: "Labels" });
+  const labelList = page.getByRole("listbox", { name: "Labels" });
   const alphabetical = (texts: Array<string | undefined>) => texts.map((text) => text ?? "").sort(new Intl.Collator("en-GB", { sensitivity: "base", numeric: true }).compare);
 
   await test.step("a new label with a text, a colour and an icon, previewed as it will look", async () => {
@@ -94,25 +94,30 @@ test("the admin creates, edits and deletes a label, listed alphabetically", asyn
     await sheet.getByRole("option", { name: "Sky" }).click();
     await expect(sheet.getByText("As shown on recipe cards")).toBeVisible();
     await sheet.getByRole("button", { name: "Save" }).click();
-    await expect(page.getByRole("button", { name: "Edit Spec quick" })).toBeVisible();
+    await expect(page.getByRole("option", { name: /Spec quick/ })).toBeVisible();
     expect(await labelTexts()).toContain("Spec quick");
-    await expect(labelList.getByRole("listitem")).toHaveText(alphabetical([...before, "Spec quick"]));
-    await expect(page.getByRole("button", { name: /^Move / })).toHaveCount(0);
+    await expect(labelList.getByRole("option")).toHaveText(alphabetical([...before, "Spec quick"]));
+  });
+
+  await test.step("the list shows it like the category list, without move buttons", async () => {
+    const row = page.getByRole("option", { name: /Spec quick/ });
+    await expect(row.getByRole("img", { name: "Edit Spec quick" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Move/ })).toHaveCount(0);
   });
 
   await test.step("renaming it moves it to its new place in the alphabet", async () => {
-    await page.getByRole("button", { name: "Edit Spec quick" }).click();
+    await page.getByRole("option", { name: /Spec quick/ }).click();
     await page.getByRole("dialog").getByLabel("Text").fill("Aaa spec fast");
     await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
-    await expect(page.getByRole("button", { name: "Edit Aaa spec fast" })).toBeVisible();
-    await expect(labelList.getByRole("listitem")).toHaveText(alphabetical([...before, "Aaa spec fast"]));
+    await expect(page.getByRole("option", { name: /Aaa spec fast/ })).toBeVisible();
+    await expect(labelList.getByRole("option")).toHaveText(alphabetical([...before, "Aaa spec fast"]));
   });
 
   await test.step("deleting asks first", async () => {
-    await page.getByRole("button", { name: "Edit Aaa spec fast" }).click();
+    await page.getByRole("option", { name: /Aaa spec fast/ }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
-    await expect(page.getByRole("button", { name: "Edit Aaa spec fast" })).toHaveCount(0);
+    await expect(page.getByRole("option", { name: /Aaa spec fast/ })).toHaveCount(0);
     expect(await labelTexts()).toEqual(before);
   });
   await api.dispose();
