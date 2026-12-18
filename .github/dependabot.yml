@@ -11,8 +11,6 @@ updates:
     groups:
       minor-and-patch:
         update-types: [minor, patch]
-    commit-message:
-      prefix: Update
 
   - package-ecosystem: github-actions # the actions in .github/workflows, pinned to commits
     directory: /
@@ -21,9 +19,7 @@ updates:
       day: monday
     groups:
       actions:
-        patterns: ["*"]
-    commit-message:
-      prefix: Update
+        update-types: [minor, patch]
 
   - package-ecosystem: docker # the base images in the Dockerfile, pinned to digests
     directory: /
@@ -32,6 +28,8 @@ updates:
       day: monday
     groups:
       base-images:
-        patterns: ["*"]
-    commit-message:
-      prefix: Update
+        update-types: [minor, patch]
+    ignore:
+      # Node stays on its long-term support line; move to the next one by hand
+      - dependency-name: node
+        update-types: [version-update:semver-major]
