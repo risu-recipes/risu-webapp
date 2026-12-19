@@ -2,7 +2,6 @@ import type { FC } from "react";
 import type { TwoFactorSetup } from "../../../api/auth";
 import { Card, InputOTP } from "@heroui/react";
 import { useTranslation } from "react-i18next";
-import { BackupCodes } from "../../../components/backupCodes/backupCodes";
 import { QrCode } from "../../../components/qrCode/qrCode";
 import { StepNumber } from "../../../components/stepNumber/stepNumber";
 import { TOTP_LENGTH } from "../../../utils/auth/twoFactorCode";
@@ -23,7 +22,7 @@ const StepTitle: FC<{ step: number; title: string }> = ({ step, title }) => (
   </div>
 );
 
-/** The three steps: scan the code, enter the first code, save the backup codes. */
+/** The two steps before it is on: scan the code, enter the first code. The backup codes come after (`BackupStep`). */
 export const SetupCards: FC<SetupCardsProps> = ({ setup, code, onCodeChange, isPending, hasError }) => {
   const { t } = useTranslation("settings");
   return (
@@ -57,12 +56,6 @@ export const SetupCards: FC<SetupCardsProps> = ({ setup, code, onCodeChange, isP
             ))}
           </InputOTP.Group>
         </InputOTP>
-      </Card>
-
-      <Card className="gap-3">
-        <StepTitle step={3} title={t("twoFactorSetup.backupTitle")} />
-        <p className="hint">{t("twoFactorSetup.backupText")}</p>
-        <BackupCodes codes={setup.backupCodes} />
       </Card>
     </>
   );

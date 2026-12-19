@@ -58,9 +58,11 @@ export function futureRange(range: DateRange, today: string): DateRange | null {
   return from > range.to ? null : { from, to: range.to };
 }
 
-/** The days "add to shopping list" starts with: the week, or the month itself (not the grid's days of the neighbouring months) */
-export function shoppingRange(view: PlanView, anchor: string): DateRange {
-  return view === "week" ? viewRange("week", anchor) : { from: firstOfMonth(anchor), to: lastOfMonth(anchor) };
+/** The days "add to shopping list" starts with: the shown week from today on (all of it when it is past), or the selected day of the month view */
+export function shoppingRange(view: PlanView, anchor: string, today: string, selectedDate: string): DateRange {
+  if (view === "month") return { from: selectedDate, to: selectedDate };
+  const week = viewRange("week", anchor);
+  return futureRange(week, today) ?? week;
 }
 
 /** The date on this device, for the first load; the plan's own zone decides "today" once it is known */

@@ -50,7 +50,7 @@ export const MealPlan: FC = () => {
           { id: "month", label: t("view.month") },
         ]}
       />
-      <div className="grid grid-cols-2 gap-3">
+      <div className="flex gap-3">
         <Link to="/meal-plan/rules" className={buttonVariants({ variant: "secondary", fullWidth: true })}>
           <ListTodo />
           {t("rules.link")}
@@ -58,6 +58,9 @@ export const MealPlan: FC = () => {
         <Button fullWidth variant="primary" isDisabled={!plan} onPress={() => setSheet({ type: "fill" })}>
           <RefreshCw />
           {t("fill.button")}
+        </Button>
+        <Button isIconOnly variant="secondary" aria-label={t("list.open")} isDisabled={!plan} onPress={() => setSheet({ type: "list" })}>
+          <ShoppingCart />
         </Button>
       </div>
 
@@ -69,12 +72,7 @@ export const MealPlan: FC = () => {
         <MonthView anchor={nav.anchor} today={today} selectedDate={nav.selectedDate} slots={plan.slots} entries={entries} isShared={isShared} onSelect={nav.selectDate} onAdd={onAdd} onOpen={(entry) => setSheet({ type: "menu", entry })} />
       )}
 
-      <Button fullWidth variant="secondary" isDisabled={!plan} onPress={() => setSheet({ type: "list" })}>
-        <ShoppingCart />
-        {t("list.open")}
-      </Button>
-
-      {plan && <PlanSheets sheet={sheet} plan={plan} entries={entries} range={nav.range} listRange={shoppingRange(nav.view, nav.anchor)} actions={actions} onSheet={setSheet} />}
+      {plan && <PlanSheets sheet={sheet} plan={plan} entries={entries} range={nav.range} listRange={shoppingRange(nav.view, nav.anchor, today, nav.selectedDate)} actions={actions} onSheet={setSheet} />}
     </Content>
   );
 };

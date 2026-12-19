@@ -7,10 +7,10 @@ import { useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { ProfileLink } from "../../../components/profileLink/profileLink";
-import { RecipePhoto } from "../../../components/recipePhoto/recipePhoto";
 import { ResponsiveDialog } from "../../../components/responsiveDialog/responsiveDialog";
 import { ServingsField } from "../../../components/servingsField/servingsField";
 import { SettingsRow } from "../../../components/settingsRow/settingsRow";
+import { EntryPhoto } from "../entryPhoto/entryPhoto";
 import { entryFacts } from "../utils/entryFacts";
 import { entryAddedBy, entrySubtitle } from "../utils/entrySubtitle";
 import { fullDayLabel } from "../utils/planDates";
@@ -51,7 +51,7 @@ export const EntrySheet: FC<EntrySheetProps> = ({ entry, slot, isShared, onRerol
     <ResponsiveDialog isOpen onOpenChange={(isOpen) => !isOpen && onClose()} title={title}>
       <ResponsiveDialog.Body className="flex flex-col gap-4">
         <div className="flex items-center gap-4">
-          {entry.recipe && entry.recipeId && <RecipePhoto recipe={{ id: entry.recipeId, title: entry.title, hasCover: entry.recipe.hasCover, imageVersion: entry.recipe.imageVersion }} className="rounded-card size-16" />}
+          {entry.recipe && entry.recipeId && <EntryPhoto recipe={{ ...entry.recipe, id: entry.recipeId, title: entry.title }} className="rounded-card size-16" />}
           <div className="min-w-0">
             <p className="row-title">{entry.title}</p>
             {facts && <p className="hint">{facts}</p>}

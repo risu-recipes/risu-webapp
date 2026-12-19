@@ -156,6 +156,7 @@ const settings = {
     cancel: "Cancel",
     turnOn: "Turn on",
     enabled: "Two-factor turned on",
+    done: "Done",
     startFailed: "Could not start the set-up",
   },
   linked: {

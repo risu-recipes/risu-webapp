@@ -12,7 +12,8 @@ import {
 } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 import { LanguageSelect } from "../../../components/languageSelect/languageSelect";
-import { getCategoryVisual } from "../../../utils/recipeUtils/categoryVisual";
+import { inkOn } from "../../../utils/color/contrast";
+import { CATEGORY_TINTS, getCategoryVisual, NEUTRAL_TINT_COLOR } from "../../../utils/recipeUtils/categoryVisual";
 import { VisibilityControl } from "./visibilityControl";
 
 interface BasicsSectionProps {
@@ -72,7 +73,7 @@ export const BasicsSection: FC<BasicsSectionProps> = ({
             {allCategories.map((category) => {
               const visual = getCategoryVisual([category]);
               return (
-                <ToggleButton key={category.id} id={category.id} className="category-chip" data-tint={visual.tint ?? "neutral"}>
+                <ToggleButton key={category.id} id={category.id} className="category-chip" data-tint={visual.tint ?? "neutral"} data-ink={inkOn(visual.tint ? CATEGORY_TINTS[visual.tint].color : NEUTRAL_TINT_COLOR)}>
                   <visual.icon aria-hidden />
                   {category.name}
                 </ToggleButton>

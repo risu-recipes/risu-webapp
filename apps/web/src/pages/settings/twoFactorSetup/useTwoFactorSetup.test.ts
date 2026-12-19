@@ -8,13 +8,11 @@ const mocks = vi.hoisted(() => ({
   confirmTwoFactor: vi.fn(),
   refresh: vi.fn(),
   navigate: vi.fn(),
-  toast: { success: vi.fn() },
 }));
 
 vi.mock("../../../api/auth", () => ({ startTwoFactor: mocks.startTwoFactor, confirmTwoFactor: mocks.confirmTwoFactor }));
 vi.mock("../../../contexts/authContext", () => ({ useAuth: () => ({ refresh: mocks.refresh }) }));
 vi.mock("react-router", () => ({ useNavigate: () => mocks.navigate }));
-vi.mock("@heroui/react", () => ({ toast: mocks.toast }));
 
 describe("useTwoFactorSetup", () => {
   beforeEach(() => {
@@ -38,12 +36,20 @@ describe("useTwoFactorSetup", () => {
     expect(result.current.error).toBe("Wrong password");
   });
 
-  it("turns two-factor on with the code, reads the user again and leaves", async () => {
+  it("turns two-factor on with the code and reads the user again, but stays for the backup codes", async () => {
     mocks.confirmTwoFactor.mockResolvedValue(undefined);
     const { result } = renderHook(() => useTwoFactorSetup());
+    expect(result.current.isOn).toBe(false);
     await act(() => result.current.confirm("123456"));
     expect(mocks.confirmTwoFactor).toHaveBeenCalledWith("123456");
     expect(mocks.refresh).toHaveBeenCalled();
+    expect(result.current.isOn).toBe(true);
+    expect(mocks.navigate).not.toHaveBeenCalled();
+  });
+
+  it("leaves for the security page when finished", () => {
+    const { result } = renderHook(() => useTwoFactorSetup());
+    act(() => result.current.finish());
     expect(mocks.navigate).toHaveBeenCalledWith("/settings/security");
   });
 
@@ -52,6 +58,7 @@ describe("useTwoFactorSetup", () => {
     const { result } = renderHook(() => useTwoFactorSetup());
     await act(() => result.current.confirm("000000"));
     expect(result.current.error).toBe("This code is not right");
+    expect(result.current.isOn).toBe(false);
     expect(mocks.navigate).not.toHaveBeenCalled();
   });
 });

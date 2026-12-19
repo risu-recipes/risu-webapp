@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 import { deleteCooked, listCooked, logCooked } from "../api/cooked";
 import { useLive } from "../contexts/liveContext";
 import { i18n } from "../i18n/i18n";
+import { hideCookedButton, isCookedButtonHidden, showCookedButton } from "../utils/recipeUtils/cookedHidden";
 import { useAsync } from "./useAsync";
 
 const undoTimeout = 6000;
@@ -11,6 +12,7 @@ const undoTimeout = 6000;
 /**
  * The "cooked it" entries of a recipe (the viewer's and their household's), and a way to add one now.
  * Adding one tells it in a toast with an Undo button, so a wrong tap does not stay in the counts.
+ * `pressedToday` is true for the rest of the local day once it was added here (the button stays hidden; Undo clears it).
  * Without an account there are none to load.
  */
 export function useCooked(recipeId: string, enabled: boolean) {
@@ -26,6 +28,7 @@ export function useCooked(recipeId: string, enabled: boolean) {
   const undo = useCallback(async (eventId: string) => {
     try {
       await deleteCooked(recipeId, eventId);
+      showCookedButton(recipeId);
       setChanges((count) => count + 1);
     } catch (error) {
       console.error(error);
@@ -36,6 +39,7 @@ export function useCooked(recipeId: string, enabled: boolean) {
   /** Logs it as cooked now; a failure is left to the caller */
   const cookedNow = useCallback(async () => {
     const event = await logCooked(recipeId);
+    hideCookedButton(recipeId);
     reload();
     const id = toast.success(i18n.t("recipe:cooked.logged"), {
       timeout: undoTimeout,
@@ -50,5 +54,5 @@ export function useCooked(recipeId: string, enabled: boolean) {
     });
   }, [recipeId, undo]);
 
-  return { events: data ?? [], cookedNow };
+  return { events: data ?? [], cookedNow, pressedToday: isCookedButtonHidden(recipeId) };
 }

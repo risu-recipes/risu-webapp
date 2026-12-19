@@ -165,6 +165,8 @@ export interface EntryRecipe {
   servings: number;
   hasCover: boolean;
   imageVersion: number;
+  /** Ids of the recipe's categories; the placeholder icon of a recipe without a cover comes from them */
+  categoryIds: string[];
 }
 
 export interface MealPlanEntry {

@@ -36,15 +36,18 @@
     --default-foreground: var(--foreground);
     --muted: #6b6155;
 
-    /* Bright amber fill; dark text on it reads at 7.5:1 (white would be 2.4:1). */
-    --accent: #ec9b30;
+    /* Light amber fill; dark text on it reads at 9.9:1 (white would be 1.9:1). */
+    --accent: #f5b04a;
     --accent-foreground: #1a1208;
-    /* Amber for text and icons on light surfaces (at least 4.5:1 on the background, surfaces and soft accent fills). */
-    --accent-ink: #a34a07;
+    /* Amber for text and icons on light surfaces: as light as it gets with at least 4.5:1 on the background, the surfaces and soft accent fills. */
+    --accent-ink: #ab5009;
     --accent-soft-foreground: var(--accent-ink);
     --link: var(--accent-ink);
     /* Verified recipes (4.7:1 on the background). */
     --verified: #2563eb;
+    /* How much of a tint stays in text and icons drawn in it (the rest is the text colour); the most
+       that still reads at 4.5:1 for every tint (see contrast.test.ts). */
+    --tint-text-share: 40%;
     /* Status "needs work" and "to try" (at least 4.5:1 on the background). */
     --needs-work: #be123c;
     --to-try: #15803d;
@@ -82,6 +85,7 @@
     --accent-foreground: #1a1208;
     --accent-ink: var(--accent);
     --link: var(--accent-ink);
+    --tint-text-share: 55%;
     --verified: #60a5fa;
     --needs-work: #fb7185;
     --to-try: #4ade80;
@@ -266,6 +270,15 @@
     @apply text-base font-semibold;
   }
 
+  /*
+   * A bottom sheet stays inside what is visible. HeroUI caps it at 85vh, but with the phone keyboard open the visual
+   * viewport is much shorter; the sheet then grew past the top of the screen and its title and first fields were out
+   * of sight. React Aria keeps --visual-viewport-height up to date; the body of the sheet scrolls.
+   */
+  .drawer__dialog[data-placement="bottom"] {
+    max-height: min(85vh, calc(var(--visual-viewport-height, 100vh) - 1rem));
+  }
+
   /* Sheet and dialog titles use the display heading style. */
   .drawer__heading,
   .modal__heading,
@@ -317,7 +330,7 @@
 
   /* A label shows its icon and text in the label's colour. */
   .meta-badge[data-tint] {
-    color: color-mix(in oklab, var(--tint) 80%, var(--foreground));
+    color: color-mix(in oklab, var(--tint) var(--tint-text-share), var(--foreground));
   }
 
   .meta-badge--new {
@@ -469,7 +482,7 @@
   .photo[data-tint],
   .tint-tile[data-tint] {
     background-color: color-mix(in oklab, var(--tint) 22%, var(--surface-tertiary));
-    color: color-mix(in oklab, var(--tint) 80%, var(--foreground));
+    color: color-mix(in oklab, var(--tint) var(--tint-text-share), var(--foreground));
   }
 
   :is(.photo, .tint-tile, .category-chip, .meta-badge, .list-icon)[data-tint="breakfast"] { --tint: var(--tint-breakfast); }
@@ -513,20 +526,25 @@
   }
 
   .list-icon[data-tint] {
-    color: color-mix(in oklab, var(--tint) 80%, var(--foreground));
+    color: color-mix(in oklab, var(--tint) var(--tint-text-share), var(--foreground));
   }
 
   /* Category chip in the recipe editor: the icon in the category's colour, and once
      selected the whole chip (dark text reads at least 4.7:1 on every tint). */
   .category-chip[data-tint] {
     --toggle-button-bg-selected: var(--tint);
-    --toggle-button-bg-selected-hover: color-mix(in oklab, var(--tint) 88%, black);
-    --toggle-button-bg-selected-pressed: color-mix(in oklab, var(--tint) 88%, black);
+    --toggle-button-bg-selected-hover: color-mix(in oklab, var(--tint) 88%, white);
+    --toggle-button-bg-selected-pressed: color-mix(in oklab, var(--tint) 88%, white);
     --toggle-button-fg-selected: var(--accent-foreground);
   }
 
+  /* The text colour on a selected chip is picked from the tint (see inkOn): white where it reads better. */
+  .category-chip[data-ink="light"] {
+    --toggle-button-fg-selected: #fff;
+  }
+
   .category-chip[data-tint]:not([data-selected="true"]) > svg {
-    color: color-mix(in oklab, var(--tint) 80%, var(--foreground));
+    color: color-mix(in oklab, var(--tint) var(--tint-text-share), var(--foreground));
   }
 
   /* An ingredient in the editor: amount, unit, name and menu in one row. On a small phone the

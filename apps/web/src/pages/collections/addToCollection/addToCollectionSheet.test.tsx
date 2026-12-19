@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AddToCollectionSheet } from "./addToCollectionSheet";
 
 const mocks = vi.hoisted(() => ({
+  toastDanger: vi.fn(),
   listRecipeCollections: vi.fn(),
   addCollectionRecipe: vi.fn(),
   removeCollectionRecipe: vi.fn(),
@@ -11,6 +12,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("../../../api/collections", () => mocks);
+vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<typeof import("@heroui/react")>()), toast: { danger: mocks.toastDanger, success: vi.fn() } }));
 
 const membership = (id: string, name: string, contains: boolean) => ({ id, name, visibility: "public", recipeCount: 8, contains });
 
@@ -47,6 +49,33 @@ describe("add to collection sheet", () => {
     expect(mocks.addCollectionRecipe).toHaveBeenCalledWith("c2", "r1");
     await userEvent.click(screen.getByRole("checkbox", { name: /Weeknight dinners/ }));
     expect(mocks.removeCollectionRecipe).toHaveBeenCalledWith("c1", "r1");
+  });
+
+  it("ticks a collection at once, before the server has answered, and keeps the other rows usable", async () => {
+    let finish: (value?: unknown) => void = () => {};
+    mocks.addCollectionRecipe.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+    renderSheet();
+    const baking = (await screen.findByRole("checkbox", { name: /Baking day/ })) as HTMLInputElement;
+    await userEvent.click(baking);
+    expect(baking.checked).toBe(true);
+    const dinners = screen.getByRole("checkbox", { name: /Weeknight dinners/ }) as HTMLInputElement;
+    expect(dinners.disabled).toBe(false);
+    expect(baking.disabled).toBe(false);
+    await userEvent.click(dinners);
+    expect(dinners.checked).toBe(false);
+    expect(mocks.removeCollectionRecipe).toHaveBeenCalledWith("c1", "r1");
+    finish({});
+    await waitFor(() => expect(mocks.listRecipeCollections).toHaveBeenCalledTimes(3));
+  });
+
+  it("puts the tick back and shows an error toast when saving failed", async () => {
+    mocks.addCollectionRecipe.mockRejectedValueOnce(new Error("offline"));
+    renderSheet();
+    const baking = (await screen.findByRole("checkbox", { name: /Baking day/ })) as HTMLInputElement;
+    await userEvent.click(baking);
+    await waitFor(() => expect(mocks.toastDanger).toHaveBeenCalled());
+    expect(baking.checked).toBe(false);
+    expect(mocks.listRecipeCollections).toHaveBeenCalledTimes(1);
   });
 
   it("creates a collection with the recipe in it", async () => {

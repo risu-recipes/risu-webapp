@@ -9,7 +9,7 @@ const entry = (id: string, date: string, recipeId: string | null, servings: numb
   title: `Title ${recipeId}`,
   recipeId,
   available: true,
-  recipe: recipeId ? { title: `Title ${recipeId}`, totalTime: 0, difficulty: 1, servings: recipeServings, hasCover: false, imageVersion: 0 } : null,
+  recipe: recipeId ? { title: `Title ${recipeId}`, totalTime: 0, difficulty: 1, servings: recipeServings, hasCover: false, imageVersion: 0, categoryIds: [] } : null,
   servings,
   note: "",
   source: { type: "manual", ruleId: null, ruleName: null },

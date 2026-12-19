@@ -8,16 +8,18 @@ import { PasswordField } from "../../../components/passwordField/passwordField";
 import { SubPage } from "../../../components/subPage/subPage";
 import { i18n } from "../../../i18n/i18n";
 import { isCodeComplete } from "../../../utils/auth/twoFactorCode";
+import { BackupStep } from "./backupStep";
 import { SetupCards } from "./setupCards";
 import { useTwoFactorSetup } from "./useTwoFactorSetup";
 
 /**
- * `/settings/security/two-factor`: confirm the password, scan the code, enter the first code, keep the backup codes.
- * The code is sent with the button only, since turning it on leaves the page and the backup codes come after the code.
+ * `/settings/security/two-factor`: confirm the password, scan the code, enter the first code; once it is on, the backup
+ * codes in a step of their own, left with "Done". The code is sent with the button only, so a typo in the last digit
+ * cannot turn it on by itself.
  */
 export const TwoFactorSetup: FC = () => {
   const { t } = useTranslation(["settings", "common"]);
-  const { setup, isPending, error, clearError, start, confirm, cancel } = useTwoFactorSetup();
+  const { setup, isOn, isPending, error, clearError, start, confirm, cancel, finish } = useTwoFactorSetup();
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
   const [passwordError, setPasswordError] = useState("");
@@ -54,6 +56,24 @@ export const TwoFactorSetup: FC = () => {
             {t("twoFactorSetup.start")}
           </Button>
         </Form>
+      </SubPage>
+    );
+  }
+
+  if (isOn) {
+    return (
+      <SubPage
+        title={t("twoFactorSetup.title")}
+        backTo="/settings/security"
+        footer={(
+          <ActionFooter>
+            <Button variant="primary" fullWidth onPress={finish}>
+              {t("twoFactorSetup.done")}
+            </Button>
+          </ActionFooter>
+        )}
+      >
+        <BackupStep codes={setup.backupCodes} />
       </SubPage>
     );
   }

@@ -27,7 +27,7 @@ export function makeEntry(patch: Partial<MealPlanEntry> = {}): MealPlanEntry {
     title: "Shakshuka",
     recipeId: "r1",
     available: true,
-    recipe: { title: "Shakshuka", totalTime: 1800, difficulty: 1, servings: 4, hasCover: false, imageVersion: 0 },
+    recipe: { title: "Shakshuka", totalTime: 1800, difficulty: 1, servings: 4, hasCover: false, imageVersion: 0, categoryIds: [] },
     servings: null,
     note: "",
     source: { type: "manual", ruleId: null, ruleName: null },

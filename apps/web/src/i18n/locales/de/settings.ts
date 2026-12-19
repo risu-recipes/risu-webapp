@@ -158,6 +158,7 @@ const settings: Translation<typeof en> = {
     cancel: "Abbrechen",
     turnOn: "Einschalten",
     enabled: "Zwei-Faktor eingeschaltet",
+    done: "Fertig",
     startFailed: "Die Einrichtung konnte nicht gestartet werden",
   },
   linked: {

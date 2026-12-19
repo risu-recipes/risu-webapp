@@ -233,6 +233,20 @@ describe("entries", () => {
     expect((await entriesOf(alice, "2026-12-16", "2026-12-16")).map((entry) => entry.title)).toEqual(["Leftovers", "Lentil soup"]);
   });
 
+  it("sends the recipe's category ids with the entry, in a list view too", async () => {
+    const { admin, alice } = await setup();
+    const slots = await slotIds(alice);
+    const soup = await newCategory(admin, "Soup");
+    const recipe = await createRecipe(alice, { title: "Lentil soup", categoryIds: [soup.id] });
+    const plain = await createRecipe(alice, { title: "Toast" });
+    const planned = await putEntry(alice, "2026-12-16", slots.dinner, { recipeId: recipe.id });
+    const other = await putEntry(alice, "2026-12-16", slots.lunch, { recipeId: plain.id });
+    expect(planned.recipe?.categoryIds).toEqual([soup.id]);
+    expect(other.recipe?.categoryIds).toEqual([]);
+    const listed = await entriesOf(alice, "2026-12-16", "2026-12-16");
+    expect(listed.map((entry) => entry.recipe?.categoryIds)).toEqual([[], [soup.id]]);
+  });
+
   it("replaces what a slot holds", async () => {
     const { alice } = await setup();
     const slots = await slotIds(alice);

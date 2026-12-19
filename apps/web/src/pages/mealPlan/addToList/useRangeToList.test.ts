@@ -15,7 +15,7 @@ const entry = (id: string, date: string, recipeId: string): MealPlanEntry => ({
   title: recipeId,
   recipeId,
   available: true,
-  recipe: { title: recipeId, totalTime: 0, difficulty: 1, servings: 4, hasCover: false, imageVersion: 0 },
+  recipe: { title: recipeId, totalTime: 0, difficulty: 1, servings: 4, hasCover: false, imageVersion: 0, categoryIds: [] },
   servings: null,
   note: "",
   source: { type: "manual", ruleId: null, ruleName: null },

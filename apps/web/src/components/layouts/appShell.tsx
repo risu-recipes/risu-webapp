@@ -7,6 +7,7 @@ import { useAuth } from "../../contexts/authContext";
 import { useAppliedPreferences } from "../../hooks/useAppliedPreferences";
 import { usePageArrival } from "../../hooks/usePageArrival";
 import { useRouteAccess } from "../../hooks/useRouteAccess";
+import { useScrollRestoration } from "../../hooks/useScrollRestoration";
 import { useThemeColor } from "../../hooks/useThemeColor";
 import { isAuthPath, isConnectPath, isSharedPath } from "../../utils/auth/accessRules";
 import { ErrorState } from "../errorState/errorState";
@@ -19,7 +20,7 @@ const TAB_PATHS = new Set(["/", "/discover", "/meal-plan", "/shopping-list", "/s
 
 /**
  * App frame: top navigation on desktop, centered page column, the tab bar on phones. Also the guard of every
- * page, and what names the tab and moves focus to the page's heading after a change of page.
+ * page, and what names the tab and moves focus to the page's heading after a change of page, and puts the scroll position right (top for a new page, back where it was on going back).
  */
 export const AppShell: FC = () => {
   const { t } = useTranslation();
@@ -32,6 +33,7 @@ export const AppShell: FC = () => {
   useAppliedPreferences();
   useThemeColor();
   usePageArrival(mainRef);
+  useScrollRestoration();
   if (access.kind === "redirect") return <Navigate to={access.to} replace />;
   const hasNav = !isCookMode && !isAuthPath(pathname) && !isSharedPath(pathname) && !isConnectPath(pathname);
   return (

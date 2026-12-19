@@ -73,8 +73,17 @@ describe("futureRange", () => {
 });
 
 describe("shoppingRange", () => {
-  it("is the week, or the month without the neighbours' days", () => {
-    expect(shoppingRange("week", "2026-12-16")).toEqual({ from: "2026-12-14", to: "2026-12-20" });
-    expect(shoppingRange("month", "2026-12-16")).toEqual({ from: "2026-12-01", to: "2026-12-31" });
+  it("is the shown week from today on", () => {
+    expect(shoppingRange("week", "2026-12-16", "2026-12-16", "2026-12-16")).toEqual({ from: "2026-12-16", to: "2026-12-20" });
+    expect(shoppingRange("week", "2026-12-16", "2026-12-14", "2026-12-16")).toEqual({ from: "2026-12-14", to: "2026-12-20" });
+  });
+
+  it("is a whole week in the future, and a whole week that is already past", () => {
+    expect(shoppingRange("week", "2026-12-24", "2026-12-16", "2026-12-16")).toEqual({ from: "2026-12-21", to: "2026-12-27" });
+    expect(shoppingRange("week", "2026-12-02", "2026-12-16", "2026-12-16")).toEqual({ from: "2026-11-30", to: "2026-12-06" });
+  });
+
+  it("is only the selected day in the month view", () => {
+    expect(shoppingRange("month", "2026-12-01", "2026-12-16", "2026-12-23")).toEqual({ from: "2026-12-23", to: "2026-12-23" });
   });
 });

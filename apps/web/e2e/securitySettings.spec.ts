@@ -21,13 +21,23 @@ test("a user turns on two-factor on the security screen and signs in with the co
     await page.getByLabel("Current password").fill(user.password);
     await page.getByRole("button", { name: "Continue" }).click();
     await expect(page.getByRole("img", { name: "QR code for your authenticator app" })).toBeVisible();
-    await expect(page.getByRole("list", { name: "Save your backup codes" }).getByRole("listitem").first()).toBeAttached();
+    // The backup codes wait until it is on
+    await expect(page.getByRole("list", { name: "Save your backup codes" })).toHaveCount(0);
     return ((await page.getByTestId("totp-secret").textContent()) ?? "").replaceAll(" ", "");
   });
 
   await test.step("the first code from the app turns it on", async () => {
     await page.getByLabel("Code from the app").fill(totpCode(secret));
     await page.getByRole("button", { name: "Turn on" }).click();
+  });
+
+  await test.step("the backup codes come in a step of their own, and Done leaves", async () => {
+    await expect(page.getByRole("heading", { name: "Save your backup codes" })).toBeVisible();
+    await expect(page).toHaveURL(/\/settings\/security\/two-factor$/);
+    await expect(page.getByRole("list", { name: "Save your backup codes" }).getByRole("listitem")).toHaveCount(10);
+    await expect(page.getByRole("button", { name: "Download" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Copy" })).toBeVisible();
+    await page.getByRole("button", { name: "Done" }).click();
     await expect(page).toHaveURL(/\/settings\/security$/);
     await expect(page.getByText("Two-factor is on")).toBeVisible();
   });

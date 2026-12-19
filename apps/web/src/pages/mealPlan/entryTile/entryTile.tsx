@@ -4,7 +4,7 @@ import { Button } from "@heroui/react";
 import { NotebookPen, TriangleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { RecipePhoto } from "../../../components/recipePhoto/recipePhoto";
+import { EntryPhoto } from "../entryPhoto/entryPhoto";
 import { entrySubtitle } from "../utils/entrySubtitle";
 
 interface EntryTileProps {
@@ -22,7 +22,7 @@ export const EntryTile: FC<EntryTileProps> = ({ entry, isShared, onOpen }) => {
     <div className="flex min-w-0 flex-1 items-center gap-3">
       {entry.recipe && entry.recipeId ? (
         <Link to={`/recipe/${entry.recipeId}`} aria-label={t("entry.openRecipe", { title: entry.title })} className="shrink-0">
-          <RecipePhoto recipe={{ id: entry.recipeId, title: entry.title, hasCover: entry.recipe.hasCover, imageVersion: entry.recipe.imageVersion }} className="rounded-control size-10" />
+          <EntryPhoto recipe={{ ...entry.recipe, id: entry.recipeId, title: entry.title }} className="rounded-control size-10" />
         </Link>
       ) : (
         <span className="tint-tile" aria-hidden>

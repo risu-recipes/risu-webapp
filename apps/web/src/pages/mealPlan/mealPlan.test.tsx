@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   actions: { isPending: false, place: vi.fn(), move: vi.fn(), clear: vi.fn(), reroll: vi.fn(), fill: vi.fn() },
   range: [] as unknown[],
   library: { recipes: [] as unknown[], isLoading: false },
+  getMealPlan: vi.fn(),
 }));
 
 vi.mock("./useMealPlan", () => ({
@@ -23,7 +24,7 @@ vi.mock("./useMealPlan", () => ({
 vi.mock("./useEntryActions", () => ({ useEntryActions: () => mocks.actions }));
 vi.mock("./utils/planRange", async (importOriginal) => ({ ...(await importOriginal<typeof import("./utils/planRange")>()), deviceToday: () => "2026-12-16" }));
 vi.mock("../../hooks/useLibrary", () => ({ useLibrary: () => mocks.library }));
-vi.mock("../../api/mealPlan", () => ({ getMealPlan: vi.fn(), addRangeToList: vi.fn() }));
+vi.mock("../../api/mealPlan", () => ({ getMealPlan: mocks.getMealPlan, addRangeToList: vi.fn() }));
 
 const rule = makeEntry({ id: "e2", slotId: "lunch", title: "Lentil salad", source: { type: "rule", ruleId: "x", ruleName: "Light lunch" }, addedBy: null });
 const entries: MealPlanEntry[] = [makeEntry(), rule, makeEntry({ id: "e3", date: "2026-12-17", slotId: "dinner", title: "Leftovers", recipeId: null, recipe: null, note: "From Sunday" })];
@@ -96,6 +97,27 @@ describe("meal plan page", () => {
     await userEvent.click(screen.getByRole("button", { name: "Thu 17 Dec, 1 meal planned" }));
     expect(within(screen.getByRole("group", { name: "Thu 17 Dec" })).getByText("Leftovers")).toBeTruthy();
     expect(within(screen.getByRole("group", { name: "Thu 17 Dec" })).getByText("From Sunday")).toBeTruthy();
+  });
+
+  it("has the shopping list button in the top row and starts it with the shown week from today on", async () => {
+    mocks.getMealPlan.mockResolvedValue(makeView(entries));
+    renderPage();
+    const top = screen.getByRole("link", { name: "Rules" }).parentElement as HTMLElement;
+    await userEvent.click(within(top).getByRole("button", { name: "Add these days to the shopping list" }));
+    const dialog = await screen.findByRole("dialog");
+    expect((within(dialog).getByLabelText("From") as HTMLInputElement).value).toBe("2026-12-16");
+    expect((within(dialog).getByLabelText("To") as HTMLInputElement).value).toBe("2026-12-20");
+  });
+
+  it("starts the shopping list with only the selected day in the month view", async () => {
+    mocks.getMealPlan.mockResolvedValue(makeView(entries));
+    renderPage();
+    await userEvent.click(screen.getByRole("radio", { name: "Month" }));
+    await userEvent.click(screen.getByRole("button", { name: "Thu 17 Dec, 1 meal planned" }));
+    await userEvent.click(screen.getByRole("button", { name: "Add these days to the shopping list" }));
+    const dialog = await screen.findByRole("dialog");
+    expect((within(dialog).getByLabelText("From") as HTMLInputElement).value).toBe("2026-12-17");
+    expect((within(dialog).getByLabelText("To") as HTMLInputElement).value).toBe("2026-12-17");
   });
 
   it("adds a recipe to an empty slot through the sheet", async () => {

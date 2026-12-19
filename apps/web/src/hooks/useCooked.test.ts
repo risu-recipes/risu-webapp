@@ -1,5 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { isCookedButtonHidden } from "../utils/recipeUtils/cookedHidden";
 import { useCooked } from "./useCooked";
 
 const mocks = vi.hoisted(() => ({
@@ -19,6 +20,7 @@ const event = (id: string) => ({ id, recipeId: "r1", userId: "u1", userName: "Ja
 describe("useCooked", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    localStorage.clear();
     mocks.live.recipes = 0;
     mocks.listCooked.mockResolvedValue([event("e1")]);
     mocks.logCooked.mockResolvedValue(event("e2"));
@@ -78,5 +80,28 @@ describe("useCooked", () => {
     const { actionProps } = mocks.toast.success.mock.calls[0][1] as { actionProps: { onPress: () => void } };
     await act(async () => actionProps.onPress());
     await waitFor(() => expect(mocks.toast.danger).toHaveBeenCalledWith("Could not take it back."));
+  });
+
+  it("keeps the button hidden for the rest of the day once logged, and shows it again after Undo", async () => {
+    mocks.deleteCooked.mockResolvedValue(undefined);
+    mocks.toast.success.mockReturnValue("toast-1");
+    const { result } = renderHook(() => useCooked("r1", true));
+    expect(result.current.pressedToday).toBe(false);
+    await act(() => result.current.cookedNow());
+    expect(result.current.pressedToday).toBe(true);
+    expect(isCookedButtonHidden("r1")).toBe(true);
+    const { actionProps } = mocks.toast.success.mock.calls[0][1] as { actionProps: { onPress: () => void } };
+    await act(async () => actionProps.onPress());
+    await waitFor(() => expect(result.current.pressedToday).toBe(false));
+  });
+
+  it("stays hidden after a reload of the page", () => {
+    localStorage.clear();
+    const first = renderHook(() => useCooked("r1", true));
+    return act(() => first.result.current.cookedNow()).then(() => {
+      first.unmount();
+      expect(renderHook(() => useCooked("r1", true)).result.current.pressedToday).toBe(true);
+      expect(renderHook(() => useCooked("r2", true)).result.current.pressedToday).toBe(false);
+    });
   });
 });

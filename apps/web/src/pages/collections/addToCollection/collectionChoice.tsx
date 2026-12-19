@@ -5,15 +5,14 @@ import { useTranslation } from "react-i18next";
 
 interface CollectionChoiceProps {
   collection: CollectionMembership;
-  isDisabled: boolean;
   onToggle: () => void;
 }
 
 /** One collection of the sheet: ticked when it holds the recipe. */
-export const CollectionChoice: FC<CollectionChoiceProps> = ({ collection, isDisabled, onToggle }) => {
+export const CollectionChoice: FC<CollectionChoiceProps> = ({ collection, onToggle }) => {
   const { t } = useTranslation("community");
   return (
-    <Checkbox className="checkbox--option" isSelected={collection.contains} isDisabled={isDisabled} onChange={onToggle}>
+    <Checkbox className="checkbox--option" isSelected={collection.contains} onChange={onToggle}>
       <Checkbox.Content>
         <Checkbox.Control>
           <Checkbox.Indicator />

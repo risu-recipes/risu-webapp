@@ -10,6 +10,7 @@ export interface PlannedRecipe {
   title: string;
   hasCover: boolean;
   imageVersion: number;
+  categoryIds: string[];
   /** The servings the shopping list starts at: the entries' own, or the recipe's, added up */
   defaultServings: number;
   /** Where it is planned, in date order */
@@ -41,6 +42,7 @@ export function plannedRecipes(entries: MealPlanEntry[]): PlannedRecipe[] {
         title: entry.title,
         hasCover: entry.recipe.hasCover,
         imageVersion: entry.recipe.imageVersion,
+        categoryIds: entry.recipe.categoryIds,
         defaultServings: servings,
         places: [{ date: entry.date, slotId: entry.slotId }],
       });

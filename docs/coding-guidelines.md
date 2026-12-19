@@ -33,6 +33,8 @@ not covered here, for code as well as infrastructure.
 - Every back button goes back the same way, through `useBack(parent)` (`PageHeader` and `SubPage`
   use it, with `backTo` as the parent): to the previous page when the app has one, so its search
   and filters stay, else to the logical parent (home by default). Don't navigate to a fixed path.
+- A bottom sheet never grows past the visible area (a rule in `global.css` caps it by the visual viewport, so the phone keyboard
+  does not push its title and first field off screen); don't set a height on a sheet yourself, its body scrolls.
 - Dialog and sheet footers dismiss with `ResponsiveDialog.Cancel` (tertiary, "Cancel"). Buttons
   in a footer or a page's `ActionFooter` get their size from `global.css`; don't pass `size`.
 - A link inside running text uses the `.text-link` class. Status chips are `size="sm"

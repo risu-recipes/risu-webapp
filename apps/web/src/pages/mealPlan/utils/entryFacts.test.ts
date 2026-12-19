@@ -2,7 +2,7 @@ import type { EntryRecipe } from "@risu/shared/mealPlan";
 import { describe, expect, it } from "vitest";
 import { entryFacts } from "./entryFacts";
 
-const recipe = (patch: Partial<EntryRecipe>): EntryRecipe => ({ title: "Soup", totalTime: 1800, difficulty: 1, servings: 4, hasCover: false, imageVersion: 0, ...patch });
+const recipe = (patch: Partial<EntryRecipe>): EntryRecipe => ({ title: "Soup", totalTime: 1800, difficulty: 1, servings: 4, hasCover: false, imageVersion: 0, categoryIds: [], ...patch });
 
 describe("entryFacts", () => {
   it("joins time and difficulty", () => {

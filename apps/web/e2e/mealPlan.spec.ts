@@ -13,6 +13,12 @@ const mondayOf = (date: string) => {
   return day.toISOString().slice(0, 10);
 };
 
+const addDays = (date: string, days: number) => {
+  const day = new Date(`${date}T00:00:00Z`);
+  day.setUTCDate(day.getUTCDate() + days);
+  return day.toISOString().slice(0, 10);
+};
+
 const dayCard = (page: Page, weekday: string): Locator => page.getByRole("group", { name: new RegExp(`^${weekday} \\d+$`) });
 
 // Builds on the instance and the administrator the flow spec sets up. The recipe titles avoid "e2e", which the recipe list spec counts.
@@ -85,6 +91,10 @@ test("plan meals, move one, fill the week from a rule, shop for the week and sub
   await test.step("the week goes on the shopping list with the added and the left out", async () => {
     await page.getByRole("button", { name: "Add these days to the shopping list" }).click();
     const dialog = page.getByRole("dialog");
+    // It starts with the shown week from today on; the soup was planned on Monday, so the range goes back to it
+    await expect(dialog.getByLabel("From", { exact: true })).toHaveValue(localToday());
+    await expect(dialog.getByLabel("To", { exact: true })).toHaveValue(addDays(monday, 6));
+    await dialog.getByLabel("From", { exact: true }).fill(monday);
     await expect(dialog.getByRole("list", { name: "Planned recipes" })).toBeVisible();
     await dialog.getByRole("button", { name: "Add to list" }).click();
     await expect(dialog.getByText(/Added \d+ recipes? to the shopping list/)).toBeVisible();

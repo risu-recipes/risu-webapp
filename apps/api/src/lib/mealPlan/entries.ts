@@ -7,6 +7,7 @@ import { mealPlanEntries, recipes, user as userTable } from "../../db/schema";
 import { CodedHttpException } from "../http/errors";
 import { canRead, readerFor } from "../recipes/permissions";
 import { imageInfoFor } from "../recipes/recipeImages";
+import { linksFor } from "../recipes/recipeLinks";
 import { readableRow } from "../recipes/recipeRows";
 import { linkableUsername, ownerColumns } from "../users/owners";
 import { markPlanChanged } from "./planEvents";
@@ -28,6 +29,7 @@ function toEntries(ctx: Ctx, viewerId: string, rows: MealPlanEntryRow[]): MealPl
   const recipeIds = [...new Set(rows.flatMap((row) => (row.recipeId ? [row.recipeId] : [])))];
   const found = new Map<string, RecipeRow>(recipeIds.length === 0 ? [] : ctx.db.select().from(recipes).where(inArray(recipes.id, recipeIds)).all().map((row) => [row.id, row]));
   const images = imageInfoFor(ctx.db, recipeIds);
+  const links = linksFor(ctx.db, { id: viewerId }, recipeIds);
   const userIds = [...new Set(rows.flatMap((row) => (row.addedBy ? [row.addedBy] : [])))];
   const people = new Map(userIds.length === 0 ? [] : ctx.db.select(ownerColumns).from(userTable).where(inArray(userTable.id, userIds)).all().map((row) => [row.id, row]));
   const canRead = readerFor(ctx, { id: viewerId });
@@ -43,7 +45,7 @@ function toEntries(ctx: Ctx, viewerId: string, rows: MealPlanEntryRow[]): MealPl
       recipeId: row.recipeId,
       available: row.recipeId === null || readable,
       recipe: readable
-        ? { title: recipe.title, totalTime: recipe.prepTime + recipe.cookingTime, difficulty: recipe.difficulty, servings: recipe.amountsTo.amount, hasCover: image?.hasCover ?? false, imageVersion: image?.imageVersion ?? 0 }
+        ? { title: recipe.title, totalTime: recipe.prepTime + recipe.cookingTime, difficulty: recipe.difficulty, servings: recipe.amountsTo.amount, hasCover: image?.hasCover ?? false, imageVersion: image?.imageVersion ?? 0, categoryIds: links.get(recipe.id)?.categoryIds ?? [] }
         : null,
       servings: row.servings,
       note: row.note,

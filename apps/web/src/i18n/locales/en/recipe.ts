@@ -35,6 +35,7 @@ const recipe = {
     never: "Not cooked yet",
     noDate: "–",
     button: "Cooked it",
+    today: "Cooked today",
     logged: "Marked as cooked",
     failed: "Could not mark it as cooked.",
     undo: "Undo",

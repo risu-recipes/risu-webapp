@@ -37,6 +37,7 @@ const recipe: Translation<typeof en> = {
     never: "Noch nicht gekocht",
     noDate: "–",
     button: "Gekocht",
+    today: "Heute gekocht",
     logged: "Als gekocht markiert",
     failed: "Konnte nicht als gekocht markiert werden.",
     undo: "Rückgängig",

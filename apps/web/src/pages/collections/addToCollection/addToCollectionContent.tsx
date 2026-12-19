@@ -20,7 +20,7 @@ export const AddToCollectionContent: FC<{ recipeId: string; onDone: () => void }
           <div className="border-border bg-surface rounded-card divide-border divide-y border">
             {collections.length === 0 && <p className="hint p-3">{t("addToCollection.empty")}</p>}
             {collections.map((collection) => (
-              <CollectionChoice key={collection.id} collection={collection} isDisabled={isPending} onToggle={() => void toggle(collection)} />
+              <CollectionChoice key={collection.id} collection={collection} onToggle={() => void toggle(collection)} />
             ))}
             <NewCollectionRow isPending={isPending} onCreate={createAndAdd} />
           </div>

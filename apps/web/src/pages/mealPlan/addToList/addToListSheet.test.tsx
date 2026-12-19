@@ -11,7 +11,7 @@ vi.mock("../../../api/mealPlan", () => mocks.api);
 
 const entries = [
   makeEntry({ id: "e1", date: "2026-12-15", slotId: "dinner", title: "Green curry", recipeId: "r1" }),
-  makeEntry({ id: "e2", date: "2026-12-16", slotId: "lunch", title: "Lentil salad", recipeId: "r2", recipe: { title: "Lentil salad", totalTime: 600, difficulty: 1, servings: 2, hasCover: false, imageVersion: 0 } }),
+  makeEntry({ id: "e2", date: "2026-12-16", slotId: "lunch", title: "Lentil salad", recipeId: "r2", recipe: { title: "Lentil salad", totalTime: 600, difficulty: 1, servings: 2, hasCover: false, imageVersion: 0, categoryIds: [] } }),
   makeEntry({ id: "e3", date: "2026-12-17", slotId: "dinner", title: "Leftovers", recipeId: null, recipe: null }),
 ];
 
