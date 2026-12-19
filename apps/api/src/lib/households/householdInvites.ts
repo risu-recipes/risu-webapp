@@ -7,7 +7,7 @@ import { randomBytes } from "node:crypto";
 import { defaultHouseholdInviteDays, maxInviteeResults } from "@risu/shared/household";
 import { isOwnAvatarUrl } from "@risu/shared/image";
 import { normalizeUsername } from "@risu/shared/username";
-import { and, count, desc, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, count, desc, eq, gt, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { householdInvites, householdMembers, households, user as userTable } from "../../db/schema";
 import { isRealUser } from "../auth/deletedUser";
 import { isBanned, notBannedNow } from "../auth/permissions";
@@ -15,6 +15,7 @@ import { rateLimits } from "../auth/rateLimits";
 import { CodedHttpException } from "../http/errors";
 import { limitAction } from "../http/rateLimit";
 import { hashToken } from "../invites/invites";
+import { deleteHouseholdInviteNotifications } from "../notifications/notifications";
 import { notify } from "../notifications/notify";
 import { householdIdOf } from "../recipes/permissions";
 import { escapeLike } from "../search/escapeLike";
@@ -23,6 +24,7 @@ import { assertNotInHousehold, getHousehold, isOpenInvite, requireManagedHouseho
 
 type Ctx = Pick<AppContext, "db" | "config" | "live" | "mailer" | "log">;
 type Db = Ctx["db"];
+type Invitee = Pick<AuthUser, "id" | "email" | "emailVerified">;
 
 const dayMs = 24 * 60 * 60 * 1000;
 
@@ -70,16 +72,7 @@ function hasOpenInvite(db: Db, householdId: string, userId: string, now: Date): 
   const open = db
     .select({ id: householdInvites.id })
     .from(householdInvites)
-    .where(
-      and(
-        eq(householdInvites.householdId, householdId),
-        eq(householdInvites.targetUserId, userId),
-        isNull(householdInvites.usedAt),
-        isNull(householdInvites.declinedAt),
-        isNull(householdInvites.revokedAt),
-        gt(householdInvites.expiresAt, now)
-      )
-    )
+    .where(and(eq(householdInvites.householdId, householdId), eq(householdInvites.targetUserId, userId), isOpenInvite(now)))
     .get();
   return open !== undefined;
 }
@@ -140,6 +133,15 @@ export function searchInvitees(ctx: Ctx, managerId: string, term: string, now = 
   return rows.map((row) => ({ ...toInviteUser(row), status: members.has(row.id) ? "member" : invited.has(row.id) ? "invited" : "invitable" }));
 }
 
+/** An account that has not confirmed the address may not be its owner, so an invite to it waits for whoever confirms it */
+function confirmedAccountWith(db: Db, email: string) {
+  return db
+    .select({ id: userTable.id })
+    .from(userTable)
+    .where(and(eq(userTable.email, email), eq(userTable.emailVerified, true)))
+    .get();
+}
+
 /**
  * `requireTarget` is set for API keys: a link invite lets whoever holds it join and see the household's data,
  * so a key may only invite a named person
@@ -165,19 +167,24 @@ export function createHouseholdInvite(
     : input.username
       ? findByUsername(ctx, managerId, input.username)
       : email
-        ? db.select({ id: userTable.id }).from(userTable).where(eq(userTable.email, email)).get()
+        ? confirmedAccountWith(db, email)
         : undefined;
   if ((input.userId || input.username) && !target) {
     throw new CodedHttpException(404, "not_found", "User not found");
   }
-  if (target && householdIdOf(db, target.id) === household.id) {
+  // Counted before the checks below, so trying out people costs from the same budget
+  limitAction(ctx, `household-invite:${household.id}`, rateLimits.householdInvite);
+  const isMember = target !== undefined && householdIdOf(db, target.id) === household.id;
+  // Every invite notifies (and may email) the person, so repeating one must not flood them
+  const isInvited = target !== undefined && hasOpenInvite(db, household.id, target.id, now);
+  // By email the manager must not learn whether the address has an account or whose it is: the invite is made either
+  // way, and only someone who can use it hears about it
+  if (!email && isMember) {
     throw new CodedHttpException(409, "conflict", "This person is already in your household");
   }
-  // Every invite notifies (and may email) the person, so repeating one must not flood them
-  if (target && hasOpenInvite(db, household.id, target.id, now)) {
+  if (!email && isInvited) {
     throw new CodedHttpException(409, "conflict", "This person already has an open invite to your household");
   }
-  limitAction(ctx, `household-invite:${household.id}`, rateLimits.householdInvite);
   const token = randomBytes(32).toString("base64url");
   const row = db
     .insert(householdInvites)
@@ -193,7 +200,7 @@ export function createHouseholdInvite(
     })
     .returning()
     .get();
-  if (target) {
+  if (target && !isMember && !isInvited) {
     publishInvitesChanged(ctx, target.id);
     const inviter = db.select({ name: userTable.name, displayName: userTable.displayName }).from(userTable).where(eq(userTable.id, managerId)).get()!;
     notify(ctx, [target.id], "household_invite", { inviteId: row.id, householdName: household.name, inviterName: inviter.displayName || inviter.name });
@@ -227,26 +234,39 @@ export function revokeHouseholdInvite(ctx: Ctx, managerId: string, inviteId: str
   if (!row) {
     throw new CodedHttpException(404, "not_found", "Invite not found");
   }
+  deleteHouseholdInviteNotifications(ctx, [row.id]);
   if (row.targetUserId) {
     publishInvitesChanged(ctx, row.targetUserId);
   }
 }
 
-/** Whether the invite is meant for this user: targeted at them, or open to anyone with the link */
-function isFor(invite: HouseholdInviteRow, user: Pick<AuthUser, "id" | "email">): boolean {
+/**
+ * Whether the invite is meant for this user: targeted at them, or open to anyone with the link. One sent to an
+ * address that had no account yet needs that address verified, or whoever signed up with it first could take it.
+ */
+function isFor(invite: HouseholdInviteRow, user: Invitee): boolean {
   if (invite.targetUserId) {
     return invite.targetUserId === user.id;
   }
-  return !invite.targetEmail || invite.targetEmail === user.email.toLowerCase();
+  return !invite.targetEmail || (user.emailVerified && invite.targetEmail === user.email.toLowerCase());
 }
 
 function notFound(): CodedHttpException {
   return new CodedHttpException(404, "not_found", "Invite not found or no longer valid");
 }
 
-/** An open invite the user may act on; wrong user, used, expired and unknown all look the same */
-function usableInvite(row: HouseholdInviteRow | undefined, user: Pick<AuthUser, "id" | "email">, now: Date): HouseholdInviteRow {
-  if (!row || inviteStatus(row, now) !== "open" || !isFor(row, user)) {
+/**
+ * An open invite the user may act on; wrong user, used, expired and unknown all look the same. Only someone whose
+ * own address it is learns that confirming the address is what is missing.
+ */
+function usableInvite(row: HouseholdInviteRow | undefined, user: Invitee, now: Date): HouseholdInviteRow {
+  if (!row || inviteStatus(row, now) !== "open") {
+    throw notFound();
+  }
+  if (!isFor(row, user)) {
+    if (!row.targetUserId && !user.emailVerified && row.targetEmail === user.email.toLowerCase()) {
+      throw new CodedHttpException(403, "email_not_verified", "Confirm your email address first, then open the invite again");
+    }
     throw notFound();
   }
   return row;
@@ -262,20 +282,17 @@ function toReceived(db: Db, row: HouseholdInviteRow): ReceivedHouseholdInvite | 
   return { id: row.id, householdName: household.name, invitedBy: inviter.displayName || inviter.name, memberCount, expiresAt: row.expiresAt.toISOString() };
 }
 
-/** Open invites aimed at the user (by id or email); link-only invites are not listed, they are used with their token */
-export function listReceivedInvites(db: Db, user: Pick<AuthUser, "id" | "email">, now = new Date()): ReceivedHouseholdInvite[] {
+/**
+ * Open invites aimed at the user (by id or email); link-only invites are not listed, they are used with their token.
+ * An email invite can reach a member of the same household (the manager is not told it is theirs), so those are left out.
+ */
+export function listReceivedInvites(db: Db, user: Invitee, now = new Date()): ReceivedHouseholdInvite[] {
+  const byEmail = user.emailVerified ? and(isNull(householdInvites.targetUserId), eq(householdInvites.targetEmail, user.email.toLowerCase())) : undefined;
+  const ownHousehold = householdIdOf(db, user.id);
   return db
     .select()
     .from(householdInvites)
-    .where(
-      and(
-        isNull(householdInvites.usedAt),
-        isNull(householdInvites.declinedAt),
-        isNull(householdInvites.revokedAt),
-        gt(householdInvites.expiresAt, now),
-        or(eq(householdInvites.targetUserId, user.id), and(isNull(householdInvites.targetUserId), eq(householdInvites.targetEmail, user.email.toLowerCase())))
-      )
-    )
+    .where(and(isOpenInvite(now), or(eq(householdInvites.targetUserId, user.id), byEmail), ownHousehold ? ne(householdInvites.householdId, ownHousehold) : undefined))
     .orderBy(desc(householdInvites.createdAt))
     .all()
     .map((row) => toReceived(db, row))
@@ -287,7 +304,7 @@ function findByToken(db: Db, token: string): HouseholdInviteRow | undefined {
 }
 
 /** What a link leads to, so the person can read what they join before confirming */
-export function previewInvite(db: Db, user: Pick<AuthUser, "id" | "email">, token: string, now = new Date()): ReceivedHouseholdInvite {
+export function previewInvite(db: Db, user: Invitee, token: string, now = new Date()): ReceivedHouseholdInvite {
   const received = toReceived(db, usableInvite(findByToken(db, token), user, now));
   if (!received) {
     throw notFound();
@@ -295,7 +312,7 @@ export function previewInvite(db: Db, user: Pick<AuthUser, "id" | "email">, toke
   return received;
 }
 
-function join(ctx: Ctx, user: Pick<AuthUser, "id" | "email">, row: HouseholdInviteRow, now: Date): Household {
+function join(ctx: Ctx, user: Invitee, row: HouseholdInviteRow, now: Date): Household {
   const { db } = ctx;
   db.transaction((tx) => {
     assertNotInHousehold(tx, user.id);
@@ -311,6 +328,7 @@ function join(ctx: Ctx, user: Pick<AuthUser, "id" | "email">, row: HouseholdInvi
     }
     tx.insert(householdMembers).values({ householdId: row.householdId, userId: user.id, joinedAt: now }).run();
   });
+  deleteHouseholdInviteNotifications(ctx, [row.id]);
   publishHouseholdChanged(ctx, row.householdId, [user.id]);
   const joined = db.select({ name: userTable.name, displayName: userTable.displayName }).from(userTable).where(eq(userTable.id, user.id)).get()!;
   const household = db.select({ name: households.name }).from(households).where(eq(households.id, row.householdId)).get();
@@ -320,7 +338,7 @@ function join(ctx: Ctx, user: Pick<AuthUser, "id" | "email">, row: HouseholdInvi
 }
 
 /** The caller has already checked the `confirm` flag in the body */
-export function acceptInviteById(ctx: Ctx, user: Pick<AuthUser, "id" | "email">, inviteId: string, now = new Date()): Household {
+export function acceptInviteById(ctx: Ctx, user: Invitee, inviteId: string, now = new Date()): Household {
   const row = ctx.db.select().from(householdInvites).where(eq(householdInvites.id, inviteId)).get();
   const invite = usableInvite(row, user, now);
   // Only invites aimed at the user are reachable by id; a link invite needs its token
@@ -330,16 +348,17 @@ export function acceptInviteById(ctx: Ctx, user: Pick<AuthUser, "id" | "email">,
   return join(ctx, user, invite, now);
 }
 
-export function acceptInviteByToken(ctx: Ctx, user: Pick<AuthUser, "id" | "email">, token: string, now = new Date()): Household {
+export function acceptInviteByToken(ctx: Ctx, user: Invitee, token: string, now = new Date()): Household {
   return join(ctx, user, usableInvite(findByToken(ctx.db, token), user, now), now);
 }
 
-export function declineInvite(ctx: Ctx, user: Pick<AuthUser, "id" | "email">, inviteId: string, now = new Date()): void {
+export function declineInvite(ctx: Ctx, user: Invitee, inviteId: string, now = new Date()): void {
   const row = ctx.db.select().from(householdInvites).where(eq(householdInvites.id, inviteId)).get();
   const invite = usableInvite(row, user, now);
   if (!invite.targetUserId && !invite.targetEmail) {
     throw notFound();
   }
   ctx.db.update(householdInvites).set({ declinedAt: now }).where(eq(householdInvites.id, invite.id)).run();
+  deleteHouseholdInviteNotifications(ctx, [invite.id]);
   publishInvitesChanged(ctx, user.id);
 }

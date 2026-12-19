@@ -1,7 +1,6 @@
-# Configuration reference (draft)
+# Configuration reference
 
-Started 2026-12-16 as part of the [self-hosting plan](self-hosting-plan.md). Becomes the
-configuration page of the README later.
+Every setting the server reads, with its environment variable and default.
 
 ## How configuration works
 
@@ -14,7 +13,8 @@ configuration page of the README later.
 - **Secrets from files:** any variable can be given as `<NAME>_FILE` pointing to a file (Docker
   secrets), e.g. `RISU_AUTH_SECRET_FILE=/run/secrets/auth_secret`.
 - **Validation:** the file is checked with a zod schema at startup. Unknown keys or wrong values
-  stop the app with a clear message naming the key.
+  stop the app with a clear message naming the key. So does an `auth.initial_admin` that cannot be created. With
+  `restart: unless-stopped` Docker then starts the container again and again; `docker logs <container>` shows why.
 - **What does not belong here:** settings an admin changes while the app runs (registration mode,
   public visibility, categories, labels) are stored in the database and edited in the admin
   screens. The config file only holds things needed to start the server or that must not be
@@ -28,9 +28,9 @@ configuration page of the README later.
 | `server.host` | `RISU_SERVER_HOST` | `0.0.0.0` | Address to bind to |
 | `server.public_url` | `RISU_SERVER_PUBLIC_URL` | - **required** | Full URL users open, e.g. `https://recipes.example.com`. Used for login callbacks, links in emails, invite and reset links, cookies. The app runs at the root of its own (sub)domain; sub-paths are not supported |
 | `server.web_dir` | `RISU_SERVER_WEB_DIR` | empty | Folder with the built web app. When set, the server serves it (with `index.html` for app routes); the Docker image sets it to `/app/web`. Leave empty in development, where Vite serves the web app |
-| `server.trusted_proxies` | `RISU_SERVER_TRUSTED_PROXIES` | empty | IPs or CIDR ranges (IPv4 and IPv6) of reverse proxies whose `X-Forwarded-For` is trusted. Needed for correct rate limiting behind a proxy: the header is only believed when the direct connection comes from one of these, so list the addresses of your proxy, not a broad range that also covers clients. Without it the connection's own address is used |
+| `server.trusted_proxies` | `RISU_SERVER_TRUSTED_PROXIES` | empty | IPs or CIDR ranges (IPv4 and IPv6) of reverse proxies whose `X-Forwarded-For` is trusted. Needed for correct rate limiting behind a proxy: the header is only believed when the direct connection comes from one of these, so list the addresses of your proxy, not a broad range that also covers clients. Without it the connection's own address is used, and the first request that comes with `X-Forwarded-For` logs a warning |
 | `server.timezone` | `TZ` | `UTC` | Time zone for dates, as an IANA name such as `Europe/Berlin` (standard Docker variable). A `TZ` that is not an IANA name, such as the POSIX rule `UTC0`, is ignored with a warning in the log, and the value from `config.yaml` or `UTC` is used |
-| `server.log_level` | `RISU_SERVER_LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error`. Entries below the level are neither printed nor kept for the admin logs page. `debug` adds one line per request (method, route pattern, status, duration) |
+| `server.log_level` | `RISU_SERVER_LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error`. Entries below the level are neither printed nor kept for the admin logs page. `debug` adds one line per request (method, route pattern, status, duration), except the health check and the logs page refreshing itself |
 | `server.log_format` | `RISU_SERVER_LOG_FORMAT` | `text` | `text` prints one readable line per entry (`2026-12-18T09:30:00.000Z INFO  auth Signed in userId=… username=ann`); `json` prints one JSON object per line for log collectors |
 | `server.log_keep_days` | `RISU_SERVER_LOG_KEEP_DAYS` | `14` | How many days of log entries the database keeps for the admin logs page (1 to 365) |
 | `server.log_keep_entries` | `RISU_SERVER_LOG_KEEP_ENTRIES` | `10000` | The most log entries the database keeps; older ones are removed first. `0` keeps none (the console still gets every entry) |
@@ -81,7 +81,7 @@ Later (S3 option): `storage.driver` (`disk` / `s3`), `storage.s3.endpoint`, `buc
 | `auth.session_days` | `RISU_AUTH_SESSION_DAYS` | `30` | How long a login lasts without being used: each day the app is used moves the end, so people who use it at least once in that time stay signed in |
 | `auth.password_login` | `RISU_AUTH_PASSWORD_LOGIN` | `true` | Allow email + password login. Turn off for SSO-only instances (see the note on existing accounts below) |
 | `auth.initial_admin.email` | `RISU_AUTH_INITIAL_ADMIN_EMAIL` | empty | Creates the first admin on first start instead of the setup page |
-| `auth.initial_admin.password` | `RISU_AUTH_INITIAL_ADMIN_PASSWORD` | empty | Password for that admin (use `_FILE`) |
+| `auth.initial_admin.password` | `RISU_AUTH_INITIAL_ADMIN_PASSWORD` | empty | Password for that admin, 8 to 128 characters (use `_FILE`) |
 | `auth.rate_limit.enabled` | `RISU_AUTH_RATE_LIMIT_ENABLED` | `true` | Turns the rate limits on or off (see "Rate limits" below). Does not turn off the password lockout, which is always on |
 | `auth.rate_limit.api_key_per_minute` | `RISU_AUTH_RATE_LIMIT_API_KEY_PER_MINUTE` | `120` | Requests per minute for each API key (REST and MCP). A whole number from 1 to 10000. Raise it for scripts or assistants that make many calls |
 | `auth.rate_limit.uploads_per_10_minutes` | `RISU_AUTH_RATE_LIMIT_UPLOADS_PER_10_MINUTES` | `30` | Photo uploads per user within 10 minutes, counted over recipe covers, step pictures and avatars. A whole number from 1 to 1000 |
@@ -90,14 +90,15 @@ Later (S3 option): `storage.driver` (`disk` / `s3`), `storage.s3.endpoint`, `buc
 
 With `auth.rate_limit.enabled` on, Risu limits per client address sign-in (10 per minute), sign-up (5 per minute),
 2FA codes (10 per minute), password reset requests (5 per 15 minutes, and 3 reset mails per email address per hour),
-the setup route and invite checks; per user photo uploads (`auth.rate_limit.uploads_per_10_minutes`); per API key
+the setup route, invite checks and API keys that do not exist (20 per minute); per user photo uploads (`auth.rate_limit.uploads_per_10_minutes`); per API key
 requests (`auth.rate_limit.api_key_per_minute`); per household 20 invites per day. Only those two can be changed,
 every other limit is fixed. Over a limit the answer is `429` with a `Retry-After` header (seconds until the limit's
 window ends). Counters live in the database.
 
 **The password lockout is always on**, whatever `auth.rate_limit.enabled` says: 10 wrong passwords for one email
-address within 15 minutes (sign-in or change password, from any client address) pause password checks for that
-address for 15 minutes (`429` with code `PASSWORD_LOCKED`, even with the right password). It protects accounts
+address within 15 minutes (any password check: sign-in, change password or email, unlinking a provider, 2FA settings
+and deleting the account, from any client address) pause password checks for that address for 15 minutes (`429` with
+code `PASSWORD_LOCKED`, even with the right password). A password reset (or `reset-admin`) lifts it. It protects accounts
 against guessing rather than the server against load, so turning the rate limits off (for example behind a proxy
 that limits on its own) does not open accounts to unlimited guesses.
 
@@ -115,7 +116,7 @@ Configured in the file as a list. As environment variables, one numbered set per
 | `client_secret` | - required | Use `_FILE` |
 | `scopes` | `openid email profile` | |
 | `allow_sign_up` | `false` | Create accounts for unknown users who log in through this provider, whatever the instance's registration mode. When `false`, the registration mode decides: `open` lets them in, `invite` needs an invite, `closed` refuses |
-| `trust_email` | `false` | Link a login through this provider to an existing account with the same email (the account's email must be verified). Only turn it on for a provider that checks its users' email addresses: anyone who can get an account with your email there can then sign in as you. When `false`, people link the provider themselves while signed in (security page) |
+| `trust_email` | `false` | Link a login through this provider to an existing account with the same email (the account's email must be verified, and the provider must send `email_verified: true`). Only turn it on for a provider that checks its users' email addresses: anyone who can get an account with your email there can then sign in as you. When `false`, people link the provider themselves while signed in (security page) |
 | `admin_group` | empty | Optional: users whose `groups` claim contains this name become admin at every login, and lose admin when they are not in it any more (the last admin is never demoted). Add `groups` to `scopes` if the provider needs it; a login without a `groups` claim changes nothing. When unset, roles are only managed in the app |
 | `icon` | empty | Optional icon for the button |
 
@@ -126,7 +127,7 @@ How logins through a provider behave:
   request; it is carried through the login and used up when the account is created (an invite for an email address only
   fits that address).
 - With `trust_email: true`, a person who is already known by email is linked to their account and signed in, if the account's
-  email is verified. Otherwise (the default, and for accounts created with a password on an instance without SMTP, which are not
+  email is verified and the provider says it verified the address (`email_verified` claim `true`). Otherwise (the default, and for accounts created with a password on an instance without SMTP, which are not
   verified) the login is refused and those users link the provider while signed in (security page) instead.
 - 2FA is not asked for after an OIDC login: the provider is trusted to handle it.
 - SSO-only (`auth.password_login: false`) with existing password accounts: those people can only come in through a provider
@@ -173,11 +174,11 @@ screens.
 | Key | Env | Default | Description |
 |---|---|---|---|
 | `defaults.instance_name` | `RISU_DEFAULTS_INSTANCE_NAME` | `Risu` | Name shown in the header and emails |
-| `defaults.language` | `RISU_DEFAULTS_LANGUAGE` | `en` | Language for new users and logged-out visitors, and of the default categories and labels a fresh instance starts with (English or German). Changing the language later renames the defaults nobody renamed |
+| `defaults.language` | `RISU_DEFAULTS_LANGUAGE` | `en` | Language for new users and logged-out visitors, and of the default categories and labels a fresh instance starts with: `en` (English) or `de` (German); other values are a configuration error. Changing the language later renames the defaults nobody renamed |
 | `defaults.registration` | `RISU_DEFAULTS_REGISTRATION` | `invite` | `open`, `invite` or `closed` |
 | `defaults.public_content` | `RISU_DEFAULTS_PUBLIC_CONTENT` | `false` | Logged-out visitors see public recipes, profiles and collections |
 
-## Integrations (later phases)
+## Integrations
 
 | Key | Env | Default | Description |
 |---|---|---|---|

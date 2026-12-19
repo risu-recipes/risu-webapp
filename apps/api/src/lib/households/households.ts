@@ -7,6 +7,7 @@ import { and, asc, eq, gt, isNull, ne } from "drizzle-orm";
 import { householdInvites, householdMembers, households, shoppingLists, user as userTable } from "../../db/schema";
 import { CodedHttpException } from "../http/errors";
 import { deleteMealPlansOf } from "../mealPlan/plans";
+import { deleteHouseholdInviteNotifications } from "../notifications/notifications";
 import { householdIdOf } from "../recipes/permissions";
 import { publishHouseholdChanged } from "./householdEvents";
 
@@ -71,12 +72,32 @@ export function requireManagedHousehold(db: Db, userId: string): HouseholdRow {
   return row;
 }
 
-/** An open invite stops working when its creator no longer manages the household */
-export function revokeOpenInvitesBy(db: Pick<Db, "update">, householdId: string, userId: string, now = new Date()): void {
-  db.update(householdInvites)
+/** An open invite stops working when its creator no longer manages the household; answers the ids of the revoked invites */
+export function revokeOpenInvitesBy(db: Pick<Db, "update">, householdId: string, userId: string, now = new Date()): string[] {
+  return db
+    .update(householdInvites)
     .set({ revokedAt: now })
     .where(and(eq(householdInvites.householdId, householdId), eq(householdInvites.createdBy, userId), isOpenInvite(now)))
-    .run();
+    .returning({ id: householdInvites.id })
+    .all()
+    .map((row) => row.id);
+}
+
+/** Ids of the open invites a user created, in any household, read before they go with the user or the household */
+export function openInviteIdsBy(db: Pick<Db, "select">, userId: string, now = new Date()): string[] {
+  return db
+    .select({ id: householdInvites.id })
+    .from(householdInvites)
+    .where(and(eq(householdInvites.createdBy, userId), isOpenInvite(now)))
+    .all()
+    .map((row) => row.id);
+}
+
+/** Deletes a household that has no members left, with its shopping list and meal plan (invites and memberships cascade) */
+export function deleteEmptyHousehold(tx: Pick<Db, "delete">, householdId: string): void {
+  tx.delete(shoppingLists).where(and(eq(shoppingLists.ownerType, "household"), eq(shoppingLists.ownerId, householdId))).run();
+  deleteMealPlansOf(tx, "household", householdId);
+  tx.delete(households).where(eq(households.id, householdId)).run();
 }
 
 export function isOpenInvite(now: Date) {
@@ -113,19 +134,22 @@ export function updateHousehold(ctx: Ctx, userId: string, patch: z.output<typeof
   return toHousehold(db, row, userId);
 }
 
-/** Drops the membership; the last member takes the household (and its shopping list) with them */
+/**
+ * Drops the membership; the last member takes the household (and its shopping list) with them. Only the manager
+ * creates invites, and a manager is never removed while others stay, so only the last one leaves open invites behind.
+ */
 function removeMembership(ctx: Ctx, household: HouseholdRow, memberId: string): void {
-  ctx.db.transaction((tx) => {
+  const goneInvites = ctx.db.transaction((tx) => {
     tx.delete(householdMembers).where(eq(householdMembers.userId, memberId)).run();
     const remaining = tx.select({ userId: householdMembers.userId }).from(householdMembers).where(eq(householdMembers.householdId, household.id)).get();
     if (remaining) {
-      revokeOpenInvitesBy(tx, household.id, memberId);
-    } else {
-      tx.delete(shoppingLists).where(and(eq(shoppingLists.ownerType, "household"), eq(shoppingLists.ownerId, household.id))).run();
-      deleteMealPlansOf(tx, "household", household.id);
-      tx.delete(households).where(eq(households.id, household.id)).run();
+      return [];
     }
+    const open = openInviteIdsBy(tx, memberId);
+    deleteEmptyHousehold(tx, household.id);
+    return open;
   });
+  deleteHouseholdInviteNotifications(ctx, goneInvites);
   publishHouseholdChanged(ctx, household.id, [memberId]);
   // Their open connections still listen to the household; they reconnect without it
   ctx.live.hub.closeUser(memberId);
@@ -161,10 +185,11 @@ export function handOverManager(ctx: Ctx, managerId: string, memberId: string): 
   if (memberId === managerId || householdIdOf(db, memberId) !== household.id) {
     throw new CodedHttpException(404, "not_found", "Member not found");
   }
-  db.transaction((tx) => {
+  const revoked = db.transaction((tx) => {
     tx.update(households).set({ managerUserId: memberId }).where(eq(households.id, household.id)).run();
-    revokeOpenInvitesBy(tx, household.id, managerId);
+    return revokeOpenInvitesBy(tx, household.id, managerId);
   });
+  deleteHouseholdInviteNotifications(ctx, revoked);
   publishHouseholdChanged(ctx, household.id);
   return toHousehold(db, { ...household, managerUserId: memberId }, managerId);
 }

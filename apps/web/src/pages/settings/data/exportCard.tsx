@@ -16,7 +16,7 @@ export const ExportCard: FC = () => {
       <p className="hint">{t("data.exportText")}</p>
       <Button variant="primary" fullWidth isPending={isPending} onPress={() => void run(exportMyData, { failure: t("data.exportFailed") })}>
         <Download />
-        {isPending ? t("data.exporting") : t("data.export")}
+        {t("data.export")}
       </Button>
     </Card>
   );

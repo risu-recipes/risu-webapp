@@ -21,7 +21,10 @@ const mocks = vi.hoisted(() => ({
   saveCollection: vi.fn(),
   unsaveCollection: vi.fn(),
   createReport: vi.fn(),
+  toast: { success: vi.fn(), danger: vi.fn() },
 }));
+
+vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: mocks.toast }));
 
 vi.mock("../../../contexts/authContext", () => ({ useAuth: () => ({ user: mocks.user }) }));
 vi.mock("../../../hooks/useCategories", () => ({ useCategories: () => [] }));
@@ -86,6 +89,16 @@ describe("collection page", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Options for Soup" }));
     await userEvent.click(await screen.findByRole("menuitem", { name: "Move down" }));
     expect(mocks.reorderCollection).toHaveBeenCalledWith("c1", ["r2", "r1", "gone"]);
+  });
+
+  it("says the collection changed elsewhere when a move is refused, and loads it again", async () => {
+    mocks.reorderCollection.mockRejectedValue(new ApiRequestError(400, undefined, "Bad request"));
+    renderPage();
+    await userEvent.click(await screen.findByRole("button", { name: "Options for Soup" }));
+    const loads = mocks.getCollection.mock.calls.length;
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Move down" }));
+    await waitFor(() => expect(mocks.toast.danger).toHaveBeenCalledWith("The collection changed somewhere else. It is up to date now, try again."));
+    await waitFor(() => expect(mocks.getCollection.mock.calls.length).toBeGreaterThan(loads));
   });
 
   it("removes a recipe, and an entry that is no longer available", async () => {

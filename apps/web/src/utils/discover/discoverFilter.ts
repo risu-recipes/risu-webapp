@@ -15,8 +15,6 @@ export interface DiscoverFilter {
   sort: Exclude<DiscoverSort, "relevance"> | undefined;
 }
 
-export const DEFAULT_DISCOVER_FILTER: DiscoverFilter = { view: "recipes", search: "", language: undefined, category: undefined, sort: undefined };
-
 export function parseDiscoverFilter(params: URLSearchParams): DiscoverFilter {
   const sort = params.get("sort");
   const language = params.get("language");

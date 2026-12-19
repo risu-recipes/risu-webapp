@@ -4,6 +4,7 @@ import { Download, Lock } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { ErrorState } from "../../../components/errorState/errorState";
 import { SectionLoading } from "../../../components/loading/sectionLoading";
+import { Pager } from "../../../components/pager/pager";
 import { SubPage } from "../../../components/subPage/subPage";
 import { useToastAction } from "../../../hooks/useToastAction";
 import { LogFilters } from "./logFilters";
@@ -60,17 +61,7 @@ export const Logs: FC = () => {
         </Card>
       )}
 
-      {pages > 1 && (
-        <div className="flex items-center justify-between gap-2">
-          <Button variant="secondary" isDisabled={page <= 1} onPress={() => setPage(page - 1)}>
-            {t("users.previous")}
-          </Button>
-          <span className="hint">{t("users.page", { page, pages })}</span>
-          <Button variant="secondary" isDisabled={page >= pages} onPress={() => setPage(page + 1)}>
-            {t("users.next")}
-          </Button>
-        </div>
-      )}
+      <Pager page={page} pages={pages} onPage={setPage} />
 
       <p className="hint flex items-center gap-2 px-1">
         <Lock className="size-4 shrink-0" aria-hidden />

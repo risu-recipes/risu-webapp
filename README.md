@@ -92,7 +92,7 @@ docker exec <container> reset-admin you@example.com --disable-2fa-only
 docker exec <container> reset-admin --make-admin you@example.com     # promote an existing account and lift a ban, for when no admin can sign in
 ```
 
-The command refuses to run while the database needs a migration: start the app once first.
+The command refuses to run while the database needs a migration: start the app once first. Every change it makes is recorded in the admin log (the "admin" area on the logs page).
 
 ## Reverse proxy
 
@@ -122,7 +122,7 @@ networks:
 ```
 
 If the proxy runs as a container in the same compose project instead, do not publish port 3000 at all, point the proxy at
-`recipes:3000` and trust the proxy container's address (give it a fixed `ipv4_address`).
+`risu:3000` and trust the proxy container's address (give it a fixed `ipv4_address`).
 
 Caddy (buffering of event streams is off by default):
 
@@ -183,7 +183,7 @@ server {
 - **Where the files are:** with the named volume from the compose file, the data folder is
   `/var/lib/docker/volumes/<project>_risu-data/_data` on the host (`<project>` is the folder of your `compose.yaml`;
   `docker volume inspect <project>_risu-data` shows the path). It is only readable by root there. Without root,
-  `docker compose cp recipes:/data/backups ./backups` copies the backups out of the running container.
+  `docker compose cp risu:/data/backups ./backups` copies the backups out of the running container.
 - **Each person can export their own data** as JSON in Settings > Data.
 
 ### Restore

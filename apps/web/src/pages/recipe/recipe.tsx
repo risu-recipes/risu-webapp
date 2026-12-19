@@ -12,6 +12,7 @@ import { PageLoading } from "../../components/loading/pageLoading";
 import { PrivateRecipe } from "../../components/privateRecipe/privateRecipe";
 import { useAuth } from "../../contexts/authContext";
 import { RecipePageContext } from "../../contexts/recipePageContext";
+import { useBack } from "../../hooks/useBack";
 import { useRecipe } from "../../hooks/useRecipe";
 import { useStepProgress } from "../../hooks/useStepProgress";
 import { ownerName } from "../../utils/ownerName";
@@ -29,6 +30,7 @@ export const RecipeView: FC = () => {
   const { t } = useTranslation("recipe");
   const { id = "" } = useParams();
   const navigate = useNavigate();
+  const back = useBack("/");
   const [searchParams] = useSearchParams();
   const { user } = useAuth();
   const { recipe, isLoading, error, retry, reload } = useRecipe(id);
@@ -42,12 +44,12 @@ export const RecipeView: FC = () => {
   const handleDelete = useCallback(async () => {
     try {
       await deleteRecipe(id);
-      navigate("/");
+      back();
     } catch (error) {
       console.error(error);
       toast.danger(t("deleteFailed"));
     }
-  }, [id, navigate, t]);
+  }, [id, back, t]);
 
   if (isLoading) {
     return <PageLoading />;

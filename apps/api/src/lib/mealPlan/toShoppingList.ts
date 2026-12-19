@@ -4,8 +4,8 @@ import type { RecipeRow } from "../../db/schema";
 import { maxMultiplier } from "@risu/shared/shopping";
 import { inArray } from "drizzle-orm";
 import { recipes } from "../../db/schema";
-import { canRead } from "../recipes/permissions";
-import { addRecipes, getShoppingList } from "../shopping/shoppingList";
+import { readerFor } from "../recipes/permissions";
+import { addRecipes, buyableIngredients, getShoppingList } from "../shopping/shoppingList";
 import { entryRowsIn } from "./entries";
 import { planFor } from "./plans";
 
@@ -26,11 +26,12 @@ export function addRangeToShoppingList(ctx: Ctx, userId: string, input: PlanToLi
 
   const skipped: PlanToListResult["skipped"] = [];
   const totals = new Map<string, number>();
+  const canRead = readerFor(ctx, { id: userId });
   for (const row of rows) {
     const recipe = row.recipeId ? found.get(row.recipeId) : undefined;
     if (row.recipeId === null) {
       skipped.push({ entryId: row.id, date: row.date, title: row.title, reason: "manual" });
-    } else if (!recipe || !canRead(ctx, { id: userId }, recipe)) {
+    } else if (!recipe || !canRead(recipe)) {
       skipped.push({ entryId: row.id, date: row.date, title: row.title, reason: "unavailable" });
     } else {
       totals.set(recipe.id, (totals.get(recipe.id) ?? 0) + (row.servings ?? recipe.amountsTo.amount));
@@ -50,7 +51,7 @@ export function addRangeToShoppingList(ctx: Ctx, userId: string, input: PlanToLi
     title: recipe.title,
     servings,
     amountMultiplier,
-    ingredientCount: recipe.ingredientCategories.reduce((count, group) => count + group.ingredients.length, 0),
+    ingredientCount: buyableIngredients(recipe).length,
   }));
   return { list, added, skipped };
 }

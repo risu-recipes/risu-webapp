@@ -2,71 +2,43 @@ import type { RecipeOverview } from "../../models/recipe";
 import { shownRating } from "./library";
 import { getTotalTime } from "./recipeHelpers";
 
-export enum RecipeSortTypes {
-  id = "id",
-  createdOn = "createdOn",
-  title = "title",
-  difficulty = "difficulty",
-  rating = "rating",
-  prepTime = "prepTime",
-  cookingTime = "cookingTime",
-  totalTime = "totalTime"
-}
+/** The sorts of the own library; `createdOn` is the name links carry */
+export const RECIPE_SORT_TYPES = ["createdOn", "title", "difficulty", "rating", "prepTime", "cookingTime", "totalTime"] as const;
 
-/** The recipe field each sort type reads; `createdOn` is kept as the name in links */
-const SORT_FIELDS = {
-  [RecipeSortTypes.id]: "id",
-  [RecipeSortTypes.createdOn]: "createdAt",
-  [RecipeSortTypes.title]: "title",
-  [RecipeSortTypes.difficulty]: "difficulty",
-  [RecipeSortTypes.rating]: "rating",
-  [RecipeSortTypes.prepTime]: "prepTime",
-  [RecipeSortTypes.cookingTime]: "cookingTime",
-  [RecipeSortTypes.totalTime]: "totalTime",
-} as const satisfies Record<RecipeSortTypes, keyof RecipeOverview>;
+export type RecipeSortType = (typeof RECIPE_SORT_TYPES)[number];
 
 export interface SortConfig {
-  type: RecipeSortTypes;
+  type: RecipeSortType;
+  /** true for ascending */
   direction: boolean;
 }
 
-export function sortRecipesByType(
-  recipeA: RecipeOverview,
-  recipeB: RecipeOverview,
-  sortConfig: SortConfig,
-  viewerId?: string
-): number {
-  let valueA;
-  let valueB;
-  if (sortConfig.type === RecipeSortTypes.totalTime) {
-    valueA = getTotalTime(recipeA);
-    valueB = getTotalTime(recipeB);
-  } else if (sortConfig.type === RecipeSortTypes.rating) {
-    // What the card shows: the own rating on own recipes, the community's on others'
-    valueA = shownRating(recipeA, viewerId) ?? 0;
-    valueB = shownRating(recipeB, viewerId) ?? 0;
-  } else {
-    const field = SORT_FIELDS[sortConfig.type];
-    valueA = recipeA[field] ?? 0;
-    valueB = recipeB[field] ?? 0;
-  }
-  const dir = sortConfig.direction ? 1 : -1;
+type Compare = (a: RecipeOverview, b: RecipeOverview, viewerId?: string) => number;
 
-  if (valueA === undefined || valueB === undefined) {
-    return 0; // If either of the values is undefined, consider them equal
-  }
+const byNumber = (value: (recipe: RecipeOverview, viewerId?: string) => number): Compare =>
+  (a, b, viewerId) => value(a, viewerId) - value(b, viewerId);
 
-  if (sortConfig.type === RecipeSortTypes.createdOn) {
-    // If both values are Date objects, compare them directly
-    return (new Date(valueA).getTime() - new Date(valueB).getTime()) * dir;
-  } else if (typeof valueA === "string" && typeof valueB === "string") {
-    // If both values are strings, do a string comparison
-    return valueA.localeCompare(valueB) * dir;
-  } else if (typeof valueA === "number" && typeof valueB === "number") {
-    // If both values are numbers, do a numeric comparison
-    return (valueA - valueB) * dir;
-  } else {
-    // If types are different, prioritize strings over numbers
-    return (typeof valueA === "string" ? -1 : 1) * dir;
-  }
+/** Sorts whose 0 means "not set": those recipes go last in both directions, as nothing is known about them */
+const ZERO_IS_UNSET: Partial<Record<RecipeSortType, (recipe: RecipeOverview) => number>> = {
+  difficulty: (recipe) => recipe.difficulty,
+  prepTime: (recipe) => recipe.prepTime,
+  cookingTime: (recipe) => recipe.cookingTime,
+  totalTime: getTotalTime,
+};
+
+const COMPARE: Record<RecipeSortType, Compare> = {
+  createdOn: byNumber((recipe) => Date.parse(recipe.createdAt)),
+  title: (a, b) => a.title.localeCompare(b.title),
+  difficulty: byNumber((recipe) => recipe.difficulty),
+  // What the card shows: the own rating on own recipes, the community's on others'
+  rating: byNumber((recipe, viewerId) => shownRating(recipe, viewerId) ?? 0),
+  prepTime: byNumber((recipe) => recipe.prepTime),
+  cookingTime: byNumber((recipe) => recipe.cookingTime),
+  totalTime: byNumber(getTotalTime),
+};
+
+export function sortRecipesByType(a: RecipeOverview, b: RecipeOverview, sort: SortConfig, viewerId?: string): number {
+  const value = ZERO_IS_UNSET[sort.type];
+  if (value && (value(a) === 0) !== (value(b) === 0)) return value(a) === 0 ? 1 : -1;
+  return COMPARE[sort.type](a, b, viewerId) * (sort.direction ? 1 : -1);
 }

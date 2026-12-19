@@ -7,7 +7,7 @@ import { and, asc, eq, exists, inArray, or } from "drizzle-orm";
 import { collectionRecipes, collections, householdMembers, recipes, savedCollections, user as userTable } from "../../db/schema";
 import { deletedUserId } from "../auth/deletedUser";
 import { notBannedNow } from "../auth/permissions";
-import { canRead, householdIdOf } from "../recipes/permissions";
+import { householdIdOf, readerFor } from "../recipes/permissions";
 import { imageInfoFor } from "../recipes/recipeImages";
 import { summariesFor } from "../recipes/recipes";
 import { ownerOf } from "../users/owners";
@@ -30,26 +30,15 @@ export function entryIds(db: Db, collectionId: string): string[] {
     .map((row) => row.recipeId);
 }
 
-/** Of the given owners, those who are not banned now (the "deleted user" placeholder counts as active) */
-function activeOwnersOf(db: Db, ownerIds: string[]): Set<string> {
-  if (ownerIds.length === 0) {
-    return new Set();
-  }
-  const active = db.select({ id: userTable.id }).from(userTable).where(and(inArray(userTable.id, ownerIds), or(notBannedNow(), eq(userTable.id, deletedUserId)))).all();
-  return new Set(active.map((row) => row.id));
-}
-
 /**
  * The entries the viewer may open, in order. Private recipes of others never count or show, and neither do public
- * recipes of banned owners, which public listings leave out too
+ * recipes of banned owners (see `readerFor`)
  */
 function readableEntries(ctx: Ctx, viewer: Viewer, collectionId: string): { ids: string[]; unavailable: string[]; rows: Map<string, RecipeRow> } {
   const all = entryIds(ctx.db, collectionId);
   const rows = new Map(all.length === 0 ? [] : ctx.db.select().from(recipes).where(inArray(recipes.id, all)).all().map((row) => [row.id, row]));
-  const others = [...rows.values()].filter((row) => row.visibility === "public" && row.ownerId !== viewer?.id);
-  const active = activeOwnersOf(ctx.db, [...new Set(others.map((row) => row.ownerId))]);
-  const shown = (row: RecipeRow) => canRead(ctx, viewer, row) && (row.visibility !== "public" || row.ownerId === viewer?.id || active.has(row.ownerId));
-  const ids = all.filter((id) => shown(rows.get(id)!));
+  const canRead = readerFor(ctx, viewer);
+  const ids = all.filter((id) => canRead(rows.get(id)!));
   const open = new Set(ids);
   return { ids, unavailable: all.filter((id) => !open.has(id)), rows };
 }

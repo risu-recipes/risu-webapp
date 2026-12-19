@@ -167,6 +167,7 @@ describe("users", () => {
   it("deletes a user only after the email is typed", async () => {
     renderUsers();
     fireEvent.click(await screen.findByRole("option", { name: /Leo/ }));
+    expect(screen.getAllByText(/Leo's private and household recipes are deleted, also for the household/).length).toBeGreaterThan(0);
     fireEvent.click(await screen.findByRole("button", { name: "Delete Leo" }));
     const confirm = await screen.findByRole("button", { name: "Delete" });
     expect(confirm.hasAttribute("disabled")).toBe(true);

@@ -1,5 +1,4 @@
 import type { FC } from "react";
-import { linkVariants } from "@heroui/react";
 import { Trans, useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router";
 import { AuthNotice } from "../../components/authNotice/authNotice";
@@ -46,7 +45,7 @@ export const Register: FC = () => {
       text={isInvite ? t("register.inviteText") : t("register.openText")}
       footer={(
         <p>
-          <Trans t={t} i18nKey="register.hasAccount" components={{ goto: <Link to="/login" className={linkVariants().base()} /> }} />
+          <Trans t={t} i18nKey="register.hasAccount" components={{ goto: <Link to="/login" className="text-link" /> }} />
         </p>
       )}
     >

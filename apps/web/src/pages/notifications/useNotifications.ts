@@ -14,11 +14,19 @@ import { useAuth } from "../../contexts/authContext";
 import { useLive } from "../../contexts/liveContext";
 import { useAsync } from "../../hooks/useAsync";
 import { useToastAction } from "../../hooks/useToastAction";
+import { i18n } from "../../i18n/i18n";
 import { householdErrorMessage } from "../../utils/household/householdErrorMessage";
 import { mergeNotificationPages } from "../../utils/notifications/notificationPages";
 import { toRecipeInput } from "../../utils/recipeUtils/recipeInput";
 
 export const PAGE_SIZE = 25;
+
+/** A 404 on an invite answer: the invite was withdrawn, expired or answered elsewhere */
+const isInviteGone = (error: unknown) => isApiRequestError(error) && error.status === 404;
+
+/** Invite answers fail with household codes that have their own messages; a gone invite says so plainly */
+const inviteErrorMessage = (error: unknown, fallback: string) =>
+  isInviteGone(error) ? i18n.t("notifications:inviteGone") : householdErrorMessage(error, fallback);
 
 /** The first `count` pages, merged; reloading them all keeps what is shown in step after a change */
 async function loadPages(count: number) {
@@ -36,8 +44,7 @@ export function useNotifications() {
   const pagesRef = useRef(1);
   const [version, setVersion] = useState(0);
   const general = useToastAction();
-  // Invite answers fail with household codes (already in a household, invite gone) that have their own messages
-  const household = useToastAction(householdErrorMessage);
+  const household = useToastAction(inviteErrorMessage);
   const load = useCallback(() => loadPages(pagesRef.current), []);
   // Every part only grows, so the sum changes whenever one of them does
   const { data, error, retry } = useAsync(load, liveVersion + version + pages);
@@ -68,12 +75,19 @@ export function useNotifications() {
     makePublic: (notification: Extract<Notification, { kind: "public_request" }>) =>
       act(async () => {
         const recipe = await getRecipe(notification.data.recipeId);
-        await updateRecipe(recipe.id, { ...toRecipeInput(recipe), visibility: "public" });
+        // Refused if the recipe changed since it was read, so an edit made in between is not overwritten
+        await updateRecipe(recipe.id, { ...toRecipeInput(recipe), visibility: "public" }, recipe.updatedAt);
         await deleteNotification(notification.id);
       }, t("madePublic", { title: notification.data.title })),
     accept: (notification: Extract<Notification, { kind: "household_invite" }>) =>
       act(async () => {
-        await acceptInvite(notification.data.inviteId);
+        try {
+          await acceptInvite(notification.data.inviteId);
+        } catch (acceptError) {
+          // Nothing left to accept: the row goes, and the toast says why
+          if (isInviteGone(acceptError)) await deleteNotification(notification.id).then(reload, console.error);
+          throw acceptError;
+        }
         // The household changes what the shopping list and the plan show
         await refresh();
         // Joined either way; a notification that stays can still be deleted by hand
@@ -84,8 +98,8 @@ export function useNotifications() {
         try {
           await declineInvite(notification.data.inviteId);
         } catch (declineError) {
-          // A 404 means the invite is gone (withdrawn, expired or answered elsewhere): nothing left to decline
-          if (!(isApiRequestError(declineError) && declineError.status === 404)) throw declineError;
+          // Nothing left to decline
+          if (!isInviteGone(declineError)) throw declineError;
         }
         await deleteNotification(notification.id);
       }, undefined, household.run),

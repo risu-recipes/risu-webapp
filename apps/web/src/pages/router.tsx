@@ -4,6 +4,7 @@ import { createBrowserRouter, createRoutesFromElements, Navigate, Route } from "
 import { RouterProvider } from "react-router/dom";
 import { AppShell, TabLayout } from "../components/layouts/appShell";
 import { NotFound } from "../components/notFound/notFound";
+import { RouteError } from "../components/routeError/routeError";
 import { HomeStart } from "./collections/homeStart";
 import { lazyPage, preloadPagesWhenIdle } from "./lazyPage";
 import { MealPlan } from "./mealPlan/mealPlan";
@@ -52,57 +53,60 @@ const TwoFactor = lazyPage(() => import("./twoFactor/twoFactor"), "TwoFactor");
 
 // A data router, so pages can use `useBlocker` (the recipe editor asks before leaving with unsaved changes)
 const routes = createRoutesFromElements(
-  <Route element={<AppShell />}>
-    <Route element={<TabLayout />}>
-      <Route path="/" element={<HomeStart />} />
-      <Route path="/discover" element={<Discover />} />
-      <Route path="/meal-plan" element={<MealPlan />} />
-      <Route path="/shopping-list" element={<ShoppingList />} />
-      <Route path="/settings" element={<Settings />} />
-      <Route path="/notifications" element={<Notifications />} />
+  <Route element={<AppShell />} errorElement={<RouteError />}>
+    {/* A page that fails shows its error inside the app's frame */}
+    <Route errorElement={<RouteError />}>
+      <Route element={<TabLayout />}>
+        <Route path="/" element={<HomeStart />} />
+        <Route path="/discover" element={<Discover />} />
+        <Route path="/meal-plan" element={<MealPlan />} />
+        <Route path="/shopping-list" element={<ShoppingList />} />
+        <Route path="/settings" element={<Settings />} />
+        <Route path="/notifications" element={<Notifications />} />
+      </Route>
+      <Route path="/meal-plan/rules" element={<Rules />} />
+      <Route path="/meal-plan/rules/new" element={<RuleEdit />} />
+      <Route path="/meal-plan/rules/:id" element={<RuleEdit />} />
+      <Route path="/meal-plan/settings" element={<PlanSettings />} />
+      <Route path="/settings/profile" element={<Profile />} />
+      <Route path="/settings/household" element={<HouseholdPage />} />
+      <Route path="/settings/security" element={<Security />} />
+      <Route path="/settings/security/two-factor" element={<TwoFactorSetup />} />
+      <Route path="/settings/data" element={<Data />} />
+      <Route path="/settings/notifications" element={<NotificationSettings />} />
+      <Route path="/settings/shared-links" element={<SharedLinks />} />
+      <Route path="/settings/api-keys" element={<ApiKeys />} />
+      <Route path="/settings/webhooks" element={<Webhooks />} />
+      <Route path="/settings/mcp" element={<Mcp />} />
+      <Route path="/s/:token" element={<SharedRecipe />} />
+      <Route path="/admin" element={<Admin />} />
+      <Route path="/admin/users" element={<Users />} />
+      <Route path="/admin/invites" element={<Invites />} />
+      <Route path="/admin/categories" element={<AdminCategories />} />
+      <Route path="/admin/labels" element={<AdminLabels />} />
+      <Route path="/admin/reports" element={<AdminReports />} />
+      <Route path="/admin/backups" element={<AdminBackups />} />
+      <Route path="/admin/logs" element={<AdminLogs />} />
+      <Route path="/admin/settings" element={<AdminSettings />} />
+      <Route path="/household/join" element={<HouseholdJoin />} />
+      <Route path="/u/:username" element={<UserProfilePage />} />
+      <Route path="/collections" element={<Navigate to="/?view=collections" replace />} />
+      <Route path="/collections/:id" element={<CollectionPage />} />
+      <Route path="/recipe/:id" element={<RecipeView />} />
+      <Route path="/recipe/:id/cook" element={<Cook />} />
+      <Route path="/add-recipe" element={<AddRecipe />} />
+      <Route path="/edit/:id" element={<AddRecipe />} />
+      <Route path="/categories" element={<Navigate to="/admin/categories" replace />} />
+      <Route path="/login" element={<Login />} />
+      <Route path="/login/2fa" element={<TwoFactor />} />
+      <Route path="/register" element={<Register />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/reset-password/:token" element={<ResetPassword />} />
+      <Route path="/setup" element={<Setup />} />
+      <Route path="/connect" element={<Connect />} />
+      <Route path="/connect/error" element={<ConnectErrorPage />} />
+      <Route path="*" element={<NotFound />} />
     </Route>
-    <Route path="/meal-plan/rules" element={<Rules />} />
-    <Route path="/meal-plan/rules/new" element={<RuleEdit />} />
-    <Route path="/meal-plan/rules/:id" element={<RuleEdit />} />
-    <Route path="/meal-plan/settings" element={<PlanSettings />} />
-    <Route path="/settings/profile" element={<Profile />} />
-    <Route path="/settings/household" element={<HouseholdPage />} />
-    <Route path="/settings/security" element={<Security />} />
-    <Route path="/settings/security/two-factor" element={<TwoFactorSetup />} />
-    <Route path="/settings/data" element={<Data />} />
-    <Route path="/settings/notifications" element={<NotificationSettings />} />
-    <Route path="/settings/shared-links" element={<SharedLinks />} />
-    <Route path="/settings/api-keys" element={<ApiKeys />} />
-    <Route path="/settings/webhooks" element={<Webhooks />} />
-    <Route path="/settings/mcp" element={<Mcp />} />
-    <Route path="/s/:token" element={<SharedRecipe />} />
-    <Route path="/admin" element={<Admin />} />
-    <Route path="/admin/users" element={<Users />} />
-    <Route path="/admin/invites" element={<Invites />} />
-    <Route path="/admin/categories" element={<AdminCategories />} />
-    <Route path="/admin/labels" element={<AdminLabels />} />
-    <Route path="/admin/reports" element={<AdminReports />} />
-    <Route path="/admin/backups" element={<AdminBackups />} />
-    <Route path="/admin/logs" element={<AdminLogs />} />
-    <Route path="/admin/settings" element={<AdminSettings />} />
-    <Route path="/household/join" element={<HouseholdJoin />} />
-    <Route path="/u/:username" element={<UserProfilePage />} />
-    <Route path="/collections" element={<Navigate to="/?view=collections" replace />} />
-    <Route path="/collections/:id" element={<CollectionPage />} />
-    <Route path="/recipe/:id" element={<RecipeView />} />
-    <Route path="/recipe/:id/cook" element={<Cook />} />
-    <Route path="/add-recipe" element={<AddRecipe />} />
-    <Route path="/edit/:id" element={<AddRecipe />} />
-    <Route path="/categories" element={<Navigate to="/admin/categories" replace />} />
-    <Route path="/login" element={<Login />} />
-    <Route path="/login/2fa" element={<TwoFactor />} />
-    <Route path="/register" element={<Register />} />
-    <Route path="/forgot-password" element={<ForgotPassword />} />
-    <Route path="/reset-password/:token" element={<ResetPassword />} />
-    <Route path="/setup" element={<Setup />} />
-    <Route path="/connect" element={<Connect />} />
-    <Route path="/connect/error" element={<ConnectErrorPage />} />
-    <Route path="*" element={<NotFound />} />
   </Route>
 );
 

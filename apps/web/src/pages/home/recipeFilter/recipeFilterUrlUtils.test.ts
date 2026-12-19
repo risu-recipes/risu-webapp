@@ -1,8 +1,8 @@
+import type { SortConfig } from "../../../utils/recipeUtils/sortUtils";
 import type {
   RecipeFilterData,
 } from "./recipeFilterUrlUtils";
 import { describe, expect, it } from "vitest";
-import { RecipeSortTypes } from "../../../utils/recipeUtils/sortUtils";
 import {
   DEFAULT_FILTER,
   DEFAULT_SORT,
@@ -80,16 +80,20 @@ describe("parseSortFromSearchParams", () => {
 
   it("reads type and order", () => {
     expect(parseSortFromSearchParams(params("sort=title&order=asc"))).toEqual({
-      type: RecipeSortTypes.title,
+      type: "title",
       direction: true,
     });
   });
 
   it("falls back to the default type for an unknown sort and treats other orders as descending", () => {
     expect(parseSortFromSearchParams(params("sort=banana&order=up"))).toEqual({
-      type: RecipeSortTypes.createdOn,
+      type: "createdOn",
       direction: false,
     });
+  });
+
+  it("treats an old link sorted by id like any unknown sort", () => {
+    expect(parseSortFromSearchParams(params("sort=id&order=asc")).type).toBe("createdOn");
   });
 });
 
@@ -101,7 +105,7 @@ describe("filterAndSortToSearchParams", () => {
   it("writes only the options that differ from the default", () => {
     const result = filterAndSortToSearchParams(
       { ...DEFAULT_FILTER, time: "60" },
-      { type: RecipeSortTypes.rating, direction: false }
+      { type: "rating", direction: false }
     );
     expect(result.toString()).toBe("time=60&sort=rating");
   });
@@ -121,7 +125,7 @@ describe("filterAndSortToSearchParams", () => {
       time: "30",
       difficulty: "medium",
     };
-    const sort = { type: RecipeSortTypes.totalTime, direction: true };
+    const sort: SortConfig = { type: "totalTime", direction: true };
     const url = filterAndSortToSearchParams(filter, sort);
     expect(parseFilterFromSearchParams(url, valid, new Set(["l1"]))).toEqual(filter);
     expect(parseSortFromSearchParams(url)).toEqual(sort);

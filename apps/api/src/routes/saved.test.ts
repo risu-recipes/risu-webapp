@@ -1,10 +1,10 @@
 import type { Page } from "@risu/shared/admin";
 import type { LiveEvent } from "@risu/shared/live";
 import type { Recipe, RecipeStub, RecipeSummary, SavedRecipe } from "@risu/shared/recipe";
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { userTopic } from "@risu/shared/live";
-import { afterEach, beforeEach, describe, expect, it } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
 import { eq } from "drizzle-orm";
 import { createApp } from "../app";
 import { images, publicRequests, recipes, savedRecipes, userRecipeLabels, user as userTable } from "../db/schema";
@@ -291,6 +291,32 @@ describe("GET /api/v1/saved", () => {
     expect(items.find((item) => item.recipeId === b.id)).toMatchObject({ title: "B", available: false, requestedAt: expect.any(String), deletedAt: null });
   });
 
+  it("shows a recipe of a banned owner as not available", async () => {
+    const { owner, fan } = await setup();
+    const recipe = await createRecipe(owner, "A");
+    await call(fan, `/recipes/${recipe.id}/save`, "PUT");
+    test.ctx.db.update(userTable).set({ banned: true, banExpires: null }).where(eq(userTable.id, owner.id)).run();
+    const items = (await jsonOf(await call(fan, "/saved"))).items as SavedRecipe[];
+    expect(items).toEqual([expect.objectContaining({ recipeId: recipe.id, available: false, owner: expect.objectContaining({ id: owner.id }) })]);
+  });
+
+  it("takes as many queries for many entries as for one", async () => {
+    const { owner, fan } = await setup();
+    const queriesFor = async () => {
+      const prepare = spyOn(test.ctx.db.$client, "prepare");
+      expect((await call(fan, "/saved")).status).toBe(200);
+      const total = prepare.mock.calls.length;
+      prepare.mockRestore();
+      return total;
+    };
+    await call(fan, `/recipes/${(await createRecipe(owner, "A")).id}/save`, "PUT");
+    const one = await queriesFor();
+    for (const title of ["B", "C", "D"]) {
+      await call(fan, `/recipes/${(await createRecipe(owner, title)).id}/save`, "PUT");
+    }
+    expect(await queriesFor()).toBe(one);
+  });
+
   it("says when the owner deleted the recipe, for every saver", async () => {
     const { owner, fan, other } = await setup();
     const recipe = await createRecipe(owner, "Soup");
@@ -342,6 +368,15 @@ describe("request to make a recipe public again", () => {
     await setVisibility(owner, recipe, "private");
     expect((await call(other, `/saved/${recipe.id}/request-public`, "POST")).status).toBe(404);
     expect((await call(undefined, `/saved/${recipe.id}/request-public`, "POST")).status).toBe(401);
+  });
+
+  it("is refused for a public recipe that is only hidden because its owner is suspended, and tells nobody", async () => {
+    const { owner, fan } = await setup();
+    const recipe = await createRecipe(owner, "Soup");
+    await call(fan, `/recipes/${recipe.id}/save`, "PUT");
+    test.ctx.db.update(userTable).set({ banned: true }).where(eq(userTable.id, owner.id)).run();
+    expect((await call(fan, `/saved/${recipe.id}/request-public`, "POST")).status).toBe(409);
+    expect(test.ctx.db.select().from(publicRequests).all()).toEqual([]);
   });
 
   it("is 404 for a recipe the owner deleted", async () => {
@@ -436,6 +471,28 @@ describe("copying", () => {
     const original = await createRecipe(owner, "Soup", "public", { categoryIds: [categoryId] });
     const copy = (await jsonOf(await call(fan, `/recipes/${original.id}/copy`, "POST"))) as Recipe;
     expect(copy.categoryIds).toEqual([categoryId]);
+  });
+
+  it("leaves no copy, category link or image behind when copying the images fails", async () => {
+    const { admin, owner, fan } = await setup();
+    const categories = await jsonOf(await call(admin, "/categories"));
+    const original = await createRecipe(owner, "Soup", "public", { categoryIds: [(categories.items ?? categories)[0].id] });
+    await upload(owner, `/recipes/${original.id}/cover`, await photoWithGps(400, 300));
+    const realCopy = test.ctx.images.copyRecipeImages.bind(test.ctx.images);
+    // Some files arrive before it fails
+    const failing = spyOn(test.ctx.images, "copyRecipeImages").mockImplementation(async (from, to) => {
+      await realCopy(from, to);
+      throw new Error("disk full");
+    });
+    const response = await call(fan, `/recipes/${original.id}/copy`, "POST");
+    failing.mockRestore();
+    expect(response.status).toBe(500);
+    expect(test.ctx.db.select().from(recipes).all().map((row) => row.id)).toEqual([original.id]);
+    expect(test.ctx.db.$client.query("SELECT recipe_id FROM recipe_categories").all()).toEqual([{ recipe_id: original.id }]);
+    expect(new Set(test.ctx.db.select().from(images).all().map((row) => row.ownerId))).toEqual(new Set([original.id]));
+    const folders = readdirSync(join(test.dataDir, "images", "recipes"));
+    expect(folders).toEqual([original.id]);
+    expect(((await jsonOf(await call(fan, "/recipes?scope=mine"))) as Page<RecipeSummary>).items).toEqual([]);
   });
 
   it("copies the images into the new recipe, which outlive the original", async () => {

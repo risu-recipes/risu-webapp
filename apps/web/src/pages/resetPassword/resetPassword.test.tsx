@@ -80,7 +80,7 @@ describe("reset password page", () => {
     mocks.resetPassword.mockRejectedValue(new ApiRequestError(400, "INVALID_TOKEN", "x"));
     renderPage();
     await fillAndSave("lentil-salad-2027", "lentil-salad-2027");
-    expect(await screen.findByRole("heading", { name: "This link has expired" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "This link has expired or was already used" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Request a new reset link" }).getAttribute("href")).toBe("/forgot-password");
   });
 

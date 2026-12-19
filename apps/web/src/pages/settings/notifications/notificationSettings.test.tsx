@@ -46,7 +46,7 @@ describe("notification settings", () => {
     expect((within(email).getByRole("switch", { name: "Requests to make a recipe public" }) as HTMLInputElement).checked).toBe(true);
     expect((within(email).getByRole("switch", { name: "Household invites" }) as HTMLInputElement).checked).toBe(false);
     expect(screen.queryByRole("switch", { name: "New reports" })).toBeNull();
-    expect(screen.queryByText("Email is not set up on this instance")).toBeNull();
+    expect(screen.queryByText("Email is not set up on this server")).toBeNull();
   });
 
   it("shows the reports to admins", async () => {
@@ -75,7 +75,7 @@ describe("notification settings", () => {
   it("explains that email is off and disables its switches", async () => {
     mocks.getNotificationPreferences.mockResolvedValue(preferences(false));
     renderPage();
-    expect(await screen.findByText("Email is not set up on this instance")).toBeTruthy();
+    expect(await screen.findByText("Email is not set up on this server")).toBeTruthy();
     const email = screen.getByRole("region", { name: "By email" });
     for (const input of within(email).getAllByRole("switch")) {
       expect((input as HTMLInputElement).disabled).toBe(true);

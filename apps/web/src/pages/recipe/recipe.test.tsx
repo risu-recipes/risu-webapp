@@ -1,9 +1,10 @@
 import type { PublicUser } from "@risu/shared/user";
+import type { FC } from "react";
 import type { Recipe } from "../../models/recipe";
 import { deletedUserId } from "@risu/shared/user";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes } from "react-router";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { i18n } from "../../i18n/i18n";
 import { makeRecipe } from "../../test/recipeFixtures";
@@ -72,11 +73,15 @@ vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<o
 
 const loaded = (recipe: Recipe) => mocks.useRecipe.mockReturnValue({ recipe, isLoading: false, error: null, retry: vi.fn(), reload: mocks.reload });
 
-const renderPage = () =>
+const SearchOf: FC = () => <p>Recipe list{useLocation().search}</p>;
+
+/** `before` are the pages opened in the app before the recipe */
+const renderPage = (before: string[] = []) =>
   render(
-    <MemoryRouter initialEntries={["/recipe/r1"]}>
+    <MemoryRouter initialEntries={[...before, "/recipe/r1"]} initialIndex={before.length}>
       <Routes>
-        <Route path="/" element={<p>Recipe list</p>} />
+        <Route path="/" element={<SearchOf />} />
+        <Route path="/discover" element={<p>Discover</p>} />
         <Route path="/recipe/:id" element={<RecipeView />} />
       </Routes>
     </MemoryRouter>
@@ -116,6 +121,44 @@ describe("recipeView", () => {
     expect(screen.getByRole("button", { name: "Add to shopping list" })).toBeTruthy();
   });
 
+  it("draws unnamed groups without empty headings or duplicate keys", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    loaded({
+      ...soup,
+      ingredientCategories: [
+        { name: "", ingredients: [{ id: "i1", name: "Flour", amount: 1, unit: "lb" }] },
+        { name: "", ingredients: [{ id: "i2", name: "Salt", amount: 1, unit: "pinch" }] },
+      ],
+      stepCategories: [
+        { name: "", steps: [{ id: "s1", text: "Stir.", ingredientRefs: [] }] },
+        { name: "", steps: [{ id: "s2", text: "Serve.", ingredientRefs: [] }] },
+      ],
+    });
+    renderPage();
+    expect(screen.getByText("Serve.")).toBeTruthy();
+    expect(screen.queryAllByRole("heading", { level: 3 }).filter((heading) => heading.textContent === "")).toHaveLength(0);
+    expect(error.mock.calls.flat().join(" ")).not.toMatch(/same key/);
+    error.mockRestore();
+  });
+
+  it("goes back to where the recipe was opened from, keeping the search there", async () => {
+    renderPage(["/?q=soup"]);
+    await userEvent.click(screen.getAllByRole("button", { name: "Back" })[0]);
+    expect(await screen.findByText("Recipe list?q=soup")).toBeTruthy();
+  });
+
+  it("goes back to Discover when the recipe was opened from there", async () => {
+    renderPage(["/discover"]);
+    await userEvent.click(screen.getAllByRole("button", { name: "Back" })[0]);
+    expect(await screen.findByText("Discover")).toBeTruthy();
+  });
+
+  it("goes back to the recipe list when the app was opened on the recipe", async () => {
+    renderPage();
+    await userEvent.click(screen.getAllByRole("button", { name: "Back" })[0]);
+    expect(await screen.findByText("Recipe list")).toBeTruthy();
+  });
+
   it("shows amounts in the unit system of the account", () => {
     mocks.user = { id: "u1", units: "metric" };
     renderPage();
@@ -152,6 +195,14 @@ describe("recipeView", () => {
     expect(screen.queryByRole("button", { name: "More" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Cooked it" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Add to shopping list" })).toBeNull();
+    expect(screen.getByText("Log in to collect recipes, plan your meals and keep a shopping list.")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Log in" }).getAttribute("href")).toMatch(/^\/login\?returnTo=/);
+  });
+
+  it("does not offer the login to someone signed in", () => {
+    loaded({ ...soup, visibility: "public", labelIds: [], lastCookedAt: null });
+    renderPage();
+    expect(screen.queryByRole("link", { name: "Log in" })).toBeNull();
   });
 
   it("says a recipe it cannot load is not available, without claiming it was deleted", async () => {
@@ -278,6 +329,15 @@ describe("recipeView", () => {
     await userEvent.click(screen.getByRole("button", { name: "More" }));
     await userEvent.click(await screen.findByRole("radio", { name: "Household" }));
     expect(mocks.updateRecipe).toHaveBeenCalledWith("r1", expect.objectContaining({ visibility: "household" }), soup.updatedAt);
+  });
+
+  it("lets the owner make a copy of their own recipe, for a variant", async () => {
+    mocks.copyRecipe.mockResolvedValue({ id: "copy1" });
+    renderPage();
+    await userEvent.click(screen.getByRole("button", { name: "More" }));
+    expect(screen.queryByRole("option", { name: /Make an editable copy/ })).toBeNull();
+    await userEvent.click(await screen.findByRole("option", { name: /Make a copy/ }));
+    expect(mocks.copyRecipe).toHaveBeenCalledWith("r1");
   });
 
   it("keeps the first new label when a second one is tapped before the recipe reloaded", async () => {

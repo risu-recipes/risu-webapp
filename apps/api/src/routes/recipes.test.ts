@@ -249,6 +249,38 @@ describe("banned users", () => {
   });
 });
 
+describe("public recipes of a banned owner", () => {
+  const ban = (user: TestUser, banExpires: Date | null = null) =>
+    test.ctx.db.$client.run("UPDATE user SET banned = 1, ban_expires = ? WHERE id = ?", [banExpires?.getTime() ?? null, user.id]);
+
+  it("cannot be read, copied or saved by others, visitors included", async () => {
+    const { alice, bob } = await setup();
+    updateSettings(test.ctx, { publicContent: true });
+    const { id } = await create(alice, { visibility: "public" });
+    ban(alice);
+    expect((await get(id, bob)).status).toBe(404);
+    expect((await get(id)).status).toBe(404);
+    expect((await request(app, `/api/v1/recipes/${id}/copy`, { method: "POST", cookie: bob.cookie })).status).toBe(404);
+    expect((await request(app, `/api/v1/recipes/${id}/save`, { method: "PUT", cookie: bob.cookie })).status).toBe(404);
+  });
+
+  it("can be read again when a temporary ban ends", async () => {
+    const { alice, bob } = await setup();
+    const { id } = await create(alice, { visibility: "public" });
+    ban(alice, new Date(Date.now() + 60_000));
+    expect((await get(id, bob)).status).toBe(404);
+    ban(alice, new Date(Date.now() - 1000));
+    expect((await get(id, bob)).status).toBe(200);
+  });
+
+  it("stay readable once the owner's account is deleted (the placeholder owner is banned)", async () => {
+    const { alice, bob } = await setup();
+    const { id } = await create(alice, { visibility: "public" });
+    await deleteAccount(test.ctx, alice.id);
+    expect((await get(id, bob)).status).toBe(200);
+  });
+});
+
 describe("household visibility", () => {
   it("lets members read Household recipes, and nobody else", async () => {
     const { alice, bob } = await setup();
@@ -471,6 +503,16 @@ describe("step ids", () => {
     expect(kept.id).toBe(one.id);
     expect(added.id).toBeTruthy();
     expect(added.id).not.toBe(one.id);
+  });
+
+  it("stay with their place when an update sends the steps without ids, so their pictures stay", async () => {
+    const { alice } = await setup();
+    const { id } = await create(alice, { stepCategories: [{ steps: [{ id: "s1", text: "One" }, { id: "s2", text: "Two" }] }] });
+    test.ctx.db.insert(images).values({ id: crypto.randomUUID(), ownerType: "recipe", ownerId: id, kind: "step", stepId: "s1", path: `recipes/${id}/steps/s1.webp`, sizeBytes: 1, updatedAt: new Date() }).run();
+    const read = await jsonOf(await get(id, alice));
+    const updated = await jsonOf(await put(id, alice, { ...read, stepCategories: [{ steps: [{ text: "One, shorter" }, { text: "Two, shorter" }] }] }));
+    expect(steps(updated).map((step: { id: string }) => step.id)).toEqual(["s1", "s2"]);
+    expect(updated.stepPictureIds).toEqual(["s1"]);
   });
 
   it("must be unique within a recipe", async () => {

@@ -2,7 +2,6 @@ import type { FC, FormEvent } from "react";
 import { Button, Form, Input, Label, TextField } from "@heroui/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AuthNotice } from "../../../components/authNotice/authNotice";
 import { PasswordField } from "../../../components/passwordField/passwordField";
 import { ResponsiveDialog } from "../../../components/responsiveDialog/responsiveDialog";
 import { useAuth } from "../../../contexts/authContext";
@@ -58,8 +57,6 @@ export const DeleteAccountDialog: FC<DeleteAccountDialogProps> = ({ isOpen, onOp
       <ResponsiveDialog.Body>
         <Form id="delete-account-form" className="flex flex-col gap-3" onSubmit={handleSubmit}>
           <p>{needsLogin ? t("deleteAccount.reauthText") : t("deleteAccount.text")}</p>
-          {failure === "lastAdmin" && <AuthNotice status="danger">{i18n.t("settings:errors.lastAdmin")}</AuthNotice>}
-          {failure === "other" && <AuthNotice status="danger">{t("deleteAccount.failed")}</AuthNotice>}
           {!needsLogin && (
             <TextField fullWidth value={typedUsername} onChange={setTypedUsername} autoComplete="off">
               <Label>{t("deleteAccount.typeUsername", { username })}</Label>
@@ -79,9 +76,7 @@ export const DeleteAccountDialog: FC<DeleteAccountDialogProps> = ({ isOpen, onOp
         </Form>
       </ResponsiveDialog.Body>
       <ResponsiveDialog.Footer>
-        <Button variant="tertiary" onPress={() => handleOpenChange(false)}>
-          {t("common:actions.cancel")}
-        </Button>
+        <ResponsiveDialog.Cancel onPress={() => handleOpenChange(false)} />
         {needsLogin ? (
           <Button variant="primary" onPress={() => void logInAgain()}>
             {t("deleteAccount.reauthSubmit")}

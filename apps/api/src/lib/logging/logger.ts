@@ -10,6 +10,9 @@ export type LogFields = Record<string, unknown>;
 /** Receives every entry at or above the level, after redaction (the database store is one) */
 export type LogSink = (record: LogRecord) => void;
 
+/** How many entries the logger holds for its first sink, so the config warnings and the start line reach the database store */
+export const maxEarlyRecords = 100;
+
 type Write = (area: LogArea, message: string, fields?: LogFields) => void;
 
 export interface Logger {
@@ -21,6 +24,7 @@ export interface Logger {
   log: (level: LogLevel, area: LogArea, message: string, fields?: LogFields) => void;
   /** Whether entries of this level are written at all, to skip building details nobody sees */
   isEnabled: (level: LogLevel) => boolean;
+  /** The first sink also gets the entries logged before it was added (at most maxEarlyRecords) */
   addSink: (sink: LogSink) => void;
 }
 
@@ -43,8 +47,17 @@ export function createLogger(options: LoggerOptions = {}): Logger {
   const print = options.print ?? printToConsole;
   const now = options.now ?? (() => new Date());
   const sinks: LogSink[] = [];
+  let early: LogRecord[] = [];
 
   const isEnabled = (candidate: LogLevel) => isLogLevelAtLeast(candidate, level);
+
+  function deliver(sink: LogSink, record: LogRecord): void {
+    try {
+      sink(record);
+    } catch {
+      // Logging must never break the request that logs; the line was printed already
+    }
+  }
 
   function log(entryLevel: LogLevel, area: LogArea, message: string, fields?: LogFields): void {
     if (!isEnabled(entryLevel)) {
@@ -52,12 +65,11 @@ export function createLogger(options: LoggerOptions = {}): Logger {
     }
     const record: LogRecord = { time: now(), level: entryLevel, area, message, fields: redactFields(fields) };
     print(formatRecord(record, format), entryLevel);
+    if (sinks.length === 0 && early.length < maxEarlyRecords) {
+      early.push(record);
+    }
     for (const sink of sinks) {
-      try {
-        sink(record);
-      } catch {
-        // Logging must never break the request that logs; the line above was printed already
-      }
+      deliver(sink, record);
     }
   }
 
@@ -71,6 +83,10 @@ export function createLogger(options: LoggerOptions = {}): Logger {
     error: (area, message, fields) => log("error", area, message, fields),
     addSink: (sink) => {
       sinks.push(sink);
+      for (const record of early) {
+        deliver(sink, record);
+      }
+      early = [];
     },
   };
 }

@@ -16,7 +16,7 @@ export const QrCode: FC<QrCodeProps> = ({ value, label }) => {
   const { data } = useAsync(render);
   return (
     <div className="qr-code">
-      {data ? <img src={data} alt={label} width={200} height={200} /> : <div className="size-[200px]" role="img" aria-label={label} />}
+      {data ? <img src={data} alt={label} width={200} height={200} /> : <div className="size-50" role="img" aria-label={label} />}
     </div>
   );
 };

@@ -1,7 +1,6 @@
 import type { Context } from "hono";
 import type { AppContext } from "../context";
 import { apiKeyInputSchema, isAdminScope } from "@risu/shared/apiKey";
-import { HTTPException } from "hono/http-exception";
 import { assertApiKeysEnabled, createApiKey, listApiKeys, revokeApiKey } from "../lib/apiKeys/apiKeys";
 import { currentUser, isAdmin } from "../lib/auth/permissions";
 import { CodedHttpException } from "../lib/http/errors";
@@ -33,7 +32,7 @@ export function deleteApiKey(ctx: AppContext) {
   return (c: Context) => {
     const id = c.req.param("id") ?? "";
     if (!revokeApiKey(ctx.db, currentUser(c).id, id)) {
-      throw new HTTPException(404, { message: "No such API key" });
+      throw new CodedHttpException(404, "not_found", "No such API key");
     }
     ctx.live.hub.closeKey(id);
     return c.body(null, 204);

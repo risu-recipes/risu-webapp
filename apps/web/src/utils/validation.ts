@@ -1,9 +1,7 @@
-import { maxDisplayNameLength } from "@risu/shared/user";
+import { maxDisplayNameLength, minPasswordLength } from "@risu/shared/user";
 import { i18n } from "../i18n/i18n";
 
 /** Each validator returns an error message, or "" when the value is valid. */
-
-const MIN_PASSWORD_LENGTH = 8;
 
 export function validateEmail(email: string): string {
   if (!email) return i18n.t("validation.emailRequired");
@@ -13,8 +11,8 @@ export function validateEmail(email: string): string {
 
 export function validatePassword(password: string): string {
   if (!password) return i18n.t("validation.passwordRequired");
-  if (password.length < MIN_PASSWORD_LENGTH) {
-    return i18n.t("validation.passwordTooShort", { min: MIN_PASSWORD_LENGTH });
+  if (password.length < minPasswordLength) {
+    return i18n.t("validation.passwordTooShort", { min: minPasswordLength });
   }
   return "";
 }

@@ -104,7 +104,7 @@ describe("login page", () => {
 
     mocks.instance = testInstance({ registration: "closed" });
     renderLogin();
-    expect(screen.getByText("Registration is closed on this instance")).toBeTruthy();
+    expect(screen.getByText("Registration is closed on this server")).toBeTruthy();
   });
 
   it("links to the registration with the invite when the address has one", () => {
@@ -121,7 +121,7 @@ describe("login page", () => {
     renderLogin();
     expect(screen.queryByLabelText("Email")).toBeNull();
     expect(screen.getByRole("button", { name: "Continue with Google" })).toBeTruthy();
-    expect(screen.getByText("Password login is turned off on this instance")).toBeTruthy();
+    expect(screen.getByText("Password login is turned off on this server")).toBeTruthy();
   });
 
   it("signs in and reads the session", async () => {

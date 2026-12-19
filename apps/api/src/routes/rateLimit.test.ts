@@ -135,6 +135,20 @@ describe("the client address", () => {
   });
 });
 
+describe("made-up API keys", () => {
+  const withKey = (app: App, peerIp: string) => request(app, "/api/v1/me", { headers: { authorization: `Bearer risu_${crypto.randomUUID()}` }, peerIp });
+
+  it("are limited per client address, and kept out of the log at the default level", async () => {
+    const app = await setup();
+    const { max } = rateLimits.refusedBearer;
+    test.logs.length = 0;
+    expect(await statuses(max, () => withKey(app, "203.0.113.9"))).toEqual(repeated(max, 401));
+    expect((await withKey(app, "203.0.113.9")).status).toBe(429);
+    expect((await withKey(app, "198.51.100.1")).status).toBe(401);
+    expect(test.logs.filter((entry) => entry.message.includes("API key"))).toEqual([]);
+  });
+});
+
 describe("other routes", () => {
   it("limits sign-up", async () => {
     const app = await setup({ RISU_DEFAULTS_REGISTRATION: "open" });

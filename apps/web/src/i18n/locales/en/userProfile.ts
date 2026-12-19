@@ -8,7 +8,6 @@ const userProfile = {
   empty: "No public recipes yet",
   loadMore: "Show more",
   loadFailed: "More recipes could not be loaded.",
-  viewProfile: "View profile of {{name}}",
 };
 
 export default userProfile;

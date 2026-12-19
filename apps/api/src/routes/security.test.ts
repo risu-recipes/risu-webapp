@@ -1,9 +1,11 @@
+import type { AuthSession, AuthUser } from "../lib/auth/types";
 import type { MockOidc } from "../test/mockOidc";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "bun:test";
 import { createApp } from "../app";
 import { createApiKey } from "../lib/apiKeys/apiKeys";
 import { passwordLockout } from "../lib/auth/passwordLockout";
 import { rateLimits } from "../lib/auth/rateLimits";
+import { setOwnPassword } from "../lib/auth/setOwnPassword";
 import { cookieOf, createTestUser, jsonOf, request, testPassword } from "../test/authHelpers";
 import { createTestContext } from "../test/createTestContext";
 import { startMockOidc } from "../test/mockOidc";
@@ -44,6 +46,27 @@ describe("active sessions", () => {
     expect(sessions).toHaveLength(stored.n);
     expect(sessions.every((session: { userId: string }) => session.userId === ada.id)).toBe(true);
     expect((await api("/list-sessions")).status).toBe(401);
+  });
+
+  it("can be listed and logged out from a session older than a day", async () => {
+    const ada = await createTestUser(test.ctx, { email: "ada@example.com" });
+    const other = await signInAgain("ada@example.com");
+    test.ctx.db.$client.query("UPDATE session SET created_at = ? WHERE user_id = ?").run(Date.now() - 2 * 24 * 60 * 60 * 1000, ada.id);
+    const listed = await api("/list-sessions", { cookie: ada.cookie });
+    expect(listed.status).toBe(200);
+    expect((await jsonOf(listed)).length).toBeGreaterThanOrEqual(2);
+    expect((await api("/revoke-other-sessions", { body: {}, cookie: ada.cookie })).status).toBe(200);
+    expect((await request(app, "/api/v1/me", { cookie: other })).status).toBe(401);
+  });
+
+  it("records activity within the hour, so the list can say when a session was last used", async () => {
+    const ada = await createTestUser(test.ctx, { email: "ada@example.com" });
+    const twoHours = 2 * 60 * 60 * 1000;
+    test.ctx.db.$client.query("UPDATE session SET updated_at = updated_at - ?, expires_at = expires_at - ? WHERE user_id = ?").run(twoHours, twoHours, ada.id);
+    expect((await request(app, "/api/v1/me", { cookie: ada.cookie })).status).toBe(200);
+    // Signing up and signing in each made a session; the one in use is the latest
+    const row = test.ctx.db.$client.query("SELECT max(updated_at) AS updated_at FROM session WHERE user_id = ?").get(ada.id) as { updated_at: number };
+    expect(Date.now() - row.updated_at).toBeLessThan(60 * 1000);
   });
 
   it("revokes one session by its token and leaves the others", async () => {
@@ -158,9 +181,54 @@ describe("too many wrong passwords", () => {
     expect((await jsonOf(locked)).code).toBe("PASSWORD_LOCKED");
     expect((await signIn("ada@example.com", testPassword)).status).toBe(429);
   });
+
+  it.each([
+    ["deleting the account", "/api/v1/me/delete", (password: string) => ({ password }), 403],
+    ["changing the email", "/api/auth/change-email", (password: string) => ({ newEmail: "new@example.com", currentPassword: password }), 403],
+    ["turning on 2FA", "/api/auth/two-factor/enable", (password: string) => ({ password }), 400],
+    ["turning off 2FA", "/api/auth/two-factor/disable", (password: string) => ({ password }), 400],
+  ] as const)("when %s lock it too, also for the sign-in", async (_, path, body, wrongStatus) => {
+    const ada = await createTestUser(test.ctx, { email: "ada@example.com" });
+    for (let index = 0; index < maxFailures; index++) {
+      expect((await request(app, path, { body: body("wrong guess"), cookie: ada.cookie, peerIp: `198.51.100.${index}` })).status).toBe(wrongStatus);
+    }
+    const locked = await request(app, path, { body: body(testPassword), cookie: ada.cookie });
+    expect(locked.status).toBe(429);
+    expect(Number(locked.headers.get("retry-after"))).toBeGreaterThan(0);
+    expect((await signIn("ada@example.com", testPassword)).status).toBe(429);
+    expect((await request(app, "/api/v1/me", { cookie: ada.cookie })).status).toBe(200);
+  });
+
+  it.each([
+    ["deleting the account", "/api/v1/me/delete", {}],
+    ["changing the email", "/api/auth/change-email", { newEmail: "new@example.com" }],
+  ] as const)("are not counted when %s is sent without a password", async (_, path, body) => {
+    const ada = await createTestUser(test.ctx, { email: "ada@example.com" });
+    for (let index = 0; index <= maxFailures; index++) {
+      expect((await request(app, path, { body, cookie: ada.cookie })).status).toBe(403);
+    }
+    expect((await signIn("ada@example.com", testPassword)).status).toBe(200);
+  });
+
+  it("cannot be tried out through Better Auth's bare password check", async () => {
+    const ada = await createTestUser(test.ctx, { email: "ada@example.com" });
+    expect((await api("/verify-password", { body: { password: testPassword }, cookie: ada.cookie })).status).toBe(404);
+    expect((await api("/verify-password", { body: { password: "wrong guess" }, cookie: ada.cookie })).status).toBe(404);
+  });
 });
 
 describe("changing the email", () => {
+  it("says a taken address cannot be used when it would change at once (no SMTP), and changes nothing", async () => {
+    const ada = await createTestUser(test.ctx, { email: "ada@example.com" });
+    await createTestUser(test.ctx, { email: "bob@example.com" });
+    const taken = await api("/change-email", { body: { newEmail: "Bob@Example.com", currentPassword: testPassword }, cookie: ada.cookie });
+    expect(taken.status).toBe(422);
+    expect((await jsonOf(taken)).code).toBe("USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL");
+    expect((await jsonOf(await request(app, "/api/v1/me", { cookie: ada.cookie }))).user.email).toBe("ada@example.com");
+    // Without the right password nothing is told
+    expect((await api("/change-email", { body: { newEmail: "bob@example.com", currentPassword: "wrong guess" }, cookie: ada.cookie })).status).toBe(403);
+  });
+
   it("changes it right away for an account whose email nobody verified (no SMTP to confirm with)", async () => {
     const ada = await createTestUser(test.ctx, { email: "ada@example.com" });
     const changed = await api("/change-email", { body: { newEmail: "Ada.New@Example.com", currentPassword: testPassword }, cookie: ada.cookie });
@@ -293,6 +361,12 @@ describe("linked accounts", () => {
       expect((await jsonOf(stale)).error).toBe("reauth_required");
     });
 
+    it("is refused while password login is off", async () => {
+      const ctx = { ...test.ctx, config: { ...test.ctx.config, auth: { ...test.ctx.config.auth, password_login: false } } };
+      const attempt = setOwnPassword(ctx, { user: { id: "u1" } as AuthUser, session: { createdAt: new Date() } as AuthSession, headers: new Headers(), newPassword: "a brand new password" });
+      await expect(attempt).rejects.toMatchObject({ status: 409, code: "conflict" });
+    });
+
     it("is refused for an account that has a password, for visitors and for API keys", async () => {
       const ada = await createTestUser(test.ctx, { email: "ada@example.com" });
       const has = await setPassword({ newPassword: "a brand new password" }, ada.cookie);
@@ -302,6 +376,50 @@ describe("linked accounts", () => {
       const withKey = await request(app, "/api/v1/me/password", { body: { newPassword: "a brand new password" }, headers: { authorization: `Bearer ${key.secret}` } });
       expect(withKey.status).toBe(403);
     });
+  });
+
+  describe("unlinking a provider", () => {
+    async function withPasswordToo() {
+      const cookie = await oidcUser();
+      expect((await request(app, "/api/v1/me/password", { body: { newPassword: "a brand new password" }, cookie })).status).toBe(204);
+      const accounts = (await jsonOf(await api("/list-accounts", { cookie }))) as { id: string; providerId: string }[];
+      return { cookie, accountId: accounts.find((account) => account.providerId === "mock")!.id };
+    }
+    const providers = () => test.ctx.db.$client.query("SELECT count(*) AS n FROM account WHERE provider_id = 'mock'").get() as { n: number };
+
+    it("needs the current password of an account that has one, also in a session older than a day", async () => {
+      const { cookie, accountId } = await withPasswordToo();
+      test.ctx.db.$client.query("UPDATE session SET created_at = ?").run(Date.now() - 2 * 24 * 60 * 60 * 1000);
+      const without = await api("/unlink-account", { body: { accountId }, cookie });
+      expect(without.status).toBe(403);
+      expect((await jsonOf(without)).code).toBe("WRONG_PASSWORD");
+      expect((await api("/unlink-account", { body: { accountId, currentPassword: "wrong password" }, cookie })).status).toBe(403);
+      expect(providers().n).toBe(1);
+      expect((await api("/unlink-account", { body: { accountId, currentPassword: "a brand new password" }, cookie })).status).toBe(200);
+      expect(providers().n).toBe(0);
+    });
+
+    it("asks an account without a password for a session from the last 10 minutes", async () => {
+      const cookie = await oidcUser();
+      const accountId = ((await jsonOf(await api("/list-accounts", { cookie }))) as { id: string }[])[0]!.id;
+      test.ctx.db.$client.query("UPDATE session SET created_at = ?").run(Date.now() - 11 * 60 * 1000);
+      const stale = await api("/unlink-account", { body: { accountId }, cookie });
+      expect(stale.status).toBe(403);
+      expect((await jsonOf(stale)).code).toBe("REAUTH_REQUIRED");
+    });
+  });
+
+  it("does not let the last usable login method be removed, counting no provider the instance dropped", async () => {
+    const ada = await createTestUser(test.ctx, { email: "ada@example.com" });
+    const now = Date.now();
+    test.ctx.db.$client.query("INSERT INTO account (id, account_id, provider_id, user_id, created_at, updated_at) VALUES ('gone-1', 'x', 'gone', ?, ?, ?)").run(ada.id, now, now);
+    const accounts = (await jsonOf(await api("/list-accounts", { cookie: ada.cookie }))) as { id: string; providerId: string }[];
+    const credential = accounts.find((account) => account.providerId === "credential")!;
+    const refused = await api("/unlink-account", { body: { accountId: credential.id, currentPassword: testPassword }, cookie: ada.cookie });
+    expect(refused.status).toBe(400);
+    expect((await jsonOf(refused)).code).toBe("LAST_LOGIN_METHOD");
+    // The dropped provider itself may go, the password stays
+    expect((await api("/unlink-account", { body: { accountId: "gone-1", currentPassword: testPassword }, cookie: ada.cookie })).status).toBe(200);
   });
 
   it("does not let the only login method of an account be removed", async () => {

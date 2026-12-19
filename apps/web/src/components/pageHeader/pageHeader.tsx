@@ -2,7 +2,7 @@ import type { FC, ReactNode } from "react";
 import { Button } from "@heroui/react";
 import { ArrowLeft } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router";
+import { useBack } from "../../hooks/useBack";
 
 interface PageHeaderProps {
   title: ReactNode;
@@ -10,8 +10,10 @@ interface PageHeaderProps {
   backIcon?: ReactNode;
   /** Defaults to "Back" in the app language. */
   backLabel?: string;
-  /** Where the leading button goes, defaults to the previous page. */
+  /** What the leading button does; by default it goes back (see `useBack`) */
   onBack?: () => void;
+  /** Where going back leads when the app was opened on this page; home by default */
+  backTo?: string;
   /** Content on the right, e.g. a save button. */
   end?: ReactNode;
 }
@@ -22,17 +24,18 @@ export const PageHeader: FC<PageHeaderProps> = ({
   backIcon = <ArrowLeft />,
   backLabel,
   onBack,
+  backTo = "/",
   end,
 }) => {
   const { t } = useTranslation();
-  const navigate = useNavigate();
+  const back = useBack(backTo);
   return (
     <header className="flex h-14 items-center gap-2 px-3">
       <Button
         isIconOnly
         variant="ghost"
         aria-label={backLabel ?? t("actions.back")}
-        onPress={onBack ?? (() => navigate(-1))}
+        onPress={onBack ?? back}
       >
         {backIcon}
       </Button>

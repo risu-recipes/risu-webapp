@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { locales } from "./user";
 
 export const registrationModes = ["open", "invite", "closed"] as const;
 export type RegistrationMode = (typeof registrationModes)[number];
@@ -8,7 +9,8 @@ export const maxInstanceNameLength = 60;
 /** The settings an admin changes at runtime (config only provides the first values) */
 export const instanceSettingsSchema = z.strictObject({
   instanceName: z.string().trim().min(1).max(maxInstanceNameLength),
-  defaultLanguage: z.string().trim().min(2).max(10),
+  /** One of the app's languages: anything else would silently give English mails and defaults */
+  defaultLanguage: z.string().trim().refine((value) => (locales as readonly string[]).includes(value), `Use one of ${locales.join(", ")}`),
   registration: z.enum(registrationModes),
   publicContent: z.boolean(),
 });

@@ -40,16 +40,6 @@ export function multiplierToServings(
   return multiplier * baseServings;
 }
 
-/** Servings offered in menus: 1x to 4x the base plus the current amount, sorted without duplicates. */
-export function getServingOptions(
-  baseServings: number,
-  currentServings: number
-): number[] {
-  return [
-    ...new Set([1, 2, 3, 4].map((n) => n * baseServings).concat(currentServings)),
-  ].sort((a, b) => a - b);
-}
-
 /** Display text of an ingredient amount, e.g. "200 g", "2" or "to taste"; converted when `system` asks for it. */
 export function formatIngredientAmount(
   ingredient: Amount,

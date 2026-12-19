@@ -1,6 +1,6 @@
 import type { FC } from "react";
 import type { Recipe } from "../../models/recipe";
-import { Button, buttonVariants } from "@heroui/react";
+import { Button, buttonVariants, useOverlayState } from "@heroui/react";
 import { stepPictureUrl } from "@risu/shared/image";
 import { ChevronLeft, ChevronRight, ListX } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -12,6 +12,7 @@ import { NotFound } from "../../components/notFound/notFound";
 import { PageState } from "../../components/pageState/pageState";
 import { PrivateRecipe } from "../../components/privateRecipe/privateRecipe";
 import { useAuth } from "../../contexts/authContext";
+import { RecipePageContext } from "../../contexts/recipePageContext";
 import { useCooked } from "../../hooks/useCooked";
 import { useRecipe } from "../../hooks/useRecipe";
 import { useStepProgress } from "../../hooks/useStepProgress";
@@ -29,6 +30,7 @@ import {
 } from "../../utils/recipeUtils/stepUtils";
 import { CookDone } from "./cookDone/cookDone";
 import { CookHeader } from "./cookHeader/cookHeader";
+import { CookIngredients } from "./cookIngredients/cookIngredients";
 import { CookProgress } from "./cookProgress/cookProgress";
 import { CookStep } from "./cookStep/cookStep";
 import { useCookKeys } from "./useCookKeys";
@@ -70,6 +72,8 @@ const CookSession: FC<{ recipe: Recipe }> = ({ recipe }) => {
   const [direction, setDirection] = useState<1 | -1>(1);
   /** The screen after the last step. */
   const [isDone, setIsDone] = useState(false);
+  const ingredientsSheet = useOverlayState();
+  const hasIngredients = recipe.ingredientCategories.some((category) => category.ingredients.length > 0);
 
   const steps = flattenSteps(recipe);
   const groupStarts = getGroupStarts(recipe.stepCategories);
@@ -103,7 +107,7 @@ const CookSession: FC<{ recipe: Recipe }> = ({ recipe }) => {
     progress.back(current);
   };
   const handleCooked = async () => {
-    const isLogged = await toastAction.run(cookedNow, { success: t("cooked.logged"), failure: t("cooked.failed") });
+    const isLogged = await toastAction.run(cookedNow, { failure: t("cooked.failed") });
     if (isLogged) handleClose();
   };
 
@@ -111,6 +115,7 @@ const CookSession: FC<{ recipe: Recipe }> = ({ recipe }) => {
     onNext: handleNext,
     onPrevious: handlePrevious,
     onClose: handleClose,
+    isPaused: ingredientsSheet.isOpen,
   });
 
   if (steps.length === 0) {
@@ -145,6 +150,7 @@ const CookSession: FC<{ recipe: Recipe }> = ({ recipe }) => {
           canKeepScreenOn={wakeLock.isSupported}
           keepScreenOn={keepScreenOn}
           onKeepScreenOnChange={setKeepScreenOn}
+          onIngredients={hasIngredients ? ingredientsSheet.open : undefined}
           onClose={handleClose}
         />
         <CookProgress
@@ -204,6 +210,9 @@ const CookSession: FC<{ recipe: Recipe }> = ({ recipe }) => {
               </>
             )}
       </div>
+      <RecipePageContext value={{ recipe, progress }}>
+        <CookIngredients recipe={recipe} isOpen={ingredientsSheet.isOpen} onOpenChange={ingredientsSheet.setOpen} />
+      </RecipePageContext>
     </div>
   );
 };

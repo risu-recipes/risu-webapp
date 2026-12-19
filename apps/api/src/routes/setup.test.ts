@@ -83,7 +83,13 @@ describe("/api/v1/setup", () => {
     expect((await request(app, "/api/v1/setup", { body: { ...body, displayName: "x".repeat(50) } })).status).toBe(201);
   });
 
-  it("shortens a long email name when no display name is given", async () => {
+  it("names the admin after the chosen username, not the email address, when no display name is given", async () => {
+    const response = await request(createApp(test.ctx), "/api/v1/setup", { body: { email: "jane.private@example.com", password: testPassword, username: "kitchen-boss" } });
+    expect(response.status).toBe(201);
+    expect((await jsonOf(response)).user.name).toBe("kitchen-boss");
+  });
+
+  it("shortens a long email name when no display name or username is given", async () => {
     const response = await request(createApp(test.ctx), "/api/v1/setup", { body: { email: `${"a".repeat(60)}@example.com`, password: testPassword } });
     expect(response.status).toBe(201);
     expect((await jsonOf(response)).user.name).toBe("a".repeat(50));

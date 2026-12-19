@@ -1,12 +1,12 @@
 import type { CollectionListItem } from "@risu/shared/collection";
 import type { FC } from "react";
-import { Globe, Lock } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { isStub } from "../../utils/collections/collectionList";
 import { ownerName } from "../../utils/ownerName";
 import { CollectionCover } from "../collectionCover/collectionCover";
 import { SaveToggle } from "../saveToggle/saveToggle";
+import { VisibilityBadge } from "../visibilityBadge/visibilityBadge";
 
 interface CollectionCardProps {
   collection: CollectionListItem;
@@ -40,10 +40,7 @@ export const CollectionCard: FC<CollectionCardProps> = ({ collection, viewerId, 
             <>
               <span>{t("card.recipeCount", { count: collection.recipeCount })}</span>
               <span aria-hidden="true">·</span>
-              <span className="meta-badge">
-                {collection.visibility === "public" ? <Globe aria-hidden /> : <Lock aria-hidden />}
-                {t(collection.visibility === "public" ? "card.public" : "card.private")}
-              </span>
+              <VisibilityBadge visibility={collection.visibility} />
             </>
           )}
         </p>

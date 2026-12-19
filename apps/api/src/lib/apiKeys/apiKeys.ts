@@ -3,8 +3,8 @@ import type { AppContext } from "../../context";
 import type { ApiKeyRow } from "../../db/schema";
 import type { AuthUser } from "../auth/types";
 import { randomBytes } from "node:crypto";
-import { apiKeyPrefix } from "@risu/shared/apiKey";
-import { and, asc, eq } from "drizzle-orm";
+import { apiKeyPrefix, maxApiKeysPerUser } from "@risu/shared/apiKey";
+import { and, asc, count, eq } from "drizzle-orm";
 import { apiKeys, user as userTable } from "../../db/schema";
 import { CodedHttpException } from "../http/errors";
 import { hashToken } from "../invites/invites";
@@ -46,6 +46,9 @@ export function listApiKeys(db: Db, userId: string): ApiKey[] {
 
 /** The secret is returned here and never again; only its hash is stored */
 export function createApiKey(db: Db, userId: string, input: ApiKeyInput, random = () => randomBytes(32).toString("base64url")): CreatedApiKey {
+  if ((db.select({ value: count() }).from(apiKeys).where(eq(apiKeys.userId, userId)).get()?.value ?? 0) >= maxApiKeysPerUser) {
+    throw new CodedHttpException(409, "conflict", `You can have at most ${maxApiKeysPerUser} API keys; revoke one first`);
+  }
   let secret: string;
   do {
     secret = `${apiKeyPrefix}${random()}`;

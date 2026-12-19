@@ -1,7 +1,7 @@
-import { afterEach, beforeEach, describe, expect, it } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
 import { createApp } from "../../app";
 import { householdMembers, households, invites, recipes } from "../../db/schema";
-import { createTestUser } from "../../test/authHelpers";
+import { createTestUser, jsonOf, request } from "../../test/authHelpers";
 import { createTestContext } from "../../test/createTestContext";
 import { createInvite } from "../invites/invites";
 import { deleteAccount } from "./accounts";
@@ -19,7 +19,81 @@ afterEach(() => {
 
 const count = (table: string) => (test.ctx.db.$client.query(`SELECT count(*) AS n FROM ${table}`).get() as { n: number }).n;
 
+type TestUser = Awaited<ReturnType<typeof createTestUser>>;
+
+/** Every row that still holds `userId` in a text column, as `table.column` */
+function rowsNaming(userId: string): string[] {
+  const db = test.ctx.db.$client;
+  const tables = db.query("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE 'recipe_search%'").all() as Array<{ name: string }>;
+  return tables.flatMap(({ name }) => {
+    const columns = db.query("SELECT name FROM pragma_table_info(?) WHERE upper(type) = 'TEXT'").all(name) as Array<{ name: string }>;
+    return columns.flatMap((column) => {
+      const { n } = db.query(`SELECT count(*) AS n FROM "${name}" WHERE "${column.name}" = ?`).get(userId) as { n: number };
+      return n > 0 ? [`${name}.${column.name}`] : [];
+    });
+  });
+}
+
+/** A user with something in every part of the app, made through the API */
+async function busyUser(): Promise<{ user: TestUser; friend: TestUser }> {
+  await createTestUser(test.ctx);
+  const user = await createTestUser(test.ctx);
+  const friend = await createTestUser(test.ctx);
+  const app = createApp(test.ctx);
+  const as = (who: TestUser) => async (path: string, method: string, body?: unknown) => {
+    const response = await request(app, `/api/v1${path}`, { method, body: body ?? {}, cookie: who.cookie });
+    expect(response.status, `${method} ${path}`).toBeLessThan(300);
+    return response.status === 204 ? undefined : jsonOf(response);
+  };
+  const mine = as(user);
+  const theirs = as(friend);
+  const recipe = (who: typeof mine, visibility: string) => who("/recipes", "POST", { title: `Soup ${visibility}`, language: "en", visibility });
+  const own = await Promise.all(["private", "household", "public"].map((visibility) => recipe(mine, visibility)));
+  const friendsPublic = await recipe(theirs, "public");
+  await theirs(`/recipes/${own[2].id}/save`, "PUT");
+  await mine(`/recipes/${friendsPublic.id}/save`, "PUT");
+  await mine(`/recipes/${friendsPublic.id}/copy`, "POST");
+  await mine(`/recipes/${own[0].id}/cooked`, "POST");
+  await mine(`/recipes/${friendsPublic.id}/rating`, "PUT", { stars: 4 });
+  await mine(`/recipes/${own[0].id}/share-links`, "POST");
+  const collection = await mine("/collections", "POST", { name: "Mine", visibility: "public" });
+  await theirs(`/collections/${collection.id}/save`, "PUT");
+  await mine("/reports", "POST", { targetType: "recipe", targetId: friendsPublic.id, reason: "spam" });
+  await theirs("/reports", "POST", { targetType: "user", targetId: user.id, reason: "spam" });
+  await mine("/webhooks", "POST", { url: "https://hooks.example.com/in", events: ["recipe.created"] });
+  await mine("/api-keys", "POST", { name: "Script", scopes: ["recipes:read"] });
+  await mine("/shopping-list/items", "POST", { name: "Milk" });
+  const plan = await mine("/meal-plan?from=2026-12-01&to=2026-12-07", "GET");
+  await mine("/meal-plan/entries", "POST", { date: "2026-12-02", slotId: plan.plan.slots[0].id, title: "Pancakes" });
+  // A household with the friend, and an invite from the user to someone else
+  await mine("/household", "POST", { name: "Home" });
+  const invite = await mine("/household/invites", "POST", { userId: friend.id });
+  await theirs(`/household/invites/${invite.invite.id}/accept`, "POST", { confirm: true });
+  await mine("/household/invites", "POST", {});
+  await mine("/shopping-list/items", "POST", { name: "Household milk" });
+  return { user, friend };
+}
+
 describe("deleteAccount", () => {
+  it("leaves no row that names the user, apart from the closed reports about their profile", async () => {
+    const { user } = await busyUser();
+    expect(rowsNaming(user.id).length).toBeGreaterThan(10);
+    await deleteAccount(test.ctx, user.id);
+    expect(rowsNaming(user.id)).toEqual(["reports.target_id"]);
+  });
+
+  it("can be run again after a step failed partway, and the account still works in between", async () => {
+    const { user } = await busyUser();
+    const removeImages = spyOn(test.ctx.images, "removeRecipeImages").mockRejectedValueOnce(new Error("disk gone"));
+    await expect(deleteAccount(test.ctx, user.id)).rejects.toThrow("disk gone");
+    removeImages.mockRestore();
+    const app = createApp(test.ctx);
+    expect((await request(app, "/api/v1/me", { cookie: user.cookie })).status).toBe(200);
+    await deleteAccount(test.ctx, user.id);
+    expect(rowsNaming(user.id)).toEqual(["reports.target_id"]);
+    expect(count(`user WHERE id = '${user.id}'`)).toBe(0);
+  });
+
   it("removes the user and what hangs off the account", async () => {
     await createTestUser(test.ctx);
     const user = await createTestUser(test.ctx);

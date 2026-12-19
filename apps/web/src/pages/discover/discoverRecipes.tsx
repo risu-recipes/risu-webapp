@@ -24,7 +24,7 @@ interface DiscoverRecipesProps {
 /** Public recipes for the filter, a page at a time. */
 export const DiscoverRecipes: FC<DiscoverRecipesProps> = ({ filter, onClear }) => {
   const { user } = useAuth();
-  const categories = useCategories();
+  const addCategories = withCategories(useCategories());
   const toggles = useSaveToggles();
   const query = toDiscoverQuery(filter);
   const key = JSON.stringify(query);
@@ -46,7 +46,7 @@ export const DiscoverRecipes: FC<DiscoverRecipesProps> = ({ filter, onClear }) =
             <DiscoverRecipeCard
               key={recipe.id}
               recipe={recipe}
-              categories={withCategories(recipe, categories).categories}
+              categories={addCategories(recipe).categories}
               isSaved={isSaved}
               onToggleSave={canSave ? () => void toggles.toggleRecipe(recipe.id, isSaved) : undefined}
             />

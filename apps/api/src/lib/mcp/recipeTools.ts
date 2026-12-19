@@ -95,7 +95,7 @@ export function registerRecipeTools(server: McpServer, caller: McpCaller): void 
       description:
         "Changes one of your recipes and returns it. Send only the fields you want to change; everything else stays as it is. " +
         "Lists are replaced, not merged: to add, change or remove one ingredient or step, call get_recipe first and send the whole ingredientCategories or stepCategories list with your change. " +
-        "Keep the ids of existing steps and ingredients, so step pictures and ingredient references stay. Labels are set with set_recipe_labels. " +
+        "Keep the ids of existing steps and ingredients, so step pictures and ingredient references stay; a step sent without an id takes the id (and picture) of the step at its place. Labels are set with set_recipe_labels. " +
         "Send the recipe's updatedAt as baseUpdatedAt so a newer version is not overwritten.",
       scope: "recipes:write",
       input: updateInput,

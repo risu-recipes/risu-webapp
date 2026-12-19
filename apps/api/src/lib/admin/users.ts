@@ -64,7 +64,7 @@ export function listUsers(ctx: Ctx, options: { q?: string; page: number; pageSiz
 function findUser(ctx: { db: Pick<Ctx["db"], "select"> }, id: string): UserRow {
   const row = ctx.db.select().from(userTable).where(and(isRealUser, eq(userTable.id, id))).get();
   if (!row) {
-    throw new HTTPException(404, { message: "User not found" });
+    throw new CodedHttpException(404, "not_found", "User not found");
   }
   return row;
 }

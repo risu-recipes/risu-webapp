@@ -2,9 +2,13 @@ import type { AppContext } from "../../context";
 import { and, asc, eq, ne } from "drizzle-orm";
 import { householdMembers, households, shoppingLists, user as userTable } from "../../db/schema";
 import { anonymizeCollectionOwner } from "../collections/savedCollections";
+import { publishHouseholdChanged } from "../households/householdEvents";
+import { deleteEmptyHousehold, openInviteIdsBy } from "../households/households";
 import { CodedHttpException } from "../http/errors";
 import { deleteMealPlansOf } from "../mealPlan/plans";
+import { deleteHouseholdInviteNotifications } from "../notifications/notifications";
 import { removeRecipesOfUser } from "../recipes/ownedRecipes";
+import { householdIdOf } from "../recipes/permissions";
 import { anonymizeOwner } from "../recipes/saved";
 import { settleReportsOfUser } from "../reports/reports";
 import { deletedUserId } from "./deletedUser";
@@ -94,6 +98,9 @@ async function deleteNow(ctx: Ctx, userId: string): Promise<void> {
   for (const step of ownedDataSteps) {
     await step(ctx, userId);
   }
+  const householdId = householdIdOf(db, userId);
+  // Their invites go with the account
+  const goneInvites = openInviteIdsBy(db, userId);
   db.transaction((tx) => {
     // A household needs a manager: the longest-standing member takes over, an empty one goes away
     for (const household of tx.select().from(households).where(eq(households.managerUserId, userId)).all()) {
@@ -106,13 +113,16 @@ async function deleteNow(ctx: Ctx, userId: string): Promise<void> {
       if (successor) {
         tx.update(households).set({ managerUserId: successor.userId }).where(eq(households.id, household.id)).run();
       } else {
-        tx.delete(shoppingLists).where(and(eq(shoppingLists.ownerType, "household"), eq(shoppingLists.ownerId, household.id))).run();
-        deleteMealPlansOf(tx, "household", household.id);
-        tx.delete(households).where(eq(households.id, household.id)).run();
+        deleteEmptyHousehold(tx, household.id);
       }
     }
   });
   const { internalAdapter } = await ctx.auth.$context;
   await internalAdapter.deleteUser(userId);
+  deleteHouseholdInviteNotifications(ctx, goneInvites);
   ctx.live.hub.closeUser(userId);
+  // The others reload the member list, and a new manager gets the manager's controls
+  if (householdId && db.select({ id: households.id }).from(households).where(eq(households.id, householdId)).get()) {
+    publishHouseholdChanged(ctx, householdId);
+  }
 }

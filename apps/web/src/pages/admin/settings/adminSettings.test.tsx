@@ -1,4 +1,5 @@
 import type { AdminSettings as AdminSettingsData } from "@risu/shared/instance";
+import { maxInstanceNameLength } from "@risu/shared/instance";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -47,6 +48,11 @@ describe("adminSettings", () => {
     expect(screen.getByRole("radio", { name: "Invite only" }).getAttribute("aria-checked")).toBe("true");
     expect(screen.getByRole("button", { name: "Save changes" }).hasAttribute("disabled")).toBe(true);
     expect(screen.getByRole("button", { name: "Discard" }).hasAttribute("disabled")).toBe(true);
+  });
+
+  it("stops the instance name at the length the server takes", async () => {
+    renderSettings();
+    expect((await screen.findByLabelText("Instance name")).getAttribute("maxlength")).toBe(String(maxInstanceNameLength));
   });
 
   it("saves only what changed", async () => {

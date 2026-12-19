@@ -28,5 +28,12 @@ export function providerRows(accounts: LinkedAccount[], offered: PublicInstance[
   return rows;
 }
 
-/** A way to log in may go as long as another one stays */
-export const canUnlink = (accounts: LinkedAccount[]): boolean => accounts.length > 1;
+type LoginOptions = Pick<PublicInstance, "passwordLogin" | "oidcProviders">;
+
+/** Whether the account lets its owner in: a password only while password login is on, a provider only while the instance offers it */
+const isUsable = (account: LinkedAccount, instance: LoginOptions): boolean =>
+  account.providerId === PASSWORD_PROVIDER ? instance.passwordLogin : instance.oidcProviders.some((provider) => provider.id === account.providerId);
+
+/** A way to log in may go as long as another usable one stays (the server checks the same) */
+export const canUnlink = (accounts: LinkedAccount[], accountId: string, instance: LoginOptions): boolean =>
+  accounts.some((account) => account.id !== accountId && isUsable(account, instance));

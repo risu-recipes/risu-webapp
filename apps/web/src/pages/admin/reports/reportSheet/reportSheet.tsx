@@ -51,7 +51,7 @@ export const ReportSheet: FC<ReportSheetProps> = ({ group, onClose, onChanged })
         <ResponsiveDialog.Body className="flex flex-col gap-5">
           <p className="hint">{t("reports.by", { name: reportOwnerName(group) })}</p>
           {path && (
-            <Link to={path} className="text-accent inline-flex items-center gap-2">
+            <Link to={path} className="text-link inline-flex items-center gap-2">
               <ExternalLink className="size-4" aria-hidden />
               {t(reportTargetLinkKey(current.targetType))}
             </Link>

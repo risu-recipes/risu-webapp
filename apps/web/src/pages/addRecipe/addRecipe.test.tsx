@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   useRecipe: vi.fn(),
   createRecipe: vi.fn(),
   updateRecipe: vi.fn(),
+  getRecipe: vi.fn(),
   putCover: vi.fn(),
   deleteCover: vi.fn(),
   putStepPicture: vi.fn(),
@@ -27,7 +28,7 @@ vi.mock("../../hooks/useRecipe", () => ({ useRecipe: mocks.useRecipe }));
 vi.mock("../../hooks/useCategories", () => ({
   useCategories: () => [makeCategory({ id: "c1", name: "Dinner" }), makeCategory({ id: "c2", name: "Lunch" })],
 }));
-vi.mock("../../api/recipes", () => ({ createRecipe: mocks.createRecipe, updateRecipe: mocks.updateRecipe }));
+vi.mock("../../api/recipes", () => ({ createRecipe: mocks.createRecipe, updateRecipe: mocks.updateRecipe, getRecipe: mocks.getRecipe }));
 vi.mock("../../api/images", () => ({
   putCover: mocks.putCover,
   deleteCover: mocks.deleteCover,
@@ -138,20 +139,51 @@ describe("recipe editor", () => {
     }), curry.updatedAt);
   });
 
-  it("keeps the edit and says why when the recipe changed somewhere else since it was opened", async () => {
-    loaded(curry);
-    const { rerender } = renderEditor("/edit/r1");
-    // A live reload brings the newer version; the draft still starts from the old one
-    loaded({ ...curry, title: "Curry from the phone", updatedAt: "2030-01-01T00:00:00.000Z" });
-    rerender();
-    mocks.updateRecipe.mockRejectedValue(new ApiRequestError(409, "recipe_changed", "changed"));
-    await userEvent.clear(screen.getByLabelText("Title"));
-    await userEvent.type(screen.getByLabelText("Title"), "Green curry");
-    await userEvent.click(screen.getByRole("button", { name: "Save recipe" }));
-    expect(mocks.updateRecipe).toHaveBeenCalledWith("r1", expect.objectContaining({ title: "Green curry" }), curry.updatedAt);
-    await waitFor(() => expect(mocks.toast.danger).toHaveBeenCalledWith(expect.stringContaining("was changed somewhere else")));
-    expect((screen.getByLabelText("Title") as HTMLInputElement).value).toBe("Green curry");
-    expect(screen.queryByText("Recipe page")).toBeNull();
+  describe("when the recipe changed somewhere else since it was opened", () => {
+    const newer = { ...curry, title: "Curry from the phone", updatedAt: "2030-01-01T00:00:00.000Z" };
+
+    /** Edits the title and saves; the server refuses it the first time */
+    const saveOverNewer = async () => {
+      loaded(curry);
+      const view = renderEditor("/edit/r1");
+      // A live reload brings the newer version; the draft still starts from the old one
+      loaded(newer);
+      view.rerender();
+      mocks.updateRecipe.mockRejectedValueOnce(new ApiRequestError(409, "recipe_changed", "changed"));
+      mocks.getRecipe.mockResolvedValue(newer);
+      await userEvent.clear(screen.getByLabelText("Title"));
+      await userEvent.type(screen.getByLabelText("Title"), "Green curry");
+      await userEvent.click(screen.getByRole("button", { name: "Save recipe" }));
+      expect(mocks.updateRecipe).toHaveBeenCalledWith("r1", expect.objectContaining({ title: "Green curry" }), curry.updatedAt);
+      return within(await screen.findByRole("alertdialog"));
+    };
+
+    it("asks what to do and keeps the edit while the person keeps editing", async () => {
+      const dialog = await saveOverNewer();
+      await userEvent.click(dialog.getByRole("button", { name: "Keep editing" }));
+      expect((screen.getByLabelText("Title") as HTMLInputElement).value).toBe("Green curry");
+      expect(screen.queryByText("Recipe page")).toBeNull();
+    });
+
+    it("saves the draft over the newer version", async () => {
+      const dialog = await saveOverNewer();
+      await userEvent.click(dialog.getByRole("button", { name: "Save mine" }));
+      await waitFor(() => expect(mocks.updateRecipe).toHaveBeenLastCalledWith("r1", expect.objectContaining({ title: "Green curry" }), newer.updatedAt));
+      expect(await screen.findByText("Recipe page")).toBeTruthy();
+    });
+
+    it("drops the draft and shows the newer version", async () => {
+      const dialog = await saveOverNewer();
+      await userEvent.click(dialog.getByRole("button", { name: "Discard mine" }));
+      expect(await screen.findByText("Recipe page")).toBeTruthy();
+      expect(mocks.updateRecipe).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it("numbers steps across groups, like the recipe view", () => {
+    loaded({ ...curry, stepCategories: [...curry.stepCategories, { name: "Sauce", steps: [{ id: "s3", text: "Stir.", ingredientRefs: [] }] }] });
+    renderEditor("/edit/r1");
+    expect(screen.getByRole("textbox", { name: "Step 3" })).toHaveProperty("value", "Stir.");
   });
 
   it("keeps a step's id and picture when the step is moved", async () => {
@@ -274,8 +306,11 @@ describe("recipe editor JSON view", () => {
 
   it("shows the recipe as JSON with the AI import, and comes back to the form with the change applied", async () => {
     renderEditor("/edit/r1");
-    await userEvent.click(screen.getByRole("button", { name: "Edit as JSON" }));
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Import" }));
     expect(screen.getByText("From an AI chat")).toBeTruthy();
+    // The footer's "Preview recipe" is the one way back to the form
+    expect(screen.queryByRole("button", { name: "Import" })).toBeNull();
     const json = JSON.parse(jsonField().value);
     expect(json.title).toBe("Curry");
     await replaceJson(JSON.stringify({ ...json, title: "Green curry" }));
@@ -291,7 +326,7 @@ describe("recipe editor JSON view", () => {
 
   it("asks before discarding JSON text that was not put into the form yet", async () => {
     renderEditor("/edit/r1");
-    await userEvent.click(screen.getByRole("button", { name: "Edit as JSON" }));
+    await userEvent.click(screen.getByRole("button", { name: "Import" }));
     await replaceJson(JSON.stringify({ title: "Green curry" }));
     await userEvent.click(screen.getByRole("button", { name: "Close without saving" }));
     expect(await screen.findByText("Discard your changes?")).toBeTruthy();
@@ -299,7 +334,7 @@ describe("recipe editor JSON view", () => {
 
   it("takes the language of an imported recipe", async () => {
     renderEditor("/edit/r1");
-    await userEvent.click(screen.getByRole("button", { name: "Edit as JSON" }));
+    await userEvent.click(screen.getByRole("button", { name: "Import" }));
     await replaceJson(JSON.stringify({ ...JSON.parse(jsonField().value), language: "de" }));
     await userEvent.click(screen.getByRole("button", { name: "Preview recipe" }));
     await userEvent.click(screen.getByRole("button", { name: "Save recipe" }));
@@ -308,7 +343,7 @@ describe("recipe editor JSON view", () => {
 
   it("names an ingredient that has an amount but no name instead of dropping it", async () => {
     renderEditor("/edit/r1");
-    await userEvent.click(screen.getByRole("button", { name: "Edit as JSON" }));
+    await userEvent.click(screen.getByRole("button", { name: "Import" }));
     const json = JSON.parse(jsonField().value);
     const rice = json.ingredientCategories[0].ingredients[0];
     json.ingredientCategories[0].ingredients.push({ ...rice, id: "i2", name: "", amount: 500 });
@@ -321,7 +356,7 @@ describe("recipe editor JSON view", () => {
 
   it("stays in the JSON view and names the line of a mistake", async () => {
     renderEditor("/edit/r1");
-    await userEvent.click(screen.getByRole("button", { name: "Edit as JSON" }));
+    await userEvent.click(screen.getByRole("button", { name: "Import" }));
     await replaceJson("{\n  \"title\": \"Curry\"\n  \"prepTime\": 15\n}");
     await userEvent.click(screen.getByRole("button", { name: "Preview recipe" }));
     expect(screen.getByText(/^Line 3: this is not valid JSON/)).toBeTruthy();
@@ -333,7 +368,7 @@ describe("recipe editor JSON view", () => {
 
   it("names a field of the recipe that is not valid", async () => {
     renderEditor("/edit/r1");
-    await userEvent.click(screen.getByRole("button", { name: "Edit as JSON" }));
+    await userEvent.click(screen.getByRole("button", { name: "Import" }));
     await replaceJson(JSON.stringify({ title: "" }));
     await userEvent.click(screen.getByRole("button", { name: "Preview recipe" }));
     expect(screen.getByText("title: Title is required")).toBeTruthy();
@@ -341,7 +376,7 @@ describe("recipe editor JSON view", () => {
 
   it("copies the AI instructions", async () => {
     renderEditor("/edit/r1");
-    await userEvent.click(screen.getByRole("button", { name: "Edit as JSON" }));
+    await userEvent.click(screen.getByRole("button", { name: "Import" }));
     await userEvent.click(screen.getByRole("button", { name: "Copy AI instructions" }));
     expect(mocks.copyAiInstructions).toHaveBeenCalled();
     expect(mocks.toast.success).toHaveBeenCalledWith("AI instructions copied");
@@ -349,7 +384,7 @@ describe("recipe editor JSON view", () => {
 
   it("loads a file over the JSON", async () => {
     renderEditor("/edit/r1");
-    await userEvent.click(screen.getByRole("button", { name: "Edit as JSON" }));
+    await userEvent.click(screen.getByRole("button", { name: "Import" }));
     const file = new File([JSON.stringify({ title: "From file" })], "recipe.json", { type: "application/json" });
     await userEvent.upload(document.querySelector("input[type=file]") as HTMLInputElement, file);
     await waitFor(() => expect(JSON.parse(jsonField().value).title).toBe("From file"));

@@ -1,9 +1,14 @@
 import type { PublicUser } from "@risu/shared/user";
+import { toast } from "@heroui/react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { signOutOfSession } from "../api/auth";
-import { isApiRequestError } from "../api/client";
+import { isApiRequestError, onSessionRejected } from "../api/client";
 import { getMe } from "../api/me";
+import { i18n } from "../i18n/i18n";
+import { loginPath } from "../utils/auth/accessRules";
 import { isAdmin as hasAdminRole } from "../utils/permissions";
+import { clearRecipeBackups } from "../utils/recipeUtils/recoverRecipeUtil";
+import { clearStepProgress } from "../utils/recipeUtils/storeStepProgression";
 
 interface AuthContextObject {
   user: PublicUser | null;
@@ -46,6 +51,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const userRef = useRef<PublicUser | null>(null);
 
   const keepUser = useCallback((next: PublicUser | null) => {
+    // The same account read again keeps its object, so a recheck does not re-render every consumer
+    if (next && userRef.current && JSON.stringify(next) === JSON.stringify(userRef.current)) return;
     userRef.current = next;
     setUser(next);
   }, []);
@@ -80,8 +87,32 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     void refresh();
   }, [refresh]);
 
+  // A signed-in user whose request is refused may have lost the session elsewhere: reading it again turns them into
+  // a visitor (the route then sends them to the login, keeping the page) or shows the banned notice
+  const recheckingRef = useRef(false);
+  useEffect(() => onSessionRejected(() => {
+    if (!userRef.current || recheckingRef.current) return;
+    recheckingRef.current = true;
+    void refresh().then((next) => {
+      // With public content on, the route guard lets a visitor stay on the page, so say what happened
+      if (next || userRef.current) return;
+      toast.danger(i18n.t("auth:errors.sessionEnded"), {
+        actionProps: {
+          children: i18n.t("common:actions.logIn"),
+          variant: "ghost",
+          onPress: () => window.location.assign(loginPath(`${window.location.pathname}${window.location.search}`)),
+        },
+      });
+    }).finally(() => {
+      recheckingRef.current = false;
+    });
+  }), [refresh]);
+
   const signOut = useCallback(async () => {
     await signOutOfSession();
+    // Drafts and step progress of this account must not be offered to the next one on the device
+    clearRecipeBackups();
+    clearStepProgress();
     // A full reload drops everything the previous user had loaded
     window.location.assign("/");
   }, []);

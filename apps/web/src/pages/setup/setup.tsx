@@ -31,7 +31,7 @@ export const Setup: FC = () => {
   }
 
   return (
-    <AuthPage withLanguage title={t("setup.title")} text={t("setup.text")}>
+    <AuthPage title={t("setup.title")} text={t("setup.text")}>
       <SetupForm defaultName={instance.instanceName} />
     </AuthPage>
   );

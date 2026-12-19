@@ -44,7 +44,8 @@ export const Ingredients: FC = () => {
       </div>
       {ingredientCategories.map((category) => (
         <IngredientList
-          key={category.name}
+          // Groups have no id, and unnamed groups share the name "": the first ingredient's id tells them apart
+          key={category.ingredients[0]?.id ?? `empty-${category.name}`}
           title={ingredientCategories.length > 1 ? category.name : undefined}
           ingredients={category.ingredients}
         />

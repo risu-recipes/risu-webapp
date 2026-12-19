@@ -1,5 +1,6 @@
 import type { Context } from "hono";
 import type { AppContext } from "../context";
+import type { AppEnv } from "../lib/auth/types";
 import { HTTPException } from "hono/http-exception";
 import { streamSSE } from "hono/streaming";
 import { maxTopicsPerConnection } from "../lib/live/hub";
@@ -8,8 +9,9 @@ import { reconnectHintMs } from "../lib/live/live";
 export function streamLive(ctx: AppContext) {
   const { hub, resolveTopics, heartbeatMs } = ctx.live;
 
-  return async (c: Context) => {
-    const resolved = await resolveTopics(c.req.raw);
+  return async (c: Context<AppEnv>) => {
+    // loadSession already authenticated the request; asking Better Auth again would cost a second session lookup
+    const resolved = await resolveTopics({ user: c.get("user"), session: c.get("session"), apiKey: c.get("apiKey") });
     const { topics, accepts, owner } = Array.isArray(resolved) ? { topics: resolved, accepts: undefined, owner: undefined } : resolved;
     if (topics.length === 0) {
       throw new HTTPException(403, { message: "No topics to listen to" });

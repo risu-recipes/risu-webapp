@@ -23,7 +23,7 @@ export const RecipeOrigin: FC<RecipeOriginProps> = ({ origin }) => {
           i18nKey={origin.available ? "community.basedOn" : "community.basedOnGone"}
           values={{ title: origin.title, name }}
           components={{
-            recipe: <Link to={`/recipe/${origin.recipeId}`} className="text-accent-ink font-medium" />,
+            recipe: <Link to={`/recipe/${origin.recipeId}`} className="text-link" />,
             person: <ProfileLink userId={origin.ownerId} username={origin.ownerUsername} />,
           }}
         />

@@ -68,6 +68,13 @@ describe("household join page", () => {
     expect(screen.queryByRole("button", { name: "Join household" })).toBeNull();
   });
 
+  it("asks to confirm the email address when the invite waits for that", async () => {
+    mocks.lookupInvite.mockRejectedValue(new ApiRequestError(403, "email_not_verified", "x"));
+    renderJoin();
+    expect(await screen.findByText("Confirm your email address first")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Join household" })).toBeNull();
+  });
+
   it("treats a link without a token as not valid, without asking the server", async () => {
     renderJoin("/household/join");
     expect(await screen.findByText("This invite is not valid")).toBeTruthy();

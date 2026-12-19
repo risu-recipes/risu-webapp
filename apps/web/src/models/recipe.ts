@@ -8,7 +8,6 @@ export type { Ingredient, RecipeVisibility, Step } from "@risu/shared/recipe";
 export type RecipeCategory = Category;
 export type IngredientCategory = RecipeInput["ingredientCategories"][number];
 export type StepCategory = RecipeInput["stepCategories"][number];
-export type AmountsTo = RecipeInput["amountsTo"];
 export type RecipeSource = RecipeInput["sources"][number];
 
 /** A recipe as the API returns it, with its categories filled in */

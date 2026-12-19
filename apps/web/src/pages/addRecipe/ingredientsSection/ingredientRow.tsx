@@ -54,7 +54,7 @@ export const IngredientRow: FC<IngredientRowProps> = ({
         </NumberField>
         <TextField
           aria-label={t("ingredients.unit")}
-          className="w-16 shrink-0"
+          className="w-20 shrink-0"
           value={ingredient.unit}
           onChange={(unit) => onChange({ ...ingredient, unit })}
         >

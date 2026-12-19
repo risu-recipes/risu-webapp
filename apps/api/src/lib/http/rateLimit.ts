@@ -43,15 +43,18 @@ export function consumeRateLimit(db: Db, key: string, rule: RateRule, now = Date
   });
 }
 
+/** The rate limit key part for the request's client address. Without a known address everyone shares one bucket, which is the safe side */
+export function clientSubject(c: { get: (key: "clientIp") => string | undefined }): string {
+  const ip = c.get("clientIp");
+  return ip ? rateLimitSubject(ip) : "unknown";
+}
+
 /** Limits a route per signed-in user (mount it after requireUser); answers 429 like limitRequests */
 export function limitPerUser(ctx: Pick<AppContext, "db" | "config">, name: string, rule: RateRule): MiddlewareHandler<AppEnv> {
   return async (c, next) => {
     const user = c.get("user");
-    if (ctx.config.auth.rate_limit.enabled && user) {
-      const result = consumeRateLimit(ctx.db, `risu:${name}:user:${user.id}`, rule);
-      if (!result.allowed) {
-        throw new RateLimitedException(result.retryAfter);
-      }
+    if (user) {
+      limitAction(ctx, `${name}:user:${user.id}`, rule);
     }
     await next();
   };
@@ -60,14 +63,7 @@ export function limitPerUser(ctx: Pick<AppContext, "db" | "config">, name: strin
 /** Limits a route per client address; answers 429 `rate_limited` with `Retry-After` when `auth.rate_limit.enabled` is on and the client is over `rule` */
 export function limitRequests(ctx: Pick<AppContext, "db" | "config">, name: string, rule: RateRule): MiddlewareHandler<AppEnv> {
   return async (c, next) => {
-    if (ctx.config.auth.rate_limit.enabled) {
-      // Without a known address everyone shares one bucket, which is the safe side
-      const ip = c.get("clientIp");
-      const result = consumeRateLimit(ctx.db, `risu:${name}:${ip ? rateLimitSubject(ip) : "unknown"}`, rule);
-      if (!result.allowed) {
-        throw new RateLimitedException(result.retryAfter);
-      }
-    }
+    limitAction(ctx, `${name}:${clientSubject(c)}`, rule);
     await next();
   };
 }

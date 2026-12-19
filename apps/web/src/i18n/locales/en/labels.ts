@@ -3,7 +3,7 @@ const labels = {
   title: "Labels",
   listLabel: "Labels",
   newLabel: "New label",
-  hint: "Labels are shared by everyone on this instance. Each person marks their own recipes with them.",
+  hint: "Labels are shared by everyone on this server. Each person marks their own recipes with them.",
   empty: "No labels yet",
   edit: "Edit {{text}}",
   toast: {

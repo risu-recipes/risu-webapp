@@ -85,7 +85,7 @@ test("write a recipe, edit it, change it as JSON and cook it", async ({ page }, 
 
   await test.step("a mistake in the JSON stays in the JSON view with its line", async () => {
     await openEditor(recipeIds[0]);
-    await page.getByRole("button", { name: "Edit as JSON" }).click();
+    await page.getByRole("button", { name: "Import" }).click();
     await expect(page.getByText("From an AI chat")).toBeVisible();
     original = await page.getByLabel("Recipe as JSON").inputValue();
     await page.getByLabel("Recipe as JSON").fill("{\n  \"title\": \"Broken\"\n  \"prepTime\": 15\n}");

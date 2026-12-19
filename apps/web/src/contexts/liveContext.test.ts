@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { applyChange, withResyncs } from "./liveContext";
 
-const start = { recipes: 0, categories: 0, labels: 0, household: 0, householdInvites: 0, mealPlan: 0, shoppingListVersion: 0, notifications: 0, unreadNotifications: null, deletedRecipeIds: null };
+const start = { recipes: 0, categories: 0, labels: 0, household: 0, householdInvites: 0, collections: 0, mealPlan: 0, shoppingListVersion: 0, notifications: 0, unreadNotifications: null, deletedRecipeIds: null };
 
 describe("applyChange", () => {
   it("counts changes of recipes, categories and labels", () => {
@@ -16,6 +16,10 @@ describe("applyChange", () => {
     const state = applyChange(applyChange(start, { resource: "recipe", id: "r1", deleted: true }), { resource: "recipe", id: "r2" });
     expect(state.deletedRecipeIds).toEqual(["r1"]);
     expect(state.recipes).toBe(2);
+  });
+
+  it("counts changes of collections", () => {
+    expect(applyChange(start, { resource: "collection", id: "c1" }).collections).toBe(1);
   });
 
   it("counts changes of the meal plan", () => {
@@ -66,6 +70,7 @@ describe("withResyncs", () => {
       categories: 1,
       labels: 1,
       householdInvites: 1,
+      collections: 1,
       mealPlan: 1,
       shoppingListVersion: 4,
       notifications: 1,

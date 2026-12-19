@@ -30,6 +30,6 @@ export function useLibrary() {
     return userId ? listLibrary() : listAllRecipes(["public"]).then((recipes) => ({ recipes, stubs: NO_STUBS }));
   }, [isAuthLoading, userId]);
   const { data, error, isLoading, retry } = useAsync(load, version);
-  const recipes = useMemo<RecipeOverview[]>(() => (data?.recipes ?? []).map((recipe) => withCategories(recipe, categories)), [data, categories]);
+  const recipes = useMemo<RecipeOverview[]>(() => (data?.recipes ?? []).map(withCategories(categories)), [data, categories]);
   return { recipes, stubs: data?.stubs ?? NO_STUBS, isLoading, isError: error !== undefined, retry };
 }

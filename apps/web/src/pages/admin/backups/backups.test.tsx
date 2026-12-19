@@ -40,7 +40,7 @@ describe("admin backups", () => {
     mocks.createBackup.mockReturnValue(new Promise<void>((resolve) => (finish = resolve)));
     renderBackups();
     fireEvent.click(await screen.findByRole("button", { name: "Back up now" }));
-    expect(await screen.findByText("Backing up…")).toBeTruthy();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Back up now" }).getAttribute("data-pending")).toBe("true"));
     finish();
     await waitFor(() => expect(mocks.listBackups).toHaveBeenCalledTimes(2));
   });

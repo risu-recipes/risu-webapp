@@ -71,6 +71,21 @@ jobs:
             type=semver,pattern={{major}},enable=${{ !startsWith(github.ref_name, 'v0.') }}
           flavor: latest=auto
 
+      # The CI run above started the image it built; this checks the one about to be pushed, with its version
+      - name: 🐳 Build the amd64 image for a start test
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
+        with:
+          context: .
+          platforms: linux/amd64
+          push: false
+          load: true
+          build-args: VERSION=${{ env.VERSION }}
+          tags: risu:release-check
+          cache-from: type=gha
+
+      - name: 🩺 Start the image and wait for its health check
+        run: .github/scripts/smoke-test-image.sh risu:release-check
+
       - name: 🐳 Build and push
         id: build
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2

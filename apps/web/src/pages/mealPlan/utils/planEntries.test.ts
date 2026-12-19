@@ -1,4 +1,5 @@
 import type { MealPlanEntry, MealPlanSlot } from "@risu/shared/mealPlan";
+import { maxSlots } from "@risu/shared/mealPlan";
 import { describe, expect, it } from "vitest";
 import { entryAt, indexEntries, moveOutcome, plannedCount, plannedSlots, slotLabel, slotTint } from "./planEntries";
 
@@ -64,5 +65,11 @@ describe("slotTint", () => {
   it("follows the slot order", () => {
     expect(slotTint(slots, "l")).toBe("lunch");
     expect(slotTint(slots, "missing")).toBe("breakfast");
+  });
+
+  it("gives every slot up to the maximum its own tint", () => {
+    const many = Array.from({ length: maxSlots }, (_, index) => ({ ...slots[0], id: `s${index}` }));
+    const tints = many.map((slot) => slotTint(many, slot.id));
+    expect(new Set(tints).size).toBe(maxSlots);
   });
 });

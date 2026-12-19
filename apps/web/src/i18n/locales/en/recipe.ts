@@ -25,6 +25,8 @@ const recipe = {
     more: "More actions",
     share: "Share link",
     shareHint: "Anyone with the link can read it, no account needed.",
+    duplicate: "Make a copy",
+    duplicateHint: "A private copy, for example for a variant",
     export: "Export as JSON",
     delete: "Delete recipe",
   },
@@ -35,6 +37,8 @@ const recipe = {
     button: "Cooked it",
     logged: "Marked as cooked",
     failed: "Could not mark it as cooked.",
+    undo: "Undo",
+    undoFailed: "Could not take it back.",
   },
   by: "by {{name}}",
   community: {

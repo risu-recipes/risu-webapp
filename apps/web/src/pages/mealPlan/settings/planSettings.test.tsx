@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ApiRequestError } from "../../../api/client";
 import { makePlan } from "../../../test/mealPlanFixtures";
 import { PlanSettings } from "./planSettings";
 
@@ -49,7 +50,7 @@ describe("meal plan settings", () => {
       const dialog = await screen.findByRole("dialog");
       await userEvent.type(within(dialog).getByRole("textbox", { name: /Name/ }), "Snack");
       await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
-      await waitFor(() => expect(mocks.api.saveSlots).toHaveBeenCalledWith([{ id: "breakfast", name: "Breakfast" }, { id: "lunch", name: "Lunch" }, { id: "dinner", name: "Dinner" }, { name: "Snack" }]));
+      await waitFor(() => expect(mocks.api.saveSlots).toHaveBeenCalledWith([{ id: "breakfast", name: "Breakfast" }, { id: "lunch", name: "Lunch" }, { id: "dinner", name: "Dinner" }, { name: "Snack" }], 1));
       expect(mocks.plan.reload).toHaveBeenCalled();
     });
 
@@ -62,7 +63,7 @@ describe("meal plan settings", () => {
       await userEvent.clear(name);
       await userEvent.type(name, "Brunch");
       await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
-      await waitFor(() => expect(mocks.api.saveSlots).toHaveBeenCalledWith([{ id: "breakfast", name: "Breakfast" }, { id: "lunch", name: "Brunch" }, { id: "dinner", name: "Dinner" }]));
+      await waitFor(() => expect(mocks.api.saveSlots).toHaveBeenCalledWith([{ id: "breakfast", name: "Breakfast" }, { id: "lunch", name: "Brunch" }, { id: "dinner", name: "Dinner" }], 1));
     });
 
     it("does not save a name that did not change", async () => {
@@ -76,7 +77,7 @@ describe("meal plan settings", () => {
     it("moves a slot", async () => {
       renderPage();
       await userEvent.click(screen.getByRole("button", { name: "Move Dinner up" }));
-      await waitFor(() => expect(mocks.api.saveSlots).toHaveBeenCalledWith([{ id: "breakfast", name: "Breakfast" }, { id: "dinner", name: "Dinner" }, { id: "lunch", name: "Lunch" }]));
+      await waitFor(() => expect(mocks.api.saveSlots).toHaveBeenCalledWith([{ id: "breakfast", name: "Breakfast" }, { id: "dinner", name: "Dinner" }, { id: "lunch", name: "Lunch" }], 1));
     });
 
     it("warns before removing a slot with its meals", async () => {
@@ -85,7 +86,16 @@ describe("meal plan settings", () => {
       const dialog = await screen.findByRole("alertdialog");
       expect(within(dialog).getByText(/removed with it/)).toBeTruthy();
       await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
-      await waitFor(() => expect(mocks.api.saveSlots).toHaveBeenCalledWith([{ id: "breakfast", name: "Breakfast" }, { id: "dinner", name: "Dinner" }]));
+      await waitFor(() => expect(mocks.api.saveSlots).toHaveBeenCalledWith([{ id: "breakfast", name: "Breakfast" }, { id: "dinner", name: "Dinner" }], 1));
+    });
+
+    it("loads the plan again when the slots changed on another device", async () => {
+      mocks.api.saveSlots.mockRejectedValue(new ApiRequestError(409, "plan_changed", "changed"));
+      renderPage();
+      await userEvent.click(screen.getByRole("button", { name: "Remove Lunch" }));
+      await userEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Delete" }));
+      await waitFor(() => expect(mocks.toast.danger).toHaveBeenCalledWith("The slots were changed on another device. Check them and try again."));
+      expect(mocks.plan.reload).toHaveBeenCalled();
     });
 
     it("keeps the last slot", () => {

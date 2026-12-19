@@ -28,12 +28,12 @@ export const Rules: FC = () => {
   const footer = (
     <div className="action-footer">
       {isFull ? (
-        <Button variant="primary" size="lg" fullWidth isDisabled>
+        <Button variant="primary" fullWidth isDisabled>
           <Plus />
           {t("rules.new")}
         </Button>
       ) : (
-        <Link to="/meal-plan/rules/new" className={buttonVariants({ variant: "primary", size: "lg", fullWidth: true })}>
+        <Link to="/meal-plan/rules/new" className={buttonVariants({ variant: "primary", fullWidth: true })}>
           <Plus />
           {t("rules.new")}
         </Link>

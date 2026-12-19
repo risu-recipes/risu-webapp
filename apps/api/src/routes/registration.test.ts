@@ -45,6 +45,22 @@ describe("registration mode open", () => {
     expect(response.status).toBe(200);
     expect(row("anyone@example.com")).toEqual({ role: "user" });
   });
+
+  it("still uses up an invite meant for the address, and tells its creator", async () => {
+    const app = await setup({ RISU_DEFAULTS_REGISTRATION: "open" });
+    const { link, id } = createInvite(test.ctx, { createdBy: adminId, email: "bob@example.com" });
+    expect((await signUp(app, "Bob@example.com", tokenOf(link))).status).toBe(200);
+    const bob = test.ctx.db.$client.query("SELECT id FROM user WHERE email = 'bob@example.com'").get() as { id: string };
+    expect(test.ctx.db.$client.query("SELECT used_by FROM invites WHERE id = ?").get(id)).toEqual({ used_by: bob.id });
+    expect(test.ctx.db.$client.query("SELECT user_id FROM notifications WHERE kind = 'invite_accepted'").all()).toEqual([{ user_id: adminId }]);
+  });
+
+  it("leaves an invite meant for someone else open", async () => {
+    const app = await setup({ RISU_DEFAULTS_REGISTRATION: "open" });
+    const { link, id } = createInvite(test.ctx, { createdBy: adminId, email: "bob@example.com" });
+    expect((await signUp(app, "mallory@example.com", tokenOf(link))).status).toBe(200);
+    expect(test.ctx.db.$client.query("SELECT used_at, used_by FROM invites WHERE id = ?").get(id)).toEqual({ used_at: null, used_by: null });
+  });
 });
 
 describe("registration mode closed", () => {
@@ -54,6 +70,19 @@ describe("registration mode closed", () => {
     expect((await signUp(app, "a@example.com")).status).toBe(403);
     expect((await signUp(app, "a@example.com", tokenOf(link))).status).toBe(403);
     expect(row("a@example.com")).toBeNull();
+  });
+
+  it("refuses to create invites, which could not be used", async () => {
+    const app = await setup({ RISU_DEFAULTS_REGISTRATION: "closed" });
+    const admin = await createTestUser(test.ctx, { role: "admin" });
+    const response = await app.request("/api/v1/admin/invites", {
+      method: "POST",
+      headers: { "content-type": "application/json", "origin": testOrigin, "cookie": admin.cookie },
+      body: JSON.stringify({}),
+    });
+    expect(response.status).toBe(409);
+    expect(await jsonOf(response)).toMatchObject({ error: "registration_closed" });
+    expect(test.ctx.db.$client.query("SELECT count(*) AS n FROM invites").get()).toEqual({ n: 0 });
   });
 
   it("still lets an admin create accounts", async () => {

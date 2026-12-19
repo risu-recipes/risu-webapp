@@ -8,6 +8,7 @@ import { createContext } from "../createContext";
 import { closeDatabase } from "../db/connection";
 import { oauthClients, oauthGrants } from "../db/schema";
 import { ensureDeletedUser } from "../lib/auth/deletedUser";
+import { passwordLockout, recordPasswordFailure } from "../lib/auth/passwordLockout";
 import { loadConfig } from "../lib/config/loadConfig";
 import { createTestUser, request, testPassword } from "../test/authHelpers";
 import { createTestContext } from "../test/createTestContext";
@@ -40,6 +41,12 @@ const signIn = (email: string, password: string) =>
   request(createApp(test.ctx), "/api/auth/sign-in/email", { body: { email, password } });
 
 const row = (sql: string, ...params: string[]) => test.ctx.db.$client.query(sql).get(...params) as Record<string, unknown>;
+
+function lockOut(email: string) {
+  for (let i = 0; i < passwordLockout.maxFailures; i++) {
+    recordPasswordFailure(test.ctx.db, email);
+  }
+}
 
 function turnOnTwoFactor(userId: string) {
   test.ctx.db.$client.run("INSERT INTO two_factor (id, secret, backup_codes, user_id) VALUES ('t', 's', 'b', ?)", [userId]);
@@ -103,6 +110,14 @@ describe("reset-admin <email>", () => {
     expect((await signIn("admin@example.com", "my own new password")).status).toBe(200);
   });
 
+  it("lifts the password lockout, so the new password works right away", async () => {
+    await createTestUser(test.ctx, { email: "admin@example.com" });
+    lockOut("admin@example.com");
+    expect((await signIn("admin@example.com", testPassword)).status).toBe(429);
+    expect((await run(["admin@example.com", "--password-stdin"], "my own new password\n")).code).toBe(0);
+    expect((await signIn("admin@example.com", "my own new password")).status).toBe(200);
+  });
+
   it("refuses a password from standard input that is too short and changes nothing", async () => {
     await createTestUser(test.ctx, { email: "admin@example.com" });
     const result = await run(["admin@example.com", "--password-stdin"], "short\n");
@@ -162,6 +177,24 @@ describe("reset-admin <email> --disable-2fa-only", () => {
   });
 });
 
+describe("reset-admin in the admin log", () => {
+  const adminEntries = () => test.logs.filter((entry) => entry.area === "admin").map((entry) => entry.fields);
+
+  it("records each change with its target, and nothing for a plain listing", async () => {
+    const admin = await createTestUser(test.ctx, { email: "admin@example.com" });
+    expect((await run([])).code).toBe(0);
+    expect(adminEntries()).toEqual([]);
+    await run(["admin@example.com", "--disable-2fa-only"]);
+    await run(["admin@example.com"]);
+    await run(["--make-admin", "admin@example.com"]);
+    expect(adminEntries()).toEqual([
+      { targetId: admin.id, action: "disable_2fa" },
+      { targetId: admin.id, action: "reset_password" },
+      { targetId: admin.id, action: "make_admin" },
+    ]);
+  });
+});
+
 describe("reset-admin --make-admin <email>", () => {
   it("promotes an account and lifts its ban, also when no admin is left", async () => {
     await createTestUser(test.ctx, { email: "admin@example.com", banned: true });
@@ -171,6 +204,13 @@ describe("reset-admin --make-admin <email>", () => {
     expect(result.code).toBe(0);
     expect(row("SELECT role, banned, ban_reason FROM user WHERE id = ?", user.id)).toEqual({ role: "admin", banned: 0, ban_reason: null });
     expect((await signIn("user@example.com", testPassword)).status).toBe(200);
+  });
+
+  it("lifts the password lockout", async () => {
+    await createTestUser(test.ctx, { email: "admin@example.com" });
+    lockOut("admin@example.com");
+    expect((await run(["--make-admin", "admin@example.com"])).code).toBe(0);
+    expect((await signIn("admin@example.com", testPassword)).status).toBe(200);
   });
 });
 

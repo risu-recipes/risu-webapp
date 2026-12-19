@@ -48,11 +48,18 @@ export function useShoppingListState(): ShoppingListState {
     // eslint-disable-next-line react/exhaustive-deps
     [isAuthLoading, userId, household]
   );
-  const { data, error, isLoading, retry } = useAsync(load, shoppingListVersion);
+  // Reloads after a failed save keep the last list on screen, which a retry would drop (offline in the shop)
+  const [reloads, setReloads] = useState(0);
+  const { data, error, isLoading, retry } = useAsync(load, shoppingListVersion + reloads);
   // What this device changed itself, until the next load brings a list at least as new
   const [local, setLocal] = useState<ShoppingList | null>(null);
   // Another household has another list, whose versions are not comparable with the old one's
   useEffect(() => setLocal(null), [household]);
+  useEffect(() => {
+    const reload = () => setReloads((count) => count + 1);
+    window.addEventListener("online", reload);
+    return () => window.removeEventListener("online", reload);
+  }, []);
   const list = userId ? newerList(data ?? null, local) : null;
 
   const merged = useMemo(() => mergeItems(list ?? emptyList, { units: user?.units ?? "original" }), [list, user?.units]);
@@ -60,8 +67,8 @@ export function useShoppingListState(): ShoppingListState {
   const failed = useCallback(() => {
     toast.danger(i18n.t("shopping:saveFailed"));
     setLocal(null);
-    retry();
-  }, [retry]);
+    setReloads((count) => count + 1);
+  }, []);
 
   const save = useCallback(
     async (call: () => Promise<ShoppingList>) => {
@@ -116,19 +123,25 @@ export function useShoppingListState(): ShoppingListState {
     [showNow, save]
   );
 
-  return {
-    list,
-    isLoading: isLoading && list === null,
-    isError: error !== undefined,
-    retry,
-    merged,
-    toggleItems,
-    addRecipe: (recipeId, amountMultiplier) => save(() => shoppingApi.addRecipeToList(recipeId, amountMultiplier)),
-    addItem: (input) => save(() => shoppingApi.addManualItem(input)),
-    setServings,
-    removeRecipe: (groupId) => remove(() => shoppingApi.removeGroup(groupId)),
-    removeItem: (itemId) => remove(() => shoppingApi.removeItem(itemId)),
-    clearChecked: () => remove(() => shoppingApi.clearChecked()),
-    restore: (removed) => save(() => shoppingApi.restoreRemoved(removed)),
-  };
+  const isError = error !== undefined;
+  const isListLoading = isLoading && list === null;
+  // One value per change, so the consumers of the context do not render again with every live event
+  return useMemo<ShoppingListState>(
+    () => ({
+      list,
+      isLoading: isListLoading,
+      isError,
+      retry,
+      merged,
+      toggleItems,
+      addRecipe: (recipeId, amountMultiplier) => save(() => shoppingApi.addRecipeToList(recipeId, amountMultiplier)),
+      addItem: (input) => save(() => shoppingApi.addManualItem(input)),
+      setServings,
+      removeRecipe: (groupId) => remove(() => shoppingApi.removeGroup(groupId)),
+      removeItem: (itemId) => remove(() => shoppingApi.removeItem(itemId)),
+      clearChecked: () => remove(() => shoppingApi.clearChecked()),
+      restore: (removed) => save(() => shoppingApi.restoreRemoved(removed)),
+    }),
+    [list, isListLoading, isError, retry, merged, toggleItems, save, setServings, remove]
+  );
 }

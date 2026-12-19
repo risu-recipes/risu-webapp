@@ -24,7 +24,7 @@ export const ShoppingGroup: FC<ShoppingGroupProps> = ({ group, system, onToggle,
   const title = (
     <>
       <span className="truncate">{recipeTitle}</span>
-      {group.recipeId && <ChevronRight className="text-muted size-4 shrink-0" aria-hidden />}
+      {group.recipeId && <ChevronRight className="list-chevron" aria-hidden />}
     </>
   );
 

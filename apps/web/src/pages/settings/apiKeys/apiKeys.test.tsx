@@ -73,6 +73,8 @@ describe("api keys", () => {
     const created = await screen.findByRole("region", { name: "New key created" });
     expect(created.textContent).toContain("risu_the_secret_value");
     expect(created.textContent).toContain("You won't see this key again");
+    // The form sits below the list; focus moves up to the secret so it is on screen
+    expect(document.activeElement).toBe(within(created).getByRole("heading", { name: "New key created" }));
     expect(mocks.createApiKey).toHaveBeenCalledWith({
       name: "Script",
       scopes: ["recipes:read", "recipes:write", "meal_plan:read", "shopping_list:read", "household:read", "notifications:read", "profile:read"],

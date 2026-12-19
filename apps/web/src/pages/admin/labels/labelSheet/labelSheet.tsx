@@ -67,9 +67,7 @@ export const LabelSheet: FC<LabelSheetProps> = ({ label, isPending, onSave, onDe
             {t("sheet.delete")}
           </Button>
         )}
-        <Button variant="ghost" onPress={onClose}>
-          {t("common:actions.cancel")}
-        </Button>
+        <ResponsiveDialog.Cancel onPress={onClose} />
         <Button type="submit" form={FORM_ID} variant="primary" isPending={isPending}>
           {t("sheet.save")}
         </Button>

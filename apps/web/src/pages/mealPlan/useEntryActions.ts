@@ -2,6 +2,7 @@ import type { MealPlanEntry } from "@risu/shared/mealPlan";
 import type { DateRange } from "./utils/planRange";
 import { toast } from "@heroui/react";
 import { useTranslation } from "react-i18next";
+import { useNavigate } from "react-router";
 import { isApiRequestError } from "../../api/client";
 import { addEntry, deleteEntry, fillPlan, patchEntry, rerollEntry } from "../../api/mealPlan";
 import { useToastAction } from "../../hooks/useToastAction";
@@ -17,6 +18,7 @@ export type EntryContent = { recipeId: string } | { title: string };
 export function useEntryActions(reload: () => void) {
   const { t } = useTranslation("mealPlan");
   const { isPending, run } = useToastAction();
+  const navigate = useNavigate();
 
   const act = async (action: () => Promise<unknown>, messages: { success?: string; failure: string }) => {
     const done = await run(action, messages);
@@ -40,6 +42,8 @@ export function useEntryActions(reload: () => void) {
       ),
     /** Onto an entry it swaps the two */
     move: (entry: MealPlanEntry, { date, slotId }: Place) => act(() => patchEntry(entry.id, { date, slotId }), { success: t("toast.moved"), failure: t("toast.saveFailed") }),
+    /** Servings to shop for (null: the recipe's own) and the note */
+    saveDetails: (entry: MealPlanEntry, details: { servings: number | null; note: string }) => act(() => patchEntry(entry.id, details), { success: t("toast.saved"), failure: t("toast.saveFailed") }),
     clear: (entry: MealPlanEntry) => act(() => deleteEntry(entry.id), { failure: t("toast.saveFailed") }),
     reroll: (entry: MealPlanEntry) =>
       act(
@@ -61,7 +65,9 @@ export function useEntryActions(reload: () => void) {
         },
         { failure: t("toast.fillFailed") }
       );
-      if (done) toast.success(t("toast.filled", { count: filled }));
+      // With nothing filled, the way on is the rules (often recipes without the category a rule asks for)
+      if (done && filled === 0) toast(t("toast.filled", { count: 0 }), { actionProps: { children: t("toast.openRules"), onPress: () => navigate("/meal-plan/rules") } });
+      else if (done) toast.success(t("toast.filled", { count: filled }));
       return done;
     },
   };

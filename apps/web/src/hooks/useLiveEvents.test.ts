@@ -100,6 +100,17 @@ describe("useLiveEvents", () => {
     expect(FakeEventSource.instances).toHaveLength(3);
   });
 
+  it("tells when the browser gave up, not when it retries by itself", () => {
+    const onGiveUp = vi.fn();
+    renderHook(() => useLiveEvents({}, { onGiveUp }));
+    const [first] = FakeEventSource.instances;
+    first.emit("error");
+    expect(onGiveUp).not.toHaveBeenCalled();
+    first.readyState = FakeEventSource.CLOSED;
+    first.emit("error");
+    expect(onGiveUp).toHaveBeenCalledTimes(1);
+  });
+
   it("starts over with the short delay after a successful connection", () => {
     renderHook(() => useLiveEvents({}));
     const first = FakeEventSource.instances[0];

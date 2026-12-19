@@ -32,6 +32,7 @@ export const CreateHouseholdForm: FC<CreateHouseholdFormProps> = ({ onChanged })
           <Input placeholder={t("none.namePlaceholder")} />
           <FieldError>{error}</FieldError>
         </TextField>
+        <p className="hint">{t("none.keptHint")}</p>
         <Button type="submit" variant="primary" fullWidth isPending={isPending}>
           {t("none.create")}
         </Button>

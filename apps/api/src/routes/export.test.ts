@@ -1,9 +1,11 @@
 import type { UserExport } from "@risu/shared/export";
+import type { AuthUser } from "../lib/auth/types";
 import { exportFormatVersion } from "@risu/shared/export";
-import { afterEach, beforeEach, describe, expect, it } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
 import { createApp } from "../app";
 import { cookedEvents, householdMembers, households } from "../db/schema";
 import { rateLimits } from "../lib/auth/rateLimits";
+import { buildUserExport } from "../lib/me/userExport";
 import { createTestUser, jsonOf, request, testOrigin } from "../test/authHelpers";
 import { createTestContext } from "../test/createTestContext";
 import { photoWithGps } from "../test/images";
@@ -112,6 +114,30 @@ describe("GET /me/export content", () => {
     expect(exported.stepPictureUrls.s1).toStartWith(`/api/v1/images/recipes/${priv.id}/steps/s1?v=`);
     expect(data.categories.map((category) => category.id)).toEqual([categories[0].id]);
     expect(data.recipes.find((recipe) => recipe.id === pub.id)!.coverUrl).toBeNull();
+  });
+
+  it("reads the recipes in batches, so a large library does not take one query set per recipe", async () => {
+    const { alice } = await setup();
+    const user = (await test.ctx.auth.api.getSession({ headers: new Headers({ cookie: alice.cookie }) }))!.user as AuthUser;
+    const statements = () => {
+      const prepare = spyOn(test.ctx.db.$client, "prepare");
+      const query = spyOn(test.ctx.db.$client, "query");
+      const data = buildUserExport(test.ctx, user);
+      const used = prepare.mock.calls.length + query.mock.calls.length;
+      prepare.mockRestore();
+      query.mockRestore();
+      return { used, data };
+    };
+    await createRecipe(alice, { title: "One" });
+    const few = statements();
+    for (let index = 0; index < 10; index++) {
+      await createRecipe(alice, { title: `More ${index}` });
+    }
+    const many = statements();
+    expect(many.data.recipes).toHaveLength(11);
+    expect(many.used).toBe(few.used);
+    const { lastCookedAt: _cooked, saved: _saved, ...one } = (await jsonOf(await call(alice, `/recipes/${many.data.recipes[0].id}`))) as Record<string, unknown>;
+    expect(many.data.recipes[0]).toMatchObject(one);
   });
 
   it("holds the labels used, own cooked history, saved references and the personal shopping list", async () => {

@@ -27,7 +27,7 @@ export const CookedTile: FC<CookedTileProps> = ({ recipeId }) => {
         size="sm"
         variant="secondary"
         isPending={isPending}
-        onPress={() => void run(cookedNow, { success: t("cooked.logged"), failure: t("cooked.failed") })}
+        onPress={() => void run(cookedNow, { failure: t("cooked.failed") })}
       >
         <Check />
         {t("cooked.button")}

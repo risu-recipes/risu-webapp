@@ -37,7 +37,6 @@ describe("cookedTile", () => {
     render(<CookedTile recipeId="r1" />);
     await userEvent.click(screen.getByRole("button", { name: "Cooked it" }));
     expect(mocks.cookedNow).toHaveBeenCalled();
-    expect(mocks.toast.success).toHaveBeenCalledWith("Marked as cooked");
   });
 
   it("tells when logging failed", async () => {

@@ -57,7 +57,7 @@ export const NotificationRow: FC<NotificationRowProps> = ({ notification, action
             values={values}
             components={{
               b: <b className="text-foreground" />,
-              recipe: link ? <Link to={link} className="text-foreground font-bold underline" /> : <b className="text-foreground" />,
+              recipe: link ? <Link to={link} className="text-link" /> : <b className="text-foreground" />,
             }}
           />
         </p>

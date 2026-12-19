@@ -12,7 +12,7 @@ import { mailLocale } from "../email/templates";
 import { activeOwnerOf } from "../households/activeOwner";
 import { readSettings } from "../instance/settings";
 import { hashToken } from "../invites/invites";
-import { canRead } from "../recipes/permissions";
+import { readerFor } from "../recipes/permissions";
 import { entryRowsIn } from "./entries";
 import { feedSlotName, feedTexts } from "./feedText";
 import { decryptToken, encryptToken } from "./feedToken";
@@ -82,9 +82,10 @@ export function renderCalendarFeed(ctx: Ctx, token: string, now = new Date()): R
     const slotNames = new Map(slotsOf(ctx.db, plan.id).map((slot) => [slot.id, feedSlotName(text, slot)]));
     const formatNumber = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format;
     const host = new URL(publicUrl(ctx)).host;
+    const canRead = readerFor(ctx, { id: owner.id });
     for (const row of rows) {
       const recipe = row.recipeId ? found.get(row.recipeId) : undefined;
-      if (row.recipeId && (!recipe || !canRead(ctx, { id: owner.id }, recipe))) {
+      if (row.recipeId && (!recipe || !canRead(recipe))) {
         continue;
       }
       const url = recipe ? `${publicUrl(ctx)}/recipe/${recipe.id}` : undefined;

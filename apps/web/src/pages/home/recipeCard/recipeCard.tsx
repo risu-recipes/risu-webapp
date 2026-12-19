@@ -2,12 +2,12 @@ import type { Label } from "@risu/shared/label";
 import type { FC } from "react";
 import type { RecipeOverview } from "../../../models/recipe";
 import { Chip } from "@heroui/react";
-import { Lock } from "lucide-react";
 import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { LabelBadge } from "../../../components/labelBadge/labelBadge";
 import { RecipePhoto } from "../../../components/recipePhoto/recipePhoto";
+import { VisibilityBadge } from "../../../components/visibilityBadge/visibilityBadge";
 import { ownerName } from "../../../utils/ownerName";
 import { profilePath } from "../../../utils/profile/profilePath";
 import { shownRating } from "../../../utils/recipeUtils/library";
@@ -31,7 +31,7 @@ export const RecipeCard: FC<RecipeCardProps> = ({ recipe, labels, viewerId }) =>
   const rating = formatRating(shownRating(recipe, viewerId));
   // Level, then whatever applies: owner, labels, rating, not public
   const metaParts = [
-    { key: "level", node: <span>{meta.level}</span> },
+    meta.level && { key: "level", node: <span>{meta.level}</span> },
     recipe.owner.id !== viewerId && {
       key: "owner",
       // Beside the card's link, not inside it: a link cannot hold another link
@@ -44,11 +44,7 @@ export const RecipeCard: FC<RecipeCardProps> = ({ recipe, labels, viewerId }) =>
     rating && { key: "rating", node: <span className="text-accent-ink">{rating}</span> },
     recipe.owner.id === viewerId && recipe.visibility !== "public" && {
       key: "visibility",
-      node: (
-        <span className="meta-badge">
-          <Lock aria-label={t(`common:visibility.${recipe.visibility}`)} />
-        </span>
-      ),
+      node: <VisibilityBadge iconOnly visibility={recipe.visibility} />,
     },
   ].filter((part) => !!part);
   return (
@@ -60,7 +56,7 @@ export const RecipeCard: FC<RecipeCardProps> = ({ recipe, labels, viewerId }) =>
             categories={recipe.categories}
             className="aspect-4/3 w-full"
           />
-          <Chip className="absolute bottom-2 left-2">{meta.total}</Chip>
+          {meta.total && <Chip className="absolute bottom-2 left-2">{meta.total}</Chip>}
         </div>
         <h2 className="row-title mt-2 truncate">{recipe.title}</h2>
       </Link>

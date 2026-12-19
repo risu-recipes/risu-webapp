@@ -18,8 +18,11 @@ import { StepPicture } from "./stepPicture";
 
 interface StepRowProps {
   step: Step;
+  /** Index within the group, for moving */
   index: number;
   count: number;
+  /** Number shown to the user, counted across groups like the recipe view and cook mode */
+  number: number;
   ingredients: Ingredient[];
   pictures: StepPictureControls;
   onChange: (step: Step) => void;
@@ -32,6 +35,7 @@ export const StepRow: FC<StepRowProps> = ({
   step,
   index,
   count,
+  number,
   ingredients,
   pictures,
   onChange,
@@ -47,10 +51,10 @@ export const StepRow: FC<StepRowProps> = ({
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-start gap-1">
-        <StepNumber step={index + 1} className="mt-2.5" />
+        <StepNumber step={number} className="mt-2.5" />
         <TextField
           isRequired
-          aria-label={t("steps.stepNumber", { number: index + 1 })}
+          aria-label={t("steps.stepNumber", { number })}
           className="min-w-0 flex-1"
           value={step.text}
           onChange={(text) => onChange({ ...step, text })}
@@ -67,7 +71,7 @@ export const StepRow: FC<StepRowProps> = ({
       <div className="ms-8">
         <StepPicture
           src={pictures.srcFor(step.id)}
-          stepNumber={index + 1}
+          stepNumber={number}
           onPick={(file) => pictures.pick(step.id, file)}
           onRemove={() => pictures.remove(step.id)}
         />

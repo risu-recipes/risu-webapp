@@ -185,7 +185,9 @@ export function makeReportedPrivate(ctx: Ctx, actorId: string, id: string, input
   if (!recipe || recipe.visibility !== "public") {
     throw new CodedHttpException(409, "conflict", "The recipe is not public anymore");
   }
-  const row = ctx.db.update(recipes).set({ visibility: "private" }).where(eq(recipes.id, recipe.id)).returning().get();
+  // A newer updatedAt makes an editor the owner still has open refuse to save the old visibility back
+  const updatedAt = new Date(Math.max(Date.now(), recipe.updatedAt.getTime() + 1));
+  const row = ctx.db.update(recipes).set({ visibility: "private", updatedAt }).where(eq(recipes.id, recipe.id)).returning().get();
   revokeAllShareLinks(ctx.db, recipe.id);
   publishRecipeChanged(ctx, row, ["public", "private"]);
   emitRecipeEvent(ctx, "recipe.updated", row);
@@ -194,7 +196,7 @@ export function makeReportedPrivate(ctx: Ctx, actorId: string, id: string, input
 
 /**
  * The owner of the reported recipe or collection, or the reported user, is banned (permanently; the users screen
- * lifts it). Every open report about them or their content closes with it.
+ * lifts it) without a reason. Every open report about them or their content closes with it.
  */
 export async function suspendReportedOwner(ctx: Ctx, actorId: string, id: string, input: ReportActionInput): Promise<AdminReportDetail> {
   const report = findOpenReport(ctx.db, id);
@@ -204,7 +206,8 @@ export async function suspendReportedOwner(ctx: Ctx, actorId: string, id: string
   if (noOwner) {
     throw new CodedHttpException(409, "conflict", "There is no active owner to suspend");
   }
-  await banUser(ctx, actorId, ownerId, { reason: input.note });
+  // The note is for the admins; a ban reason would show on the owner's login page
+  await banUser(ctx, actorId, ownerId, {});
   const detail = closeGroup(ctx, report, actorId, "owner_suspended", input);
   closeOpenReportsOfOwner(ctx, ownerId, { resolution: "owner_suspended", note: input.note, actorId });
   return detail;

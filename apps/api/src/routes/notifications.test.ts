@@ -1,6 +1,7 @@
 import type { LiveEvent } from "@risu/shared/live";
-import type { Notification, NotificationList, NotificationPreferences } from "@risu/shared/notification";
+import type { Notification, NotificationData, NotificationKind, NotificationList, NotificationPreferences } from "@risu/shared/notification";
 import { userTopic } from "@risu/shared/live";
+import { notificationKinds } from "@risu/shared/notification";
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { eq } from "drizzle-orm";
 import { createApp } from "../app";
@@ -110,12 +111,17 @@ describe("triggers", () => {
 
   it("tells an invitee by email address when an account with that address exists, but not link-only invites", async () => {
     start(smtp);
-    const { owner, fan } = await people();
+    const { owner } = await people();
+    const fan = await createTestUser(test.ctx, { emailVerified: true });
+    const unconfirmed = await createTestUser(test.ctx);
     await call(owner, "/household", "POST", { name: "Home" });
     await call(owner, "/household/invites", "POST", {});
     expect((await listOf(fan)).items).toHaveLength(0);
     await call(owner, "/household/invites", "POST", { email: fan.email });
     expect((await listOf(fan)).items.map((item) => item.kind)).toEqual(["household_invite"]);
+    // An account that has not confirmed the address may not own it
+    expect((await call(owner, "/household/invites", "POST", { email: unconfirmed.email })).status).toBe(201);
+    expect((await listOf(unconfirmed)).items).toHaveLength(0);
   });
 
   it("tells the admin who sent an instance invite when someone signs up with it", async () => {
@@ -132,17 +138,56 @@ describe("triggers", () => {
   });
 
   it("does not tell an invitee again while their invite to the household is open", async () => {
-    const { owner, fan } = await people();
+    start(smtp);
+    const { owner } = await people();
+    const fan = await createTestUser(test.ctx, { emailVerified: true });
     await call(owner, "/household", "POST", { name: "Home" });
     const first = (await jsonOf(await call(owner, "/household/invites", "POST", { userId: fan.id }))).invite;
     expect((await call(owner, "/household/invites", "POST", { userId: fan.id })).status).toBe(409);
-    expect((await call(owner, "/household/invites", "POST", { email: fan.email })).status).toBe(409);
     expect((await listOf(fan)).items).toHaveLength(1);
     expect((await jsonOf(await call(owner, "/household/invites"))).invites).toHaveLength(1);
-    // Once it is declined (or revoked or expired), a new one may go out
+    // Once it is declined (or revoked or expired), a new one may go out; the declined one's notification is gone
     expect((await call(fan, `/household/invites/${first.id}/decline`, "POST")).status).toBe(204);
+    expect((await listOf(fan)).items).toHaveLength(0);
     expect((await call(owner, "/household/invites", "POST", { userId: fan.id })).status).toBe(201);
-    expect((await listOf(fan)).items).toHaveLength(2);
+    expect((await listOf(fan)).items).toHaveLength(1);
+    // By email the manager is not told that the person already has one, but the person is not told twice
+    expect((await call(owner, "/household/invites", "POST", { email: fan.email })).status).toBe(201);
+    expect((await listOf(fan)).items).toHaveLength(1);
+    expect((await jsonOf(await call(owner, "/household/invites"))).invites).toHaveLength(2);
+  });
+
+  it("takes an invite's notification away once the invite is revoked, used, handed over or gone", async () => {
+    const { owner, fan } = await people();
+    const carol = await createTestUser(test.ctx);
+    const dave = await createTestUser(test.ctx);
+    await call(owner, "/household", "POST", { name: "Home" });
+    const unread = async (user: TestUser) => (await listOf(user)).unread;
+    const inviteTo = async (user: TestUser) => (await jsonOf(await call(owner, "/household/invites", "POST", { userId: user.id }))).invite as { id: string };
+
+    const revoked = await inviteTo(fan);
+    expect(await unread(fan)).toBe(1);
+    const events: LiveEvent[] = [];
+    test.ctx.live.hub.subscribe([userTopic(fan.id)], { onEvent: (event) => events.push(event), onClose: () => {} });
+    expect((await call(owner, `/household/invites/${revoked.id}`, "DELETE")).status).toBe(204);
+    expect((await listOf(fan)).items).toEqual([]);
+    expect(events).toContainEqual(expect.objectContaining({ type: "changed", payload: { resource: "notifications", unread: 0 } }));
+
+    const accepted = await inviteTo(fan);
+    expect((await call(fan, `/household/invites/${accepted.id}/accept`, "POST", { confirm: true })).status).toBe(200);
+    expect((await listOf(fan)).items).toEqual([]);
+
+    await inviteTo(carol);
+    expect(await unread(carol)).toBe(1);
+    expect((await call(owner, "/household/manager", "POST", { userId: fan.id })).status).toBeLessThan(300);
+    expect((await listOf(carol)).items).toEqual([]);
+
+    // The manager's account goes, and with it the invites they sent
+    const pending = (await jsonOf(await call(fan, "/household/invites", "POST", { userId: dave.id }))).invite as { id: string };
+    expect(pending.id).toBeTruthy();
+    expect(await unread(dave)).toBe(1);
+    await deleteAccount(test.ctx, fan.id);
+    expect((await listOf(dave)).items).toEqual([]);
   });
 
   it("tells the admins (not the reporter) about a new report and the reporter when it is closed", async () => {
@@ -248,6 +293,31 @@ describe("email", () => {
     const fan = await inviteWithEmail({ email: true, inApp: false });
     expect(test.mail.sent[0]!.subject).toContain("invited you to the household Home");
     expect((await listOf(fan)).items).toHaveLength(0);
+  });
+
+  const cases: Array<[NotificationKind, NotificationData, subject: string, path: string]> = [
+    ["public_request", { recipeId: "r1", title: "Plum cake", requesterName: "Fan" }, "Fan asks you to make Plum cake public", "/notifications"],
+    ["household_invite", { inviteId: "i1", householdName: "Home", inviterName: "Owner" }, "invited you to the household Home", "/notifications"],
+    ["invite_accepted", { via: "household", userName: "Newbie", householdName: "Home" }, "Newbie accepted your invite", "/notifications"],
+    ["report_new", { reportId: "rep1", targetType: "recipe", targetId: "r1", title: "Plum cake", reason: "spam" }, "New report: Plum cake", "/admin/reports"],
+    ["report_resolved", { targetType: "recipe", targetId: "r1", title: "Plum cake", resolution: "made_private" }, "Your report about Plum cake was handled", "/notifications"],
+    ["report_resolved", { targetType: "recipe", targetId: "r1", title: "Plum cake", resolution: "target_gone" }, "Your report about Plum cake is closed", "/notifications"],
+  ];
+
+  it.each(cases)("sends a %s mail with its own text and link", async (kind, data, subject, path) => {
+    start(smtp);
+    const { admin } = await people();
+    await setPreferences(admin, { [kind]: { email: true } });
+    test.mail.sent.length = 0;
+    notify(test.ctx, [admin.id], kind, data as never);
+    await flushMail();
+    expect(test.mail.sent).toHaveLength(1);
+    expect(test.mail.sent[0]!.subject).toContain(subject);
+    expect(test.mail.sent[0]!.text).toContain(`https://recipes.example.com${path}`);
+  });
+
+  it("has a mail for every kind", () => {
+    expect(new Set(cases.map(([kind]) => kind))).toEqual(new Set(notificationKinds));
   });
 
   it("sends nothing while email is off", async () => {

@@ -5,7 +5,7 @@ const labels: Translation<typeof en> = {
   title: "Labels",
   listLabel: "Labels",
   newLabel: "Neues Label",
-  hint: "Labels gelten für alle auf dieser Instanz. Jeder markiert damit seine eigenen Rezepte.",
+  hint: "Labels gelten für alle auf diesem Server. Jeder markiert damit seine eigenen Rezepte.",
   empty: "Noch keine Labels",
   edit: "{{text}} bearbeiten",
   toast: {

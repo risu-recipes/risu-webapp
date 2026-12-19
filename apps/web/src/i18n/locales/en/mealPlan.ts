@@ -43,6 +43,10 @@ const mealPlan = {
     move: "Move to another day",
     clear: "Clear slot",
     clearHint: "Stays empty, rules won't refill it",
+    servings: "Servings",
+    note: "Note",
+    notePlaceholder: "For example: double the sauce",
+    save: "Save",
   },
   addSheet: {
     title: "{{slot}}, {{date}}",
@@ -108,11 +112,13 @@ const mealPlan = {
   },
   toast: {
     moved: "Moved",
+    saved: "Saved",
     saveFailed: "That did not work. Try again.",
     noOtherRecipe: "No other recipe matches the rules for this slot",
     recipeNotShared: "Only you can see this recipe. Set it to Household so everyone can see it.",
     fillFailed: "The plan could not be filled. Try again.",
-    filled_zero: "Nothing to fill, no rule has a recipe for the empty slots",
+    filled_zero: "Nothing to fill: no rule found a recipe for the empty slots. Give your recipes a category or change the rules.",
+    openRules: "Open rules",
     filled_one: "Added {{count}} meal",
     filled_other: "Added {{count}} meals",
     listFailed: "The recipes could not be added to the list. Try again.",
@@ -178,7 +184,7 @@ const mealPlan = {
       noRepeat: "No repeats within",
       notCooked: "Skip recipes cooked in the last",
       days: "days",
-      counting: "Counting recipes ...",
+      counting: "Counting recipes…",
       previewHint: "Updates as you change the filters.",
       save: "Save",
       delete: "Delete rule",
@@ -188,7 +194,7 @@ const mealPlan = {
   },
   settings: {
     title: "Meal plan settings",
-    toast: { saveFailed: "The change could not be saved. Try again." },
+    toast: { saveFailed: "The change could not be saved. Try again.", planChanged: "The slots were changed on another device. Check them and try again." },
     slots: {
       title: "Meal slots",
       list: "Meal slots",
@@ -215,7 +221,7 @@ const mealPlan = {
     },
     timezone: {
       title: "Time zone",
-      hint: "Decides when a day starts and when the calendar feed shows meals. It is set with your profile, or by the household.",
+      hint: "Decides when a day starts and when the calendar feed shows meals. A household sets its own; otherwise the server's time zone is used.",
     },
     feed: {
       section: "Calendar feed",

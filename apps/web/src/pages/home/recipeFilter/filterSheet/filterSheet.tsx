@@ -119,7 +119,6 @@ export const FilterSheet: FC<FilterSheetProps> = ({
         <Button
           fullWidth
           variant="primary"
-          size="lg"
           onPress={() => onOpenChange(false)}
         >
           {t("filterSheet.showResults", { count: resultCount })}

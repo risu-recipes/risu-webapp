@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { moveAt, removeAt, replaceAt } from "./listOps";
+import { moveAt, moveId, removeAt, replaceAt } from "./listOps";
 
 describe("replaceAt", () => {
   it("replaces one item without mutating the list", () => {
@@ -33,5 +33,20 @@ describe("moveAt", () => {
     const list = ["a", "b"];
     expect(moveAt(list, 0, true)).toBe(list);
     expect(moveAt(list, 1, false)).toBe(list);
+  });
+});
+
+describe("moveId", () => {
+  const ids = ["a", "b", "c"];
+
+  it("swaps with the neighbour", () => {
+    expect(moveId(ids, "b", "up")).toEqual(["b", "a", "c"]);
+    expect(moveId(ids, "b", "down")).toEqual(["a", "c", "b"]);
+  });
+
+  it("stays put at the ends and for unknown ids", () => {
+    expect(moveId(ids, "a", "up")).toBe(ids);
+    expect(moveId(ids, "c", "down")).toBe(ids);
+    expect(moveId(ids, "x", "down")).toBe(ids);
   });
 });

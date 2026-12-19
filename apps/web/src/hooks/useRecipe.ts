@@ -39,7 +39,7 @@ export function useRecipe(id: string) {
   );
   const [reloads, setReloads] = useState(0);
   const { data, error, isLoading, retry } = useAsync(load, version + reloads);
-  const recipe = useMemo<Recipe | null>(() => (data ? withCategories(data, categories) : null), [data, categories]);
+  const recipe = useMemo<Recipe | null>(() => (data ? withCategories(categories)(data) : null), [data, categories]);
 
   const recipeError: RecipeError | null =
     error !== undefined ? recipeErrorOf(error, userId !== undefined) : !isLoading && !recipe ? "not-found" : null;

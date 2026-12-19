@@ -4,9 +4,9 @@ import { Button, Card, Input, NumberField, TextField } from "@heroui/react";
 import { Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { DecimalInput } from "../../../components/decimalInput/decimalInput";
+import { moveAt, removeAt, replaceAt } from "../../../utils/listOps";
 import { NUMBER_FIELD_FORMAT } from "../../../utils/numberUtils";
 import { numberOrZero } from "../utils/editorInput";
-import { moveAt, removeAt, replaceAt } from "../utils/listOps";
 import { IngredientGroup, newIngredient } from "./ingredientGroup";
 import { UNIT_LIST_ID, UnitSuggestions } from "./unitSuggestions";
 

@@ -89,7 +89,7 @@ describe("useAuthAction", () => {
   it("uses a generic message when the error has none", async () => {
     const { result } = renderHook(() => useAuthAction());
     await act(() => result.current.run(() => Promise.reject("boom")));
-    expect(result.current.error).toBe("Failed to sign in");
+    expect(result.current.error).toBe("Failed to log in");
   });
 
   it("knows a banned account", async () => {

@@ -3,15 +3,17 @@ import type { Ingredient, Step, StepCategory } from "../../../models/recipe";
 import type { StepPictureControls } from "./stepPicture";
 import { useTranslation } from "react-i18next";
 import { generateId } from "../../../utils/idUtils";
+import { moveAt, removeAt, replaceAt } from "../../../utils/listOps";
 import { EditorGroup } from "../editorGroup/editorGroup";
 import { handleRowEnter } from "../utils/editorInput";
-import { moveAt, removeAt, replaceAt } from "../utils/listOps";
 import { StepRow } from "./stepRow";
 
 interface StepGroupProps {
   group: StepCategory;
   index: number;
   count: number;
+  /** Flat index of the group's first step */
+  offset: number;
   ingredients: Ingredient[];
   pictures: StepPictureControls;
   onChange: (group: StepCategory) => void;
@@ -25,6 +27,7 @@ export const StepGroup: FC<StepGroupProps> = ({
   group,
   index,
   count,
+  offset,
   ingredients,
   pictures,
   onChange,
@@ -53,6 +56,7 @@ export const StepGroup: FC<StepGroupProps> = ({
           step={step}
           index={i}
           count={steps.length}
+          number={offset + i + 1}
           ingredients={ingredients}
           pictures={pictures}
           onChange={(next) => setSteps(replaceAt(steps, i, next))}

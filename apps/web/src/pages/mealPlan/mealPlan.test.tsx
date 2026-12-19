@@ -26,7 +26,7 @@ vi.mock("../../hooks/useLibrary", () => ({ useLibrary: () => mocks.library }));
 vi.mock("../../api/mealPlan", () => ({ getMealPlan: vi.fn(), addRangeToList: vi.fn() }));
 
 const rule = makeEntry({ id: "e2", slotId: "lunch", title: "Lentil salad", source: { type: "rule", ruleId: "x", ruleName: "Light lunch" }, addedBy: null });
-const entries: MealPlanEntry[] = [makeEntry(), rule, makeEntry({ id: "e3", date: "2026-12-17", slotId: "dinner", title: "Leftovers", recipeId: null, recipe: null })];
+const entries: MealPlanEntry[] = [makeEntry(), rule, makeEntry({ id: "e3", date: "2026-12-17", slotId: "dinner", title: "Leftovers", recipeId: null, recipe: null, note: "From Sunday" })];
 
 const renderPage = () =>
   render(
@@ -49,7 +49,7 @@ describe("meal plan page", () => {
   it("shows the week with a card per day, marks today and names who or what planned each meal", () => {
     renderPage();
     expect(screen.getByRole("heading", { name: "Meal plan" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: /14 – 20 Dec/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /14\s–\s20 Dec/ })).toBeTruthy();
     const today = screen.getByRole("group", { name: "Wed 16" });
     expect(today.getAttribute("data-today")).toBe("true");
     expect(within(today).getByText("Today")).toBeTruthy();
@@ -57,6 +57,14 @@ describe("meal plan page", () => {
     expect(within(today).getByText("by rule: Light lunch")).toBeTruthy();
     expect(within(today).getByRole("link", { name: "Open Shakshuka" }).getAttribute("href")).toBe("/recipe/r1");
     expect(screen.getByRole("group", { name: "Mon 14" }).getAttribute("data-today")).toBe("false");
+  });
+
+  it("opens the week with today's card in view", () => {
+    const scroll = vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(() => {});
+    renderPage();
+    expect(scroll).toHaveBeenCalledTimes(1);
+    expect(scroll.mock.contexts[0]).toBe(screen.getByRole("group", { name: "Wed 16" }));
+    scroll.mockRestore();
   });
 
   it("asks the plan for the week around today", () => {
@@ -75,7 +83,7 @@ describe("meal plan page", () => {
     renderPage();
     await userEvent.click(screen.getByRole("button", { name: "Next week" }));
     expect(mocks.range.at(-1)).toEqual({ from: "2026-12-21", to: "2026-12-27" });
-    await userEvent.click(screen.getByRole("button", { name: /21 – 27 Dec, go to today/ }));
+    await userEvent.click(screen.getByRole("button", { name: /21\s–\s27 Dec, go to today/ }));
     expect(mocks.range.at(-1)).toEqual({ from: "2026-12-14", to: "2026-12-20" });
   });
 
@@ -87,6 +95,7 @@ describe("meal plan page", () => {
     expect(screen.getByRole("button", { name: "Thu 17 Dec, 1 meal planned" })).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Thu 17 Dec, 1 meal planned" }));
     expect(within(screen.getByRole("group", { name: "Thu 17 Dec" })).getByText("Leftovers")).toBeTruthy();
+    expect(within(screen.getByRole("group", { name: "Thu 17 Dec" })).getByText("From Sunday")).toBeTruthy();
   });
 
   it("adds a recipe to an empty slot through the sheet", async () => {
@@ -118,7 +127,7 @@ describe("meal plan page", () => {
     renderPage();
     await userEvent.click(screen.getByRole("button", { name: /Lentil salad/ }));
     const dialog = await screen.findByRole("dialog");
-    await userEvent.click(within(dialog).getByRole("button", { name: /Re-roll/ }));
+    await userEvent.click(within(dialog).getByRole("option", { name: /Re-roll/ }));
     expect(mocks.actions.reroll).toHaveBeenCalledWith(expect.objectContaining({ id: "e2" }));
   });
 

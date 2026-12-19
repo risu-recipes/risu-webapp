@@ -14,8 +14,8 @@ export async function listCollections(signal?: AbortSignal): Promise<CollectionL
   return items;
 }
 
-/** Public collections of everyone, or of one owner for their profile */
-export function listPublicCollections(query: { ownerId?: string; page?: number; pageSize?: number } = {}, signal?: AbortSignal): Promise<Page<CollectionSummary>> {
+/** Public collections of everyone, or of one owner for their profile; `q` narrows by name */
+export function listPublicCollections(query: { ownerId?: string; q?: string; page?: number; pageSize?: number } = {}, signal?: AbortSignal): Promise<Page<CollectionSummary>> {
   return request("/collections/public", { query, signal });
 }
 

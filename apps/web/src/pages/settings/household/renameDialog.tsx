@@ -39,9 +39,7 @@ export const RenameDialog: FC<RenameDialogProps> = ({ name, isOpen, onOpenChange
         </Form>
       </ResponsiveDialog.Body>
       <ResponsiveDialog.Footer>
-        <Button variant="tertiary" onPress={() => onOpenChange(false)}>
-          {t("common:actions.cancel")}
-        </Button>
+        <ResponsiveDialog.Cancel onPress={() => onOpenChange(false)} />
         <Button type="submit" form="rename-household-form" variant="primary" isPending={isPending}>
           {t("rename.save")}
         </Button>

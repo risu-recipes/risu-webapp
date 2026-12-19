@@ -1,10 +1,7 @@
 import type { RecipeVisibility } from "@risu/shared/recipe";
-import type { SortConfig } from "../../../utils/recipeUtils/sortUtils";
+import type { RecipeSortType, SortConfig } from "../../../utils/recipeUtils/sortUtils";
 import { recipeVisibilities } from "@risu/shared/recipe";
-import {
-  RecipeSortTypes,
-
-} from "../../../utils/recipeUtils/sortUtils";
+import { RECIPE_SORT_TYPES } from "../../../utils/recipeUtils/sortUtils";
 
 const SEARCH_PARAM_QUERY = "q";
 const SEARCH_PARAM_CATEGORIES = "categories";
@@ -17,7 +14,7 @@ const SEARCH_PARAM_SORT = "sort";
 const SEARCH_PARAM_ORDER = "order";
 
 export const DEFAULT_SORT: SortConfig = {
-  type: RecipeSortTypes.createdOn,
+  type: "createdOn",
   direction: false,
 };
 
@@ -104,11 +101,7 @@ export function parseSortFromSearchParams(
   searchParams: URLSearchParams
 ): SortConfig {
   const sortParam = searchParams.get(SEARCH_PARAM_SORT);
-  const type =
-    sortParam &&
-    Object.values(RecipeSortTypes).includes(sortParam as RecipeSortTypes)
-      ? (sortParam as RecipeSortTypes)
-      : RecipeSortTypes.createdOn;
+  const type = RECIPE_SORT_TYPES.includes(sortParam as RecipeSortType) ? (sortParam as RecipeSortType) : DEFAULT_SORT.type;
   const order = searchParams.get(SEARCH_PARAM_ORDER);
   const direction = order === "asc";
   return { type, direction };

@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { RecipePhoto } from "../../../components/recipePhoto/recipePhoto";
 import { useAuth } from "../../../contexts/authContext";
+import { useBack } from "../../../hooks/useBack";
 import { canEditRecipe } from "../../../utils/permissions";
 
 interface RecipeHeroProps {
@@ -22,10 +23,10 @@ export const RecipeHero: FC<RecipeHeroProps> = ({ recipe, onMore, actions }) => 
   const { user } = useAuth();
   const canEdit = canEditRecipe(recipe, user);
 
-  const handleBack = () => navigate("/");
+  const handleBack = useBack("/");
 
   return (
-    <div className="relative">
+    <div className="relative lg:mt-4">
       <RecipePhoto
         recipe={recipe}
         size="full"

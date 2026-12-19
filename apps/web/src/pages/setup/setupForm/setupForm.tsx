@@ -14,8 +14,8 @@ import { PasswordField } from "../../../components/passwordField/passwordField";
 import { UsernameField } from "../../../components/usernameField/usernameField";
 import { useAuthAction } from "../../../hooks/useAuthAction";
 import { useUsernameInput } from "../../../hooks/useUsernameInput";
-import { currentLanguage } from "../../../i18n/i18n";
-import { hasErrors, validateLoginForm, validateMaxLength } from "../../../utils/validation";
+import { currentLanguage, i18n } from "../../../i18n/i18n";
+import { hasErrors, validateMaxLength, validateRegisterForm } from "../../../utils/validation";
 
 interface SetupFormProps {
   /** The name the instance has until the admin changes it */
@@ -29,16 +29,24 @@ export const SetupForm: FC<SetupFormProps> = ({ defaultName }) => {
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const username = useUsernameInput({ suggestion: usernameFromName(displayName) || usernameFromName(email.split("@")[0] ?? "") });
-  const [errors, setErrors] = useState({ instanceName: "", displayName: "", email: "", password: "" });
+  const [errors, setErrors] = useState({ instanceName: "", displayName: "", email: "", password: "", confirmPassword: "" });
   const { isPending, error, run } = useAuthAction();
+
+  // The default language is the page's too, so setup needs no second language select
+  const chooseLanguage = (next: string) => {
+    setLanguage(next);
+    void i18n.changeLanguage(next);
+  };
 
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const next = {
       instanceName: validateMaxLength(instanceName, maxInstanceNameLength),
       displayName: validateMaxLength(displayName, maxDisplayNameLength),
-      ...validateLoginForm(email, password),
+      // A typo here would lock out the only admin, so the password is asked twice like on sign-up
+      ...validateRegisterForm(email, password, confirmPassword),
     };
     setErrors(next);
     const usernameOk = username.validate();
@@ -60,7 +68,7 @@ export const SetupForm: FC<SetupFormProps> = ({ defaultName }) => {
         <Input />
         <FieldError>{errors.instanceName}</FieldError>
       </TextField>
-      <LanguageSelect choice={{ value: language, onChange: setLanguage, label: t("setup.defaultLanguage") }} />
+      <LanguageSelect choice={{ value: language, onChange: chooseLanguage, label: t("setup.defaultLanguage") }} />
       <p className="section-label mt-2">{t("setup.firstAdmin")}</p>
       <TextField fullWidth value={displayName} onChange={setDisplayName} isInvalid={!!errors.displayName} autoComplete="name">
         <Label>{t("fields.name")}</Label>
@@ -76,6 +84,14 @@ export const SetupForm: FC<SetupFormProps> = ({ defaultName }) => {
         error={errors.password}
         autoComplete="new-password"
         description={t("fields.passwordHint")}
+      />
+      <PasswordField
+        label={t("fields.confirmPassword")}
+        placeholder={t("fields.confirmPasswordPlaceholder")}
+        value={confirmPassword}
+        onChange={setConfirmPassword}
+        error={errors.confirmPassword}
+        autoComplete="new-password"
       />
       <p className="hint flex items-center gap-2">
         <ShieldCheck className="size-4 shrink-0" />

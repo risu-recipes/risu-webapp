@@ -3,6 +3,7 @@ import type { AppContext } from "../context";
 import type { ImageTarget } from "../lib/images/imageAccess";
 import type { ImageRef } from "../lib/storage/keys";
 import { CodedHttpException } from "../lib/http/errors";
+import { etagMatches } from "../lib/http/etag";
 import { canReadImage } from "../lib/images/imageAccess";
 import { viewerOf } from "../lib/recipes/permissions";
 import { imageKey, isSafeId } from "../lib/storage/keys";
@@ -25,7 +26,7 @@ export async function sendImage(ctx: AppContext, c: Context, imageRef: ImageRef,
   // A versioned URL changes with the image; without the version the browser has to ask again
   const cacheControl = !versioned ? `${open ? "public" : "private"}, max-age=0, must-revalidate` : `${open ? "public" : "private"}, max-age=86400`;
   const headers = { "ETag": etag, "Cache-Control": cacheControl, "X-Content-Type-Options": "nosniff" };
-  if (c.req.header("if-none-match") === etag) {
+  if (etagMatches(c.req.header("if-none-match"), etag)) {
     void object.body.cancel();
     return c.body(null, 304, headers);
   }

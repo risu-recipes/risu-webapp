@@ -36,7 +36,7 @@ const settingsInput = instanceSettingsPatchSchema.safeExtend({
   publicContent: instanceSettingsPatchSchema.shape.publicContent.describe("Whether visitors who are not signed in can browse public recipes"),
 });
 
-const listUsersInput = userListQuerySchema.extend({ q: userListQuerySchema.shape.q.describe("Search text: matches email, name and display name") });
+const listUsersInput = userListQuerySchema.extend({ q: userListQuerySchema.shape.q.describe("Search text: matches email, username, name and display name") });
 const suspendInput = banInputSchema.extend({
   id: userId,
   reason: banInputSchema.shape.reason.describe("Why, for the admins and the user"),
@@ -99,7 +99,7 @@ export function registerAdminTools(server: McpServer, caller: McpCaller): void {
 }
 
 function registerInstanceTools(server: McpServer, caller: McpCaller): void {
-  const { ctx } = caller;
+  const { ctx, user } = caller;
 
   defineTool(
     server,
@@ -147,7 +147,7 @@ function registerInstanceTools(server: McpServer, caller: McpCaller): void {
       admin: true,
     },
     (patch) => {
-      updateSettings(ctx, patch);
+      updateSettings(ctx, patch, user.id);
       return toolResult("Updated the instance settings", { ...adminSettings(ctx) });
     }
   );
@@ -414,7 +414,7 @@ function registerReportTools(server: McpServer, caller: McpCaller): void {
     "suspend_reported_owner",
     {
       title: "Suspend the reported owner",
-      description: "Suspends for good the owner of the reported recipe or collection, or the reported user, and closes the reports. unsuspend_user lifts it.",
+      description: "Suspends for good the owner of the reported recipe or collection, or the reported user, and closes the reports. The note stays with the reports and is not shown to the owner; to give them a reason, use suspend_user instead. unsuspend_user lifts it.",
       scope: "admin:write",
       input: reportActionInput,
       readOnly: false,
@@ -434,7 +434,7 @@ function registerBackupTools(server: McpServer, caller: McpCaller): void {
     "list_backups",
     {
       title: "List backups",
-      description: "Lists the database backups on the server, newest first. Downloading, deleting and restoring them is only possible in the web app.",
+      description: "Lists the database backups on the server, newest first. Downloading and deleting them is only possible in the web app; restoring one is a manual file swap on the server (see the README).",
       scope: "admin:read",
       input: z.object({}),
       readOnly: true,

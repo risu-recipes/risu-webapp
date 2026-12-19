@@ -1,0 +1,86 @@
+import type { Db } from "./connection";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "bun:test";
+import { insertRow, migrationsBefore } from "../test/migrationsBefore";
+import { closeDatabase, openDatabase } from "./connection";
+import { runMigrations } from "./migrate";
+
+let dir: string;
+
+beforeEach(() => {
+  dir = mkdtempSync(join(tmpdir(), "risu-backfill-"));
+});
+
+afterEach(() => {
+  rmSync(dir, { recursive: true, force: true });
+});
+
+const options = { backupDir: join(tmpdir(), "unused"), keepBackups: 0 };
+
+function migratedBefore(tagSuffix: string): Db {
+  const db = openDatabase(join(dir, "risu.db"));
+  runMigrations(db, { ...options, folder: migrationsBefore(dir, tagSuffix) });
+  insertRow(db, "user", { id: "u1", name: "Ann", email: "ann@example.com" });
+  return db;
+}
+
+function planWithEntries(db: Db, entries: Array<Record<string, string | number>>): void {
+  insertRow(db, "meal_plans", { id: "p1", owner_type: "user", owner_id: "u1", created_at: 1 });
+  insertRow(db, "meal_plan_slots", { id: "s1", plan_id: "p1", name: "Dinner", position: 0 });
+  entries.forEach((entry, index) => insertRow(db, "meal_plan_entries", { plan_id: "p1", slot_id: "s1", date: `2026-01-0${index + 1}`, ...entry }));
+}
+
+describe("the migration that adds the recipe search", () => {
+  it("finds a recipe that existed before by its title, description and ingredient names", () => {
+    const db = migratedBefore("_recipe_search");
+    const ingredients = JSON.stringify([{ name: "", ingredients: [{ name: "Pumpkin" }, { name: "Ginger" }] }]);
+    insertRow(db, "recipes", { id: "r1", owner_id: "u1", title: "Autumn soup", description: "Warming and creamy", visibility: "private", ingredient_categories: ingredients, step_categories: "[]" });
+    runMigrations(db, options);
+    const find = (query: string) => (db.$client.query("SELECT recipe_id FROM recipe_search WHERE recipe_search MATCH ?").all(query) as Array<{ recipe_id: string }>).map((row) => row.recipe_id);
+    const found = ["autumn", "creamy", "pumpkin", "ginger", "pump*"].map(find);
+    const missing = find("carrot");
+    closeDatabase(db);
+    expect(found).toEqual([["r1"], ["r1"], ["r1"], ["r1"], ["r1"]]);
+    expect(missing).toEqual([]);
+  });
+});
+
+describe("the migration that marks changed meal plan entries", () => {
+  it("marks a rule entry with servings or a note as touched and leaves the others alone", () => {
+    const db = migratedBefore("_meal_plan_touched");
+    planWithEntries(db, [
+      { id: "plain-rule", source_type: "rule", created_at: 1 },
+      { id: "rule-with-note", source_type: "rule", note: "Double it", created_at: 1 },
+      { id: "rule-with-servings", source_type: "rule", servings: 6, created_at: 1 },
+      { id: "manual-with-note", source_type: "manual", note: "Mine", created_at: 1 },
+    ]);
+    runMigrations(db, options);
+    const rows = db.$client.query("SELECT id, touched FROM meal_plan_entries ORDER BY id").all();
+    closeDatabase(db);
+    expect(rows).toEqual([
+      { id: "manual-with-note", touched: 0 },
+      { id: "plain-rule", touched: 0 },
+      { id: "rule-with-note", touched: 1 },
+      { id: "rule-with-servings", touched: 1 },
+    ]);
+  });
+});
+
+describe("the migration that adds updated_at to meal plan entries", () => {
+  it("starts every entry at its creation time", () => {
+    const db = migratedBefore("_meal_plan_entry_updated");
+    planWithEntries(db, [
+      { id: "e1", source_type: "manual", created_at: 1_700_000_000 },
+      { id: "e2", source_type: "rule", created_at: 1_750_000_000 },
+    ]);
+    runMigrations(db, options);
+    const rows = db.$client.query("SELECT id, updated_at FROM meal_plan_entries ORDER BY id").all();
+    closeDatabase(db);
+    expect(rows).toEqual([
+      { id: "e1", updated_at: 1_700_000_000 },
+      { id: "e2", updated_at: 1_750_000_000 },
+    ]);
+  });
+});

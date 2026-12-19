@@ -41,7 +41,7 @@ export const Discover: FC = () => {
           categories={categories}
           onChange={update}
         />
-        {isCollections ? <DiscoverCollections search={searchText} onClear={clear} /> : <DiscoverRecipes filter={filter} onClear={clear} />}
+        {isCollections ? <DiscoverCollections search={filter.search} onClear={clear} /> : <DiscoverRecipes filter={filter} onClear={clear} />}
       </Content>
       <DiscoverSheet isOpen={sheet.isOpen} onOpenChange={sheet.setOpen} filter={filter} onChange={update} />
     </div>

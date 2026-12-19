@@ -2,26 +2,28 @@ import type { Db } from "../../db/connection";
 import type { loadConfig } from "../config/loadConfig";
 import type { Mailer } from "../email/mailer";
 import type { Logger } from "../logging/logger";
+import { inviteHeader } from "@risu/shared/admin";
 import { branding } from "@risu/shared/branding";
+import { maxPasswordLength, minPasswordLength } from "@risu/shared/user";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { addOAuthServerContext, APIError, createAuthMiddleware, getOAuthState, getSessionFromCtx } from "better-auth/api";
 import { admin, genericOAuth, twoFactor } from "better-auth/plugins";
-import { count } from "drizzle-orm";
+import { count, eq } from "drizzle-orm";
 import * as schema from "../../db/schema";
 import { resetLinkMinutes, sendConfirmEmailChangeMail, sendQuietly, sendResetPasswordMail, sendVerifyEmailMail } from "../email/mails";
 import { clientIpHeader } from "../http/clientIpHeader";
 import { readSettings } from "../instance/settings";
 import { claimInvite, findInviteByToken, findOpenInvite, setInviteUser } from "../invites/invites";
-import { logAuthOutcome } from "./authLog";
+import { clientIpOf, logAuthOutcome } from "./authLog";
 import { explainBan } from "./bannedNotice";
 import { isRealUser, isReservedEmail } from "./deletedUser";
 import { hasAccounts, hasPassword } from "./logins";
 import { genericOAuthConfigs, oidcProviderIdOf } from "./oidc";
 import { admitOidcSignUp } from "./oidcAdmission";
 import { syncAdminGroup } from "./oidcRoles";
-import { groupsOfLogin } from "./oidcScope";
-import { countPasswordCheck, refuseLockedPassword } from "./passwordLockout";
+import { emailVerifiedOfLogin, groupsOfLogin } from "./oidcScope";
+import { checkCountedPassword, clearPasswordFailures, countPasswordCheck, refuseLockedPassword } from "./passwordLockout";
 import { betterAuthRateLimit } from "./rateLimits";
 import { offerResetLink } from "./resetLinks";
 import { refuseTooManyResetMails } from "./resetRequests";
@@ -33,10 +35,10 @@ export type Auth = ReturnType<typeof createAuth>;
 
 const secondsPerDay = 24 * 60 * 60;
 const signUpPath = "/sign-up/email";
-export const inviteHeader = "x-invite-token";
 
 const socialSignInPath = "/sign-in/social";
 const changeEmailPath = "/change-email";
+const unlinkAccountPath = "/unlink-account";
 const freshSessionMs = 10 * 60 * 1000;
 
 // Wrong codes: 5 in a row lock the second step for the account (Better Auth also ends a sign-in attempt after 5 wrong codes)
@@ -76,6 +78,13 @@ export interface AuthHooks {
   passwordChanged?: (userId: string) => void;
 }
 
+const sessionUpdateSeconds = 60 * 60;
+
+function emailTakenByOther(db: Db, email: string, userId: string): boolean {
+  const owner = db.select({ id: schema.user.id }).from(schema.user).where(eq(schema.user.email, email.trim().toLowerCase())).get();
+  return owner !== undefined && owner.id !== userId;
+}
+
 const logOutEverywherePaths = new Set(["/revoke-other-sessions", "/revoke-sessions"]);
 
 /** Better Auth wired to our database and config */
@@ -95,9 +104,14 @@ export function createAuth(config: Pick<ReturnType<typeof loadConfig>, "auth" | 
     database: drizzleAdapter(db, { provider: "sqlite", schema }),
     emailAndPassword: {
       enabled: config.auth.password_login,
+      minPasswordLength,
+      maxPasswordLength,
       resetPasswordTokenExpiresIn: resetLinkMinutes * 60,
       revokeSessionsOnPasswordReset: true,
+      // The new password must work right away, also after a lockout (the reset is the way out of one), and AI apps
+      // connected with the old password are disconnected
       onPasswordReset: async ({ user }) => {
+        clearPasswordFailures(db, user.email);
         hooks.passwordChanged?.(user.id);
       },
       // An admin who asked for the link gets it (lib/admin/users.ts mails it or shows it); a person who asked for it
@@ -129,7 +143,7 @@ export function createAuth(config: Pick<ReturnType<typeof loadConfig>, "auth" | 
       // (every password account then) changes it directly; with SMTP the confirmation mail comes with the mail setup
       changeEmail: {
         enabled: true,
-        updateEmailWithoutVerification: !config.email.smtp.host,
+        updateEmailWithoutVerification: !mailer.enabled,
         // A verified address is asked first; the link then sends the confirmation to the new one
         sendChangeEmailConfirmation: async ({ user, newEmail, url }) => {
           await sendQuietly(log, () => sendConfirmEmailChangeMail(mailEnv, { to: user.email, userLocale: (user as { locale?: string | null }).locale, newEmail, link: url }));
@@ -151,11 +165,14 @@ export function createAuth(config: Pick<ReturnType<typeof loadConfig>, "auth" | 
     account: {
       // Every provider counts as trusted here so that a signed-in user can always link one from the security page.
       // Linking a login to an existing account by email alone is limited to `trust_email` providers by the account
-      // hook below. Better Auth also refuses when the local account's email is not verified (the pre-registration
+      // hook below, which also needs the provider's email_verified claim. Better Auth also refuses when the local account's email is not verified (the pre-registration
       // takeover case).
       accountLinking: { enabled: true, trustedProviders: config.auth.oidc.map((provider) => provider.id) },
     },
-    session: { expiresIn: Math.round(config.auth.session_days * secondsPerDay) },
+    // freshAge 0: Better Auth would otherwise refuse listing sessions and unlinking for any session older than a day.
+    // The sensitive ones of those (unlink, change email) ask for the password or a recent sign-in in the hook below
+    // Refreshed at most hourly (one write per session and hour), so "active ... ago" on the sessions list is close
+    session: { expiresIn: Math.round(config.auth.session_days * secondsPerDay), updateAge: sessionUpdateSeconds, freshAge: 0 },
     advanced: {
       useSecureCookies: public_url.startsWith("https:"),
       // Better Auth skips the origin (CSRF) check when NODE_ENV is "test"; stating it keeps the tests honest
@@ -190,7 +207,7 @@ export function createAuth(config: Pick<ReturnType<typeof loadConfig>, "auth" | 
     hooks: {
       // The first account is created by the setup flow only, never by a plain sign-up
       before: createAuthMiddleware(async (ctx) => {
-        // A stolen session alone must not be able to move the account to another address
+        // A stolen session alone must not be able to move the account to another address or remove a way to log in
         async function requireReauth(ctx: Parameters<Parameters<typeof createAuthMiddleware>[0]>[0]) {
           const current = await getSessionFromCtx(ctx);
           if (!current) {
@@ -200,16 +217,45 @@ export function createAuth(config: Pick<ReturnType<typeof loadConfig>, "auth" | 
           const credential = accounts.find((account) => account.providerId === "credential" && account.password);
           if (credential?.password) {
             const given = typeof ctx.body?.currentPassword === "string" ? ctx.body.currentPassword : "";
-            if (!given || !(await ctx.context.password.verify({ hash: credential.password, password: given }))) {
+            // A missing password is not a guess, so it does not count towards the lockout
+            if (!given) {
+              throw new APIError("FORBIDDEN", { message: "Enter your current password", code: "WRONG_PASSWORD" });
+            }
+            const hash = credential.password;
+            const check = await checkCountedPassword(db, log, current.user.email, () => ctx.context.password.verify({ hash, password: given }), clientIpOf(ctx));
+            if (check.retryAfter > 0) {
+              const retryAfter = String(check.retryAfter);
+              throw new APIError("TOO_MANY_REQUESTS", { message: "Too many wrong passwords. Try again later.", code: "PASSWORD_LOCKED", retryAfter: check.retryAfter }, { "Retry-After": retryAfter });
+            }
+            if (!check.ok) {
               throw new APIError("FORBIDDEN", { message: "Enter your current password", code: "WRONG_PASSWORD" });
             }
             return;
           }
           if (Date.now() - new Date(current.session.createdAt).getTime() > freshSessionMs) {
-            throw new APIError("FORBIDDEN", { message: "Sign in again to change your email", code: "REAUTH_REQUIRED" });
+            throw new APIError("FORBIDDEN", { message: "Sign in again first", code: "REAUTH_REQUIRED" });
           }
         }
 
+        // Better Auth only keeps the last account; but a password is no way in while password login is off, and
+        // neither is a provider the instance no longer offers, so one usable way has to stay
+        async function refuseUnlinkingLastUsable(ctx: Parameters<Parameters<typeof createAuthMiddleware>[0]>[0]) {
+          const current = await getSessionFromCtx(ctx);
+          const accountId: unknown = ctx.body?.accountId;
+          if (!current || typeof accountId !== "string") {
+            return;
+          }
+          const accounts = await ctx.context.internalAdapter.findAccounts(current.user.id);
+          const isUsable = (account: (typeof accounts)[number]) => (account.providerId === "credential" ? config.auth.password_login && Boolean(account.password) : oidcProviders.has(account.providerId));
+          if (accounts.some((account) => account.id === accountId) && !accounts.some((account) => account.id !== accountId && isUsable(account))) {
+            throw new APIError("BAD_REQUEST", { message: "This is the only way left to log in", code: "LAST_LOGIN_METHOD" });
+          }
+        }
+
+        // Better Auth's bare password check is served over HTTP but counts nothing towards the lockout; nothing here uses it
+        if (ctx.path === "/verify-password") {
+          throw new APIError("NOT_FOUND");
+        }
         refuseUnvalidatedUserFields(ctx.path, ctx.body);
         await refuseLockedPassword(db, log, ctx);
         refuseTooManyResetMails(db, config.auth.rate_limit.enabled, ctx);
@@ -228,6 +274,17 @@ export function createAuth(config: Pick<ReturnType<typeof loadConfig>, "auth" | 
         if (ctx.path === changeEmailPath) {
           refuseReservedEmail(ctx.body?.newEmail);
           await requireReauth(ctx);
+          // Without mail Better Auth answers success for a taken address and changes nothing, so the person would think
+          // it worked; with mail it sends nothing either way, and the address's owner is not told about the attempt
+          const userId = (await getSessionFromCtx(ctx))?.user.id;
+          if (!mailer.enabled && userId && typeof ctx.body?.newEmail === "string" && emailTakenByOther(db, ctx.body.newEmail, userId)) {
+            throw new APIError("UNPROCESSABLE_ENTITY", { message: "This email address cannot be used", code: "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL" });
+          }
+          return;
+        }
+        if (ctx.path === unlinkAccountPath) {
+          await requireReauth(ctx);
+          await refuseUnlinkingLastUsable(ctx);
           return;
         }
         if (ctx.path !== signUpPath || inSetupScope()) {
@@ -272,7 +329,9 @@ export function createAuth(config: Pick<ReturnType<typeof loadConfig>, "auth" | 
         create: {
           before: async (user, context) => {
             refuseReservedEmail(user.email);
-            user = { ...user, username: newUsername(db, user) };
+            const username = newUsername(db, user);
+            // A provider that sends no name claim would leave the person nameless wherever others see them
+            user = { ...user, username, name: user.name?.trim() ? user.name : username };
             const providerId = oidcProviderIdOf(context);
             if (userCount() === 0) {
               // The first OIDC login sets the instance up, but only when there is no password setup page to do it
@@ -290,11 +349,16 @@ export function createAuth(config: Pick<ReturnType<typeof loadConfig>, "auth" | 
               admitOidcSignUp(db, { provider, registration: settings().registration, email: user.email, inviteToken: await oidcInviteToken() });
               return { data: user };
             }
-            // Claiming is a single UPDATE, so a token can only be used once even when sign-ups race
-            if (context?.path === signUpPath && !inSetupScope() && settings().registration === "invite") {
+            if (context?.path === signUpPath && !inSetupScope()) {
+              const { registration } = settings();
               const token = inviteToken(context.headers ?? context.request?.headers);
               const invite = token ? findInviteByToken(db, token) : null;
-              if (!invite || !claimInvite(db, invite.id)) {
+              // In invite mode the before hook checked the address already. While registration is open an invite is not needed, but one
+              // that is meant for this address is still claimed, so the admin sees it used and hears who joined.
+              const meantForUser = registration === "invite" || !invite?.email || invite.email === user.email.toLowerCase();
+              // Claiming is a single UPDATE, so a token can only be used once even when sign-ups race
+              const claimed = invite && meantForUser && claimInvite(db, invite.id);
+              if (registration === "invite" && !claimed) {
                 throw new APIError("FORBIDDEN", { message: "You need a valid invite to sign up", code: "INVITE_REQUIRED" });
               }
             }
@@ -320,7 +384,10 @@ export function createAuth(config: Pick<ReturnType<typeof loadConfig>, "auth" | 
         create: {
           before: async (account, context) => {
             const provider = oidcProviders.get(oidcProviderIdOf(context) ?? "");
-            if (provider && !provider.trust_email && !(await isOidcLinkRequest()) && hasAccounts(db, account.userId)) {
+            // Linking by email alone needs a provider that checks addresses, and that says it checked this one
+            // (Better Auth skips its own email_verified check for trusted providers)
+            const trusted = provider?.trust_email && emailVerifiedOfLogin();
+            if (provider && !trusted && !(await isOidcLinkRequest()) && hasAccounts(db, account.userId)) {
               throw new APIError("FORBIDDEN", { message: "An account with this email exists already", code: "account_not_linked" });
             }
           },

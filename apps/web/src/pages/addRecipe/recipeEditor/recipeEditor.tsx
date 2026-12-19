@@ -4,11 +4,12 @@ import type { SavedPictures } from "./useRecipeEditor";
 import { Button, Card, Form, Label, TextArea, TextField, useOverlayState } from "@heroui/react";
 import { Braces, Eye, History, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router";
 import { ActionFooter } from "../../../components/actionFooter/actionFooter";
 import { Content } from "../../../components/layouts/content";
 import { PageHeader } from "../../../components/pageHeader/pageHeader";
+import { useBack } from "../../../hooks/useBack";
 import { BasicsSection } from "../basicsSection/basicsSection";
+import { ConflictDialog } from "../conflictDialog/conflictDialog";
 import { DiscardDialog } from "../discardDialog/discardDialog";
 import { ImportAlerts } from "../importAlerts/importAlerts";
 import { IngredientsSection } from "../ingredientsSection/ingredientsSection";
@@ -37,7 +38,6 @@ interface RecipeEditorProps {
 
 export const RecipeEditor: FC<RecipeEditorProps> = ({ recipeId, initialRecipe, saved = noPictures, baseUpdatedAt }) => {
   const { t } = useTranslation("editor");
-  const navigate = useNavigate();
   const restoreState = useOverlayState();
   const editor = useRecipeEditor({ recipeId, initialRecipe, saved, baseUpdatedAt });
   const { recipe, update, photo, json, problems } = editor;
@@ -45,7 +45,7 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({ recipeId, initialRecipe, s
   const titleError = titleProblem(problems) ? t("problems.titleRequired") : undefined;
 
   // With unsaved changes the leave guard holds this and asks first, as for any other way out
-  const close = () => navigate(-1);
+  const close = useBack(recipeId ? `/recipe/${recipeId}` : "/");
 
   return (
     <>
@@ -65,25 +65,30 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({ recipeId, initialRecipe, s
             >
               <History />
             </Button>
-            <Button
-              isIconOnly
-              variant={isJsonView ? "secondary" : "ghost"}
-              aria-label={isJsonView ? t("page.previewJsonInForm") : t("page.editJson")}
-              onPress={isJsonView ? editor.previewJson : editor.showJson}
-            >
-              <Braces />
-            </Button>
-            <Button type="submit" form={FORM_ID} size="sm" variant="ghost" isPending={editor.isSaving} isDisabled={editor.isCompressing || isJsonView}>
-              {t("page.save")}
-            </Button>
+            {/* The JSON view goes back to the form through "Preview recipe" in the footer */}
+            {!isJsonView && (
+              <Button size="sm" variant="ghost" onPress={editor.showJson}>
+                <Braces />
+                {t("page.import")}
+              </Button>
+            )}
           </>
         )}
       />
       <RestoreRecipe
         setRecipe={editor.setRecipe}
         recipe={recipe}
+        recipeId={recipeId}
+        hasUnsavedChanges={editor.hasUnsavedChanges}
         isOpen={restoreState.isOpen}
         onOpenChange={restoreState.setOpen}
+      />
+      <ConflictDialog
+        isOpen={editor.conflict.isOpen}
+        isSaving={editor.isSaving}
+        onKeepEditing={editor.conflict.keepEditing}
+        onOverwrite={() => void editor.conflict.overwrite()}
+        onDiscard={editor.conflict.discard}
       />
       <DiscardDialog
         isOpen={editor.leaveGuard.isAsking}

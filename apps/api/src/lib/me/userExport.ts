@@ -1,23 +1,24 @@
 import type { ExportedRecipe, UserExport } from "@risu/shared/export";
+import type { Recipe } from "@risu/shared/recipe";
 import type { AppContext } from "../../context";
 import type { AuthUser } from "../auth/types";
 import { exportFormatVersion } from "@risu/shared/export";
 import { recipeCoverUrl, stepPictureUrl } from "@risu/shared/image";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
-import { cookedEvents, householdMembers, households, labels, recipes, shoppingLists, userRecipeLabels } from "../../db/schema";
+import { cookedEvents, householdMembers, households, labels, shoppingLists, userRecipeLabels } from "../../db/schema";
 import { toPublicUser } from "../auth/publicUser";
 import { listCategories } from "../categories/categories";
 import { exportSavedCollections } from "../collections/savedCollections";
 import { getPreferences } from "../notifications/preferences";
-import { getRecipe } from "../recipes/recipes";
+import { getOwnRecipes } from "../recipes/recipes";
 import { listSaved } from "../recipes/saved";
 import { readList } from "../shopping/shoppingList";
 import { exportCollections, exportMealPlan, exportRatings } from "./exportPlanning";
 
 type Ctx = Pick<AppContext, "db" | "config" | "images" | "live" | "mailer" | "webhooks" | "log">;
 
-function exportedRecipe(ctx: Ctx, user: AuthUser, id: string): ExportedRecipe {
-  const { lastCookedAt: _lastCookedAt, saved: _saved, ...recipe } = getRecipe(ctx, user, id);
+function exportedRecipe(full: Recipe): ExportedRecipe {
+  const { lastCookedAt: _lastCookedAt, saved: _saved, ...recipe } = full;
   return {
     ...recipe,
     coverUrl: recipeCoverUrl(recipe, "cover"),
@@ -31,8 +32,7 @@ function exportedRecipe(ctx: Ctx, user: AuthUser, id: string): ExportedRecipe {
  */
 export function buildUserExport(ctx: Ctx, user: AuthUser, now = new Date()): UserExport {
   const { db } = ctx;
-  const ownRecipes = db.select({ id: recipes.id }).from(recipes).where(eq(recipes.ownerId, user.id)).orderBy(asc(recipes.createdAt), asc(recipes.id)).all();
-  const exported = ownRecipes.map(({ id }) => exportedRecipe(ctx, user, id));
+  const exported = getOwnRecipes(ctx, user).map(exportedRecipe);
 
   const assignments = db
     .select({ recipeId: userRecipeLabels.recipeId, labelId: userRecipeLabels.labelId })

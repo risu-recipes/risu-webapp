@@ -29,6 +29,6 @@ test("an admin's reset link sets a new password that works at the login", async 
     await page.getByLabel("New password", { exact: true }).fill(newPassword);
     await page.getByLabel("Repeat new password").fill(newPassword);
     await page.getByRole("button", { name: "Save password" }).click();
-    await expect(page.getByRole("heading", { name: "This link has expired" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "This link has expired or was already used" })).toBeVisible();
   });
 });

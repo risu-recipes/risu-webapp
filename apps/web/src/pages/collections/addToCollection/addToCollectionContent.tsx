@@ -27,7 +27,7 @@ export const AddToCollectionContent: FC<{ recipeId: string; onDone: () => void }
         )}
       </ResponsiveDialog.Body>
       <ResponsiveDialog.Footer>
-        <Button fullWidth variant="primary" size="lg" onPress={onDone}>{t("addToCollection.done")}</Button>
+        <Button fullWidth variant="primary" onPress={onDone}>{t("addToCollection.done")}</Button>
       </ResponsiveDialog.Footer>
     </>
   );

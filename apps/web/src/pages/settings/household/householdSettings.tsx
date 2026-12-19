@@ -4,7 +4,7 @@ import { Card, ListBox } from "@heroui/react";
 import { Clock, Pencil } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { SettingsRow } from "../settingsRow/settingsRow";
+import { SettingsRow } from "../../../components/settingsRow/settingsRow";
 import { RenameDialog } from "./renameDialog";
 import { TimeZoneDialog } from "./timeZoneDialog";
 

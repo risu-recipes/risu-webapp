@@ -164,7 +164,10 @@ export function registerMealPlanTools(server: McpServer, caller: McpCaller): voi
         "Replaces the plan's slots (breakfast, lunch, dinner ...) with the full list in order. Keep a slot by sending its id (a new name renames it), leave out the id for a new slot. " +
         "Slots left out are deleted with all their entries and taken out of the rules.",
       scope: "meal_plan:write",
-      input: z.strictObject({ slots: slotsSchema.shape.slots.describe("Every slot the plan should have afterwards, in order: { id?, name }; ids are in the plan of get_meal_plan") }),
+      input: z.strictObject({
+        slots: slotsSchema.shape.slots.describe("Every slot the plan should have afterwards, in order: { id?, name }; ids are in the plan of get_meal_plan"),
+        baseVersion: slotsSchema.shape.baseVersion.describe("The plan version from get_meal_plan; a list that removes slots is refused when the plan changed since"),
+      }),
       readOnly: false,
       destructive: true,
     },

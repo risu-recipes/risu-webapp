@@ -20,10 +20,11 @@ export const CollectionMosaic: FC<CollectionMosaicProps> = ({ recipes, categorie
     );
   }
   const tiles = recipes.length < 4 ? recipes.slice(0, 1) : recipes.slice(0, 4);
+  const addCategories = withCategories(categories);
   return (
     <div className={`grid aspect-5/2 w-full gap-0.5 overflow-hidden rounded-card ${tiles.length === 1 ? "" : "grid-cols-2 grid-rows-2"}`}>
       {tiles.map((recipe) => (
-        <RecipePhoto key={recipe.id} recipe={recipe} categories={withCategories(recipe, categories).categories} className="size-full" />
+        <RecipePhoto key={recipe.id} recipe={recipe} categories={addCategories(recipe).categories} className="size-full" />
       ))}
     </div>
   );

@@ -36,7 +36,7 @@ export const UserRow: FC<UserRowProps> = ({ user, isSelf, onOpen }) => {
           </span>
         )}
       </div>
-      <ChevronRight className="ms-auto" />
+      <ChevronRight className="list-chevron" aria-hidden />
     </ListBox.Item>
   );
 };

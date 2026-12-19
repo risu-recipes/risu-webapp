@@ -22,7 +22,7 @@ export const Backups: FC = () => {
     <SubPage title={t("backups.title")} backTo="/admin">
       <Button variant="primary" fullWidth isPending={isCreating} isDisabled={isPending} onPress={() => void create()}>
         <DatabaseBackup />
-        {isCreating ? t("backups.creating") : t("backups.create")}
+        {t("backups.create")}
       </Button>
 
       <section className="flex flex-col gap-2">

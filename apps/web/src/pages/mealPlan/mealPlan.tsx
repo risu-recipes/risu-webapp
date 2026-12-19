@@ -51,11 +51,11 @@ export const MealPlan: FC = () => {
         ]}
       />
       <div className="grid grid-cols-2 gap-3">
-        <Link to="/meal-plan/rules" className={buttonVariants({ variant: "secondary", size: "lg", fullWidth: true })}>
+        <Link to="/meal-plan/rules" className={buttonVariants({ variant: "secondary", fullWidth: true })}>
           <ListTodo />
           {t("rules.link")}
         </Link>
-        <Button fullWidth variant="primary" size="lg" isDisabled={!plan} onPress={() => setSheet({ type: "fill" })}>
+        <Button fullWidth variant="primary" isDisabled={!plan} onPress={() => setSheet({ type: "fill" })}>
           <RefreshCw />
           {t("fill.button")}
         </Button>

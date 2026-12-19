@@ -34,6 +34,8 @@ export const collectionListQuerySchema = z.object({ source: z.enum(collectionSou
 /** Query of `GET /api/v1/collections/public`; `ownerId` is for profile pages */
 export const publicCollectionsQuerySchema = z.object({
   ownerId: z.string().min(1).max(64).optional(),
+  /** Part of the name, any case */
+  q: z.string().trim().max(100).optional(),
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(24),
 });

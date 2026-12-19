@@ -5,11 +5,11 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { listLinkedAccounts } from "../../../api/auth";
 import { InlineLoading } from "../../../components/loading/inlineLoading";
+import { SettingsRow } from "../../../components/settingsRow/settingsRow";
 import { SubPage } from "../../../components/subPage/subPage";
 import { useAsync } from "../../../hooks/useAsync";
 import { hasPassword } from "../../../utils/auth/linkedAccounts";
 import { copyAiInstructions } from "../../../utils/recipeUtils/aiInstructions";
-import { SettingsRow } from "../settingsRow/settingsRow";
 import { DeleteAccountDialog } from "./deleteAccountDialog";
 import { ExportCard } from "./exportCard";
 

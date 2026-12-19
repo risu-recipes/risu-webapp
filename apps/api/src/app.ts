@@ -10,7 +10,7 @@ import { authHandler } from "./lib/auth/authHandler";
 import { loadSession } from "./lib/auth/sessionMiddleware";
 import { resolveClient } from "./lib/http/clientIpMiddleware";
 import { createErrorHandler, notFoundHandler } from "./lib/http/errors";
-import { limitJsonBodies, maxJsonBodyBytes } from "./lib/http/jsonBodyLimit";
+import { jsonBodyLimit, limitJsonBodies, maxAuthBodyBytes, maxJsonBodyBytes } from "./lib/http/jsonBodyLimit";
 import { logRequests } from "./lib/logging/httpLog";
 import { serveWeb } from "./lib/web/serveWeb";
 import { adminRoutes } from "./routes/admin";
@@ -44,13 +44,14 @@ import { webhookRoutes } from "./routes/webhooks";
 export function createApp(ctx: AppContext): Hono<AppEnv> {
   const app = new Hono<AppEnv>();
   // Better Auth answers in its own format; everything else of ours uses the shared error shape
-  app.use("*", resolveClient(ctx.config.server.trusted_proxies));
+  app.use("*", resolveClient(ctx.config.server.trusted_proxies, ctx.log));
   if (ctx.log.isEnabled("debug")) {
     app.use("*", logRequests(ctx.log));
   }
   // The admin plugin's own HTTP routes (set-role, remove-user, impersonate-user, ...) would skip every rule in
   // lib/admin; we only call them in-process through ctx.auth.api
   app.all("/api/auth/admin/*", (c) => c.notFound());
+  app.use("/api/auth/*", jsonBodyLimit(maxAuthBodyBytes));
   app.on(["GET", "POST"], "/api/auth/*", authHandler(ctx));
   app.route("/", oauthRoutes(ctx));
   // Form-like bodies (urlencoded, multipart, text/plain) need no CORS preflight, so a page on a sibling

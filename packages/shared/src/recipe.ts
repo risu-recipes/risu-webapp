@@ -4,8 +4,9 @@ export const recipeVisibilities = ["private", "household", "public"] as const;
 export type RecipeVisibility = (typeof recipeVisibilities)[number];
 
 const newId = () => crypto.randomUUID();
-// A step id becomes the step picture's file name, so ids keep to characters that are safe in a path
-const itemIdSchema = z.string().regex(/^[\w-]{1,64}$/, "Use letters, digits, - and _ only (at most 64)").default(newId);
+/** Ingredient and step ids: a step id becomes the step picture's file name, so ids keep to characters that are safe in a path */
+export const itemIdPattern = /^[\w-]{1,64}$/;
+const itemIdSchema = z.string().regex(itemIdPattern, "Use letters, digits, - and _ only (at most 64)").default(newId);
 
 const ingredientSchema = z.object({
   id: itemIdSchema,
@@ -17,7 +18,7 @@ const ingredientSchema = z.object({
 });
 
 /** The id is what a step picture hangs on, so it stays when steps are reordered */
-const stepSchema = z.object({
+export const stepSchema = z.object({
   id: itemIdSchema,
   text: z.string().max(5000),
   ingredientRefs: z.array(z.string().max(64)).max(200).default([]),

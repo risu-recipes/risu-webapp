@@ -6,7 +6,8 @@ import { isApiRequestError } from "../../../api/client";
 import { setRecipeLabels, updateRecipe } from "../../../api/recipes";
 import { useToastAction } from "../../../hooks/useToastAction";
 import { accountErrorMessage } from "../../../utils/auth/accountErrorMessage";
-import { downloadFile, recipeFileName } from "../../../utils/recipeUtils/exportImportUtils";
+import { saveBlob } from "../../../utils/download/saveBlob";
+import { recipeFileName } from "../../../utils/recipeUtils/exportImportUtils";
 import { toRecipeInput } from "../../../utils/recipeUtils/recipeInput";
 
 /** What the actions sheet does to a recipe; `onChanged` runs after the server took a change. */
@@ -42,7 +43,7 @@ export function useRecipeActions(recipe: Recipe, onChanged: () => void) {
     if (!saved) setUnsavedLabelIds(null);
   };
 
-  const exportJson = () => downloadFile(recipeFileName(recipe.title), recipe);
+  const exportJson = () => saveBlob(new Blob([JSON.stringify(recipe, null, 2)], { type: "application/json" }), `${recipeFileName(recipe.title)}.json`);
 
   return { isPending, labelIds, changeVisibility, changeLabels, exportJson };
 }

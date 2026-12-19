@@ -4,10 +4,11 @@ import type { StepPictureControls } from "../stepsSection/stepPicture";
 import type { RecipeProblem } from "../utils/validateRecipe";
 import { toast } from "@heroui/react";
 import { stepPictureUrl } from "@risu/shared/image";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { isApiRequestError } from "../../../api/client";
+import { getRecipe } from "../../../api/recipes";
 import { useAuth } from "../../../contexts/authContext";
 import { useCategories } from "../../../hooks/useCategories";
 import { usePhotoEditor } from "../photoSection/usePhotoEditor";
@@ -49,8 +50,11 @@ export function useRecipeEditor({ recipeId, initialRecipe, saved, baseUpdatedAt 
   const { user } = useAuth();
   const allCategories = useCategories();
   const [initialJson] = useState(() => JSON.stringify(initialRecipe));
-  // A live reload of the recipe must not move the base: the draft still starts from the old version
-  const [base] = useState(baseUpdatedAt);
+  // A live reload of the recipe must not move the base: the draft still starts from the old version, until the
+  // person chooses to save over a newer one
+  const [base, setBase] = useState(baseUpdatedAt);
+  /** A save was refused because the recipe changed elsewhere since the edit started */
+  const [hasConflict, setHasConflict] = useState(false);
   const [recipe, setRecipe] = useState<RecipeDraft>(initialRecipe);
   /** What an applied JSON brought in, for the summary of what to check. */
   const [imported, setImported] = useState<RecipeDraft>();
@@ -65,6 +69,12 @@ export function useRecipeEditor({ recipeId, initialRecipe, saved, baseUpdatedAt 
   const isDirty = hasUnsavedChanges(initialJson, recipe, photo.photoChange, stepPictures.changes, json);
   useUnsavedChanges(isDirty);
   const leaveGuard = useLeaveGuard(isDirty);
+  // Read when the editor goes away, after the last render: a saved draft is not worth a backup
+  const isDirtyRef = useRef(isDirty);
+  const isSavedRef = useRef(false);
+  useEffect(() => {
+    isDirtyRef.current = isDirty;
+  }, [isDirty]);
 
   const update = (patch: Partial<RecipeDraft>) => {
     setProblems([]);
@@ -99,8 +109,8 @@ export function useRecipeEditor({ recipeId, initialRecipe, saved, baseUpdatedAt 
     remove: (stepId) => stepPictures.remove(stepId, saved.stepPictureIds.includes(stepId)),
   };
 
-  const save = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  /** Saves over `baseVersion`; a newer version on the server refuses it, which opens the conflict question */
+  const submit = async (baseVersion = base) => {
     if (photo.isCompressing || stepPictures.isCompressing) return;
     if (!user) {
       toast.danger(t("page.mustLogIn"));
@@ -115,9 +125,10 @@ export function useRecipeEditor({ recipeId, initialRecipe, saved, baseUpdatedAt 
     }
     try {
       setIsSaving(true);
-      const result = await saveRecipe(recipeId, payload, photo.photoChange, stepPictures.changes, base);
+      const result = await saveRecipe(recipeId, payload, photo.photoChange, stepPictures.changes, baseVersion);
       if (result.photoError) toast.danger(photoFailureMessage(result.photoError));
       leaveGuard.allowLeaving();
+      isSavedRef.current = true;
       if (recipeId) {
         // Replace edit page with home so back from recipe goes to home (avoids [recipe, recipe] in history)
         navigate("/", { replace: true });
@@ -128,10 +139,40 @@ export function useRecipeEditor({ recipeId, initialRecipe, saved, baseUpdatedAt 
     } catch (error) {
       console.error(error);
       // The draft stays as it is, so nothing typed is lost
-      toast.danger(isApiRequestError(error) && error.code === "recipe_changed" ? t("page.changedElsewhere") : t("page.saveFailed"));
+      if (isApiRequestError(error) && error.code === "recipe_changed") setHasConflict(true);
+      else toast.danger(t("page.saveFailed"));
     } finally {
       setIsSaving(false);
     }
+  };
+
+  const save = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    void submit();
+  };
+
+  const conflict = {
+    isOpen: hasConflict,
+    keepEditing: () => setHasConflict(false),
+    /** Saves this draft over the newer version */
+    overwrite: async () => {
+      setHasConflict(false);
+      if (!recipeId) return;
+      try {
+        const latest = (await getRecipe(recipeId)).updatedAt;
+        setBase(latest);
+        await submit(latest);
+      } catch (error) {
+        console.error(error);
+        toast.danger(t("page.saveFailed"));
+      }
+    },
+    /** Drops this draft (it stays in the backups) and shows the newer version */
+    discard: () => {
+      setHasConflict(false);
+      leaveGuard.allowLeaving();
+      navigate(`/recipe/${recipeId}`, { replace: true });
+    },
   };
 
   return {
@@ -150,8 +191,10 @@ export function useRecipeEditor({ recipeId, initialRecipe, saved, baseUpdatedAt 
     pictures,
     isCompressing: photo.isCompressing || stepPictures.isCompressing,
     isDirty,
+    hasUnsavedChanges: () => isDirtyRef.current && !isSavedRef.current,
     isSaving,
     save,
+    conflict,
     leaveGuard,
   };
 }

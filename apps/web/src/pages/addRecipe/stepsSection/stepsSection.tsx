@@ -4,8 +4,9 @@ import type { StepPictureControls } from "./stepPicture";
 import { Button, Card } from "@heroui/react";
 import { Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { moveAt, removeAt, replaceAt } from "../../../utils/listOps";
 import { getAllIngredients } from "../../../utils/recipeUtils/recipeHelpers";
-import { moveAt, removeAt, replaceAt } from "../utils/listOps";
+import { getGroupOffsets } from "../../../utils/recipeUtils/stepUtils";
 import { newStep, StepGroup } from "./stepGroup";
 
 interface StepsSectionProps {
@@ -18,6 +19,7 @@ export const StepsSection: FC<StepsSectionProps> = ({ recipe, pictures, onChange
   const { t } = useTranslation("editor");
   const groups = recipe.stepCategories;
   const ingredients = getAllIngredients(recipe);
+  const offsets = getGroupOffsets(groups);
   const setGroups = (stepCategories: typeof groups) => onChange({ stepCategories });
 
   return (
@@ -32,6 +34,7 @@ export const StepsSection: FC<StepsSectionProps> = ({ recipe, pictures, onChange
             group={group}
             index={index}
             count={groups.length}
+            offset={offsets[index]}
             ingredients={ingredients}
             pictures={pictures}
             onChange={(next) => setGroups(replaceAt(groups, index, next))}

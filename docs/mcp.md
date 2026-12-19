@@ -128,7 +128,7 @@ Rules the server holds clients to:
   warning (RFC 9700 4.14.2). That also catches an attacker who refreshed several times before the real app came back.
 - Connecting the same client again replaces its permissions and tokens; there is one connection per person and client.
 - Registration is limited per address (20 per hour), and so are `/oauth/authorize` (30 per minute), the token endpoint (30
-  per minute) and refused tokens at the MCP endpoint (30 per minute). Clients that never led to a connection are deleted
+  per minute) and refused keys and tokens (20 per minute, shared with API keys). Clients that never led to a connection are deleted
   after a day; a client that connected once stays after a disconnect, because apps keep their client id and come back with
   it.
 

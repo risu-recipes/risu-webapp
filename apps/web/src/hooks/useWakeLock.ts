@@ -13,9 +13,13 @@ export function useWakeLock(enabled: boolean) {
     if (!isSupported || !enabled) return;
 
     let sentinel: WakeLockSentinel | null = null;
+    let isRequesting = false;
     let isCancelled = false;
 
     const request = async () => {
+      // Only one lock at a time: cleanup releases just the one it knows about
+      if (isRequesting || (sentinel && !sentinel.released)) return;
+      isRequesting = true;
       try {
         const lock = await navigator.wakeLock.request("screen");
         if (isCancelled) {
@@ -27,6 +31,8 @@ export function useWakeLock(enabled: boolean) {
         lock.addEventListener("release", () => setIsActive(false));
       } catch (error) {
         console.error(error);
+      } finally {
+        isRequesting = false;
       }
     };
 

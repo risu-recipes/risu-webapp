@@ -18,6 +18,7 @@ const common = {
     cancel: "Cancel",
     delete: "Delete",
     logIn: "Log in",
+    reload: "Reload",
     tryAgain: "Try again",
   },
   nav: {
@@ -29,6 +30,7 @@ const common = {
     settings: "Settings",
     settingsUnread: "Settings, {{count}} unread",
     addRecipe: "Add recipe",
+    skipToContent: "Skip to content",
   },
   deleteDialog: {
     description: "Are you sure you want to delete this item?",
@@ -38,10 +40,17 @@ const common = {
   errorState: {
     title: "Something went wrong",
     description: "This could not be loaded. Check your connection and try again.",
+    updateTitle: "There is a new version",
+    updateDescription: "Reload the page to get the new version.",
   },
   notFound: {
     title: "Not found",
     description: "This page does not exist, or it has been removed.",
+  },
+  pager: {
+    previous: "Previous",
+    next: "Next",
+    page: "Page {{page}} of {{pages}}",
   },
   starRating: {
     label: "Rating",
@@ -52,6 +61,9 @@ const common = {
     title: "This recipe is private",
     description: "Only its owner can see it.",
     descriptionLoggedOut: "Only its owner can see it. If it is yours, log in to open it.",
+  },
+  visitorLogin: {
+    text: "Log in to collect recipes, plan your meals and keep a shopping list.",
   },
   retry: {
     /** Stands in for "in 5 minutes" in sentences like "Try again {{when}}." when the server did not say how long */

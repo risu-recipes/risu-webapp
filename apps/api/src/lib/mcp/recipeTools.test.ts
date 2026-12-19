@@ -37,6 +37,15 @@ describe("delete_recipe", () => {
 });
 
 describe("update_recipe", () => {
+  it("keeps step ids, and so step pictures, when the steps are rewritten without ids", async () => {
+    const { secret } = await mcp.setup();
+    const recipe = await create(secret, { stepCategories: [{ name: "", steps: [{ id: "s1", text: "One" }, { id: "s2", text: "Two" }] }] });
+    const { recipe: updated } = await mcp.toolData<{ recipe: Recipe }>(secret, "update_recipe", { id: recipe.id, changes: { stepCategories: [{ steps: [{ text: "One, shorter" }, { text: "Two, shorter" }, { text: "Three" }] }] } });
+    const ids = updated.stepCategories[0].steps.map((step) => step.id);
+    expect(ids.slice(0, 2)).toEqual(["s1", "s2"]);
+    expect(ids[2]).toMatch(/^[\w-]{1,64}$/);
+  });
+
   it("refuses to overwrite a newer version when given the version it read", async () => {
     const { secret } = await mcp.setup();
     const read = await create(secret, { title: "Bread", description: "Crusty" });

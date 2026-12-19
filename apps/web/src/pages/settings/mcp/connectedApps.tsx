@@ -1,6 +1,5 @@
 import type { ConnectedApp } from "@risu/shared/mcpAccess";
 import type { FC } from "react";
-import { linkVariants } from "@heroui/react";
 import { useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -60,7 +59,7 @@ export const ConnectedApps: FC = () => {
         />
       )}
       <p className="hint px-1">
-        <Trans t={t} i18nKey="mcp.keysElsewhere" components={{ goto: <Link to="/settings/api-keys" className={linkVariants().base()} /> }} />
+        <Trans t={t} i18nKey="mcp.keysElsewhere" components={{ goto: <Link to="/settings/api-keys" className="text-link" /> }} />
       </p>
 
       {editing && (

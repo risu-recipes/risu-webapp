@@ -11,7 +11,7 @@ interface StepGroupProps {
 export const StepGroup: FC<StepGroupProps> = ({ stepCategory, offset }) => {
   return (
     <div className="flex flex-col">
-      <h3 className="section-label mt-1 mb-2.5">{stepCategory.name}</h3>
+      {stepCategory.name && <h3 className="section-label mt-1 mb-2.5">{stepCategory.name}</h3>}
       {stepCategory.steps.map((step, index) => (
         <Step key={offset + index} step={step} index={offset + index} />
       ))}

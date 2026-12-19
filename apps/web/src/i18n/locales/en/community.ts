@@ -87,7 +87,6 @@ const community = {
     nameRequired: "Give the collection a name.",
     description: "Description",
     descriptionPlaceholder: "What belongs in here?",
-    public: "Public collection",
     create: "Create",
   },
   collection: {
@@ -125,6 +124,7 @@ const community = {
       description: "Delete \"{{name}}\"? The recipes in it stay as they are.",
     },
     failed: "That did not work. Try again.",
+    changedElsewhere: "The collection changed somewhere else. It is up to date now, try again.",
     missing: {
       title: "This collection is not available",
       description: "It was deleted, or it is private. If you saved it, you can remove it from your saved collections.",

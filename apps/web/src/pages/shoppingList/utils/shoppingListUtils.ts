@@ -44,16 +44,12 @@ export function splitGroups(groups: ShoppingRecipeGroup[]): ShoppingListView {
   return { active, checked };
 }
 
-function countItems(list: ShoppingList | null, isChecked: boolean): number {
+/** Number of items that are not ticked off yet */
+export function countOpenItems(list: ShoppingList | null): number {
   if (!list) return 0;
   const items = [...list.recipes.flatMap((group) => group.items), ...list.manual];
-  return items.filter((item) => item.checked === isChecked).length;
+  return items.filter((item) => !item.checked).length;
 }
-
-export const countCheckedItems = (list: ShoppingList | null) => countItems(list, true);
-
-/** Number of items that are not ticked off yet */
-export const countOpenItems = (list: ShoppingList | null) => countItems(list, false);
 
 // Floating-point multipliers (desiredAmount / baseAmount) can drift slightly,
 // so compare with a small tolerance instead of strict equality.

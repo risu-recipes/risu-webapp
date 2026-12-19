@@ -1,6 +1,5 @@
 import type { ConnectRequest } from "@risu/shared/mcpAccess";
 import type { FC } from "react";
-import { linkVariants } from "@heroui/react";
 import { useEffect, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { denyConnect, getConnectRequest } from "../../api/oauth";
@@ -49,7 +48,7 @@ export const ConnectCancel: FC<{ app: ConnectRequest; requestId: string }> = ({ 
         t={t}
         i18nKey="connect.loginCancel"
         values={{ name: app.clientName }}
-        components={{ cancel: <button type="button" className={linkVariants().base()} disabled={isPending} onClick={() => void cancel()} /> }}
+        components={{ cancel: <button type="button" className="text-link" disabled={isPending} onClick={() => void cancel()} /> }}
       />
     </p>
   );

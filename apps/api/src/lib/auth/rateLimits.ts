@@ -14,6 +14,8 @@ export const rateLimits = {
   accountDelete: { window: 60, max: 5 },
   setPassword: { window: 60, max: 5 },
   inviteCheck: { window: 60, max: 20 },
+  /** Per address: API keys and access tokens that do not exist (or expired or were revoked) */
+  refusedBearer: { window: 60, max: 20 },
   // The sign-up and profile forms ask while the person types (debounced)
   usernameCheck: { window: 60, max: 30 },
   /** Per household manager: the invite sheet searches while the person types (debounced) */
@@ -37,8 +39,6 @@ export const rateLimits = {
   oauthAuthorize: { window: 60, max: 30 },
   /** The OAuth token endpoint: an app exchanges a code or refreshes about once an hour */
   oauthToken: { window: 60, max: 30 },
-  /** Access tokens refused per address; an app only sends an expired one once before it refreshes */
-  bearerFailure: { window: 60, max: 30 },
   /** Per user: each test sends a request from the server to the webhook's URL */
   webhookTest: { window: 60, max: 10 },
 } satisfies Record<string, RateRule>;

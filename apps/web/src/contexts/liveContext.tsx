@@ -1,9 +1,11 @@
 import type { LiveEventOf } from "@risu/shared/live";
 import type { FC, PropsWithChildren } from "react";
-import { householdResources, liveResources, notificationsResource } from "@risu/shared/live";
+import { collectionResource, householdResources, liveResources, notificationsResource } from "@risu/shared/live";
 import { mealPlanResource } from "@risu/shared/mealPlan";
 import { shoppingListResource } from "@risu/shared/shopping";
-import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { reportSessionRejected } from "../api/client";
+import { getUnreadCount } from "../api/notifications";
 import { useLiveEvents } from "../hooks/useLiveEvents";
 import { useAuth } from "./authContext";
 
@@ -14,6 +16,8 @@ import { useAuth } from "./authContext";
  */
 export interface LiveState {
   recipes: number;
+  /** The viewer's own or saved collections, or the recipes in one, changed */
+  collections: number;
   categories: number;
   labels: number;
   /** Membership or settings of the household changed; the connection is opened again for the new topics */
@@ -25,13 +29,13 @@ export interface LiveState {
   shoppingListVersion: number;
   /** Counts the changes of the notifications, so the list loads again */
   notifications: number;
-  /** The unread count of the latest notifications event; null until one came */
+  /** How many notifications are unread: loaded when unknown, then taken from each notifications event; null while unknown */
   unreadNotifications: number | null;
   /** Recipes this device heard were deleted; null until one was */
   deletedRecipeIds: string[] | null;
 }
 
-const initialState: LiveState = { recipes: 0, categories: 0, labels: 0, household: 0, householdInvites: 0, mealPlan: 0, shoppingListVersion: 0, notifications: 0, unreadNotifications: null, deletedRecipeIds: null };
+const initialState: LiveState = { recipes: 0, collections: 0, categories: 0, labels: 0, household: 0, householdInvites: 0, mealPlan: 0, shoppingListVersion: 0, notifications: 0, unreadNotifications: null, deletedRecipeIds: null };
 
 const LiveContext = createContext<LiveState>(initialState);
 
@@ -44,6 +48,8 @@ export function applyChange(state: LiveState, { resource, id, version, unread, d
   switch (resource) {
     case "recipe":
       return { ...state, recipes: state.recipes + 1, deletedRecipeIds: deleted && id ? [...(state.deletedRecipeIds ?? []), id] : state.deletedRecipeIds };
+    case collectionResource:
+      return { ...state, collections: state.collections + 1 };
     case liveResources.categories:
       return { ...state, categories: state.categories + 1 };
     case liveResources.labels:
@@ -105,7 +111,17 @@ export const LiveProvider: FC<PropsWithChildren> = ({ children }) => {
     }
   }, []);
   // The topics of a connection are chosen when it opens, so a new household needs a new connection
-  useLiveEvents({ changed: onChanged, hello: onHello }, { enabled: userLoggedIn, connection: state.household });
+  // A refused stream is often an ended session (logged out everywhere, suspended), which the auth context checks
+  useLiveEvents({ changed: onChanged, hello: onHello }, { enabled: userLoggedIn, connection: state.household, onGiveUp: reportSessionRejected });
+  // Loaded once here for every badge, at sign-in and after a reconnect; events carry the count otherwise
+  const isUnreadUnknown = userLoggedIn && state.unreadNotifications === null;
+  useEffect(() => {
+    if (!isUnreadUnknown) return;
+    getUnreadCount()
+      // A count from an event that came meanwhile is newer
+      .then((count) => setState((current) => (current.unreadNotifications === null ? { ...current, unreadNotifications: count } : current)))
+      .catch(console.error);
+  }, [isUnreadUnknown, hellos]);
   const value = useMemo(() => withResyncs(state, hellos), [state, hellos]);
   return <LiveContext.Provider value={value}>{children}</LiveContext.Provider>;
 };

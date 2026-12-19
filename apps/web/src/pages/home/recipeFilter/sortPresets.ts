@@ -1,6 +1,5 @@
 import type { SortConfig } from "../../../utils/recipeUtils/sortUtils";
 import { i18n } from "../../../i18n/i18n";
-import { RecipeSortTypes } from "../../../utils/recipeUtils/sortUtils";
 
 export type SortPresetId = "newest" | "rating" | "quickest" | "title";
 
@@ -24,10 +23,10 @@ function preset(id: SortPresetId, sort: SortConfig): SortPreset {
 }
 
 export const SORT_PRESETS: SortPreset[] = [
-  preset("newest", { type: RecipeSortTypes.createdOn, direction: false }),
-  preset("rating", { type: RecipeSortTypes.rating, direction: false }),
-  preset("quickest", { type: RecipeSortTypes.totalTime, direction: true }),
-  preset("title", { type: RecipeSortTypes.title, direction: true }),
+  preset("newest", { type: "createdOn", direction: false }),
+  preset("rating", { type: "rating", direction: false }),
+  preset("quickest", { type: "totalTime", direction: true }),
+  preset("title", { type: "title", direction: true }),
 ];
 
 /** The preset matching a sort config; URLs can hold sorts that match none. */

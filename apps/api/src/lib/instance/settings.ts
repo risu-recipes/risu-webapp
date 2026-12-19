@@ -37,9 +37,14 @@ export function readSettings({ db, config }: Source): InstanceSettings {
   return instanceSettingsSchema.parse(merged);
 }
 
-/** Also renames the default categories and labels nobody renamed when the language changes */
-export function updateSettings(source: Source & Pick<AppContext, "live">, patch: Partial<InstanceSettings>): InstanceSettings {
-  const before = mailLocale(undefined, readSettings(source).defaultLanguage);
+/**
+ * Also renames the default categories and labels nobody renamed when the language changes. Logs which settings an
+ * admin changed and to what (none of them is secret), so "who opened registration" has an answer.
+ */
+export function updateSettings(source: Source & Pick<AppContext, "live" | "log">, patch: Partial<InstanceSettings>, actorId?: string): InstanceSettings {
+  const current = readSettings(source);
+  const changes = Object.fromEntries(Object.entries(patch).filter(([key, value]) => current[key as keyof InstanceSettings] !== value));
+  const before = mailLocale(undefined, current.defaultLanguage);
   const after = patch.defaultLanguage === undefined ? before : mailLocale(undefined, patch.defaultLanguage);
   const translated = source.db.transaction((tx) => {
     for (const [key, value] of Object.entries(patch)) {
@@ -47,6 +52,9 @@ export function updateSettings(source: Source & Pick<AppContext, "live">, patch:
     }
     return before === after ? { categories: false, labels: false } : { categories: translateDefaultCategories(tx, before, after), labels: translateDefaultLabels(tx, before, after) };
   });
+  if (Object.keys(changes).length > 0) {
+    source.log.info("admin", "Changed the instance settings", { ...(actorId ? { actorId } : {}), changes });
+  }
   if (translated.categories) {
     publishInstanceChanged(source, liveResources.categories);
   }

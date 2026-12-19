@@ -51,7 +51,12 @@ async function main() {
     log.debug("startup", "The database is up to date");
   }
 
-  await ensureInitialAdmin(ctx);
+  try {
+    await ensureInitialAdmin(ctx);
+  } catch (error) {
+    log.error("startup", "Could not create the initial admin from auth.initial_admin", { error });
+    process.exit(1);
+  }
 
   const app = createApp(ctx);
   ctx.webhooks.start();
@@ -60,6 +65,8 @@ async function main() {
     hostname: config.server.host,
     // Must stay well above the live channel heartbeat, or Bun drops idle event streams
     idleTimeout: 120,
+    // Nothing we accept is larger than an image upload (JSON bodies stop at 1 MB); Bun's default is 128 MB
+    maxRequestBodySize: (config.storage.max_upload_mb + 1) * 1024 * 1024,
     // The peer address is what lib/http/clientIp.ts needs to know whether X-Forwarded-For may be believed
     fetch: (request, bunServer) => app.fetch(request, { peerIp: bunServer.requestIP(request)?.address }),
   });

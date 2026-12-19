@@ -1,9 +1,9 @@
 import type { Db } from "../../db/connection";
 import type { Logger } from "../logging/logger";
-import { and, eq, ne } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { user } from "../../db/schema";
+import { otherActiveAdminExists } from "./accounts";
 import { roleForGroups } from "./oidc";
-import { isBanned } from "./permissions";
 
 /**
  * Makes the user's role follow the provider's groups when `admin_group` is set: in the group means admin,
@@ -16,8 +16,7 @@ export function syncAdminGroup(db: Db, log: Logger, userId: string, adminGroup: 
     return;
   }
   if (role === "user") {
-    const others = db.select().from(user).where(and(eq(user.role, "admin"), ne(user.id, userId))).all();
-    if (!others.some((other) => !isBanned(other))) {
+    if (!otherActiveAdminExists(db, userId)) {
       log.warn("auth", "Not removing admin rights given by the provider's groups: this is the last admin", { userId, username: current.username, adminGroup });
       return;
     }

@@ -173,7 +173,7 @@ describe("register page", () => {
   it("shows the expired state for an invite that no longer works", async () => {
     mocks.checkInvite.mockResolvedValue({ valid: false, email: null });
     renderRegister("/register?invite=old");
-    expect(await screen.findByRole("heading", { name: "This link has expired" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "This link has expired or was already used" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Back to log in" })).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Request a new reset link" })).toBeNull();
   });
@@ -181,12 +181,12 @@ describe("register page", () => {
   it("says so when registration needs an invite or is closed", () => {
     mocks.instance = testInstance({ registration: "invite" });
     const { unmount } = renderRegister();
-    expect(screen.getByText(/invite only on this instance/)).toBeTruthy();
+    expect(screen.getByText(/invite only on this server/)).toBeTruthy();
     expect(screen.queryByLabelText("Name")).toBeNull();
     unmount();
 
     mocks.instance = testInstance({ registration: "closed" });
     renderRegister();
-    expect(screen.getByText(/Registration is closed on this instance/)).toBeTruthy();
+    expect(screen.getByText(/Registration is closed on this server/)).toBeTruthy();
   });
 });

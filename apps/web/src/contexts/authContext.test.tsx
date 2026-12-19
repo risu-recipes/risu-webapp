@@ -1,12 +1,13 @@
 import { act, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiRequestError } from "../api/client";
+import { ApiRequestError, reportSessionRejected } from "../api/client";
 import { AuthProvider, useAuth } from "./authContext";
 
-const mocks = vi.hoisted(() => ({ getMe: vi.fn(), signOutOfSession: vi.fn() }));
+const mocks = vi.hoisted(() => ({ getMe: vi.fn(), signOutOfSession: vi.fn(), toast: { danger: vi.fn() } }));
 
 vi.mock("../api/me", () => ({ getMe: mocks.getMe }));
 vi.mock("../api/auth", () => ({ signOutOfSession: mocks.signOutOfSession }));
+vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: mocks.toast }));
 
 const user = { id: "u1", role: "user", displayName: "Jan" };
 
@@ -52,6 +53,59 @@ describe("authProvider", () => {
     mocks.getMe.mockResolvedValue({ ...user, role: "admin" });
     renderProbe();
     await waitFor(() => expect(screen.getByText("admin")).toBeTruthy());
+  });
+
+  it("reads the session again when the API refuses a request, and becomes a visitor once it ended", async () => {
+    mocks.getMe.mockResolvedValue(user);
+    renderProbe();
+    await waitFor(() => expect(screen.getByText("in:u1")).toBeTruthy());
+    mocks.getMe.mockResolvedValue(null);
+    act(() => {
+      reportSessionRejected();
+      // A second refusal while the first check runs does not read it again
+      reportSessionRejected();
+    });
+    await waitFor(() => expect(screen.getByText("out")).toBeTruthy());
+    expect(mocks.getMe).toHaveBeenCalledTimes(2);
+    // Where visitors may stay on the page, nothing else would tell them
+    expect(mocks.toast.danger).toHaveBeenCalledWith("You were logged out. Log in again to see your recipes.", expect.objectContaining({ actionProps: expect.objectContaining({ children: "Log in" }) }));
+  });
+
+  it("keeps the same user object when a recheck finds the session unchanged", async () => {
+    const seen: unknown[] = [];
+    const Watch = () => {
+      seen.push(useAuth().user);
+      return null;
+    };
+    mocks.getMe.mockResolvedValue(user);
+    render(<AuthProvider><Watch /></AuthProvider>);
+    await waitFor(() => expect(seen.at(-1)).toEqual(user));
+    const before = seen.at(-1);
+    const renders = seen.length;
+    mocks.getMe.mockResolvedValue({ ...user });
+    act(() => reportSessionRejected());
+    await waitFor(() => expect(mocks.getMe).toHaveBeenCalledTimes(2));
+    await act(async () => {});
+    expect(seen.at(-1)).toBe(before);
+    expect(seen.length).toBe(renders);
+    expect(mocks.toast.danger).not.toHaveBeenCalled();
+  });
+
+  it("shows the ban once a refused request turns out to be a suspended account", async () => {
+    mocks.getMe.mockResolvedValue(user);
+    renderProbe();
+    await waitFor(() => expect(screen.getByText("in:u1")).toBeTruthy());
+    mocks.getMe.mockRejectedValue(new ApiRequestError(403, "forbidden", "This account is banned"));
+    act(() => reportSessionRejected());
+    await waitFor(() => expect(screen.getByText("banned")).toBeTruthy());
+  });
+
+  it("does not read the session again for a visitor", async () => {
+    mocks.getMe.mockResolvedValue(null);
+    renderProbe();
+    await waitFor(() => expect(screen.getByText("out")).toBeTruthy());
+    act(() => reportSessionRejected());
+    expect(mocks.getMe).toHaveBeenCalledTimes(1);
   });
 
   it("treats no session as a visitor", async () => {
@@ -119,7 +173,9 @@ describe("authProvider", () => {
     await waitFor(() => expect(screen.getByText("in:u1")).toBeTruthy());
   });
 
-  it("ends the session and reloads the app at the start page", async () => {
+  it("ends the session, forgets the drafts and step progress on this device, and reloads the app at the start page", async () => {
+    localStorage.setItem("RecentRecipe:u1", "[]");
+    localStorage.setItem("RecipeProgression", "{}");
     mocks.getMe.mockResolvedValue(user);
     mocks.signOutOfSession.mockResolvedValue(undefined);
     const assign = vi.fn();
@@ -128,6 +184,8 @@ describe("authProvider", () => {
     await waitFor(() => expect(screen.getByText("in:u1")).toBeTruthy());
     await act(async () => screen.getByText("sign out").click());
     expect(mocks.signOutOfSession).toHaveBeenCalled();
+    expect(localStorage.getItem("RecentRecipe:u1")).toBeNull();
+    expect(localStorage.getItem("RecipeProgression")).toBeNull();
     expect(assign).toHaveBeenCalledWith("/");
     vi.unstubAllGlobals();
   });

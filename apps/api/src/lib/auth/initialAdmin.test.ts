@@ -50,8 +50,7 @@ describe("ensureInitialAdmin", () => {
     expect(test.ctx.db.$client.query("SELECT count(*) AS n FROM user").get()).toEqual({ n: 0 });
   });
 
-  it("fails loudly for a password Better Auth rejects", async () => {
-    test = createTestContext({ ...env, RISU_AUTH_INITIAL_ADMIN_PASSWORD: "short" });
-    await expect(ensureInitialAdmin(test.ctx)).rejects.toThrow();
+  it("never gets a password Better Auth would reject, because the config refuses it first", () => {
+    expect(() => createTestContext({ ...env, RISU_AUTH_INITIAL_ADMIN_PASSWORD: "short" })).toThrow("auth.initial_admin.password");
   });
 });

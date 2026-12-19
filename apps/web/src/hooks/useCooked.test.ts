@@ -2,9 +2,16 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useCooked } from "./useCooked";
 
-const mocks = vi.hoisted(() => ({ listCooked: vi.fn(), logCooked: vi.fn(), live: { recipes: 0 } }));
+const mocks = vi.hoisted(() => ({
+  listCooked: vi.fn(),
+  logCooked: vi.fn(),
+  deleteCooked: vi.fn(),
+  live: { recipes: 0 },
+  toast: { success: vi.fn(), danger: vi.fn(), close: vi.fn() },
+}));
 
-vi.mock("../api/cooked", () => ({ listCooked: mocks.listCooked, logCooked: mocks.logCooked }));
+vi.mock("../api/cooked", () => ({ listCooked: mocks.listCooked, logCooked: mocks.logCooked, deleteCooked: mocks.deleteCooked }));
+vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: mocks.toast }));
 vi.mock("../contexts/liveContext", () => ({ useLive: () => mocks.live }));
 
 const event = (id: string) => ({ id, recipeId: "r1", userId: "u1", userName: "Jan", cookedAt: "2026-11-24T18:00:00Z", own: true });
@@ -46,5 +53,30 @@ describe("useCooked", () => {
     mocks.live.recipes = 1;
     rerender();
     await waitFor(() => expect(result.current.events).toEqual([]));
+  });
+
+  it("tells it was logged and takes it back with Undo", async () => {
+    mocks.deleteCooked.mockResolvedValue(undefined);
+    mocks.toast.success.mockReturnValue("toast-1");
+    const { result } = renderHook(() => useCooked("r1", true));
+    await waitFor(() => expect(result.current.events).toHaveLength(1));
+    await act(() => result.current.cookedNow());
+    expect(mocks.toast.success).toHaveBeenCalledWith("Marked as cooked", expect.objectContaining({ actionProps: expect.objectContaining({ children: "Undo" }) }));
+    const calls = mocks.listCooked.mock.calls.length;
+    const { actionProps } = mocks.toast.success.mock.calls[0][1] as { actionProps: { onPress: () => void } };
+    await act(async () => actionProps.onPress());
+    expect(mocks.toast.close).toHaveBeenCalledWith("toast-1");
+    expect(mocks.deleteCooked).toHaveBeenCalledWith("r1", "e2");
+    await waitFor(() => expect(mocks.listCooked.mock.calls.length).toBeGreaterThan(calls));
+  });
+
+  it("says so when taking it back failed", async () => {
+    mocks.deleteCooked.mockRejectedValue(new Error("offline"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { result } = renderHook(() => useCooked("r1", true));
+    await act(() => result.current.cookedNow());
+    const { actionProps } = mocks.toast.success.mock.calls[0][1] as { actionProps: { onPress: () => void } };
+    await act(async () => actionProps.onPress());
+    await waitFor(() => expect(mocks.toast.danger).toHaveBeenCalledWith("Could not take it back."));
   });
 });

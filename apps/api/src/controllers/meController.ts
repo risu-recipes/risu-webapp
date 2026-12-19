@@ -1,6 +1,6 @@
 import type { Context } from "hono";
 import type { AppContext } from "../context";
-import { preferencesSchema, profileSchema } from "@risu/shared/user";
+import { maxPasswordLength, passwordSchema, preferencesSchema, profileSchema } from "@risu/shared/user";
 import { z } from "zod";
 import { currentUser } from "../lib/auth/permissions";
 import { toPublicUser } from "../lib/auth/publicUser";
@@ -12,8 +12,8 @@ import { readUpload } from "../lib/images/readUpload";
 import { updatePreferences, updateProfile } from "../lib/me/profile";
 import { buildUserExport } from "../lib/me/userExport";
 
-const deleteBody = z.strictObject({ password: z.string().max(128).optional() });
-const setPasswordBody = z.strictObject({ newPassword: z.string().min(8).max(128) });
+const deleteBody = z.strictObject({ password: z.string().max(maxPasswordLength).optional() });
+const setPasswordBody = z.strictObject({ newPassword: passwordSchema });
 
 export function getMe() {
   return (c: Context) => c.json({ user: toPublicUser(currentUser(c)) });
@@ -30,7 +30,7 @@ export function patchProfile(ctx: AppContext) {
 export function postDeleteMe(ctx: AppContext) {
   return async (c: Context) => {
     const { password } = deleteBody.parse((await parseJsonBody(c)) ?? {});
-    await deleteOwnAccount(ctx, { user: currentUser(c), session: c.get("session"), password });
+    await deleteOwnAccount(ctx, { user: currentUser(c), session: c.get("session"), password, ip: c.get("clientIp") });
     return c.body(null, 204);
   };
 }

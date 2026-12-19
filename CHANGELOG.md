@@ -30,4 +30,8 @@ A self-hosted recipe app that runs from one Docker image.
   export of everything a user owns.
 - Personal API keys with scopes for a REST API, webhooks, and a built-in MCP server that lets AI assistants do
   almost everything the web app can, including the admin area for admins.
+- Logging with levels (`server.log_level`) as text or JSON lines, and a Logs page in the admin area that filters,
+  refreshes and downloads the kept entries (`server.log_keep_days`, `server.log_keep_entries`).
+- Rate limits on sign-in, sign-up and other sensitive routes, with the API key and photo upload limits configurable
+  (`auth.rate_limit.*`); every 429 answer says how long to wait (`Retry-After`), and the web app shows it.
 - Multi-arch (amd64 and arm64) images on GitHub Container Registry, one per release.

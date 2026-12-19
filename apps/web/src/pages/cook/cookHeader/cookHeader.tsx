@@ -1,6 +1,6 @@
 import type { FC } from "react";
 import { Button, ToggleButton } from "@heroui/react";
-import { Sun, SunDim, X } from "lucide-react";
+import { ListChecks, Sun, SunDim, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 interface CookHeaderProps {
@@ -11,25 +11,35 @@ interface CookHeaderProps {
   canKeepScreenOn: boolean;
   keepScreenOn: boolean;
   onKeepScreenOnChange: (keepScreenOn: boolean) => void;
+  /** Opens the list of all ingredients; recipes without ingredients have none. */
+  onIngredients?: () => void;
   onClose: () => void;
 }
 
-/** Close, where we are, and the "keep screen on" toggle. */
+/** Close, all ingredients, where we are, and the "keep screen on" toggle. */
 export const CookHeader: FC<CookHeaderProps> = ({
   current,
   total,
   canKeepScreenOn,
   keepScreenOn,
   onKeepScreenOnChange,
+  onIngredients,
   onClose,
 }) => {
   const { t } = useTranslation("recipe");
   return (
     // Equal side columns keep the step count centred, whether or not the toggle is there
     <header className="grid h-11 grid-cols-[1fr_auto_1fr] items-center gap-2">
-      <Button className="justify-self-start" isIconOnly variant="ghost" aria-label={t("cook.leave")} onPress={onClose}>
-        <X />
-      </Button>
+      <span className="flex gap-1">
+        <Button isIconOnly variant="ghost" aria-label={t("cook.leave")} onPress={onClose}>
+          <X />
+        </Button>
+        {onIngredients && (
+          <Button isIconOnly variant="ghost" aria-label={t("sections.ingredients")} onPress={onIngredients}>
+            <ListChecks />
+          </Button>
+        )}
+      </span>
       <span className="hint font-semibold">{t("cook.stepOf", { current, total })}</span>
       <span className="flex justify-end">
         {canKeepScreenOn && (

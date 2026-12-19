@@ -352,13 +352,15 @@ describe("admin actions", () => {
     expect((await call(admin, `/admin/reports/${id}/make-private`, "POST")).status).toBe(400);
   });
 
-  it("suspend-owner bans the owner of a reported recipe", async () => {
+  it("suspend-owner bans the owner of a reported recipe, keeping the admins' note away from them", async () => {
     const { admin, owner, id } = await reported();
-    const response = await call(admin, `/admin/reports/${id}/suspend-owner`, "POST", { note: "spam" });
+    const note = "Same address as an earlier spammer, reported by Anna";
+    const response = await call(admin, `/admin/reports/${id}/suspend-owner`, "POST", { note });
     expect(response.status).toBe(200);
-    expect(await jsonOf(response)).toMatchObject({ status: "resolved", resolution: "owner_suspended", resolvedBy: { id: admin.id } });
+    expect(await jsonOf(response)).toMatchObject({ status: "resolved", resolution: "owner_suspended", resolutionNote: note, resolvedBy: { id: admin.id } });
+    // The login page shows the ban reason to the banned person, so the note must not become it
     const row = test.ctx.db.select().from(userTable).where(eq(userTable.id, owner.id)).get()!;
-    expect(row).toMatchObject({ banned: true, banReason: "spam" });
+    expect(row).toMatchObject({ banned: true, banReason: null });
     // Banning ends the owner's sessions
     expect((await call(owner, "/recipes")).status).toBe(401);
   });
@@ -450,7 +452,34 @@ describe("reports that close by themselves", () => {
   });
 });
 
+describe("make-private on a recipe", () => {
+  it("makes a save from an editor opened before refused, so it cannot make the recipe public again", async () => {
+    const { admin, owner, anna } = await setup();
+    const plum = await createRecipe(owner, "Plum cake");
+    await report(anna, plum.id);
+    const open = await jsonOf(await call(owner, `/recipes/${plum.id}`));
+    const group = (await openList(admin)).items[0]!;
+    expect((await call(admin, `/admin/reports/${group.id}/make-private`, "POST")).status).toBe(200);
+    const save = await call(owner, `/recipes/${plum.id}`, "PUT", { ...open, baseUpdatedAt: open.updatedAt });
+    expect(save.status).toBe(409);
+    expect((await jsonOf(save)).error).toBe("recipe_changed");
+    expect((await jsonOf(await call(owner, `/recipes/${plum.id}`))).visibility).toBe("private");
+  });
+});
+
 describe("account deletion", () => {
+  it("closes open reports on recipes that went with the account after they were made private", async () => {
+    const { admin, owner, anna } = await setup();
+    const plum = await createRecipe(owner, "Plum cake");
+    await report(anna, plum.id);
+    const open = await jsonOf(await call(owner, `/recipes/${plum.id}`));
+    expect((await call(owner, `/recipes/${plum.id}`, "PUT", { ...open, visibility: "private" })).status).toBe(200);
+    expect((await openList(admin)).total).toBe(1);
+    await deleteAccount(test.ctx, owner.id);
+    expect((await openList(admin)).total).toBe(0);
+    expect((await openList(admin, "?status=resolved")).items[0]).toMatchObject({ title: "Plum cake", available: false });
+  });
+
   it("keeps the reports of a deleted reporter, without their id", async () => {
     const { admin, owner, anna } = await setup();
     const plum = await createRecipe(owner, "Plum cake");

@@ -2,6 +2,7 @@ import type { Context } from "hono";
 import type { AppContext } from "../context";
 import { createHash } from "node:crypto";
 import { branding } from "@risu/shared/branding";
+import { etagMatches } from "../lib/http/etag";
 import { buildDocument } from "../lib/openapi/buildDocument";
 import { renderDocsPage } from "../lib/openapi/docsPage";
 import { routeRegistry } from "../lib/openapi/routeRegistry";
@@ -23,7 +24,7 @@ export function createOpenApi(ctx: AppContext) {
   return {
     spec: (c: Context) => {
       const headers = { "Cache-Control": "public, max-age=3600", "ETag": etag };
-      if (c.req.header("If-None-Match") === etag) {
+      if (etagMatches(c.req.header("if-none-match"), etag)) {
         return c.body(null, 304, headers);
       }
       return c.body(json, 200, { ...headers, "Content-Type": "application/json; charset=UTF-8" });

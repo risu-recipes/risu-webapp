@@ -1,15 +1,16 @@
 import type { Context } from "hono";
 import type { AppContext } from "../context";
 import type { createSetup } from "../lib/auth/setup";
-import { maxDisplayNameLength } from "@risu/shared/user";
+import { maxDisplayNameLength, passwordSchema } from "@risu/shared/user";
 import { usernameSchema } from "@risu/shared/username";
 import { z } from "zod";
 import { isReservedEmail } from "../lib/auth/deletedUser";
 import { toPublicUser } from "../lib/auth/publicUser";
+import { parseJsonBody } from "../lib/http/parseBody";
 
 const setupBody = z.strictObject({
   email: z.email().max(254).refine((email) => !isReservedEmail(email), "This email address cannot be used"),
-  password: z.string().min(8).max(128),
+  password: passwordSchema,
   displayName: z.string().trim().min(1).max(maxDisplayNameLength).optional(),
   // Made from the name when left out
   username: usernameSchema.optional(),
@@ -23,7 +24,7 @@ export function getSetupStatus(setup: Setup) {
 
 export function postSetup(ctx: AppContext, setup: Setup) {
   return async (c: Context) => {
-    const body = setupBody.parse(await c.req.json().catch(() => null));
+    const body = setupBody.parse(await parseJsonBody(c));
     const { user, headers } = await setup.createFirstAdmin(body);
     ctx.log.info("startup", "Set up the instance with the first admin account", { userId: user.id, username: user.username });
     // The new account is signed in right away

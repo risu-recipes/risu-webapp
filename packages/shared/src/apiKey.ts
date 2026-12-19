@@ -31,6 +31,8 @@ export function isAdminScope(scope: ApiKeyScope): boolean {
 export const apiKeyScopeSchema = z.enum(apiKeyScopes);
 
 export const apiKeyNameMaxLength = 60;
+/** Keys a user may have at once, like the caps on webhooks and collections */
+export const maxApiKeysPerUser = 50;
 
 /** Every key starts with this, so scanners and people can tell what it is */
 export const apiKeyPrefix = "risu_";

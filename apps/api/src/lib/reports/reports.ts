@@ -130,7 +130,8 @@ export function countOpenReportTargets(db: Db): number {
 }
 
 /**
- * Account deletion. Reports about the profile close (nothing left to act on). Public recipes stay as recipes of the
+ * Account deletion. Reports about the profile, the collections and the deleted (non-public) recipes close (nothing
+ * left to act on); this runs after the recipes are removed. Public recipes stay as recipes of the
  * "deleted user" placeholder and their open reports stay open: the admin can still make them private, only "suspend
  * the owner" no longer applies. Every report about the user's content then names the placeholder, not the person.
  * Reports the user filed keep existing; their reporter becomes null through the foreign key.
@@ -145,6 +146,17 @@ export function settleReportsOfUser(ctx: Pick<Ctx, "db" | "config" | "live" | "m
     .all();
   for (const { id } of collectionIds) {
     closeOpenReports(ctx, "collection", id, { resolution: "target_gone" });
+  }
+  // Their recipes that were not public (anymore) went with the account too
+  const recipeIds = ctx.db
+    .selectDistinct({ id: reports.targetId })
+    .from(reports)
+    .where(and(eq(reports.targetType, "recipe"), eq(reports.targetOwnerId, userId), eq(reports.status, "open")))
+    .all();
+  for (const { id } of recipeIds) {
+    if (!findRecipeRow(ctx.db, id)) {
+      closeReportsOfRecipe(ctx, id);
+    }
   }
   ctx.db.update(reports).set({ targetTitle: "Deleted user" }).where(and(eq(reports.targetType, "user"), eq(reports.targetId, userId))).run();
   ctx.db.update(reports).set({ targetOwnerId: deletedUserId, targetOwnerName: "Deleted user" }).where(eq(reports.targetOwnerId, userId)).run();

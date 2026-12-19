@@ -99,6 +99,24 @@ async function readBody(response: Response): Promise<unknown> {
   }
 }
 
+let sessionRejected: (() => void) | null = null;
+
+/**
+ * Called when the API refuses a request (401, 403) or the live stream gives up: the session may have ended
+ * elsewhere (logged out on another device, expired, suspended). The auth context reads the session again then.
+ * Returns the unsubscribe.
+ */
+export function onSessionRejected(handler: () => void): () => void {
+  sessionRejected = handler;
+  return () => {
+    if (sessionRejected === handler) sessionRejected = null;
+  };
+}
+
+export function reportSessionRejected(): void {
+  sessionRejected?.();
+}
+
 /** One call to `/api/v1`; resolves with the parsed JSON (undefined for an empty answer) or rejects with an `ApiRequestError` */
 export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   let response: Response;
@@ -112,6 +130,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   }
   const body = await readBody(response);
   if (!response.ok) {
+    if (response.status === 401 || response.status === 403) reportSessionRejected();
     throw toRequestError(response.status, body, undefined, response.headers);
   }
   return body as T;

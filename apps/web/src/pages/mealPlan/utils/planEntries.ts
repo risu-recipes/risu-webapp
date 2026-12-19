@@ -40,7 +40,8 @@ export function slotLabel(slot: Pick<MealPlanSlot, "name" | "key">): string {
   return slot.key ? i18n.t(`common:mealSlots.${slot.key}`) : slot.name;
 }
 
-const slotTints = ["breakfast", "lunch", "dinner", "snack", "dessert", "teal"] as const;
+/** One tint per slot, as many as `maxSlots` allows, so no two slots of a plan share a colour */
+const slotTints = ["breakfast", "lunch", "dinner", "snack", "dessert", "teal", "lavender", "rose"] as const;
 
 /** The tint of the slot's dot in the month view; follows the slot order, so a slot keeps its colour */
 export function slotTint(slots: MealPlanSlot[], slotId: string): (typeof slotTints)[number] {

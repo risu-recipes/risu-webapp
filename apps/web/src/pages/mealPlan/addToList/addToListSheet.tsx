@@ -58,7 +58,7 @@ export const AddToListSheet: FC<AddToListSheetProps> = ({ initialRange, today, s
       <ResponsiveDialog.Footer>
         {result ? (
           <>
-            <Button variant="ghost" onPress={onClose}>
+            <Button variant="tertiary" onPress={onClose}>
               {t("list.done")}
             </Button>
             <Link to="/shopping-list" className={buttonVariants({ variant: "primary" })}>
@@ -66,7 +66,7 @@ export const AddToListSheet: FC<AddToListSheetProps> = ({ initialRange, today, s
             </Link>
           </>
         ) : (
-          <Button fullWidth variant="primary" size="lg" isDisabled={!state.isValid || recipes.length === 0} isPending={state.isPending} onPress={() => void state.submit()}>
+          <Button fullWidth variant="primary" isDisabled={!state.isValid || recipes.length === 0} isPending={state.isPending} onPress={() => void state.submit()}>
             {t("list.add")}
           </Button>
         )}

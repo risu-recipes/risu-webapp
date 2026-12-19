@@ -35,9 +35,7 @@ export const ConnectedAppSheet: FC<ConnectedAppSheetProps> = ({ app, isPending, 
         <Button variant="danger-soft" className="me-auto" onPress={onDisconnect}>
           {t("mcp.disconnect")}
         </Button>
-        <Button variant="ghost" onPress={onClose}>
-          {t("common:actions.cancel")}
-        </Button>
+        <ResponsiveDialog.Cancel onPress={onClose} />
         <Button variant="primary" isPending={isPending} isDisabled={!choice.isValid} onPress={() => void save()}>
           {t("mcp.save")}
         </Button>

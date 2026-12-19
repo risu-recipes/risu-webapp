@@ -9,3 +9,6 @@ import "@testing-library/jest-dom";
 beforeAll(async () => {
   await i18n.changeLanguage("en");
 });
+
+// jsdom does not scroll (and the scripts' tests run without a DOM)
+if (typeof Element !== "undefined") Element.prototype.scrollIntoView ??= () => {};

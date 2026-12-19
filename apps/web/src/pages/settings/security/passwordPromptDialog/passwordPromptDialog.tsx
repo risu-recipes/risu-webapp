@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { PasswordField } from "../../../../components/passwordField/passwordField";
 import { i18n } from "../../../../i18n/i18n";
 import { AccountDialog } from "../accountDialog/accountDialog";
-import { useAccountUpdate } from "../accountDialog/useAccountUpdate";
+import { useAccountUpdate, WRONG_PASSWORD_CODES } from "../accountDialog/useAccountUpdate";
 
 interface PasswordPromptDialogProps {
   isOpen: boolean;
@@ -22,7 +22,7 @@ export const PasswordPromptDialog: FC<PasswordPromptDialogProps> = ({ isOpen, on
   const { t } = useTranslation("settings");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
-  const { isPending, run } = useAccountUpdate();
+  const { isPending, run } = useAccountUpdate({ password: WRONG_PASSWORD_CODES });
 
   const handleOpenChange = (open: boolean) => {
     if (!open) {
@@ -39,9 +39,9 @@ export const PasswordPromptDialog: FC<PasswordPromptDialogProps> = ({ isOpen, on
       setError(i18n.t("common:validation.currentPasswordRequired"));
       return;
     }
-    const message = await run(() => onConfirm(password));
-    if (message) {
-      setError(message);
+    const outcome = await run(() => onConfirm(password));
+    if (!outcome.done) {
+      if (outcome.field) setError(outcome.message);
       return;
     }
     handleOpenChange(false);
@@ -50,7 +50,16 @@ export const PasswordPromptDialog: FC<PasswordPromptDialogProps> = ({ isOpen, on
   return (
     <AccountDialog isOpen={isOpen} onOpenChange={handleOpenChange} title={title} submitLabel={submitLabel} formId={formId} isPending={isPending} onSubmit={handleSubmit}>
       <p className="hint">{text}</p>
-      <PasswordField label={t("accountDialog.currentPassword")} value={password} onChange={setPassword} error={error} autoComplete="current-password" />
+      <PasswordField
+        label={t("accountDialog.currentPassword")}
+        value={password}
+        onChange={(value) => {
+          setPassword(value);
+          setError("");
+        }}
+        error={error}
+        autoComplete="current-password"
+      />
     </AccountDialog>
   );
 };

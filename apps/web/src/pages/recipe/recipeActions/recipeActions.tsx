@@ -8,9 +8,9 @@ import { useTranslation } from "react-i18next";
 import { LabelOptions } from "../../../components/labelOptions/labelOptions";
 import { ResponsiveDialog } from "../../../components/responsiveDialog/responsiveDialog";
 import { SegmentedControl } from "../../../components/segmentedControl/segmentedControl";
+import { SettingsRow } from "../../../components/settingsRow/settingsRow";
 import { useLabels } from "../../../hooks/useLabels";
 import { AddToCollectionSheet } from "../../collections/addToCollection/addToCollectionSheet";
-import { SettingsRow } from "../../settings/settingsRow/settingsRow";
 import { ShareDialog } from "../../sharing/shareDialog";
 import { useRecipeCommunity } from "../community/useRecipeCommunity";
 import { useRecipeActions } from "./useRecipeActions";
@@ -26,7 +26,7 @@ interface RecipeActionsProps {
   onReport: () => void;
 }
 
-/** The sheet behind the recipe's ⋮ button: visibility, the viewer's labels, copy and report (others' recipes), collections, share, export and delete. */
+/** The sheet behind the recipe's ⋮ button: visibility, the viewer's labels, copy and report (others' recipes), collections, share, a copy, export and delete. */
 export const RecipeActions: FC<RecipeActionsProps> = ({ recipe, isOwner, isOpen, onOpenChange, onChanged, onDelete, onReport }) => {
   const { t } = useTranslation(["recipe", "common", "community"]);
   const { labels } = useLabels();
@@ -100,6 +100,19 @@ export const RecipeActions: FC<RecipeActionsProps> = ({ recipe, isOwner, isOpen,
                   onPress={() => {
                     onOpenChange(false);
                     setIsShareOpen(true);
+                  }}
+                />
+              )}
+              {isOwner && (
+                <SettingsRow
+                  id="duplicate"
+                  icon={<Copy />}
+                  title={t("actions.duplicate")}
+                  description={t("actions.duplicateHint")}
+                  isDisabled={community.isPending}
+                  onPress={() => {
+                    onOpenChange(false);
+                    void community.copy();
                   }}
                 />
               )}

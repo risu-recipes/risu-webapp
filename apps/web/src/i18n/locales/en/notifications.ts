@@ -11,6 +11,7 @@ const notifications = {
   actionFailed: "That did not work. Please try again.",
   madePublic: "{{title}} is public again",
   joined: "You joined {{household}}",
+  inviteGone: "This invite is no longer valid.",
   empty: {
     title: "No notifications",
     text: "When something needs your attention, it shows up here.",
@@ -25,7 +26,10 @@ const notifications = {
   text: {
     public_request: "<b>{{name}}</b> asks you to make <recipe>{{title}}</recipe> public again",
     household_invite: "<b>{{name}}</b> invited you to the household <b>{{household}}</b>",
-    invite_accepted: "<b>{{name}}</b> accepted your invite",
+    invite_accepted: {
+      instance: "<b>{{name}}</b> signed up with your invite",
+      household: "<b>{{name}}</b> joined your household <b>{{household}}</b>",
+    },
     report_new: "New report about <b>{{title}}</b>: {{reason}}",
     report_resolved: {
       dismissed: "We looked at your report about <b>{{title}}</b> and found nothing to act on.",
@@ -43,7 +47,7 @@ const notifications = {
   },
   settings: {
     title: "Notification settings",
-    noEmailTitle: "Email is not set up on this instance",
+    noEmailTitle: "Email is not set up on this server",
     noEmailText: "Ask an admin to add an SMTP server. Until then you only get notifications in the app.",
     switchesDisabled: "Switches are disabled while email is off.",
     saveFailed: "Could not save this setting",

@@ -29,9 +29,7 @@ export const FillDialog: FC<FillDialogProps> = ({ range, isPending, onFill, onCl
         <p className="hint">{t("fill.hint")}</p>
       </ResponsiveDialog.Body>
       <ResponsiveDialog.Footer>
-        <Button variant="ghost" onPress={onClose}>
-          {t("common:actions.cancel")}
-        </Button>
+        <ResponsiveDialog.Cancel onPress={onClose} />
         <Button variant="secondary" isDisabled={!range || isPending} onPress={() => void fill(true)}>
           {t("fill.regenerate")}
         </Button>

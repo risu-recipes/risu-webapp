@@ -28,6 +28,6 @@ test("an invited person registers through the link and lands signed in", async (
   await test.step("the link works once", async () => {
     await page.context().clearCookies();
     await page.goto(link);
-    await expect(page.getByRole("heading", { name: "This link has expired" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "This link has expired or was already used" })).toBeVisible();
   });
 });

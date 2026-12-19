@@ -1,23 +1,53 @@
+import type { Dispatch, SetStateAction } from "react";
 import { toast } from "@heroui/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { isApiRequestError } from "../../../../api/client";
 import { accountErrorMessage } from "../../../../utils/auth/accountErrorMessage";
+import { isReauthError, logInAgain } from "../../../../utils/auth/reauth";
 
-/** Runs a sensitive account update with a pending state and an error toast. */
-export function useAccountUpdate() {
+/** How an update went: done, or failed with the field the error belongs to (none when it was told in a toast) */
+export type UpdateOutcome<F extends string> = { done: true } | { done: false; field?: F; message: string };
+
+/** Error codes of a wrong current password and of a new password the server refuses */
+export const WRONG_PASSWORD_CODES = ["INVALID_PASSWORD", "WRONG_PASSWORD", "wrong_password"];
+export const WEAK_PASSWORD_CODES = ["PASSWORD_TOO_SHORT", "PASSWORD_TOO_LONG"];
+
+/** A change handler that also clears the field's error: a field marked invalid keeps the form from submitting */
+export function clearingError<E extends Record<string, string>>(field: keyof E, setValue: (value: string) => void, setErrors: Dispatch<SetStateAction<E>>) {
+  return (value: string) => {
+    setValue(value);
+    setErrors((errors) => (errors[field] ? { ...errors, [field]: "" } : errors));
+  };
+}
+
+/**
+ * Runs a sensitive account update with a pending state. An error whose code is listed in `fieldCodes` belongs to
+ * that field and is only returned, for the form to show there; any other is a toast, with "Log in again" when the
+ * server wants a recent login.
+ */
+export function useAccountUpdate<F extends string = never>(fieldCodes: Partial<Record<F, readonly string[]>> = {}) {
   const { t } = useTranslation("settings");
   const [isPending, setIsPending] = useState(false);
 
-  /** Returns an error message, or "" when the update succeeded. */
-  const run = async (update: () => Promise<void>): Promise<string> => {
+  const fieldOf = (error: unknown): F | undefined => {
+    if (!isApiRequestError(error) || !error.code) return undefined;
+    const code = error.code;
+    return (Object.keys(fieldCodes) as F[]).find((field) => fieldCodes[field]?.includes(code));
+  };
+
+  const run = async (update: () => Promise<void>): Promise<UpdateOutcome<F>> => {
     setIsPending(true);
     try {
       await update();
-      return "";
-    } catch (err) {
-      const message = accountErrorMessage(err, t("accountDialog.updateFailed"));
-      toast.danger(message);
-      return message;
+      return { done: true };
+    } catch (error) {
+      const message = accountErrorMessage(error, t("accountDialog.updateFailed"));
+      const field = fieldOf(error);
+      if (field) return { done: false, field, message };
+      const actionProps = isReauthError(error) ? { children: t("accountDialog.logInAgain"), onPress: () => void logInAgain("/settings/security") } : undefined;
+      toast.danger(message, actionProps && { actionProps });
+      return { done: false, message };
     } finally {
       setIsPending(false);
     }

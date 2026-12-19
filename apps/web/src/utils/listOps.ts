@@ -1,4 +1,4 @@
-/** Immutable list helpers for the recipe editor. */
+/** Immutable list helpers. */
 
 export function replaceAt<T>(list: T[], index: number, item: T): T[] {
   return list.map((existing, i) => (i === index ? item : existing));
@@ -17,4 +17,11 @@ export function moveAt<T>(list: T[], index: number, up: boolean): T[] {
   const next = list.slice();
   [next[index], next[target]] = [next[target], next[index]];
   return next;
+}
+
+export type MoveDirection = "up" | "down";
+
+/** The ids with `id` one place earlier or later; unchanged at the ends or for an unknown id */
+export function moveId(ids: string[], id: string, direction: MoveDirection): string[] {
+  return moveAt(ids, ids.indexOf(id), direction === "up");
 }

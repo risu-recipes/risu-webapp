@@ -23,8 +23,8 @@ export function getMealPlan(from: string, to: string): Promise<MealPlanView> {
 }
 
 /** The full list of slots in order; slots without an id are new */
-export function saveSlots(slots: { id?: string; name: string }[]): Promise<MealPlanInfo> {
-  return request(`${base}/slots`, { method: "PUT", body: { slots } });
+export function saveSlots(slots: { id?: string; name: string }[], baseVersion?: number): Promise<MealPlanInfo> {
+  return request(`${base}/slots`, { method: "PUT", body: { slots, baseVersion } });
 }
 
 export function saveFillDays(fillDays: number): Promise<MealPlanInfo> {

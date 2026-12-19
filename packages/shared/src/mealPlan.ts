@@ -36,12 +36,16 @@ export const rangeFits = (range: { from: string; to: string }) => (Date.parse(ra
 /** Query of `GET /api/v1/meal-plan`; both ends are included */
 export const rangeQuerySchema = z.object(rangeFields).refine(rangeIsValid, "from must not be after to").refine(rangeFits, `At most ${maxRangeDays} days`);
 
-/** Body of `PUT /api/v1/meal-plan/slots`: the full list in order. Slots with an `id` are kept (and renamed), the others are new, missing ones are removed with their entries */
+/**
+ * Body of `PUT /api/v1/meal-plan/slots`: the full list in order. Slots with an `id` are kept (and renamed), the others are new, missing ones are removed with their entries.
+ * `baseVersion` is the plan version the list was read at: a list that would remove slots is refused when the plan changed since.
+ */
 export const slotsSchema = z.strictObject({
   slots: z
     .array(z.strictObject({ id: id.optional(), name: z.string().trim().min(1).max(maxSlotNameLength) }))
     .min(1)
     .max(maxSlots),
+  baseVersion: z.number().int().min(0).optional(),
 });
 
 /** Body of `PATCH /api/v1/meal-plan/settings` */

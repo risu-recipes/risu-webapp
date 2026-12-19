@@ -3,6 +3,8 @@ import { AsyncLocalStorage } from "node:async_hooks";
 interface OidcLogin {
   /** The `groups` claim of the provider's profile, once Better Auth has fetched it */
   groups?: string[];
+  /** Whether the provider's profile said the email is verified */
+  emailVerified?: boolean;
 }
 
 const scope = new AsyncLocalStorage<OidcLogin>();
@@ -17,6 +19,19 @@ export function recordGroups(groups: string[]): void {
   if (login) {
     login.groups = groups;
   }
+}
+
+export function recordEmailVerified(claim: unknown): void {
+  const login = scope.getStore();
+  if (login) {
+    // Some providers send the claim as a string
+    login.emailVerified = claim === true || claim === "true";
+  }
+}
+
+/** Whether the provider of the OIDC login in progress said its email is verified; false outside of one */
+export function emailVerifiedOfLogin(): boolean {
+  return scope.getStore()?.emailVerified === true;
 }
 
 /** The groups of the OIDC login in progress; undefined outside of one or when the provider sent no usable claim */

@@ -5,13 +5,14 @@ import type { CollectionRow } from "../../db/schema";
 import type { Viewer } from "../recipes/permissions";
 import { maxCollectionRecipes } from "@risu/shared/collection";
 import { userTopic } from "@risu/shared/live";
-import { and, count, desc, eq, max, or } from "drizzle-orm";
+import { and, count, desc, eq, max, or, sql } from "drizzle-orm";
 import { collectionRecipes, collections, user as userTable } from "../../db/schema";
 import { notBannedNow } from "../auth/permissions";
 import { CodedHttpException } from "../http/errors";
 import { readSettings } from "../instance/settings";
 import { readableRow } from "../recipes/recipeRows";
 import { closeReportsOfCollection } from "../reports/reports";
+import { escapeLike } from "../search/escapeLike";
 import { findCollection, ownedCollection, readableCollection } from "./collectionAccess";
 import { entryIds, hasOpenEntry, toCollection, toCollectionSummary } from "./collectionView";
 import { collectionSavers, refreshSavedName, savedCollectionItems } from "./savedCollections";
@@ -119,14 +120,15 @@ export function listCollections(ctx: Ctx, viewer: { id: string }, source?: "own"
 
 /**
  * Public collections of everyone, or of one owner; visitors only while the admin allows public content. Banned owners
- * are left out, and so are collections with no recipe the viewer can open, except the viewer's own
+ * are left out, and so are collections with no recipe the viewer can open, except the viewer's own. `q` narrows by name
  */
 export function listPublicCollections(ctx: Ctx, viewer: Viewer, query: z.output<typeof publicCollectionsQuerySchema>): CollectionPage {
   if (!viewer && !readSettings(ctx).publicContent) {
     throw new CodedHttpException(401, "unauthorized", "Sign in first");
   }
   const notEmpty = viewer ? or(eq(collections.ownerId, viewer.id), hasOpenEntry(ctx.db, viewer)) : hasOpenEntry(ctx.db, viewer);
-  const where = and(eq(collections.visibility, "public"), notBannedNow(), notEmpty, query.ownerId ? eq(collections.ownerId, query.ownerId) : undefined);
+  const nameMatches = query.q ? sql`lower(${collections.name}) like ${`%${escapeLike(query.q.toLowerCase())}%`} escape '\\'` : undefined;
+  const where = and(eq(collections.visibility, "public"), notBannedNow(), notEmpty, query.ownerId ? eq(collections.ownerId, query.ownerId) : undefined, nameMatches);
   const total = ctx.db.select({ value: count() }).from(collections).innerJoin(userTable, eq(userTable.id, collections.ownerId)).where(where).get()?.value ?? 0;
   const rows = ctx.db
     .select({ collection: collections })

@@ -88,6 +88,8 @@ describe("household page", () => {
       expect(await screen.findByText("What a household shares")).toBeTruthy();
       expect(screen.getByText("Recipes set to Household")).toBeTruthy();
       expect(screen.getByRole("button", { name: "Create a household" })).toBeTruthy();
+      // Before creating: the own list and plan are put aside, not lost
+      expect(screen.getByText(/Your own meal plan and shopping list are set aside/)).toBeTruthy();
     });
 
     it("creates a household with the browser's time zone", async () => {
@@ -351,12 +353,12 @@ describe("household page", () => {
       expect(screen.queryByText("The open invites could not be loaded.")).toBeNull();
     });
 
-    it("cancels an open invite", async () => {
+    it("revokes an open invite", async () => {
       mocks.api.listInvites.mockResolvedValue([{ id: "i9", status: "open", targetUserId: null, targetEmail: null, createdAt: "2026-12-14T12:00:00.000Z", expiresAt: "2026-12-21T12:00:00.000Z" }]);
       renderPage();
       fireEvent.click(await screen.findByRole("button", { name: "Invite member" }));
       const pending = (await screen.findByText("Pending invites")).closest("section") as HTMLElement;
-      fireEvent.click(within(pending).getByRole("button", { name: "Cancel" }));
+      fireEvent.click(within(pending).getByRole("button", { name: "Revoke" }));
       await waitFor(() => expect(mocks.api.revokeInvite).toHaveBeenCalledWith("i9"));
     });
 

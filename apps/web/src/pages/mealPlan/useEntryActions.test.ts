@@ -6,11 +6,13 @@ import { useEntryActions } from "./useEntryActions";
 
 const mocks = vi.hoisted(() => ({
   api: { addEntry: vi.fn(), deleteEntry: vi.fn(), fillPlan: vi.fn(), patchEntry: vi.fn(), rerollEntry: vi.fn() },
-  toast: { success: vi.fn(), danger: vi.fn() },
+  toast: Object.assign(vi.fn(), { success: vi.fn(), danger: vi.fn() }),
+  navigate: vi.fn(),
 }));
 
 vi.mock("../../api/mealPlan", () => mocks.api);
 vi.mock("@heroui/react", () => ({ toast: mocks.toast }));
+vi.mock("react-router", () => ({ useNavigate: () => mocks.navigate }));
 
 const entry = { id: "e1" } as MealPlanEntry;
 const place = { date: "2026-12-16", slotId: "dinner" };
@@ -67,5 +69,17 @@ describe("useEntryActions", () => {
     await act(() => result.current.fill({ from: "2026-12-16", to: "2026-12-20" }, true));
     expect(mocks.api.fillPlan).toHaveBeenCalledWith({ from: "2026-12-16", to: "2026-12-20", regenerate: true });
     expect(mocks.toast.success).toHaveBeenCalledWith("Added 3 meals");
+  });
+
+  it("points to the rules when there was nothing to fill", async () => {
+    mocks.api.fillPlan.mockResolvedValue({ filled: 0 });
+    const { result } = renderHook(() => useEntryActions(reload));
+    await act(() => result.current.fill({ from: "2026-12-16", to: "2026-12-20" }, false));
+    expect(mocks.toast.success).not.toHaveBeenCalled();
+    const [message, options] = mocks.toast.mock.calls[0];
+    expect(message).toMatch(/^Nothing to fill.*change the rules\.$/);
+    expect(options.actionProps.children).toBe("Open rules");
+    options.actionProps.onPress();
+    expect(mocks.navigate).toHaveBeenCalledWith("/meal-plan/rules");
   });
 });

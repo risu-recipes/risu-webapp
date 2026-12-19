@@ -39,6 +39,8 @@ export const PlanSheets: FC<PlanSheetsProps> = ({ sheet, plan, entries, range, l
           isShared={plan.household !== null}
           onReroll={then(() => actions.reroll(entry))}
           onClear={then(() => actions.clear(entry))}
+          onSaveDetails={(details) => void actions.saveDetails(entry, details).then((done) => done && close())}
+          isPending={actions.isPending}
           onSwap={() => onSheet({ type: "add", place: { date: entry.date, slotId: entry.slotId }, replaces: entry })}
           onMove={() => onSheet({ type: "move", entry })}
           onClose={close}

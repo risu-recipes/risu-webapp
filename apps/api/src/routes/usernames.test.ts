@@ -1,5 +1,5 @@
 import type { UserProfile } from "@risu/shared/user";
-import { afterEach, describe, expect, it } from "bun:test";
+import { afterEach, describe, expect, it, spyOn } from "bun:test";
 import { eq } from "drizzle-orm";
 import { createApp } from "../app";
 import { user as userTable } from "../db/schema";
@@ -7,6 +7,7 @@ import { ensureDeletedUser } from "../lib/auth/deletedUser";
 import { rateLimits } from "../lib/auth/rateLimits";
 import { updateSettings } from "../lib/instance/settings";
 import { createInvite, findInviteByToken } from "../lib/invites/invites";
+import * as usernames from "../lib/users/usernames";
 import { createTestUser, jsonOf, request, testPassword } from "../test/authHelpers";
 import { createTestContext } from "../test/createTestContext";
 
@@ -139,6 +140,21 @@ describe("PATCH /api/v1/me/profile with a username", () => {
     expect(taken.status).toBe(409);
     expect((await jsonOf(taken)).error).toBe("username_taken");
     expect((await patchProfile(bob.cookie, { username: "bob", bio: "Hi" })).status).toBe(200);
+  });
+
+  it("answers 409 username_taken when someone takes the name between the check and the save", async () => {
+    const { app: created, admin } = await setup();
+    current = created;
+    const bob = await createTestUser(test.ctx);
+    setUsername(bob.id, "bob");
+    const check = spyOn(usernames, "isUsernameTaken").mockReturnValue(false);
+    try {
+      const raced = await patchProfile(admin.cookie, { username: "bob" });
+      expect(raced.status).toBe(409);
+      expect((await jsonOf(raced)).error).toBe("username_taken");
+    } finally {
+      check.mockRestore();
+    }
   });
 
   it("refuses invalid and reserved usernames", async () => {

@@ -54,6 +54,7 @@ function upload(path: string, user: TestUser | undefined, bytes: Uint8Array, met
 }
 
 const cover = (id: string) => `/api/v1/recipes/${id}/cover`;
+const avatarPath = "/api/v1/me/avatar";
 const picture = (id: string, stepId: string) => `/api/v1/recipes/${id}/steps/${stepId}/picture`;
 const read = (path: string, user?: TestUser, headers: Record<string, string> = {}) => app.request(path, { headers: { ...(user ? { cookie: user.cookie } : {}), ...headers } });
 
@@ -138,15 +139,28 @@ describe("cover upload", () => {
     expect((await uploadCover("20", new Uint8Array(11 * 1024 * 1024))).status).toBe(415);
   });
 
-  it("is refused by the declared size before the body is read", async () => {
+  it("is refused by the declared size before the body is read, for covers and avatars", async () => {
     const { owner } = await setup();
     const id = await createRecipe(owner, "private");
-    const response = await app.request(cover(id), {
-      method: "PUT",
-      headers: { "origin": testOrigin, "cookie": owner.cookie, "content-length": String(50 * 1024 * 1024) },
-      body: new Uint8Array(10),
-    });
-    expect(response.status).toBe(413);
+    for (const path of [cover(id), avatarPath]) {
+      const response = await app.request(path, {
+        method: "PUT",
+        headers: { "origin": testOrigin, "cookie": owner.cookie, "content-type": "image/jpeg", "content-length": String(50 * 1024 * 1024) },
+        body: new Uint8Array(10),
+      });
+      expect(response.status).toBe(413);
+      expect(await jsonOf(response)).toMatchObject({ error: "image_too_large" });
+    }
+  });
+
+  it("needs a body", async () => {
+    const { owner } = await setup();
+    const id = await createRecipe(owner, "private");
+    for (const path of [cover(id), avatarPath]) {
+      const response = await app.request(path, { method: "PUT", headers: { "origin": testOrigin, "cookie": owner.cookie, "content-type": "image/jpeg" } });
+      expect(response.status).toBe(400);
+      expect(await jsonOf(response)).toMatchObject({ error: "validation_failed" });
+    }
   });
 });
 
@@ -234,6 +248,15 @@ describe("who may load images", () => {
     expect(await statuses(id, users.banned)).toEqual([403, 403, 403]);
   });
 
+  it("stops for a public recipe once its owner is banned", async () => {
+    const users = await setup();
+    const id = await recipeWithImages(users.member, "public");
+    updateSettings(test.ctx, { publicContent: true });
+    test.ctx.db.$client.run("UPDATE user SET banned = 1 WHERE id = ?", [users.member.id]);
+    expect(await statuses(id, users.other)).toEqual([404, 404, 404]);
+    expect(await statuses(id)).toEqual([404, 404, 404]);
+  });
+
   it("stops when the recipe is made private, and when a member leaves", async () => {
     const users = await setup();
     const id = await recipeWithImages(users.owner, "household");
@@ -292,6 +315,8 @@ describe("caching", () => {
     const again = await read(path, owner, { "if-none-match": etag });
     expect(again.status).toBe(304);
     expect(await again.text()).toBe("");
+    // A proxy that compresses weakens the tag, and a client may send several
+    expect((await read(path, owner, { "if-none-match": `"other", W/${etag}` })).status).toBe(304);
     await Bun.sleep(5);
     await upload(cover(id), owner, await photoWithGps(300, 300));
     expect((await read(path, owner, { "if-none-match": etag })).status).toBe(200);
@@ -435,8 +460,6 @@ describe("live updates", () => {
 });
 
 describe("avatars", () => {
-  const avatarPath = "/api/v1/me/avatar";
-
   it("are uploaded, stored as a square WebP and set as the user's image", async () => {
     const { owner } = await setup();
     const response = await upload(avatarPath, owner, await photoWithGps(400, 200));

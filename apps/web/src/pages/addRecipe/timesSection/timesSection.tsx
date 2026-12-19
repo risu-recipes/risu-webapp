@@ -9,9 +9,9 @@ import {
 } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 import { DecimalInput } from "../../../components/decimalInput/decimalInput";
+import { StarRating } from "../../../components/starRating/starRating";
 import { NUMBER_FIELD_FORMAT } from "../../../utils/numberUtils";
-import { StarRating } from "../starRating/starRating";
-import { minutesToSeconds, secondsToMinutes } from "../utils/editorInput";
+import { minutesToSeconds, nextRating, secondsToMinutes } from "../utils/editorInput";
 
 interface TimesSectionProps {
   recipe: RecipeDraft;
@@ -79,8 +79,8 @@ export const TimesSection: FC<TimesSectionProps> = ({ recipe, onChange }) => {
         <div className="flex items-center justify-between">
           <span className="section-label">{t("times.rating")}</span>
           <StarRating
-            value={recipe.rating ?? 0}
-            onChange={(rating) => onChange({ rating: rating || null })}
+            value={recipe.rating}
+            onChange={(stars) => onChange({ rating: nextRating(recipe.rating ?? 0, stars) || null })}
           />
         </div>
       </Card.Content>

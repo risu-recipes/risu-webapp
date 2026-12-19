@@ -4,7 +4,7 @@ import { Copy, Download } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { BACKUP_CODES_FILE, backupCodesText } from "../../utils/auth/twoFactorSetup";
 import { copyText } from "../../utils/clipboard";
-import { downloadText } from "../../utils/downloadText";
+import { saveBlob } from "../../utils/download/saveBlob";
 
 interface BackupCodesProps {
   codes: string[];
@@ -22,7 +22,7 @@ export const BackupCodes: FC<BackupCodesProps> = ({ codes }) => {
         ))}
       </ul>
       <div className="grid grid-cols-2 gap-2">
-        <Button variant="secondary" onPress={() => downloadText(BACKUP_CODES_FILE, text)}>
+        <Button variant="secondary" onPress={() => saveBlob(new Blob([text], { type: "text/plain" }), BACKUP_CODES_FILE)}>
           <Download />
           {t("twoFactorSetup.download")}
         </Button>

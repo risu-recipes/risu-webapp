@@ -4,6 +4,7 @@ import { LogOut } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { listSessions, revokeOtherSessions, revokeSession } from "../../../../api/auth";
+import { ConfirmDialog } from "../../../../components/confirmDialog/confirmDialog";
 import { SectionLoading } from "../../../../components/loading/sectionLoading";
 import { useAsync } from "../../../../hooks/useAsync";
 import { useToastAction } from "../../../../hooks/useToastAction";
@@ -19,6 +20,7 @@ export const Sessions: FC = () => {
   const { isPending, run } = useToastAction();
   const views = useMemo(() => (data ? sessionViews(data.sessions, data.currentId) : []), [data]);
   const [now] = useState(() => new Date());
+  const [confirming, setConfirming] = useState(false);
   const reload = () => setVersion((count) => count + 1);
 
   if (error) {
@@ -35,7 +37,9 @@ export const Sessions: FC = () => {
     if (await run(() => revokeSession(token), { success: t("sessions.loggedOut"), failure: t("sessions.failed") })) reload();
   };
   const logOutOthers = async () => {
-    if (await run(revokeOtherSessions, { success: t("sessions.loggedOutOthers"), failure: t("sessions.failed") })) reload();
+    const done = await run(revokeOtherSessions, { success: t("sessions.loggedOutOthers"), failure: t("sessions.failed") });
+    setConfirming(false);
+    if (done) reload();
   };
 
   return (
@@ -47,13 +51,23 @@ export const Sessions: FC = () => {
       </Card>
       {views.length > 1 && (
         <>
-          <Button variant="danger-soft" fullWidth isDisabled={isPending} onPress={() => void logOutOthers()}>
+          <Button variant="danger-soft" fullWidth isDisabled={isPending} onPress={() => setConfirming(true)}>
             <LogOut />
             {t("sessions.logOutOthers")}
           </Button>
           <p className="hint px-1">{t("sessions.logOutOthersText")}</p>
         </>
       )}
+      <ConfirmDialog
+        isOpen={confirming}
+        onClose={() => setConfirming(false)}
+        title={t("sessions.confirmTitle")}
+        confirmLabel={t("sessions.logOutOthers")}
+        isPending={isPending}
+        onConfirm={logOutOthers}
+      >
+        <p>{t("sessions.confirmText", { count: views.length - 1 })}</p>
+      </ConfirmDialog>
     </div>
   );
 };

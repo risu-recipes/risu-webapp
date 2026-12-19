@@ -1,7 +1,7 @@
 import type { RegistrationMode } from "@risu/shared/instance";
 import type { GenericOAuthConfig } from "better-auth/plugins";
 import type { loadConfig } from "../config/loadConfig";
-import { parseGroups, recordGroups } from "./oidcScope";
+import { parseGroups, recordEmailVerified, recordGroups } from "./oidcScope";
 
 export type OidcProvider = ReturnType<typeof loadConfig>["auth"]["oidc"][number];
 
@@ -26,6 +26,7 @@ export function genericOAuthConfigs(providers: readonly OidcProvider[]): Generic
     // The subject is the stable identity; a provider that sends no `sub` falls back to its own `id`
     accountSubject: ({ profile }) => String(profile.sub ?? profile.id ?? ""),
     mapProfileToUser: (profile) => {
+      recordEmailVerified(profile.email_verified);
       // No claim at all (e.g. the "groups" scope was not requested) must not demote anybody
       if (provider.admin_group && profile.groups !== undefined) {
         recordGroups(parseGroups(profile.groups));

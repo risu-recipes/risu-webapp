@@ -1,5 +1,6 @@
 import type { PublicInstance } from "@risu/shared/instance";
 import type { PublicUser } from "@risu/shared/user";
+import { RouterProvider } from "@heroui/react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -25,10 +26,13 @@ vi.mock("../../api/me", () => ({ updatePreferences: mocks.updatePreferences }));
 vi.mock("../../hooks/useInstance", () => ({ useInstance: () => ({ instance: mocks.instance, isLoading: false, isError: false }) }));
 vi.mock("react-router", async (importOriginal) => ({ ...(await importOriginal<object>()), useNavigate: () => mocks.navigate }));
 
+// AppShell gives HeroUI's link rows the app's router
 const renderSettings = () =>
   render(
     <MemoryRouter>
-      <Settings />
+      <RouterProvider navigate={mocks.navigate}>
+        <Settings />
+      </RouterProvider>
     </MemoryRouter>
   );
 
@@ -53,9 +57,11 @@ describe("settings", () => {
     renderSettings();
     expect(screen.getByRole("link", { name: /Ada/ }).getAttribute("href")).toBe("/settings/profile");
     expect(screen.getByRole("link", { name: /Ada/ }).textContent).toContain("@ada");
-    for (const name of ["Profile", "Household", "Security", "Export & delete", "Log out"]) {
+    for (const name of ["Household", "Security", "Export & delete", "Log out"]) {
       expect(screen.getByRole("option", { name })).toBeTruthy();
     }
+    // The profile card is the way to the profile; no second row for it
+    expect(screen.queryByRole("option", { name: "Profile" })).toBeNull();
     expect(screen.getByRole("button", { name: /Language/ })).toBeTruthy();
     expect(screen.getByLabelText("Theme")).toBeTruthy();
     expect(screen.getByLabelText("Units")).toBeTruthy();
@@ -63,24 +69,27 @@ describe("settings", () => {
 
   it("leads to the household, the notifications, the email settings and the connections", () => {
     renderSettings();
-    expect(screen.getByRole("link", { name: "Notifications" }).getAttribute("href")).toBe("/notifications");
     for (const [name, path] of [
+      ["Notifications", "/notifications"],
       ["Household", "/settings/household"],
-      ["Email notifications", "/settings/notifications"],
+      ["Notification settings", "/settings/notifications"],
       ["API keys", "/settings/api-keys"],
       ["Webhooks", "/settings/webhooks"],
-      ["Connect an AI (MCP)", "/settings/mcp"],
+      ["Connect an AI", "/settings/mcp"],
       ["Shared links", "/settings/shared-links"],
     ]) {
-      fireEvent.click(screen.getByRole("option", { name }));
-      expect(mocks.navigate).toHaveBeenLastCalledWith(path);
+      const row = screen.getByRole("option", { name });
+      // A link, so it shows its address and opens in a new tab like one
+      expect(row.getAttribute("href")).toBe(path);
+      fireEvent.click(row);
+      expect(mocks.navigate.mock.lastCall?.[0]).toBe(path);
     }
   });
 
   it("greys out the connections the server has turned off, with a hint", () => {
     mocks.instance = testInstance({ apiEnabled: false, webhooksEnabled: true });
     renderSettings();
-    for (const name of ["API keys", "Connect an AI (MCP)"]) {
+    for (const name of ["API keys", "Connect an AI"]) {
       const row = screen.getByRole("option", { name: new RegExp(name.replace(/[()]/g, "\\$&")) });
       expect(row.getAttribute("aria-disabled")).toBe("true");
       expect(row.textContent).toContain("Turned off on this server");
@@ -93,16 +102,16 @@ describe("settings", () => {
   it("shows the unread notifications at the top", () => {
     mocks.unread = 3;
     renderSettings();
-    const link = screen.getByRole("link", { name: "Notifications, 3 new" });
-    expect(link.textContent).toContain("3");
+    const row = screen.getByRole("option", { name: "Notifications, 3 new" });
+    expect(row.textContent).toContain("3");
   });
 
   it("shows the admin panel only to admins", () => {
     renderSettings();
-    expect(screen.queryByRole("option", { name: "Admin panel" })).toBeNull();
+    expect(screen.queryByRole("option", { name: "Admin" })).toBeNull();
     mocks.isAdmin = true;
     renderSettings();
-    expect(screen.getByRole("option", { name: "Admin panel" })).toBeTruthy();
+    expect(screen.getByRole("option", { name: "Admin" })).toBeTruthy();
   });
 
   it("saves the units with the account", async () => {

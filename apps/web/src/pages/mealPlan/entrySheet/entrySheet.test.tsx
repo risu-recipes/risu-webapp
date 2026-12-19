@@ -6,12 +6,12 @@ import { makeEntry, makePlan } from "../../../test/mealPlanFixtures";
 import { EntrySheet } from "./entrySheet";
 
 const slot = makePlan().slots[2];
-const handlers = { onReroll: vi.fn(), onSwap: vi.fn(), onMove: vi.fn(), onClear: vi.fn(), onClose: vi.fn() };
+const handlers = { onReroll: vi.fn(), onSwap: vi.fn(), onMove: vi.fn(), onClear: vi.fn(), onSaveDetails: vi.fn(), onClose: vi.fn() };
 
 const renderSheet = (entry = makeEntry(), isShared = false) =>
   render(
     <MemoryRouter>
-      <EntrySheet entry={entry} slot={slot} isShared={isShared} {...handlers} />
+      <EntrySheet entry={entry} slot={slot} isShared={isShared} isPending={false} {...handlers} />
     </MemoryRouter>
   );
 
@@ -26,25 +26,25 @@ describe("entry sheet", () => {
 
   it("offers swap, move and clear, and no re-roll for a meal somebody picked", async () => {
     renderSheet();
-    await userEvent.click(await screen.findByRole("button", { name: /Swap recipe/ }));
-    await userEvent.click(screen.getByRole("button", { name: /Move to another day/ }));
-    await userEvent.click(screen.getByRole("button", { name: /Clear slot/ }));
+    await userEvent.click(await screen.findByRole("option", { name: /Swap recipe/ }));
+    await userEvent.click(screen.getByRole("option", { name: /Move to another day/ }));
+    await userEvent.click(screen.getByRole("option", { name: /Clear slot/ }));
     expect(handlers.onSwap).toHaveBeenCalled();
     expect(handlers.onMove).toHaveBeenCalled();
     expect(handlers.onClear).toHaveBeenCalled();
-    expect(screen.queryByRole("button", { name: /Re-roll/ })).toBeNull();
+    expect(screen.queryByRole("option", { name: /Re-roll/ })).toBeNull();
   });
 
   it("offers a re-roll for a meal a rule picked", async () => {
     renderSheet(makeEntry({ source: { type: "rule", ruleId: "x", ruleName: "Weeknight" } }));
-    await userEvent.click(await screen.findByRole("button", { name: /Re-roll/ }));
+    await userEvent.click(await screen.findByRole("option", { name: /Re-roll/ }));
     expect(handlers.onReroll).toHaveBeenCalled();
   });
 
   it("has nothing to open for a text or a recipe that is gone", async () => {
     renderSheet(makeEntry({ recipeId: null, recipe: null, title: "Leftovers" }));
     await screen.findByText("Leftovers");
-    expect(screen.queryByRole("button", { name: /Open recipe/ })).toBeNull();
+    expect(screen.queryByRole("option", { name: /Open recipe/ })).toBeNull();
   });
 
   it("in a shared plan, names who added the entry with a link to their profile", async () => {
@@ -57,5 +57,31 @@ describe("entry sheet", () => {
     renderSheet(makeEntry({ addedBy: { userId: "deleted-user", displayName: "Deleted user", username: null } }), true);
     expect(await screen.findByText("Deleted user")).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Deleted user" })).toBeNull();
+  });
+
+  it("starts at the recipe's servings and saves more servings and a note", async () => {
+    renderSheet();
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+    expect((await screen.findByRole("textbox", { name: "Servings" }) as HTMLInputElement).value).toBe("4");
+    await userEvent.click(screen.getAllByRole("button", { name: /Increase/ })[0]);
+    await userEvent.type(screen.getByRole("textbox", { name: "Note" }), " Double the sauce ");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(handlers.onSaveDetails).toHaveBeenCalledWith({ servings: 5, note: "Double the sauce" });
+  });
+
+  it("keeps following the recipe's servings when they are set back to them", async () => {
+    renderSheet(makeEntry({ servings: 6, note: "Guests" }));
+    expect((await screen.findByRole("textbox", { name: "Servings" }) as HTMLInputElement).value).toBe("6");
+    expect((screen.getByRole("textbox", { name: "Note" }) as HTMLTextAreaElement).value).toBe("Guests");
+    await userEvent.click(screen.getAllByRole("button", { name: /Decrease/ })[0]);
+    await userEvent.click(screen.getAllByRole("button", { name: /Decrease/ })[0]);
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(handlers.onSaveDetails).toHaveBeenCalledWith({ servings: null, note: "Guests" });
+  });
+
+  it("has no servings for an own text", async () => {
+    renderSheet(makeEntry({ recipeId: null, recipe: null, title: "Leftovers" }));
+    await screen.findByRole("textbox", { name: "Note" });
+    expect(screen.queryByRole("textbox", { name: "Servings" })).toBeNull();
   });
 });

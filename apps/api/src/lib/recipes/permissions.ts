@@ -2,8 +2,9 @@ import type { AppContext } from "../../context";
 import type { RecipeRow } from "../../db/schema";
 import type { AuthUser } from "../auth/types";
 import { eq } from "drizzle-orm";
-import { householdMembers } from "../../db/schema";
-import { assertActiveUser } from "../auth/permissions";
+import { householdMembers, user as userTable } from "../../db/schema";
+import { deletedUserId } from "../auth/deletedUser";
+import { assertActiveUser, isBanned } from "../auth/permissions";
 import { CodedHttpException } from "../http/errors";
 import { readSettings } from "../instance/settings";
 
@@ -27,24 +28,46 @@ export function householdIdOf(db: Pick<Ctx["db"], "select">, userId: string): st
 
 /**
  * The one place that decides who may read a recipe: the owner; members of the owner's household for
- * Household recipes; anyone for Public ones, visitors only while the admin allows public content.
+ * Household recipes; anyone for Public ones, visitors only while the admin allows public content, unless the
+ * owner is banned (the "deleted user" placeholder, banned so it cannot sign in, counts as active).
  * Admins get no extra access: their screens show counts only.
+ *
+ * Returns a check for many recipes: the viewer's household, the setting and each owner are looked up once.
  */
+export function readerFor(ctx: Ctx, viewer: Viewer): (recipe: Access) => boolean {
+  let publicContent: boolean | undefined;
+  const households = new Map<string, string | null>();
+  const active = new Map<string, boolean>();
+  const householdOf = (userId: string) => {
+    if (!households.has(userId)) {
+      households.set(userId, householdIdOf(ctx.db, userId));
+    }
+    return households.get(userId)!;
+  };
+  const isActive = (ownerId: string) => {
+    if (!active.has(ownerId)) {
+      const owner = ctx.db.select({ banned: userTable.banned, banExpires: userTable.banExpires }).from(userTable).where(eq(userTable.id, ownerId)).get();
+      active.set(ownerId, ownerId === deletedUserId || (owner !== undefined && !isBanned(owner)));
+    }
+    return active.get(ownerId)!;
+  };
+  return (recipe) => {
+    if (viewer?.id === recipe.ownerId) {
+      return true;
+    }
+    if (recipe.visibility === "public") {
+      return (viewer !== null || (publicContent ??= readSettings(ctx).publicContent)) && isActive(recipe.ownerId);
+    }
+    if (!viewer || recipe.visibility !== "household") {
+      return false;
+    }
+    const household = householdOf(recipe.ownerId);
+    return household !== null && household === householdOf(viewer.id);
+  };
+}
+
 export function canRead(ctx: Ctx, viewer: Viewer, recipe: Access): boolean {
-  if (recipe.visibility === "public") {
-    return viewer !== null || readSettings(ctx).publicContent;
-  }
-  if (!viewer) {
-    return false;
-  }
-  if (viewer.id === recipe.ownerId) {
-    return true;
-  }
-  if (recipe.visibility === "household") {
-    const household = householdIdOf(ctx.db, recipe.ownerId);
-    return household !== null && household === householdIdOf(ctx.db, viewer.id);
-  }
-  return false;
+  return readerFor(ctx, viewer)(recipe);
 }
 
 export function canEdit(viewer: Viewer, recipe: Access): boolean {

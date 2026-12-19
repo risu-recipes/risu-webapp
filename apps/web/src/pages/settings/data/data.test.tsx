@@ -49,7 +49,7 @@ describe("data", () => {
 
   it("explains what stays and what goes", async () => {
     renderData();
-    expect(await screen.findByText(/Your private recipes are deleted/)).toBeTruthy();
+    expect(await screen.findByText(/Your private and household recipes are deleted/)).toBeTruthy();
     expect(screen.getByText(/deleted user/)).toBeTruthy();
   });
 
@@ -66,13 +66,15 @@ describe("data", () => {
     await waitFor(() => expect(mocks.toast.danger).toHaveBeenCalledWith("Too many attempts. Try again later."));
   });
 
-  it("deletes the account with the password and starts over", async () => {
+  it("deletes the account with the password, forgets its drafts on this device and starts over", async () => {
+    localStorage.setItem("RecentRecipe:u1", "[]");
     renderData();
     await openDialog();
     fireEvent.change(screen.getByLabelText("Current password"), { target: { value: "secret-pass" } });
     fireEvent.click(screen.getByRole("button", { name: "Delete forever" }));
     await waitFor(() => expect(mocks.deleteAccount).toHaveBeenCalledWith("secret-pass"));
     expect(mocks.assign).toHaveBeenCalledWith("/");
+    expect(localStorage.getItem("RecentRecipe:u1")).toBeNull();
   });
 
   it("keeps Delete forever disabled until the username is typed", async () => {
@@ -115,7 +117,8 @@ describe("data", () => {
     await openDialog();
     fireEvent.change(screen.getByLabelText("Current password"), { target: { value: "secret-pass" } });
     fireEvent.click(screen.getByRole("button", { name: "Delete forever" }));
-    expect(await screen.findByText("This is the last admin. Make someone else an admin first.")).toBeTruthy();
+    await waitFor(() => expect(mocks.toast.danger).toHaveBeenCalledWith("This is the last admin. Make someone else an admin first."));
+    expect(screen.getByRole("button", { name: "Delete forever" })).toBeTruthy();
   });
 
   it("sends an account without a password to log in again when the session is too old", async () => {

@@ -1,12 +1,23 @@
 import type { SlotsInput } from "../utils/slotList";
 import { useTranslation } from "react-i18next";
+import { isApiRequestError } from "../../../api/client";
 import { saveFillDays, saveSlots } from "../../../api/mealPlan";
 import { useToastAction } from "../../../hooks/useToastAction";
+import { accountErrorMessage } from "../../../utils/auth/accountErrorMessage";
 
-/** Changes to the plan's slots and fill days; each tells the outcome and asks for the plan to load again when it worked */
-export function usePlanSettings(reload: () => void) {
+const isPlanChanged = (error: unknown) => isApiRequestError(error) && error.code === "plan_changed";
+
+/**
+ * Changes to the plan's slots and fill days; each tells the outcome and asks for the plan to load again when it worked.
+ * `version` is the plan version on screen: the server refuses a removal of slots when the plan changed since, and the plan loads again.
+ */
+export function usePlanSettings(reload: () => void, version?: number) {
   const { t } = useTranslation("mealPlan");
-  const { isPending, run } = useToastAction();
+  const { isPending, run } = useToastAction((error, fallback) => {
+    if (!isPlanChanged(error)) return accountErrorMessage(error, fallback);
+    reload();
+    return t("settings.toast.planChanged");
+  });
 
   const change = async (action: () => Promise<unknown>, success?: string) => {
     const done = await run(action, { success, failure: t("settings.toast.saveFailed") });
@@ -17,7 +28,7 @@ export function usePlanSettings(reload: () => void) {
   return {
     isPending,
     /** Answers whether it worked */
-    changeSlots: (slots: SlotsInput, success?: string) => change(() => saveSlots(slots), success),
+    changeSlots: (slots: SlotsInput, success?: string) => change(() => saveSlots(slots, version), success),
     changeFillDays: (days: number) => change(() => saveFillDays(days)),
   };
 }

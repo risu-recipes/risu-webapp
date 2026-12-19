@@ -177,6 +177,33 @@ describe("the plan and its slots", () => {
     expect(rules.find((entry) => entry.id === only.id)).toMatchObject({ slotIds: [], broken: true, matchCount: 0 });
   });
 
+  it("refuses a stale list that would remove a slot added since, and accepts stale reorders", async () => {
+    const { alice } = await setup();
+    const slots = await slotIds(alice);
+    const { version } = (await view(alice)).plan;
+    const stale = [
+      { id: slots.dinner, name: "Dinner" },
+      { id: slots.lunch, name: "Lunch" },
+      { id: slots.breakfast, name: "Breakfast" },
+    ];
+    // another device adds a snack slot and plans something in it
+    const added = await ok<MealPlanInfo>(alice, "/slots", "PUT", { slots: [...[...stale].reverse(), { name: "Snack" }], baseVersion: version });
+    const snack = added.slots.find((slot) => slot.name === "Snack")!;
+    await putEntry(alice, "2026-12-01", snack.id, { title: "Apples" });
+
+    const response = await call(alice, "/slots", "PUT", { slots: stale, baseVersion: version });
+    expect(response.status).toBe(409);
+    expect(((await jsonOf(response)) as { error: string }).error).toBe("plan_changed");
+    expect((await view(alice)).plan.slots.map((slot) => slot.name)).toEqual(["Breakfast", "Lunch", "Dinner", "Snack"]);
+    expect((await entriesOf(alice, "2026-12-01", "2026-12-01")).map((entry) => entry.title)).toEqual(["Apples"]);
+
+    // a stale reorder that keeps every slot still goes through, and so does a removal at the current version
+    const reordered = await ok<MealPlanInfo>(alice, "/slots", "PUT", { slots: [...stale, { id: snack.id, name: "Snack" }], baseVersion: version });
+    expect(reordered.slots.map((slot) => slot.name)).toEqual(["Dinner", "Lunch", "Breakfast", "Snack"]);
+    await ok(alice, "/slots", "PUT", { slots: stale, baseVersion: reordered.version });
+    expect((await view(alice)).plan.slots).toHaveLength(3);
+  });
+
   it("rejects unknown and repeated slot ids, an empty list and too many slots", async () => {
     const { alice } = await setup();
     const slots = await slotIds(alice);
@@ -545,7 +572,7 @@ describe("adding a range to the shopping list", () => {
     const { alice } = await setup();
     const slots = await slotIds(alice);
     const bread = await createRecipe(alice, { title: "Bread" });
-    const cake = await createRecipe(alice, { title: "Cake", amountsTo: { amount: 2, unit: "servings" }, ingredientCategories: [{ name: "", ingredients: [{ id: "f", name: "flour", amount: 100, unit: "g" }, { id: "e", name: "Egg", amount: 2, unit: "" }] }] });
+    const cake = await createRecipe(alice, { title: "Cake", amountsTo: { amount: 2, unit: "servings" }, ingredientCategories: [{ name: "", ingredients: [{ id: "f", name: "flour", amount: 100, unit: "g" }, { id: "e", name: "Egg", amount: 2, unit: "" }, { id: "blank", name: " ", amount: 0, unit: "" }] }] });
     await putEntry(alice, "2026-12-16", slots.dinner, { recipeId: bread.id, servings: 8 });
     await putEntry(alice, "2026-12-17", slots.dinner, { recipeId: cake.id });
     await putEntry(alice, "2026-12-18", slots.dinner, { recipeId: bread.id, servings: 2 });

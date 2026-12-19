@@ -6,15 +6,15 @@ const category = (id: string, name: string): Category => ({ id, name, icon: "pot
 
 describe("withCategories", () => {
   it("adds the categories the ids name, in the order of the ids", () => {
-    const result = withCategories({ categoryIds: ["b", "a"] }, [category("a", "Starters"), category("b", "Mains")]);
+    const result = withCategories([category("a", "Starters"), category("b", "Mains")])({ categoryIds: ["b", "a"] });
     expect(result.categories.map((c) => c.name)).toEqual(["Mains", "Starters"]);
   });
 
   it("leaves out ids without a known category", () => {
-    expect(withCategories({ categoryIds: ["gone"] }, [category("a", "Starters")]).categories).toEqual([]);
+    expect(withCategories([category("a", "Starters")])({ categoryIds: ["gone"] }).categories).toEqual([]);
   });
 
   it("keeps the other fields", () => {
-    expect(withCategories({ categoryIds: [], title: "Soup" }, [])).toMatchObject({ title: "Soup" });
+    expect(withCategories([])({ categoryIds: [], title: "Soup" })).toMatchObject({ title: "Soup" });
   });
 });

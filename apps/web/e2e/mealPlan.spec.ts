@@ -55,7 +55,7 @@ test("plan meals, move one, fill the week from a rule, shop for the week and sub
 
   await test.step("moving the recipe onto the text swaps the two", async () => {
     await dayCard(page, "Tue").getByRole("button", { name: /Mealplan Soup/ }).click();
-    await page.getByRole("button", { name: /Move to another day/ }).click();
+    await page.getByRole("option", { name: /Move to another day/ }).click();
     const dialog = page.getByRole("dialog");
     await dialog.getByLabel("Day").fill(monday);
     await dialog.getByRole("radio", { name: "Dinner" }).click();

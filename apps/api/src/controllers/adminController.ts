@@ -16,7 +16,7 @@ export function getSettings(ctx: AppContext) {
 export function patchSettings(ctx: AppContext) {
   return async (c: Context) => {
     const patch = instanceSettingsPatchSchema.parse(await parseJsonBody(c));
-    updateSettings(ctx, patch);
+    updateSettings(ctx, patch, currentUser(c).id);
     return c.json(adminSettings(ctx));
   };
 }

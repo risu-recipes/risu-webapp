@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Sessions } from "./sessions";
 
@@ -51,11 +51,24 @@ describe("sessions", () => {
     await waitFor(() => expect(mocks.listSessions).toHaveBeenCalledTimes(2));
   });
 
-  it("ends all the other sessions", async () => {
+  it("ends all the other sessions after saying that the API keys go too", async () => {
+    render(<Sessions />);
+    expect(await screen.findByText(/also revokes all your API keys/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Log out everywhere else" }));
+    const dialog = await screen.findByRole("alertdialog");
+    expect(dialog.textContent).toContain("Your other device is logged out, and all your API keys are revoked.");
+    expect(mocks.revokeOtherSessions).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Log out everywhere else" }));
+    await waitFor(() => expect(mocks.revokeOtherSessions).toHaveBeenCalled());
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+  });
+
+  it("keeps the other sessions when the question is cancelled", async () => {
     render(<Sessions />);
     fireEvent.click(await screen.findByRole("button", { name: "Log out everywhere else" }));
-    await waitFor(() => expect(mocks.revokeOtherSessions).toHaveBeenCalled());
-    expect(screen.getByText(/also revokes all your API keys/)).toBeTruthy();
+    fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(mocks.revokeOtherSessions).not.toHaveBeenCalled();
   });
 
   it("has no log-out-everywhere button with only this session", async () => {

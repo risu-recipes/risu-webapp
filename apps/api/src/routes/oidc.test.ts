@@ -4,7 +4,7 @@ import { createApp } from "../app";
 import { markEmailVerified } from "../lib/admin/users";
 import { deletedUserId, ensureDeletedUser } from "../lib/auth/deletedUser";
 import { createInvite, revokeInvite } from "../lib/invites/invites";
-import { cookieOf, createTestUser, jsonOf, request } from "../test/authHelpers";
+import { cookieOf, createTestUser, jsonOf, request, testPassword } from "../test/authHelpers";
 import { createTestContext } from "../test/createTestContext";
 import { expectedRedirectUri, startMockOidc } from "../test/mockOidc";
 
@@ -179,6 +179,17 @@ describe("usernames", () => {
   });
 });
 
+describe("names", () => {
+  it("fall back to the username when the provider sends no name", async () => {
+    const app = await setup({ RISU_DEFAULTS_REGISTRATION: "open" });
+    const login = await oidcLogin(app, { sub: "sub-n", email: "jane.doe@example.com", name: "" });
+    expect(login.error).toBeNull();
+    const row = test.ctx.db.$client.query("SELECT name, username FROM user WHERE email = ?").get("jane.doe@example.com") as { name: string; username: string };
+    expect(row.name).toBe(row.username);
+    expect(row.name).not.toBe("");
+  });
+});
+
 describe("reserved addresses", () => {
   it("refuses the placeholder's address, so the placeholder can still be created later", async () => {
     const app = await setup({ RISU_DEFAULTS_REGISTRATION: "open" });
@@ -208,6 +219,44 @@ describe("invites", () => {
     const second = await oidcLogin(app, { sub: "sub-2", email: "second@example.com" }, { inviteToken: invite.token });
     expect(second.error).toBe("INVITE_REQUIRED");
     expect(userRow("second@example.com")).toBeNull();
+  });
+
+  it("are used up while registration is open too, when meant for the address", async () => {
+    const app = await setup({ RISU_DEFAULTS_REGISTRATION: "open" });
+    const invite = inviteFor({ email: "new@example.com" });
+    const elsewhere = inviteFor({ email: "someone@example.com" });
+    expect((await oidcLogin(app, newcomer, { inviteToken: invite.token })).error).toBeNull();
+    expect(test.ctx.db.$client.query("SELECT used_by FROM invites WHERE id = ?").get(invite.id)).toEqual({ used_by: userRow("new@example.com")!.id });
+    // Registration is open, so someone else's invite does not stop the login; it just stays open
+    expect((await oidcLogin(app, { sub: "sub-2", email: "second@example.com" }, { inviteToken: elsewhere.token })).error).toBeNull();
+    expect(test.ctx.db.$client.query("SELECT used_at FROM invites WHERE id = ?").get(elsewhere.id)).toEqual({ used_at: null });
+  });
+
+  it("let only one of two logins that started with the same invite in, when they come back at the same time", async () => {
+    const app = await setup();
+    const invite = inviteFor();
+    const begin = async (profile: MockProfile) => {
+      const start = await request(app, "/api/auth/sign-in/social", {
+        body: { provider: "mock", callbackURL: "/home", errorCallbackURL: "/login-failed" },
+        headers: { "x-invite-token": invite.token },
+      });
+      const state = new URL((await jsonOf(start)).url).searchParams.get("state")!;
+      return () => request(app, `/api/auth/callback/mock?code=${mock.issueCode(profile)}&state=${state}`, { cookie: cookieOf(start) });
+    };
+    const finishes = [await begin(newcomer), await begin({ sub: "sub-2", email: "second@example.com" })];
+    const results = await Promise.all(finishes.map((finish) => finish()));
+    const errors = results.map((response) => new URL(response.headers.get("location") ?? "", "https://x.example").searchParams.get("error"));
+    expect(errors.toSorted()).toEqual(["INVITE_REQUIRED", null]);
+    expect(userCount()).toBe(2);
+  });
+
+  it("is used up for OIDC once a password sign-up used it", async () => {
+    const app = await setup();
+    const invite = inviteFor();
+    const signUp = await request(app, "/api/auth/sign-up/email", { body: { email: "first@example.com", password: testPassword, name: "First" }, headers: { "x-invite-token": invite.token } });
+    expect(signUp.status).toBe(200);
+    expect((await oidcLogin(app, newcomer, { inviteToken: invite.token })).error).toBe("INVITE_REQUIRED");
+    expect(userRow("new@example.com")).toBeNull();
   });
 
   it("must fit the email of the invite", async () => {
@@ -251,6 +300,16 @@ describe("existing accounts", () => {
     ]);
     const me = await jsonOf(await request(app, "/api/v1/me", { cookie: login.cookie }));
     expect(me.user.id).toBe(ada.id);
+  });
+
+  it("does not link a trust_email provider when it says the email is not verified", async () => {
+    const app = await setup({ RISU_DEFAULTS_REGISTRATION: "open", ...trusted });
+    const ada = await createTestUser(test.ctx, { email: "ada@example.com" });
+    test.ctx.db.$client.query("UPDATE user SET email_verified = 1 WHERE id = ?").run(ada.id);
+    const login = await oidcLogin(app, { sub: "attacker-sub", email: "ada@example.com", email_verified: false });
+    expect(login.error).toBe("account_not_linked");
+    expect(login.cookie).not.toContain("session_token");
+    expect(test.ctx.db.$client.query("SELECT count(*) AS n FROM account WHERE provider_id = 'mock'").get()).toEqual({ n: 0 });
   });
 
   it("does not link a provider without trust_email by email alone, even when it says the email is verified", async () => {

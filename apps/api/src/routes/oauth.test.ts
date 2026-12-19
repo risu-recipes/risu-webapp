@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { eq } from "drizzle-orm";
 import { createApp } from "../app";
 import { apiKeys, oauthClients, oauthGrants, oauthRequests, oauthRetiredRefreshTokens } from "../db/schema";
+import { isPasswordLocked, passwordLockout, recordPasswordFailure } from "../lib/auth/passwordLockout";
+import { rateLimits } from "../lib/auth/rateLimits";
 import { hashToken } from "../lib/invites/invites";
 import { unusedClientMs } from "../lib/oauth/clients";
 import { refreshGraceMs } from "../lib/oauth/tokens";
@@ -627,7 +629,7 @@ describe("refused tokens", () => {
   it("are limited per client address, at the API and at the token endpoint", async () => {
     start({ RISU_AUTH_RATE_LIMIT_ENABLED: "true" });
     const guess = (peerIp: string) => request(app, "/api/v1/mcp", { body: { jsonrpc: "2.0", id: 1, method: "tools/list" }, headers: { ...mcpHeaders, authorization: "Bearer risu_at_guess" }, peerIp });
-    for (let i = 0; i < 30; i++) {
+    for (let i = 0; i < rateLimits.refusedBearer.max; i++) {
       expect((await guess("203.0.113.7")).status).toBe(401);
     }
     expect((await guess("203.0.113.7")).status).toBe(429);
@@ -772,14 +774,19 @@ describe("revocation with the account", () => {
     expect(test.logs.some((entry) => entry.message === "MCP access revoked" && entry.fields.reason === "password changed")).toBe(true);
   });
 
-  it("ends them when the password is reset with a reset link", async () => {
+  it("ends them when the password is reset with a reset link, which also lifts a password lockout", async () => {
     const admin = await createTestUser(test.ctx);
     const alice = await createTestUser(test.ctx);
     const { accessToken } = await connect(alice);
+    for (let i = 0; i < passwordLockout.maxFailures; i++) {
+      recordPasswordFailure(test.ctx.db, alice.email);
+    }
+    expect(isPasswordLocked(test.ctx.db, alice.email)).toBe(true);
     const { link } = await jsonOf(await request(app, `/api/v1/admin/users/${alice.id}/reset-link`, { body: {}, cookie: admin.cookie }));
     const reset = await request(app, "/api/auth/reset-password", { body: { token: link.split("/").pop(), newPassword: "a brand new password" } });
     expect(reset.status).toBe(200);
     expect(await works(accessToken)).toBe(false);
+    expect(isPasswordLocked(test.ctx.db, alice.email)).toBe(false);
   });
 
   it("refuses to hand out tokens to a banned user", async () => {

@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { branding } from "@risu/shared/branding";
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
-import { loadConfig } from "./loadConfig";
+import { loadConfig, loadServerConfig } from "./loadConfig";
 import { ConfigError } from "./sources";
 
 let dir: string;
@@ -244,6 +244,13 @@ describe("validation", () => {
     expect(problemsOf({ ...minimal(), RISU_SERVER_PUBLIC_URL: "ftp://x.example.com" })).toContain("server.public_url");
   });
 
+  it("rejects an initial admin with an invalid email or a password of the wrong length, and takes none", () => {
+    expect(problemsOf({ ...minimal(), RISU_AUTH_INITIAL_ADMIN_EMAIL: "not-an-email", RISU_AUTH_INITIAL_ADMIN_PASSWORD: "correct horse battery" })).toContain("auth.initial_admin.email (RISU_AUTH_INITIAL_ADMIN_EMAIL)");
+    expect(problemsOf({ ...minimal(), RISU_AUTH_INITIAL_ADMIN_EMAIL: "admin@example.com", RISU_AUTH_INITIAL_ADMIN_PASSWORD: "short" })).toContain("auth.initial_admin.password (RISU_AUTH_INITIAL_ADMIN_PASSWORD)");
+    expect(problemsOf({ ...minimal(), RISU_AUTH_INITIAL_ADMIN_PASSWORD: "x".repeat(129) })).toContain("auth.initial_admin.password");
+    expect(loadConfig(minimal()).auth.initial_admin).toEqual({ email: "", password: "" });
+  });
+
   it("rejects an out-of-range port", () => {
     expect(problemsOf({ ...minimal(), RISU_SERVER_PORT: "70000" })).toContain("server.port (RISU_SERVER_PORT)");
   });
@@ -322,6 +329,12 @@ describe("auth secret", () => {
     expect(statSync(join(nested, "secret")).isFile()).toBe(true);
   });
 
+  it("is neither read nor written for the health check's server section", () => {
+    const server = loadServerConfig({ ...minimal(), RISU_SERVER_PORT: "4321" });
+    expect(server.port).toBe(4321);
+    expect(() => statSync(join(dir, "secret"))).toThrow();
+  });
+
   it("is not generated when one is configured", () => {
     const secret = "b".repeat(32);
     const config = loadConfig({ ...minimal(), RISU_AUTH_SECRET: secret });
@@ -350,6 +363,9 @@ describe("instance defaults", () => {
   it("follow the admin settings' rules, so a stored seed can always be read back", () => {
     expect(problemsOf({ ...minimal(), RISU_DEFAULTS_INSTANCE_NAME: "x".repeat(61) })).toContain("defaults.instance_name");
     expect(problemsOf({ ...minimal(), RISU_DEFAULTS_LANGUAGE: "e" })).toContain("defaults.language");
+    // Any other language would silently give English mails and defaults
+    expect(problemsOf({ ...minimal(), RISU_DEFAULTS_LANGUAGE: "fr" })).toContain("defaults.language");
+    expect(loadConfig({ ...minimal(), RISU_DEFAULTS_LANGUAGE: "de" }).defaults.language).toBe("de");
   });
 });
 

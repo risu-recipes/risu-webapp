@@ -1,7 +1,7 @@
 import type { AdminSettings } from "@risu/shared/instance";
 import type { FC } from "react";
 import { Button, Description, FieldError, Input, Label, Switch, TextField } from "@heroui/react";
-import { registrationModes } from "@risu/shared/instance";
+import { maxInstanceNameLength, registrationModes } from "@risu/shared/instance";
 import { useTranslation } from "react-i18next";
 import { ActionFooter } from "../../../components/actionFooter/actionFooter";
 import { LanguageSelect } from "../../../components/languageSelect/languageSelect";
@@ -37,7 +37,7 @@ export const SettingsForm: FC<SettingsFormProps> = ({ saved, onSaved }) => {
     >
       <TextField fullWidth value={draft.instanceName} onChange={(instanceName) => update({ instanceName })} isInvalid={!!nameError}>
         <Label>{t("settings.name")}</Label>
-        <Input maxLength={80} />
+        <Input maxLength={maxInstanceNameLength} />
         <FieldError>{nameError}</FieldError>
       </TextField>
 

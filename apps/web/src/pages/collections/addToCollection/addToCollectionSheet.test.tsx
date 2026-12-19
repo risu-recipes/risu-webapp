@@ -58,6 +58,25 @@ describe("add to collection sheet", () => {
     expect(mocks.createCollection).toHaveBeenCalledWith({ name: "Christmas menu" });
   });
 
+  it("reuses the new collection when adding the recipe to it failed and the user tries again", async () => {
+    mocks.addCollectionRecipe.mockRejectedValueOnce(new Error("offline"));
+    renderSheet();
+    await userEvent.click(await screen.findByRole("button", { name: "New collection" }));
+    await userEvent.type(screen.getByLabelText("Name of the new collection"), "Christmas menu");
+    await userEvent.click(screen.getByRole("button", { name: "Create and add" }));
+    await waitFor(() => expect(mocks.addCollectionRecipe).toHaveBeenCalledTimes(1));
+    await userEvent.click(screen.getByRole("button", { name: "Create and add" }));
+    await waitFor(() => expect(mocks.addCollectionRecipe).toHaveBeenCalledTimes(2));
+    expect(mocks.createCollection).toHaveBeenCalledTimes(1);
+    expect(mocks.addCollectionRecipe).toHaveBeenLastCalledWith("c3", "r1");
+  });
+
+  it("limits the name of a new collection to what the server takes", async () => {
+    renderSheet();
+    await userEvent.click(await screen.findByRole("button", { name: "New collection" }));
+    expect(screen.getByLabelText("Name of the new collection").getAttribute("maxlength")).toBe("80");
+  });
+
   it("closes with Done", async () => {
     const onOpenChange = vi.fn();
     renderSheet(onOpenChange);

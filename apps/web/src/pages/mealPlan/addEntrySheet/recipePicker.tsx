@@ -6,7 +6,7 @@ import { SectionLoading } from "../../../components/loading/sectionLoading";
 import { RecipePhoto } from "../../../components/recipePhoto/recipePhoto";
 import { useLibrary } from "../../../hooks/useLibrary";
 import { getTotalTime } from "../../../utils/recipeUtils/recipeHelpers";
-import { formatDuration } from "../../../utils/recipeUtils/recipeLabels";
+import { formatSetDuration } from "../../../utils/recipeUtils/recipeLabels";
 import { searchRecipes } from "../utils/searchRecipes";
 
 interface RecipePickerProps {
@@ -43,7 +43,7 @@ export const RecipePicker: FC<RecipePickerProps> = ({ isShared, isPending, onPic
                 <RecipePhoto recipe={recipe} categories={recipe.categories} className="rounded-control size-10 shrink-0" />
                 <span className="min-w-0">
                   <span className="row-title block truncate">{recipe.title}</span>
-                  <span className="hint block">{isPrivate ? t("picker.privateHint") : formatDuration(getTotalTime(recipe))}</span>
+                  <span className="hint block">{isPrivate ? t("picker.privateHint") : formatSetDuration(getTotalTime(recipe))}</span>
                 </span>
               </Button>
             </li>

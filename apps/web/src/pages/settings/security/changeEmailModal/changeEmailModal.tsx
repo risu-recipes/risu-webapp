@@ -3,7 +3,6 @@ import { toast } from "@heroui/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { changeEmail } from "../../../../api/auth";
-import { isApiRequestError } from "../../../../api/client";
 import { EmailField } from "../../../../components/emailField/emailField";
 import { PasswordField } from "../../../../components/passwordField/passwordField";
 import { useAuth } from "../../../../contexts/authContext";
@@ -11,7 +10,7 @@ import { useInstance } from "../../../../hooks/useInstance";
 import { i18n } from "../../../../i18n/i18n";
 import { hasErrors, validateEmailChange } from "../../../../utils/validation";
 import { AccountDialog } from "../accountDialog/accountDialog";
-import { useAccountUpdate } from "../accountDialog/useAccountUpdate";
+import { clearingError, useAccountUpdate, WRONG_PASSWORD_CODES } from "../accountDialog/useAccountUpdate";
 
 interface ChangeEmailModalProps {
   /** The account has a password to ask for; otherwise a recent sign-in proves it is the owner */
@@ -21,6 +20,7 @@ interface ChangeEmailModalProps {
 }
 
 const NO_ERRORS = { email: "", password: "" };
+const EMAIL_CODES = ["INVALID_EMAIL", "USER_ALREADY_EXISTS", "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL"];
 
 export const ChangeEmailModal: FC<ChangeEmailModalProps> = ({
   hasPassword,
@@ -31,7 +31,7 @@ export const ChangeEmailModal: FC<ChangeEmailModalProps> = ({
   const [newEmail, setNewEmail] = useState("");
   const [currentPassword, setCurrentPassword] = useState("");
   const [errors, setErrors] = useState(NO_ERRORS);
-  const { isPending, run } = useAccountUpdate();
+  const { isPending, run } = useAccountUpdate({ email: EMAIL_CODES, ...(hasPassword && { password: WRONG_PASSWORD_CODES }) });
   const { instance } = useInstance();
   const { refresh } = useAuth();
 
@@ -52,18 +52,9 @@ export const ChangeEmailModal: FC<ChangeEmailModalProps> = ({
     setErrors(next);
     if (hasErrors(next)) return;
 
-    let code: string | undefined;
-    const error = await run(async () => {
-      try {
-        await changeEmail(newEmail, hasPassword ? currentPassword : undefined);
-      } catch (failure) {
-        code = isApiRequestError(failure) ? failure.code : undefined;
-        throw failure;
-      }
-    });
-    if (error) {
-      // A wrong password belongs to its field
-      setErrors(hasPassword && code === "WRONG_PASSWORD" ? { ...NO_ERRORS, password: error } : { ...NO_ERRORS, email: error });
+    const outcome = await run(() => changeEmail(newEmail, hasPassword ? currentPassword : undefined));
+    if (!outcome.done) {
+      if (outcome.field) setErrors({ ...NO_ERRORS, [outcome.field]: outcome.message });
       return;
     }
     handleOpenChange(false);
@@ -88,14 +79,14 @@ export const ChangeEmailModal: FC<ChangeEmailModalProps> = ({
       <EmailField
         label={t("changeEmail.newEmail")}
         value={newEmail}
-        onChange={setNewEmail}
+        onChange={clearingError("email", setNewEmail, setErrors)}
         error={errors.email}
       />
       {hasPassword && (
         <PasswordField
           label={t("accountDialog.currentPassword")}
           value={currentPassword}
-          onChange={setCurrentPassword}
+          onChange={clearingError("password", setCurrentPassword, setErrors)}
           error={errors.password}
           autoComplete="current-password"
         />

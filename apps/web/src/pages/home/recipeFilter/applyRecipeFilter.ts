@@ -30,13 +30,15 @@ export function applyRecipeFilter(
     const matchesVisibility =
       filter.visibility === "any" || recipe.visibility === filter.visibility;
 
+    // A recipe without times or difficulty (0) is unknown, not quick or easy, like its card shows it
+    const totalTime = getTotalTime(recipe);
     const matchesTime =
       filter.time === "any" ||
-      getTotalTime(recipe) < Number(filter.time) * 60;
+      (totalTime > 0 && totalTime < Number(filter.time) * 60);
 
     const matchesDifficulty =
       filter.difficulty === "any" ||
-      difficultyLevel(recipe.difficulty) === filter.difficulty;
+      (recipe.difficulty > 0 && difficultyLevel(recipe.difficulty) === filter.difficulty);
 
     return (
       matchesSearch &&

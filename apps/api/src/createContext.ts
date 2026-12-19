@@ -18,7 +18,7 @@ import { notifyInstanceInviteAccepted } from "./lib/invites/inviteEvents";
 import { seedDefaultLabels } from "./lib/labels/defaultLabels";
 import { createLive } from "./lib/live/live";
 import { createLogger } from "./lib/logging/logger";
-import { createLogStore, retentionOf } from "./lib/logging/logStore";
+import { createLogStore, pruneLogEntries, retentionOf } from "./lib/logging/logStore";
 import { revokeAllGrants } from "./lib/oauth/grants";
 import { createDiskStorage } from "./lib/storage/diskStorage";
 import { createWebhookService } from "./lib/webhooks/service";
@@ -52,7 +52,11 @@ export function createContext(config: Config, overrides: ContextOverrides = {}):
   }
   // A database that still waits for migrations may not have the table yet
   if (migration.pending === 0 || overrides.migrate !== false) {
-    log.addSink(createLogStore(db, retentionOf(config)));
+    const retention = retentionOf(config);
+    // The store only prunes while it writes, so a lowered limit (or keep_entries 0) applies at start as well
+    pruneLogEntries(db, retention);
+    // Added after the pruning: it also stores what was logged before it, like the config warnings and the start line
+    log.addSink(createLogStore(db, retention));
   }
   if (overrides.migrate !== false) {
     const locale = mailLocale(undefined, readSettings({ db, config }).defaultLanguage);
@@ -75,7 +79,7 @@ export function createContext(config: Config, overrides: ContextOverrides = {}):
     // A password that leaked may have been used to connect an AI; API keys stay as they are
     passwordChanged: (userId) => ready && revokeAllGrants(ready, userId, "password changed"),
   });
-  const live = createLive({ resolveTopics: resolveUserTopics(auth, db) }, log);
+  const live = createLive({ resolveTopics: resolveUserTopics(db) }, log);
   const webhooks = createWebhookService({ db, config, log }, overrides.webhooks);
   const ctx: AppContext = { config, db, auth, storage, images: createImageService(db, storage), live, mailer, webhooks, log };
   ready = ctx;

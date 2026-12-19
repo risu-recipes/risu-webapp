@@ -23,7 +23,7 @@ export const ProfileCard: FC = () => {
         </span>
         <span className="text-accent-ink flex items-center gap-1 text-sm font-semibold">
           {t("index.editProfile")}
-          <ChevronRight className="size-4" aria-hidden />
+          <ChevronRight className="size-4 shrink-0" aria-hidden />
         </span>
       </Link>
     </Card>

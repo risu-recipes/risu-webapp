@@ -1,7 +1,7 @@
 import type { LogLevel } from "@risu/shared/log";
 import { describe, expect, it } from "bun:test";
 import { formatJson, formatText } from "./format";
-import { createLogger } from "./logger";
+import { createLogger, maxEarlyRecords } from "./logger";
 
 const at = new Date("2026-12-18T09:30:00.000Z");
 
@@ -32,6 +32,31 @@ describe("createLogger", () => {
     expect(stored).toEqual(["debug", "info", "warn", "error"]);
     expect(capture("info").logger.isEnabled("debug")).toBe(false);
     expect(capture("info").logger.isEnabled("error")).toBe(true);
+  });
+
+  it("hands the entries logged before the first sink to it, and only to it", () => {
+    const logger = createLogger({ level: "info", print: () => {} });
+    logger.debug("config", "below the level");
+    logger.warn("config", "TZ is not set");
+    logger.info("startup", "Starting");
+    const first: string[] = [];
+    logger.addSink((record) => first.push(record.message));
+    logger.info("startup", "Listening");
+    const second: string[] = [];
+    logger.addSink((record) => second.push(record.message));
+    expect(first).toEqual(["TZ is not set", "Starting", "Listening"]);
+    expect(second).toEqual([]);
+  });
+
+  it("holds a bounded number of early entries", () => {
+    const logger = createLogger({ level: "info", print: () => {} });
+    for (let i = 0; i < maxEarlyRecords + 5; i++) {
+      logger.info("startup", `entry ${i}`);
+    }
+    const stored: string[] = [];
+    logger.addSink((record) => stored.push(record.message));
+    expect(stored).toHaveLength(maxEarlyRecords);
+    expect(stored[0]).toBe("entry 0");
   });
 
   it("keeps logging when a sink throws", () => {

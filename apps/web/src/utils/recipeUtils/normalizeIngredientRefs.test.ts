@@ -1,3 +1,4 @@
+import { itemIdPattern } from "@risu/shared/recipe";
 import { describe, expect, it } from "vitest";
 import { normalizeIngredientRefs } from "./normalizeIngredientRefs";
 
@@ -16,6 +17,19 @@ describe("normalizeIngredientRefs", () => {
     const [flour, , sugar] = result.ingredientCategories.flatMap((c) => c.ingredients);
     expect(flour.id).toBeTruthy();
     expect(result.stepCategories[0].steps[0].ingredientRefs).toEqual([flour.id, sugar.id]);
+  });
+
+  it("replaces ids the API would refuse and keeps the links to them", () => {
+    const result = normalizeIngredientRefs({
+      ingredientCategories: [{ name: "", ingredients: [ingredient("Flour", "flour 1"), ingredient("Salt", "salt.2"), ingredient("Water", "water")] }],
+      stepCategories: [{ name: "", steps: [{ id: "step.1", text: "Mix", ingredientRefs: ["flour 1", "salt.2", "water"] }] }],
+    });
+    const [flour, salt, water] = result.ingredientCategories[0].ingredients;
+    expect(water.id).toBe("water");
+    for (const id of [flour.id, salt.id, result.stepCategories[0].steps[0].id]) {
+      expect(id).toMatch(itemIdPattern);
+    }
+    expect(result.stepCategories[0].steps[0].ingredientRefs).toEqual([flour.id, salt.id, "water"]);
   });
 
   it("gives a copied ingredient a new id and keeps links on the first", () => {

@@ -9,7 +9,7 @@ export interface NotificationView {
   textKey:
     | "text.public_request" |
     "text.household_invite" |
-    "text.invite_accepted" |
+    `text.invite_accepted.${"instance" | "household"}` |
     "text.report_new" |
     `text.report_resolved.${ReportResolution}`;
   values: Record<string, string>;
@@ -41,8 +41,8 @@ export function describeNotification(notification: Notification): NotificationVi
       };
     case "invite_accepted":
       return {
-        textKey: "text.invite_accepted",
-        values: { name: notification.data.userName },
+        textKey: `text.invite_accepted.${notification.data.via}`,
+        values: { name: notification.data.userName, household: notification.data.householdName ?? "" },
         translated: {},
         personName: notification.data.userName,
         actions: ["delete"],

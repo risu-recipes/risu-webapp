@@ -34,6 +34,7 @@ describe("OpenAPI routes", () => {
     expect(etag).not.toBe("");
     const second = await request(app, "/api/v1/openapi.json", { headers: { "if-none-match": etag } });
     expect(second.status).toBe(304);
+    expect((await request(app, "/api/v1/openapi.json", { headers: { "if-none-match": `W/${etag}` } })).status).toBe(304);
   });
 
   it("is open to API keys, read only", async () => {

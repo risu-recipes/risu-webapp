@@ -79,7 +79,7 @@ export function updateCategory(ctx: Ctx, id: string, patch: CategoryPatch): Admi
 
 /**
  * Removes the category from every recipe that has it (the join rows cascade) and says how many those were.
- * Meal plan rules that name a category get handled here once meal plan rules exist.
+ * Meal plan rules that name the category keep the id; the meal plan shows them as broken (healthOf in lib/mealPlan/pool.ts).
  */
 export function deleteCategory(ctx: Ctx, id: string): DeletedCategory {
   findRow(ctx.db, id);

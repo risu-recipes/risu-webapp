@@ -89,7 +89,6 @@ const community: Translation<typeof en> = {
     nameRequired: "Gib der Sammlung einen Namen.",
     description: "Beschreibung",
     descriptionPlaceholder: "Was gehört hier hinein?",
-    public: "Öffentliche Sammlung",
     create: "Erstellen",
   },
   collection: {
@@ -127,6 +126,7 @@ const community: Translation<typeof en> = {
       description: "\"{{name}}\" löschen? Die Rezepte darin bleiben erhalten.",
     },
     failed: "Das hat nicht geklappt. Versuch es nochmal.",
+    changedElsewhere: "Die Sammlung wurde woanders geändert. Sie ist jetzt aktuell, versuch es nochmal.",
     missing: {
       title: "Diese Sammlung ist nicht verfügbar",
       description: "Sie wurde gelöscht oder ist privat. Wenn du sie gespeichert hast, kannst du sie aus deinen gespeicherten Sammlungen entfernen.",

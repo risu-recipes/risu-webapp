@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { getDefaultRecipe } from "../../models/recipe";
 import {
   backupRecipe,
+  clearRecipeBackups,
   formatBackupLabel,
   getBackupedRecipes,
   listBackups,
@@ -59,45 +60,47 @@ describe("mergeBackup", () => {
 });
 
 const titled = (title: string): RecipeDraft => ({ ...getDefaultRecipe(), title });
-const backup = (id: string, title: string, timestamp: number): BackupRecipe => ({
+const backup = (id: string, title: string, timestamp: number, recipeId: string | null = null): BackupRecipe => ({
   id,
+  recipeId,
   recipe: titled(title),
   timestamp,
 });
 
 describe("upsertBackup", () => {
   it("appends a new backup", () => {
-    const result = upsertBackup([backup("a", "Soup", 1)], titled("Cake"), "b", 2);
+    const result = upsertBackup([backup("a", "Soup", 1)], titled("Cake"), null, "b", 2);
     expect(result.map((b) => b.id)).toEqual(["a", "b"]);
-    expect(result[1]).toMatchObject({ id: "b", timestamp: 2 });
+    expect(result[1]).toMatchObject({ id: "b", recipeId: null, timestamp: 2 });
   });
 
-  it("replaces the backup with the same title", () => {
-    const result = upsertBackup(
-      [backup("a", "Soup", 1), backup("b", "Cake", 2)],
-      titled("Soup"),
-      "c",
-      3
-    );
+  it("replaces the backup of a new recipe with the same title", () => {
+    const result = upsertBackup([backup("a", "Soup", 1), backup("b", "Cake", 2)], titled("Soup"), null, "c", 3);
     expect(result.map((b) => b.id)).toEqual(["b", "c"]);
+  });
+
+  it("keeps one backup per saved recipe, whatever its title, and leaves new recipes with that title alone", () => {
+    const list = [backup("a", "Soup", 1, "r1"), backup("b", "Stew", 2), backup("c", "Cake", 3, "r2")];
+    const result = upsertBackup(list, titled("Stew"), "r1", "d", 4);
+    expect(result.map((b) => b.id)).toEqual(["b", "c", "d"]);
   });
 
   it("keeps only the last 5, dropping the oldest", () => {
     const full = ["a", "b", "c", "d", "e"].map((id, i) => backup(id, `T${id}`, i));
-    const result = upsertBackup(full, titled("New"), "f", 10);
+    const result = upsertBackup(full, titled("New"), null, "f", 10);
     expect(result.map((b) => b.id)).toEqual(["b", "c", "d", "e", "f"]);
   });
 
   it("does not change the given list", () => {
     const list = [backup("a", "Soup", 1)];
-    upsertBackup(list, titled("Soup"), "b", 2);
+    upsertBackup(list, titled("Soup"), null, "b", 2);
     expect(list.map((b) => b.id)).toEqual(["a"]);
   });
 });
 
 describe("listBackups", () => {
   it("lists title and timestamp, newest first", () => {
-    const result = listBackups([backup("a", "Old", 1), backup("b", "New", 5), backup("c", "Mid", 3)]);
+    const result = listBackups([backup("a", "Old", 1), backup("b", "New", 5), backup("c", "Mid", 3)], null);
     expect(result).toEqual([
       { id: "b", title: "New", timestamp: 5 },
       { id: "c", title: "Mid", timestamp: 3 },
@@ -105,20 +108,22 @@ describe("listBackups", () => {
     ]);
   });
 
+  it("offers a saved recipe only its own backup, and a new recipe only those of new recipes", () => {
+    const list = [backup("a", "Soup", 1, "r1"), backup("b", "Stew", 2), backup("c", "Cake", 3, "r2")];
+    expect(listBackups(list, "r1").map((b) => b.id)).toEqual(["a"]);
+    expect(listBackups(list, null).map((b) => b.id)).toEqual(["b"]);
+  });
+
   it("is empty without backups", () => {
-    expect(listBackups([])).toEqual([]);
+    expect(listBackups([], null)).toEqual([]);
   });
 });
 
 describe("formatBackupLabel", () => {
   it("shows the title and how long ago it was saved", () => {
     const now = 10 * 60 * 1000;
-    expect(formatBackupLabel({ title: "Soup", timestamp: now - 5 * 60 * 1000 }, now)).toBe(
-      "Soup - 5 mins"
-    );
-    expect(formatBackupLabel({ title: "Soup", timestamp: now - 60 * 1000 }, now)).toBe(
-      "Soup - 1 min"
-    );
+    expect(formatBackupLabel({ title: "Soup", timestamp: now - 5 * 60 * 1000 }, now)).toBe("Soup - 5 mins");
+    expect(formatBackupLabel({ title: "Soup", timestamp: now - 60 * 1000 }, now)).toBe("Soup - 1 min");
   });
 });
 
@@ -126,29 +131,45 @@ describe("backups in localStorage", () => {
   afterEach(() => localStorage.clear());
 
   it("stores a backup and finds it again by id", () => {
-    backupRecipe(titled("Soup"));
-    const [stored] = getBackupedRecipes();
+    backupRecipe("u1", null, titled("Soup"));
+    const [stored] = getBackupedRecipes("u1", null);
     expect(stored.title).toBe("Soup");
-    expect(recoverRecipe(stored.id)?.title).toBe("Soup");
-    expect(recoverRecipe("unknown")).toBeUndefined();
+    expect(recoverRecipe("u1", stored.id)?.title).toBe("Soup");
+    expect(recoverRecipe("u1", "unknown")).toBeUndefined();
+  });
+
+  it("keeps the backups of each account apart", () => {
+    backupRecipe("u1", null, titled("Soup"));
+    expect(getBackupedRecipes("u2", null)).toEqual([]);
+    const [stored] = getBackupedRecipes("u1", null);
+    expect(recoverRecipe("u2", stored.id)).toBeUndefined();
+  });
+
+  it("forgets every account's backups, and those of older versions", () => {
+    backupRecipe("u1", null, titled("Soup"));
+    backupRecipe("u2", "r1", titled("Cake"));
+    localStorage.setItem("RecentRecipe", "[]");
+    localStorage.setItem("language", "de");
+    clearRecipeBackups();
+    expect(Object.keys(localStorage)).toEqual(["language"]);
   });
 
   it("treats corrupt JSON as no backups", () => {
-    localStorage.setItem("RecentRecipe", "{not json");
-    expect(getBackupedRecipes()).toEqual([]);
-    expect(recoverRecipe("a")).toBeUndefined();
+    localStorage.setItem("RecentRecipe:u1", "{not json");
+    expect(getBackupedRecipes("u1", null)).toEqual([]);
+    expect(recoverRecipe("u1", "a")).toBeUndefined();
   });
 
   it("ignores stored data of the wrong shape", () => {
-    localStorage.setItem("RecentRecipe", JSON.stringify({ a: 1 }));
-    expect(getBackupedRecipes()).toEqual([]);
-    localStorage.setItem("RecentRecipe", JSON.stringify([null, { id: "a" }, backup("b", "Ok", 1)]));
-    expect(getBackupedRecipes().map((b) => b.id)).toEqual(["b"]);
+    localStorage.setItem("RecentRecipe:u1", JSON.stringify({ a: 1 }));
+    expect(getBackupedRecipes("u1", null)).toEqual([]);
+    localStorage.setItem("RecentRecipe:u1", JSON.stringify([null, { id: "a" }, backup("b", "Ok", 1)]));
+    expect(getBackupedRecipes("u1", null).map((b) => b.id)).toEqual(["b"]);
   });
 
   it("starts over from corrupt storage when backing up", () => {
-    localStorage.setItem("RecentRecipe", "garbage");
-    backupRecipe(titled("Soup"));
-    expect(getBackupedRecipes().map((b) => b.title)).toEqual(["Soup"]);
+    localStorage.setItem("RecentRecipe:u1", "garbage");
+    backupRecipe("u1", null, titled("Soup"));
+    expect(getBackupedRecipes("u1", null).map((b) => b.title)).toEqual(["Soup"]);
   });
 });

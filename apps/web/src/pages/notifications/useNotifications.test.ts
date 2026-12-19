@@ -98,14 +98,14 @@ describe("useNotifications", () => {
   });
 
   it("makes the recipe public and drops the request", async () => {
-    const recipe = { id: "r1", title: "Plum cake", language: "en", visibility: "private" };
+    const recipe = { id: "r1", title: "Plum cake", language: "en", visibility: "private", updatedAt: "2026-12-01T10:00:00.000Z" };
     mocks.getRecipe.mockResolvedValue(recipe);
     mocks.updateRecipe.mockResolvedValue({});
     mocks.deleteNotification.mockResolvedValue(0);
     const { result } = renderHook(() => useNotifications());
     await waitFor(() => expect(result.current.items).toBeDefined());
     await act(() => result.current.makePublic(request));
-    expect(mocks.updateRecipe).toHaveBeenCalledWith("r1", expect.objectContaining({ title: "Plum cake", visibility: "public" }));
+    expect(mocks.updateRecipe).toHaveBeenCalledWith("r1", expect.objectContaining({ title: "Plum cake", visibility: "public" }), "2026-12-01T10:00:00.000Z");
     expect(mocks.deleteNotification).toHaveBeenCalledWith("n1");
     expect(mocks.toast.success).toHaveBeenCalledWith("Plum cake is public again");
   });
@@ -152,6 +152,17 @@ describe("useNotifications", () => {
     await act(() => result.current.accept(invite));
     expect(mocks.toast.danger).toHaveBeenCalledWith("You are already in a household.");
     expect(mocks.deleteNotification).not.toHaveBeenCalled();
+  });
+
+  it("drops the notification and says the invite is no longer valid when accepting finds it gone", async () => {
+    mocks.acceptInvite.mockRejectedValue(new ApiRequestError(404, "not_found", "x"));
+    mocks.deleteNotification.mockResolvedValue(1);
+    const { result } = renderHook(() => useNotifications());
+    await waitFor(() => expect(result.current.items).toBeDefined());
+    await act(() => result.current.accept(invite));
+    expect(mocks.deleteNotification).toHaveBeenCalledWith("n2");
+    expect(mocks.toast.danger).toHaveBeenCalledWith("This invite is no longer valid.");
+    expect(mocks.refresh).not.toHaveBeenCalled();
   });
 
   it("declines a household invite and drops the notification", async () => {

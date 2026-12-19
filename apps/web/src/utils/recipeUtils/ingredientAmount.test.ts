@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   formatIngredientAmount,
   getScaledAmount,
-  getServingOptions,
   ingredientScales,
   isValidMultiplier,
   multiplierToServings,
@@ -91,17 +90,5 @@ describe("servingsToMultiplier", () => {
 
   it("round-trips with multiplierToServings", () => {
     expect(multiplierToServings(servingsToMultiplier(6, 4)!, 4)).toBe(6);
-  });
-});
-
-describe("getServingOptions", () => {
-  it("offers 1x to 4x the base amount", () => {
-    expect(getServingOptions(2, 4)).toEqual([2, 4, 6, 8]);
-  });
-
-  it("adds a custom current amount in order", () => {
-    expect(getServingOptions(4, 5)).toEqual([4, 5, 8, 12, 16]);
-    expect(getServingOptions(4, 20)).toEqual([4, 8, 12, 16, 20]);
-    expect(getServingOptions(4, 1)).toEqual([1, 4, 8, 12, 16]);
   });
 });

@@ -4,9 +4,9 @@ import ReactDOM from "react-dom/client";
 import { AuthProvider } from "./contexts/authContext";
 import { LiveProvider } from "./contexts/liveContext";
 import { ShoppingListProvider } from "./contexts/shoppingListContext";
+import { i18nReady } from "./i18n/i18n";
 import { LanguageRoot } from "./i18n/languageRoot";
 import { Router } from "./pages/router";
-import "./i18n/i18n";
 import "./styles/global.css";
 
 // After a release, an open tab may ask for a file of the old version that is gone:
@@ -25,17 +25,21 @@ const root = ReactDOM.createRoot(
   document.getElementById("root") as HTMLElement
 );
 
-root.render(
-  <React.StrictMode>
-    <AuthProvider>
-      <LiveProvider>
-        <ShoppingListProvider>
-          <LanguageRoot>
-            <Router />
-            <Toast.Provider placement="top" />
-          </LanguageRoot>
-        </ShoppingListProvider>
-      </LiveProvider>
-    </AuthProvider>
-  </React.StrictMode>
+// The first screen waits for the texts of its language (another language than English is loaded first);
+// if that fails it shows in English
+void i18nReady.finally(() =>
+  root.render(
+    <React.StrictMode>
+      <AuthProvider>
+        <LiveProvider>
+          <ShoppingListProvider>
+            <LanguageRoot>
+              <Router />
+              <Toast.Provider placement="top" />
+            </LanguageRoot>
+          </ShoppingListProvider>
+        </LiveProvider>
+      </AuthProvider>
+    </React.StrictMode>
+  )
 );

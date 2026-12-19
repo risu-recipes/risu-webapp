@@ -2,6 +2,9 @@ import type { UserRole } from "./user";
 import { z } from "zod";
 import { userRoles } from "./user";
 
+/** The sign-up invite token travels in this header (sign-up and OIDC sign-in) */
+export const inviteHeader = "x-invite-token";
+
 export interface AdminUser {
   id: string;
   email: string;

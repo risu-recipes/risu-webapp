@@ -1,4 +1,6 @@
 import { describe, expect, it } from "bun:test";
+import { createApp } from "../../app";
+import { createTestContext } from "../../test/createTestContext";
 import { keyAccessFor } from "./access";
 
 describe("keyAccessFor", () => {
@@ -63,5 +65,22 @@ describe("keyAccessFor", () => {
     expect(keyAccessFor("POST", "/api/v1/admin/backups")).toEqual({ allowed: true, scope: "admin:write" });
     expect(keyAccessFor("GET", "/api/v1/admin/backups/:name")).toEqual({ allowed: false });
     expect(keyAccessFor("DELETE", "/api/v1/admin/backups/:name")).toEqual({ allowed: false });
+  });
+});
+
+describe("what API keys reach, route by route", () => {
+  it("matches the checked-in table, so every change to a key's reach shows up in review", () => {
+    const test = createTestContext();
+    try {
+      const routes = createApp(test.ctx).routes.filter((route) => route.path.startsWith("/api/v1/") && !["ALL", "HEAD", "OPTIONS"].includes(route.method));
+      const lines = [...new Set(routes.map((route) => `${route.method} ${route.path}`))].map((key) => {
+        const [method, path] = key.split(" ") as [string, string];
+        const access = keyAccessFor(method, path.replaceAll(/:\w+/g, "x1"));
+        return `${key} -> ${access.allowed ? access.scope : "closed"}`;
+      });
+      expect(lines.toSorted().join("\n")).toMatchSnapshot();
+    } finally {
+      test.cleanup();
+    }
   });
 });

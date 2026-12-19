@@ -5,11 +5,14 @@ import { errorResponse } from "./errors";
 /** No JSON body of ours comes near this; file uploads are not JSON and stop at their own limit */
 export const maxJsonBodyBytes = 1024 * 1024;
 
+/** Sign-in, sign-up and the other Better Auth requests are tiny; they are open to anyone, so they get less */
+export const maxAuthBodyBytes = 64 * 1024;
+
 /** Refuses a request body over `maxBytes` with 413; without it Bun reads bodies of up to 128 MB */
 export function jsonBodyLimit(maxBytes: number) {
   return bodyLimit({
     maxSize: maxBytes,
-    onError: (c) => errorResponse(c, 413, { error: "payload_too_large", message: `The request body is larger than ${maxBytes / 1024 / 1024} MB` }),
+    onError: (c) => errorResponse(c, 413, { error: "payload_too_large", message: `The request body is larger than ${maxBytes >= 1024 * 1024 ? `${maxBytes / 1024 / 1024} MB` : `${maxBytes / 1024} KB`}` }),
   });
 }
 

@@ -8,6 +8,7 @@ import { maxMultiplier } from "@risu/shared/shopping";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { households, recipes, shoppingListItems, shoppingListRecipes, shoppingLists } from "../../db/schema";
 import { CodedHttpException } from "../http/errors";
+import { readerFor } from "../recipes/permissions";
 import { readableRow } from "../recipes/recipeRows";
 import { activeListFor } from "./activeList";
 import { publishShoppingChanged } from "./shoppingEvents";
@@ -92,10 +93,14 @@ function removeAndReport(ctx: Ctx, userId: string, pick: (tx: Tx, listId: string
   return { list, removed: result };
 }
 
+/** The ingredients that go on the list: a row left without a name is nothing to buy */
+export function buyableIngredients(recipe: Pick<RecipeRow, "ingredientCategories">) {
+  return recipe.ingredientCategories.flatMap((group) => group.ingredients).filter((ingredient) => ingredient.name.trim() !== "");
+}
+
 /** Adds the recipe as one group, replacing the group the same recipe already has on the list */
 function putRecipeGroup(tx: Tx, listId: string, recipe: RecipeRow, amountMultiplier: number): void {
-  // An ingredient row left without a name is nothing to buy
-  const ingredients = recipe.ingredientCategories.flatMap((group) => group.ingredients).filter((ingredient) => ingredient.name.trim() !== "");
+  const ingredients = buyableIngredients(recipe);
   tx.delete(shoppingListRecipes).where(and(eq(shoppingListRecipes.listId, listId), eq(shoppingListRecipes.recipeId, recipe.id))).run();
   const group = tx
     .insert(shoppingListRecipes)
@@ -256,16 +261,18 @@ export function clearAll(ctx: Ctx, userId: string): ShoppingRemoval {
  * a recipe that was added again meanwhile) is left out.
  */
 export function restoreRemoved(ctx: Ctx, userId: string, removed: ShoppingRemoved): ShoppingList {
+  const canRead = readerFor(ctx, { id: userId });
   return change(ctx, userId, (tx, listId) => {
     const onList = new Set(tx.select({ recipeId: shoppingListRecipes.recipeId }).from(shoppingListRecipes).where(eq(shoppingListRecipes.listId, listId)).all().map((row) => row.recipeId));
     for (const group of removed.recipes) {
       if (group.recipeId && onList.has(group.recipeId)) {
         continue;
       }
-      const recipeExists = group.recipeId !== null && tx.select({ id: recipes.id }).from(recipes).where(eq(recipes.id, group.recipeId)).get() !== undefined;
+      // The payload comes from the client: link only a recipe the user may read, as a deleted one is not linked either
+      const recipe = group.recipeId === null ? undefined : tx.select({ ownerId: recipes.ownerId, visibility: recipes.visibility }).from(recipes).where(eq(recipes.id, group.recipeId)).get();
       const { items: _items, addedAt, ...fields } = group;
       tx.insert(shoppingListRecipes)
-        .values({ ...fields, recipeId: recipeExists ? group.recipeId : null, listId, addedAt: new Date(addedAt) })
+        .values({ ...fields, recipeId: recipe && canRead(recipe) ? group.recipeId : null, listId, addedAt: new Date(addedAt) })
         .onConflictDoNothing()
         .run();
     }

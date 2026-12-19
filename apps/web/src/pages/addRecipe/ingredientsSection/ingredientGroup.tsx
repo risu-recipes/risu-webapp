@@ -2,10 +2,10 @@ import type { FC } from "react";
 import type { Ingredient, IngredientCategory } from "../../../models/recipe";
 import { useTranslation } from "react-i18next";
 import { generateId } from "../../../utils/idUtils";
+import { moveAt, removeAt, replaceAt } from "../../../utils/listOps";
 import { EditorGroup } from "../editorGroup/editorGroup";
 import { handleRowEnter } from "../utils/editorInput";
 import { NEW_INGREDIENT_AMOUNT } from "../utils/editorRecipe";
-import { moveAt, removeAt, replaceAt } from "../utils/listOps";
 import { IngredientRow } from "./ingredientRow";
 
 interface IngredientGroupProps {

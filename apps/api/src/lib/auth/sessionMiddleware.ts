@@ -1,19 +1,12 @@
 import type { MiddlewareHandler } from "hono";
 import type { AppContext } from "../../context";
-import type { Auth } from "./createAuth";
 import type { AppEnv } from "./types";
 import { HTTPException } from "hono/http-exception";
 import { bearerKeyOf } from "../apiKeys/apiKeys";
-import { rateLimitSubject } from "../http/clientIp";
-import { RateLimitedException } from "../http/errors";
-import { consumeRateLimit, limitAction } from "../http/rateLimit";
+import { clientSubject, limitAction } from "../http/rateLimit";
 import { looksLikeAccessToken } from "../oauth/tokens";
 import { authenticateBearer, isOAuthResourcePath } from "./bearer";
 import { configuredRateLimits, rateLimits } from "./rateLimits";
-
-export function sessionOfHeaders(auth: Auth, headers: Headers) {
-  return auth.api.getSession({ headers });
-}
 
 type Ctx = Pick<AppContext, "auth" | "db" | "config" | "log">;
 
@@ -32,26 +25,21 @@ export function loadSession(ctx: Ctx): MiddlewareHandler<AppEnv> {
       }
       const found = authenticateBearer(ctx, secret, c.req.path);
       if (!found) {
-        const ip = c.get("clientIp");
         if (looksLikeAccessToken(secret) && !isOAuthResourcePath(c.req.path)) {
           throw new HTTPException(401, { message: "Access tokens of connected AIs only work at the MCP endpoint; use an API key here" });
         }
+        // Anyone can send made-up keys and tokens, and an app sends an expired access token once before it refreshes:
+        // they are limited per address, and logged at debug only, so they cannot push the entries that matter out of
+        // the admin log
+        limitAction(ctx, `bearer-refused:${clientSubject(c)}`, rateLimits.refusedBearer);
         if (looksLikeAccessToken(secret)) {
-          // An expired access token is routine (the app refreshes it), and made-up ones cost nothing to send: no
-          // warning in the admin log, and a limit per address on guessing
-          limitAction(ctx, `bearer-failure:${ip ? rateLimitSubject(ip) : "unknown"}`, rateLimits.bearerFailure);
-          ctx.log.debug("auth", "Refused an invalid or expired access token", { ip });
+          ctx.log.debug("auth", "Refused an invalid or expired access token", { ip: c.get("clientIp") });
           throw new HTTPException(401, { message: "Invalid or expired access token" });
         }
-        ctx.log.warn("auth", "Refused an invalid or expired API key", { ip });
+        ctx.log.debug("auth", "Refused an invalid or expired API key", { ip: c.get("clientIp") });
         throw new HTTPException(401, { message: "Invalid or expired API key" });
       }
-      if (ctx.config.auth.rate_limit.enabled) {
-        const result = consumeRateLimit(ctx.db, `risu:api-key:${found.key.id}`, configuredRateLimits(ctx.config).apiKey);
-        if (!result.allowed) {
-          throw new RateLimitedException(result.retryAfter);
-        }
-      }
+      limitAction(ctx, `api-key:${found.key.id}`, configuredRateLimits(ctx.config).apiKey);
       c.set("user", found.user);
       c.set("session", null);
       c.set("apiKey", found.key);

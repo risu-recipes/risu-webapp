@@ -12,24 +12,6 @@ export function recipeFileName(title: string): string {
   return name || "recipe";
 }
 
-export function downloadFile(fileName: string, data: object) {
-  // create file in browser
-  const json = JSON.stringify(data, null, 2);
-  const blob = new Blob([json], { type: "application/json" });
-  const href = URL.createObjectURL(blob);
-
-  // create "a" HTLM element with href to file
-  const link = document.createElement("a");
-  link.href = href;
-  link.download = `${fileName}.json`;
-  document.body.appendChild(link);
-  link.click();
-
-  // clean up "a" element & remove ObjectURL
-  document.body.removeChild(link);
-  URL.revokeObjectURL(href);
-}
-
 /** The known categories an imported recipe refers to, by id or name. */
 export function matchCategories(
   recipe: NamedCategories,

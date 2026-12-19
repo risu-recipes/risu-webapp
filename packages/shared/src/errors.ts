@@ -27,10 +27,16 @@ export const errorCodes = [
   "share_link_limit",
   /** The recipe changed since the editor read it (its `baseUpdatedAt` is out of date) */
   "recipe_changed",
+  /** The meal plan changed since the client read it, and the change would have removed slots */
+  "plan_changed",
+  /** A household invite is for the user's email address, which they have not confirmed yet */
+  "email_not_verified",
   /** Someone else has the username */
   "username_taken",
   /** Connecting AIs over OAuth is turned off (MCP or the API is off in the config) */
   "mcp_disabled",
+  /** Registration is closed, so an invite could not be used */
+  "registration_closed",
 ] as const;
 
 export type ErrorCode = (typeof errorCodes)[number];

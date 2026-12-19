@@ -17,7 +17,11 @@ export function toOwner(row: { id: string; name: string; username: string; displ
  * kept) under the placeholder's username, which has no profile.
  */
 export function ownerOf(db: AppContext["db"], ownerId: string, fallbackName = ""): RecipeOwner {
-  const row = db.select(ownerColumns).from(userTable).where(eq(userTable.id, ownerId)).get();
+  return ownerOrFallback(db.select(ownerColumns).from(userTable).where(eq(userTable.id, ownerId)).get(), ownerId, fallbackName);
+}
+
+/** `ownerOf` for a row the caller already looked up */
+export function ownerOrFallback(row: Parameters<typeof toOwner>[0] | undefined, ownerId: string, fallbackName: string): RecipeOwner {
   return row ? toOwner(row) : { id: ownerId, username: deletedUsername, displayName: fallbackName };
 }
 

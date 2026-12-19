@@ -1,26 +1,54 @@
 import type { CookedEvent } from "@risu/shared/recipe";
+import { toast } from "@heroui/react";
 import { useCallback, useState } from "react";
-import { listCooked, logCooked } from "../api/cooked";
+import { deleteCooked, listCooked, logCooked } from "../api/cooked";
 import { useLive } from "../contexts/liveContext";
+import { i18n } from "../i18n/i18n";
 import { useAsync } from "./useAsync";
+
+const undoTimeout = 6000;
 
 /**
  * The "cooked it" entries of a recipe (the viewer's and their household's), and a way to add one now.
+ * Adding one tells it in a toast with an Undo button, so a wrong tap does not stay in the counts.
  * Without an account there are none to load.
  */
 export function useCooked(recipeId: string, enabled: boolean) {
   const { recipes: version } = useLive();
-  const [added, setAdded] = useState(0);
+  const [changes, setChanges] = useState(0);
   const load = useCallback(
     (): Promise<CookedEvent[]> => (enabled ? listCooked(recipeId) : Promise.resolve([])),
     [recipeId, enabled]
   );
-  const { data } = useAsync(load, version + added);
+  const { data } = useAsync(load, version + changes);
+  const reload = () => setChanges((count) => count + 1);
 
-  const cookedNow = useCallback(async () => {
-    await logCooked(recipeId);
-    setAdded((count) => count + 1);
+  const undo = useCallback(async (eventId: string) => {
+    try {
+      await deleteCooked(recipeId, eventId);
+      setChanges((count) => count + 1);
+    } catch (error) {
+      console.error(error);
+      toast.danger(i18n.t("recipe:cooked.undoFailed"));
+    }
   }, [recipeId]);
+
+  /** Logs it as cooked now; a failure is left to the caller */
+  const cookedNow = useCallback(async () => {
+    const event = await logCooked(recipeId);
+    reload();
+    const id = toast.success(i18n.t("recipe:cooked.logged"), {
+      timeout: undoTimeout,
+      actionProps: {
+        children: i18n.t("recipe:cooked.undo"),
+        variant: "ghost",
+        onPress: () => {
+          toast.close(id);
+          void undo(event.id);
+        },
+      },
+    });
+  }, [recipeId, undo]);
 
   return { events: data ?? [], cookedNow };
 }

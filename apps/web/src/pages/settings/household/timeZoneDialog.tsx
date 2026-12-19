@@ -47,9 +47,7 @@ export const TimeZoneDialog: FC<TimeZoneDialogProps> = ({ timeZone, isOpen, onOp
         <p className="hint">{t("timeZone.hint")}</p>
       </ResponsiveDialog.Body>
       <ResponsiveDialog.Footer>
-        <Button variant="tertiary" onPress={() => onOpenChange(false)}>
-          {t("common:actions.cancel")}
-        </Button>
+        <ResponsiveDialog.Cancel onPress={() => onOpenChange(false)} />
         <Button variant="primary" isPending={isPending} onPress={() => void save()}>
           {t("rename.save")}
         </Button>

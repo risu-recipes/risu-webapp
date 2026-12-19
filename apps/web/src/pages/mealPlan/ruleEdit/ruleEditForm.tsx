@@ -54,12 +54,12 @@ export const RuleEditForm: FC<RuleEditFormProps> = ({ ruleId, initial, plan, cat
   const footer = (
     <div className="action-footer">
       {ruleId && (
-        <Button size="lg" variant="danger-soft" onPress={() => setIsDeleteOpen(true)}>
+        <Button variant="danger-soft" onPress={() => setIsDeleteOpen(true)}>
           <Trash2 />
           {t("rules.form.delete")}
         </Button>
       )}
-      <Button type="submit" form={FORM_ID} size="lg" variant="primary" className="flex-1" isPending={editor.isPending}>
+      <Button type="submit" form={FORM_ID} variant="primary" className="flex-1" isPending={editor.isPending}>
         {t("rules.form.save")}
       </Button>
     </div>

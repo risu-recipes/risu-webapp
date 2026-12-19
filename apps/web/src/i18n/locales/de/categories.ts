@@ -5,7 +5,7 @@ const categories: Translation<typeof en> = {
   title: "Kategorien",
   listLabel: "Kategorien",
   newCategory: "Neue Kategorie",
-  intro: "Eine neue Instanz startet mit Frühstück, Mittagessen, Abendessen und Dessert. Du kannst sie umbenennen oder löschen.",
+  intro: "Ein neuer Server startet mit Frühstück, Mittagessen, Abendessen und Dessert. Du kannst sie umbenennen oder löschen.",
   edit: "{{name}} bearbeiten",
   toast: {
     added: "Kategorie hinzugefügt",

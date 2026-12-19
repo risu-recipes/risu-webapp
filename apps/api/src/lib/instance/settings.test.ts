@@ -26,4 +26,14 @@ describe("instance settings", () => {
     expect(result).toEqual({ instanceName: "Risu", defaultLanguage: "en", registration: "open", publicContent: false });
     expect(readSettings(test.ctx).registration).toBe("open");
   });
+
+  it("logs who changed which settings to what, leaving out the unchanged ones", () => {
+    test = createTestContext();
+    updateSettings(test.ctx, { registration: "open", instanceName: "Risu" }, "admin-1");
+    expect(test.logs.filter((entry) => entry.area === "admin")).toEqual([
+      expect.objectContaining({ level: "info", message: "Changed the instance settings", fields: { actorId: "admin-1", changes: { registration: "open" } } }),
+    ]);
+    updateSettings(test.ctx, { registration: "open" }, "admin-1");
+    expect(test.logs.filter((entry) => entry.area === "admin")).toHaveLength(1);
+  });
 });

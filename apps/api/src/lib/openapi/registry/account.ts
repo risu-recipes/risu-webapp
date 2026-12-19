@@ -1,7 +1,7 @@
 import { apiKeyInputSchema } from "@risu/shared/apiKey";
 import { consentInputSchema, grantUpdateSchema } from "@risu/shared/mcpAccess";
 import { notificationListQuerySchema, notificationPreferencesPatchSchema } from "@risu/shared/notification";
-import { maxDisplayNameLength, preferencesSchema, profileSchema } from "@risu/shared/user";
+import { maxDisplayNameLength, maxPasswordLength, passwordSchema, preferencesSchema, profileSchema } from "@risu/shared/user";
 import { usernameSchema } from "@risu/shared/username";
 import { webhookInputSchema, webhookPatchSchema } from "@risu/shared/webhook";
 import { z } from "zod";
@@ -17,12 +17,12 @@ const connect = tagged("Connected AIs");
 
 const setupBody = named("SetupInput", z.strictObject({
   email: z.email().max(254),
-  password: z.string().min(8).max(128),
+  password: passwordSchema,
   displayName: z.string().trim().min(1).max(maxDisplayNameLength).optional(),
   username: usernameSchema.optional().describe("Made from the name when left out"),
 }));
-const deleteBody = named("DeleteAccountInput", z.strictObject({ password: z.string().max(128).optional() }));
-const setPasswordBody = named("SetPasswordInput", z.strictObject({ newPassword: z.string().min(8).max(128) }));
+const deleteBody = named("DeleteAccountInput", z.strictObject({ password: z.string().max(maxPasswordLength).optional() }));
+const setPasswordBody = named("SetPasswordInput", z.strictObject({ newPassword: passwordSchema }));
 const unread = named("UnreadCount", z.object({ unread: z.number().int() }));
 const webhookList = named("WebhookList", z.object({ webhooks: z.array(anyObject) }));
 

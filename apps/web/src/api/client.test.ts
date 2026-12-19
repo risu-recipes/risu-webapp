@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiRequestError, isApiRequestError, request, toRequestError } from "./client";
+import { ApiRequestError, isApiRequestError, onSessionRejected, request, toRequestError } from "./client";
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -96,6 +96,20 @@ describe("request", () => {
   it("rejects with the error of our API", async () => {
     fetchMock.mockResolvedValue(json({ error: "not_found", message: "No such recipe" }, 404));
     await expect(request("/recipes/x")).rejects.toMatchObject({ name: "ApiRequestError", status: 404, code: "not_found", message: "No such recipe" });
+  });
+
+  it("reports a refused request (401, 403) so the session is checked, but not other failures", async () => {
+    const rejected = vi.fn();
+    const unsubscribe = onSessionRejected(rejected);
+    for (const status of [401, 403, 404, 500]) {
+      fetchMock.mockResolvedValueOnce(json({ error: "x", message: "x" }, status));
+      await expect(request("/recipes")).rejects.toMatchObject({ status });
+    }
+    expect(rejected).toHaveBeenCalledTimes(2);
+    unsubscribe();
+    fetchMock.mockResolvedValueOnce(json({ error: "x", message: "x" }, 401));
+    await expect(request("/recipes")).rejects.toMatchObject({ status: 401 });
+    expect(rejected).toHaveBeenCalledTimes(2);
   });
 
   it("rejects a 429 with the wait from Retry-After", async () => {

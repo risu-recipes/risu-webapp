@@ -25,7 +25,7 @@ export const SessionRow: FC<SessionRowProps> = ({ session, now, isDisabled, onLo
         <span className="hint">{activity}</span>
       </span>
       {session.isCurrent ? (
-        <Chip color="success" variant="soft">{t("sessions.current")}</Chip>
+        <Chip size="sm" color="success" variant="soft">{t("sessions.current")}</Chip>
       ) : (
         <Button size="sm" variant="outline" isDisabled={isDisabled} onPress={onLogOut}>
           {t("sessions.logOut")}

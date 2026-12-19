@@ -1,11 +1,12 @@
 import type { AdminReportGroup } from "@risu/shared/report";
 import type { FC } from "react";
 import type { ReportTab } from "./useAdminReports";
-import { Button, Card, ListBox } from "@heroui/react";
+import { Card, ListBox } from "@heroui/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorState } from "../../../components/errorState/errorState";
 import { SectionLoading } from "../../../components/loading/sectionLoading";
+import { Pager } from "../../../components/pager/pager";
 import { SegmentedControl } from "../../../components/segmentedControl/segmentedControl";
 import { SubPage } from "../../../components/subPage/subPage";
 import { ReportRow } from "./reportRow";
@@ -43,17 +44,7 @@ export const Reports: FC = () => {
         </Card>
       )}
 
-      {pages > 1 && (
-        <div className="flex items-center justify-between gap-2">
-          <Button variant="secondary" isDisabled={page <= 1} onPress={() => setPage(page - 1)}>
-            {t("users.previous")}
-          </Button>
-          <span className="hint">{t("users.page", { page, pages })}</span>
-          <Button variant="secondary" isDisabled={page >= pages} onPress={() => setPage(page + 1)}>
-            {t("users.next")}
-          </Button>
-        </div>
-      )}
+      <Pager page={page} pages={pages} onPage={setPage} />
 
       <p className="hint px-1">{t("reports.note")}</p>
 

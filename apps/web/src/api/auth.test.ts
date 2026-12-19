@@ -3,7 +3,6 @@ import {
   changeEmail,
   changePassword,
   confirmTwoFactor,
-  hasPasswordLogin,
   linkProvider,
   listLinkedAccounts,
   listSessions,
@@ -21,6 +20,7 @@ import {
   unlinkProvider,
   verifyTwoFactor,
 } from "./auth";
+import { onSessionRejected } from "./client";
 
 const mocks = vi.hoisted(() => ({
   signInEmail: vi.fn(),
@@ -213,13 +213,6 @@ describe("auth client", () => {
     await expect(changeEmail("n@b.c")).rejects.toMatchObject({ code: "REAUTH_REQUIRED" });
   });
 
-  it("knows whether the account has a password", async () => {
-    mocks.listAccounts.mockResolvedValue(ok([{ providerId: "credential" }]));
-    expect(await hasPasswordLogin()).toBe(true);
-    mocks.listAccounts.mockResolvedValue(ok([{ providerId: "authentik" }]));
-    expect(await hasPasswordLogin()).toBe(false);
-  });
-
   describe("two-factor", () => {
     it("starts with the password and returns the link and the codes", async () => {
       mocks.enableTwoFactor.mockResolvedValue(ok({ method: "totp", totpURI: "otpauth://totp/x?secret=ABC", backupCodes: ["a-b"] }));
@@ -274,6 +267,16 @@ describe("auth client", () => {
         sessions: [{ id: "s1", token: "t1", userAgent: "UA", createdAt: date.toISOString(), updatedAt: date.toISOString() }],
         currentId: "s1",
       });
+    });
+
+    it("has the session read again when Better Auth refuses it, as for any other request", async () => {
+      const rejected = vi.fn();
+      const stop = onSessionRejected(rejected);
+      mocks.listSessions.mockResolvedValue({ data: null, error: { status: 401, message: "Unauthorized" } });
+      mocks.getSession.mockResolvedValue(ok(null));
+      await expect(listSessions()).rejects.toMatchObject({ status: 401 });
+      expect(rejected).toHaveBeenCalledTimes(1);
+      stop();
     });
 
     it("ends one session or all the others", async () => {

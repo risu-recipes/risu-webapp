@@ -40,9 +40,7 @@ export const SlotNameSheet: FC<SlotNameSheetProps> = ({ name, isPending, onSave,
         </Form>
       </ResponsiveDialog.Body>
       <ResponsiveDialog.Footer>
-        <Button variant="ghost" onPress={onClose}>
-          {t("common:actions.cancel")}
-        </Button>
+        <ResponsiveDialog.Cancel onPress={onClose} />
         <Button type="submit" form={FORM_ID} variant="primary" isPending={isPending}>
           {t("settings.slots.save")}
         </Button>

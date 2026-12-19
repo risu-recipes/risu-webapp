@@ -59,16 +59,46 @@ export function clearPasswordFailures(db: Db, email: string): void {
 type HookContext = Parameters<Parameters<typeof createAuthMiddleware>[0]>[0];
 
 const signInPath = "/sign-in/email";
-const changePasswordPath = "/change-password";
+// Better Auth routes that check the signed-in user's password (`currentPassword`, or `password` for 2FA)
+const sessionPasswordPaths = new Set(["/change-password", "/two-factor/enable", "/two-factor/disable", "/two-factor/get-totp-uri", "/two-factor/generate-backup-codes"]);
 
 async function checkedEmail(ctx: HookContext): Promise<string | undefined> {
   if (ctx.path === signInPath) {
     return typeof ctx.body?.email === "string" ? ctx.body.email : undefined;
   }
-  if (ctx.path === changePasswordPath) {
+  if (sessionPasswordPaths.has(ctx.path)) {
     return (ctx.context.session ?? (await getSessionFromCtx(ctx)))?.user.email;
   }
   return undefined;
+}
+
+function logLocked(db: Db, log: Logger, email: string, ip: string | undefined): void {
+  log.warn("auth", "Password checks locked after too many wrong passwords", {
+    ...accountOf(db, email),
+    failures: passwordLockout.maxFailures,
+    lockedMinutes: passwordLockout.windowSeconds / 60,
+    ip,
+  });
+}
+
+/**
+ * A password check of our own (account deletion, the reauthentication for change email and unlink), counted like
+ * sign-in: refused while the address is locked (`retryAfter` > 0), a wrong password counts, the right one clears.
+ */
+export async function checkCountedPassword(db: Db, log: Logger, email: string, verify: () => Promise<boolean>, ip?: string): Promise<{ ok: boolean; retryAfter: number }> {
+  const retryAfter = passwordLockedFor(db, email);
+  if (retryAfter > 0) {
+    log.warn("auth", "Password check refused: too many wrong passwords", { ...accountOf(db, email), retryAfter, ip });
+    return { ok: false, retryAfter };
+  }
+  if (await verify()) {
+    clearPasswordFailures(db, email);
+    return { ok: true, retryAfter: 0 };
+  }
+  if (recordPasswordFailure(db, email)) {
+    logLocked(db, log, email, ip);
+  }
+  return { ok: false, retryAfter: 0 };
 }
 
 /** Before hook: refuses the password check of a locked address, even with the right password */
@@ -94,11 +124,6 @@ export async function countPasswordCheck(db: Db, log: Logger, ctx: HookContext):
   }
   const wrong = ctx.path === signInPath ? returned.statusCode === 401 : returned.body?.code === "INVALID_PASSWORD";
   if (wrong && recordPasswordFailure(db, email)) {
-    log.warn("auth", "Password checks locked after too many wrong passwords", {
-      ...accountOf(db, email),
-      failures: passwordLockout.maxFailures,
-      lockedMinutes: passwordLockout.windowSeconds / 60,
-      ip: clientIpOf(ctx),
-    });
+    logLocked(db, log, email, clientIpOf(ctx));
   }
 }

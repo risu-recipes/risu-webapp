@@ -1,12 +1,10 @@
 import type { BanFields } from "../utils/auth/banDetails";
+import { inviteHeader } from "@risu/shared/admin";
 import { twoFactorClient } from "better-auth/client/plugins";
 import { createAuthClient } from "better-auth/react";
 import { loginPath } from "../utils/auth/accessRules";
 import { banDetailsOf, BannedUserError } from "../utils/auth/banDetails";
-import { ApiRequestError, toRequestError } from "./client";
-
-/** The invite token travels in this header (sign-up and OIDC sign-in); the server reads it by the same name */
-const inviteHeader = "x-invite-token";
+import { ApiRequestError, reportSessionRejected, toRequestError } from "./client";
 
 const authClient = createAuthClient({ plugins: [twoFactorClient()] });
 
@@ -18,6 +16,8 @@ interface AuthResult<T> {
 /** Better Auth answers with `{data, error}`; this makes it throw the same error as the rest of the API */
 function unwrap<T>({ data, error }: AuthResult<T>): T {
   if (error) {
+    // Like `request`: a refusal may mean the session ended elsewhere
+    if (error.status === 401 || error.status === 403) reportSessionRejected();
     throw toRequestError(error.status, { message: error.message, code: error.code, retryAfter: error.retryAfter });
   }
   if (data === null) {
@@ -94,12 +94,6 @@ export async function changeEmail(newEmail: string, currentPassword?: string): P
   unwrap(await authClient.changeEmail({ newEmail, ...(currentPassword ? { currentPassword } : {}) } as { newEmail: string }));
 }
 
-/** Whether the account has a password (it may sign in through a provider only) */
-export async function hasPasswordLogin(): Promise<boolean> {
-  const accounts = unwrap(await authClient.listAccounts());
-  return accounts.some((account) => account.providerId === "credential");
-}
-
 export interface TwoFactorSetup {
   /** The `otpauth://` link for the QR code */
   totpURI: string;
@@ -143,9 +137,13 @@ export async function linkProvider(providerId: string): Promise<void> {
   unwrap(await authClient.linkSocial({ provider: providerId, callbackURL, errorCallbackURL: callbackURL }));
 }
 
-/** `id` is the id of the linked account (`LinkedAccount.id`), not the provider's */
-export async function unlinkProvider(id: string): Promise<void> {
-  unwrap(await authClient.unlinkAccount({ accountId: id }));
+/**
+ * `id` is the id of the linked account (`LinkedAccount.id`), not the provider's. Like `changeEmail`, it needs the
+ * current password for an account with one, else a session from the last 10 minutes (`REAUTH_REQUIRED`).
+ */
+export async function unlinkProvider(id: string, currentPassword?: string): Promise<void> {
+  // The client's types do not know the field the server added
+  unwrap(await authClient.unlinkAccount({ accountId: id, ...(currentPassword ? { currentPassword } : {}) } as { accountId: string }));
 }
 
 export interface SessionInfo {

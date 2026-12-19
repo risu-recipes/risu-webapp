@@ -1,7 +1,6 @@
 import type { ShoppingList, ShoppingRecipeGroup } from "@risu/shared/shopping";
 import { describe, expect, it } from "vitest";
 import {
-  countCheckedItems,
   countOpenItems,
   getAddButtonState,
   newerList,
@@ -94,15 +93,13 @@ describe("splitGroups", () => {
 });
 
 describe("counting", () => {
-  it("counts open and checked items", () => {
-    const list = makeList();
-    expect(countOpenItems(list)).toBe(2);
-    expect(countCheckedItems(list)).toBe(1);
+  it("counts the items that are not ticked off", () => {
+    expect(countOpenItems(makeList())).toBe(2);
   });
 
   it("counts manual items too, and nothing without a list", () => {
-    const list = { ...makeList(), manual: [item("m1", true, null)] };
-    expect(countCheckedItems(list)).toBe(2);
+    const list = { ...makeList(), manual: [item("m1", false, null), item("m2", true, null)] };
+    expect(countOpenItems(list)).toBe(3);
     expect(countOpenItems(null)).toBe(0);
   });
 });

@@ -7,15 +7,12 @@ import { useRecipeActions } from "./useRecipeActions";
 const mocks = vi.hoisted(() => ({
   updateRecipe: vi.fn(),
   setRecipeLabels: vi.fn(),
-  downloadFile: vi.fn(),
+  saveBlob: vi.fn(),
   toast: { success: vi.fn(), danger: vi.fn() },
 }));
 
 vi.mock("../../../api/recipes", () => ({ updateRecipe: mocks.updateRecipe, setRecipeLabels: mocks.setRecipeLabels }));
-vi.mock("../../../utils/recipeUtils/exportImportUtils", () => ({
-  downloadFile: mocks.downloadFile,
-  recipeFileName: (title: string) => title,
-}));
+vi.mock("../../../utils/download/saveBlob", () => ({ saveBlob: mocks.saveBlob }));
 vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: mocks.toast }));
 
 const recipe = makeRecipe({ id: "r1", title: "Soup", visibility: "private" });
@@ -81,9 +78,11 @@ describe("useRecipeActions", () => {
     expect(mocks.toast.danger).toHaveBeenCalledWith("Could not save the change.");
   });
 
-  it("downloads the recipe as JSON", () => {
+  it("downloads the recipe as JSON", async () => {
     const { result } = renderHook(() => useRecipeActions(recipe, vi.fn()));
     result.current.exportJson();
-    expect(mocks.downloadFile).toHaveBeenCalledWith("Soup", recipe);
+    const [blob, name] = mocks.saveBlob.mock.calls[0] as [Blob, string];
+    expect(name).toBe("Soup.json");
+    expect(JSON.parse(await blob.text())).toEqual(JSON.parse(JSON.stringify(recipe)));
   });
 });

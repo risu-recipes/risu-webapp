@@ -50,4 +50,14 @@ describe("useCookKeys", () => {
     press("ArrowRight");
     expect(second.onNext).toHaveBeenCalledTimes(1);
   });
+
+  it("leaves the keys to an open sheet while paused", () => {
+    const handlers = { onNext: vi.fn(), onPrevious: vi.fn(), onClose: vi.fn(), isPaused: true };
+    const { unmount } = renderHook(() => useCookKeys(handlers));
+    press("ArrowRight");
+    press("Escape");
+    expect(handlers.onNext).not.toHaveBeenCalled();
+    expect(handlers.onClose).not.toHaveBeenCalled();
+    unmount();
+  });
 });

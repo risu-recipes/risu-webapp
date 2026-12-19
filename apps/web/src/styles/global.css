@@ -134,6 +134,11 @@
   h3 {
     @apply font-display font-bold tracking-tight;
   }
+
+  /* A heading or the page that gets focus from code (a new page, a just created secret, the skip link) is not something to press */
+  :is(h1, h2, main)[tabindex="-1"]:focus {
+    outline: none;
+  }
 }
 
 @theme inline {
@@ -156,6 +161,26 @@
   .button,
   .toggle-button {
     @apply font-semibold;
+  }
+
+  /* Icon-only buttons stay square next to a full-width button. */
+  .button--icon-only {
+    @apply shrink-0;
+  }
+
+  /* Buttons in a page's action bar and in dialog and sheet footers: the large size, a full tap target. */
+  .action-footer .button,
+  .drawer__footer .button,
+  .modal__footer .button,
+  .alert-dialog__footer .button {
+    @apply h-11 text-base md:h-10;
+  }
+
+  .action-footer .button--icon-only,
+  .drawer__footer .button--icon-only,
+  .modal__footer .button--icon-only,
+  .alert-dialog__footer .button--icon-only {
+    @apply w-11 md:w-10;
   }
 
   /* Cards are a bit rounder than controls. */
@@ -214,6 +239,11 @@
   .section-title,
   .card__title {
     @apply font-display text-lg leading-snug font-bold tracking-tight;
+  }
+
+  /* A link inside running text. */
+  .text-link {
+    @apply text-accent-ink font-semibold hover:underline;
   }
 
   /* Secondary text: descriptions, captions, durations. */
@@ -351,6 +381,20 @@
   /* Icons in list items: small and muted, as in the HeroUI examples. */
   .list-box-item > svg {
     @apply size-4 text-muted;
+  }
+
+  /* A row of a list card that leads somewhere (settings, admin, menus): a full tap target and a larger icon. */
+  .list-card .list-box-item {
+    @apply min-h-12 px-4 py-3;
+  }
+
+  .list-card .list-box-item > svg:not(.list-chevron) {
+    @apply size-5;
+  }
+
+  /* The chevron at the end of a row that leads somewhere. */
+  .list-chevron {
+    @apply ms-auto size-4 shrink-0 text-muted;
   }
 
   /* A select shows the chosen option like the list does: icon inline before the text */
@@ -562,8 +606,10 @@
   }
 
   /* Meal plan: a day is a card of slot rows; today is outlined in the accent colour. */
+  /* A ring, not a thicker border, so today's content lines up with the other days */
+  /* Today's card is scrolled into view when the week opens; the margin keeps it clear of the sticky tab bar. */
   .plan-day[data-today="true"] {
-    @apply border-accent border-2;
+    @apply ring-accent ring-2 scroll-mt-4 scroll-mb-24 md:scroll-mb-4;
   }
 
   .plan-slot-label {
@@ -596,19 +642,6 @@
     @apply size-1.5 rounded-full;
   }
 
-  /* Row of the entry menu and card of a rule in the list. */
-  .menu-row {
-    @apply h-auto justify-start gap-3 rounded-none px-4 py-3 text-start;
-  }
-
-  .menu-row .hint {
-    @apply font-normal;
-  }
-
-  .menu-row--danger,
-  .menu-row--danger .hint {
-    @apply text-danger;
-  }
 
   .rule-card[data-broken="true"] {
     @apply border-danger border;
@@ -620,6 +653,16 @@
   }
 
   /* Centered page column: phone width on mobile, wider on desktop. */
+  /* "Skip to content": hidden until it gets keyboard focus, then above the top navigation. */
+  .skip-link {
+    @apply bg-surface text-foreground rounded-control fixed top-2 left-2 z-50 px-4 py-2 font-semibold shadow-md;
+    transform: translateY(-200%);
+  }
+
+  .skip-link:focus {
+    transform: none;
+  }
+
   .app-column {
     @apply mx-auto flex min-h-dvh w-full max-w-screen-md flex-col md:min-h-[calc(100dvh-4rem)] md:max-w-6xl md:px-4;
   }
@@ -665,7 +708,7 @@
   }
 
   .top-nav__item svg {
-    @apply size-[18px];
+    @apply size-4.5;
   }
 }
 

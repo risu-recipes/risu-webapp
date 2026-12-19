@@ -1,6 +1,5 @@
 import type { FC, FormEvent, PropsWithChildren } from "react";
 import { Button, Form } from "@heroui/react";
-import { useTranslation } from "react-i18next";
 import { ResponsiveDialog } from "../../../../components/responsiveDialog/responsiveDialog";
 
 interface AccountDialogProps {
@@ -25,7 +24,6 @@ export const AccountDialog: FC<PropsWithChildren<AccountDialogProps>> = ({
   onSubmit,
   children,
 }) => {
-  const { t } = useTranslation();
   return (
     <ResponsiveDialog isOpen={isOpen} onOpenChange={onOpenChange} title={title}>
       <ResponsiveDialog.Body>
@@ -34,9 +32,7 @@ export const AccountDialog: FC<PropsWithChildren<AccountDialogProps>> = ({
         </Form>
       </ResponsiveDialog.Body>
       <ResponsiveDialog.Footer>
-        <Button variant="ghost" onPress={() => onOpenChange(false)}>
-          {t("actions.cancel")}
-        </Button>
+        <ResponsiveDialog.Cancel onPress={() => onOpenChange(false)} />
         <Button type="submit" form={formId} variant="primary" isPending={isPending}>
           {submitLabel}
         </Button>

@@ -3,7 +3,7 @@ const categories = {
   title: "Categories",
   listLabel: "Categories",
   newCategory: "New category",
-  intro: "A fresh instance starts with Breakfast, Lunch, Dinner and Dessert. You can rename or delete them.",
+  intro: "A new server starts with Breakfast, Lunch, Dinner and Dessert. You can rename or delete them.",
   edit: "Edit {{name}}",
   toast: {
     added: "Category added",

@@ -1,9 +1,9 @@
 import type { FC } from "react";
 import type { Recipe } from "../../../models/recipe";
-import { Lock } from "lucide-react";
-import { useTranslation } from "react-i18next";
 import { LabelBadge } from "../../../components/labelBadge/labelBadge";
 import { RecipeCategoryChip } from "../../../components/recipeCategoryChip/recipeCategoryChip";
+import { VisibilityBadge } from "../../../components/visibilityBadge/visibilityBadge";
+import { VisitorLoginTile } from "../../../components/visitorLoginTile/visitorLoginTile";
 import { useAuth } from "../../../contexts/authContext";
 import { useLabels } from "../../../hooks/useLabels";
 import { labelsOfRecipe } from "../../../utils/recipeUtils/recipeLabelList";
@@ -22,7 +22,6 @@ interface RecipeInfoProps {
 
 /** Categories, labels, title, owner, description, sources and stats. */
 export const RecipeInfo: FC<RecipeInfoProps> = ({ recipe, onChanged }) => {
-  const { t } = useTranslation(["recipe", "common"]);
   const { user } = useAuth();
   const { labels } = useLabels();
   const isOwner = recipe.owner.id === user?.id;
@@ -34,10 +33,7 @@ export const RecipeInfo: FC<RecipeInfoProps> = ({ recipe, onChanged }) => {
             <RecipeCategoryChip key={category.id} category={category} />
           ))}
           {isOwner && recipe.visibility !== "public" && (
-            <span className="meta-badge">
-              <Lock />
-              {t(`common:visibility.${recipe.visibility}`)}
-            </span>
+            <VisibilityBadge visibility={recipe.visibility} />
           )}
           {labelsOfRecipe(recipe, labels).map((label) => (
             <LabelBadge key={label.id} label={label} />
@@ -52,12 +48,14 @@ export const RecipeInfo: FC<RecipeInfoProps> = ({ recipe, onChanged }) => {
       )}
       <RecipeSources sources={recipe.sources} />
       <RecipeStats recipe={recipe} isOwner={isOwner} />
-      {user && (
-        <div className="flex flex-col gap-2">
-          {!isOwner && recipe.visibility === "public" && <RatingTile recipe={recipe} onChanged={onChanged} />}
-          <CookedTile recipeId={recipe.id} />
-        </div>
-      )}
+      {user
+        ? (
+            <div className="flex flex-col gap-2">
+              {!isOwner && recipe.visibility === "public" && <RatingTile recipe={recipe} onChanged={onChanged} />}
+              <CookedTile recipeId={recipe.id} />
+            </div>
+          )
+        : <VisitorLoginTile />}
     </div>
   );
 };

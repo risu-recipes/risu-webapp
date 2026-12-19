@@ -68,9 +68,7 @@ export const CategorySheet: FC<CategorySheetProps> = ({ category, isPending, onS
             {t("dialog.delete")}
           </Button>
         )}
-        <Button variant="ghost" onPress={onClose}>
-          {t("common:actions.cancel")}
-        </Button>
+        <ResponsiveDialog.Cancel onPress={onClose} />
         <Button type="submit" form={FORM_ID} variant="primary" isPending={isPending}>
           {t("dialog.save")}
         </Button>

@@ -22,9 +22,7 @@ export const JoinDialog: FC<JoinDialogProps> = ({ invite, isOpen, onOpenChange, 
         <JoinExplanation invite={invite} />
       </ResponsiveDialog.Body>
       <ResponsiveDialog.Footer>
-        <Button variant="tertiary" onPress={() => onOpenChange(false)}>
-          {t("common:actions.cancel")}
-        </Button>
+        <ResponsiveDialog.Cancel onPress={() => onOpenChange(false)} />
         <Button variant="primary" isPending={isPending} onPress={onConfirm}>
           {t("join.confirm")}
         </Button>

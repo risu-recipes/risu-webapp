@@ -27,7 +27,7 @@ export const DiscoverRecipeCard: FC<DiscoverRecipeCardProps> = ({ recipe, catego
       <Link to={`/recipe/${recipe.id}`} className="block">
         <div className="relative overflow-hidden rounded-card">
           <RecipePhoto recipe={recipe} categories={categories} className="aspect-4/3 w-full" />
-          <Chip className="absolute bottom-2 left-2">{formatDuration(recipe.totalTime)}</Chip>
+          {recipe.totalTime > 0 && <Chip className="absolute bottom-2 left-2">{formatDuration(recipe.totalTime)}</Chip>}
         </div>
         <h2 className="row-title mt-2 truncate">{recipe.title}</h2>
         <p className="text-muted flex items-center gap-1 text-xs">

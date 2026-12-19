@@ -1,6 +1,6 @@
 import type { MealPlanSlot } from "@risu/shared/mealPlan";
 import type { FC } from "react";
-import type { MoveDirection } from "../../../utils/admin/labelOrder";
+import type { MoveDirection } from "../../../utils/listOps";
 import { Button, Card } from "@heroui/react";
 import { ChevronDown, ChevronUp, Pencil, Plus, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";

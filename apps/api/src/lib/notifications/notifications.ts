@@ -2,7 +2,7 @@ import type { Notification, NotificationList } from "@risu/shared/notification";
 import type { AppContext } from "../../context";
 import type { NotificationRow } from "../../db/schema";
 import { notificationsResource, userTopic } from "@risu/shared/live";
-import { and, count, desc, eq, isNull } from "drizzle-orm";
+import { and, count, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { notifications } from "../../db/schema";
 import { CodedHttpException } from "../http/errors";
 
@@ -60,4 +60,22 @@ export function deleteNotification(ctx: Ctx, userId: string, id: string): number
   assertOwn(ctx, userId, id);
   ctx.db.delete(notifications).where(eq(notifications.id, id)).run();
   return publishUnread(ctx, userId);
+}
+
+/**
+ * Takes away the invite notifications of household invites that can no longer be used (revoked, declined, used or
+ * gone), so nobody is left with Accept and Decline buttons that only fail; the badges of the people concerned update.
+ */
+export function deleteHouseholdInviteNotifications(ctx: Ctx, inviteIds: string[]): void {
+  if (inviteIds.length === 0) {
+    return;
+  }
+  const rows = ctx.db
+    .delete(notifications)
+    .where(and(eq(notifications.kind, "household_invite"), inArray(sql`json_extract(${notifications.data}, '$.inviteId')`, inviteIds)))
+    .returning({ userId: notifications.userId })
+    .all();
+  for (const userId of new Set(rows.map((row) => row.userId))) {
+    publishUnread(ctx, userId);
+  }
 }

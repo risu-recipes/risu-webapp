@@ -3,6 +3,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { i18n } from "../../i18n/i18n";
 import { testInstance } from "../../test/instanceFixtures";
 import { Setup } from "./setup";
 
@@ -43,16 +44,29 @@ describe("setup page", () => {
 
   it("creates the first admin, names the instance and starts afresh", async () => {
     renderPage();
-    expect((screen.getByLabelText("Instance name") as HTMLInputElement).value).toBe("Kitchen");
-    await userEvent.clear(screen.getByLabelText("Instance name"));
-    await userEvent.type(screen.getByLabelText("Instance name"), "Our Kitchen");
+    expect((screen.getByLabelText("Name of your server") as HTMLInputElement).value).toBe("Kitchen");
+    await userEvent.clear(screen.getByLabelText("Name of your server"));
+    await userEvent.type(screen.getByLabelText("Name of your server"), "Our Kitchen");
     await userEvent.type(screen.getByLabelText("Name"), "Jan");
     await userEvent.type(screen.getByLabelText("Email"), "jan@example.com");
     await userEvent.type(screen.getByLabelText("Password"), "correct-horse-battery");
-    await userEvent.click(screen.getByRole("button", { name: "Create instance" }));
+    await userEvent.type(screen.getByLabelText("Repeat password"), "correct-horse-battery");
+    await userEvent.click(screen.getByRole("button", { name: "Set up Risu" }));
     await waitFor(() => expect(mocks.assign).toHaveBeenCalledWith("/"));
     expect(mocks.setupInstance).toHaveBeenCalledWith({ email: "jan@example.com", password: "correct-horse-battery", displayName: "Jan", username: "jan" });
     expect(mocks.saveFirstSettings).toHaveBeenCalledWith({ instanceName: "Our Kitchen", defaultLanguage: "en" });
+  });
+
+  it("has one language select, the default language, which also switches the page", async () => {
+    renderPage();
+    expect(screen.queryByRole("button", { name: /^Language/ })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: /Default language/ }));
+    await userEvent.click(await screen.findByRole("option", { name: "Deutsch" }));
+    try {
+      expect(await screen.findByRole("button", { name: "Risu einrichten" })).toBeTruthy();
+    } finally {
+      await i18n.changeLanguage("en");
+    }
   });
 
   it("suggests the username from the name, else from the email, and takes a typed one", async () => {
@@ -65,7 +79,8 @@ describe("setup page", () => {
     await userEvent.clear(username);
     await userEvent.type(username, "Admin");
     await userEvent.type(screen.getByLabelText("Password"), "correct-horse-battery");
-    await userEvent.click(screen.getByRole("button", { name: "Create instance" }));
+    await userEvent.type(screen.getByLabelText("Repeat password"), "correct-horse-battery");
+    await userEvent.click(screen.getByRole("button", { name: "Set up Risu" }));
     expect(await screen.findByText("This username is reserved")).toBeTruthy();
     expect(mocks.setupInstance).not.toHaveBeenCalled();
   });
@@ -75,17 +90,19 @@ describe("setup page", () => {
     renderPage();
     await userEvent.type(screen.getByLabelText("Email"), "jan@example.com");
     await userEvent.type(screen.getByLabelText("Password"), "correct-horse-battery");
-    await userEvent.click(screen.getByRole("button", { name: "Create instance" }));
+    await userEvent.type(screen.getByLabelText("Repeat password"), "correct-horse-battery");
+    await userEvent.click(screen.getByRole("button", { name: "Set up Risu" }));
     await waitFor(() => expect(mocks.assign).toHaveBeenCalledWith("/"));
   });
 
   it("refuses an instance name the server would not take, before creating the account", async () => {
     renderPage();
-    await userEvent.clear(screen.getByLabelText("Instance name"));
-    await userEvent.type(screen.getByLabelText("Instance name"), "x".repeat(61));
+    await userEvent.clear(screen.getByLabelText("Name of your server"));
+    await userEvent.type(screen.getByLabelText("Name of your server"), "x".repeat(61));
     await userEvent.type(screen.getByLabelText("Email"), "jan@example.com");
     await userEvent.type(screen.getByLabelText("Password"), "correct-horse-battery");
-    await userEvent.click(screen.getByRole("button", { name: "Create instance" }));
+    await userEvent.type(screen.getByLabelText("Repeat password"), "correct-horse-battery");
+    await userEvent.click(screen.getByRole("button", { name: "Set up Risu" }));
     expect(await screen.findByText("Use at most 60 characters")).toBeTruthy();
     expect(mocks.setupInstance).not.toHaveBeenCalled();
   });
@@ -95,16 +112,27 @@ describe("setup page", () => {
     await userEvent.type(screen.getByLabelText("Name"), "x".repeat(51));
     await userEvent.type(screen.getByLabelText("Email"), "jan@example.com");
     await userEvent.type(screen.getByLabelText("Password"), "correct-horse-battery");
-    await userEvent.click(screen.getByRole("button", { name: "Create instance" }));
+    await userEvent.type(screen.getByLabelText("Repeat password"), "correct-horse-battery");
+    await userEvent.click(screen.getByRole("button", { name: "Set up Risu" }));
     expect(await screen.findByText("Use at most 50 characters")).toBeTruthy();
     expect(mocks.setupInstance).not.toHaveBeenCalled();
   });
 
   it("validates the account fields", async () => {
     renderPage();
-    await userEvent.click(screen.getByRole("button", { name: "Create instance" }));
+    await userEvent.click(screen.getByRole("button", { name: "Set up Risu" }));
     expect(await screen.findByText("Email is required")).toBeTruthy();
     expect(screen.getByText("Password is required")).toBeTruthy();
+    expect(mocks.setupInstance).not.toHaveBeenCalled();
+  });
+
+  it("asks for the password twice, so a typo cannot lock out the only admin", async () => {
+    renderPage();
+    await userEvent.type(screen.getByLabelText("Email"), "jan@example.com");
+    await userEvent.type(screen.getByLabelText("Password"), "correct-horse-battery");
+    await userEvent.type(screen.getByLabelText("Repeat password"), "correct-horse-batery");
+    await userEvent.click(screen.getByRole("button", { name: "Set up Risu" }));
+    expect(await screen.findByText("Passwords do not match")).toBeTruthy();
     expect(mocks.setupInstance).not.toHaveBeenCalled();
   });
 
@@ -113,8 +141,9 @@ describe("setup page", () => {
     renderPage();
     await userEvent.type(screen.getByLabelText("Email"), "jan@example.com");
     await userEvent.type(screen.getByLabelText("Password"), "correct-horse-battery");
-    await userEvent.click(screen.getByRole("button", { name: "Create instance" }));
-    expect((await screen.findByRole("alert")).textContent).toContain("Could not set up the instance");
+    await userEvent.type(screen.getByLabelText("Repeat password"), "correct-horse-battery");
+    await userEvent.click(screen.getByRole("button", { name: "Set up Risu" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("Could not set up Risu");
   });
 
   it("asks to sign in with a provider when password login is off", async () => {

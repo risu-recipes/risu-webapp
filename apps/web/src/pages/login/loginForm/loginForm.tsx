@@ -1,7 +1,7 @@
 import type { FC, FormEvent } from "react";
 import type { LoginView } from "../../../utils/auth/authViews";
 import type { useSignIn } from "../useSignIn";
-import { Button, linkVariants } from "@heroui/react";
+import { Button } from "@heroui/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router";
@@ -55,7 +55,7 @@ export const LoginForm: FC<LoginFormProps> = ({ signIn, returnTo, view }) => {
         autoComplete="current-password"
       />
       {view.showForgotLink && (
-        <Link to="/forgot-password" className={`${linkVariants().base()} self-end text-sm`}>
+        <Link to="/forgot-password" className="text-link self-end text-sm">
           {t("login.forgotPassword")}
         </Link>
       )}

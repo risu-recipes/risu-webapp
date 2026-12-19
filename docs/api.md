@@ -20,7 +20,8 @@ The spec is generated from the same zod schemas the API validates with, and a te
 A route takes either the session cookie (what the web app uses) or a personal API key. The access tokens of AIs connected
 over OAuth (`risu_at_...`) work only at the MCP endpoint (see [MCP](mcp.md#connecting)); REST routes answer them with `401`.
 
-1. In the settings, create an API key. Pick only the scopes the script needs; set an expiry if it is temporary.
+1. In the settings, create an API key. Pick only the scopes the script needs; set an expiry if it is temporary. A user
+   can have up to 50 keys.
 2. Copy the secret (`risu_...`). It is shown once and cannot be read again; lose it and you create a new key.
    A key works until it expires or is revoked. "Log out everywhere else" in the security settings (and "Log out
    everywhere" by an admin) revokes all of a user's keys; changing or resetting the password does not.
@@ -120,11 +121,23 @@ curl -X PUT -H "Authorization: Bearer risu_..." -H "Content-Type: image/jpeg" \
   --data-binary @cover.jpg https://recipes.example.com/api/v1/recipes/<id>/cover
 ```
 
-Lists answer `{ "items": [...], "total": 0, "page": 1, "pageSize": 50 }`; pass `page` and `pageSize`.
+Paged lists answer `{ "items": [...], "total": 0, "page": 1, "pageSize": 50 }`; pass `page` and `pageSize`. A few short
+lists come whole instead: `GET /admin/invites` answers `{ "items": [...] }`, `GET /admin/backups` `{ "backups": [...] }`,
+and the category and label lists (`GET /categories`, `GET /labels`, `GET /admin/categories`) a bare array.
+
+Send JSON bodies as `application/json` (a missing or `text/*` type is read as JSON too); a body of any other type is not
+read, so the request fails validation. JSON bodies stop at 1 MB and `/api/auth/*` bodies at 64 KB (`413 payload_too_large`);
+image uploads stop at `storage.max_upload_mb`.
 
 Replacing a recipe (`PUT /api/v1/recipes/<id>`) takes an optional `baseUpdatedAt` beside the recipe's fields: the
 `updatedAt` of the version you read. If the recipe changed since, the answer is `409 recipe_changed` and nothing is saved,
-so you do not overwrite someone else's newer edit. Without it, the last save wins.
+so you do not overwrite someone else's newer edit. Without it, the last save wins. A step sent without an `id` takes the
+id of the step at the same place before (unless another step keeps that id), so its picture stays; a step that is gone
+takes its picture with it.
+
+Setting the meal slots (`PUT /api/v1/meal-plan/slots`) takes an optional `baseVersion`: the plan `version` you read. A
+list that leaves out a slot (which deletes it with its entries) is refused with `409 plan_changed` when the plan changed
+since, because the slot may be one someone else just added. Renames, reorders and new slots go through either way.
 
 ## Errors
 
@@ -137,7 +150,8 @@ Every error of `/api/v1` has the same shape:
 Decide on `error`, not on `message` (which is English and for people). Codes: `not_found`, `unauthorized`, `forbidden`,
 `conflict`, `validation_failed`, `rate_limited`, `internal`, `insufficient_scope`, and the specific causes the web app reacts
 to (`email_not_configured`, `email_failed`, `wrong_password`, `reauth_required`, `last_admin`, `already_in_household`,
-`manager_must_hand_over`, `unsupported_image`, `image_too_large`, `share_link_limit`, `recipe_changed`, `username_taken`, `mcp_disabled`). The status codes are the usual ones: 400 or 422 for a bad
+`manager_must_hand_over`, `own_account`, `recipe_not_shared`, `unsupported_image`, `image_too_large`, `share_link_limit`,
+`recipe_changed`, `plan_changed`, `email_not_verified`, `username_taken`, `registration_closed`, `mcp_disabled`). The status codes are the usual ones: 400 or 422 for a bad
 request, 401, 403, 404, 409, 429, 500.
 
 ## Rate limits
@@ -146,8 +160,8 @@ Every API key (and every AI connection at the MCP endpoint) is limited to 120 re
 `429 rate_limited` and a `Retry-After` header (seconds). On top of that, limits apply per client address to the sensitive routes:
 sign-in, sign-up, 2FA codes and password resets, the setup route, invite and username checks, the data export, account deletion, shared recipe
 pages and calendar feeds, the admin log download (10 a minute), to reports, "make public" requests, picture uploads (30 per 10 minutes by default, `auth.rate_limit.uploads_per_10_minutes`) and the webhook test button
-(10 a minute) per user, and to household invites (20 per day) per household. Invalid or expired OAuth access tokens at the MCP endpoint are limited
-to 30 per minute per address, as are `/oauth/authorize` and the OAuth token endpoint; client registration to 20 per hour.
+(10 a minute) per user, and to household invites (20 per day) per household. Invalid or expired API keys and OAuth access tokens together are limited
+to 20 per minute per address; `/oauth/authorize` and the OAuth token endpoint to 30 per minute; client registration to 20 per hour.
 Every `429` carries a `Retry-After` header: the seconds until the limit's window ends. Sign-in routes under `/api/auth`
 send it too, and repeat it as `retryAfter` in the JSON body (the password lockout, `PASSWORD_LOCKED`, and the reset
 mail limit, `RESET_MAIL_LIMIT`, included).

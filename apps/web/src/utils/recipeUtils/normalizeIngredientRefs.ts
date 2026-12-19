@@ -1,4 +1,5 @@
 import type { IngredientCategory, Step, StepCategory } from "../../models/recipe";
+import { itemIdPattern } from "@risu/shared/recipe";
 import { generateId } from "../idUtils";
 
 interface WithIngredientsAndSteps {
@@ -7,9 +8,15 @@ interface WithIngredientsAndSteps {
   stepCategories?: (Omit<StepCategory, "steps"> & { steps: (Omit<Step, "id"> & { id?: string })[] })[];
 }
 
-/** The id if it is set and not taken yet, else a new one; the id counts as taken afterwards */
-function uniqueId(id: string | undefined, taken: Set<string>): string {
-  const result = id && !taken.has(id) ? id : generateId();
+/**
+ * The id if it is set, valid and not taken yet, else a new one; the id counts as taken afterwards. An id the API
+ * would refuse ("flour 1" from a hand-written import) is replaced, and `renamed` remembers the first replacement
+ * so links to it follow.
+ */
+function uniqueId(id: string | undefined, taken: Set<string>, renamed?: Map<string, string>): string {
+  const valid = id !== undefined && itemIdPattern.test(id);
+  const result = valid && !taken.has(id) ? id : generateId();
+  if (id && !valid && !renamed?.has(id)) renamed?.set(id, result);
   taken.add(result);
   return result;
 }
@@ -24,12 +31,13 @@ export function normalizeIngredientRefs<T extends WithIngredientsAndSteps>(
   recipe: T
 ): T {
   const taken = new Set<string>();
+  const renamed = new Map<string, string>();
   const ingredientCategories = (recipe.ingredientCategories ?? []).map(
     (category) => ({
       ...category,
       ingredients: (category.ingredients ?? []).map((ingredient) => ({
         ...ingredient,
-        id: uniqueId(ingredient.id, taken),
+        id: uniqueId(ingredient.id, taken, renamed),
       })),
     })
   );
@@ -39,7 +47,7 @@ export function normalizeIngredientRefs<T extends WithIngredientsAndSteps>(
   const resolve = (ref: string): string | undefined => {
     const position = /^\$\.(\d+)$/.exec(ref);
     if (position) return ingredients[Number(position[1])]?.id;
-    return ids.has(ref) ? ref : undefined;
+    return ids.has(ref) ? ref : renamed.get(ref);
   };
 
   const takenStepIds = new Set<string>();

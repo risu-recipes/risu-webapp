@@ -27,6 +27,8 @@ const recipe: Translation<typeof en> = {
     more: "Weitere Aktionen",
     share: "Link teilen",
     shareHint: "Wer den Link hat, kann das Rezept ohne Konto lesen.",
+    duplicate: "Kopie erstellen",
+    duplicateHint: "Eine private Kopie, zum Beispiel für eine Variante",
     export: "Als JSON exportieren",
     delete: "Rezept löschen",
   },
@@ -37,6 +39,8 @@ const recipe: Translation<typeof en> = {
     button: "Gekocht",
     logged: "Als gekocht markiert",
     failed: "Konnte nicht als gekocht markiert werden.",
+    undo: "Rückgängig",
+    undoFailed: "Das ließ sich nicht zurücknehmen.",
   },
   by: "von {{name}}",
   community: {
@@ -107,7 +111,7 @@ const recipe: Translation<typeof en> = {
   stats: {
     prep: "Vorbereitung",
     cook: "Kochzeit",
-    level: "Niveau",
+    level: "Schwierigkeit",
     rating: "Bewertung",
     community: "Community",
   },

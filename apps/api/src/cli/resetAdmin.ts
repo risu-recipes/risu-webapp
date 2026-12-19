@@ -1,12 +1,14 @@
 import type { AppContext } from "../context";
 import { randomBytes } from "node:crypto";
 import process from "node:process";
+import { maxPasswordLength, minPasswordLength } from "@risu/shared/user";
 import { and, asc, eq } from "drizzle-orm";
 import { createContext } from "../createContext";
 import { closeDatabase } from "../db/connection";
 import { DatabaseNewerError } from "../db/migrate";
 import { account, user as userTable } from "../db/schema";
 import { isRealUser } from "../lib/auth/deletedUser";
+import { clearPasswordFailures } from "../lib/auth/passwordLockout";
 import { disableTwoFactor } from "../lib/auth/twoFactor";
 import { loadConfig } from "../lib/config/loadConfig";
 import { ConfigError } from "../lib/config/sources";
@@ -27,9 +29,6 @@ const usage = `Usage:
   reset-admin <email> --password-stdin   take the new password from standard input (docker exec -i)
   reset-admin <email> --disable-2fa-only turn off 2FA only, keep the password
   reset-admin --make-admin <email>    make an existing account an admin and lift a ban (when no admin can sign in any more)`;
-
-const minPasswordLength = 8;
-const maxPasswordLength = 128;
 
 class UsageError extends Error {}
 
@@ -122,7 +121,9 @@ async function resetPassword(ctx: Ctx, io: CliIo, parsed: Parsed): Promise<void>
   const generated = parsed.passwordStdin ? undefined : randomBytes(15).toString("base64url");
   const password = generated ?? (await readPassword(io));
   await setPassword(ctx, target.id, password);
+  clearPasswordFailures(ctx.db, target.email);
   disableTwoFactor(ctx, target.id);
+  ctx.log.info("admin", "reset-admin: set a new password, turned off 2FA, signed the account out and disconnected AI apps", { targetId: target.id, action: "reset_password" });
   io.out(`Password of ${target.email} changed, two-factor authentication is off, all sessions are signed out and connected AIs disconnected.`);
   if (generated) {
     io.out(`New password (shown once): ${generated}`);
@@ -140,6 +141,7 @@ async function resetPassword(ctx: Ctx, io: CliIo, parsed: Parsed): Promise<void>
 function disable2faOnly(ctx: Ctx, io: CliIo, parsed: Parsed): void {
   const target = findUserByEmail(ctx, parsed.email!);
   disableTwoFactor(ctx, target.id);
+  ctx.log.info("admin", "reset-admin: turned off 2FA", { targetId: target.id, action: "disable_2fa" });
   io.out(`Two-factor authentication of ${target.email} is off.`);
 }
 
@@ -150,6 +152,8 @@ function makeAdmin(ctx: Ctx, io: CliIo, parsed: Parsed): void {
     .set({ role: "admin", banned: false, banReason: null, banExpires: null })
     .where(eq(userTable.id, target.id))
     .run();
+  clearPasswordFailures(ctx.db, target.email);
+  ctx.log.info("admin", "reset-admin: made the account an admin and lifted any ban", { targetId: target.id, action: "make_admin" });
   io.out(`${target.email} is an admin now and not banned.`);
 }
 

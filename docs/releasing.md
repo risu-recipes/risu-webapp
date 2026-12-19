@@ -13,9 +13,11 @@ argument (`RISU_VERSION`), which the release workflow sets from the tag.
 4. Tag and push: `git tag vX.Y.Z && git push origin vX.Y.Z`.
 
 The tag starts `.github/workflows/release.yml`:
-- It first runs the whole CI workflow (checks, end-to-end tests, Docker build) on the tagged commit. If any of it
+- It first runs the whole CI workflow (checks, end-to-end tests, Docker build and start test) on the tagged commit. If any of it
   fails, nothing is built or published; fix it, delete the tag and tag the fixed commit.
 - It stops if the tag differs from the version in `package.json`.
+- It builds the amd64 image with the version and starts it with an empty `/data` (`.github/scripts/smoke-test-image.sh`):
+  the health check must pass and `reset-admin` must run, or nothing is pushed.
 - It builds `linux/amd64` and `linux/arm64` and pushes `ghcr.io/risu-recipes/risu-webapp` with the tags `X.Y.Z`, `X.Y` and `X`,
   plus `latest` (the image name in lowercase, as registries need it). A 0.x version gets no `0` tag, since before
   1.0 a minor version may break things. A pre-release (`X.Y.Z-rc.1`) gets only its own tag, no `latest`. The image has a provenance

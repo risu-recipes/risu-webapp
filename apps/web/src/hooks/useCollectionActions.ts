@@ -1,7 +1,9 @@
 import type { Collection } from "@risu/shared/collection";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
+import { isApiRequestError } from "../api/client";
 import { deleteCollection, removeCollectionRecipe, reorderCollection, saveCollection, setCollectionVisibility, unsaveCollection, updateCollection } from "../api/collections";
+import { accountErrorMessage } from "../utils/auth/accountErrorMessage";
 import { orderAfterMove } from "../utils/collections/collectionList";
 import { useToastAction } from "./useToastAction";
 
@@ -9,22 +11,26 @@ import { useToastAction } from "./useToastAction";
 export function useCollectionActions(collection: Collection, onChanged: () => void) {
   const { t } = useTranslation("community");
   const navigate = useNavigate();
-  const { isPending, run } = useToastAction();
+  const general = useToastAction();
+  // A reorder sent from an old list (a recipe added or removed elsewhere meanwhile) is refused with a 400
+  const reorder = useToastAction((error, fallback) => (isApiRequestError(error) && error.status === 400 ? t("collection.changedElsewhere") : accountErrorMessage(error, fallback)));
+  const { run } = general;
   const failure = t("collection.failed");
 
-  const act = async (action: () => Promise<unknown>, success?: string) => {
-    const done = await run(action, { success, failure });
-    if (done) onChanged();
+  /** Reloads after a failure too, so the next try starts from what the server has */
+  const act = async (action: () => Promise<unknown>, success?: string, runAction = general.run) => {
+    const done = await runAction(action, { success, failure });
+    onChanged();
     return done;
   };
 
   return {
-    isPending,
+    isPending: general.isPending || reorder.isPending,
     rename: (name: string, description: string) => act(() => updateCollection(collection.id, { name, description })),
     setPublic: (isPublic: boolean) => act(() => setCollectionVisibility(collection.id, isPublic ? "public" : "private")),
     remove: (recipeId: string) => act(() => removeCollectionRecipe(collection.id, recipeId)),
     move: (recipeId: string, direction: "up" | "down") =>
-      act(() => reorderCollection(collection.id, orderAfterMove(collection, recipeId, direction))),
+      act(() => reorderCollection(collection.id, orderAfterMove(collection, recipeId, direction)), undefined, reorder.run),
     save: () => act(() => saveCollection(collection.id), t("collection.savedToast")),
     unsave: () => act(() => unsaveCollection(collection.id)),
     delete: async () => {

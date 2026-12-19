@@ -12,7 +12,7 @@ interface StarRatingProps {
   isDisabled?: boolean;
 }
 
-/** Five stars to tap; the star of the current value is shown pressed. */
+/** Five stars to tap (the editor and the community rating); the star of the current value is shown pressed. */
 export const StarRating: FC<StarRatingProps> = ({ value, onChange, isDisabled }) => {
   const { t } = useTranslation("common");
   return (
@@ -23,13 +23,15 @@ export const StarRating: FC<StarRatingProps> = ({ value, onChange, isDisabled })
           isIconOnly
           size="sm"
           variant="ghost"
-          className="text-accent-ink size-7 min-w-0"
           isDisabled={isDisabled}
           aria-label={t("starRating.stars", { count: stars })}
           aria-pressed={stars === value}
           onPress={() => onChange(stars)}
         >
-          <Star fill={value !== null && stars <= value ? "currentColor" : "none"} />
+          <Star
+            className={`size-5 ${value !== null && stars <= value ? "text-accent-ink" : "text-muted"}`}
+            fill={value !== null && stars <= value ? "currentColor" : "none"}
+          />
         </Button>
       ))}
     </div>

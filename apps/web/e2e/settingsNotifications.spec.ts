@@ -38,8 +38,8 @@ test("a report notifies the admin: the badge counts it, live, and reading clears
 
   await test.step("the Settings page shows the count and leads to the notifications", async () => {
     await page.goto("/settings");
-    await expect(page.getByRole("link", { name: `Notifications, ${before + 2} new` })).toBeVisible();
-    await page.getByRole("link", { name: /^Notifications/ }).click();
+    await expect(page.getByRole("option", { name: `Notifications, ${before + 2} new` })).toBeVisible();
+    await page.getByRole("option", { name: /^Notifications/ }).click();
     await expect(page.getByRole("heading", { name: "Notifications" })).toBeVisible();
   });
 
@@ -68,7 +68,7 @@ test("a report notifies the admin: the badge counts it, live, and reading clears
 
   await test.step("the settings page of the notification kinds shows the admin's kinds and the missing email", async () => {
     await page.goto("/settings/notifications");
-    await expect(page.getByText("Email is not set up on this instance")).toBeVisible();
+    await expect(page.getByText("Email is not set up on this server")).toBeVisible();
     const inApp = page.getByRole("region", { name: "In the app" });
     await expect(inApp.getByRole("switch", { name: "New reports" })).toBeChecked();
     await inApp.getByText("New reports", { exact: true }).click();

@@ -45,7 +45,7 @@ export const DiscoverSheet: FC<DiscoverSheetProps> = ({ isOpen, onOpenChange, fi
         />
       </ResponsiveDialog.Body>
       <ResponsiveDialog.Footer>
-        <Button fullWidth variant="primary" size="lg" onPress={() => onOpenChange(false)}>
+        <Button fullWidth variant="primary" onPress={() => onOpenChange(false)}>
           {t("discover.sheet.show")}
         </Button>
       </ResponsiveDialog.Footer>

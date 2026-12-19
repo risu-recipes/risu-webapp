@@ -1,5 +1,5 @@
 import type { PublicUser } from "@risu/shared/user";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -78,6 +78,17 @@ describe("cook mode", () => {
     expect(document.querySelector("img")?.getAttribute("src")).toContain("/steps/s2");
     expect(screen.getByText("Flour")).toBeTruthy();
     expect(screen.getByText("455 g")).toBeTruthy();
+  });
+
+  it("lists all ingredients at the chosen servings on a step that does not name them", async () => {
+    renderCook();
+    expect(screen.queryByText("Flour")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Ingredients" }));
+    const sheet = await screen.findByRole("dialog");
+    expect(within(sheet).getByText("Flour")).toBeTruthy();
+    expect(within(sheet).getByText("1 lb")).toBeTruthy();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(screen.getByText("Step 1 of 2")).toBeTruthy();
   });
 
   it("goes back a step", async () => {

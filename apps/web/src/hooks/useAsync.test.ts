@@ -13,6 +13,15 @@ describe("useAsync", () => {
     expect(result.current.error).toBeUndefined();
   });
 
+  it("hands out the same retry function on every render", async () => {
+    const load = vi.fn().mockResolvedValue("data");
+    const { result, rerender } = renderHook(() => useAsync(load));
+    const { retry } = result.current;
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    rerender();
+    expect(result.current.retry).toBe(retry);
+  });
+
   it("reports an error and loads again on retry", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const load = vi

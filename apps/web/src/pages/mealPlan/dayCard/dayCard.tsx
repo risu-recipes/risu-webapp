@@ -28,7 +28,7 @@ export const DayCard: FC<DayCardProps> = ({ date, isToday, slots, entries, isSha
       {!hideHeader && (
         <div className="flex items-center gap-2 px-3 py-2.5">
           <h2 className="row-title">{title}</h2>
-          {isToday && <Chip color="accent">{t("today")}</Chip>}
+          {isToday && <Chip size="sm" color="accent" variant="soft">{t("today")}</Chip>}
           <span className="hint ms-auto">{t("planned", { count: plannedCount(entries, date, slots), total: slots.length })}</span>
         </div>
       )}

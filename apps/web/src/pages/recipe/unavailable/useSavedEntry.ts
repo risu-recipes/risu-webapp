@@ -19,7 +19,8 @@ export function useSavedEntry(recipeId: string) {
   const navigate = useNavigate();
   const { isPending, run } = useToastAction();
   const [asked, setAsked] = useState(false);
-  const load = useCallback(() => (user ? listSaved() : Promise.resolve([])), [user]);
+  const userId = user?.id;
+  const load = useCallback(() => (userId ? listSaved() : Promise.resolve([])), [userId]);
   const { data, error, isLoading, retry } = useAsync(load);
   const entry = data?.find((saved) => saved.recipeId === recipeId && !saved.available) ?? null;
 

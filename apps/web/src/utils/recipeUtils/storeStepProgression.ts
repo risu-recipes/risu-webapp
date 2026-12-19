@@ -41,3 +41,8 @@ export function getRecipeStepProgress(recipeId: string): RecipeProgress {
   if (!stored || !Array.isArray(stored.done)) return defaultRecipeProgress;
   return { ...defaultRecipeProgress, ...stored };
 }
+
+/** Forgets the progress of every recipe on this device; for sign-out */
+export function clearStepProgress() {
+  localStorage.removeItem(StepProgressKey);
+}

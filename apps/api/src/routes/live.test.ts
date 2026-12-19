@@ -1,7 +1,7 @@
 import { householdTopic, instanceTopic, notificationsResource, userTopic } from "@risu/shared/live";
 import { mealPlanResource } from "@risu/shared/mealPlan";
 import { shoppingListResource } from "@risu/shared/shopping";
-import { afterEach, beforeEach, describe, expect, it } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
 import { HTTPException } from "hono/http-exception";
 import { createApp } from "../app";
 import { householdMembers, households, oauthClients, oauthGrants } from "../db/schema";
@@ -166,18 +166,19 @@ describe("GET /api/v1/live", () => {
     expect((await app.request("/api/v1/live")).status).toBe(400);
   });
 
-  it("hands the request to the resolver", async () => {
-    let seen = "";
+  it("hands the viewer that loadSession found to the resolver", async () => {
+    const { cookie, id } = await createTestUser(test.ctx);
+    let seen: string | undefined;
     const { app } = appWith({
-      resolveTopics: (request) => {
-        seen = request.headers.get("x-test") ?? "";
+      resolveTopics: (viewer) => {
+        seen = viewer.user?.id;
         return ["public"];
       },
     });
     const controller = new AbortController();
-    await app.request("/api/v1/live", { headers: { "x-test": "yes" }, signal: controller.signal });
+    await app.request("/api/v1/live", { headers: { cookie }, signal: controller.signal });
     controller.abort();
-    expect(seen).toBe("yes");
+    expect(seen).toBe(id);
   });
 });
 
@@ -196,6 +197,16 @@ describe("GET /api/v1/live with the app's own topic resolver", () => {
     expect(response.status).toBe(401);
     expect(await jsonOf(response)).toMatchObject({ error: "unauthorized" });
     controller.abort();
+  });
+
+  it("looks the session up once per connection", async () => {
+    const { cookie } = await createTestUser(test.ctx);
+    const getSession = spyOn(test.ctx.auth.api, "getSession");
+    const { response, controller } = await connect(cookie);
+    expect(response.status).toBe(200);
+    controller.abort();
+    expect(getSession).toHaveBeenCalledTimes(1);
+    getSession.mockRestore();
   });
 
   it("answers 403 to banned users", async () => {

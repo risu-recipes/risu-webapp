@@ -3,7 +3,7 @@ import type { RecipeDraft, RecipeSource } from "../../../models/recipe";
 import { Button, Card, Input, Label, TextField } from "@heroui/react";
 import { Plus, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { removeAt, replaceAt } from "../utils/listOps";
+import { removeAt, replaceAt } from "../../../utils/listOps";
 
 interface SourcesSectionProps {
   recipe: RecipeDraft;

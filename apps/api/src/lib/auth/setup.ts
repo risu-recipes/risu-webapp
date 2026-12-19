@@ -30,7 +30,8 @@ export function createSetup({ auth, db, config }: Pick<AppContext, "auth" | "db"
     if (!needsSetup(db)) {
       throw new HTTPException(409, { message: "The instance is already set up" });
     }
-    const name = input.displayName || input.email.split("@")[0].slice(0, maxDisplayNameLength);
+    // The name shows on every public recipe, so the chosen username comes before a part of the email address
+    const name = input.displayName || input.username || input.email.split("@")[0].slice(0, maxDisplayNameLength);
     const result = await runInSetupScope(() =>
       auth.api.signUpEmail({
         body: { email: input.email, password: input.password, name, username: input.username },

@@ -14,7 +14,7 @@ interface EntryTileProps {
   onOpen: () => void;
 }
 
-/** What a slot holds: the recipe's cover (a link to the recipe) and a button with its title that opens the entry's menu. */
+/** What a slot holds: the recipe's cover (a link to the recipe) and a button with its title (and note) that opens the entry's menu. */
 export const EntryTile: FC<EntryTileProps> = ({ entry, isShared, onOpen }) => {
   const { t } = useTranslation("mealPlan");
   const subtitle = entrySubtitle(entry, isShared);
@@ -33,6 +33,7 @@ export const EntryTile: FC<EntryTileProps> = ({ entry, isShared, onOpen }) => {
         <span className="min-w-0">
           <span className="row-title block truncate">{entry.title}</span>
           {subtitle && <span className="hint block truncate">{subtitle}</span>}
+          {entry.note && <span className="hint block truncate italic">{entry.note}</span>}
         </span>
       </Button>
     </div>

@@ -58,6 +58,20 @@ function withoutPosixTimeZone(env: Env, warn: (message: string) => void): Env {
  * then their *_FILE variants. Throws a ConfigError naming every bad key.
  */
 export function loadConfig(givenEnv: Env = process.env, warn: (message: string) => void = (message) => consoleLogger.warn("config", message)): Readonly<Frozen<Config>> {
+  const parsed = parseConfig(givenEnv, warn);
+  const secret = parsed.auth.secret ?? secretFrom(parsed.storage.data_dir);
+  return deepFreeze(finalize(parsed, secret));
+}
+
+/**
+ * The `server` section alone, for the container's health check. Unlike loadConfig it writes nothing: a missing auth
+ * secret is the server's to create, and one made here could differ from the one a server starting at the same moment holds.
+ */
+export function loadServerConfig(givenEnv: Env = process.env, warn: (message: string) => void = () => {}): Readonly<Frozen<Config["server"]>> {
+  return deepFreeze(parseConfig(givenEnv, warn).server);
+}
+
+function parseConfig(givenEnv: Env, warn: (message: string) => void) {
   const env = withoutPosixTimeZone(givenEnv, warn);
   const prefix = branding.envPrefix;
   const explicitFile = env[`${prefix}CONFIG_FILE`];
@@ -75,9 +89,7 @@ export function loadConfig(givenEnv: Env = process.env, warn: (message: string) 
     throw new ConfigError(problems);
   }
 
-  const parsed = result.data;
-  const secret = parsed.auth.secret ?? secretFrom(parsed.storage.data_dir);
-  return deepFreeze(finalize(parsed, secret));
+  return result.data;
 }
 
 function secretFrom(dataDir: string): string {

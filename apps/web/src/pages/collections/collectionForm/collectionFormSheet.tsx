@@ -45,7 +45,7 @@ export const CollectionFormSheet: FC<CollectionFormSheetProps> = ({ title, submi
         </Form>
       </ResponsiveDialog.Body>
       <ResponsiveDialog.Footer>
-        <Button variant="ghost" onPress={onClose}>{t("common:actions.cancel")}</Button>
+        <ResponsiveDialog.Cancel onPress={onClose} />
         <Button type="submit" form={FORM_ID} variant="primary" isPending={isPending}>{submitLabel}</Button>
       </ResponsiveDialog.Footer>
     </ResponsiveDialog>

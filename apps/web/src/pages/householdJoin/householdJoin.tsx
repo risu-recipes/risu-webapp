@@ -1,6 +1,6 @@
 import type { FC } from "react";
 import { Button, buttonVariants } from "@heroui/react";
-import { House, LinkIcon } from "lucide-react";
+import { House, LinkIcon, Mail } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { ErrorState } from "../../components/errorState/errorState";
@@ -31,10 +31,11 @@ export const HouseholdJoin: FC = () => {
       </Content>
     );
   }
-  if (lookup.status === "invalid") {
+  if (lookup.status === "invalid" || lookup.status === "unverified") {
+    const unverified = lookup.status === "unverified";
     return (
-      <PageState icon={LinkIcon} title={t("join.invalidTitle")} actions={<Link to="/" className={buttonVariants({ variant: "secondary" })}>{t("common:actions.backToRecipes")}</Link>}>
-        {t("join.invalidText")}
+      <PageState icon={unverified ? Mail : LinkIcon} title={t(unverified ? "join.unverifiedTitle" : "join.invalidTitle")} actions={<Link to="/" className={buttonVariants({ variant: "secondary" })}>{t("common:actions.backToRecipes")}</Link>}>
+        {t(unverified ? "join.unverifiedText" : "join.invalidText")}
       </PageState>
     );
   }

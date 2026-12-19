@@ -14,7 +14,7 @@ interface ProfileLinkProps {
 export const ProfileLink: FC<ProfileLinkProps> = ({ userId, username, children }) => {
   const path = username === null ? null : profilePath({ id: userId, username });
   return path ? (
-    <Link to={path} className="text-accent-ink font-medium">
+    <Link to={path} className="text-link">
       {children}
     </Link>
   ) : (

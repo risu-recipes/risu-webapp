@@ -1,5 +1,8 @@
+import type { DiscoverFilter } from "./discoverFilter";
 import { describe, expect, it } from "vitest";
-import { DEFAULT_DISCOVER_FILTER, discoverFilterToParams, effectiveSort, parseDiscoverFilter, sortOptions, toDiscoverQuery } from "./discoverFilter";
+import { discoverFilterToParams, effectiveSort, parseDiscoverFilter, sortOptions, toDiscoverQuery } from "./discoverFilter";
+
+const DEFAULT_DISCOVER_FILTER: DiscoverFilter = { view: "recipes", search: "", language: undefined, category: undefined, sort: undefined };
 
 describe("discover filter", () => {
   it("reads the filter from the URL and ignores what it does not know", () => {

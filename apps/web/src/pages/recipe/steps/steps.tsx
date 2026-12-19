@@ -12,7 +12,8 @@ export const Steps: FC = () => {
     <div className="flex flex-col">
       {stepCategories.map((stepCategory, index) => (
         <StepGroup
-          key={stepCategory.name}
+          // Groups have no id, and unnamed groups share the name "": the first step's id tells them apart
+          key={stepCategory.steps[0]?.id ?? `empty-${stepCategory.name}`}
           stepCategory={stepCategory}
           offset={offsets[index]}
         />

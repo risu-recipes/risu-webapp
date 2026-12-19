@@ -31,6 +31,12 @@ describe("describeNotification", () => {
     expect(describeNotification(accepted)).toMatchObject({ values: { name: "Anna" }, actions: ["delete"] });
   });
 
+  it("tells a sign-up invite from a household invite", () => {
+    expect(describeNotification(accepted).textKey).toBe("text.invite_accepted.instance");
+    const joined: Notification = { ...base, kind: "invite_accepted", data: { via: "household", userName: "Anna", householdName: "Home" } };
+    expect(describeNotification(joined)).toMatchObject({ textKey: "text.invite_accepted.household", values: { name: "Anna", household: "Home" } });
+  });
+
   it("names the reason of a new report as a key to translate, without a person", () => {
     expect(describeNotification(reportNew)).toMatchObject({
       textKey: "text.report_new",

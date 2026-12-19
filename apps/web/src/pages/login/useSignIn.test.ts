@@ -24,7 +24,7 @@ describe("useSignIn", () => {
     mocks.signInWithProvider.mockRejectedValue(new Error("redirect failed"));
     const { result } = renderHook(() => useSignIn());
     await act(() => result.current.signInWithOidc({ id: "authentik", name: "Authentik" }));
-    expect(result.current.error).toBe("Failed to sign in with Authentik");
+    expect(result.current.error).toBe("Failed to log in with Authentik");
     expect(result.current.isLoading).toBe(false);
   });
 });

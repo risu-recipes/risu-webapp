@@ -13,10 +13,12 @@ export function fullDayLabel(date: string): string {
   return format(date, { weekday: "short", day: "numeric", month: "short" });
 }
 
-/** "15 – 21 Dec", or "28 Dec – 3 Jan" when the range spans two months */
+/** "15 – 21 Dec" ("15.–21. Dez." in German), or "28 Dec – 3 Jan" when the range spans two months */
 export function rangeLabel(from: string, to: string): string {
-  const spansMonths = from.slice(0, 7) !== to.slice(0, 7);
-  return `${format(from, spansMonths ? { day: "numeric", month: "short" } : { day: "numeric" })} – ${format(to, { day: "numeric", month: "short" })}`;
+  const options: Intl.DateTimeFormatOptions = { timeZone: "UTC", day: "numeric", month: "short" };
+  // Across a new year formatRange would add both years, which is too long for the header
+  if (from.slice(0, 4) !== to.slice(0, 4)) return `${format(from, options)} – ${format(to, options)}`;
+  return new Intl.DateTimeFormat(intlLocale(), options).formatRange(new Date(`${from}T00:00:00Z`), new Date(`${to}T00:00:00Z`));
 }
 
 /** "December", with the year when it is not the one of `today` */

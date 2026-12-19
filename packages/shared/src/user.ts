@@ -8,6 +8,11 @@ import { usernameSchema } from "./username";
 
 export const userRoles = ["admin", "user"] as const;
 
+/** Password length, for every place a password is set (sign-up, setup, reset, the reset-admin CLI) */
+export const minPasswordLength = 8;
+export const maxPasswordLength = 128;
+export const passwordSchema = z.string().min(minPasswordLength).max(maxPasswordLength);
+
 /** Id of the reserved account that public recipes of deleted users move to; it has no profile */
 export const deletedUserId = "deleted-user";
 

@@ -303,6 +303,18 @@ describe("what a viewer sees", () => {
     expect((await call(fan, `/collections/${empty.id}`)).status).toBe(200);
   });
 
+  it("narrows the public collections by part of the name, any case, with LIKE characters taken literally", async () => {
+    const { owner, fan } = await setup();
+    for (const name of ["Weeknight dinners", "Sunday baking", "100% vegan", "Week_end"]) {
+      await filledCollection(owner, name);
+    }
+    const names = async (q: string) => ((await jsonOf(await call(fan, `/collections/public?q=${encodeURIComponent(q)}`))) as Page<CollectionSummary>).items.map((item) => item.name).toSorted();
+    expect(await names("WEEK")).toEqual(["Week_end", "Weeknight dinners"]);
+    expect(await names("%")).toEqual(["100% vegan"]);
+    expect(await names("k_")).toEqual(["Week_end"]);
+    expect(await names("  ")).toHaveLength(4);
+  });
+
   it("keeps private collections to the owner", async () => {
     const { owner, fan } = await setup();
     const collection = await createCollection(owner);

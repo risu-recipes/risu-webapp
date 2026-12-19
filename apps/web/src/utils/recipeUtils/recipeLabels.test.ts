@@ -28,9 +28,9 @@ describe("formatDuration", () => {
     expect(formatDuration(35 * 60)).toBe("35 min");
   });
 
-  it("rounds to the nearest minute", () => {
-    expect(formatDuration(29)).toBe("0 min");
-    expect(formatDuration(30)).toBe("1 min");
+  it("rounds to the nearest minute, but a short time is never 0 min", () => {
+    expect(formatDuration(29)).toBe("1 min");
+    expect(formatDuration(90)).toBe("2 min");
   });
 
   it("switches to hours at 60 minutes, rounding first", () => {
@@ -57,6 +57,16 @@ describe("formatRating", () => {
 });
 
 describe("formatRecipeMeta", () => {
+  it("leaves out times and the difficulty that are not filled in", () => {
+    expect(formatRecipeMeta({ prepTime: 0, cookingTime: 0, difficulty: 0, rating: 0 })).toEqual({
+      prep: undefined,
+      cook: undefined,
+      total: undefined,
+      level: undefined,
+      rating: undefined,
+    });
+  });
+
   it("formats every part, with the total as prep plus cooking time", () => {
     expect(
       formatRecipeMeta({ prepTime: 20 * 60, cookingTime: 100 * 60, difficulty: 3, rating: 4.5 })

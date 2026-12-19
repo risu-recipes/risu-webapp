@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "bun:test";
 import { createApp } from "../../app";
+import { createTestUser, request } from "../../test/authHelpers";
 import { createTestContext } from "../../test/createTestContext";
 import { operationIdOf } from "./buildDocument";
 import { routeKey } from "./routeDoc";
@@ -52,5 +53,30 @@ describe("route registry", () => {
 
   it("only documents routes under /api/v1", () => {
     expect(routeRegistry.filter((route) => !route.path.startsWith("/api/v1/"))).toEqual([]);
+  });
+
+  it("keeps visitors out of session routes and plain users out of admin routes, as each entry says", async () => {
+    test = createTestContext({ RISU_DEFAULTS_PUBLIC_CONTENT: "true", RISU_WEBHOOKS_ENABLED: "true" });
+    const app = createApp(test.ctx);
+    // The first user is the admin, so the second one is a plain user
+    await createTestUser(test.ctx);
+    const user = await createTestUser(test.ctx);
+    const mismatches: string[] = [];
+    for (const route of routeRegistry.filter((entry) => entry.auth === "session" || entry.auth === "admin")) {
+      const path = route.path.replace(/:\w+/g, "x1");
+      const body = ["POST", "PUT", "PATCH"].includes(route.method) && route.body !== "image" ? {} : undefined;
+      const visitor = await request(app, path, { method: route.method, body });
+      // A missing route (404) keeps visitors out as well
+      if (visitor.status !== 401 && visitor.status !== 404) {
+        mismatches.push(`${routeKey(route.method, route.path)}: visitor got ${visitor.status}`);
+      }
+      if (route.auth === "admin") {
+        const plain = await request(app, path, { method: route.method, body, cookie: user.cookie });
+        if (plain.status !== 403) {
+          mismatches.push(`${routeKey(route.method, route.path)}: user got ${plain.status}`);
+        }
+      }
+    }
+    expect(mismatches).toEqual([]);
   });
 });

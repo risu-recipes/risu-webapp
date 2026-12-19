@@ -57,9 +57,7 @@ export const MoveSheet: FC<MoveSheetProps> = ({ entry, slots, entries, range, is
         {outcome === "unknown" && <p className="hint">{t("moveSheet.maybeSwapHint")}</p>}
       </ResponsiveDialog.Body>
       <ResponsiveDialog.Footer>
-        <Button variant="ghost" onPress={onClose}>
-          {t("common:actions.cancel")}
-        </Button>
+        <ResponsiveDialog.Cancel onPress={onClose} />
         <Button variant="primary" isDisabled={!isValid || outcome === "same"} isPending={isPending} onPress={() => void handleMove()}>
           {t(outcome === "swap" ? "moveSheet.swap" : "moveSheet.move")}
         </Button>

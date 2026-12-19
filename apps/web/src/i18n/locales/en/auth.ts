@@ -18,8 +18,8 @@ const auth = {
     adminReset: "Forgot your password? Ask your admin for a reset link.",
     registerLink: "No account? <goto>Create one</goto>",
     inviteOnly: "No account? Registration is invite only",
-    registrationClosed: "Registration is closed on this instance",
-    passwordLoginOff: "Password login is turned off on this instance",
+    registrationClosed: "Registration is closed on this server",
+    passwordLoginOff: "Password login is turned off on this server",
   },
   banned: {
     title: "Your account is suspended",
@@ -32,7 +32,7 @@ const auth = {
   },
   register: {
     title: "Create your account",
-    openText: "Registration is open on this instance.",
+    openText: "Registration is open on this server.",
     inviteTitle: "You are invited to {{name}}",
     inviteText: "Create your account to join.",
     emailLocked: "Set by the invite, can't be changed.",
@@ -43,11 +43,11 @@ const auth = {
   },
   registrationClosed: {
     title: "Registration is closed",
-    inviteOnly: "Registration is invite only on this instance. Ask the admin for an invite.",
-    closed: "Registration is closed on this instance. Nobody new can join right now.",
+    inviteOnly: "Registration is invite only on this server. Ask the admin for an invite.",
+    closed: "Registration is closed on this server. Nobody new can join right now.",
   },
   linkExpired: {
-    title: "This link has expired",
+    title: "This link has expired or was already used",
     invite: "Invite links work once and expire. Ask your admin for a new invite.",
     reset: "Password reset links work once and expire. Request a new one.",
     newResetLink: "Request a new reset link",
@@ -67,7 +67,7 @@ const auth = {
     text: "Enter your email and we will send you a link to reset it.",
     submit: "Send reset link",
     failed: "The reset link could not be sent",
-    noEmailTitle: "This instance can't send email",
+    noEmailTitle: "This server can't send email",
     noEmailText: "Ask your admin for a reset link. They can create one for your account and send it to you.",
     noEmailLink: "Open the link to choose a new password.",
     sentTitle: "Check your inbox",
@@ -84,15 +84,15 @@ const auth = {
     done: "Password changed. Log in with your new password.",
   },
   setup: {
-    title: "Welcome. Let's set up your instance",
+    title: "Welcome. Let's set up $t(common:appName)",
     text: "Nobody has an account yet. Create the first one to get started.",
-    oidcText: "Nobody has an account yet. Sign in with a provider to set up: the first account becomes the admin.",
-    instanceName: "Instance name",
+    oidcText: "Nobody has an account yet. Log in with a provider to set up: the first account becomes the admin.",
+    instanceName: "Name of your server",
     defaultLanguage: "Default language",
     firstAdmin: "First admin account",
     adminNote: "This account becomes the admin. You can invite others and change settings later.",
-    submit: "Create instance",
-    failed: "Could not set up the instance",
+    submit: "Set up $t(common:appName)",
+    failed: "Could not set up $t(common:appName)",
   },
   oidcErrors: {
     accountNotLinked: "This email already has an account. Log in with your password, then connect the provider in your settings.",
@@ -104,8 +104,8 @@ const auth = {
     failed: "The login through the provider failed. Try again.",
   },
   errors: {
-    signInFailed: "Failed to sign in",
-    providerFailed: "Failed to sign in with {{name}}",
+    signInFailed: "Failed to log in",
+    providerFailed: "Failed to log in with {{name}}",
     /** What the server answered, by meaning. */
     wrongPassword: "Wrong password",
     invalidCredential: "Wrong email or password",
@@ -121,6 +121,7 @@ const auth = {
     registrationRestricted: "Registration is closed, or you need a valid invite to sign up",
     linkExpired: "This link has expired or was already used",
     twoFactorExpired: "This sign-in timed out. Log in again.",
+    sessionEnded: "You were logged out. Log in again to see your recipes.",
     sessionMissing: "You were signed in, but the session could not be read. Check that cookies are allowed and try again.",
   },
 };

@@ -13,14 +13,15 @@ test("set up the instance, cook up a recipe and shop for it", async ({ page }, t
   await test.step("a fresh instance leads to the setup", async () => {
     await page.goto("/");
     await expect(page).toHaveURL(/\/setup$/);
-    await expect(page.getByRole("heading", { name: /set up your instance/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /set up Risu/ })).toBeVisible();
   });
 
   await test.step("the first account becomes the administrator and is signed in", async () => {
     await page.getByLabel("Name", { exact: true }).fill(admin.name);
     await page.getByLabel("Email").fill(admin.email);
     await page.getByLabel("Password", { exact: true }).fill(admin.password);
-    await page.getByRole("button", { name: "Create instance" }).click();
+    await page.getByLabel("Repeat password").fill(admin.password);
+    await page.getByRole("button", { name: "Set up Risu" }).click();
     await expect(page).toHaveURL(/\/$/);
     await expect(page.getByRole("searchbox", { name: "Search recipes" })).toBeVisible();
   });

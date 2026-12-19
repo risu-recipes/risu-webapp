@@ -206,6 +206,47 @@ describe("search", () => {
     }
   });
 
+  it("follows edits and deletes", async () => {
+    const { anna } = await setup();
+    const recipe = await createRecipe(anna, "Pancakes", "public", { ingredients: ["Flour"] });
+    await update(anna, recipe, { title: "Waffles", ingredientCategories: [{ name: "", ingredients: [{ id: "i0", name: "Buttermilk", amount: 1, unit: "l" }] }] });
+    expect(titles(await discover(anna, "?q=pancakes"))).toEqual([]);
+    expect(titles(await discover(anna, "?q=flour"))).toEqual([]);
+    expect(titles(await discover(anna, "?q=waffles"))).toEqual(["Waffles"]);
+    expect(titles(await discover(anna, "?q=buttermilk"))).toEqual(["Waffles"]);
+    expect((await call(anna, `/recipes/${recipe.id}`, "DELETE")).status).toBe(204);
+    expect(titles(await discover(anna, "?q=waffles"))).toEqual([]);
+    expect(test.ctx.db.$client.query("SELECT count(*) AS n FROM recipe_search").get()).toEqual({ n: 0 });
+  });
+
+  it("treats an emoji or symbol-only search like no search, without an error", async () => {
+    const { anna } = await setup();
+    await createRecipe(anna, "Soup");
+    for (const q of ["🍲", "…", "€€"]) {
+      const response = await call(anna, `/discover?q=${encodeURIComponent(q)}`);
+      expect(response.status).toBe(200);
+      expect(titles(await jsonOf(response))).toEqual(["Soup"]);
+    }
+  });
+
+  it("works in the own library, private and household recipes and saved ones included, without stubs", async () => {
+    const { anna, leo } = await setup();
+    await createRecipe(anna, "Secret soup", "private");
+    await createRecipe(anna, "Family soup", "household");
+    await createRecipe(anna, "Bread", "private");
+    const saved = await createRecipe(leo, "Leo's soup");
+    const gone = await createRecipe(leo, "Lost soup");
+    await call(anna, `/recipes/${saved.id}/save`, "PUT");
+    await call(anna, `/recipes/${gone.id}/save`, "PUT");
+    await call(leo, `/recipes/${gone.id}`, "DELETE");
+    const library = async (query: string) => (await jsonOf(await call(anna, `/recipes${query}`))) as Page<RecipeSummary>;
+    expect(titles(await library("?scope=all&q=soup")).toSorted()).toEqual(["Family soup", "Leo's soup", "Secret soup"]);
+    expect(titles(await library("?scope=all&q=soup&sort=relevance")).toSorted()).toEqual(["Family soup", "Leo's soup", "Secret soup"]);
+    expect(titles(await library("?scope=mine&q=soup")).toSorted()).toEqual(["Family soup", "Secret soup"]);
+    // Without a search the stub of the deleted saved recipe is listed
+    expect(titles(await library("?scope=all"))).toContain("Lost soup");
+  });
+
   it("takes any input safely", async () => {
     const { anna } = await setup();
     await createRecipe(anna, "Soup");

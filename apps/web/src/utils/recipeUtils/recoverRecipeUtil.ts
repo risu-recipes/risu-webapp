@@ -5,11 +5,15 @@ import { elapsedTimeString } from "../timeUtils";
 import { normalizeIngredientRefs } from "./normalizeIngredientRefs";
 import { normalizeSources } from "./normalizeSources";
 
-const RecoverRecipeKey = "RecentRecipe";
+/** Backups are kept per account, so a second account on the device never sees them */
+const backupKeyPrefix = "RecentRecipe";
+const backupKey = (userId: string) => `${backupKeyPrefix}:${userId}`;
 const MAX_SIZE = 5;
 
 export interface BackupRecipe {
   id: string;
+  /** The saved recipe the draft is an edit of; null for a new recipe */
+  recipeId: string | null;
   recipe: RecipeDraft;
   timestamp: number;
 }
@@ -20,17 +24,16 @@ export interface BackupSummary {
   timestamp: number;
 }
 
-/** The stored backups; corrupt or unreadable storage counts as no backups. */
-function readBackups(): BackupRecipe[] {
+/** The stored backups of the account; corrupt or unreadable storage counts as no backups. */
+function readBackups(userId: string): BackupRecipe[] {
   try {
-    const parsed: unknown = JSON.parse(
-      localStorage.getItem(RecoverRecipeKey) ?? "[]"
-    );
+    const parsed: unknown = JSON.parse(localStorage.getItem(backupKey(userId)) ?? "[]");
     if (!Array.isArray(parsed)) return [];
     return parsed.filter(
       (b): b is BackupRecipe =>
         typeof b?.id === "string" &&
         typeof b.timestamp === "number" &&
+        (typeof b.recipeId === "string" || b.recipeId === null) &&
         typeof b.recipe === "object" &&
         b.recipe !== null
     );
@@ -39,20 +42,24 @@ function readBackups(): BackupRecipe[] {
   }
 }
 
-/** Adds a backup; one with the same title is replaced, only the newest `MAX_SIZE` stay. */
+/**
+ * Adds a backup: one per saved recipe, and one per title among new recipes; only the newest `MAX_SIZE` stay.
+ */
 export function upsertBackup(
   backups: BackupRecipe[],
   recipe: RecipeDraft,
+  recipeId: string | null,
   id: string,
   now: number
 ): BackupRecipe[] {
-  const others = backups.filter((b) => b.recipe.title !== recipe.title);
-  return [...others, { id, recipe, timestamp: now }].slice(-MAX_SIZE);
+  const others = backups.filter((b) => (recipeId ? b.recipeId !== recipeId : b.recipeId !== null || b.recipe.title !== recipe.title));
+  return [...others, { id, recipeId, recipe, timestamp: now }].slice(-MAX_SIZE);
 }
 
-/** Summaries of the backups, newest first. */
-export function listBackups(backups: BackupRecipe[]): BackupSummary[] {
+/** Summaries of the backups that fit the editor (the same saved recipe, or new ones), newest first. */
+export function listBackups(backups: BackupRecipe[], recipeId: string | null): BackupSummary[] {
   return backups
+    .filter((b) => b.recipeId === recipeId)
     .map((b) => ({ id: b.id, title: b.recipe.title, timestamp: b.timestamp }))
     .sort((a, b) => b.timestamp - a.timestamp);
 }
@@ -66,17 +73,24 @@ export function formatBackupLabel(
   return i18n.t("editor:restore.backupLabel", { title: backup.title, elapsed });
 }
 
-export function getBackupedRecipes(): BackupSummary[] {
-  return listBackups(readBackups());
+export function getBackupedRecipes(userId: string, recipeId: string | null): BackupSummary[] {
+  return listBackups(readBackups(userId), recipeId);
 }
 
-export function recoverRecipe(id: string): RecipeDraft | undefined {
-  return readBackups().find((b) => b.id === id)?.recipe;
+export function recoverRecipe(userId: string, id: string): RecipeDraft | undefined {
+  return readBackups(userId).find((b) => b.id === id)?.recipe;
 }
 
-export function backupRecipe(recipe: RecipeDraft) {
-  const backups = upsertBackup(readBackups(), recipe, generateId(), Date.now());
-  localStorage.setItem(RecoverRecipeKey, JSON.stringify(backups));
+export function backupRecipe(userId: string, recipeId: string | null, recipe: RecipeDraft) {
+  const backups = upsertBackup(readBackups(userId), recipe, recipeId, generateId(), Date.now());
+  localStorage.setItem(backupKey(userId), JSON.stringify(backups));
+}
+
+/** Drops every backup on this device, of every account (and the unscoped ones of older versions); for sign-out */
+export function clearRecipeBackups() {
+  for (const key of Object.keys(localStorage)) {
+    if (key === backupKeyPrefix || key.startsWith(`${backupKeyPrefix}:`)) localStorage.removeItem(key);
+  }
 }
 
 /**

@@ -21,6 +21,26 @@ not covered here, for code as well as infrastructure.
   styled the same way twice becomes a global rule or a shared component.
 - Use the theme colors (`bg-surface`, `text-muted`, `text-accent`, ...), never hex values in
   components.
+- A row in a list card that leads somewhere (settings, admin, a sheet's menu) is a
+  `SettingsRow` (`components/settingsRow`) inside a `ListBox`: icon, title, optional
+  description, an optional `end` (a count, a chip) and the chevron. A row that opens a page gets
+  `href` (it is a link then: address on hover, new tab), one that acts here gets `onPress`. A row
+  of another kind that also leads somewhere draws its chevron with the `.list-chevron` class.
+- Every page has one `h1` with its name. `AppShell` names the browser tab after it and moves
+  focus to it after a change of page, so don't set `document.title` or move focus on arrival
+  yourself.
+- A paged list ends with the `Pager` (`components/pager`); it hides itself on a single page.
+- Every back button goes back the same way, through `useBack(parent)` (`PageHeader` and `SubPage`
+  use it, with `backTo` as the parent): to the previous page when the app has one, so its search
+  and filters stay, else to the logical parent (home by default). Don't navigate to a fixed path.
+- Dialog and sheet footers dismiss with `ResponsiveDialog.Cancel` (tertiary, "Cancel"). Buttons
+  in a footer or a page's `ActionFooter` get their size from `global.css`; don't pass `size`.
+- A link inside running text uses the `.text-link` class. Status chips are `size="sm"
+  variant="soft"` with a colour; tags (webhook events, step ingredients) are `size="sm"
+  variant="secondary"`. A heading over a group of controls, on a page or in a sheet, is a
+  `.section-label`.
+- Who can see a recipe or collection is shown with the `VisibilityBadge`
+  (`components/visibilityBadge`): a lock for private, a house for household, a globe for public.
 - The design canvas is the target; its shared parts (button sizes, segmented control,
   danger styles, stepper, recipe card, list rows, sheet) map to one component or global rule
   each.
@@ -43,6 +63,16 @@ directly in a page.
 - A button that is working gets `isPending`; a global rule in `global.css` shows the same
   small spinner before its label (in place of the icon on icon-only buttons), and React
   Aria tells screen readers. Do not put a spinner inside a button by hand.
+
+## Errors
+
+- A page that throws while showing ends in `RouteError` (`components/routeError`), the
+  `errorElement` around every route: the translated error screen with "Try again" inside the
+  app's frame, or "Reload" when the page's code of an older release is gone.
+- In a form, a server error that belongs to a field shows only at that field (and clears when the
+  field is edited, or the form cannot be sent again); any other error is a toast only. A change
+  that needs a recent login offers "Log in again" (`utils/auth/reauth`). The account dialogs get
+  this from `useAccountUpdate`.
 
 ## Components
 
@@ -101,6 +131,9 @@ directly in a page.
   component translates.
 - Numbers and units go through one formatter (German uses a decimal comma).
 - A test fails when a key or placeholder exists in one language but not the other.
+- Only English is in the main bundle; another language loads the first time it is used
+  (`LOCALE_LOADERS` in `i18n/i18n.ts`), and the app renders once the start language is there.
+  A test that switches language awaits `i18n.changeLanguage`.
 
 ## Comments and writing
 

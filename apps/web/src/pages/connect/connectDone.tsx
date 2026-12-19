@@ -1,6 +1,6 @@
 import type { ConsentResult } from "@risu/shared/mcpAccess";
 import type { FC } from "react";
-import { Card, linkVariants } from "@heroui/react";
+import { Card } from "@heroui/react";
 import { Check } from "lucide-react";
 import { useEffect } from "react";
 import { Trans, useTranslation } from "react-i18next";
@@ -40,7 +40,7 @@ export const ConnectDone: FC<ConnectDoneProps> = ({ result }) => {
       )}
       footer={(
         <p>
-          <Trans t={t} i18nKey="connect.doneSettings" components={{ goto: <Link to="/settings/mcp" className={linkVariants().base()} /> }} />
+          <Trans t={t} i18nKey="connect.doneSettings" components={{ goto: <Link to="/settings/mcp" className="text-link" /> }} />
         </p>
       )}
     >

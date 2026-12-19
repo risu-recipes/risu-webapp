@@ -7,8 +7,8 @@ import { publicRequests, recipes, savedRecipes, user as userTable } from "../../
 import { deletedUserId } from "../auth/deletedUser";
 import { CodedHttpException, RateLimitedException } from "../http/errors";
 import { notify } from "../notifications/notify";
-import { ownerOf } from "../users/owners";
-import { canRead } from "./permissions";
+import { ownerColumns, ownerOrFallback } from "../users/owners";
+import { readerFor } from "./permissions";
 import { setUserRecipeLabels } from "./recipeLinks";
 import { findRecipeRow, readableRow } from "./recipeRows";
 
@@ -87,14 +87,21 @@ export function saversOf(db: Db, recipeId: string): string[] {
   return db.select({ userId: savedRecipes.userId }).from(savedRecipes).where(eq(savedRecipes.recipeId, recipeId)).all().map((row) => row.userId);
 }
 
-/** Whether a saved entry still leads to a recipe the user can open */
-function isAvailable(ctx: Ctx, userId: string, entry: SavedRecipeRow): RecipeRow | null {
-  const row = findRecipeRow(ctx.db, entry.recipeId);
-  return row && row.visibility === "public" && row.ownerId !== userId && canRead(ctx, { id: userId }, row) ? row : null;
+/** The recipes that saved entries still lead to and the user can open, by id, in two queries */
+function availableRows(ctx: Ctx, userId: string, entries: SavedRecipeRow[]): Map<string, RecipeRow> {
+  if (entries.length === 0) {
+    return new Map();
+  }
+  const canRead = readerFor(ctx, { id: userId });
+  const rows = ctx.db.select().from(recipes).where(inArray(recipes.id, entries.map((entry) => entry.recipeId))).all();
+  return new Map(rows.filter((row) => row.visibility === "public" && row.ownerId !== userId && canRead(row)).map((row) => [row.id, row]));
 }
 
-function ownerOfEntry(db: Db, entry: SavedRecipeRow): RecipeOwner {
-  return ownerOf(db, entry.ownerId, entry.ownerName);
+/** The owner of each entry as others see them (see `ownerOf`), in one query */
+function ownersOfEntries(db: Db, entries: SavedRecipeRow[]): (entry: SavedRecipeRow) => RecipeOwner {
+  const ids = [...new Set(entries.map((entry) => entry.ownerId))];
+  const rows = new Map((ids.length === 0 ? [] : db.select(ownerColumns).from(userTable).where(inArray(userTable.id, ids)).all()).map((row) => [row.id, row]));
+  return (entry) => ownerOrFallback(rows.get(entry.ownerId), entry.ownerId, entry.ownerName);
 }
 
 function entriesOf(db: Db, userId: string): SavedRecipeRow[] {
@@ -106,12 +113,15 @@ export function listSaved(ctx: Ctx, userId: string): SavedRecipe[] {
   for (const request of ctx.db.select().from(publicRequests).where(eq(publicRequests.userId, userId)).orderBy(asc(publicRequests.requestedAt)).all()) {
     requests.set(request.recipeId, request.requestedAt);
   }
-  return entriesOf(ctx.db, userId).map((entry) => {
-    const live = isAvailable(ctx, userId, entry);
+  const entries = entriesOf(ctx.db, userId);
+  const available = availableRows(ctx, userId, entries);
+  const ownerOfEntry = ownersOfEntries(ctx.db, entries);
+  return entries.map((entry) => {
+    const live = available.get(entry.recipeId) ?? null;
     return {
       recipeId: entry.recipeId,
       title: live?.title ?? entry.title,
-      owner: ownerOfEntry(ctx.db, entry),
+      owner: ownerOfEntry(entry),
       available: live !== null,
       savedAt: entry.savedAt.toISOString(),
       requestedAt: requests.get(entry.recipeId)?.toISOString() ?? null,
@@ -122,17 +132,22 @@ export function listSaved(ctx: Ctx, userId: string): SavedRecipe[] {
 
 /** Ids of the recipes the user saved that they can still open */
 export function availableSavedIds(ctx: Ctx, userId: string): string[] {
-  return entriesOf(ctx.db, userId).filter((entry) => isAvailable(ctx, userId, entry)).map((entry) => entry.recipeId);
+  const entries = entriesOf(ctx.db, userId);
+  const available = availableRows(ctx, userId, entries);
+  return entries.filter((entry) => available.has(entry.recipeId)).map((entry) => entry.recipeId);
 }
 
 /** Saved entries that no longer lead to a recipe, newest first */
 export function stubsFor(ctx: Ctx, userId: string): RecipeStub[] {
-  return entriesOf(ctx.db, userId)
-    .filter((entry) => !isAvailable(ctx, userId, entry))
+  const entries = entriesOf(ctx.db, userId);
+  const available = availableRows(ctx, userId, entries);
+  const ownerOfEntry = ownersOfEntries(ctx.db, entries);
+  return entries
+    .filter((entry) => !available.has(entry.recipeId))
     .map((entry) => ({
       id: entry.recipeId,
       title: entry.title,
-      owner: ownerOfEntry(ctx.db, entry),
+      owner: ownerOfEntry(entry),
       available: false as const,
       savedAt: entry.savedAt.toISOString(),
       deletedAt: entry.recipeDeletedAt?.toISOString() ?? null,
@@ -151,12 +166,17 @@ function notifyPublicRequest(ctx: Ctx, request: { requesterId: string; ownerId: 
  */
 export function requestPublic(ctx: Ctx, viewer: { id: string }, recipeId: string, now = new Date()): { requestedAt: string } {
   const entry = ctx.db.select().from(savedRecipes).where(and(eq(savedRecipes.userId, viewer.id), eq(savedRecipes.recipeId, recipeId))).get();
+  const recipe = findRecipeRow(ctx.db, recipeId);
   // A deleted recipe cannot come back, so there is nothing to ask for
-  if (!entry || entry.recipeDeletedAt || !findRecipeRow(ctx.db, recipeId)) {
+  if (!entry || entry.recipeDeletedAt || !recipe) {
     throw new CodedHttpException(404, "not_found", "Saved recipe not found");
   }
-  if (isAvailable(ctx, viewer.id, entry)) {
+  if (availableRows(ctx, viewer.id, [entry]).size > 0) {
     throw new CodedHttpException(409, "conflict", "This recipe is still available");
+  }
+  // Still public, only hidden while its owner is suspended: making it public changes nothing
+  if (recipe.visibility === "public") {
+    throw new CodedHttpException(409, "conflict", "This recipe is public; it is hidden while its owner's account is suspended");
   }
   const recent = ctx.db
     .select({ requestedAt: publicRequests.requestedAt })

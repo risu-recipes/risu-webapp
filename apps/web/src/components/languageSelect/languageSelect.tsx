@@ -2,7 +2,7 @@ import type { FC, Key } from "react";
 import type { Language } from "../../i18n/languages";
 import { Label, ListBox, Select } from "@heroui/react";
 import { useTranslation } from "react-i18next";
-import { currentLanguage } from "../../i18n/i18n";
+import { chooseLanguage, currentLanguage } from "../../i18n/i18n";
 import { LANGUAGE_IDS, LANGUAGES } from "../../i18n/languages";
 
 interface LanguageSelectProps {
@@ -15,7 +15,7 @@ interface LanguageSelectProps {
 
 /** The app language by default; kept on this device and used instead of the browser's. */
 export const LanguageSelect: FC<LanguageSelectProps> = ({ className, choice, onChanged }) => {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   return (
     <Select
       className={className}
@@ -26,7 +26,7 @@ export const LanguageSelect: FC<LanguageSelectProps> = ({ className, choice, onC
         if (choice) {
           choice.onChange(String(key));
         } else {
-          void i18n.changeLanguage(String(key));
+          void chooseLanguage(String(key));
           onChanged?.(String(key) as Language);
         }
       }}

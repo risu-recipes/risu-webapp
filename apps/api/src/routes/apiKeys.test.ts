@@ -1,5 +1,5 @@
 import type { ApiKey, ApiKeyScope, CreatedApiKey } from "@risu/shared/apiKey";
-import { apiKeyScopes, isAdminScope } from "@risu/shared/apiKey";
+import { apiKeyScopes, isAdminScope, maxApiKeysPerUser } from "@risu/shared/apiKey";
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { eq } from "drizzle-orm";
 import { createApp } from "../app";
@@ -58,6 +58,16 @@ describe("managing keys", () => {
     const text = JSON.stringify(await jsonOf(listed));
     expect(text).toContain(created.key.id);
     expect(text).not.toContain(created.secret);
+  });
+
+  it("allows a limited number of keys per user", async () => {
+    const { alice, admin } = await setup();
+    for (let index = 0; index < maxApiKeysPerUser; index++) {
+      createApiKey(test.ctx.db, alice.id, { name: `Key ${index}`, scopes: ["recipes:read"] });
+    }
+    const response = await request(app, "/api/v1/api-keys", { body: { name: "One more", scopes: ["recipes:read"] }, cookie: alice.cookie });
+    expect(response.status).toBe(409);
+    await createKey(admin);
   });
 
   it("stores a hash, not the secret", async () => {

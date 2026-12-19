@@ -5,7 +5,6 @@ import { act, renderHook } from "@testing-library/react";
 import { MemoryRouter, useLocation, useNavigate } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { makeCategory, makeOverview } from "../../../test/recipeFixtures";
-import { RecipeSortTypes } from "../../../utils/recipeUtils/sortUtils";
 import { useRecipeFilter } from "./useRecipeFilter";
 
 const recipe = (id: string, patch: Partial<RecipeOverview> = {}): RecipeOverview => makeOverview({ id, title: id, ...patch });
@@ -50,7 +49,7 @@ describe("useRecipeFilter", () => {
   it("takes filter, sort and search text from the URL", () => {
     const { result } = renderFilter("/?q=cake&categories=c1&sort=title&order=asc");
     expect(result.current.filter.filter).toMatchObject({ search: "cake", categories: ["c1"] });
-    expect(result.current.filter.sort).toEqual({ type: RecipeSortTypes.title, direction: true });
+    expect(result.current.filter.sort).toEqual({ type: "title", direction: true });
     expect(result.current.filter.searchText).toBe("cake");
     expect(titles(result.current.filter.result)).toEqual(["Banana cake"]);
   });
@@ -144,7 +143,7 @@ describe("useRecipeFilter", () => {
   it("writes a sort change and keeps the filter", () => {
     const { result } = renderFilter("/?time=60");
     act(() =>
-      result.current.filter.setSort({ type: RecipeSortTypes.title, direction: true })
+      result.current.filter.setSort({ type: "title", direction: true })
     );
     expect(new URLSearchParams(result.current.search).toString()).toBe(
       "time=60&sort=title&order=asc"

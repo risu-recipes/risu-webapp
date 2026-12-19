@@ -1,7 +1,7 @@
 import type { PublicInstance } from "@risu/shared/instance";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes } from "react-router";
+import { Link, MemoryRouter, Route, Routes } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { testInstance } from "../../test/instanceFixtures";
 import { AppShell } from "./appShell";
@@ -14,16 +14,17 @@ const mocks = vi.hoisted(() => ({
 vi.mock("../../contexts/authContext", () => ({ useAuth: () => mocks.auth }));
 vi.mock("../../hooks/useInstance", () => ({ useInstance: () => ({ instance: mocks.instance, isLoading: false, isError: false }) }));
 vi.mock("../navigation/topNav", () => ({ TopNav: () => <nav>top nav</nav> }));
+vi.mock("../navigation/tabBar", () => ({ TabBar: () => <nav aria-label="Tab bar">tab bar</nav> }));
 
 const renderAt = (url: string) =>
   render(
     <MemoryRouter initialEntries={[url]}>
       <Routes>
         <Route element={<AppShell />}>
-          <Route path="/" element={<p>recipes</p>} />
+          <Route path="/" element={<><h1>Recipes</h1><Link to="/admin">to admin</Link></>} />
           <Route path="/discover" element={<p>discover</p>} />
           <Route path="/shopping-list" element={<p>shopping list</p>} />
-          <Route path="/admin" element={<p>admin page</p>} />
+          <Route path="/admin" element={<h1>Admin</h1>} />
           <Route path="/login" element={<p>login page</p>} />
           <Route path="/setup" element={<p>setup page</p>} />
           <Route path="/connect" element={<p>consent page</p>} />
@@ -48,7 +49,7 @@ describe("app shell guard", () => {
   it("starts someone signed in at the recipe list", () => {
     mocks.auth = { ...mocks.auth, user: { id: "u1" } };
     renderAt("/");
-    expect(screen.getByText("recipes")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Recipes" })).toBeTruthy();
   });
 
   it("sends a visitor from a page that needs an account to the login", () => {
@@ -99,13 +100,13 @@ describe("app shell guard", () => {
   it("opens the admin pages for an admin only", () => {
     mocks.auth = { ...mocks.auth, user: { id: "u1", role: "admin" }, isLoading: false, isBanned: false };
     renderAt("/admin");
-    expect(screen.getByText("admin page")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Admin" })).toBeTruthy();
   });
 
   it("sends a regular user from the admin pages to the start page", () => {
     mocks.auth = { ...mocks.auth, user: { id: "u1", role: "user" }, isLoading: false, isBanned: false };
     renderAt("/admin");
-    expect(screen.getByText("recipes")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Recipes" })).toBeTruthy();
   });
 
   it("keeps a banned account at the login", () => {
@@ -128,5 +129,37 @@ describe("app shell guard", () => {
     expect(screen.queryByText("discover")).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(mocks.auth.retry).toHaveBeenCalledTimes(1);
+  });
+
+  describe("frame", () => {
+    beforeEach(() => {
+      mocks.auth = { ...mocks.auth, user: { id: "u1", role: "admin" } };
+    });
+
+    it("puts the tab bar of a main page beside the page, not inside it", () => {
+      renderAt("/");
+      expect(screen.getByRole("main").contains(screen.getByRole("navigation", { name: "Tab bar" }))).toBe(false);
+    });
+
+    it("has no tab bar below the main pages", () => {
+      renderAt("/admin");
+      expect(screen.queryByRole("navigation", { name: "Tab bar" })).toBeNull();
+    });
+
+    it("offers a link that skips the navigation to the page", async () => {
+      renderAt("/");
+      await userEvent.click(screen.getByRole("link", { name: "Skip to content" }));
+      expect(document.activeElement).toBe(screen.getByRole("main"));
+    });
+
+    it("names the tab after the page, and moves focus to the heading of a new page", async () => {
+      renderAt("/");
+      await waitFor(() => expect(document.title).toBe("Recipes · Risu"));
+      // Not on the first page: focus stays where the browser put it
+      expect(document.activeElement).toBe(document.body);
+      await userEvent.click(screen.getByRole("link", { name: "to admin" }));
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Admin" })));
+      expect(document.title).toBe("Admin · Risu");
+    });
   });
 });

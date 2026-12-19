@@ -13,6 +13,7 @@ const notifications: Translation<typeof en> = {
   actionFailed: "Das hat nicht geklappt. Bitte versuche es noch einmal.",
   madePublic: "{{title}} ist wieder öffentlich",
   joined: "Du bist {{household}} beigetreten",
+  inviteGone: "Diese Einladung gilt nicht mehr.",
   empty: {
     title: "Keine Benachrichtigungen",
     text: "Wenn etwas deine Aufmerksamkeit braucht, erscheint es hier.",
@@ -27,7 +28,10 @@ const notifications: Translation<typeof en> = {
   text: {
     public_request: "<b>{{name}}</b> bittet dich, <recipe>{{title}}</recipe> wieder öffentlich zu machen",
     household_invite: "<b>{{name}}</b> hat dich in den Haushalt <b>{{household}}</b> eingeladen",
-    invite_accepted: "<b>{{name}}</b> hat deine Einladung angenommen",
+    invite_accepted: {
+      instance: "<b>{{name}}</b> hat sich mit deiner Einladung registriert",
+      household: "<b>{{name}}</b> ist deinem Haushalt <b>{{household}}</b> beigetreten",
+    },
     report_new: "Neue Meldung zu <b>{{title}}</b>: {{reason}}",
     report_resolved: {
       dismissed: "Wir haben deine Meldung zu <b>{{title}}</b> geprüft und nichts gefunden, was zu tun wäre.",
@@ -45,7 +49,7 @@ const notifications: Translation<typeof en> = {
   },
   settings: {
     title: "Benachrichtigungseinstellungen",
-    noEmailTitle: "E-Mail ist auf dieser Instanz nicht eingerichtet",
+    noEmailTitle: "E-Mail ist auf diesem Server nicht eingerichtet",
     noEmailText: "Bitte einen Admin, einen SMTP-Server hinzuzufügen. Bis dahin bekommst du Benachrichtigungen nur in der App.",
     switchesDisabled: "Die Schalter sind aus, solange E-Mail nicht eingerichtet ist.",
     saveFailed: "Diese Einstellung konnte nicht gespeichert werden",

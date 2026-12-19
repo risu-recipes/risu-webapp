@@ -12,6 +12,7 @@ describe("accountErrorMessage", () => {
     expect(accountErrorMessage(failure(404, "not_found"), "x")).toBe("This does not exist anymore. Reload and try again.");
     expect(accountErrorMessage(failure(409, "email_not_configured"), "x")).toBe("Email is not set up on this server.");
     expect(accountErrorMessage(failure(502, "email_failed"), "x")).toBe("The email could not be sent. Check the SMTP settings.");
+    expect(accountErrorMessage(failure(409, "registration_closed"), "x")).toContain("Registration is closed");
   });
 
   it("names a wrong password the same for our codes and Better Auth's", () => {
@@ -31,8 +32,8 @@ describe("deleteFailure", () => {
   it("tells the reasons apart", () => {
     expect(deleteFailure(failure(403, "wrong_password"))).toBe("wrongPassword");
     expect(deleteFailure(failure(403, "reauth_required"))).toBe("reauth");
-    expect(deleteFailure(failure(409, "last_admin"))).toBe("lastAdmin");
-    expect(deleteFailure(failure(500, "internal"))).toBe("other");
-    expect(deleteFailure(new Error("x"))).toBe("other");
+    expect(deleteFailure(failure(409, "last_admin"))).toBeNull();
+    expect(deleteFailure(failure(500, "internal"))).toBeNull();
+    expect(deleteFailure(new Error("x"))).toBeNull();
   });
 });

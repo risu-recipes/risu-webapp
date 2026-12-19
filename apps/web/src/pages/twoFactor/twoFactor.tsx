@@ -1,5 +1,5 @@
 import type { FC, FormEvent } from "react";
-import { Button, Input, InputOTP, Label, linkVariants, TextField } from "@heroui/react";
+import { Button, Input, InputOTP, Label, TextField } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router";
 import { AuthNotice } from "../../components/authNotice/authNotice";
@@ -24,7 +24,7 @@ export const TwoFactor: FC = () => {
       title={t("twoFactor.title")}
       text={isBackup ? t("twoFactor.backupText") : t("twoFactor.text")}
       footer={(
-        <Link to={loginPath(searchParams.get("returnTo"))} className={linkVariants().base()}>
+        <Link to={loginPath(searchParams.get("returnTo"))} className="text-link">
           {t("backToLogin")}
         </Link>
       )}

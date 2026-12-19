@@ -124,11 +124,12 @@ describe("discover", () => {
     expect(screen.queryByText("Summer salads")).toBeNull();
   });
 
-  it("offers more public collections when none of the loaded ones match the name", async () => {
-    mocks.listPublicCollections.mockResolvedValue(page([makeCollectionSummary({ id: "c7", name: "Summer salads", visibility: "public" })], 30));
+  it("searches public collections by name on the server, and says so when none match", async () => {
+    mocks.listPublicCollections.mockResolvedValue(page([]));
     renderDiscover("/discover?view=collections&q=soup");
     expect(await screen.findByRole("heading", { name: /soup/ })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Show more" })).toBeTruthy();
+    expect(mocks.listPublicCollections).toHaveBeenCalledWith(expect.objectContaining({ q: "soup", page: 1 }), expect.anything());
+    expect(screen.queryByRole("button", { name: "Show more" })).toBeNull();
   });
 
   it("is the start page of a visitor: app name, log in, no save buttons", async () => {

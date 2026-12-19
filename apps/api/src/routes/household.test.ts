@@ -169,7 +169,8 @@ describe("invites", () => {
 
   it("can be aimed at an email address", async () => {
     withMail();
-    const [, alice, bob, carol] = await users(4);
+    const [, alice, carol] = await users(3);
+    const bob = await createTestUser(test.ctx, { emailVerified: true });
     await createHousehold(alice);
     const sent = await invite(alice, { email: bob.email.toUpperCase() });
     expect((await jsonOf(await call(bob, "/invites/received"))).invites).toHaveLength(1);
@@ -178,9 +179,60 @@ describe("invites", () => {
     expect((await call(bob, `/invites/${sent.id}/accept`, "POST", { confirm: true })).status).toBe(200);
   });
 
+  it("aimed at an address without an account need that address verified by whoever signs up with it", async () => {
+    withMail();
+    const [, alice] = await users(2);
+    await createHousehold(alice);
+    const sent = await invite(alice, { email: "newcomer@example.com" });
+    const mallory = await createTestUser(test.ctx, { email: "newcomer@example.com" });
+    expect((await jsonOf(await call(mallory, "/invites/received"))).invites).toEqual([]);
+    // The person whose address it is learns what is missing; anyone else just gets "not found"
+    for (const response of [await call(mallory, `/invites/${sent.id}/accept`, "POST", { confirm: true }), await call(mallory, "/invites/accept", "POST", { token: sent.token, confirm: true }), await call(mallory, `/invites/lookup?token=${sent.token}`)]) {
+      expect(response.status).toBe(403);
+      expect((await jsonOf(response)).error).toBe("email_not_verified");
+    }
+    const carol = await createTestUser(test.ctx);
+    expect((await call(carol, "/invites/accept", "POST", { token: sent.token, confirm: true })).status).toBe(404);
+    test.ctx.db.update(userTable).set({ emailVerified: true }).where(eq(userTable.id, mallory.id)).run();
+    expect((await jsonOf(await call(mallory, "/invites/received"))).invites).toHaveLength(1);
+    expect((await call(mallory, `/invites/${sent.id}/accept`, "POST", { confirm: true })).status).toBe(200);
+  });
+
+  it("aimed at an address an unconfirmed account holds wait for whoever confirms it", async () => {
+    withMail();
+    const [, alice] = await users(2);
+    const mallory = await createTestUser(test.ctx, { email: "victim@example.com" });
+    await createHousehold(alice);
+    const sent = await invite(alice, { email: "victim@example.com" });
+    expect((await jsonOf(await call(mallory, "/invites/received"))).invites).toEqual([]);
+    expect((await call(mallory, `/invites/${sent.id}/accept`, "POST", { confirm: true })).status).toBe(403);
+    expect((await jsonOf(await request(app, "/api/v1/notifications", { cookie: mallory.cookie }))).items).toEqual([]);
+    test.ctx.db.update(userTable).set({ emailVerified: true }).where(eq(userTable.id, mallory.id)).run();
+    expect((await call(mallory, `/invites/${sent.id}/accept`, "POST", { confirm: true })).status).toBe(200);
+  });
+
+  it("by email answer the same whether the address has an account, an open invite or is a member's", async () => {
+    withMail();
+    const [, alice] = await users(2);
+    const bob = await createTestUser(test.ctx, { emailVerified: true });
+    const carol = await createTestUser(test.ctx, { emailVerified: true });
+    await createHousehold(alice);
+    await join(alice, carol);
+    for (const email of ["nobody@example.com", bob.email, carol.email]) {
+      expect((await call(alice, "/invites", "POST", { email })).status).toBe(201);
+      expect((await call(alice, "/invites", "POST", { email })).status).toBe(201);
+    }
+    // Bob hears about it once; Carol is not offered an invite to the household she is in
+    expect((await jsonOf(await request(app, "/api/v1/notifications", { cookie: bob.cookie }))).items).toHaveLength(1);
+    expect((await jsonOf(await call(bob, "/invites/received"))).invites).toHaveLength(2);
+    expect((await jsonOf(await call(carol, "/invites/received"))).invites).toEqual([]);
+    expect((await jsonOf(await request(app, "/api/v1/notifications", { cookie: carol.cookie }))).items).toEqual([]);
+  });
+
   it("aimed at a registered email stay with that account when the address moves", async () => {
     withMail();
-    const [, alice, bob, carol] = await users(4);
+    const [, alice, carol] = await users(3);
+    const bob = await createTestUser(test.ctx, { emailVerified: true });
     await createHousehold(alice);
     const bobEmail = bob.email;
     const sent = await invite(alice, { email: bobEmail });
@@ -632,6 +684,19 @@ describe("live events", () => {
     house.unsubscribe();
     bobs.unsubscribe();
     alices.unsubscribe();
+  });
+
+  it("go to the rest when a member or the manager deletes their account", async () => {
+    const [, alice, bob, carol] = await users(4);
+    const household = await createHousehold(alice);
+    await join(alice, bob);
+    await join(alice, carol);
+    const house = listen([householdTopic(household.id)]);
+    await deleteAccount(test.ctx, carol.id);
+    expect(house.events.map((event) => event.payload)).toEqual([{ resource: "household" }]);
+    await deleteAccount(test.ctx, alice.id);
+    expect(house.events).toHaveLength(2);
+    house.unsubscribe();
   });
 
   it("go to the leaver and the rest, and to the creator of a household", async () => {

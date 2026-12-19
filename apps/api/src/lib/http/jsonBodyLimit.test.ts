@@ -53,8 +53,30 @@ describe("JSON body limit on /api/v1", () => {
     expect(response.status).not.toBe(413);
   });
 
+  it("does not read a body of another content type as JSON, so a large one cannot get past the limit", async () => {
+    const response = await postSetup(JSON.stringify({ email: "admin@example.com", password: "correct horse battery" }), "application/x-anything");
+    expect(response.status).toBe(400);
+  });
+
   it("lets normal JSON bodies through", async () => {
     const response = await postSetup(JSON.stringify({ email: "admin@example.com", password: "correct horse battery" }), "application/json");
     expect(response.status).toBe(201);
+  });
+});
+
+describe("body limit on /api/auth", () => {
+  const signIn = (body: string, contentType = "application/json") =>
+    createApp(test.ctx).request("/api/auth/sign-in/email", { method: "POST", headers: { "origin": testOrigin, "content-type": contentType }, body });
+
+  it("refuses a body over 64 KB with 413, whatever its content type", async () => {
+    const large = JSON.stringify({ email: "admin@example.com", password: "x".repeat(100 * 1024) });
+    const response = await signIn(large);
+    expect(response.status).toBe(413);
+    expect(await jsonOf(response)).toMatchObject({ error: "payload_too_large", message: "The request body is larger than 64 KB" });
+    expect((await signIn(large, "application/x-anything")).status).toBe(413);
+  });
+
+  it("lets a normal sign-in through", async () => {
+    expect((await signIn(JSON.stringify({ email: "nobody@example.com", password: "correct horse battery" }))).status).toBe(401);
   });
 });

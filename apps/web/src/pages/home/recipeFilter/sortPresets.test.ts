@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { RecipeSortTypes } from "../../../utils/recipeUtils/sortUtils";
 import { findSortPreset, SORT_PRESETS } from "./sortPresets";
 
 describe("findSortPreset", () => {
@@ -10,7 +9,7 @@ describe("findSortPreset", () => {
   });
 
   it("requires both type and direction to match", () => {
-    expect(findSortPreset({ type: RecipeSortTypes.title, direction: false })).toBeUndefined();
-    expect(findSortPreset({ type: RecipeSortTypes.difficulty, direction: true })).toBeUndefined();
+    expect(findSortPreset({ type: "title", direction: false })).toBeUndefined();
+    expect(findSortPreset({ type: "difficulty", direction: true })).toBeUndefined();
   });
 });

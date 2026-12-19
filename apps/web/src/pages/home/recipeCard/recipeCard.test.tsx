@@ -36,6 +36,22 @@ describe("recipe card", () => {
     expect(screen.getByRole("link", { name: "by Anna" }).getAttribute("href")).toBe("/u/anna");
   });
 
+  it("shows no time or difficulty a recipe leaves unset", () => {
+    renderCard();
+    expect(screen.queryByText("Easy")).toBeNull();
+    expect(screen.queryByText(/min$/)).toBeNull();
+  });
+
+  it("shows the total time and the difficulty when they are set", () => {
+    render(
+      <MemoryRouter>
+        <RecipeCard recipe={{ ...recipe("u2", "Anna"), prepTime: 600, cookingTime: 1200, difficulty: 3 }} labels={[]} viewerId="u1" />
+      </MemoryRouter>
+    );
+    expect(screen.getByText("30 min")).toBeTruthy();
+    expect(screen.getByText("Medium")).toBeTruthy();
+  });
+
   it("names no owner for the viewer's own recipes", () => {
     renderCard({ viewerId: "u2" });
     expect(screen.queryByText("by Anna")).toBeNull();

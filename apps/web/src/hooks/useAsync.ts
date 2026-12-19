@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { isApiRequestError } from "../api/client";
 
 interface AsyncResult<T> {
@@ -38,11 +38,12 @@ export function useAsync<T>(load: (refreshKey: number) => Promise<T>, refreshKey
     };
   }, [load, attempt, refreshKey]);
 
+  const retry = useCallback(() => setAttempt((count) => count + 1), []);
   const isLoading = result?.load !== load || result.attempt !== attempt;
   return {
     data: isLoading ? undefined : result?.data,
     error: isLoading ? undefined : result?.error,
     isLoading,
-    retry: () => setAttempt((count) => count + 1),
+    retry,
   };
 }

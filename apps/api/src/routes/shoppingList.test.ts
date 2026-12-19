@@ -246,6 +246,15 @@ describe("removing and undo", () => {
     expect(restored.recipes).toEqual(before.recipes);
   });
 
+  it("does not link a restored group to a recipe the user cannot read", async () => {
+    const { alice, bob } = await setup();
+    const secret = await createRecipe(bob, { title: "Secret", visibility: "private" });
+    const own = await createRecipe(alice);
+    const group = (id: string, recipeId: string) => ({ id, recipeId, recipeTitle: "Made up", amountMultiplier: 1, amountsTo: { amount: 4, unit: "servings" }, position: 0, addedAt: new Date().toISOString(), items: [] });
+    const restored = await ok(alice, "/restore", "POST", { removed: { recipes: [group("g1", secret.id), group("g2", own.id)], items: [] } });
+    expect(restored.recipes.map((entry) => [entry.id, entry.recipeId])).toEqual([["g1", null], ["g2", own.id]]);
+  });
+
   it("restores a deleted item into its recipe, and a recipe whose last item was deleted", async () => {
     const { alice } = await setup();
     const list = await addRecipe(alice, (await createRecipe(alice, { ingredientCategories: [{ name: "", ingredients: [{ id: "a", name: "A", amount: 1, unit: "" }, { id: "b", name: "B", amount: 1, unit: "" }] }] })).id);

@@ -73,7 +73,11 @@ test("find, open, cook, share and delete a recipe", async ({ page }, testInfo) =
     await expect(page.getByText("680 g")).toBeVisible();
   });
 
-  await test.step("cooked it counts", async () => {
+  await test.step("cooked it counts, and a wrong tap can be taken back", async () => {
+    await expect(page.getByText("Not cooked yet")).toBeVisible();
+    await page.getByRole("button", { name: "Cooked it" }).click();
+    await expect(page.getByText("Cooked 1×")).toBeVisible();
+    await page.getByRole("button", { name: "Undo" }).click();
     await expect(page.getByText("Not cooked yet")).toBeVisible();
     await page.getByRole("button", { name: "Cooked it" }).click();
     await expect(page.getByText("Cooked 1×")).toBeVisible();
@@ -84,7 +88,7 @@ test("find, open, cook, share and delete a recipe", async ({ page }, testInfo) =
     await page.getByRole("radio", { name: "Household" }).click();
     await expect.poll(async () => (await (await api.get(`/api/v1/recipes/${pastaId}`)).json()).visibility).toBe("household");
     // A tap on the page behind the sheet closes it
-    await page.mouse.click(195, 250);
+    await page.mouse.click(195, 120);
     await expect(page.getByRole("dialog")).toHaveCount(0);
   });
 

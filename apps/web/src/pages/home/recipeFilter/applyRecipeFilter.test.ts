@@ -66,9 +66,10 @@ describe("applyRecipeFilter", () => {
       recipe("30", { prepTime: 10 * 60, cookingTime: 20 * 60 }),
       recipe("59", { prepTime: 59 * 60 }),
       recipe("60", { cookingTime: 60 * 60 }),
+      recipe("unset", { prepTime: 0, cookingTime: 0 }),
     ];
 
-    it("is strictly below the limit and adds prep and cooking", () => {
+    it("is strictly below the limit, adds prep and cooking, and leaves out recipes without times", () => {
       expect(ids(applyRecipeFilter(list, filter({ time: "30" })))).toEqual(["29"]);
       expect(ids(applyRecipeFilter(list, filter({ time: "60" })))).toEqual(["29", "30", "59"]);
     });
@@ -82,8 +83,8 @@ describe("applyRecipeFilter", () => {
       recipe("5", { difficulty: 5 }),
     ];
 
-    it("matches the three levels", () => {
-      expect(ids(applyRecipeFilter(list, filter({ difficulty: "easy" })))).toEqual(["unrated", "2"]);
+    it("matches the three levels and leaves out recipes without a difficulty", () => {
+      expect(ids(applyRecipeFilter(list, filter({ difficulty: "easy" })))).toEqual(["2"]);
       expect(ids(applyRecipeFilter(list, filter({ difficulty: "medium" })))).toEqual(["3"]);
       expect(ids(applyRecipeFilter(list, filter({ difficulty: "hard" })))).toEqual(["5"]);
     });

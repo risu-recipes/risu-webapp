@@ -9,6 +9,8 @@ interface Options {
   enabled?: boolean;
   /** A new value closes the connection and opens another one */
   connection?: number;
+  /** Called each time the browser gives up on the connection (the server refused it or is down) */
+  onGiveUp?: () => void;
 }
 
 const firstRetryMs = 1000;
@@ -19,11 +21,13 @@ const maxRetryMs = 30_000;
  * EventSource retries by itself after a dropped connection; when the browser gives up
  * (for example the server answered with an error), this opens a new one with a growing delay.
  */
-export function useLiveEvents(handlers: LiveHandlers, { url = "/api/v1/live", enabled = true, connection = 0 }: Options = {}) {
+export function useLiveEvents(handlers: LiveHandlers, { url = "/api/v1/live", enabled = true, connection = 0, onGiveUp }: Options = {}) {
   // Always call the latest handlers without reconnecting when their identity changes
   const handlersRef = useRef(handlers);
+  const onGiveUpRef = useRef(onGiveUp);
   useEffect(() => {
     handlersRef.current = handlers;
+    onGiveUpRef.current = onGiveUp;
   });
 
   useEffect(() => {
@@ -42,6 +46,7 @@ export function useLiveEvents(handlers: LiveHandlers, { url = "/api/v1/live", en
       };
       current.onerror = () => {
         if (stopped || current.readyState !== EventSource.CLOSED) return;
+        onGiveUpRef.current?.();
         timer = setTimeout(connect, delay);
         delay = Math.min(delay * 2, maxRetryMs);
       };

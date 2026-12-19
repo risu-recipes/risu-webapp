@@ -31,7 +31,7 @@ export const ReportRow: FC<ReportRowProps> = ({ group, onOpen }) => {
         <span className="hint">{reasons}</span>
         <span className="hint">{t("reports.countAndDate", { count: group.count, date: formatDate(group.latestAt) })}</span>
       </div>
-      <ChevronRight className="ms-auto" />
+      <ChevronRight className="list-chevron" aria-hidden />
     </ListBox.Item>
   );
 };

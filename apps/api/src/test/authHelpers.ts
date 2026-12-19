@@ -23,6 +23,8 @@ export interface TestUserOptions {
   role?: "admin" | "user";
   banned?: boolean;
   banExpires?: Date;
+  /** Marks the address confirmed, as the verification link would */
+  emailVerified?: boolean;
 }
 
 /** Creates an account through Better Auth and signs it in; returns the cookie to send */
@@ -33,10 +35,10 @@ export async function createTestUser(ctx: AppContext, options: TestUserOptions =
   const { id, username } = ctx.db.select({ id: userTable.id, username: userTable.username }).from(userTable).where(eq(userTable.email, email)).get()!;
   // Sign in before banning: banned users cannot sign in
   const signedIn = await ctx.auth.api.signInEmail({ body: { email, password: testPassword }, returnHeaders: true });
-  if (options.role || options.banned) {
+  if (options.role || options.banned || options.emailVerified) {
     ctx.db
       .update(userTable)
-      .set({ ...(options.role ? { role: options.role } : {}), banned: options.banned ?? false, banExpires: options.banExpires ?? null })
+      .set({ ...(options.role ? { role: options.role } : {}), banned: options.banned ?? false, banExpires: options.banExpires ?? null, emailVerified: options.emailVerified ?? false })
       .where(eq(userTable.id, id))
       .run();
   }

@@ -1,7 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
 import { createApp } from "../app";
 import { banUser, changeRole, createResetLink } from "../lib/admin/users";
 import { createApiKey } from "../lib/apiKeys/apiKeys";
+import { passwordLockout, recordPasswordFailure } from "../lib/auth/passwordLockout";
 import { createInvite } from "../lib/invites/invites";
 import { cookieOf, createTestUser, jsonOf, request, testOrigin, testPassword } from "../test/authHelpers";
 import { createTestContext } from "../test/createTestContext";
@@ -394,6 +395,36 @@ describe("reset links and sessions", () => {
 
     // A reset link works once
     expect((await request(app, "/api/auth/reset-password", { body: { token, newPassword: "another new password" } })).status).toBe(400);
+  });
+
+  it("lifts the password lockout, so the new password works right away", async () => {
+    await createTestUser(test.ctx, { email: "locked@example.com" });
+    const user = test.ctx.db.$client.query("SELECT id FROM user WHERE email = 'locked@example.com'").get() as { id: string };
+    for (let i = 0; i < passwordLockout.maxFailures; i++) {
+      recordPasswordFailure(test.ctx.db, "locked@example.com");
+    }
+    const { link } = await jsonOf(await as(admin.cookie)(`/api/v1/admin/users/${user.id}/reset-link`, "POST"));
+    const token = link.split("/").pop()!;
+    expect((await request(app, "/api/auth/reset-password", { body: { token, newPassword: "a brand new password" } })).status).toBe(200);
+    expect((await request(app, "/api/auth/sign-in/email", { body: { email: "locked@example.com", password: "a brand new password" } })).status).toBe(200);
+  });
+
+  it("close the live streams of the sessions they end", async () => {
+    const user = await createTestUser(test.ctx, { email: "streams@example.com" });
+    const sessionId = (test.ctx.db.$client.query("SELECT id FROM session WHERE user_id = ? ORDER BY created_at DESC").get(user.id) as { id: string }).id;
+    const closed = spyOn(test.ctx.live.hub, "closeSession");
+    const { link } = await jsonOf(await as(admin.cookie)(`/api/v1/admin/users/${user.id}/reset-link`, "POST"));
+    expect((await request(app, "/api/auth/reset-password", { body: { token: link.split("/").pop()!, newPassword: "a brand new password" } })).status).toBe(200);
+    expect(closed.mock.calls.map(([id]) => id)).toContain(sessionId);
+  });
+
+  it("stop working when they expire, and leave the password alone", async () => {
+    const user = await createTestUser(test.ctx, { email: "late@example.com" });
+    const { link } = await jsonOf(await as(admin.cookie)(`/api/v1/admin/users/${user.id}/reset-link`, "POST"));
+    test.ctx.db.$client.run("UPDATE verification SET expires_at = ?", [Date.now() - 1000]);
+    const token = link.split("/").pop()!;
+    expect((await request(app, "/api/auth/reset-password", { body: { token, newPassword: "a brand new password" } })).status).toBe(400);
+    expect((await request(app, "/api/auth/sign-in/email", { body: { email: "late@example.com", password: testPassword } })).status).toBe(200);
   });
 
   it("shows the link without email, valid for an hour, and lets an account without a password set one with it", async () => {

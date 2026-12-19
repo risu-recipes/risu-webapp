@@ -60,7 +60,7 @@ describe("notifications page", () => {
     expect(screen.getByRole("link", { name: "Plum cake" }).getAttribute("href")).toBe("/recipe/r1");
     expect(list.textContent).toContain("Mia");
     expect(list.textContent).toContain("invited you to the household");
-    expect(list.textContent).toContain("accepted your invite");
+    expect(list.textContent).toContain("Anna signed up with your invite");
   });
 
   it("marks one notification read from its dot", async () => {
@@ -81,7 +81,7 @@ describe("notifications page", () => {
     mocks.updateRecipe.mockResolvedValue({});
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "Make public" }));
-    await waitFor(() => expect(mocks.updateRecipe).toHaveBeenCalledWith("r1", expect.objectContaining({ visibility: "public" })));
+    await waitFor(() => expect(mocks.updateRecipe).toHaveBeenCalledWith("r1", expect.objectContaining({ visibility: "public" }), undefined));
     expect(mocks.deleteNotification).toHaveBeenCalledWith("n1");
   });
 

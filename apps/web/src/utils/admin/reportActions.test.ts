@@ -5,16 +5,16 @@ const owner = { id: "u1", username: "mia", displayName: "Mia" };
 
 describe("reportActions", () => {
   it("offers everything for an open public recipe", () => {
-    expect(reportActions({ status: "open", available: true, targetType: "recipe", owner })).toEqual(["make-private", "dismiss", "suspend-owner"]);
+    expect(reportActions({ status: "open", available: true, targetType: "recipe", owner })).toEqual(["make-private", "resolve", "dismiss", "suspend-owner"]);
   });
 
   it("cannot make a user private", () => {
-    expect(reportActions({ status: "open", available: true, targetType: "user", owner })).toEqual(["dismiss", "suspend-owner"]);
+    expect(reportActions({ status: "open", available: true, targetType: "user", owner })).toEqual(["resolve", "dismiss", "suspend-owner"]);
   });
 
   it("cannot suspend the placeholder of deleted users", () => {
     const placeholder = { id: "deleted-user", username: "deleted-user", displayName: "Deleted user" };
-    expect(reportActions({ status: "open", available: true, targetType: "recipe", owner: placeholder })).toEqual(["make-private", "dismiss"]);
+    expect(reportActions({ status: "open", available: true, targetType: "recipe", owner: placeholder })).toEqual(["make-private", "resolve", "dismiss"]);
   });
 
   it("only closes what is gone", () => {

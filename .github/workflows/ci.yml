@@ -122,8 +122,16 @@ jobs:
         with:
           context: .
           push: false
+          # Loaded into the runner's Docker so the next step can start it
+          load: true
+          tags: risu:ci
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      # The browser tests run the source tree; this catches what only the image gets wrong (a runtime dependency
+      # pruned as a dev dependency, a file .dockerignore drops, a broken HEALTHCHECK)
+      - name: 🩺 Start the image and wait for its health check
+        run: .github/scripts/smoke-test-image.sh risu:ci
 
   # Slow (arm64 runs under QEMU), so only on manual runs: a dry run before tagging (the release workflow builds on tags)
   docker-multiarch:

@@ -1,6 +1,7 @@
 import type { FC, PropsWithChildren, ReactNode } from "react";
-import { Drawer, Modal } from "@heroui/react";
+import { Button, Drawer, Modal } from "@heroui/react";
 import { createContext, useContext } from "react";
+import { useTranslation } from "react-i18next";
 import { useIsDesktop } from "../../hooks/useIsDesktop";
 
 const IsDesktopContext = createContext(false);
@@ -18,7 +19,8 @@ interface ResponsiveDialogProps {
 /**
  * Dialog that slides up from the bottom on mobile and is a centered modal on
  * desktop. Put content in `ResponsiveDialog.Body` and actions in
- * `ResponsiveDialog.Footer`; they must stay direct children of the dialog.
+ * `ResponsiveDialog.Footer` (with `ResponsiveDialog.Cancel` as its dismiss button); they must stay direct
+ * children of the dialog.
  * For a form, put it inside the body and point the footer's submit button at
  * it: `<Button type="submit" form="form-id">`.
  */
@@ -85,7 +87,18 @@ const Footer: FC<PropsWithChildren<SlotProps>> = ({ className, children }) =>
     <Drawer.Footer className={className}>{children}</Drawer.Footer>
   );
 
+/** The dismiss button of a footer, the same in every dialog and sheet. */
+const Cancel: FC<{ onPress: () => void }> = ({ onPress }) => {
+  const { t } = useTranslation();
+  return (
+    <Button variant="tertiary" onPress={onPress}>
+      {t("actions.cancel")}
+    </Button>
+  );
+};
+
 export const ResponsiveDialog = Object.assign(ResponsiveDialogRoot, {
   Body,
   Footer,
+  Cancel,
 });

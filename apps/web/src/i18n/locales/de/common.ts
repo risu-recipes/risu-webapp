@@ -16,6 +16,7 @@ const common: Translation<typeof en> = {
     cancel: "Abbrechen",
     delete: "Löschen",
     logIn: "Anmelden",
+    reload: "Neu laden",
     tryAgain: "Erneut versuchen",
   },
   nav: {
@@ -27,6 +28,7 @@ const common: Translation<typeof en> = {
     settings: "Einstellungen",
     settingsUnread: "Einstellungen, {{count}} ungelesen",
     addRecipe: "Rezept hinzufügen",
+    skipToContent: "Zum Inhalt springen",
   },
   deleteDialog: {
     description: "Möchtest du das wirklich löschen?",
@@ -36,10 +38,17 @@ const common: Translation<typeof en> = {
   errorState: {
     title: "Etwas ist schiefgelaufen",
     description: "Das konnte nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.",
+    updateTitle: "Es gibt eine neue Version",
+    updateDescription: "Lade die Seite neu, um sie zu bekommen.",
   },
   notFound: {
     title: "Nicht gefunden",
     description: "Diese Seite gibt es nicht oder sie wurde entfernt.",
+  },
+  pager: {
+    previous: "Zurück",
+    next: "Weiter",
+    page: "Seite {{page}} von {{pages}}",
   },
   starRating: {
     label: "Bewertung",
@@ -50,6 +59,9 @@ const common: Translation<typeof en> = {
     title: "Dieses Rezept ist privat",
     description: "Nur die Person, der es gehört, kann es sehen.",
     descriptionLoggedOut: "Nur die Person, der es gehört, kann es sehen. Wenn es deins ist, melde dich an, um es zu öffnen.",
+  },
+  visitorLogin: {
+    text: "Melde dich an, um Rezepte zu sammeln, Mahlzeiten zu planen und eine Einkaufsliste zu führen.",
   },
   retry: {
     /** Stands in for "in 5 minutes" in sentences like "Try again {{when}}." when the server did not say how long */

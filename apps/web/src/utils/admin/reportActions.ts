@@ -4,14 +4,15 @@ import { deletedUserId } from "@risu/shared/user";
 import { profilePath } from "../profile/profilePath";
 
 /**
- * The actions an admin has on a group: closed or vanished targets leave only the plain closes, and the
- * placeholder account that keeps recipes of deleted users cannot be suspended
+ * The actions an admin has on a group: closed or vanished targets leave only the plain closes, "resolve" is
+ * there for a target sorted out with its owner directly, and the placeholder account that keeps recipes of
+ * deleted users cannot be suspended
  */
 export function reportActions(group: Pick<AdminReportGroup, "status" | "available" | "targetType" | "owner">): ReportAction[] {
   if (group.status !== "open") return [];
   if (!group.available) return ["resolve", "dismiss"];
-  const actions: ReportAction[] = group.targetType === "user" ? [] : ["make-private"];
-  return group.owner.id === deletedUserId ? [...actions, "dismiss"] : [...actions, "dismiss", "suspend-owner"];
+  const actions: ReportAction[] = group.targetType === "user" ? ["resolve", "dismiss"] : ["make-private", "resolve", "dismiss"];
+  return group.owner.id === deletedUserId ? actions : [...actions, "suspend-owner"];
 }
 
 /** The page of the reported recipe or collection or the profile of the reported user, when it has one in the app */

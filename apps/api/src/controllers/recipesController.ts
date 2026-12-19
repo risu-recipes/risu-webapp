@@ -7,10 +7,12 @@ import { parseJsonBody } from "../lib/http/parseBody";
 import { readUpload } from "../lib/images/readUpload";
 import { deleteCooked, listCooked, logCooked } from "../lib/recipes/cooked";
 import { copyRecipe } from "../lib/recipes/copy";
+import { keepStepIds } from "../lib/recipes/keepStepIds";
 import { listLibrary } from "../lib/recipes/library";
 import { viewerOf } from "../lib/recipes/permissions";
 import { rateRecipe, unrateRecipe } from "../lib/recipes/ratings";
 import { removeCover, removeStepPicture, setCover, setStepPicture } from "../lib/recipes/recipePictures";
+import { readableRow } from "../lib/recipes/recipeRows";
 import { createRecipe, deleteRecipe, getRecipe, listRecipes, setRecipeLabels, updateRecipe } from "../lib/recipes/recipes";
 import { saveRecipe, unsaveRecipe } from "../lib/recipes/saved";
 
@@ -36,7 +38,9 @@ export function postRecipe(ctx: AppContext) {
 export function putRecipe(ctx: AppContext) {
   return async (c: Context) => {
     const body = await parseJsonBody(c);
-    return c.json(await updateRecipe(ctx, currentUser(c), recipeId(c), recipeInputSchema.parse(body), recipeBaseSchema.parse(body).baseUpdatedAt));
+    const viewer = currentUser(c);
+    const input = recipeInputSchema.parse(keepStepIds(body, readableRow(ctx, viewer, recipeId(c))));
+    return c.json(await updateRecipe(ctx, viewer, recipeId(c), input, recipeBaseSchema.parse(body).baseUpdatedAt));
   };
 }
 

@@ -23,7 +23,7 @@ type NameSheet = MealPlanSlot | null | undefined;
 export const PlanSettings: FC = () => {
   const { t } = useTranslation("mealPlan");
   const { plan, error, retry, reload } = usePlanInfo();
-  const settings = usePlanSettings(reload);
+  const settings = usePlanSettings(reload, plan?.version);
   const [naming, setNaming] = useState<NameSheet>();
   const [removing, setRemoving] = useState<MealPlanSlot>();
   const [isRemoveOpen, setIsRemoveOpen] = useState(false);

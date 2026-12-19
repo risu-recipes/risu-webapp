@@ -31,11 +31,22 @@ export function paramsOf(pattern: string, path: string): Record<string, string> 
 }
 
 /**
+ * Requests that come on a timer: the container's health check (every 30 s) and the logs page refreshing itself. At
+ * debug they would push everything else out of the kept entries, and the logs page would mostly show itself.
+ */
+function isPolling(method: string, path: string): boolean {
+  return path === "/api/v1/health" || (method === "GET" && path === "/api/v1/admin/logs");
+}
+
+/**
  * One debug line per request. The route pattern stands in for the path, which can carry tokens (share links,
  * reset links, calendar feeds), and the query string is left out for the same reason.
  */
 export function logRequests(log: Logger): MiddlewareHandler<AppEnv> {
   return async (c, next) => {
+    if (isPolling(c.req.method, c.req.path)) {
+      return next();
+    }
     const started = Date.now();
     await next();
     log.debug("http", `${c.req.method} ${routePath(c, -1)}`, { status: c.res.status, durationMs: Date.now() - started, ip: c.get("clientIp") });

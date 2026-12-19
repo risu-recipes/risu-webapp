@@ -1,6 +1,6 @@
 import type { ConnectRequest, ConsentResult } from "@risu/shared/mcpAccess";
 import type { FC } from "react";
-import { Button, Card, linkVariants } from "@heroui/react";
+import { Button, Card } from "@heroui/react";
 import { defaultAccessDays, defaultAreaAccess } from "@risu/shared/mcpAccess";
 import { Info } from "lucide-react";
 import { Trans, useTranslation } from "react-i18next";
@@ -47,7 +47,7 @@ export const ConsentForm: FC<ConsentFormProps> = ({ requestId, request, onAllowe
             <span className="truncate font-semibold">{user.name}</span>
             <span className="hint truncate">@{user.username}</span>
           </span>
-          <button type="button" className={`${linkVariants().base()} text-sm`} onClick={() => void notYou()}>
+          <button type="button" className="text-link text-sm" onClick={() => void notYou()}>
             {t("connect.notYou")}
           </button>
         </Card>

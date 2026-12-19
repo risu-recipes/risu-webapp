@@ -4,7 +4,7 @@ import type en from "../en/mealPlan";
 /** Essensplan: Wochen- und Monatsansicht, Einträge, Regeln, Plan-Einstellungen. */
 const mealPlan: Translation<typeof en> = {
   title: "Essensplan",
-  householdTitle: "Plan von {{name}}",
+  householdTitle: "Essensplan {{name}}",
   settingsLink: "Einstellungen des Essensplans",
   today: "Heute",
   planned_one: "{{count}} von {{total}} geplant",
@@ -45,6 +45,10 @@ const mealPlan: Translation<typeof en> = {
     move: "Auf einen anderen Tag verschieben",
     clear: "Slot leeren",
     clearHint: "Bleibt leer, Regeln füllen ihn nicht neu",
+    servings: "Portionen",
+    note: "Notiz",
+    notePlaceholder: "Zum Beispiel: doppelte Soße",
+    save: "Speichern",
   },
   addSheet: {
     title: "{{slot}}, {{date}}",
@@ -110,11 +114,13 @@ const mealPlan: Translation<typeof en> = {
   },
   toast: {
     moved: "Verschoben",
+    saved: "Gespeichert",
     saveFailed: "Das hat nicht geklappt. Versuch es noch einmal.",
     noOtherRecipe: "Für diesen Slot passt kein anderes Rezept zu den Regeln",
     recipeNotShared: "Nur du kannst dieses Rezept sehen. Stell es auf Haushalt, damit es alle sehen können.",
     fillFailed: "Der Plan konnte nicht gefüllt werden. Versuch es noch einmal.",
-    filled_zero: "Nichts zu füllen, keine Regel hat ein Rezept für die leeren Slots",
+    filled_zero: "Nichts zu füllen: Keine Regel hat ein Rezept für die leeren Slots gefunden. Gib deinen Rezepten eine Kategorie oder ändere die Regeln.",
+    openRules: "Regeln öffnen",
     filled_one: "{{count}} Mahlzeit hinzugefügt",
     filled_other: "{{count}} Mahlzeiten hinzugefügt",
     listFailed: "Die Rezepte konnten nicht auf die Liste gesetzt werden. Versuch es noch einmal.",
@@ -180,7 +186,7 @@ const mealPlan: Translation<typeof en> = {
       noRepeat: "Keine Wiederholung innerhalb von",
       notCooked: "Rezepte überspringen, die in den letzten",
       days: "Tagen",
-      counting: "Rezepte werden gezählt ...",
+      counting: "Rezepte werden gezählt…",
       previewHint: "Aktualisiert sich, wenn du die Filter änderst.",
       save: "Speichern",
       delete: "Regel löschen",
@@ -190,7 +196,7 @@ const mealPlan: Translation<typeof en> = {
   },
   settings: {
     title: "Einstellungen des Essensplans",
-    toast: { saveFailed: "Die Änderung konnte nicht gespeichert werden. Versuch es noch einmal." },
+    toast: { saveFailed: "Die Änderung konnte nicht gespeichert werden. Versuch es noch einmal.", planChanged: "Die Slots wurden auf einem anderen Gerät geändert. Sieh sie dir an und versuch es noch einmal." },
     slots: {
       title: "Mahlzeiten-Slots",
       list: "Mahlzeiten-Slots",
@@ -217,7 +223,7 @@ const mealPlan: Translation<typeof en> = {
     },
     timezone: {
       title: "Zeitzone",
-      hint: "Bestimmt, wann ein Tag beginnt und wann der Kalender-Feed Mahlzeiten zeigt. Sie wird mit deinem Profil oder vom Haushalt festgelegt.",
+      hint: "Bestimmt, wann ein Tag beginnt und wann der Kalender-Feed Mahlzeiten zeigt. Ein Haushalt legt seine eigene fest, sonst gilt die Zeitzone des Servers.",
     },
     feed: {
       section: "Kalender-Feed",

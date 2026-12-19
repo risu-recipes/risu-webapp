@@ -1,22 +1,20 @@
 import type { FC } from "react";
 import { Card, ListBox } from "@heroui/react";
-import { Bell, Download, House, KeyRound, Link2, LogOut, Plug, Server, Shield, ShieldCheck, User } from "lucide-react";
+import { BellRing, Download, House, KeyRound, Link2, LogOut, Plug, Server, Shield, ShieldCheck } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router";
 import { Content } from "../../components/layouts/content";
+import { SettingsRow } from "../../components/settingsRow/settingsRow";
 import { useAuth } from "../../contexts/authContext";
 import { useInstance } from "../../hooks/useInstance";
 import { integrationsOff } from "../../utils/integrations/features";
 import { AppSettings } from "./appSettings/appSettings";
 import { NotificationsRow } from "./notificationsRow/notificationsRow";
 import { ProfileCard } from "./profileCard/profileCard";
-import { SettingsRow } from "./settingsRow/settingsRow";
 import { VisitorSettings } from "./visitorSettings/visitorSettings";
 
 export const Settings: FC = () => {
   const { t } = useTranslation("settings");
   const { isAdmin, userLoggedIn, signOut } = useAuth();
-  const navigate = useNavigate();
   const { instance } = useInstance();
   const off = integrationsOff(instance);
 
@@ -34,10 +32,9 @@ export const Settings: FC = () => {
         <p className="section-label px-1">{t("sections.account")}</p>
         <Card className="list-card">
           <ListBox aria-label={t("sections.account")}>
-            <SettingsRow id="profile" icon={<User />} title={t("index.profile")} onPress={() => navigate("/settings/profile")} />
-            <SettingsRow id="household" icon={<House />} title={t("index.household")} onPress={() => navigate("/settings/household")} />
-            <SettingsRow id="security" icon={<Shield />} title={t("index.security")} onPress={() => navigate("/settings/security")} />
-            <SettingsRow id="email-notifications" icon={<Bell />} title={t("index.emailNotifications")} onPress={() => navigate("/settings/notifications")} />
+            <SettingsRow id="household" icon={<House />} title={t("index.household")} href="/settings/household" />
+            <SettingsRow id="security" icon={<Shield />} title={t("index.security")} href="/settings/security" />
+            <SettingsRow id="email-notifications" icon={<BellRing />} title={t("index.emailNotifications")} href="/settings/notifications" />
           </ListBox>
         </Card>
       </section>
@@ -51,10 +48,10 @@ export const Settings: FC = () => {
         <p className="section-label px-1">{t("sections.connections")}</p>
         <Card className="list-card">
           <ListBox aria-label={t("sections.connections")}>
-            <SettingsRow id="api-keys" icon={<KeyRound />} title={t("index.apiKeys")} isDisabled={off.apiKeys} description={off.apiKeys ? t("index.turnedOff") : undefined} onPress={() => navigate("/settings/api-keys")} />
-            <SettingsRow id="webhooks" icon={<Plug />} title={t("index.webhooks")} isDisabled={off.webhooks} description={off.webhooks ? t("index.turnedOff") : undefined} onPress={() => navigate("/settings/webhooks")} />
-            <SettingsRow id="mcp" icon={<Server />} title={t("index.mcp")} isDisabled={off.mcp} description={off.mcp ? t("index.turnedOff") : undefined} onPress={() => navigate("/settings/mcp")} />
-            <SettingsRow id="shared-links" icon={<Link2 />} title={t("index.sharedLinks")} onPress={() => navigate("/settings/shared-links")} />
+            <SettingsRow id="api-keys" icon={<KeyRound />} title={t("index.apiKeys")} isDisabled={off.apiKeys} description={off.apiKeys ? t("index.turnedOff") : undefined} href="/settings/api-keys" />
+            <SettingsRow id="webhooks" icon={<Plug />} title={t("index.webhooks")} isDisabled={off.webhooks} description={off.webhooks ? t("index.turnedOff") : undefined} href="/settings/webhooks" />
+            <SettingsRow id="mcp" icon={<Server />} title={t("index.mcp")} isDisabled={off.mcp} description={off.mcp ? t("index.turnedOff") : undefined} href="/settings/mcp" />
+            <SettingsRow id="shared-links" icon={<Link2 />} title={t("index.sharedLinks")} href="/settings/shared-links" />
           </ListBox>
         </Card>
       </section>
@@ -63,7 +60,7 @@ export const Settings: FC = () => {
         <p className="section-label px-1">{t("sections.data")}</p>
         <Card className="list-card">
           <ListBox aria-label={t("sections.data")}>
-            <SettingsRow id="data" icon={<Download />} title={t("index.data")} onPress={() => navigate("/settings/data")} />
+            <SettingsRow id="data" icon={<Download />} title={t("index.data")} href="/settings/data" />
           </ListBox>
         </Card>
       </section>
@@ -73,7 +70,7 @@ export const Settings: FC = () => {
           <p className="section-label px-1">{t("sections.administration")}</p>
           <Card className="list-card">
             <ListBox aria-label={t("sections.administration")}>
-              <SettingsRow id="admin" icon={<ShieldCheck />} title={t("index.admin")} onPress={() => navigate("/admin")} />
+              <SettingsRow id="admin" icon={<ShieldCheck />} title={t("index.admin")} href="/admin" />
             </ListBox>
           </Card>
         </section>

@@ -4,6 +4,7 @@ import { Button, ListBox, Select } from "@heroui/react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ResponsiveDialog } from "../../../components/responsiveDialog/responsiveDialog";
+import { useAuth } from "../../../contexts/authContext";
 import {
   backupRecipe,
   formatBackupLabel,
@@ -15,42 +16,47 @@ import {
 interface RestoreRecipeProps {
   setRecipe: (recipe: RecipeDraft) => void;
   recipe: RecipeDraft;
+  /** The saved recipe being edited; a new one has none */
+  recipeId?: string;
+  /** Read when the editor goes away: whether there are changes that were not saved, worth a backup */
+  hasUnsavedChanges: () => boolean;
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
 }
 
+/**
+ * Backs up the draft when the editor goes away with unsaved changes (the page closing included), and offers
+ * the backups of the same account that fit: of this saved recipe, or of new recipes for a new one.
+ */
 export const RestoreRecipe: FC<RestoreRecipeProps> = ({
   setRecipe,
   recipe,
+  recipeId,
+  hasUnsavedChanges,
   isOpen,
   onOpenChange,
 }) => {
   const { t } = useTranslation(["editor", "common"]);
-  const [backupRecipes] = useState(getBackupedRecipes);
+  const userId = useAuth().user?.id;
+  const [backupRecipes] = useState(() => (userId ? getBackupedRecipes(userId, recipeId ?? null) : []));
   const [selectedId, setSelectedId] = useState<string>();
 
   const recipeRef = useRef(recipe);
+  const backUpRef = useRef(() => {});
+
+  useEffect(() => {
+    backUpRef.current = () => {
+      if (userId && recipeRef.current.title && hasUnsavedChanges()) backupRecipe(userId, recipeId ?? null, recipeRef.current);
+    };
+  });
 
   useEffect(() => {
     // Leaving with unsaved changes is asked about by the editor
-    const handleBeforeUnload = () => {
-      if (recipeRef.current.title) {
-        backupRecipe(recipeRef.current);
-      }
-    };
-
+    const handleBeforeUnload = () => backUpRef.current();
     window.addEventListener("beforeunload", handleBeforeUnload);
-
     return () => {
       window.removeEventListener("beforeunload", handleBeforeUnload);
-    };
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      if (recipeRef.current.title) {
-        backupRecipe(recipeRef.current);
-      }
+      backUpRef.current();
     };
   }, []);
 
@@ -60,7 +66,7 @@ export const RestoreRecipe: FC<RestoreRecipeProps> = ({
 
   const handleConfirm = () => {
     if (selectedId) {
-      const foundRecipe = recoverRecipe(selectedId);
+      const foundRecipe = userId ? recoverRecipe(userId, selectedId) : undefined;
       if (foundRecipe) {
         setRecipe(mergeBackup(recipe, foundRecipe));
         onOpenChange(false);
@@ -102,9 +108,7 @@ export const RestoreRecipe: FC<RestoreRecipeProps> = ({
         </Select>
       </ResponsiveDialog.Body>
       <ResponsiveDialog.Footer>
-        <Button variant="secondary" onPress={() => onOpenChange(false)}>
-          {t("common:actions.cancel")}
-        </Button>
+        <ResponsiveDialog.Cancel onPress={() => onOpenChange(false)} />
         <Button
           variant="primary"
           isDisabled={selectedId === undefined}

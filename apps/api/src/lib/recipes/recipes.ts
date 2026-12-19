@@ -18,7 +18,7 @@ import { isSafeId } from "../storage/keys";
 import { ownerColumns, toOwner } from "../users/owners";
 import { emitRecipeEvent } from "../webhooks/events";
 import { cookerIdsOf, lastCookedFor } from "./cooked";
-import { assertCanEdit, assertCanLabel, canRead, householdIdOf } from "./permissions";
+import { assertCanEdit, assertCanLabel, householdIdOf, readerFor } from "./permissions";
 import { communityFor } from "./ratings";
 import { publishRecipeChanged } from "./recipeEvents";
 import { imageInfoFor } from "./recipeImages";
@@ -83,6 +83,21 @@ function ownerOf(db: Ctx["db"], ownerId: string): Owner {
 export function getRecipe(ctx: Ctx, viewer: Viewer, id: string): Recipe {
   const row = readableRow(ctx, viewer, id);
   return toRecipe(row, ownerOf(ctx.db, row.ownerId), viewer, extrasFor(ctx, viewer, [row]).get(row.id)!);
+}
+
+const fullRecipeBatch = 500;
+
+/** Every recipe the user owns in full, oldest first, as `getRecipe` gives them; the extras are read per batch, not per recipe */
+export function getOwnRecipes(ctx: Ctx, viewer: { id: string }): Recipe[] {
+  const rows = ctx.db.select().from(recipes).where(eq(recipes.ownerId, viewer.id)).orderBy(asc(recipes.createdAt), asc(recipes.id)).all();
+  const owner = ownerOf(ctx.db, viewer.id);
+  const result: Recipe[] = [];
+  for (let start = 0; start < rows.length; start += fullRecipeBatch) {
+    const batch = rows.slice(start, start + fullRecipeBatch);
+    const extras = extrasFor(ctx, viewer, batch);
+    result.push(...batch.map((row) => toRecipe(row, owner, viewer, extras.get(row.id)!)));
+  }
+  return result;
 }
 
 /** The full-text match a relevance sort ranks by; null for other sorts or without a search */
@@ -212,13 +227,14 @@ export function summariesFor(ctx: Ctx, viewer: Viewer, ids: string[]): Map<strin
   if (ids.length === 0) {
     return new Map();
   }
+  const canRead = readerFor(ctx, viewer);
   const rows = ctx.db
     .select({ recipe: recipes, owner: ownerColumns })
     .from(recipes)
     .innerJoin(userTable, eq(userTable.id, recipes.ownerId))
     .where(inArray(recipes.id, ids))
     .all()
-    .filter((row) => canRead(ctx, viewer, row.recipe));
+    .filter((row) => canRead(row.recipe));
   const extras = extrasFor(ctx, viewer, rows.map((row) => row.recipe));
   return new Map(rows.map((row) => [row.recipe.id, toSummary(toRecipe(row.recipe, row.owner, viewer, extras.get(row.recipe.id)!))]));
 }

@@ -26,7 +26,7 @@ export const RuleCard: FC<RuleCardProps> = ({ rule, slots, context }) => {
             <h2 className="row-title truncate">{rule.name}</h2>
             <p className="hint">{[weekdaysText(rule.weekdays), slotsText(rule.slotIds, slots)].filter(Boolean).join(" · ")}</p>
           </div>
-          <ChevronRight className="text-muted" aria-hidden />
+          <ChevronRight className="list-chevron" aria-hidden />
         </div>
         {chips.length > 0 && (
           <div className="flex flex-wrap gap-1.5">

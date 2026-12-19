@@ -80,7 +80,7 @@ describe("forgot password page", () => {
   it("points to the admin when the instance sends no email", () => {
     mocks.instance = testInstance({ emailEnabled: false });
     renderPage();
-    expect(screen.getByText("This instance can't send email")).toBeTruthy();
+    expect(screen.getByText("This server can't send email")).toBeTruthy();
     expect(screen.queryByLabelText("Email")).toBeNull();
     expect(screen.getByRole("link", { name: "Back to log in" })).toBeTruthy();
   });

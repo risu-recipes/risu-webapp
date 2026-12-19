@@ -1,11 +1,10 @@
 import type { FC, PropsWithChildren, ReactNode } from "react";
-import { useNavigate } from "react-router";
 import { Content } from "../layouts/content";
 import { PageHeader } from "../pageHeader/pageHeader";
 
 interface SubPageProps {
   title: string;
-  /** Where the back button leads; the page before by default */
+  /** The parent page, where the back button leads when the app was opened on this page; home by default */
   backTo?: string;
   /** Bar at the bottom with the page's main action */
   footer?: ReactNode;
@@ -13,10 +12,9 @@ interface SubPageProps {
 
 /** A page below another (profile, users, ...): header with back button, narrow padded body, optional footer bar. */
 export const SubPage: FC<PropsWithChildren<SubPageProps>> = ({ title, backTo, footer, children }) => {
-  const navigate = useNavigate();
   return (
     <div className="flex flex-1 flex-col">
-      <PageHeader title={title} onBack={backTo ? () => navigate(backTo) : undefined} />
+      <PageHeader title={title} backTo={backTo} />
       <Content narrow className="gap-6">
         {children}
       </Content>

@@ -23,6 +23,9 @@ export const instanceTopic = "instance";
 export const householdTopic = (householdId: string) => `household:${householdId}`;
 export const userTopic = (userId: string) => `user:${userId}`;
 
+/** `changed.resource` on the user topics of a collection's owner and savers when it or its recipes changed */
+export const collectionResource = "collection";
+
 /** `changed.resource` on the user topic when notifications were added, read or removed */
 export const notificationsResource = "notifications";
 

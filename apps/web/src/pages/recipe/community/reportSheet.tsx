@@ -55,9 +55,7 @@ export const ReportSheet: FC<ReportSheetProps> = ({ targetId, targetType = "reci
         <p className="hint text-xs">{t("report.privacy", { name: ownerName })}</p>
       </ResponsiveDialog.Body>
       <ResponsiveDialog.Footer>
-        <Button variant="tertiary" onPress={() => onOpenChange(false)}>
-          {t("common:actions.cancel")}
-        </Button>
+        <ResponsiveDialog.Cancel onPress={() => onOpenChange(false)} />
         <Button variant="primary" isPending={isPending} onPress={() => void handleSend()}>
           {t("report.send")}
         </Button>

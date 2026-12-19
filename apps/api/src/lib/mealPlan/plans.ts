@@ -84,11 +84,19 @@ export function toPlanInfo(ctx: Pick<AppContext, "db" | "config">, plan: MealPla
   return { id: plan.id, version: plan.version, household: household ?? null, timezone, today: dateInZone(now, timezone), fillDays: plan.fillDays, slots: slotsOf(ctx.db, plan.id).map(toSlot) };
 }
 
-/** Replaces the slot list: kept slots are renamed and reordered, new ones added, missing ones removed with their entries */
+/**
+ * Replaces the slot list: kept slots are renamed and reordered, new ones added, missing ones removed with their entries.
+ * A list read before the plan changed may lack a slot someone else just added, so it may not remove slots.
+ */
 export function updateSlots(ctx: Ctx, userId: string, input: z.output<typeof slotsSchema>): MealPlanInfo {
   const plan = planFor(ctx, userId);
   ctx.db.transaction((tx) => {
     const existing = new Map(slotsOf(tx, plan.id).map((slot) => [slot.id, slot]));
+    const sentIds = new Set(input.slots.flatMap((slot) => (slot.id ? [slot.id] : [])));
+    const version = tx.select({ version: mealPlans.version }).from(mealPlans).where(eq(mealPlans.id, plan.id)).get()?.version;
+    if (input.baseVersion !== undefined && input.baseVersion !== version && [...existing.keys()].some((id) => !sentIds.has(id))) {
+      throw new CodedHttpException(409, "plan_changed", "The meal plan changed since it was loaded; load it again before removing slots");
+    }
     const kept = new Set<string>();
     input.slots.forEach((slot, position) => {
       if (!slot.id) {

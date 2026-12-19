@@ -56,7 +56,7 @@ export const Step: FC<StepProps> = ({ step, index }) => {
           <>
             <div className="flex flex-wrap gap-1.5">
               {getStepIngredients(step, recipe).map((ingredient) => (
-                <Chip key={ingredient.id} variant="secondary">
+                <Chip key={ingredient.id} size="sm" variant="secondary">
                   <b>{formatIngredientAmount(ingredient, amountMultiplier, unitSystem)}</b>{" "}
                   {ingredient.name}
                 </Chip>

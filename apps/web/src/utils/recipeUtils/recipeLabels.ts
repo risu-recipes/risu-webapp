@@ -16,9 +16,9 @@ export function difficultyLabel(difficulty: number): string {
   return i18n.t(`difficulty.${difficultyLevel(difficulty)}`);
 }
 
-/** Compact duration for cards and stat tiles, e.g. "35 min" or "2 h 30". */
+/** Compact duration for cards and stat tiles, e.g. "35 min" or "2 h 30"; anything above 0 is at least "1 min". */
 export function formatDuration(seconds: number): string {
-  const minutes = Math.round(seconds / 60);
+  const minutes = seconds > 0 ? Math.max(1, Math.round(seconds / 60)) : 0;
   if (minutes < 60) return i18n.t("duration.minutes", { minutes });
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
@@ -37,15 +37,20 @@ export function formatRating(rating?: number | null): string | undefined {
   return `★ ${value}`;
 }
 
-/** The recipe facts shown in cards, rows and stat tiles, formatted as text. */
+/** A duration, or undefined for 0 (not filled in). */
+export function formatSetDuration(seconds: number): string | undefined {
+  return seconds > 0 ? formatDuration(seconds) : undefined;
+}
+
+/** The recipe facts shown in cards, rows and stat tiles, formatted as text; undefined where the recipe leaves them unset (0). */
 export function formatRecipeMeta(
   recipe: Pick<Recipe, "prepTime" | "cookingTime" | "difficulty" | "rating">
 ) {
   return {
-    prep: formatDuration(recipe.prepTime),
-    cook: formatDuration(recipe.cookingTime),
-    total: formatDuration(getTotalTime(recipe)),
-    level: difficultyLabel(recipe.difficulty),
+    prep: formatSetDuration(recipe.prepTime),
+    cook: formatSetDuration(recipe.cookingTime),
+    total: formatSetDuration(getTotalTime(recipe)),
+    level: recipe.difficulty > 0 ? difficultyLabel(recipe.difficulty) : undefined,
     rating: formatRating(recipe.rating),
   };
 }

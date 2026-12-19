@@ -77,6 +77,14 @@ describe("useShoppingListState", () => {
     expect(result.current.isLoading).toBe(false);
   });
 
+  it("keeps the same state object while nothing changed", async () => {
+    const { result, rerender } = renderHook(() => useShoppingListState());
+    await waitFor(() => expect(result.current.list?.version).toBe(1));
+    const before = result.current;
+    rerender();
+    expect(result.current).toBe(before);
+  });
+
   it("has no list for visitors and does not call the API", async () => {
     mocks.auth.user = null;
     const { result } = renderHook(() => useShoppingListState());
@@ -136,6 +144,28 @@ describe("useShoppingListState", () => {
     expect(mocks.toast.danger).toHaveBeenCalledWith("Couldn't save your shopping list");
     await waitFor(() => expect(mocks.api.getShoppingList).toHaveBeenCalledTimes(2));
     expect(checkedIds(result.current.list)).toEqual([]);
+  });
+
+  it("keeps the list on screen when a save and the reload after it both fail", async () => {
+    const { result } = renderHook(() => useShoppingListState());
+    await waitFor(() => expect(result.current.list?.version).toBe(1));
+    mocks.api.checkItems.mockRejectedValue(new Error("offline"));
+    mocks.api.getShoppingList.mockRejectedValue(new Error("offline"));
+    await act(() => result.current.toggleItems(["a"], true));
+    await waitFor(() => expect(mocks.api.getShoppingList).toHaveBeenCalledTimes(2));
+    expect(result.current.list?.version).toBe(1);
+    expect(result.current.isError).toBe(false);
+    expect(result.current.isLoading).toBe(false);
+  });
+
+  it("loads again when the connection comes back", async () => {
+    const { result } = renderHook(() => useShoppingListState());
+    await waitFor(() => expect(result.current.list?.version).toBe(1));
+    mocks.api.getShoppingList.mockResolvedValue(list(2));
+    act(() => {
+      window.dispatchEvent(new Event("online"));
+    });
+    await waitFor(() => expect(result.current.list?.version).toBe(2));
   });
 
   it("loads again when another device changed the list", async () => {

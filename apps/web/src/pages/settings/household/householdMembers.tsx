@@ -6,8 +6,8 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ConfirmDialog } from "../../../components/confirmDialog/confirmDialog";
 import { ResponsiveDialog } from "../../../components/responsiveDialog/responsiveDialog";
+import { SettingsRow } from "../../../components/settingsRow/settingsRow";
 import { canManageMember, sortMembers } from "../../../utils/household/householdRules";
-import { SettingsRow } from "../settingsRow/settingsRow";
 import { MemberRow } from "./memberRow";
 import { useHouseholdActions } from "./useHouseholdActions";
 

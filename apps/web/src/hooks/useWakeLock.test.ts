@@ -4,11 +4,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 /** Fake sentinel whose release listeners can be fired like the browser does. */
 function createSentinel() {
   const listeners: Array<() => void> = [];
-  return {
+  const sentinel = {
+    released: false,
     release: vi.fn(() => Promise.resolve()),
     addEventListener: (_: string, cb: () => void) => listeners.push(cb),
-    fireRelease: () => listeners.forEach((cb) => cb()),
+    fireRelease: () => {
+      sentinel.released = true;
+      listeners.forEach((cb) => cb());
+    },
   };
+  return sentinel;
 }
 
 // isSupported is read when the module loads, so import it after setting up navigator
@@ -51,16 +56,36 @@ describe("useWakeLock", () => {
   });
 
   it("requests the lock again when the page becomes visible", async () => {
-    const request = vi.fn().mockImplementation(() => Promise.resolve(createSentinel()));
+    const first = createSentinel();
+    const request = vi.fn().mockResolvedValueOnce(first).mockResolvedValue(createSentinel());
     const useWakeLock = await loadHook({ request });
     renderHook(() => useWakeLock(true));
     await act(async () => {});
     expect(request).toHaveBeenCalledTimes(1);
 
-    await act(async () => setVisibility("hidden"));
+    await act(async () => {
+      setVisibility("hidden");
+      first.fireRelease();
+    });
     expect(request).toHaveBeenCalledTimes(1);
     await act(async () => setVisibility("visible"));
     expect(request).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not take a second lock while one is held or still pending", async () => {
+    let resolve: (value: unknown) => void = () => {};
+    const sentinel = createSentinel();
+    const request = vi.fn(() => new Promise((r) => (resolve = r)));
+    const useWakeLock = await loadHook({ request });
+    const { unmount } = renderHook(() => useWakeLock(true));
+    await act(async () => setVisibility("visible"));
+    expect(request).toHaveBeenCalledTimes(1);
+
+    await act(async () => resolve(sentinel));
+    await act(async () => setVisibility("visible"));
+    expect(request).toHaveBeenCalledTimes(1);
+    unmount();
+    expect(sentinel.release).toHaveBeenCalledTimes(1);
   });
 
   it("is inactive once the browser releases the lock", async () => {

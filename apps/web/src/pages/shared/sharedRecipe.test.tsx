@@ -1,13 +1,14 @@
 import type { SharedRecipe as SharedRecipeData } from "@risu/shared/share";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiRequestError } from "../../api/client";
 import { SharedRecipe } from "./sharedRecipe";
 
-const mocks = vi.hoisted(() => ({ getSharedRecipe: vi.fn() }));
+const mocks = vi.hoisted(() => ({ getSharedRecipe: vi.fn(), auth: { user: null as { id: string } | null, isLoading: false } }));
 
 vi.mock("../../api/shareLinks", () => ({ getSharedRecipe: mocks.getSharedRecipe }));
+vi.mock("../../contexts/authContext", () => ({ useAuth: () => mocks.auth }));
 vi.mock("../../hooks/useUnitSystem", () => ({ useUnitSystem: () => "original" }));
 
 const shared: SharedRecipeData = {
@@ -36,15 +37,20 @@ const renderPage = (path = "/s/tok") =>
     <MemoryRouter initialEntries={[path]}>
       <Routes>
         <Route path="/s/:token" element={<SharedRecipe />} />
+        <Route path="/" element={<p>Home page</p>} />
       </Routes>
     </MemoryRouter>
   );
+
+/** The buttons on the photo, next to the "Shared by" chip */
+const photoBar = () => screen.getByText("Shared by Jan").closest("div")!;
 
 describe("shared recipe page", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.spyOn(console, "error").mockImplementation(() => {});
     localStorage.clear();
+    mocks.auth = { user: null, isLoading: false };
     mocks.getSharedRecipe.mockResolvedValue(shared);
   });
 
@@ -77,5 +83,21 @@ describe("shared recipe page", () => {
     mocks.getSharedRecipe.mockRejectedValue(new ApiRequestError(0, "network", "offline"));
     renderPage();
     expect(await screen.findByRole("button", { name: "Try again" })).toBeTruthy();
+  });
+
+  it("offers visitors the login, which brings them back to the link", async () => {
+    renderPage();
+    const login = await screen.findByRole("link", { name: "Log in" });
+    expect(login.getAttribute("href")).toBe("/login?returnTo=%2Fs%2Ftok");
+    expect(within(photoBar()).queryByRole("button", { name: "Back" })).toBeNull();
+  });
+
+  it("gives signed-in users a way back into the app instead of the login", async () => {
+    mocks.auth = { user: { id: "u1" }, isLoading: false };
+    renderPage();
+    await screen.findByRole("heading", { name: "Plum cake" });
+    expect(screen.queryByRole("link", { name: "Log in" })).toBeNull();
+    fireEvent.click(within(photoBar()).getByRole("button", { name: "Back" }));
+    expect(await screen.findByText("Home page")).toBeTruthy();
   });
 });

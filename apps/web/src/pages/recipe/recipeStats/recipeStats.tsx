@@ -14,10 +14,10 @@ export const RecipeStats: FC<RecipeStatsProps> = ({ recipe, isOwner }) => {
   const { t } = useTranslation("recipe");
   const meta = formatRecipeMeta(recipe);
   const stats = [
-    { id: "prep", label: t("stats.prep"), value: meta.prep },
-    { id: "cook", label: t("stats.cook"), value: meta.cook },
-    { id: "level", label: t("stats.level"), value: meta.level },
-    // Not rated yet: a dash, in the plain text colour
+    // Not filled in or not rated yet: a dash, in the plain text colour
+    { id: "prep", label: t("stats.prep"), value: meta.prep ?? "–" },
+    { id: "cook", label: t("stats.cook"), value: meta.cook ?? "–" },
+    { id: "level", label: t("stats.level"), value: meta.level ?? "–" },
     ...(isOwner ? [{ id: "rating", label: t("stats.rating"), value: meta.rating ?? "–", isAccent: !!meta.rating }] : []),
     ...(!isOwner && recipe.visibility === "public"
       ? [{ id: "community", label: t("stats.community"), value: formatRating(recipe.community.average) ?? "–", isAccent: !!recipe.community.average }]

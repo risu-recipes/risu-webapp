@@ -53,7 +53,7 @@ export const Notifications: FC = () => {
         </>
       )}
       <p className="hint px-1 text-center">
-        <Link to="/settings/notifications" className="underline">{t("emailHint")}</Link>
+        <Link to="/settings/notifications" className="text-link">{t("emailHint")}</Link>
       </p>
     </SubPage>
   );

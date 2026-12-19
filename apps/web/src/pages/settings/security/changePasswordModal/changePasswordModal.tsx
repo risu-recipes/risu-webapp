@@ -6,7 +6,7 @@ import { changePassword } from "../../../../api/auth";
 import { PasswordField } from "../../../../components/passwordField/passwordField";
 import { hasErrors, validatePasswordChange } from "../../../../utils/validation";
 import { AccountDialog } from "../accountDialog/accountDialog";
-import { useAccountUpdate } from "../accountDialog/useAccountUpdate";
+import { clearingError, useAccountUpdate, WEAK_PASSWORD_CODES, WRONG_PASSWORD_CODES } from "../accountDialog/useAccountUpdate";
 
 interface ChangePasswordModalProps {
   isOpen: boolean;
@@ -24,7 +24,7 @@ export const ChangePasswordModal: FC<ChangePasswordModalProps> = ({
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [errors, setErrors] = useState(NO_ERRORS);
-  const { isPending, run } = useAccountUpdate();
+  const { isPending, run } = useAccountUpdate({ current: WRONG_PASSWORD_CODES, new: WEAK_PASSWORD_CODES });
 
   const handleOpenChange = (open: boolean) => {
     if (!open) {
@@ -43,9 +43,9 @@ export const ChangePasswordModal: FC<ChangePasswordModalProps> = ({
     setErrors(next);
     if (hasErrors(next)) return;
 
-    const error = await run(() => changePassword(currentPassword, newPassword));
-    if (error) {
-      setErrors({ ...NO_ERRORS, current: error });
+    const outcome = await run(() => changePassword(currentPassword, newPassword));
+    if (!outcome.done) {
+      if (outcome.field) setErrors({ ...NO_ERRORS, [outcome.field]: outcome.message });
       return;
     }
     handleOpenChange(false);
@@ -67,21 +67,21 @@ export const ChangePasswordModal: FC<ChangePasswordModalProps> = ({
       <PasswordField
         label={t("accountDialog.currentPassword")}
         value={currentPassword}
-        onChange={setCurrentPassword}
+        onChange={clearingError("current", setCurrentPassword, setErrors)}
         error={errors.current}
         autoComplete="current-password"
       />
       <PasswordField
         label={t("changePassword.newPassword")}
         value={newPassword}
-        onChange={setNewPassword}
+        onChange={clearingError("new", setNewPassword, setErrors)}
         error={errors.new}
         autoComplete="new-password"
       />
       <PasswordField
         label={t("changePassword.confirmPassword")}
         value={confirmPassword}
-        onChange={setConfirmPassword}
+        onChange={clearingError("confirm", setConfirmPassword, setErrors)}
         error={errors.confirm}
         autoComplete="new-password"
       />

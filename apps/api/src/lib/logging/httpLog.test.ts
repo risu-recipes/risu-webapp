@@ -1,5 +1,27 @@
-import { describe, expect, it } from "bun:test";
+import { afterEach, describe, expect, it } from "bun:test";
+import { createApp } from "../../app";
+import { createTestUser, request } from "../../test/authHelpers";
+import { createTestContext } from "../../test/createTestContext";
 import { paramsOf } from "./httpLog";
+
+let test: ReturnType<typeof createTestContext> | undefined;
+
+afterEach(() => {
+  test?.cleanup();
+  test = undefined;
+});
+
+describe("logRequests", () => {
+  it("logs a line per request at debug, except the health check and the logs page refreshing", async () => {
+    test = createTestContext({ RISU_SERVER_LOG_LEVEL: "debug" });
+    const app = createApp(test.ctx);
+    const admin = await createTestUser(test.ctx);
+    expect((await request(app, "/api/v1/health")).status).toBe(200);
+    expect((await request(app, "/api/v1/admin/logs", { cookie: admin.cookie })).status).toBe(200);
+    expect((await request(app, "/api/v1/instance")).status).toBe(200);
+    expect(test.logs.filter((entry) => entry.area === "http").map((entry) => entry.message)).toEqual(["GET /api/v1/instance"]);
+  });
+});
 
 describe("paramsOf", () => {
   it("reads the parameters of a route pattern from a path", () => {

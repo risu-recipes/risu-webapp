@@ -1,11 +1,17 @@
 import type { DeleteFailure } from "../../../utils/auth/accountErrorMessage";
+import { toast } from "@heroui/react";
 import { useState } from "react";
-import { signOutOfSession } from "../../../api/auth";
 import { deleteAccount } from "../../../api/me";
-import { loginPath } from "../../../utils/auth/accessRules";
-import { deleteFailure } from "../../../utils/auth/accountErrorMessage";
+import { i18n } from "../../../i18n/i18n";
+import { accountErrorMessage, deleteFailure } from "../../../utils/auth/accountErrorMessage";
+import { logInAgain } from "../../../utils/auth/reauth";
+import { clearRecipeBackups } from "../../../utils/recipeUtils/recoverRecipeUtil";
+import { clearStepProgress } from "../../../utils/recipeUtils/storeStepProgression";
 
-/** Deleting the own account: how it went, and the way to log in again when the session is too old. */
+/**
+ * Deleting the own account: a wrong password or a too old session for the dialog to show (with the way to log in
+ * again), any other failure as a toast.
+ */
 export function useDeleteAccount() {
   const [isPending, setIsPending] = useState(false);
   const [failure, setFailure] = useState<DeleteFailure | null>(null);
@@ -16,20 +22,18 @@ export function useDeleteAccount() {
     setFailure(null);
     try {
       await deleteAccount(password);
+      clearRecipeBackups();
+      clearStepProgress();
       // The session is gone with the account: start over with a fresh page
       window.location.assign("/");
     } catch (error) {
       console.error(error);
-      setFailure(deleteFailure(error));
+      const failure = deleteFailure(error);
+      setFailure(failure);
+      if (!failure) toast.danger(accountErrorMessage(error, i18n.t("settings:deleteAccount.failed")));
       setIsPending(false);
     }
   };
 
-  /** A provider-only account proves itself by logging in again, which needs the old session ended first */
-  const logInAgain = async (): Promise<void> => {
-    await signOutOfSession();
-    window.location.assign(loginPath("/settings/data"));
-  };
-
-  return { isPending, failure, submit, logInAgain, reset: () => setFailure(null) };
+  return { isPending, failure, submit, logInAgain: () => logInAgain("/settings/data"), reset: () => setFailure(null) };
 }

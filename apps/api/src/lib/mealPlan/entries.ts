@@ -5,7 +5,7 @@ import type { MealPlanEntryRow, MealPlanRow, RecipeRow } from "../../db/schema";
 import { and, asc, between, eq, inArray } from "drizzle-orm";
 import { mealPlanEntries, recipes, user as userTable } from "../../db/schema";
 import { CodedHttpException } from "../http/errors";
-import { canRead } from "../recipes/permissions";
+import { canRead, readerFor } from "../recipes/permissions";
 import { imageInfoFor } from "../recipes/recipeImages";
 import { readableRow } from "../recipes/recipeRows";
 import { linkableUsername, ownerColumns } from "../users/owners";
@@ -30,9 +30,10 @@ function toEntries(ctx: Ctx, viewerId: string, rows: MealPlanEntryRow[]): MealPl
   const images = imageInfoFor(ctx.db, recipeIds);
   const userIds = [...new Set(rows.flatMap((row) => (row.addedBy ? [row.addedBy] : [])))];
   const people = new Map(userIds.length === 0 ? [] : ctx.db.select(ownerColumns).from(userTable).where(inArray(userTable.id, userIds)).all().map((row) => [row.id, row]));
+  const canRead = readerFor(ctx, { id: viewerId });
   return rows.map((row) => {
     const recipe = row.recipeId ? found.get(row.recipeId) : undefined;
-    const readable = recipe !== undefined && canRead(ctx, { id: viewerId }, recipe);
+    const readable = recipe !== undefined && canRead(recipe);
     const image = row.recipeId ? images.get(row.recipeId) : undefined;
     return {
       id: row.id,

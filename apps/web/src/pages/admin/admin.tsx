@@ -2,14 +2,13 @@ import type { FC } from "react";
 import { Card, ListBox } from "@heroui/react";
 import { DatabaseBackup, Flag, LayoutGrid, Mail, ScrollText, Settings, Tags, Users } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router";
 import { getOverview } from "../../api/admin";
 import { ErrorState } from "../../components/errorState/errorState";
 import { SectionLoading } from "../../components/loading/sectionLoading";
+import { SettingsRow } from "../../components/settingsRow/settingsRow";
 import { SubPage } from "../../components/subPage/subPage";
 import { useAsync } from "../../hooks/useAsync";
 import { formatBytes } from "../../utils/admin/formatBytes";
-import { SettingsRow } from "../settings/settingsRow/settingsRow";
 
 const Stat: FC<{ label: string; value: string }> = ({ label, value }) => (
   <Card className="gap-1">
@@ -21,7 +20,6 @@ const Stat: FC<{ label: string; value: string }> = ({ label, value }) => (
 /** `/admin`: counts of the instance and the way to each admin page. */
 export const Admin: FC = () => {
   const { t } = useTranslation(["admin", "settings"]);
-  const navigate = useNavigate();
   const { data, error, retry } = useAsync(getOverview);
 
   if (error) return <ErrorState onRetry={retry} />;
@@ -43,26 +41,26 @@ export const Admin: FC = () => {
         <p className="section-label px-1">{t("overview.manage")}</p>
         <Card className="list-card">
           <ListBox aria-label={t("overview.manage")}>
-            <SettingsRow id="users" icon={<Users />} title={t("overview.usersLink")} description={t("overview.usersText")} onPress={() => navigate("/admin/users")} />
+            <SettingsRow id="users" icon={<Users />} title={t("overview.usersLink")} description={t("overview.usersText")} href="/admin/users" />
             <SettingsRow
               id="invites"
               icon={<Mail />}
               title={t("overview.invitesLink")}
               description={data && data.openInvites > 0 ? t("overview.openInvites", { count: data.openInvites }) : t("overview.invitesText")}
-              onPress={() => navigate("/admin/invites")}
+              href="/admin/invites"
             />
             <SettingsRow
               id="reports"
               icon={<Flag />}
               title={t("overview.reportsLink")}
               description={data && data.openReports > 0 ? t("overview.openReports", { count: data.openReports }) : t("overview.reportsText")}
-              onPress={() => navigate("/admin/reports")}
+              href="/admin/reports"
             />
-            <SettingsRow id="backups" icon={<DatabaseBackup />} title={t("overview.backupsLink")} description={t("overview.backupsText")} onPress={() => navigate("/admin/backups")} />
-            <SettingsRow id="logs" icon={<ScrollText />} title={t("overview.logsLink")} description={t("overview.logsText")} onPress={() => navigate("/admin/logs")} />
-            <SettingsRow id="settings" icon={<Settings />} title={t("overview.settingsLink")} description={t("overview.settingsText")} onPress={() => navigate("/admin/settings")} />
-            <SettingsRow id="categories" icon={<LayoutGrid />} title={t("overview.categoriesLink")} description={t("overview.categoriesText")} onPress={() => navigate("/admin/categories")} />
-            <SettingsRow id="labels" icon={<Tags />} title={t("overview.labelsLink")} description={t("overview.labelsText")} onPress={() => navigate("/admin/labels")} />
+            <SettingsRow id="backups" icon={<DatabaseBackup />} title={t("overview.backupsLink")} description={t("overview.backupsText")} href="/admin/backups" />
+            <SettingsRow id="logs" icon={<ScrollText />} title={t("overview.logsLink")} description={t("overview.logsText")} href="/admin/logs" />
+            <SettingsRow id="settings" icon={<Settings />} title={t("overview.settingsLink")} description={t("overview.settingsText")} href="/admin/settings" />
+            <SettingsRow id="categories" icon={<LayoutGrid />} title={t("overview.categoriesLink")} description={t("overview.categoriesText")} href="/admin/categories" />
+            <SettingsRow id="labels" icon={<Tags />} title={t("overview.labelsLink")} description={t("overview.labelsText")} href="/admin/labels" />
           </ListBox>
         </Card>
       </section>

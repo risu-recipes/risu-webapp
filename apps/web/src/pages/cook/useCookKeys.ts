@@ -4,6 +4,8 @@ interface CookKeyHandlers {
   onNext: () => void;
   onPrevious: () => void;
   onClose: () => void;
+  /** While a sheet is open over cooking mode, its keys belong to the sheet */
+  isPaused?: boolean;
 }
 
 export type CookKeyAction = "next" | "previous" | "close";
@@ -27,6 +29,7 @@ export function useCookKeys(handlers: CookKeyHandlers) {
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (handlersRef.current.isPaused) return;
       const target = event.target as HTMLElement;
       const action = getCookKeyAction(
         event.key,

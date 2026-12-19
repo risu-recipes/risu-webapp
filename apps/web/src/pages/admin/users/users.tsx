@@ -1,11 +1,12 @@
 import type { AdminUser } from "@risu/shared/admin";
 import type { FC } from "react";
-import { Button, Card, ListBox, SearchField } from "@heroui/react";
+import { Card, ListBox, SearchField } from "@heroui/react";
 import { Lock } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorState } from "../../../components/errorState/errorState";
 import { SectionLoading } from "../../../components/loading/sectionLoading";
+import { Pager } from "../../../components/pager/pager";
 import { SubPage } from "../../../components/subPage/subPage";
 import { useAuth } from "../../../contexts/authContext";
 import { useAdminUsers } from "./useAdminUsers";
@@ -47,17 +48,7 @@ export const Users: FC = () => {
         </Card>
       )}
 
-      {pages > 1 && (
-        <div className="flex items-center justify-between gap-2">
-          <Button variant="secondary" isDisabled={page <= 1} onPress={() => setPage(page - 1)}>
-            {t("users.previous")}
-          </Button>
-          <span className="hint">{t("users.page", { page, pages })}</span>
-          <Button variant="secondary" isDisabled={page >= pages} onPress={() => setPage(page + 1)}>
-            {t("users.next")}
-          </Button>
-        </div>
-      )}
+      <Pager page={page} pages={pages} onPage={setPage} />
 
       <p className="hint flex items-center gap-2 px-1">
         <Lock className="size-4 shrink-0" aria-hidden />

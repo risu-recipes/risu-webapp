@@ -1,6 +1,7 @@
 import { branding } from "@risu/shared/branding";
 import { instanceSettingsSchema } from "@risu/shared/instance";
 import { logLevels } from "@risu/shared/log";
+import { passwordSchema } from "@risu/shared/user";
 import { z } from "zod";
 import { isIpOrCidr } from "../http/clientIp";
 import { logFormats } from "../logging/format";
@@ -62,8 +63,8 @@ export const configSchema = z.strictObject({
     session_days: z.number().positive().default(30),
     password_login: z.boolean().default(true),
     initial_admin: z.strictObject({
-      email: text,
-      password: text,
+      email: z.email().or(z.literal("")).default(""),
+      password: passwordSchema.or(z.literal("")).default(""),
     }).prefault({}),
     rate_limit: z.strictObject({
       enabled: z.boolean().default(true),
@@ -90,7 +91,7 @@ export const configSchema = z.strictObject({
     // The same rules as the admin settings; a value they refuse would be stored and then break /instance
     instance_name: instanceSettingsSchema.shape.instanceName.default(branding.name),
     language: instanceSettingsSchema.shape.defaultLanguage.default("en"),
-    registration: z.enum(["open", "invite", "closed"]).default("invite"),
+    registration: instanceSettingsSchema.shape.registration.default("invite"),
     public_content: z.boolean().default(false),
   }).prefault({}),
   api: z.strictObject({ enabled: z.boolean().default(true), docs_enabled: z.boolean().default(true) }).prefault({}),
