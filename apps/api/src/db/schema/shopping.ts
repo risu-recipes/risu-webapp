@@ -1,4 +1,5 @@
 import type { RecipeInput } from "@risu/shared/recipe";
+import { sql } from "drizzle-orm";
 import { index, integer, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import { recipes } from "./recipes";
 
@@ -39,6 +40,8 @@ export const shoppingListRecipes = sqliteTable(
     amountMultiplier: real("amount_multiplier").notNull(),
     amountsTo: text("amounts_to", { mode: "json" }).$type<RecipeInput["amountsTo"]>().notNull(),
     position: integer("position").notNull(),
+    /** The meal plan entries this group was counted from, so adding an overlapping range does not count them twice */
+    planEntryIds: text("plan_entry_ids", { mode: "json" }).$type<string[]>().notNull().default(sql`'[]'`),
     addedAt: integer("added_at", { mode: "timestamp_ms" })
       .notNull()
       .$defaultFn(() => new Date()),

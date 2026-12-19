@@ -17,8 +17,15 @@ describe("reportActions", () => {
     expect(reportActions({ status: "open", available: true, targetType: "recipe", owner: placeholder })).toEqual(["make-private", "resolve", "dismiss"]);
   });
 
-  it("only closes what is gone", () => {
-    expect(reportActions({ status: "open", available: false, targetType: "recipe", owner })).toEqual(["resolve", "dismiss"]);
+  it("still lets an admin suspend the owner of a recipe or collection that was made private", () => {
+    expect(reportActions({ status: "open", available: false, targetType: "recipe", owner })).toEqual(["resolve", "dismiss", "suspend-owner"]);
+    expect(reportActions({ status: "open", available: false, targetType: "collection", owner })).toEqual(["resolve", "dismiss", "suspend-owner"]);
+  });
+
+  it("only closes a user who is gone or suspended, and content of the placeholder account", () => {
+    const placeholder = { id: "deleted-user", username: "deleted-user", displayName: "Deleted user" };
+    expect(reportActions({ status: "open", available: false, targetType: "user", owner })).toEqual(["resolve", "dismiss"]);
+    expect(reportActions({ status: "open", available: false, targetType: "recipe", owner: placeholder })).toEqual(["resolve", "dismiss"]);
   });
 
   it("has nothing for closed reports", () => {

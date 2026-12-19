@@ -2,7 +2,7 @@ import type { Notification } from "@risu/shared/notification";
 import type { ReportReason, ReportResolution } from "@risu/shared/report";
 
 /** A button under a notification; the component knows what each does */
-export type NotificationAction = "makePublic" | "dismiss" | "accept" | "decline" | "openReports" | "delete";
+export type NotificationAction = "makePublic" | "dismiss" | "accept" | "decline" | "openReports" | "openWebhooks" | "delete";
 
 export interface NotificationView {
   /** Key of the sentence in `notifications`; the values fill its placeholders */
@@ -11,7 +11,8 @@ export interface NotificationView {
     "text.household_invite" |
     `text.invite_accepted.${"instance" | "household"}` |
     "text.report_new" |
-    `text.report_resolved.${ReportResolution}`;
+    `text.report_resolved.${ReportResolution}` |
+    "text.webhook_paused";
   values: Record<string, string>;
   /** Placeholders that hold a key of `notifications` to translate first (e.g. the reason of a report) */
   translated: Record<string, `reasons.${ReportReason}`>;
@@ -63,6 +64,14 @@ export function describeNotification(notification: Notification): NotificationVi
         personName: null,
         actions: ["delete"],
       };
+    case "webhook_paused":
+      return {
+        textKey: "text.webhook_paused",
+        values: { host: notification.data.host },
+        translated: {},
+        personName: null,
+        actions: ["openWebhooks", "delete"],
+      };
   }
 }
 
@@ -73,6 +82,8 @@ export function notificationLink(notification: Notification): string | null {
       return `/recipe/${encodeURIComponent(notification.data.recipeId)}`;
     case "report_new":
       return "/admin/reports";
+    case "webhook_paused":
+      return "/settings/webhooks";
     default:
       return null;
   }

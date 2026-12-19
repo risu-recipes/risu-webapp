@@ -5,7 +5,9 @@ import { DecimalInput } from "../../../components/decimalInput/decimalInput";
 import { useRecipePage } from "../../../contexts/recipePageContext";
 import { NUMBER_FIELD_FORMAT } from "../../../utils/numberUtils";
 import {
+  isServingsUnit,
   multiplierToServings,
+  scalingOf,
   servingsToMultiplier,
 } from "../../../utils/recipeUtils/ingredientAmount";
 import { IngredientList } from "./ingredientList";
@@ -16,8 +18,10 @@ export const Ingredients: FC = () => {
   const { amountMultiplier, setAmountMultiplier } = progress;
   const { amountsTo, ingredientCategories } = recipe;
 
+  const { base, isFactor, minValue, step } = scalingOf(amountsTo);
+
   const handleChange = (value: number) => {
-    const multiplier = servingsToMultiplier(value, amountsTo.amount);
+    const multiplier = servingsToMultiplier(value, base);
     if (multiplier !== undefined) setAmountMultiplier(multiplier);
   };
 
@@ -25,16 +29,18 @@ export const Ingredients: FC = () => {
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between">
         <span>
-          <span className="font-semibold">{t("ingredients.servings")}</span>
-          {amountsTo.unit && <span className="hint"> · {amountsTo.unit}</span>}
+          <span className="font-semibold">{isFactor ? t("ingredients.factor") : t("ingredients.servings")}</span>
+          {!isFactor && amountsTo.unit && !isServingsUnit(amountsTo.unit) && <span className="hint"> · {amountsTo.unit}</span>}
         </span>
+        {isFactor && <span className="hint ms-auto me-2" aria-hidden="true">×</span>}
         <NumberField
           formatOptions={NUMBER_FIELD_FORMAT}
-          minValue={1}
-          value={multiplierToServings(amountMultiplier, amountsTo.amount)}
+          minValue={minValue}
+          step={step}
+          value={multiplierToServings(amountMultiplier, base)}
           onChange={handleChange}
         >
-          <Label className="sr-only">{t("ingredients.servings")}</Label>
+          <Label className="sr-only">{isFactor ? t("ingredients.factor") : t("ingredients.servings")}</Label>
           <NumberField.Group>
             <NumberField.DecrementButton />
             <DecimalInput className="w-16 text-center font-bold" />

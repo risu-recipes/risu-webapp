@@ -22,6 +22,7 @@ const MESSAGE_KEYS = {
   rate_limited: "auth:errors.tooManyRequests",
   PASSWORD_LOCKED: "auth:errors.passwordLocked",
   RESET_MAIL_LIMIT: "auth:errors.resetMailLimit",
+  VERIFY_MAIL_LIMIT: "auth:errors.verifyMailLimit",
   network: "auth:errors.network",
   SESSION_NOT_FRESH: "auth:errors.requiresRecentLogin",
   reauth_required: "auth:errors.requiresRecentLogin",

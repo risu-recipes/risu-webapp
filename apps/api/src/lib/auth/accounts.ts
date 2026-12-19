@@ -1,11 +1,12 @@
 import type { AppContext } from "../../context";
-import { and, asc, eq, ne } from "drizzle-orm";
-import { householdMembers, households, shoppingLists, user as userTable } from "../../db/schema";
+import { and, eq, ne } from "drizzle-orm";
+import { households, shoppingLists, user as userTable } from "../../db/schema";
 import { anonymizeCollectionOwner } from "../collections/savedCollections";
 import { publishHouseholdChanged } from "../households/householdEvents";
-import { deleteEmptyHousehold, openInviteIdsBy } from "../households/households";
+import { deleteEmptyHousehold, openInviteIdsBy, successorOf } from "../households/households";
 import { CodedHttpException } from "../http/errors";
 import { deleteMealPlansOf } from "../mealPlan/plans";
+import { releaseRulesOf } from "../mealPlan/rules";
 import { deleteHouseholdInviteNotifications } from "../notifications/notifications";
 import { removeRecipesOfUser } from "../recipes/ownedRecipes";
 import { householdIdOf } from "../recipes/permissions";
@@ -102,16 +103,14 @@ async function deleteNow(ctx: Ctx, userId: string): Promise<void> {
   // Their invites go with the account
   const goneInvites = openInviteIdsBy(db, userId);
   db.transaction((tx) => {
+    if (householdId) {
+      releaseRulesOf(tx, householdId, userId);
+    }
     // A household needs a manager: the longest-standing member takes over, an empty one goes away
     for (const household of tx.select().from(households).where(eq(households.managerUserId, userId)).all()) {
-      const successor = tx
-        .select({ userId: householdMembers.userId })
-        .from(householdMembers)
-        .where(and(eq(householdMembers.householdId, household.id), ne(householdMembers.userId, userId)))
-        .orderBy(asc(householdMembers.joinedAt))
-        .get();
+      const successor = successorOf(tx, household.id, userId);
       if (successor) {
-        tx.update(households).set({ managerUserId: successor.userId }).where(eq(households.id, household.id)).run();
+        tx.update(households).set({ managerUserId: successor }).where(eq(households.id, household.id)).run();
       } else {
         deleteEmptyHousehold(tx, household.id);
       }

@@ -36,6 +36,7 @@ export const CollectionCard: FC<CollectionCardProps> = ({ collection, viewerId, 
         <p className="text-muted flex items-center gap-1 text-xs">
           {stub && <span className="truncate">{t("card.by", { name: owner })} · {t("card.unavailable")}</span>}
           {!stub && !isOwn && <span className="truncate">{t("card.by", { name: owner })} · {t("card.recipeCount", { count: collection.recipeCount })}</span>}
+          {!stub && !isOwn && collection.visibility === "household" && <VisibilityBadge iconOnly visibility="household" />}
           {isOwn && (
             <>
               <span>{t("card.recipeCount", { count: collection.recipeCount })}</span>
@@ -45,7 +46,7 @@ export const CollectionCard: FC<CollectionCardProps> = ({ collection, viewerId, 
           )}
         </p>
       </Link>
-      {onToggleSave && !stub && !isOwn && (
+      {onToggleSave && !stub && !isOwn && collection.visibility === "public" && (
         <SaveToggle
           isSaved={saved}
           label={t(saved ? "card.unsaveCollection" : "card.saveCollection", { name: collection.name })}

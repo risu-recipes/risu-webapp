@@ -51,6 +51,10 @@ export function markEmailVerified(id: string): Promise<AdminUser> {
   return request(`${userPath(id)}/verify-email`, { method: "POST" });
 }
 
+export function turnOffUserTwoFactor(id: string): Promise<AdminUser> {
+  return request(`${userPath(id)}/turn-off-two-factor`, { method: "POST" });
+}
+
 export async function logOutUserEverywhere(id: string): Promise<void> {
   await request(`${userPath(id)}/revoke-sessions`, { method: "POST" });
 }

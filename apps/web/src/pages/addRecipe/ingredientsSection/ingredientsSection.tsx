@@ -52,7 +52,7 @@ export const IngredientsSection: FC<IngredientsSectionProps> = ({
           </NumberField>
           <TextField
             aria-label={t("ingredients.unitMade")}
-            className="w-36"
+            className="w-44"
             value={recipe.amountsTo.unit}
             onChange={(unit) =>
               onChange({ amountsTo: { ...recipe.amountsTo, unit } })}

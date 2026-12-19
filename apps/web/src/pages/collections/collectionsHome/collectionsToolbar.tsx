@@ -11,10 +11,12 @@ interface CollectionsToolbarProps {
   onSearchChange: (search: string) => void;
   source: CollectionsSource;
   onSourceChange: (source: CollectionsSource) => void;
+  /** Whether other members of the household share collections; the household chip is only there then */
+  hasHousehold: boolean;
 }
 
 /** Search, the compass, and the chips of the collections view of the recipe list. */
-export const CollectionsToolbar: FC<CollectionsToolbarProps> = ({ search, onSearchChange, source, onSourceChange }) => {
+export const CollectionsToolbar: FC<CollectionsToolbarProps> = ({ search, onSearchChange, source, onSourceChange, hasHousehold }) => {
   const { t } = useTranslation("community");
   return (
     <div className="flex flex-col gap-3">
@@ -42,7 +44,7 @@ export const CollectionsToolbar: FC<CollectionsToolbarProps> = ({ search, onSear
             if (id) onSourceChange(id as CollectionsSource);
           }}
         >
-          {COLLECTION_SOURCES.map((id) => (
+          {COLLECTION_SOURCES.filter((id) => id !== "household" || hasHousehold || source === "household").map((id) => (
             <ToggleButton key={id} id={id}>{t(`collections.${id}`)}</ToggleButton>
           ))}
         </ToggleButtonGroup>

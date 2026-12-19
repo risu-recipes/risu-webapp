@@ -40,6 +40,7 @@ describe("keyAccessFor", () => {
     expect(keyAccessFor("POST", "/api/v1/admin/users/:id/ban")).toEqual({ allowed: true, scope: "admin:write" });
     expect(keyAccessFor("POST", "/api/v1/admin/users/:id/reset-link")).toEqual({ allowed: false });
     expect(keyAccessFor("POST", "/api/v1/admin/users/:id/verify-email")).toEqual({ allowed: false });
+    expect(keyAccessFor("POST", "/api/v1/admin/users/:id/turn-off-two-factor")).toEqual({ allowed: false });
   });
 
   it("keeps setting a password session-only", () => {

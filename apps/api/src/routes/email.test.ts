@@ -240,6 +240,21 @@ describe("account mails", () => {
     expect(test.mail.sent[0].text).toContain("/api/auth/verify-email?token=");
   });
 
+  it("sends the verification link again to the signed-in user, and /me says whether it is verified", async () => {
+    const { app } = await setup();
+    const user = await createTestUser(test.ctx, { email: "again@example.com" });
+    test.mail.sent.length = 0;
+    expect((await jsonOf(await request(app, "/api/v1/me", { cookie: user.cookie }))).user.emailVerified).toBe(false);
+    const response = await request(app, "/api/auth/send-verification-email", { body: { email: "again@example.com", callbackURL: "/settings/security" }, cookie: user.cookie });
+    expect(response.status).toBe(200);
+    expect(test.mail.sent).toHaveLength(1);
+    expect(test.mail.sent[0]).toMatchObject({ to: "again@example.com", subject: "Confirm your email address for Risu" });
+    const token = new URL(/https?:\/\/\S+verify-email\?\S+/.exec(test.mail.sent[0].text)![0]).searchParams.get("token")!;
+    const verified = await request(app, `/api/auth/verify-email?token=${token}&callbackURL=/settings/security`, { method: "GET", cookie: user.cookie });
+    expect([200, 302]).toContain(verified.status);
+    expect((await jsonOf(await request(app, "/api/v1/me", { cookie: user.cookie }))).user.emailVerified).toBe(true);
+  });
+
   it("sends no verification mail without SMTP", async () => {
     await setup({ smtp: false });
     await createTestUser(test.ctx, { email: "new@example.com" });

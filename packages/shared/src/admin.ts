@@ -14,6 +14,8 @@ export interface AdminUser {
   /** Unverified accounts cannot take a provider login in SSO-only mode; an admin can mark them verified */
   emailVerified: boolean;
   role: UserRole;
+  /** Whether the account asks for a code at sign-in; an admin can turn it off for someone who lost the authenticator */
+  twoFactorEnabled: boolean;
   banned: boolean;
   banReason: string | null;
   /** ISO time; null for a permanent ban */

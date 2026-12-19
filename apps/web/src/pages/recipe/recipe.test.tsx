@@ -128,6 +128,26 @@ describe("recipeView", () => {
     expect(screen.getByRole("button", { name: "Add to shopping list" })).toBeTruthy();
   });
 
+  it("does not repeat \"servings\" as the unit next to the servings stepper, but names other units", () => {
+    renderPage();
+    expect(screen.getByRole("textbox", { name: "Servings" })).toBeTruthy();
+    expect(screen.queryByText("· servings")).toBeNull();
+    loaded({ ...soup, amountsTo: { amount: 1, unit: "cake" } });
+    renderPage();
+    expect(screen.getByText("· cake")).toBeTruthy();
+  });
+
+  it("scales by a factor (x1, x2) when the recipe does not say what it makes", async () => {
+    loaded({ ...soup, amountsTo: { amount: 0, unit: "" } });
+    renderPage();
+    const field = screen.getByRole("textbox", { name: "Amount" });
+    expect((field as HTMLInputElement).value).toBe("1");
+    expect(screen.getByText("×")).toBeTruthy();
+    expect(screen.queryByRole("textbox", { name: "Servings" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: /Increase/ }));
+    expect((screen.getByRole("textbox", { name: "Amount" }) as HTMLInputElement).value).toBe("1.5");
+  });
+
   it("draws unnamed groups without empty headings or duplicate keys", () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     loaded({
@@ -220,7 +240,7 @@ describe("recipeView", () => {
 
   it("offers a saved recipe that is not available anymore to ask for or remove", async () => {
     mocks.listSaved.mockResolvedValue([
-      { recipeId: "r1", title: "Soup", owner: { id: "u2", username: "anna", displayName: "Anna" }, available: false, savedAt: "2026-01-01T00:00:00Z", requestedAt: null, deletedAt: null },
+      { recipeId: "r1", title: "Soup", owner: { id: "u2", username: "anna", displayName: "Anna" }, available: false, savedAt: "2026-01-01T00:00:00Z", requestedAt: null, deletedAt: null, askable: true },
     ]);
     mocks.useRecipe.mockReturnValue({ recipe: null, isLoading: false, error: "not-found", retry: vi.fn(), reload: vi.fn() });
     renderPage();
@@ -363,6 +383,30 @@ describe("recipeView", () => {
     renderPage();
     await userEvent.click(screen.getByRole("button", { name: "More" }));
     expect(await screen.findByRole("button", { name: "To try" })).toBeTruthy();
+  });
+
+  describe("a household recipe of someone else in the household", () => {
+    beforeEach(() => {
+      mocks.user = { id: "u2", units: "original" };
+      loaded({ ...soup, visibility: "household", labelIds: [] });
+    });
+
+    it("offers labels, an editable copy and no report, and names the household", async () => {
+      mocks.copyRecipe.mockResolvedValue({ id: "copy1" });
+      renderPage();
+      expect(screen.getByText("Household")).toBeTruthy();
+      await userEvent.click(screen.getByRole("button", { name: "More" }));
+      expect(await screen.findByRole("button", { name: "To try" })).toBeTruthy();
+      expect(screen.queryByRole("option", { name: "Report recipe" })).toBeNull();
+      expect(screen.queryByRole("radio", { name: "Household" })).toBeNull();
+      await userEvent.click(await screen.findByRole("option", { name: /Make an editable copy/ }));
+      expect(mocks.copyRecipe).toHaveBeenCalledWith("r1");
+    });
+
+    it("has no save button, since only public recipes can be saved", () => {
+      renderPage();
+      expect(screen.queryByRole("button", { name: "Save recipe" })).toBeNull();
+    });
   });
 
   it("offers no labels on someone else's recipe that is not saved, since only owners and savers may label it", async () => {

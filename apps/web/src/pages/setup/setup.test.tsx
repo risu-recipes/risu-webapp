@@ -1,4 +1,5 @@
 import type { PublicInstance } from "@risu/shared/instance";
+import { maxInstanceNameLength } from "@risu/shared/instance";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
@@ -95,16 +96,11 @@ describe("setup page", () => {
     await waitFor(() => expect(mocks.assign).toHaveBeenCalledWith("/"));
   });
 
-  it("refuses an instance name the server would not take, before creating the account", async () => {
+  it("stops the server name at the length the server takes, before creating the account", async () => {
     renderPage();
     await userEvent.clear(screen.getByLabelText("Name of your server"));
     await userEvent.type(screen.getByLabelText("Name of your server"), "x".repeat(61));
-    await userEvent.type(screen.getByLabelText("Email"), "jan@example.com");
-    await userEvent.type(screen.getByLabelText("Password"), "correct-horse-battery");
-    await userEvent.type(screen.getByLabelText("Repeat password"), "correct-horse-battery");
-    await userEvent.click(screen.getByRole("button", { name: "Set up Risu" }));
-    expect(await screen.findByText("Use at most 60 characters")).toBeTruthy();
-    expect(mocks.setupInstance).not.toHaveBeenCalled();
+    expect((screen.getByLabelText("Name of your server") as HTMLInputElement).value).toHaveLength(maxInstanceNameLength);
   });
 
   it("keeps the admin's name to 50 characters", async () => {

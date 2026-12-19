@@ -25,6 +25,7 @@ const saved = (patch = {}) => ({
   savedAt: "2026-12-01T00:00:00Z",
   requestedAt: null,
   deletedAt: null,
+  askable: true,
   ...patch,
 });
 
@@ -53,8 +54,16 @@ describe("useSavedEntry", () => {
     expect(result.current.saved.error).toBeUndefined();
   });
 
+  it("does not ask when the API says it is pointless", async () => {
+    mocks.listSaved.mockResolvedValue([saved({ askable: false })]);
+    const { result } = render();
+    await waitFor(() => expect(result.current.saved.entry?.title).toBe("Lentil salad"));
+    await act(() => result.current.saved.ask());
+    expect(mocks.requestPublic).not.toHaveBeenCalled();
+  });
+
   it("does not ask for a deleted recipe", async () => {
-    mocks.listSaved.mockResolvedValue([saved({ deletedAt: "2026-12-10T00:00:00Z" })]);
+    mocks.listSaved.mockResolvedValue([saved({ deletedAt: "2026-12-10T00:00:00Z", askable: false })]);
     const { result } = render();
     await waitFor(() => expect(result.current.saved.entry?.title).toBe("Lentil salad"));
     await act(() => result.current.saved.ask());

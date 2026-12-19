@@ -50,6 +50,12 @@ describe("plannedRecipes", () => {
     expect(recipes.defaultServings).toBe(6);
   });
 
+  it("knows whether the recipe says what it makes, since without that there is nothing to scale", () => {
+    const [known, unknown] = plannedRecipes([entry("e1", "2026-12-16", "a"), entry("e2", "2026-12-17", "b", null, 0)]);
+    expect(known.hasServings).toBe(true);
+    expect(unknown.hasServings).toBe(false);
+  });
+
   it("adds up a recipe planned more than once, as the API does", () => {
     const [row] = plannedRecipes([entry("e1", "2026-12-16", "a"), entry("e2", "2026-12-18", "a", 2)]);
     expect(row.defaultServings).toBe(6);

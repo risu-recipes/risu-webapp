@@ -1,8 +1,8 @@
-import type { Collection } from "@risu/shared/collection";
+import type { Collection, CollectionVisibility } from "@risu/shared/collection";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { isApiRequestError } from "../api/client";
-import { deleteCollection, removeCollectionRecipe, reorderCollection, saveCollection, setCollectionVisibility, unsaveCollection, updateCollection } from "../api/collections";
+import { addCollectionRecipe, deleteCollection, removeCollectionRecipe, reorderCollection, saveCollection, setCollectionVisibility, unsaveCollection, updateCollection } from "../api/collections";
 import { accountErrorMessage } from "../utils/auth/accountErrorMessage";
 import { orderAfterMove, orderAfterMoveTo } from "../utils/collections/collectionList";
 import { useToastAction } from "./useToastAction";
@@ -27,7 +27,12 @@ export function useCollectionActions(collection: Collection, onChanged: () => vo
   return {
     isPending: general.isPending || reorder.isPending,
     rename: (name: string, description: string) => act(() => updateCollection(collection.id, { name, description })),
-    setPublic: (isPublic: boolean) => act(() => setCollectionVisibility(collection.id, isPublic ? "public" : "private")),
+    setVisibility: (visibility: CollectionVisibility) => act(() => setCollectionVisibility(collection.id, visibility)),
+    /** One after the other, so the collection's order follows the order of the ids; the ones before a failure stay in */
+    addRecipes: (recipeIds: string[]) =>
+      act(async () => {
+        for (const recipeId of recipeIds) await addCollectionRecipe(collection.id, recipeId);
+      }, t("addRecipes.added", { count: recipeIds.length })),
     remove: (recipeId: string) => act(() => removeCollectionRecipe(collection.id, recipeId)),
     move: (recipeId: string, direction: "up" | "down") =>
       act(() => reorderCollection(collection.id, orderAfterMove(collection, recipeId, direction)), undefined, reorder.run),

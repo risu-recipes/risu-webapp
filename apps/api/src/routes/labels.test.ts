@@ -1,6 +1,7 @@
 import type { LiveEvent } from "@risu/shared/live";
 import { instanceTopic, userTopic } from "@risu/shared/live";
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
+import { eq } from "drizzle-orm";
 import { createApp } from "../app";
 import { householdMembers, households, recipes, userRecipeLabels } from "../db/schema";
 import { deleteAccount } from "../lib/auth/accounts";
@@ -200,10 +201,36 @@ describe("labelling recipes", () => {
     expect((await putLabels(banned, "x", [])).status).toBe(403);
   });
 
-  it("canLabel: only their own recipes for now", () => {
+  it("canLabel: their own recipes, saved ones and household ones", () => {
     expect(canLabel({ id: "a" }, { ownerId: "a", visibility: "private" })).toBe(true);
     expect(canLabel({ id: "b" }, { ownerId: "a", visibility: "public" })).toBe(false);
+    expect(canLabel({ id: "b" }, { ownerId: "a", visibility: "public" }, true)).toBe(true);
+    expect(canLabel({ id: "b" }, { ownerId: "a", visibility: "household" })).toBe(true);
     expect(canLabel(null, { ownerId: "a", visibility: "public" })).toBe(false);
+    expect(canLabel(null, { ownerId: "a", visibility: "household" })).toBe(false);
+  });
+
+  it("lets household members label each other's household recipes, but nobody else", async () => {
+    const { alice, bob } = await setup();
+    const carol = await createTestUser(test.ctx);
+    household([alice, bob]);
+    const [first] = await listLabels(alice);
+    const shared = await createRecipe(alice, { visibility: "household" });
+    const secret = await createRecipe(alice, { visibility: "private" });
+    expect((await putLabels(bob, shared.id, [first.id])).status).toBe(200);
+    expect((await getRecipe(bob, shared.id)).labelIds).toEqual([first.id]);
+    // Personal: the owner does not see Bob's label
+    expect((await getRecipe(alice, shared.id)).labelIds).toEqual([]);
+    // Someone outside the household cannot read it, so it is a 404 and not a hint that it exists
+    expect((await putLabels(carol, shared.id, [first.id])).status).toBe(404);
+    expect((await putLabels(bob, secret.id, [first.id])).status).toBe(404);
+    // Bob's label is found in his household list, and only his
+    const ids = async (user: TestUser) => ((await jsonOf(await request(app, `/api/v1/recipes?scope=household&label=${first.id}`, { cookie: user.cookie }))).items as { id: string }[]).map((item) => item.id);
+    expect(await ids(bob)).toEqual([shared.id]);
+    expect(await ids(alice)).toEqual([]);
+    // Once Bob leaves the household the recipe is closed to him again
+    test.ctx.db.delete(householdMembers).where(eq(householdMembers.userId, bob.id)).run();
+    expect((await putLabels(bob, shared.id, [])).status).toBe(404);
   });
 });
 

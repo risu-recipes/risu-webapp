@@ -1,6 +1,6 @@
 import type { FC } from "react";
 import { Button, Checkbox } from "@heroui/react";
-import { X } from "lucide-react";
+import { Pencil, X } from "lucide-react";
 
 interface ShoppingRowProps {
   name: string;
@@ -10,13 +10,16 @@ interface ShoppingRowProps {
   note?: string;
   isChecked: boolean;
   onToggle: (checked: boolean) => void;
+  /** Shows an edit button when set; `editLabel` names it */
+  onEdit?: () => void;
+  editLabel?: string;
   /** Shows a delete button when set; `deleteLabel` names it */
   onDelete?: () => void;
   deleteLabel?: string;
 }
 
 /** One row of the list; the whole row, including the box, toggles it. */
-export const ShoppingRow: FC<ShoppingRowProps> = ({ name, amount, note, isChecked, onToggle, onDelete, deleteLabel }) => (
+export const ShoppingRow: FC<ShoppingRowProps> = ({ name, amount, note, isChecked, onToggle, onEdit, editLabel, onDelete, deleteLabel }) => (
   <div className="shopping-row">
     <Checkbox className="checkbox--row" isSelected={isChecked} onChange={onToggle}>
       <Checkbox.Content>
@@ -30,6 +33,11 @@ export const ShoppingRow: FC<ShoppingRowProps> = ({ name, amount, note, isChecke
         {amount && <span className="hint font-bold">{amount}</span>}
       </Checkbox.Content>
     </Checkbox>
+    {onEdit && (
+      <Button isIconOnly variant="ghost" size="sm" aria-label={editLabel} onPress={onEdit}>
+        <Pencil />
+      </Button>
+    )}
     {onDelete && (
       <Button isIconOnly variant="ghost" size="sm" className="me-2" aria-label={deleteLabel} onPress={onDelete}>
         <X />

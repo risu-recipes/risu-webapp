@@ -36,6 +36,31 @@ describe("recipe card", () => {
     expect(screen.getByRole("link", { name: "by Anna" }).getAttribute("href")).toBe("/u/anna");
   });
 
+  it("leaves out the owner on request and still shows the community rating, not the owner's own", () => {
+    render(
+      <MemoryRouter>
+        <RecipeCard recipe={{ ...recipe("u2", "Anna"), rating: null, community: { average: 4.5, count: 2, mine: null } }} labels={[]} viewerId="u1" hideOwner />
+      </MemoryRouter>
+    );
+    expect(screen.queryByText("by Anna")).toBeNull();
+    expect(screen.getByText("★ 4.5")).toBeTruthy();
+  });
+
+  it("marks someone else's household recipe, but not their public one", () => {
+    const { rerender } = render(
+      <MemoryRouter>
+        <RecipeCard recipe={{ ...recipe("u2", "Anna"), visibility: "household" }} labels={[]} viewerId="u1" />
+      </MemoryRouter>
+    );
+    expect(screen.getByRole("img", { name: "Household" })).toBeTruthy();
+    rerender(
+      <MemoryRouter>
+        <RecipeCard recipe={recipe("u2", "Anna")} labels={[]} viewerId="u1" />
+      </MemoryRouter>
+    );
+    expect(screen.queryByRole("img", { name: "Household" })).toBeNull();
+  });
+
   it("shows no time or difficulty a recipe leaves unset", () => {
     renderCard();
     expect(screen.queryByText("Easy")).toBeNull();

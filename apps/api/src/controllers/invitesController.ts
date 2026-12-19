@@ -4,7 +4,7 @@ import { inviteInputSchema, inviteListQuerySchema } from "@risu/shared/admin";
 import { currentUser } from "../lib/auth/permissions";
 import { parseJsonBody } from "../lib/http/parseBody";
 import { createInviteAndMail, revokeOpenInvite } from "../lib/invites/adminInvites";
-import { findOpenInvite, listInvites } from "../lib/invites/invites";
+import { findOpenInvite, inviterName, listInvites } from "../lib/invites/invites";
 
 export function postInvite(ctx: AppContext) {
   return async (c: Context) => {
@@ -24,10 +24,10 @@ export function deleteInvite(ctx: AppContext) {
   return (c: Context) => c.json(revokeOpenInvite(ctx, c.req.param("id") ?? ""));
 }
 
-/** Public: lets the registration page tell whether a link still works, and for which email */
+/** Public: lets the registration page tell whether a link still works, for which email, and who sent it */
 export function checkInvite(ctx: AppContext) {
   return (c: Context) => {
     const invite = findOpenInvite(ctx.db, c.req.param("token") ?? "");
-    return c.json({ valid: Boolean(invite), email: invite?.email ?? null });
+    return c.json({ valid: Boolean(invite), email: invite?.email ?? null, invitedBy: invite ? inviterName(ctx.db, invite.createdBy) : null });
   };
 }

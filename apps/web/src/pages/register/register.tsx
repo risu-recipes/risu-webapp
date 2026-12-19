@@ -41,7 +41,7 @@ export const Register: FC = () => {
   return (
     <AuthPage
       withLanguage
-      title={isInvite ? t("register.inviteTitle", { name: instance.instanceName }) : t("register.title")}
+      title={isInvite ? t(invite.invitedBy ? "register.inviteTitleBy" : "register.inviteTitle", { name: instance.instanceName, inviter: invite.invitedBy }) : t("register.title")}
       text={isInvite ? t("register.inviteText") : t("register.openText")}
       footer={(
         <p>

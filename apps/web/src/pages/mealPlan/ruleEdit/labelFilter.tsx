@@ -14,11 +14,13 @@ interface LabelFilterProps {
   labelScope: RuleInput["labelScope"];
   /** The household's name when the plan is shared; the choice of whose labels count only matters then */
   householdName: string | null;
+  /** Set when another member created the rule: "only mine" then reads as their name */
+  creator?: { name: string | null };
   onChange: (patch: { labelId?: string | null; labelScope?: RuleInput["labelScope"] }) => void;
 }
 
 /** Only recipes with a label, and whose labels count (anyone in the household, or only mine). */
-export const LabelFilter: FC<LabelFilterProps> = ({ labels, labelId, labelScope, householdName, onChange }) => {
+export const LabelFilter: FC<LabelFilterProps> = ({ labels, labelId, labelScope, householdName, creator, onChange }) => {
   const { t } = useTranslation("mealPlan");
   return (
     <div className="flex flex-col gap-3">
@@ -53,7 +55,7 @@ export const LabelFilter: FC<LabelFilterProps> = ({ labels, labelId, labelScope,
             onChange={(scope) => onChange({ labelScope: scope })}
             options={[
               { id: "household", label: t("rules.form.anyoneIn", { name: householdName }) },
-              { id: "mine", label: t("rules.form.onlyMine") },
+              { id: "mine", label: creator ? t("rules.form.onlyPerson", { name: creator.name ?? t("rules.form.formerMember") }) : t("rules.form.onlyMine") },
             ]}
           />
           <p className="hint">{t("rules.form.whoseLabelsHint")}</p>

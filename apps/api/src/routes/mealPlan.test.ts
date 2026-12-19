@@ -6,7 +6,7 @@ import { mergeItems } from "@risu/shared/shopping";
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { eq } from "drizzle-orm";
 import { createApp } from "../app";
-import { categories, householdMembers, households, mealPlanEntries, mealPlans, mealPlanSlots, user as userTable } from "../db/schema";
+import { categories, householdMembers, households, mealPlanEntries, mealPlanRules, mealPlans, mealPlanSlots, user as userTable } from "../db/schema";
 import { deleteAccount } from "../lib/auth/accounts";
 import { runDailyFill } from "../lib/mealPlan/fill";
 import { createRandom } from "../lib/mealPlan/random";
@@ -396,6 +396,48 @@ describe("rules", () => {
     expect([anyone.matchCount, mine.matchCount, theirs.matchCount]).toEqual([1, 0, 1]);
   });
 
+  it("previews another member's \"only mine\" rule with its creator's labels and names the creator", async () => {
+    const { admin, alice, bob } = await setup();
+    household([alice, bob]);
+    const slots = await slotIds(alice);
+    const label = (await jsonOf(await request(app, "/api/v1/admin/labels", { method: "POST", body: { text: "Try", color: "coral", icon: "heart" }, cookie: admin.cookie }))) as { id: string };
+    const recipe = await createRecipe(bob, { visibility: "household" });
+    await request(app, `/api/v1/recipes/${recipe.id}/labels`, { method: "PUT", body: { labelIds: [label.id] }, cookie: bob.cookie });
+    const body = rule(slots.dinner, { labelId: label.id, labelScope: "mine" });
+    const annas = await newRule(alice, body);
+    expect(annas.createdByName).toEqual(expect.any(String));
+    expect(annas.createdByName).not.toBe("");
+    // Without the rule id the preview counts the viewer's labels; with it, the creator's, as the fill does
+    expect(await ok(bob, "/rules/preview", "POST", body)).toEqual({ matchCount: 1 });
+    expect(await ok(bob, "/rules/preview", "POST", { ...body, ruleId: annas.id })).toEqual({ matchCount: 0 });
+    expect((await call(bob, "/rules/preview", "POST", { ...body, ruleId: "missing" })).status).toBe(404);
+  });
+
+  describe("when a member goes", () => {
+    async function twoRules() {
+      const { admin, alice, bob } = await setup();
+      household([alice, bob]);
+      const slots = await slotIds(alice);
+      const label = (await jsonOf(await request(app, "/api/v1/admin/labels", { method: "POST", body: { text: "Try", color: "coral", icon: "heart" }, cookie: admin.cookie }))) as { id: string };
+      const bobs = await newRule(bob, rule(slots.dinner, { labelId: label.id, labelScope: "mine" }));
+      const annas = await newRule(alice, rule(slots.dinner, { labelId: label.id, labelScope: "mine" }));
+      const scopes = () => Object.fromEntries(test.ctx.db.select().from(mealPlanRules).all().filter((row) => [bobs.id, annas.id].includes(row.id)).map((row) => [row.id, row.labelScope]));
+      return { alice, bob, bobs, annas, scopes };
+    }
+
+    it("lets their \"only mine\" rules count anyone's labels once they leave", async () => {
+      const { bob, bobs, annas, scopes } = await twoRules();
+      expect((await request(app, "/api/v1/household/leave", { method: "POST", cookie: bob.cookie })).status).toBe(204);
+      expect(scopes()).toEqual({ [bobs.id]: "household", [annas.id]: "mine" });
+    });
+
+    it("does the same when their account is deleted", async () => {
+      const { bob, bobs, annas, scopes } = await twoRules();
+      await deleteAccount(test.ctx, bob.id);
+      expect(scopes()).toEqual({ [bobs.id]: "household", [annas.id]: "mine" });
+    });
+  });
+
   it("flags a rule whose category was deleted and lets it match nothing", async () => {
     const { admin, alice } = await setup();
     const slots = await slotIds(alice);
@@ -639,6 +681,29 @@ describe("adding a range to the shopping list", () => {
     expect(onList.recipes).toHaveLength(1);
     expect(onList.recipes[0]).toMatchObject({ id: first.recipes[0].id, amountMultiplier: 1.5 });
     expect(onList.recipes[0].items.map((item) => [item.name, item.checked])).toEqual([["Flour", false], ["Pan", true]]);
+  });
+
+  it("counts a meal once when the ranges overlap and keeps what was bought ticked", async () => {
+    const { alice } = await setup();
+    const slots = await slotIds(alice);
+    const bread = await createRecipe(alice, { ingredientCategories: [{ name: "", ingredients: [{ id: "flour", name: "Flour", amount: 200, unit: "g" }] }] });
+    await putEntry(alice, "2026-12-16", slots.dinner, { recipeId: bread.id });
+    await putEntry(alice, "2026-12-18", slots.dinner, { recipeId: bread.id });
+    await ok(alice, "/shopping-list", "POST", { from: "2026-12-14", to: "2026-12-17" });
+    const first = await list(alice);
+    await request(app, "/api/v1/shopping-list/items/check", { method: "POST", cookie: alice.cookie, body: { ids: first.recipes[0].items.map((item) => item.id), checked: true } });
+
+    const again = await ok<PlanToListResult>(alice, "/shopping-list", "POST", { from: "2026-12-14", to: "2026-12-17" });
+    expect(again.added).toEqual([]);
+    expect(again.skipped).toEqual([expect.objectContaining({ date: "2026-12-16", reason: "counted" })]);
+    expect((await list(alice)).recipes[0].items.map((item) => item.checked)).toEqual([true]);
+
+    const overlap = await ok<PlanToListResult>(alice, "/shopping-list", "POST", { from: "2026-12-16", to: "2026-12-20" });
+    expect(overlap.added).toEqual([expect.objectContaining({ recipeId: bread.id, servings: 4, amountMultiplier: 1 })]);
+    expect(overlap.skipped).toEqual([expect.objectContaining({ date: "2026-12-16", reason: "counted" })]);
+    const onList = await list(alice);
+    expect(onList.recipes[0]).toMatchObject({ amountMultiplier: 2 });
+    expect(onList.recipes[0]).not.toHaveProperty("planEntryIds");
   });
 
   it("adds a recipe written without servings as it is", async () => {

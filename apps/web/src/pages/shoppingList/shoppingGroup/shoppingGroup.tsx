@@ -6,7 +6,7 @@ import { ChevronRight, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { ServingsField } from "../../../components/servingsField/servingsField";
-import { formatIngredientAmount, multiplierToServings, servingsToMultiplier } from "../../../utils/recipeUtils/ingredientAmount";
+import { formatIngredientAmount, multiplierToServings, scalingOf, servingsToMultiplier } from "../../../utils/recipeUtils/ingredientAmount";
 import { ShoppingRow } from "../shoppingRow/shoppingRow";
 
 interface ShoppingGroupProps {
@@ -21,6 +21,7 @@ interface ShoppingGroupProps {
 export const ShoppingGroup: FC<ShoppingGroupProps> = ({ group, system, onToggle, onRemove, onMultiplierChange }) => {
   const { t } = useTranslation("shopping");
   const { amountsTo, recipeTitle } = group;
+  const scaling = scalingOf(amountsTo);
   const title = (
     <>
       <span className="truncate">{recipeTitle}</span>
@@ -39,17 +40,18 @@ export const ShoppingGroup: FC<ShoppingGroupProps> = ({ group, system, onToggle,
             <X />
           </Button>
         </div>
-        {amountsTo.amount > 0 && (
-          <ServingsField
-            label={t("group.servingsOf", { title: recipeTitle })}
-            servings={multiplierToServings(group.amountMultiplier, amountsTo.amount)}
-            unit={amountsTo.unit}
-            onChange={(servings) => {
-              const multiplier = servingsToMultiplier(servings, amountsTo.amount);
-              if (multiplier !== undefined) onMultiplierChange(group.id, multiplier);
-            }}
-          />
-        )}
+        <ServingsField
+          label={t(scaling.isFactor ? "group.factorOf" : "group.servingsOf", { title: recipeTitle })}
+          servings={multiplierToServings(group.amountMultiplier, scaling.base)}
+          unit={scaling.isFactor ? undefined : amountsTo.unit}
+          prefix={scaling.isFactor ? "×" : undefined}
+          minValue={scaling.minValue}
+          step={scaling.step}
+          onChange={(servings) => {
+            const multiplier = servingsToMultiplier(servings, scaling.base);
+            if (multiplier !== undefined) onMultiplierChange(group.id, multiplier);
+          }}
+        />
       </div>
       {group.items.map((item) => (
         <ShoppingRow

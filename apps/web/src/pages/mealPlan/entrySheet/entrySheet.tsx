@@ -71,7 +71,7 @@ export const EntrySheet: FC<EntrySheetProps> = ({ entry, slot, isShared, onRerol
             onSaveDetails({ servings: servingsToSave, note: note.trim() });
           }}
         >
-          {servings !== null && (
+          {servings !== null && recipeServings !== undefined && recipeServings > 0 && (
             <div className="flex items-center justify-between gap-3">
               <span className="row-title">{t("entrySheet.servings")}</span>
               <ServingsField label={t("entrySheet.servings")} servings={servings} onChange={setServings} />

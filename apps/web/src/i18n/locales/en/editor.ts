@@ -38,7 +38,7 @@ const editor = {
     categories: "Categories",
     visibility: "Visibility",
     language: "Language",
-    visibilityHint: "Household: members of your household can see it. Public: everyone, shown in Discover.",
+    visibilityHint: "Household: members of your household can see it, also in their Discover. Public: everyone, shown in Discover.",
   },
   notes: {
     label: "Notes",
@@ -93,7 +93,7 @@ const editor = {
     unnamed: "Ingredient",
     descriptionOf: "Description of {{name}}",
     descriptionOfUnnamed: "Description of the ingredient",
-    descriptionPlaceholder: "Description, e.g. finely chopped",
+    descriptionPlaceholder: "e.g. finely chopped",
   },
   steps: {
     title: "Steps",
@@ -136,7 +136,7 @@ const editor = {
     copyFailed: "Could not copy to the clipboard",
     loadFile: "Load file",
     label: "Recipe as JSON",
-    hint: "Edit it here or replace it with an AI answer. \"Preview recipe\" checks it and takes you back to the form with your changes. Fields left out become empty; the photo and visibility stay as they are.",
+    hint: "Edit it here or replace it with an AI answer. \"Preview recipe\" checks it and takes you back to the form with your changes. Times are in seconds. Fields left out become empty; the photo and visibility stay as they are.",
   },
   import: {
     /** e.g. "Read 3 ingredients and 1 step." */
@@ -154,6 +154,8 @@ const editor = {
     notJson: "This is not valid JSON.",
     notJsonAt: "Line {{line}}: this is not valid JSON. Check the commas, quotes and brackets there, fix them and press \"Preview recipe\" again.",
     titleRequired: "Title is required",
+    stepNoText: "Step {{position}} has no text",
+    ingredientNoName: "Ingredient {{position}} has no name",
     /** The first problem of several, e.g. "title: Title is required (and 2 more)". */
     moreProblems_one: "{{message}} (and {{count}} more)",
     moreProblems_other: "{{message}} (and {{count}} more)",

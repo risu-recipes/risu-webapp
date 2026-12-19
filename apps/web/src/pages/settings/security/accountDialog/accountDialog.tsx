@@ -27,7 +27,7 @@ export const AccountDialog: FC<PropsWithChildren<AccountDialogProps>> = ({
   return (
     <ResponsiveDialog isOpen={isOpen} onOpenChange={onOpenChange} title={title}>
       <ResponsiveDialog.Body>
-        <Form id={formId} className="flex flex-col gap-3" onSubmit={onSubmit}>
+        <Form id={formId} className="flex flex-col gap-3" validationBehavior="aria" onSubmit={onSubmit}>
           {children}
         </Form>
       </ResponsiveDialog.Body>

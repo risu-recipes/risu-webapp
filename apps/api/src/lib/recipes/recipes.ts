@@ -7,7 +7,7 @@ import type { Viewer } from "./permissions";
 import type { RecipeImageInfo } from "./recipeImages";
 import type { RecipeLinks } from "./recipeLinks";
 import { userTopic } from "@risu/shared/live";
-import { and, asc, count, desc, eq, inArray, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, ne, or, sql } from "drizzle-orm";
 import { cookedEvents, householdMembers, recipeCategories, recipeRatings, recipes, userRecipeLabels, user as userTable } from "../../db/schema";
 import { deletedUserId } from "../auth/deletedUser";
 import { notBannedNow } from "../auth/permissions";
@@ -117,8 +117,11 @@ function orderingFor(db: Ctx["db"], viewer: Viewer, query: RecipeListQuery) {
       return [desc(recipes.createdAt), asc(recipes.id)];
     case "title":
       return [title, asc(recipes.id)];
-    case "totalTime":
-      return [asc(sql`${recipes.prepTime} + ${recipes.cookingTime}`), title, asc(recipes.id)];
+    case "totalTime": {
+      // No times at all means unknown, not quick: those recipes come last
+      const total = sql`${recipes.prepTime} + ${recipes.cookingTime}`;
+      return [asc(sql`${total} = 0`), asc(total), title, asc(recipes.id)];
+    }
     case "rating": {
       // Only public recipes count their ratings; unrated ones (0) come last
       const ratings = (aggregate: SQL) => sql`coalesce((select ${aggregate} from ${recipeRatings} where ${recipeRatings.recipeId} = ${recipes.id} and ${recipes.visibility} = 'public'), 0)`;
@@ -136,14 +139,21 @@ function orderingFor(db: Ctx["db"], viewer: Viewer, query: RecipeListQuery) {
   }
 }
 
+/** The user ids of the viewer's household (the viewer included) as a subquery; null without a household */
+export function householdMembersOf(db: Ctx["db"], userId: string) {
+  const household = householdIdOf(db, userId);
+  return household ? db.select({ id: householdMembers.userId }).from(householdMembers).where(eq(householdMembers.householdId, household)) : null;
+}
+
 /**
  * `mine`: the viewer's own recipes. `household`: what the members of the viewer's household share (Household and Public).
  * `public`: every Public recipe; visitors only while the admin allows public content. Everything else needs an account.
  * (`all` is `listLibrary`.)
  * The public scope leaves out recipes of banned owners (but keeps the "deleted user" placeholder, which is banned so it cannot log in).
- * `filter.ownerId` narrows the scope to one owner's recipes (profile pages).
+ * `filter.ownerId` narrows the scope to one owner's recipes (profile pages). `filter.withHousehold` adds the Household recipes of
+ * the viewer's household to the public scope, and `filter.othersOnly` leaves out the viewer's own recipes (both for Discover).
  */
-export function listRecipes(ctx: Ctx, viewer: Viewer, query: RecipeListQuery, filter: { ownerId?: string } = {}): Page<RecipeSummary> {
+export function listRecipes(ctx: Ctx, viewer: Viewer, query: RecipeListQuery, filter: { ownerId?: string; withHousehold?: boolean; othersOnly?: boolean } = {}): Page<RecipeSummary> {
   const { db } = ctx;
   const empty = { items: [], total: 0, page: query.page, pageSize: query.pageSize };
   let where: SQL | undefined;
@@ -153,20 +163,26 @@ export function listRecipes(ctx: Ctx, viewer: Viewer, query: RecipeListQuery, fi
     }
     const activeOwners = db.select({ id: userTable.id }).from(userTable).where(or(notBannedNow(), eq(userTable.id, deletedUserId)));
     where = and(eq(recipes.visibility, "public"), inArray(recipes.ownerId, activeOwners));
+    const household = filter.withHousehold && viewer ? householdMembersOf(db, viewer.id) : null;
+    if (household) {
+      where = or(where, and(eq(recipes.visibility, "household"), inArray(recipes.ownerId, household)));
+    }
   } else if (!viewer) {
     throw new CodedHttpException(401, "unauthorized", "Sign in first");
   } else if (query.scope === "household") {
-    const household = householdIdOf(db, viewer.id);
-    if (!household) {
+    const members = householdMembersOf(db, viewer.id);
+    if (!members) {
       return empty;
     }
-    const members = db.select({ id: householdMembers.userId }).from(householdMembers).where(eq(householdMembers.householdId, household));
     where = and(inArray(recipes.ownerId, members), inArray(recipes.visibility, ["household", "public"]));
   } else {
     where = eq(recipes.ownerId, viewer.id);
   }
   if (filter.ownerId) {
     where = and(where, eq(recipes.ownerId, filter.ownerId));
+  }
+  if (filter.othersOnly && viewer) {
+    where = and(where, ne(recipes.ownerId, viewer.id));
   }
   const narrowed = narrowByQuery(ctx, viewer, query, where);
   return narrowed ? pageOf(ctx, viewer, query, narrowed) : empty;

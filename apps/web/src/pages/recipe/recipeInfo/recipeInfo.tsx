@@ -32,7 +32,7 @@ export const RecipeInfo: FC<RecipeInfoProps> = ({ recipe, onChanged }) => {
           {recipe.categories.map((category) => (
             <RecipeCategoryChip key={category.id} category={category} />
           ))}
-          {isOwner && recipe.visibility !== "public" && (
+          {recipe.visibility !== "public" && (isOwner || recipe.visibility === "household") && (
             <VisibilityBadge visibility={recipe.visibility} />
           )}
           {labelsOfRecipe(recipe, labels).map((label) => (

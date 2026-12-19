@@ -75,7 +75,7 @@ export const Profile: FC = () => {
       )}
     >
       <AvatarEditor image={user.image} name={shownName(user)} />
-      <Form id="profile-form" className="flex flex-col gap-4" onSubmit={handleSubmit}>
+      <Form id="profile-form" className="flex flex-col gap-4" validationBehavior="aria" onSubmit={handleSubmit}>
         <TextField fullWidth value={displayName} onChange={setDisplayName} isInvalid={!!errors.displayName} autoComplete="nickname">
           <Label>{t("profile.displayName")}</Label>
           <Input />

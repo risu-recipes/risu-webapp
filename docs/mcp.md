@@ -162,14 +162,14 @@ Tools that delete or overwrite carry the `destructiveHint` annotation, so a clie
 | `mark_cooked`, `list_cooked`, `delete_cooked_entry` | The cooking log |
 | `list_saved_recipes`, `save_recipe`, `unsave_recipe`, `request_public_recipe` | Saved recipes of other people |
 | `rate_recipe`, `remove_rating` | Ratings |
-| `discover`, `get_user_profile` | Public recipes and public profiles |
+| `discover`, `get_user_profile` | Public recipes of everyone else (not your own) and public profiles |
 | `report_content` | Reports a recipe, collection or profile to the admins |
 
 ### Collections (`recipes:read`, `recipes:write`)
 
 | Tool | What it does |
 |---|---|
-| `list_collections`, `list_public_collections`, `get_collection`, `list_recipe_collections` | Your collections, public ones, one collection, the collections a recipe is in |
+| `list_collections`, `list_public_collections`, `get_collection`, `list_recipe_collections` | Your collections (also those of your household and the ones you saved), public ones (`q` searches the name, `ownerId` narrows to one user), one collection, the collections a recipe is in |
 | `create_collection`, `update_collection`, `delete_collection` | Manage your collections |
 | `add_recipe_to_collection`, `remove_recipe_from_collection`, `reorder_collection` | The recipes in a collection |
 | `save_collection`, `unsave_collection` | Saved collections of other people |
@@ -193,7 +193,7 @@ The plan is the household's while you are in one.
 | Tool | What it does |
 |---|---|
 | `get_meal_plan` | Slots and entries for a range of dates |
-| `add_meal_plan_entry`, `move_meal_plan_entry`, `delete_meal_plan_entry`, `reroll_meal_plan_entry` | Entries: a recipe or a free text in a slot |
+| `add_meal_plan_entry`, `move_meal_plan_entry`, `update_meal_plan_entry`, `delete_meal_plan_entry`, `reroll_meal_plan_entry` | Entries: a recipe or a free text in a slot, with optional servings (what the shopping list starts at) and a note; `update_meal_plan_entry` changes those two |
 | `fill_meal_plan` | Fills the free slots of a range from the plan's rules |
 | `set_meal_plan_slots`, `update_meal_plan_settings` | Slots and settings |
 | `list_meal_plan_rules`, `create_meal_plan_rule`, `update_meal_plan_rule`, `delete_meal_plan_rule` | The rules the fill uses |

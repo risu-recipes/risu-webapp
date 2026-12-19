@@ -1,7 +1,7 @@
 import type { Context } from "hono";
 import type { AppContext } from "../context";
 import { banInputSchema, userListQuerySchema, userRoleInputSchema } from "@risu/shared/admin";
-import { banUser, changeRole, createResetLink, listUsers, markEmailVerified, removeUser, revokeSessions, unbanUser } from "../lib/admin/users";
+import { banUser, changeRole, createResetLink, listUsers, markEmailVerified, removeUser, revokeSessions, turnOffTwoFactor, unbanUser } from "../lib/admin/users";
 import { currentUser } from "../lib/auth/permissions";
 import { parseJsonBody } from "../lib/http/parseBody";
 
@@ -29,6 +29,10 @@ export function postUnban(ctx: AppContext) {
 
 export function postVerifyEmail(ctx: AppContext) {
   return async (c: Context) => c.json(await markEmailVerified(ctx, userId(c)));
+}
+
+export function postTurnOffTwoFactor(ctx: AppContext) {
+  return (c: Context) => c.json(turnOffTwoFactor(ctx, currentUser(c).id, userId(c)));
 }
 
 export function deleteUser(ctx: AppContext) {

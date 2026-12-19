@@ -302,6 +302,7 @@ describe("email", () => {
     ["report_new", { reportId: "rep1", targetType: "recipe", targetId: "r1", title: "Plum cake", reason: "spam" }, "New report: Plum cake", "/admin/reports"],
     ["report_resolved", { targetType: "recipe", targetId: "r1", title: "Plum cake", resolution: "made_private" }, "Your report about Plum cake was handled", "/notifications"],
     ["report_resolved", { targetType: "recipe", targetId: "r1", title: "Plum cake", resolution: "target_gone" }, "Your report about Plum cake is closed", "/notifications"],
+    ["webhook_paused", { webhookId: "w1", host: "hooks.example.com" }, "Your webhook to hooks.example.com was paused", "/settings/webhooks"],
   ];
 
   it.each(cases)("sends a %s mail with its own text and link", async (kind, data, subject, path) => {

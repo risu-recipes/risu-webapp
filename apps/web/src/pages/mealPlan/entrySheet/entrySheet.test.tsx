@@ -79,6 +79,12 @@ describe("entry sheet", () => {
     expect(handlers.onSaveDetails).toHaveBeenCalledWith({ servings: null, note: "Guests" });
   });
 
+  it("has no servings for a recipe that does not say what it makes", async () => {
+    renderSheet(makeEntry({ recipe: { title: "Soup", totalTime: 0, difficulty: 0, servings: 0, hasCover: false, imageVersion: 0, categoryIds: [] } }));
+    await screen.findByRole("textbox", { name: "Note" });
+    expect(screen.queryByRole("textbox", { name: "Servings" })).toBeNull();
+  });
+
   it("has no servings for an own text", async () => {
     renderSheet(makeEntry({ recipeId: null, recipe: null, title: "Leftovers" }));
     await screen.findByRole("textbox", { name: "Note" });

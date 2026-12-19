@@ -7,6 +7,7 @@ import { and, asc, eq, gt, isNull, ne } from "drizzle-orm";
 import { householdInvites, householdMembers, households, shoppingLists, user as userTable } from "../../db/schema";
 import { CodedHttpException } from "../http/errors";
 import { deleteMealPlansOf } from "../mealPlan/plans";
+import { releaseRulesOf } from "../mealPlan/rules";
 import { deleteHouseholdInviteNotifications } from "../notifications/notifications";
 import { householdIdOf } from "../recipes/permissions";
 import { publishHouseholdChanged } from "./householdEvents";
@@ -93,6 +94,34 @@ export function openInviteIdsBy(db: Pick<Db, "select">, userId: string, now = ne
     .map((row) => row.id);
 }
 
+/** The longest-standing member other than `userId`, who takes over when `userId` goes; null when nobody else is left */
+export function successorOf(db: Pick<Db, "select">, householdId: string, userId: string): string | null {
+  const row = db
+    .select({ userId: householdMembers.userId })
+    .from(householdMembers)
+    .where(and(eq(householdMembers.householdId, householdId), ne(householdMembers.userId, userId)))
+    .orderBy(asc(householdMembers.joinedAt))
+    .get();
+  return row?.userId ?? null;
+}
+
+/**
+ * Who receives the household recipes of `userId` when the account goes: the household's manager, or the successor
+ * when the user is the manager. Null without a household or without another member.
+ */
+export function householdHeirOf(db: Pick<Db, "select">, userId: string): string | null {
+  const household = db
+    .select({ id: households.id, managerUserId: households.managerUserId })
+    .from(householdMembers)
+    .innerJoin(households, eq(households.id, householdMembers.householdId))
+    .where(eq(householdMembers.userId, userId))
+    .get();
+  if (!household) {
+    return null;
+  }
+  return household.managerUserId !== userId ? household.managerUserId : successorOf(db, household.id, userId);
+}
+
 /** Deletes a household that has no members left, with its shopping list and meal plan (invites and memberships cascade) */
 export function deleteEmptyHousehold(tx: Pick<Db, "delete">, householdId: string): void {
   tx.delete(shoppingLists).where(and(eq(shoppingLists.ownerType, "household"), eq(shoppingLists.ownerId, householdId))).run();
@@ -140,6 +169,7 @@ export function updateHousehold(ctx: Ctx, userId: string, patch: z.output<typeof
  */
 function removeMembership(ctx: Ctx, household: HouseholdRow, memberId: string): void {
   const goneInvites = ctx.db.transaction((tx) => {
+    releaseRulesOf(tx, household.id, memberId);
     tx.delete(householdMembers).where(eq(householdMembers.userId, memberId)).run();
     const remaining = tx.select({ userId: householdMembers.userId }).from(householdMembers).where(eq(householdMembers.householdId, household.id)).get();
     if (remaining) {

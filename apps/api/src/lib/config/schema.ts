@@ -56,6 +56,8 @@ export const configSchema = z.strictObject({
     max_upload_mb: z.number().positive().default(10),
     backups: z.strictObject({
       keep: z.number().int().min(0).default(5),
+      daily: z.boolean().default(true),
+      daily_keep: z.number().int().min(1).default(7),
     }).prefault({}),
   }).prefault({}),
   auth: z.strictObject({

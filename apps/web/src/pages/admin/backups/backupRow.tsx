@@ -21,7 +21,7 @@ export const BackupRow: FC<BackupRowProps> = ({ backup, isDisabled, onDelete }) 
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="flex items-center gap-2">
           <span className="row-title truncate">{t(`backups.kind.${backup.kind}`)}</span>
-          {backup.kind === "auto" && (
+          {backup.kind !== "manual" && (
             <Chip size="sm" variant="soft">
               {t("backups.autoBadge")}
             </Chip>

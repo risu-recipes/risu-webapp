@@ -32,6 +32,13 @@ describe("collection card", () => {
     expect(onToggleSave).toHaveBeenCalledWith(collection);
   });
 
+  it("marks a household collection of a member and has no save button on it", () => {
+    renderCard({ collection: makeCollectionSummary({ owner: { id: "u2", username: "leo", displayName: "Leo" }, recipeCount: 3, visibility: "household" }), viewerId: "u1", onToggleSave: vi.fn() });
+    expect(screen.getByText("by Leo · 3 recipes")).toBeTruthy();
+    expect(screen.getByRole("img", { name: "Household" })).toBeTruthy();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
   it("offers no save button to a visitor", () => {
     renderCard({ collection: makeCollectionSummary({ owner: { id: "u2", username: "leo", displayName: "Leo" }, visibility: "public" }) });
     expect(screen.queryByRole("button")).toBeNull();

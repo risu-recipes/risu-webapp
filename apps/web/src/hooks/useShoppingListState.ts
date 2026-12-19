@@ -22,11 +22,14 @@ export interface ShoppingListState {
   toggleItems: (ids: string[], checked: boolean) => Promise<boolean>;
   addRecipe: (recipeId: string, amountMultiplier: number) => Promise<boolean>;
   addItem: (input: ManualItemInput) => Promise<boolean>;
+  /** Changes an item typed in by hand */
+  editItem: (itemId: string, input: ManualItemInput) => Promise<boolean>;
   setServings: (groupId: string, amountMultiplier: number) => Promise<boolean>;
   /** The removals answer what they took out (to undo it with `restore`), or null when they failed */
   removeRecipe: (groupId: string) => Promise<ShoppingRemoved | null>;
   removeItem: (itemId: string) => Promise<ShoppingRemoved | null>;
   clearChecked: () => Promise<ShoppingRemoved | null>;
+  clearAll: () => Promise<ShoppingRemoved | null>;
   restore: (removed: ShoppingRemoved) => Promise<boolean>;
 }
 
@@ -40,13 +43,13 @@ const waitForAuth = () => new Promise<never>(() => {});
  */
 export function useShoppingListState(): ShoppingListState {
   const { user, isLoading: isAuthLoading } = useAuth();
-  const { shoppingListVersion, household } = useLive();
+  const { shoppingListVersion, membership } = useLive();
   const userId = user?.id;
   const load = useCallback(
     () => (isAuthLoading ? waitForAuth() : userId ? shoppingApi.getShoppingList() : Promise.resolve(null)),
-    // household is no input of the request, but a new household means another list
+    // membership is no input of the request, but a new household means another list
     // eslint-disable-next-line react/exhaustive-deps
-    [isAuthLoading, userId, household]
+    [isAuthLoading, userId, membership]
   );
   // Reloads after a failed save keep the last list on screen, which a retry would drop (offline in the shop)
   const [reloads, setReloads] = useState(0);
@@ -54,7 +57,7 @@ export function useShoppingListState(): ShoppingListState {
   // What this device changed itself, until the next load brings a list at least as new
   const [local, setLocal] = useState<ShoppingList | null>(null);
   // Another household has another list, whose versions are not comparable with the old one's
-  useEffect(() => setLocal(null), [household]);
+  useEffect(() => setLocal(null), [membership]);
   useEffect(() => {
     const reload = () => setReloads((count) => count + 1);
     window.addEventListener("online", reload);
@@ -136,10 +139,12 @@ export function useShoppingListState(): ShoppingListState {
       toggleItems,
       addRecipe: (recipeId, amountMultiplier) => save(() => shoppingApi.addRecipeToList(recipeId, amountMultiplier)),
       addItem: (input) => save(() => shoppingApi.addManualItem(input)),
+      editItem: (itemId, input) => save(() => shoppingApi.editManualItem(itemId, input)),
       setServings,
       removeRecipe: (groupId) => remove(() => shoppingApi.removeGroup(groupId)),
       removeItem: (itemId) => remove(() => shoppingApi.removeItem(itemId)),
       clearChecked: () => remove(() => shoppingApi.clearChecked()),
+      clearAll: () => remove(() => shoppingApi.clearList()),
       restore: (removed) => save(() => shoppingApi.restoreRemoved(removed)),
     }),
     [list, isListLoading, isError, retry, merged, toggleItems, save, setServings, remove]

@@ -13,6 +13,7 @@ import { shownName } from "../../../../utils/shownName";
 import { BanSection } from "./banSection";
 import { ResetLinkSection } from "./resetLinkSection";
 import { SheetSection } from "./sheetSection";
+import { TwoFactorSection } from "./twoFactorSection";
 import { useUserActions } from "./useUserActions";
 import { VerifyEmailSection } from "./verifyEmailSection";
 
@@ -58,6 +59,8 @@ export const UserSheet: FC<UserSheetProps> = ({ user, isSelf, onClose, onChanged
           </SheetSection>
 
           {!user.emailVerified && <VerifyEmailSection isPending={actions.isPending} onVerify={() => void actions.markEmailVerified()} />}
+
+          {!isSelf && user.twoFactorEnabled && <TwoFactorSection name={name} isPending={actions.isPending} onTurnOff={actions.turnOffTwoFactor} />}
 
           {instance?.passwordLogin !== false && (
             <ResetLinkSection name={name} link={actions.resetLink} emailEnabled={instance?.emailEnabled === true} isPending={actions.isPending} onCreate={() => void actions.makeResetLink()} />

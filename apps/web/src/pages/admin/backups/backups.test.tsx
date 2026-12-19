@@ -10,6 +10,7 @@ vi.mock("../../../api/backups", async (importOriginal) => ({ ...(await importOri
 vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: mocks.toast }));
 
 const manual: Backup = { name: "backup-1.db", kind: "manual", sizeBytes: 212_000_000, createdAt: "2026-12-14T21:40:00.000Z" };
+const daily: Backup = { name: "daily-1.db", kind: "daily", sizeBytes: 210_000_000, createdAt: "2026-12-15T03:00:00.000Z" };
 const auto: Backup = { name: "pre-migration-1.db", kind: "auto", sizeBytes: 204_000_000, createdAt: "2026-12-02T08:15:00.000Z" };
 
 const renderBackups = () =>
@@ -23,7 +24,7 @@ describe("admin backups", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.spyOn(console, "error").mockImplementation(() => {});
-    mocks.listBackups.mockResolvedValue([manual, auto]);
+    mocks.listBackups.mockResolvedValue([manual, auto, daily]);
     mocks.createBackup.mockResolvedValue(manual);
     mocks.deleteBackup.mockResolvedValue(undefined);
   });
@@ -32,7 +33,8 @@ describe("admin backups", () => {
     renderBackups();
     expect(await screen.findByText("Manual backup")).toBeTruthy();
     expect(screen.getByText(/212 MB/)).toBeTruthy();
-    expect(screen.getByText("AUTO")).toBeTruthy();
+    expect(screen.getAllByText("AUTO")).toHaveLength(2);
+    expect(screen.getByText("Daily backup")).toBeTruthy();
   });
 
   it("makes a backup and shows it busy meanwhile", async () => {

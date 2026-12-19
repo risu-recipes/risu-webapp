@@ -9,6 +9,7 @@ import { assertNotLastAdmin, deleteAccount, oneAdminChangeAtATime } from "../aut
 import { isRealUser } from "../auth/deletedUser";
 import { isBanned } from "../auth/permissions";
 import { captureResetLink } from "../auth/resetLinks";
+import { disableTwoFactor } from "../auth/twoFactor";
 import { MailError } from "../email/mailer";
 import { sendResetPasswordMail } from "../email/mails";
 import { CodedHttpException } from "../http/errors";
@@ -28,6 +29,7 @@ function toAdminUser(row: UserRow, recipeCount: number): AdminUser {
     displayName: row.displayName,
     emailVerified: Boolean(row.emailVerified),
     role: row.role,
+    twoFactorEnabled: row.twoFactorEnabled === true,
     banned: isBanned(row),
     banReason: row.banReason,
     banExpires: row.banExpires?.toISOString() ?? null,
@@ -143,6 +145,21 @@ export async function markEmailVerified(ctx: Ctx, targetId: string): Promise<Adm
   findUser(ctx, targetId);
   const { internalAdapter } = await ctx.auth.$context;
   await internalAdapter.updateUser(targetId, { emailVerified: true, updatedAt: new Date() });
+  return loadAdminUser(ctx, targetId);
+}
+
+/**
+ * For someone who lost the authenticator and the backup codes: their two-factor setup and trusted devices are removed
+ * and the next login asks for the password only. Logged in the auth log. Not for the admin's own account, which has the
+ * security settings (and could otherwise lower its own protection with a stolen session alone).
+ */
+export function turnOffTwoFactor(ctx: Ctx, actorId: string, targetId: string): AdminUser {
+  assertNotSelf(actorId, targetId, "turn off two-factor authentication for");
+  const target = findUser(ctx, targetId);
+  if (target.twoFactorEnabled === true) {
+    disableTwoFactor(ctx, targetId);
+    ctx.log.info("auth", "Two-factor authentication turned off by an admin", { userId: targetId, username: target.username, actorId });
+  }
   return loadAdminUser(ctx, targetId);
 }
 

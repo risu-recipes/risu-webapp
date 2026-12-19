@@ -21,7 +21,7 @@ vi.mock("../hooks/useLiveEvents", () => ({
   },
 }));
 
-const Probe = () => <p>{useLive().household}</p>;
+const Probe = () => <p>{useLive().membership}</p>;
 
 const Counters = () => {
   const { recipes, shoppingListVersion } = useLive();
@@ -40,7 +40,7 @@ describe("liveProvider", () => {
     mocks.getUnreadCount.mockReturnValue(new Promise(() => {}));
   });
 
-  it("loads the user again and reconnects when the household changed", () => {
+  it("loads the user again and reconnects when the viewer joined or left a household", () => {
     const { container } = render(
       <LiveProvider>
         <Probe />
@@ -49,10 +49,21 @@ describe("liveProvider", () => {
     expect(mocks.useLiveEvents).toHaveBeenLastCalledWith(expect.objectContaining({ enabled: true, connection: 0 }));
     // A refused stream may be an ended session, which the auth context checks
     expect(mocks.useLiveEvents).toHaveBeenLastCalledWith(expect.objectContaining({ onGiveUp: reportSessionRejected }));
-    send("household");
+    send("householdMembership");
     expect(mocks.refresh).toHaveBeenCalledTimes(1);
     expect(container.textContent).toBe("1");
     expect(mocks.useLiveEvents).toHaveBeenLastCalledWith(expect.objectContaining({ enabled: true, connection: 1 }));
+  });
+
+  it("does not reload the user or reconnect when the household was only edited", () => {
+    render(
+      <LiveProvider>
+        <Probe />
+      </LiveProvider>
+    );
+    send("household");
+    expect(mocks.refresh).not.toHaveBeenCalled();
+    expect(mocks.useLiveEvents).toHaveBeenLastCalledWith(expect.objectContaining({ enabled: true, connection: 0 }));
   });
 
   it("does not reconnect for other changes", () => {
@@ -89,7 +100,7 @@ describe("liveProvider", () => {
     expect(screen.getByText("2/7")).toBeTruthy();
   });
 
-  it("raises the household only after a reconnect and keeps the connection", () => {
+  it("raises the membership only after a reconnect and keeps the connection", () => {
     const hello = () => mocks.handlers?.hello?.({ id: "1", topic: "user:u1", type: "hello", payload: { topics: [] } });
     render(
       <LiveProvider>

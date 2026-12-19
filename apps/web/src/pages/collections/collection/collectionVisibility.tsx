@@ -1,27 +1,29 @@
+import type { CollectionVisibility as Visibility } from "@risu/shared/collection";
 import type { FC } from "react";
-import { Description, Label, Switch } from "@heroui/react";
+import { collectionVisibilities } from "@risu/shared/collection";
 import { useTranslation } from "react-i18next";
+import { SegmentedControl } from "../../../components/segmentedControl/segmentedControl";
 
 interface CollectionVisibilityProps {
-  isPublic: boolean;
+  value: Visibility;
   isDisabled: boolean;
-  onChange: (isPublic: boolean) => void;
+  onChange: (visibility: Visibility) => void;
 }
 
-/** Owner's switch that makes a collection public. */
-export const CollectionVisibility: FC<CollectionVisibilityProps> = ({ isPublic, isDisabled, onChange }) => {
-  const { t } = useTranslation("community");
+/** Owner's choice of who can see a collection: only them, their household or everyone. */
+export const CollectionVisibility: FC<CollectionVisibilityProps> = ({ value, isDisabled, onChange }) => {
+  const { t } = useTranslation(["community", "common"]);
   return (
-    <div className="border-border bg-surface rounded-card border p-4">
-      <Switch className="switch--row" isSelected={isPublic} isDisabled={isDisabled} onChange={onChange}>
-        <Switch.Content>
-          <Switch.Control>
-            <Switch.Thumb />
-          </Switch.Control>
-          <Label>{t("collection.publicTitle")}</Label>
-        </Switch.Content>
-        <Description>{t("collection.publicText")}</Description>
-      </Switch>
+    <div className="flex flex-col gap-2">
+      <p className="section-label">{t("community:collection.visibility")}</p>
+      <SegmentedControl
+        label={t("community:collection.visibility")}
+        options={collectionVisibilities.map((id) => ({ id, label: t(`common:visibility.${id}`) }))}
+        value={value}
+        isDisabled={isDisabled}
+        onChange={onChange}
+      />
+      <p className="hint">{t(`community:collection.visibilityHint.${value}`)}</p>
     </div>
   );
 };

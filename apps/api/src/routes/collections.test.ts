@@ -2,7 +2,7 @@ import type { Page } from "@risu/shared/admin";
 import type { Collection, CollectionListItem, CollectionMembership, CollectionStub, CollectionSummary } from "@risu/shared/collection";
 import type { LiveEvent } from "@risu/shared/live";
 import type { Recipe } from "@risu/shared/recipe";
-import { userTopic } from "@risu/shared/live";
+import { householdTopic, userTopic } from "@risu/shared/live";
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { eq } from "drizzle-orm";
 import { createApp } from "../app";
@@ -41,6 +41,14 @@ async function createRecipe(user: TestUser, title: string, visibility = "public"
   const response = await call(user, "/recipes", "POST", { title, language: "en", visibility });
   expect(response.status).toBe(201);
   return jsonOf(response);
+}
+
+/** Makes owner and fan a household; returns its id */
+async function joinHousehold(owner: TestUser, fan: TestUser): Promise<string> {
+  const created = await jsonOf(await call(owner, "/household", "POST", { name: "Home" }));
+  const invite = (await jsonOf(await call(owner, "/household/invites", "POST", { userId: fan.id }))).invite;
+  await call(fan, `/household/invites/${invite.id}/accept`, "POST", { confirm: true });
+  return created.id ?? created.household?.id;
 }
 
 async function createCollection(user: TestUser, name = "Dinners", extra: Record<string, unknown> = {}): Promise<Collection> {
@@ -86,7 +94,7 @@ describe("CRUD", () => {
   it("validates bodies", async () => {
     const { owner } = await setup();
     const created = await createCollection(owner);
-    for (const body of [{}, { name: "" }, { name: "x".repeat(81) }, { name: "a", visibility: "household" }, { name: "a", extra: 1 }]) {
+    for (const body of [{}, { name: "" }, { name: "x".repeat(81) }, { name: "a", visibility: "friends" }, { name: "a", extra: 1 }]) {
       expect((await call(owner, "/collections", "POST", body)).status).toBe(400);
     }
     expect((await call(owner, `/collections/${created.id}`, "PATCH", {})).status).toBe(400);
@@ -376,6 +384,111 @@ describe("what a viewer sees", () => {
     test.ctx.db.update(userTable).set({ banExpires: new Date(Date.now() + 60_000) }).where(eq(userTable.id, owner.id)).run();
     expect(await total()).toBe(0);
     expect((await call(fan, `/collections/${collection.id}`)).status).toBe(404);
+  });
+});
+
+describe("household collections", () => {
+  async function sharedCollection(owner: TestUser) {
+    const collection = await createCollection(owner, "Christmas", { visibility: "household" });
+    await add(owner, collection, await createRecipe(owner, "Roast", "household"));
+    await add(owner, collection, await createRecipe(owner, "Secret", "private"));
+    await add(owner, collection, await createRecipe(owner, "Cookies", "public"));
+    return collection;
+  }
+
+  it("opens for the owner's household members, with the recipes they may open, and for nobody else", async () => {
+    const { owner, fan, admin } = await setup();
+    const outsider = await createTestUser(test.ctx);
+    await joinHousehold(owner, fan);
+    const collection = await sharedCollection(owner);
+    expect(collection.visibility).toBe("household");
+    const seen = await reload(fan, collection);
+    expect(seen).toMatchObject({ name: "Christmas", visibility: "household", owner: { id: owner.id }, recipeCount: 2, saved: false, unavailableRecipeIds: [] });
+    expect(titles(seen)).toEqual(["Roast", "Cookies"]);
+    expect(JSON.stringify(seen)).not.toContain("Secret");
+    // Not in the household (also not the admin), signed out, even with the public content switch on: 404
+    for (const viewer of [outsider, admin, undefined]) {
+      expect((await call(viewer, `/collections/${collection.id}`)).status).toBe(404);
+    }
+    updateSettings(test.ctx, { publicContent: true });
+    expect((await call(undefined, `/collections/${collection.id}`)).status).toBe(404);
+    // Read only for the members
+    expect((await call(fan, `/collections/${collection.id}`, "PATCH", { name: "Mine" })).status).toBe(403);
+    expect((await add(fan, collection, await createRecipe(fan, "Mine"))).status).toBe(403);
+    expect((await call(fan, `/collections/${collection.id}`, "DELETE")).status).toBe(403);
+    expect((await call(outsider, `/collections/${collection.id}`, "PATCH", { name: "Mine" })).status).toBe(404);
+  });
+
+  it("is closed again for someone who leaves the household, or when it goes private", async () => {
+    const { owner, fan } = await setup();
+    await joinHousehold(owner, fan);
+    const collection = await sharedCollection(owner);
+    expect((await call(fan, `/collections/${collection.id}`)).status).toBe(200);
+    await call(owner, `/collections/${collection.id}`, "PATCH", { visibility: "private" });
+    expect((await call(fan, `/collections/${collection.id}`)).status).toBe(404);
+    await call(owner, `/collections/${collection.id}`, "PATCH", { visibility: "household" });
+    expect((await call(fan, `/collections/${collection.id}`)).status).toBe(200);
+    await call(fan, "/household/leave", "POST");
+    expect((await call(fan, `/collections/${collection.id}`)).status).toBe(404);
+    expect(((await jsonOf(await call(fan, "/collections"))).items as CollectionListItem[])).toEqual([]);
+  });
+
+  it("is listed for the other members, in the list and as its own source, and never in the public lists", async () => {
+    const { owner, fan } = await setup();
+    const outsider = await createTestUser(test.ctx);
+    await joinHousehold(owner, fan);
+    const collection = await sharedCollection(owner);
+    await createCollection(owner, "Private one");
+    await createCollection(fan, "Fan's");
+    const names = async (user: TestUser, query = "") => ((await jsonOf(await call(user, `/collections${query}`))).items as CollectionSummary[]).map((item) => item.name).toSorted();
+    expect(await names(fan)).toEqual(["Christmas", "Fan's"]);
+    expect(await names(fan, "?source=household")).toEqual(["Christmas"]);
+    expect(await names(fan, "?source=own")).toEqual(["Fan's"]);
+    expect(await names(fan, "?source=saved")).toEqual([]);
+    // The owner lists it once, as their own
+    expect(await names(owner)).toEqual(["Christmas", "Private one"]);
+    expect(await names(owner, "?source=household")).toEqual([]);
+    expect(await names(outsider)).toEqual([]);
+    for (const viewer of [fan, outsider]) {
+      expect(((await jsonOf(await call(viewer, "/collections/public"))) as Page<CollectionSummary>).items).toEqual([]);
+    }
+    // It appears in the membership list of the add sheet for the owner only
+    expect((((await jsonOf(await call(fan, `/recipes/${(await reload(owner, collection)).recipes[0].id}/collections`))).items) as CollectionMembership[]).map((item) => item.name)).toEqual(["Fan's"]);
+  });
+
+  it("cannot be saved, also not by household members", async () => {
+    const { owner, fan } = await setup();
+    await joinHousehold(owner, fan);
+    const collection = await sharedCollection(owner);
+    expect((await call(fan, `/collections/${collection.id}/save`, "PUT")).status).toBe(400);
+    expect(test.ctx.db.select().from(savedCollections).all()).toEqual([]);
+  });
+
+  it("tells the household's devices when it changes, is shared or stops being shared", async () => {
+    const { owner, fan } = await setup();
+    const householdId = await joinHousehold(owner, fan);
+    const collection = await createCollection(owner, "C");
+    const events = listen(householdTopic(householdId));
+    await call(owner, `/collections/${collection.id}`, "PATCH", { visibility: "household" });
+    await call(owner, `/collections/${collection.id}`, "PATCH", { name: "D" });
+    await call(owner, `/collections/${collection.id}`, "PATCH", { visibility: "private" });
+    // Private now and before: nothing to tell
+    await call(owner, `/collections/${collection.id}`, "PATCH", { name: "E" });
+    await call(owner, `/collections/${collection.id}`, "PATCH", { visibility: "household" });
+    await call(owner, `/collections/${collection.id}`, "DELETE");
+    expect(events.events).toHaveLength(5);
+    expect(events.events.every((event) => JSON.stringify(event.payload) === JSON.stringify({ resource: "collection", id: collection.id }))).toBe(true);
+    events.unsubscribe();
+  });
+
+  it("keeps a saved collection that goes household away from people outside the household", async () => {
+    const { owner, fan } = await setup();
+    const collection = await filledCollection(owner, "Public once");
+    await call(fan, `/collections/${collection.id}/save`, "PUT");
+    await call(owner, `/collections/${collection.id}`, "PATCH", { visibility: "household" });
+    expect((await call(fan, `/collections/${collection.id}`)).status).toBe(404);
+    const [stub] = (await jsonOf(await call(fan, "/collections"))).items as CollectionStub[];
+    expect(stub).toMatchObject({ id: collection.id, available: false });
   });
 });
 

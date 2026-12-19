@@ -102,6 +102,7 @@ const userTools = [
   "unsave_recipe",
   "update_collection",
   "update_household",
+  "update_meal_plan_entry",
   "update_meal_plan_rule",
   "update_meal_plan_settings",
   "update_notification_preferences",
@@ -564,6 +565,24 @@ describe("meal plan tools", () => {
     expect((await toolData<MealPlanView>(secret, "get_meal_plan", range)).entries.map((item) => item.title)).toEqual(["Leftovers"]);
   });
 
+  it("plans an entry with servings and a note and changes them later", async () => {
+    const { secret } = await setup();
+    const { recipeId, slots } = await planWithRecipe(secret);
+    const entry = await toolData<MealPlanEntry>(secret, "add_meal_plan_entry", { date: "2026-12-15", slotId: slots[0].id, recipeId, servings: 8, note: "  Friends over  " });
+    expect(entry).toMatchObject({ servings: 8, note: "Friends over" });
+
+    const noted = await toolData<MealPlanEntry>(secret, "update_meal_plan_entry", { id: entry.id, note: "Bring wine" });
+    expect(noted).toMatchObject({ id: entry.id, servings: 8, note: "Bring wine", date: "2026-12-15", slotId: slots[0].id });
+    const fewer = await toolData<MealPlanEntry>(secret, "update_meal_plan_entry", { id: entry.id, servings: 2, note: "" });
+    expect(fewer).toMatchObject({ servings: 2, note: "" });
+    expect((await toolData<MealPlanEntry>(secret, "update_meal_plan_entry", { id: entry.id, servings: null })).servings).toBeNull();
+
+    expect((await callTool(secret, "update_meal_plan_entry", { id: entry.id })).isError).toBe(true);
+    expect((await callTool(secret, "update_meal_plan_entry", { id: entry.id, servings: 0 })).isError).toBe(true);
+    expect((await callTool(secret, "update_meal_plan_entry", { id: "missing", note: "x" })).isError).toBe(true);
+    expect((await callTool(secret, "add_meal_plan_entry", { date: "2026-12-16", slotId: slots[1].id, title: "x", note: "n".repeat(301) })).isError).toBe(true);
+  });
+
   it("fills free slots from the plan's rules", async () => {
     const { secret, alice } = await setup();
     const { slots } = await planWithRecipe(secret);
@@ -586,6 +605,7 @@ describe("meal plan tools", () => {
     for (const [name, args] of [
       ["add_meal_plan_entry", entry],
       ["move_meal_plan_entry", { id: "x", date: "2026-12-16" }],
+      ["update_meal_plan_entry", { id: "x", note: "n" }],
       ["delete_meal_plan_entry", { id: "x" }],
       ["fill_meal_plan", range],
     ] as const) {

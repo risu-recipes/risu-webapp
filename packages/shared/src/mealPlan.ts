@@ -109,7 +109,12 @@ const ruleFields = {
 export const ruleInputSchema = z.strictObject(ruleFields);
 
 /** Body of `POST /api/v1/meal-plan/rules/preview`: the filters of a rule being edited */
-export const rulePreviewSchema = z.strictObject({ ...ruleFields, name: ruleFields.name.optional().default("") });
+export const rulePreviewSchema = z.strictObject({
+  ...ruleFields,
+  name: ruleFields.name.optional().default(""),
+  /** The rule being edited: its creator's labels count for the "mine" scope, not the viewer's */
+  ruleId: id.optional(),
+});
 
 /** Body of `POST /api/v1/meal-plan/fill`. Without a range it fills today and the next `fillDays - 1` days */
 export const fillSchema = z
@@ -195,6 +200,8 @@ export interface MealPlanRule extends RuleInput {
   id: string;
   /** Who created it; "mine" label scope counts this person's labels */
   createdBy: string | null;
+  /** Their name; null when they have no account any more */
+  createdByName: string | null;
   /** Recipes in the pool that pass the filters, not counting the no-repeat filter (it depends on the date) */
   matchCount: number;
   /** A category or the label of the rule was deleted; with only deleted categories (or a deleted label) nothing matches */
@@ -229,8 +236,8 @@ export interface AddedRecipe {
 export interface PlanToListResult {
   list: ShoppingList;
   added: AddedRecipe[];
-  /** Entries left out: manual texts and recipes that are gone or not readable */
-  skipped: { entryId: string; date: string; title: string; reason: "manual" | "unavailable" }[];
+  /** Entries left out: manual texts, recipes that are gone or not readable, and entries an earlier range already put on the list */
+  skipped: { entryId: string; date: string; title: string; reason: "manual" | "unavailable" | "counted" }[];
 }
 
 /** `GET`, `POST` and `DELETE /api/v1/meal-plan/calendar-feed` */

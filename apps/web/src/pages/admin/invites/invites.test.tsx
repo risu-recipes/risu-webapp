@@ -9,11 +9,12 @@ const mocks = vi.hoisted(() => ({
   createInvite: vi.fn(),
   revokeInvite: vi.fn(),
   emailEnabled: false,
+  registration: "invite" as "open" | "invite" | "closed",
   toast: { success: vi.fn(), danger: vi.fn() },
 }));
 
 vi.mock("../../../api/admin", () => ({ listInvites: mocks.listInvites, createInvite: mocks.createInvite, revokeInvite: mocks.revokeInvite }));
-vi.mock("../../../hooks/useInstance", () => ({ useInstance: () => ({ instance: { emailEnabled: mocks.emailEnabled } }) }));
+vi.mock("../../../hooks/useInstance", () => ({ useInstance: () => ({ instance: { emailEnabled: mocks.emailEnabled, registration: mocks.registration } }) }));
 vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: mocks.toast }));
 
 const invite = (overrides: Partial<AdminInvite> = {}): AdminInvite => ({
@@ -47,9 +48,26 @@ describe("invites", () => {
     vi.clearAllMocks();
     vi.spyOn(console, "error").mockImplementation(() => {});
     mocks.emailEnabled = false;
+    mocks.registration = "invite";
     mocks.listInvites.mockResolvedValue([invite()]);
     mocks.createInvite.mockResolvedValue(created());
     mocks.revokeInvite.mockResolvedValue(invite({ status: "revoked" }));
+  });
+
+  it("says an invite is not needed while registration is open and does not work while it is closed", async () => {
+    mocks.registration = "open";
+    const { unmount } = renderInvites();
+    expect(await screen.findByText(/Registration is open: anyone can sign up/)).toBeTruthy();
+    unmount();
+    mocks.registration = "closed";
+    renderInvites();
+    expect(await screen.findByText(/Registration is closed: nobody new can join, not even with an invite/)).toBeTruthy();
+  });
+
+  it("shows no registration note for an invite-only instance", async () => {
+    renderInvites();
+    await screen.findByText("mia@example.com");
+    expect(screen.queryByText(/Registration is/)).toBeNull();
   });
 
   it("lists the open invites with their address, expiry and a revoke button", async () => {

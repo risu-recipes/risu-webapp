@@ -23,7 +23,7 @@ vi.mock("../../api/discover", () => ({ listDiscover: mocks.listDiscover }));
 vi.mock("../../api/collections", () => ({ listPublicCollections: mocks.listPublicCollections, saveCollection: vi.fn(), unsaveCollection: vi.fn() }));
 vi.mock("../../api/saved", () => ({ saveRecipe: mocks.saveRecipe, unsaveRecipe: mocks.unsaveRecipe }));
 
-const curry = makeOverview({ id: "r1", title: "Green curry", owner: { id: "u2", username: "anna", displayName: "Anna" }, community: { average: 4.6, count: 23, mine: null } });
+const curry = makeOverview({ id: "r1", title: "Green curry", visibility: "public", owner: { id: "u2", username: "anna", displayName: "Anna" }, community: { average: 4.6, count: 23, mine: null } });
 const own = makeOverview({ id: "r2", title: "My soup", owner: { id: "u1", username: "jan", displayName: "Jan" } });
 const page = (items: unknown[], total = items.length) => ({ items, total, page: 1, pageSize: 24 });
 
@@ -95,6 +95,16 @@ describe("discover", () => {
     expect(mocks.saveRecipe).toHaveBeenCalledWith("r1");
     expect(await screen.findByRole("button", { name: "Remove Green curry from saved" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /My soup/ })).toBeNull();
+  });
+
+  it("marks household recipes of the household and offers no save button on them", async () => {
+    const shared = makeOverview({ id: "r4", title: "Sunday roast", visibility: "household", owner: { id: "u2", username: "anna", displayName: "Anna" } });
+    mocks.listDiscover.mockResolvedValue(page([curry, shared]));
+    renderDiscover();
+    expect(await screen.findByText("Sunday roast")).toBeTruthy();
+    expect(screen.getAllByRole("img", { name: "Household" })).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: "Save Sunday roast" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Save Green curry" })).toBeTruthy();
   });
 
   it("switches to public collections with the first chip", async () => {

@@ -10,12 +10,18 @@ interface ServingsFieldProps {
   onChange: (servings: number) => void;
   /** What the servings count, e.g. "cake" or "g"; shown next to the field */
   unit?: string;
+  /** Stands before the number, e.g. "×" when the field is a factor and not servings */
+  prefix?: string;
+  /** The smallest value and the size of a step; whole servings from 1 by default */
+  minValue?: number;
+  step?: number;
 }
 
 /** Number of servings of a recipe on the list, with minus and plus. */
-export const ServingsField: FC<ServingsFieldProps> = ({ label, servings, onChange, unit }) => (
+export const ServingsField: FC<ServingsFieldProps> = ({ label, servings, onChange, unit, prefix, minValue = 1, step = 1 }) => (
   <span className="flex items-center gap-2">
-    <NumberField formatOptions={NUMBER_FIELD_FORMAT} minValue={1} value={servings} onChange={onChange}>
+    {prefix && <span className="hint" aria-hidden="true">{prefix}</span>}
+    <NumberField formatOptions={NUMBER_FIELD_FORMAT} minValue={minValue} step={step} value={servings} onChange={onChange}>
       <Label className="sr-only">{label}</Label>
       <NumberField.Group>
         <NumberField.DecrementButton />

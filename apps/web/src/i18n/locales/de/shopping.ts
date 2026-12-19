@@ -11,6 +11,7 @@ const shopping: Translation<typeof en> = {
   saveFailed: "Deine Einkaufsliste konnte nicht gespeichert werden",
   undo: "Rückgängig",
   removed: "„{{title}}“ entfernt",
+  clearedAll: "Einkaufsliste geleert",
   cleared_one: "{{count}} abgehakter Artikel entfernt",
   cleared_other: "{{count}} abgehakte Artikel entfernt",
   addItem: {
@@ -26,6 +27,13 @@ const shopping: Translation<typeof en> = {
   manual: {
     title: "Weitere Artikel",
     delete: "{{name}} löschen",
+    edit: "{{name}} bearbeiten",
+    editLabel: "{{name}} ändern",
+    save: "Artikel speichern",
+  },
+  menu: {
+    label: "Listenoptionen",
+    clear: "Liste leeren",
   },
   merged: {
     title: "Zusammengefasste Zutaten",
@@ -35,6 +43,7 @@ const shopping: Translation<typeof en> = {
   group: {
     remove: "{{title}} von der Liste entfernen",
     servingsOf: "Portionen von {{title}}",
+    factorOf: "Menge von {{title}}",
   },
   addButton: {
     logIn: "Anmelden, um auf die Einkaufsliste zu setzen",

@@ -4,12 +4,13 @@ import type { AppContext } from "../../context";
 import type { CollectionRow } from "../../db/schema";
 import type { Viewer } from "../recipes/permissions";
 import { maxCollectionRecipes } from "@risu/shared/collection";
-import { userTopic } from "@risu/shared/live";
-import { and, count, desc, eq, max, or, sql } from "drizzle-orm";
-import { collectionRecipes, collections, user as userTable } from "../../db/schema";
+import { householdTopic, userTopic } from "@risu/shared/live";
+import { and, count, desc, eq, inArray, max, ne, or, sql } from "drizzle-orm";
+import { collectionRecipes, collections, householdMembers, user as userTable } from "../../db/schema";
 import { notBannedNow } from "../auth/permissions";
 import { CodedHttpException } from "../http/errors";
 import { readSettings } from "../instance/settings";
+import { householdIdOf } from "../recipes/permissions";
 import { readableRow } from "../recipes/recipeRows";
 import { closeReportsOfCollection } from "../reports/reports";
 import { escapeLike } from "../search/escapeLike";
@@ -19,11 +20,20 @@ import { collectionSavers, refreshSavedName, savedCollectionItems } from "./save
 
 type Ctx = Pick<AppContext, "db" | "config" | "images" | "live" | "mailer" | "webhooks" | "log">;
 
-/** Tells the owner's and the savers' open devices to reload the collection */
-export function publishChanged(ctx: Ctx, collection: Pick<CollectionRow, "id" | "ownerId">): void {
+/**
+ * Tells the owner's and the savers' open devices to reload the collection, and the owner's household when the
+ * collection is or (`before`: the visibility it had) was shared with it, so it also disappears there
+ */
+export function publishChanged(ctx: Ctx, collection: Pick<CollectionRow, "id" | "ownerId" | "visibility">, before?: CollectionRow["visibility"]): void {
   const payload = { resource: "collection", id: collection.id };
   for (const userId of [collection.ownerId, ...collectionSavers(ctx.db, collection.id)]) {
     ctx.live.hub.publish(userTopic(userId), "changed", payload);
+  }
+  if (collection.visibility === "household" || before === "household") {
+    const household = householdIdOf(ctx.db, collection.ownerId);
+    if (household) {
+      ctx.live.hub.publish(householdTopic(household), "changed", payload);
+    }
   }
 }
 
@@ -42,14 +52,14 @@ export function getCollection(ctx: Ctx, viewer: Viewer, id: string): Collection 
 }
 
 export function updateCollection(ctx: Ctx, viewer: { id: string }, id: string, patch: z.output<typeof updateCollectionSchema>): Collection {
-  ownedCollection(ctx, viewer, id);
+  const before = ownedCollection(ctx, viewer, id);
   const row = ctx.db.update(collections).set({ ...patch, updatedAt: new Date() }).where(eq(collections.id, id)).returning().get();
   // Savers may only learn names given while it is public: a rename while private (or while going private) stays
   // the owner's, and publishing again hands savers the current name
   if (row.visibility === "public") {
     refreshSavedName(ctx.db, id, row.name);
   }
-  publishChanged(ctx, row);
+  publishChanged(ctx, row, before.visibility);
   return toCollection(ctx, viewer, row);
 }
 
@@ -61,6 +71,10 @@ export function deleteCollection(ctx: Ctx, viewer: { id: string }, id: string): 
   closeReportsOfCollection(ctx, id);
   for (const userId of [row.ownerId, ...savers]) {
     ctx.live.hub.publish(userTopic(userId), "changed", { resource: "collection", id });
+  }
+  const household = row.visibility === "household" ? householdIdOf(ctx.db, row.ownerId) : null;
+  if (household) {
+    ctx.live.hub.publish(householdTopic(household), "changed", { resource: "collection", id });
   }
 }
 
@@ -107,15 +121,37 @@ export function reorderRecipes(ctx: Ctx, viewer: { id: string }, id: string, rec
 }
 
 /** The viewer's own collections and the ones they saved, last changed first; saved ones that are gone or private come last as stubs */
-export function listCollections(ctx: Ctx, viewer: { id: string }, source?: "own" | "saved"): CollectionListItem[] {
+export function listCollections(ctx: Ctx, viewer: { id: string }, source?: "own" | "saved" | "household"): CollectionListItem[] {
+  const newestFirst = (a: CollectionSummary, b: CollectionSummary) => b.updatedAt.localeCompare(a.updatedAt) || a.id.localeCompare(b.id);
+  if (source === "household") {
+    return householdCollections(ctx, viewer);
+  }
   const own: CollectionSummary[] =
     source === "saved" ? [] : ctx.db.select().from(collections).where(eq(collections.ownerId, viewer.id)).orderBy(desc(collections.updatedAt), desc(collections.createdAt)).all().map((row) => toCollectionSummary(ctx, viewer, row));
   if (source === "own") {
     return own;
   }
   const saved = savedCollectionItems(ctx, viewer.id);
-  const available = [...own, ...(saved.available as CollectionSummary[])].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || a.id.localeCompare(b.id));
+  const shared = source === "saved" ? [] : householdCollections(ctx, viewer);
+  const savedIds = new Set(saved.available.map((item) => item.id));
+  const available = [...own, ...shared.filter((item) => !savedIds.has(item.id)), ...(saved.available as CollectionSummary[])].sort(newestFirst);
   return [...available, ...saved.stubs];
+}
+
+/** The Household collections of the other members of the viewer's household, last changed first (empty ones too: nothing is hidden from the household) */
+function householdCollections(ctx: Ctx, viewer: { id: string }): CollectionSummary[] {
+  const household = householdIdOf(ctx.db, viewer.id);
+  if (!household) {
+    return [];
+  }
+  const members = ctx.db.select({ id: householdMembers.userId }).from(householdMembers).where(eq(householdMembers.householdId, household));
+  return ctx.db
+    .select()
+    .from(collections)
+    .where(and(eq(collections.visibility, "household"), inArray(collections.ownerId, members), ne(collections.ownerId, viewer.id)))
+    .orderBy(desc(collections.updatedAt), desc(collections.id))
+    .all()
+    .map((row) => toCollectionSummary(ctx, viewer, row));
 }
 
 /**

@@ -24,13 +24,13 @@ function originOf(original: RecipeRow, viewerId: string, ownerName: string): Pic
 
 /**
  * An editable copy: a new private recipe of the viewer with the same content, categories and its own copies of
- * the image files, so the original can go without breaking it. Own recipes and other people's public ones can
- * be copied. Labels, rating and cooked history are personal and stay behind.
+ * the image files, so the original can go without breaking it. Own recipes, other people's public ones and the
+ * Household ones of the viewer's household can be copied (`readableRow` already holds back the rest). Labels, rating and cooked history are personal and stay behind.
  */
 export async function copyRecipe(ctx: Ctx, viewer: { id: string }, recipeId: string): Promise<Recipe> {
   const original = readableRow(ctx, viewer, recipeId);
-  if (original.ownerId !== viewer.id && original.visibility !== "public") {
-    throw new CodedHttpException(403, "forbidden", "Only public recipes can be copied");
+  if (original.ownerId !== viewer.id && original.visibility === "private") {
+    throw new CodedHttpException(403, "forbidden", "Only public and household recipes can be copied");
   }
   const owner = ctx.db.select({ name: userTable.name, displayName: userTable.displayName }).from(userTable).where(eq(userTable.id, original.ownerId)).get()!;
   const now = new Date();

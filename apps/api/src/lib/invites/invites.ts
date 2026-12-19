@@ -4,7 +4,7 @@ import type { InviteRow } from "../../db/schema";
 import { Buffer } from "node:buffer";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { and, desc, eq, gt, isNull } from "drizzle-orm";
-import { invites } from "../../db/schema";
+import { invites, user } from "../../db/schema";
 
 type Db = AppContext["db"];
 
@@ -93,6 +93,12 @@ export function claimInvite(db: Db, id: string, now = new Date()): boolean {
     .returning({ id: invites.id })
     .all();
   return claimed.length === 1;
+}
+
+/** The name the person who made an invite shows to others, or null when they are gone */
+export function inviterName(db: Db, userId: string | null): string | null {
+  const row = userId ? db.select({ name: user.name, displayName: user.displayName }).from(user).where(eq(user.id, userId)).get() : undefined;
+  return row ? row.displayName || row.name : null;
 }
 
 export function setInviteUser(db: Db, id: string, userId: string): void {

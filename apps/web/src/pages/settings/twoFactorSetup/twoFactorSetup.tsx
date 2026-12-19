@@ -48,7 +48,7 @@ export const TwoFactorSetup: FC = () => {
   if (!setup) {
     return (
       <SubPage title={t("twoFactorSetup.title")} backTo="/settings/security">
-        <Form className="flex flex-col gap-3.5" onSubmit={handleStart}>
+        <Form className="flex flex-col gap-3.5" validationBehavior="aria" onSubmit={handleStart}>
           <p className="hint">{t("twoFactorSetup.passwordText")}</p>
           {error && <AuthNotice status="danger">{error}</AuthNotice>}
           <PasswordField label={t("accountDialog.currentPassword")} value={password} onChange={setPassword} error={passwordError} autoComplete="current-password" />

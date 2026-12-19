@@ -20,6 +20,8 @@ interface NotificationRowProps {
   now: Date;
 }
 
+type LinkAction = Extract<NotificationAction, "openReports" | "openWebhooks">;
+
 /** One notification: who and what, when, and the buttons its kind offers. */
 export const NotificationRow: FC<NotificationRowProps> = ({ notification, actions, now }) => {
   const { t } = useTranslation("notifications");
@@ -35,9 +37,12 @@ export const NotificationRow: FC<NotificationRowProps> = ({ notification, action
     accept: () => setIsJoining(true),
     decline: () => void actions.decline(notification as Extract<Notification, { kind: "household_invite" }>),
     openReports: () => {},
+    openWebhooks: () => {},
     delete: () => void actions.remove(notification.id),
   };
-  const buttons = view.actions.filter((action) => action !== "delete" && action !== "openReports");
+  // Buttons that lead to a page are links, the rest act here
+  const linkAction = view.actions.find((action): action is LinkAction => action === "openReports" || action === "openWebhooks");
+  const buttons = view.actions.filter((action): action is Exclude<NotificationAction, LinkAction | "delete"> => action !== "delete" && action !== "openReports" && action !== "openWebhooks");
 
   return (
     <li className={`list-row items-start px-4 py-3.5 ${isUnread ? "" : "text-muted"}`}>
@@ -62,16 +67,16 @@ export const NotificationRow: FC<NotificationRowProps> = ({ notification, action
           />
         </p>
         <p className="hint">{formatRelativeTime(notification.createdAt, now)}</p>
-        {(buttons.length > 0 || view.actions.includes("openReports")) && (
+        {(buttons.length > 0 || linkAction) && (
           <div className="flex flex-wrap gap-2 pt-1">
             {buttons.map((action, index) => (
               <Button key={action} variant={index === 0 ? "primary" : "secondary"} isDisabled={actions.isPending} onPress={run[action]}>
                 {t(`actions.${action}`)}
               </Button>
             ))}
-            {view.actions.includes("openReports") && link && (
+            {linkAction && link && (
               <Link to={link} className={buttonVariants({ variant: "primary" })}>
-                {t("actions.openReports")}
+                {t(`actions.${linkAction}`)}
               </Link>
             )}
           </div>

@@ -148,11 +148,11 @@ describe("register page", () => {
   });
 
   it("welcomes a valid invite with its address fixed, and sends the token", async () => {
-    mocks.checkInvite.mockResolvedValue({ valid: true, email: "leo@example.com" });
+    mocks.checkInvite.mockResolvedValue({ valid: true, email: "leo@example.com", invitedBy: "Anna" });
     mocks.signUpWithEmail.mockResolvedValue(undefined);
     mocks.instance = testInstance({ registration: "invite" });
     renderRegister("/register?invite=tok");
-    expect(await screen.findByRole("heading", { name: "You are invited to Kitchen" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Anna invited you to Kitchen" })).toBeTruthy();
     const email = screen.getByLabelText("Email");
     expect((email as HTMLInputElement).value).toBe("leo@example.com");
     expect(email.hasAttribute("readonly")).toBe(true);
@@ -164,14 +164,14 @@ describe("register page", () => {
   });
 
   it("leaves the address free when the invite is for nobody in particular", async () => {
-    mocks.checkInvite.mockResolvedValue({ valid: true, email: null });
+    mocks.checkInvite.mockResolvedValue({ valid: true, email: null, invitedBy: null });
     renderRegister("/register?invite=tok");
     await screen.findByRole("heading", { name: "You are invited to Kitchen" });
     expect(screen.getByLabelText("Email").hasAttribute("readonly")).toBe(false);
   });
 
   it("shows the expired state for an invite that no longer works", async () => {
-    mocks.checkInvite.mockResolvedValue({ valid: false, email: null });
+    mocks.checkInvite.mockResolvedValue({ valid: false, email: null, invitedBy: null });
     renderRegister("/register?invite=old");
     expect(await screen.findByRole("heading", { name: "This link has expired or was already used" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Back to log in" })).toBeTruthy();

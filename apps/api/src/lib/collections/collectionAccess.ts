@@ -6,6 +6,7 @@ import { collections, user as userTable } from "../../db/schema";
 import { isBanned } from "../auth/permissions";
 import { CodedHttpException } from "../http/errors";
 import { readSettings } from "../instance/settings";
+import { householdIdOf } from "../recipes/permissions";
 
 type Ctx = Pick<AppContext, "db" | "config">;
 
@@ -14,12 +15,16 @@ export function findCollection(db: Ctx["db"], id: string): CollectionRow | undef
 }
 
 /**
- * The one place that decides who may open a collection: the owner; everyone for public ones (visitors only
- * while the admin allows public content), unless the owner is banned.
+ * The one place that decides who may open a collection: the owner; members of the owner's household for Household
+ * ones; everyone for public ones (visitors only while the admin allows public content), unless the owner is banned.
  */
 export function canReadCollection(ctx: Ctx, viewer: Viewer, collection: Pick<CollectionRow, "ownerId" | "visibility">): boolean {
   if (viewer?.id === collection.ownerId) {
     return true;
+  }
+  if (collection.visibility === "household") {
+    const household = viewer ? householdIdOf(ctx.db, collection.ownerId) : null;
+    return household !== null && household === householdIdOf(ctx.db, viewer!.id);
   }
   if (collection.visibility !== "public" || (!viewer && !readSettings(ctx).publicContent)) {
     return false;

@@ -178,6 +178,8 @@ export interface SavedRecipe {
   requestedAt: string | null;
   /** When the owner deleted the recipe; null while it exists. A deleted recipe cannot be asked back */
   deletedAt: string | null;
+  /** Whether asking the owner to make it public again can change anything: false for a deleted recipe, a deleted account, and a recipe that is still public but hidden for now */
+  askable: boolean;
 }
 
 /** `GET /api/v1/recipes/:id` and the body of create and update. `rating` is the owner's: others get null */

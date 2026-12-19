@@ -78,14 +78,37 @@ describe("matchQueryOf", () => {
 });
 
 describe("GET /discover", () => {
-  it("lists public recipes of everyone, own ones too, never private or household ones", async () => {
-    const { anna, leo } = await setup();
+  it("lists the public recipes of everyone else, never own, private or household ones", async () => {
+    const { admin, anna, leo } = await setup();
     await createRecipe(anna, "Anna public");
     await createRecipe(anna, "Anna private", "private");
     await createRecipe(anna, "Anna household", "household");
     await createRecipe(leo, "Leo public");
-    expect(titles(await discover(anna)).sort()).toEqual(["Anna public", "Leo public"]);
-    expect(titles(await discover(leo)).sort()).toEqual(["Anna public", "Leo public"]);
+    expect(titles(await discover(anna))).toEqual(["Leo public"]);
+    expect(titles(await discover(leo))).toEqual(["Anna public"]);
+    expect(titles(await discover(admin)).sort()).toEqual(["Anna public", "Leo public"]);
+  });
+
+  it("adds the household recipes of the viewer's household, for its members only", async () => {
+    const { anna, leo } = await setup();
+    const mia = await createTestUser(test.ctx);
+    await call(anna, "/household", "POST", { name: "Home" });
+    const invite = (await jsonOf(await call(anna, "/household/invites", "POST", { userId: leo.id }))).invite;
+    await call(leo, `/household/invites/${invite.id}/accept`, "POST", { confirm: true });
+    await createRecipe(anna, "Anna public");
+    await createRecipe(anna, "Anna private", "private");
+    await createRecipe(anna, "Anna household", "household");
+    await createRecipe(leo, "Leo household", "household");
+    await createRecipe(mia, "Mia household", "household");
+    expect(titles(await discover(leo)).sort()).toEqual(["Anna household", "Anna public"]);
+    expect(titles(await discover(anna)).sort()).toEqual(["Leo household"]);
+    expect(titles(await discover(mia)).sort()).toEqual(["Anna public"]);
+    // Search narrows them too; a member's profile still only shows the public ones
+    expect(titles(await discover(leo, "?q=household")).sort()).toEqual(["Anna household"]);
+    updateSettings(test.ctx, { publicContent: true });
+    expect(titles(await discover(undefined))).toEqual(["Anna public"]);
+    const profile = await jsonOf(await call(leo, `/users/${anna.id}/profile`));
+    expect((profile.recipes.items as { title: string }[]).map((item) => item.title)).toEqual(["Anna public"]);
   });
 
   it("sends summaries with owner, community rating and saved flag", async () => {
@@ -152,78 +175,78 @@ describe("GET /discover", () => {
   });
 
   it("pages the results", async () => {
-    const { anna } = await setup();
+    const { anna, leo: viewer } = await setup();
     for (const title of ["A", "B", "C"]) {
       await createRecipe(anna, title);
     }
-    const second = await discover(anna, "?sort=title&pageSize=2&page=2");
+    const second = await discover(viewer, "?sort=title&pageSize=2&page=2");
     expect(titles(second)).toEqual(["C"]);
     expect(second.total).toBe(3);
   });
 
   it("filters by language and category", async () => {
-    const { admin, anna } = await setup();
+    const { admin, anna, leo: viewer } = await setup();
     await createRecipe(anna, "Soup");
     await createRecipe(anna, "Suppe", "public", { language: "de" });
-    expect(titles(await discover(anna, "?language=de"))).toEqual(["Suppe"]);
-    expect(titles(await discover(anna, "?language=en"))).toEqual(["Soup"]);
+    expect(titles(await discover(viewer, "?language=de"))).toEqual(["Suppe"]);
+    expect(titles(await discover(viewer, "?language=en"))).toEqual(["Soup"]);
     expect((await call(anna, "/discover?language=!!")).status).toBe(400);
     const category = (await jsonOf(await call(admin, "/admin/categories", "POST", { name: "Test dish" }))) as { id: string };
     expect(category).toMatchObject({ name: "Test dish" });
-    const [recipe] = (await discover(anna, "?sort=title")).items;
+    const [recipe] = (await discover(viewer, "?sort=title")).items;
     await update(anna, recipe as unknown as Recipe, { categoryIds: [category.id] });
-    expect(titles(await discover(anna, `?category=${category.id}`))).toEqual([recipe.title]);
+    expect(titles(await discover(viewer, `?category=${category.id}`))).toEqual([recipe.title]);
   });
 });
 
 describe("search", () => {
   it("matches title, description and ingredient names, not step text", async () => {
-    const { anna } = await setup();
+    const { anna, leo: viewer } = await setup();
     await createRecipe(anna, "Pancakes");
     await createRecipe(anna, "Plain", "public", { description: "Sweet breakfast" });
     await createRecipe(anna, "Salad", "public", { ingredients: ["Cucumber", "Feta cheese"] });
     await createRecipe(anna, "Toast", "public", { steps: ["Grill the halloumi"] });
-    expect(titles(await discover(anna, "?q=pancakes"))).toEqual(["Pancakes"]);
-    expect(titles(await discover(anna, "?q=breakfast"))).toEqual(["Plain"]);
-    expect(titles(await discover(anna, "?q=feta"))).toEqual(["Salad"]);
-    expect(titles(await discover(anna, "?q=halloumi"))).toEqual([]);
+    expect(titles(await discover(viewer, "?q=pancakes"))).toEqual(["Pancakes"]);
+    expect(titles(await discover(viewer, "?q=breakfast"))).toEqual(["Plain"]);
+    expect(titles(await discover(viewer, "?q=feta"))).toEqual(["Salad"]);
+    expect(titles(await discover(viewer, "?q=halloumi"))).toEqual([]);
   });
 
   it("matches the beginning of the last word and every other word fully", async () => {
-    const { anna } = await setup();
+    const { anna, leo: viewer } = await setup();
     await createRecipe(anna, "Green Thai curry");
     await createRecipe(anna, "Green beans");
-    expect(titles(await discover(anna, "?q=gre"))).toHaveLength(2);
-    expect(titles(await discover(anna, "?q=green%20cur"))).toEqual(["Green Thai curry"]);
-    expect(titles(await discover(anna, "?q=gree%20cur"))).toEqual([]);
+    expect(titles(await discover(viewer, "?q=gre"))).toHaveLength(2);
+    expect(titles(await discover(viewer, "?q=green%20cur"))).toEqual(["Green Thai curry"]);
+    expect(titles(await discover(viewer, "?q=gree%20cur"))).toEqual([]);
   });
 
   it("ignores case and diacritics", async () => {
-    const { anna } = await setup();
+    const { anna, leo: viewer } = await setup();
     await createRecipe(anna, "Käsespätzle", "public", { language: "de", ingredients: ["Emmentaler Käse"] });
     for (const q of ["Käse", "kase", "KÄSESPÄTZLE", "kasespatzle"]) {
-      expect(titles(await discover(anna, `?q=${encodeURIComponent(q)}`))).toEqual(["Käsespätzle"]);
+      expect(titles(await discover(viewer, `?q=${encodeURIComponent(q)}`))).toEqual(["Käsespätzle"]);
     }
   });
 
   it("follows edits and deletes", async () => {
-    const { anna } = await setup();
+    const { anna, leo: viewer } = await setup();
     const recipe = await createRecipe(anna, "Pancakes", "public", { ingredients: ["Flour"] });
     await update(anna, recipe, { title: "Waffles", ingredientCategories: [{ name: "", ingredients: [{ id: "i0", name: "Buttermilk", amount: 1, unit: "l" }] }] });
-    expect(titles(await discover(anna, "?q=pancakes"))).toEqual([]);
-    expect(titles(await discover(anna, "?q=flour"))).toEqual([]);
-    expect(titles(await discover(anna, "?q=waffles"))).toEqual(["Waffles"]);
-    expect(titles(await discover(anna, "?q=buttermilk"))).toEqual(["Waffles"]);
+    expect(titles(await discover(viewer, "?q=pancakes"))).toEqual([]);
+    expect(titles(await discover(viewer, "?q=flour"))).toEqual([]);
+    expect(titles(await discover(viewer, "?q=waffles"))).toEqual(["Waffles"]);
+    expect(titles(await discover(viewer, "?q=buttermilk"))).toEqual(["Waffles"]);
     expect((await call(anna, `/recipes/${recipe.id}`, "DELETE")).status).toBe(204);
-    expect(titles(await discover(anna, "?q=waffles"))).toEqual([]);
+    expect(titles(await discover(viewer, "?q=waffles"))).toEqual([]);
     expect(test.ctx.db.$client.query("SELECT count(*) AS n FROM recipe_search").get()).toEqual({ n: 0 });
   });
 
   it("treats an emoji or symbol-only search like no search, without an error", async () => {
-    const { anna } = await setup();
+    const { anna, leo: viewer } = await setup();
     await createRecipe(anna, "Soup");
     for (const q of ["🍲", "…", "€€"]) {
-      const response = await call(anna, `/discover?q=${encodeURIComponent(q)}`);
+      const response = await call(viewer, `/discover?q=${encodeURIComponent(q)}`);
       expect(response.status).toBe(200);
       expect(titles(await jsonOf(response))).toEqual(["Soup"]);
     }
@@ -248,12 +271,12 @@ describe("search", () => {
   });
 
   it("takes any input safely", async () => {
-    const { anna } = await setup();
+    const { anna, leo: viewer } = await setup();
     await createRecipe(anna, "Soup");
     for (const q of ["\"", "soup OR", "*", "NEAR(", "a AND", "title:soup", "'; drop table recipes; --"]) {
-      expect((await call(anna, `/discover?q=${encodeURIComponent(q)}`)).status).toBe(200);
+      expect((await call(viewer, `/discover?q=${encodeURIComponent(q)}`)).status).toBe(200);
     }
-    expect(titles(await discover(anna, "?q=%20%20"))).toEqual(["Soup"]);
+    expect(titles(await discover(viewer, "?q=%20%20"))).toEqual(["Soup"]);
   });
 
   it("sorts by relevance, newest and rating", async () => {
@@ -302,36 +325,36 @@ describe("search", () => {
   });
 
   it("returns no markup of its own: titles come back as stored", async () => {
-    const { anna } = await setup();
+    const { anna, leo: viewer } = await setup();
     await createRecipe(anna, "<b>Bold</b> soup");
-    expect(titles(await discover(anna, "?q=bold"))).toEqual(["<b>Bold</b> soup"]);
+    expect(titles(await discover(viewer, "?q=bold"))).toEqual(["<b>Bold</b> soup"]);
   });
 });
 
 describe("index sync", () => {
   it("follows create, update and delete", async () => {
-    const { anna } = await setup();
+    const { anna, leo: viewer } = await setup();
     const recipe = await createRecipe(anna, "Soup", "public", { ingredients: ["Carrot"] });
-    expect(titles(await discover(anna, "?q=carrot"))).toEqual(["Soup"]);
+    expect(titles(await discover(viewer, "?q=carrot"))).toEqual(["Soup"]);
     await update(anna, recipe, { title: "Stew", ingredientCategories: [{ name: "", ingredients: [{ id: "i0", name: "Potato", amount: 1, unit: "kg" }] }] });
-    expect(titles(await discover(anna, "?q=carrot"))).toEqual([]);
-    expect(titles(await discover(anna, "?q=soup"))).toEqual([]);
-    expect(titles(await discover(anna, "?q=stew"))).toEqual(["Stew"]);
-    expect(titles(await discover(anna, "?q=potato"))).toEqual(["Stew"]);
+    expect(titles(await discover(viewer, "?q=carrot"))).toEqual([]);
+    expect(titles(await discover(viewer, "?q=soup"))).toEqual([]);
+    expect(titles(await discover(viewer, "?q=stew"))).toEqual(["Stew"]);
+    expect(titles(await discover(viewer, "?q=potato"))).toEqual(["Stew"]);
     expect((await call(anna, `/recipes/${recipe.id}`, "DELETE")).status).toBe(204);
-    expect(titles(await discover(anna, "?q=stew"))).toEqual([]);
+    expect(titles(await discover(viewer, "?q=stew"))).toEqual([]);
     expect(test.ctx.db.$client.query("select count(*) as n from recipe_search").get()).toEqual({ n: 0 });
   });
 
   it("keeps one entry per recipe through repeated updates", async () => {
-    const { anna } = await setup();
+    const { anna, leo: viewer } = await setup();
     const recipe = await createRecipe(anna, "Soup");
     await update(anna, recipe, { note: "a" });
     await update(anna, recipe, { description: "thick" });
     await update(anna, recipe, { description: "thin" });
     expect(test.ctx.db.$client.query("select count(*) as n from recipe_search").get()).toEqual({ n: 1 });
-    expect(titles(await discover(anna, "?q=thick"))).toEqual([]);
-    expect(titles(await discover(anna, "?q=thin"))).toEqual(["Soup"]);
+    expect(titles(await discover(viewer, "?q=thick"))).toEqual([]);
+    expect(titles(await discover(viewer, "?q=thin"))).toEqual(["Soup"]);
   });
 
   it("follows visibility changes", async () => {
@@ -351,7 +374,7 @@ describe("index sync", () => {
   });
 
   it("is built from existing recipes by the migration", async () => {
-    const { anna } = await setup();
+    const { anna, leo: viewer } = await setup();
     await createRecipe(anna, "Leek soup", "public", { ingredients: ["Leek"] });
     const { $client } = test.ctx.db;
     $client.exec("delete from recipe_search");
@@ -359,7 +382,7 @@ describe("index sync", () => {
     const backfill = migration.split("--> statement-breakpoint").find((statement) => statement.trim().startsWith("INSERT INTO `recipe_search`"))!;
     $client.exec(backfill);
     expect($client.query("select count(*) as n from recipe_search where recipe_search match 'leek'").get()).toEqual({ n: 1 });
-    expect(titles(await discover(anna, "?q=leek"))).toEqual(["Leek soup"]);
+    expect(titles(await discover(viewer, "?q=leek"))).toEqual(["Leek soup"]);
   });
 });
 

@@ -139,6 +139,19 @@ describe("notifications page", () => {
     expect(screen.getByText(/Spam pie/).textContent).toContain("Spam");
   });
 
+  it("links to the webhooks when one was paused", async () => {
+    mocks.listNotifications.mockResolvedValue({
+      items: [{ id: "n10", kind: "webhook_paused", data: { webhookId: "w1", host: "hooks.example.com" }, createdAt: now, readAt: null }],
+      total: 1,
+      page: 1,
+      pageSize: 25,
+      unread: 1,
+    });
+    renderPage();
+    expect((await screen.findByRole("link", { name: "Open webhooks" })).getAttribute("href")).toBe("/settings/webhooks");
+    expect(screen.getByText(/hooks\.example\.com/)).toBeTruthy();
+  });
+
   it("shows an empty state without notifications", async () => {
     mocks.listNotifications.mockResolvedValue({ items: [], total: 0, page: 1, pageSize: 25, unread: 0 });
     renderPage();

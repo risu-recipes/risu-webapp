@@ -6,6 +6,7 @@ import { passwordLockout, recordPasswordFailure } from "../lib/auth/passwordLock
 import { createInvite } from "../lib/invites/invites";
 import { cookieOf, createTestUser, jsonOf, request, testOrigin, testPassword } from "../test/authHelpers";
 import { createTestContext } from "../test/createTestContext";
+import { secretOfUri, totpCode } from "../test/totp";
 
 let test: ReturnType<typeof createTestContext>;
 let app: ReturnType<typeof createApp>;
@@ -39,6 +40,7 @@ const adminEndpoints: [string, string, unknown][] = [
   ["POST", "/api/v1/admin/users/some-id/reset-link", {}],
   ["POST", "/api/v1/admin/users/some-id/revoke-sessions", {}],
   ["POST", "/api/v1/admin/users/some-id/verify-email", {}],
+  ["POST", "/api/v1/admin/users/some-id/turn-off-two-factor", {}],
   ["DELETE", "/api/v1/admin/users/some-id", undefined],
   ["GET", "/api/v1/admin/reports", undefined],
   ["GET", "/api/v1/admin/reports/some-id", undefined],
@@ -468,6 +470,53 @@ describe("reset links and sessions", () => {
     expect(response.status).toBe(200);
     expect((await jsonOf(response)).emailVerified).toBe(true);
     expect((await as(admin.cookie)("/api/v1/admin/users/missing/verify-email", "POST")).status).toBe(404);
+  });
+
+  describe("turning off two-factor authentication", () => {
+    async function userWithTwoFactor() {
+      const user = await createTestUser(test.ctx, { email: "lost@example.com" });
+      const enabled = await request(app, "/api/auth/two-factor/enable", { body: { password: testPassword }, cookie: user.cookie });
+      const secret = secretOfUri((await jsonOf(enabled)).totpURI);
+      const verified = await request(app, "/api/auth/two-factor/verify-totp", { body: { code: totpCode(secret) }, cookie: cookieOf(enabled) || user.cookie });
+      expect(verified.status).toBe(200);
+      return user;
+    }
+    const listed = async (email: string) => (await jsonOf(await as(admin.cookie)(`/api/v1/admin/users?q=${email}`))).items[0];
+    const signIn = async (email: string) => jsonOf(await request(app, "/api/auth/sign-in/email", { body: { email, password: testPassword } }));
+
+    it("shows who has it on, and lets the person in with the password alone after an admin turns it off, which is logged", async () => {
+      const user = await userWithTwoFactor();
+      expect((await listed("lost@example.com")).twoFactorEnabled).toBe(true);
+      expect((await listed("admin@example.com")).twoFactorEnabled).toBe(false);
+      expect((await signIn("lost@example.com")).twoFactorRedirect).toBe(true);
+
+      const response = await as(admin.cookie)(`/api/v1/admin/users/${user.id}/turn-off-two-factor`, "POST");
+      expect(response.status).toBe(200);
+      expect((await jsonOf(response)).twoFactorEnabled).toBe(false);
+      expect((await listed("lost@example.com")).twoFactorEnabled).toBe(false);
+      expect((await signIn("lost@example.com")).twoFactorRedirect).toBeUndefined();
+      expect(test.logs.filter((entry) => entry.message === "Two-factor authentication turned off by an admin").map((entry) => entry.fields)).toEqual([
+        expect.objectContaining({ userId: user.id, actorId: admin.id }),
+      ]);
+    });
+
+    it("does nothing, and logs nothing, for an account without it", async () => {
+      const user = await createTestUser(test.ctx, { email: "plain@example.com" });
+      const response = await as(admin.cookie)(`/api/v1/admin/users/${user.id}/turn-off-two-factor`, "POST");
+      expect(response.status).toBe(200);
+      expect(test.logs.some((entry) => entry.message.includes("turned off by an admin"))).toBe(false);
+    });
+
+    it("refuses the own account, unknown users and people who are not admins", async () => {
+      const user = await userWithTwoFactor();
+      const own = await as(admin.cookie)(`/api/v1/admin/users/${admin.id}/turn-off-two-factor`, "POST");
+      expect(own.status).toBe(403);
+      expect((await jsonOf(own)).error).toBe("own_account");
+      expect((await as(admin.cookie)("/api/v1/admin/users/missing/turn-off-two-factor", "POST")).status).toBe(404);
+      const other = await createTestUser(test.ctx, { email: "other@example.com" });
+      expect((await as(other.cookie)(`/api/v1/admin/users/${user.id}/turn-off-two-factor`, "POST")).status).toBe(403);
+      expect((await listed("lost@example.com")).twoFactorEnabled).toBe(true);
+    });
   });
 
   it("logs a user out everywhere, API keys included", async () => {

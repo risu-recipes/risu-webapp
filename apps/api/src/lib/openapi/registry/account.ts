@@ -41,7 +41,7 @@ export const accountRoutes = [
   system.get("/api/v1/invites/:token", "Check an invite token", "none", {
     rateLimited: true,
     description: "Rate limited per address.",
-    response: z.object({ valid: z.boolean(), email: z.string().nullable() }),
+    response: z.object({ valid: z.boolean(), email: z.string().nullable(), invitedBy: z.string().nullable() }),
   }),
   account.get("/api/v1/me", "The signed-in user", "session", { description: "Also works with any valid API key; it needs no scope.", response: meSchema }),
   account.get("/api/v1/me/export", "Export all your data as JSON", "session", { rateLimited: true, description: "Rate limited per address.", response: anyObject }),

@@ -182,6 +182,21 @@ describe("other routes", () => {
     expect((await reset("bob@example.com", 51)).status).toBe(200);
   });
 
+  it("limits verification mails per address, whether it has an account or not, from any client address", async () => {
+    const app = await setup({ RISU_EMAIL_SMTP_HOST: "smtp.example.com", RISU_EMAIL_SMTP_USERNAME: "u", RISU_EMAIL_SMTP_PASSWORD: "p", RISU_EMAIL_FROM: "Recipes <recipes@example.com>" });
+    const again = (email: string, index: number) => request(app, "/api/auth/send-verification-email", { body: { email, callbackURL: "/" }, peerIp: `198.51.100.${index}` });
+    for (const email of ["ada@example.com", "nobody@example.com"]) {
+      const result = await statuses(rateLimits.verifyMail.max + 1, (index) => again(index === 0 ? email.toUpperCase() : email, index));
+      expect(result.slice(0, rateLimits.verifyMail.max).every((status) => status === 200)).toBe(true);
+      expect(result.at(-1)).toBe(429);
+    }
+    const blocked = await again("ada@example.com", 50);
+    const wait = Number(blocked.headers.get("retry-after"));
+    expect(wait).toBeGreaterThan(rateLimits.verifyMail.window - 60);
+    expect(await jsonOf(blocked)).toMatchObject({ code: "VERIFY_MAIL_LIMIT", retryAfter: wait });
+    expect((await again("bob@example.com", 51)).status).toBe(200);
+  });
+
   it("limits the code check of the second sign-in step", async () => {
     const app = await setup();
     const verify = () => request(app, "/api/auth/two-factor/verify-totp", { body: { code: "123456" }, peerIp: "203.0.113.9" });

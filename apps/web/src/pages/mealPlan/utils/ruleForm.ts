@@ -87,11 +87,11 @@ export type PreviewFilters = Omit<RuleFilters, "name">;
 
 /**
  * The filters for the live count. The count ignores slots and weekdays, but the API wants some, so an
- * unfinished form sends placeholders.
+ * unfinished form sends placeholders. An existing rule sends its id, so "only mine" counts its creator's labels.
  */
-export function previewFilters(form: RuleForm, fallbackSlotId: string): PreviewFilters {
+export function previewFilters(form: RuleForm, fallbackSlotId: string, ruleId?: string): PreviewFilters {
   const { name: _name, ...filters } = toRuleInput(form);
-  return { ...filters, slotIds: form.slotIds.length > 0 ? form.slotIds : [fallbackSlotId], weekdays: form.weekdays.length > 0 ? form.weekdays : allWeekdays };
+  return { ...filters, ...(ruleId ? { ruleId } : {}), slotIds: form.slotIds.length > 0 ? form.slotIds : [fallbackSlotId], weekdays: form.weekdays.length > 0 ? form.weekdays : allWeekdays };
 }
 
 /** The difficulty cap as the select's option id; "any" for none or for a cap that allows every level */

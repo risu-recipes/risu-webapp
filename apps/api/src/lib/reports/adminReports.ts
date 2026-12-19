@@ -195,14 +195,18 @@ export function makeReportedPrivate(ctx: Ctx, actorId: string, id: string, input
 }
 
 /**
- * The owner of the reported recipe or collection, or the reported user, is banned (permanently; the users screen
- * lifts it) without a reason. Every open report about them or their content closes with it.
+ * The owner of the reported recipe or collection (also one the owner made private since), or the reported user, is
+ * banned (permanently; the users screen lifts it) without a reason. Every open report about them or their content closes with it.
  */
 export async function suspendReportedOwner(ctx: Ctx, actorId: string, id: string, input: ReportActionInput): Promise<AdminReportDetail> {
   const report = findOpenReport(ctx.db, id);
+  // The owner is the one the report was filed against, also while the recipe or collection is private: hiding it
+  // must not be a way to dodge a suspension. Nobody is left to suspend when it is deleted, or for a reported user
+  // who is gone or already suspended.
   const recipe = report.targetType === "recipe" ? findRecipeRow(ctx.db, report.targetId) : undefined;
-  const ownerId = recipe ? recipe.ownerId : report.targetType === "collection" ? report.targetOwnerId : report.targetId;
-  const noOwner = !currentTarget(ctx.db, report).available || ownerId === deletedUserId;
+  const exists = report.targetType === "recipe" ? recipe !== undefined : report.targetType === "collection" ? findCollection(ctx.db, report.targetId) !== undefined : currentTarget(ctx.db, report).available;
+  const ownerId = report.targetType === "user" ? report.targetId : (recipe?.ownerId ?? report.targetOwnerId);
+  const noOwner = !exists || ownerId === deletedUserId;
   if (noOwner) {
     throw new CodedHttpException(409, "conflict", "There is no active owner to suspend");
   }

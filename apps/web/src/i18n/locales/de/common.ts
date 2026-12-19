@@ -17,6 +17,7 @@ const common: Translation<typeof en> = {
     delete: "Löschen",
     logIn: "Anmelden",
     reload: "Neu laden",
+    save: "Speichern",
     tryAgain: "Erneut versuchen",
   },
   nav: {

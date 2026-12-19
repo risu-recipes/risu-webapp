@@ -423,8 +423,30 @@ describe("reports that close by themselves", () => {
     // Nothing to act on while it is private, but the admin can still close the reports
     const openId = (await openList(admin)).items[0]!.id;
     expect((await call(admin, `/admin/reports/${openId}/make-private`, "POST")).status).toBe(409);
-    expect((await call(admin, `/admin/reports/${openId}/suspend-owner`, "POST")).status).toBe(409);
     expect((await call(admin, `/admin/reports/${openId}/dismiss`, "POST")).status).toBe(200);
+  });
+
+  it("still suspends the owner of a recipe or collection they made private after the report", async () => {
+    const { admin, owner, anna, ben } = await setup();
+    const plum = await createRecipe(owner, "Plum cake");
+    await report(anna, plum.id);
+    const body: Record<string, unknown> = await jsonOf(await call(owner, `/recipes/${plum.id}`));
+    expect((await call(owner, `/recipes/${plum.id}`, "PUT", { ...body, visibility: "private" })).status).toBe(200);
+    const group = (await openList(admin)).items[0]!;
+    expect(group).toMatchObject({ targetId: plum.id, available: false, status: "open" });
+    const response = await call(admin, `/admin/reports/${group.id}/suspend-owner`, "POST");
+    expect(response.status).toBe(200);
+    expect(await jsonOf(response)).toMatchObject({ status: "resolved", resolution: "owner_suspended" });
+    expect(test.ctx.db.select().from(userTable).where(eq(userTable.id, owner.id)).get()?.banned).toBe(true);
+
+    const second = await createTestUser(test.ctx);
+    const collection = await createCollection(second, "Brunch");
+    await reportCollection(ben, collection.id);
+    expect((await call(second, `/collections/${collection.id}`, "PATCH", { visibility: "private" })).status).toBe(200);
+    const hidden = (await openList(admin)).items[0]!;
+    expect(hidden).toMatchObject({ targetId: collection.id, available: false });
+    expect((await call(admin, `/admin/reports/${hidden.id}/suspend-owner`, "POST")).status).toBe(200);
+    expect(test.ctx.db.select().from(userTable).where(eq(userTable.id, second.id)).get()?.banned).toBe(true);
   });
 
   it("shows the live title only while the target is public", async () => {

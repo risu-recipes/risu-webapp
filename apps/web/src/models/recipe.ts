@@ -36,8 +36,9 @@ export function getDefaultRecipe(language = "en"): RecipeDraft {
         ingredients: [{ id: generateId(), name: "", amount: 1, unit: "" }],
       },
     ],
+    // Four is what most dishes feed; a recipe that makes 0 has nothing to scale by (see `scalingOf`)
     amountsTo: {
-      amount: 0,
+      amount: 4,
       unit: "",
     },
     stepCategories: [

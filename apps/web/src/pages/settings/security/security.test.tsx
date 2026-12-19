@@ -2,9 +2,10 @@ import type { LinkedAccount } from "../../../api/auth";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ApiRequestError } from "../../../api/client";
 import { Security } from "./security";
 
-const mocks = vi.hoisted(() => ({ listLinkedAccounts: vi.fn(), setPassword: vi.fn(), toastDanger: vi.fn(), toastSuccess: vi.fn(), passwordLogin: true }));
+const mocks = vi.hoisted(() => ({ listLinkedAccounts: vi.fn(), setPassword: vi.fn(), toastDanger: vi.fn(), toastSuccess: vi.fn(), sendVerificationEmail: vi.fn(), passwordLogin: true, emailEnabled: false, emailVerified: true }));
 
 vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: { danger: mocks.toastDanger, success: mocks.toastSuccess } }));
 vi.mock("../../../api/me", () => ({ setPassword: mocks.setPassword }));
@@ -13,9 +14,10 @@ vi.mock("../../../api/auth", () => ({
   listSessions: () => Promise.resolve({ sessions: [], currentId: null }),
   changeEmail: vi.fn(),
   changePassword: vi.fn(),
+  sendVerificationEmail: mocks.sendVerificationEmail,
 }));
-vi.mock("../../../contexts/authContext", () => ({ useAuth: () => ({ user: { email: "ada@example.com", twoFactorEnabled: false }, refresh: vi.fn() }) }));
-vi.mock("../../../hooks/useInstance", () => ({ useInstance: () => ({ instance: { oidcProviders: [], emailEnabled: false, passwordLogin: mocks.passwordLogin } }) }));
+vi.mock("../../../contexts/authContext", () => ({ useAuth: () => ({ user: { email: "ada@example.com", emailVerified: mocks.emailVerified, twoFactorEnabled: false }, refresh: vi.fn() }) }));
+vi.mock("../../../hooks/useInstance", () => ({ useInstance: () => ({ instance: { oidcProviders: [], emailEnabled: mocks.emailEnabled, passwordLogin: mocks.passwordLogin } }) }));
 
 const password: LinkedAccount = { id: "a1", providerId: "credential", accountId: "u1" };
 const Where = () => {
@@ -34,6 +36,8 @@ describe("security", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.passwordLogin = true;
+    mocks.emailEnabled = false;
+    mocks.emailVerified = true;
     vi.spyOn(console, "error").mockImplementation(() => {});
   });
 
@@ -45,6 +49,42 @@ describe("security", () => {
     expect(screen.getByText("Two-factor authentication")).toBeTruthy();
     expect(screen.getByText("Active sessions")).toBeTruthy();
     expect(screen.getByText("ada@example.com")).toBeTruthy();
+  });
+
+  it("says the email is not verified and sends the link again", async () => {
+    mocks.listLinkedAccounts.mockResolvedValue([password]);
+    mocks.emailEnabled = true;
+    mocks.emailVerified = false;
+    mocks.sendVerificationEmail.mockResolvedValue(undefined);
+    renderSecurity();
+    expect(await screen.findByText("Your email address is not verified yet.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Send link again" }));
+    await waitFor(() => expect(mocks.sendVerificationEmail).toHaveBeenCalledWith("ada@example.com"));
+    await waitFor(() => expect(mocks.toastSuccess).toHaveBeenCalledWith("Verification link sent", expect.anything()));
+  });
+
+  it("tells when too many links were sent to the address", async () => {
+    mocks.listLinkedAccounts.mockResolvedValue([password]);
+    mocks.emailEnabled = true;
+    mocks.emailVerified = false;
+    mocks.sendVerificationEmail.mockRejectedValue(new ApiRequestError(429, "VERIFY_MAIL_LIMIT", "x", undefined, 40 * 60));
+    renderSecurity();
+    fireEvent.click(await screen.findByRole("button", { name: "Send link again" }));
+    await waitFor(() => expect(mocks.toastDanger).toHaveBeenCalledWith(expect.stringContaining("several verification links")));
+  });
+
+  it("shows no verification notice for a verified address or without email", async () => {
+    mocks.listLinkedAccounts.mockResolvedValue([password]);
+    mocks.emailEnabled = true;
+    const { unmount } = renderSecurity();
+    await screen.findByRole("option", { name: /Change email/ });
+    expect(screen.queryByText("Your email address is not verified yet.")).toBeNull();
+    unmount();
+    mocks.emailEnabled = false;
+    mocks.emailVerified = false;
+    renderSecurity();
+    await screen.findByRole("option", { name: /Change email/ });
+    expect(screen.queryByText("Your email address is not verified yet.")).toBeNull();
   });
 
   it("tells why linking a provider failed and drops the error from the address", async () => {

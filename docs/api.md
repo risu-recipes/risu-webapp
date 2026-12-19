@@ -44,7 +44,7 @@ curl -H "Authorization: Bearer risu_..." https://recipes.example.com/api/v1/reci
 | `shopping_list:read`, `shopping_list:write` | The shopping list |
 | `meal_plan:read`, `meal_plan:write` | The meal plan (not the calendar feed link, which is a secret) |
 | `household:read`, `household:write` | Your household, its members and invites (joining by an invite link stays in the browser) |
-| `profile:read`, `profile:write` | Your profile (with your username), avatar and preferences, and checking whether a username is free |
+| `profile:read`, `profile:write` | Your profile (with your username), avatar and preferences (time zone included: the web app sets it from the browser at first sign-in), and checking whether a username is free |
 | `notifications:read`, `notifications:write` | Your notifications and their settings |
 | `admin:read`, `admin:write` | The admin area. Only admins can create keys with these scopes, such keys must have an expiry, and the admin role is checked on every request |
 
@@ -73,8 +73,8 @@ Session only, for Settings, Connect an AI and the consent page:
 `GET /api/v1/live` is a server-sent event stream that tells open apps what to reload (`changed` events with a resource
 name, an id or a version, never content). A key needs at least one read scope and only gets events about what its scopes
 can read: `recipe`, `collection`, `categories` and `labels` with `recipes:read`, `shoppingList` with `shopping_list:read`,
-`mealPlan` with `meal_plan:read`, `household` and `householdInvites` with `household:read`, and `notifications` (with the
-unread count) with `notifications:read`. A key that can read none of these gets `403`. A session gets every event.
+`mealPlan` with `meal_plan:read`, `household`, `householdMembership` and `householdInvites` with `household:read`, and `notifications` (with the
+unread count) with `notifications:read`. `household` goes to the whole household when its settings, roles or members change (reload the household and the plan); `householdMembership` goes only to the people who joined or left (reconnect and start the shopping list over). A key that can read none of these gets `403`. A session gets every event.
 The topics are chosen when the stream opens, so the server ends it when access changes: when its session signs out or is
 revoked, its key is revoked, or the user is banned, deleted, or leaves or is removed from their household. Clients reconnect
 and get the topics they may have now. Every stream starts with a `hello` event once it listens, and nothing sent before
@@ -92,6 +92,17 @@ Admins read the server's recent log entries (see [configuration](configuration.m
 - `GET /api/v1/admin/logs/download` returns every entry the same filters select, oldest first, as a file: `format=ndjson`
   (the default, one JSON entry per line) or `format=text` (the lines the server prints). Session only, 10 a minute per
   client address.
+
+## Household visibility
+
+- Recipes and collections have the visibility `private`, `household` or `public`. A household item is readable by
+  the members of the owner's household, read-only for them.
+- `GET /discover` leaves out the caller's own recipes (they are in the library) and also returns the household-visibility recipes of the other members of the caller's household (members only).
+- `GET /collections?source=own|saved|household` (default: all three merged). Household collections of other members
+  are listed even when empty.
+- Labels and copies work on household recipes of other members. Saving a recipe or a collection, reporting and
+  community ratings stay public only (saving a non-public collection returns 400).
+- The `totalTime` sort puts recipes without a time last.
 
 ## Examples
 
@@ -168,6 +179,7 @@ pages and calendar feeds, the admin log download (10 a minute), to reports, "mak
 to 20 per minute per address; `/oauth/authorize` and the OAuth token endpoint to 30 per minute; client registration to 20 per hour.
 Every `429` carries a `Retry-After` header: the seconds until the limit's window ends. Sign-in routes under `/api/auth`
 send it too, and repeat it as `retryAfter` in the JSON body (the password lockout, `PASSWORD_LOCKED`, and the reset
-mail limit, `RESET_MAIL_LIMIT`, included).
+mail limit, `RESET_MAIL_LIMIT`, and the limit of 3 verification mails an hour per address, `VERIFY_MAIL_LIMIT`, included).
+`GET /api/v1/me` returns `emailVerified`; "Send link again" is Better Auth's `POST /api/auth/send-verification-email` (only with SMTP).
 Switch limiting off with `auth.rate_limit.enabled: false`; behind a reverse proxy set `server.trusted_proxies`
 (see [configuration](configuration.md)).

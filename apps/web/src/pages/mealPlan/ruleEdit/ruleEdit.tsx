@@ -4,6 +4,7 @@ import { ErrorState } from "../../../components/errorState/errorState";
 import { FormLoading } from "../../../components/loading/formLoading";
 import { NotFound } from "../../../components/notFound/notFound";
 import { SubPage } from "../../../components/subPage/subPage";
+import { useAuth } from "../../../contexts/authContext";
 import { useCategoryList } from "../../../hooks/useCategories";
 import { useLabels } from "../../../hooks/useLabels";
 import { useRules } from "../rules/useRules";
@@ -16,6 +17,7 @@ export const RuleEdit: FC = () => {
   const { id } = useParams();
   const { rules, error, retry } = useRules();
   const { plan } = usePlanInfo();
+  const { user } = useAuth();
   const { categories, isLoading: categoriesLoading } = useCategoryList();
   const { labels, isLoading: labelsLoading } = useLabels();
   const rule = id ? rules?.find((candidate) => candidate.id === id) : undefined;
@@ -30,5 +32,5 @@ export const RuleEdit: FC = () => {
   }
   if (id && !rule) return <NotFound />;
 
-  return <RuleEditForm key={rule?.id ?? "new"} ruleId={rule?.id} initial={rule ? ruleToForm(rule, { categoryIds: categories.map((category) => category.id), labelIds: labels.map((label) => label.id) }) : emptyRuleForm(plan.slots[0]?.id)} plan={plan} categories={categories} labels={labels} />;
+  return <RuleEditForm key={rule?.id ?? "new"} ruleId={rule?.id} initial={rule ? ruleToForm(rule, { categoryIds: categories.map((category) => category.id), labelIds: labels.map((label) => label.id) }) : emptyRuleForm(plan.slots[0]?.id)} plan={plan} categories={categories} labels={labels} creator={rule && rule.createdBy !== user?.id ? { name: rule.createdByName } : undefined} />;
 };

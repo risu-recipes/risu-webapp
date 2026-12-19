@@ -1,3 +1,4 @@
+import type { ComponentProps } from "react";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
@@ -20,10 +21,10 @@ vi.mock("react-router", async (importOriginal) => ({ ...(await importOriginal<ty
 const plan = makePlan();
 const categories = [makeCategory({ id: "c1", name: "Pasta" }), makeCategory({ id: "c2", name: "Soup" })];
 
-const renderForm = (ruleId?: string) =>
+const renderForm = (ruleId?: string, extra: Partial<ComponentProps<typeof RuleEditForm>> = {}) =>
   render(
     <MemoryRouter>
-      <RuleEditForm ruleId={ruleId} initial={{ ...emptyRuleForm("breakfast"), ...(ruleId ? { name: "Weeknight dinners", slotIds: ["dinner"], weekdays: [1, 2, 3, 4], maxTotalMinutes: 30 } : {}) }} plan={plan} categories={categories} labels={[]} />
+      <RuleEditForm ruleId={ruleId} initial={{ ...emptyRuleForm("breakfast"), ...(ruleId ? { name: "Weeknight dinners", slotIds: ["dinner"], weekdays: [1, 2, 3, 4], maxTotalMinutes: 30 } : {}) }} plan={plan} categories={categories} labels={[]} {...extra} />
     </MemoryRouter>
   );
 
@@ -43,6 +44,23 @@ describe("rule editor", () => {
     await userEvent.click(screen.getByRole("button", { name: "Pasta" }));
     expect(await screen.findByText("4 recipes match", {}, { timeout: 2000 })).toBeTruthy();
     expect(mocks.api.previewRule).toHaveBeenLastCalledWith(expect.objectContaining({ categoryIds: ["c1"] }), expect.anything());
+  });
+
+  it("previews an existing rule by its id, so another member's \"only mine\" counts their labels", async () => {
+    renderForm("r1");
+    expect(await screen.findByText("23 recipes match")).toBeTruthy();
+    expect(mocks.api.previewRule).toHaveBeenLastCalledWith(expect.objectContaining({ ruleId: "r1" }), expect.anything());
+  });
+
+  it("names the creator on the \"only mine\" option of another member's rule", async () => {
+    const label = { id: "l1", text: "Quick", color: "sky", icon: "flag", position: 0 } as const;
+    render(
+      <MemoryRouter>
+        <RuleEditForm ruleId="r1" initial={{ ...emptyRuleForm("dinner"), name: "Dinner", labelId: "l1", labelScope: "mine" }} plan={makePlan({ household: { id: "h", name: "Home" } })} categories={categories} labels={[{ ...label }]} creator={{ name: "Anna" }} />
+      </MemoryRouter>
+    );
+    expect(await screen.findByRole("radio", { name: "Only Anna's" })).toBeTruthy();
+    expect(screen.queryByRole("radio", { name: "Only mine" })).toBeNull();
   });
 
   it("asks for a name before saving", async () => {

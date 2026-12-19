@@ -1,5 +1,5 @@
 import type { AdminUser } from "@risu/shared/admin";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Users } from "./users";
@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   createResetLink: vi.fn(),
   logOutUserEverywhere: vi.fn(),
   markEmailVerified: vi.fn(),
+  turnOffUserTwoFactor: vi.fn(),
   toast: { success: vi.fn(), danger: vi.fn() },
   emailEnabled: false,
 }));
@@ -26,6 +27,7 @@ vi.mock("../../../api/admin", () => ({
   createResetLink: mocks.createResetLink,
   logOutUserEverywhere: mocks.logOutUserEverywhere,
   markEmailVerified: mocks.markEmailVerified,
+  turnOffUserTwoFactor: mocks.turnOffUserTwoFactor,
 }));
 vi.mock("../../../contexts/authContext", () => ({ useAuth: () => ({ user: { id: "admin-1" } }) }));
 vi.mock("../../../hooks/useInstance", () => ({ useInstance: () => ({ instance: { passwordLogin: true, emailEnabled: mocks.emailEnabled } }) }));
@@ -38,6 +40,7 @@ const user = (overrides: Partial<AdminUser>): AdminUser => ({
   username: "leo",
   displayName: null,
   emailVerified: true,
+  twoFactorEnabled: false,
   role: "user",
   banned: false,
   banReason: null,
@@ -145,6 +148,38 @@ describe("users", () => {
     await waitFor(() => expect(mocks.markEmailVerified).toHaveBeenCalledWith("u1"));
   });
 
+  it("shows who has 2FA on, and turns it off for them after a confirmation", async () => {
+    mocks.listUsers.mockResolvedValue({ items: [user({ twoFactorEnabled: true }), user({ id: "u3", name: "Noa", username: "noa", email: "noa@example.com" })], total: 2, page: 1, pageSize: 50 });
+    mocks.turnOffUserTwoFactor.mockResolvedValue(user({}));
+    renderUsers();
+    expect(await screen.findAllByText("2FA")).toHaveLength(1);
+    fireEvent.click(await screen.findByRole("option", { name: /Leo/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Turn off 2FA" }));
+    expect(await screen.findByText(/Turn off 2FA for Leo\?/)).toBeTruthy();
+    expect(mocks.turnOffUserTwoFactor).not.toHaveBeenCalled();
+    const dialog = screen.getByRole("alertdialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Turn off 2FA" }));
+    await waitFor(() => expect(mocks.turnOffUserTwoFactor).toHaveBeenCalledWith("u1"));
+    await waitFor(() => expect(mocks.toast.success).toHaveBeenCalledWith("Two-factor authentication turned off"));
+  });
+
+  it("offers no 2FA switch for an account without 2FA", async () => {
+    mocks.listUsers.mockResolvedValue({ items: [user({ twoFactorEnabled: false })], total: 1, page: 1, pageSize: 50 });
+    renderUsers();
+    fireEvent.click(await screen.findByRole("option", { name: /Leo/ }));
+    await screen.findByText(/joined/);
+    expect(screen.queryByRole("button", { name: "Turn off 2FA" })).toBeNull();
+    expect(screen.queryByText("2FA")).toBeNull();
+  });
+
+  it("offers no 2FA switch on the admin's own account", async () => {
+    mocks.listUsers.mockResolvedValue({ items: [user({ id: "admin-1", name: "Ada", username: "ada", twoFactorEnabled: true })], total: 1, page: 1, pageSize: 50 });
+    renderUsers();
+    fireEvent.click(await screen.findByRole("option", { name: /Ada/ }));
+    await screen.findByText(/joined/);
+    expect(screen.queryByRole("button", { name: "Turn off 2FA" })).toBeNull();
+  });
+
   it("creates a reset link to copy", async () => {
     mocks.createResetLink.mockResolvedValue({ link: "http://localhost/reset-password/abc", expiresAt: "2027-01-01T12:00:00.000Z" });
     renderUsers();
@@ -167,7 +202,7 @@ describe("users", () => {
   it("deletes a user only after the email is typed", async () => {
     renderUsers();
     fireEvent.click(await screen.findByRole("option", { name: /Leo/ }));
-    expect(screen.getAllByText(/Leo's private and household recipes are deleted, also for the household/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Leo's private recipes are deleted/).length).toBeGreaterThan(0);
     fireEvent.click(await screen.findByRole("button", { name: "Delete Leo" }));
     const confirm = await screen.findByRole("button", { name: "Delete" });
     expect(confirm.hasAttribute("disabled")).toBe(true);

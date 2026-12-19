@@ -66,28 +66,36 @@ test("an admin makes a backup, downloads it and deletes it", async ({ page }, te
   await signInThroughUi(page, admin.email, admin.password);
   await page.goto("/admin");
   await page.getByRole("option", { name: /Backups/ }).click();
-  await expect(page.getByText("No backups yet")).toBeVisible();
+  const manual = page.locator(".list-row", { hasText: "Manual backup" });
+
+  await test.step("the daily backup made at startup is listed, marked as automatic", async () => {
+    const daily = page.locator(".list-row", { hasText: "Daily backup" });
+    await expect(daily).toHaveCount(1);
+    await expect(daily.getByText("AUTO")).toBeVisible();
+    await expect(manual).toHaveCount(0);
+  });
 
   await test.step("back up now lists a manual backup", async () => {
     await page.getByRole("button", { name: "Back up now" }).click();
     await expect(page.getByText("Backup created").first()).toBeVisible();
-    await expect(page.getByText("Manual backup")).toBeVisible();
+    await expect(manual).toHaveCount(1);
   });
 
   await test.step("the download is the SQLite database", async () => {
     const downloading = page.waitForEvent("download");
-    await page.getByRole("link", { name: "Download" }).click();
+    await manual.getByRole("link", { name: "Download" }).click();
     const download = await downloading;
     expect(download.suggestedFilename()).toMatch(/^backup-.*\.db$/);
     const file = await readFile((await download.path()) ?? "");
     expect(file.subarray(0, 15).toString("latin1")).toBe("SQLite format 3");
   });
 
-  await test.step("deleting asks to confirm and empties the list", async () => {
-    await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await test.step("deleting asks to confirm and removes only that backup", async () => {
+    await manual.getByRole("button", { name: "Delete", exact: true }).click();
     await expect(page.getByText("Delete this backup?")).toBeVisible();
     await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
-    await expect(page.getByText("No backups yet")).toBeVisible();
+    await expect(manual).toHaveCount(0);
+    await expect(page.locator(".list-row", { hasText: "Daily backup" })).toHaveCount(1);
   });
 });
 

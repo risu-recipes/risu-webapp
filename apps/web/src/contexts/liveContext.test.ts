@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { applyChange, withResyncs } from "./liveContext";
 
-const start = { recipes: 0, categories: 0, labels: 0, household: 0, householdInvites: 0, collections: 0, mealPlan: 0, shoppingListVersion: 0, notifications: 0, unreadNotifications: null, deletedRecipeIds: null };
+const start = { recipes: 0, categories: 0, labels: 0, household: 0, membership: 0, householdInvites: 0, collections: 0, mealPlan: 0, shoppingListVersion: 0, notifications: 0, unreadNotifications: null, deletedRecipeIds: null };
 
 describe("applyChange", () => {
   it("counts changes of recipes, categories and labels", () => {
@@ -33,15 +33,20 @@ describe("applyChange", () => {
     expect(applyChange(first, { resource: "shoppingList", version: 9 }).shoppingListVersion).toBe(9);
   });
 
-  it("counts changes of the household and of the received invites", () => {
-    expect(applyChange(start, { resource: "household" }).household).toBe(1);
+  it("reloads the household and the plan for a household change, without a new list or connection", () => {
+    const withList = applyChange(start, { resource: "shoppingList", version: 7 });
+    const changed = applyChange(withList, { resource: "household" });
+    expect(changed).toMatchObject({ household: 1, mealPlan: 1, membership: 0, shoppingListVersion: 7 });
+  });
+
+  it("counts changes of the received invites", () => {
     expect(applyChange(start, { resource: "householdInvites" }).householdInvites).toBe(1);
   });
 
-  it("starts the shopping list version over for a new household", () => {
+  it("starts the shopping list version over when the viewer joins or leaves a household", () => {
     const withList = applyChange(start, { resource: "shoppingList", version: 7 });
-    const moved = applyChange(withList, { resource: "household" });
-    expect(moved.shoppingListVersion).toBe(0);
+    const moved = applyChange(withList, { resource: "householdMembership" });
+    expect(moved).toMatchObject({ shoppingListVersion: 0, membership: 1, household: 1, mealPlan: 1 });
     expect(applyChange(moved, { resource: "shoppingList", version: 2 }).shoppingListVersion).toBe(2);
   });
 
@@ -63,12 +68,13 @@ describe("withResyncs", () => {
     expect(withResyncs(start, 0)).toBe(start);
   });
 
-  it("raises every counter on the first connection but the household", () => {
+  it("raises every counter on the first connection but the membership", () => {
     expect(withResyncs({ ...start, shoppingListVersion: 3, unreadNotifications: 2 }, 1)).toEqual({
       ...start,
       recipes: 1,
       categories: 1,
       labels: 1,
+      household: 1,
       householdInvites: 1,
       collections: 1,
       mealPlan: 1,
@@ -78,7 +84,7 @@ describe("withResyncs", () => {
     });
   });
 
-  it("raises the household too after a reconnect", () => {
-    expect(withResyncs(start, 3)).toMatchObject({ recipes: 3, household: 2, deletedRecipeIds: null });
+  it("raises the membership too after a reconnect", () => {
+    expect(withResyncs(start, 3)).toMatchObject({ recipes: 3, household: 3, membership: 2, deletedRecipeIds: null });
   });
 });

@@ -6,6 +6,7 @@ import { filterChips, ruleProblem, slotsText, weekdaysText } from "./ruleSummary
 const rule = (patch: Partial<MealPlanRule> = {}): MealPlanRule => ({
   id: "r1",
   createdBy: "u1",
+  createdByName: "Anna",
   matchCount: 3,
   broken: false,
   name: "Dinners",
@@ -73,6 +74,12 @@ describe("filterChips", () => {
 
   it("names whose labels count", () => {
     expect(filterChips(rule({ labelId: "l1", labelScope: "mine" }), context).map((chip) => chip.text)).toContain("only mine");
+    expect(filterChips(rule({ labelId: "l1", labelScope: "mine" }), { ...context, viewerId: "u1" }).map((chip) => chip.text)).toContain("only mine");
+  });
+
+  it("names the creator on another member's \"only mine\" rule", () => {
+    expect(filterChips(rule({ labelId: "l1", labelScope: "mine" }), { ...context, viewerId: "u2" }).map((chip) => chip.text)).toContain("only Anna's");
+    expect(filterChips(rule({ labelId: "l1", labelScope: "mine", createdBy: null, createdByName: null }), { ...context, viewerId: "u2" }).map((chip) => chip.text)).toContain("only a former member's");
   });
 
   it("skips categories that no longer exist", () => {

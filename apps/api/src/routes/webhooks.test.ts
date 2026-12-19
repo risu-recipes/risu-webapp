@@ -1,9 +1,9 @@
 import type { CreatedWebhook, Webhook, WebhookDelivery, WebhookDetail, WebhookPayload } from "@risu/shared/webhook";
 import { webhookHeaders } from "@risu/shared/webhook";
-import { afterEach, beforeEach, describe, expect, it } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
 import { eq } from "drizzle-orm";
 import { createApp } from "../app";
-import { apiKeys, user as userTable, webhookDeliveries, webhooks } from "../db/schema";
+import { apiKeys, notifications, user as userTable, webhookDeliveries, webhooks } from "../db/schema";
 import { createApiKey } from "../lib/apiKeys/apiKeys";
 import { deleteAccount } from "../lib/auth/accounts";
 import { disableAfterFailures, maxAttempts, retryDelaysSeconds } from "../lib/webhooks/service";
@@ -586,6 +586,9 @@ describe("retries", () => {
     }
     let { webhook } = await detail(alice, created.webhook.id);
     expect(webhook).toMatchObject({ active: false, disabledReason: "failures", consecutiveFailures: disableAfterFailures });
+    // The owner is told once, with the host only (the path may carry a token)
+    const told = test.ctx.db.select().from(notifications).where(eq(notifications.kind, "webhook_paused")).all();
+    expect(told).toMatchObject([{ userId: alice.id, data: { webhookId: created.webhook.id, host: "hooks.example.com" } }]);
 
     const before = sent.length;
     await recipe(alice);
@@ -595,6 +598,58 @@ describe("retries", () => {
     await call(alice, `/${created.webhook.id}`, "PATCH", { active: true });
     ({ webhook } = await detail(alice, created.webhook.id));
     expect(webhook).toMatchObject({ active: true, disabledReason: null, consecutiveFailures: 0 });
+  });
+
+  it("sends the paused mail when the owner turned mail on", async () => {
+    boot({ RISU_EMAIL_SMTP_HOST: "smtp.example.com", RISU_EMAIL_FROM: "Recipes <recipes@example.com>" });
+    const { alice } = await users();
+    const preferences = await request(app, "/api/v1/notifications/preferences", { method: "PATCH", body: { kinds: { webhook_paused: { email: true } } }, cookie: alice.cookie });
+    expect(preferences.status).toBe(200);
+    await create(alice);
+    test.mail.sent.length = 0;
+    answer = () => new Response(null, { status: 500 });
+    for (let i = 0; i < disableAfterFailures; i++) {
+      await recipe(alice);
+      await test.ctx.webhooks.processDue();
+      for (const delay of retryDelaysSeconds) {
+        await advance(delay);
+      }
+    }
+    await Bun.sleep(50);
+    expect(test.mail.sent.map((mail) => mail.subject)).toEqual(["Your webhook to hooks.example.com was paused"]);
+    expect(test.mail.sent[0]!.text).toContain("https://recipes.example.com/settings/webhooks");
+  });
+
+  it("does not notify for a failed test ping", async () => {
+    const { alice } = await users();
+    const created = await create(alice);
+    answer = () => new Response(null, { status: 500 });
+    for (let i = 0; i < disableAfterFailures + 1; i++) {
+      expect((await call(alice, `/${created.webhook.id}/test`, "POST")).status).toBe(200);
+    }
+    expect(test.ctx.db.select().from(notifications).where(eq(notifications.kind, "webhook_paused")).all()).toEqual([]);
+  });
+
+  it("lists many webhooks with their last delivery in as many queries as one", async () => {
+    const { alice } = await users();
+    const queriesForList = async () => {
+      const prepare = spyOn(test.ctx.db.$client, "prepare");
+      expect((await call(alice, "")).status).toBe(200);
+      const total = prepare.mock.calls.length;
+      prepare.mockRestore();
+      return total;
+    };
+    await create(alice);
+    const one = await queriesForList();
+    for (let i = 0; i < 3; i++) {
+      await create(alice);
+    }
+    await recipe(alice);
+    await test.ctx.webhooks.processDue();
+    expect(await queriesForList()).toBe(one);
+    const listed = ((await jsonOf(await call(alice, ""))).webhooks ?? []) as Webhook[];
+    expect(listed).toHaveLength(4);
+    expect(listed.every((item) => item.lastDelivery?.status === "success")).toBe(true);
   });
 
   it("resets the failure count after a success", async () => {

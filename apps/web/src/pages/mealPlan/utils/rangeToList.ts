@@ -13,6 +13,8 @@ export interface PlannedRecipe {
   categoryIds: string[];
   /** The servings the shopping list starts at: the entries' own, or the recipe's, added up */
   defaultServings: number;
+  /** Whether the recipe says how many it makes; without it there is nothing to scale and its amounts go on the list as written */
+  hasServings: boolean;
   /** Where it is planned, in date order */
   places: { date: string; slotId: string }[];
 }
@@ -44,6 +46,7 @@ export function plannedRecipes(entries: MealPlanEntry[]): PlannedRecipe[] {
         imageVersion: entry.recipe.imageVersion,
         categoryIds: entry.recipe.categoryIds,
         defaultServings: servings,
+        hasServings: entry.recipe.servings > 0,
         places: [{ date: entry.date, slotId: entry.slotId }],
       });
     }

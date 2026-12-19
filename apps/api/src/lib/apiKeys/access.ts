@@ -79,6 +79,8 @@ const rules: Rule[] = [
   { prefix: "/api/v1/admin/users", pattern: /^\/api\/v1\/admin\/users\/[^/]+\/reset-link\/?$/, requirement: "admin", closed: true },
   // A confirmed email lets an OIDC login link to the account, so it opens the account like a reset link does
   { prefix: "/api/v1/admin/users", pattern: /^\/api\/v1\/admin\/users\/[^/]+\/verify-email\/?$/, requirement: "admin", closed: true },
+  // Without the second factor a stolen password is enough, so a key cannot take it away
+  { prefix: "/api/v1/admin/users", pattern: /^\/api\/v1\/admin\/users\/[^/]+\/turn-off-two-factor\/?$/, requirement: "admin", closed: true },
   { prefix: "/api/v1/admin/users", pattern: /^\/api\/v1\/admin\/users\/[^/]+\/?$/, methods: ["DELETE"], requirement: "admin", closed: true },
   { prefix: "/api/v1/admin/backups", requirement: "admin", exact: true },
   { prefix: "/api/v1/admin/backups", requirement: "admin", closed: true },

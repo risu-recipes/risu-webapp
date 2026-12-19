@@ -81,6 +81,11 @@ export async function resetPassword(token: string, newPassword: string): Promise
   unwrap(await authClient.resetPassword({ token, newPassword }));
 }
 
+/** Mails the link that verifies the address again; it leads back to the security page. The server allows a few per address and hour */
+export async function sendVerificationEmail(email: string): Promise<void> {
+  unwrap(await authClient.sendVerificationEmail({ email, callbackURL: "/settings/security" }));
+}
+
 export async function changePassword(currentPassword: string, newPassword: string): Promise<void> {
   unwrap(await authClient.changePassword({ currentPassword, newPassword, revokeOtherSessions: true }));
 }

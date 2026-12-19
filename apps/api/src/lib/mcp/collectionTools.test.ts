@@ -136,6 +136,10 @@ describe("collections", () => {
     await createCollection(other, { name: "Secret" });
     const page = await mcp.toolData<{ items: Collection[]; total: number }>(secret, "list_public_collections", { ownerId: admin.id });
     expect(page.items.map((item) => item.name)).toEqual(["Cakes"]);
+    const found = await mcp.toolData<{ items: Collection[]; total: number }>(secret, "list_public_collections", { q: "  CAK " });
+    expect(found.items.map((item) => item.name)).toEqual(["Cakes"]);
+    expect((await mcp.toolData<{ total: number }>(secret, "list_public_collections", { q: "soup" })).total).toBe(0);
+    expect((await mcp.toolData<{ total: number }>(secret, "list_public_collections", { q: "%" })).total).toBe(0);
 
     expect((await mcp.toolData<Collection>(secret, "save_collection", { id: shown.id })).saved).toBe(true);
     expect((await mcp.toolData(secret, "list_collections", { source: "saved" })).items.map((item: Collection) => item.id)).toEqual([shown.id]);
@@ -153,10 +157,11 @@ describe("collections", () => {
 });
 
 describe("discover and profiles", () => {
-  it("discovers public recipes of everyone, not private ones", async () => {
+  it("discovers public recipes of everyone else, not private or own ones", async () => {
     const { secret, other } = await twoUsers();
     await createRecipe(other, { title: "Soup", visibility: "public" });
     await createRecipe(other, { title: "Secret" });
+    await createRecipe(secret, { title: "My soup", visibility: "public" });
     const page = await mcp.toolData<{ items: Recipe[]; total: number }>(secret, "discover", { q: "soup" });
     expect(page.items.map((recipe) => recipe.title)).toEqual(["Soup"]);
     expect((await mcp.toolData(secret, "discover")).total).toBe(1);

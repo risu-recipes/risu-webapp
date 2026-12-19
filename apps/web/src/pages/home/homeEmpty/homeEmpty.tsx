@@ -5,6 +5,8 @@ import { ChefHat, Search, SlidersHorizontal } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { PageState } from "../../../components/pageState/pageState";
+import { useAuth } from "../../../contexts/authContext";
+import { useStartHints } from "./useStartHints";
 
 interface HomeEmptyProps {
   kind: EmptyKind;
@@ -44,16 +46,35 @@ export const HomeEmpty: FC<HomeEmptyProps> = ({ kind, search, canAdd, onClearSea
   }
 
   return (
-    <PageState
-      icon={ChefHat}
-      title={t("empty.none.title")}
-      actions={canAdd && (
-        <Link to="/add-recipe" className={buttonVariants({ variant: "primary" })}>
-          {t("empty.none.add")}
-        </Link>
-      )}
-    >
+    <PageState icon={ChefHat} title={t("empty.none.title")} actions={canAdd && <StartActions />}>
       {canAdd ? t("empty.none.description") : t("empty.none.descriptionVisitor")}
     </PageState>
+  );
+};
+
+/** For a signed-in user without recipes: add one, import one, look around in Discover, and for the lone admin invite family. */
+const StartActions: FC = () => {
+  const { t } = useTranslation("home");
+  const { isAdmin } = useAuth();
+  const hints = useStartHints(true, isAdmin);
+  return (
+    <>
+      <Link to="/add-recipe" className={buttonVariants({ variant: "primary" })}>
+        {t("empty.none.add")}
+      </Link>
+      <Link to="/add-recipe?import" className={buttonVariants({ variant: "secondary" })}>
+        {t("empty.none.import")}
+      </Link>
+      {hints.hasDiscover && (
+        <Link to="/discover" className={buttonVariants({ variant: "secondary" })}>
+          {t("empty.none.discover")}
+        </Link>
+      )}
+      {hints.canInviteFamily && (
+        <Link to="/admin/invites" className={buttonVariants({ variant: "secondary" })}>
+          {t("empty.none.invite")}
+        </Link>
+      )}
+    </>
   );
 };

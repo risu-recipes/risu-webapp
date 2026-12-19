@@ -10,6 +10,8 @@ const accepted: Notification = { ...base, kind: "invite_accepted", data: { via: 
 const reportNew: Notification = { ...base, kind: "report_new", data: { reportId: "p1", targetType: "recipe", targetId: "r1", title: "Spam pie", reason: "spam" } };
 const resolved: Notification = { ...base, kind: "report_resolved", data: { targetType: "recipe", targetId: "r1", title: "Spam pie", resolution: "made_private" } };
 
+const paused: Notification = { ...base, kind: "webhook_paused", data: { webhookId: "w1", host: "hooks.example.com" } };
+
 describe("describeNotification", () => {
   it("offers to make a recipe public or to dismiss the request", () => {
     expect(describeNotification(publicRequest)).toEqual({
@@ -44,6 +46,11 @@ describe("describeNotification", () => {
       personName: null,
       actions: ["openReports", "delete"],
     });
+  });
+
+  it("names the host of a paused webhook and offers to open the webhooks", () => {
+    expect(describeNotification(paused)).toEqual({ textKey: "text.webhook_paused", values: { host: "hooks.example.com" }, translated: {}, personName: null, actions: ["openWebhooks", "delete"] });
+    expect(notificationLink(paused)).toBe("/settings/webhooks");
   });
 
   it("picks the sentence of the resolution of a report", () => {

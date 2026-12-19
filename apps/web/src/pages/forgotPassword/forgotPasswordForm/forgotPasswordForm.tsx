@@ -1,5 +1,5 @@
 import type { FC, FormEvent } from "react";
-import { Button, buttonVariants } from "@heroui/react";
+import { Button, buttonVariants, Form } from "@heroui/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -29,7 +29,7 @@ export const ForgotPasswordForm: FC<ForgotPasswordFormProps> = ({ onSent }) => {
   };
 
   return (
-    <form className="flex flex-col gap-3.5" onSubmit={onSubmit}>
+    <Form className="flex flex-col gap-3.5" validationBehavior="aria" onSubmit={onSubmit}>
       {error && <AuthNotice status="danger">{error}</AuthNotice>}
       <EmailField value={email} onChange={setEmail} error={fieldError} />
       <Button variant="primary" type="submit" fullWidth isPending={isPending}>
@@ -38,6 +38,6 @@ export const ForgotPasswordForm: FC<ForgotPasswordFormProps> = ({ onSent }) => {
       <Link to="/login" className={buttonVariants({ variant: "ghost", fullWidth: true })}>
         {t("backToLogin")}
       </Link>
-    </form>
+    </Form>
   );
 };

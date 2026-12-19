@@ -4,6 +4,7 @@ import { createContext } from "./createContext";
 import { closeDatabase } from "./db/connection";
 import { DatabaseNewerError } from "./db/migrate";
 import { ensureInitialAdmin } from "./lib/auth/initialAdmin";
+import { startDailyBackup } from "./lib/backups/backups";
 import { loadConfig } from "./lib/config/loadConfig";
 import { ConfigError } from "./lib/config/sources";
 import { consoleLogger, createLogger } from "./lib/logging/logger";
@@ -73,8 +74,12 @@ async function main() {
   log.info("startup", "Listening", { url: server.url.toString(), publicUrl: config.server.public_url });
 
   const stopDailyFill = startDailyFill(ctx);
+  const stopDailyBackup = startDailyBackup(ctx);
   const shutdown = createShutdown({
-    stopJobs: stopDailyFill,
+    stopJobs: () => {
+      stopDailyFill();
+      stopDailyBackup();
+    },
     stopWorkers: () => ctx.webhooks.stop(),
     closeStreams: () => ctx.live.hub.close(),
     stopServer: (force) => server.stop(force),

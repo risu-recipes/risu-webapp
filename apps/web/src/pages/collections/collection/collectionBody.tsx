@@ -9,6 +9,7 @@ import { useCategories } from "../../../hooks/useCategories";
 import { useCollectionActions } from "../../../hooks/useCollectionActions";
 import { ownerName } from "../../../utils/ownerName";
 import { ReportSheet } from "../../recipe/community/reportSheet";
+import { AddRecipesSheet } from "./addRecipesSheet";
 import { CollectionEditSheet } from "./collectionEditSheet";
 import { CollectionMenu } from "./collectionMenu";
 import { CollectionMosaic } from "./collectionMosaic";
@@ -31,6 +32,7 @@ export const CollectionBody: FC<CollectionBodyProps> = ({ collection, viewerId, 
   const editSheet = useOverlayState();
   const deleteDialog = useOverlayState();
   const reportSheet = useOverlayState();
+  const addSheet = useOverlayState();
   const isOwner = collection.owner.id === viewerId;
   const owner = ownerName(collection.owner.id, collection.owner.displayName);
 
@@ -40,7 +42,7 @@ export const CollectionBody: FC<CollectionBodyProps> = ({ collection, viewerId, 
       <div className="flex items-start justify-between gap-3">
         <h2 className="font-display text-2xl leading-tight font-bold tracking-tight">{collection.name}</h2>
         {isOwner && <CollectionMenu onEdit={editSheet.open} onDelete={deleteDialog.open} />}
-        {!isOwner && viewerId && (
+        {!isOwner && viewerId && (collection.visibility === "public" || collection.saved) && (
           <CollectionSaveButton isSaved={collection.saved} isPending={actions.isPending} onSave={() => void actions.save()} onUnsave={() => void actions.unsave()} />
         )}
       </div>
@@ -56,9 +58,12 @@ export const CollectionBody: FC<CollectionBodyProps> = ({ collection, viewerId, 
         )}
       </div>
       {isOwner && (
-        <CollectionVisibility isPublic={collection.visibility === "public"} isDisabled={actions.isPending} onChange={(isPublic) => void actions.setPublic(isPublic)} />
+        <CollectionVisibility value={collection.visibility} isDisabled={actions.isPending} onChange={(visibility) => void actions.setVisibility(visibility)} />
       )}
-      <CollectionRecipes collection={collection} categories={categories} viewerId={viewerId} actions={isOwner ? actions : undefined} />
+      <CollectionRecipes collection={collection} categories={categories} viewerId={viewerId} actions={isOwner ? actions : undefined} onAddRecipes={isOwner ? addSheet.open : undefined} />
+      {isOwner && addSheet.isOpen && (
+        <AddRecipesSheet presentIds={[...collection.recipes.map((recipe) => recipe.id), ...collection.unavailableRecipeIds]} isPending={actions.isPending} onAdd={actions.addRecipes} onClose={addSheet.close} />
+      )}
       {isOwner && editSheet.isOpen && (
         <CollectionEditSheet collection={collection} isPending={actions.isPending} onSubmit={actions.rename} onClose={editSheet.close} />
       )}

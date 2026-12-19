@@ -55,7 +55,7 @@ export const DeleteAccountDialog: FC<DeleteAccountDialogProps> = ({ isOpen, onOp
   return (
     <ResponsiveDialog isOpen={isOpen} onOpenChange={handleOpenChange} title={t("deleteAccount.title")}>
       <ResponsiveDialog.Body>
-        <Form id="delete-account-form" className="flex flex-col gap-3" onSubmit={handleSubmit}>
+        <Form id="delete-account-form" className="flex flex-col gap-3" validationBehavior="aria" onSubmit={handleSubmit}>
           <p>{needsLogin ? t("deleteAccount.reauthText") : t("deleteAccount.text")}</p>
           {!needsLogin && (
             <TextField fullWidth value={typedUsername} onChange={setTypedUsername} autoComplete="off">

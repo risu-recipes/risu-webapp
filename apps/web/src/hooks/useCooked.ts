@@ -4,7 +4,7 @@ import { useCallback, useState } from "react";
 import { deleteCooked, listCooked, logCooked } from "../api/cooked";
 import { useLive } from "../contexts/liveContext";
 import { i18n } from "../i18n/i18n";
-import { hideCookedButton, isCookedButtonHidden, showCookedButton } from "../utils/recipeUtils/cookedHidden";
+import { hideCookedButton, isCookedButtonHidden, localDay, showCookedButton } from "../utils/recipeUtils/cookedHidden";
 import { useAsync } from "./useAsync";
 
 const undoTimeout = 6000;
@@ -54,5 +54,21 @@ export function useCooked(recipeId: string, enabled: boolean) {
     });
   }, [recipeId, undo]);
 
-  return { events: data ?? [], cookedNow, pressedToday: isCookedButtonHidden(recipeId) };
+  /** Deletes one of the viewer's own entries from the history; a failure is toasted */
+  const remove = useCallback(async (event: Pick<CookedEvent, "id" | "cookedAt">): Promise<boolean> => {
+    try {
+      await deleteCooked(recipeId, event.id);
+    } catch (error) {
+      console.error(error);
+      toast.danger(i18n.t("recipe:cooked.removeFailed"));
+      return false;
+    } finally {
+      setChanges((count) => count + 1);
+    }
+    // Taking back today's entry brings the "Cooked it" button back, as Undo does
+    if (localDay(new Date(event.cookedAt)) === localDay()) showCookedButton(recipeId);
+    return true;
+  }, [recipeId]);
+
+  return { events: data ?? [], cookedNow, remove, pressedToday: isCookedButtonHidden(recipeId) };
 }

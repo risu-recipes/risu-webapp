@@ -5,7 +5,7 @@ import { useShoppingListState } from "./useShoppingListState";
 
 const mocks = vi.hoisted(() => ({
   auth: {} as { user: { id: string; units?: string } | null; isLoading: boolean },
-  live: { shoppingListVersion: 0, household: 0 },
+  live: { shoppingListVersion: 0, membership: 0 },
   api: {
     getShoppingList: vi.fn(),
     addRecipeToList: vi.fn(),
@@ -16,6 +16,8 @@ const mocks = vi.hoisted(() => ({
     restoreRemoved: vi.fn(),
     addManualItem: vi.fn(),
     removeItem: vi.fn(),
+    editManualItem: vi.fn(),
+    clearList: vi.fn(),
   },
   toast: { danger: vi.fn() },
 }));
@@ -66,7 +68,7 @@ describe("useShoppingListState", () => {
     mocks.auth.user = { id: "u1" };
     mocks.auth.isLoading = false;
     mocks.live.shoppingListVersion = 0;
-    mocks.live.household = 0;
+    mocks.live.membership = 0;
     mocks.api.getShoppingList.mockResolvedValue(list(1));
   });
 
@@ -186,7 +188,7 @@ describe("useShoppingListState", () => {
     });
     expect(result.current.list?.version).toBe(5);
     mocks.api.getShoppingList.mockResolvedValue(list(2));
-    mocks.live.household = 1;
+    mocks.live.membership = 1;
     rerender();
     await waitFor(() => expect(result.current.list?.version).toBe(2));
   });
@@ -197,7 +199,7 @@ describe("useShoppingListState", () => {
     await waitFor(() => expect(result.current.list?.version).toBe(1));
     mocks.api.getShoppingList.mockResolvedValue(list(3));
     mocks.live.shoppingListVersion = 0;
-    mocks.live.household = 1;
+    mocks.live.membership = 1;
     rerender();
     await waitFor(() => expect(result.current.list?.version).toBe(3));
     expect(mocks.api.getShoppingList).toHaveBeenCalledTimes(2);
@@ -252,6 +254,31 @@ describe("useShoppingListState", () => {
     });
     expect(took).toEqual(removed);
     expect(result.current.list?.manual).toEqual([]);
+  });
+
+  it("edits a manual item and shows the saved list", async () => {
+    const manual = { ...item("m1"), listRecipeId: null, name: "Milk" };
+    mocks.api.editManualItem.mockResolvedValue({ ...list(2), manual: [{ ...manual, name: "Oat milk" }] });
+    const { result } = renderHook(() => useShoppingListState());
+    await waitFor(() => expect(result.current.list).not.toBeNull());
+    await act(async () => {
+      expect(await result.current.editItem("m1", { name: "Oat milk", amount: null, unit: "" })).toBe(true);
+    });
+    expect(mocks.api.editManualItem).toHaveBeenCalledWith("m1", { name: "Oat milk", amount: null, unit: "" });
+    expect(result.current.list?.manual.map((entry) => entry.name)).toEqual(["Oat milk"]);
+  });
+
+  it("clears the list and answers what to put back", async () => {
+    const removed = { recipes: [group([item("a")])], items: [] };
+    mocks.api.clearList.mockResolvedValue({ list: { ...list(2), recipes: [], manual: [] }, removed });
+    const { result } = renderHook(() => useShoppingListState());
+    await waitFor(() => expect(result.current.list).not.toBeNull());
+    let took: unknown;
+    await act(async () => {
+      took = await result.current.clearAll();
+    });
+    expect(took).toEqual(removed);
+    expect(result.current.list?.recipes).toEqual([]);
   });
 
   it("answers what a removal took out, to undo it", async () => {

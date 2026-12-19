@@ -49,7 +49,10 @@ describe("matchesRule", () => {
     expect(matchesRule(rule({ maxTotalMinutes: 30 }), candidate("a", { totalMinutes: 30 }), monday, [])).toBe(true);
     expect(matchesRule(rule({ maxTotalMinutes: 30 }), candidate("a", { totalMinutes: 31 }), monday, [])).toBe(false);
     expect(matchesRule(rule({ maxDifficulty: 2 }), candidate("a", { difficulty: 3 }), monday, [])).toBe(false);
-    expect(matchesRule(rule({ maxDifficulty: 2 }), candidate("a", { difficulty: 0 }), monday, [])).toBe(true);
+    // Unset (0) is unknown: not quick, not easy
+    expect(matchesRule(rule({ maxDifficulty: 2 }), candidate("a", { difficulty: 0 }), monday, [])).toBe(false);
+    expect(matchesRule(rule({ maxTotalMinutes: 30 }), candidate("a", { totalMinutes: 0 }), monday, [])).toBe(false);
+    expect(matchesRule(rule(), candidate("a", { totalMinutes: 0, difficulty: 0 }), monday, [])).toBe(true);
   });
 
   it("skips recipes cooked within the last N days", () => {

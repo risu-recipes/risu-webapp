@@ -5,6 +5,7 @@ import { difficultyCapId, difficultyCapValue, emptyRuleForm, hasErrors, previewF
 const rule: MealPlanRule = {
   id: "r1",
   createdBy: "u1",
+  createdByName: "Anna",
   matchCount: 5,
   broken: false,
   name: "Weeknight dinners",
@@ -67,6 +68,8 @@ describe("rule form", () => {
 
   it("leaves the name out of the preview, so an unnamed rule still counts", () => {
     expect(previewFilters(emptyRuleForm("b"), "b")).not.toHaveProperty("name");
+    expect(previewFilters(emptyRuleForm("b"), "b")).not.toHaveProperty("ruleId");
+    expect(previewFilters(emptyRuleForm("b"), "b", "r1")).toHaveProperty("ruleId", "r1");
   });
 
   it("maps the difficulty cap to the select and back", () => {

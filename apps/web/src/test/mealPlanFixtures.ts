@@ -51,6 +51,7 @@ export function makeRule(patch: Partial<MealPlanRule> = {}): MealPlanRule {
     noRepeatDays: 14,
     notCookedDays: null,
     createdBy: "u1",
+    createdByName: "Jan",
     matchCount: 23,
     broken: false,
     ...patch,

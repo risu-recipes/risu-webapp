@@ -34,21 +34,28 @@ export interface RuleContext {
   labels: Label[];
   /** The household the plan belongs to, for "anyone in <name>" */
   householdName: string | null;
+  /** The viewer, to tell their own "only mine" rules from another member's */
+  viewerId?: string;
 }
 
 /** The filters of a rule as short texts for chips ("max 30 min", "label To try") */
-export function filterChips(rule: MealPlanRule, { categories, labels, householdName }: RuleContext): { id: string; text: string }[] {
+export function filterChips(rule: MealPlanRule, { categories, labels, householdName, viewerId }: RuleContext): { id: string; text: string }[] {
   const chips: { id: string; text: string }[] = [];
   const names = rule.categoryIds.map((id) => categories.find((category) => category.id === id)?.name).filter((name): name is string => name !== undefined);
   if (names.length > 0) chips.push({ id: "categories", text: i18n.t("mealPlan:rules.chip.categories", { count: names.length, names: names.join(", ") }) });
   const label = labels.find((candidate) => candidate.id === rule.labelId);
   if (label) {
     chips.push({ id: "label", text: i18n.t("mealPlan:rules.chip.label", { name: label.text }) });
-    chips.push({ id: "scope", text: rule.labelScope === "mine" || !householdName ? i18n.t("mealPlan:rules.chip.onlyMine") : i18n.t("mealPlan:rules.chip.anyoneIn", { name: householdName }) });
+    chips.push({ id: "scope", text: scopeText(rule, householdName, viewerId) });
   }
   if (rule.maxTotalMinutes !== null) chips.push({ id: "time", text: i18n.t("mealPlan:rules.chip.maxTime", { minutes: rule.maxTotalMinutes }) });
   if (rule.maxDifficulty !== null && difficultyCapId(rule.maxDifficulty) !== "any") chips.push({ id: "difficulty", text: i18n.t("mealPlan:rules.chip.maxDifficulty", { level: i18n.t(`common:difficulty.${difficultyCapId(rule.maxDifficulty) as "easy" | "medium"}`) }) });
   if (rule.noRepeatDays !== null) chips.push({ id: "noRepeat", text: i18n.t("mealPlan:rules.chip.noRepeat", { count: rule.noRepeatDays }) });
   if (rule.notCookedDays !== null) chips.push({ id: "notCooked", text: i18n.t("mealPlan:rules.chip.notCooked", { count: rule.notCookedDays }) });
   return chips;
+}
+
+function scopeText(rule: MealPlanRule, householdName: string | null, viewerId: string | undefined): string {
+  if (rule.labelScope !== "mine" && householdName) return i18n.t("mealPlan:rules.chip.anyoneIn", { name: householdName });
+  return rule.createdBy !== viewerId && viewerId !== undefined ? i18n.t("mealPlan:rules.chip.onlyPerson", { name: rule.createdByName ?? i18n.t("mealPlan:rules.form.formerMember") }) : i18n.t("mealPlan:rules.chip.onlyMine");
 }

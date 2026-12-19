@@ -16,6 +16,7 @@ export function toPublicUser(user: AuthUser): PublicUser {
     units: unitSystems.find((units) => units === user.units) ?? "original",
     theme: themes.find((theme) => theme === user.theme) ?? "system",
     image: user.image ?? null,
+    emailVerified: user.emailVerified === true,
     twoFactorEnabled: user.twoFactorEnabled === true,
     role: user.role === "admin" ? "admin" : "user",
     createdAt: user.createdAt.toISOString(),

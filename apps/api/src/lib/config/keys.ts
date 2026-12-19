@@ -26,6 +26,8 @@ const definitions: Array<[path: string, kind: KeyKind, env?: string]> = [
   ["storage.images_dir", "string"],
   ["storage.max_upload_mb", "number"],
   ["storage.backups.keep", "number"],
+  ["storage.backups.daily", "boolean"],
+  ["storage.backups.daily_keep", "number"],
   ["auth.secret", "string"],
   ["auth.session_days", "number"],
   ["auth.password_login", "boolean"],

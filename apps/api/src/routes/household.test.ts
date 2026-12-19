@@ -658,6 +658,58 @@ describe("what membership changes elsewhere", () => {
   });
 });
 
+describe("household recipes when their owner deletes the account", () => {
+  const addRecipe = async (user: TestUser, visibility: string) => {
+    const created = await request(app, "/api/v1/recipes", {
+      method: "POST",
+      cookie: user.cookie,
+      body: { title: `A ${visibility} soup`, language: "en", visibility, amountsTo: { amount: 2, unit: "servings" }, ingredientCategories: [] },
+    });
+    expect(created.status).toBe(201);
+    return (await jsonOf(created)).id as string;
+  };
+  const owner = (id: string) => (test.ctx.db.$client.query("SELECT owner_id, visibility FROM recipes WHERE id = ?").get(id) as { owner_id: string; visibility: string } | null);
+  const readAs = async (user: TestUser, id: string) => (await request(app, `/api/v1/recipes/${id}`, { cookie: user.cookie })).status;
+
+  it("stay with the household: a member's go to the manager, private ones are deleted, public ones stay as the deleted user's", async () => {
+    const [, alice, bob, carol] = await users(4);
+    await createHousehold(alice);
+    await join(alice, bob);
+    await join(alice, carol);
+    const shared = await addRecipe(carol, "household");
+    const secret = await addRecipe(carol, "private");
+    const open = await addRecipe(carol, "public");
+    await deleteAccount(test.ctx, carol.id);
+    expect(owner(shared)).toEqual({ owner_id: alice.id, visibility: "household" });
+    expect(await readAs(bob, shared)).toBe(200);
+    expect(owner(secret)).toBeNull();
+    expect(owner(open)?.owner_id).toBe("deleted-user");
+  });
+
+  it("go to the longest-standing member when the manager deletes the account", async () => {
+    const [, alice, bob, carol] = await users(4);
+    await createHousehold(alice);
+    await join(alice, bob);
+    await join(alice, carol);
+    const shared = await addRecipe(alice, "household");
+    await deleteAccount(test.ctx, alice.id);
+    expect(owner(shared)).toEqual({ owner_id: bob.id, visibility: "household" });
+    expect(await readAs(carol, shared)).toBe(200);
+    expect((await request(app, `/api/v1/recipes/${shared}`, { method: "PUT", cookie: bob.cookie, body: { title: "Mine now", language: "en", visibility: "household", amountsTo: { amount: 2, unit: "servings" }, ingredientCategories: [] } })).status).toBe(200);
+  });
+
+  it("are deleted when nobody else is in the household, or there is none", async () => {
+    const [, alice, bob] = await users(3);
+    await createHousehold(alice);
+    const alone = await addRecipe(alice, "household");
+    const noHousehold = await addRecipe(bob, "household");
+    await deleteAccount(test.ctx, alice.id);
+    await deleteAccount(test.ctx, bob.id);
+    expect(owner(alone)).toBeNull();
+    expect(owner(noHousehold)).toBeNull();
+  });
+});
+
 describe("live events", () => {
   it("go to the household and the people who joined, with the household resource", async () => {
     const [, alice, bob] = await users(3);
@@ -671,16 +723,17 @@ describe("live events", () => {
 
     await call(bob, `/invites/${sent.id}/accept`, "POST", { confirm: true });
     expect(house.events.map((event) => [event.type, event.payload])).toEqual([["changed", { resource: "household" }]]);
-    expect(bobs.events.at(-1)?.payload).toEqual({ resource: "household" });
+    expect(bobs.events.at(-1)?.payload).toEqual({ resource: "householdMembership" });
     expect(alices.events).toEqual([]);
 
     await call(alice, "", "PATCH", { name: "Renamed" });
     expect(house.events).toHaveLength(2);
+    // A rename reaches the household only: nobody has to reconnect
     expect(bobs.events).toHaveLength(2);
 
     await call(alice, `/members/${bob.id}`, "DELETE");
     expect(house.events).toHaveLength(3);
-    expect(bobs.events.at(-1)).toMatchObject({ topic: userTopic(bob.id), payload: { resource: "household" } });
+    expect(bobs.events.at(-1)).toMatchObject({ topic: userTopic(bob.id), payload: { resource: "householdMembership" } });
     house.unsubscribe();
     bobs.unsubscribe();
     alices.unsubscribe();
@@ -703,13 +756,13 @@ describe("live events", () => {
     const [, alice, bob] = await users(3);
     const creating = listen([userTopic(alice.id)]);
     const household = await createHousehold(alice);
-    expect(creating.events.map((event) => event.payload)).toEqual([{ resource: "household" }]);
+    expect(creating.events.map((event) => event.payload)).toEqual([{ resource: "householdMembership" }]);
     await join(alice, bob);
     const house = listen([householdTopic(household.id)]);
     const leaving = listen([userTopic(bob.id)]);
     await call(bob, "/leave", "POST");
     expect(house.events).toHaveLength(1);
-    expect(leaving.events).toHaveLength(1);
+    expect(leaving.events.map((event) => event.payload)).toEqual([{ resource: "householdMembership" }]);
     for (const subscription of [creating, house, leaving]) {
       subscription.unsubscribe();
     }

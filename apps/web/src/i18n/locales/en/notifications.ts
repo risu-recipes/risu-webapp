@@ -22,6 +22,7 @@ const notifications = {
     accept: "Accept",
     decline: "Decline",
     openReports: "Open reports",
+    openWebhooks: "Open webhooks",
   },
   text: {
     public_request: "<b>{{name}}</b> asks you to make <recipe>{{title}}</recipe> public again",
@@ -38,6 +39,7 @@ const notifications = {
       owner_suspended: "Thanks, we acted on your report about <b>{{title}}</b>.",
       target_gone: "<b>{{title}}</b> was deleted, so your report is closed.",
     },
+    webhook_paused: "Your webhook to <b>{{host}}</b> was paused after too many failed deliveries in a row. Check the address, then switch it on again.",
   },
   reasons: {
     spam: "Spam",
@@ -61,6 +63,7 @@ const notifications = {
       invite_accepted: "Invite accepted",
       report_new: "New reports",
       report_resolved: "Outcome of your reports",
+      webhook_paused: "Paused webhooks",
     },
     kindText: {
       public_request: "When someone who saved your recipe asks you to make it public again",
@@ -68,6 +71,7 @@ const notifications = {
       invite_accepted: "When someone you invited joins",
       report_new: "When someone reports a recipe, a collection or a person",
       report_resolved: "When an admin has dealt with a report you sent",
+      webhook_paused: "When one of your webhooks switched itself off after failed deliveries",
     },
   },
 };

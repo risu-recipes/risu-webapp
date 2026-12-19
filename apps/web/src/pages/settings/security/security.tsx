@@ -14,6 +14,7 @@ import { hasPassword } from "../../../utils/auth/linkedAccounts";
 import { useOidcErrorToast } from "../../login/useOidcErrorToast";
 import { ChangeEmailModal } from "./changeEmailModal/changeEmailModal";
 import { ChangePasswordModal } from "./changePasswordModal/changePasswordModal";
+import { EmailVerification } from "./emailVerification/emailVerification";
 import { LinkedAccounts } from "./linkedAccounts/linkedAccounts";
 import { linkErrorMessage } from "./linkErrorKey";
 import { Sessions } from "./sessions/sessions";
@@ -56,6 +57,8 @@ export const Security: FC = () => {
                 )}
               </ListBox>
             </Card>
+            {/* Without mail there is no link to send */}
+            {user && !user.emailVerified && instance?.emailEnabled && <EmailVerification email={user.email} />}
           </section>
 
           <section className="flex flex-col gap-2">

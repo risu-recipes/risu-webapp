@@ -45,6 +45,10 @@ export const adminRoutes = [
     description: "For instances without SMTP: an OIDC login only links to an account whose email is verified.",
     response: anyObject,
   }),
+  admin.post("/api/v1/admin/users/:id/turn-off-two-factor", "Turn off a user's two-factor authentication", "admin", {
+    description: "For someone who lost the authenticator and the backup codes. Not for your own account. Logged in the auth log.",
+    response: anyObject,
+  }),
   admin.delete("/api/v1/admin/users/:id", "Delete a user", "admin"),
   admin.get("/api/v1/admin/categories", "List categories with recipe counts", "admin", { response: z.array(anyObject) }),
   admin.post("/api/v1/admin/categories", "Create a category", "admin", { body: categoryInputSchema, response: anyObject, status: 201 }),

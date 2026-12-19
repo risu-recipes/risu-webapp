@@ -25,6 +25,8 @@ function mailParts<K extends NotificationKind>(kind: K, data: NotificationDataOf
       return { kind: "notifyInviteAccepted", values: { who: d.userName! }, path: "/notifications" };
     case "report_new":
       return { kind: "notifyReportNew", values: { title: d.title!, reason: d.reason! }, path: "/admin/reports" };
+    case "webhook_paused":
+      return { kind: "notifyWebhookPaused", values: { host: d.host! }, path: "/settings/webhooks" };
     default:
       // Closed on its own (made private, deleted or the owner left), so no admin looked at it
       return { kind: d.resolution === "target_gone" ? "notifyReportTargetGone" : "notifyReportResolved", values: { title: d.title! }, path: "/notifications" };

@@ -49,7 +49,7 @@ describe("account", () => {
 
   it("explains what stays and what goes", async () => {
     renderAccount();
-    expect(await screen.findByText(/Your private and household recipes are deleted/)).toBeTruthy();
+    expect(await screen.findByText(/Your private recipes are deleted/)).toBeTruthy();
     expect(screen.getByText(/deleted user/)).toBeTruthy();
   });
 

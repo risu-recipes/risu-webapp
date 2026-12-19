@@ -2,7 +2,7 @@
 const community = {
   discover: {
     title: "Discover",
-    searchRecipes: "Search all public recipes",
+    searchRecipes: "Search public and household recipes",
     searchCollections: "Search all public collections",
     searchLabel: "Search",
     filterAndSort: "Filter and sort",
@@ -26,7 +26,7 @@ const community = {
     empty: {
       none: {
         title: "Nothing to discover yet",
-        description: "Public recipes of everyone on this server show up here.",
+        description: "Public recipes of everyone on this server, and the household recipes of your household, show up here.",
       },
       search: {
         title: "No recipes match \"{{search}}\"",
@@ -59,6 +59,7 @@ const community = {
     filters: "Show",
     all: "All",
     mine: "Mine",
+    household: "Household",
     saved: "Saved",
     collectionsChip: "Collections",
     summary_one: "{{count}} collection · last changed first",
@@ -73,6 +74,10 @@ const community = {
       search: {
         title: "No collections match \"{{search}}\"",
         description: "Try another name.",
+      },
+      household: {
+        title: "Nothing shared with the household",
+        description: "Collections that people in your household share with it show up here.",
       },
       saved: {
         title: "No saved collections",
@@ -95,12 +100,16 @@ const community = {
     byYouShort: "by you",
     byOwner: "Collection by {{name}}",
     report: "Report",
-    publicTitle: "Public collection",
-    publicText: "Shown on your profile and in Discover. Private recipes stay hidden from others.",
+    visibility: "Who can see it",
+    visibilityHint: {
+      private: "Only you can see it.",
+      household: "People in your household can open it and see the recipes they may open. Others see nothing.",
+      public: "Shown on your profile and in Discover. Private recipes stay hidden from others.",
+    },
     recipes_one: "{{count}} recipe",
     recipes_other: "{{count}} recipes",
     emptyTitle: "No recipes in here yet",
-    emptyText: "Open a recipe, choose \"Add to collection\" in its menu and pick this collection.",
+    emptyText: "Add recipes from your library here, or open a recipe, choose \"Add to collection\" in its menu and pick this collection.",
     emptyOther: "This collection has no recipes you can open.",
     options: "Collection options",
     edit: "Edit details",
@@ -141,6 +150,18 @@ const community = {
     create: "Create and add",
     empty: "You have no collections yet.",
     failed: "That did not work. Try again.",
+  },
+  addRecipes: {
+    button: "Add recipes",
+    title: "Add recipes",
+    search: "Search your recipes",
+    results: "Your recipes",
+    none: "No recipes found.",
+    present: "Already in this collection",
+    add_one: "Add {{count}} recipe",
+    add_other: "Add {{count}} recipes",
+    added_one: "{{count}} recipe added",
+    added_other: "{{count}} recipes added",
   },
   profile: {
     title: "Collections",

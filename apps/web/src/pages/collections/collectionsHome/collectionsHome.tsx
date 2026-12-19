@@ -12,7 +12,7 @@ import { Content } from "../../../components/layouts/content";
 import { PageState } from "../../../components/pageState/pageState";
 import { useAuth } from "../../../contexts/authContext";
 import { useCollections } from "../../../hooks/useCollections";
-import { countSaved, filterCollections } from "../../../utils/collections/collectionList";
+import { countHousehold, countSaved, filterCollections } from "../../../utils/collections/collectionList";
 import { NewCollectionSheet } from "../collectionForm/newCollectionSheet";
 import { CollectionsToolbar } from "./collectionsToolbar";
 
@@ -32,13 +32,13 @@ export const CollectionsHome: FC = () => {
 
   return (
     <Content>
-      <CollectionsToolbar search={search} onSearchChange={setSearch} source={source} onSourceChange={setSource} />
+      <CollectionsToolbar search={search} onSearchChange={setSearch} source={source} onSourceChange={setSource} hasHousehold={countHousehold(items, user?.id) > 0} />
       {!isLoading && <p className="text-muted text-xs">{summary}</p>}
       {isLoading ? (
         <CardGridLoading />
       ) : (
         <CardGrid>
-          {source !== "saved" && !search.trim() && (
+          {source !== "saved" && source !== "household" && !search.trim() && (
             <Button variant="outline" className="aspect-4/3 h-auto w-full flex-col" onPress={sheet.open}>
               <Plus />
               {t("collections.new")}
@@ -52,10 +52,13 @@ export const CollectionsHome: FC = () => {
       {!isLoading && shown.length === 0 && search.trim() && (
         <PageState icon={Search} title={t("collections.empty.search.title", { search: search.trim() })}>{t("collections.empty.search.description")}</PageState>
       )}
+      {!isLoading && shown.length === 0 && !search.trim() && source === "household" && (
+        <PageState icon={Library} title={t("collections.empty.household.title")}>{t("collections.empty.household.description")}</PageState>
+      )}
       {!isLoading && shown.length === 0 && !search.trim() && source === "saved" && (
         <PageState icon={Library} title={t("collections.empty.saved.title")}>{t("collections.empty.saved.description")}</PageState>
       )}
-      {!isLoading && items.length === 0 && source !== "saved" && (
+      {!isLoading && items.length === 0 && source !== "saved" && source !== "household" && (
         <p className="hint text-center">{t("collections.empty.none.description")}</p>
       )}
       {sheet.isOpen && <NewCollectionSheet onClose={sheet.close} />}

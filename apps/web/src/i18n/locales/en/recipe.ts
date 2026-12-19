@@ -30,6 +30,19 @@ const recipe = {
     export: "Export as JSON",
     delete: "Delete recipe",
   },
+  addToPlan: {
+    menuRow: "Add to meal plan",
+    title: "Add to meal plan",
+    day: "Day",
+    slot: "Meal",
+    add: "Add to plan",
+    added: "Added to the meal plan",
+    replaces: "Replaces “{{title}}” in this slot.",
+    sharedHint: "Everyone in your household sees it in the plan.",
+    loadFailed: "The meal plan could not be loaded.",
+    failed: "That did not work. Try again.",
+    notShared: "Only you can see this recipe. Set it to Household so everyone can see it.",
+  },
   cooked: {
     count: "Cooked {{count}}×",
     never: "Not cooked yet",
@@ -40,6 +53,13 @@ const recipe = {
     failed: "Could not mark it as cooked.",
     undo: "Undo",
     undoFailed: "Could not take it back.",
+    removeFailed: "Could not remove the entry.",
+    history: {
+      open: "Show cooking history",
+      title: "Cooking history",
+      you: "You",
+      remove: "Remove the entry of {{date}}",
+    },
   },
   by: "by {{name}}",
   community: {
@@ -86,6 +106,7 @@ const recipe = {
     description: "{{name}} made it private.",
     descriptionDeleted: "{{name}} deleted it, so it cannot come back. You can remove it from your saved recipes.",
     descriptionGone: "Its owner's account is gone.",
+    descriptionHidden: "It is not available right now. It shows up again when it is.",
     titleBy: "{{title}} by {{name}}",
     ask: "Ask {{name}} to make it public again",
     requestSent: "Request sent",
@@ -122,6 +143,8 @@ const recipe = {
   },
   ingredients: {
     servings: "Servings",
+    /** The stepper of a recipe that does not say how many it makes: x1, x2 */
+    factor: "Amount",
   },
   steps: {
     progress: "{{done}} of {{total}} done",

@@ -116,6 +116,11 @@ export function listSaved(ctx: Ctx, userId: string): SavedRecipe[] {
   const entries = entriesOf(ctx.db, userId);
   const available = availableRows(ctx, userId, entries);
   const ownerOfEntry = ownersOfEntries(ctx.db, entries);
+  const hiddenIds = entries.filter((entry) => !available.has(entry.recipeId)).map((entry) => entry.recipeId);
+  // Still public but not open to the viewer: hidden while its owner is suspended, so a request would change nothing
+  const stillPublic = new Set(
+    hiddenIds.length === 0 ? [] : ctx.db.select({ id: recipes.id }).from(recipes).where(and(inArray(recipes.id, hiddenIds), eq(recipes.visibility, "public"))).all().map((row) => row.id)
+  );
   return entries.map((entry) => {
     const live = available.get(entry.recipeId) ?? null;
     return {
@@ -126,6 +131,7 @@ export function listSaved(ctx: Ctx, userId: string): SavedRecipe[] {
       savedAt: entry.savedAt.toISOString(),
       requestedAt: requests.get(entry.recipeId)?.toISOString() ?? null,
       deletedAt: entry.recipeDeletedAt?.toISOString() ?? null,
+      askable: live === null && !entry.recipeDeletedAt && entry.ownerId !== deletedUserId && !stillPublic.has(entry.recipeId),
     };
   });
 }

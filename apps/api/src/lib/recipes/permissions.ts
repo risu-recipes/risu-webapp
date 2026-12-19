@@ -77,11 +77,12 @@ export function canEdit(viewer: Viewer, recipe: Access): boolean {
 export const canDelete = canEdit;
 
 /**
- * Whether the viewer may put their personal labels on the recipe: their own, or one they have saved
- * (`saved`, which the caller looks up; the recipe is already known to be readable).
+ * Whether the viewer may put their personal labels on the recipe: their own, one they have saved
+ * (`saved`, which the caller looks up) or a Household recipe of their household. The recipe is already known to be
+ * readable, so for a Household recipe that means the viewer is in the owner's household.
  */
 export function canLabel(viewer: Viewer, recipe: Access, saved = false): boolean {
-  return viewer !== null && (viewer.id === recipe.ownerId || saved);
+  return viewer !== null && (viewer.id === recipe.ownerId || saved || recipe.visibility === "household");
 }
 
 /** 404 for what the viewer may not read, so the answer does not reveal that it exists */
@@ -101,6 +102,6 @@ export function assertCanEdit(viewer: Viewer, recipe: Access): void {
 /** For recipes the viewer can read: 403 unless they may label it (see `canLabel`) */
 export function assertCanLabel(viewer: Viewer, recipe: Access, saved = false): void {
   if (!canLabel(viewer, recipe, saved)) {
-    throw new CodedHttpException(403, "forbidden", "You can only label your own and your saved recipes");
+    throw new CodedHttpException(403, "forbidden", "You can only label your own, your saved and your household's recipes");
   }
 }

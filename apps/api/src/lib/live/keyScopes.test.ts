@@ -9,7 +9,7 @@ describe("keyMaySee", () => {
   it("passes only changes of resources the key may read", () => {
     const shopping = ["shopping_list:read"] as const;
     expect(keyMaySee(shopping, changed("shoppingList", { version: 2 }))).toBe(true);
-    for (const resource of ["recipe", "collection", "mealPlan", "household", "householdInvites", "categories", "labels"]) {
+    for (const resource of ["recipe", "collection", "mealPlan", "household", "householdMembership", "householdInvites", "categories", "labels"]) {
       expect(keyMaySee(shopping, changed(resource)), resource).toBe(false);
     }
   });

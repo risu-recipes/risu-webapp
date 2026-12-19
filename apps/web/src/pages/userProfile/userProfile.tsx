@@ -46,7 +46,7 @@ const ProfileContent: FC<{ username: string }> = ({ username }) => {
               <div className="grid grid-cols-2 gap-x-3 gap-y-3.5 sm:grid-cols-3">
                 {recipes.map((recipe) => (
                   // The cards would all say "by <this person>", so none names the owner
-                  <RecipeCard key={recipe.id} recipe={addCategories(recipe)} labels={user ? labels : NO_LABELS} viewerId={profile.id} />
+                  <RecipeCard key={recipe.id} recipe={addCategories(recipe)} labels={user ? labels : NO_LABELS} viewerId={user?.id} hideOwner />
                 ))}
               </div>
             )}

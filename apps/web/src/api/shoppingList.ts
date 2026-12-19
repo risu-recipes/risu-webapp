@@ -43,6 +43,15 @@ export function addManualItem(input: ManualItemInput): Promise<ShoppingList> {
   return request(`${base}/items`, { method: "POST", body: input });
 }
 
+export function editManualItem(id: string, input: ManualItemInput): Promise<ShoppingList> {
+  return request(`${base}/items/${encodeURIComponent(id)}`, { method: "PATCH", body: input });
+}
+
+/** Takes everything off the list; the answer holds what to put back */
+export function clearList(): Promise<ShoppingRemoval> {
+  return request(`${base}/clear`, { method: "POST" });
+}
+
 export function removeItem(id: string): Promise<ShoppingRemoval> {
   return request(`${base}/items/${encodeURIComponent(id)}`, { method: "DELETE" });
 }

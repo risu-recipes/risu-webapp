@@ -31,16 +31,18 @@ interface RuleEditFormProps {
   plan: MealPlanInfo;
   categories: Category[];
   labels: RecipeLabel[];
+  /** Set when another member created the rule: their "only mine" is theirs, not the viewer's */
+  creator?: { name: string | null };
 }
 
 /** The fields of a rule, a live count of the recipes it matches, and the save and delete buttons. */
-export const RuleEditForm: FC<RuleEditFormProps> = ({ ruleId, initial, plan, categories, labels }) => {
+export const RuleEditForm: FC<RuleEditFormProps> = ({ ruleId, initial, plan, categories, labels, creator }) => {
   const { t } = useTranslation(["mealPlan", "common"]);
   const [form, setForm] = useState(initial);
   const [showErrors, setShowErrors] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const editor = useRuleEditor(ruleId);
-  const matchCount = useRulePreview(previewFilters(form, plan.slots[0]?.id ?? ""));
+  const matchCount = useRulePreview(previewFilters(form, plan.slots[0]?.id ?? "", ruleId));
   const errors = validateRuleForm(form);
   const update = (patch: Partial<RuleForm>) => setForm((current) => ({ ...current, ...patch }));
   const toNumbers = (ids: string[]) => ids.map(Number);
@@ -100,7 +102,7 @@ export const RuleEditForm: FC<RuleEditFormProps> = ({ ruleId, initial, plan, cat
             onChange={(categoryIds) => update({ categoryIds })}
             note={form.categoryIds.length === 0 && <p className="hint">{t("rules.form.allCategories")}</p>}
           />
-          <LabelFilter labels={labels} labelId={form.labelId} labelScope={form.labelScope} householdName={plan.household?.name ?? null} onChange={update} />
+          <LabelFilter labels={labels} labelId={form.labelId} labelScope={form.labelScope} householdName={plan.household?.name ?? null} creator={creator} onChange={update} />
           <TimeFilter value={form.maxTotalMinutes} onChange={(maxTotalMinutes) => update({ maxTotalMinutes })} />
           <DifficultyFilter value={form.maxDifficulty} onChange={(maxDifficulty) => update({ maxDifficulty })} />
           <DaysFilter label={t("rules.form.noRepeat")} value={form.noRepeatDays} initial={filterDefaults.noRepeatDays} onChange={(noRepeatDays) => update({ noRepeatDays })} />

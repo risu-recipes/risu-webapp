@@ -1,5 +1,5 @@
 import type { FC, FormEvent } from "react";
-import { Button, toast } from "@heroui/react";
+import { Button, Form, toast } from "@heroui/react";
 import { ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -43,7 +43,7 @@ export const ResetPassword: FC = () => {
 
   return (
     <AuthPage title={t("resetPassword.title")}>
-      <form className="flex flex-col gap-3.5" onSubmit={onSubmit}>
+      <Form className="flex flex-col gap-3.5" validationBehavior="aria" onSubmit={onSubmit}>
         {error && <AuthNotice status="danger">{error}</AuthNotice>}
         <PasswordField
           label={t("resetPassword.newPassword")}
@@ -67,7 +67,7 @@ export const ResetPassword: FC = () => {
           <ShieldCheck className="size-4 shrink-0" />
           {t("resetPassword.logsOut")}
         </p>
-      </form>
+      </Form>
     </AuthPage>
   );
 };

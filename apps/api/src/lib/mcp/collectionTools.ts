@@ -21,19 +21,20 @@ const pageSize = z.number().int().min(1).max(maxRecipePageSize).default(25);
 const createInput = createCollectionSchema.extend({
   name: createCollectionSchema.shape.name.describe("The name of the collection"),
   description: createCollectionSchema.shape.description.describe("A short text about the collection"),
-  visibility: createCollectionSchema.shape.visibility.describe("private: only you see it. public: everyone on this instance can see it"),
+  visibility: createCollectionSchema.shape.visibility.describe("private: only you see it. household: you and the members of your household. public: everyone on this instance can see it"),
 });
 // Every field optional like the PATCH body; its "at least one field" rule runs when the tool parses the changes
 const updateInput = z.object({
   id: collectionId,
   name: updateCollectionSchema.shape.name.describe("A new name"),
   description: updateCollectionSchema.shape.description.describe("A new description"),
-  visibility: updateCollectionSchema.shape.visibility.describe("private or public"),
+  visibility: updateCollectionSchema.shape.visibility.describe("private, household or public"),
 });
 const collectionRecipeInput = z.object({ id: collectionId, recipeId });
 const orderInput = z.object({ id: collectionId, recipeIds: collectionOrderSchema.shape.recipeIds.describe("Every recipe id of the collection exactly once, in the new order, unavailable ones included") });
-const listInput = z.object({ source: collectionListQuerySchema.shape.source.describe("own: only yours. saved: only the ones of others you saved. Both if left out") });
+const listInput = z.object({ source: collectionListQuerySchema.shape.source.describe("own: only yours. saved: only the ones of others you saved. household: the ones other members of your household share with it. All three if left out") });
 const publicInput = publicCollectionsQuerySchema.pick({ page: true }).extend({
+  q: publicCollectionsQuerySchema.shape.q.describe("Search text: only collections whose name contains it (any case)"),
   ownerId: publicCollectionsQuerySchema.shape.ownerId.describe("Only the public collections of this user"),
   pageSize: z.number().int().min(1).max(100).default(24),
 });
@@ -167,7 +168,7 @@ function registerCollectionCrudTools(server: McpServer, caller: McpCaller): void
     "list_collections",
     {
       title: "List your collections",
-      description: "Lists your own collections and the ones of others you saved, last changed first. Saved ones that are gone or private come last with available false.",
+      description: "Lists your own collections, the ones your household shares with you and the ones of others you saved, last changed first. Saved ones that are gone or private come last with available false.",
       scope: "recipes:read",
       input: listInput,
       readOnly: true,
@@ -182,7 +183,7 @@ function registerCollectionCrudTools(server: McpServer, caller: McpCaller): void
     server,
     caller,
     "list_public_collections",
-    { title: "List public collections", description: "Lists the public collections of everyone on this instance, or of one user.", scope: "recipes:read", input: publicInput, readOnly: true },
+    { title: "List public collections", description: "Lists the public collections of everyone on this instance, or of one user. Use q to search by name.", scope: "recipes:read", input: publicInput, readOnly: true },
     (query) => {
       const page = listPublicCollections(ctx, user, publicCollectionsQuerySchema.parse(query));
       return toolResult(`${page.total} public collections, page ${page.page}`, { ...page });
@@ -332,13 +333,13 @@ function registerCommunityTools(server: McpServer, caller: McpCaller): void {
     "discover",
     {
       title: "Discover public recipes",
-      description: "Lists the public recipes of everyone on this instance, as the Discover screen does, newest first. Filter by search text, language, category or label. Public collections come from list_public_collections.",
+      description: "Lists the public recipes of everyone else on this instance (your own are in list_recipes), as the Discover screen does, newest first. Filter by search text, language, category or label. Public collections come from list_public_collections.",
       scope: "recipes:read",
       input: discoverInput,
       readOnly: true,
     },
     (query) => {
-      const page = listRecipes(ctx, user, { ...discoverQuerySchema.parse(query), scope: "public" });
+      const page = listRecipes(ctx, user, { ...discoverQuerySchema.parse(query), scope: "public" }, { othersOnly: true });
       return toolResult(`${page.total} public recipes, page ${page.page}`, { ...page });
     }
   );

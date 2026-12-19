@@ -14,6 +14,7 @@ const scopeOfResource: Record<string, ApiKeyScope> = {
   [shoppingListResource]: "shopping_list:read",
   [mealPlanResource]: "meal_plan:read",
   [householdResources.household]: "household:read",
+  [householdResources.membership]: "household:read",
   [householdResources.invites]: "household:read",
   [notificationsResource]: "notifications:read",
 };

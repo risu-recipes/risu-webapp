@@ -2,14 +2,20 @@ import type { AppContext } from "../../context";
 import { and, eq, inArray, ne } from "drizzle-orm";
 import { recipes } from "../../db/schema";
 import { ensureDeletedUser } from "../auth/deletedUser";
+import { householdHeirOf } from "../households/households";
 import { markSavedRecipesDeleted } from "./saved";
 
 /**
- * Account deletion: private and household recipes go with their images, public ones stay as recipes
- * of the "deleted user" placeholder.
+ * Account deletion: private recipes go with their images, public ones stay as recipes of the "deleted user"
+ * placeholder, and household recipes pass to the household member who takes over (the placeholder is in no
+ * household, so nobody could read them there). They go too when nobody else is in the household.
  */
 export async function removeRecipesOfUser(ctx: Pick<AppContext, "db" | "images">, userId: string): Promise<void> {
   const { db } = ctx;
+  const heir = householdHeirOf(db, userId);
+  if (heir) {
+    db.update(recipes).set({ ownerId: heir }).where(and(eq(recipes.ownerId, userId), eq(recipes.visibility, "household"))).run();
+  }
   const doomed = db
     .select({ id: recipes.id })
     .from(recipes)

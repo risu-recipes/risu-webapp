@@ -2,7 +2,7 @@ import type { Page } from "./admin";
 import type { RecipeMeta, RecipeOwner, RecipeSummary } from "./recipe";
 import { z } from "zod";
 
-export const collectionVisibilities = ["private", "public"] as const;
+export const collectionVisibilities = ["private", "household", "public"] as const;
 export type CollectionVisibility = (typeof collectionVisibilities)[number];
 
 export const maxCollectionRecipes = 500;
@@ -27,8 +27,8 @@ export const updateCollectionSchema = z
 /** Body of `PUT /api/v1/collections/:id/order`: every recipe id of the collection, in the new order */
 export const collectionOrderSchema = z.strictObject({ recipeIds: z.array(z.string().min(1).max(64)).max(maxCollectionRecipes) });
 
-/** Query of `GET /api/v1/collections`: `own` are the viewer's, `saved` the ones of others they saved */
-export const collectionSources = ["own", "saved"] as const;
+/** Query of `GET /api/v1/collections`: `own` are the viewer's, `saved` the ones of others they saved, `household` the ones other members of their household share with it; without it all three */
+export const collectionSources = ["own", "saved", "household"] as const;
 export const collectionListQuerySchema = z.object({ source: z.enum(collectionSources).optional() });
 
 /** Query of `GET /api/v1/collections/public`; `ownerId` is for profile pages */

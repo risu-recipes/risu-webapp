@@ -40,7 +40,7 @@ const editor: Translation<typeof en> = {
     categories: "Kategorien",
     visibility: "Sichtbarkeit",
     language: "Sprache",
-    visibilityHint: "Haushalt: Mitglieder deines Haushalts können es sehen. Öffentlich: alle, sichtbar in Entdecken.",
+    visibilityHint: "Haushalt: Mitglieder deines Haushalts können es sehen, auch in ihrem Entdecken. Öffentlich: alle, sichtbar in Entdecken.",
   },
   notes: {
     label: "Notizen",
@@ -92,7 +92,7 @@ const editor: Translation<typeof en> = {
     unnamed: "Zutat",
     descriptionOf: "Beschreibung von {{name}}",
     descriptionOfUnnamed: "Beschreibung der Zutat",
-    descriptionPlaceholder: "Beschreibung, z. B. fein gehackt",
+    descriptionPlaceholder: "z. B. fein gehackt",
   },
   steps: {
     title: "Schritte",
@@ -134,7 +134,7 @@ const editor: Translation<typeof en> = {
     copyFailed: "Kopieren fehlgeschlagen",
     loadFile: "Datei laden",
     label: "Rezept als JSON",
-    hint: "Bearbeite es hier oder ersetze es durch eine KI-Antwort. „Rezept-Vorschau“ prüft es und bringt dich mit deinen Änderungen zurück zum Formular. Weggelassene Felder werden leer; Foto und Sichtbarkeit bleiben, wie sie sind.",
+    hint: "Bearbeite es hier oder ersetze es durch eine KI-Antwort. „Rezept-Vorschau“ prüft es und bringt dich mit deinen Änderungen zurück zum Formular. Zeiten stehen in Sekunden. Weggelassene Felder werden leer; Foto und Sichtbarkeit bleiben, wie sie sind.",
   },
   import: {
     summary: "{{ingredients}} und {{steps}} gelesen.",
@@ -150,6 +150,8 @@ const editor: Translation<typeof en> = {
     notJson: "Das ist kein gültiges JSON.",
     notJsonAt: "Zeile {{line}}: Das ist kein gültiges JSON. Prüfe dort Kommas, Anführungszeichen und Klammern, korrigiere sie und tippe erneut auf „Rezept-Vorschau“.",
     titleRequired: "Titel ist erforderlich",
+    stepNoText: "Schritt {{position}} hat keinen Text",
+    ingredientNoName: "Zutat {{position}} hat keinen Namen",
     moreProblems_one: "{{message}} (und {{count}} weiterer Fehler)",
     moreProblems_other: "{{message}} (und {{count}} weitere Fehler)",
   },

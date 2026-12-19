@@ -4,7 +4,7 @@ import type en from "../en/community";
 const community: Translation<typeof en> = {
   discover: {
     title: "Entdecken",
-    searchRecipes: "Alle öffentlichen Rezepte durchsuchen",
+    searchRecipes: "Öffentliche und Haushaltsrezepte durchsuchen",
     searchCollections: "Alle öffentlichen Sammlungen durchsuchen",
     searchLabel: "Suchen",
     filterAndSort: "Filtern und sortieren",
@@ -28,7 +28,7 @@ const community: Translation<typeof en> = {
     empty: {
       none: {
         title: "Noch nichts zu entdecken",
-        description: "Hier erscheinen die öffentlichen Rezepte aller auf diesem Server.",
+        description: "Hier erscheinen die öffentlichen Rezepte aller auf diesem Server und die Haushaltsrezepte deines Haushalts.",
       },
       search: {
         title: "Keine Rezepte zu \"{{search}}\"",
@@ -61,6 +61,7 @@ const community: Translation<typeof en> = {
     filters: "Anzeigen",
     all: "Alle",
     mine: "Meine",
+    household: "Haushalt",
     saved: "Gespeichert",
     collectionsChip: "Sammlungen",
     summary_one: "{{count}} Sammlung · zuletzt geändert zuerst",
@@ -75,6 +76,10 @@ const community: Translation<typeof en> = {
       search: {
         title: "Keine Sammlungen zu \"{{search}}\"",
         description: "Probier einen anderen Namen.",
+      },
+      household: {
+        title: "Nichts mit dem Haushalt geteilt",
+        description: "Sammlungen, die Personen in deinem Haushalt mit ihm teilen, erscheinen hier.",
       },
       saved: {
         title: "Keine gespeicherten Sammlungen",
@@ -97,12 +102,16 @@ const community: Translation<typeof en> = {
     byYouShort: "von dir",
     byOwner: "Sammlung von {{name}}",
     report: "Melden",
-    publicTitle: "Öffentliche Sammlung",
-    publicText: "Wird in deinem Profil und in Entdecken gezeigt. Private Rezepte bleiben für andere verborgen.",
+    visibility: "Wer es sehen kann",
+    visibilityHint: {
+      private: "Nur du kannst sie sehen.",
+      household: "Personen in deinem Haushalt können sie öffnen und sehen die Rezepte, die sie öffnen dürfen. Alle anderen sehen nichts.",
+      public: "Wird in deinem Profil und in Entdecken gezeigt. Private Rezepte bleiben für andere verborgen.",
+    },
     recipes_one: "{{count}} Rezept",
     recipes_other: "{{count}} Rezepte",
     emptyTitle: "Noch keine Rezepte hier drin",
-    emptyText: "Öffne ein Rezept, wähle im Menü \"Zur Sammlung hinzufügen\" und such diese Sammlung aus.",
+    emptyText: "Füge hier Rezepte aus deiner Bibliothek hinzu, oder öffne ein Rezept, wähle im Menü \"Zur Sammlung hinzufügen\" und such diese Sammlung aus.",
     emptyOther: "Diese Sammlung enthält keine Rezepte, die du öffnen kannst.",
     options: "Optionen der Sammlung",
     edit: "Details bearbeiten",
@@ -143,6 +152,18 @@ const community: Translation<typeof en> = {
     create: "Erstellen und hinzufügen",
     empty: "Du hast noch keine Sammlungen.",
     failed: "Das hat nicht geklappt. Versuch es nochmal.",
+  },
+  addRecipes: {
+    button: "Rezepte hinzufügen",
+    title: "Rezepte hinzufügen",
+    search: "Deine Rezepte durchsuchen",
+    results: "Deine Rezepte",
+    none: "Keine Rezepte gefunden.",
+    present: "Schon in dieser Sammlung",
+    add_one: "{{count}} Rezept hinzufügen",
+    add_other: "{{count}} Rezepte hinzufügen",
+    added_one: "{{count}} Rezept hinzugefügt",
+    added_other: "{{count}} Rezepte hinzugefügt",
   },
   profile: {
     title: "Sammlungen",

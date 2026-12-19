@@ -78,6 +78,8 @@ Every key is a `config.yaml` key and a `RISU_*` environment variable. The full l
 | `RISU_EMAIL_SMTP_HOST` | empty | Turns on invite, reset and notification emails |
 | `RISU_STORAGE_DATA_DIR` | `/data` | Database, images and backups |
 | `RISU_STORAGE_BACKUPS_KEEP` | `5` | Automatic pre-migration copies to keep |
+| `RISU_STORAGE_BACKUPS_DAILY` | `true` | A database copy once a day; `false` turns it off |
+| `RISU_STORAGE_BACKUPS_DAILY_KEEP` | `7` | Daily copies to keep |
 | `RISU_DEFAULTS_REGISTRATION` | `invite` | Initial registration mode |
 
 ### Locked out?
@@ -172,7 +174,11 @@ server {
 - **Backup button:** Admin > Backups > "Back up now" writes a consistent copy of the database (`VACUUM INTO`, safe while
   the app runs) to `/data/backups/backup-<time>.db`, and lists it for download. Manual backups stay until you delete them.
   See [docs/data-export.md](docs/data-export.md).
-- **Automatic copies:** before applying a database migration at startup, the app copies the database to
+- **Daily copies:** unless `RISU_STORAGE_BACKUPS_DAILY` is `false`, the app copies the database once a day to
+  `/data/backups/daily-<time>.db` (checked at startup and every hour; a restart does not make a second copy within 24
+  hours). The newest `RISU_STORAGE_BACKUPS_DAILY_KEEP` (7) are kept. They sit on the same disk as the database, so still
+  copy `backups/` to another machine.
+- **Before a migration:** before applying a database migration at startup, the app copies the database to
   `/data/backups/pre-migration-<time>-v<n>.db`. The newest `RISU_STORAGE_BACKUPS_KEEP` (5) are kept.
 - **Pictures are not in the database copy.** For a full backup, copy the database backups (`backups/`) plus `images/`,
   for example with `rsync` or your volume snapshot tool. Store copies on another machine.

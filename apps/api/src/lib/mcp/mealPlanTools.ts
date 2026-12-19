@@ -21,6 +21,14 @@ const moveInput = z
   .partial({ date: true, slotId: true })
   .refine((input) => input.date !== undefined || input.slotId !== undefined, "Send a date, a slotId or both");
 
+const detailsInput = z
+  .object({
+    id: entryId,
+    servings: entryPatchSchema.shape.servings.describe("The servings to shop for with this entry; null to follow the recipe's own servings. Left out keeps it as it is"),
+    note: entryPatchSchema.shape.note.describe("A short note on the entry (at most 300 characters); an empty text removes it. Left out keeps it as it is"),
+  })
+  .refine((input) => input.servings !== undefined || input.note !== undefined, "Send servings, a note or both");
+
 const ruleId = z.string().min(1).max(64).describe("The id of the rule, as returned by list_meal_plan_rules");
 
 const rule = ruleInputSchema.shape;
@@ -71,7 +79,9 @@ export function registerMealPlanTools(server: McpServer, caller: McpCaller): voi
     "add_meal_plan_entry",
     {
       title: "Add a meal plan entry",
-      description: "Puts a recipe (recipeId) or a free text (title) into a slot on a date, replacing what the slot holds. Slot ids come from get_meal_plan.",
+      description:
+        "Puts a recipe (recipeId) or a free text (title) into a slot on a date, replacing what the slot holds. Slot ids come from get_meal_plan. " +
+        "Optionally add servings (what the shopping list starts at; without it the recipe's own servings count) and a note.",
       scope: "meal_plan:write",
       input: entryInputSchema,
       readOnly: false,
@@ -97,6 +107,23 @@ export function registerMealPlanTools(server: McpServer, caller: McpCaller): voi
     ({ id, ...patch }) => {
       const entry = patchEntry(ctx, user.id, id, patch);
       return toolResult(`Moved the entry to ${entry.date}`, { ...entry });
+    }
+  );
+
+  defineTool(
+    server,
+    caller,
+    "update_meal_plan_entry",
+    {
+      title: "Change the servings or note of a meal plan entry",
+      description: "Sets the servings to shop for and/or the note of an entry, which stays where it is. The servings are what add_meal_plan_to_shopping_list uses for the entry.",
+      scope: "meal_plan:write",
+      input: detailsInput,
+      readOnly: false,
+    },
+    ({ id, ...details }) => {
+      const entry = patchEntry(ctx, user.id, id, details);
+      return toolResult(`Updated the entry on ${entry.date}`, { ...entry });
     }
   );
 

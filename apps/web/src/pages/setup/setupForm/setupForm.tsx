@@ -1,5 +1,5 @@
 import type { FC, FormEvent } from "react";
-import { Button, FieldError, Input, Label, TextField } from "@heroui/react";
+import { Button, FieldError, Form, Input, Label, TextField } from "@heroui/react";
 import { maxInstanceNameLength } from "@risu/shared/instance";
 import { maxDisplayNameLength } from "@risu/shared/user";
 import { usernameFromName } from "@risu/shared/username";
@@ -61,11 +61,11 @@ export const SetupForm: FC<SetupFormProps> = ({ defaultName }) => {
   };
 
   return (
-    <form className="flex flex-col gap-3.5" onSubmit={onSubmit}>
+    <Form className="flex flex-col gap-3.5" validationBehavior="aria" onSubmit={onSubmit}>
       {error && <AuthNotice status="danger">{error}</AuthNotice>}
       <TextField fullWidth value={instanceName} onChange={setInstanceName} isInvalid={!!errors.instanceName}>
         <Label>{t("setup.instanceName")}</Label>
-        <Input />
+        <Input maxLength={maxInstanceNameLength} />
         <FieldError>{errors.instanceName}</FieldError>
       </TextField>
       <LanguageSelect choice={{ value: language, onChange: chooseLanguage, label: t("setup.defaultLanguage") }} />
@@ -100,6 +100,6 @@ export const SetupForm: FC<SetupFormProps> = ({ defaultName }) => {
       <Button variant="primary" type="submit" fullWidth isPending={isPending}>
         {t("setup.submit")}
       </Button>
-    </form>
+    </Form>
   );
 };

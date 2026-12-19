@@ -29,7 +29,7 @@ minutes old. Reference: `apps/api/src/lib/webhooks/signature.ts`.
 
 Any 2xx answer is a success; redirects are not followed and count as failures. A failed delivery is retried after 10 s,
 1 min, 5 min and 30 min (5 attempts in total) and survives a restart. After 10 failed deliveries in a row the webhook
-switches itself off (`active: false`, `disabledReason: "failures"`); switching it on again resets that. The latest 20
+switches itself off (`active: false`, `disabledReason: "failures"`) and its owner gets a "webhook paused" notification (in the app by default, by email if turned on; it names the host only); switching it on again resets that. The latest 20
 deliveries per webhook (status, duration, error) are kept and returned with `GET /api/v1/webhooks/:id`. Webhooks of banned
 users are paused. `POST /api/v1/webhooks/:id/test` sends a ping once, without retries, and works 10 times a minute per user (`429` with `Retry-After` above that, while `auth.rate_limit.enabled` is on). When the server stops, deliveries
 in flight get up to 5 seconds to finish; whatever is not done by then stays queued and is sent after the restart.

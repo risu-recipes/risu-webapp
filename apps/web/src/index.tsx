@@ -1,6 +1,7 @@
 import { Toast } from "@heroui/react";
 import React from "react";
 import ReactDOM from "react-dom/client";
+import { AppErrorBoundary } from "./components/appErrorBoundary/appErrorBoundary";
 import { AuthProvider } from "./contexts/authContext";
 import { LiveProvider } from "./contexts/liveContext";
 import { ShoppingListProvider } from "./contexts/shoppingListContext";
@@ -30,16 +31,18 @@ const root = ReactDOM.createRoot(
 void i18nReady.finally(() =>
   root.render(
     <React.StrictMode>
-      <AuthProvider>
-        <LiveProvider>
-          <ShoppingListProvider>
-            <LanguageRoot>
-              <Router />
-              <Toast.Provider placement="top" />
-            </LanguageRoot>
-          </ShoppingListProvider>
-        </LiveProvider>
-      </AuthProvider>
+      <AppErrorBoundary>
+        <AuthProvider>
+          <LiveProvider>
+            <ShoppingListProvider>
+              <LanguageRoot>
+                <Router />
+                <Toast.Provider placement="top" />
+              </LanguageRoot>
+            </ShoppingListProvider>
+          </LiveProvider>
+        </AuthProvider>
+      </AppErrorBoundary>
     </React.StrictMode>
   )
 );

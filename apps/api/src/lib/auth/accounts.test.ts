@@ -232,6 +232,20 @@ describe("deleteAccount", () => {
       expect(await test.ctx.storage.exists("recipes/public/cover.webp")).toBe(true);
     });
 
+    it("hands household recipes and their images to the household's manager when there is another member", async () => {
+      await createTestUser(test.ctx);
+      const manager = await createTestUser(test.ctx);
+      const user = await createTestUser(test.ctx);
+      const now = new Date();
+      const household = test.ctx.db.insert(households).values({ name: "Home", timezone: "UTC", managerUserId: manager.id, createdAt: now }).returning().get();
+      test.ctx.db.insert(householdMembers).values([{ householdId: household.id, userId: manager.id, joinedAt: now }, { householdId: household.id, userId: user.id, joinedAt: now }]).run();
+      addRecipe(user.id, "shared", "household");
+      await test.ctx.images.save({ kind: "cover", recipeId: "shared" }, new Uint8Array([1]), "image/webp");
+      await deleteAccount(test.ctx, user.id);
+      expect(test.ctx.db.select().from(recipes).all().map((row) => [row.id, row.ownerId, row.visibility])).toEqual([["shared", manager.id, "household"]]);
+      expect(await test.ctx.storage.exists("recipes/shared/cover.webp")).toBe(true);
+    });
+
     it("does not create the placeholder when there is nothing public to keep", async () => {
       await createTestUser(test.ctx);
       const user = await createTestUser(test.ctx);

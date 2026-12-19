@@ -80,7 +80,7 @@ export function createContext(config: Config, overrides: ContextOverrides = {}):
     passwordChanged: (userId) => ready && revokeAllGrants(ready, userId, "password changed"),
   });
   const live = createLive({ resolveTopics: resolveUserTopics(db) }, log);
-  const webhooks = createWebhookService({ db, config, log }, overrides.webhooks);
+  const webhooks = createWebhookService({ db, config, live, mailer, log }, overrides.webhooks);
   const ctx: AppContext = { config, db, auth, storage, images: createImageService(db, storage), live, mailer, webhooks, log };
   ready = ctx;
   return { ctx, migration };

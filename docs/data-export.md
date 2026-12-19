@@ -30,9 +30,9 @@ Pictures are not embedded; the file only points at them.
 
 `POST /api/v1/admin/backups` makes a consistent copy of the database (`VACUUM INTO`, safe while the app is running)
 as `<data_dir>/backups/backup-<time>.db`. Only one runs at a time (`409` otherwise). `GET /api/v1/admin/backups` lists
-them together with the automatic pre-migration copies (`kind` is `manual` or `auto`), `GET /api/v1/admin/backups/:name`
+them together with the daily copies (`daily-<time>.db`, see `storage.backups.daily`) and the automatic pre-migration copies (`kind` is `manual`, `daily` or `auto`), `GET /api/v1/admin/backups/:name`
 downloads one and `DELETE` removes it. Only files with these names are ever served or deleted.
 
 A backup holds the database only. Uploaded pictures live in `storage.images_dir` and are backed up as files
-(for example with `rsync`). Manual backups are kept until an admin deletes them; automatic copies are pruned by
-`storage.backups.keep`.
+(for example with `rsync`). Manual backups are kept until an admin deletes them; pre-migration copies are pruned by
+`storage.backups.keep` and daily copies by `storage.backups.daily_keep`.

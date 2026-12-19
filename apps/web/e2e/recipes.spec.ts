@@ -83,6 +83,19 @@ test("find, open, cook, share and delete a recipe", async ({ page }, testInfo) =
     await expect(page.getByText("Cooked 1×")).toBeVisible();
   });
 
+  await test.step("the cooked history lists the entry and can delete it", async () => {
+    await page.getByRole("button", { name: "Show cooking history", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Cooking history" });
+    await expect(dialog.getByRole("listitem")).toHaveCount(1);
+    await dialog.getByRole("button", { name: /^Remove the entry of/ }).click();
+    await expect(dialog.getByText("Not cooked yet")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(page.getByText("Not cooked yet")).toBeVisible();
+    await page.getByRole("button", { name: "Cooked it" }).click();
+    await expect(page.getByText("Cooked 1×")).toBeVisible();
+  });
+
   await test.step("the owner changes who can see the recipe", async () => {
     await page.getByRole("button", { name: "More" }).click();
     await page.getByRole("radio", { name: "Household" }).click();

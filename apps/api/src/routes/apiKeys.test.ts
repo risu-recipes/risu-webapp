@@ -262,6 +262,7 @@ describe("routes closed to keys", () => {
     ["GET", "/api/v1/me/export", undefined],
     ["POST", "/api/v1/admin/users/some-id/reset-link", {}],
     ["POST", "/api/v1/admin/users/some-id/verify-email", undefined],
+    ["POST", "/api/v1/admin/users/some-id/turn-off-two-factor", undefined],
     ["POST", "/api/v1/me/password", { newPassword: "a brand new password" }],
     ["DELETE", "/api/v1/admin/users/some-id", undefined],
     ["GET", "/api/v1/admin/backups/backup.zip", undefined],

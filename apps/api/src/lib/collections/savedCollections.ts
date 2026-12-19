@@ -19,6 +19,9 @@ export function saveCollection(ctx: Ctx, viewer: { id: string }, collectionId: s
   if (row.ownerId === viewer.id) {
     throw new CodedHttpException(400, "validation_failed", "You cannot save your own collection");
   }
+  if (row.visibility !== "public") {
+    throw new CodedHttpException(400, "validation_failed", "Only public collections can be saved");
+  }
   const owner = ctx.db.select({ name: userTable.name, displayName: userTable.displayName }).from(userTable).where(eq(userTable.id, row.ownerId)).get()!;
   const snapshot = { ownerId: row.ownerId, name: row.name, ownerName: displayNameOf(owner) };
   ctx.db

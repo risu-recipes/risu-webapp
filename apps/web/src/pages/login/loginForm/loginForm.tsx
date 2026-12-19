@@ -1,7 +1,7 @@
 import type { FC, FormEvent } from "react";
 import type { LoginView } from "../../../utils/auth/authViews";
 import type { useSignIn } from "../useSignIn";
-import { Button } from "@heroui/react";
+import { Button, Form } from "@heroui/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router";
@@ -44,7 +44,7 @@ export const LoginForm: FC<LoginFormProps> = ({ signIn, returnTo, view }) => {
   };
 
   return (
-    <form className="flex flex-col gap-3.5" onSubmit={onSubmit}>
+    <Form className="flex flex-col gap-3.5" validationBehavior="aria" onSubmit={onSubmit}>
       <EmailField value={email} onChange={setEmail} error={errors.email} />
       <PasswordField
         label={t("fields.password")}
@@ -63,6 +63,6 @@ export const LoginForm: FC<LoginFormProps> = ({ signIn, returnTo, view }) => {
       <Button variant="primary" type="submit" fullWidth isPending={signIn.isLoading}>
         {t("common:actions.logIn")}
       </Button>
-    </form>
+    </Form>
   );
 };

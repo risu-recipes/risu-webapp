@@ -1,6 +1,6 @@
 import type { FC, FormEvent } from "react";
 import type { useSignIn } from "../../login/useSignIn";
-import { Button, FieldError, Input, Label, TextField } from "@heroui/react";
+import { Button, FieldError, Form, Input, Label, TextField } from "@heroui/react";
 import { usernameFromName } from "@risu/shared/username";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -44,7 +44,7 @@ export const RegisterForm: FC<RegisterFormProps> = ({ inviteToken, lockedEmail, 
   };
 
   return (
-    <form className="flex flex-col gap-3.5" onSubmit={onSubmit}>
+    <Form className="flex flex-col gap-3.5" validationBehavior="aria" onSubmit={onSubmit}>
       <TextField fullWidth value={displayName} onChange={setDisplayName} isInvalid={!!errors.displayName} autoComplete="name">
         <Label>{t("fields.name")}</Label>
         <Input placeholder={t("fields.namePlaceholder")} />
@@ -77,6 +77,6 @@ export const RegisterForm: FC<RegisterFormProps> = ({ inviteToken, lockedEmail, 
       <Button variant="primary" type="submit" fullWidth isPending={signIn.isLoading}>
         {t("registerForm.submit")}
       </Button>
-    </form>
+    </Form>
   );
 };

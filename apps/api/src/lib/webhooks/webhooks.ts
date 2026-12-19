@@ -3,7 +3,7 @@ import type { AppContext } from "../../context";
 import type { WebhookDeliveryRow, WebhookRow } from "../../db/schema";
 import { randomBytes } from "node:crypto";
 import { maxWebhooksPerUser } from "@risu/shared/webhook";
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { webhookDeliveries, webhooks } from "../../db/schema";
 import { CodedHttpException } from "../http/errors";
 import { checkTargetOffline, TargetError } from "./targets";
@@ -30,8 +30,25 @@ function latestDeliveries(db: Ctx["db"], webhookId: string, limit: number): Webh
   return db.select().from(webhookDeliveries).where(eq(webhookDeliveries.webhookId, webhookId)).orderBy(desc(webhookDeliveries.createdAt), desc(webhookDeliveries.id)).limit(limit).all();
 }
 
-function toWebhook(db: Ctx["db"], row: WebhookRow): Webhook {
-  const last = latestDeliveries(db, row.id, 1)[0];
+/** The newest delivery of each of the webhooks, in one query */
+function lastDeliveries(db: Ctx["db"], webhookIds: string[]): Map<string, WebhookDeliveryRow> {
+  if (webhookIds.length === 0) {
+    return new Map();
+  }
+  const newest = db
+    .select({ id: webhookDeliveries.id, rank: sql<number>`row_number() over (partition by ${webhookDeliveries.webhookId} order by ${webhookDeliveries.createdAt} desc, ${webhookDeliveries.id} desc)`.as("rank") })
+    .from(webhookDeliveries)
+    .where(inArray(webhookDeliveries.webhookId, webhookIds))
+    .as("newest");
+  const rows = db
+    .select({ delivery: webhookDeliveries })
+    .from(webhookDeliveries)
+    .innerJoin(newest, and(eq(newest.id, webhookDeliveries.id), eq(newest.rank, 1)))
+    .all();
+  return new Map(rows.map((row) => [row.delivery.webhookId, row.delivery]));
+}
+
+function toWebhook(row: WebhookRow, last: WebhookDeliveryRow | undefined): Webhook {
   return {
     id: row.id,
     url: row.url,
@@ -73,12 +90,15 @@ export function findWebhook(ctx: Ctx, userId: string, id: string): WebhookRow {
 }
 
 export function listWebhooks(ctx: Ctx, userId: string): Webhook[] {
-  return ctx.db.select().from(webhooks).where(eq(webhooks.userId, userId)).orderBy(asc(webhooks.createdAt)).all().map((row) => toWebhook(ctx.db, row));
+  const rows = ctx.db.select().from(webhooks).where(eq(webhooks.userId, userId)).orderBy(asc(webhooks.createdAt)).all();
+  const last = lastDeliveries(ctx.db, rows.map((row) => row.id));
+  return rows.map((row) => toWebhook(row, last.get(row.id)));
 }
 
 export function getWebhook(ctx: Ctx, userId: string, id: string): WebhookDetail {
   const row = findWebhook(ctx, userId, id);
-  return { webhook: toWebhook(ctx.db, row), deliveries: latestDeliveries(ctx.db, id, deliveriesKept).map(toDelivery) };
+  const deliveries = latestDeliveries(ctx.db, id, deliveriesKept);
+  return { webhook: toWebhook(row, deliveries[0]), deliveries: deliveries.map(toDelivery) };
 }
 
 /** The secret is returned here and by `regenerateSecret` only */
@@ -89,7 +109,7 @@ export function createWebhook(ctx: Ctx, userId: string, input: WebhookInput): Cr
   }
   const secret = newSecret();
   const row = ctx.db.insert(webhooks).values({ userId, url: input.url, events: input.events, secret, active: input.active ?? true }).returning().get();
-  return { webhook: toWebhook(ctx.db, row), secret };
+  return { webhook: toWebhook(row, latestDeliveries(ctx.db, row.id, 1)[0]), secret };
 }
 
 export function updateWebhook(ctx: Ctx, userId: string, id: string, patch: WebhookPatch): Webhook {
@@ -109,14 +129,14 @@ export function updateWebhook(ctx: Ctx, userId: string, id: string, patch: Webho
     .where(eq(webhooks.id, id))
     .returning()
     .get();
-  return toWebhook(ctx.db, row);
+  return toWebhook(row, latestDeliveries(ctx.db, row.id, 1)[0]);
 }
 
 export function regenerateSecret(ctx: Ctx, userId: string, id: string): CreatedWebhook {
   findWebhook(ctx, userId, id);
   const secret = newSecret();
   const row = ctx.db.update(webhooks).set({ secret }).where(eq(webhooks.id, id)).returning().get();
-  return { webhook: toWebhook(ctx.db, row), secret };
+  return { webhook: toWebhook(row, latestDeliveries(ctx.db, row.id, 1)[0]), secret };
 }
 
 export function deleteWebhook(ctx: Ctx, userId: string, id: string): void {

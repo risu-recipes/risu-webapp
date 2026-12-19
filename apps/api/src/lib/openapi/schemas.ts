@@ -87,6 +87,7 @@ export const savedRecipeSchema = named(
     savedAt: z.iso.datetime(),
     requestedAt: z.iso.datetime().nullable().describe("When you last asked the owner to make it public again"),
     deletedAt: z.iso.datetime().nullable().describe("When the owner deleted the recipe; a deleted recipe cannot be asked back"),
+    askable: z.boolean().describe("Whether asking the owner to make it public again can change anything; false for a deleted recipe or account, and for one that is still public but hidden for now"),
   })
 );
 
@@ -158,6 +159,7 @@ export const publicUserSchema = named(
     theme: z.string(),
     image: z.string().nullable(),
     role: z.enum(userRoles),
+    emailVerified: z.boolean(),
     twoFactorEnabled: z.boolean(),
     createdAt: z.iso.datetime(),
   })

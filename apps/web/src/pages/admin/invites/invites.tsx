@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { ErrorState } from "../../../components/errorState/errorState";
 import { RowsLoading } from "../../../components/loading/rowsLoading";
 import { SubPage } from "../../../components/subPage/subPage";
+import { useInstance } from "../../../hooks/useInstance";
 import { CreatedInvite } from "./createdInvite";
 import { CreateInviteForm } from "./createInviteForm";
 import { InviteRow } from "./inviteRow";
@@ -16,6 +17,7 @@ const FILTERS: InviteFilter[] = ["all", ...inviteStatuses];
 /** `/admin/invites`: create invite links, list them by status, revoke open ones. */
 export const Invites: FC = () => {
   const { t } = useTranslation("admin");
+  const { instance } = useInstance();
   const { filter, setFilter, invites, error, retry, isPending, created, dismissCreated, create, revoke } = useInvites();
 
   if (error) return <ErrorState onRetry={retry} />;
@@ -24,6 +26,9 @@ export const Invites: FC = () => {
     <SubPage title={t("invites.title")} backTo="/admin">
       <section className="flex flex-col gap-2">
         <p className="section-label px-1">{t("invites.create")}</p>
+        {instance && instance.registration !== "invite" && (
+          <p className="hint px-1">{t(instance.registration === "open" ? "invites.modeOpen" : "invites.modeClosed")}</p>
+        )}
         <CreateInviteForm isPending={isPending} onCreate={create} />
       </section>
 

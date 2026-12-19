@@ -24,6 +24,7 @@ const notifications: Translation<typeof en> = {
     accept: "Annehmen",
     decline: "Ablehnen",
     openReports: "Meldungen öffnen",
+    openWebhooks: "Webhooks öffnen",
   },
   text: {
     public_request: "<b>{{name}}</b> bittet dich, <recipe>{{title}}</recipe> wieder öffentlich zu machen",
@@ -40,6 +41,7 @@ const notifications: Translation<typeof en> = {
       owner_suspended: "Danke, wir haben auf deine Meldung zu <b>{{title}}</b> reagiert.",
       target_gone: "<b>{{title}}</b> wurde gelöscht, deine Meldung ist deshalb abgeschlossen.",
     },
+    webhook_paused: "Dein Webhook an <b>{{host}}</b> wurde nach zu vielen fehlgeschlagenen Zustellungen in Folge pausiert. Prüfe die Adresse und schalte ihn dann wieder ein.",
   },
   reasons: {
     spam: "Spam",
@@ -63,6 +65,7 @@ const notifications: Translation<typeof en> = {
       invite_accepted: "Einladung angenommen",
       report_new: "Neue Meldungen",
       report_resolved: "Ergebnis deiner Meldungen",
+      webhook_paused: "Pausierte Webhooks",
     },
     kindText: {
       public_request: "Wenn jemand, der dein Rezept gespeichert hat, dich bittet, es wieder öffentlich zu machen",
@@ -70,6 +73,7 @@ const notifications: Translation<typeof en> = {
       invite_accepted: "Wenn jemand beitritt, den du eingeladen hast",
       report_new: "Wenn jemand ein Rezept, eine Sammlung oder eine Person meldet",
       report_resolved: "Wenn ein Admin eine Meldung von dir bearbeitet hat",
+      webhook_paused: "Wenn sich einer deiner Webhooks nach fehlgeschlagenen Zustellungen selbst ausgeschaltet hat",
     },
   },
 };

@@ -58,10 +58,11 @@ export function matchesRule(rule: FillRule, candidate: Candidate, date: string, 
       return false;
     }
   }
-  if (rule.maxTotalMinutes !== null && candidate.totalMinutes > rule.maxTotalMinutes) {
+  // A recipe without times or difficulty (0) is unknown, not quick or easy, like the recipe list treats it
+  if (rule.maxTotalMinutes !== null && (candidate.totalMinutes === 0 || candidate.totalMinutes > rule.maxTotalMinutes)) {
     return false;
   }
-  if (rule.maxDifficulty !== null && candidate.difficulty > rule.maxDifficulty) {
+  if (rule.maxDifficulty !== null && (candidate.difficulty === 0 || candidate.difficulty > rule.maxDifficulty)) {
     return false;
   }
   if (rule.notCookedDays !== null && candidate.lastCookedOn !== null && daysBetween(candidate.lastCookedOn, date) < rule.notCookedDays) {

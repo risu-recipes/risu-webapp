@@ -32,6 +32,19 @@ const recipe: Translation<typeof en> = {
     export: "Als JSON exportieren",
     delete: "Rezept löschen",
   },
+  addToPlan: {
+    menuRow: "Zum Essensplan hinzufügen",
+    title: "Zum Essensplan hinzufügen",
+    day: "Tag",
+    slot: "Mahlzeit",
+    add: "Zum Plan hinzufügen",
+    added: "Zum Essensplan hinzugefügt",
+    replaces: "Ersetzt „{{title}}“ in diesem Slot.",
+    sharedHint: "Alle in deinem Haushalt sehen es im Plan.",
+    loadFailed: "Der Essensplan konnte nicht geladen werden.",
+    failed: "Das hat nicht geklappt. Versuch es noch einmal.",
+    notShared: "Nur du kannst dieses Rezept sehen. Stell es auf Haushalt, damit es alle sehen können.",
+  },
   cooked: {
     count: "{{count}}× gekocht",
     never: "Noch nicht gekocht",
@@ -42,6 +55,13 @@ const recipe: Translation<typeof en> = {
     failed: "Konnte nicht als gekocht markiert werden.",
     undo: "Rückgängig",
     undoFailed: "Das ließ sich nicht zurücknehmen.",
+    removeFailed: "Der Eintrag ließ sich nicht entfernen.",
+    history: {
+      open: "Koch-Verlauf anzeigen",
+      title: "Koch-Verlauf",
+      you: "Du",
+      remove: "Eintrag vom {{date}} entfernen",
+    },
   },
   by: "von {{name}}",
   community: {
@@ -88,6 +108,7 @@ const recipe: Translation<typeof en> = {
     description: "{{name}} hat es privat gemacht.",
     descriptionDeleted: "{{name}} hat es gelöscht, es kann also nicht zurückkommen. Du kannst es aus deinen gespeicherten Rezepten entfernen.",
     descriptionGone: "Das Konto der Person, der es gehörte, gibt es nicht mehr.",
+    descriptionHidden: "Es ist gerade nicht verfügbar. Es taucht wieder auf, sobald es das ist.",
     titleBy: "{{title}} von {{name}}",
     ask: "{{name}} bitten, es wieder öffentlich zu machen",
     requestSent: "Anfrage gesendet",
@@ -124,6 +145,7 @@ const recipe: Translation<typeof en> = {
   },
   ingredients: {
     servings: "Portionen",
+    factor: "Menge",
   },
   steps: {
     progress: "{{done}} von {{total}} erledigt",

@@ -1,6 +1,6 @@
 import type { PublicUser } from "@risu/shared/user";
 import { deletedUserId } from "@risu/shared/user";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -21,6 +21,8 @@ const mocks = vi.hoisted(() => ({
   reorderCollection: vi.fn(),
   saveCollection: vi.fn(),
   unsaveCollection: vi.fn(),
+  addCollectionRecipe: vi.fn(),
+  library: [] as unknown[],
   createReport: vi.fn(),
   toast: { success: vi.fn(), danger: vi.fn() },
 }));
@@ -40,7 +42,9 @@ vi.mock("../../../api/collections", () => ({
   reorderCollection: mocks.reorderCollection,
   saveCollection: mocks.saveCollection,
   unsaveCollection: mocks.unsaveCollection,
+  addCollectionRecipe: mocks.addCollectionRecipe,
 }));
+vi.mock("../../../hooks/useLibrary", () => ({ useLibrary: () => ({ recipes: mocks.library, stubs: [], isLoading: false, isError: false, retry: vi.fn() }) }));
 
 const soup = makeOverview({ id: "r1", title: "Soup" });
 const stew = makeOverview({ id: "r2", title: "Stew", owner: { id: "u2", username: "leo", displayName: "Leo" }, community: { average: 4.8, count: 31, mine: null } });
@@ -63,7 +67,8 @@ describe("collection page", () => {
     mocks.user = { id: "u1" };
     mocks.getCollection.mockResolvedValue(mine);
     mocks.listCollections.mockResolvedValue([]);
-    for (const fn of [mocks.updateCollection, mocks.deleteCollection, mocks.removeCollectionRecipe, mocks.reorderCollection, mocks.saveCollection, mocks.unsaveCollection]) {
+    mocks.library = [soup, stew, makeOverview({ id: "r3", title: "Pancakes" }), makeOverview({ id: "r4", title: "Waffles" })];
+    for (const fn of [mocks.addCollectionRecipe, mocks.updateCollection, mocks.deleteCollection, mocks.removeCollectionRecipe, mocks.reorderCollection, mocks.saveCollection, mocks.unsaveCollection]) {
       fn.mockResolvedValue(undefined);
     }
   });
@@ -83,13 +88,63 @@ describe("collection page", () => {
     expect(screen.getByText("2 recipes")).toBeTruthy();
     expect(screen.getByText("by Leo")).toBeTruthy();
     expect(screen.getByText("No longer available")).toBeTruthy();
-    expect(screen.getByRole("switch", { name: "Public collection" })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "Private" }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByText("Only you can see it.")).toBeTruthy();
   });
 
-  it("makes it public", async () => {
+  it("makes it public, or shares it with the household", async () => {
     renderPage();
-    await userEvent.click(await screen.findByRole("switch", { name: "Public collection" }));
+    await userEvent.click(await screen.findByRole("radio", { name: "Public" }));
     expect(mocks.updateCollection).toHaveBeenCalledWith("c1", { visibility: "public" });
+    await userEvent.click(await screen.findByRole("radio", { name: "Household" }));
+    expect(mocks.updateCollection).toHaveBeenCalledWith("c1", { visibility: "household" });
+  });
+
+  it("adds several recipes of the library at once, in the order they were ticked, and not the ones already in", async () => {
+    renderPage();
+    await userEvent.click(await screen.findByRole("button", { name: "Add recipes" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getAllByText("Already in this collection")).toHaveLength(2);
+    expect(within(dialog).getByRole("button", { name: "Add 0 recipes" }).hasAttribute("disabled")).toBe(true);
+    await userEvent.click(within(dialog).getByRole("checkbox", { name: /Waffles/ }));
+    await userEvent.click(within(dialog).getByRole("checkbox", { name: /Pancakes/ }));
+    // Recipes the collection holds are ticked and cannot be changed
+    expect(within(dialog).getByRole("checkbox", { name: /Soup/ }).hasAttribute("disabled")).toBe(true);
+    await userEvent.click(within(dialog).getByRole("button", { name: "Add 2 recipes" }));
+    await waitFor(() => expect(mocks.addCollectionRecipe).toHaveBeenCalledTimes(2));
+    expect(mocks.addCollectionRecipe.mock.calls).toEqual([["c1", "r4"], ["c1", "r3"]]);
+    await waitFor(() => expect(mocks.toast.success).toHaveBeenCalledWith("2 recipes added"));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("searches the library in the add sheet, and keeps it open when adding fails", async () => {
+    mocks.addCollectionRecipe.mockRejectedValue(new Error("nope"));
+    renderPage();
+    await userEvent.click(await screen.findByRole("button", { name: "Add recipes" }));
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.type(within(dialog).getByRole("searchbox", { name: "Search your recipes" }), "pan");
+    expect(within(dialog).queryByRole("checkbox", { name: /Waffles/ })).toBeNull();
+    await userEvent.click(within(dialog).getByRole("checkbox", { name: /Pancakes/ }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Add 1 recipe" }));
+    await waitFor(() => expect(mocks.toast.danger).toHaveBeenCalled());
+    expect(screen.getByRole("dialog")).toBeTruthy();
+  });
+
+  it("offers no add button on someone else's collection", async () => {
+    mocks.getCollection.mockResolvedValue(makeCollection({ id: "c1", owner: { id: "u2", username: "leo", displayName: "Leo" }, visibility: "public", recipes: [soup] }));
+    renderPage();
+    await screen.findByText("Collection by Leo");
+    expect(screen.queryByRole("button", { name: "Add recipes" })).toBeNull();
+  });
+
+  it("shows a household collection of a member read-only, without save and report", async () => {
+    mocks.getCollection.mockResolvedValue(makeCollection({ id: "c1", owner: { id: "u2", username: "leo", displayName: "Leo" }, visibility: "household", recipes: [soup] }));
+    renderPage();
+    expect(await screen.findByText("Collection by Leo")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Report" })).toBeNull();
+    expect(screen.queryByRole("radio", { name: "Household" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Add recipes" })).toBeNull();
   });
 
   it("moves a recipe down, sending every entry including the ones the owner cannot open", async () => {
@@ -154,7 +209,7 @@ describe("collection page", () => {
     mocks.getCollection.mockResolvedValue(makeCollection({ id: "c1", owner: { id: "u2", username: "leo", displayName: "Leo" }, visibility: "public", recipes: [soup] }));
     renderPage();
     expect(await screen.findByText("Collection by Leo")).toBeTruthy();
-    expect(screen.queryByRole("switch")).toBeNull();
+    expect(screen.queryByRole("radio", { name: "Private" })).toBeNull();
     expect(screen.queryByRole("button", { name: /Drag to reorder/ })).toBeNull();
     expect(screen.queryByRole("button", { name: "Collection options" })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Save" }));

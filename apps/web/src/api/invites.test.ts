@@ -9,8 +9,8 @@ describe("checkInvite", () => {
   beforeEach(() => vi.clearAllMocks());
 
   it("asks the server about the token", async () => {
-    mocks.request.mockResolvedValue({ valid: true, email: "leo@example.com" });
-    expect(await checkInvite("a/b")).toEqual({ valid: true, email: "leo@example.com" });
+    mocks.request.mockResolvedValue({ valid: true, email: "leo@example.com", invitedBy: "Anna" });
+    expect(await checkInvite("a/b")).toEqual({ valid: true, email: "leo@example.com", invitedBy: "Anna" });
     expect(mocks.request).toHaveBeenCalledWith("/invites/a%2Fb");
   });
 });

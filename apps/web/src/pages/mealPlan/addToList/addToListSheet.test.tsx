@@ -42,6 +42,14 @@ describe("add to shopping list sheet", () => {
     expect(within(rows[1]).getByText("Wed 16 · Lunch")).toBeTruthy();
   });
 
+  it("shows no servings stepper for a recipe that does not say what it makes", async () => {
+    mocks.api.getMealPlan.mockResolvedValue(makeView([makeEntry({ id: "e9", date: "2026-12-15", title: "Stew", recipeId: "r9", recipe: { title: "Stew", totalTime: 0, difficulty: 0, servings: 0, hasCover: false, imageVersion: 0, categoryIds: [] } })]));
+    renderSheet();
+    const rows = within(await screen.findByRole("list", { name: "Planned recipes" })).getAllByRole("listitem");
+    expect(within(rows[0]).getByText("Amounts as written")).toBeTruthy();
+    expect(within(rows[0]).queryByRole("textbox")).toBeNull();
+  });
+
   it("adds the range with the servings that were changed and shows what was added and left out", async () => {
     renderSheet();
     await screen.findByRole("list", { name: "Planned recipes" });

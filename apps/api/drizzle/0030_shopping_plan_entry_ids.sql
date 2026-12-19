@@ -1,0 +1,1 @@
+ALTER TABLE `shopping_list_recipes` ADD `plan_entry_ids` text DEFAULT '[]' NOT NULL;

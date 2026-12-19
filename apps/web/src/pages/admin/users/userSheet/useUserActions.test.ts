@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   createResetLink: vi.fn(),
   logOutUserEverywhere: vi.fn(),
   markEmailVerified: vi.fn(),
+  turnOffUserTwoFactor: vi.fn(),
   toast: { success: vi.fn(), danger: vi.fn() },
 }));
 
@@ -23,6 +24,7 @@ vi.mock("../../../../api/admin", () => ({
   createResetLink: mocks.createResetLink,
   logOutUserEverywhere: mocks.logOutUserEverywhere,
   markEmailVerified: mocks.markEmailVerified,
+  turnOffUserTwoFactor: mocks.turnOffUserTwoFactor,
 }));
 vi.mock("@heroui/react", () => ({ toast: mocks.toast }));
 
@@ -33,6 +35,7 @@ const user: AdminUser = {
   username: "leo",
   displayName: null,
   emailVerified: true,
+  twoFactorEnabled: true,
   role: "user",
   banned: false,
   banReason: null,
@@ -48,10 +51,22 @@ describe("useUserActions", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.spyOn(console, "error").mockImplementation(() => {});
-    for (const mock of [mocks.setUserRole, mocks.banUser, mocks.unbanUser, mocks.deleteUser, mocks.logOutUserEverywhere, mocks.markEmailVerified]) mock.mockResolvedValue({});
+    for (const mock of [mocks.setUserRole, mocks.banUser, mocks.unbanUser, mocks.deleteUser, mocks.logOutUserEverywhere, mocks.markEmailVerified, mocks.turnOffUserTwoFactor]) mock.mockResolvedValue({});
   });
 
   const setup = () => renderHook(() => useUserActions(user, { onChanged, onDeleted }));
+
+  it("turns off two-factor authentication, reloads the list and tells a failure", async () => {
+    const { result } = setup();
+    await act(() => result.current.turnOffTwoFactor());
+    expect(mocks.turnOffUserTwoFactor).toHaveBeenCalledWith("u1");
+    expect(onChanged).toHaveBeenCalledTimes(1);
+    expect(mocks.toast.success).toHaveBeenCalledWith("Two-factor authentication turned off");
+    mocks.turnOffUserTwoFactor.mockRejectedValue(new ApiRequestError(403, "own_account", "no"));
+    await act(() => result.current.turnOffTwoFactor());
+    expect(onChanged).toHaveBeenCalledTimes(1);
+    expect(mocks.toast.danger).toHaveBeenCalled();
+  });
 
   it("marks the email as confirmed and reloads the list", async () => {
     const { result } = setup();

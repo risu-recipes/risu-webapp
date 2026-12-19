@@ -387,6 +387,9 @@ describe("GET /api/v1/recipes", () => {
     expect(await order("newest")).toEqual([middle.id, quick.id, slow.id]);
     expect(await order("title")).toEqual([middle.id, slow.id, quick.id]);
     expect(await order("totalTime")).toEqual([quick.id, middle.id, slow.id]);
+    // Recipes without any time are unknown, not the quickest: they come last
+    const unset = await create(alice, { title: "Zucchini" });
+    expect(await order("totalTime")).toEqual([quick.id, middle.id, slow.id, unset.id]);
   });
 
   it("pages", async () => {

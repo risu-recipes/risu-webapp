@@ -9,7 +9,7 @@ test("an invited person registers through the link and lands signed in", async (
   await api.dispose();
 
   await page.goto(link);
-  await expect(page.getByRole("heading", { name: /You are invited to/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Ada invited you to/ })).toBeVisible();
   // The invite is for one address
   await expect(page.getByLabel("Email")).toHaveValue("leo@example.com");
   await expect(page.getByLabel("Email")).not.toBeEditable();

@@ -16,5 +16,5 @@ export function useInvite(token: string | null) {
   if (token) {
     check = isLoading ? "loading" : data?.valid && error === undefined ? "valid" : "invalid";
   }
-  return { check, email: data?.email ?? null };
+  return { check, email: data?.email ?? null, invitedBy: data?.invitedBy ?? null };
 }

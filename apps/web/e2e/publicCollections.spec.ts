@@ -66,7 +66,7 @@ test("collect recipes, make the collection public, and find and save it from Dis
     });
 
     await test.step("making it public is saved", async () => {
-      await page.getByText("Public collection", { exact: true }).click();
+      await page.getByRole("radio", { name: "Public", exact: true }).click();
       await expect.poll(async () => {
         const { items } = (await (await api.get("/api/v1/collections")).json()) as { items: { name: string; visibility: string }[] };
         return items.find((item) => item.name === "Autumn favourites")?.visibility;

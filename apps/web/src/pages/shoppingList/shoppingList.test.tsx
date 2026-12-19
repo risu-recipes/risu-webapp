@@ -67,6 +67,8 @@ function setState(list: ShoppingListData | null) {
     removeRecipe: vi.fn().mockResolvedValue({ recipes: [group("g1", "Cake", [])], items: [] }),
     removeItem: vi.fn().mockResolvedValue({ recipes: [], items: [item("m1", "Milk")] }),
     clearChecked: vi.fn().mockResolvedValue({ recipes: [], items: [item("b", "Sugar")] }),
+    clearAll: vi.fn().mockResolvedValue({ recipes: [group("g1", "Cake", [])], items: [item("m1", "Milk")] }),
+    editItem: vi.fn().mockResolvedValue(true),
     restore: vi.fn().mockResolvedValue(true),
   };
 }
@@ -111,6 +113,53 @@ describe("shopping list page", () => {
     expect(screen.getByText("In the cart (1)")).toBeTruthy();
   });
 
+  it("edits a manual item in place with the text it was added with", async () => {
+    renderPage();
+    await userEvent.click(screen.getByRole("button", { name: "Edit Milk" }));
+    const field = screen.getByRole("textbox", { name: "Change Milk" });
+    expect((field as HTMLInputElement).value).toBe("2 l Milk");
+    await userEvent.clear(field);
+    await userEvent.type(field, "3 l oat milk");
+    await userEvent.click(screen.getByRole("button", { name: "Save item" }));
+    expect(mocks.state.editItem).toHaveBeenCalledWith("m1", { name: "oat milk", amount: 3, unit: "l" });
+    expect(screen.queryByRole("textbox", { name: "Change Milk" })).toBeNull();
+  });
+
+  it("closes the edit without saving when nothing changed or it is cancelled", async () => {
+    renderPage();
+    await userEvent.click(screen.getByRole("button", { name: "Edit Milk" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save item" }));
+    expect(mocks.state.editItem).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "Edit Milk" }));
+    await userEvent.type(screen.getByRole("textbox", { name: "Change Milk" }), "x");
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(mocks.state.editItem).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Edit Milk" })).toBeTruthy();
+  });
+
+  it("keeps the edit open when saving failed", async () => {
+    (mocks.state.editItem as ReturnType<typeof vi.fn>).mockResolvedValue(false);
+    renderPage();
+    await userEvent.click(screen.getByRole("button", { name: "Edit Milk" }));
+    await userEvent.type(screen.getByRole("textbox", { name: "Change Milk" }), "x");
+    await userEvent.click(screen.getByRole("button", { name: "Save item" }));
+    expect(screen.getByRole("textbox", { name: "Change Milk" })).toBeTruthy();
+  });
+
+  it("clears the whole list from the menu and offers to undo it", async () => {
+    renderPage();
+    await userEvent.click(screen.getByRole("button", { name: "List options" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Clear list" }));
+    expect(mocks.state.clearAll).toHaveBeenCalled();
+    await vi.waitFor(() => expect(mocks.toast).toHaveBeenCalledWith("Cleared the shopping list", expect.anything()));
+  });
+
+  it("has no list menu when the list is empty", () => {
+    setState(makeList({ recipes: [], manual: [] }));
+    renderPage();
+    expect(screen.queryByRole("button", { name: "List options" })).toBeNull();
+  });
+
   it("names the household list", () => {
     setState(makeList({ household: { id: "h", name: "Home" } }));
     renderPage();
@@ -153,6 +202,20 @@ describe("shopping list page", () => {
     renderPage();
     const cake = screen.getByRole("link", { name: "Cake" }).closest(".list-card") as HTMLElement;
     expect(within(cake).getByText("servings")).toBeTruthy();
+  });
+
+  it("shows a factor (x1, x2) for a recipe that does not say what it makes", async () => {
+    const list = makeList();
+    list.recipes[0] = { ...list.recipes[0]!, amountMultiplier: 1, amountsTo: { amount: 0, unit: "" } };
+    setState(list);
+    renderPage();
+    const cake = screen.getByRole("link", { name: "Cake" }).closest(".list-card") as HTMLElement;
+    expect(within(cake).getByText("×")).toBeTruthy();
+    expect((within(cake).getByRole("textbox", { name: "Amount of Cake" }) as HTMLInputElement).value).toBe("1");
+    await userEvent.click(within(cake).getByRole("button", { name: /Increase/ }));
+    expect(mocks.state.setServings).toHaveBeenCalledWith("g1", 1.5);
+    await userEvent.click(within(cake).getByRole("button", { name: /Decrease/ }));
+    expect(mocks.state.setServings).toHaveBeenCalledWith("g1", 0.5);
   });
 
   it("puts the servings on a line of their own under the recipe title", () => {

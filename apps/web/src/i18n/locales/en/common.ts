@@ -19,6 +19,7 @@ const common = {
     delete: "Delete",
     logIn: "Log in",
     reload: "Reload",
+    save: "Save",
     tryAgain: "Try again",
   },
   nav: {

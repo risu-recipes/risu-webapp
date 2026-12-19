@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { getDefaultRecipe } from "../../models/recipe";
 import { getExampleRecipeJson } from "./exampleRecipe";
 import { describeJsonError, formatSchemaError, parseRecipe, parseRecipeJson, recipeSchema } from "./recipeSchema";
 
@@ -44,6 +45,14 @@ describe("parseRecipe", () => {
     expect(result.recipe.prepTime).toBe(0);
     expect(result.recipe.visibility).toBe("private");
     expect(result.recipe.ingredientCategories).toHaveLength(1);
+  });
+
+  it("leaves what an import makes at nothing unless it says, while a new recipe starts at four", () => {
+    const silent = parseRecipe({ title: "Soup" });
+    const named = parseRecipe({ title: "Soup", amountsTo: { amount: 6, unit: "cups" } });
+    expect(silent.success && silent.recipe.amountsTo).toEqual({ amount: 0, unit: "" });
+    expect(named.success && named.recipe.amountsTo).toEqual({ amount: 6, unit: "cups" });
+    expect(getDefaultRecipe().amountsTo).toEqual({ amount: 4, unit: "" });
   });
 
   it("keeps a language the import names and drops an invalid one", () => {
@@ -163,7 +172,7 @@ describe("parseRecipe", () => {
     [
       "a step without text",
       exampleWith((r) => delete r.stepCategories[0].steps[1].text),
-      "stepCategories › 0 › steps › 1 › text",
+      "Step 2 has no text",
     ],
     ["categories that are not an array", { title: "x", categories: 3 }, "categories"],
   ])("rejects %s", (_name, value, expected) => {
@@ -196,6 +205,18 @@ describe("formatSchemaError", () => {
       ],
     });
     expect(formatSchemaError(error)).toMatch(/^ingredientCategories › 1 › ingredients › 0 › amount: /);
+  });
+
+  it("says a missing step text or ingredient name in words, counting over all groups", () => {
+    const steps = { title: "Soup", stepCategories: [{ steps: [{ text: "Boil" }] }, { steps: [{ text: "Stir" }, { ingredientRefs: [] }] }] };
+    expect(parseRecipe(steps)).toEqual({ success: false, error: "Step 3 has no text" });
+    const ingredients = { title: "Soup", ingredientCategories: [{ ingredients: [{ name: "Salt" }, { name: "Oil" }] }, { ingredients: [{ amount: 1 }] }] };
+    expect(parseRecipe(ingredients)).toEqual({ success: false, error: "Ingredient 3 has no name" });
+    expect(formatSchemaError(errorOf(steps))).toBe("Step 2 has no text");
+  });
+
+  it("leaves other problems with their path", () => {
+    expect(parseRecipe({ title: "Soup", stepCategories: [{ steps: [{ text: 5 }] }] })).toMatchObject({ success: false, error: expect.stringMatching(/^stepCategories › 0 › steps › 0 › text: /) });
   });
 
   it("shows the message alone for a problem at the root", () => {

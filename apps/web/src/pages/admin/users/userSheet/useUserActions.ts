@@ -3,7 +3,7 @@ import type { UserRole } from "@risu/shared/user";
 import type { BanDuration } from "../../../../utils/admin/banDuration";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { banUser, createResetLink, deleteUser, logOutUserEverywhere, markEmailVerified, setUserRole, unbanUser } from "../../../../api/admin";
+import { banUser, createResetLink, deleteUser, logOutUserEverywhere, markEmailVerified, setUserRole, turnOffUserTwoFactor, unbanUser } from "../../../../api/admin";
 import { useToastAction } from "../../../../hooks/useToastAction";
 import { banExpiresAt } from "../../../../utils/admin/banDuration";
 import { shownName } from "../../../../utils/shownName";
@@ -31,6 +31,7 @@ export function useUserActions(user: AdminUser, { onChanged, onDeleted }: { onCh
       change(() => banUser(user.id, { reason: reason.trim() || undefined, expiresAt: banExpiresAt(duration) }), t("sheet.suspended", { name })),
     unban: () => change(() => unbanUser(user.id), t("sheet.unbanned")),
     markEmailVerified: () => change(() => markEmailVerified(user.id), t("sheet.emailMarkedVerified")),
+    turnOffTwoFactor: () => change(() => turnOffUserTwoFactor(user.id), t("sheet.twoFactorTurnedOff")),
     logOutEverywhere: () => run(() => logOutUserEverywhere(user.id), { success: t("sheet.loggedOutEverywhere", { name }), failure }),
     makeResetLink: async () => {
       let link: ResetLink | null = null;

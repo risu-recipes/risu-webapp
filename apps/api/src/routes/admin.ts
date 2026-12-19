@@ -2,7 +2,7 @@ import type { AppContext } from "../context";
 import type { AppEnv } from "../lib/auth/types";
 import { Hono } from "hono";
 import { getOverview, getSettings, patchSettings, postTestEmail } from "../controllers/adminController";
-import { deleteUser, getUsers, postBan, postResetLink, postRevokeSessions, postUnban, postVerifyEmail, putRole } from "../controllers/adminUsersController";
+import { deleteUser, getUsers, postBan, postResetLink, postRevokeSessions, postTurnOffTwoFactor, postUnban, postVerifyEmail, putRole } from "../controllers/adminUsersController";
 import { getBackupFile, getBackups, postBackup, removeBackup } from "../controllers/backupsController";
 import { getAdminCategories, patchCategory, postCategory, removeCategory } from "../controllers/categoriesController";
 import { deleteInvite, getInvites, postInvite } from "../controllers/invitesController";
@@ -32,6 +32,7 @@ export function adminRoutes(ctx: AppContext) {
     .post("/users/:id/reset-link", postResetLink(ctx))
     .post("/users/:id/revoke-sessions", postRevokeSessions(ctx))
     .post("/users/:id/verify-email", postVerifyEmail(ctx))
+    .post("/users/:id/turn-off-two-factor", postTurnOffTwoFactor(ctx))
     .delete("/users/:id", deleteUser(ctx))
     .get("/categories", getAdminCategories(ctx))
     .post("/categories", postCategory(ctx))

@@ -13,6 +13,7 @@ import { useUnitSystem } from "../../hooks/useUnitSystem";
 import { isValidMultiplier } from "../../utils/recipeUtils/ingredientAmount";
 import { AddItemForm } from "./addItemForm/addItemForm";
 import { CheckedSection } from "./checkedSection/checkedSection";
+import { ListMenu } from "./listMenu/listMenu";
 import { ManualSection } from "./manualSection/manualSection";
 import { MergedSection } from "./mergedSection/mergedSection";
 import { ShoppingGroup } from "./shoppingGroup/shoppingGroup";
@@ -41,7 +42,10 @@ export const ShoppingList: FC = () => {
 
   return (
     <Content>
-      <h1 className="page-title px-1">{list?.household ? t("householdTitle", { name: list.household.name }) : t("title")}</h1>
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="page-title px-1">{list?.household ? t("householdTitle", { name: list.household.name }) : t("title")}</h1>
+        {user && !isLoading && !isEmpty && <ListMenu onClear={() => void undoable(state.clearAll(), t("clearedAll"))} />}
+      </div>
 
       {isLoading ? (
         <ShoppingLoading />
@@ -71,6 +75,7 @@ export const ShoppingList: FC = () => {
             <ManualSection
               lines={sections.manual}
               onToggle={(ids, checked) => void state.toggleItems(ids, checked)}
+              onEdit={(line, item) => state.editItem(line.itemIds[0], item)}
               onDelete={(line) => void undoable(state.removeItem(line.itemIds[0]), t("removed", { title: line.name }))}
             />
           )}

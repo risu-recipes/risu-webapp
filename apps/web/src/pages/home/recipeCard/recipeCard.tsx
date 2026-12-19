@@ -20,9 +20,11 @@ interface RecipeCardProps {
   labels: Label[];
   /** Whose recipes are not named; the card says "by <name>" for everyone else's. */
   viewerId?: string;
+  /** Leaves out "by <name>", e.g. on a profile where everything is by the same person. */
+  hideOwner?: boolean;
 }
 
-export const RecipeCard: FC<RecipeCardProps> = ({ recipe, labels, viewerId }) => {
+export const RecipeCard: FC<RecipeCardProps> = ({ recipe, labels, viewerId, hideOwner }) => {
   const { t } = useTranslation(["home", "common"]);
   const meta = formatRecipeMeta(recipe);
   const ownerPath = profilePath(recipe.owner);
@@ -32,7 +34,7 @@ export const RecipeCard: FC<RecipeCardProps> = ({ recipe, labels, viewerId }) =>
   // Level, then whatever applies: owner, labels, rating, not public
   const metaParts = [
     meta.level && { key: "level", node: <span>{meta.level}</span> },
-    recipe.owner.id !== viewerId && {
+    recipe.owner.id !== viewerId && !hideOwner && {
       key: "owner",
       // Beside the card's link, not inside it: a link cannot hold another link
       node: ownerPath ? <Link to={ownerPath} className="truncate">{byOwner}</Link> : <span className="truncate">{byOwner}</span>,
@@ -42,7 +44,8 @@ export const RecipeCard: FC<RecipeCardProps> = ({ recipe, labels, viewerId }) =>
       node: <LabelBadge iconOnly label={label} />,
     })),
     rating && { key: "rating", node: <span className="text-accent-ink">{rating}</span> },
-    recipe.owner.id === viewerId && recipe.visibility !== "public" && {
+    // Yours: anything not public. Someone else's: the household ones of your household, so they are not taken for public
+    recipe.visibility !== "public" && (recipe.owner.id === viewerId || recipe.visibility === "household") && {
       key: "visibility",
       node: <VisibilityBadge iconOnly visibility={recipe.visibility} />,
     },

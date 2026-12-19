@@ -7,7 +7,7 @@ const mocks = vi.hoisted(() => ({
   useAuth: vi.fn(),
   listLibrary: vi.fn(),
   listAllRecipes: vi.fn(),
-  live: { recipes: 0, household: 0 },
+  live: { recipes: 0, membership: 0 },
 }));
 
 vi.mock("../contexts/authContext", () => ({ useAuth: mocks.useAuth }));
@@ -27,7 +27,7 @@ describe("useLibrary", () => {
     vi.clearAllMocks();
     vi.spyOn(console, "error").mockImplementation(() => {});
     mocks.live.recipes = 0;
-    mocks.live.household = 0;
+    mocks.live.membership = 0;
     mocks.useAuth.mockReturnValue(auth("u1"));
     mocks.listLibrary.mockResolvedValue({ recipes: [summary], stubs: [stub] });
     mocks.listAllRecipes.mockResolvedValue([summary]);
@@ -70,7 +70,7 @@ describe("useLibrary", () => {
   it("reloads when the viewer joined or left a household", async () => {
     const { rerender } = renderHook(() => useLibrary());
     await waitFor(() => expect(mocks.listLibrary).toHaveBeenCalledTimes(1));
-    mocks.live.household = 1;
+    mocks.live.membership = 1;
     rerender();
     await waitFor(() => expect(mocks.listLibrary).toHaveBeenCalledTimes(2));
   });

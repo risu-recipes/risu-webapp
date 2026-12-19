@@ -10,7 +10,7 @@ interface CollectionChoiceProps {
 
 /** One collection of the sheet: ticked when it holds the recipe. */
 export const CollectionChoice: FC<CollectionChoiceProps> = ({ collection, onToggle }) => {
-  const { t } = useTranslation("community");
+  const { t } = useTranslation(["community", "common"]);
   return (
     <Checkbox className="checkbox--option" isSelected={collection.contains} onChange={onToggle}>
       <Checkbox.Content>
@@ -20,7 +20,7 @@ export const CollectionChoice: FC<CollectionChoiceProps> = ({ collection, onTogg
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="row-title">{collection.name}</span>
           <span className="hint">
-            {t("card.recipeCount", { count: collection.recipeCount })} · {t(collection.visibility === "public" ? "card.public" : "card.private")}
+            {t("community:card.recipeCount", { count: collection.recipeCount })} · {t(`common:visibility.${collection.visibility}`)}
           </span>
         </span>
       </Checkbox.Content>

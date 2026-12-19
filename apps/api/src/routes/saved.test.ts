@@ -300,6 +300,24 @@ describe("GET /api/v1/saved", () => {
     expect(items).toEqual([expect.objectContaining({ recipeId: recipe.id, available: false, owner: expect.objectContaining({ id: owner.id }) })]);
   });
 
+  it("says whether asking the owner to make it public can change anything", async () => {
+    const { owner, fan } = await setup();
+    const open = await createRecipe(owner, "Open");
+    const hidden = await createRecipe(owner, "Hidden");
+    const gone = await createRecipe(owner, "Gone");
+    for (const recipe of [open, hidden, gone]) {
+      await call(fan, `/recipes/${recipe.id}/save`, "PUT");
+    }
+    await setVisibility(owner, hidden, "private");
+    await call(owner, `/recipes/${gone.id}`, "DELETE");
+    const askable = async () => Object.fromEntries(((await jsonOf(await call(fan, "/saved"))).items as SavedRecipe[]).map((item) => [item.title, item.askable]));
+    expect(await askable()).toEqual({ Open: false, Hidden: true, Gone: false });
+    // Public again but hidden while the owner is suspended: a request would ask for what is already done
+    await setVisibility(owner, hidden, "public");
+    test.ctx.db.update(userTable).set({ banned: true }).where(eq(userTable.id, owner.id)).run();
+    expect(await askable()).toMatchObject({ Hidden: false });
+  });
+
   it("takes as many queries for many entries as for one", async () => {
     const { owner, fan } = await setup();
     const queriesFor = async () => {
@@ -531,14 +549,21 @@ describe("copying", () => {
     expect((await call(fan, "/recipes/nope/copy", "POST")).status).toBe(404);
   });
 
-  it("is refused for a household recipe of a member", async () => {
-    const { owner, fan } = await setup();
+  it("works for a household recipe of a member, and for nobody outside the household", async () => {
+    const { owner, fan, other } = await setup();
     await call(owner, "/household", "POST", { name: "Home" });
     const invite = (await jsonOf(await call(owner, "/household/invites", "POST", { userId: fan.id }))).invite;
     await call(fan, `/household/invites/${invite.id}/accept`, "POST", { confirm: true });
     const household = await createRecipe(owner, "Household", "household");
     const response = await call(fan, `/recipes/${household.id}/copy`, "POST");
-    expect(response.status).toBe(403);
+    expect(response.status).toBe(201);
+    const copy = (await jsonOf(response)) as Recipe;
+    expect(copy).toMatchObject({ title: "Household", visibility: "private", owner: { id: fan.id }, basedOn: { recipeId: household.id, ownerId: owner.id } });
+    expect((await call(owner, `/recipes/${copy.id}`)).status).toBe(404);
+    // Not in the household: the recipe does not exist for them
+    expect((await call(other, `/recipes/${household.id}/copy`, "POST")).status).toBe(404);
+    // Saving stays for public recipes
+    expect((await call(fan, `/recipes/${household.id}/save`, "PUT")).status).toBe(400);
   });
 
   it("needs an account that is not banned", async () => {

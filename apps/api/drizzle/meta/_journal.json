@@ -211,6 +211,13 @@
       "when": 1797656040734,
       "tag": "0029_meal_plan_show_past_days",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "6",
+      "when": 1797700641557,
+      "tag": "0030_shopping_plan_entry_ids",
+      "breakpoints": true
     }
   ]
 }

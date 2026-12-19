@@ -24,7 +24,7 @@ function toItem(row: ShoppingListItemRow): ShoppingItem {
 }
 
 function toGroup(row: ShoppingListRecipeRow, items: ShoppingListItemRow[]): ShoppingRecipeGroup {
-  const { listId: _listId, addedAt, ...group } = row;
+  const { listId: _listId, addedAt, planEntryIds: _planEntryIds, ...group } = row;
   return { ...group, addedAt: addedAt.toISOString(), items: items.filter((item) => item.listRecipeId === row.id).map(toItem) };
 }
 
@@ -40,6 +40,12 @@ export function readList(db: Tx, listId: string): ShoppingList {
     recipes: groups.map((group) => toGroup(group, items)),
     manual: items.filter((item) => item.listRecipeId === null).map(toItem),
   };
+}
+
+/** The meal plan entries already counted on the list, by recipe */
+export function countedEntryIds(ctx: Ctx, userId: string): Map<string, Set<string>> {
+  const groups = ctx.db.select().from(shoppingListRecipes).where(eq(shoppingListRecipes.listId, activeListFor(ctx, userId).id)).all();
+  return new Map(groups.flatMap((group) => (group.recipeId ? [[group.recipeId, new Set(group.planEntryIds)] as const] : [])));
 }
 
 export function getShoppingList(ctx: Ctx, userId: string): ShoppingList {
@@ -99,12 +105,12 @@ export function buyableIngredients(recipe: Pick<RecipeRow, "ingredientCategories
 }
 
 /** Adds the recipe as one group, replacing the group the same recipe already has on the list */
-function putRecipeGroup(tx: Tx, listId: string, recipe: RecipeRow, amountMultiplier: number): void {
+function putRecipeGroup(tx: Tx, listId: string, recipe: RecipeRow, amountMultiplier: number, planEntryIds: string[] = []): void {
   const ingredients = buyableIngredients(recipe);
   tx.delete(shoppingListRecipes).where(and(eq(shoppingListRecipes.listId, listId), eq(shoppingListRecipes.recipeId, recipe.id))).run();
   const group = tx
     .insert(shoppingListRecipes)
-    .values({ listId, recipeId: recipe.id, recipeTitle: recipe.title, amountMultiplier, amountsTo: recipe.amountsTo, position: nextPosition(tx, shoppingListRecipes, listId) })
+    .values({ listId, recipeId: recipe.id, recipeTitle: recipe.title, amountMultiplier, amountsTo: recipe.amountsTo, planEntryIds, position: nextPosition(tx, shoppingListRecipes, listId) })
     .returning()
     .get();
   if (ingredients.length > 0) {
@@ -137,11 +143,12 @@ export function addRecipe(ctx: Ctx, userId: string, input: z.output<typeof addRe
  * Adds the servings to the group the recipe already has: its multiplier grows and the items that scale are
  * unticked, as more of them is needed now. False when the recipe is not on the list yet.
  */
-function growRecipeGroup(tx: Tx, listId: string, recipe: RecipeRow, amountMultiplier: number): boolean {
+function growRecipeGroup(tx: Tx, listId: string, recipe: RecipeRow, amountMultiplier: number, planEntryIds: string[]): boolean {
   const group = tx.select().from(shoppingListRecipes).where(and(eq(shoppingListRecipes.listId, listId), eq(shoppingListRecipes.recipeId, recipe.id))).get();
   if (!group) {
     return false;
   }
+  tx.update(shoppingListRecipes).set({ planEntryIds: [...new Set([...group.planEntryIds, ...planEntryIds])] }).where(eq(shoppingListRecipes.id, group.id)).run();
   // Without servings nothing scales, so a second range has nothing to add
   if (group.amountsTo.amount > 0) {
     tx.update(shoppingListRecipes).set({ amountMultiplier: Math.min(maxMultiplier, group.amountMultiplier + amountMultiplier) }).where(eq(shoppingListRecipes.id, group.id)).run();
@@ -154,11 +161,11 @@ function growRecipeGroup(tx: Tx, listId: string, recipe: RecipeRow, amountMultip
  * Several recipes in one change (one version, one live event); the caller has checked that the user may read
  * them. A recipe already on the list is replaced, or with `merge` gets the new servings added to it.
  */
-export function addRecipes(ctx: Ctx, userId: string, items: { recipe: RecipeRow; amountMultiplier: number }[], options: { merge?: boolean } = {}): ShoppingList {
+export function addRecipes(ctx: Ctx, userId: string, items: { recipe: RecipeRow; amountMultiplier: number; planEntryIds?: string[] }[], options: { merge?: boolean } = {}): ShoppingList {
   return change(ctx, userId, (tx, listId) => {
     for (const item of items) {
-      if (!(options.merge && growRecipeGroup(tx, listId, item.recipe, item.amountMultiplier))) {
-        putRecipeGroup(tx, listId, item.recipe, item.amountMultiplier);
+      if (!(options.merge && growRecipeGroup(tx, listId, item.recipe, item.amountMultiplier, item.planEntryIds ?? []))) {
+        putRecipeGroup(tx, listId, item.recipe, item.amountMultiplier, item.planEntryIds);
       }
     }
   }).list;

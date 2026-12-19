@@ -38,9 +38,15 @@ export const UnavailableRecipe: FC<UnavailableRecipeProps> = ({ id }) => {
   }
   const name = ownerName(entry.owner.id, entry.owner.displayName);
   const isDeleted = Boolean(entry.deletedAt);
-  // Nobody to ask once the account is gone, and nothing to ask for once the recipe is
-  const canAsk = !isDeleted && entry.owner.id !== deletedUserId;
-  const description = isDeleted ? t("unavailable.descriptionDeleted", { name }) : canAsk ? t("unavailable.description", { name }) : t("unavailable.descriptionGone");
+  // The API knows when asking is pointless: the account or the recipe is gone, or it is only hidden for now (owner suspended)
+  const canAsk = entry.askable;
+  const description = isDeleted
+    ? t("unavailable.descriptionDeleted", { name })
+    : canAsk
+      ? t("unavailable.description", { name })
+      : entry.owner.id === deletedUserId
+        ? t("unavailable.descriptionGone")
+        : t("unavailable.descriptionHidden");
 
   return (
     <SubPage title={t("unavailable.pageTitle")} backTo="/">

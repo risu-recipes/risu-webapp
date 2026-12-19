@@ -20,8 +20,10 @@ export interface LiveState {
   collections: number;
   categories: number;
   labels: number;
-  /** Membership or settings of the household changed; the connection is opened again for the new topics */
+  /** Settings, roles or members of the household changed: it and the plan load again */
   household: number;
+  /** The viewer joined or left a household; the connection is opened again for the new topics */
+  membership: number;
   /** The invites this user received changed */
   householdInvites: number;
   mealPlan: number;
@@ -35,7 +37,7 @@ export interface LiveState {
   deletedRecipeIds: string[] | null;
 }
 
-const initialState: LiveState = { recipes: 0, collections: 0, categories: 0, labels: 0, household: 0, householdInvites: 0, mealPlan: 0, shoppingListVersion: 0, notifications: 0, unreadNotifications: null, deletedRecipeIds: null };
+const initialState: LiveState = { recipes: 0, collections: 0, categories: 0, labels: 0, household: 0, membership: 0, householdInvites: 0, mealPlan: 0, shoppingListVersion: 0, notifications: 0, unreadNotifications: null, deletedRecipeIds: null };
 
 const LiveContext = createContext<LiveState>(initialState);
 
@@ -55,8 +57,10 @@ export function applyChange(state: LiveState, { resource, id, version, unread, d
     case liveResources.labels:
       return { ...state, labels: state.labels + 1 };
     case householdResources.household:
+      return { ...state, household: state.household + 1, mealPlan: state.mealPlan + 1 };
+    case householdResources.membership:
       // A new household has another list, whose versions are not comparable with the old one's
-      return { ...state, household: state.household + 1, shoppingListVersion: 0 };
+      return { ...state, household: state.household + 1, mealPlan: state.mealPlan + 1, membership: state.membership + 1, shoppingListVersion: 0 };
     case householdResources.invites:
       return { ...state, householdInvites: state.householdInvites + 1 };
     case mealPlanResource:
@@ -74,7 +78,7 @@ export function applyChange(state: LiveState, { resource, id, version, unread, d
  * The state with every counter raised by `hellos`, the number of connections so far, so every hook keyed on
  * one loads again. Changes sent while no connection listened are lost: after a reconnect those of the time
  * it was down, on the first connection those between the first loads and the moment it started to listen.
- * `household` goes up from the second connection on only: it also makes the shopping list start over with
+ * `membership` goes up from the second connection on only: it also makes the shopping list start over with
  * nothing on screen, and the first connection was opened for the household the first loads used.
  */
 export function withResyncs(state: LiveState, hellos: number): LiveState {
@@ -82,7 +86,7 @@ export function withResyncs(state: LiveState, hellos: number): LiveState {
   const next: Record<string, unknown> = { ...state };
   for (const [key, start] of Object.entries(initialState)) {
     if (typeof start !== "number") continue;
-    const raise = key === "household" ? hellos - 1 : hellos;
+    const raise = key === "membership" ? hellos - 1 : hellos;
     next[key] = (next[key] as number) + raise;
   }
   return next as unknown as LiveState;
@@ -97,7 +101,7 @@ export const LiveProvider: FC<PropsWithChildren> = ({ children }) => {
   const onChanged = useCallback(
     (event: LiveEventOf<"changed">) => {
       setState((current) => applyChange(current, event.payload));
-      if (event.payload.resource === householdResources.household) void refresh();
+      if (event.payload.resource === householdResources.membership) void refresh();
     },
     [refresh]
   );
@@ -110,9 +114,9 @@ export const LiveProvider: FC<PropsWithChildren> = ({ children }) => {
       setState((current) => ({ ...current, unreadNotifications: null }));
     }
   }, []);
-  // The topics of a connection are chosen when it opens, so a new household needs a new connection
+  // The topics of a connection are chosen when it opens, so joining or leaving a household needs a new connection
   // A refused stream is often an ended session (logged out everywhere, suspended), which the auth context checks
-  useLiveEvents({ changed: onChanged, hello: onHello }, { enabled: userLoggedIn, connection: state.household, onGiveUp: reportSessionRejected });
+  useLiveEvents({ changed: onChanged, hello: onHello }, { enabled: userLoggedIn, connection: state.membership, onGiveUp: reportSessionRejected });
   // Loaded once here for every badge, at sign-in and after a reconnect; events carry the count otherwise
   const isUnreadUnknown = userLoggedIn && state.unreadNotifications === null;
   useEffect(() => {

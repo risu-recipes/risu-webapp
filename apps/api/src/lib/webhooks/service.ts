@@ -8,12 +8,13 @@ import { webhookHeaders } from "@risu/shared/webhook";
 import { and, asc, eq, inArray, lte, ne } from "drizzle-orm";
 import { user as userTable, webhookDeliveries, webhooks } from "../../db/schema";
 import { isBanned } from "../auth/permissions";
+import { notify } from "../notifications/notify";
 import { createPinnedFetch } from "./pinnedFetch";
 import { signPayload } from "./signature";
 import { checkTarget, resolveHost, TargetError } from "./targets";
 import { deliveriesKept, findWebhook, toDelivery } from "./webhooks";
 
-type Ctx = Pick<AppContext, "db" | "config" | "log">;
+type Ctx = Pick<AppContext, "db" | "config" | "live" | "mailer" | "log">;
 
 /** Seconds to wait after the first, second, ... failed attempt; one more attempt follows each */
 export const retryDelaysSeconds = [10, 60, 300, 1800];
@@ -127,13 +128,13 @@ export function createWebhookService(ctx: Ctx, deps: WebhookServiceDeps = {}) {
   }
 
   /** Runs one attempt of a delivery and records the outcome; `once` (the test button) never retries or counts towards the pause */
-  async function run(delivery: WebhookDeliveryRow, once = false): Promise<WebhookDeliveryRow> {
-    const hook = db.select().from(webhooks).where(eq(webhooks.id, delivery.webhookId)).get();
+  async function run(delivery: WebhookDeliveryRow, once = false, known?: { hooks: Map<string, WebhookRow>; owners: Map<string, typeof userTable.$inferSelect> }): Promise<WebhookDeliveryRow> {
+    const hook = known ? known.hooks.get(delivery.webhookId) : db.select().from(webhooks).where(eq(webhooks.id, delivery.webhookId)).get();
     if (!hook) {
       return delivery;
     }
     if (!once) {
-      const owner = db.select().from(userTable).where(eq(userTable.id, hook.userId)).get();
+      const owner = known ? known.owners.get(hook.userId) : db.select().from(userTable).where(eq(userTable.id, hook.userId)).get();
       if (!hook.active) {
         return db.update(webhookDeliveries).set({ status: "failed", error: "webhook_disabled", finishedAt: now() }).where(eq(webhookDeliveries.id, delivery.id)).returning().get();
       }
@@ -207,6 +208,8 @@ export function createWebhookService(ctx: Ctx, deps: WebhookServiceDeps = {}) {
         .set({ status: "failed", error: "webhook_disabled", finishedAt: now() })
         .where(and(eq(webhookDeliveries.webhookId, hook.id), eq(webhookDeliveries.status, "pending")))
         .run();
+      // Otherwise the owner finds out only by looking at the list; `notify` skips a banned owner
+      notify(ctx, [hook.userId], "webhook_paused", { webhookId: hook.id, host: hostOf(hook.url) ?? "" });
     }
   }
 
@@ -222,7 +225,10 @@ export function createWebhookService(ctx: Ctx, deps: WebhookServiceDeps = {}) {
       .orderBy(asc(webhookDeliveries.nextAttemptAt))
       .limit(batchSize)
       .all();
-    await Promise.all(due.map((delivery) => run(delivery).catch(logFailure)));
+    // The webhooks and their owners of the whole batch in two queries, not two per delivery
+    const hooks = new Map(due.length === 0 ? [] : db.select().from(webhooks).where(inArray(webhooks.id, [...new Set(due.map((delivery) => delivery.webhookId))])).all().map((hook) => [hook.id, hook]));
+    const owners = new Map(hooks.size === 0 ? [] : db.select().from(userTable).where(inArray(userTable.id, [...new Set([...hooks.values()].map((hook) => hook.userId))])).all().map((owner) => [owner.id, owner]));
+    await Promise.all(due.map((delivery) => run(delivery, false, { hooks, owners }).catch(logFailure)));
     if (due.length === batchSize) {
       await processDueOnce();
     }

@@ -160,6 +160,24 @@ test("plan meals, move one, fill the week from a rule, shop for the week and sub
     await expect(page.getByRole("button", { name: "Previous month" })).toBeEnabled();
   });
 
+  await test.step("the time zone comes from the browser at first sign-in and can be changed for a personal plan", async () => {
+    const browserZone = await page.evaluate(() => new Intl.DateTimeFormat().resolvedOptions().timeZone);
+    const me = async () => ((await (await page.request.get("/api/v1/me")).json()) as { user: { timezone: string | null } }).user;
+    // The app saves it on its own right after signing in
+    await expect.poll(async () => (await me()).timezone).toBe(browserZone);
+
+    await page.goto("/meal-plan/settings");
+    await page.getByRole("option", { name: /Time zone/ }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("button", { name: /Time zone/ }).click();
+    await page.getByRole("option", { name: "Asia/Tokyo", exact: true }).click();
+    await dialog.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByRole("option", { name: /Time zone.*Asia\/Tokyo/ })).toBeVisible();
+    expect((await me()).timezone).toBe("Asia/Tokyo");
+    // Back to the machine's own, so the other specs keep their "today"
+    expect((await api.patch("/api/v1/me/preferences", { data: { timezone: browserZone } })).ok()).toBe(true);
+  });
+
   for (const id of [soupId, stewId]) await api.delete(`/api/v1/recipes/${id}`);
   expect((await api.patch("/api/v1/meal-plan/settings", { data: { showPastDays: false } })).ok()).toBe(true);
   await api.dispose();

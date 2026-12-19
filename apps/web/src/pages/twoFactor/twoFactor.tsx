@@ -1,5 +1,5 @@
 import type { FC, FormEvent } from "react";
-import { Button, Input, InputOTP, Label, TextField } from "@heroui/react";
+import { Button, Form, Input, InputOTP, Label, TextField } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router";
 import { AuthNotice } from "../../components/authNotice/authNotice";
@@ -29,7 +29,7 @@ export const TwoFactor: FC = () => {
         </Link>
       )}
     >
-      <form className="flex flex-col gap-3.5" onSubmit={onSubmit}>
+      <Form className="flex flex-col gap-3.5" validationBehavior="aria" onSubmit={onSubmit}>
         {error && <AuthNotice status="danger">{error}</AuthNotice>}
         {isBackup ? (
           <TextField fullWidth value={code} onChange={changeCode} autoFocus>
@@ -63,7 +63,7 @@ export const TwoFactor: FC = () => {
         <Button variant="ghost" fullWidth isDisabled={isPending} onPress={toggleBackup}>
           {isBackup ? t("twoFactor.useApp") : t("twoFactor.useBackup")}
         </Button>
-      </form>
+      </Form>
     </AuthPage>
   );
 };

@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { isCookedButtonHidden } from "../utils/recipeUtils/cookedHidden";
+import { isCookedButtonHidden, localDay as localDayOf } from "../utils/recipeUtils/cookedHidden";
 import { useCooked } from "./useCooked";
 
 const mocks = vi.hoisted(() => ({
@@ -46,6 +46,45 @@ describe("useCooked", () => {
     await act(() => result.current.cookedNow());
     expect(mocks.logCooked).toHaveBeenCalledWith("r1");
     await waitFor(() => expect(result.current.events).toHaveLength(2));
+  });
+
+  it("removes an older entry from the history and reloads, leaving the cooked button as it is", async () => {
+    const { result } = renderHook(() => useCooked("r1", true));
+    await waitFor(() => expect(result.current.events).toHaveLength(1));
+    localStorage.setItem("RecipeCookedToday", JSON.stringify({ r1: localDayOf(new Date()) }));
+    mocks.deleteCooked.mockResolvedValue(undefined);
+    mocks.listCooked.mockResolvedValue([]);
+    let done = false;
+    await act(async () => {
+      done = await result.current.remove(event("e1"));
+    });
+    expect(done).toBe(true);
+    expect(mocks.deleteCooked).toHaveBeenCalledWith("r1", "e1");
+    await waitFor(() => expect(result.current.events).toEqual([]));
+    expect(isCookedButtonHidden("r1")).toBe(true);
+  });
+
+  it("brings the cooked button back when today's entry is removed", async () => {
+    const { result } = renderHook(() => useCooked("r1", true));
+    await waitFor(() => expect(result.current.events).toHaveLength(1));
+    localStorage.setItem("RecipeCookedToday", JSON.stringify({ r1: localDayOf(new Date()) }));
+    mocks.deleteCooked.mockResolvedValue(undefined);
+    await act(() => result.current.remove({ ...event("e1"), cookedAt: new Date().toISOString() }));
+    expect(isCookedButtonHidden("r1")).toBe(false);
+  });
+
+  it("says so and keeps the entry when removing fails", async () => {
+    const { result } = renderHook(() => useCooked("r1", true));
+    await waitFor(() => expect(result.current.events).toHaveLength(1));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.deleteCooked.mockRejectedValue(new Error("offline"));
+    let done = true;
+    await act(async () => {
+      done = await result.current.remove(event("e1"));
+    });
+    expect(done).toBe(false);
+    expect(mocks.toast.danger).toHaveBeenCalledWith("Could not remove the entry.");
+    expect(result.current.events).toHaveLength(1);
   });
 
   it("loads again when the recipe changed on another device", async () => {

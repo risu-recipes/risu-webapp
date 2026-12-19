@@ -7,6 +7,7 @@ import { Link } from "react-router";
 import { ErrorState } from "../../../components/errorState/errorState";
 import { CardsLoading } from "../../../components/loading/cardsLoading";
 import { SubPage } from "../../../components/subPage/subPage";
+import { useAuth } from "../../../contexts/authContext";
 import { useCategories } from "../../../hooks/useCategories";
 import { useLabels } from "../../../hooks/useLabels";
 import { usePlanInfo } from "../usePlanInfo";
@@ -20,10 +21,11 @@ export const Rules: FC = () => {
   const { plan } = usePlanInfo();
   const categories = useCategories();
   const { labels } = useLabels();
+  const { user } = useAuth();
 
   if (error !== undefined && !rules) return <ErrorState onRetry={retry} />;
 
-  const context = { categories, labels, householdName: plan?.household?.name ?? null };
+  const context = { categories, labels, householdName: plan?.household?.name ?? null, viewerId: user?.id };
   const isFull = (rules?.length ?? 0) >= maxRules;
   const footer = (
     <div className="action-footer">

@@ -141,7 +141,7 @@ describe("set_recipe_labels", () => {
     const shown = await create(other, { visibility: "public" });
     const own = await create(secret);
     const label = (await mcp.toolData<{ items: { id: string }[] }>(secret, "list_labels")).items[0]!.id;
-    expect(await mcp.toolError(secret, "set_recipe_labels", { id: shown.id, labelIds: [label] })).toBe("You can only label your own and your saved recipes");
+    expect(await mcp.toolError(secret, "set_recipe_labels", { id: shown.id, labelIds: [label] })).toBe("You can only label your own, your saved and your household's recipes");
 
     await mcp.toolData(secret, "save_recipe", { id: shown.id });
     expect((await mcp.toolData<Recipe>(secret, "set_recipe_labels", { id: shown.id, labelIds: [label] })).labelIds).toEqual([label]);

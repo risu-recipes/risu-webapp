@@ -93,11 +93,37 @@ export type RecipeParseResult =
   | { success: true; recipe: ImportedRecipe } |
   { success: false; error: string };
 
-/** Readable description of the first problem, e.g. `ingredientCategories › 1 › amount: …`. */
-export function formatSchemaError(error: z.ZodError): string {
+type Group = Record<string, unknown>;
+
+/** Where the row at `path` stands in the whole list of ingredients or steps (from 1, over all groups), as the editor counts them */
+function positionOf(value: unknown, groupsKey: string, rowsKey: string, [groupIndex, rowIndex]: [number, number]): number {
+  const groups = (value as Group | null)?.[groupsKey];
+  const before = Array.isArray(groups) ? groups.slice(0, groupIndex).reduce((sum: number, group: Group) => sum + (Array.isArray(group?.[rowsKey]) ? (group[rowsKey] as unknown[]).length : 0), 0) : 0;
+  return before + rowIndex + 1;
+}
+
+/** A missing step text or ingredient name in plain words ("Step 3 has no text"); undefined for any other problem */
+function describeIssue(issue: z.core.$ZodIssue, value: unknown): string | undefined {
+  const [groupsKey, groupIndex, rowsKey, rowIndex, field] = issue.path;
+  // Only a missing value: a text of the wrong type is not "no text"
+  if (issue.code !== "invalid_type" || !issue.message.includes("undefined") || typeof groupIndex !== "number" || typeof rowIndex !== "number") return undefined;
+  if (groupsKey === "stepCategories" && rowsKey === "steps" && field === "text") {
+    return i18n.t("editor:import.stepNoText", { position: positionOf(value, groupsKey, rowsKey, [groupIndex, rowIndex]) });
+  }
+  if (groupsKey === "ingredientCategories" && rowsKey === "ingredients" && field === "name") {
+    return i18n.t("editor:import.ingredientNoName", { position: positionOf(value, groupsKey, rowsKey, [groupIndex, rowIndex]) });
+  }
+  return undefined;
+}
+
+/**
+ * Readable description of the first problem, e.g. `ingredientCategories › 1 › amount: …`; a missing step text or
+ * ingredient name is said in words. `value` is what was validated, to count the rows across groups.
+ */
+export function formatSchemaError(error: z.ZodError, value?: unknown): string {
   const [first, ...rest] = error.issues;
   const path = first.path.join(" › ");
-  const message = path ? `${path}: ${first.message}` : first.message;
+  const message = describeIssue(first, value) ?? (path ? `${path}: ${first.message}` : first.message);
   return rest.length > 0
     ? i18n.t("editor:import.moreProblems", { message, count: rest.length })
     : message;
@@ -107,10 +133,11 @@ export function formatSchemaError(error: z.ZodError): string {
 export function parseRecipe(value: unknown): RecipeParseResult {
   const result = recipeSchema.safeParse(value);
   if (!result.success) {
-    return { success: false, error: formatSchemaError(result.error) };
+    return { success: false, error: formatSchemaError(result.error, value) };
   }
   const { language: _language, ...defaults } = getDefaultRecipe();
-  return { success: true, recipe: { ...defaults, categories: [], ...result.data } };
+  // An import that does not say what it makes stays unscaled: guessing a yield would be wrong as often as right
+  return { success: true, recipe: { ...defaults, amountsTo: { amount: 0, unit: "" }, categories: [], ...result.data } };
 }
 
 /** The line of the syntax error, when the engine names the position; else a general message. */

@@ -25,7 +25,7 @@ export function useSavedEntry(recipeId: string) {
   const entry = data?.find((saved) => saved.recipeId === recipeId && !saved.available) ?? null;
 
   const ask = async () => {
-    if (!entry || entry.deletedAt) return;
+    if (!entry?.askable) return;
     try {
       await requestPublic(recipeId);
       toast.success(t("unavailable.requested", { name: entry.owner.displayName }));

@@ -1,6 +1,5 @@
 import type { MealPlanSlot } from "@risu/shared/mealPlan";
 import type { FC } from "react";
-import { Card } from "@heroui/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { DeleteDialog } from "../../../components/deleteDialog/deleteDialog";
@@ -16,6 +15,7 @@ import { FillDaysCard } from "./fillDaysCard";
 import { ShowPastDaysCard } from "./showPastDaysCard";
 import { SlotList } from "./slotList";
 import { SlotNameSheet } from "./slotNameSheet";
+import { TimeZoneCard } from "./timeZoneCard";
 import { usePlanSettings } from "./usePlanSettings";
 
 /** The sheet's subject: a slot to rename, or `null` for a new one; unset while it is closed */
@@ -67,14 +67,7 @@ export const PlanSettings: FC = () => {
       </section>
       <section className="flex flex-col gap-2">
         <p className="section-label px-1">{t("settings.timezone.title")}</p>
-        {plan ? (
-          <Card>
-            <p className="row-title">{plan.timezone}</p>
-            <p className="hint">{t("settings.timezone.hint")}</p>
-          </Card>
-        ) : (
-          <SettingCardLoading variant="text" />
-        )}
+        {plan ? <TimeZoneCard timeZone={plan.timezone} isHousehold={plan.household !== null} onChanged={reload} /> : <SettingCardLoading variant="text" />}
       </section>
       <section className="flex flex-col gap-2">
         <p className="section-label px-1">{t("settings.feed.section")}</p>

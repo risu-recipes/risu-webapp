@@ -1,11 +1,12 @@
 import type { MealPlanRule, RuleFilters, RuleInput } from "@risu/shared/mealPlan";
 import type { AppContext } from "../../context";
+import type { Db } from "../../db/connection";
 import type { MealPlanRow, MealPlanRuleRow } from "../../db/schema";
 import type { Candidate } from "./planFill";
 import { dateInZone } from "@risu/shared/calendarDate";
 import { maxRules } from "@risu/shared/mealPlan";
-import { and, eq, sql } from "drizzle-orm";
-import { mealPlanRules } from "../../db/schema";
+import { and, eq, inArray, sql } from "drizzle-orm";
+import { mealPlanRules, mealPlans, user as userTable } from "../../db/schema";
 import { CodedHttpException } from "../http/errors";
 import { markPlanChanged } from "./planEvents";
 import { matchesRule } from "./planFill";
@@ -14,18 +15,20 @@ import { existingIds, healthOf, loadCandidates, rulesOf, toFillRule } from "./po
 
 type Ctx = Pick<AppContext, "db" | "config" | "live" | "mailer" | "webhooks" | "log">;
 
-function toRule(row: MealPlanRuleRow, existing: ReturnType<typeof existingIds>, candidates: Candidate[], today: string): MealPlanRule {
+function toRule(row: MealPlanRuleRow, existing: ReturnType<typeof existingIds>, candidates: Candidate[], today: string, creators: Map<string, string>): MealPlanRule {
   const health = healthOf(row, existing);
   const fill = toFillRule(row, existing);
   const { planId: _planId, position: _position, createdAt: _createdAt, ...fields } = row;
-  return { ...fields, matchCount: candidates.filter((candidate) => matchesRule({ ...fill, noRepeatDays: null }, candidate, today, [])).length, broken: health.broken };
+  return { ...fields, createdByName: (row.createdBy && creators.get(row.createdBy)) || null, matchCount: candidates.filter((candidate) => matchesRule({ ...fill, noRepeatDays: null }, candidate, today, [])).length, broken: health.broken };
 }
 
 function view(ctx: Ctx, plan: MealPlanRow, rows: MealPlanRuleRow[]): MealPlanRule[] {
   const existing = existingIds(ctx.db);
   const candidates = loadCandidates(ctx, plan);
   const today = dateInZone(new Date(), timezoneOf(ctx, plan));
-  return rows.map((row) => toRule(row, existing, candidates, today));
+  const creatorIds = [...new Set(rows.flatMap((row) => (row.createdBy ? [row.createdBy] : [])))];
+  const creators = new Map(creatorIds.length === 0 ? [] : ctx.db.select({ id: userTable.id, name: userTable.name, displayName: userTable.displayName }).from(userTable).where(inArray(userTable.id, creatorIds)).all().map((person) => [person.id, person.displayName || person.name]));
+  return rows.map((row) => toRule(row, existing, candidates, today, creators));
 }
 
 export function listRules(ctx: Ctx, userId: string): MealPlanRule[] {
@@ -85,11 +88,24 @@ export function deleteRule(ctx: Ctx, userId: string, id: string): void {
   markPlanChanged(ctx, plan);
 }
 
-/** How many recipes the filters of a rule being edited match (the creator is the viewer for the "mine" scope) */
+/**
+ * How many recipes the filters of a rule being edited match. The "mine" scope counts the labels of the rule's
+ * creator, as the fill does: the viewer for a new rule, the rule's creator for an existing one.
+ */
 export function previewRule(ctx: Ctx, userId: string, input: RuleFilters): { matchCount: number } {
   const plan = planFor(ctx, userId);
   assertValid(ctx, plan, input);
-  const fill = toFillRule({ ...input, id: "preview", planId: plan.id, createdBy: userId, position: 0, createdAt: new Date() }, existingIds(ctx.db));
+  const { ruleId, ...filters } = input;
+  const createdBy = ruleId ? findRule(ctx, plan, ruleId).createdBy : userId;
+  const fill = toFillRule({ ...filters, id: "preview", planId: plan.id, createdBy, position: 0, createdAt: new Date() }, existingIds(ctx.db));
   const today = dateInZone(new Date(), timezoneOf(ctx, plan));
   return { matchCount: loadCandidates(ctx, plan).filter((candidate) => matchesRule({ ...fill, noRepeatDays: null }, candidate, today, [])).length };
+}
+
+/** A member who left or was removed takes their labels with them: their "only mine" rules count anyone's labels from then on */
+export function releaseRulesOf(tx: Pick<Db, "update" | "select">, householdId: string, userId: string): void {
+  const plan = tx.select({ id: mealPlans.id }).from(mealPlans).where(and(eq(mealPlans.ownerType, "household"), eq(mealPlans.ownerId, householdId))).get();
+  if (plan) {
+    tx.update(mealPlanRules).set({ labelScope: "household" }).where(and(eq(mealPlanRules.planId, plan.id), eq(mealPlanRules.createdBy, userId), eq(mealPlanRules.labelScope, "mine"))).run();
+  }
 }

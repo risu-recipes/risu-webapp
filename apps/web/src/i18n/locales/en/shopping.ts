@@ -9,6 +9,7 @@ const shopping = {
   saveFailed: "Couldn't save your shopping list",
   undo: "Undo",
   removed: "Removed “{{title}}”",
+  clearedAll: "Cleared the shopping list",
   cleared_one: "Cleared {{count}} checked item",
   cleared_other: "Cleared {{count}} checked items",
   addItem: {
@@ -24,6 +25,13 @@ const shopping = {
   manual: {
     title: "Other items",
     delete: "Delete {{name}}",
+    edit: "Edit {{name}}",
+    editLabel: "Change {{name}}",
+    save: "Save item",
+  },
+  menu: {
+    label: "List options",
+    clear: "Clear list",
   },
   merged: {
     title: "Merged ingredients",
@@ -33,6 +41,7 @@ const shopping = {
   group: {
     remove: "Remove {{title}} from the list",
     servingsOf: "Servings of {{title}}",
+    factorOf: "Amount of {{title}}",
   },
   addButton: {
     logIn: "Log in to add to shopping list",

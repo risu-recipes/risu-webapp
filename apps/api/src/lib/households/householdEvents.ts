@@ -4,16 +4,16 @@ import { householdResources, householdTopic, userTopic } from "@risu/shared/live
 type Ctx = Pick<AppContext, "live">;
 
 /**
- * Membership or settings of a household changed. Published to the household and to the people who joined or left,
- * whose own connections are not (or no longer) on the household topic: they reload and reconnect.
+ * Settings, roles or members of a household changed: the household's members reload it and the plan. The people who
+ * joined or left (`userIds`) also get a membership event on their own topic, as their connections are not (or no
+ * longer) on the household topic: they reconnect and start their shopping list over.
  */
 export function publishHouseholdChanged(ctx: Ctx, householdId: string | null, userIds: string[] = []): void {
-  const payload = { resource: householdResources.household };
   if (householdId) {
-    ctx.live.hub.publish(householdTopic(householdId), "changed", payload);
+    ctx.live.hub.publish(householdTopic(householdId), "changed", { resource: householdResources.household });
   }
   for (const userId of new Set(userIds)) {
-    ctx.live.hub.publish(userTopic(userId), "changed", payload);
+    ctx.live.hub.publish(userTopic(userId), "changed", { resource: householdResources.membership });
   }
 }
 

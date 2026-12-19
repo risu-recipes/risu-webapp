@@ -39,6 +39,7 @@ describe("GET /api/v1/me", () => {
       theme: "system",
       image: null,
       role: "admin",
+      emailVerified: false,
       twoFactorEnabled: false,
       createdAt: expect.any(String),
     });

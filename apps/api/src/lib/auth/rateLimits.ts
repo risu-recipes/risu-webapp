@@ -31,6 +31,8 @@ export const rateLimits = {
   dataExport: { window: 900, max: 5 },
   /** Per email address, whether or not it has an account */
   resetMail: { window: 60 * 60, max: 3 },
+  /** Per email address, whether or not it has an account: "Send link again" for the verification mail */
+  verifyMail: { window: 60 * 60, max: 3 },
   /** Per household */
   householdInvite: { window: 24 * 60 * 60, max: 20 },
   /** Anyone may register an MCP client, so per address; an app registers once and then reuses its client */
@@ -68,6 +70,7 @@ export function betterAuthRateLimit(enabled: boolean): NonNullable<BetterAuthOpt
       "/request-password-reset": rateLimits.passwordResetRequest,
       "/reset-password": rateLimits.passwordReset,
       "/change-email": rateLimits.changeEmail,
+      "/send-verification-email": rateLimits.passwordResetRequest,
       // No such route: it only tells Better Auth's clean-up to keep our longer windows (a day for invites)
       "/risu-longest-window": { window: longestWindow, max: 1 },
     },

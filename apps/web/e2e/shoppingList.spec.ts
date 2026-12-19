@@ -90,4 +90,26 @@ test("shop from the list: servings, merged view, checking, undo and your own ite
     await page.getByRole("button", { name: "Undo" }).click();
     await expect(milk).toBeVisible();
   });
+
+  await test.step("a typo in your own item is fixed in place", async () => {
+    await page.getByRole("button", { name: "Edit oat milk" }).click();
+    const field = page.getByRole("textbox", { name: "Change oat milk" });
+    await expect(field).toHaveValue("2 l oat milk");
+    await field.fill("3 l oat drink");
+    await field.press("Enter");
+    await expect(page.getByRole("checkbox", { name: /oat drink/ })).toBeVisible();
+    await expect(page.getByText("3 l", { exact: true })).toBeVisible();
+    await expect(page.getByRole("checkbox", { name: /oat milk/ })).toHaveCount(0);
+  });
+
+  await test.step("the list is cleared from the menu and comes back with undo", async () => {
+    await page.getByRole("button", { name: "List options" }).click();
+    await page.getByRole("menuitem", { name: "Clear list" }).click();
+    await expect(page.getByText("Cleared the shopping list")).toBeVisible();
+    await expect(page.getByText(/Your shopping list is empty/)).toBeVisible();
+    await expect(page.getByRole("button", { name: "List options" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(page.getByRole("link", { name: "Bread list e2e" })).toBeVisible();
+    await expect(page.getByRole("checkbox", { name: /oat drink/ })).toBeVisible();
+  });
 });

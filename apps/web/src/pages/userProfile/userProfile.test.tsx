@@ -16,7 +16,7 @@ vi.mock("../../hooks/useCategories", () => ({ useCategories: () => [] }));
 vi.mock("../../hooks/useLabels", () => ({ useLabels: () => ({ labels: [], isLoading: false }) }));
 
 const recipe = (id: string, title: string) =>
-  ({ id, title, owner: { id: "u2", username: "anna-weber", displayName: "Anna Weber" }, totalTime: 600, hasCover: false, categoryIds: [], labelIds: [], visibility: "public", difficulty: 0, imageVersion: 0, stepPictureIds: [] }) as unknown as RecipeSummary;
+  ({ id, title, owner: { id: "u2", username: "anna-weber", displayName: "Anna Weber" }, totalTime: 600, hasCover: false, categoryIds: [], labelIds: [], visibility: "public", difficulty: 0, imageVersion: 0, stepPictureIds: [], rating: null, community: { average: null, count: 0, mine: null } }) as unknown as RecipeSummary;
 
 const profile = (items: RecipeSummary[], total = items.length, overrides: Partial<UserProfile> = {}): UserProfile => ({
   id: "u2",
@@ -70,6 +70,12 @@ describe("user profile page", () => {
     renderProfile();
     await screen.findByText("Green curry");
     expect(screen.queryByText("by Anna Weber")).toBeNull();
+  });
+
+  it("shows the community rating on the cards", async () => {
+    mocks.findUserProfile.mockResolvedValue(profile([{ ...recipe("r1", "Green curry"), rating: null, community: { average: 4.5, count: 2, mine: null } } as RecipeSummary]));
+    renderProfile();
+    expect(await screen.findByText("★ 4.5")).toBeTruthy();
   });
 
   it("says when there are no public recipes", async () => {

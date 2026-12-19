@@ -79,6 +79,8 @@ export interface PublicUser {
   theme: Theme;
   image: string | null;
   role: UserRole;
+  /** Whether the address was confirmed (by the link in the sign-up mail, or by the login provider) */
+  emailVerified: boolean;
   twoFactorEnabled: boolean;
   createdAt: string;
 }

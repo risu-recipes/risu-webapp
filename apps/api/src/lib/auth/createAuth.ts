@@ -30,6 +30,7 @@ import { refuseTooManyResetMails } from "./resetRequests";
 import { inSetupScope } from "./setupScope";
 import { refuseUnvalidatedUserFields } from "./userFields";
 import { newUsername } from "./usernameOfNewUser";
+import { refuseTooManyVerifyMails } from "./verifyRequests";
 
 export type Auth = ReturnType<typeof createAuth>;
 
@@ -259,6 +260,7 @@ export function createAuth(config: Pick<ReturnType<typeof loadConfig>, "auth" | 
         refuseUnvalidatedUserFields(ctx.path, ctx.body);
         await refuseLockedPassword(db, log, ctx);
         refuseTooManyResetMails(db, config.auth.rate_limit.enabled, ctx);
+        refuseTooManyVerifyMails(db, config.auth.rate_limit.enabled, ctx);
         // A posted ID token signs in without the callback, where the registration, invite and setup rules run
         if ((ctx.path === socialSignInPath || ctx.path === "/link-social") && ctx.body?.idToken) {
           throw new APIError("BAD_REQUEST", { message: "Sign in through the provider's login page", code: "ID_TOKEN_SIGN_IN_DISABLED" });

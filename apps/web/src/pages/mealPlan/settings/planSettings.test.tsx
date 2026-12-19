@@ -12,9 +12,13 @@ const mocks = vi.hoisted(() => ({
   plan: { plan: undefined as unknown, error: undefined as unknown, retry: vi.fn(), reload: vi.fn() },
   toast: { success: vi.fn(), danger: vi.fn() },
   copy: vi.fn(),
+  updatePreferences: vi.fn(),
+  refresh: vi.fn(),
 }));
 
 vi.mock("../../../api/mealPlan", () => mocks.api);
+vi.mock("../../../api/me", () => ({ updatePreferences: mocks.updatePreferences }));
+vi.mock("../../../contexts/authContext", () => ({ useAuth: () => ({ refresh: mocks.refresh }) }));
 vi.mock("../usePlanInfo", () => ({ usePlanInfo: () => mocks.plan }));
 vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<typeof import("@heroui/react")>()), toast: mocks.toast }));
 vi.mock("../../../utils/clipboard", () => ({ copyText: mocks.copy }));
@@ -36,6 +40,8 @@ describe("meal plan settings", () => {
     mocks.api.getCalendarFeed.mockResolvedValue({ enabled: false, url: null, createdAt: null });
     mocks.api.renewCalendarFeed.mockResolvedValue({ enabled: true, url: "https://recipes.example.org/calendar/abc.ics", createdAt: "2026-12-16T10:00:00.000Z" });
     mocks.api.disableCalendarFeed.mockResolvedValue(undefined);
+    mocks.updatePreferences.mockResolvedValue({});
+    mocks.refresh.mockResolvedValue(null);
   });
 
   describe("slots", () => {
@@ -138,9 +144,41 @@ describe("meal plan settings", () => {
     expect((screen.getByRole("switch", { name: "Show past days" }) as HTMLInputElement).checked).toBe(true);
   });
 
-  it("shows the plan's time zone", () => {
-    renderPage();
-    expect(screen.getByText("Europe/Berlin")).toBeTruthy();
+  describe("time zone", () => {
+    it("shows the zone of a household plan as text, to change in the household settings", () => {
+      mocks.plan.plan = makePlan({ household: { id: "h1", name: "Home" } });
+      renderPage();
+      expect(screen.getByText("Europe/Berlin")).toBeTruthy();
+      expect(screen.queryByRole("option", { name: /Time zone/ })).toBeNull();
+      expect(screen.getByText(/Your household sets it in the household settings/)).toBeTruthy();
+    });
+
+    it("lets the user of a personal plan change it, and reloads the plan", async () => {
+      renderPage();
+      await userEvent.click(screen.getByRole("option", { name: /Time zone.*Europe\/Berlin/ }));
+      const dialog = await screen.findByRole("dialog");
+      await userEvent.click(within(dialog).getByRole("button", { name: /Time zone/ }));
+      await userEvent.click(await screen.findByRole("option", { name: "Europe/London" }));
+      await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+      await waitFor(() => expect(mocks.updatePreferences).toHaveBeenCalledWith({ timezone: "Europe/London" }));
+      await waitFor(() => expect(mocks.plan.reload).toHaveBeenCalled());
+      expect(mocks.refresh).toHaveBeenCalled();
+      expect(mocks.toast.success).toHaveBeenCalledWith("Time zone changed");
+    });
+
+    it("keeps the dialog open and tells when saving fails", async () => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      mocks.updatePreferences.mockRejectedValue(new Error("down"));
+      renderPage();
+      await userEvent.click(screen.getByRole("option", { name: /Time zone/ }));
+      const dialog = await screen.findByRole("dialog");
+      await userEvent.click(within(dialog).getByRole("button", { name: /Time zone/ }));
+      await userEvent.click(await screen.findByRole("option", { name: "Europe/London" }));
+      await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+      await waitFor(() => expect(mocks.toast.danger).toHaveBeenCalled());
+      expect(screen.getByRole("dialog")).toBeTruthy();
+      expect(mocks.plan.reload).not.toHaveBeenCalled();
+    });
   });
 
   describe("calendar feed", () => {

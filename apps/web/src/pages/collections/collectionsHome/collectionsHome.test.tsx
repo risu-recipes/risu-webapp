@@ -1,5 +1,5 @@
 import type { PublicUser } from "@risu/shared/user";
-import { render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -40,6 +40,23 @@ describe("collections home", () => {
     expect(screen.getByText("Summer salads")).toBeTruthy();
     expect(screen.getByText("by Leo · No longer available")).toBeTruthy();
     expect(screen.getByText("3 collections (2 saved) · last changed first")).toBeTruthy();
+  });
+
+  it("has a household chip only when the household shares collections, and keeps them out of Saved", async () => {
+    renderHome();
+    await screen.findByText("Weeknight dinners");
+    expect(screen.queryByRole("radio", { name: "Household" })).toBeNull();
+    mocks.listCollections.mockResolvedValue([...items, makeCollectionSummary({ id: "d", name: "Christmas menu", owner: { id: "u3", username: "mia", displayName: "Mia" }, visibility: "household", recipeCount: 4 })]);
+    cleanup();
+    renderHome();
+    expect(await screen.findByText("Christmas menu")).toBeTruthy();
+    expect(screen.getByText("4 collections (2 saved) · last changed first")).toBeTruthy();
+    await userEvent.click(screen.getByRole("radio", { name: "Household" }));
+    expect(screen.getByText("Christmas menu")).toBeTruthy();
+    expect(screen.queryByText("Summer salads")).toBeNull();
+    await userEvent.click(screen.getByRole("radio", { name: "Saved" }));
+    expect(screen.queryByText("Christmas menu")).toBeNull();
+    expect(screen.getByText("Summer salads")).toBeTruthy();
   });
 
   it("narrows by source and by name", async () => {

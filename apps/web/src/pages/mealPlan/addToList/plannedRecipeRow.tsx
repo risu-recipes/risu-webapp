@@ -28,7 +28,9 @@ export const PlannedRecipeRow: FC<PlannedRecipeRowProps> = ({ recipe, slots, ser
         <p className="row-title truncate">{recipe.title}</p>
         <p className="hint truncate">{where.join(", ")}</p>
       </div>
-      <ServingsField label={t("list.servingsOf", { title: recipe.title })} servings={servings} onChange={onServings} />
+      {recipe.hasServings
+        ? <ServingsField label={t("list.servingsOf", { title: recipe.title })} servings={servings} onChange={onServings} />
+        : <span className="hint max-w-24 text-end">{t("list.asWritten")}</span>}
     </li>
   );
 };

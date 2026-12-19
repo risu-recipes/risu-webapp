@@ -51,7 +51,7 @@ not covered here, for code as well as infrastructure.
   variant="secondary"`. A heading over a group of controls, on a page or in a sheet, is a
   `.section-label`.
 - Who can see a recipe or collection is shown with the `VisibilityBadge`
-  (`components/visibilityBadge`): a lock for private, a house for household, a globe for public.
+  (`components/visibilityBadge`): a lock for private, a house for household, a globe for public. It is also shown on other people's household recipes and collections (cards and the recipe page), so members see why they can read them.
 - The design canvas is the target; its shared parts (button sizes, segmented control,
   danger styles, stepper, recipe card, list rows, sheet) map to one component or global rule
   each.
@@ -120,11 +120,15 @@ Skeletons:
 
 - A page that throws while showing ends in `RouteError` (`components/routeError`), the
   `errorElement` around every route: the translated error screen with "Try again" inside the
-  app's frame, or "Reload" when the page's code of an older release is gone.
+  app's frame, or "Reload" when the page's code of an older release is gone. Above the providers and
+  the router, `AppErrorBoundary` (`components/appErrorBoundary`) catches what the router cannot: a plain
+  "Reload" screen that needs only the i18n instance.
 - In a form, a server error that belongs to a field shows only at that field (and clears when the
   field is edited, or the form cannot be sent again); any other error is a toast only. A change
   that needs a recent login offers "Log in again" (`utils/auth/reauth`). The account dialogs get
-  this from `useAccountUpdate`.
+  this from `useAccountUpdate`. A form that sets its field errors on submit is a HeroUI `Form` with
+  `validationBehavior="aria"` (a plain `<form>` or the native default lets a field marked invalid block the next submit,
+  also after the person fixed it).
 
 ## Components
 

@@ -21,7 +21,7 @@ interface DiscoverRecipesProps {
   onClear: () => void;
 }
 
-/** Public recipes for the filter, a page at a time. */
+/** Public recipes, and the household's own for members of one, for the filter, a page at a time. */
 export const DiscoverRecipes: FC<DiscoverRecipesProps> = ({ filter, onClear }) => {
   const { user } = useAuth();
   const addCategories = withCategories(useCategories());
@@ -41,7 +41,8 @@ export const DiscoverRecipes: FC<DiscoverRecipesProps> = ({ filter, onClear }) =
       <CardGrid>
         {list.items.map((recipe) => {
           const isSaved = toggles.isRecipeSaved(recipe.id, recipe.saved);
-          const canSave = user !== null && recipe.owner.id !== user.id;
+          // Household recipes of the household cannot be saved, only public ones
+          const canSave = user !== null && recipe.owner.id !== user.id && recipe.visibility === "public";
           return (
             <DiscoverRecipeCard
               key={recipe.id}

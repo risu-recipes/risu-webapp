@@ -19,15 +19,16 @@ describe("useInvite", () => {
   });
 
   it("checks a token, then knows the address it is for", async () => {
-    mocks.checkInvite.mockResolvedValue({ valid: true, email: "leo@example.com" });
+    mocks.checkInvite.mockResolvedValue({ valid: true, email: "leo@example.com", invitedBy: "Anna" });
     const { result } = renderHook(() => useInvite("tok"));
     expect(result.current.check).toBe("loading");
     await waitFor(() => expect(result.current.check).toBe("valid"));
     expect(result.current.email).toBe("leo@example.com");
+    expect(result.current.invitedBy).toBe("Anna");
   });
 
   it("knows a used or expired invite", async () => {
-    mocks.checkInvite.mockResolvedValue({ valid: false, email: null });
+    mocks.checkInvite.mockResolvedValue({ valid: false, email: null, invitedBy: null });
     const { result } = renderHook(() => useInvite("tok"));
     await waitFor(() => expect(result.current.check).toBe("invalid"));
   });

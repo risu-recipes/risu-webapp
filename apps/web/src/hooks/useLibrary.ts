@@ -20,9 +20,9 @@ const NO_STUBS: RecipeStub[] = [];
  */
 export function useLibrary() {
   const { user, isLoading: isAuthLoading } = useAuth();
-  const { recipes: recipeChanges, household } = useLive();
+  const { recipes: recipeChanges, membership } = useLive();
   // Joining or leaving a household changes which recipes are visible
-  const version = recipeChanges + household;
+  const version = recipeChanges + membership;
   const categories = useCategories();
   const userId = user?.id;
   const load = useCallback(() => {

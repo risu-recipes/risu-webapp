@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { RecipePhoto } from "../../components/recipePhoto/recipePhoto";
 import { SaveToggle } from "../../components/saveToggle/saveToggle";
+import { VisibilityBadge } from "../../components/visibilityBadge/visibilityBadge";
 import { communityRating } from "../../utils/discover/communityRating";
 import { ownerName } from "../../utils/ownerName";
 import { formatDuration } from "../../utils/recipeUtils/recipeLabels";
@@ -18,7 +19,7 @@ interface DiscoverRecipeCardProps {
   onToggleSave?: () => void;
 }
 
-/** A public recipe: photo, time, owner and the community rating, with a save button. */
+/** A public (or household) recipe: photo, time, owner, a house for household ones and the community rating, with a save button. */
 export const DiscoverRecipeCard: FC<DiscoverRecipeCardProps> = ({ recipe, categories, isSaved, onToggleSave }) => {
   const { t } = useTranslation("community");
   const rating = communityRating(recipe.community);
@@ -32,6 +33,12 @@ export const DiscoverRecipeCard: FC<DiscoverRecipeCardProps> = ({ recipe, catego
         <h2 className="row-title mt-2 truncate">{recipe.title}</h2>
         <p className="text-muted flex items-center gap-1 text-xs">
           <span className="truncate">{t("card.by", { name: ownerName(recipe.owner.id, recipe.owner.displayName) })}</span>
+          {recipe.visibility === "household" && (
+            <>
+              <span aria-hidden="true">·</span>
+              <VisibilityBadge iconOnly visibility="household" />
+            </>
+          )}
           {rating && (
             <>
               <span aria-hidden="true">·</span>
