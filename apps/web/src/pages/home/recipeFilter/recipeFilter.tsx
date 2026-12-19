@@ -3,15 +3,17 @@ import type { FC } from "react";
 import type { RecipeCategory } from "../../../models/recipe";
 import type { RecipeFilterState } from "./useRecipeFilter";
 import {
-  Button,
   SearchField,
   ToggleButton,
   ToggleButtonGroup,
   useOverlayState,
 } from "@heroui/react";
 import { SlidersHorizontal } from "lucide-react";
+import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { ChipsLoading } from "../../../components/loading/chipsLoading";
+import { SearchFieldButton } from "../../../components/searchFieldButton/searchFieldButton";
+import { useBlurOnScroll } from "../../../hooks/useBlurOnScroll";
 import { CollectionsChip } from "../../collections/collectionsChip";
 import { DiscoverLink } from "../../discover/discoverLink";
 import { ALL_CATEGORIES, chipSelection, formatRecipeCount, hasSheetFilters, selectChip } from "./filterDisplay";
@@ -45,10 +47,12 @@ export const RecipeFilter: FC<RecipeFilterProps> = ({
   const { filter, sort, result } = state;
   const sheet = useOverlayState();
   const isFiltering = hasSheetFilters(filter);
+  const searchRef = useRef<HTMLDivElement>(null);
+  useBlurOnScroll(searchRef);
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex gap-2">
+      <div ref={searchRef} className="flex gap-2">
         <SearchField
           fullWidth
           className="min-w-0 flex-1"
@@ -60,7 +64,7 @@ export const RecipeFilter: FC<RecipeFilterProps> = ({
             <SearchField.SearchIcon />
             <SearchField.Input className="min-w-0" placeholder={t("search.placeholder")} />
             <SearchField.ClearButton />
-            <Button
+            <SearchFieldButton
               className="relative me-1 shrink-0"
               isIconOnly
               size="sm"
@@ -70,7 +74,7 @@ export const RecipeFilter: FC<RecipeFilterProps> = ({
             >
               <SlidersHorizontal />
               {isFiltering && <span className="filter-active-dot" data-testid="filter-active-dot" aria-hidden />}
-            </Button>
+            </SearchFieldButton>
           </SearchField.Group>
         </SearchField>
         {isSignedIn && <DiscoverLink />}

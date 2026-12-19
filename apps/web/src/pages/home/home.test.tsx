@@ -1,7 +1,7 @@
 import type { PublicUser } from "@risu/shared/user";
 import type { RecipeOverview } from "../../models/recipe";
 import { deletedUserId } from "@risu/shared/user";
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -166,6 +166,25 @@ describe("home", () => {
     cleanup();
     renderHome("/?source=mine");
     expect(screen.queryByTestId("filter-active-dot")).toBeNull();
+  });
+
+  it("opens the filter sheet without focusing or emptying the search", async () => {
+    renderHome();
+    const search = screen.getByRole("searchbox", { name: "Search recipes" });
+    await userEvent.type(search, "soup");
+    search.blur();
+    await userEvent.click(screen.getByRole("button", { name: "Filter and sort" }));
+    expect(await screen.findByRole("dialog")).toBeTruthy();
+    expect(document.activeElement).not.toBe(search);
+    expect((search as HTMLInputElement).value).toBe("soup");
+  });
+
+  it("closes the keyboard when the list is dragged while searching", async () => {
+    renderHome();
+    const search = screen.getByRole("searchbox", { name: "Search recipes" });
+    await userEvent.click(search);
+    fireEvent.touchMove(document.body);
+    expect(document.activeElement).not.toBe(search);
   });
 
   it("does not mark the filter button for a search text alone", () => {

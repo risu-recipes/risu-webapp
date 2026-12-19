@@ -137,6 +137,9 @@ Skeletons:
   sub-parts and tests next to it. Direct imports, no barrel `index.ts` files.
 - Nest by feature (`pages/mealPlan/rules/...`); cross-cutting UI stays in `components/`.
   Nest a `lib/` or `hooks/` domain once it has 3 or more files.
+- A button inside a `SearchField` (like a filter button) is a `SearchFieldButton`: a plain
+  `Button` there picks up the clear button's behaviour and focuses and empties the search.
+  A search above a list uses `useBlurOnScroll`, so dragging the list closes the keyboard.
 
 ## Shared code and types
 
