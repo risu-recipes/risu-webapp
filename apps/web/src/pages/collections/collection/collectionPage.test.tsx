@@ -67,6 +67,13 @@ describe("collection page", () => {
     }
   });
 
+  it("shows a placeholder header and recipes while the collection loads", () => {
+    mocks.getCollection.mockReturnValue(new Promise(() => {}));
+    renderPage();
+    expect(screen.getByRole("status", { name: "Loading" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Collection" })).toBeTruthy();
+  });
+
   it("shows the owner their collection with recipes, description and who sees it", async () => {
     renderPage();
     expect(await screen.findByRole("heading", { name: "Weeknight dinners" })).toBeTruthy();

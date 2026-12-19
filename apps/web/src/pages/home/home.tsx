@@ -1,5 +1,6 @@
 import type { Label } from "@risu/shared/label";
 import type { FC } from "react";
+import { useTranslation } from "react-i18next";
 import { CardGrid } from "../../components/cardGrid/cardGrid";
 import { CardGridLoading } from "../../components/cardGrid/cardGridLoading";
 import { ErrorState } from "../../components/errorState/errorState";
@@ -15,6 +16,7 @@ import { emptyKind, showsStubs } from "./recipeFilter/filterDisplay";
 import { RecipeFilter } from "./recipeFilter/recipeFilter";
 import { DEFAULT_FILTER } from "./recipeFilter/recipeFilterUrlUtils";
 import { useRecipeFilter } from "./recipeFilter/useRecipeFilter";
+import { useProgressiveList } from "./useProgressiveList";
 
 const NO_LABELS: Label[] = [];
 
@@ -30,6 +32,8 @@ export const Home: FC = () => {
     visibility: user !== null,
     source: user !== null,
   });
+  const { t } = useTranslation("home");
+  const list = useProgressiveList(filterState.result.length, JSON.stringify(filterState.filter));
   const shownStubs = showsStubs(filterState.filter) ? stubs : [];
   const empty = isLoading
     ? undefined
@@ -61,12 +65,23 @@ export const Home: FC = () => {
       ) : isLoading ? (
         <CardGridLoading count={12} />
       ) : (
-        <CardGrid>
-          {filterState.result.map((recipe) => (
-            <RecipeCard key={recipe.id} recipe={recipe} labels={labels} viewerId={user?.id} />
-          ))}
-          {shownStubs.map((stub) => <StubCard key={stub.id} stub={stub} />)}
-        </CardGrid>
+        <>
+          <CardGrid>
+            {filterState.result.slice(0, list.count).map((recipe) => (
+              <RecipeCard key={recipe.id} recipe={recipe} labels={labels} viewerId={user?.id} />
+            ))}
+            {/* Saved recipes that are gone come after the last recipe */}
+            {!list.hasMore && shownStubs.map((stub) => <StubCard key={stub.id} stub={stub} />)}
+          </CardGrid>
+          {list.hasMore && (
+            <>
+              <div ref={list.sentinelRef} aria-hidden="true" />
+              <p role="status" className="sr-only">
+                {t("loadedCount", { shown: list.count, count: filterState.result.length })}
+              </p>
+            </>
+          )}
+        </>
       )}
     </Content>
   );

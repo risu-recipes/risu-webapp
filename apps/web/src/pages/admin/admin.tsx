@@ -4,7 +4,7 @@ import { DatabaseBackup, Flag, LayoutGrid, Mail, ScrollText, Settings, Tags, Use
 import { useTranslation } from "react-i18next";
 import { getOverview } from "../../api/admin";
 import { ErrorState } from "../../components/errorState/errorState";
-import { SectionLoading } from "../../components/loading/sectionLoading";
+import { StatTilesLoading } from "../../components/loading/statTilesLoading";
 import { SettingsRow } from "../../components/settingsRow/settingsRow";
 import { SubPage } from "../../components/subPage/subPage";
 import { useAsync } from "../../hooks/useAsync";
@@ -34,7 +34,7 @@ export const Admin: FC = () => {
           <Stat label={t("overview.version")} value={data.version} />
         </div>
       ) : (
-        <SectionLoading />
+        <StatTilesLoading />
       )}
 
       <section className="flex flex-col gap-2">

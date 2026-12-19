@@ -65,6 +65,8 @@ test("an MCP client connects over OAuth with the permissions chosen on the conse
     await page.getByRole("button", { name: "Allow access" }).click();
     await expect(page.getByRole("heading", { name: "Test AI is connected" })).toBeVisible();
     const returned = new URL((await back).url());
+    // The request goes out before the page arrives there; a later goto would interrupt that navigation
+    await page.waitForURL(`${redirectUri}**`);
     expect(returned.searchParams.get("state")).toBe("state-123");
     expect(returned.searchParams.get("iss")).toBe(E2E_BASE_URL);
     return returned.searchParams.get("code") ?? "";

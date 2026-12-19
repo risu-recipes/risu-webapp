@@ -9,6 +9,7 @@ export function makePlan(patch: Partial<MealPlanInfo> = {}): MealPlanInfo {
     timezone: "Europe/Berlin",
     today: "2026-12-16",
     fillDays: 7,
+    showPastDays: false,
     slots: [
       { id: "breakfast", name: "Breakfast", key: "breakfast", position: 0 },
       { id: "lunch", name: "Lunch", key: "lunch", position: 1 },

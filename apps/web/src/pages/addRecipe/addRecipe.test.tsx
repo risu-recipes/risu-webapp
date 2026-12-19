@@ -95,6 +95,13 @@ describe("recipe editor", () => {
     window.scrollTo = vi.fn();
   });
 
+  it("shows the editor's frame with grey fields while the recipe to edit loads", () => {
+    mocks.useRecipe.mockReturnValue({ recipe: null, isLoading: true, error: null, retry: vi.fn() });
+    renderEditor("/edit/r1");
+    expect(screen.getByRole("heading", { name: "Edit recipe" })).toBeTruthy();
+    expect(screen.getByRole("status", { name: "Loading" })).toBeTruthy();
+  });
+
   it("creates a recipe from a blank form in the app language, private, and opens it", async () => {
     renderEditor("/add-recipe");
     expect(screen.getByRole("heading", { name: "New recipe" })).toBeTruthy();

@@ -73,7 +73,7 @@ describe("webhooks", () => {
     mocks.instance = testInstance({ webhooksEnabled: false });
     renderPage();
     expect(screen.getByText("Your admin turned this off on this server.")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Add webhook" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "New webhook" })).toBeNull();
     expect(mocks.listWebhooks).not.toHaveBeenCalled();
   });
 
@@ -90,35 +90,42 @@ describe("webhooks", () => {
     expect((await screen.findByRole("button", { name: /homeassistant/ })).textContent).toContain("Switched off after too many failed deliveries");
   });
 
-  it("opens a webhook to edit it, with its recent deliveries", async () => {
+  it("opens a webhook in a sheet to edit it, with its recent deliveries", async () => {
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: /homeassistant/ }));
-    expect(await screen.findByLabelText("URL")).toHaveProperty("value", "http://homeassistant.local:8123/api/webhook/x");
-    const deliveries = await screen.findByRole("list", { name: "Recent deliveries" });
+    const sheet = await screen.findByRole("dialog", { name: "Edit webhook" });
+    expect(within(sheet).getByLabelText("URL")).toHaveProperty("value", "http://homeassistant.local:8123/api/webhook/x");
+    expect(within(sheet).getByRole("switch", { name: "Active" })).toBeTruthy();
+    const deliveries = await within(sheet).findByRole("list", { name: "Recent deliveries" });
     expect(deliveries.textContent).toContain("200 OK");
     expect(deliveries.textContent).toContain("500 Error");
   });
 
-  it("adds a webhook and shows the signing secret once", async () => {
+  it("adds a webhook in a sheet and shows the signing secret once in the same sheet", async () => {
     mocks.createWebhook.mockResolvedValue({ webhook: hook({ id: "w2" }), secret: "whsec_abc123" });
     renderPage();
-    fireEvent.click(await screen.findByRole("button", { name: "Add webhook" }));
-    fireEvent.change(screen.getByLabelText("URL"), { target: { value: "http://localhost:9999/hook" } });
-    fireEvent.click(screen.getByRole("checkbox", { name: "Recipe created" }));
-    fireEvent.click(screen.getAllByRole("button", { name: "Add webhook" }).at(-1) as HTMLElement);
-    const secret = await screen.findByRole("region", { name: "Signing secret" });
+    fireEvent.click(await screen.findByRole("button", { name: "New webhook" }));
+    const sheet = await screen.findByRole("dialog", { name: "New webhook" });
+    fireEvent.change(within(sheet).getByLabelText("URL"), { target: { value: "http://localhost:9999/hook" } });
+    fireEvent.click(within(sheet).getByRole("checkbox", { name: "Recipe created" }));
+    fireEvent.click(within(sheet).getByRole("button", { name: "Add webhook" }));
+    const secret = await screen.findByRole("dialog", { name: "Signing secret" });
     expect(secret.textContent).toContain("whsec_abc123");
+    expect(secret.textContent).toContain("You won't see this secret again");
     expect(mocks.createWebhook).toHaveBeenCalledWith({ url: "http://localhost:9999/hook", events: ["recipe.created"], active: true });
+    fireEvent.click(within(secret).getByRole("button", { name: "Done" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
   it("asks for an address and an event before adding", async () => {
     renderPage();
-    fireEvent.click(await screen.findByRole("button", { name: "Add webhook" }));
-    fireEvent.click(screen.getAllByRole("button", { name: "Add webhook" }).at(-1) as HTMLElement);
-    expect(await screen.findByText("Enter the address of the receiver.")).toBeTruthy();
-    fireEvent.change(screen.getByLabelText("URL"), { target: { value: "http://localhost:9999/hook" } });
-    fireEvent.click(screen.getAllByRole("button", { name: "Add webhook" }).at(-1) as HTMLElement);
-    expect(await screen.findByText("Choose at least one event.")).toBeTruthy();
+    fireEvent.click(await screen.findByRole("button", { name: "New webhook" }));
+    const sheet = await screen.findByRole("dialog", { name: "New webhook" });
+    fireEvent.click(within(sheet).getByRole("button", { name: "Add webhook" }));
+    expect(await within(sheet).findByText("Enter the address of the receiver.")).toBeTruthy();
+    fireEvent.change(within(sheet).getByLabelText("URL"), { target: { value: "http://localhost:9999/hook" } });
+    fireEvent.click(within(sheet).getByRole("button", { name: "Add webhook" }));
+    expect(await within(sheet).findByText("Choose at least one event.")).toBeTruthy();
     expect(mocks.createWebhook).not.toHaveBeenCalled();
   });
 
@@ -126,42 +133,70 @@ describe("webhooks", () => {
     mocks.sendTestWebhook.mockResolvedValue(delivery({ event: "ping" }));
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: /homeassistant/ }));
-    fireEvent.click(await screen.findByRole("button", { name: "Send test" }));
+    const sheet = await screen.findByRole("dialog", { name: "Edit webhook" });
+    fireEvent.click(within(sheet).getByRole("button", { name: "Send test" }));
     await waitFor(() => expect(mocks.sendTestWebhook).toHaveBeenCalledWith("w1"));
     await waitFor(() => expect(mocks.toast.success).toHaveBeenCalledWith("The test arrived (200)"));
   });
 
-  it("saves only a changed address", async () => {
+  it("saves only a changed address and closes the sheet", async () => {
     mocks.updateWebhook.mockResolvedValue(hook());
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: /homeassistant/ }));
-    fireEvent.change(await screen.findByLabelText("URL"), { target: { value: "https://example.com/new" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    const sheet = await screen.findByRole("dialog", { name: "Edit webhook" });
+    fireEvent.change(within(sheet).getByLabelText("URL"), { target: { value: "https://example.com/new" } });
+    fireEvent.click(within(sheet).getByRole("button", { name: "Save" }));
     await waitFor(() => expect(mocks.updateWebhook).toHaveBeenCalledWith("w1", { url: "https://example.com/new" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("does not save an edit without an address", async () => {
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: /homeassistant/ }));
+    const sheet = await screen.findByRole("dialog", { name: "Edit webhook" });
+    fireEvent.change(within(sheet).getByLabelText("URL"), { target: { value: "" } });
+    fireEvent.click(within(sheet).getByRole("button", { name: "Save" }));
+    expect(await within(sheet).findByText("Enter the address of the receiver.")).toBeTruthy();
+    expect(mocks.updateWebhook).not.toHaveBeenCalled();
+  });
+
+  it("closes the edit sheet without saving", async () => {
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: /homeassistant/ }));
+    const sheet = await screen.findByRole("dialog", { name: "Edit webhook" });
+    fireEvent.click(within(sheet).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(mocks.updateWebhook).not.toHaveBeenCalled();
   });
 
   it("regenerates the secret and shows it once", async () => {
     mocks.regenerateWebhookSecret.mockResolvedValue({ webhook: hook(), secret: "whsec_new" });
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: /homeassistant/ }));
-    fireEvent.click(await screen.findByRole("button", { name: "Regenerate secret" }));
+    const sheet = await screen.findByRole("dialog", { name: "Edit webhook" });
+    fireEvent.click(within(sheet).getByRole("button", { name: "Regenerate secret" }));
     const dialog = await screen.findByRole("alertdialog", { name: "Make a new secret?" });
     expect(mocks.regenerateWebhookSecret).not.toHaveBeenCalled();
     fireEvent.click(within(dialog).getByRole("button", { name: "Regenerate secret" }));
-    expect((await screen.findByRole("region", { name: "Signing secret" })).textContent).toContain("whsec_new");
+    const secret = await screen.findByRole("dialog", { name: "Signing secret" });
+    expect(secret.textContent).toContain("whsec_new");
+    expect(screen.queryByRole("dialog", { name: "Edit webhook" })).toBeNull();
+    fireEvent.click(within(secret).getByRole("button", { name: "Done" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
-  it("deletes a webhook after asking and closes the form", async () => {
+  it("deletes a webhook after asking and closes the sheet", async () => {
     mocks.deleteWebhook.mockResolvedValue(undefined);
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: /homeassistant/ }));
-    fireEvent.click(await screen.findByRole("button", { name: "Delete webhook" }));
+    const sheet = await screen.findByRole("dialog", { name: "Edit webhook" });
+    fireEvent.click(within(sheet).getByRole("button", { name: "Delete webhook" }));
     const dialog = await screen.findByRole("alertdialog", { name: "Delete this webhook?" });
     expect(dialog.textContent).toContain("homeassistant");
     expect(mocks.deleteWebhook).not.toHaveBeenCalled();
     fireEvent.click(within(dialog).getByRole("button", { name: "Delete webhook" }));
     await waitFor(() => expect(mocks.deleteWebhook).toHaveBeenCalledWith("w1"));
-    await waitFor(() => expect(screen.queryByLabelText("URL")).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
   it("says so without webhooks", async () => {

@@ -3,7 +3,7 @@ import { Button, Card } from "@heroui/react";
 import { CalendarDays, RefreshCw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { CopyField } from "../../../components/copyField/copyField";
-import { SectionLoading } from "../../../components/loading/sectionLoading";
+import { SettingCardLoading } from "../../../components/loading/settingCardLoading";
 import { useCalendarFeed } from "./useCalendarFeed";
 
 /** The secret iCal link of the plan: turn it on, copy it, renew it (the old one stops working) or turn it off. */
@@ -11,7 +11,7 @@ export const CalendarFeedCard: FC = () => {
   const { t } = useTranslation("mealPlan");
   const { feed, isLoading, retry, isPending, turnOn, renew, turnOff } = useCalendarFeed();
 
-  if (isLoading) return <SectionLoading />;
+  if (isLoading) return <SettingCardLoading variant="action" />;
   if (!feed) {
     return (
       <Card>

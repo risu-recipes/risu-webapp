@@ -1,10 +1,10 @@
 import type { PublicUser } from "@risu/shared/user";
 import type { RecipeOverview } from "../../models/recipe";
 import { deletedUserId } from "@risu/shared/user";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { i18n } from "../../i18n/i18n";
 import { makeCategory, makeOverview } from "../../test/recipeFixtures";
 import { Home } from "./home";
@@ -159,6 +159,15 @@ describe("home", () => {
     expect(screen.getByTestId("filter-active-dot")).toBeTruthy();
   });
 
+  it("does not mark the filter button for a category or source chosen under the search", async () => {
+    renderHome();
+    await userEvent.click(screen.getByRole("radio", { name: "Dinner" }));
+    expect(screen.queryByTestId("filter-active-dot")).toBeNull();
+    cleanup();
+    renderHome("/?source=mine");
+    expect(screen.queryByTestId("filter-active-dot")).toBeNull();
+  });
+
   it("does not mark the filter button for a search text alone", () => {
     renderHome("/?q=soup");
     expect(screen.queryByTestId("filter-active-dot")).toBeNull();
@@ -194,6 +203,17 @@ describe("home", () => {
     expect(screen.queryByRole("heading", { name: "No recipes yet" })).toBeNull();
   });
 
+  it("shows placeholder chips instead of the categories while the recipes load", () => {
+    mocks.useLibrary.mockReturnValue({ recipes: [], stubs: [], isLoading: true, isError: false, retry: vi.fn() });
+    render(
+      <MemoryRouter>
+        <Home />
+      </MemoryRouter>
+    );
+    expect(screen.queryByRole("radio", { name: "Dinner" })).toBeNull();
+    expect(screen.getAllByRole("status", { name: "Loading" }).some((status) => status.querySelector(".skeleton.rounded-3xl"))).toBe(true);
+  });
+
   it("offers a try again button when loading failed", () => {
     mocks.useLibrary.mockReturnValue({ recipes: [], stubs: [], isLoading: false, isError: true, retry: vi.fn() });
     render(
@@ -202,5 +222,62 @@ describe("home", () => {
       </MemoryRouter>
     );
     expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+  });
+
+  describe("long libraries", () => {
+    const many = Array.from({ length: 70 }, (_, index) => recipe(`R${String(index).padStart(2, "0")}`));
+    let callbacks: (() => void)[] = [];
+
+    class FakeObserver {
+      private readonly callback: IntersectionObserverCallback;
+      private isLive = true;
+      constructor(callback: IntersectionObserverCallback) {
+        this.callback = callback;
+        callbacks.push(() => {
+          if (this.isLive) this.callback([{ isIntersecting: true } as IntersectionObserverEntry], this as unknown as IntersectionObserver);
+        });
+      }
+
+      observe() {}
+      disconnect() {
+        this.isLive = false;
+      }
+    }
+
+    beforeEach(() => {
+      callbacks = [];
+      sessionStorage.clear();
+      vi.stubGlobal("IntersectionObserver", FakeObserver);
+    });
+    afterEach(() => vi.unstubAllGlobals());
+
+    const renderMany = () => {
+      mocks.useLibrary.mockReturnValue({ recipes: many, stubs, isLoading: false, isError: false, retry: vi.fn() });
+      render(<MemoryRouter><Home /></MemoryRouter>);
+    };
+    const reachEnd = () => act(() => callbacks.forEach((callback) => callback()));
+
+    it("renders the first 30 cards, adds more near the end, and shows the gone ones last", () => {
+      renderMany();
+      expect(recipeLinks()).toHaveLength(30);
+      expect(screen.getByRole("status").textContent).toBe("Showing 30 of 70 recipes");
+      expect(screen.queryByText("No longer available")).toBeNull();
+      reachEnd();
+      expect(recipeLinks()).toHaveLength(60);
+      reachEnd();
+      expect(recipeLinks()).toHaveLength(71);
+      expect(screen.getByText("No longer available")).toBeTruthy();
+      expect(screen.queryByRole("status")).toBeNull();
+    });
+
+    it("goes back to the first 30 when the search changes", async () => {
+      renderMany();
+      reachEnd();
+      expect(recipeLinks()).toHaveLength(60);
+      await userEvent.type(screen.getByRole("searchbox", { name: "Search recipes" }), "R1");
+      await waitFor(() => expect(recipeLinks().length).toBeLessThan(30));
+      await userEvent.clear(screen.getByRole("searchbox", { name: "Search recipes" }));
+      await waitFor(() => expect(recipeLinks()).toHaveLength(30));
+    });
   });
 });

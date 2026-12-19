@@ -6,7 +6,7 @@ import { Link } from "react-router";
 import { ConfirmDialog } from "../../../components/confirmDialog/confirmDialog";
 import { EditList } from "../../../components/editList/editList";
 import { ErrorState } from "../../../components/errorState/errorState";
-import { SectionLoading } from "../../../components/loading/sectionLoading";
+import { EditListLoading } from "../../../components/loading/editListLoading";
 import { formatDate } from "../../../utils/admin/formatDate";
 import { formatRelativeTime } from "../../../utils/formatRelativeTime";
 import { grantedAreas, initialOf } from "../../../utils/integrations/accessText";
@@ -38,7 +38,7 @@ export const ConnectedApps: FC = () => {
       {error ? (
         <ErrorState onRetry={retry} />
       ) : !apps ? (
-        <SectionLoading />
+        <EditListLoading count={2} hasNewButton={false} />
       ) : apps.length === 0 ? (
         <p className="hint px-1">{t("mcp.connectedEmpty")}</p>
       ) : (

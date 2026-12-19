@@ -1,7 +1,7 @@
 import type { FC } from "react";
 import { Button } from "@heroui/react";
 import { useTranslation } from "react-i18next";
-import { SectionLoading } from "../../../components/loading/sectionLoading";
+import { PhotoRowsLoading } from "../../../components/loading/photoRowsLoading";
 import { ResponsiveDialog } from "../../../components/responsiveDialog/responsiveDialog";
 import { useRecipeCollections } from "../../../hooks/useRecipeCollections";
 import { CollectionChoice } from "./collectionChoice";
@@ -14,7 +14,7 @@ export const AddToCollectionContent: FC<{ recipeId: string; onDone: () => void }
   return (
     <>
       <ResponsiveDialog.Body className="flex flex-col gap-3">
-        {isLoading && <SectionLoading />}
+        {isLoading && <PhotoRowsLoading count={3} bordered lead="checkbox" hasNewButton />}
         {isError && <Button variant="secondary" onPress={retry}>{t("addToCollection.failed")}</Button>}
         {!isLoading && !isError && (
           <div className="border-border bg-surface rounded-card divide-border divide-y border">

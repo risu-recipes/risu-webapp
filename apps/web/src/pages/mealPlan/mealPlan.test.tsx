@@ -41,10 +41,16 @@ describe("meal plan page", () => {
     vi.clearAllMocks();
     mocks.range = [];
     mocks.library = { recipes: [], isLoading: false };
-    mocks.plan = { view: makeView(entries), isLoading: false, error: undefined, retry: vi.fn(), reload: vi.fn() };
+    mocks.plan = { view: makeView(entries, makePlan({ showPastDays: true })), isLoading: false, error: undefined, retry: vi.fn(), reload: vi.fn() };
     for (const action of Object.values(mocks.actions)) {
       if (typeof action === "function") (action as ReturnType<typeof vi.fn>).mockResolvedValue(true);
     }
+  });
+
+  it("shows placeholder days while the plan loads", () => {
+    mocks.plan = { ...mocks.plan, view: undefined, isLoading: true };
+    renderPage();
+    expect(screen.getByRole("status", { name: "Loading" })).toBeTruthy();
   });
 
   it("shows the week with a card per day, marks today and names who or what planned each meal", () => {
@@ -74,7 +80,7 @@ describe("meal plan page", () => {
   });
 
   it("names a shared plan after the household and says who added what", () => {
-    mocks.plan.view = makeView(entries, makePlan({ household: { id: "h1", name: "Home" } }));
+    mocks.plan.view = makeView(entries, makePlan({ showPastDays: true, household: { id: "h1", name: "Home" } }));
     renderPage();
     expect(screen.getByRole("heading", { name: "Home plan" })).toBeTruthy();
     expect(screen.getAllByText("added by Jan")).toHaveLength(2);
@@ -132,7 +138,7 @@ describe("meal plan page", () => {
   });
 
   it("picks from the library, and in a household plan shows private recipes last and disabled with a hint", async () => {
-    mocks.plan.view = makeView(entries, makePlan({ household: { id: "h1", name: "Home" } }));
+    mocks.plan.view = makeView(entries, makePlan({ showPastDays: true, household: { id: "h1", name: "Home" } }));
     mocks.library = { recipes: [makeOverview({ id: "p", title: "Apple pie", visibility: "private" }), makeOverview({ id: "s", title: "Stew", visibility: "household" })], isLoading: false };
     renderPage();
     await userEvent.click(screen.getByRole("button", { name: "Add recipe for Breakfast on Mon 14 Dec" }));
@@ -164,5 +170,44 @@ describe("meal plan page", () => {
     renderPage();
     expect(screen.getByRole("link", { name: "Rules" }).getAttribute("href")).toBe("/meal-plan/rules");
     expect(screen.getByRole("link", { name: "Meal plan settings" }).getAttribute("href")).toBe("/meal-plan/settings");
+  });
+
+  describe("with past days hidden (the default)", () => {
+    beforeEach(() => {
+      mocks.plan.view = makeView(entries, makePlan({ showPastDays: false }));
+    });
+
+    it("starts the week at today and stops the arrow back at the current week", async () => {
+      renderPage();
+      expect(screen.queryByRole("group", { name: "Mon 14" })).toBeNull();
+      expect(screen.queryByRole("group", { name: "Tue 15" })).toBeNull();
+      expect(screen.getByRole("group", { name: "Wed 16" })).toBeTruthy();
+      expect(screen.getByRole("group", { name: "Sun 20" })).toBeTruthy();
+      expect((screen.getByRole("button", { name: "Previous week" }) as HTMLButtonElement).disabled).toBe(true);
+      await userEvent.click(screen.getByRole("button", { name: "Next week" }));
+      expect(screen.getByRole("group", { name: "Mon 21" })).toBeTruthy();
+      expect((screen.getByRole("button", { name: "Previous week" }) as HTMLButtonElement).disabled).toBe(false);
+      await userEvent.click(screen.getByRole("button", { name: "Previous week" }));
+      expect(screen.getByRole("group", { name: "Wed 16" })).toBeTruthy();
+    });
+
+    it("greys out past days in the month view, keeps today picked and stops at the current month", async () => {
+      renderPage();
+      await userEvent.click(screen.getByRole("radio", { name: "Month" }));
+      const past = screen.getByRole("button", { name: /^Mon 14 Dec, / }) as HTMLButtonElement;
+      expect(past.disabled).toBe(true);
+      expect((screen.getByRole("button", { name: /^Wed 16 Dec, / }) as HTMLButtonElement).disabled).toBe(false);
+      expect(screen.getByRole("button", { name: /^Wed 16 Dec, / }).getAttribute("aria-pressed")).toBe("true");
+      expect((screen.getByRole("button", { name: "Previous month" }) as HTMLButtonElement).disabled).toBe(true);
+      await userEvent.click(screen.getByRole("button", { name: "Next month" }));
+      expect((screen.getByRole("button", { name: "Previous month" }) as HTMLButtonElement).disabled).toBe(false);
+    });
+  });
+
+  it("goes back to earlier weeks when past days are shown", async () => {
+    renderPage();
+    expect((screen.getByRole("button", { name: "Previous week" }) as HTMLButtonElement).disabled).toBe(false);
+    await userEvent.click(screen.getByRole("button", { name: "Previous week" }));
+    expect(screen.getByRole("group", { name: "Mon 7" })).toBeTruthy();
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { firstOfMonth, futureRange, isInMonth, lastOfMonth, monthGrid, shiftAnchor, shiftMonth, shoppingRange, viewRange, weekDays, weekStart } from "./planRange";
+import { canShiftBack, firstOfMonth, futureRange, isBeforeFloor, isInMonth, lastOfMonth, monthGrid, pickableDate, shiftAnchor, shiftMonth, shoppingRange, viewRange, weekDays, weekStart } from "./planRange";
 
 describe("week math", () => {
   it("starts the week on Monday", () => {
@@ -85,5 +85,32 @@ describe("shoppingRange", () => {
 
   it("is only the selected day in the month view", () => {
     expect(shoppingRange("month", "2026-12-01", "2026-12-16", "2026-12-23")).toEqual({ from: "2026-12-23", to: "2026-12-23" });
+  });
+});
+
+describe("limits while past days are hidden", () => {
+  it("lets the arrow go back only while the previous week or month is not over", () => {
+    expect(canShiftBack("week", "2026-12-16", null)).toBe(true);
+    expect(canShiftBack("week", "2026-12-16", "2026-12-16")).toBe(false);
+    expect(canShiftBack("week", "2026-12-21", "2026-12-16")).toBe(true);
+    expect(canShiftBack("month", "2026-12-16", "2026-12-16")).toBe(false);
+    expect(canShiftBack("month", "2027-01-01", "2026-12-16")).toBe(true);
+    // The grid of the previous month reaches into this one, but its days of this month belong to this view
+    expect(canShiftBack("month", "2026-12-01", "2026-11-30")).toBe(true);
+    expect(canShiftBack("month", "2026-12-01", "2026-12-01")).toBe(false);
+  });
+
+  it("knows when a week or month lies wholly before the first day", () => {
+    expect(isBeforeFloor("week", "2026-12-09", "2026-12-16")).toBe(true);
+    expect(isBeforeFloor("week", "2026-12-16", "2026-12-16")).toBe(false);
+    expect(isBeforeFloor("month", "2026-11-10", "2026-12-16")).toBe(true);
+    expect(isBeforeFloor("month", "2026-12-10", null)).toBe(false);
+  });
+
+  it("moves a picked day that is before the first day", () => {
+    expect(pickableDate("2026-12-03", "2026-12-16", "2026-12-16")).toBe("2026-12-16");
+    expect(pickableDate("2026-12-20", "2026-12-16", "2026-12-16")).toBe("2026-12-20");
+    expect(pickableDate("2026-12-03", "2026-12-16", null)).toBe("2026-12-03");
+    expect(pickableDate("2026-12-03", "2027-01-01", "2026-12-16")).toBe("2027-01-01");
   });
 });

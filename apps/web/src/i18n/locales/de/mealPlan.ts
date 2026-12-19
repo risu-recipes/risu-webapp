@@ -221,6 +221,11 @@ const mealPlan: Translation<typeof en> = {
       hint_one: "Regeln füllen einmal am Tag den nächsten {{count}} Tag. Mit „Jetzt füllen“ im Plan geht es sofort.",
       hint_other: "Regeln füllen einmal am Tag die nächsten {{count}} Tage. Mit „Jetzt füllen“ im Plan geht es sofort.",
     },
+    past: {
+      title: "Vergangene Tage",
+      label: "Vergangene Tage anzeigen",
+      hint: "Aus: Der Plan beginnt heute und du kannst nicht zu früheren Wochen und Monaten zurückgehen. An: Du kannst vergangene Tage ansehen und ändern. Gilt für alle, die diesen Plan nutzen.",
+    },
     timezone: {
       title: "Zeitzone",
       hint: "Bestimmt, wann ein Tag beginnt und wann der Kalender-Feed Mahlzeiten zeigt. Ein Haushalt legt seine eigene fest, sonst gilt die Zeitzone des Servers.",

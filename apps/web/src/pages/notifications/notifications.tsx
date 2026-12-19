@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { ErrorState } from "../../components/errorState/errorState";
-import { SectionLoading } from "../../components/loading/sectionLoading";
+import { NotificationRowsLoading } from "../../components/loading/notificationRowsLoading";
 import { PageState } from "../../components/pageState/pageState";
 import { SubPage } from "../../components/subPage/subPage";
 import { NotificationRow } from "./notificationRow";
@@ -23,7 +23,7 @@ export const Notifications: FC = () => {
   return (
     <SubPage title={t("title")} backTo="/settings">
       {!items ? (
-        <SectionLoading />
+        <NotificationRowsLoading />
       ) : items.length === 0 ? (
         <PageState icon={BellOff} title={t("empty.title")}>
           {t("empty.text")}

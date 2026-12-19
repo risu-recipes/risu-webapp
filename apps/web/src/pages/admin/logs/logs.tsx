@@ -3,7 +3,7 @@ import { Accordion, Button, Card, Dropdown } from "@heroui/react";
 import { Download, Lock } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { ErrorState } from "../../../components/errorState/errorState";
-import { SectionLoading } from "../../../components/loading/sectionLoading";
+import { RowsLoading } from "../../../components/loading/rowsLoading";
 import { Pager } from "../../../components/pager/pager";
 import { SubPage } from "../../../components/subPage/subPage";
 import { useToastAction } from "../../../hooks/useToastAction";
@@ -48,7 +48,7 @@ export const Logs: FC = () => {
       </div>
 
       {!data ? (
-        <SectionLoading />
+        <RowsLoading trailing="chevron" />
       ) : data.items.length === 0 ? (
         <p className="hint px-1">{t("logs.empty")}</p>
       ) : (

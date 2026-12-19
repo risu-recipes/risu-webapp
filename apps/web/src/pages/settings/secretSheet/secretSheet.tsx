@@ -1,0 +1,82 @@
+import type { FC, FormEvent, ReactNode } from "react";
+import { Button, Form } from "@heroui/react";
+import { useId, useRef } from "react";
+import { useTranslation } from "react-i18next";
+import { ResponsiveDialog } from "../../../components/responsiveDialog/responsiveDialog";
+
+interface SecretSheetProps {
+  /** Title of the form step */
+  title: string;
+  /** Title of the step that shows the secret */
+  revealTitle: string;
+  submitLabel: string;
+  /** The warning that the secret is not shown again */
+  warning: string;
+  isPending: boolean;
+  isSubmitDisabled?: boolean;
+  /** The secret (or what holds it); while it is set the sheet shows it instead of the form */
+  reveal: ReactNode | null;
+  /** Sends the form; the page sets `reveal` when the secret was made */
+  onSubmit: () => void | Promise<void>;
+  onClose: () => void;
+  /** The fields of the form step */
+  children?: ReactNode;
+  /** More content of the form step below the form (actions, history), outside of it */
+  after?: ReactNode;
+}
+
+/**
+ * Sheet that makes something with a secret (API key, MCP client key, webhook): the form first, and in the same
+ * sheet, once it is made, the secret to copy with a Done button.
+ */
+export const SecretSheet: FC<SecretSheetProps> = ({ title, revealTitle, submitLabel, warning, isPending, isSubmitDisabled, reveal, onSubmit, onClose, children, after }) => {
+  const { t } = useTranslation("integrations");
+  const formId = useId();
+  const sendingRef = useRef(false);
+
+  const handleSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (isPending || sendingRef.current) return;
+    sendingRef.current = true;
+    try {
+      await onSubmit();
+    } finally {
+      sendingRef.current = false;
+    }
+  };
+
+  const showsSecret = reveal !== null;
+  return (
+    <ResponsiveDialog isOpen onOpenChange={(isOpen) => !isOpen && onClose()} title={showsSecret ? revealTitle : title}>
+      <ResponsiveDialog.Body className="flex flex-col gap-4">
+        {showsSecret ? (
+          <>
+            <p className="text-danger text-sm">{warning}</p>
+            {reveal}
+          </>
+        ) : (
+          <>
+            <Form id={formId} className="flex flex-col gap-4" validationBehavior="aria" onSubmit={handleSubmit}>
+              {children}
+            </Form>
+            {after}
+          </>
+        )}
+      </ResponsiveDialog.Body>
+      <ResponsiveDialog.Footer>
+        {showsSecret ? (
+          <Button variant="primary" onPress={onClose}>
+            {t("done")}
+          </Button>
+        ) : (
+          <>
+            <ResponsiveDialog.Cancel onPress={onClose} />
+            <Button type="submit" form={formId} variant="primary" isPending={isPending} isDisabled={isSubmitDisabled}>
+              {submitLabel}
+            </Button>
+          </>
+        )}
+      </ResponsiveDialog.Footer>
+    </ResponsiveDialog>
+  );
+};

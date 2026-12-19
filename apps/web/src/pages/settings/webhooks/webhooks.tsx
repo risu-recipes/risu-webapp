@@ -5,26 +5,29 @@ import { Plus } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorState } from "../../../components/errorState/errorState";
-import { SectionLoading } from "../../../components/loading/sectionLoading";
+import { CardsLoading } from "../../../components/loading/cardsLoading";
 import { SubPage } from "../../../components/subPage/subPage";
 import { useInstance } from "../../../hooks/useInstance";
 import { integrationsOff } from "../../../utils/integrations/features";
-import { CreatedSecret } from "../apiKeys/createdSecret";
 import { FeatureOff } from "../featureOff/featureOff";
-import { DeliveryList } from "./deliveryList";
 import { useWebhooks } from "./useWebhooks";
 import { WebhookCard } from "./webhookCard";
 import { WebhookConfirm } from "./webhookConfirm";
-import { WebhookForm } from "./webhookForm";
-
-const noop = () => {};
+import { WebhookSheet } from "./webhookSheet";
 
 const WebhooksPage: FC = () => {
   const { t } = useTranslation("integrations");
   const hooks = useWebhooks();
   const [now] = useState(() => new Date());
+  const [adding, setAdding] = useState(false);
   const [confirming, setConfirming] = useState<WebhookAction | null>(null);
   const { webhooks, selected, detail } = hooks;
+  const webhook = webhooks?.find((item) => item.id === selected);
+  const close = () => {
+    hooks.dismissSecret();
+    hooks.select(null);
+    setAdding(false);
+  };
 
   if (hooks.error) return <ErrorState onRetry={hooks.retry} />;
 
@@ -35,68 +38,49 @@ const WebhooksPage: FC = () => {
         <p className="hint">{t("webhooks.text")}</p>
       </section>
 
-      {hooks.secret && (
-        <CreatedSecret
-          title={t("webhooks.secretTitle")}
-          warning={t("webhooks.secretWarning")}
-          secret={hooks.secret}
-          messages={{ copy: t("copy"), copied: t("copied"), copyFailed: t("copyFailed"), close: t("close") }}
-          onDismiss={hooks.dismissSecret}
-        />
-      )}
-
       {!webhooks ? (
-        <SectionLoading />
+        <CardsLoading variant="webhook" />
       ) : (
         <ul aria-label={t("webhooks.title")} className="flex flex-col gap-2">
-          {webhooks.map((webhook) => (
-            <WebhookCard key={webhook.id} webhook={webhook} now={now} isSelected={selected === webhook.id} onSelect={() => hooks.select(selected === webhook.id ? null : webhook.id)} />
+          {webhooks.map((item) => (
+            <WebhookCard key={item.id} webhook={item} now={now} onOpen={() => hooks.select(item.id)} />
           ))}
         </ul>
       )}
-      {webhooks?.length === 0 && selected !== "new" && <p className="hint px-1">{t("webhooks.empty")}</p>}
+      {webhooks?.length === 0 && <p className="hint px-1">{t("webhooks.empty")}</p>}
 
-      {selected !== "new" && (
-        <Button variant="secondary" fullWidth onPress={() => hooks.select("new")}>
-          <Plus />
-          {t("webhooks.add")}
-        </Button>
+      <Button variant="secondary" fullWidth onPress={() => setAdding(true)}>
+        <Plus />
+        {t("webhooks.add")}
+      </Button>
+
+      {(adding || webhook || hooks.secret) && (
+        <WebhookSheet
+          key={webhook?.id ?? "new"}
+          webhook={webhook}
+          deliveries={detail?.webhook.id === webhook?.id ? detail?.deliveries : undefined}
+          now={now}
+          isPending={hooks.isPending}
+          secret={hooks.secret}
+          onSubmit={async (draft) => {
+            const done = webhook ? await hooks.save(webhook, draft) : await hooks.create(draft);
+            if (done && webhook) close();
+            return done;
+          }}
+          onTest={() => webhook && void hooks.test(webhook.id)}
+          onRegenerate={() => setConfirming("regenerate")}
+          onDelete={() => setConfirming("delete")}
+          onClose={close}
+        />
       )}
-
-      {selected === "new" && (
-        <section className="flex flex-col gap-2">
-          <p className="section-label px-1">{t("webhooks.newTitle")}</p>
-          <WebhookForm key="new" isPending={hooks.isPending} onSave={hooks.create} onTest={noop} onRegenerate={noop} onDelete={noop} onCancel={() => hooks.select(null)} />
-        </section>
-      )}
-
-      {selected && selected !== "new" && detail && (
-        <>
-          <section className="flex flex-col gap-2">
-            <p className="section-label px-1">{t("webhooks.editTitle")}</p>
-            <WebhookForm
-              key={`${detail.webhook.id}:${detail.webhook.active}:${detail.webhook.url}`}
-              webhook={detail.webhook}
-              isPending={hooks.isPending}
-              onSave={(draft) => hooks.save(detail.webhook, draft)}
-              onTest={() => void hooks.test(detail.webhook.id)}
-              onRegenerate={() => setConfirming("regenerate")}
-              onDelete={() => setConfirming("delete")}
-              onCancel={noop}
-            />
-          </section>
-          <section className="flex flex-col gap-2">
-            <p className="section-label px-1">{t("webhooks.deliveries.title")}</p>
-            <DeliveryList deliveries={detail.deliveries} now={now} />
-          </section>
-          <WebhookConfirm
-            action={confirming}
-            url={detail.webhook.url}
-            isPending={hooks.isPending}
-            onClose={() => setConfirming(null)}
-            onConfirm={(action) => (action === "delete" ? hooks.remove(detail.webhook.id) : hooks.regenerate(detail.webhook.id))}
-          />
-        </>
+      {webhook && (
+        <WebhookConfirm
+          action={confirming}
+          url={webhook.url}
+          isPending={hooks.isPending}
+          onClose={() => setConfirming(null)}
+          onConfirm={(action) => (action === "delete" ? hooks.remove(webhook.id) : hooks.regenerate(webhook.id))}
+        />
       )}
     </SubPage>
   );

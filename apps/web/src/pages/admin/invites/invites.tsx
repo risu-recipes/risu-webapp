@@ -4,7 +4,7 @@ import { Card, ToggleButton, ToggleButtonGroup } from "@heroui/react";
 import { inviteStatuses } from "@risu/shared/admin";
 import { useTranslation } from "react-i18next";
 import { ErrorState } from "../../../components/errorState/errorState";
-import { SectionLoading } from "../../../components/loading/sectionLoading";
+import { RowsLoading } from "../../../components/loading/rowsLoading";
 import { SubPage } from "../../../components/subPage/subPage";
 import { CreatedInvite } from "./createdInvite";
 import { CreateInviteForm } from "./createInviteForm";
@@ -50,7 +50,7 @@ export const Invites: FC = () => {
           ))}
         </ToggleButtonGroup>
         {!invites ? (
-          <SectionLoading />
+          <RowsLoading lead="small-icon" trailing="chip-and-button" />
         ) : invites.length === 0 ? (
           <p className="hint px-1">{t("invites.empty")}</p>
         ) : (

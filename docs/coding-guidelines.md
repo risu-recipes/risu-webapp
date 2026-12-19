@@ -26,6 +26,8 @@ not covered here, for code as well as infrastructure.
   description, an optional `end` (a count, a chip) and the chevron. A row that opens a page gets
   `href` (it is a link then: address on hover, new tab), one that acts here gets `onPress`. A row
   of another kind that also leads somewhere draws its chevron with the `.list-chevron` class.
+- A long list that is fully loaded (client-side filtering) is drawn in chunks with `useProgressiveList` (`pages/home`): an
+  `IntersectionObserver` sentinel after the `CardGrid` adds the next chunk, no "load more" button.
 - Every page has one `h1` with its name. `AppShell` names the browser tab after it and moves
   focus to it after a change of page, so don't set `document.title` or move focus on arrival
   yourself.
@@ -35,6 +37,9 @@ not covered here, for code as well as infrastructure.
   and filters stay, else to the logical parent (home by default). Don't navigate to a fixed path.
 - A bottom sheet never grows past the visible area (a rule in `global.css` caps it by the visual viewport, so the phone keyboard
   does not push its title and first field off screen); don't set a height on a sheet yourself, its body scrolls.
+- The mobile tab bar is `position: fixed` at the bottom of the screen with a fixed height (`--tab-bar-height` plus the
+  safe area), and `.app-column--tab-bar` leaves that room under the page. Don't size it with `dvh` or make it `sticky`
+  inside a dvh-high column: with a retracting browser toolbar (Firefox on Android) it jumps and leaves a gap.
 - Dialog and sheet footers dismiss with `ResponsiveDialog.Cancel` (tertiary, "Cancel"). Buttons
   in a footer or a page's `ActionFooter` get their size from `global.css`; don't pass `size`.
 - A link inside running text uses the `.text-link` class. Status chips are `size="sm"
@@ -54,14 +59,55 @@ named "Loading" for screen readers (translated) and fades in only after a short 
 quick load shows nothing instead of a flicker. Never use HeroUI's `Spinner` or `Skeleton`
 directly in a page.
 
-- `PageLoading`: the whole screen is waiting (a route, the session, a recipe before the
-  page can show anything). Large spinner with a cooking hint below it.
-- `SectionLoading`: part of a page or a sheet is waiting (a settings card, an admin list,
-  a sheet body). Medium spinner centred in the space the content will take.
-- `InlineLoading`: a spot inside a row or line is waiting (the category chips, a single
+**Skeleton or spinner?** A place gets a skeleton when the user can already anticipate the
+content: a list of rows, a recipe page, a form. It keeps a spinner when the content could still
+turn out to be something else (a redirect, an error, another page): the app shell and lazy
+routes, login, sign-up, forgot password and setup, connect and household join, cooking mode,
+the "recipe unavailable" page and the report sheet. A skeleton copies the real layout (sizes,
+card padding, gaps, row heights to within a pixel or two) so nothing jumps when the content arrives. Pick the shape that matches the
+screen; add a new shape only when none does. In tests look for `getByRole("status", { name: "Loading" })`,
+not for the shape.
+
+Spinners:
+
+- `PageLoading`: the whole screen is waiting and nothing can be anticipated (a route, the
+  session, cooking mode). Large spinner with a cooking hint below it.
+- `SectionLoading`: part of a page or a sheet is waiting and its shape is unknown (the
+  report sheet, household join). Medium spinner centred in the space the content will take.
+- `InlineLoading`: a spot inside a row or line is waiting (a single
   control in a card). Small spinner in the text colour.
-- `CardGridLoading`: a grid of recipe or collection cards is waiting. Placeholder cards
-  in the shape of the real ones.
+
+Spinners appear after 300 ms (`loading-delay`), so a fast load shows nothing. Skeletons show
+right away: a delayed skeleton would flash in just before the content on a load of about
+half a second, which looks worse than no skeleton at all.
+
+Skeletons:
+
+- `CardGridLoading`: a grid of recipe or collection cards (home, discover, collections).
+- `RecipeLoading`: the recipe page and the shared recipe page (photo, title, stats, tabs, lines).
+- `RowsLoading`: a list card of rows (admin and settings lists, share links, sessions). The
+  props describe the real row so the card has the real height: `variant` (`separated` rows or `menu`
+  rows set in the card), `lead` (icon, avatar, arrows), `lines` of small text under the title (or no
+  `hasTitle`), `trailing` (chevron, chip, button, icon buttons), `padding` and `hasButton` for a
+  button below the card. Match the most common row of the page.
+- `CardsLoading`: lists whose entries are cards of their own (`variant` `webhook` or `rule`).
+- `NotificationRowsLoading`: the notification list (unread dot, avatar, text, delete button).
+- `SwitchRowsLoading`: rows of switches with a description (notification settings).
+- `SettingCardLoading`: one card of a single setting (`stepper`, `switch`, `text` or `action`;
+  the meal plan settings).
+- `EditListLoading`: the shape of an `EditList` (admin categories and labels, connected AIs):
+  rows with an icon tile and a pencil, and the new button when the list has one.
+- `PhotoRowsLoading`: rows in sheets with a small photo (recipe picker, add to shopping list,
+  which also has `hasStepper`) or a tick box (`lead="checkbox"` with `hasNewButton`, add to
+  collection); `bordered` frames them like the sheet's list.
+- `PlanLoading`: the meal plan week (day cards with meal slots).
+- `ShoppingLoading`: the shopping list (add field and cards of item rows).
+- `HeaderGridLoading`: a header above recipes; `variant="profile"` (centred avatar, grid of
+  cards) or `"collection"` (picture, name, rows).
+- `FormLoading`: label and input fields, in a card or bare (admin and plan settings,
+  notification settings, rule and recipe editing).
+- `StatTilesLoading`: the admin overview's number tiles.
+- `ChipsLoading`: a row of toggle-button chips (the category row under the search on home).
 - A button that is working gets `isPending`; a global rule in `global.css` shows the same
   small spinner before its label (in place of the icon on icon-only buttons), and React
   Aria tells screen readers. Do not put a spinner inside a button by hand.

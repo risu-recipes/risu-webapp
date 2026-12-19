@@ -1,6 +1,7 @@
 import type { FC, PropsWithChildren } from "react";
 import { Accordion, Card } from "@heroui/react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
+import { Link } from "react-router";
 import { CopyField } from "../../../components/copyField/copyField";
 import { SubPage } from "../../../components/subPage/subPage";
 import { useAuth } from "../../../contexts/authContext";
@@ -65,7 +66,9 @@ const McpPage: FC = () => {
               <Snippet label={t("mcp.clients.claudeCode")} text={claudeCodeCommand(url)} />
             </ClientItem>
             <ClientItem id="other" title={t("mcp.clients.other")}>
-              <p className="hint">{t("mcp.clients.otherText")}</p>
+              <p className="hint">
+                <Trans t={t} i18nKey="mcp.clients.otherText" components={{ goto: <Link to="/settings/api-keys" className="text-link" /> }} />
+              </p>
               <ClientKey url={url} />
             </ClientItem>
           </Accordion>

@@ -3,12 +3,12 @@ import type { FC } from "react";
 import type { PlanSheet } from "./utils/planSheet";
 import { Button, buttonVariants } from "@heroui/react";
 import { ListTodo, RefreshCw, ShoppingCart } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { ErrorState } from "../../components/errorState/errorState";
 import { Content } from "../../components/layouts/content";
-import { SectionLoading } from "../../components/loading/sectionLoading";
+import { PlanLoading } from "../../components/loading/planLoading";
 import { SegmentedControl } from "../../components/segmentedControl/segmentedControl";
 import { MonthView } from "./monthView/monthView";
 import { PlanHeader } from "./planHeader/planHeader";
@@ -18,7 +18,7 @@ import { useEntryActions } from "./useEntryActions";
 import { useMealPlan } from "./useMealPlan";
 import { usePlanNavigation } from "./usePlanNavigation";
 import { indexEntries } from "./utils/planEntries";
-import { deviceToday, shoppingRange } from "./utils/planRange";
+import { canShiftBack, deviceToday, isBeforeFloor, pickableDate, shoppingRange } from "./utils/planRange";
 import { WeekView } from "./weekView/weekView";
 
 /** `/meal-plan`: the stored plan as a week or a month, with its slots, rules and the range to the shopping list. */
@@ -33,6 +33,15 @@ export const MealPlan: FC = () => {
   const plan = view?.plan;
   const today = plan?.today ?? deviceToday();
   const isShared = plan?.household != null;
+  // While past days are hidden the plan starts at today: no way back from there, and a day before it cannot be picked
+  const floor = plan && !plan.showPastDays ? plan.today : null;
+  const selectedDate = pickableDate(nav.selectedDate, nav.anchor, floor);
+  const { goToToday } = nav;
+  const isBehind = isBeforeFloor(nav.view, nav.anchor, floor);
+  // The setting was turned off (on another device) while a past week or month is open
+  useEffect(() => {
+    if (isBehind && floor) goToToday(floor);
+  }, [isBehind, floor, goToToday]);
   const onAdd = (date: string, slot: MealPlanSlot) => setSheet({ type: "add", place: { date, slotId: slot.id } });
 
   if (error !== undefined && !view) return <ErrorState onRetry={retry} />;
@@ -40,7 +49,7 @@ export const MealPlan: FC = () => {
   return (
     <Content narrow>
       <PlanHeader plan={plan} />
-      <RangeNav view={nav.view} anchor={nav.anchor} today={today} onPrevious={nav.previous} onNext={nav.next} onToday={() => nav.goToToday(today)} />
+      <RangeNav view={nav.view} anchor={nav.anchor} today={today} canGoBack={canShiftBack(nav.view, nav.anchor, floor)} onPrevious={nav.previous} onNext={nav.next} onToday={() => nav.goToToday(today)} />
       <SegmentedControl
         label={t("view.label")}
         value={nav.view}
@@ -65,14 +74,14 @@ export const MealPlan: FC = () => {
       </div>
 
       {isLoading || !plan ? (
-        <SectionLoading />
+        <PlanLoading />
       ) : nav.view === "week" ? (
-        <WeekView anchor={nav.anchor} today={today} slots={plan.slots} entries={entries} isShared={isShared} onAdd={onAdd} onOpen={(entry) => setSheet({ type: "menu", entry })} />
+        <WeekView anchor={nav.anchor} today={today} floor={floor} slots={plan.slots} entries={entries} isShared={isShared} onAdd={onAdd} onOpen={(entry) => setSheet({ type: "menu", entry })} />
       ) : (
-        <MonthView anchor={nav.anchor} today={today} selectedDate={nav.selectedDate} slots={plan.slots} entries={entries} isShared={isShared} onSelect={nav.selectDate} onAdd={onAdd} onOpen={(entry) => setSheet({ type: "menu", entry })} />
+        <MonthView anchor={nav.anchor} today={today} selectedDate={selectedDate} floor={floor} slots={plan.slots} entries={entries} isShared={isShared} onSelect={nav.selectDate} onAdd={onAdd} onOpen={(entry) => setSheet({ type: "menu", entry })} />
       )}
 
-      {plan && <PlanSheets sheet={sheet} plan={plan} entries={entries} range={nav.range} listRange={shoppingRange(nav.view, nav.anchor, today, nav.selectedDate)} actions={actions} onSheet={setSheet} />}
+      {plan && <PlanSheets sheet={sheet} plan={plan} entries={entries} range={nav.range} listRange={shoppingRange(nav.view, nav.anchor, today, selectedDate)} actions={actions} onSheet={setSheet} />}
     </Content>
   );
 };

@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 import { ErrorState } from "../../../components/errorState/errorState";
 import { Content } from "../../../components/layouts/content";
-import { PageLoading } from "../../../components/loading/pageLoading";
+import { HeaderGridLoading } from "../../../components/loading/headerGridLoading";
 import { PageHeader } from "../../../components/pageHeader/pageHeader";
 import { useAuth } from "../../../contexts/authContext";
 import { useCollection } from "../../../hooks/useCollection";
@@ -24,7 +24,16 @@ export const CollectionPage: FC = () => {
   const { user } = useAuth();
   const { collection, isLoading, isMissing, isError, retry, reload } = useCollection(id);
 
-  if (isLoading) return <PageLoading />;
+  if (isLoading) {
+    return (
+      <div className="flex flex-1 flex-col">
+        <PageHeader title={t("collection.title")} />
+        <Content narrow className="gap-4">
+          <HeaderGridLoading variant="collection" />
+        </Content>
+      </div>
+    );
+  }
   if (isError || (!isMissing && !collection)) return <ErrorState onRetry={retry} />;
 
   const missing = user ? <MissingForUser id={id} /> : <CollectionMissing id={id} isSaved={false} />;

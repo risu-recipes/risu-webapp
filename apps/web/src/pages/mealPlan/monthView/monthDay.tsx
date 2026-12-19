@@ -12,13 +12,15 @@ interface MonthDayProps {
   isSelected: boolean;
   /** A day of the neighbouring month that fills the grid's first or last week */
   isOutside: boolean;
+  /** Before the first day the plan shows (past days are hidden): greyed out and not pickable */
+  isPast: boolean;
   slots: MealPlanSlot[];
   entries: EntryIndex;
   onSelect: () => void;
 }
 
 /** A day of the month grid: its number and a dot for each planned slot. */
-export const MonthDay: FC<MonthDayProps> = ({ date, isToday, isSelected, isOutside, slots, entries, onSelect }) => {
+export const MonthDay: FC<MonthDayProps> = ({ date, isToday, isSelected, isOutside, isPast, slots, entries, onSelect }) => {
   const { t } = useTranslation("mealPlan");
   const planned = plannedSlots(entries, date, slots);
   return (
@@ -28,6 +30,7 @@ export const MonthDay: FC<MonthDayProps> = ({ date, isToday, isSelected, isOutsi
       data-today={isToday}
       data-selected={isSelected}
       data-outside={isOutside}
+      isDisabled={isPast}
       aria-pressed={isSelected}
       aria-label={t("month.dayLabel", { date: fullDayLabel(date), count: planned.length })}
       onPress={onSelect}

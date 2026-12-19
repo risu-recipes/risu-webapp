@@ -54,6 +54,12 @@ describe("shared recipe page", () => {
     mocks.getSharedRecipe.mockResolvedValue(shared);
   });
 
+  it("shows the recipe's skeleton until the link is read", async () => {
+    mocks.getSharedRecipe.mockReturnValue(new Promise(() => {}));
+    renderPage();
+    expect(screen.getByRole("status", { name: "Loading" })).toBeTruthy();
+  });
+
   it("shows the recipe read-only with the owner's name and no rating", async () => {
     renderPage();
     expect(await screen.findByRole("heading", { name: "Plum cake" })).toBeTruthy();

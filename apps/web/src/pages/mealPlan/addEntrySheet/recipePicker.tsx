@@ -2,7 +2,7 @@ import type { FC } from "react";
 import { Button, SearchField } from "@heroui/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { SectionLoading } from "../../../components/loading/sectionLoading";
+import { PhotoRowsLoading } from "../../../components/loading/photoRowsLoading";
 import { RecipePhoto } from "../../../components/recipePhoto/recipePhoto";
 import { useLibrary } from "../../../hooks/useLibrary";
 import { getTotalTime } from "../../../utils/recipeUtils/recipeHelpers";
@@ -32,7 +32,7 @@ export const RecipePicker: FC<RecipePickerProps> = ({ isShared, isPending, onPic
         </SearchField.Group>
       </SearchField>
       {isLoading ? (
-        <SectionLoading />
+        <PhotoRowsLoading />
       ) : found.length === 0 ? (
         <p className="hint px-1">{t("picker.none")}</p>
       ) : (

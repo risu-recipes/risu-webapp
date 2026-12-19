@@ -13,7 +13,7 @@ describe("useMcpKey", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
   });
 
-  it("makes a dated key with the chosen permissions and end, and keeps the secret until dismissed", async () => {
+  it("makes a dated key with the chosen permissions and end, and keeps the secret", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date(2026, 11, 17, 12));
     mocks.createApiKey.mockResolvedValue({ key: { id: "k1" }, secret: "risu_secret" });
@@ -26,8 +26,6 @@ describe("useMcpKey", () => {
     });
     vi.useRealTimers();
     expect(result.current.secret).toBe("risu_secret");
-    act(() => result.current.dismiss());
-    expect(result.current.secret).toBeNull();
   });
 
   it("has no secret when the key could not be made", async () => {

@@ -70,19 +70,25 @@ describe("connect an AI", () => {
     expect(screen.getByLabelText("Claude Code", { selector: "pre" }).textContent).toBe("claude mcp add --transport http risu https://recipes.example.com/api/v1/mcp");
   });
 
-  it("makes a key with the chosen permissions for other clients and fills it into the snippet", async () => {
+  it("makes a key with the chosen permissions in a sheet and shows the JSON config with it once", async () => {
     mocks.createApiKey.mockResolvedValue({ key: { id: "k1" }, secret: "risu_fresh_secret" });
     renderPage();
     fireEvent.click(screen.getByRole("button", { name: "Other MCP clients" }));
     expect(screen.getByLabelText("Other MCP clients", { selector: "pre" }).textContent).toContain("Bearer risu_...");
-    fireEvent.click(within(screen.getByRole("radiogroup", { name: "Shopping list" })).getByRole("radio", { name: "Off" }));
     fireEvent.click(screen.getByRole("button", { name: "Create a key for this client" }));
-    await waitFor(() => expect(screen.getByLabelText("Other MCP clients", { selector: "pre" }).textContent).toContain("Bearer risu_fresh_secret"));
-    expect(screen.getByRole("region", { name: "New key created" }).textContent).toContain("risu_fresh_secret");
+    const sheet = await screen.findByRole("dialog", { name: "New key for a client" });
+    fireEvent.click(within(within(sheet).getByRole("radiogroup", { name: "Shopping list" })).getByRole("radio", { name: "Off" }));
+    fireEvent.click(within(sheet).getByRole("button", { name: "Create key" }));
+    const created = await screen.findByRole("dialog", { name: "New key created" });
+    expect(within(created).getByLabelText("Other MCP clients", { selector: "pre" }).textContent).toContain("Bearer risu_fresh_secret");
+    expect(created.textContent).toContain("You won't see this key again");
     const { scopes, expiresAt } = mocks.createApiKey.mock.calls[0]![0];
     expect(scopes).toContain("recipes:write");
     expect(scopes.some((scope: string) => scope.startsWith("shopping_list"))).toBe(false);
     expect(expiresAt).not.toBeNull();
+    fireEvent.click(within(created).getByRole("button", { name: "Done" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getByLabelText("Other MCP clients", { selector: "pre" }).textContent).toContain("Bearer risu_...");
   });
 
   it("offers no admin permissions for keys to a non-admin", () => {
@@ -104,7 +110,17 @@ describe("connect an AI", () => {
 
   it("points to the API keys page for keys made for other clients", async () => {
     renderPage();
-    expect(screen.getByRole("link", { name: "API keys" }).getAttribute("href")).toBe("/settings/api-keys");
+    const links = screen.getAllByRole("link", { name: "API keys" });
+    expect(links.length).toBeGreaterThan(0);
+    expect(links.every((link) => link.getAttribute("href") === "/settings/api-keys")).toBe(true);
+  });
+
+  it("says that a key for another client is a new API key, with a link to them", async () => {
+    renderPage();
+    fireEvent.click(screen.getByRole("button", { name: "Other MCP clients" }));
+    const hint = screen.getByText(/This adds a new key under/);
+    expect(hint.textContent).toContain("where you can revoke it");
+    expect(within(hint).getByRole("link", { name: "API keys" }).getAttribute("href")).toBe("/settings/api-keys");
   });
 
   it("keeps \"As before\" meaning never, and then wants an end before adding admin access", async () => {

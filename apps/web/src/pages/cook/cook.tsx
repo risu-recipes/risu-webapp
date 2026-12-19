@@ -29,10 +29,12 @@ import {
   isSegmentFilled,
 } from "../../utils/recipeUtils/stepUtils";
 import { CookDone } from "./cookDone/cookDone";
+import { CookDoneActions } from "./cookDoneActions/cookDoneActions";
 import { CookHeader } from "./cookHeader/cookHeader";
 import { CookIngredients } from "./cookIngredients/cookIngredients";
 import { CookProgress } from "./cookProgress/cookProgress";
 import { CookStep } from "./cookStep/cookStep";
+import { CookSwipe } from "./cookSwipe/cookSwipe";
 import { useCookKeys } from "./useCookKeys";
 
 export const Cook: FC = () => {
@@ -98,6 +100,7 @@ const CookSession: FC<{ recipe: Recipe }> = ({ recipe }) => {
   const handlePrevious = () => {
     if (steps.length === 0) return;
     if (isDone) {
+      setDirection(-1);
       setIsDone(false);
       progress.undo(current);
       return;
@@ -159,35 +162,47 @@ const CookSession: FC<{ recipe: Recipe }> = ({ recipe }) => {
           isFilled={(index) => isDone || isSegmentFilled(index, { current, done: progress.done })}
         />
 
-        {isDone
-          ? (
-              <CookDone
-                lastStepText={step.text}
-                cookedCount={stats.count}
-                lastCookedAt={stats.lastCookedAt}
-                canLogCooked={!!user}
-                isPending={toastAction.isPending}
-                onCooked={() => void handleCooked()}
-                onClose={handleClose}
-              />
-            )
-          : (
-              <>
+        <CookSwipe
+          position={isDone ? steps.length : current}
+          direction={direction}
+          canGoNext={!isDone}
+          canGoPrevious={isDone || current > 0}
+          onNext={handleNext}
+          onPrevious={handlePrevious}
+        >
+          {isDone
+            ? (
+                <CookDone
+                  lastStepText={step.text}
+                  cookedCount={stats.count}
+                  lastCookedAt={stats.lastCookedAt}
+                  canLogCooked={!!user}
+                />
+              )
+            : (
                 <CookStep
-                  index={current}
                   group={group}
                   text={step.text}
                   pictureUrl={stepPictureUrl(recipe, step.id)}
                   ingredients={getStepIngredients(step, recipe)}
                   amountMultiplier={progress.amountMultiplier}
                   unitSystem={unitSystem}
-                  direction={direction}
-                  canGoNext
-                  canGoPrevious={current > 0}
-                  onNext={handleNext}
-                  onPrevious={handlePrevious}
                 />
+              )}
+        </CookSwipe>
 
+        {isDone
+          ? (
+              <CookDoneActions
+                canLogCooked={!!user}
+                isPending={toastAction.isPending}
+                onPrevious={handlePrevious}
+                onCooked={() => void handleCooked()}
+                onClose={handleClose}
+              />
+            )
+          : (
+              <>
                 <p className="text-muted mb-3 text-center text-xs">
                   {t("cook.swipeHint")}
                 </p>

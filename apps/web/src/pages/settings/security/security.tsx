@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { listLinkedAccounts } from "../../../api/auth";
 import { ErrorState } from "../../../components/errorState/errorState";
-import { SectionLoading } from "../../../components/loading/sectionLoading";
+import { RowsLoading } from "../../../components/loading/rowsLoading";
 import { SettingsRow } from "../../../components/settingsRow/settingsRow";
 import { SubPage } from "../../../components/subPage/subPage";
 import { useAuth } from "../../../contexts/authContext";
@@ -42,7 +42,7 @@ export const Security: FC = () => {
   return (
     <SubPage title={t("security.title")} backTo="/settings">
       {!accounts ? (
-        <SectionLoading />
+        <RowsLoading variant="menu" count={2} lead="icon" isSmallText trailing="chevron" />
       ) : (
         <>
           <section className="flex flex-col gap-2">

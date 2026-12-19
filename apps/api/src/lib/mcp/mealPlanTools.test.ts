@@ -102,6 +102,7 @@ describe("meal plan tools", () => {
   it("changes the settings", async () => {
     const { secret } = await mcp.setup();
     expect((await toolData<MealPlanInfo>(secret, "update_meal_plan_settings", { fillDays: 3 })).fillDays).toBe(3);
+    expect((await toolData<MealPlanInfo>(secret, "update_meal_plan_settings", { showPastDays: true })).showPastDays).toBe(true);
     expect(await toolError(secret, "update_meal_plan_settings", {})).toContain("at least one field");
     expect(await toolError(secret, "update_meal_plan_settings", { fillDays: 99 })).toBeTruthy();
   });

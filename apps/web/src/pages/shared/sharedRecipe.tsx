@@ -4,7 +4,7 @@ import { ChevronLeft } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 import { ErrorState } from "../../components/errorState/errorState";
-import { PageLoading } from "../../components/loading/pageLoading";
+import { RecipeLoading } from "../../components/loading/recipeLoading";
 import { RecipePhoto } from "../../components/recipePhoto/recipePhoto";
 import { VisitorLoginTile } from "../../components/visitorLoginTile/visitorLoginTile";
 import { useAuth } from "../../contexts/authContext";
@@ -26,7 +26,7 @@ export const SharedRecipe: FC = () => {
   const { recipe, shared, isLoading, error, retry } = useSharedRecipe(token);
   const progress = useStepProgress(`shared:${token}`);
 
-  if (isLoading) return <PageLoading />;
+  if (isLoading) return <RecipeLoading />;
   if (error === "gone") return <LinkGone />;
   if (error || !recipe || !shared) return <ErrorState onRetry={retry} />;
 

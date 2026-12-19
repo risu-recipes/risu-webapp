@@ -106,6 +106,11 @@
     --field-shadow: none;
   }
 
+  /* Height of the mobile tab bar without the bottom safe area. */
+  :root {
+    --tab-bar-height: 4.3rem;
+  }
+
   /* Tints for photo placeholders, one per recipe category type. */
   :root {
     --tint-breakfast: #e8b04a;
@@ -673,7 +678,7 @@
 
   /* Meal plan: a day is a card of slot rows; today is outlined in the accent colour. */
   /* A ring, not a thicker border, so today's content lines up with the other days */
-  /* Today's card is scrolled into view when the week opens; the margin keeps it clear of the sticky tab bar. */
+  /* Today's card is scrolled into view when the week opens; the margin keeps it clear of the fixed tab bar. */
   .plan-day[data-today="true"] {
     @apply ring-accent ring-2 scroll-mt-4 scroll-mb-24 md:scroll-mb-4;
   }
@@ -733,9 +738,27 @@
     @apply mx-auto flex min-h-dvh w-full max-w-screen-md flex-col md:min-h-[calc(100dvh-4rem)] md:max-w-6xl md:px-4;
   }
 
-  /* Main navigation at the bottom of the tab pages (mobile only). */
+  /*
+   * Main navigation at the bottom of the tab pages (mobile only). Fixed to the screen, not sticky inside a
+   * dvh-high column: with a retracting browser toolbar (Firefox on Android) dvh changes while scrolling, which
+   * made a sticky bar jump and leave a gap. The height is fixed, too, so the page can leave room for it.
+   */
   .tab-bar {
-    @apply bg-surface-secondary border-border sticky bottom-0 z-20 grid grid-cols-5 items-center border-t px-2 pt-1.5 pb-[max(1.125rem,env(safe-area-inset-bottom))] md:hidden;
+    @apply bg-surface-secondary border-border fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 items-center border-t px-2 pt-1.5 md:hidden;
+    box-sizing: border-box;
+    height: calc(var(--tab-bar-height) + env(safe-area-inset-bottom, 0px));
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  /* Room for the fixed tab bar under the content of the tab pages. */
+  .app-column--tab-bar {
+    padding-bottom: calc(var(--tab-bar-height) + env(safe-area-inset-bottom, 0px));
+  }
+
+  @media (min-width: 48rem) {
+    .app-column--tab-bar {
+      padding-bottom: 0;
+    }
   }
 
   /* Visitors only have two tabs. */

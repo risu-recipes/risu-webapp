@@ -219,6 +219,11 @@ const mealPlan = {
       hint_one: "Rules fill the next {{count}} day once a day. Use \"Fill now\" in the plan to do it right away.",
       hint_other: "Rules fill the next {{count}} days once a day. Use \"Fill now\" in the plan to do it right away.",
     },
+    past: {
+      title: "Past days",
+      label: "Show past days",
+      hint: "Off: the plan starts at today and you cannot go back to earlier weeks and months. On: you can look at and change days that are over. Applies to everyone who uses this plan.",
+    },
     timezone: {
       title: "Time zone",
       hint: "Decides when a day starts and when the calendar feed shows meals. A household sets its own; otherwise the server's time zone is used.",

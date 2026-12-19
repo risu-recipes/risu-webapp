@@ -21,6 +21,12 @@ describe("admin overview", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
   });
 
+  it("shows grey tiles for the counts while they load", () => {
+    mocks.getOverview.mockReturnValue(new Promise(() => {}));
+    renderAdmin();
+    expect(screen.getByRole("status", { name: "Loading" }).querySelectorAll(".skeleton").length).toBeGreaterThanOrEqual(4);
+  });
+
   it("shows the counts, size and version", async () => {
     mocks.getOverview.mockResolvedValue({ users: 4, admins: 1, openInvites: 2, openReports: 3, recipes: 128, storageBytes: 340_000_000, version: "1.0.0" });
     renderAdmin();

@@ -27,6 +27,11 @@ export function selectChip(filter: RecipeFilterData, id: string): RecipeFilterDa
   };
 }
 
+/** Whether a setting of the filter sheet narrows the list. The category and source chips under the search have their own row, so they do not count. */
+export function hasSheetFilters(filter: RecipeFilterData): boolean {
+  return hasActiveFilters({ ...filter, categories: [], source: "any" });
+}
+
 /** Saved recipes that are gone follow the real ones, but only while nothing narrows the list (a stub has no category, label or time). */
 export function showsStubs(filter: RecipeFilterData): boolean {
   return filter.source !== "mine" && !filter.search && !hasActiveFilters({ ...filter, source: "any" });

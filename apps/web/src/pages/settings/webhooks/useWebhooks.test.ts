@@ -43,44 +43,34 @@ describe("useWebhooks", () => {
     await waitFor(() => expect(result.current.detail?.webhook.id).toBe("w1"));
   });
 
-  it("creates a webhook, keeps its secret to show once and selects it", async () => {
+  it("closes the edit sheet by clearing the selection", async () => {
+    const { result } = renderHook(() => useWebhooks());
+    await waitFor(() => expect(result.current.webhooks).toBeDefined());
+    act(() => result.current.select("w1"));
+    await waitFor(() => expect(result.current.detail?.webhook.id).toBe("w1"));
+    act(() => result.current.select(null));
+    expect(result.current.selected).toBeNull();
+    await waitFor(() => expect(result.current.detail).toBeUndefined());
+  });
+
+  it("creates a webhook, keeps its secret to show once", async () => {
     mocks.createWebhook.mockResolvedValue({ webhook: hook, secret: "whsec_1" });
     const { result } = renderHook(() => useWebhooks());
     await waitFor(() => expect(result.current.webhooks).toBeDefined());
     await act(() => result.current.create(draft));
     expect(mocks.createWebhook).toHaveBeenCalledWith({ url: "http://localhost/h", events: ["recipe.created"], active: true });
     expect(result.current.secret).toBe("whsec_1");
-    expect(result.current.selected).toBe("w1");
     act(() => result.current.dismissSecret());
     expect(result.current.secret).toBeNull();
   });
 
-  it("drops the secret when another webhook is opened or a new one started", async () => {
-    mocks.createWebhook.mockResolvedValue({ webhook: hook, secret: "whsec_1" });
+  it("keeps the secret of a regenerated webhook to show once", async () => {
+    mocks.regenerateWebhookSecret.mockResolvedValue({ webhook: hook, secret: "whsec_2" });
     const { result } = renderHook(() => useWebhooks());
     await waitFor(() => expect(result.current.webhooks).toBeDefined());
-    await act(() => result.current.create(draft));
-    act(() => result.current.select("w1"));
-    expect(result.current.secret).toBe("whsec_1");
-    act(() => result.current.select("w2"));
-    expect(result.current.secret).toBeNull();
-
-    mocks.regenerateWebhookSecret.mockResolvedValue({ webhook: hook, secret: "whsec_2" });
     await act(() => result.current.regenerate("w1"));
     expect(result.current.secret).toBe("whsec_2");
-    act(() => result.current.select("new"));
-    expect(result.current.secret).toBeNull();
-  });
-
-  it("drops the secret when its webhook is removed", async () => {
-    mocks.regenerateWebhookSecret.mockResolvedValue({ webhook: hook, secret: "whsec_2" });
-    mocks.deleteWebhook.mockResolvedValue(undefined);
-    const { result } = renderHook(() => useWebhooks());
-    await waitFor(() => expect(result.current.webhooks).toBeDefined());
-    act(() => result.current.select("w1"));
-    await act(() => result.current.regenerate("w1"));
-    expect(result.current.secret).toBe("whsec_2");
-    await act(() => result.current.remove("w1"));
+    act(() => result.current.dismissSecret());
     expect(result.current.secret).toBeNull();
   });
 
@@ -94,7 +84,7 @@ describe("useWebhooks", () => {
     expect(mocks.updateWebhook).toHaveBeenCalledWith("w1", { active: false });
   });
 
-  it("deletes the webhook and closes the form", async () => {
+  it("deletes the webhook and clears the selection", async () => {
     mocks.deleteWebhook.mockResolvedValue(undefined);
     const { result } = renderHook(() => useWebhooks());
     await waitFor(() => expect(result.current.webhooks).toBeDefined());

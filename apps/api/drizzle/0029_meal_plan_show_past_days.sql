@@ -1,0 +1,1 @@
+ALTER TABLE `meal_plans` ADD `show_past_days` integer DEFAULT false NOT NULL;

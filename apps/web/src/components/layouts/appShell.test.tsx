@@ -146,6 +146,14 @@ describe("app shell guard", () => {
       expect(screen.queryByRole("navigation", { name: "Tab bar" })).toBeNull();
     });
 
+    it("leaves room under the content for the fixed tab bar, only where there is one", () => {
+      const { container, unmount } = renderAt("/");
+      expect(container.querySelector(".app-column")?.classList.contains("app-column--tab-bar")).toBe(true);
+      unmount();
+      const admin = renderAt("/admin");
+      expect(admin.container.querySelector(".app-column")?.classList.contains("app-column--tab-bar")).toBe(false);
+    });
+
     it("offers a link that skips the navigation to the page", async () => {
       renderAt("/");
       await userEvent.click(screen.getByRole("link", { name: "Skip to content" }));

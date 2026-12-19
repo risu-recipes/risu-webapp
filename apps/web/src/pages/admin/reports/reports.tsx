@@ -5,7 +5,7 @@ import { Card, ListBox } from "@heroui/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorState } from "../../../components/errorState/errorState";
-import { SectionLoading } from "../../../components/loading/sectionLoading";
+import { RowsLoading } from "../../../components/loading/rowsLoading";
 import { Pager } from "../../../components/pager/pager";
 import { SegmentedControl } from "../../../components/segmentedControl/segmentedControl";
 import { SubPage } from "../../../components/subPage/subPage";
@@ -31,7 +31,7 @@ export const Reports: FC = () => {
       />
 
       {!data ? (
-        <SectionLoading />
+        <RowsLoading variant="menu" lines={3} trailing="chevron" />
       ) : data.items.length === 0 ? (
         <p className="hint px-1">{t(tab === "open" ? "reports.emptyOpen" : "reports.emptyResolved")}</p>
       ) : (

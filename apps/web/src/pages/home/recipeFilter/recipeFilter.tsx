@@ -11,12 +11,11 @@ import {
 } from "@heroui/react";
 import { SlidersHorizontal } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { InlineLoading } from "../../../components/loading/inlineLoading";
+import { ChipsLoading } from "../../../components/loading/chipsLoading";
 import { CollectionsChip } from "../../collections/collectionsChip";
 import { DiscoverLink } from "../../discover/discoverLink";
-import { ALL_CATEGORIES, chipSelection, formatRecipeCount, selectChip } from "./filterDisplay";
+import { ALL_CATEGORIES, chipSelection, formatRecipeCount, hasSheetFilters, selectChip } from "./filterDisplay";
 import { FilterSheet } from "./filterSheet/filterSheet";
-import { hasActiveFilters } from "./recipeFilterUrlUtils";
 import { findSortPreset } from "./sortPresets";
 
 interface RecipeFilterProps {
@@ -45,7 +44,7 @@ export const RecipeFilter: FC<RecipeFilterProps> = ({
   const { t } = useTranslation("home");
   const { filter, sort, result } = state;
   const sheet = useOverlayState();
-  const isFiltering = hasActiveFilters(filter);
+  const isFiltering = hasSheetFilters(filter);
 
   return (
     <div className="flex flex-col gap-3">
@@ -80,9 +79,7 @@ export const RecipeFilter: FC<RecipeFilterProps> = ({
         <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1">
           {isSignedIn && <CollectionsChip isSelected={false} />}
           {isEmpty ? null : isLoading ? (
-            <div className="flex h-9 items-center px-2">
-              <InlineLoading />
-            </div>
+            <ChipsLoading />
           ) : (
             <ToggleButtonGroup
               isDetached

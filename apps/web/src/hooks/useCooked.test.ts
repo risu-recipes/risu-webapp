@@ -95,13 +95,17 @@ describe("useCooked", () => {
     await waitFor(() => expect(result.current.pressedToday).toBe(false));
   });
 
-  it("stays hidden after a reload of the page", () => {
+  it("stays hidden after a reload of the page", async () => {
     localStorage.clear();
     const first = renderHook(() => useCooked("r1", true));
-    return act(() => first.result.current.cookedNow()).then(() => {
-      first.unmount();
-      expect(renderHook(() => useCooked("r1", true)).result.current.pressedToday).toBe(true);
-      expect(renderHook(() => useCooked("r2", true)).result.current.pressedToday).toBe(false);
-    });
+    await act(() => first.result.current.cookedNow());
+    first.unmount();
+    const again = renderHook(() => useCooked("r1", true));
+    const other = renderHook(() => useCooked("r2", true));
+    expect(again.result.current.pressedToday).toBe(true);
+    expect(other.result.current.pressedToday).toBe(false);
+    // Let their loads finish inside the test: a render React schedules after the last test ends finds no window
+    await waitFor(() => expect(again.result.current.events).toHaveLength(1));
+    await waitFor(() => expect(other.result.current.events).toHaveLength(1));
   });
 });

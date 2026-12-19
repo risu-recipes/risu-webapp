@@ -10,17 +10,16 @@ import { DeliveryResult } from "./deliveryList";
 interface WebhookCardProps {
   webhook: Webhook;
   now: Date;
-  isSelected: boolean;
-  onSelect: () => void;
+  onOpen: () => void;
 }
 
-/** One webhook in the list: its address, events and the last delivery; opens the form. */
-export const WebhookCard: FC<WebhookCardProps> = ({ webhook, now, isSelected, onSelect }) => {
+/** One webhook in the list: its address, events and the last delivery; opens its sheet. */
+export const WebhookCard: FC<WebhookCardProps> = ({ webhook, now, onOpen }) => {
   const { t } = useTranslation("integrations");
   return (
     <li>
       <Card>
-        <button type="button" className="flex w-full flex-col gap-2 text-start" aria-pressed={isSelected} aria-label={webhook.url} onClick={onSelect}>
+        <button type="button" className="flex w-full flex-col gap-2 text-start" aria-haspopup="dialog" aria-label={webhook.url} onClick={onOpen}>
           <span className="row-title font-mono break-all">{webhook.url}</span>
           <span className="flex flex-wrap gap-1.5">
             {webhook.events.map((event) => (

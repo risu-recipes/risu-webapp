@@ -4,7 +4,7 @@ import { Card } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 import { AuthNotice } from "../../../components/authNotice/authNotice";
 import { ErrorState } from "../../../components/errorState/errorState";
-import { SectionLoading } from "../../../components/loading/sectionLoading";
+import { SwitchRowsLoading } from "../../../components/loading/switchRowsLoading";
 import { SubPage } from "../../../components/subPage/subPage";
 import { ChannelSwitch } from "./channelSwitch";
 import { applicableKinds, useNotificationPreferences } from "./useNotificationPreferences";
@@ -21,7 +21,14 @@ export const NotificationSettings: FC = () => {
   return (
     <SubPage title={t("settings.title")} backTo="/settings">
       {!preferences ? (
-        <SectionLoading />
+        <>
+          {CHANNELS.map((channel) => (
+            <section key={channel} className="flex flex-col gap-2">
+              <p className="section-label px-1">{t(`settings.channel.${channel}`)}</p>
+              <SwitchRowsLoading />
+            </section>
+          ))}
+        </>
       ) : (
         <>
           {!preferences.emailAvailable && (

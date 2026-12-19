@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { DeleteDialog } from "../../../components/deleteDialog/deleteDialog";
 import { ErrorState } from "../../../components/errorState/errorState";
-import { SectionLoading } from "../../../components/loading/sectionLoading";
+import { EditListLoading } from "../../../components/loading/editListLoading";
 import { SubPage } from "../../../components/subPage/subPage";
 import { LabelList } from "./labelList";
 import { LabelSheet } from "./labelSheet/labelSheet";
@@ -25,7 +25,7 @@ export const AdminLabels: FC = () => {
   return (
     <SubPage title={t("title")} backTo="/admin">
       {isLoading ? (
-        <SectionLoading />
+        <EditListLoading />
       ) : (
         <LabelList labels={labels} onSelect={setEditing} onNew={() => setEditing(null)} />
       )}

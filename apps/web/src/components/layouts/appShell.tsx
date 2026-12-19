@@ -35,6 +35,7 @@ export const AppShell: FC = () => {
   usePageArrival(mainRef);
   useScrollRestoration();
   if (access.kind === "redirect") return <Navigate to={access.to} replace />;
+  const hasTabBar = access.kind === "allow" && TAB_PATHS.has(pathname);
   const hasNav = !isCookMode && !isAuthPath(pathname) && !isSharedPath(pathname) && !isConnectPath(pathname);
   return (
     // Lets HeroUI rows with an `href` (SettingsRow) navigate inside the app
@@ -53,7 +54,7 @@ export const AppShell: FC = () => {
         </a>
       )}
       {hasNav && <TopNav />}
-      <div className="app-column">
+      <div className={hasTabBar ? "app-column app-column--tab-bar" : "app-column"}>
         <main id="main" ref={mainRef} tabIndex={-1} className="flex flex-1 flex-col">
           {access.kind === "wait" ? (
             <PageLoading />
@@ -66,7 +67,7 @@ export const AppShell: FC = () => {
           )}
         </main>
         {/* Outside `main`: the navigation is a landmark of its own */}
-        {access.kind === "allow" && TAB_PATHS.has(pathname) && <TabBar />}
+        {hasTabBar && <TabBar />}
       </div>
     </RouterProvider>
   );

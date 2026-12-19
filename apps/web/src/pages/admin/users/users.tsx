@@ -5,7 +5,7 @@ import { Lock } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorState } from "../../../components/errorState/errorState";
-import { SectionLoading } from "../../../components/loading/sectionLoading";
+import { RowsLoading } from "../../../components/loading/rowsLoading";
 import { Pager } from "../../../components/pager/pager";
 import { SubPage } from "../../../components/subPage/subPage";
 import { useAuth } from "../../../contexts/authContext";
@@ -35,7 +35,7 @@ export const Users: FC = () => {
       </SearchField>
 
       {!data ? (
-        <SectionLoading />
+        <RowsLoading variant="menu" lead="avatar" lines={2} trailing="chevron" />
       ) : data.items.length === 0 ? (
         <p className="hint px-1">{t("users.empty")}</p>
       ) : (

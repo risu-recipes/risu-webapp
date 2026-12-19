@@ -51,6 +51,7 @@ export function exportMealPlan(db: Db, userId: string): ExportedMealPlan | null 
   }
   return {
     fillDays: plan.fillDays,
+    showPastDays: plan.showPastDays,
     slots: db
       .select()
       .from(mealPlanSlots)

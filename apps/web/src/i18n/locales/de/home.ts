@@ -16,6 +16,9 @@ const home: Translation<typeof en> = {
   },
   recipeCount_one: "{{count}} Rezept",
   recipeCount_other: "{{count}} Rezepte",
+  /** Read out to screen readers when the list renders more cards while scrolling. */
+  loadedCount_one: "{{shown}} von {{count}} Rezept angezeigt",
+  loadedCount_other: "{{shown}} von {{count}} Rezepten angezeigt",
   sort: {
     custom: "eigene Reihenfolge",
     presets: {

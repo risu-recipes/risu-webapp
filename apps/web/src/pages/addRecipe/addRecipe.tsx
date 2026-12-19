@@ -4,8 +4,11 @@ import { Lock } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
 import { ErrorState } from "../../components/errorState/errorState";
+import { Content } from "../../components/layouts/content";
+import { FormLoading } from "../../components/loading/formLoading";
 import { PageLoading } from "../../components/loading/pageLoading";
 import { NotFound } from "../../components/notFound/notFound";
+import { PageHeader } from "../../components/pageHeader/pageHeader";
 import { PageState } from "../../components/pageState/pageState";
 import { PrivateRecipe } from "../../components/privateRecipe/privateRecipe";
 import { useAuth } from "../../contexts/authContext";
@@ -23,8 +26,20 @@ export const AddRecipe: FC = () => {
   const { user, isLoading: isAuthLoading } = useAuth();
   const { recipe: loaded, isLoading, error, retry } = useRecipe(recipeId ?? "");
 
-  if (isAuthLoading || (recipeId && isLoading)) {
+  // The session may still turn out to need a login, so only the recipe's own wait shows the editor's frame in grey
+  if (isAuthLoading) {
     return <PageLoading />;
+  }
+
+  if (recipeId && isLoading) {
+    return (
+      <>
+        <PageHeader title={t("page.editTitle")} backTo={`/recipe/${recipeId}`} />
+        <Content narrow>
+          <FormLoading fields={5} />
+        </Content>
+      </>
+    );
   }
 
   if (!recipeId) {

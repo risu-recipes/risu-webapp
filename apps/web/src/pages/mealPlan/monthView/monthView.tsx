@@ -12,6 +12,8 @@ interface MonthViewProps {
   anchor: string;
   today: string;
   selectedDate: string;
+  /** The first day that can be picked; the days before it are greyed out */
+  floor: string | null;
   slots: MealPlanSlot[];
   entries: EntryIndex;
   isShared: boolean;
@@ -21,7 +23,7 @@ interface MonthViewProps {
 }
 
 /** The month as a grid of days with a dot per planned slot, and the picked day's slots below. */
-export const MonthView: FC<MonthViewProps> = ({ anchor, today, selectedDate, slots, entries, isShared, onSelect, onAdd, onOpen }) => {
+export const MonthView: FC<MonthViewProps> = ({ anchor, today, selectedDate, floor, slots, entries, isShared, onSelect, onAdd, onOpen }) => {
   const { t } = useTranslation("mealPlan");
   return (
     <div className="flex flex-col gap-3">
@@ -32,7 +34,7 @@ export const MonthView: FC<MonthViewProps> = ({ anchor, today, selectedDate, slo
           </span>
         ))}
         {monthGrid(anchor).map((date) => (
-          <MonthDay key={date} date={date} isToday={date === today} isSelected={date === selectedDate} isOutside={!isInMonth(date, anchor)} slots={slots} entries={entries} onSelect={() => onSelect(date)} />
+          <MonthDay key={date} date={date} isToday={date === today} isSelected={date === selectedDate} isOutside={!isInMonth(date, anchor)} isPast={floor !== null && date < floor} slots={slots} entries={entries} onSelect={() => onSelect(date)} />
         ))}
       </div>
       <ul className="hint flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs" aria-label={t("month.legend")}>

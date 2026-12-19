@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getAdminSettings } from "../../../api/admin";
 import { ErrorState } from "../../../components/errorState/errorState";
-import { SectionLoading } from "../../../components/loading/sectionLoading";
+import { FormLoading } from "../../../components/loading/formLoading";
 import { SubPage } from "../../../components/subPage/subPage";
 import { useAsync } from "../../../hooks/useAsync";
 import { SettingsForm } from "./settingsForm";
@@ -21,7 +21,7 @@ export const AdminSettings: FC = () => {
   if (!current) {
     return (
       <SubPage title={t("settings.title")} backTo="/admin">
-        <SectionLoading />
+        <FormLoading fields={4} isCard={false} />
       </SubPage>
     );
   }

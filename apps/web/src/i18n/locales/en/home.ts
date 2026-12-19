@@ -15,6 +15,9 @@ const home = {
   /** e.g. "1 recipe", "24 recipes". */
   recipeCount_one: "{{count}} recipe",
   recipeCount_other: "{{count}} recipes",
+  /** Read out to screen readers when the list renders more cards while scrolling. */
+  loadedCount_one: "Showing {{shown}} of {{count}} recipe",
+  loadedCount_other: "Showing {{shown}} of {{count}} recipes",
   sort: {
     /** Shown in the count line when the URL holds a sort no preset matches. */
     custom: "custom order",

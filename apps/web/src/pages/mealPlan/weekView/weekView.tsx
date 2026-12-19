@@ -8,6 +8,8 @@ import { weekDays } from "../utils/planRange";
 interface WeekViewProps {
   anchor: string;
   today: string;
+  /** The first day to show; the days of the week before it are left out */
+  floor: string | null;
   slots: MealPlanSlot[];
   entries: EntryIndex;
   isShared: boolean;
@@ -15,8 +17,8 @@ interface WeekViewProps {
   onOpen: (entry: MealPlanEntry) => void;
 }
 
-/** The seven days of the week as cards, one under the other; opens with today in view. */
-export const WeekView: FC<WeekViewProps> = ({ anchor, today, ...rest }) => {
+/** The days of the week as cards, one under the other (from today on while past days are hidden); opens with today in view. */
+export const WeekView: FC<WeekViewProps> = ({ anchor, today, floor, ...rest }) => {
   const listRef = useRef<HTMLDivElement>(null);
   // Only when the view opens: later on the person scrolls themselves
   useEffect(() => {
@@ -24,7 +26,7 @@ export const WeekView: FC<WeekViewProps> = ({ anchor, today, ...rest }) => {
   }, []);
   return (
     <div ref={listRef} className="flex flex-col gap-3">
-      {weekDays(anchor).map((date) => (
+      {weekDays(anchor).filter((date) => floor === null || date >= floor).map((date) => (
         <DayCard key={date} date={date} isToday={date === today} {...rest} />
       ))}
     </div>

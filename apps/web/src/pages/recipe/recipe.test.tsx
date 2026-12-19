@@ -109,6 +109,13 @@ describe("recipeView", () => {
     loaded(soup);
   });
 
+  it("shows the recipe's skeleton while it loads", () => {
+    mocks.useRecipe.mockReturnValue({ recipe: null, isLoading: true, error: null, retry: vi.fn(), reload: mocks.reload });
+    renderPage();
+    expect(screen.getByRole("status", { name: "Loading" })).toBeTruthy();
+    expect(screen.queryByRole("heading")).toBeNull();
+  });
+
   it("shows the own recipe with its labels, visibility, rating, cooked count and edit button", () => {
     renderPage();
     expect(screen.getByRole("heading", { name: "Soup" })).toBeTruthy();

@@ -86,6 +86,13 @@ describe("shopping list page", () => {
     setState(makeList());
   });
 
+  it("shows placeholder groups while the list loads", () => {
+    mocks.state = { ...mocks.state, list: null, isLoading: true };
+    renderPage();
+    expect(screen.getByRole("status", { name: "Loading" })).toBeTruthy();
+    expect(screen.queryByRole("textbox")).toBeNull();
+  });
+
   it("asks visitors to log in", () => {
     mocks.auth = { user: null, isLoading: false };
     renderPage();

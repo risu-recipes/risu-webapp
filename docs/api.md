@@ -139,6 +139,10 @@ Setting the meal slots (`PUT /api/v1/meal-plan/slots`) takes an optional `baseVe
 list that leaves out a slot (which deletes it with its entries) is refused with `409 plan_changed` when the plan changed
 since, because the slot may be one someone else just added. Renames, reorders and new slots go through either way.
 
+`PATCH /api/v1/meal-plan/settings` takes `fillDays` (1 to 28) and/or `showPastDays` (boolean, off by default; whether
+clients show days before today and let people go back to earlier weeks and months). It is a hint for clients: the plan,
+its entries and the fill work the same either way. Both are returned with the plan as `fillDays` and `showPastDays`.
+
 ## Errors
 
 Every error of `/api/v1` has the same shape:

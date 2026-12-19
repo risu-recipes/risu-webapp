@@ -5,7 +5,7 @@ import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { listSessions, revokeOtherSessions, revokeSession } from "../../../../api/auth";
 import { ConfirmDialog } from "../../../../components/confirmDialog/confirmDialog";
-import { SectionLoading } from "../../../../components/loading/sectionLoading";
+import { RowsLoading } from "../../../../components/loading/rowsLoading";
 import { useAsync } from "../../../../hooks/useAsync";
 import { useToastAction } from "../../../../hooks/useToastAction";
 import { sessionViews } from "../../../../utils/auth/sessions";
@@ -31,7 +31,7 @@ export const Sessions: FC = () => {
       </Card>
     );
   }
-  if (!data) return <SectionLoading />;
+  if (!data) return <RowsLoading lead="small-icon" trailing="button" />;
 
   const logOut = async (token: string) => {
     if (await run(() => revokeSession(token), { success: t("sessions.loggedOut"), failure: t("sessions.failed") })) reload();

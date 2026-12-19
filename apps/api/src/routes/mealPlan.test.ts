@@ -124,7 +124,7 @@ describe("the plan and its slots", () => {
     test.ctx.db.update(userTable).set({ timezone: "Europe/Berlin" }).where(eq(userTable.id, alice.id)).run();
     const { plan } = await view(alice);
     expect(plan.slots.map((slot) => [slot.name, slot.key, slot.position])).toEqual([["Breakfast", "breakfast", 0], ["Lunch", "lunch", 1], ["Dinner", "dinner", 2]]);
-    expect(plan).toMatchObject({ household: null, timezone: "Europe/Berlin", fillDays: 7, version: 0 });
+    expect(plan).toMatchObject({ household: null, timezone: "Europe/Berlin", fillDays: 7, showPastDays: false, version: 0 });
     expect(plan.today).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 
@@ -217,6 +217,27 @@ describe("the plan and its slots", () => {
     expect((await ok<MealPlanInfo>(alice, "/settings", "PATCH", { fillDays: 14 })).fillDays).toBe(14);
     expect((await call(alice, "/settings", "PATCH", { fillDays: 0 })).status).toBe(400);
     expect((await call(alice, "/settings", "PATCH", { fillDays: 29 })).status).toBe(400);
+  });
+
+  it("shows past days only when turned on, and keeps the other setting when one is changed", async () => {
+    const { alice } = await setup();
+    expect((await view(alice)).plan.showPastDays).toBe(false);
+    const on = await ok<MealPlanInfo>(alice, "/settings", "PATCH", { showPastDays: true });
+    expect(on).toMatchObject({ showPastDays: true, fillDays: 7 });
+    expect((await ok<MealPlanInfo>(alice, "/settings", "PATCH", { fillDays: 5 }))).toMatchObject({ showPastDays: true, fillDays: 5 });
+    expect((await ok<MealPlanInfo>(alice, "/settings", "PATCH", { showPastDays: false })).showPastDays).toBe(false);
+    expect((await call(alice, "/settings", "PATCH", { showPastDays: "yes" })).status).toBe(400);
+  });
+
+  it("fills and plans entries as before whatever the past days setting is", async () => {
+    const { alice } = await setup();
+    const slots = await slotIds(alice);
+    await createRecipe(alice);
+    await newRule(alice, rule(slots.dinner));
+    await ok(alice, "/settings", "PATCH", { fillDays: 3, showPastDays: true });
+    const filled = await ok<MealPlanFillResult>(alice, "/fill", "POST");
+    expect(filled.filled).toBe(3);
+    expect(filled.plan.showPastDays).toBe(true);
   });
 });
 

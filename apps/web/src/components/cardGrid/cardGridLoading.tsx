@@ -8,11 +8,11 @@ interface CardGridLoadingProps {
   count?: number;
 }
 
-/** Placeholder cards in the shape of the recipe and collection cards while a card grid loads, shown after a short delay. */
+/** Placeholder cards in the shape of the recipe and collection cards while a card grid loads. */
 export const CardGridLoading: FC<CardGridLoadingProps> = ({ count = 6 }) => {
   const { t } = useTranslation();
   return (
-    <div role="status" aria-label={t("loading")} className="loading-delay">
+    <div role="status" aria-label={t("loading")}>
       <CardGrid>
         {Array.from({ length: count }).map((_, index) => (
           <div key={index} className="flex flex-col gap-2">

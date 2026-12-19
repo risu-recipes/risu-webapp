@@ -52,6 +52,30 @@ export function shiftAnchor(view: PlanView, anchor: string, step: 1 | -1): strin
   return view === "week" ? addDays(anchor, 7 * step) : shiftMonth(anchor, step);
 }
 
+/** The last day the week or month around the anchor shows */
+function viewEnd(view: PlanView, anchor: string): string {
+  return view === "week" ? addDays(weekStart(anchor), 6) : lastOfMonth(anchor);
+}
+
+/**
+ * Whether the arrow back may go to the previous week or month. `floor` is the first day the plan shows (today while
+ * past days are hidden), or null when there is no limit.
+ */
+export function canShiftBack(view: PlanView, anchor: string, floor: string | null): boolean {
+  return floor === null || viewEnd(view, shiftAnchor(view, anchor, -1)) >= floor;
+}
+
+/** Whether the week or month around the anchor lies wholly before `floor` */
+export function isBeforeFloor(view: PlanView, anchor: string, floor: string | null): boolean {
+  return floor !== null && viewEnd(view, anchor) < floor;
+}
+
+/** The day of the month view's list: the picked one, moved to `floor` (or the month's first day) when it is before it */
+export function pickableDate(date: string, anchor: string, floor: string | null): string {
+  if (floor === null || date >= floor) return date;
+  return isInMonth(floor, anchor) ? floor : anchor;
+}
+
 /** The part of the range from today on, where filling makes sense; null when it is all in the past */
 export function futureRange(range: DateRange, today: string): DateRange | null {
   const from = range.from < today ? today : range.from;

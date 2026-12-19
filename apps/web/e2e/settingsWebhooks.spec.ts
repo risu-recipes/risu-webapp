@@ -32,39 +32,50 @@ test("add a webhook that points at a local receiver and send a test", async ({ p
     await page.goto("/settings/webhooks");
 
     const secret = await test.step("add the webhook and read its signing secret once", async () => {
-      await page.getByRole("button", { name: "Add webhook" }).click();
-      await page.getByLabel("URL").fill(`http://127.0.0.1:${port}/hook`);
-      await page.getByText("Recipe created", { exact: true }).click();
-      await expect(page.getByRole("checkbox", { name: "Recipe created" })).toBeChecked();
-      await page.getByRole("button", { name: "Add webhook" }).last().click();
-      const created = page.getByRole("region", { name: "Signing secret" });
+      await page.getByRole("button", { name: "New webhook" }).click();
+      const sheet = page.getByRole("dialog", { name: "New webhook" });
+      await sheet.getByLabel("URL").fill(`http://127.0.0.1:${port}/hook`);
+      await sheet.getByText("Recipe created", { exact: true }).click();
+      await expect(sheet.getByRole("checkbox", { name: "Recipe created" })).toBeChecked();
+      await sheet.getByRole("button", { name: "Add webhook" }).click();
+      const created = page.getByRole("dialog", { name: "Signing secret" });
       const shown = (await created.locator("output").textContent()) ?? "";
       expect(shown.length).toBeGreaterThan(10);
-      await expect(page.getByRole("button", { name: `http://127.0.0.1:${port}/hook` })).toBeVisible();
+      await created.getByRole("button", { name: "Done" }).click();
+      await expect(created).toHaveCount(0);
       return shown;
     });
 
+    const sheet = page.getByRole("dialog", { name: "Edit webhook" });
+    await test.step("a webhook in the list opens its sheet", async () => {
+      await page.getByRole("button", { name: `http://127.0.0.1:${port}/hook` }).click();
+      await expect(sheet.getByLabel("URL")).toHaveValue(`http://127.0.0.1:${port}/hook`);
+    });
+
     await test.step("Send test reaches the receiver, signed, and shows in the deliveries", async () => {
-      await page.getByRole("button", { name: "Send test" }).click();
+      await sheet.getByRole("button", { name: "Send test" }).click();
       await expect(page.getByText("The test arrived (200)")).toBeVisible();
       expect(received).toHaveLength(1);
       expect(received[0].headers["x-webhook-event"]).toBe("ping");
       expect(received[0].headers["x-webhook-signature"]).toMatch(/^sha256=[0-9a-f]{64}$/);
       expect(JSON.parse(received[0].body).event).toBe("ping");
-      const deliveries = page.getByRole("list", { name: "Recent deliveries" });
+      const deliveries = sheet.getByRole("list", { name: "Recent deliveries" });
       await expect(deliveries).toContainText("Test");
       await expect(deliveries).toContainText("200 OK");
       expect(secret).not.toBe("");
     });
 
     await test.step("a new secret can be made and the webhook deleted", async () => {
-      await page.getByRole("button", { name: "Regenerate secret" }).click();
-      await page.getByRole("alertdialog", { name: "Make a new secret?" }).getByRole("button", { name: "Regenerate secret" }).click();
-      const renewed = page.getByRole("region", { name: "Signing secret" });
+      await sheet.getByRole("button", { name: "Regenerate secret", exact: true }).click();
+      await page.getByRole("alertdialog", { name: "Make a new secret?" }).getByRole("button", { name: "Regenerate secret", exact: true }).click();
+      const renewed = page.getByRole("dialog", { name: "Signing secret" });
       await expect(renewed.locator("output")).not.toHaveText(secret);
-      await page.getByRole("button", { name: "Delete webhook" }).click();
-      await page.getByRole("alertdialog", { name: "Delete this webhook?" }).getByRole("button", { name: "Delete webhook" }).click();
+      await renewed.getByRole("button", { name: "Done" }).click();
+      await page.getByRole("button", { name: `http://127.0.0.1:${port}/hook` }).click();
+      await sheet.getByRole("button", { name: "Delete webhook", exact: true }).click();
+      await page.getByRole("alertdialog", { name: "Delete this webhook?" }).getByRole("button", { name: "Delete webhook", exact: true }).click();
       await expect(page.getByText("You have no webhooks yet.")).toBeVisible();
+      await expect(sheet).toHaveCount(0);
     });
   } finally {
     receiver.close();

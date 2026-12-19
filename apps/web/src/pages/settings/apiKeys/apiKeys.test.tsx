@@ -63,51 +63,72 @@ describe("api keys", () => {
     expect(list.textContent).toContain("never used");
   });
 
-  it("creates a key with the chosen permissions and shows the secret once", async () => {
+  const openSheet = async () => {
+    await screen.findByRole("list", { name: "Your keys" });
+    fireEvent.click(screen.getByRole("button", { name: "New key" }));
+    return screen.findByRole("dialog", { name: "New key" });
+  };
+
+  it("creates a key in a sheet with the chosen permissions and shows the secret once in the same sheet", async () => {
     mocks.createApiKey.mockResolvedValue({ key: key({ id: "k2", name: "Script" }), secret: "risu_the_secret_value" });
     renderPage();
-    await screen.findByRole("list", { name: "Your keys" });
-    fireEvent.change(screen.getByLabelText("Key name"), { target: { value: "Script" } });
-    fireEvent.click(within(screen.getByRole("radiogroup", { name: "Recipes" })).getByRole("radio", { name: "Read and write" }));
-    fireEvent.click(screen.getByRole("button", { name: "Create key" }));
-    const created = await screen.findByRole("region", { name: "New key created" });
+    const sheet = await openSheet();
+    fireEvent.change(within(sheet).getByLabelText("Key name"), { target: { value: "Script" } });
+    fireEvent.click(within(within(sheet).getByRole("radiogroup", { name: "Recipes" })).getByRole("radio", { name: "Read and write" }));
+    fireEvent.click(within(sheet).getByRole("button", { name: "Create key" }));
+    const created = await screen.findByRole("dialog", { name: "New key created" });
     expect(created.textContent).toContain("risu_the_secret_value");
     expect(created.textContent).toContain("You won't see this key again");
-    // The form sits below the list; focus moves up to the secret so it is on screen
-    expect(document.activeElement).toBe(within(created).getByRole("heading", { name: "New key created" }));
+    expect(within(created).queryByLabelText("Key name")).toBeNull();
     expect(mocks.createApiKey).toHaveBeenCalledWith({
       name: "Script",
       scopes: ["recipes:read", "recipes:write", "meal_plan:read", "shopping_list:read", "household:read", "notifications:read", "profile:read"],
       expiresAt: null,
     });
-    fireEvent.click(within(created).getByRole("button", { name: "Close" }));
-    expect(screen.queryByRole("region", { name: "New key created" })).toBeNull();
+    fireEvent.click(within(created).getByRole("button", { name: "Done" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.queryByText("risu_the_secret_value")).toBeNull();
+  });
+
+  it("has no inline form on the page", async () => {
+    renderPage();
+    await screen.findByRole("list", { name: "Your keys" });
+    expect(screen.queryByLabelText("Key name")).toBeNull();
   });
 
   it("asks for a name and a permission before creating", async () => {
     renderPage();
-    await screen.findByRole("list", { name: "Your keys" });
-    fireEvent.click(screen.getByRole("button", { name: "Create key" }));
-    expect(await screen.findByText("Give the key a name.")).toBeTruthy();
+    const sheet = await openSheet();
+    fireEvent.click(within(sheet).getByRole("button", { name: "Create key" }));
+    expect(await within(sheet).findByText("Give the key a name.")).toBeTruthy();
     expect(mocks.createApiKey).not.toHaveBeenCalled();
     for (const area of ["Recipes", "Meal plan", "Shopping list", "Household", "Notifications", "Profile"]) {
-      fireEvent.click(within(screen.getByRole("radiogroup", { name: area })).getByRole("radio", { name: "Off" }));
+      fireEvent.click(within(within(sheet).getByRole("radiogroup", { name: area })).getByRole("radio", { name: "Off" }));
     }
-    expect(screen.getByText("Turn on at least one area.")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Create key" }).hasAttribute("disabled") || screen.getByRole("button", { name: "Create key" }).getAttribute("aria-disabled") === "true").toBe(true);
+    expect(within(sheet).getByText("Turn on at least one area.")).toBeTruthy();
+    const submit = within(sheet).getByRole("button", { name: "Create key" });
+    expect(submit.hasAttribute("disabled") || submit.getAttribute("aria-disabled") === "true").toBe(true);
+  });
+
+  it("closes the sheet without making a key on Cancel", async () => {
+    renderPage();
+    const sheet = await openSheet();
+    fireEvent.click(within(sheet).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(mocks.createApiKey).not.toHaveBeenCalled();
   });
 
   it("offers the admin area only to admins, and wants an end for it", async () => {
     const { unmount } = renderPage();
-    await screen.findByRole("list", { name: "Your keys" });
-    expect(screen.queryByRole("radiogroup", { name: "Admin area" })).toBeNull();
-    expect(screen.getByRole("radiogroup", { name: "Share links" })).toBeTruthy();
+    let sheet = await openSheet();
+    expect(within(sheet).queryByRole("radiogroup", { name: "Admin area" })).toBeNull();
+    expect(within(sheet).getByRole("radiogroup", { name: "Share links" })).toBeTruthy();
     unmount();
     mocks.isAdmin = true;
     renderPage();
-    await screen.findByRole("list", { name: "Your keys" });
-    fireEvent.click(within(screen.getByRole("radiogroup", { name: "Admin area" })).getByRole("radio", { name: "Read" }));
-    expect(screen.getByText("Admin access needs an end date.")).toBeTruthy();
+    sheet = await openSheet();
+    fireEvent.click(within(within(sheet).getByRole("radiogroup", { name: "Admin area" })).getByRole("radio", { name: "Read" }));
+    expect(within(sheet).getByText("Admin access needs an end date.")).toBeTruthy();
   });
 
   it("revokes a key after asking", async () => {

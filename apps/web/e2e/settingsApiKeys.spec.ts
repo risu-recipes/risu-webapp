@@ -11,13 +11,15 @@ test("create an API key, call the API with it, and revoke it", async ({ page }, 
   await page.goto("/settings/api-keys");
 
   const secret = await test.step("create a read-only key and read its secret once", async () => {
-    await page.getByLabel("Key name").fill("Home Assistant key");
-    await page.getByRole("button", { name: "Create key" }).click();
-    const created = page.getByRole("region", { name: "New key created" });
+    await page.getByRole("button", { name: "New key" }).click();
+    const sheet = page.getByRole("dialog", { name: "New key" });
+    await sheet.getByLabel("Key name").fill("Home Assistant key");
+    await sheet.getByRole("button", { name: "Create key" }).click();
+    const created = page.getByRole("dialog", { name: "New key created" });
     const shown = (await created.locator("output").textContent()) ?? "";
     expect(shown).toMatch(/^risu_/);
     await expect(page.getByRole("list", { name: "Your keys" })).toContainText("Home Assistant key");
-    await created.getByRole("button", { name: "Close" }).click();
+    await created.getByRole("button", { name: "Done" }).click();
     await expect(created).toHaveCount(0);
     await page.reload();
     await expect(page.getByText(shown)).toHaveCount(0);
@@ -45,16 +47,21 @@ test("create an API key, call the API with it, and revoke it", async ({ page }, 
     expect((await client.get("/api/v1/recipes")).status()).toBe(401);
   });
 
-  await test.step("the MCP page shows the address and fills a new key for other clients into the snippet", async () => {
+  await test.step("the MCP page shows the address and hands out a new key for other clients as a JSON config in a sheet", async () => {
     await page.goto("/settings/mcp");
     await expect(page.getByRole("group", { name: "MCP server URL" })).toContainText(`${E2E_BASE_URL}/api/v1/mcp`);
     await page.getByRole("button", { name: "Other MCP clients" }).click();
     const snippet = page.getByLabel("Other MCP clients", { exact: true }).and(page.locator("pre"));
     await expect(snippet).toContainText("Bearer risu_...");
     await page.getByRole("button", { name: "Create a key for this client" }).click();
-    const created = page.getByRole("region", { name: "New key created" });
-    const mcpSecret = (await created.locator("output").textContent()) ?? "";
-    await expect(snippet).toContainText(`Bearer ${mcpSecret}`);
+    await page.getByRole("dialog", { name: "New key for a client" }).getByRole("button", { name: "Create key" }).click();
+    const created = page.getByRole("dialog", { name: "New key created" });
+    const config = (await created.locator("pre").textContent()) ?? "";
+    const mcpSecret = /Bearer (risu_[^"\s]+)/.exec(config)?.[1] ?? "";
+    expect(mcpSecret).toMatch(/^risu_/);
+    await created.getByRole("button", { name: "Done" }).click();
+    await expect(created).toHaveCount(0);
+    await expect(snippet).toContainText("Bearer risu_...");
 
     const mcp = await request.newContext({ baseURL: E2E_BASE_URL, extraHTTPHeaders: { Authorization: `Bearer ${mcpSecret}`, Accept: "application/json, text/event-stream" } });
     const list = await mcp.post("/api/v1/mcp", { data: { jsonrpc: "2.0", id: 1, method: "tools/list", params: {} } });

@@ -1,24 +1,25 @@
 import type { ApiKey } from "@risu/shared/apiKey";
 import type { FC } from "react";
-import { Card } from "@heroui/react";
+import { Button, Card } from "@heroui/react";
+import { Plus } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ConfirmDialog } from "../../../components/confirmDialog/confirmDialog";
 import { ErrorState } from "../../../components/errorState/errorState";
-import { SectionLoading } from "../../../components/loading/sectionLoading";
+import { RowsLoading } from "../../../components/loading/rowsLoading";
 import { SubPage } from "../../../components/subPage/subPage";
 import { useInstance } from "../../../hooks/useInstance";
 import { integrationsOff } from "../../../utils/integrations/features";
 import { FeatureOff } from "../featureOff/featureOff";
 import { ApiKeyRow } from "./apiKeyRow";
-import { CreatedSecret } from "./createdSecret";
-import { CreateKeyForm } from "./createKeyForm";
+import { CreateKeySheet } from "./createKeySheet";
 import { useApiKeys } from "./useApiKeys";
 
 const ApiKeysPage: FC = () => {
   const { t } = useTranslation("integrations");
   const { keys, error, retry, isPending, created, dismissCreated, create, revoke } = useApiKeys();
   const [now] = useState(() => new Date());
+  const [adding, setAdding] = useState(false);
   const [revoking, setRevoking] = useState<ApiKey | null>(null);
 
   if (error) return <ErrorState onRetry={retry} />;
@@ -30,20 +31,10 @@ const ApiKeysPage: FC = () => {
         <p className="hint">{t("apiKeys.text")}</p>
       </section>
 
-      {created && (
-        <CreatedSecret
-          title={t("apiKeys.createdTitle")}
-          warning={t("apiKeys.createdWarning")}
-          secret={created.secret}
-          messages={{ copy: t("copy"), copied: t("copied"), copyFailed: t("copyFailed"), close: t("close") }}
-          onDismiss={dismissCreated}
-        />
-      )}
-
       <section className="flex flex-col gap-2">
         <p className="section-label px-1">{t("apiKeys.yourKeys")}</p>
         {!keys ? (
-          <SectionLoading />
+          <RowsLoading lines={3} trailing="button" />
         ) : keys.length === 0 ? (
           <p className="hint px-1">{t("apiKeys.empty")}</p>
         ) : (
@@ -57,12 +48,24 @@ const ApiKeysPage: FC = () => {
         )}
       </section>
 
-      <section className="flex flex-col gap-2">
-        <p className="section-label px-1">{t("apiKeys.newKey")}</p>
-        <CreateKeyForm isPending={isPending} onCreate={create} />
-      </section>
+      <Button variant="secondary" fullWidth onPress={() => setAdding(true)}>
+        <Plus />
+        {t("apiKeys.add")}
+      </Button>
 
       <p className="hint px-1">{t("apiKeys.footer")}</p>
+
+      {adding && (
+        <CreateKeySheet
+          isPending={isPending}
+          created={created}
+          onCreate={create}
+          onClose={() => {
+            dismissCreated();
+            setAdding(false);
+          }}
+        />
+      )}
 
       <ConfirmDialog
         isOpen={revoking !== null}

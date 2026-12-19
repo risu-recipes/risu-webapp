@@ -1,7 +1,7 @@
 import type { FC } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorState } from "../../../components/errorState/errorState";
-import { SectionLoading } from "../../../components/loading/sectionLoading";
+import { RowsLoading } from "../../../components/loading/rowsLoading";
 import { SubPage } from "../../../components/subPage/subPage";
 import { useAuth } from "../../../contexts/authContext";
 import { HouseholdNone } from "./householdNone";
@@ -20,7 +20,7 @@ export const HouseholdPage: FC = () => {
   return (
     <SubPage title={t("title")} backTo="/settings">
       {household === undefined ? (
-        <SectionLoading />
+        <RowsLoading padding="dense" lead="avatar" trailing="chip" />
       ) : household === null ? (
         <HouseholdNone onChanged={reload} />
       ) : (

@@ -8,7 +8,7 @@ import { deleteRecipe } from "../../api/recipes";
 import { ActionFooter } from "../../components/actionFooter/actionFooter";
 import { DeleteDialog } from "../../components/deleteDialog/deleteDialog";
 import { ErrorState } from "../../components/errorState/errorState";
-import { PageLoading } from "../../components/loading/pageLoading";
+import { RecipeLoading } from "../../components/loading/recipeLoading";
 import { PrivateRecipe } from "../../components/privateRecipe/privateRecipe";
 import { useAuth } from "../../contexts/authContext";
 import { RecipePageContext } from "../../contexts/recipePageContext";
@@ -52,7 +52,7 @@ export const RecipeView: FC = () => {
   }, [id, back, t]);
 
   if (isLoading) {
-    return <PageLoading />;
+    return <RecipeLoading />;
   }
 
   if (error === "not-found") {

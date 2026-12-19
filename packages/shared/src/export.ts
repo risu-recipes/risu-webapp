@@ -70,6 +70,7 @@ export interface ExportedPlanEntry {
 /** The user's own plan (not their household's): slots, fill rules and what is planned */
 export interface ExportedMealPlan {
   fillDays: number;
+  showPastDays: boolean;
   slots: Pick<MealPlanSlot, "id" | "name" | "key" | "position">[];
   rules: (RuleInput & { id: string })[];
   entries: ExportedPlanEntry[];

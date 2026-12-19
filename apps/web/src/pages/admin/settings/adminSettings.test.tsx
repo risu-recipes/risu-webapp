@@ -42,6 +42,13 @@ describe("adminSettings", () => {
     mocks.getAdminSettings.mockResolvedValue(settings());
   });
 
+  it("shows grey fields while the settings load", () => {
+    mocks.getAdminSettings.mockReturnValue(new Promise(() => {}));
+    renderSettings();
+    expect(screen.getByRole("status", { name: "Loading" })).toBeTruthy();
+    expect(screen.queryByLabelText("Instance name")).toBeNull();
+  });
+
   it("shows the saved settings and keeps save disabled until something changes", async () => {
     renderSettings();
     expect(await screen.findByLabelText("Instance name")).toHaveProperty("value", "Risu");

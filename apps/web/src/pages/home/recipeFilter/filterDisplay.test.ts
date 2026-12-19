@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ALL_CATEGORIES, categorySelection, chipSelection, emptyKind, formatRecipeCount, selectChip, showsStubs } from "./filterDisplay";
+import { ALL_CATEGORIES, categorySelection, chipSelection, emptyKind, formatRecipeCount, hasSheetFilters, selectChip, showsStubs } from "./filterDisplay";
 import { DEFAULT_FILTER } from "./recipeFilterUrlUtils";
 
 describe("categorySelection", () => {
@@ -70,5 +70,19 @@ describe("showsStubs", () => {
     expect(showsStubs({ ...DEFAULT_FILTER, search: "soup" })).toBe(false);
     expect(showsStubs({ ...DEFAULT_FILTER, categories: ["c1"] })).toBe(false);
     expect(showsStubs({ ...DEFAULT_FILTER, time: "30" })).toBe(false);
+  });
+});
+
+describe("hasSheetFilters", () => {
+  it("ignores the category and source chips", () => {
+    expect(hasSheetFilters({ ...DEFAULT_FILTER, categories: ["c1"] })).toBe(false);
+    expect(hasSheetFilters({ ...DEFAULT_FILTER, source: "saved" })).toBe(false);
+  });
+
+  it("counts the settings of the filter sheet", () => {
+    expect(hasSheetFilters({ ...DEFAULT_FILTER, labels: ["l1"] })).toBe(true);
+    expect(hasSheetFilters({ ...DEFAULT_FILTER, time: "30" })).toBe(true);
+    expect(hasSheetFilters({ ...DEFAULT_FILTER, difficulty: "hard" })).toBe(true);
+    expect(hasSheetFilters({ ...DEFAULT_FILTER, visibility: "private" })).toBe(true);
   });
 });

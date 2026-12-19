@@ -123,6 +123,12 @@ test("write a recipe, edit it, change it as JSON and cook it", async ({ page }, 
     await expect(page.locator("img[src*='/steps/']")).toBeVisible();
     await page.getByRole("button", { name: "Finish" }).click();
     await expect(page.getByRole("heading", { name: "Last step done" })).toBeVisible();
+    // The done page is one more page of the steps: Previous goes back to the last step
+    await page.getByRole("button", { name: "Previous step" }).click();
+    await expect(page.getByRole("heading", { name: "Rinse the rice." })).toBeVisible();
+    await expect(page.getByText("Step 2 of 2")).toBeVisible();
+    await page.getByRole("button", { name: "Finish" }).click();
+    await expect(page.getByRole("heading", { name: "Last step done" })).toBeVisible();
     await page.getByRole("button", { name: "Cooked it" }).click();
     await expect(page).toHaveURL(/\/recipe\/[\w-]+\?tab=steps$/);
     await expect(page.getByText("Cooked 1×")).toBeVisible();

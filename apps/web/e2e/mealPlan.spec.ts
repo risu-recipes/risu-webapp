@@ -35,6 +35,9 @@ test("plan meals, move one, fill the week from a rule, shop for the week and sub
   const { rules } = (await (await api.get("/api/v1/meal-plan/rules")).json()) as { rules: { id: string }[] };
   for (const rule of rules) await api.delete(`/api/v1/meal-plan/rules/${rule.id}`);
 
+  // The journey plans on Monday, which may be past; the last step turns the setting off again
+  expect((await api.patch("/api/v1/meal-plan/settings", { data: { showPastDays: true } })).ok()).toBe(true);
+
   await signInThroughUi(page, admin.email, admin.password);
   await page.goto("/meal-plan");
   await expect(page.getByRole("heading", { name: "Meal plan" })).toBeVisible();
@@ -122,6 +125,25 @@ test("plan meals, move one, fill the week from a rule, shop for the week and sub
     expect((await page.request.get(path)).status()).toBe(404);
   });
 
+  await test.step("with past days off, the plan starts at today and cannot go back", async () => {
+    await page.goto("/meal-plan/settings");
+    const toggle = page.getByRole("switch", { name: "Show past days" });
+    await expect(toggle).toBeChecked();
+    await page.getByText("Show past days", { exact: true }).click();
+    await expect(toggle).not.toBeChecked();
+    await page.goto("/meal-plan");
+    await expect(page.locator(".plan-day[data-today=true]")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Previous week" })).toBeDisabled();
+    const yesterday = new Date(`${addDays(localToday(), -1)}T00:00:00Z`);
+    const label = `${yesterday.toLocaleDateString("en", { weekday: "short", timeZone: "UTC" })} ${yesterday.getUTCDate()}`;
+    await expect(page.getByRole("group", { name: label, exact: true })).toHaveCount(0);
+    await page.getByRole("radio", { name: "Month" }).click();
+    await expect(page.getByRole("button", { name: "Previous month" })).toBeDisabled();
+    await page.getByRole("button", { name: "Next month" }).click();
+    await expect(page.getByRole("button", { name: "Previous month" })).toBeEnabled();
+  });
+
   for (const id of [soupId, stewId]) await api.delete(`/api/v1/recipes/${id}`);
+  expect((await api.patch("/api/v1/meal-plan/settings", { data: { showPastDays: false } })).ok()).toBe(true);
   await api.dispose();
 });

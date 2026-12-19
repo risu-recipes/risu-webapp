@@ -5,13 +5,15 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { DeleteDialog } from "../../../components/deleteDialog/deleteDialog";
 import { ErrorState } from "../../../components/errorState/errorState";
-import { SectionLoading } from "../../../components/loading/sectionLoading";
+import { RowsLoading } from "../../../components/loading/rowsLoading";
+import { SettingCardLoading } from "../../../components/loading/settingCardLoading";
 import { SubPage } from "../../../components/subPage/subPage";
 import { usePlanInfo } from "../usePlanInfo";
 import { slotLabel } from "../utils/planEntries";
 import { addSlot, moveSlot, removeSlot, renameSlot } from "../utils/slotList";
 import { CalendarFeedCard } from "./calendarFeedCard";
 import { FillDaysCard } from "./fillDaysCard";
+import { ShowPastDaysCard } from "./showPastDaysCard";
 import { SlotList } from "./slotList";
 import { SlotNameSheet } from "./slotNameSheet";
 import { usePlanSettings } from "./usePlanSettings";
@@ -19,7 +21,7 @@ import { usePlanSettings } from "./usePlanSettings";
 /** The sheet's subject: a slot to rename, or `null` for a new one; unset while it is closed */
 type NameSheet = MealPlanSlot | null | undefined;
 
-/** `/meal-plan/settings`: the meal slots, how far ahead the rules fill, and the calendar feed. */
+/** `/meal-plan/settings`: the meal slots, how far ahead the rules fill, whether past days show, and the calendar feed. */
 export const PlanSettings: FC = () => {
   const { t } = useTranslation("mealPlan");
   const { plan, error, retry, reload } = usePlanInfo();
@@ -52,22 +54,28 @@ export const PlanSettings: FC = () => {
             onAdd={() => setNaming(null)}
           />
         ) : (
-          <SectionLoading />
+          <RowsLoading count={3} padding="tight" lead="arrows" lines={0} trailing="icon-buttons" hasButton />
         )}
       </section>
       <section className="flex flex-col gap-2">
         <p className="section-label px-1">{t("settings.fill.title")}</p>
-        {plan ? <FillDaysCard fillDays={plan.fillDays} isDisabled={settings.isPending} onChange={(days) => void settings.changeFillDays(days)} /> : <SectionLoading />}
+        {plan ? <FillDaysCard fillDays={plan.fillDays} isDisabled={settings.isPending} onChange={(days) => void settings.changeFillDays(days)} /> : <SettingCardLoading variant="stepper" />}
       </section>
-      {plan && (
-        <section className="flex flex-col gap-2">
-          <p className="section-label px-1">{t("settings.timezone.title")}</p>
+      <section className="flex flex-col gap-2">
+        <p className="section-label px-1">{t("settings.past.title")}</p>
+        {plan ? <ShowPastDaysCard showPastDays={plan.showPastDays} isDisabled={settings.isPending} onChange={(show) => void settings.changeShowPastDays(show)} /> : <SettingCardLoading variant="switch" />}
+      </section>
+      <section className="flex flex-col gap-2">
+        <p className="section-label px-1">{t("settings.timezone.title")}</p>
+        {plan ? (
           <Card>
             <p className="row-title">{plan.timezone}</p>
             <p className="hint">{t("settings.timezone.hint")}</p>
           </Card>
-        </section>
-      )}
+        ) : (
+          <SettingCardLoading variant="text" />
+        )}
+      </section>
       <section className="flex flex-col gap-2">
         <p className="section-label px-1">{t("settings.feed.section")}</p>
         <CalendarFeedCard />

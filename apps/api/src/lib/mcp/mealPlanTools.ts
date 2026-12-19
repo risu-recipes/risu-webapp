@@ -183,14 +183,17 @@ export function registerMealPlanTools(server: McpServer, caller: McpCaller): voi
     "update_meal_plan_settings",
     {
       title: "Change the meal plan settings",
-      description: "Changes how many days the daily fill plans ahead (today included).",
+      description: "Changes how many days the daily fill plans ahead (today included) and whether the plan shows days before today. Send at least one field.",
       scope: "meal_plan:write",
-      input: z.strictObject({ fillDays: planSettingsSchema.shape.fillDays.describe("Days the daily fill plans, today included") }),
+      input: z.strictObject({
+        fillDays: planSettingsSchema.shape.fillDays.describe("Days the daily fill plans, today included"),
+        showPastDays: planSettingsSchema.shape.showPastDays.describe("Whether the plan shows and goes back to days before today; off by default"),
+      }),
       readOnly: false,
     },
     (input) => {
       const plan = updateSettings(ctx, user.id, planSettingsSchema.parse(input));
-      return toolResult(`The daily fill plans ${plan.fillDays} days`, { ...plan });
+      return toolResult(`The daily fill plans ${plan.fillDays} days; past days are ${plan.showPastDays ? "shown" : "hidden"}`, { ...plan });
     }
   );
 

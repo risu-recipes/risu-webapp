@@ -4,7 +4,7 @@ import type { DateRange } from "../utils/planRange";
 import { Button, buttonVariants } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { SectionLoading } from "../../../components/loading/sectionLoading";
+import { PhotoRowsLoading } from "../../../components/loading/photoRowsLoading";
 import { ResponsiveDialog } from "../../../components/responsiveDialog/responsiveDialog";
 import { presetRange } from "../utils/rangeToList";
 import { ListResult } from "./listResult";
@@ -35,7 +35,7 @@ export const AddToListSheet: FC<AddToListSheetProps> = ({ initialRange, today, s
             <RangeFields from={state.from} to={state.to} isValid={state.isValid} onFrom={state.setFrom} onTo={state.setTo} onPreset={(preset) => state.setRange(presetRange(preset, today))} />
             <p className="section-label">{t("list.planned", { count: recipes.length })}</p>
             {state.isLoading ? (
-              <SectionLoading />
+              <PhotoRowsLoading count={3} bordered hasStepper />
             ) : state.error !== undefined ? (
               <Button variant="secondary" onPress={state.retry}>
                 {t("common:actions.tryAgain")}

@@ -1,5 +1,5 @@
 import type { PublicUser } from "@risu/shared/user";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -104,7 +104,7 @@ describe("cook mode", () => {
     await next();
     await next();
     expect(screen.getByRole("heading", { name: "Last step done" })).toBeTruthy();
-    expect(screen.getByText("Add the flour.")).toBeTruthy();
+    await waitFor(() => expect(screen.getAllByText("Add the flour.")).toHaveLength(1));
     expect(screen.getByText("You cooked this 1 time · last on 24 Nov 2025")).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Cooked it" }));
     expect(mocks.cookedNow).toHaveBeenCalledTimes(1);
@@ -118,6 +118,29 @@ describe("cook mode", () => {
     await userEvent.keyboard("{ArrowLeft}");
     expect(screen.getByRole("heading", { name: "Add the flour." })).toBeTruthy();
     expect(screen.getByText("Step 2 of 2")).toBeTruthy();
+  });
+
+  it("goes back from the done screen with the Previous button, and forward again", async () => {
+    renderCook();
+    await next();
+    await next();
+    // The finished page is not a step: the progress bar keeps one segment per step
+    expect(document.querySelectorAll("[aria-hidden='true'] > .h-1")).toHaveLength(2);
+    await userEvent.click(screen.getByRole("button", { name: "Previous step" }));
+    expect(await screen.findByRole("heading", { name: "Add the flour." })).toBeTruthy();
+    expect(screen.getByText("Step 2 of 2")).toBeTruthy();
+    // The finished page stays in the DOM until its exit animation is over
+    await waitFor(() => expect(screen.queryByRole("heading", { name: "Last step done" })).toBeNull());
+    await next();
+    expect(await screen.findByRole("heading", { name: "Last step done" })).toBeTruthy();
+  });
+
+  it("offers Previous to a visitor on the done screen too", async () => {
+    mocks.user = null;
+    renderCook();
+    await next();
+    await next();
+    expect(screen.getByRole("button", { name: "Previous step" })).toBeTruthy();
   });
 
   it("starts at the first step when opened again after finishing", async () => {

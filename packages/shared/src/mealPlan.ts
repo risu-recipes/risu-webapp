@@ -50,7 +50,7 @@ export const slotsSchema = z.strictObject({
 
 /** Body of `PATCH /api/v1/meal-plan/settings` */
 export const planSettingsSchema = z
-  .strictObject({ fillDays: z.number().int().min(1).max(maxFillDays) })
+  .strictObject({ fillDays: z.number().int().min(1).max(maxFillDays), showPastDays: z.boolean() })
   .partial()
   .refine((patch) => Object.keys(patch).length > 0, "Send at least one field");
 
@@ -153,6 +153,8 @@ export interface MealPlanInfo {
   /** Today in that zone */
   today: string;
   fillDays: number;
+  /** Whether the plan shows and goes back to days before today; off by default */
+  showPastDays: boolean;
   slots: MealPlanSlot[];
 }
 
