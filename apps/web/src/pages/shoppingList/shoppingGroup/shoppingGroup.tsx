@@ -30,10 +30,15 @@ export const ShoppingGroup: FC<ShoppingGroupProps> = ({ group, system, onToggle,
 
   return (
     <Card className="list-card mb-3 break-inside-avoid md:mb-4">
-      <div className="border-separator flex items-center gap-2 border-b py-2 pr-2 pl-4">
-        {group.recipeId
-          ? <Link to={`/recipe/${group.recipeId}`} className="section-title flex min-w-0 flex-1 items-center gap-0.5">{title}</Link>
-          : <span className="section-title flex min-w-0 flex-1 items-center">{title}</span>}
+      <div className="border-separator flex flex-col gap-1 border-b py-2 pr-2 pl-4">
+        <div className="flex items-center gap-2">
+          {group.recipeId
+            ? <Link to={`/recipe/${group.recipeId}`} className="section-title flex min-w-0 flex-1 items-center gap-0.5">{title}</Link>
+            : <span className="section-title flex min-w-0 flex-1 items-center">{title}</span>}
+          <Button isIconOnly variant="ghost" size="sm" aria-label={t("group.remove", { title: recipeTitle })} onPress={() => onRemove(group)}>
+            <X />
+          </Button>
+        </div>
         {amountsTo.amount > 0 && (
           <ServingsField
             label={t("group.servingsOf", { title: recipeTitle })}
@@ -45,9 +50,6 @@ export const ShoppingGroup: FC<ShoppingGroupProps> = ({ group, system, onToggle,
             }}
           />
         )}
-        <Button isIconOnly variant="ghost" size="sm" aria-label={t("group.remove", { title: recipeTitle })} onPress={() => onRemove(group)}>
-          <X />
-        </Button>
       </div>
       {group.items.map((item) => (
         <ShoppingRow

@@ -168,6 +168,16 @@
     @apply shrink-0;
   }
 
+  /* Small dot on the corner of the filter button while a filter is active. */
+  .filter-active-dot {
+    @apply bg-accent absolute end-1 top-1 size-2 rounded-full;
+  }
+
+  /* The "@" before a username shows no divider line against the text (HeroUI draws one). */
+  .input-group__prefix {
+    @apply border-e-0;
+  }
+
   /* Buttons in a page's action bar and in dialog and sheet footers: the large size, a full tap target. */
   .action-footer .button,
   .drawer__footer .button,
@@ -519,10 +529,48 @@
     color: color-mix(in oklab, var(--tint) 80%, var(--foreground));
   }
 
+  /* An ingredient in the editor: amount, unit, name and menu in one row. On a small phone the
+     name and menu take the first row and amount and unit the second, so the name keeps room. */
+  .ingredient-row {
+    @apply grid grid-cols-[4rem_9rem_minmax(0,1fr)_auto] items-center gap-1;
+  }
+
+  .ingredient-row__menu {
+    @apply flex items-center;
+  }
+
+  @media (max-width: 30rem) {
+    .ingredient-row {
+      @apply grid-cols-[4rem_minmax(0,1fr)_auto];
+    }
+
+    .ingredient-row__name {
+      @apply col-span-2 col-start-1 row-start-1;
+    }
+
+    .ingredient-row__menu {
+      @apply col-start-3 row-start-1;
+    }
+
+    .ingredient-row__amount {
+      @apply col-start-1 row-start-2;
+    }
+
+    .ingredient-row__unit {
+      @apply col-start-2 row-start-2;
+    }
+  }
+
   /* Description field under an ingredient in the editor, aligned with its name
      (after the amount and unit fields) and short of the row menu. */
   .ingredient-description {
-    @apply ms-34 me-10;
+    @apply ms-[10.25rem] me-10;
+  }
+
+  @media (max-width: 30rem) {
+    .ingredient-description {
+      @apply ms-0;
+    }
   }
 
   /* Thumbnail of a step's picture in the editor. */
@@ -536,7 +584,7 @@
   }
 
   .copy-field__value {
-    @apply block min-w-0 flex-1 truncate font-mono text-sm;
+    @apply block min-w-0 flex-1 font-mono text-sm break-all select-all;
   }
 
   /* White tile behind a QR code: scanners need dark on light, in the dark theme too. */

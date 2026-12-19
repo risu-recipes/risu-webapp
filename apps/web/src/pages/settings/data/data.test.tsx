@@ -47,6 +47,26 @@ describe("data", () => {
     mocks.exportMyData.mockResolvedValue(undefined);
   });
 
+  it("copies the AI instructions, also without the clipboard API", async () => {
+    vi.stubGlobal("navigator", { clipboard: undefined });
+    const exec = vi.fn().mockReturnValue(true);
+    document.execCommand = exec;
+    renderData();
+    fireEvent.click(await screen.findByRole("option", { name: /Copy AI instructions/ }));
+    await waitFor(() => expect(mocks.toast.success).toHaveBeenCalledWith("AI instructions copied"));
+    expect(exec).toHaveBeenCalledWith("copy");
+    vi.unstubAllGlobals();
+  });
+
+  it("tells when the AI instructions could not be copied", async () => {
+    vi.stubGlobal("navigator", { clipboard: undefined });
+    document.execCommand = vi.fn().mockReturnValue(false);
+    renderData();
+    fireEvent.click(await screen.findByRole("option", { name: /Copy AI instructions/ }));
+    await waitFor(() => expect(mocks.toast.danger).toHaveBeenCalledWith("Could not copy to clipboard"));
+    vi.unstubAllGlobals();
+  });
+
   it("explains what stays and what goes", async () => {
     renderData();
     expect(await screen.findByText(/Your private and household recipes are deleted/)).toBeTruthy();

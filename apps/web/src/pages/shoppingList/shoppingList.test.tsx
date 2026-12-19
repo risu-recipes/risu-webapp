@@ -137,15 +137,24 @@ describe("shopping list page", () => {
 
   it("changes the servings of a recipe through the multiplier", async () => {
     renderPage();
-    const cake = screen.getByRole("link", { name: "Cake" }).closest("div") as HTMLElement;
+    const cake = screen.getByRole("link", { name: "Cake" }).closest(".list-card") as HTMLElement;
     await userEvent.click(within(cake).getByRole("button", { name: /Increase/ }));
     expect(mocks.state.setServings).toHaveBeenCalledWith("g1", 2.5);
   });
 
   it("names what the servings count next to the field", () => {
     renderPage();
-    const cake = screen.getByRole("link", { name: "Cake" }).closest("div") as HTMLElement;
+    const cake = screen.getByRole("link", { name: "Cake" }).closest(".list-card") as HTMLElement;
     expect(within(cake).getByText("servings")).toBeTruthy();
+  });
+
+  it("puts the servings on a line of their own under the recipe title", () => {
+    renderPage();
+    const titleRow = screen.getByRole("link", { name: "Cake" }).parentElement as HTMLElement;
+    expect(within(titleRow).queryByText("servings")).toBeNull();
+    expect(within(titleRow).getByRole("button", { name: /Remove/ })).toBeTruthy();
+    const header = titleRow.parentElement as HTMLElement;
+    expect(within(header).getByText("servings")).toBeTruthy();
   });
 
   it("checks and unchecks an item", async () => {

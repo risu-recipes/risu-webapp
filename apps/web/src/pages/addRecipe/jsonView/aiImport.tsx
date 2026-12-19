@@ -1,5 +1,5 @@
 import type { FC } from "react";
-import { Button, Card, toast } from "@heroui/react";
+import { Button, Card } from "@heroui/react";
 import { Copy, Upload } from "lucide-react";
 import { FileTrigger } from "react-aria-components";
 import { useTranslation } from "react-i18next";
@@ -14,18 +14,13 @@ interface AiImportProps {
 export const AiImport: FC<AiImportProps> = ({ onLoad }) => {
   const { t } = useTranslation("editor");
 
-  const copy = async () => {
-    await copyAiInstructions();
-    toast.success(t("json.copied"));
-  };
-
   return (
     <Card>
       <Card.Content className="flex flex-col gap-3">
         <span className="section-label">{t("json.aiTitle")}</span>
         <p className="hint">{t("json.aiHint")}</p>
         <div className="flex gap-2">
-          <Button variant="outline" className="flex-1" onPress={() => void copy()}>
+          <Button variant="outline" className="flex-1" onPress={() => void copyAiInstructions({ success: t("json.copied"), failure: t("json.copyFailed") })}>
             <Copy />
             {t("json.copyInstructions")}
           </Button>

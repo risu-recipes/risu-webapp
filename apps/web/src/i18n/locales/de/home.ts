@@ -6,6 +6,7 @@ const home: Translation<typeof en> = {
     label: "Rezepte suchen",
     placeholder: "Rezepte suchen",
     filterAndSort: "Filtern und sortieren",
+    filterAndSortActive: "Filtern und sortieren (aktiv)",
   },
   categories: {
     label: "Kategorie",

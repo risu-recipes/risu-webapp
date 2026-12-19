@@ -157,3 +157,34 @@ async function openAdd(page: Page) {
   await page.getByRole("link", { name: "Add recipe" }).click();
   await expect(page.getByRole("heading", { name: "New recipe" })).toBeVisible();
 }
+
+test("the unit field of an ingredient shows a whole unit word on small phones", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "mobile", "The instance is set up by the first project");
+  const api = await adminApi();
+  const response = await api.post("/api/v1/recipes", {
+    data: {
+      title: "Tablespoon fit",
+      language: "en",
+      visibility: "private",
+      categoryIds: [],
+      amountsTo: { amount: 4, unit: "servings" },
+      ingredientCategories: [{ name: "", ingredients: [{ name: "Maple syrup", amount: 2, unit: "tablespoon" }] }],
+      stepCategories: [{ name: "", steps: [{ text: "Mix." }] }],
+    },
+  });
+  const id = (await response.json()).id as string;
+  await api.dispose();
+  await signInThroughUi(page, admin.email, admin.password);
+  for (const width of [360, 430]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(`/edit/${id}`);
+    const unit = page.getByLabel("Unit", { exact: true }).first();
+    const name = page.getByLabel("Ingredient", { exact: true }).first();
+    await expect(unit).toHaveValue("tablespoon");
+    // "tablespoon" with the list arrow needs about 110px
+    expect((await unit.boundingBox())!.width).toBeGreaterThanOrEqual(110);
+    // The name keeps its own row, above the amount and unit
+    const [unitBox, nameBox] = [await unit.boundingBox(), await name.boundingBox()];
+    expect(nameBox!.y + nameBox!.height).toBeLessThanOrEqual(unitBox!.y);
+  }
+});

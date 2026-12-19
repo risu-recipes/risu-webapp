@@ -378,8 +378,7 @@ describe("recipe editor JSON view", () => {
     renderEditor("/edit/r1");
     await userEvent.click(screen.getByRole("button", { name: "Import" }));
     await userEvent.click(screen.getByRole("button", { name: "Copy AI instructions" }));
-    expect(mocks.copyAiInstructions).toHaveBeenCalled();
-    expect(mocks.toast.success).toHaveBeenCalledWith("AI instructions copied");
+    expect(mocks.copyAiInstructions).toHaveBeenCalledWith({ success: "AI instructions copied", failure: "Could not copy to the clipboard" });
   });
 
   it("loads a file over the JSON", async () => {

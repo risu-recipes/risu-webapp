@@ -16,6 +16,7 @@ import { CollectionsChip } from "../../collections/collectionsChip";
 import { DiscoverLink } from "../../discover/discoverLink";
 import { ALL_CATEGORIES, chipSelection, formatRecipeCount, selectChip } from "./filterDisplay";
 import { FilterSheet } from "./filterSheet/filterSheet";
+import { hasActiveFilters } from "./recipeFilterUrlUtils";
 import { findSortPreset } from "./sortPresets";
 
 interface RecipeFilterProps {
@@ -44,6 +45,7 @@ export const RecipeFilter: FC<RecipeFilterProps> = ({
   const { t } = useTranslation("home");
   const { filter, sort, result } = state;
   const sheet = useOverlayState();
+  const isFiltering = hasActiveFilters(filter);
 
   return (
     <div className="flex flex-col gap-3">
@@ -60,14 +62,15 @@ export const RecipeFilter: FC<RecipeFilterProps> = ({
             <SearchField.Input className="min-w-0" placeholder={t("search.placeholder")} />
             <SearchField.ClearButton />
             <Button
-              className="me-1 shrink-0"
+              className="relative me-1 shrink-0"
               isIconOnly
               size="sm"
               variant="ghost"
-              aria-label={t("search.filterAndSort")}
+              aria-label={isFiltering ? t("search.filterAndSortActive") : t("search.filterAndSort")}
               onPress={sheet.open}
             >
               <SlidersHorizontal />
+              {isFiltering && <span className="filter-active-dot" data-testid="filter-active-dot" aria-hidden />}
             </Button>
           </SearchField.Group>
         </SearchField>

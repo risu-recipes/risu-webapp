@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Admin } from "./admin";
@@ -37,6 +37,22 @@ describe("admin overview", () => {
     for (const name of ["Users", "Invites", "Reports", "Backups", "Logs", "Instance settings", "Categories", "Labels"]) {
       expect(await screen.findByRole("option", { name: new RegExp(name) })).toBeTruthy();
     }
+  });
+
+  it("groups the pages into General, Moderation and System, with the logs last", async () => {
+    mocks.getOverview.mockResolvedValue({ users: 1, admins: 1, openInvites: 0, openReports: 0, recipes: 0, storageBytes: 0, version: "1.0.0" });
+    renderAdmin();
+    const groups = {
+      General: ["Instance settings", "Categories", "Labels"],
+      Moderation: ["Users", "Invites", "Reports"],
+      System: ["Backups", "Logs"],
+    };
+    for (const [label, names] of Object.entries(groups)) {
+      const list = await screen.findByRole("listbox", { name: label });
+      expect(within(list).getAllByRole("option").map((o) => names.findIndex((n) => o.textContent?.startsWith(n)))).toEqual(names.map((_, i) => i));
+    }
+    const lists = screen.getAllByRole("listbox").map((l) => l.getAttribute("aria-label"));
+    expect(lists).toEqual(["General", "Moderation", "System"]);
   });
 
   it("offers to try again when loading failed", async () => {

@@ -4,6 +4,7 @@ const home = {
     label: "Search recipes",
     placeholder: "Search recipes",
     filterAndSort: "Filter and sort",
+    filterAndSortActive: "Filter and sort (active)",
   },
   categories: {
     label: "Category",

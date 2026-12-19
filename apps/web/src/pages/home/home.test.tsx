@@ -149,6 +149,21 @@ describe("home", () => {
     expect(screen.getByRole("button", { name: "Show 1 recipe" })).toBeTruthy();
   });
 
+  it("marks the filter button while a filter is active", async () => {
+    renderHome();
+    expect(screen.getByRole("button", { name: "Filter and sort" })).toBeTruthy();
+    expect(screen.queryByTestId("filter-active-dot")).toBeNull();
+    cleanup();
+    renderHome("/?difficulty=hard");
+    expect(screen.getByRole("button", { name: "Filter and sort (active)" })).toBeTruthy();
+    expect(screen.getByTestId("filter-active-dot")).toBeTruthy();
+  });
+
+  it("does not mark the filter button for a search text alone", () => {
+    renderHome("/?q=soup");
+    expect(screen.queryByTestId("filter-active-dot")).toBeNull();
+  });
+
   it("takes the search from the URL and clears it from the empty state", async () => {
     renderHome("/?q=lasagne");
     expect(screen.getByRole("heading", { name: "No recipes match \"lasagne\"" })).toBeTruthy();

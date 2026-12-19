@@ -24,7 +24,7 @@ export const RecipePicker: FC<RecipePickerProps> = ({ isShared, isPending, onPic
   const found = searchRecipes(recipes, text, isShared);
   return (
     <div className="flex flex-col gap-3">
-      <SearchField fullWidth autoFocus aria-label={t("picker.search")} value={text} onChange={setText}>
+      <SearchField fullWidth aria-label={t("picker.search")} value={text} onChange={setText}>
         <SearchField.Group>
           <SearchField.SearchIcon />
           <SearchField.Input placeholder={t("picker.search")} />

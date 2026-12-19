@@ -129,6 +129,7 @@ const editor = {
     aiHint: "Copy the instructions into any AI chat together with a recipe (text, link or photo), then paste its answer below.",
     copyInstructions: "Copy AI instructions",
     copied: "AI instructions copied",
+    copyFailed: "Could not copy to the clipboard",
     loadFile: "Load file",
     label: "Recipe as JSON",
     hint: "Edit it here or replace it with an AI answer. \"Preview recipe\" checks it and takes you back to the form with your changes. Fields left out become empty; the photo and visibility stay as they are.",

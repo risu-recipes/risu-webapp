@@ -29,7 +29,7 @@ export const IngredientsSection: FC<IngredientsSectionProps> = ({
       <UnitSuggestions />
       <Card.Header className="gap-2">
         <Card.Title>{t("ingredients.title")}</Card.Title>
-        <div className="hint flex items-center gap-2">
+        <div className="hint flex flex-wrap items-center gap-2">
           {t("ingredients.makes")}
           <NumberField
             formatOptions={NUMBER_FIELD_FORMAT}
@@ -51,7 +51,7 @@ export const IngredientsSection: FC<IngredientsSectionProps> = ({
           </NumberField>
           <TextField
             aria-label={t("ingredients.unitMade")}
-            className="w-28"
+            className="w-36"
             value={recipe.amountsTo.unit}
             onChange={(unit) =>
               onChange({ amountsTo: { ...recipe.amountsTo, unit } })}

@@ -129,6 +129,7 @@ const editor: Translation<typeof en> = {
     aiHint: "Kopiere die Anleitung zusammen mit einem Rezept (Text, Link oder Foto) in einen beliebigen KI-Chat und füge die Antwort unten ein.",
     copyInstructions: "KI-Anleitung kopieren",
     copied: "KI-Anleitung kopiert",
+    copyFailed: "Kopieren fehlgeschlagen",
     loadFile: "Datei laden",
     label: "Rezept als JSON",
     hint: "Bearbeite es hier oder ersetze es durch eine KI-Antwort. „Rezept-Vorschau“ prüft es und bringt dich mit deinen Änderungen zurück zum Formular. Weggelassene Felder werden leer; Foto und Sichtbarkeit bleiben, wie sie sind.",

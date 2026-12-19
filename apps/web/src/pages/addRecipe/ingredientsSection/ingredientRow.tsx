@@ -38,12 +38,12 @@ export const IngredientRow: FC<IngredientRowProps> = ({
   };
   return (
     <div className="flex flex-col gap-1">
-      <div className="flex items-center gap-1">
+      <div className="ingredient-row">
         <NumberField
           formatOptions={NUMBER_FIELD_FORMAT}
           aria-label={t("ingredients.amount")}
           minValue={0}
-          className="w-16 shrink-0"
+          className="ingredient-row__amount"
           value={ingredient.amount}
           onChange={(amount) =>
             onChange({ ...ingredient, amount: numberOrZero(amount) })}
@@ -54,7 +54,7 @@ export const IngredientRow: FC<IngredientRowProps> = ({
         </NumberField>
         <TextField
           aria-label={t("ingredients.unit")}
-          className="w-20 shrink-0"
+          className="ingredient-row__unit"
           value={ingredient.unit}
           onChange={(unit) => onChange({ ...ingredient, unit })}
         >
@@ -63,23 +63,25 @@ export const IngredientRow: FC<IngredientRowProps> = ({
         <TextField
           isRequired
           aria-label={t("ingredients.ingredient")}
-          className="min-w-0 flex-1"
+          className="ingredient-row__name"
           value={ingredient.name}
           onChange={(name) => onChange({ ...ingredient, name })}
         >
           <Input placeholder={t("ingredients.ingredient")} onKeyDown={onEnter} />
         </TextField>
-        <RowMenu
-          index={index}
-          count={count}
-          onMove={onMove}
-          onRemove={onRemove}
-          scales={{
-            isOn: scales,
-            onToggle: () => onChange({ ...ingredient, scales: !scales }),
-          }}
-          description={{ hasOne: hasDescription, onToggle: toggleDescription }}
-        />
+        <div className="ingredient-row__menu">
+          <RowMenu
+            index={index}
+            count={count}
+            onMove={onMove}
+            onRemove={onRemove}
+            scales={{
+              isOn: scales,
+              onToggle: () => onChange({ ...ingredient, scales: !scales }),
+            }}
+            description={{ hasOne: hasDescription, onToggle: toggleDescription }}
+          />
+        </div>
       </div>
       {hasDescription && (
         <TextField

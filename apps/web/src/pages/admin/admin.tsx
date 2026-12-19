@@ -38,9 +38,20 @@ export const Admin: FC = () => {
       )}
 
       <section className="flex flex-col gap-2">
-        <p className="section-label px-1">{t("overview.manage")}</p>
+        <p className="section-label px-1">{t("overview.general")}</p>
         <Card className="list-card">
-          <ListBox aria-label={t("overview.manage")}>
+          <ListBox aria-label={t("overview.general")}>
+            <SettingsRow id="settings" icon={<Settings />} title={t("overview.settingsLink")} description={t("overview.settingsText")} href="/admin/settings" />
+            <SettingsRow id="categories" icon={<LayoutGrid />} title={t("overview.categoriesLink")} description={t("overview.categoriesText")} href="/admin/categories" />
+            <SettingsRow id="labels" icon={<Tags />} title={t("overview.labelsLink")} description={t("overview.labelsText")} href="/admin/labels" />
+          </ListBox>
+        </Card>
+      </section>
+
+      <section className="flex flex-col gap-2">
+        <p className="section-label px-1">{t("overview.moderation")}</p>
+        <Card className="list-card">
+          <ListBox aria-label={t("overview.moderation")}>
             <SettingsRow id="users" icon={<Users />} title={t("overview.usersLink")} description={t("overview.usersText")} href="/admin/users" />
             <SettingsRow
               id="invites"
@@ -56,11 +67,16 @@ export const Admin: FC = () => {
               description={data && data.openReports > 0 ? t("overview.openReports", { count: data.openReports }) : t("overview.reportsText")}
               href="/admin/reports"
             />
+          </ListBox>
+        </Card>
+      </section>
+
+      <section className="flex flex-col gap-2">
+        <p className="section-label px-1">{t("overview.system")}</p>
+        <Card className="list-card">
+          <ListBox aria-label={t("overview.system")}>
             <SettingsRow id="backups" icon={<DatabaseBackup />} title={t("overview.backupsLink")} description={t("overview.backupsText")} href="/admin/backups" />
             <SettingsRow id="logs" icon={<ScrollText />} title={t("overview.logsLink")} description={t("overview.logsText")} href="/admin/logs" />
-            <SettingsRow id="settings" icon={<Settings />} title={t("overview.settingsLink")} description={t("overview.settingsText")} href="/admin/settings" />
-            <SettingsRow id="categories" icon={<LayoutGrid />} title={t("overview.categoriesLink")} description={t("overview.categoriesText")} href="/admin/categories" />
-            <SettingsRow id="labels" icon={<Tags />} title={t("overview.labelsLink")} description={t("overview.labelsText")} href="/admin/labels" />
           </ListBox>
         </Card>
       </section>

@@ -1,5 +1,5 @@
 import type { FC } from "react";
-import { Button, Card, ListBox, toast } from "@heroui/react";
+import { Button, Card, ListBox } from "@heroui/react";
 import { Copy } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -20,15 +20,6 @@ export const Data: FC = () => {
   const { data: accounts, error, retry } = useAsync(listLinkedAccounts);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
 
-  const handleCopyInstructions = async () => {
-    try {
-      await copyAiInstructions();
-      toast.success(t("data.copied"));
-    } catch {
-      toast.danger(t("data.copyFailed"));
-    }
-  };
-
   return (
     <SubPage title={t("data.title")} backTo="/settings">
       <div className="flex flex-col gap-1 px-1">
@@ -38,7 +29,7 @@ export const Data: FC = () => {
       <ExportCard />
       <Card className="list-card">
         <ListBox aria-label={t("data.copyInstructions")}>
-          <SettingsRow id="copy-instructions" icon={<Copy />} title={t("data.copyInstructions")} description={t("data.copyInstructionsDescription")} onPress={() => void handleCopyInstructions()} />
+          <SettingsRow id="copy-instructions" icon={<Copy />} title={t("data.copyInstructions")} description={t("data.copyInstructionsDescription")} onPress={() => void copyAiInstructions({ success: t("data.copied"), failure: t("data.copyFailed") })} />
         </ListBox>
       </Card>
       <Card className="danger-card gap-3">
