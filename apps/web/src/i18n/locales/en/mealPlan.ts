@@ -198,8 +198,6 @@ const mealPlan = {
     slots: {
       title: "Meal slots",
       list: "Meal slots",
-      moveUp: "Move {{name}} up",
-      moveDown: "Move {{name}} down",
       rename: "Rename {{name}}",
       remove: "Remove {{name}}",
       add: "Add slot",

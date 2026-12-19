@@ -662,6 +662,28 @@
     @apply font-display text-3xl font-bold tracking-tight;
   }
 
+  /* The grip of a reorderable row: only it starts a drag, so the rest of the row scrolls and taps as usual. */
+  .drag-handle {
+    @apply text-muted rounded-control flex size-11 shrink-0 cursor-grab touch-none items-center justify-center select-none;
+  }
+
+  .drag-handle:active {
+    @apply cursor-grabbing;
+  }
+
+  .drag-handle:focus-visible {
+    @apply status-focused;
+  }
+
+  .drag-handle > svg {
+    @apply size-5;
+  }
+
+  /* The row being dragged lifts off the list; the others make room through dnd-kit's transforms. */
+  .sortable-item[data-dragging] {
+    @apply bg-surface rounded-control relative z-10 shadow-md;
+  }
+
   /* A row inside a list (ingredients, shopping items, meals). */
   .list-row {
     @apply flex min-h-12 items-center gap-3 border-b border-separator last:border-b-0;

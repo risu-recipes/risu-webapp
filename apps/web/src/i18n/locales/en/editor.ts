@@ -72,6 +72,8 @@ const editor = {
   groups: {
     name: "Group name",
     namePlaceholder: "Group name (optional)",
+    /** Name of a group without one, for its drag handle */
+    unnamed: "Group {{number}}",
   },
   ingredients: {
     title: "Ingredients",
@@ -80,6 +82,8 @@ const editor = {
     unitMade: "Unit made",
     unitMadePlaceholder: "servings",
     addGroup: "Add ingredient group",
+    /** Name of an ingredient without one, for its drag handle */
+    rowUnnamed: "Ingredient {{number}}",
     add: "Add ingredient",
     amount: "Amount",
     unit: "Unit",

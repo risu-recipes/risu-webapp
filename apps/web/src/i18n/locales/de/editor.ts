@@ -74,6 +74,7 @@ const editor: Translation<typeof en> = {
   groups: {
     name: "Gruppenname",
     namePlaceholder: "Gruppenname (optional)",
+    unnamed: "Gruppe {{number}}",
   },
   ingredients: {
     title: "Zutaten",
@@ -82,6 +83,7 @@ const editor: Translation<typeof en> = {
     unitMade: "Ergibt (Einheit)",
     unitMadePlaceholder: "Portionen",
     addGroup: "Zutatengruppe hinzufügen",
+    rowUnnamed: "Zutat {{number}}",
     add: "Zutat hinzufügen",
     amount: "Menge",
     unit: "Einheit",

@@ -2,7 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { admin } from "./support/accounts";
 import { adminApi, createRecipe } from "./support/api";
-import { signInThroughUi } from "./support/ui";
+import { dragHandleTo, signInThroughUi } from "./support/ui";
 
 /** Today on this machine as `YYYY-MM-DD` (the page shows the week of the device's today) */
 const localToday = () => new Date().toLocaleDateString("sv");
@@ -106,6 +106,23 @@ test("plan meals, move one, fill the week from a rule, shop for the week and sub
     await dialog.getByRole("link", { name: "Open shopping list" }).click();
     await expect(page).toHaveURL(/\/shopping-list$/);
     await expect(page.getByRole("link", { name: "Mealplan Soup", exact: true })).toBeVisible();
+  });
+
+  await test.step("a meal slot is dragged by its handle and the order is saved", async () => {
+    await page.goto("/meal-plan/settings");
+    const slotNames = page.getByRole("listitem").locator(".row-title");
+    await expect(slotNames.first()).toBeVisible();
+    const before = await slotNames.allTextContents();
+    expect(before.length).toBeGreaterThan(1);
+    const last = before[before.length - 1]!;
+    await dragHandleTo(page, page.getByRole("button", { name: `Drag to reorder ${last}`, exact: true }), page.getByRole("listitem").first());
+    await expect(slotNames).toHaveText([last, ...before.slice(0, -1)]);
+    await page.reload();
+    await expect(slotNames).toHaveText([last, ...before.slice(0, -1)]);
+    await dragHandleTo(page, page.getByRole("button", { name: `Drag to reorder ${last}`, exact: true }), page.getByRole("listitem").last());
+    await expect(slotNames).toHaveText(before);
+    await page.reload();
+    await expect(slotNames).toHaveText(before);
   });
 
   await test.step("the calendar feed is turned on and its link serves the plan", async () => {

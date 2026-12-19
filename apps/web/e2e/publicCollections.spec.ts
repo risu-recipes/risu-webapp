@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { admin } from "./support/accounts";
 import { adminApi, createRecipe, createUser } from "./support/api";
-import { expectFilterButtonInsideSearch, signInThroughUi } from "./support/ui";
+import { dragHandleTo, expectFilterButtonInsideSearch, signInThroughUi } from "./support/ui";
 
 const cleo = { name: "Cleo", email: "cleo.collections@example.com", password: "correct-horse-battery" };
 
@@ -50,6 +50,17 @@ test("collect recipes, make the collection public, and find and save it from Dis
       await page.getByRole("button", { name: "Options for Pumpkin Bread" }).click();
       await page.getByRole("menuitem", { name: "Move up" }).click();
       await expect(titles).toHaveText(["Pumpkin Bread", "Kuerbis Cream Soup"]);
+      await page.reload();
+      await expect(titles).toHaveText(["Pumpkin Bread", "Kuerbis Cream Soup"]);
+
+      await dragHandleTo(page, page.getByRole("button", { name: "Drag to reorder Kuerbis Cream Soup", exact: true }), page.locator("li").filter({ hasText: "Pumpkin Bread" }));
+      await expect(titles).toHaveText(["Kuerbis Cream Soup", "Pumpkin Bread"]);
+      await page.reload();
+      await expect(titles).toHaveText(["Kuerbis Cream Soup", "Pumpkin Bread"]);
+
+      await dragHandleTo(page, page.getByRole("button", { name: "Drag to reorder Pumpkin Bread", exact: true }), page.locator("li").filter({ hasText: "Kuerbis Cream Soup" }));
+      await expect(titles).toHaveText(["Pumpkin Bread", "Kuerbis Cream Soup"]);
+      // The controls wait for the save, so leave it finished
       await page.reload();
       await expect(titles).toHaveText(["Pumpkin Bread", "Kuerbis Cream Soup"]);
     });

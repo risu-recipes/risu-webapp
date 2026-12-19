@@ -4,7 +4,8 @@ import { Button, Card, Input, NumberField, TextField } from "@heroui/react";
 import { Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { DecimalInput } from "../../../components/decimalInput/decimalInput";
-import { moveAt, removeAt, replaceAt } from "../../../utils/listOps";
+import { SortableList } from "../../../components/sortableList/sortableList";
+import { moveAt, moveTo, removeAt, replaceAt } from "../../../utils/listOps";
 import { NUMBER_FIELD_FORMAT } from "../../../utils/numberUtils";
 import { numberOrZero } from "../utils/editorInput";
 import { IngredientGroup, newIngredient } from "./ingredientGroup";
@@ -61,17 +62,25 @@ export const IngredientsSection: FC<IngredientsSectionProps> = ({
         </div>
       </Card.Header>
       <Card.Content className="flex flex-col gap-3">
-        {groups.map((group, index) => (
-          <IngredientGroup
-            key={index}
-            group={group}
-            index={index}
-            count={groups.length}
-            onChange={(next) => setGroups(replaceAt(groups, index, next))}
-            onMove={(up) => setGroups(moveAt(groups, index, up))}
-            onRemove={() => setGroups(removeAt(groups, index))}
-          />
-        ))}
+        {/* Groups have no id of their own, so the position is the id: the rows keep their place while the data moves */}
+        <SortableList
+          items={groups}
+          getId={(_group, index) => `group-${index}`}
+          getName={(group, index) => group.name || t("groups.unnamed", { number: index + 1 })}
+          onReorder={(from, to) => setGroups(moveTo(groups, from, to))}
+          className="flex flex-col gap-3"
+          renderItem={(group, index, handle) => (
+            <IngredientGroup
+              group={group}
+              handle={handle}
+              index={index}
+              count={groups.length}
+              onChange={(next) => setGroups(replaceAt(groups, index, next))}
+              onMove={(up) => setGroups(moveAt(groups, index, up))}
+              onRemove={() => setGroups(removeAt(groups, index))}
+            />
+          )}
+        />
         <Button
           variant="outline"
           onPress={() =>

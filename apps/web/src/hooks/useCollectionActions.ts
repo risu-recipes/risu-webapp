@@ -4,7 +4,7 @@ import { useNavigate } from "react-router";
 import { isApiRequestError } from "../api/client";
 import { deleteCollection, removeCollectionRecipe, reorderCollection, saveCollection, setCollectionVisibility, unsaveCollection, updateCollection } from "../api/collections";
 import { accountErrorMessage } from "../utils/auth/accountErrorMessage";
-import { orderAfterMove } from "../utils/collections/collectionList";
+import { orderAfterMove, orderAfterMoveTo } from "../utils/collections/collectionList";
 import { useToastAction } from "./useToastAction";
 
 /** What can be done with an open collection; each action reloads it through `onChanged` and toasts a failure */
@@ -31,6 +31,8 @@ export function useCollectionActions(collection: Collection, onChanged: () => vo
     remove: (recipeId: string) => act(() => removeCollectionRecipe(collection.id, recipeId)),
     move: (recipeId: string, direction: "up" | "down") =>
       act(() => reorderCollection(collection.id, orderAfterMove(collection, recipeId, direction)), undefined, reorder.run),
+    moveTo: (recipeId: string, toIndex: number) =>
+      act(() => reorderCollection(collection.id, orderAfterMoveTo(collection, recipeId, toIndex)), undefined, reorder.run),
     save: () => act(() => saveCollection(collection.id), t("collection.savedToast")),
     unsave: () => act(() => unsaveCollection(collection.id)),
     delete: async () => {

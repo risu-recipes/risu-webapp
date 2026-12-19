@@ -200,8 +200,6 @@ const mealPlan: Translation<typeof en> = {
     slots: {
       title: "Mahlzeiten-Slots",
       list: "Mahlzeiten-Slots",
-      moveUp: "{{name}} nach oben",
-      moveDown: "{{name}} nach unten",
       rename: "{{name}} umbenennen",
       remove: "{{name}} entfernen",
       add: "Slot hinzufügen",

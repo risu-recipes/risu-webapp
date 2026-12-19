@@ -26,6 +26,10 @@ not covered here, for code as well as infrastructure.
   description, an optional `end` (a count, a chip) and the chevron. A row that opens a page gets
   `href` (it is a link then: address on hover, new tab), one that acts here gets `onPress`. A row
   of another kind that also leads somewhere draws its chevron with the `.list-chevron` class.
+- A list whose order the user can change is a `SortableList` (`components/sortableList`) with a drag handle at the start of
+  each row (the `renderItem` gets it): dnd-kit, so it works with a mouse, touch (Firefox on Android too) and the keyboard (Space,
+  arrows, Space), with screen reader announcements in both languages. Don't build up and down buttons; where a row has a menu,
+  "Move up" and "Move down" may stay in it as a fallback. A drop is one move (`moveTo` in `utils/listOps`) and one save.
 - A long list that is fully loaded (client-side filtering) is drawn in chunks with `useProgressiveList` (`pages/home`): an
   `IntersectionObserver` sentinel after the `CardGrid` adds the next chunk, no "load more" button.
 - Every page has one `h1` with its name. `AppShell` names the browser tab after it and moves
@@ -87,7 +91,7 @@ Skeletons:
 - `RecipeLoading`: the recipe page and the shared recipe page (photo, title, stats, tabs, lines).
 - `RowsLoading`: a list card of rows (admin and settings lists, share links, sessions). The
   props describe the real row so the card has the real height: `variant` (`separated` rows or `menu`
-  rows set in the card), `lead` (icon, avatar, arrows), `lines` of small text under the title (or no
+  rows set in the card), `lead` (icon, avatar, handle), `lines` of small text under the title (or no
   `hasTitle`), `trailing` (chevron, chip, button, icon buttons), `padding` and `hasButton` for a
   button below the card. Match the most common row of the page.
 - `CardsLoading`: lists whose entries are cards of their own (`variant` `webhook` or `rule`).

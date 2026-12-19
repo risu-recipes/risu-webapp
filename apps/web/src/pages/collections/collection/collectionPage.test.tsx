@@ -8,6 +8,7 @@ import { ApiRequestError } from "../../../api/client";
 import { i18n } from "../../../i18n/i18n";
 import { makeCollection } from "../../../test/collectionFixtures";
 import { makeOverview } from "../../../test/recipeFixtures";
+import { dragWithKeyboard, stubSortableLayout } from "../../../test/sortableLayout";
 import { CollectionPage } from "./collectionPage";
 
 const mocks = vi.hoisted(() => ({
@@ -98,6 +99,18 @@ describe("collection page", () => {
     expect(mocks.reorderCollection).toHaveBeenCalledWith("c1", ["r2", "r1", "gone"]);
   });
 
+  it("moves a recipe dragged by its handle, in one call", async () => {
+    const restore = stubSortableLayout();
+    try {
+      renderPage();
+      await dragWithKeyboard(await screen.findByRole("button", { name: "Drag to reorder Soup" }), 1);
+      await waitFor(() => expect(mocks.reorderCollection).toHaveBeenCalledWith("c1", ["r2", "r1", "gone"]));
+      expect(mocks.reorderCollection).toHaveBeenCalledTimes(1);
+    } finally {
+      restore();
+    }
+  });
+
   it("says the collection changed elsewhere when a move is refused, and loads it again", async () => {
     mocks.reorderCollection.mockRejectedValue(new ApiRequestError(400, undefined, "Bad request"));
     renderPage();
@@ -142,6 +155,7 @@ describe("collection page", () => {
     renderPage();
     expect(await screen.findByText("Collection by Leo")).toBeTruthy();
     expect(screen.queryByRole("switch")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Drag to reorder/ })).toBeNull();
     expect(screen.queryByRole("button", { name: "Collection options" })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(mocks.saveCollection).toHaveBeenCalledWith("c1");

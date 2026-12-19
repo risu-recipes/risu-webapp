@@ -1,4 +1,4 @@
-import type { FC, PropsWithChildren } from "react";
+import type { FC, PropsWithChildren, ReactNode } from "react";
 import { Button, Input, TextField } from "@heroui/react";
 import { Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -6,6 +6,8 @@ import { RowMenu } from "../rowMenu/rowMenu";
 
 interface EditorGroupProps {
   name: string;
+  /** The drag handle that moves the group */
+  handle: ReactNode;
   onNameChange: (name: string) => void;
   index: number;
   count: number;
@@ -18,6 +20,7 @@ interface EditorGroupProps {
 /** A named group of rows (ingredients or steps) with its menu and add button. */
 export const EditorGroup: FC<PropsWithChildren<EditorGroupProps>> = ({
   name,
+  handle,
   onNameChange,
   index,
   count,
@@ -31,7 +34,8 @@ export const EditorGroup: FC<PropsWithChildren<EditorGroupProps>> = ({
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center gap-1">
-        <TextField aria-label={t("groups.name")} className="flex-1" value={name} onChange={onNameChange}>
+        {handle}
+        <TextField aria-label={t("groups.name")} className="min-w-0 flex-1" value={name} onChange={onNameChange}>
           <Input placeholder={t("groups.namePlaceholder")} />
         </TextField>
         <RowMenu index={index} count={count} onMove={onMove} onRemove={onRemove} />

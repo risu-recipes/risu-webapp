@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { admin } from "./support/accounts";
 import { adminApi } from "./support/api";
 import { solidPng } from "./support/png";
-import { signInThroughUi } from "./support/ui";
+import { dragHandleTo, signInThroughUi } from "./support/ui";
 
 const png = { name: "picture.png", mimeType: "image/png", buffer: solidPng() };
 
@@ -81,6 +81,25 @@ test("write a recipe, edit it, change it as JSON and cook it", async ({ page }, 
     const [first, second] = saved.stepCategories[0].steps;
     expect([first.text, second.text]).toEqual(["Cook the rice.", "Rinse the rice."]);
     expect(saved.stepPictureIds).toEqual([second.id]);
+  });
+
+  await test.step("a step is dragged by its handle and the order is saved", async () => {
+    await openEditor(recipeIds[0]);
+    await dragHandleTo(page, page.getByRole("button", { name: "Drag to reorder Step 2", exact: true }), page.getByRole("textbox", { name: "Step 1", exact: true }));
+    await expect(page.getByRole("textbox", { name: "Step 1", exact: true })).toHaveValue("Rinse the rice.");
+    await dragHandleTo(page, page.getByRole("button", { name: "Drag to reorder Step 2", exact: true }), page.getByRole("textbox", { name: "Step 1", exact: true }));
+    await expect(page.getByRole("textbox", { name: "Step 1", exact: true })).toHaveValue("Cook the rice.");
+    await dragHandleTo(page, page.getByRole("button", { name: "Drag to reorder Step 2", exact: true }), page.getByRole("textbox", { name: "Step 1", exact: true }));
+    await expect(page.getByRole("textbox", { name: "Step 1", exact: true })).toHaveValue("Rinse the rice.");
+    await page.getByRole("button", { name: "Save recipe" }).click();
+    await expect(page).toHaveURL(/\/recipe\/[\w-]+$/);
+    await expect.poll(async () => (await stored(recipeIds[0])).stepCategories[0].steps.map((step: { text: string }) => step.text)).toEqual(["Rinse the rice.", "Cook the rice."]);
+    // The next steps start from the order they were written in
+    await openEditor(recipeIds[0]);
+    await dragHandleTo(page, page.getByRole("button", { name: "Drag to reorder Step 2", exact: true }), page.getByRole("textbox", { name: "Step 1", exact: true }));
+    await page.getByRole("button", { name: "Save recipe" }).click();
+    await expect(page).toHaveURL(/\/recipe\/[\w-]+$/);
+    await expect.poll(async () => (await stored(recipeIds[0])).stepCategories[0].steps.map((step: { text: string }) => step.text)).toEqual(["Cook the rice.", "Rinse the rice."]);
   });
 
   await test.step("a mistake in the JSON stays in the JSON view with its line", async () => {

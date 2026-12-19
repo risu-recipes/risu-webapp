@@ -1,7 +1,6 @@
 import type { MealPlanSlot } from "@risu/shared/mealPlan";
-import type { MoveDirection } from "../../../utils/listOps";
 import { maxSlotNameLength, maxSlots } from "@risu/shared/mealPlan";
-import { moveId } from "../../../utils/listOps";
+import { moveIdTo } from "../../../utils/listOps";
 
 /** What `PUT /meal-plan/slots` takes: the whole list, existing slots by id (with the name they have), new ones without */
 export type SlotsInput = { id?: string; name: string }[];
@@ -29,12 +28,11 @@ export function removeSlot(slots: MealPlanSlot[], id: string): SlotsInput {
   return asInput(slots).filter((slot) => slot.id !== id);
 }
 
-export function moveSlot(slots: MealPlanSlot[], id: string, direction: MoveDirection): SlotsInput {
+const inOrder = (input: SlotsInput, order: string[]): SlotsInput => order.map((slotId) => input.find((slot) => slot.id === slotId)!);
+const idsOf = (input: SlotsInput) => input.map((slot) => slot.id ?? "");
+
+/** The slots with `id` dropped at index `to` */
+export function moveSlotTo(slots: MealPlanSlot[], id: string, to: number): SlotsInput {
   const input = asInput(slots);
-  const order = moveId(
-    input.map((slot) => slot.id ?? ""),
-    id,
-    direction
-  );
-  return order.map((slotId) => input.find((slot) => slot.id === slotId)!);
+  return inOrder(input, moveIdTo(idsOf(input), id, to));
 }

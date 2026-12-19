@@ -1,6 +1,6 @@
 import type { MealPlanSlot } from "@risu/shared/mealPlan";
 import { describe, expect, it } from "vitest";
-import { addSlot, canAddSlot, canRemoveSlot, isSlotNameValid, moveSlot, removeSlot, renameSlot } from "./slotList";
+import { addSlot, canAddSlot, canRemoveSlot, isSlotNameValid, moveSlotTo, removeSlot, renameSlot } from "./slotList";
 
 const slot = (id: string, name: string, key: MealPlanSlot["key"] = null): MealPlanSlot => ({ id, name, key, position: 0 });
 const slots = [slot("b", "Breakfast", "breakfast"), slot("l", "Lunch", "lunch"), slot("d", "Dinner", "dinner")];
@@ -27,10 +27,11 @@ describe("slot list changes", () => {
     expect(removeSlot(slots, "l").map((entry) => entry.id)).toEqual(["b", "d"]);
   });
 
-  it("moves a slot up or down and leaves the ends alone", () => {
-    expect(moveSlot(slots, "d", "up").map((entry) => entry.id)).toEqual(["b", "d", "l"]);
-    expect(moveSlot(slots, "b", "down").map((entry) => entry.id)).toEqual(["l", "b", "d"]);
-    expect(moveSlot(slots, "b", "up").map((entry) => entry.id)).toEqual(["b", "l", "d"]);
+  it("moves a slot to the index it is dropped at", () => {
+    expect(moveSlotTo(slots, "d", 1).map((entry) => entry.id)).toEqual(["b", "d", "l"]);
+    expect(moveSlotTo(slots, "b", 2).map((entry) => entry.id)).toEqual(["l", "d", "b"]);
+    expect(moveSlotTo(slots, "b", 0).map((entry) => entry.id)).toEqual(["b", "l", "d"]);
+    expect(moveSlotTo(slots, "x", 0).map((entry) => entry.id)).toEqual(["b", "l", "d"]);
   });
 
   it("keeps at least one slot and at most eight", () => {

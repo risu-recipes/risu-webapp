@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { moveAt, moveId, removeAt, replaceAt } from "./listOps";
+import { moveAt, moveId, moveIdTo, moveTo, removeAt, replaceAt } from "./listOps";
 
 describe("replaceAt", () => {
   it("replaces one item without mutating the list", () => {
@@ -48,5 +48,33 @@ describe("moveId", () => {
     expect(moveId(ids, "a", "up")).toBe(ids);
     expect(moveId(ids, "c", "down")).toBe(ids);
     expect(moveId(ids, "x", "down")).toBe(ids);
+  });
+});
+
+describe("moveTo", () => {
+  const list = ["a", "b", "c", "d"];
+
+  it("moves an item forward and back, shifting the ones between", () => {
+    expect(moveTo(list, 0, 2)).toEqual(["b", "c", "a", "d"]);
+    expect(moveTo(list, 3, 1)).toEqual(["a", "d", "b", "c"]);
+    expect(list).toEqual(["a", "b", "c", "d"]);
+  });
+
+  it("returns the list for the same index or an index out of range", () => {
+    expect(moveTo(list, 1, 1)).toBe(list);
+    expect(moveTo(list, -1, 1)).toBe(list);
+    expect(moveTo(list, 1, 4)).toBe(list);
+  });
+});
+
+describe("moveIdTo", () => {
+  const ids = ["a", "b", "c"];
+
+  it("moves the id to the index", () => {
+    expect(moveIdTo(ids, "a", 2)).toEqual(["b", "c", "a"]);
+  });
+
+  it("leaves the ids alone for an unknown id", () => {
+    expect(moveIdTo(ids, "x", 1)).toBe(ids);
   });
 });

@@ -1,4 +1,4 @@
-import type { FC, KeyboardEvent } from "react";
+import type { FC, KeyboardEvent, ReactNode } from "react";
 import type { Ingredient, Step } from "../../../models/recipe";
 import type { StepPictureControls } from "./stepPicture";
 import {
@@ -18,6 +18,8 @@ import { StepPicture } from "./stepPicture";
 
 interface StepRowProps {
   step: Step;
+  /** The drag handle that moves the row */
+  handle: ReactNode;
   /** Index within the group, for moving */
   index: number;
   count: number;
@@ -33,6 +35,7 @@ interface StepRowProps {
 
 export const StepRow: FC<StepRowProps> = ({
   step,
+  handle,
   index,
   count,
   number,
@@ -49,63 +52,66 @@ export const StepRow: FC<StepRowProps> = ({
     onChange({ ...step, ingredientRefs });
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex items-start gap-1">
-        <StepNumber step={number} className="mt-2.5" />
-        <TextField
-          isRequired
-          aria-label={t("steps.stepNumber", { number })}
-          className="min-w-0 flex-1"
-          value={step.text}
-          onChange={(text) => onChange({ ...step, text })}
-        >
-          <TextArea rows={3} placeholder={t("steps.placeholder")} onKeyDown={onEnter} />
-        </TextField>
-        <RowMenu
-          index={index}
-          count={count}
-          onMove={onMove}
-          onRemove={onRemove}
-        />
-      </div>
-      <div className="ms-8">
-        <StepPicture
-          src={pictures.srcFor(step.id)}
-          stepNumber={number}
-          onPick={(file) => pictures.pick(step.id, file)}
-          onRemove={() => pictures.remove(step.id)}
-        />
-      </div>
-      <div className="flex flex-wrap items-center gap-1.5">
-        {step.ingredientRefs.map((ref) => (
-          <Chip key={ref}>
-            <Chip.Label>
-              {ingredientLabel(ingredients, ref)}
-            </Chip.Label>
-            <CloseButton
-              aria-label={t("steps.unlinkIngredient")}
-              onPress={() => setRefs(step.ingredientRefs.filter((r) => r !== ref))}
-            />
-          </Chip>
-        ))}
-        <Dropdown>
-          <Button variant="ghost" size="sm" isDisabled={linkable.length === 0}>
-            <Link2 />
-            {t("steps.linkIngredient")}
-          </Button>
-          <Dropdown.Popover>
-            <Dropdown.Menu
-              aria-label={t("steps.linkIngredient")}
-              onAction={(key) => setRefs([...step.ingredientRefs, String(key)])}
-            >
-              {linkable.map((i) => (
-                <Dropdown.Item key={i.id} id={i.id} textValue={i.name}>
-                  {i.name}
-                </Dropdown.Item>
-              ))}
-            </Dropdown.Menu>
-          </Dropdown.Popover>
-        </Dropdown>
+    <div className="flex items-start gap-1">
+      {handle}
+      <div className="flex min-w-0 flex-1 flex-col gap-2">
+        <div className="flex items-start gap-1">
+          <StepNumber step={number} className="mt-2.5" />
+          <TextField
+            isRequired
+            aria-label={t("steps.stepNumber", { number })}
+            className="min-w-0 flex-1"
+            value={step.text}
+            onChange={(text) => onChange({ ...step, text })}
+          >
+            <TextArea rows={3} placeholder={t("steps.placeholder")} onKeyDown={onEnter} />
+          </TextField>
+          <RowMenu
+            index={index}
+            count={count}
+            onMove={onMove}
+            onRemove={onRemove}
+          />
+        </div>
+        <div className="ms-8">
+          <StepPicture
+            src={pictures.srcFor(step.id)}
+            stepNumber={number}
+            onPick={(file) => pictures.pick(step.id, file)}
+            onRemove={() => pictures.remove(step.id)}
+          />
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {step.ingredientRefs.map((ref) => (
+            <Chip key={ref}>
+              <Chip.Label>
+                {ingredientLabel(ingredients, ref)}
+              </Chip.Label>
+              <CloseButton
+                aria-label={t("steps.unlinkIngredient")}
+                onPress={() => setRefs(step.ingredientRefs.filter((r) => r !== ref))}
+              />
+            </Chip>
+          ))}
+          <Dropdown>
+            <Button variant="ghost" size="sm" isDisabled={linkable.length === 0}>
+              <Link2 />
+              {t("steps.linkIngredient")}
+            </Button>
+            <Dropdown.Popover>
+              <Dropdown.Menu
+                aria-label={t("steps.linkIngredient")}
+                onAction={(key) => setRefs([...step.ingredientRefs, String(key)])}
+              >
+                {linkable.map((i) => (
+                  <Dropdown.Item key={i.id} id={i.id} textValue={i.name}>
+                    {i.name}
+                  </Dropdown.Item>
+                ))}
+              </Dropdown.Menu>
+            </Dropdown.Popover>
+          </Dropdown>
+        </div>
       </div>
     </div>
   );

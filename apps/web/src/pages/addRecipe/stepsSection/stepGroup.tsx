@@ -1,15 +1,18 @@
-import type { FC } from "react";
+import type { FC, ReactNode } from "react";
 import type { Ingredient, Step, StepCategory } from "../../../models/recipe";
 import type { StepPictureControls } from "./stepPicture";
 import { useTranslation } from "react-i18next";
+import { SortableList } from "../../../components/sortableList/sortableList";
 import { generateId } from "../../../utils/idUtils";
-import { moveAt, removeAt, replaceAt } from "../../../utils/listOps";
+import { moveAt, moveTo, removeAt, replaceAt } from "../../../utils/listOps";
 import { EditorGroup } from "../editorGroup/editorGroup";
 import { handleRowEnter } from "../utils/editorInput";
 import { StepRow } from "./stepRow";
 
 interface StepGroupProps {
   group: StepCategory;
+  /** The drag handle that moves the group */
+  handle: ReactNode;
   index: number;
   count: number;
   /** Flat index of the group's first step */
@@ -25,6 +28,7 @@ export const newStep = (): Step => ({ id: generateId(), text: "", ingredientRefs
 
 export const StepGroup: FC<StepGroupProps> = ({
   group,
+  handle,
   index,
   count,
   offset,
@@ -42,6 +46,7 @@ export const StepGroup: FC<StepGroupProps> = ({
   return (
     <EditorGroup
       name={group.name}
+      handle={handle}
       onNameChange={(name) => onChange({ ...group, name })}
       index={index}
       count={count}
@@ -50,21 +55,28 @@ export const StepGroup: FC<StepGroupProps> = ({
       addLabel={t("steps.add")}
       onAdd={addStep}
     >
-      {steps.map((step, i) => (
-        <StepRow
-          key={step.id || i}
-          step={step}
-          index={i}
-          count={steps.length}
-          number={offset + i + 1}
-          ingredients={ingredients}
-          pictures={pictures}
-          onChange={(next) => setSteps(replaceAt(steps, i, next))}
-          onMove={(up) => setSteps(moveAt(steps, i, up))}
-          onRemove={() => setSteps(removeAt(steps, i))}
-          onEnter={(e) => handleRowEnter(e, i === steps.length - 1, addStep)}
-        />
-      ))}
+      <SortableList
+        items={steps}
+        getId={(step, i) => step.id || `row-${i}`}
+        getName={(_step, i) => t("steps.stepNumber", { number: offset + i + 1 })}
+        onReorder={(from, to) => setSteps(moveTo(steps, from, to))}
+        className="flex flex-col gap-2"
+        renderItem={(step, i, rowHandle) => (
+          <StepRow
+            step={step}
+            handle={rowHandle}
+            index={i}
+            count={steps.length}
+            number={offset + i + 1}
+            ingredients={ingredients}
+            pictures={pictures}
+            onChange={(next) => setSteps(replaceAt(steps, i, next))}
+            onMove={(up) => setSteps(moveAt(steps, i, up))}
+            onRemove={() => setSteps(removeAt(steps, i))}
+            onEnter={(e) => handleRowEnter(e, i === steps.length - 1, addStep)}
+          />
+        )}
+      />
     </EditorGroup>
   );
 };

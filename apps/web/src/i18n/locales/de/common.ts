@@ -201,6 +201,16 @@ const common: Translation<typeof en> = {
     lunch: "Grün",
     lime: "Limette",
   },
+  /** Drag handles and what a screen reader says while a row is moved; "position" counts from 1 */
+  reorder: {
+    handle: "{{name}} zum Umsortieren ziehen",
+    roleDescription: "sortierbar",
+    instructions: "Zum Aufnehmen die Leertaste drücken. Mit den Pfeiltasten verschieben, mit der Leertaste ablegen, mit Escape abbrechen.",
+    pickedUp: "{{name}} aufgenommen. Position {{position}} von {{count}}.",
+    movedOver: "{{name}} steht jetzt auf Position {{position}} von {{count}}.",
+    dropped: "{{name}} auf Position {{position}} von {{count}} abgelegt.",
+    cancelled: "Verschieben von {{name}} abgebrochen. Zurück auf Position {{position}} von {{count}}.",
+  },
   mealSlots: {
     breakfast: "Frühstück",
     lunch: "Mittagessen",

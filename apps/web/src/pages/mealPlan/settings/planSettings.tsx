@@ -10,7 +10,7 @@ import { SettingCardLoading } from "../../../components/loading/settingCardLoadi
 import { SubPage } from "../../../components/subPage/subPage";
 import { usePlanInfo } from "../usePlanInfo";
 import { slotLabel } from "../utils/planEntries";
-import { addSlot, moveSlot, removeSlot, renameSlot } from "../utils/slotList";
+import { addSlot, moveSlotTo, removeSlot, renameSlot } from "../utils/slotList";
 import { CalendarFeedCard } from "./calendarFeedCard";
 import { FillDaysCard } from "./fillDaysCard";
 import { ShowPastDaysCard } from "./showPastDaysCard";
@@ -50,11 +50,11 @@ export const PlanSettings: FC = () => {
               setRemoving(slot);
               setIsRemoveOpen(true);
             }}
-            onMove={(slot, direction) => void settings.changeSlots(moveSlot(plan.slots, slot.id, direction))}
+            onReorder={(slot, toIndex) => settings.changeSlots(moveSlotTo(plan.slots, slot.id, toIndex))}
             onAdd={() => setNaming(null)}
           />
         ) : (
-          <RowsLoading count={3} padding="tight" lead="arrows" lines={0} trailing="icon-buttons" hasButton />
+          <RowsLoading count={3} padding="tight" lead="handle" lines={0} trailing="icon-buttons" hasButton />
         )}
       </section>
       <section className="flex flex-col gap-2">

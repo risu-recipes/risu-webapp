@@ -25,3 +25,15 @@ async function boxOf(locator: Locator) {
   expect(box).not.toBeNull();
   return box!;
 }
+
+/** Drags a row by its handle onto another row with the mouse, in steps like a finger or a hand would */
+export async function dragHandleTo(page: Page, handle: Locator, target: Locator): Promise<void> {
+  await handle.evaluate((element) => element.scrollIntoView({ block: "center" }));
+  const from = await boxOf(handle);
+  const to = await boxOf(target);
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2 + 8, { steps: 4 });
+  await page.mouse.move(from.x + from.width / 2, to.y + to.height / 2, { steps: 20 });
+  await page.mouse.up();
+}

@@ -1,6 +1,6 @@
 import type { Collection, CollectionListItem, CollectionStub } from "@risu/shared/collection";
 import type { MoveDirection } from "../listOps";
-import { moveId } from "../listOps";
+import { moveId, moveIdTo } from "../listOps";
 
 export type CollectionsSource = "all" | "mine" | "saved";
 
@@ -27,4 +27,10 @@ export function countSaved(items: CollectionListItem[], viewerId: string | undef
 export function orderAfterMove(collection: Pick<Collection, "recipes" | "unavailableRecipeIds">, recipeId: string, direction: MoveDirection): string[] {
   const visible = collection.recipes.map((recipe) => recipe.id);
   return [...moveId(visible, recipeId, direction), ...collection.unavailableRecipeIds];
+}
+
+/** The same for a recipe dropped at index `to` among the visible ones */
+export function orderAfterMoveTo(collection: Pick<Collection, "recipes" | "unavailableRecipeIds">, recipeId: string, to: number): string[] {
+  const visible = collection.recipes.map((recipe) => recipe.id);
+  return [...moveIdTo(visible, recipeId, to), ...collection.unavailableRecipeIds];
 }

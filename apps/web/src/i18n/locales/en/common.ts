@@ -205,6 +205,16 @@ const common = {
     lunch: "Green",
     lime: "Lime",
   },
+  /** Drag handles and what a screen reader says while a row is moved; "position" counts from 1 */
+  reorder: {
+    handle: "Drag to reorder {{name}}",
+    roleDescription: "sortable",
+    instructions: "To pick up an item, press Space. Use the arrow keys to move it, Space to drop it, Escape to cancel.",
+    pickedUp: "Picked up {{name}}. It is at position {{position}} of {{count}}.",
+    movedOver: "{{name}} is now at position {{position}} of {{count}}.",
+    dropped: "Dropped {{name}} at position {{position}} of {{count}}.",
+    cancelled: "Moving {{name}} was cancelled. It is back at position {{position}} of {{count}}.",
+  },
   mealSlots: {
     breakfast: "Breakfast",
     lunch: "Lunch",

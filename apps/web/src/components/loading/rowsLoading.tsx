@@ -7,7 +7,7 @@ const TITLE_WIDTHS = ["w-2/5", "w-1/2", "w-1/3", "w-3/5"];
 const TEXT_WIDTHS = ["w-3/5", "w-2/5", "w-1/2", "w-1/3"];
 
 /** What stands at the start of a row. */
-export type RowLead = "none" | "icon" | "small-icon" | "avatar" | "arrows";
+export type RowLead = "none" | "icon" | "small-icon" | "avatar" | "handle";
 /** What stands at the end of a row. */
 export type RowTrailing = "none" | "chevron" | "chip" | "button" | "chip-and-button" | "icon-button" | "icon-buttons";
 
@@ -16,13 +16,8 @@ const LEADS: Record<RowLead, ReactNode> = {
   "icon": <Skeleton className="size-5 shrink-0 rounded-control" />,
   "small-icon": <Skeleton className="size-4 shrink-0 rounded-control" />,
   "avatar": <Skeleton className="size-10 shrink-0 rounded-3xl" />,
-  // Two small buttons above each other, to move a row up or down
-  "arrows": (
-    <div className="flex flex-col">
-      <div className="flex size-9 items-center justify-center"><Skeleton className="size-4 rounded-control" /></div>
-      <div className="flex size-9 items-center justify-center"><Skeleton className="size-4 rounded-control" /></div>
-    </div>
-  ),
+  // The grip to drag a row, in its 44 px touch target
+  "handle": <div className="flex size-11 shrink-0 items-center justify-center"><Skeleton className="h-5 w-4 rounded-control" /></div>,
 };
 
 const TRAILING: Record<RowTrailing, ReactNode> = {

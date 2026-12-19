@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiRequestError } from "../../../api/client";
 import { makePlan } from "../../../test/mealPlanFixtures";
+import { dragWithKeyboard, stubSortableLayout } from "../../../test/sortableLayout";
 import { PlanSettings } from "./planSettings";
 
 const mocks = vi.hoisted(() => ({
@@ -75,10 +76,20 @@ describe("meal plan settings", () => {
       expect(mocks.api.saveSlots).not.toHaveBeenCalled();
     });
 
-    it("moves a slot", async () => {
+    it("moves a slot dragged by its handle", async () => {
+      const restore = stubSortableLayout();
+      try {
+        renderPage();
+        await dragWithKeyboard(screen.getByRole("button", { name: "Drag to reorder Dinner" }), -1);
+        await waitFor(() => expect(mocks.api.saveSlots).toHaveBeenCalledWith([{ id: "breakfast", name: "Breakfast" }, { id: "dinner", name: "Dinner" }, { id: "lunch", name: "Lunch" }], 1));
+      } finally {
+        restore();
+      }
+    });
+
+    it("has no up and down buttons any more", () => {
       renderPage();
-      await userEvent.click(screen.getByRole("button", { name: "Move Dinner up" }));
-      await waitFor(() => expect(mocks.api.saveSlots).toHaveBeenCalledWith([{ id: "breakfast", name: "Breakfast" }, { id: "dinner", name: "Dinner" }, { id: "lunch", name: "Lunch" }], 1));
+      expect(screen.queryByRole("button", { name: /up$|down$/ })).toBeNull();
     });
 
     it("warns before removing a slot with its meals", async () => {

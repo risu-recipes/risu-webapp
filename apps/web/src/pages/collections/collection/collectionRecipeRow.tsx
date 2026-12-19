@@ -13,17 +13,20 @@ interface CollectionRecipeRowProps {
   recipe: RecipeSummary;
   categories: RecipeCategory[];
   viewerId?: string;
+  /** The drag handle, for the owner of the collection */
+  handle?: ReactNode;
   /** The row's menu, for the owner of the collection */
   menu?: ReactNode;
 }
 
-/** A recipe of a collection: photo, title, who it is by and its rating, or that only the viewer sees it. */
-export const CollectionRecipeRow: FC<CollectionRecipeRowProps> = ({ recipe, categories, viewerId, menu }) => {
+/** The content of a recipe's row in a collection (inside its `li`): photo, title, who it is by and its rating, or that only the viewer sees it. */
+export const CollectionRecipeRow: FC<CollectionRecipeRowProps> = ({ recipe, categories, viewerId, handle, menu }) => {
   const { t } = useTranslation(["community", "common"]);
   const rating = communityRating(recipe.community);
   const isOwn = recipe.owner.id === viewerId;
   return (
-    <li className="flex items-center gap-3 p-3">
+    <>
+      {handle}
       <Link to={`/recipe/${recipe.id}`} className="flex min-w-0 flex-1 items-center gap-3">
         <RecipePhoto recipe={recipe} categories={withCategories(categories)(recipe).categories} className="size-12 shrink-0 rounded-control" iconClassName="size-5" />
         <div className="min-w-0">
@@ -38,6 +41,6 @@ export const CollectionRecipeRow: FC<CollectionRecipeRowProps> = ({ recipe, cate
         </div>
       </Link>
       {menu}
-    </li>
+    </>
   );
 };

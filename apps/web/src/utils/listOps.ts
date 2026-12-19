@@ -25,3 +25,19 @@ export type MoveDirection = "up" | "down";
 export function moveId(ids: string[], id: string, direction: MoveDirection): string[] {
   return moveAt(ids, ids.indexOf(id), direction === "up");
 }
+
+/** The item at `from` moved to index `to`, the ones between shifting by one; an out-of-range index returns the list unchanged. */
+export function moveTo<T>(list: T[], from: number, to: number): T[] {
+  if (from === to || from < 0 || from >= list.length || to < 0 || to >= list.length) {
+    return list;
+  }
+  const next = list.slice();
+  const [item] = next.splice(from, 1);
+  next.splice(to, 0, item as T);
+  return next;
+}
+
+/** The ids with `id` moved to index `to`; unchanged for an unknown id or an index out of range */
+export function moveIdTo(ids: string[], id: string, to: number): string[] {
+  return moveTo(ids, ids.indexOf(id), to);
+}

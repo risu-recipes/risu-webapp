@@ -3,6 +3,7 @@ import type { FC } from "react";
 import type { useCollectionActions } from "../../../hooks/useCollectionActions";
 import type { RecipeCategory } from "../../../models/recipe";
 import { useTranslation } from "react-i18next";
+import { SortableList } from "../../../components/sortableList/sortableList";
 import { CollectionRecipeRow } from "./collectionRecipeRow";
 import { CollectionRowMenu } from "./collectionRowMenu";
 import { UnavailableEntryRow } from "./unavailableEntryRow";
@@ -15,7 +16,10 @@ interface CollectionRecipesProps {
   actions?: ReturnType<typeof useCollectionActions>;
 }
 
-/** The recipes of a collection in their order, with the owner's menus. */
+const LIST_CLASS = "border-border bg-surface rounded-card divide-border divide-y border";
+const ROW_CLASS = "flex items-center gap-3 p-3";
+
+/** The recipes of a collection in their order, with the owner's handles and menus. */
 export const CollectionRecipes: FC<CollectionRecipesProps> = ({ collection, categories, viewerId, actions }) => {
   const { t } = useTranslation("community");
   const { recipes, unavailableRecipeIds } = collection;
@@ -30,28 +34,46 @@ export const CollectionRecipes: FC<CollectionRecipesProps> = ({ collection, cate
   return (
     <section className="flex flex-col gap-2">
       <h2 className="section-label px-1">{t("collection.recipes", { count: recipes.length })}</h2>
-      <ul className="border-border bg-surface rounded-card divide-border divide-y border">
-        {recipes.map((recipe, index) => (
-          <CollectionRecipeRow
-            key={recipe.id}
-            recipe={recipe}
-            categories={categories}
-            viewerId={viewerId}
-            menu={actions && (
-              <CollectionRowMenu
-                title={recipe.title}
-                isFirst={index === 0}
-                isLast={index === recipes.length - 1}
-                onMove={(direction) => void actions.move(recipe.id, direction)}
-                onRemove={() => void actions.remove(recipe.id)}
-              />
-            )}
-          />
-        ))}
-        {actions && unavailableRecipeIds.map((id) => (
-          <UnavailableEntryRow key={id} isDisabled={actions.isPending} onRemove={() => void actions.remove(id)} />
-        ))}
-      </ul>
+      {actions ? (
+        <SortableList
+          as="ul"
+          itemAs="li"
+          className={LIST_CLASS}
+          itemClassName={ROW_CLASS}
+          items={recipes}
+          getId={(recipe) => recipe.id}
+          getName={(recipe) => recipe.title}
+          onReorder={(from, to) => actions.moveTo(recipes[from]!.id, to)}
+          renderItem={(recipe, index, handle) => (
+            <CollectionRecipeRow
+              recipe={recipe}
+              categories={categories}
+              viewerId={viewerId}
+              handle={handle}
+              menu={(
+                <CollectionRowMenu
+                  title={recipe.title}
+                  isFirst={index === 0}
+                  isLast={index === recipes.length - 1}
+                  onMove={(direction) => void actions.move(recipe.id, direction)}
+                  onRemove={() => void actions.remove(recipe.id)}
+                />
+              )}
+            />
+          )}
+          footer={unavailableRecipeIds.map((id) => (
+            <UnavailableEntryRow key={id} isDisabled={actions.isPending} onRemove={() => void actions.remove(id)} />
+          ))}
+        />
+      ) : (
+        <ul className={LIST_CLASS}>
+          {recipes.map((recipe) => (
+            <li key={recipe.id} className={ROW_CLASS}>
+              <CollectionRecipeRow recipe={recipe} categories={categories} viewerId={viewerId} />
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 };

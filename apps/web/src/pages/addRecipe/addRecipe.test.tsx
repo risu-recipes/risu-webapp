@@ -5,6 +5,7 @@ import { createMemoryRouter, createRoutesFromElements, Link, Outlet, Route, Rout
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiRequestError } from "../../api/client";
 import { makeCategory, makeRecipe } from "../../test/recipeFixtures";
+import { dragWithKeyboard, stubSortableLayout } from "../../test/sortableLayout";
 import { AddRecipe } from "./addRecipe";
 
 const mocks = vi.hoisted(() => ({
@@ -204,6 +205,36 @@ describe("recipe editor", () => {
     await userEvent.click(screen.getByRole("button", { name: "Save recipe" }));
     const [, payload] = mocks.updateRecipe.mock.calls[0];
     expect(payload.stepCategories[0].steps.map((step: { id: string }) => step.id)).toEqual(["s2", "s1"]);
+  });
+
+  it("moves a step dragged by its handle, keeping its id and picture", async () => {
+    const restore = stubSortableLayout();
+    try {
+      loaded(curry);
+      renderEditor("/edit/r1");
+      await dragWithKeyboard(screen.getByRole("button", { name: "Drag to reorder Step 1" }), 1);
+      await waitFor(() => expect(within(stepRow("Fry the paste.")).getByRole("img", { name: "Picture of step 2" }).getAttribute("src")).toContain("/steps/s1"));
+      await userEvent.click(screen.getByRole("button", { name: "Save recipe" }));
+      const [, payload] = mocks.updateRecipe.mock.calls[0];
+      expect(payload.stepCategories[0].steps.map((step: { id: string }) => step.id)).toEqual(["s2", "s1"]);
+    } finally {
+      restore();
+    }
+  });
+
+  it("moves an ingredient and a group by their handles", async () => {
+    const restore = stubSortableLayout();
+    try {
+      loaded({ ...curry, ingredientCategories: [...curry.ingredientCategories, { name: "Sauce", ingredients: [{ id: "i9", name: "Cream", amount: 1, unit: "cup" }] }] });
+      renderEditor("/edit/r1");
+      await dragWithKeyboard(screen.getByRole("button", { name: "Drag to reorder Sauce" }), -1);
+      await waitFor(() => expect((screen.getAllByRole("textbox", { name: "Group name" })[0] as HTMLInputElement).value).toBe("Sauce"));
+      await userEvent.click(screen.getByRole("button", { name: "Save recipe" }));
+      const [, payload] = mocks.updateRecipe.mock.calls[0];
+      expect(payload.ingredientCategories.map((group: { name: string }) => group.name)).toEqual(["Sauce", curry.ingredientCategories[0].name]);
+    } finally {
+      restore();
+    }
   });
 
   it("shows what is wrong instead of saving", async () => {
