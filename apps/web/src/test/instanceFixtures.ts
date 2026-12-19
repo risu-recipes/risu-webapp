@@ -13,6 +13,7 @@ export function testInstance(overrides: Partial<PublicInstance> = {}): PublicIns
     apiEnabled: true,
     mcpEnabled: true,
     webhooksEnabled: true,
+    publicUrl: "https://recipes.example.com",
     oidcProviders: [],
     ...overrides,
   };

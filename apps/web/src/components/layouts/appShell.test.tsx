@@ -26,6 +26,8 @@ const renderAt = (url: string) =>
           <Route path="/admin" element={<p>admin page</p>} />
           <Route path="/login" element={<p>login page</p>} />
           <Route path="/setup" element={<p>setup page</p>} />
+          <Route path="/connect" element={<p>consent page</p>} />
+          <Route path="/connect/error" element={<p>connect error</p>} />
         </Route>
       </Routes>
     </MemoryRouter>
@@ -62,6 +64,23 @@ describe("app shell guard", () => {
 
   it("shows no top navigation on the login page", () => {
     renderAt("/login");
+    expect(screen.queryByText("top nav")).toBeNull();
+  });
+
+  it("shows the connect pages standalone, without the top navigation", () => {
+    mocks.auth = { ...mocks.auth, user: { id: "u1" } };
+    renderAt("/connect?request=abc");
+    expect(screen.getByText("consent page")).toBeTruthy();
+    expect(screen.queryByText("top nav")).toBeNull();
+  });
+
+  it("sends a visitor from the consent page to the login, and shows connect errors to anyone", () => {
+    mocks.instance = testInstance({ publicContent: false });
+    const { unmount } = renderAt("/connect?request=abc");
+    expect(screen.getByText("login page")).toBeTruthy();
+    unmount();
+    renderAt("/connect/error?reason=expired");
+    expect(screen.getByText("connect error")).toBeTruthy();
     expect(screen.queryByText("top nav")).toBeNull();
   });
 

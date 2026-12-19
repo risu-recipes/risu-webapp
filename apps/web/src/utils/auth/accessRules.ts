@@ -5,7 +5,7 @@ import type { PublicUser } from "@risu/shared/user";
 const AUTH_PATHS = ["/login", "/register", "/forgot-password", "/setup"];
 
 /** Pages that need an account even when visitors may browse public content */
-const USER_ONLY_PATHS = ["/meal-plan", "/shopping-list", "/add-recipe", "/edit", "/categories", "/settings/profile", "/settings/security", "/settings/data", "/settings/household", "/settings/notifications", "/settings/shared-links", "/settings/api-keys", "/settings/webhooks", "/settings/mcp", "/household", "/notifications", "/admin"];
+const USER_ONLY_PATHS = ["/meal-plan", "/shopping-list", "/add-recipe", "/edit", "/categories", "/settings/profile", "/settings/security", "/settings/data", "/settings/household", "/settings/notifications", "/settings/shared-links", "/settings/api-keys", "/settings/webhooks", "/settings/mcp", "/connect", "/household", "/notifications", "/admin"];
 
 /** Pages for admins only; anyone else signed in is sent to the start page */
 const ADMIN_PATHS = ["/admin"];
@@ -16,6 +16,14 @@ const isUnder = (pathname: string, base: string) => pathname === base || pathnam
 export function isSharedPath(pathname: string): boolean {
   return isUnder(pathname, "/s");
 }
+
+/** The pages an AI app sends someone to for connecting: standalone, without the app's navigation */
+export function isConnectPath(pathname: string): boolean {
+  return isUnder(pathname, "/connect");
+}
+
+/** Why connecting an AI failed; anyone sent back from the authorization step can read it */
+const CONNECT_ERROR_PATH = "/connect/error";
 
 export function isAuthPath(pathname: string): boolean {
   return AUTH_PATHS.some((base) => isUnder(pathname, base)) || isUnder(pathname, "/reset-password");
@@ -93,7 +101,7 @@ export function decideAccess({ pathname, fullPath, returnTo, isAuthLoading, user
   if (isBanned) {
     return pathname === "/login" ? { kind: "allow" } : { kind: "redirect", to: "/login" };
   }
-  if (isAuthPath(pathname) || isSharedPath(pathname)) return { kind: "allow" };
+  if (isAuthPath(pathname) || isSharedPath(pathname) || pathname === CONNECT_ERROR_PATH) return { kind: "allow" };
   // Visitor mode would look like being signed out, so the failure is shown instead
   if (loadFailed) return { kind: "failed" };
   if (!instance) return { kind: "wait" };

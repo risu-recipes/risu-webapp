@@ -1,28 +1,42 @@
-import type { FC } from "react";
-import { Accordion, Button, Card } from "@heroui/react";
-import { KeyRound } from "lucide-react";
+import type { FC, PropsWithChildren } from "react";
+import { Accordion, Card } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 import { CopyField } from "../../../components/copyField/copyField";
 import { SubPage } from "../../../components/subPage/subPage";
 import { useAuth } from "../../../contexts/authContext";
 import { useInstance } from "../../../hooks/useInstance";
 import { integrationsOff } from "../../../utils/integrations/features";
-import { claudeCodeCommand, claudeDesktopConfig, jsonConfig, KEY_PLACEHOLDER, mcpUrl } from "../../../utils/integrations/mcpConfig";
-import { CreatedSecret } from "../apiKeys/createdSecret";
+import { claudeCodeCommand, mcpUrl } from "../../../utils/integrations/mcpConfig";
 import { FeatureOff } from "../featureOff/featureOff";
+import { ClientKey } from "./clientKey";
+import { ConnectedApps } from "./connectedApps";
 import { Snippet } from "./snippet";
-import { useMcpKey } from "./useMcpKey";
 
 const TOOL_GROUPS = ["recipes", "collections", "shoppingList", "mealPlan", "household", "profile"] as const;
 /** Only admins get the admin tools, so only they see them listed */
 const ADMIN_TOOL_GROUPS = ["admin"] as const;
 
+/** One client in the setup list */
+const ClientItem: FC<PropsWithChildren<{ id: string; title: string }>> = ({ id, title, children }) => (
+  <Accordion.Item id={id}>
+    <Accordion.Heading>
+      <Accordion.Trigger>
+        {title}
+        <Accordion.Indicator />
+      </Accordion.Trigger>
+    </Accordion.Heading>
+    <Accordion.Panel>
+      <Accordion.Body className="flex flex-col gap-2">{children}</Accordion.Body>
+    </Accordion.Panel>
+  </Accordion.Item>
+);
+
 const McpPage: FC = () => {
   const { t } = useTranslation("integrations");
   const { isAdmin } = useAuth();
-  const { secret, isPending, createKey, dismiss } = useMcpKey();
-  const url = mcpUrl(window.location.origin);
-  const key = secret ?? KEY_PLACEHOLDER;
+  const { instance } = useInstance();
+  // The configured address, not the one this browser happens to use: OAuth only answers for that one
+  const url = mcpUrl(instance?.publicUrl ?? window.location.origin);
 
   return (
     <SubPage title={t("mcp.title")} backTo="/settings">
@@ -34,76 +48,26 @@ const McpPage: FC = () => {
       <section className="flex flex-col gap-2">
         <p className="section-label px-1">{t("mcp.url")}</p>
         <CopyField value={url} label={t("mcp.url")} copyLabel={t("copy")} messages={{ success: t("copied"), failure: t("copyFailed") }} />
+        <p className="hint px-1">{t("mcp.urlText")}</p>
       </section>
 
-      <section className="flex flex-col gap-2">
-        <p className="section-label px-1">{t("mcp.key")}</p>
-        {secret ? (
-          <CreatedSecret
-            title={t("mcp.keyCreated")}
-            warning={t("mcp.keyWarning")}
-            secret={secret}
-            messages={{ copy: t("copy"), copied: t("copied"), copyFailed: t("copyFailed"), close: t("close") }}
-            onDismiss={dismiss}
-          />
-        ) : (
-          <Card className="gap-3">
-            <p className="hint">{t("mcp.keyText")}</p>
-            {isAdmin && <p className="hint">{t("mcp.adminKeyText")}</p>}
-            <Button variant="secondary" fullWidth isPending={isPending} onPress={() => void createKey()}>
-              <KeyRound />
-              {t("mcp.createKey")}
-            </Button>
-          </Card>
-        )}
-      </section>
+      <ConnectedApps />
 
       <section className="flex flex-col gap-2">
         <p className="section-label px-1">{t("mcp.setup")}</p>
         <Card className="list-card">
           <Accordion>
-            <Accordion.Item id="claudeCode">
-              <Accordion.Heading>
-                <Accordion.Trigger>
-                  {t("mcp.clients.claudeCode")}
-                  <Accordion.Indicator />
-                </Accordion.Trigger>
-              </Accordion.Heading>
-              <Accordion.Panel>
-                <Accordion.Body className="flex flex-col gap-2">
-                  <p className="hint">{t("mcp.clients.claudeCodeText")}</p>
-                  <Snippet label={t("mcp.clients.claudeCode")} text={claudeCodeCommand(url, key)} />
-                </Accordion.Body>
-              </Accordion.Panel>
-            </Accordion.Item>
-            <Accordion.Item id="claudeDesktop">
-              <Accordion.Heading>
-                <Accordion.Trigger>
-                  {t("mcp.clients.claudeDesktop")}
-                  <Accordion.Indicator />
-                </Accordion.Trigger>
-              </Accordion.Heading>
-              <Accordion.Panel>
-                <Accordion.Body className="flex flex-col gap-2">
-                  <p className="hint">{t("mcp.clients.claudeDesktopText")}</p>
-                  <Snippet label={t("mcp.clients.claudeDesktop")} text={claudeDesktopConfig(url, key)} />
-                </Accordion.Body>
-              </Accordion.Panel>
-            </Accordion.Item>
-            <Accordion.Item id="other">
-              <Accordion.Heading>
-                <Accordion.Trigger>
-                  {t("mcp.clients.other")}
-                  <Accordion.Indicator />
-                </Accordion.Trigger>
-              </Accordion.Heading>
-              <Accordion.Panel>
-                <Accordion.Body className="flex flex-col gap-2">
-                  <p className="hint">{t("mcp.clients.otherText")}</p>
-                  <Snippet label={t("mcp.clients.other")} text={jsonConfig(url, key)} />
-                </Accordion.Body>
-              </Accordion.Panel>
-            </Accordion.Item>
+            <ClientItem id="claudeDesktop" title={t("mcp.clients.claudeDesktop")}>
+              <p className="hint">{t("mcp.clients.claudeDesktopText")}</p>
+            </ClientItem>
+            <ClientItem id="claudeCode" title={t("mcp.clients.claudeCode")}>
+              <p className="hint">{t("mcp.clients.claudeCodeText")}</p>
+              <Snippet label={t("mcp.clients.claudeCode")} text={claudeCodeCommand(url)} />
+            </ClientItem>
+            <ClientItem id="other" title={t("mcp.clients.other")}>
+              <p className="hint">{t("mcp.clients.otherText")}</p>
+              <ClientKey url={url} />
+            </ClientItem>
           </Accordion>
         </Card>
       </section>
@@ -127,7 +91,7 @@ const McpPage: FC = () => {
   );
 };
 
-/** `/settings/mcp`: the address of the MCP server and how to connect common AI clients to it. */
+/** `/settings/mcp`: the address of the MCP server, the connected AIs, and how to connect common AI clients. */
 export const Mcp: FC = () => {
   const { t } = useTranslation("integrations");
   const { instance } = useInstance();

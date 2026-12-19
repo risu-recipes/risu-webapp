@@ -12,6 +12,7 @@ import { captureResetLink } from "../auth/resetLinks";
 import { MailError } from "../email/mailer";
 import { sendResetPasswordMail } from "../email/mails";
 import { CodedHttpException } from "../http/errors";
+import { revokeAllGrants } from "../oauth/grants";
 import { escapeLike } from "../search/escapeLike";
 import { recipeCountsByUser } from "./userCounts";
 
@@ -119,8 +120,10 @@ export function banUser(ctx: Ctx, actorId: string, targetId: string, options: { 
     });
     const { internalAdapter } = await ctx.auth.$context;
     await internalAdapter.deleteUserSessions(targetId);
-    // API keys stay (they work again when the ban ends), but their connections must not keep listening meanwhile
+    // API keys stay (they work again when the ban ends), but their connections must not keep listening meanwhile.
+    // Connected AIs go: they were allowed in a consent the person would have to give again
     ctx.live.hub.closeUser(targetId);
+    revokeAllGrants(ctx, targetId, "banned");
     return loadAdminUser(ctx, targetId);
   });
 }
@@ -149,12 +152,13 @@ export async function removeUser(ctx: Ctx, actorId: string, targetId: string): P
   await deleteAccount(ctx, targetId);
 }
 
-/** "Log out everywhere" for a user: their sessions and their API keys */
+/** "Log out everywhere" for a user: their sessions, their API keys and their connected AIs */
 export async function revokeSessions(ctx: Ctx, targetId: string): Promise<void> {
   findUser(ctx, targetId);
   const { internalAdapter } = await ctx.auth.$context;
   await internalAdapter.deleteUserSessions(targetId);
   revokeAllApiKeys(ctx, targetId);
+  revokeAllGrants(ctx, targetId, "logged out everywhere");
 }
 
 export async function createResetLink(ctx: Ctx, targetId: string): Promise<ResetLink> {

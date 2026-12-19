@@ -46,6 +46,8 @@ const Security = lazyPage(() => import("./settings/security/security"), "Securit
 const Setup = lazyPage(() => import("./setup/setup"), "Setup");
 const UserProfilePage = lazyPage(() => import("./userProfile/userProfile"), "UserProfilePage");
 const TwoFactorSetup = lazyPage(() => import("./settings/twoFactorSetup/twoFactorSetup"), "TwoFactorSetup");
+const Connect = lazyPage(() => import("./connect/connect"), "Connect");
+const ConnectErrorPage = lazyPage(() => import("./connect/connectError"), "ConnectErrorPage");
 const TwoFactor = lazyPage(() => import("./twoFactor/twoFactor"), "TwoFactor");
 
 // A data router, so pages can use `useBlocker` (the recipe editor asks before leaving with unsaved changes)
@@ -98,6 +100,8 @@ const routes = createRoutesFromElements(
     <Route path="/forgot-password" element={<ForgotPassword />} />
     <Route path="/reset-password/:token" element={<ResetPassword />} />
     <Route path="/setup" element={<Setup />} />
+    <Route path="/connect" element={<Connect />} />
+    <Route path="/connect/error" element={<ConnectErrorPage />} />
     <Route path="*" element={<NotFound />} />
   </Route>
 );

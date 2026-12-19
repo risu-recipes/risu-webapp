@@ -21,6 +21,7 @@
     "./label": "./src/label.ts",
     "./live": "./src/live.ts",
     "./log": "./src/log.ts",
+    "./mcpAccess": "./src/mcpAccess.ts",
     "./mealPlan": "./src/mealPlan.ts",
     "./notification": "./src/notification.ts",
     "./recipe": "./src/recipe.ts",

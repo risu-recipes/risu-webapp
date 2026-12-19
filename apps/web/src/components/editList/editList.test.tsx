@@ -34,4 +34,9 @@ describe("edit list", () => {
     await userEvent.click(screen.getByRole("button", { name: "New thing" }));
     expect(onNew).toHaveBeenCalled();
   });
+
+  it("has no add button when the entries come from elsewhere", () => {
+    render(<EditList label="Things" items={items} onSelect={vi.fn()} />);
+    expect(screen.queryByRole("button")).toBeNull();
+  });
 });

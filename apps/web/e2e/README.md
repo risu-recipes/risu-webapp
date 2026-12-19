@@ -32,9 +32,10 @@ The account and admin specs (`manageInvites`, `manageUsers`, `manageCategoriesLa
 `settingsDeleteAccount`, `recipeEditor`) sign in through the login page as the admin or as an account they make through the API, so
 their names sort after `flow.spec.ts` too. `support/ui.ts` has the sign-in helper.
 
-The sharing and integrations specs (`settingsShareLinks`, `settingsNotifications`, `settingsApiKeys`, `settingsWebhooks`) also build on that instance: they make
-share links and read them logged out, let a report notify the admin, call the API with a key, and receive a webhook test on a
-receiver the spec starts itself.
+The sharing and integrations specs (`settingsShareLinks`, `settingsNotifications`, `settingsApiKeys`, `settingsMcpConnect`, `settingsWebhooks`) also build on that instance: they make
+share links and read them logged out, let a report notify the admin, call the API with a key, connect an MCP client over OAuth
+(registration, login and consent in the browser, the code caught at the client's loopback address with `page.route`, then MCP
+calls with the token), and receive a webhook test on a receiver the spec starts itself.
 
 Layout: `playwright.config.ts` (in `apps/web`) starts the server, `global-setup.ts` removes
 the data folder after the run, `support/e2eEnv.ts` holds the server settings. Prefer

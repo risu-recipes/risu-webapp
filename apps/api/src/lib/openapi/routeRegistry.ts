@@ -15,4 +15,11 @@ export const ignoredRoutes: Record<string, string> = {
   "GET /api/v1/live": "Server-sent events stream, described in the docs page text",
   "GET /api/docs": "The HTML page for people, built from this document",
   "POST /api/v1/mcp": "MCP endpoint, described in docs/mcp.md",
+  "GET /.well-known/oauth-authorization-server": "OAuth for MCP clients (RFC 8414), described in docs/mcp.md",
+  "GET /.well-known/oauth-protected-resource": "OAuth for MCP clients (RFC 9728), described in docs/mcp.md",
+  "GET /.well-known/oauth-protected-resource/api/v1/mcp": "OAuth for MCP clients (RFC 9728), described in docs/mcp.md",
+  "POST /oauth/register": "OAuth for MCP clients (RFC 7591), described in docs/mcp.md",
+  "GET /oauth/authorize": "OAuth for MCP clients, a browser redirect, described in docs/mcp.md",
+  "POST /oauth/token": "OAuth for MCP clients, described in docs/mcp.md",
+  "POST /oauth/revoke": "OAuth for MCP clients (RFC 7009), described in docs/mcp.md",
 };

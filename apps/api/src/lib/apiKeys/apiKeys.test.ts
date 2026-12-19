@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { apiKeys } from "../../db/schema";
 import { createTestUser } from "../../test/authHelpers";
 import { createTestContext } from "../../test/createTestContext";
-import { authenticateKey, bearerKeyOf, createApiKey, lastUsedThrottleMs, listApiKeys, revokeApiKey } from "./apiKeys";
+import { authenticateKey, bearerKeyOf, createApiKey, lastUsedThrottleMs, listApiKeys, oauthTokenPrefixes, revokeApiKey } from "./apiKeys";
 
 let test: ReturnType<typeof createTestContext>;
 
@@ -28,6 +28,16 @@ describe("createApiKey", () => {
     expect(row.keyHash).not.toContain(secret);
     expect(JSON.stringify(row)).not.toContain(secret);
     expect(JSON.stringify(listApiKeys(test.ctx.db, id))).not.toContain(secret);
+  });
+});
+
+describe("createApiKey and token prefixes", () => {
+  it("draws again when a secret would start like the token of a connected AI", async () => {
+    const { id } = await createTestUser(test.ctx);
+    const draws = ["at_first", "rt_second", "ok_third"];
+    const { secret } = createApiKey(test.ctx.db, id, input, () => draws.shift()!);
+    expect(secret).toBe("risu_ok_third");
+    expect(Object.values(oauthTokenPrefixes).some((prefix) => secret.startsWith(prefix))).toBe(false);
   });
 });
 

@@ -45,15 +45,16 @@ test("create an API key, call the API with it, and revoke it", async ({ page }, 
     expect((await client.get("/api/v1/recipes")).status()).toBe(401);
   });
 
-  await test.step("the MCP page shows the address and fills a new key into the snippets", async () => {
+  await test.step("the MCP page shows the address and fills a new key for other clients into the snippet", async () => {
     await page.goto("/settings/mcp");
     await expect(page.getByRole("group", { name: "MCP server URL" })).toContainText(`${E2E_BASE_URL}/api/v1/mcp`);
-    await page.getByRole("button", { name: "Claude Code" }).click();
-    await expect(page.getByText(/^claude mcp add/)).toContainText("Bearer risu_...");
+    await page.getByRole("button", { name: "Other MCP clients" }).click();
+    const snippet = page.getByLabel("Other MCP clients", { exact: true }).and(page.locator("pre"));
+    await expect(snippet).toContainText("Bearer risu_...");
     await page.getByRole("button", { name: "Create a key for this client" }).click();
     const created = page.getByRole("region", { name: "New key created" });
     const mcpSecret = (await created.locator("output").textContent()) ?? "";
-    await expect(page.getByText(/^claude mcp add/)).toContainText(`Bearer ${mcpSecret}`);
+    await expect(snippet).toContainText(`Bearer ${mcpSecret}`);
 
     const mcp = await request.newContext({ baseURL: E2E_BASE_URL, extraHTTPHeaders: { Authorization: `Bearer ${mcpSecret}`, Accept: "application/json, text/event-stream" } });
     const list = await mcp.post("/api/v1/mcp", { data: { jsonrpc: "2.0", id: 1, method: "tools/list", params: {} } });

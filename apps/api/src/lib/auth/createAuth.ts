@@ -72,6 +72,8 @@ export interface AuthHooks {
   sessionEnded?: (session: { id: string; userId: string }) => void;
   /** The user logged out their other sessions (or all of them) themselves */
   loggedOutEverywhere?: (userId: string) => void;
+  /** The password was changed, or reset with a reset link */
+  passwordChanged?: (userId: string) => void;
 }
 
 const logOutEverywherePaths = new Set(["/revoke-other-sessions", "/revoke-sessions"]);
@@ -95,6 +97,9 @@ export function createAuth(config: Pick<ReturnType<typeof loadConfig>, "auth" | 
       enabled: config.auth.password_login,
       resetPasswordTokenExpiresIn: resetLinkMinutes * 60,
       revokeSessionsOnPasswordReset: true,
+      onPasswordReset: async ({ user }) => {
+        hooks.passwordChanged?.(user.id);
+      },
       // An admin who asked for the link gets it (lib/admin/users.ts mails it or shows it); a person who asked for it
       // themselves ("forgot password") gets it by mail, or nothing visible when SMTP is off. An account without a
       // password (OIDC only) gets nothing that way: it adds one from the security page, so the mailbox alone
@@ -256,6 +261,9 @@ export function createAuth(config: Pick<ReturnType<typeof loadConfig>, "auth" | 
         const session = ctx.context.session;
         if (logOutEverywherePaths.has(ctx.path) && session && !(ctx.context.returned instanceof APIError)) {
           hooks.loggedOutEverywhere?.(session.user.id);
+        }
+        if (ctx.path === "/change-password" && session && !(ctx.context.returned instanceof APIError)) {
+          hooks.passwordChanged?.(session.user.id);
         }
       }),
     },

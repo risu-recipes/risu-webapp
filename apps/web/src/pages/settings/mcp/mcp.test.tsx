@@ -1,16 +1,37 @@
 import type { PublicInstance } from "@risu/shared/instance";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { ConnectedApp } from "@risu/shared/mcpAccess";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { testInstance } from "../../../test/instanceFixtures";
 import { Mcp } from "./mcp";
 
-const mocks = vi.hoisted(() => ({ createApiKey: vi.fn(), toast: { success: vi.fn(), danger: vi.fn() }, isAdmin: false, instance: null as PublicInstance | null }));
+const mocks = vi.hoisted(() => ({
+  createApiKey: vi.fn(),
+  listConnectedApps: vi.fn(),
+  updateConnectedApp: vi.fn(),
+  disconnectApp: vi.fn(),
+  toast: { success: vi.fn(), danger: vi.fn() },
+  isAdmin: false,
+  instance: null as PublicInstance | null,
+}));
 
 vi.mock("../../../api/apiKeys", () => ({ createApiKey: mocks.createApiKey }));
+vi.mock("../../../api/oauth", () => ({ listConnectedApps: mocks.listConnectedApps, updateConnectedApp: mocks.updateConnectedApp, disconnectApp: mocks.disconnectApp }));
 vi.mock("../../../hooks/useInstance", () => ({ useInstance: () => ({ instance: mocks.instance, isLoading: false, isError: false }) }));
 vi.mock("../../../contexts/authContext", () => ({ useAuth: () => ({ isAdmin: mocks.isAdmin }) }));
 vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: mocks.toast }));
+
+const claude: ConnectedApp = {
+  id: "g1",
+  clientName: "Claude",
+  redirectHost: "claude.ai",
+  scopes: ["recipes:read", "recipes:write", "shopping_list:read"],
+  expiresAt: "2027-12-18T12:00:00.000Z",
+  lastUsedAt: null,
+  createdAt: "2026-12-18T12:00:00.000Z",
+};
 
 const renderPage = () =>
   render(
@@ -24,6 +45,8 @@ describe("connect an AI", () => {
     vi.clearAllMocks();
     vi.spyOn(console, "error").mockImplementation(() => {});
     mocks.instance = testInstance();
+    mocks.isAdmin = false;
+    mocks.listConnectedApps.mockResolvedValue([]);
   });
 
   it("shows a hint and no key button when MCP or API keys are turned off", () => {
@@ -36,39 +59,110 @@ describe("connect an AI", () => {
     }
   });
 
-  it("shows the address of the MCP endpoint on this server", () => {
+  it("shows the configured address of the MCP endpoint, not the one of this browser", () => {
     renderPage();
-    expect(screen.getByRole("group", { name: "MCP server URL" }).textContent).toContain(`${window.location.origin}/api/v1/mcp`);
+    expect(screen.getByRole("group", { name: "MCP server URL" }).textContent).toContain("https://recipes.example.com/api/v1/mcp");
   });
 
-  it("shows the client snippets with a placeholder until a key is made", () => {
+  it("tells Claude Code to add just the URL, without a key", () => {
     renderPage();
     fireEvent.click(screen.getByRole("button", { name: "Claude Code" }));
-    expect(screen.getByText(/^claude mcp add/).textContent).toBe(`claude mcp add --transport http risu ${window.location.origin}/api/v1/mcp --header "Authorization: Bearer risu_..."`);
+    expect(screen.getByLabelText("Claude Code", { selector: "pre" }).textContent).toBe("claude mcp add --transport http risu https://recipes.example.com/api/v1/mcp");
   });
 
-  it("makes a key for the client and fills it into the snippets", async () => {
+  it("makes a key with the chosen permissions for other clients and fills it into the snippet", async () => {
     mocks.createApiKey.mockResolvedValue({ key: { id: "k1" }, secret: "risu_fresh_secret" });
     renderPage();
-    fireEvent.click(screen.getByRole("button", { name: "Claude Code" }));
+    fireEvent.click(screen.getByRole("button", { name: "Other MCP clients" }));
+    expect(screen.getByLabelText("Other MCP clients", { selector: "pre" }).textContent).toContain("Bearer risu_...");
+    fireEvent.click(within(screen.getByRole("radiogroup", { name: "Shopping list" })).getByRole("radio", { name: "Off" }));
     fireEvent.click(screen.getByRole("button", { name: "Create a key for this client" }));
-    await waitFor(() => expect(screen.getByText(/^claude mcp add/).textContent).toContain("Bearer risu_fresh_secret"));
+    await waitFor(() => expect(screen.getByLabelText("Other MCP clients", { selector: "pre" }).textContent).toContain("Bearer risu_fresh_secret"));
     expect(screen.getByRole("region", { name: "New key created" }).textContent).toContain("risu_fresh_secret");
+    const { scopes, expiresAt } = mocks.createApiKey.mock.calls[0]![0];
+    expect(scopes).toContain("recipes:write");
+    expect(scopes.some((scope: string) => scope.startsWith("shopping_list"))).toBe(false);
+    expect(expiresAt).not.toBeNull();
   });
 
-  it("lists what the assistant can do", () => {
+  it("offers no admin permissions for keys to a non-admin", () => {
     renderPage();
+    fireEvent.click(screen.getByRole("button", { name: "Other MCP clients" }));
+    expect(screen.queryByRole("radiogroup", { name: "Admin area" })).toBeNull();
+  });
+
+  it("lists the connected AIs with what they may do and when access ends", async () => {
+    mocks.listConnectedApps.mockResolvedValue([claude]);
+    renderPage();
+    const list = await screen.findByRole("listbox", { name: "Connected AIs" });
+    expect(list.textContent).toContain("Claude");
+    expect(list.textContent).toContain("Recipes: Read and write");
+    expect(list.textContent).toContain("Shopping list: Read");
+    expect(list.textContent).toContain("Not used yet");
+    expect(list.textContent).toContain("via claude.ai, connected");
+  });
+
+  it("points to the API keys page for keys made for other clients", async () => {
+    renderPage();
+    expect(screen.getByRole("link", { name: "API keys" }).getAttribute("href")).toBe("/settings/api-keys");
+  });
+
+  it("keeps \"As before\" meaning never, and then wants an end before adding admin access", async () => {
+    mocks.isAdmin = true;
+    mocks.listConnectedApps.mockResolvedValue([{ ...claude, expiresAt: null }]);
+    renderPage();
+    await userEvent.click(await screen.findByRole("option", { name: /Claude/ }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Gets its codes at claude.ai.")).toBeTruthy();
+    fireEvent.click(within(within(dialog).getByRole("radiogroup", { name: "Admin area" })).getByRole("radio", { name: "Read" }));
+    expect(within(dialog).getByText("Admin access needs an end date.")).toBeTruthy();
+    const save = within(dialog).getByRole("button", { name: "Save" });
+    expect(save.hasAttribute("disabled") || save.getAttribute("aria-disabled") === "true").toBe(true);
+  });
+
+  it("says when no AI is connected", async () => {
+    renderPage();
+    expect(await screen.findByText("No AI is connected yet. Add the URL in your AI app to connect one.")).toBeTruthy();
+  });
+
+  it("changes what a connected AI may do without connecting it again", async () => {
+    mocks.listConnectedApps.mockResolvedValue([claude]);
+    mocks.updateConnectedApp.mockResolvedValue({ ...claude, scopes: ["shopping_list:read"] });
+    renderPage();
+    await userEvent.click(await screen.findByRole("option", { name: /Claude/ }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(within(dialog).getByRole("radiogroup", { name: "Recipes" })).getByRole("radio", { name: "Off" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(mocks.updateConnectedApp).toHaveBeenCalledWith("g1", { scopes: ["shopping_list:read"] }));
+    await waitFor(() => expect(mocks.listConnectedApps).toHaveBeenCalledTimes(2));
+  });
+
+  it("disconnects a connected AI after asking", async () => {
+    mocks.listConnectedApps.mockResolvedValue([claude]);
+    mocks.disconnectApp.mockResolvedValue(undefined);
+    renderPage();
+    await userEvent.click(await screen.findByRole("option", { name: /Claude/ }));
+    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Disconnect" }));
+    const confirm = await screen.findByRole("alertdialog");
+    expect(confirm.textContent).toContain("Claude loses access right away");
+    fireEvent.click(within(confirm).getByRole("button", { name: "Disconnect" }));
+    await waitFor(() => expect(mocks.disconnectApp).toHaveBeenCalledWith("g1"));
+  });
+
+  it("offers to try again when the connected AIs could not be loaded", async () => {
+    mocks.listConnectedApps.mockRejectedValueOnce(new Error("offline")).mockResolvedValue([claude]);
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("listbox", { name: "Connected AIs" })).toBeTruthy();
+  });
+
+  it("lists what the assistant can do, with the admin tools for admins only", () => {
+    const { unmount } = renderPage();
     expect(screen.getByRole("list", { name: "What the assistant can do" }).textContent).toContain("Shopping list");
-  });
-  it("lists the admin tools for admins only", () => {
-    renderPage();
     expect(screen.getByRole("list", { name: "What the assistant can do" }).textContent).not.toContain("Admin area");
-  });
-
-  it("shows the admin tools to an admin", () => {
+    unmount();
     mocks.isAdmin = true;
     renderPage();
     expect(screen.getByRole("list", { name: "What the assistant can do" }).textContent).toContain("Admin area");
-    mocks.isAdmin = false;
   });
 });

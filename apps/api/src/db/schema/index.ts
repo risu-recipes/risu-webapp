@@ -11,6 +11,7 @@ export * from "./labels";
 export * from "./logs";
 export * from "./mealPlan";
 export * from "./notifications";
+export * from "./oauth";
 export * from "./ratings";
 export * from "./recipes";
 export * from "./reports";

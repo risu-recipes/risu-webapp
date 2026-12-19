@@ -321,6 +321,28 @@
     @apply bg-success/15 text-success flex size-18 items-center justify-center rounded-full;
   }
 
+  /* The check or the warning at the top of the pages an AI app connects through (connected, can't connect). */
+  .status-icon {
+    @apply flex size-14 items-center justify-center rounded-full;
+
+    &[data-status="success"] {
+      @apply bg-success/15 text-success;
+    }
+
+    &[data-status="danger"] {
+      @apply bg-danger/15 text-danger;
+    }
+  }
+
+  /* The two tiles of a connection: the app that asks (its initial, never a logo) and this instance (its logo). */
+  .connect-tile {
+    @apply rounded-card bg-default text-foreground flex size-12 shrink-0 items-center justify-center text-xl font-bold;
+
+    &[data-kind="instance"] {
+      @apply bg-surface border-border border;
+    }
+  }
+
   /* Small stat (prep time, level, …) on the recipe page. */
   .stat-tile {
     @apply rounded-card px-2.5 py-2;

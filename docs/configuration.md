@@ -48,6 +48,9 @@ The server writes one line per entry to the console: `debug` and `info` to stdou
 - backups made, deleted and failed, and the pre-migration copies
 - webhook deliveries: success or failure, the HTTP status, the error, the attempt, the receiver's host; never the payload
 - the hourly meal plan fill (how many plans were filled, and failures)
+- MCP connections over OAuth: a client registered, access allowed, denied, changed or ended (and why: disconnected, ended,
+  revoked by the app, password changed, logged out everywhere, suspended), and refused refresh tokens of a real connection.
+  Invalid or expired tokens anyone can send are logged at `debug` only
 - failed mails (a short reason only), and any unhandled error with its stack
 
 Passwords, tokens, secrets, API keys, cookies, authorization headers, email addresses, mail bodies and recipe content are
@@ -180,7 +183,7 @@ screens.
 |---|---|---|---|
 | `api.enabled` | `RISU_API_ENABLED` | `true` | Personal API keys (and so MCP, which needs one). Off refuses every key with 401 and key management answers 404; the REST API the web app uses stays on |
 | `api.docs_enabled` | `RISU_API_DOCS_ENABLED` | `true` | The OpenAPI document (`/api/v1/openapi.json`) and the docs page (`/api/docs`); see [API](api.md). Off answers 404 |
-| `mcp.enabled` | `RISU_MCP_ENABLED` | `true` | MCP endpoint (404 when off) |
+| `mcp.enabled` | `RISU_MCP_ENABLED` | `true` | MCP endpoint (404 when off) and connecting AIs over OAuth (registration, authorization and tokens are refused when off, or when `api.enabled` is off) |
 | `webhooks.enabled` | `RISU_WEBHOOKS_ENABLED` | `true` | Outgoing webhooks (`/api/v1/webhooks` answers 404 when off) |
 | `webhooks.allow_private_targets` | `RISU_WEBHOOKS_ALLOW_PRIVATE_TARGETS` | `false` | Allow webhooks to the local network (private, loopback and CGNAT addresses, e.g. Home Assistant on the LAN). Off (the default) blocks them; turn it on only if you trust every account on the instance with your network, since any user can create webhooks. Link-local and other cloud metadata addresses (also `100.100.100.200` and `fd00:ec2::254`), multicast, other reserved ranges and IPv6 forms that carry an IPv4 address (IPv4-compatible, NAT64, 6to4, Teredo) are always blocked. Host names are resolved right before every delivery and the connection goes to the address that passed the check (the request keeps the host name for `Host` and TLS), so a name that switches to an inward address in between (DNS rebinding) is caught too. Plain `http://` only works for local targets; addresses on the internet need `https://` |
 | `webhooks.timeout_seconds` | `RISU_WEBHOOKS_TIMEOUT_SECONDS` | `10` | How long to wait for a receiver; see [webhooks](webhooks.md) |

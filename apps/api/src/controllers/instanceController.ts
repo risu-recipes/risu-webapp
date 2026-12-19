@@ -3,6 +3,7 @@ import type { Context } from "hono";
 import type { AppContext } from "../context";
 import { needsSetup } from "../lib/auth/setup";
 import { readSettings } from "../lib/instance/settings";
+import { oauthUrls } from "../lib/oauth/metadata";
 
 export function getInstance(ctx: AppContext) {
   return (c: Context) => {
@@ -14,6 +15,7 @@ export function getInstance(ctx: AppContext) {
       apiEnabled: ctx.config.api.enabled,
       mcpEnabled: ctx.config.mcp.enabled,
       webhooksEnabled: ctx.config.webhooks.enabled,
+      publicUrl: oauthUrls(ctx.config).issuer,
       oidcProviders: ctx.config.auth.oidc.map(({ id, name, icon }) => ({ id, name, icon })),
     };
     return c.json(instance);

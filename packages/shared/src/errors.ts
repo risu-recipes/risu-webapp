@@ -29,6 +29,8 @@ export const errorCodes = [
   "recipe_changed",
   /** Someone else has the username */
   "username_taken",
+  /** Connecting AIs over OAuth is turned off (MCP or the API is off in the config) */
+  "mcp_disabled",
 ] as const;
 
 export type ErrorCode = (typeof errorCodes)[number];

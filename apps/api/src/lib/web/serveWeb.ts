@@ -2,10 +2,12 @@ import type { MiddlewareHandler } from "hono";
 import { join, relative, resolve } from "node:path";
 import { cacheControl, isAppRoute, pickEncoding, resolveWebFile } from "./webFiles";
 
-// The app is never meant to be framed, and no file should be sniffed into another type.
+// The app is never meant to be framed (the consent page for AI apps least of all), and no file should be sniffed
+// into another type. `frame-ancestors` is the modern form of X-Frame-Options; browsers that know it ignore the other.
 const securityHeaders = {
   "X-Content-Type-Options": "nosniff",
   "X-Frame-Options": "DENY",
+  "Content-Security-Policy": "frame-ancestors 'none'",
   "Referrer-Policy": "strict-origin-when-cross-origin",
 };
 

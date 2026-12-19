@@ -1,8 +1,8 @@
 import type { AdminCategory } from "@risu/shared/category";
 import type { FC } from "react";
 import { useTranslation } from "react-i18next";
+import { EditList } from "../../../components/editList/editList";
 import { getCategoryVisual } from "../../../utils/recipeUtils/categoryVisual";
-import { EditList } from "../editList/editList";
 import { formatCategoryHint } from "./utils/categoryHint";
 
 interface CategoryListProps {

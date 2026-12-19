@@ -1,42 +1,18 @@
+import { scopesOfAccess } from "@risu/shared/mcpAccess";
 import { describe, expect, it } from "vitest";
-import { apiKeyBody, defaultKeyScopes, keyDate, keyResourcesFor, mcpKeyScopes, scopeKey, scopeOf, validateKeyForm } from "./apiKeyForm";
+import { apiKeyBody, defaultKeyAccess, keyDate, validateKeyName } from "./apiKeyForm";
 
-describe("scopeOf", () => {
-  it("joins the resource and the access", () => {
-    expect(scopeOf("shopping_list", "write")).toBe("shopping_list:write");
+describe("defaultKeyAccess", () => {
+  it("reads every area but share links and the admin area", () => {
+    expect(scopesOfAccess(defaultKeyAccess)).toEqual(["recipes:read", "meal_plan:read", "shopping_list:read", "household:read", "notifications:read", "profile:read"]);
   });
 });
 
-describe("scopeKey", () => {
-  it("swaps the colon for an underscore", () => {
-    expect(scopeKey("shopping_list:write")).toBe("shopping_list_write");
-  });
-});
-
-describe("key scopes", () => {
-  it("start with read access only, and MCP gets every tool but the admin ones", () => {
-    expect(defaultKeyScopes).toEqual(["recipes:read", "shopping_list:read", "meal_plan:read", "household:read", "profile:read", "notifications:read"]);
-    expect(mcpKeyScopes).toHaveLength(12);
-    expect(mcpKeyScopes.some((scope) => scope.startsWith("admin:") || scope.startsWith("share_links:"))).toBe(false);
-  });
-
-  it("offer the admin area to admins only", () => {
-    expect(keyResourcesFor(false)).not.toContain("admin");
-    expect(keyResourcesFor(true)).toContain("admin");
-  });
-});
-
-describe("validateKeyForm", () => {
-  it("wants a name and a scope", () => {
-    expect(validateKeyForm("  ", ["recipes:read"], 0)).toBe("nameRequired");
-    expect(validateKeyForm("a".repeat(61), ["recipes:read"], 0)).toBe("nameTooLong");
-    expect(validateKeyForm("Home Assistant", [], 0)).toBe("scopesRequired");
-    expect(validateKeyForm("Home Assistant", ["recipes:read"], 0)).toBeNull();
-  });
-
-  it("wants an expiry on keys with admin scopes", () => {
-    expect(validateKeyForm("Admin", ["recipes:read", "admin:read"], 0)).toBe("expiryRequired");
-    expect(validateKeyForm("Admin", ["admin:write"], 30)).toBeNull();
+describe("validateKeyName", () => {
+  it("wants a name of at most 60 characters", () => {
+    expect(validateKeyName("  ")).toBe("nameRequired");
+    expect(validateKeyName("a".repeat(61))).toBe("nameTooLong");
+    expect(validateKeyName(" Home Assistant ")).toBeNull();
   });
 });
 

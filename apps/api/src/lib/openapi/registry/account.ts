@@ -1,4 +1,5 @@
 import { apiKeyInputSchema } from "@risu/shared/apiKey";
+import { consentInputSchema, grantUpdateSchema } from "@risu/shared/mcpAccess";
 import { notificationListQuerySchema, notificationPreferencesPatchSchema } from "@risu/shared/notification";
 import { maxDisplayNameLength, preferencesSchema, profileSchema } from "@risu/shared/user";
 import { usernameSchema } from "@risu/shared/username";
@@ -12,6 +13,7 @@ const account = tagged("Account");
 const keys = tagged("API keys");
 const notifications = tagged("Notifications");
 const webhooks = tagged("Webhooks");
+const connect = tagged("Connected AIs");
 
 const setupBody = named("SetupInput", z.strictObject({
   email: z.email().max(254),
@@ -75,5 +77,11 @@ export const accountRoutes = [
   webhooks.patch("/api/v1/webhooks/:id", "Change a webhook", "session", { feature: "webhooks.enabled", body: webhookPatchSchema, response: anyObject }),
   webhooks.delete("/api/v1/webhooks/:id", "Delete a webhook", "session", { feature: "webhooks.enabled" }),
   webhooks.post("/api/v1/webhooks/:id/regenerate-secret", "Create a new signing secret", "session", { feature: "webhooks.enabled", response: anyObject }),
+  connect.get("/api/v1/oauth/requests/:id", "What an app that asks to connect is called", "none", { description: "For the login and consent pages of the OAuth flow (docs/mcp.md). Answers 404 `mcp_disabled` while connecting AIs is off.", response: anyObject }),
+  connect.post("/api/v1/oauth/requests/:id/consent", "Allow an app access", "session", { description: "Only from the app's own pages (`Origin` must be the instance). Answers with the address to send the browser back to, carrying the code.", body: consentInputSchema, response: anyObject }),
+  connect.post("/api/v1/oauth/requests/:id/deny", "Refuse an app access", "none", { description: "Only from the app's own pages. Answers with the address to send the browser back to, carrying `error=access_denied`.", response: anyObject }),
+  connect.get("/api/v1/oauth/grants", "List your connected AIs", "session", { response: anyObject }),
+  connect.patch("/api/v1/oauth/grants/:id", "Change what a connected AI may do", "session", { description: "Without `days` the end stays as it is. Applies to the tokens it already has.", body: grantUpdateSchema, response: anyObject }),
+  connect.delete("/api/v1/oauth/grants/:id", "Disconnect an AI", "session", { description: "Its tokens stop working at once." }),
   webhooks.post("/api/v1/webhooks/:id/test", "Send a test event", "session", { rateLimited: true, feature: "webhooks.enabled", response: anyObject }),
 ];

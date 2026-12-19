@@ -178,6 +178,7 @@ export const publicInstanceSchema = named(
     apiEnabled: z.boolean().describe("`api.enabled`: personal API keys work"),
     mcpEnabled: z.boolean().describe("`mcp.enabled`: the MCP endpoint is there"),
     webhooksEnabled: z.boolean().describe("`webhooks.enabled`"),
+    publicUrl: z.string().describe("`server.public_url`, the address to give AI apps for MCP"),
     oidcProviders: z.array(z.object({ id: z.string(), name: z.string(), icon: z.string() })),
   })
 );

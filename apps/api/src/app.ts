@@ -4,6 +4,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { Hono } from "hono";
 import { csrf } from "hono/csrf";
+import { mcpAuthChallenge } from "./controllers/oauthController";
 import { apiKeyAccess } from "./lib/apiKeys/access";
 import { authHandler } from "./lib/auth/authHandler";
 import { loadSession } from "./lib/auth/sessionMiddleware";
@@ -29,6 +30,7 @@ import { mcpRoutes } from "./routes/mcp";
 import { meRoutes } from "./routes/me";
 import { mealPlanRoutes } from "./routes/mealPlan";
 import { notificationRoutes } from "./routes/notifications";
+import { oauthAppRoutes, oauthRoutes } from "./routes/oauth";
 import { openApiRoutes } from "./routes/openapi";
 import { recipeRoutes } from "./routes/recipes";
 import { reportRoutes } from "./routes/reports";
@@ -50,11 +52,13 @@ export function createApp(ctx: AppContext): Hono<AppEnv> {
   // lib/admin; we only call them in-process through ctx.auth.api
   app.all("/api/auth/admin/*", (c) => c.notFound());
   app.on(["GET", "POST"], "/api/auth/*", authHandler(ctx));
+  app.route("/", oauthRoutes(ctx));
   // Form-like bodies (urlencoded, multipart, text/plain) need no CORS preflight, so a page on a sibling
   // subdomain could post them with the session cookie; only the instance's own origin may send them
   app.use("/api/v1/*", csrf({ origin: new URL(ctx.config.server.public_url).origin }));
   // MCP reads its body with the same limit itself, so a client gets a JSON-RPC error (controllers/mcpController.ts)
   app.use("/api/v1/*", limitJsonBodies(maxJsonBodyBytes, ["/api/v1/mcp"]));
+  app.use("/api/v1/mcp", mcpAuthChallenge(ctx));
   app.use("/api/v1/*", loadSession(ctx));
   app.use("/api/v1/*", apiKeyAccess);
   app.route("/api/v1/health", healthRoutes(ctx));
@@ -81,6 +85,7 @@ export function createApp(ctx: AppContext): Hono<AppEnv> {
   app.route("/api/v1/household", householdRoutes(ctx));
   app.route("/api/v1/users", userRoutes(ctx));
   app.route("/api/v1/webhooks", webhookRoutes(ctx));
+  app.route("/api/v1/oauth", oauthAppRoutes(ctx));
   if (ctx.config.mcp.enabled) {
     app.route("/api/v1/mcp", mcpRoutes(ctx));
   }

@@ -4,7 +4,7 @@ import { Button } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 import { formatDate } from "../../../utils/admin/formatDate";
 import { formatRelativeTime } from "../../../utils/formatRelativeTime";
-import { scopeKey } from "../../../utils/integrations/apiKeyForm";
+import { grantedAreas } from "../../../utils/integrations/accessText";
 
 interface ApiKeyRowProps {
   apiKey: ApiKey;
@@ -24,7 +24,7 @@ export const ApiKeyRow: FC<ApiKeyRowProps> = ({ apiKey, now, isDisabled, onRevok
         <span className="row-title truncate">{apiKey.name}</span>
         <span className="hint font-mono">{apiKey.prefix}…</span>
         <span className="hint">{[t("apiKeys.created", { date: formatDate(apiKey.createdAt) }), used, expires].filter(Boolean).join(" · ")}</span>
-        <span className="hint">{apiKey.scopes.map((scope) => t(`apiKeys.scope.${scopeKey(scope)}`)).join(", ")}</span>
+        <span className="hint">{grantedAreas(apiKey.scopes).map(({ area, level }) => `${t(`access.area.${area}`)}: ${t(`access.level.${level}`)}`).join(", ")}</span>
       </span>
       <Button size="sm" variant="danger-soft" isDisabled={isDisabled} aria-label={t("apiKeys.revokeNamed", { name: apiKey.name })} onPress={onRevoke}>
         {t("apiKeys.revoke")}

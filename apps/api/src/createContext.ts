@@ -19,6 +19,7 @@ import { seedDefaultLabels } from "./lib/labels/defaultLabels";
 import { createLive } from "./lib/live/live";
 import { createLogger } from "./lib/logging/logger";
 import { createLogStore, retentionOf } from "./lib/logging/logStore";
+import { revokeAllGrants } from "./lib/oauth/grants";
 import { createDiskStorage } from "./lib/storage/diskStorage";
 import { createWebhookService } from "./lib/webhooks/service";
 
@@ -65,7 +66,14 @@ export function createContext(config: Config, overrides: ContextOverrides = {}):
   const auth = createAuth(config, db, mailer, log, {
     inviteAccepted: (inviteId, userId) => ready && notifyInstanceInviteAccepted(ready, inviteId, userId),
     sessionEnded: (session) => ready?.live.hub.closeSession(session.id),
-    loggedOutEverywhere: (userId) => ready && revokeAllApiKeys(ready, userId),
+    loggedOutEverywhere: (userId) => {
+      if (ready) {
+        revokeAllApiKeys(ready, userId);
+        revokeAllGrants(ready, userId, "logged out everywhere");
+      }
+    },
+    // A password that leaked may have been used to connect an AI; API keys stay as they are
+    passwordChanged: (userId) => ready && revokeAllGrants(ready, userId, "password changed"),
   });
   const live = createLive({ resolveTopics: resolveUserTopics(auth, db) }, log);
   const webhooks = createWebhookService({ db, config, log }, overrides.webhooks);

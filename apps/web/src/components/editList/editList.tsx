@@ -18,12 +18,12 @@ interface EditListProps {
   label: string;
   items: EditListItem[];
   onSelect: (id: string) => void;
-  /** Text of the button below the list that adds an entry */
-  newLabel: string;
-  onNew: () => void;
+  /** Text of the button below the list that adds an entry; lists whose entries come from elsewhere have none */
+  newLabel?: string;
+  onNew?: () => void;
 }
 
-/** Admin card with a row per entry (icon, name, optional description and a pencil) that opens it, and a button for a new one. */
+/** Card with a row per entry (icon, name, optional description and a pencil) that opens it, and a button for a new one. */
 export const EditList: FC<EditListProps> = ({ label, items, onSelect, newLabel, onNew }) => (
   <Card className="list-card">
     <ListBox aria-label={label}>
@@ -38,11 +38,13 @@ export const EditList: FC<EditListProps> = ({ label, items, onSelect, newLabel, 
         </ListBox.Item>
       ))}
     </ListBox>
-    <div className="p-2">
-      <Button fullWidth variant="secondary" onPress={onNew}>
-        <Plus />
-        {newLabel}
-      </Button>
-    </div>
+    {newLabel && onNew && (
+      <div className="p-2">
+        <Button fullWidth variant="secondary" onPress={onNew}>
+          <Plus />
+          {newLabel}
+        </Button>
+      </div>
+    )}
   </Card>
 );

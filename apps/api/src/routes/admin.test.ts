@@ -3,7 +3,7 @@ import { createApp } from "../app";
 import { banUser, changeRole, createResetLink } from "../lib/admin/users";
 import { createApiKey } from "../lib/apiKeys/apiKeys";
 import { createInvite } from "../lib/invites/invites";
-import { cookieOf, createTestUser, jsonOf, request, testPassword } from "../test/authHelpers";
+import { cookieOf, createTestUser, jsonOf, request, testOrigin, testPassword } from "../test/authHelpers";
 import { createTestContext } from "../test/createTestContext";
 
 let test: ReturnType<typeof createTestContext>;
@@ -88,6 +88,7 @@ describe("instance and settings", () => {
       apiEnabled: true,
       mcpEnabled: true,
       webhooksEnabled: true,
+      publicUrl: testOrigin,
       oidcProviders: [],
     });
   });

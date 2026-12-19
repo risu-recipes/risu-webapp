@@ -4,25 +4,72 @@ The API has a built-in [Model Context Protocol](https://modelcontextprotocol.io)
 can do in the app: recipes, collections, the shopping list, the meal plan, your household, profile and notifications, and
 for admins the admin area too.
 
-- **URL:** `<public_url>/api/v1/mcp` (for example `https://recipes.example.com/api/v1/mcp`)
+- **URL:** `<public_url>/api/v1/mcp` (for example `https://recipes.example.com/api/v1/mcp`). Settings, Connect an AI shows
+  it from `public_url` (the instance info carries it as `publicUrl`), whatever address the browser uses, because OAuth
+  clients check that the server they talk to is the resource the metadata names.
 - **Transport:** streamable HTTP, stateless (every request stands alone, there are no sessions). Only `POST` is accepted.
-- **Auth:** an API key as `Authorization: Bearer risu_...`. Create one in the settings with the scopes the assistant needs.
-  A session cookie does not work here, and OAuth is not supported yet. "Create a key for this client" on Settings > MCP
-  makes a key named "MCP client" and the date, with every scope except the admin and share link ones, that expires after
-  365 days. Admins who want the admin tools create a key with the admin scopes on the API keys page; those keys must expire.
-- **Switch it off:** `mcp.enabled: false` (`RISU_MCP_ENABLED=false`); the endpoint then answers 404.
-- **Rate limit:** the per-key limit of the REST API applies (`429` with `Retry-After`).
+- **Auth:** OAuth (the MCP authorization spec): the AI app registers itself, opens a login and consent page in the browser
+  and gets a token for what the person allows. An API key as `Authorization: Bearer risu_...` works too, for clients without
+  OAuth. A session cookie does not work here. See [Connecting](#connecting) below.
+- **Switch it off:** `mcp.enabled: false` (`RISU_MCP_ENABLED=false`); the endpoint then answers 404, and the OAuth endpoints
+  refuse registration, authorization and tokens. OAuth also needs the REST API (`api.enabled`), like API keys.
+- **Rate limit:** the per-key limit of the REST API applies (`429` with `Retry-After`); a connected AI counts as one key.
 - **Body size:** up to 1 MB, like the REST API; a bigger request gets `413` with a JSON-RPC error (code `-32000`).
 
-## Client setup
+## Connecting
 
-Claude Code:
+Most clients only need the URL. They find the rest themselves: a request without a token gets `401` with
+`WWW-Authenticate: Bearer resource_metadata="<public_url>/.well-known/oauth-protected-resource/api/v1/mcp"`, which points
+to this server as the authorization server.
+
+Claude Desktop (and claude.ai): Settings, Connectors, Add custom connector, paste the URL. Claude connects from its own
+servers, so the instance must be reachable from the internet for this. Claude Code connects from your machine and works on a
+home network too:
 
 ```sh
-claude mcp add --transport http risu https://recipes.example.com/api/v1/mcp --header "Authorization: Bearer risu_..."
+claude mcp add --transport http risu https://recipes.example.com/api/v1/mcp
 ```
 
-Clients with a JSON config that take remote servers with headers (Claude Code `.mcp.json`, Cursor, and similar):
+then `/mcp` and Authenticate. A login page opens in the browser either way.
+
+### What the person sees
+
+1. The client opens `/oauth/authorize`. A signed-out person lands on the login page, which names the app ("Log in to connect
+   Claude") and offers to cancel. Password, 2FA and provider logins all come back to the consent page.
+2. The consent page (`/connect?request=...`) shows the app as a tile with its initial (never a logo: the app chose its own
+   name) and, under it, where the code goes (the host, or the app's own scheme), the one thing the app cannot make up; the signed-in account with "Not you?", and a choice per area: Off, Read or Read and write.
+
+   | Area | Default | Scopes |
+   |---|---|---|
+   | Recipes | Read and write | `recipes:read`, `recipes:write` |
+   | Meal plan | Read and write | `meal_plan:*` |
+   | Shopping list | Read and write | `shopping_list:*` |
+   | Household | Read | `household:*` |
+   | Notifications | Read | `notifications:*` |
+   | Profile | Read | `profile:*` |
+   | Share links | Off | `share_links:*` |
+   | Admin area (admins only) | Off | `admin:*` |
+
+   "Access ends" offers 30 days, 90 days, a year (the default) or never. Admin access needs an end, as for API keys.
+3. Allow shows what the app may now do and when that ends, then the browser goes back to the app with the code. Cancel goes
+   back with `error=access_denied`.
+4. Anything wrong with the request itself (expired, MCP turned off, an unknown client, a redirect URI the client did not
+   register, or a request without PKCE S256, with another `response_type`, or a `state` over 1024 characters) shows
+   `/connect/error` instead. A `resource` other than this server's MCP URL gets its own reason, which names the URL from
+   the settings: usually the person added the server under another host name or a LAN address. Nothing goes back to the app from `/oauth/authorize`: anyone can register a
+   client with any https address, so an automatic redirect would make the server an open redirector (RFC 9700 4.11.2).
+   Only Allow and Cancel, which the person presses, send the browser to the app.
+
+Settings, Connect an AI lists the connected AIs with what each may do, when it was last used, when its access ends, and
+where it gets its codes (the host of the redirect URI its code went to) and since when (apps name themselves, so two
+"Claude Code" rows differ there).
+Opening one changes its permissions or end date without connecting again (tokens already out follow at once), or
+disconnects it.
+
+### Clients without OAuth
+
+"Other MCP clients" on the same page creates an API key with the same per-area choice and end date, filled into a JSON
+config for clients that take remote servers with headers (Claude Code `.mcp.json`, Cursor, and similar):
 
 ```json
 {
@@ -36,23 +83,69 @@ Clients with a JSON config that take remote servers with headers (Claude Code `.
 }
 ```
 
-Claude Desktop cannot send a custom header to a remote server. Use the `mcp-remote` bridge in `claude_desktop_config.json`:
+Such keys show up on the API keys page, which uses the same fields, and are revoked there. Admins who want the admin tools
+on a key turn on the admin area; those keys must expire.
 
-```json
-{
-  "mcpServers": {
-    "risu": {
-      "command": "npx",
-      "args": ["mcp-remote", "https://recipes.example.com/api/v1/mcp", "--header", "Authorization:${RISU_AUTH}"],
-      "env": { "RISU_AUTH": "Bearer risu_..." }
-    }
-  }
-}
-```
+### OAuth endpoints
+
+All at the root of the public URL, with CORS open to any origin (clients run in other origins). Errors use the OAuth error
+format (`{"error": "invalid_grant", "error_description": "..."}`).
+
+| Endpoint | What it does |
+|---|---|
+| `GET /.well-known/oauth-protected-resource/api/v1/mcp` (and without the path) | RFC 9728 protected resource metadata |
+| `GET /.well-known/oauth-authorization-server` | RFC 8414 authorization server metadata |
+| `POST /oauth/register` | RFC 7591 dynamic client registration. Clients are public (`token_endpoint_auth_method: none`) |
+| `GET /oauth/authorize` | Authorization code flow; sends the browser to the consent page |
+| `POST /oauth/token` | `authorization_code` (with the PKCE verifier) and `refresh_token` |
+| `POST /oauth/revoke` | RFC 7009; either token ends the whole connection |
+
+Rules the server holds clients to:
+
+- Redirect URIs must be `https`, `http` on a loopback address (`127.0.0.1`, `[::1]`, `localhost`), or the app's own scheme
+  (RFC 8252 7.1): a scheme with a dot such as `com.example.app:`, or one of the known MCP clients without a dot (`cursor:`,
+  `vscode:`, `vscode-insiders:`, `windsurf:`). Other schemes without a dot are often system handlers (`intent:`, `ms-msdt:`,
+  `chrome-extension:`) and are refused, as are schemes a browser runs or reads (`javascript:`, `data:`, `file:` and the
+  like), fragments, credentials and URIs over 2000 characters. The redirect URI of a request must match a registered one exactly, except that a loopback
+  address may use any port and any of the three loopback hosts (RFC 8252 7.3; apps pick a free port when they run).
+  Scheme, path and query must match.
+- PKCE with `S256` is required; `plain` is refused.
+- A request on the consent page lasts 30 minutes. A code lasts 10 minutes and works once; if it comes back, the connection
+  it made ends (OAuth 2.1 4.1.3) and the admin log gets a warning.
+- The `scope` of the authorize request is not used: the person decides on the consent page. A refresh may name a `scope`,
+  but never more than was allowed.
+- Access tokens (`risu_at_...`) last an hour and refresh tokens (`risu_rt_...`) until the access ends. Only hashes of tokens
+  and codes are stored. New API keys never start with `risu_at_` or `risu_rt_`, and a bearer secret is always looked up as
+  an API key first, so an older key that happens to start that way keeps working.
+- A token endpoint answer of `401 invalid_client` (a Basic header that cannot be read) carries `WWW-Authenticate: Basic`
+  (RFC 6749 5.2).
+- Each refresh replaces both tokens. The refresh token just replaced still gives the same new pair for 30 seconds, so two
+  parts of one app that refresh at once (two Claude Code windows sharing stored tokens) both end up with the working pair.
+  The new pair is derived from the old refresh token with a key from `auth.secret`, so nothing readable is stored and nobody
+  can work it out from a leaked old token. Every replaced refresh token of a connection is remembered (as a hash, in
+  `oauth_retired_refresh_tokens`, deleted with the connection and when the app connects again). Any of them coming back,
+  except the one just replaced within its 30 seconds, means a copy leaked: the connection ends and the admin log gets a
+  warning (RFC 9700 4.14.2). That also catches an attacker who refreshed several times before the real app came back.
+- Connecting the same client again replaces its permissions and tokens; there is one connection per person and client.
+- Registration is limited per address (20 per hour), and so are `/oauth/authorize` (30 per minute), the token endpoint (30
+  per minute) and refused tokens at the MCP endpoint (30 per minute). Clients that never led to a connection are deleted
+  after a day; a client that connected once stays after a disconnect, because apps keep their client id and come back with
+  it.
+
+A token acts as the person with the scopes allowed, read at the time of use, like an API key: the same scope checks in the
+MCP tools, and admin scopes still need the admin role when used. Tokens work only at `/api/v1/mcp`, the resource they are
+issued for (the MCP spec and RFC 8707): the REST API and the live stream answer `401` to them, so a token that leaks from
+an AI app is no general API key. Scripts use API keys.
+
+Connections end on disconnect in the settings, a revoke from the app, the end date, a password change or reset (also with the
+`reset-admin` command), logging out everywhere, a suspension, account deletion, and a reused code or refresh
+token. The admin log records registrations, allowed and denied connections, changes, refused refresh tokens of real
+connections, reused codes and ended connections; never a token. Invalid tokens anyone can send go
+to the debug log only.
 
 ## Tools
 
-Each tool checks the scope of the key and answers with a tool error that names the missing scope when it is not there.
+Each tool checks the scope of the key or connection and answers with a tool error that names the missing scope when it is not there.
 Results come as structured content, plus a short text line and the same data as JSON for clients that only show text.
 Errors (not found, not allowed, invalid input) are tool errors with a readable message; nothing internal is passed on.
 Tools that delete or overwrite carry the `destructiveHint` annotation, so a client can ask before it runs them.
@@ -128,7 +221,7 @@ The plan is the household's while you are in one.
 
 ### Admin (`admin:read`, `admin:write`)
 
-Only admins see these tools, and only admins can create a key with the admin scopes (which must have an expiry). Changing a
+Only admins see these tools, and only admins can create a key or allow a connection with the admin scopes (which must have an expiry). Changing a
 user's role and creating sign-up invites are not here, and REST refuses them to keys too: a leaked key could otherwise
 register an account, make it an admin and take over the instance in the browser.
 
@@ -150,7 +243,7 @@ register an account, make it an admin and take over the instance in the browser.
 
 ## What the tools can reach
 
-The tools call the same services as the REST API, as the user behind the key: they see only what that user may see
+The tools call the same services as the REST API, as the user behind the key or connection: they see only what that user may see
 (own recipes, the household's and public ones), and the admin tools are there only for admins.
 
 Some things stay in the web app, because a key should never hand out a secret that grants access, or do something that

@@ -31,6 +31,14 @@ export const rateLimits = {
   resetMail: { window: 60 * 60, max: 3 },
   /** Per household */
   householdInvite: { window: 24 * 60 * 60, max: 20 },
+  /** Anyone may register an MCP client, so per address; an app registers once and then reuses its client */
+  oauthRegister: { window: 60 * 60, max: 20 },
+  /** Each authorization keeps a request for 30 minutes, so per address; a person starts a few at most */
+  oauthAuthorize: { window: 60, max: 30 },
+  /** The OAuth token endpoint: an app exchanges a code or refreshes about once an hour */
+  oauthToken: { window: 60, max: 30 },
+  /** Access tokens refused per address; an app only sends an expired one once before it refreshes */
+  bearerFailure: { window: 60, max: 30 },
   /** Per user: each test sends a request from the server to the webhook's URL */
   webhookTest: { window: 60, max: 10 },
 } satisfies Record<string, RateRule>;

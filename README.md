@@ -86,7 +86,7 @@ Run the `reset-admin` command inside the running container (add `-i` to `docker 
 
 ```sh
 docker exec <container> reset-admin                                  # list the admins
-docker exec <container> reset-admin you@example.com                  # new random password (printed once), 2FA off, signed out everywhere
+docker exec <container> reset-admin you@example.com                  # new random password (printed once), 2FA off, signed out everywhere, connected AIs disconnected
 echo 'a new password' | docker exec -i <container> reset-admin you@example.com --password-stdin
 docker exec <container> reset-admin you@example.com --disable-2fa-only
 docker exec <container> reset-admin --make-admin you@example.com     # promote an existing account and lift a ban, for when no admin can sign in

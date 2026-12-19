@@ -11,7 +11,9 @@ import { useAuth } from "../../contexts/authContext";
 import { useInstance } from "../../hooks/useInstance";
 import { safeReturnPath } from "../../utils/auth/accessRules";
 import { loginView } from "../../utils/auth/authViews";
+import { connectRequestIdOf } from "../../utils/integrations/connect";
 import { BannedNotice } from "./bannedNotice/bannedNotice";
+import { ConnectCancel, ConnectLoginHeader, useConnectingApp } from "./connectingApp";
 import { LoginFooter } from "./loginFooter/loginFooter";
 import { LoginForm } from "./loginForm/loginForm";
 import { useOidcErrorToast } from "./useOidcErrorToast";
@@ -27,6 +29,9 @@ export const Login: FC = () => {
   const { instance, isLoading } = useInstance();
   const { isBanned: isSessionBanned } = useAuth();
   const signIn = useSignIn(inviteToken, returnTo);
+  // Sent here from the consent page of an AI app: say which app waits
+  const connectRequestId = connectRequestIdOf(returnTo);
+  const connectingApp = useConnectingApp(connectRequestId);
   useOidcErrorToast();
 
   if (isLoading) return <PageLoading />;
@@ -39,7 +44,15 @@ export const Login: FC = () => {
     <AuthPage
       withLanguage
       text={t("login.text")}
-      footer={isBanned ? undefined : <LoginFooter view={view} inviteToken={inviteToken} />}
+      header={connectingApp && <ConnectLoginHeader app={connectingApp} />}
+      footer={
+        isBanned ? undefined : (
+          <>
+            <LoginFooter view={view} inviteToken={inviteToken} />
+            {connectingApp && connectRequestId && <ConnectCancel app={connectingApp} requestId={connectRequestId} />}
+          </>
+        )
+      }
     >
       {isBanned ? (
         <BannedNotice ban={isSessionBanned ? undefined : signIn.ban} onBack={isSessionBanned ? undefined : signIn.clearError} />

@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { createApp } from "../app";
 import { createContext } from "../createContext";
 import { closeDatabase } from "../db/connection";
+import { oauthClients, oauthGrants } from "../db/schema";
 import { ensureDeletedUser } from "../lib/auth/deletedUser";
 import { loadConfig } from "../lib/config/loadConfig";
 import { createTestUser, request, testPassword } from "../test/authHelpers";
@@ -83,6 +84,15 @@ describe("reset-admin <email>", () => {
     expect(row("SELECT count(*) AS n FROM two_factor WHERE user_id = ?", admin.id)).toEqual({ n: 0 });
     // The session from before is gone; only the one from the sign-in above is left
     expect((await request(createApp(test.ctx), "/api/v1/me", { cookie: admin.cookie })).status).toBe(401);
+  });
+
+  it("disconnects the AIs connected to the account, which may have been taken over", async () => {
+    const admin = await createTestUser(test.ctx, { email: "admin@example.com" });
+    test.ctx.db.insert(oauthClients).values({ id: "c1", name: "Claude", redirectUris: ["https://claude.ai/cb"] }).run();
+    test.ctx.db.insert(oauthGrants).values({ userId: admin.id, clientId: "c1", scopes: ["admin:read"], accessTokenHash: "a", accessTokenExpiresAt: new Date(Date.now() + 60_000), refreshTokenHash: "r", redirectUri: "https://claude.ai/cb" }).run();
+    const result = await run(["admin@example.com"]);
+    expect(result.out).toContain("connected AIs disconnected");
+    expect(row("SELECT count(*) AS n FROM oauth_grants WHERE user_id = ?", admin.id)).toEqual({ n: 0 });
   });
 
   it("takes the password from standard input", async () => {

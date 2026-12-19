@@ -5,7 +5,7 @@ import { useAuth } from "../../contexts/authContext";
 import { useAppliedPreferences } from "../../hooks/useAppliedPreferences";
 import { useRouteAccess } from "../../hooks/useRouteAccess";
 import { useThemeColor } from "../../hooks/useThemeColor";
-import { isAuthPath, isSharedPath } from "../../utils/auth/accessRules";
+import { isAuthPath, isConnectPath, isSharedPath } from "../../utils/auth/accessRules";
 import { ErrorState } from "../errorState/errorState";
 import { PageLoading } from "../loading/pageLoading";
 import { TabBar } from "../navigation/tabBar";
@@ -22,7 +22,7 @@ export const AppShell: FC = () => {
   if (access.kind === "redirect") return <Navigate to={access.to} replace />;
   return (
     <>
-      {!isCookMode && !isAuthPath(pathname) && !isSharedPath(pathname) && <TopNav />}
+      {!isCookMode && !isAuthPath(pathname) && !isSharedPath(pathname) && !isConnectPath(pathname) && <TopNav />}
       <main className="app-column">
         {access.kind === "wait" ? (
           <PageLoading />

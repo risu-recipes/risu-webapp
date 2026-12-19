@@ -13,6 +13,11 @@ type Db = AppContext["db"];
 
 /** "risu_" plus the first characters of the random part stay visible in the list */
 const visiblePrefixLength = apiKeyPrefix.length + 8;
+/**
+ * The tokens of connected AIs start with "risu_" too (so scanners recognise them) and then one of these. New keys
+ * never do, so a secret with such a start is a token; older keys that happen to are still looked up as keys first.
+ */
+export const oauthTokenPrefixes = { access: `${apiKeyPrefix}at_`, refresh: `${apiKeyPrefix}rt_` };
 /** A key that is in use is written at most this often, so reads do not turn into writes */
 export const lastUsedThrottleMs = 60_000;
 
@@ -40,8 +45,11 @@ export function listApiKeys(db: Db, userId: string): ApiKey[] {
 }
 
 /** The secret is returned here and never again; only its hash is stored */
-export function createApiKey(db: Db, userId: string, input: ApiKeyInput): CreatedApiKey {
-  const secret = `${apiKeyPrefix}${randomBytes(32).toString("base64url")}`;
+export function createApiKey(db: Db, userId: string, input: ApiKeyInput, random = () => randomBytes(32).toString("base64url")): CreatedApiKey {
+  let secret: string;
+  do {
+    secret = `${apiKeyPrefix}${random()}`;
+  } while (Object.values(oauthTokenPrefixes).some((prefix) => secret.startsWith(prefix)));
   const row = db
     .insert(apiKeys)
     .values({
@@ -84,7 +92,20 @@ export interface KeyAuth {
  */
 export function authenticateKey(db: Db, secret: string, now = new Date()): KeyAuth | null {
   const row = db.select().from(apiKeys).where(eq(apiKeys.keyHash, hashToken(secret))).get();
-  if (!row || (row.expiresAt && row.expiresAt <= now)) {
+  return row ? keyAuthOf(db, row, now, () => db.update(apiKeys).set({ lastUsedAt: now }).where(eq(apiKeys.id, row.id)).run()) : null;
+}
+
+/**
+ * What an API key or a connected AI's token comes to, once its row was found by the secret: null after its end or
+ * without its user, else the user with the row's scopes. `touch` notes the use, at most once a minute.
+ */
+export function keyAuthOf(
+  db: Db,
+  row: { id: string; userId: string; scopes: ApiKeyScope[]; expiresAt: Date | null; lastUsedAt: Date | null },
+  now: Date,
+  touch: () => void
+): KeyAuth | null {
+  if (row.expiresAt && row.expiresAt <= now) {
     return null;
   }
   const user = db.select().from(userTable).where(eq(userTable.id, row.userId)).get();
@@ -92,7 +113,7 @@ export function authenticateKey(db: Db, secret: string, now = new Date()): KeyAu
     return null;
   }
   if (!row.lastUsedAt || now.getTime() - row.lastUsedAt.getTime() >= lastUsedThrottleMs) {
-    db.update(apiKeys).set({ lastUsedAt: now }).where(eq(apiKeys.id, row.id)).run();
+    touch();
   }
   return { user: user as AuthUser, key: { id: row.id, scopes: row.scopes } };
 }

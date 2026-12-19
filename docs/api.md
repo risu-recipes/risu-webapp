@@ -9,22 +9,24 @@ with `v1` kept running for a while.
   It needs no JavaScript and loads nothing from other sites.
 - **Switch off:** `api.docs_enabled: false` (`RISU_API_DOCS_ENABLED=false`) answers 404 on both. The API itself keeps working.
 
-Not in the spec: sign-in (`/api/auth/*`, Better Auth), the live update stream (`/api/v1/live`) and the MCP endpoint
-(see [MCP](mcp.md)).
+Not in the spec: sign-in (`/api/auth/*`, Better Auth), the live update stream (`/api/v1/live`), the MCP endpoint and the
+OAuth endpoints at the root (`/.well-known/*`, `/oauth/*`; see [MCP](mcp.md)).
 
 The spec is generated from the same zod schemas the API validates with, and a test fails when a route is missing from it
 (`apps/api/src/lib/openapi/`). Answers whose shape is not spelled out yet show as a plain JSON object.
 
 ## Authenticate
 
-A route takes either the session cookie (what the web app uses) or a personal API key.
+A route takes either the session cookie (what the web app uses) or a personal API key. The access tokens of AIs connected
+over OAuth (`risu_at_...`) work only at the MCP endpoint (see [MCP](mcp.md#connecting)); REST routes answer them with `401`.
 
 1. In the settings, create an API key. Pick only the scopes the script needs; set an expiry if it is temporary.
 2. Copy the secret (`risu_...`). It is shown once and cannot be read again; lose it and you create a new key.
    A key works until it expires or is revoked. "Log out everywhere else" in the security settings (and "Log out
    everywhere" by an admin) revokes all of a user's keys; changing or resetting the password does not.
    While `api.enabled` is off on the server every key gets `401` (the public instance info at `/api/v1/instance` says
-   `apiEnabled`, `mcpEnabled` and `webhooksEnabled`, and the settings grey out what is off).
+   `apiEnabled`, `mcpEnabled` and `webhooksEnabled`, and the settings grey out what is off; `publicUrl` is the configured
+   address).
 3. Send it as a bearer token:
 
 ```sh
@@ -53,6 +55,17 @@ whatever its scopes (`403 forbidden`). A key without the needed scope gets `403 
 Public read-only routes (health, instance, shared recipes, calendar feeds, the spec) need no scope, and `/api/v1/openapi.json`
 answers to any valid key; `GET /api/v1/me` needs `profile:read`. The table lives in `apps/api/src/lib/apiKeys/access.ts`, and new
 route groups stay closed to keys until they are added there.
+
+### Connected AIs
+
+Session only, for Settings, Connect an AI and the consent page:
+
+- `GET /api/v1/oauth/grants` lists your connections as `{ "apps": [...] }` (client name, scopes, end, last use).
+  `PATCH /api/v1/oauth/grants/<id>` takes `{ "scopes": [...], "days": 30 }` (`days` optional, 0 for no end) and answers
+  `{ "app": ... }`; `DELETE` disconnects. Admin scopes need the admin role and an end.
+- `GET /api/v1/oauth/requests/<id>` names the app waiting on the consent page (404 once expired or used, with
+  `mcp_disabled` when MCP is off). `POST .../consent` with `{ "scopes": [...], "days": 365 }` and `POST .../deny` answer the
+  address to send the browser back to. Both refuse a request whose `Origin` is not the public URL.
 
 ### Live updates
 
@@ -124,16 +137,17 @@ Every error of `/api/v1` has the same shape:
 Decide on `error`, not on `message` (which is English and for people). Codes: `not_found`, `unauthorized`, `forbidden`,
 `conflict`, `validation_failed`, `rate_limited`, `internal`, `insufficient_scope`, and the specific causes the web app reacts
 to (`email_not_configured`, `email_failed`, `wrong_password`, `reauth_required`, `last_admin`, `already_in_household`,
-`manager_must_hand_over`, `unsupported_image`, `image_too_large`, `share_link_limit`, `recipe_changed`, `username_taken`). The status codes are the usual ones: 400 or 422 for a bad
+`manager_must_hand_over`, `unsupported_image`, `image_too_large`, `share_link_limit`, `recipe_changed`, `username_taken`, `mcp_disabled`). The status codes are the usual ones: 400 or 422 for a bad
 request, 401, 403, 404, 409, 429, 500.
 
 ## Rate limits
 
-Every API key is limited to 120 requests per 60 seconds by default (`auth.rate_limit.api_key_per_minute`, when `auth.rate_limit.enabled` is on). Over the limit you get
+Every API key (and every AI connection at the MCP endpoint) is limited to 120 requests per 60 seconds by default (`auth.rate_limit.api_key_per_minute`, when `auth.rate_limit.enabled` is on). Over the limit you get
 `429 rate_limited` and a `Retry-After` header (seconds). On top of that, limits apply per client address to the sensitive routes:
 sign-in, sign-up, 2FA codes and password resets, the setup route, invite and username checks, the data export, account deletion, shared recipe
 pages and calendar feeds, the admin log download (10 a minute), to reports, "make public" requests, picture uploads (30 per 10 minutes by default, `auth.rate_limit.uploads_per_10_minutes`) and the webhook test button
-(10 a minute) per user, and to household invites (20 per day) per household.
+(10 a minute) per user, and to household invites (20 per day) per household. Invalid or expired OAuth access tokens at the MCP endpoint are limited
+to 30 per minute per address, as are `/oauth/authorize` and the OAuth token endpoint; client registration to 20 per hour.
 Every `429` carries a `Retry-After` header: the seconds until the limit's window ends. Sign-in routes under `/api/auth`
 send it too, and repeat it as `retryAfter` in the JSON body (the password lockout, `PASSWORD_LOCKED`, and the reset
 mail limit, `RESET_MAIL_LIMIT`, included).

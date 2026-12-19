@@ -8,13 +8,12 @@ import { CodedHttpException } from "../lib/http/errors";
 import { maxJsonBodyBytes } from "../lib/http/jsonBodyLimit";
 import { createMcpServer } from "../lib/mcp/createMcpServer";
 
-/** MCP clients authenticate with an API key only; a session cookie is not enough here */
+/** MCP clients authenticate with an API key or an OAuth access token; a session cookie is not enough here (the WWW-Authenticate header comes from mcpAuthChallenge) */
 export function postMcp(ctx: AppContext) {
   return async (c: Context) => {
     const key = c.get("apiKey");
     if (!key) {
-      c.header("WWW-Authenticate", "Bearer realm=\"mcp\"");
-      throw new CodedHttpException(401, "unauthorized", "Send an API key as Authorization: Bearer risu_...");
+      throw new CodedHttpException(401, "unauthorized", "Connect over OAuth, or send an API key as Authorization: Bearer risu_...");
     }
     const user = assertActiveUser(c.get("user"));
     // The SDK would read up to 4 MB; tools take the same bodies as REST, so the same limit holds

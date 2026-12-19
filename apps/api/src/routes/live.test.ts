@@ -4,8 +4,9 @@ import { shoppingListResource } from "@risu/shared/shopping";
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { HTTPException } from "hono/http-exception";
 import { createApp } from "../app";
-import { householdMembers, households } from "../db/schema";
+import { householdMembers, households, oauthClients, oauthGrants } from "../db/schema";
 import { createApiKey } from "../lib/apiKeys/apiKeys";
+import { hashToken } from "../lib/invites/invites";
 import { createLive } from "../lib/live/live";
 import { cookieOf, createTestUser, jsonOf, request, testPassword } from "../test/authHelpers";
 import { createTestContext } from "../test/createTestContext";
@@ -370,5 +371,16 @@ describe("GET /api/v1/live ends when access changes", () => {
     expect((await request(app, `/api/v1/api-keys/${created.key.id}`, { method: "DELETE", cookie: user.cookie })).status).toBe(204);
     expect(await ends(script)).toBe(true);
     expect(await ends(phone)).toBe(false);
+  });
+
+  it("is closed to the access token of a connected AI, which only works at the MCP endpoint", async () => {
+    const user = await createTestUser(test.ctx);
+    const app = appOf();
+    test.ctx.db.insert(oauthClients).values({ id: "c1", name: "Claude", redirectUris: ["https://claude.ai/cb"] }).run();
+    test.ctx.db
+      .insert(oauthGrants)
+      .values({ userId: user.id, clientId: "c1", scopes: ["recipes:read"], accessTokenHash: hashToken("risu_at_live"), accessTokenExpiresAt: new Date(Date.now() + 60_000), refreshTokenHash: hashToken("risu_rt_live"), redirectUri: "https://claude.ai/cb" })
+      .run();
+    expect((await request(app, "/api/v1/live", { headers: { authorization: "Bearer risu_at_live" } })).status).toBe(401);
   });
 });

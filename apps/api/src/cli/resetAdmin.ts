@@ -10,8 +10,9 @@ import { isRealUser } from "../lib/auth/deletedUser";
 import { disableTwoFactor } from "../lib/auth/twoFactor";
 import { loadConfig } from "../lib/config/loadConfig";
 import { ConfigError } from "../lib/config/sources";
+import { revokeAllGrants } from "../lib/oauth/grants";
 
-type Ctx = Pick<AppContext, "auth" | "db" | "config">;
+type Ctx = Pick<AppContext, "auth" | "db" | "config" | "log">;
 
 export interface CliIo {
   out: (line: string) => void;
@@ -112,6 +113,8 @@ async function setPassword(ctx: Ctx, userId: string, password: string): Promise<
     await internalAdapter.linkAccount({ userId, providerId: "credential", accountId: userId, password: hash });
   }
   await internalAdapter.deleteUserSessions(userId);
+  // The account may have been taken over, and an AI connected with it
+  revokeAllGrants(ctx, userId, "password changed");
 }
 
 async function resetPassword(ctx: Ctx, io: CliIo, parsed: Parsed): Promise<void> {
@@ -120,7 +123,7 @@ async function resetPassword(ctx: Ctx, io: CliIo, parsed: Parsed): Promise<void>
   const password = generated ?? (await readPassword(io));
   await setPassword(ctx, target.id, password);
   disableTwoFactor(ctx, target.id);
-  io.out(`Password of ${target.email} changed, two-factor authentication is off, all sessions are signed out.`);
+  io.out(`Password of ${target.email} changed, two-factor authentication is off, all sessions are signed out and connected AIs disconnected.`);
   if (generated) {
     io.out(`New password (shown once): ${generated}`);
   }

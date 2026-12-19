@@ -3,10 +3,13 @@ import type { AppContext } from "../../context";
 import type { Auth } from "./createAuth";
 import type { AppEnv } from "./types";
 import { HTTPException } from "hono/http-exception";
-import { authenticateKey, bearerKeyOf } from "../apiKeys/apiKeys";
+import { bearerKeyOf } from "../apiKeys/apiKeys";
+import { rateLimitSubject } from "../http/clientIp";
 import { RateLimitedException } from "../http/errors";
-import { consumeRateLimit } from "../http/rateLimit";
-import { configuredRateLimits } from "./rateLimits";
+import { consumeRateLimit, limitAction } from "../http/rateLimit";
+import { looksLikeAccessToken } from "../oauth/tokens";
+import { authenticateBearer, isOAuthResourcePath } from "./bearer";
+import { configuredRateLimits, rateLimits } from "./rateLimits";
 
 export function sessionOfHeaders(auth: Auth, headers: Headers) {
   return auth.api.getSession({ headers });
@@ -16,8 +19,8 @@ type Ctx = Pick<AppContext, "auth" | "db" | "config" | "log">;
 
 /**
  * Puts the user of the request on it (null for visitors); the guards in permissions.ts decide what that allows.
- * An `Authorization: Bearer risu_...` header authenticates as the key's user and wins over a cookie; a bad
- * key is a 401 instead of falling back to the session, and so is any key while `api.enabled` is off. Which
+ * An `Authorization: Bearer risu_...` header (an API key, or at the MCP endpoint the access token of a connected AI) authenticates as
+ * its user and wins over a cookie; a bad key is a 401 instead of falling back to the session, and so is any key while `api.enabled` is off. Which
  * routes a key may reach is access.ts.
  */
 export function loadSession(ctx: Ctx): MiddlewareHandler<AppEnv> {
@@ -27,9 +30,20 @@ export function loadSession(ctx: Ctx): MiddlewareHandler<AppEnv> {
       if (!ctx.config.api.enabled) {
         throw new HTTPException(401, { message: "API keys are turned off on this server" });
       }
-      const found = authenticateKey(ctx.db, secret);
+      const found = authenticateBearer(ctx, secret, c.req.path);
       if (!found) {
-        ctx.log.warn("auth", "Refused an invalid or expired API key", { ip: c.get("clientIp") });
+        const ip = c.get("clientIp");
+        if (looksLikeAccessToken(secret) && !isOAuthResourcePath(c.req.path)) {
+          throw new HTTPException(401, { message: "Access tokens of connected AIs only work at the MCP endpoint; use an API key here" });
+        }
+        if (looksLikeAccessToken(secret)) {
+          // An expired access token is routine (the app refreshes it), and made-up ones cost nothing to send: no
+          // warning in the admin log, and a limit per address on guessing
+          limitAction(ctx, `bearer-failure:${ip ? rateLimitSubject(ip) : "unknown"}`, rateLimits.bearerFailure);
+          ctx.log.debug("auth", "Refused an invalid or expired access token", { ip });
+          throw new HTTPException(401, { message: "Invalid or expired access token" });
+        }
+        ctx.log.warn("auth", "Refused an invalid or expired API key", { ip });
         throw new HTTPException(401, { message: "Invalid or expired API key" });
       }
       if (ctx.config.auth.rate_limit.enabled) {

@@ -15,11 +15,14 @@ const mocks = vi.hoisted(() => ({
   signInWithProvider: vi.fn(),
   refresh: vi.fn(),
   toastDanger: vi.fn(),
+  getConnectRequest: vi.fn(),
+  denyConnect: vi.fn(),
 }));
 
 vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: { danger: mocks.toastDanger } }));
 
 vi.mock("../../api/auth", () => ({ signInWithEmail: mocks.signInWithEmail, signInWithProvider: mocks.signInWithProvider }));
+vi.mock("../../api/oauth", () => ({ getConnectRequest: mocks.getConnectRequest, denyConnect: mocks.denyConnect }));
 vi.mock("../../hooks/useInstance", () => ({ useInstance: () => ({ instance: mocks.instance, isLoading: false, isError: false }) }));
 vi.mock("../../contexts/authContext", () => ({ useAuth: () => ({ refresh: mocks.refresh, isBanned: mocks.isSessionBanned }) }));
 
@@ -211,6 +214,57 @@ describe("login page", () => {
     await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/login?returnTo=%2Fsettings&invite=tok"));
     expect(mocks.toastDanger).toHaveBeenCalledTimes(1);
     expect(mocks.toastDanger.mock.calls[0][0]).toContain("This email already has an account");
+  });
+
+  describe("for an AI app waiting at the consent page", () => {
+    const connectLogin = "/login?returnTo=%2Fconnect%3Frequest%3Dreq1";
+
+    beforeEach(() => {
+      mocks.getConnectRequest.mockResolvedValue({ clientName: "Claude", redirectHost: "claude.ai" });
+    });
+
+    it("says which app wants to connect", async () => {
+      renderLogin(connectLogin);
+      expect(await screen.findByRole("heading", { name: "Log in to connect Claude" })).toBeTruthy();
+      expect(screen.getByText(/wants to use your recipes on/).textContent).toContain(window.location.host);
+      expect(mocks.getConnectRequest).toHaveBeenCalledWith("req1");
+    });
+
+    it("shows where the app gets its code under its tile", async () => {
+      renderLogin(connectLogin);
+      expect((await screen.findByTestId("redirect-host")).textContent).toBe("claude.ai");
+    });
+
+    it("shows the usual login when the request is gone", async () => {
+      mocks.getConnectRequest.mockRejectedValue(new ApiRequestError(404, "not_found", "Not found"));
+      renderLogin(connectLogin);
+      await waitFor(() => expect(mocks.getConnectRequest).toHaveBeenCalled());
+      expect(screen.queryByText(/Log in to connect/)).toBeNull();
+      expect(screen.getByRole("button", { name: "Log in" })).toBeTruthy();
+    });
+
+    it("cancels and goes back to the app", async () => {
+      const assign = vi.fn();
+      vi.stubGlobal("location", { ...window.location, assign });
+      mocks.denyConnect.mockResolvedValue({ redirectTo: "http://127.0.0.1:5000/cb?error=access_denied" });
+      renderLogin(connectLogin);
+      await userEvent.click(await screen.findByRole("button", { name: "Cancel and go back to Claude" }));
+      await waitFor(() => expect(assign).toHaveBeenCalledWith("http://127.0.0.1:5000/cb?error=access_denied"));
+      expect(mocks.denyConnect).toHaveBeenCalledWith("req1");
+      vi.unstubAllGlobals();
+    });
+
+    it("keeps the way back to the consent page through 2FA and provider logins", async () => {
+      mocks.signInWithEmail.mockResolvedValue({ twoFactorRequired: true });
+      mocks.signInWithProvider.mockResolvedValue(undefined);
+      const { unmount } = renderLogin(connectLogin);
+      await userEvent.click(screen.getByRole("button", { name: "Continue with Authentik" }));
+      expect(mocks.signInWithProvider).toHaveBeenCalledWith("authentik", undefined, "/connect?request=req1");
+      unmount();
+      renderLogin(connectLogin);
+      await fillAndSubmit();
+      expect((await screen.findByTestId("where")).textContent).toBe("/login/2fa?returnTo=%2Fconnect%3Frequest%3Dreq1");
+    });
   });
 
   it("gives an unknown provider error a general message", async () => {

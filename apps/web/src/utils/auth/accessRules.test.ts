@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decideAccess, isAdminPath, isAuthPath, isSharedPath, isUserOnlyPath, loginPath, safeReturnPath, twoFactorPath } from "./accessRules";
+import { decideAccess, isAdminPath, isAuthPath, isConnectPath, isSharedPath, isUserOnlyPath, loginPath, safeReturnPath, twoFactorPath } from "./accessRules";
 
 const user = { id: "u1" } as never;
 const base = { fullPath: "/", returnTo: null, isAuthLoading: false, user: null, isBanned: false, instance: { needsSetup: false, publicContent: true } };
@@ -28,6 +28,13 @@ describe("path kinds", () => {
     expect(isUserOnlyPath("/notifications")).toBe(true);
     expect(isUserOnlyPath("/settings/api-keys")).toBe(true);
     expect(isUserOnlyPath("/settings/shared-links")).toBe(true);
+    expect(isUserOnlyPath("/connect")).toBe(true);
+  });
+
+  it("knows the pages for connecting an AI", () => {
+    expect(isConnectPath("/connect")).toBe(true);
+    expect(isConnectPath("/connect/error")).toBe(true);
+    expect(isConnectPath("/connections")).toBe(false);
   });
 
   it("knows the shared recipe pages", () => {
@@ -154,6 +161,13 @@ describe("decideAccess", () => {
 
   it("opens a shared recipe for visitors even when public content is off", () => {
     expect(decide("/s/abc", { instance: { needsSetup: false, publicContent: false } })).toEqual({ kind: "allow" });
+  });
+
+  it("sends visitors from the consent page to the login and back, and shows connect errors to anyone", () => {
+    const closed = { instance: { needsSetup: false, publicContent: false } };
+    expect(decide("/connect", { ...closed, fullPath: "/connect?request=abc" })).toEqual({ kind: "redirect", to: "/login?returnTo=%2Fconnect%3Frequest%3Dabc" });
+    expect(decide("/connect/error", closed)).toEqual({ kind: "allow" });
+    expect(decide("/connect", { user })).toEqual({ kind: "allow" });
   });
 
   it("keeps a banned account at the login", () => {
