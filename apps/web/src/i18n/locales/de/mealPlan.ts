@@ -88,7 +88,7 @@ const mealPlan: Translation<typeof en> = {
     regenerate: "Neu erzeugen",
   },
   list: {
-    open: "Diese Tage auf die Einkaufsliste setzen",
+    open: "Auf die Liste",
     title: "Auf die Einkaufsliste",
     from: "Von",
     to: "Bis",

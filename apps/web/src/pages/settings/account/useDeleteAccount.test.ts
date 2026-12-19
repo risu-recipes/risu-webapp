@@ -54,6 +54,6 @@ describe("useDeleteAccount", () => {
     mocks.signOutOfSession.mockResolvedValue(undefined);
     const { result } = renderHook(() => useDeleteAccount());
     await act(() => result.current.logInAgain());
-    expect(mocks.assign).toHaveBeenCalledWith("/login?returnTo=%2Fsettings%2Fdata");
+    expect(mocks.assign).toHaveBeenCalledWith("/login?returnTo=%2Fsettings%2Faccount");
   });
 });

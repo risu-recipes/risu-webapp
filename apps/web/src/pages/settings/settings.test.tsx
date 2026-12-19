@@ -57,7 +57,7 @@ describe("settings", () => {
     renderSettings();
     expect(screen.getByRole("link", { name: /Ada/ }).getAttribute("href")).toBe("/settings/profile");
     expect(screen.getByRole("link", { name: /Ada/ }).textContent).toContain("@ada");
-    for (const name of ["Household", "Security", "Export & delete", "Log out"]) {
+    for (const name of ["Household", "Security", "Export & import", "Account", "Log out"]) {
       expect(screen.getByRole("option", { name })).toBeTruthy();
     }
     // The profile card is the way to the profile; no second row for it
@@ -77,6 +77,8 @@ describe("settings", () => {
       ["Webhooks", "/settings/webhooks"],
       ["Connect an AI", "/settings/mcp"],
       ["Shared links", "/settings/shared-links"],
+      ["Export & import", "/settings/data"],
+      ["Account", "/settings/account"],
     ]) {
       const row = screen.getByRole("option", { name });
       // A link, so it shows its address and opens in a new tab like one

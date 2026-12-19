@@ -1,6 +1,6 @@
 import type { FC } from "react";
 import { Card, ListBox } from "@heroui/react";
-import { BellRing, Download, House, KeyRound, Link2, LogOut, Plug, Server, Shield, ShieldCheck } from "lucide-react";
+import { ArrowDownUp, BellRing, House, KeyRound, Link2, LogOut, Plug, Server, Shield, ShieldCheck, UserRound } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Content } from "../../components/layouts/content";
 import { SettingsRow } from "../../components/settingsRow/settingsRow";
@@ -60,7 +60,8 @@ export const Settings: FC = () => {
         <p className="section-label px-1">{t("sections.data")}</p>
         <Card className="list-card">
           <ListBox aria-label={t("sections.data")}>
-            <SettingsRow id="data" icon={<Download />} title={t("index.data")} href="/settings/data" />
+            <SettingsRow id="data" icon={<ArrowDownUp />} title={t("index.data")} href="/settings/data" />
+            <SettingsRow id="account" icon={<UserRound />} title={t("index.account")} href="/settings/account" />
           </ListBox>
         </Card>
       </section>

@@ -12,7 +12,7 @@ test("a user deletes their account after typing the username and the password, a
   await api.dispose();
 
   await signInThroughUi(page, user.email, user.password);
-  await page.goto("/settings/data");
+  await page.goto("/settings/account");
   await expect(page.getByText(/Your private and household recipes are deleted/)).toBeVisible();
 
   await page.getByRole("button", { name: "Delete my account" }).click();

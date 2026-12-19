@@ -92,7 +92,7 @@ test("plan meals, move one, fill the week from a rule, shop for the week and sub
   });
 
   await test.step("the week goes on the shopping list with the added and the left out", async () => {
-    await page.getByRole("button", { name: "Add these days to the shopping list" }).click();
+    await page.getByRole("button", { name: "Add to list" }).click();
     const dialog = page.getByRole("dialog");
     // It starts with the shown week from today on; the soup was planned on Monday, so the range goes back to it
     await expect(dialog.getByLabel("From", { exact: true })).toHaveValue(localToday());

@@ -59,17 +59,19 @@ export const MealPlan: FC = () => {
           { id: "month", label: t("view.month") },
         ]}
       />
-      <div className="flex gap-3">
-        <Link to="/meal-plan/rules" className={buttonVariants({ variant: "secondary", fullWidth: true })}>
+      {/* Three equal buttons as in the design; adding to the shopping list is the main action */}
+      <div className="flex gap-2">
+        <Link to="/meal-plan/rules" className={buttonVariants({ variant: "secondary", className: "min-w-0 flex-1 px-2" })}>
           <ListTodo />
           {t("rules.link")}
         </Link>
-        <Button fullWidth variant="primary" isDisabled={!plan} onPress={() => setSheet({ type: "fill" })}>
+        <Button className="min-w-0 flex-1 px-2" variant="secondary" isDisabled={!plan} onPress={() => setSheet({ type: "fill" })}>
           <RefreshCw />
           {t("fill.button")}
         </Button>
-        <Button isIconOnly variant="secondary" aria-label={t("list.open")} isDisabled={!plan} onPress={() => setSheet({ type: "list" })}>
+        <Button className="min-w-0 flex-1 px-2" variant="primary" isDisabled={!plan} onPress={() => setSheet({ type: "list" })}>
           <ShoppingCart />
+          {t("list.open")}
         </Button>
       </div>
 

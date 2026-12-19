@@ -109,7 +109,7 @@ describe("meal plan page", () => {
     mocks.getMealPlan.mockResolvedValue(makeView(entries));
     renderPage();
     const top = screen.getByRole("link", { name: "Rules" }).parentElement as HTMLElement;
-    await userEvent.click(within(top).getByRole("button", { name: "Add these days to the shopping list" }));
+    await userEvent.click(within(top).getByRole("button", { name: "Add to list" }));
     const dialog = await screen.findByRole("dialog");
     expect((within(dialog).getByLabelText("From") as HTMLInputElement).value).toBe("2026-12-16");
     expect((within(dialog).getByLabelText("To") as HTMLInputElement).value).toBe("2026-12-20");
@@ -120,7 +120,7 @@ describe("meal plan page", () => {
     renderPage();
     await userEvent.click(screen.getByRole("radio", { name: "Month" }));
     await userEvent.click(screen.getByRole("button", { name: "Thu 17 Dec, 1 meal planned" }));
-    await userEvent.click(screen.getByRole("button", { name: "Add these days to the shopping list" }));
+    await userEvent.click(screen.getByRole("button", { name: "Add to list" }));
     const dialog = await screen.findByRole("dialog");
     expect((within(dialog).getByLabelText("From") as HTMLInputElement).value).toBe("2026-12-17");
     expect((within(dialog).getByLabelText("To") as HTMLInputElement).value).toBe("2026-12-17");

@@ -34,12 +34,14 @@ interface RecipeEditorProps {
   saved?: SavedPictures;
   /** The `updatedAt` of the recipe being edited, so saving cannot overwrite a newer version. */
   baseUpdatedAt?: string;
+  /** Opens in the JSON view, to import a recipe. */
+  startInJson?: boolean;
 }
 
-export const RecipeEditor: FC<RecipeEditorProps> = ({ recipeId, initialRecipe, saved = noPictures, baseUpdatedAt }) => {
+export const RecipeEditor: FC<RecipeEditorProps> = ({ recipeId, initialRecipe, saved = noPictures, baseUpdatedAt, startInJson }) => {
   const { t } = useTranslation("editor");
   const restoreState = useOverlayState();
-  const editor = useRecipeEditor({ recipeId, initialRecipe, saved, baseUpdatedAt });
+  const editor = useRecipeEditor({ recipeId, initialRecipe, saved, baseUpdatedAt, startInJson });
   const { recipe, update, photo, json, problems } = editor;
   const isJsonView = json !== null;
   const titleError = titleProblem(problems) ? t("problems.titleRequired") : undefined;

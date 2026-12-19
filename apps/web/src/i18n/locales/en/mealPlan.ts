@@ -86,7 +86,7 @@ const mealPlan = {
     regenerate: "Regenerate",
   },
   list: {
-    open: "Add these days to the shopping list",
+    open: "Add to list",
     title: "Add to shopping list",
     from: "From",
     to: "To",

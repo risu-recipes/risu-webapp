@@ -2,7 +2,7 @@ import type { FC } from "react";
 import { buttonVariants } from "@heroui/react";
 import { Lock } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { Link, useParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
 import { ErrorState } from "../../components/errorState/errorState";
 import { Content } from "../../components/layouts/content";
 import { FormLoading } from "../../components/loading/formLoading";
@@ -23,6 +23,7 @@ import { buildEditRecipe } from "./utils/editorRecipe";
 export const AddRecipe: FC = () => {
   const { t } = useTranslation(["editor", "common"]);
   const { id: recipeId } = useParams();
+  const [searchParams] = useSearchParams();
   const { user, isLoading: isAuthLoading } = useAuth();
   const { recipe: loaded, isLoading, error, retry } = useRecipe(recipeId ?? "");
 
@@ -44,7 +45,7 @@ export const AddRecipe: FC = () => {
 
   if (!recipeId) {
     // The key starts a fresh editor when the route changes from editing a recipe to a new one (or another recipe)
-    return <RecipeEditor key="new" initialRecipe={getDefaultRecipe(currentLanguage())} />;
+    return <RecipeEditor key="new" initialRecipe={getDefaultRecipe(currentLanguage())} startInJson={searchParams.has("import")} />;
   }
 
   if (error === "not-found") {

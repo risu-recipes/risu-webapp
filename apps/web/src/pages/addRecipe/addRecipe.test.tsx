@@ -311,6 +311,11 @@ describe("recipe editor JSON view", () => {
     await userEvent.paste(text);
   };
 
+  it("opens straight in the JSON view from the import link in the settings", () => {
+    renderEditor("/add-recipe?import");
+    expect(screen.getByLabelText("Recipe as JSON")).toBeTruthy();
+  });
+
   it("shows the recipe as JSON with the AI import, and comes back to the form with the change applied", async () => {
     renderEditor("/edit/r1");
     expect(screen.queryByRole("button", { name: "Save" })).toBeNull();

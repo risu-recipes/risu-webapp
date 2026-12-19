@@ -35,5 +35,5 @@ export function useDeleteAccount() {
     }
   };
 
-  return { isPending, failure, submit, logInAgain: () => logInAgain("/settings/data"), reset: () => setFailure(null) };
+  return { isPending, failure, submit, logInAgain: () => logInAgain("/settings/account"), reset: () => setFailure(null) };
 }

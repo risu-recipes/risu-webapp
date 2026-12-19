@@ -41,10 +41,12 @@ interface RecipeEditorInput {
   saved: SavedPictures;
   /** The `updatedAt` of the recipe being edited; read once, like `initialRecipe`. */
   baseUpdatedAt?: string;
+  /** Opens in the JSON view, to import a recipe (from "Export & import" in the settings); read once. */
+  startInJson?: boolean;
 }
 
 /** The state of the recipe editor: the draft, its JSON view, pictures, validation, saving and what is unsaved. */
-export function useRecipeEditor({ recipeId, initialRecipe, saved, baseUpdatedAt }: RecipeEditorInput) {
+export function useRecipeEditor({ recipeId, initialRecipe, saved, baseUpdatedAt, startInJson = false }: RecipeEditorInput) {
   const { t } = useTranslation("editor");
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -59,7 +61,7 @@ export function useRecipeEditor({ recipeId, initialRecipe, saved, baseUpdatedAt 
   /** What an applied JSON brought in, for the summary of what to check. */
   const [imported, setImported] = useState<RecipeDraft>();
   /** The JSON being edited; null while the form is shown. */
-  const [json, setJson] = useState<string | null>(null);
+  const [json, setJson] = useState<string | null>(() => (startInJson ? recipeToJson(initialRecipe) : null));
   const [jsonError, setJsonError] = useState("");
   const [problems, setProblems] = useState<RecipeProblem[]>([]);
   const [isSaving, setIsSaving] = useState(false);

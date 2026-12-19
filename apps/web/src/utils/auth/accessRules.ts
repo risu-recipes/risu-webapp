@@ -5,7 +5,7 @@ import type { PublicUser } from "@risu/shared/user";
 const AUTH_PATHS = ["/login", "/register", "/forgot-password", "/setup"];
 
 /** Pages that need an account even when visitors may browse public content */
-const USER_ONLY_PATHS = ["/meal-plan", "/shopping-list", "/add-recipe", "/edit", "/categories", "/settings/profile", "/settings/security", "/settings/data", "/settings/household", "/settings/notifications", "/settings/shared-links", "/settings/api-keys", "/settings/webhooks", "/settings/mcp", "/connect", "/household", "/notifications", "/admin"];
+const USER_ONLY_PATHS = ["/meal-plan", "/shopping-list", "/add-recipe", "/edit", "/categories", "/settings/profile", "/settings/security", "/settings/data", "/settings/account", "/settings/household", "/settings/notifications", "/settings/shared-links", "/settings/api-keys", "/settings/webhooks", "/settings/mcp", "/connect", "/household", "/notifications", "/admin"];
 
 /** Pages for admins only; anyone else signed in is sent to the start page */
 const ADMIN_PATHS = ["/admin"];
