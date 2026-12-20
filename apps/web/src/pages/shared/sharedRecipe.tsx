@@ -1,8 +1,9 @@
 import type { FC } from "react";
 import { Button, Chip } from "@heroui/react";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, Play } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { useParams } from "react-router";
+import { useNavigate, useParams, useSearchParams } from "react-router";
+import { ActionFooter } from "../../components/actionFooter/actionFooter";
 import { ErrorState } from "../../components/errorState/errorState";
 import { RecipeLoading } from "../../components/loading/recipeLoading";
 import { RecipePhoto } from "../../components/recipePhoto/recipePhoto";
@@ -15,14 +16,18 @@ import { PrintRecipe } from "../recipe/print/printRecipe";
 import { RecipeSections } from "../recipe/recipeSections/recipeSections";
 import { RecipeSources } from "../recipe/recipeSources/recipeSources";
 import { RecipeStats } from "../recipe/recipeStats/recipeStats";
+import { parseRecipeTab } from "../recipe/recipeTab";
 import { LinkGone } from "./linkGone";
 import { useSharedRecipe } from "./useSharedRecipe";
 
 /** `/s/:token`: a recipe someone shared with a link, readable without an account. */
 export const SharedRecipe: FC = () => {
-  const { t } = useTranslation(["sharing", "common"]);
+  const { t } = useTranslation(["sharing", "common", "recipe"]);
   const { token = "" } = useParams();
   const back = useBack("/");
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const tab = parseRecipeTab(searchParams.get("tab"));
   const { user, isLoading: isAuthLoading } = useAuth();
   const { recipe, shared, isLoading, error, retry } = useSharedRecipe(token);
   const progress = useStepProgress(`shared:${token}`);
@@ -55,6 +60,12 @@ export const SharedRecipe: FC = () => {
           </div>
           <RecipeSections />
         </div>
+        <ActionFooter>
+          <Button variant="primary" fullWidth onPress={() => navigate(`/s/${token}/cook`)}>
+            <Play fill="currentColor" />
+            {tab === "steps" ? t("recipe:continueCooking") : t("recipe:startCooking")}
+          </Button>
+        </ActionFooter>
       </div>
       <PrintRecipe />
     </RecipePageContext>

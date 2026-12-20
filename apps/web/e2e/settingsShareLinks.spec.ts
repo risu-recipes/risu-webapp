@@ -43,6 +43,21 @@ test("share a private recipe with a link, read it logged out with its step pictu
     await expect.poll(() => picture.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
   });
 
+  await test.step("the same visitor cooks it step by step and closes back to the shared page", async () => {
+    await visitorPage.getByRole("button", { name: "Continue in cooking mode" }).click();
+    await expect(visitorPage).toHaveURL(/\/s\/[\w-]+\/cook$/);
+    await expect(visitorPage.getByText("Step 1 of 1")).toBeVisible();
+    await expect(visitorPage.getByRole("heading", { name: "Mix everything." })).toBeVisible();
+    const picture = visitorPage.locator("img[src*=\"/images/steps/\"]");
+    await expect.poll(() => picture.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+    await visitorPage.getByRole("button", { name: "Finish" }).click();
+    await expect(visitorPage.getByRole("heading", { name: "Last step done" })).toBeVisible();
+    await expect(visitorPage.getByRole("button", { name: "Cooked it" })).toHaveCount(0);
+    await visitorPage.getByRole("button", { name: "Close" }).click();
+    await expect(visitorPage).toHaveURL(/\/s\/[\w-]+\?tab=steps$/);
+    await expect(visitorPage.getByRole("heading", { name: "Shared plum cake" })).toBeVisible();
+  });
+
   await test.step("the link is listed in the settings and revoking it there kills it", async () => {
     await page.goto("/settings");
     await page.getByRole("option", { name: "Shared links" }).click();

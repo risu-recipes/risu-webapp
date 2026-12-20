@@ -39,8 +39,14 @@ describe("path kinds", () => {
 
   it("knows the shared recipe pages", () => {
     expect(isSharedPath("/s/abc")).toBe(true);
+    expect(isSharedPath("/s/abc/cook")).toBe(true);
     expect(isSharedPath("/settings")).toBe(false);
     expect(isSharedPath("/shopping-list")).toBe(false);
+  });
+
+  it("opens cook mode of a shared recipe signed out and signed in", () => {
+    expect(decide("/s/abc/cook", { instance: { needsSetup: false, publicContent: false } })).toEqual({ kind: "allow" });
+    expect(decide("/s/abc/cook", { user })).toEqual({ kind: "allow" });
   });
 
   it("knows the pages for admins", () => {

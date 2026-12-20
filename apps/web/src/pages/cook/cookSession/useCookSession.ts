@@ -12,14 +12,27 @@ import { cookedStats } from "../../../utils/recipeUtils/cooked";
 import { clampStepIndex, flattenSteps, getGroupStarts, isCookingFinished } from "../../../utils/recipeUtils/stepUtils";
 import { useCookKeys } from "../useCookKeys";
 
+/** What differs when cook mode is not opened for a recipe read by its id (a shared one). */
+export interface CookOptions {
+  /** Where closing goes; the recipe page when left out. */
+  closeTo?: string;
+  /** The key of the step progress; the recipe id when left out. */
+  progressKey?: string;
+  /** Ready picture URLs by step id, instead of the recipe's own picture routes. */
+  stepPictureUrls?: Record<string, string>;
+  /** Logging "cooked it" needs a recipe of the viewer's reach; false for a shared one even when signed in. */
+  canLogCooked?: boolean;
+}
+
 /** The state of one cook mode run: which step, going next / back, finishing and logging "cooked it" */
-export function useCookSession(recipe: Recipe) {
+export function useCookSession(recipe: Recipe, options: CookOptions = {}) {
   const { t } = useTranslation("recipe");
   const { id } = recipe;
   const navigate = useNavigate();
   const { user } = useAuth();
-  const progress = useStepProgress(id);
-  const { events, cookedNow } = useCooked(id, !!user);
+  const progress = useStepProgress(options.progressKey ?? id);
+  const canLogCooked = !!user && (options.canLogCooked ?? true);
+  const { events, cookedNow } = useCooked(id, canLogCooked);
   const toastAction = useToastAction();
   const [keepScreenOn, setKeepScreenOn] = useState(true);
   const wakeLock = useWakeLock(keepScreenOn);
@@ -39,7 +52,7 @@ export function useCookSession(recipe: Recipe) {
     // eslint-disable-next-line react/exhaustive-deps
   }, []);
 
-  const handleClose = () => navigate(`/recipe/${id}?tab=steps`, { replace: true });
+  const handleClose = () => navigate(options.closeTo ?? `/recipe/${id}?tab=steps`, { replace: true });
   const handleNext = () => {
     if (steps.length === 0 || isDone) return;
     setDirection(1);
@@ -66,7 +79,7 @@ export function useCookSession(recipe: Recipe) {
   useCookKeys({ onNext: handleNext, onPrevious: handlePrevious, onClose: handleClose, isPaused: ingredientsSheet.isOpen });
 
   return {
-    canLogCooked: !!user,
+    canLogCooked,
     canKeepScreenOn: wakeLock.isSupported,
     keepScreenOn,
     setKeepScreenOn,

@@ -1,5 +1,6 @@
 import type { FC } from "react";
 import type { Recipe } from "../../../models/recipe";
+import type { CookOptions } from "./useCookSession";
 import { buttonVariants } from "@heroui/react";
 import { stepPictureUrl } from "@risu/shared/image";
 import { ListX } from "lucide-react";
@@ -19,10 +20,10 @@ import { CookStep } from "../cookStep/cookStep";
 import { CookSwipe } from "../cookSwipe/cookSwipe";
 import { useCookSession } from "./useCookSession";
 
-export const CookSession: FC<{ recipe: Recipe }> = ({ recipe }) => {
+export const CookSession: FC<{ recipe: Recipe; options?: CookOptions }> = ({ recipe, options }) => {
   const { t } = useTranslation("recipe");
   const unitSystem = useUnitSystem();
-  const session = useCookSession(recipe);
+  const session = useCookSession(recipe, options);
   const { steps, current, isDone, progress } = session;
   const hasIngredients = recipe.ingredientCategories.some((category) => category.ingredients.length > 0);
 
@@ -33,7 +34,7 @@ export const CookSession: FC<{ recipe: Recipe }> = ({ recipe }) => {
         title={t("cook.noSteps")}
         actions={(
           <Link
-            to={`/recipe/${recipe.id}`}
+            to={options?.closeTo ?? `/recipe/${recipe.id}`}
             replace
             className={buttonVariants({ variant: "primary" })}
           >
@@ -87,7 +88,7 @@ export const CookSession: FC<{ recipe: Recipe }> = ({ recipe }) => {
                 <CookStep
                   group={group}
                   text={step.text}
-                  pictureUrl={stepPictureUrl(recipe, step.id)}
+                  pictureUrl={options?.stepPictureUrls ? (options.stepPictureUrls[step.id] ?? null) : stepPictureUrl(recipe, step.id)}
                   ingredients={getStepIngredients(step, recipe)}
                   amountMultiplier={progress.amountMultiplier}
                   unitSystem={unitSystem}

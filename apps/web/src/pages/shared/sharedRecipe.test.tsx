@@ -37,6 +37,7 @@ const renderPage = (path = "/s/tok") =>
     <MemoryRouter initialEntries={[path]}>
       <Routes>
         <Route path="/s/:token" element={<SharedRecipe />} />
+        <Route path="/s/:token/cook" element={<p>Cook page</p>} />
         <Route path="/" element={<p>Home page</p>} />
       </Routes>
     </MemoryRouter>
@@ -105,5 +106,16 @@ describe("shared recipe page", () => {
     expect(screen.queryByRole("link", { name: "Log in" })).toBeNull();
     fireEvent.click(within(photoBar()).getByRole("button", { name: "Back" }));
     expect(await screen.findByText("Home page")).toBeTruthy();
+  });
+
+  it("starts cook mode of the link", async () => {
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Start cooking" }));
+    expect(await screen.findByText("Cook page")).toBeTruthy();
+  });
+
+  it("offers to continue on the steps tab", async () => {
+    renderPage("/s/tok?tab=steps");
+    expect(await screen.findByRole("button", { name: "Continue in cooking mode" })).toBeTruthy();
   });
 });

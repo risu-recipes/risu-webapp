@@ -39,6 +39,7 @@ const Mcp = lazyPage(() => import("./settings/mcp/mcp"), "Mcp");
 const NotificationSettings = lazyPage(() => import("./settings/notifications/notificationSettings"), "NotificationSettings");
 const Notifications = lazyPage(() => import("./notifications/notifications"), "Notifications");
 const SharedLinks = lazyPage(() => import("./settings/sharedLinks/sharedLinks"), "SharedLinks");
+const SharedCook = lazyPage(() => import("./shared/sharedCook"), "SharedCook");
 const SharedRecipe = lazyPage(() => import("./shared/sharedRecipe"), "SharedRecipe");
 const Webhooks = lazyPage(() => import("./settings/webhooks/webhooks"), "Webhooks");
 const Profile = lazyPage(() => import("./settings/profile/profile"), "Profile");
@@ -83,6 +84,7 @@ const routes = createRoutesFromElements(
       <Route path="/settings/webhooks" element={<Webhooks />} />
       <Route path="/settings/mcp" element={<Mcp />} />
       <Route path="/s/:token" element={<SharedRecipe />} />
+      <Route path="/s/:token/cook" element={<SharedCook />} />
       <Route path="/admin" element={<Admin />} />
       <Route path="/admin/users" element={<Users />} />
       <Route path="/admin/invites" element={<Invites />} />
