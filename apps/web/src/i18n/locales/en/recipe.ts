@@ -130,6 +130,18 @@ const recipe = {
     rating: "Rating",
     community: "Community",
   },
+  print: {
+    menuRow: "Print",
+    glance: "At a glance",
+    total: "Total",
+    difficulty: "Difficulty",
+    difficultyOf: "Difficulty {{level}} of 5",
+    makes: "Makes",
+    servings_one: "{{value}} serving",
+    servings_other: "{{value}} servings",
+    scaledFrom: "scaled from {{amount}}",
+    method: "Method",
+  },
   sections: {
     label: "Recipe sections",
     ingredients: "Ingredients",

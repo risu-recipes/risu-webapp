@@ -11,6 +11,7 @@ import { useAuth } from "../../contexts/authContext";
 import { RecipePageContext } from "../../contexts/recipePageContext";
 import { useBack } from "../../hooks/useBack";
 import { useStepProgress } from "../../hooks/useStepProgress";
+import { PrintRecipe } from "../recipe/print/printRecipe";
 import { RecipeSections } from "../recipe/recipeSections/recipeSections";
 import { RecipeSources } from "../recipe/recipeSources/recipeSources";
 import { RecipeStats } from "../recipe/recipeStats/recipeStats";
@@ -55,6 +56,7 @@ export const SharedRecipe: FC = () => {
           <RecipeSections />
         </div>
       </div>
+      <PrintRecipe />
     </RecipePageContext>
   );
 };

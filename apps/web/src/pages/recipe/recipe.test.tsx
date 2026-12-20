@@ -2,7 +2,7 @@ import type { PublicUser } from "@risu/shared/user";
 import type { FC } from "react";
 import type { Recipe } from "../../models/recipe";
 import { deletedUserId } from "@risu/shared/user";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -377,6 +377,15 @@ describe("recipeView", () => {
     expect(screen.queryByRole("option", { name: /Make an editable copy/ })).toBeNull();
     await userEvent.click(await screen.findByRole("option", { name: /Make a copy/ }));
     expect(mocks.copyRecipe).toHaveBeenCalledWith("r1");
+  });
+
+  it("prints from the actions sheet", async () => {
+    const print = vi.spyOn(window, "print").mockImplementation(() => {});
+    renderPage();
+    await userEvent.click(screen.getByRole("button", { name: "More" }));
+    await userEvent.click(await screen.findByRole("option", { name: /Print/ }));
+    await waitFor(() => expect(print).toHaveBeenCalledOnce());
+    print.mockRestore();
   });
 
   it("keeps the first new label when a second one is tapped before the recipe reloaded", async () => {

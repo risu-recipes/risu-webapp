@@ -1,0 +1,359 @@
+/* The recipe on paper: its own light design (see the print mockups), independent of the app theme. */
+@page {
+  margin: 15mm; /* PRINT_MARGIN_MM */
+}
+
+/* Page numbers where the browser supports margin boxes (Chromium); only the stacked layout can run over pages */
+/*
+ * Later pages carry the running head inside their top margin, so that margin is taller: the head then starts 15 mm from
+ * the edge, like the first page's content (head 4.5 mm + 2.5 mm padding + 5 mm space = 12 mm under it).
+ */
+@page stacked {
+  margin-top: 27mm;
+}
+@page stacked:first {
+  margin-top: 15mm; /* PRINT_MARGIN_MM */
+}
+
+@page stacked {
+  /* The running head of later pages; its text comes from runningHeadCss in printLayout.ts */
+  @top-left {
+    vertical-align: bottom;
+    padding-bottom: 2.5mm;
+    margin-bottom: 5mm;
+    border-bottom: 1px solid #d8d2ca;
+    font: 700 13px "Bricolage Grotesque Variable", system-ui, sans-serif;
+    color: #1c1916;
+  }
+  @top-center {
+    vertical-align: bottom;
+    padding-bottom: 2.5mm;
+    margin-bottom: 5mm;
+    border-bottom: 1px solid #d8d2ca;
+  }
+  @top-right {
+    vertical-align: bottom;
+    padding-bottom: 2.5mm;
+    margin-bottom: 5mm;
+    border-bottom: 1px solid #d8d2ca;
+    font: 400 11px "Inter Variable", system-ui, sans-serif;
+    color: #5e5850;
+  }
+  @bottom-right {
+    content: counter(page) " / " counter(pages);
+    font: 400 11px "Inter Variable", system-ui, sans-serif;
+    color: #5e5850;
+  }
+}
+
+[data-print-root] {
+  display: none;
+}
+
+.print-probe {
+  position: absolute;
+  top: 0;
+  left: -10000px;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+@media print {
+  body > *:not([data-print-root]):not(.print-probe) {
+    display: none !important;
+  }
+  html,
+  body {
+    height: auto !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+  [data-print-root] {
+    display: block;
+  }
+}
+
+.print-sheet {
+  --print-ink: #1c1916;
+  --print-muted: #5e5850;
+  --print-rule: #d8d2ca;
+  --print-row: #ebe6df;
+  --print-accent: #9a5a00;
+  --print-note: #f6f3ee;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  color: var(--print-ink);
+  background: #fff;
+  font-family: "Inter Variable", system-ui, sans-serif;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.print-sheet[data-layout="stacked"] {
+  page: stacked;
+}
+
+.print-label {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--print-muted);
+}
+
+.print-header {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 600px;
+}
+
+.print-title {
+  margin: 0;
+  font-family: "Bricolage Grotesque Variable", system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 44px;
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.print-description {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--print-muted);
+  text-wrap: pretty;
+}
+
+.print-glance {
+  margin-top: 22px;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  padding: 12px 0;
+  border-top: 1px solid var(--print-ink);
+  border-bottom: 1px solid var(--print-rule);
+}
+
+.print-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0 14px;
+  border-left: 1px solid var(--print-rule);
+}
+
+.print-meta:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+
+.print-meta strong {
+  white-space: nowrap;
+  font-family: "Bricolage Grotesque Variable", system-ui, sans-serif;
+  font-weight: 500;
+  font-size: 18px;
+}
+
+.print-sub {
+  font-size: 12px;
+  color: var(--print-muted);
+}
+
+.print-bars {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 25px;
+}
+
+.print-bar {
+  width: 14px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--print-rule);
+}
+
+.print-bar-on {
+  background: var(--print-ink);
+}
+
+.print-heading {
+  margin: 0;
+  font-family: "Bricolage Grotesque Variable", system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 21px;
+  letter-spacing: -0.01em;
+}
+
+.print-ingredients,
+.print-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.print-method {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.print-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.print-group-label {
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--print-rule);
+  break-after: avoid;
+}
+
+.print-ingredient {
+  display: grid;
+  grid-template-columns: 70px minmax(0, 1fr);
+  column-gap: 10px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--print-row);
+  font-size: 13.5px;
+  line-height: 1.4;
+  break-inside: avoid;
+}
+
+.print-ingredient b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.print-ingredient span {
+  color: var(--print-muted);
+}
+
+.print-step {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  column-gap: 12px;
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+  text-wrap: pretty;
+  break-inside: avoid;
+}
+
+.print-step i {
+  font-style: normal;
+  font-family: "Bricolage Grotesque Variable", system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--print-accent);
+}
+
+.print-step p {
+  margin: 0;
+}
+
+.print-notes {
+  padding: 14px 16px;
+  background: var(--print-note);
+  border-radius: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  break-inside: avoid;
+}
+
+.print-notes p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: #3d3833;
+  white-space: pre-line;
+  text-wrap: pretty;
+}
+
+.print-footer {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--print-rule);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  font-size: 12px;
+  color: var(--print-muted);
+  break-inside: avoid;
+}
+
+.print-mark {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.print-logo {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+
+.print-brand {
+  font-family: "Bricolage Grotesque Variable", system-ui, sans-serif;
+  font-weight: 700;
+  color: var(--print-ink);
+}
+
+/* Side column: ingredients next to the steps, all on one page */
+.print-sheet[data-layout="side"] .print-body {
+  margin-top: 24px;
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  column-gap: 32px;
+  align-items: start;
+}
+
+.print-sheet[data-layout="side"] .print-groups {
+  gap: 16px;
+}
+
+/* Stacked: ingredients in two columns, then the steps, flowing over pages */
+.print-sheet[data-layout="stacked"] .print-body {
+  margin-top: 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.print-sheet[data-layout="stacked"] .print-groups {
+  display: block;
+}
+
+.print-sheet[data-layout="stacked"] .print-ingredients .print-groups {
+  columns: 2;
+  column-gap: 40px;
+}
+
+.print-sheet[data-layout="stacked"] .print-group + .print-group {
+  margin-top: 14px;
+}
+
+.print-sheet[data-layout="stacked"] .print-ingredient {
+  padding: 5px 0;
+}
+
+.print-sheet[data-layout="stacked"] .print-step {
+  font-size: 13.5px;
+  line-height: 1.55;
+  margin-top: 11px;
+}
+
+.print-sheet[data-layout="stacked"] .print-steps {
+  max-width: 600px;
+}

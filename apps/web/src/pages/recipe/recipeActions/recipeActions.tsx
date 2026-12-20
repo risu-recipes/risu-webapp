@@ -2,7 +2,7 @@ import type { FC } from "react";
 import type { Recipe } from "../../../models/recipe";
 import { Card, ListBox } from "@heroui/react";
 import { recipeVisibilities } from "@risu/shared/recipe";
-import { CalendarPlus, Copy, FileJson, Flag, Library, Link2, Trash2 } from "lucide-react";
+import { CalendarPlus, Copy, FileJson, Flag, Library, Link2, Printer, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LabelOptions } from "../../../components/labelOptions/labelOptions";
@@ -14,6 +14,7 @@ import { AddToCollectionSheet } from "../../collections/addToCollection/addToCol
 import { ShareDialog } from "../../sharing/shareDialog";
 import { AddToMealPlanSheet } from "../addToMealPlan/addToMealPlanSheet";
 import { useRecipeCommunity } from "../community/useRecipeCommunity";
+import { requestPrint } from "../print/printRequest";
 import { useRecipeActions } from "./useRecipeActions";
 
 interface RecipeActionsProps {
@@ -27,7 +28,7 @@ interface RecipeActionsProps {
   onReport: () => void;
 }
 
-/** The sheet behind the recipe's ⋮ button: visibility, the viewer's labels, copy (others' public and household recipes) and report (others' public ones), meal plan, collections, share, a copy, export and delete. */
+/** The sheet behind the recipe's ⋮ button: visibility, the viewer's labels, copy (others' public and household recipes) and report (others' public ones), meal plan, collections, share, a copy, print, export and delete. */
 export const RecipeActions: FC<RecipeActionsProps> = ({ recipe, isOwner, isOpen, onOpenChange, onChanged, onDelete, onReport }) => {
   const { t } = useTranslation(["recipe", "common", "community"]);
   const { labels } = useLabels();
@@ -129,6 +130,15 @@ export const RecipeActions: FC<RecipeActionsProps> = ({ recipe, isOwner, isOpen,
                   }}
                 />
               )}
+              <SettingsRow
+                id="print"
+                icon={<Printer />}
+                title={t("print.menuRow")}
+                onPress={() => {
+                  onOpenChange(false);
+                  requestPrint();
+                }}
+              />
               {isOwner && <SettingsRow id="export" icon={<FileJson />} title={t("actions.export")} onPress={actions.exportJson} />}
               {isOwner && <SettingsRow id="delete" variant="danger" icon={<Trash2 />} title={t("actions.delete")} onPress={onDelete} />}
             </ListBox>

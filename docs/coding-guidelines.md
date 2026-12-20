@@ -73,6 +73,11 @@ not covered here, for code as well as infrastructure.
   `RecipeTile`.
 - Who can see a recipe or collection is shown with the `VisibilityBadge`
   (`components/visibilityBadge`): a lock for private, a house for household, a globe for public. It is also shown on other people's household recipes and collections (cards and the recipe page), so members see why they can read them.
+- The recipe's print layout (`pages/recipe/print`) is the one place with its own fixed light design, in `print.css` (colours there
+  are the mockups', not theme colours). Nothing of it is in the DOM until the recipe is first
+  printed; from then on it stays (hidden on screen), because Chrome on Android sends `afterprint` before it captures the
+  page. The Print entry calls `requestPrint()` (`printRequest.ts`) instead of `window.print()`, so the layout is drawn first.
+  `PrintRecipe` goes inside the `RecipePageContext`, as on the recipe and shared pages.
 - The design canvas is the target; its shared parts (button sizes, segmented control,
   danger styles, stepper, recipe card, list rows, sheet) map to one component or global rule
   each.

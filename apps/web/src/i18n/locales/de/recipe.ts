@@ -132,6 +132,18 @@ const recipe: Translation<typeof en> = {
     rating: "Bewertung",
     community: "Community",
   },
+  print: {
+    menuRow: "Drucken",
+    glance: "Auf einen Blick",
+    total: "Gesamt",
+    difficulty: "Schwierigkeit",
+    difficultyOf: "Schwierigkeit {{level}} von 5",
+    makes: "Ergibt",
+    servings_one: "{{value}} Portion",
+    servings_other: "{{value}} Portionen",
+    scaledFrom: "umgerechnet von {{amount}}",
+    method: "Zubereitung",
+  },
   sections: {
     label: "Rezeptbereiche",
     ingredients: "Zutaten",

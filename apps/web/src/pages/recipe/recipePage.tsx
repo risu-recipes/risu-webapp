@@ -16,6 +16,7 @@ import { ownerName } from "../../utils/ownerName";
 import { AddToShoppingList } from "./addToShoppingList/addToShoppingList";
 import { ReportSheet } from "./community/reportSheet";
 import { SaveButton } from "./community/saveButton";
+import { PrintRecipe } from "./print/printRecipe";
 import { RecipeActions } from "./recipeActions/recipeActions";
 import { RecipeHero } from "./recipeHero/recipeHero";
 import { RecipeInfo } from "./recipeInfo/recipeInfo";
@@ -81,6 +82,7 @@ export const RecipePage: FC<RecipePageProps> = ({ recipe, onReload: reload }) =>
           </Button>
         </ActionFooter>
       </div>
+      <PrintRecipe />
       {user && (
         <RecipeActions
           recipe={recipe}
