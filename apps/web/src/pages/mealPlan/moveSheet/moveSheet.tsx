@@ -3,10 +3,11 @@ import type { FC } from "react";
 import type { Place } from "../useEntryActions";
 import type { EntryIndex } from "../utils/planEntries";
 import type { DateRange } from "../utils/planRange";
-import { Button, Input, Label, TextField, ToggleButton, ToggleButtonGroup } from "@heroui/react";
+import { Button, Input, Label, TextField } from "@heroui/react";
 import { isCalendarDate } from "@risu/shared/calendarDate";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { ChipGroup } from "../../../components/chipGroup/chipGroup";
 import { ResponsiveDialog } from "../../../components/responsiveDialog/responsiveDialog";
 import { entryAt, moveOutcome, slotLabel } from "../utils/planEntries";
 
@@ -43,16 +44,13 @@ export const MoveSheet: FC<MoveSheetProps> = ({ entry, slots, entries, range, is
           <Label>{t("moveSheet.day")}</Label>
           <Input type="date" />
         </TextField>
-        <div className="flex flex-col gap-2">
-          <p className="section-label">{t("moveSheet.slot")}</p>
-          <ToggleButtonGroup isDetached aria-label={t("moveSheet.slot")} selectionMode="single" disallowEmptySelection className="flex-wrap justify-start" selectedKeys={[slotId]} onSelectionChange={(keys) => setSlotId(String([...keys][0] ?? slotId))}>
-            {slots.map((slot) => (
-              <ToggleButton key={slot.id} id={slot.id}>
-                {slotLabel(slot)}
-              </ToggleButton>
-            ))}
-          </ToggleButtonGroup>
-        </div>
+        <ChipGroup
+          selectionMode="single"
+          label={t("moveSheet.slot")}
+          options={slots.map((slot) => ({ id: slot.id, label: slotLabel(slot) }))}
+          value={slotId}
+          onChange={setSlotId}
+        />
         {outcome === "swap" && occupant && <p className="hint">{t("moveSheet.swapHint", { title: occupant.title })}</p>}
         {outcome === "unknown" && <p className="hint">{t("moveSheet.maybeSwapHint")}</p>}
       </ResponsiveDialog.Body>

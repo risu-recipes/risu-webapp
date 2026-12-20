@@ -1,13 +1,14 @@
 import type { MiddlewareHandler } from "hono";
+import { readFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
+import { webContentSecurityPolicy } from "./contentSecurityPolicy";
 import { cacheControl, isAppRoute, pickEncoding, resolveWebFile } from "./webFiles";
 
 // The app is never meant to be framed (the consent page for AI apps least of all), and no file should be sniffed
 // into another type. `frame-ancestors` is the modern form of X-Frame-Options; browsers that know it ignore the other.
-const securityHeaders = {
+const fixedHeaders = {
   "X-Content-Type-Options": "nosniff",
   "X-Frame-Options": "DENY",
-  "Content-Security-Policy": "frame-ancestors 'none'",
   "Referrer-Policy": "strict-origin-when-cross-origin",
 };
 
@@ -19,6 +20,8 @@ const securityHeaders = {
 export function serveWeb(webDir: string): MiddlewareHandler {
   const root = resolve(webDir);
   const indexPath = join(root, "index.html");
+  // Read once: the hash of the inline theme script depends on the built index.html
+  const securityHeaders = { ...fixedHeaders, "Content-Security-Policy": webContentSecurityPolicy(readFileSync(indexPath, "utf8")) };
 
   function respond(path: string, acceptEncoding: string, extraHeaders: Record<string, string> = {}): Response {
     const picked = pickEncoding(path, acceptEncoding);

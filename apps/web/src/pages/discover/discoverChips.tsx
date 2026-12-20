@@ -1,8 +1,8 @@
 import type { FC } from "react";
 import type { RecipeCategory } from "../../models/recipe";
-import { ToggleButton, ToggleButtonGroup } from "@heroui/react";
 import { Library } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { ChipGroup } from "../../components/chipGroup/chipGroup";
 
 const ALL = "all";
 const COLLECTIONS = "collections";
@@ -20,26 +20,21 @@ export const DiscoverChips: FC<DiscoverChipsProps> = ({ view, category, categori
   const { t } = useTranslation("community");
   const selected = view === "collections" ? COLLECTIONS : (category ?? ALL);
   return (
-    <div className="-mx-5 overflow-x-auto px-5 pb-1">
-      <ToggleButtonGroup
-        isDetached
-        aria-label={t("discover.categories")}
-        selectionMode="single"
-        disallowEmptySelection
-        className="w-max"
-        selectedKeys={[selected]}
-        onSelectionChange={(keys) => {
-          const [id] = [...keys].map(String);
-          if (id === COLLECTIONS) onChange({ view: "collections" });
-          else if (id !== undefined) onChange({ view: "recipes", category: id === ALL ? undefined : id });
-        }}
-      >
-        <ToggleButton id={COLLECTIONS} isIconOnly aria-label={t("discover.collectionsChip")}>
-          <Library />
-        </ToggleButton>
-        <ToggleButton id={ALL}>{t("discover.all")}</ToggleButton>
-        {view === "recipes" && categories.map((item) => <ToggleButton key={item.id} id={item.id}>{item.name}</ToggleButton>)}
-      </ToggleButtonGroup>
-    </div>
+    <ChipGroup
+      selectionMode="single"
+      layout="scroll"
+      isLabelHidden
+      label={t("discover.categories")}
+      options={[
+        { id: COLLECTIONS, label: t("discover.collectionsChip"), icon: <Library />, isIconOnly: true },
+        { id: ALL, label: t("discover.all") },
+        ...(view === "recipes" ? categories.map((item) => ({ id: item.id, label: item.name })) : []),
+      ]}
+      value={selected}
+      onChange={(id) => {
+        if (id === COLLECTIONS) onChange({ view: "collections" });
+        else onChange({ view: "recipes", category: id === ALL ? undefined : id });
+      }}
+    />
   );
 };

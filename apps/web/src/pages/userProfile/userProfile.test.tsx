@@ -24,7 +24,7 @@ const profile = (items: RecipeSummary[], total = items.length, overrides: Partia
   displayName: "Anna Weber",
   avatarUrl: null,
   bio: "Weeknight cooking for four.",
-  memberSince: "2026-03-03T12:00:00.000Z",
+  memberSince: new Date(2026, 2, 3, 12).toISOString(),
   publicRecipeCount: total,
   recipes: { items, total, page: 1, pageSize: 12 },
   ...overrides,

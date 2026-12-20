@@ -2,6 +2,7 @@ import { utimesSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "bun:test";
 import { createTestContext } from "../../test/createTestContext";
+import { flush, waitFor } from "../../test/timing";
 import { backupDirOf, createBackup, listBackups, runDailyBackup, startDailyBackup } from "./backups";
 
 let test: ReturnType<typeof createTestContext>;
@@ -72,7 +73,7 @@ describe("startDailyBackup", () => {
   it("backs up right at startup and stops when asked", async () => {
     test = createTestContext();
     const stop = startDailyBackup(test.ctx, 3_600_000);
-    await Bun.sleep(100);
+    await waitFor(() => kinds().length > 0);
     stop();
     expect(kinds()).toEqual(["daily"]);
   });
@@ -80,7 +81,7 @@ describe("startDailyBackup", () => {
   it("does nothing when storage.backups.daily is off", async () => {
     test = createTestContext({ RISU_STORAGE_BACKUPS_DAILY: "false" });
     const stop = startDailyBackup(test.ctx, 3_600_000);
-    await Bun.sleep(100);
+    await flush();
     stop();
     expect(kinds()).toEqual([]);
   });

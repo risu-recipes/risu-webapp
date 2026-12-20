@@ -14,7 +14,7 @@ export const VisibilityControl: FC<VisibilityControlProps> = ({ visibility, onCh
   const { t } = useTranslation(["editor", "common"]);
   return (
     <div className="flex flex-col gap-2">
-      <span className="text-sm font-medium">{t("basics.visibility")}</span>
+      <span className="field-label">{t("basics.visibility")}</span>
       <SegmentedControl
         label={t("basics.visibility")}
         value={visibility}

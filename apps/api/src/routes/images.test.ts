@@ -10,6 +10,9 @@ import { setCover, setStepPicture } from "../lib/recipes/recipePictures";
 import { createTestUser, jsonOf, request, testOrigin } from "../test/authHelpers";
 import { createTestContext } from "../test/createTestContext";
 import { metadataOf, photoWithGps } from "../test/images";
+import { restoreClock, tick } from "../test/timing";
+
+afterEach(restoreClock);
 
 let test: ReturnType<typeof createTestContext>;
 let app: ReturnType<typeof createApp>;
@@ -83,7 +86,7 @@ describe("cover upload", () => {
     const { owner } = await setup();
     const id = await createRecipe(owner, "private");
     const first = await jsonOf(await upload(cover(id), owner, await photoWithGps()));
-    await Bun.sleep(5);
+    tick();
     const second = await jsonOf(await upload(cover(id), owner, await photoWithGps()));
     expect(second.imageVersion).toBeGreaterThan(first.imageVersion);
     expect(test.ctx.db.select().from(images).all().filter((row) => row.kind === "cover")).toHaveLength(1);
@@ -317,7 +320,7 @@ describe("caching", () => {
     expect(await again.text()).toBe("");
     // A proxy that compresses weakens the tag, and a client may send several
     expect((await read(path, owner, { "if-none-match": `"other", W/${etag}` })).status).toBe(304);
-    await Bun.sleep(5);
+    tick();
     await upload(cover(id), owner, await photoWithGps(300, 300));
     expect((await read(path, owner, { "if-none-match": etag })).status).toBe(200);
   });

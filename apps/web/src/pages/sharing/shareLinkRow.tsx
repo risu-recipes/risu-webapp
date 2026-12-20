@@ -1,7 +1,7 @@
 import type { ShareLink } from "@risu/shared/share";
 import type { FC } from "react";
-import { Button } from "@heroui/react";
 import { useTranslation } from "react-i18next";
+import { RevokeButton } from "../../components/revokeButton/revokeButton";
 import { formatDate } from "../../utils/admin/formatDate";
 import { shareLinkTiming } from "../../utils/share/shareLinkInfo";
 
@@ -10,7 +10,7 @@ interface ShareLinkRowProps {
   /** The recipe's title, where the list does not belong to one recipe */
   title?: string;
   isDisabled: boolean;
-  onRevoke: () => void;
+  onRevoke: () => void | Promise<void>;
 }
 
 /** One share link: when it was made and how long it works, with a revoke button. */
@@ -25,9 +25,7 @@ export const ShareLinkRow: FC<ShareLinkRowProps> = ({ link, title, isDisabled, o
         {title && <span className="row-title truncate">{title}</span>}
         <span className="hint">{created} · {ends}</span>
       </span>
-      <Button size="sm" variant="danger-soft" isDisabled={isDisabled} aria-label={title ? t("link.revokeNamed", { title }) : undefined} onPress={onRevoke}>
-        {t("link.revoke")}
-      </Button>
+      <RevokeButton label={t("link.revoke")} ariaLabel={title ? t("link.revokeNamed", { title }) : undefined} title={title ? t("link.revokeTitleNamed", { title }) : t("link.revokeTitle")} text={t("link.revokeText")} isDisabled={isDisabled} onRevoke={onRevoke} />
     </li>
   );
 };

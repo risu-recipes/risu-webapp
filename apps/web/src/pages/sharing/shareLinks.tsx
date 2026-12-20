@@ -3,7 +3,7 @@ import { Button, Card, Label, ListBox, Select } from "@heroui/react";
 import { Link2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { CopyField } from "../../components/copyField/copyField";
+import { CreatedLinkCard } from "../../components/createdLinkCard/createdLinkCard";
 import { RowsLoading } from "../../components/loading/rowsLoading";
 import { DEFAULT_SHARE_DAYS, shareExpiryDays } from "../../utils/share/shareLinkInfo";
 import { ShareLinkRow } from "./shareLinkRow";
@@ -41,16 +41,7 @@ export const ShareLinks: FC<{ recipeId: string }> = ({ recipeId }) => {
         {t("sheet.create")}
       </Button>
 
-      {created && (
-        <Card className="gap-3" role="region" aria-label={t("sheet.createdTitle")}>
-          <h3 className="section-title">{t("sheet.createdTitle")}</h3>
-          <p className="hint">{t("sheet.createdText")}</p>
-          <CopyField value={created.url} label={t("sheet.createdTitle")} copyLabel={t("sheet.copy")} messages={{ success: t("sheet.copied"), failure: t("sheet.copyFailed") }} />
-          <Button variant="ghost" onPress={dismissCreated}>
-            {t("sheet.close")}
-          </Button>
-        </Card>
-      )}
+      {created && <CreatedLinkCard title={t("sheet.createdTitle")} link={created.url} onClose={dismissCreated} />}
 
       <section className="flex flex-col gap-2">
         <p className="section-label">{t("sheet.existing")}</p>
@@ -67,7 +58,7 @@ export const ShareLinks: FC<{ recipeId: string }> = ({ recipeId }) => {
           <Card className="list-card">
             <ul aria-label={t("sheet.existing")}>
               {links.map((link) => (
-                <ShareLinkRow key={link.id} link={link} isDisabled={isPending} onRevoke={() => void revoke(link.id)} />
+                <ShareLinkRow key={link.id} link={link} isDisabled={isPending} onRevoke={() => revoke(link.id)} />
               ))}
             </ul>
           </Card>

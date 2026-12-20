@@ -1,4 +1,4 @@
-import type { FC } from "react";
+import type { FC, ReactNode } from "react";
 import type { AccessChoice } from "./useAccessChoice";
 import { accessAreas } from "@risu/shared/mcpAccess";
 import { useTranslation } from "react-i18next";
@@ -9,7 +9,7 @@ import { AccessPicker } from "./accessPicker";
 interface AccessFieldsProps {
   choice: AccessChoice;
   /** Heading over the areas */
-  label?: string;
+  label?: ReactNode;
   isDisabled?: boolean;
 }
 

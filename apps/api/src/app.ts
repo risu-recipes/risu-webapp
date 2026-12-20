@@ -12,6 +12,7 @@ import { resolveClient } from "./lib/http/clientIpMiddleware";
 import { createErrorHandler, notFoundHandler } from "./lib/http/errors";
 import { jsonBodyLimit, limitJsonBodies, maxAuthBodyBytes, maxJsonBodyBytes } from "./lib/http/jsonBodyLimit";
 import { logRequests } from "./lib/logging/httpLog";
+import { strictTransportSecurity } from "./lib/web/contentSecurityPolicy";
 import { serveWeb } from "./lib/web/serveWeb";
 import { adminRoutes } from "./routes/admin";
 import { apiKeyRoutes } from "./routes/apiKeys";
@@ -44,6 +45,7 @@ import { webhookRoutes } from "./routes/webhooks";
 export function createApp(ctx: AppContext): Hono<AppEnv> {
   const app = new Hono<AppEnv>();
   // Better Auth answers in its own format; everything else of ours uses the shared error shape
+  app.use("*", strictTransportSecurity(ctx.config.server.public_url));
   app.use("*", resolveClient(ctx.config.server.trusted_proxies, ctx.log));
   if (ctx.log.isEnabled("debug")) {
     app.use("*", logRequests(ctx.log));

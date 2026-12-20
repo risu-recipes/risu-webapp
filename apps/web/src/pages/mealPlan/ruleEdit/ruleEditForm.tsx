@@ -8,12 +8,12 @@ import { maxRuleNameLength } from "@risu/shared/mealPlan";
 import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { ChipGroup } from "../../../components/chipGroup/chipGroup";
 import { DeleteDialog } from "../../../components/deleteDialog/deleteDialog";
 import { SubPage } from "../../../components/subPage/subPage";
 import { weekdayShort } from "../utils/planDates";
 import { slotLabel } from "../utils/planEntries";
 import { allWeekdays, filterDefaults, hasErrors, previewFilters, validateRuleForm } from "../utils/ruleForm";
-import { ChipGroup } from "./chipGroup";
 import { DaysFilter } from "./daysFilter";
 import { DifficultyFilter } from "./difficultyFilter";
 import { LabelFilter } from "./labelFilter";
@@ -83,7 +83,7 @@ export const RuleEditForm: FC<RuleEditFormProps> = ({ ruleId, initial, plan, cat
           note={showErrors && errors.slots && <p className="text-danger text-sm">{t("rules.form.slotsError")}</p>}
         />
         <ChipGroup
-          isEven
+          layout="even"
           label={t("rules.form.weekdays")}
           options={allWeekdays.map((day) => ({ id: String(day), label: weekdayShort(`2026-12-${13 + day}`) }))}
           value={form.weekdays.map(String)}

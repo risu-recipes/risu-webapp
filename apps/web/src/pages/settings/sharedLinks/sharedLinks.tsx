@@ -15,11 +15,7 @@ export const SharedLinks: FC = () => {
   if (error) return <ErrorState onRetry={retry} />;
 
   return (
-    <SubPage title={t("list.title")} backTo="/settings">
-      <section className="flex flex-col gap-1">
-        <h2 className="section-title">{t("list.heading")}</h2>
-        <p className="hint">{t("list.text")}</p>
-      </section>
+    <SubPage title={t("list.title")} backTo="/settings" intro={t("list.text")}>
       {!links ? (
         <RowsLoading trailing="button" />
       ) : links.length === 0 ? (
@@ -28,7 +24,7 @@ export const SharedLinks: FC = () => {
         <Card className="list-card">
           <ul aria-label={t("list.title")}>
             {links.map((link) => (
-              <ShareLinkRow key={link.id} link={link} title={link.recipe.title} isDisabled={isPending} onRevoke={() => void revoke(link.recipeId, link.id)} />
+              <ShareLinkRow key={link.id} link={link} title={link.recipe.title} isDisabled={isPending} onRevoke={() => revoke(link.recipeId, link.id)} />
             ))}
           </ul>
         </Card>

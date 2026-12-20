@@ -4,7 +4,8 @@ import type { Db } from "../../db/connection";
 import type { Viewer } from "./permissions";
 import { householdTopic, userTopic } from "@risu/shared/live";
 import { and, desc, eq, inArray, max } from "drizzle-orm";
-import { cookedEvents, householdMembers, user as userTable } from "../../db/schema";
+import { cookedEvents, user as userTable } from "../../db/schema";
+import { memberIdsOfHousehold } from "../households/memberIds";
 import { CodedHttpException } from "../http/errors";
 import { linkableUsername, ownerColumns } from "../users/owners";
 import { emitCooked } from "../webhooks/events";
@@ -19,7 +20,7 @@ export function cookerIdsOf(db: Db, userId: string): string[] {
   if (!household) {
     return [userId];
   }
-  return db.select({ id: householdMembers.userId }).from(householdMembers).where(eq(householdMembers.householdId, household)).all().map((row) => row.id);
+  return memberIdsOfHousehold(db, household);
 }
 
 /** Latest cooked time of each recipe (ISO), for the viewer and their household, in one query; recipes never cooked are missing */

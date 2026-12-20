@@ -28,7 +28,7 @@ const community: Translation<typeof en> = {
     empty: {
       none: {
         title: "Noch nichts zu entdecken",
-        description: "Hier erscheinen die öffentlichen Rezepte aller auf diesem Server und die Haushaltsrezepte deines Haushalts.",
+        description: "Hier erscheinen die öffentlichen Rezepte anderer auf diesem Server und die Haushaltsrezepte der anderen in deinem Haushalt.",
       },
       search: {
         title: "Keine Rezepte zu \"{{search}}\"",

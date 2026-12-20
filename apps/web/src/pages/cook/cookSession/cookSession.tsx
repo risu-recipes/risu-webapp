@@ -1,0 +1,115 @@
+import type { FC } from "react";
+import type { Recipe } from "../../../models/recipe";
+import { buttonVariants } from "@heroui/react";
+import { stepPictureUrl } from "@risu/shared/image";
+import { ListX } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
+import { PageState } from "../../../components/pageState/pageState";
+import { RecipePageContext } from "../../../contexts/recipePageContext";
+import { useUnitSystem } from "../../../hooks/useUnitSystem";
+import { getStepIngredients, isSegmentFilled } from "../../../utils/recipeUtils/stepUtils";
+import { CookControls } from "../cookControls/cookControls";
+import { CookDone } from "../cookDone/cookDone";
+import { CookDoneActions } from "../cookDoneActions/cookDoneActions";
+import { CookHeader } from "../cookHeader/cookHeader";
+import { CookIngredients } from "../cookIngredients/cookIngredients";
+import { CookProgress } from "../cookProgress/cookProgress";
+import { CookStep } from "../cookStep/cookStep";
+import { CookSwipe } from "../cookSwipe/cookSwipe";
+import { useCookSession } from "./useCookSession";
+
+export const CookSession: FC<{ recipe: Recipe }> = ({ recipe }) => {
+  const { t } = useTranslation("recipe");
+  const unitSystem = useUnitSystem();
+  const session = useCookSession(recipe);
+  const { steps, current, isDone, progress } = session;
+  const hasIngredients = recipe.ingredientCategories.some((category) => category.ingredients.length > 0);
+
+  if (steps.length === 0) {
+    return (
+      <PageState
+        icon={ListX}
+        title={t("cook.noSteps")}
+        actions={(
+          <Link
+            to={`/recipe/${recipe.id}`}
+            replace
+            className={buttonVariants({ variant: "primary" })}
+          >
+            {t("cook.backToRecipe")}
+          </Link>
+        )}
+      >
+        {t("cook.noStepsDescription")}
+      </PageState>
+    );
+  }
+
+  const { group, step } = steps[current];
+
+  return (
+    <div className="bg-cook-background fixed inset-0 z-40 overflow-hidden">
+      <div className="mx-auto flex h-dvh max-w-3xl flex-col px-5 pt-3 pb-7 md:px-8 md:pt-6 md:pb-10">
+        <CookHeader
+          current={current + 1}
+          total={steps.length}
+          canKeepScreenOn={session.canKeepScreenOn}
+          keepScreenOn={session.keepScreenOn}
+          onKeepScreenOnChange={session.setKeepScreenOn}
+          onIngredients={hasIngredients ? session.ingredientsSheet.open : undefined}
+          onClose={session.handleClose}
+        />
+        <CookProgress
+          stepCount={steps.length}
+          groupStarts={session.groupStarts}
+          isFilled={(index) => isDone || isSegmentFilled(index, { current, done: progress.done })}
+        />
+
+        <CookSwipe
+          position={isDone ? steps.length : current}
+          direction={session.direction}
+          canGoNext={!isDone}
+          canGoPrevious={isDone || current > 0}
+          onNext={session.handleNext}
+          onPrevious={session.handlePrevious}
+        >
+          {isDone
+            ? (
+                <CookDone
+                  lastStepText={step.text}
+                  cookedCount={session.stats.count}
+                  lastCookedAt={session.stats.lastCookedAt}
+                  canLogCooked={session.canLogCooked}
+                />
+              )
+            : (
+                <CookStep
+                  group={group}
+                  text={step.text}
+                  pictureUrl={stepPictureUrl(recipe, step.id)}
+                  ingredients={getStepIngredients(step, recipe)}
+                  amountMultiplier={progress.amountMultiplier}
+                  unitSystem={unitSystem}
+                />
+              )}
+        </CookSwipe>
+
+        {isDone
+          ? (
+              <CookDoneActions
+                canLogCooked={session.canLogCooked}
+                isPending={session.isCookedPending}
+                onPrevious={session.handlePrevious}
+                onCooked={() => void session.handleCooked()}
+                onClose={session.handleClose}
+              />
+            )
+          : <CookControls isFirst={current === 0} isLast={session.isLast} onPrevious={session.handlePrevious} onNext={session.handleNext} />}
+      </div>
+      <RecipePageContext value={{ recipe, progress }}>
+        <CookIngredients recipe={recipe} isOpen={session.ingredientsSheet.isOpen} onOpenChange={session.ingredientsSheet.setOpen} />
+      </RecipePageContext>
+    </div>
+  );
+};

@@ -1,5 +1,5 @@
-import type { Page } from "@risu/shared/admin";
 import type { Collection, CollectionListItem, CollectionMembership, CollectionSummary, CollectionVisibility, createCollectionSchema, updateCollectionSchema } from "@risu/shared/collection";
+import type { Page } from "@risu/shared/page";
 import type { z } from "zod";
 import { request } from "./client";
 

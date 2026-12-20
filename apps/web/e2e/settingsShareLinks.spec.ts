@@ -48,6 +48,7 @@ test("share a private recipe with a link, read it logged out with its step pictu
     await page.getByRole("option", { name: "Shared links" }).click();
     await expect(page.getByText("Shared plum cake")).toBeVisible();
     await page.getByRole("button", { name: "Revoke the link of Shared plum cake" }).click();
+    await page.getByRole("alertdialog", { name: "Revoke the link of Shared plum cake?" }).getByRole("button", { name: "Revoke" }).click();
     await expect(page.getByText(/You have not shared a recipe/)).toBeVisible();
 
     await visitorPage.reload();
@@ -64,6 +65,7 @@ test("share a private recipe with a link, read it logged out with its step pictu
     await visitorPage.goto(second);
     await expect(visitorPage.getByRole("heading", { name: "Shared plum cake" })).toBeVisible();
     await page.getByRole("button", { name: "Revoke", exact: true }).click();
+    await page.getByRole("alertdialog", { name: "Revoke this link?" }).getByRole("button", { name: "Revoke", exact: true }).click();
     await expect(page.getByText("No links yet.")).toBeVisible();
     await visitorPage.reload();
     await expect(visitorPage.getByRole("heading", { name: "This link no longer works" })).toBeVisible();

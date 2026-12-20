@@ -47,6 +47,23 @@ test("an admin invites a person through the screen and the copied link registers
     await page.getByRole("button", { name: "Create invite link" }).click();
     await page.getByRole("region", { name: "Your invite link" }).getByRole("button", { name: "Close" }).click();
     await page.getByRole("button", { name: "Revoke" }).click();
+    await page.getByRole("alertdialog", { name: "Revoke this invite?" }).getByRole("button", { name: "Revoke" }).click();
     await expect(page.getByText("No invites here")).toBeVisible();
   });
+});
+
+test("the invite status filter is one row on a phone, and on desktop the header sits in the content column", async ({ page }, testInfo) => {
+  await signInThroughUi(page, admin.email, admin.password);
+  await page.goto("/admin/invites");
+
+  const chips = page.getByRole("radiogroup", { name: "Show invites" }).getByRole("radio");
+  await expect(chips).toHaveCount(5);
+  const tops = await chips.evaluateAll((buttons) => buttons.map((button) => Math.round(button.getBoundingClientRect().top)));
+  expect(new Set(tops).size).toBe(1);
+
+  if (testInfo.project.name !== "mobile") {
+    const title = await page.getByRole("heading", { level: 1, name: "Invites" }).boundingBox();
+    const body = await page.getByText("Create invite", { exact: true }).boundingBox();
+    expect(title && body && Math.abs(title.x - body.x) < 80).toBe(true);
+  }
 });

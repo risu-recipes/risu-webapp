@@ -1,3 +1,6 @@
+/* eslint-disable perfectionist/sort-imports */
+// Must come first: it configures zod before any schema is built (see zodConfig.ts)
+import "./zodConfig";
 import { Toast } from "@heroui/react";
 import React from "react";
 import ReactDOM from "react-dom/client";
@@ -9,6 +12,7 @@ import { i18nReady } from "./i18n/i18n";
 import { LanguageRoot } from "./i18n/languageRoot";
 import { Router } from "./pages/router";
 import "./styles/global.css";
+/* eslint-enable perfectionist/sort-imports */
 
 // After a release, an open tab may ask for a file of the old version that is gone:
 // reload once to get the new version instead of failing

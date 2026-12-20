@@ -33,6 +33,13 @@ const common = {
     addRecipe: "Add recipe",
     skipToContent: "Skip to content",
   },
+  createdLink: {
+    warning: "You will not see this link again. Copy it now.",
+    copy: "Copy",
+    copied: "Link copied",
+    copyFailed: "Could not copy the link",
+    close: "Close",
+  },
   deleteDialog: {
     description: "Are you sure you want to delete this item?",
     confirmLabel: "Confirmation",

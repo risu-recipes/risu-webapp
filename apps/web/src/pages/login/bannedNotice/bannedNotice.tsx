@@ -2,7 +2,7 @@ import type { FC } from "react";
 import type { BanDetails } from "../../../utils/auth/banDetails";
 import { Button } from "@heroui/react";
 import { useTranslation } from "react-i18next";
-import { AuthNotice } from "../../../components/authNotice/authNotice";
+import { Notice } from "../../../components/notice/notice";
 import { formatDate } from "../../../utils/admin/formatDate";
 
 interface BannedNoticeProps {
@@ -17,7 +17,7 @@ export const BannedNotice: FC<BannedNoticeProps> = ({ ban, onBack }) => {
   const { t } = useTranslation("auth");
   return (
     <>
-      <AuthNotice status="danger" title={t("banned.title")}>
+      <Notice status="danger" title={t("banned.title")}>
         {ban ? (
           <>
             <span className="block">{ban.reason ? t("banned.reason", { reason: ban.reason }) : t("banned.noReason")}</span>
@@ -26,7 +26,7 @@ export const BannedNotice: FC<BannedNoticeProps> = ({ ban, onBack }) => {
         ) : (
           t("banned.text")
         )}
-      </AuthNotice>
+      </Notice>
       {onBack && (
         <Button variant="secondary" fullWidth onPress={onBack}>
           {t("banned.back")}

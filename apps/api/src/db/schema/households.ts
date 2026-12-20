@@ -1,4 +1,4 @@
-import { integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import { user } from "./auth";
 
 // Members share a meal plan and a shopping list
@@ -16,18 +16,22 @@ export const households = sqliteTable("households", {
     .$defaultFn(() => new Date()),
 });
 
-export const householdMembers = sqliteTable("household_members", {
-  householdId: text("household_id")
-    .notNull()
-    .references(() => households.id, { onDelete: "cascade" }),
-  // Unique: a user belongs to at most one household
-  userId: text("user_id")
-    .primaryKey()
-    .references(() => user.id, { onDelete: "cascade" }),
-  joinedAt: integer("joined_at", { mode: "timestamp_ms" })
-    .notNull()
-    .$defaultFn(() => new Date()),
-});
+export const householdMembers = sqliteTable(
+  "household_members",
+  {
+    householdId: text("household_id")
+      .notNull()
+      .references(() => households.id, { onDelete: "cascade" }),
+    // Unique: a user belongs to at most one household
+    userId: text("user_id")
+      .primaryKey()
+      .references(() => user.id, { onDelete: "cascade" }),
+    joinedAt: integer("joined_at", { mode: "timestamp_ms" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (table) => [index("household_members_household_idx").on(table.householdId)]
+);
 
 export const householdInvites = sqliteTable(
   "household_invites",

@@ -1,5 +1,5 @@
 import type { FC } from "react";
-import { Button } from "@heroui/react";
+import { Button, Card } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 import { PhotoRowsLoading } from "../../../components/loading/photoRowsLoading";
 import { ResponsiveDialog } from "../../../components/responsiveDialog/responsiveDialog";
@@ -17,13 +17,15 @@ export const AddToCollectionContent: FC<{ recipeId: string; onDone: () => void }
         {isLoading && <PhotoRowsLoading count={3} bordered lead="checkbox" hasNewButton />}
         {isError && <Button variant="secondary" onPress={retry}>{t("addToCollection.failed")}</Button>}
         {!isLoading && !isError && (
-          <div className="border-border bg-surface rounded-card divide-border divide-y border">
-            {collections.length === 0 && <p className="hint p-3">{t("addToCollection.empty")}</p>}
-            {collections.map((collection) => (
-              <CollectionChoice key={collection.id} collection={collection} onToggle={() => void toggle(collection)} />
-            ))}
-            <NewCollectionRow isPending={isPending} onCreate={createAndAdd} />
-          </div>
+          <Card className="list-card">
+            <div className="divide-border divide-y">
+              {collections.length === 0 && <p className="hint p-3">{t("addToCollection.empty")}</p>}
+              {collections.map((collection) => (
+                <CollectionChoice key={collection.id} collection={collection} onToggle={() => void toggle(collection)} />
+              ))}
+              <NewCollectionRow isPending={isPending} onCreate={createAndAdd} />
+            </div>
+          </Card>
         )}
       </ResponsiveDialog.Body>
       <ResponsiveDialog.Footer>

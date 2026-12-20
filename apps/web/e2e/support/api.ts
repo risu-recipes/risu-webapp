@@ -4,16 +4,14 @@ import { expect, request } from "@playwright/test";
 import { admin } from "./accounts";
 import { E2E_BASE_URL } from "./e2eEnv";
 
-/** Better Auth refuses requests without an origin once a session cookie is involved */
-const headers = { Origin: E2E_BASE_URL };
-
-export async function newApi(): Promise<APIRequestContext> {
-  return request.newContext({ baseURL: E2E_BASE_URL, extraHTTPHeaders: headers });
+/** A client of the server (or of another instance, with its `baseURL`); Better Auth refuses requests without an origin once a session cookie is involved */
+export async function newApi(baseURL = E2E_BASE_URL): Promise<APIRequestContext> {
+  return request.newContext({ baseURL, extraHTTPHeaders: { Origin: baseURL } });
 }
 
 /** A client of the API that is signed in as the account; its cookies stay in the client */
-export async function signedInApi(email: string, password: string): Promise<APIRequestContext> {
-  const api = await newApi();
+export async function signedInApi(email: string, password: string, baseURL = E2E_BASE_URL): Promise<APIRequestContext> {
+  const api = await newApi(baseURL);
   const response = await api.post("/api/auth/sign-in/email", { data: { email, password } });
   expect(response.ok(), `sign in as ${email}`).toBe(true);
   return api;
@@ -34,10 +32,10 @@ export async function createInviteLink(api: APIRequestContext, email?: string): 
 }
 
 /** Makes a regular account the way an invited person would; returns its id */
-export async function createUser(api: APIRequestContext, user: { name: string; email: string; password: string }): Promise<string> {
+export async function createUser(api: APIRequestContext, user: { name: string; email: string; password: string }, baseURL = E2E_BASE_URL): Promise<string> {
   const link = await createInviteLink(api, user.email);
   const token = new URL(link).searchParams.get("invite") ?? "";
-  const visitor = await newApi();
+  const visitor = await newApi(baseURL);
   const response = await visitor.post("/api/auth/sign-up/email", { data: user, headers: { "x-invite-token": token } });
   expect(response.ok(), `sign up ${user.email}`).toBe(true);
   const { user: created } = await response.json();

@@ -3,7 +3,7 @@ import type { FC } from "react";
 import { Button } from "@heroui/react";
 import { KeyRound } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { CopyField } from "../../../../components/copyField/copyField";
+import { CreatedLinkCard } from "../../../../components/createdLinkCard/createdLinkCard";
 import { formatDateTime } from "../../../../utils/admin/formatDate";
 import { SheetSection } from "./sheetSection";
 
@@ -23,10 +23,7 @@ export const ResetLinkSection: FC<ResetLinkSectionProps> = ({ name, link, emailE
   return (
     <SheetSection icon={KeyRound} title={t("sheet.resetTitle")}>
       {link?.link ? (
-        <>
-          <CopyField value={link.link} label={t("sheet.resetLink")} copyLabel={t("sheet.copy")} messages={{ success: t("sheet.copied"), failure: t("sheet.copyFailed") }} />
-          <p className="hint">{t("sheet.resetHint", { date, name })}</p>
-        </>
+        <CreatedLinkCard title={t("sheet.resetLink")} link={link.link} hint={t("sheet.resetHint", { date, name })} />
       ) : link ? (
         <p className="hint">{t("sheet.resetSent", { date, name })}</p>
       ) : (

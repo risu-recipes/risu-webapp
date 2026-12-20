@@ -20,6 +20,10 @@ export function streamLive(ctx: AppContext) {
       throw new HTTPException(400, { message: "Too many topics" });
     }
 
+    if (hub.isFullFor(owner)) {
+      throw new HTTPException(503, { message: "Too many live connections right now, try again later" });
+    }
+
     // Tell reverse proxies not to buffer the stream
     c.header("X-Accel-Buffering", "no");
     return streamSSE(c, async (stream) => {

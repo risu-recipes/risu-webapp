@@ -4,7 +4,7 @@ import type { OAuthClientRow, OAuthGrantRow } from "../../db/schema";
 import type { AuthUser } from "../auth/types";
 import { isAdminScope } from "@risu/shared/apiKey";
 import { accessEndsAt } from "@risu/shared/mcpAccess";
-import { and, asc, eq, isNotNull, lte } from "drizzle-orm";
+import { and, asc, eq, isNotNull, lte, sql } from "drizzle-orm";
 import { oauthClients, oauthGrants } from "../../db/schema";
 import { isAdmin } from "../auth/permissions";
 import { CodedHttpException } from "../http/errors";
@@ -26,6 +26,38 @@ export function revokeAllGrants(ctx: Ctx, userId: string, reason: RevokeReason):
   for (const grant of ctx.db.select().from(oauthGrants).where(eq(oauthGrants.userId, userId)).all()) {
     revokeGrant(ctx, grant, reason);
   }
+}
+
+/** A connected AI that was not used for this long is disconnected; connecting again takes one step */
+export const grantIdleDays = 180;
+
+/** Deletes the grants nobody used for `grantIdleDays` (never used: counted from when they were made); returns how many */
+export function deleteIdleGrants(ctx: Ctx, now = new Date()): number {
+  const cutoff = now.getTime() - grantIdleDays * 24 * 60 * 60 * 1000;
+  const idle = ctx.db
+    .select()
+    .from(oauthGrants)
+    .where(lte(sql`coalesce(${oauthGrants.lastUsedAt}, ${oauthGrants.createdAt})`, cutoff))
+    .all();
+  for (const grant of idle) {
+    ctx.db.delete(oauthGrants).where(eq(oauthGrants.id, grant.id)).run();
+    ctx.log.info("mcp", "MCP access ended after being unused", { userId: grant.userId, clientId: grant.clientId, idleDays: grantIdleDays });
+  }
+  return idle.length;
+}
+
+/** Cleans up now and then daily; returns the function that stops it */
+export function startGrantCleanup(ctx: Ctx, intervalMs = 24 * 60 * 60 * 1000): () => void {
+  const run = () => {
+    try {
+      deleteIdleGrants(ctx);
+    } catch (error) {
+      ctx.log.error("mcp", "Cleaning up unused MCP access failed", { error });
+    }
+  };
+  run();
+  const timer = setInterval(run, intervalMs);
+  return () => clearInterval(timer);
 }
 
 function toConnectedApp(row: OAuthGrantRow, client: Pick<OAuthClientRow, "name">): ConnectedApp {

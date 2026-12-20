@@ -33,9 +33,9 @@ describe("cookedTile", () => {
 
   it("lists every entry newest first, with who cooked, and deletes only the own ones", async () => {
     mocks.events = [
-      { id: "e1", cookedAt: "2025-11-24T18:00:00Z", userId: "u1", userName: "Jan", username: "jan", own: true },
-      { id: "e2", cookedAt: "2025-12-01T18:00:00Z", userId: "u2", userName: "Mia", username: "mia", own: false },
-      { id: "e3", cookedAt: "2025-12-02T09:00:00Z", userId: "u1", userName: "Jan", username: "jan", own: true },
+      { id: "e1", cookedAt: new Date(2025, 10, 24, 12).toISOString(), userId: "u1", userName: "Jan", username: "jan", own: true },
+      { id: "e2", cookedAt: new Date(2025, 11, 1, 12).toISOString(), userId: "u2", userName: "Mia", username: "mia", own: false },
+      { id: "e3", cookedAt: new Date(2025, 11, 2, 12).toISOString(), userId: "u1", userName: "Jan", username: "jan", own: true },
     ];
     render(<MemoryRouter><CookedTile recipeId="r1" /></MemoryRouter>);
     await userEvent.click(screen.getByRole("button", { name: "Show cooking history" }));
@@ -50,7 +50,7 @@ describe("cookedTile", () => {
 
   it("keeps the history reachable once it was cooked today", async () => {
     mocks.pressedToday = true;
-    mocks.events = [{ id: "e1", cookedAt: "2025-12-01T18:00:00Z", userId: "u1", userName: "Jan", username: "jan", own: true }];
+    mocks.events = [{ id: "e1", cookedAt: new Date(2025, 11, 1, 12).toISOString(), userId: "u1", userName: "Jan", username: "jan", own: true }];
     render(<MemoryRouter><CookedTile recipeId="r1" /></MemoryRouter>);
     await userEvent.click(screen.getByRole("button", { name: "Show cooking history" }));
     expect(await screen.findByRole("list", { name: "Cooking history" })).toBeTruthy();
@@ -63,7 +63,7 @@ describe("cookedTile", () => {
   });
 
   it("shows how often and when it was last cooked", () => {
-    mocks.events = [{ id: "e1", cookedAt: "2025-11-24T18:00:00Z" }, { id: "e2", cookedAt: "2025-12-01T18:00:00Z" }];
+    mocks.events = [{ id: "e1", cookedAt: new Date(2025, 10, 24, 12).toISOString() }, { id: "e2", cookedAt: new Date(2025, 11, 1, 12).toISOString() }];
     render(<CookedTile recipeId="r1" />);
     expect(screen.getByText("Cooked 2×")).toBeTruthy();
     expect(screen.getByText("1 Dec 2025")).toBeTruthy();
@@ -83,7 +83,7 @@ describe("cookedTile", () => {
   });
 
   it("shows Cooked today instead of the button once it was pressed", () => {
-    mocks.events = [{ id: "e1", cookedAt: "2025-12-01T18:00:00Z" }, { id: "e2", cookedAt: "2025-12-02T18:00:00Z" }];
+    mocks.events = [{ id: "e1", cookedAt: new Date(2025, 11, 1, 12).toISOString() }, { id: "e2", cookedAt: new Date(2025, 11, 2, 12).toISOString() }];
     mocks.pressedToday = true;
     render(<CookedTile recipeId="r1" />);
     expect(screen.getByText("Cooked today")).toBeTruthy();

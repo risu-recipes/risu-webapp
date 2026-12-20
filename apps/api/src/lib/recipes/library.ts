@@ -1,4 +1,4 @@
-import type { Page } from "@risu/shared/admin";
+import type { Page } from "@risu/shared/page";
 import type { RecipeListQuery, RecipeStub, RecipeSummary } from "@risu/shared/recipe";
 import type { AppContext } from "../../context";
 import { and, eq, inArray, or } from "drizzle-orm";

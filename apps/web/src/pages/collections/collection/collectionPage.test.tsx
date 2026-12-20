@@ -185,10 +185,19 @@ describe("collection page", () => {
     expect(mocks.removeCollectionRecipe).toHaveBeenCalledWith("c1", "gone");
   });
 
+  it("opens its options in a sheet named after the collection", async () => {
+    renderPage();
+    await userEvent.click(await screen.findByRole("button", { name: "Collection options" }));
+    const sheet = await screen.findByRole("dialog", { name: "Weeknight dinners" });
+    expect(within(sheet).getByRole("option", { name: "Edit details" })).toBeTruthy();
+    expect(within(sheet).getByRole("option", { name: "Delete collection" })).toBeTruthy();
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
+
   it("renames it from the edit sheet", async () => {
     renderPage();
     await userEvent.click(await screen.findByRole("button", { name: "Collection options" }));
-    await userEvent.click(await screen.findByRole("menuitem", { name: "Edit details" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Edit details" }));
     const name = await screen.findByLabelText("Name");
     await userEvent.clear(name);
     await userEvent.type(name, "Dinners");
@@ -199,7 +208,7 @@ describe("collection page", () => {
   it("deletes it after confirming and goes back to the list", async () => {
     renderPage();
     await userEvent.click(await screen.findByRole("button", { name: "Collection options" }));
-    await userEvent.click(await screen.findByRole("menuitem", { name: "Delete collection" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Delete collection" }));
     await userEvent.click(await screen.findByRole("button", { name: "Delete" }));
     await waitFor(() => expect(mocks.deleteCollection).toHaveBeenCalledWith("c1"));
     expect(await screen.findByText("start")).toBeTruthy();

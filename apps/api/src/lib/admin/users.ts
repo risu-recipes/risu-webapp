@@ -1,4 +1,5 @@
-import type { AdminUser, Page, ResetLink } from "@risu/shared/admin";
+import type { AdminUser, ResetLink } from "@risu/shared/admin";
+import type { Page } from "@risu/shared/page";
 import type { UserRole } from "@risu/shared/user";
 import type { AppContext } from "../../context";
 import { and, count, desc, eq, or, sql } from "drizzle-orm";

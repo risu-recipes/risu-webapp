@@ -7,7 +7,7 @@ interface ConnectHeaderProps {
   clientName: string;
   /** Where the app gets the code back: the one thing it cannot make up, so it shows under its tile */
   host: string;
-  title: string;
+  title: ReactNode;
   text: ReactNode;
 }
 

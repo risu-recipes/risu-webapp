@@ -9,11 +9,11 @@ import type {
 } from "../recipeFilterUrlUtils";
 import { Button } from "@heroui/react";
 import { useTranslation } from "react-i18next";
+import { ChipGroup } from "../../../../components/chipGroup/chipGroup";
 import { LabelOptions } from "../../../../components/labelOptions/labelOptions";
 import { ResponsiveDialog } from "../../../../components/responsiveDialog/responsiveDialog";
 import { DIFFICULTY_FILTERS, VISIBILITY_FILTERS } from "../recipeFilterUrlUtils";
 import { findSortPreset, SORT_PRESETS } from "../sortPresets";
-import { OptionGroup } from "./optionGroup";
 
 interface FilterSheetProps {
   isOpen: boolean;
@@ -74,8 +74,10 @@ export const FilterSheet: FC<FilterSheetProps> = ({
       )}
     >
       <ResponsiveDialog.Body className="flex flex-col gap-5">
-        <OptionGroup
-          fullWidth
+        <ChipGroup
+          heading="section"
+          selectionMode="single"
+          layout="segmented"
           label={t("filterSheet.sortBy")}
           options={sortOptions}
           value={findSortPreset(sort)?.id ?? ""}
@@ -84,13 +86,17 @@ export const FilterSheet: FC<FilterSheetProps> = ({
             if (preset) setSort(preset.sort);
           }}
         />
-        <OptionGroup
+        <ChipGroup
+          heading="section"
+          selectionMode="single"
           label={t("filterSheet.totalTime")}
           options={timeOptions}
           value={filter.time}
           onChange={(id) => setFilter({ ...filter, time: id as TimeFilter })}
         />
-        <OptionGroup
+        <ChipGroup
+          heading="section"
+          selectionMode="single"
           label={t("filterSheet.difficulty")}
           options={difficultyOptions}
           value={filter.difficulty}
@@ -106,7 +112,9 @@ export const FilterSheet: FC<FilterSheetProps> = ({
           />
         )}
         {showVisibility && (
-          <OptionGroup
+          <ChipGroup
+            heading="section"
+            selectionMode="single"
             label={t("filterSheet.visibility")}
             options={visibilityOptions}
             value={filter.visibility}

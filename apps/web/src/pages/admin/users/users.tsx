@@ -1,11 +1,11 @@
 import type { AdminUser } from "@risu/shared/admin";
 import type { FC } from "react";
 import { Card, ListBox, SearchField } from "@heroui/react";
-import { Lock } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorState } from "../../../components/errorState/errorState";
 import { RowsLoading } from "../../../components/loading/rowsLoading";
+import { LockNote } from "../../../components/lockNote/lockNote";
 import { Pager } from "../../../components/pager/pager";
 import { SubPage } from "../../../components/subPage/subPage";
 import { useAuth } from "../../../contexts/authContext";
@@ -50,10 +50,7 @@ export const Users: FC = () => {
 
       <Pager page={page} pages={pages} onPage={setPage} />
 
-      <p className="hint flex items-center gap-2 px-1">
-        <Lock className="size-4 shrink-0" aria-hidden />
-        {t("users.privacy")}
-      </p>
+      <LockNote>{t("users.privacy")}</LockNote>
 
       {selected && <UserSheet key={selected.id} user={selected} isSelf={selected.id === me?.id} onClose={() => setOpened(null)} onChanged={reload} />}
     </SubPage>

@@ -17,6 +17,7 @@ const definitions: Array<[path: string, kind: KeyKind, env?: string]> = [
   ["server.web_dir", "string"],
   ["server.trusted_proxies", "list"],
   ["server.timezone", "string", "TZ"],
+  ["server.max_live_connections", "number"],
   ["server.log_level", "string"],
   ["server.log_format", "string"],
   ["server.log_keep_days", "number"],

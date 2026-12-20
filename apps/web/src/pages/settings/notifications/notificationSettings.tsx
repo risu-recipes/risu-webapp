@@ -2,9 +2,9 @@ import type { NotificationChannels } from "@risu/shared/notification";
 import type { FC } from "react";
 import { Card } from "@heroui/react";
 import { useTranslation } from "react-i18next";
-import { AuthNotice } from "../../../components/authNotice/authNotice";
 import { ErrorState } from "../../../components/errorState/errorState";
 import { SwitchRowsLoading } from "../../../components/loading/switchRowsLoading";
+import { Notice } from "../../../components/notice/notice";
 import { SubPage } from "../../../components/subPage/subPage";
 import { ChannelSwitch } from "./channelSwitch";
 import { applicableKinds, useNotificationPreferences } from "./useNotificationPreferences";
@@ -32,9 +32,9 @@ export const NotificationSettings: FC = () => {
       ) : (
         <>
           {!preferences.emailAvailable && (
-            <AuthNotice status="warning" title={t("settings.noEmailTitle")}>
+            <Notice status="warning" title={t("settings.noEmailTitle")}>
               {t("settings.noEmailText")}
-            </AuthNotice>
+            </Notice>
           )}
           {CHANNELS.map((channel) => (
             <section key={channel} aria-label={t(`settings.channel.${channel}`)} className="flex flex-col gap-2">

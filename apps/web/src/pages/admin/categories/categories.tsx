@@ -23,13 +23,12 @@ export const AdminCategories: FC = () => {
   if (error) return <ErrorState onRetry={retry} />;
 
   return (
-    <SubPage title={t("title")} backTo="/admin">
+    <SubPage title={t("title")} backTo="/admin" intro={t("intro")}>
       {isLoading ? (
         <EditListLoading />
       ) : (
         <CategoryList categories={categories} onSelect={setEditing} onNew={() => setEditing(null)} />
       )}
-      <p className="hint px-1">{t("intro")}</p>
 
       {editing !== undefined && (
         <CategorySheet

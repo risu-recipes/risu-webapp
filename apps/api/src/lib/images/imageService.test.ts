@@ -2,6 +2,9 @@ import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { eq } from "drizzle-orm";
 import { images } from "../../db/schema/images";
 import { createTestContext } from "../../test/createTestContext";
+import { restoreClock, tick } from "../../test/timing";
+
+afterEach(restoreClock);
 
 let test: ReturnType<typeof createTestContext>;
 
@@ -35,7 +38,7 @@ describe("image service", () => {
   it("replaces an image in place and moves the updated time forward", async () => {
     const { images: service, db } = test.ctx;
     const first = await service.save({ kind: "cover", recipeId: "r1" }, bytes(5), "image/webp");
-    await Bun.sleep(5);
+    tick();
     const second = await service.save({ kind: "cover", recipeId: "r1" }, bytes(9), "image/webp");
     expect(db.select().from(images).all()).toHaveLength(1);
     expect(second.id).toBe(first.id);

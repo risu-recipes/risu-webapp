@@ -77,7 +77,8 @@ can read: `recipe`, `collection`, `categories` and `labels` with `recipes:read`,
 unread count) with `notifications:read`. `household` goes to the whole household when its settings, roles or members change (reload the household and the plan); `householdMembership` goes only to the people who joined or left (reconnect and start the shopping list over). A key that can read none of these gets `403`. A session gets every event.
 The topics are chosen when the stream opens, so the server ends it when access changes: when its session signs out or is
 revoked, its key is revoked, or the user is banned, deleted, or leaves or is removed from their household. Clients reconnect
-and get the topics they may have now. Every stream starts with a `hello` event once it listens, and nothing sent before
+and get the topics they may have now. One user (sessions and keys together) can have 20 streams open; opening a 21st ends their oldest. The server holds at most
+`server.max_live_connections` streams (default 1000) and answers `503` to a new one when it is full. Every stream starts with a `hello` event once it listens, and nothing sent before
 that is replayed, so a client loads again whatever it loaded before the `hello`, on the first connection as after a
 reconnect. The web app does that.
 
@@ -97,6 +98,9 @@ Admins read the server's recent log entries (see [configuration](configuration.m
 
 - Recipes and collections have the visibility `private`, `household` or `public`. A household item is readable by
   the members of the owner's household, read-only for them.
+- `GET /recipes?scope=public` is the older way to list public recipes and stays for existing clients; it still returns
+  every public recipe, including your own, and no household recipes. The web app uses `/discover` only, and new
+  clients should too.
 - `GET /discover` leaves out the caller's own recipes (they are in the library) and also returns the household-visibility recipes of the other members of the caller's household (members only).
 - `GET /collections?source=own|saved|household` (default: all three merged). Household collections of other members
   are listed even when empty.

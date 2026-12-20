@@ -1,9 +1,10 @@
 import type { FC } from "react";
 import { Accordion, Button, Card, Dropdown } from "@heroui/react";
-import { Download, Lock } from "lucide-react";
+import { Download } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { ErrorState } from "../../../components/errorState/errorState";
 import { RowsLoading } from "../../../components/loading/rowsLoading";
+import { LockNote } from "../../../components/lockNote/lockNote";
 import { Pager } from "../../../components/pager/pager";
 import { SubPage } from "../../../components/subPage/subPage";
 import { useToastAction } from "../../../hooks/useToastAction";
@@ -63,10 +64,7 @@ export const Logs: FC = () => {
 
       <Pager page={page} pages={pages} onPage={setPage} />
 
-      <p className="hint flex items-center gap-2 px-1">
-        <Lock className="size-4 shrink-0" aria-hidden />
-        {t("logs.privacy")}
-      </p>
+      <LockNote>{t("logs.privacy")}</LockNote>
     </SubPage>
   );
 };

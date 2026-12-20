@@ -43,6 +43,8 @@ export const configSchema = z.strictObject({
     web_dir: text,
     trusted_proxies: z.array(z.string().refine(isIpOrCidr, "must be an IP address or a CIDR range")).default([]),
     timezone: z.string().refine(isTimeZone, "unknown time zone").default("UTC"),
+    // Open live (server-sent events) connections of all users together; one user may have 20 (lib/live/hub.ts)
+    max_live_connections: z.number().int().min(1).max(100_000).default(1000),
     log_level: z.enum(logLevels).default("info"),
     log_format: z.enum(logFormats).default("text"),
     // What the admin logs page can show; 0 entries keeps nothing in the database (the console still gets everything)

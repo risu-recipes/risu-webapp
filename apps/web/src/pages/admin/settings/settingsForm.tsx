@@ -1,6 +1,6 @@
 import type { AdminSettings } from "@risu/shared/instance";
 import type { FC } from "react";
-import { Button, Description, FieldError, Input, Label, Switch, TextField } from "@heroui/react";
+import { Button, Card, Description, FieldError, Input, Label, Switch, TextField } from "@heroui/react";
 import { maxInstanceNameLength, registrationModes } from "@risu/shared/instance";
 import { useTranslation } from "react-i18next";
 import { ActionFooter } from "../../../components/actionFooter/actionFooter";
@@ -44,7 +44,7 @@ export const SettingsForm: FC<SettingsFormProps> = ({ saved, onSaved }) => {
       <LanguageSelect choice={{ value: draft.defaultLanguage, onChange: (defaultLanguage) => update({ defaultLanguage }), label: t("settings.language") }} />
 
       <div className="flex flex-col gap-2">
-        <p className="text-sm font-medium">{t("settings.registration")}</p>
+        <p className="field-label">{t("settings.registration")}</p>
         <SegmentedControl
           label={t("settings.registration")}
           options={registrationModes.map((id) => ({ id, label: t(`settings.registrationModes.${id}`) }))}
@@ -58,17 +58,19 @@ export const SettingsForm: FC<SettingsFormProps> = ({ saved, onSaved }) => {
         </ul>
       </div>
 
-      <div className="border-border bg-surface rounded-card border p-4">
-        <Switch className="switch--row" isSelected={draft.publicContent} onChange={(publicContent) => update({ publicContent })}>
-          <Switch.Content>
-            <Switch.Control>
-              <Switch.Thumb />
-            </Switch.Control>
-            <Label>{t("settings.publicContent")}</Label>
-          </Switch.Content>
-          <Description>{t("settings.publicContentText")}</Description>
-        </Switch>
-      </div>
+      <Card>
+        <Card.Content>
+          <Switch className="switch--row" isSelected={draft.publicContent} onChange={(publicContent) => update({ publicContent })}>
+            <Switch.Content>
+              <Switch.Control>
+                <Switch.Thumb />
+              </Switch.Control>
+              <Label>{t("settings.publicContent")}</Label>
+            </Switch.Content>
+            <Description>{t("settings.publicContentText")}</Description>
+          </Switch>
+        </Card.Content>
+      </Card>
 
       <section className="flex flex-col gap-2">
         <p className="section-label px-1">{t("settings.smtp")}</p>

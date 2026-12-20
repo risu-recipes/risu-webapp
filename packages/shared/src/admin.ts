@@ -25,13 +25,6 @@ export interface AdminUser {
   recipeCount: number;
 }
 
-export interface Page<T> {
-  items: T[];
-  total: number;
-  page: number;
-  pageSize: number;
-}
-
 export const inviteStatuses = ["open", "used", "expired", "revoked"] as const;
 export type InviteStatus = (typeof inviteStatuses)[number];
 

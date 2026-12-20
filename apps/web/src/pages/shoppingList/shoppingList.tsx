@@ -1,11 +1,13 @@
 import type { FC } from "react";
-import { buttonVariants, EmptyState } from "@heroui/react";
+import { buttonVariants } from "@heroui/react";
+import { ShoppingBasket } from "lucide-react";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { ErrorState } from "../../components/errorState/errorState";
 import { Content } from "../../components/layouts/content";
 import { ShoppingLoading } from "../../components/loading/shoppingLoading";
+import { PageState } from "../../components/pageState/pageState";
 import { SegmentedControl } from "../../components/segmentedControl/segmentedControl";
 import { useAuth } from "../../contexts/authContext";
 import { useShoppingList } from "../../contexts/shoppingListContext";
@@ -70,7 +72,7 @@ export const ShoppingList: FC = () => {
               ]}
             />
           )}
-          {isEmpty && <EmptyState>{t("empty")}</EmptyState>}
+          {isEmpty && <PageState icon={ShoppingBasket} title={t("empty.title")}>{t("empty.description")}</PageState>}
           {sections.manual.length > 0 && (
             <ManualSection
               lines={sections.manual}

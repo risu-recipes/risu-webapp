@@ -1,4 +1,4 @@
-import type { Page } from "@risu/shared/admin";
+import type { Page } from "@risu/shared/page";
 import type { AdminReportDetail, AdminReportGroup, ReportStatusFilter } from "@risu/shared/report";
 import { request } from "./client";
 

@@ -44,8 +44,7 @@ export const Rules: FC = () => {
   );
 
   return (
-    <SubPage title={t("rules.title")} backTo="/meal-plan" footer={footer}>
-      <p className="hint px-1">{t("rules.hint")}</p>
+    <SubPage title={t("rules.title")} backTo="/meal-plan" intro={t("rules.hint")} footer={footer}>
       {isFull && <p className="hint px-1">{t("rules.limitReached", { max: maxRules })}</p>}
       {!rules || !plan ? (
         <CardsLoading variant="rule" />

@@ -35,6 +35,9 @@ This is software you host yourself, so some things are yours to take care of and
   requests into your local network (a router, a NAS, Home Assistant) and see from the delivery log whether something
   answers. Turn it on only if you trust every user on the instance with your internal network, and never on an instance
   with open registration.
+- Known and accepted: the password lockout is per email address, so someone who knows an address can lock password
+  sign-in for it for 15 minutes (a reset link lifts it), and sign-up shows whether an email already has an account.
+  Details in [docs/configuration.md](docs/configuration.md). HSTS is only sent when the instance's public URL is `https://`.
 - Weak passwords, open registration on a public instance, and third-party OIDC providers are your configuration choices.
 
 No telemetry is sent from your instance, so we cannot see your deployments; fixes reach you only through new releases.

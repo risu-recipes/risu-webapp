@@ -1,31 +1,41 @@
 import type { FC } from "react";
-import { Button, Dropdown } from "@heroui/react";
-import { MoreVertical } from "lucide-react";
+import { Button, Card, ListBox } from "@heroui/react";
+import { MoreVertical, Pencil, Trash2 } from "lucide-react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { ResponsiveDialog } from "../../../components/responsiveDialog/responsiveDialog";
+import { SettingsRow } from "../../../components/settingsRow/settingsRow";
 
 interface CollectionMenuProps {
+  /** Title of the sheet */
+  name: string;
   onEdit: () => void;
   onDelete: () => void;
 }
 
-/** The ⋮ next to the owner's collection title. */
-export const CollectionMenu: FC<CollectionMenuProps> = ({ onEdit, onDelete }) => {
+/** The ⋮ next to the owner's collection title; it opens a sheet like the recipe page's. */
+export const CollectionMenu: FC<CollectionMenuProps> = ({ name, onEdit, onDelete }) => {
   const { t } = useTranslation("community");
+  const [isOpen, setIsOpen] = useState(false);
+  const choose = (action: () => void) => () => {
+    setIsOpen(false);
+    action();
+  };
   return (
-    <Dropdown>
-      <Button isIconOnly variant="secondary" aria-label={t("collection.options")}>
+    <>
+      <Button isIconOnly variant="secondary" aria-label={t("collection.options")} onPress={() => setIsOpen(true)}>
         <MoreVertical />
       </Button>
-      <Dropdown.Popover>
-        <Dropdown.Menu aria-label={t("collection.options")}>
-          <Dropdown.Item id="edit" textValue={t("collection.edit")} onAction={onEdit}>
-            {t("collection.edit")}
-          </Dropdown.Item>
-          <Dropdown.Item id="delete" textValue={t("collection.delete")} variant="danger" onAction={onDelete}>
-            {t("collection.delete")}
-          </Dropdown.Item>
-        </Dropdown.Menu>
-      </Dropdown.Popover>
-    </Dropdown>
+      <ResponsiveDialog isOpen={isOpen} onOpenChange={setIsOpen} title={name}>
+        <ResponsiveDialog.Body>
+          <Card className="list-card">
+            <ListBox aria-label={t("collection.options")}>
+              <SettingsRow id="edit" icon={<Pencil />} title={t("collection.edit")} onPress={choose(onEdit)} />
+              <SettingsRow id="delete" variant="danger" icon={<Trash2 />} title={t("collection.delete")} onPress={choose(onDelete)} />
+            </ListBox>
+          </Card>
+        </ResponsiveDialog.Body>
+      </ResponsiveDialog>
+    </>
   );
 };

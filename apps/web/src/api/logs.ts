@@ -1,5 +1,5 @@
-import type { Page } from "@risu/shared/admin";
 import type { LogDownloadFormat, LogEntry, LogFilter } from "@risu/shared/log";
+import type { Page } from "@risu/shared/page";
 import { request } from "./client";
 import { downloadFile } from "./download";
 

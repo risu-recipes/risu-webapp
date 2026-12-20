@@ -1,8 +1,8 @@
 import type { RecipeStub } from "@risu/shared/recipe";
 import type { RecipeOverview } from "../models/recipe";
 import { useCallback, useMemo } from "react";
+import { listAllDiscover } from "../api/discover";
 import { listLibrary } from "../api/library";
-import { listAllRecipes } from "../api/recipes";
 import { useAuth } from "../contexts/authContext";
 import { useLive } from "../contexts/liveContext";
 import { withCategories } from "../utils/recipeUtils/recipeCategories";
@@ -27,7 +27,7 @@ export function useLibrary() {
   const userId = user?.id;
   const load = useCallback(() => {
     if (isAuthLoading) return waitForAuth();
-    return userId ? listLibrary() : listAllRecipes(["public"]).then((recipes) => ({ recipes, stubs: NO_STUBS }));
+    return userId ? listLibrary() : listAllDiscover().then((recipes) => ({ recipes, stubs: NO_STUBS }));
   }, [isAuthLoading, userId]);
   const { data, error, isLoading, retry } = useAsync(load, version);
   const recipes = useMemo<RecipeOverview[]>(() => (data?.recipes ?? []).map(withCategories(categories)), [data, categories]);

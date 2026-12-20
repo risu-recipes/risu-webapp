@@ -1,4 +1,4 @@
-import type { Page } from "@risu/shared/admin";
+import type { Page } from "@risu/shared/page";
 import type { AdminReportDetail, AdminReportEntry, AdminReportGroup, ReportActionInput, ReportStatusFilter } from "@risu/shared/report";
 import type { AppContext } from "../../context";
 import type { ReportRow } from "../../db/schema";

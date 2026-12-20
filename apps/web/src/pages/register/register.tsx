@@ -1,11 +1,11 @@
 import type { FC } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router";
-import { AuthNotice } from "../../components/authNotice/authNotice";
 import { AuthPage } from "../../components/authPage/authPage";
 import { ErrorState } from "../../components/errorState/errorState";
 import { LinkExpired } from "../../components/linkExpired/linkExpired";
 import { PageLoading } from "../../components/loading/pageLoading";
+import { Notice } from "../../components/notice/notice";
 import { OrDivider } from "../../components/orDivider/orDivider";
 import { ProviderButtons } from "../../components/providerButtons/providerButtons";
 import { useInstance } from "../../hooks/useInstance";
@@ -49,7 +49,7 @@ export const Register: FC = () => {
         </p>
       )}
     >
-      {signIn.error && <AuthNotice status="danger">{signIn.error}</AuthNotice>}
+      {signIn.error && <Notice status="danger">{signIn.error}</Notice>}
       {/* The invite page leads with the form (it is for this person); open registration offers the providers first */}
       {isInvite ? form : providers}
       {form && providers && <OrDivider />}

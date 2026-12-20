@@ -1,4 +1,4 @@
-import type { Page } from "./admin";
+import type { Page } from "./page";
 import type { RecipeSummary } from "./recipe";
 import type { UnitSystem } from "./units";
 import { z } from "zod";

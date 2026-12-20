@@ -1,5 +1,5 @@
-import type { Page } from "@risu/shared/admin";
 import type { LiveEvent } from "@risu/shared/live";
+import type { Page } from "@risu/shared/page";
 import type { Recipe, RecipeStub, RecipeSummary, SavedRecipe } from "@risu/shared/recipe";
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";

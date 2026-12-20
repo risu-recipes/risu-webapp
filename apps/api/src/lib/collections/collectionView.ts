@@ -4,9 +4,10 @@ import type { AppContext } from "../../context";
 import type { CollectionRow, RecipeRow, SavedCollectionRow } from "../../db/schema";
 import type { Viewer } from "../recipes/permissions";
 import { and, asc, eq, exists, inArray, or } from "drizzle-orm";
-import { collectionRecipes, collections, householdMembers, recipes, savedCollections, user as userTable } from "../../db/schema";
+import { collectionRecipes, collections, recipes, savedCollections, user as userTable } from "../../db/schema";
 import { deletedUserId } from "../auth/deletedUser";
 import { notBannedNow } from "../auth/permissions";
+import { memberIdsQuery } from "../households/memberIds";
 import { householdIdOf, readerFor } from "../recipes/permissions";
 import { imageInfoFor } from "../recipes/recipeImages";
 import { summariesFor } from "../recipes/recipes";
@@ -54,7 +55,7 @@ export function hasOpenEntry(db: Db, viewer: Viewer): SQL {
     open.push(eq(recipes.ownerId, viewer.id));
     const household = householdIdOf(db, viewer.id);
     if (household) {
-      const members = db.select({ id: householdMembers.userId }).from(householdMembers).where(eq(householdMembers.householdId, household));
+      const members = memberIdsQuery(db, household);
       open.push(and(eq(recipes.visibility, "household"), inArray(recipes.ownerId, members)));
     }
   }

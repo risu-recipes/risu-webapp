@@ -21,15 +21,15 @@ describe("formatCookedDate", () => {
   });
 
   it("leaves out this year", () => {
-    expect(formatCookedDate("2026-11-24T12:00:00Z", now)).toBe("24 Nov");
+    expect(formatCookedDate(new Date(2026, 10, 24, 12).toISOString(), now)).toBe("24 Nov");
   });
 
   it("adds the year of an earlier one", () => {
-    expect(formatCookedDate("2025-11-24T12:00:00Z", now)).toBe("24 Nov 2025");
+    expect(formatCookedDate(new Date(2025, 10, 24, 12).toISOString(), now)).toBe("24 Nov 2025");
   });
 
   it("follows the app language", async () => {
     await i18n.changeLanguage("de");
-    expect(formatCookedDate("2026-11-24T12:00:00Z", now)).toBe("24. Nov.");
+    expect(formatCookedDate(new Date(2026, 10, 24, 12).toISOString(), now)).toBe("24. Nov.");
   });
 });

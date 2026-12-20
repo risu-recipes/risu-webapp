@@ -1,4 +1,4 @@
-import type { Page } from "@risu/shared/admin";
+import type { Page } from "@risu/shared/page";
 import type { Recipe, RecipeInput, RecipeListQuery, RecipeSummary } from "@risu/shared/recipe";
 import type { SQL } from "drizzle-orm";
 import type { AppContext } from "../../context";
@@ -8,9 +8,10 @@ import type { RecipeImageInfo } from "./recipeImages";
 import type { RecipeLinks } from "./recipeLinks";
 import { userTopic } from "@risu/shared/live";
 import { and, asc, count, desc, eq, inArray, ne, or, sql } from "drizzle-orm";
-import { cookedEvents, householdMembers, recipeCategories, recipeRatings, recipes, userRecipeLabels, user as userTable } from "../../db/schema";
+import { cookedEvents, recipeCategories, recipeRatings, recipes, userRecipeLabels, user as userTable } from "../../db/schema";
 import { deletedUserId } from "../auth/deletedUser";
 import { notBannedNow } from "../auth/permissions";
+import { memberIdsQuery } from "../households/memberIds";
 import { CodedHttpException } from "../http/errors";
 import { readSettings } from "../instance/settings";
 import { closeReportsOfRecipe } from "../reports/reports";
@@ -142,7 +143,7 @@ function orderingFor(db: Ctx["db"], viewer: Viewer, query: RecipeListQuery) {
 /** The user ids of the viewer's household (the viewer included) as a subquery; null without a household */
 export function householdMembersOf(db: Ctx["db"], userId: string) {
   const household = householdIdOf(db, userId);
-  return household ? db.select({ id: householdMembers.userId }).from(householdMembers).where(eq(householdMembers.householdId, household)) : null;
+  return household ? memberIdsQuery(db, household) : null;
 }
 
 /**

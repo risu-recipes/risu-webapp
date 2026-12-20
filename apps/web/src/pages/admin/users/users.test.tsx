@@ -45,7 +45,7 @@ const user = (overrides: Partial<AdminUser>): AdminUser => ({
   banned: false,
   banReason: null,
   banExpires: null,
-  createdAt: "2026-03-03T12:00:00.000Z",
+  createdAt: new Date(2026, 2, 3, 12).toISOString(),
   recipeCount: 31,
   ...overrides,
 });
@@ -68,7 +68,7 @@ describe("users", () => {
       page([
         user({ id: "admin-1", name: "Ada", email: "ada@example.com", role: "admin" }),
         user({}),
-        user({ id: "u2", name: "Mia", email: "mia@example.com", banned: true, banExpires: "2027-01-12T12:00:00.000Z", banReason: "spam" }),
+        user({ id: "u2", name: "Mia", email: "mia@example.com", banned: true, banExpires: new Date(2027, 0, 12, 12).toISOString(), banReason: "spam" }),
       ])
     );
     for (const mock of [mocks.setUserRole, mocks.banUser, mocks.unbanUser, mocks.deleteUser, mocks.logOutUserEverywhere]) mock.mockResolvedValue({});
@@ -130,7 +130,7 @@ describe("users", () => {
 
   it("mails the reset link when email is set up and only says it was sent", async () => {
     mocks.emailEnabled = true;
-    mocks.createResetLink.mockResolvedValue({ link: null, expiresAt: "2027-01-01T12:00:00.000Z" });
+    mocks.createResetLink.mockResolvedValue({ link: null, expiresAt: new Date(2027, 0, 1, 12).toISOString() });
     renderUsers();
     fireEvent.click(await screen.findByRole("option", { name: /Leo/ }));
     expect(screen.getByText("Mails Leo a link to choose a new password.")).toBeTruthy();
@@ -181,7 +181,7 @@ describe("users", () => {
   });
 
   it("creates a reset link to copy", async () => {
-    mocks.createResetLink.mockResolvedValue({ link: "http://localhost/reset-password/abc", expiresAt: "2027-01-01T12:00:00.000Z" });
+    mocks.createResetLink.mockResolvedValue({ link: "http://localhost/reset-password/abc", expiresAt: new Date(2027, 0, 1, 12).toISOString() });
     renderUsers();
     fireEvent.click(await screen.findByRole("option", { name: /Leo/ }));
     expect(screen.queryByRole("button", { name: "Mark email as confirmed" })).toBeNull();

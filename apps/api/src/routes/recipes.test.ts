@@ -7,6 +7,9 @@ import { deleteAccount } from "../lib/auth/accounts";
 import { updateSettings } from "../lib/instance/settings";
 import { createTestUser, jsonOf, request } from "../test/authHelpers";
 import { createTestContext } from "../test/createTestContext";
+import { restoreClock, tick } from "../test/timing";
+
+afterEach(restoreClock);
 
 let test: ReturnType<typeof createTestContext>;
 let app: ReturnType<typeof createApp>;
@@ -176,7 +179,7 @@ describe("recipes as a user", () => {
   it("keeps the owner and creation time when updating, whatever the body says", async () => {
     const { alice, bob } = await setup();
     const before = await jsonOf(await get((await create(alice)).id, alice));
-    await Bun.sleep(5);
+    tick();
     const after = await jsonOf(await put(before.id, alice, body({ ownerId: bob.id, owner: { id: bob.id }, createdAt: "2000-01-01T00:00:00.000Z" })));
     expect(after.owner.id).toBe(alice.id);
     expect(after.createdAt).toBe(before.createdAt);
@@ -379,9 +382,9 @@ describe("GET /api/v1/recipes", () => {
   it("sorts by newest, title and total time", async () => {
     const { alice } = await setup();
     const slow = await create(alice, { title: "banana", prepTime: 600, cookingTime: 3000 });
-    await Bun.sleep(5);
+    tick();
     const quick = await create(alice, { title: "Cherry", prepTime: 60 });
-    await Bun.sleep(5);
+    tick();
     const middle = await create(alice, { title: "apple", cookingTime: 900 });
     const order = async (sort: string) => (await jsonOf(await list(alice, `?sort=${sort}`))).items.map((item: { id: string }) => item.id);
     expect(await order("newest")).toEqual([middle.id, quick.id, slow.id]);

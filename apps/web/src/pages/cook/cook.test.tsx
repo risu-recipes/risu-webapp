@@ -99,7 +99,7 @@ describe("cook mode", () => {
   });
 
   it("ends with the done screen after the last step and logs it with Cooked it", async () => {
-    mocks.events = [{ id: "e1", cookedAt: "2025-11-24T18:00:00Z" }];
+    mocks.events = [{ id: "e1", cookedAt: new Date(2025, 10, 24, 12).toISOString() }];
     renderCook();
     await next();
     await next();

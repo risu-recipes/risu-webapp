@@ -30,6 +30,7 @@ Every setting the server reads, with its environment variable and default.
 | `server.web_dir` | `RISU_SERVER_WEB_DIR` | empty | Folder with the built web app. When set, the server serves it (with `index.html` for app routes); the Docker image sets it to `/app/web`. Leave empty in development, where Vite serves the web app |
 | `server.trusted_proxies` | `RISU_SERVER_TRUSTED_PROXIES` | empty | IPs or CIDR ranges (IPv4 and IPv6) of reverse proxies whose `X-Forwarded-For` is trusted. Needed for correct rate limiting behind a proxy: the header is only believed when the direct connection comes from one of these, so list the addresses of your proxy, not a broad range that also covers clients. Without it the connection's own address is used, and the first request that comes with `X-Forwarded-For` logs a warning |
 | `server.timezone` | `TZ` | `UTC` | Time zone for dates, as an IANA name such as `Europe/Berlin` (standard Docker variable). A `TZ` that is not an IANA name, such as the POSIX rule `UTC0`, is ignored with a warning in the log, and the value from `config.yaml` or `UTC` is used |
+| `server.max_live_connections` | `RISU_SERVER_MAX_LIVE_CONNECTIONS` | `1000` | The most open live update streams (`/api/v1/live`) the server holds, all users together (1 to 100000). One user can have 20 open at a time whatever this says: a 21st ends their oldest. Over the limit a new stream gets `503` and the app retries |
 | `server.log_level` | `RISU_SERVER_LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error`. Entries below the level are neither printed nor kept for the admin logs page. `debug` adds one line per request (method, route pattern, status, duration), except the health check and the logs page refreshing itself |
 | `server.log_format` | `RISU_SERVER_LOG_FORMAT` | `text` | `text` prints one readable line per entry (`2026-12-18T09:30:00.000Z INFO  auth Signed in userId=… username=ann`); `json` prints one JSON object per line for log collectors |
 | `server.log_keep_days` | `RISU_SERVER_LOG_KEEP_DAYS` | `14` | How many days of log entries the database keeps for the admin logs page (1 to 365) |
@@ -103,6 +104,22 @@ and deleting the account, from any client address) pause password checks for tha
 code `PASSWORD_LOCKED`, even with the right password). A password reset (or `reset-admin`) lifts it. It protects accounts
 against guessing rather than the server against load, so turning the rate limits off (for example behind a proxy
 that limits on its own) does not open accounts to unlimited guesses.
+
+**Lockout and sign-up notes.** The lockout is per email address, not per client address, so someone who knows an address can
+keep it locked by typing wrong passwords; the owner gets out with a password reset link, which lifts the lock. Sign-up
+answers differently for an email that already has an account (`422`) than for a new one, so a person who can sign up can
+find out which addresses are registered, at most 5 tries per minute per address. Both are accepted trade-offs: closing the
+second needs email verification (SMTP), and per-address counting would make guessing from many addresses easier.
+
+### Security headers
+
+The web app is served with a Content-Security-Policy: scripts only from the app itself plus the small inline theme script of
+`index.html` (allowed by its hash, computed when the server starts), requests only to the app's own origin, pictures and
+fonts from the app itself (and `data:` or `blob:` pictures, and ingredient pictures from `www.themealdb.com`), no plugins, no framing, `base-uri` and `form-action` limited to
+the app. Inline styles stay allowed because the UI library sets them at run time. `Strict-Transport-Security` (one year)
+is sent on every answer only when `server.public_url` is `https://` or the request itself came in over https, never on a
+plain-http instance, so a home server on `http://` is not locked out of its address. If you put the app behind another
+proxy that adds its own policy, the browser applies both and the stricter one wins.
 
 ### OIDC providers (list)
 

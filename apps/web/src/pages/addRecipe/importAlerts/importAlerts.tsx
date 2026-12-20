@@ -1,6 +1,6 @@
 import type { FC } from "react";
 import type { RecipeCategory, RecipeDraft } from "../../../models/recipe";
-import { Alert } from "@heroui/react";
+import { Notice } from "../../../components/notice/notice";
 import { getAllIngredients, getStepCount } from "../../../utils/recipeUtils/recipeHelpers";
 import {
   buildImportSummary,
@@ -27,28 +27,8 @@ export const ImportAlerts: FC<ImportAlertsProps> = ({
 
   return (
     <>
-      <Alert status="success">
-        <Alert.Indicator />
-        <Alert.Content>
-          <Alert.Description>
-            {buildImportSummary(
-              getAllIngredients(imported).length,
-              getStepCount(imported),
-              matched
-            )}
-          </Alert.Description>
-        </Alert.Content>
-      </Alert>
-      {missingAmounts.length > 0 && (
-        <Alert status="warning">
-          <Alert.Indicator />
-          <Alert.Content>
-            <Alert.Description>
-              {buildMissingAmountWarning(missingAmounts.map((i) => i.name))}
-            </Alert.Description>
-          </Alert.Content>
-        </Alert>
-      )}
+      <Notice status="success">{buildImportSummary(getAllIngredients(imported).length, getStepCount(imported), matched)}</Notice>
+      {missingAmounts.length > 0 && <Notice status="warning">{buildMissingAmountWarning(missingAmounts.map((i) => i.name))}</Notice>}
     </>
   );
 };

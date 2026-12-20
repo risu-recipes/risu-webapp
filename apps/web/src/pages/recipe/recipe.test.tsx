@@ -44,8 +44,8 @@ vi.mock("../../hooks/useLabels", () => ({
 vi.mock("../../hooks/useCooked", () => ({
   useCooked: () => ({
     events: [
-      { id: "e1", cookedAt: "2025-11-24T18:00:00Z" },
-      { id: "e2", cookedAt: "2025-12-01T18:00:00Z" },
+      { id: "e1", cookedAt: new Date(2025, 10, 24, 12).toISOString() },
+      { id: "e2", cookedAt: new Date(2025, 11, 1, 12).toISOString() },
     ],
     cookedNow: vi.fn(),
   }),

@@ -32,7 +32,7 @@ afterEach(() => {
 type TestUser = Awaited<ReturnType<typeof createTestUser>>;
 
 const call = (user: TestUser | undefined, path: string, method = "GET", body?: unknown) => request(app, `/api/v1${path}`, { method, body, cookie: user?.cookie });
-const flushMail = () => Bun.sleep(10);
+const flushMail = () => test.mail.settled();
 
 async function people() {
   // The first account of a fresh instance is the admin

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { admin } from "./support/accounts";
-import { adminApi, createUser, newApi } from "./support/api";
+import { adminApi, createRecipe, createUser, newApi, signedInApi } from "./support/api";
 import { signInThroughUi } from "./support/ui";
 
 const user = { name: "Ben", email: "ben@example.com", password: "tomato-soup-2027" };
@@ -45,4 +45,94 @@ test("an admin suspends a user, who cannot sign in, and lifts it again", async (
     await expect(page.getByText(/This is your own account/)).toBeVisible();
     await expect(page.getByRole("button", { name: /Suspend/ })).toHaveCount(0);
   });
+});
+
+test("an admin makes a user an admin and back, and the access follows the role", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "mobile", "The accounts are made by the first project");
+
+  const rae = { name: "Rae", email: "rae@example.com", password: "tomato-soup-2027" };
+  const api = await adminApi();
+  await createUser(api, rae);
+  // The admin area answers 403 to a user and 200 to an admin; a new sign-in reads the role fresh
+  const adminAreaStatus = async () => {
+    const own = await signedInApi(rae.email, rae.password);
+    const status = (await own.get("/api/v1/admin/users")).status();
+    await own.dispose();
+    return status;
+  };
+  expect(await adminAreaStatus()).toBe(403);
+
+  await signInThroughUi(page, admin.email, admin.password);
+  await page.goto("/admin/users");
+  await page.getByRole("searchbox", { name: "Search by name, username or email" }).fill("rae@");
+  await page.getByRole("option", { name: /Rae/ }).click();
+  const role = page.getByRole("radiogroup", { name: "Role" });
+
+  await test.step("making the user an admin gives the access", async () => {
+    await expect(role.getByRole("radio", { name: "User" })).toBeChecked();
+    await role.getByRole("radio", { name: "Admin" }).click();
+    await expect(page.getByText("Role changed")).toBeVisible();
+    await expect(role.getByRole("radio", { name: "Admin" })).toBeChecked();
+    expect(await adminAreaStatus()).toBe(200);
+  });
+
+  await test.step("the list shows the new role after a reload", async () => {
+    await page.reload();
+    await page.getByRole("searchbox", { name: "Search by name, username or email" }).fill("rae@");
+    await expect(page.getByRole("option", { name: /Rae/ })).toContainText("Admin");
+  });
+
+  await test.step("making the user a user again takes the access away", async () => {
+    await page.getByRole("option", { name: /Rae/ }).click();
+    await role.getByRole("radio", { name: "User" }).click();
+    await expect(role.getByRole("radio", { name: "User" })).toBeChecked();
+    await expect.poll(adminAreaStatus).toBe(403);
+  });
+  await api.dispose();
+});
+
+test("an admin deletes a user: the account is gone, the private recipe with it and the public one stays as a deleted user's", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "mobile", "The accounts are made by the first project");
+
+  const sam = { name: "Sam", email: "sam@example.com", password: "tomato-soup-2027" };
+  const api = await adminApi();
+  await createUser(api, sam);
+  const own = await signedInApi(sam.email, sam.password);
+  const privateId = await createRecipe(own, { title: "Sam private stew" });
+  const publicId = await createRecipe(own, { title: "Sam public stew", visibility: "public" });
+  await own.dispose();
+
+  await signInThroughUi(page, admin.email, admin.password);
+  await page.goto("/admin/users");
+  await page.getByRole("searchbox", { name: "Search by name, username or email" }).fill("sam@");
+  await page.getByRole("option", { name: /Sam/ }).click();
+
+  await test.step("the delete button waits for the typed email address", async () => {
+    await page.getByRole("button", { name: "Delete Sam" }).click();
+    const dialog = page.getByRole("alertdialog", { name: "Delete Sam?" });
+    const confirm = dialog.getByRole("button", { name: "Delete", exact: true });
+    await expect(confirm).toBeDisabled();
+    await dialog.getByRole("textbox").fill("sam@example");
+    await expect(confirm).toBeDisabled();
+    await dialog.getByRole("textbox").fill(sam.email);
+    await confirm.click();
+    await expect(page.getByText("Account deleted")).toBeVisible();
+  });
+
+  await test.step("the account cannot sign in and is gone from the list", async () => {
+    const visitor = await newApi();
+    const response = await visitor.post("/api/auth/sign-in/email", { data: { email: sam.email, password: sam.password } });
+    await visitor.dispose();
+    expect(response.ok()).toBe(false);
+    await page.getByRole("searchbox", { name: "Search by name, username or email" }).fill("sam@");
+    await expect(page.getByText("No users found")).toBeVisible();
+  });
+
+  await test.step("the private recipe is deleted and the public one stays with a deleted user", async () => {
+    expect((await api.get(`/api/v1/recipes/${privateId}`)).status()).toBe(404);
+    const kept = await api.get(`/api/v1/recipes/${publicId}`);
+    expect(kept.status()).toBe(200);
+    expect((await kept.json()).owner.displayName).toBe("Deleted user");
+  });
+  await api.dispose();
 });

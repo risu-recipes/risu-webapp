@@ -31,6 +31,13 @@ const common: Translation<typeof en> = {
     addRecipe: "Rezept hinzufügen",
     skipToContent: "Zum Inhalt springen",
   },
+  createdLink: {
+    warning: "Du siehst diesen Link nicht wieder. Kopiere ihn jetzt.",
+    copy: "Kopieren",
+    copied: "Link kopiert",
+    copyFailed: "Der Link konnte nicht kopiert werden",
+    close: "Schließen",
+  },
   deleteDialog: {
     description: "Möchtest du das wirklich löschen?",
     confirmLabel: "Bestätigung",

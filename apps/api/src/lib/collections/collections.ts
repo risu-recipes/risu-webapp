@@ -6,8 +6,9 @@ import type { Viewer } from "../recipes/permissions";
 import { maxCollectionRecipes } from "@risu/shared/collection";
 import { householdTopic, userTopic } from "@risu/shared/live";
 import { and, count, desc, eq, inArray, max, ne, or, sql } from "drizzle-orm";
-import { collectionRecipes, collections, householdMembers, user as userTable } from "../../db/schema";
+import { collectionRecipes, collections, user as userTable } from "../../db/schema";
 import { notBannedNow } from "../auth/permissions";
+import { memberIdsQuery } from "../households/memberIds";
 import { CodedHttpException } from "../http/errors";
 import { readSettings } from "../instance/settings";
 import { householdIdOf } from "../recipes/permissions";
@@ -144,7 +145,7 @@ function householdCollections(ctx: Ctx, viewer: { id: string }): CollectionSumma
   if (!household) {
     return [];
   }
-  const members = ctx.db.select({ id: householdMembers.userId }).from(householdMembers).where(eq(householdMembers.householdId, household));
+  const members = memberIdsQuery(ctx.db, household);
   return ctx.db
     .select()
     .from(collections)

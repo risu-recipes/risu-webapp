@@ -1,5 +1,5 @@
 import type { AdminInvite, CreatedInvite } from "@risu/shared/admin";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Invites } from "./invites";
@@ -114,9 +114,21 @@ describe("invites", () => {
     expect(mocks.createInvite).not.toHaveBeenCalled();
   });
 
-  it("revokes an open invite", async () => {
+  it("keeps an open invite when the question is cancelled", async () => {
     renderInvites();
     fireEvent.click(await screen.findByRole("button", { name: "Revoke" }));
+    const dialog = await screen.findByRole("alertdialog", { name: "Revoke this invite?" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(mocks.revokeInvite).not.toHaveBeenCalled();
+  });
+
+  it("revokes an open invite after asking", async () => {
+    renderInvites();
+    fireEvent.click(await screen.findByRole("button", { name: "Revoke" }));
+    const dialog = await screen.findByRole("alertdialog", { name: "Revoke this invite?" });
+    expect(mocks.revokeInvite).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Revoke" }));
     await waitFor(() => expect(mocks.revokeInvite).toHaveBeenCalledWith("i1"));
   });
 

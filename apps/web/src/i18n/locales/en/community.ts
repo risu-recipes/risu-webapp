@@ -26,7 +26,7 @@ const community = {
     empty: {
       none: {
         title: "Nothing to discover yet",
-        description: "Public recipes of everyone on this server, and the household recipes of your household, show up here.",
+        description: "Public recipes of other people on this server, and the household recipes of the others in your household, show up here.",
       },
       search: {
         title: "No recipes match \"{{search}}\"",

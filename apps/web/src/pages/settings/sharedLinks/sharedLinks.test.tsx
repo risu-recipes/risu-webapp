@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SharedLinks } from "./sharedLinks";
@@ -45,6 +45,9 @@ describe("shared links", () => {
     mocks.revokeShareLink.mockResolvedValue(undefined);
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "Revoke the link of Banana bread" }));
+    const dialog = await screen.findByRole("alertdialog", { name: "Revoke the link of Banana bread?" });
+    expect(mocks.revokeShareLink).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Revoke" }));
     await waitFor(() => expect(mocks.revokeShareLink).toHaveBeenCalledWith("r-b", "b"));
     await waitFor(() => expect(mocks.listMyShareLinks).toHaveBeenCalledTimes(2));
   });

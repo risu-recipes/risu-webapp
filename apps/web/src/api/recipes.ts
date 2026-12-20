@@ -1,4 +1,4 @@
-import type { Page } from "@risu/shared/admin";
+import type { Page } from "@risu/shared/page";
 import type { Recipe, RecipeInput, RecipeListQuery, RecipeSummary } from "@risu/shared/recipe";
 import { maxRecipePageSize } from "@risu/shared/recipe";
 import { request } from "./client";

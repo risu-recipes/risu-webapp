@@ -6,7 +6,7 @@ import { useLibrary } from "./useLibrary";
 const mocks = vi.hoisted(() => ({
   useAuth: vi.fn(),
   listLibrary: vi.fn(),
-  listAllRecipes: vi.fn(),
+  listAllDiscover: vi.fn(),
   live: { recipes: 0, membership: 0 },
 }));
 
@@ -14,7 +14,7 @@ vi.mock("../contexts/authContext", () => ({ useAuth: mocks.useAuth }));
 vi.mock("../contexts/liveContext", () => ({ useLive: () => mocks.live }));
 vi.mock("./useCategories", () => ({ useCategories: () => [dinner] }));
 vi.mock("../api/library", () => ({ listLibrary: mocks.listLibrary }));
-vi.mock("../api/recipes", () => ({ listAllRecipes: mocks.listAllRecipes }));
+vi.mock("../api/discover", () => ({ listAllDiscover: mocks.listAllDiscover }));
 
 const dinner = makeCategory({ id: "c1", name: "Dinner" });
 const summary = makeOverview({ id: "r1", categoryIds: ["c1"], categories: [] });
@@ -30,7 +30,7 @@ describe("useLibrary", () => {
     mocks.live.membership = 0;
     mocks.useAuth.mockReturnValue(auth("u1"));
     mocks.listLibrary.mockResolvedValue({ recipes: [summary], stubs: [stub] });
-    mocks.listAllRecipes.mockResolvedValue([summary]);
+    mocks.listAllDiscover.mockResolvedValue([summary]);
   });
 
   it("loads the own and saved recipes of a user, with their categories, and the stubs apart", async () => {
@@ -39,14 +39,14 @@ describe("useLibrary", () => {
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(result.current.recipes).toEqual([{ ...summary, categories: [dinner] }]);
     expect(result.current.stubs).toEqual([stub]);
-    expect(mocks.listAllRecipes).not.toHaveBeenCalled();
+    expect(mocks.listAllDiscover).not.toHaveBeenCalled();
   });
 
   it("loads the public recipes for a visitor, without stubs", async () => {
     mocks.useAuth.mockReturnValue(auth());
     const { result } = renderHook(() => useLibrary());
     await waitFor(() => expect(result.current.isLoading).toBe(false));
-    expect(mocks.listAllRecipes).toHaveBeenCalledWith(["public"]);
+    expect(mocks.listAllDiscover).toHaveBeenCalledTimes(1);
     expect(result.current.stubs).toEqual([]);
   });
 
@@ -56,7 +56,7 @@ describe("useLibrary", () => {
     await new Promise((resolve) => setTimeout(resolve, 10));
     expect(result.current.isLoading).toBe(true);
     expect(mocks.listLibrary).not.toHaveBeenCalled();
-    expect(mocks.listAllRecipes).not.toHaveBeenCalled();
+    expect(mocks.listAllDiscover).not.toHaveBeenCalled();
   });
 
   it("reloads when something changed on another device", async () => {

@@ -1,4 +1,4 @@
-import type { Page } from "./admin";
+import type { Page } from "./page";
 import type { RecipeMeta, RecipeOwner, RecipeSummary } from "./recipe";
 import { z } from "zod";
 

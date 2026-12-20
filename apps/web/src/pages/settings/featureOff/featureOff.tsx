@@ -12,11 +12,7 @@ interface FeatureOffProps {
 export const FeatureOff: FC<FeatureOffProps> = ({ title, text }) => {
   const { t } = useTranslation("integrations");
   return (
-    <SubPage title={title} backTo="/settings">
-      <section className="flex flex-col gap-1 opacity-60" aria-disabled="true">
-        <h2 className="section-title">{title}</h2>
-        <p className="hint">{text}</p>
-      </section>
+    <SubPage title={title} backTo="/settings" intro={text}>
       <Card>
         <p className="hint">{t("turnedOff")}</p>
       </Card>

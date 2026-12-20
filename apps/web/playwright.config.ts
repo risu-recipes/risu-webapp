@@ -11,10 +11,11 @@ export default defineConfig({
   testDir: "./e2e",
   timeout: 30_000,
   retries: process.env.CI ? 1 : 0,
-  // Both projects share one server and its data; the flow spec sets the instance up once
+  // Both projects share one server and its data; the setup project sets the instance up once, before them
   fullyParallel: false,
   workers: 1,
-  reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
+  // A test that passes on a retry is listed by the flaky reporter, since the summary alone would only count it
+  reporter: process.env.CI ? [["list"], ["html", { open: "never" }], ["./e2e/support/flakyReporter.ts"]] : "list",
   globalSetup: "./e2e/global-setup.ts",
   use: {
     baseURL: E2E_BASE_URL,
@@ -22,9 +23,11 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
   projects: [
+    // Creates the administrator of the fresh instance; every other project waits for it, so a spec also runs alone
+    { name: "setup", testMatch: /.*\.setup\.ts/, use: { ...devices["Pixel 7"], launchOptions } },
     // The app is phone-first
-    { name: "mobile", use: { ...devices["Pixel 7"], launchOptions } },
-    { name: "desktop", use: { ...devices["Desktop Chrome"], launchOptions } },
+    { name: "mobile", testIgnore: /.*\.setup\.ts/, dependencies: ["setup"], use: { ...devices["Pixel 7"], launchOptions } },
+    { name: "desktop", testIgnore: /.*\.setup\.ts/, dependencies: ["setup"], use: { ...devices["Desktop Chrome"], launchOptions } },
   ],
   // The real API serving the built web app, as in the Docker image
   webServer: {

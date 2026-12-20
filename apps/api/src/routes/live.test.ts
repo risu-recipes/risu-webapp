@@ -166,6 +166,16 @@ describe("GET /api/v1/live", () => {
     expect((await app.request("/api/v1/live")).status).toBe(400);
   });
 
+  it("answers 503 when the server holds as many connections as it may", async () => {
+    const { app } = appWith();
+    const full = createApp({ ...test.ctx, live: createLive({ heartbeatMs: 20 }, undefined, { total: 1 }) });
+    const first = new AbortController();
+    expect((await full.request("/api/v1/live", { signal: first.signal })).status).toBe(200);
+    expect((await full.request("/api/v1/live")).status).toBe(503);
+    first.abort();
+    expect((await app.request("/api/v1/live")).status).toBe(200);
+  });
+
   it("hands the viewer that loadSession found to the resolver", async () => {
     const { cookie, id } = await createTestUser(test.ctx);
     let seen: string | undefined;
@@ -189,6 +199,29 @@ describe("GET /api/v1/live with the app's own topic resolver", () => {
     const response = await app.request("/api/v1/live", { headers: { ...(cookie ? { cookie } : {}), ...headers }, signal: controller.signal });
     return { response, controller };
   }
+
+  it("ends a user's oldest connection when they open more than 20", async () => {
+    const { cookie } = await createTestUser(test.ctx);
+    const app = createApp({ ...test.ctx, live: { ...test.ctx.live, heartbeatMs: 20 } });
+    const controllers: AbortController[] = [];
+    const readers: Array<{ read: () => Promise<{ done: boolean; value?: Uint8Array }> }> = [];
+    for (let i = 0; i < 21; i++) {
+      const controller = new AbortController();
+      controllers.push(controller);
+      const response = await app.request("/api/v1/live", { headers: { cookie }, signal: controller.signal });
+      expect(response.status).toBe(200);
+      readers.push(response.body!.getReader());
+      await readUntil(readers[i]!, "hello");
+    }
+    expect(test.ctx.live.hub.connectionCount).toBe(20);
+    // The first stream was ended by the server
+    let done = false;
+    while (!done) {
+      done = (await readers[0]!.read()).done;
+    }
+    expect(done).toBe(true);
+    controllers.forEach((controller) => controller.abort());
+  });
 
   const connectWithKey = (secret: string) => connect(undefined, { authorization: `Bearer ${secret}` });
 

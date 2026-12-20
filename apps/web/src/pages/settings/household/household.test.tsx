@@ -36,14 +36,14 @@ const member = (userId: string, displayName: string, role: HouseholdMember["role
   displayName,
   avatarUrl: null,
   role,
-  joinedAt: "2026-03-03T12:00:00.000Z",
+  joinedAt: new Date(2026, 2, 3, 12).toISOString(),
 });
 
 const household = (overrides: Partial<Household> = {}): Household => ({
   id: "h1",
   name: "Home",
   timezone: "Europe/Berlin",
-  createdAt: "2026-03-03T12:00:00.000Z",
+  createdAt: new Date(2026, 2, 3, 12).toISOString(),
   role: "manager",
   members: [member("u1", "Jan", "manager"), member("u2", "Anna")],
   ...overrides,
@@ -359,6 +359,9 @@ describe("household page", () => {
       fireEvent.click(await screen.findByRole("button", { name: "Invite member" }));
       const pending = (await screen.findByText("Pending invites")).closest("section") as HTMLElement;
       fireEvent.click(within(pending).getByRole("button", { name: "Revoke" }));
+      const dialog = await screen.findByRole("alertdialog", { name: "Revoke this invite?" });
+      expect(mocks.api.revokeInvite).not.toHaveBeenCalled();
+      fireEvent.click(within(dialog).getByRole("button", { name: "Revoke" }));
       await waitFor(() => expect(mocks.api.revokeInvite).toHaveBeenCalledWith("i9"));
     });
 

@@ -1,8 +1,9 @@
 import type { FC } from "react";
 import type { InviteFilter } from "./useInvites";
-import { Card, ToggleButton, ToggleButtonGroup } from "@heroui/react";
+import { Card } from "@heroui/react";
 import { inviteStatuses } from "@risu/shared/admin";
 import { useTranslation } from "react-i18next";
+import { ChipGroup } from "../../../components/chipGroup/chipGroup";
 import { ErrorState } from "../../../components/errorState/errorState";
 import { RowsLoading } from "../../../components/loading/rowsLoading";
 import { SubPage } from "../../../components/subPage/subPage";
@@ -36,24 +37,15 @@ export const Invites: FC = () => {
 
       <section className="flex flex-col gap-2">
         <p className="section-label px-1">{t("invites.list")}</p>
-        <ToggleButtonGroup
-          isDetached
-          aria-label={t("invites.filterLabel")}
+        <ChipGroup
           selectionMode="single"
-          disallowEmptySelection
-          selectedKeys={[filter]}
-          onSelectionChange={(keys) => {
-            const [next] = [...keys];
-            if (next !== undefined) setFilter(String(next) as InviteFilter);
-          }}
-          className="flex-wrap justify-start"
-        >
-          {FILTERS.map((id) => (
-            <ToggleButton key={id} id={id}>
-              {t(`invites.status.${id}`)}
-            </ToggleButton>
-          ))}
-        </ToggleButtonGroup>
+          layout="scroll"
+          isLabelHidden
+          label={t("invites.filterLabel")}
+          options={FILTERS.map((id) => ({ id, label: t(`invites.status.${id}`) }))}
+          value={filter}
+          onChange={(next) => setFilter(next as InviteFilter)}
+        />
         {!invites ? (
           <RowsLoading lead="small-icon" trailing="chip-and-button" />
         ) : invites.length === 0 ? (
@@ -61,7 +53,7 @@ export const Invites: FC = () => {
         ) : (
           <Card className="list-card">
             {invites.map((invite) => (
-              <InviteRow key={invite.id} invite={invite} isDisabled={isPending} onRevoke={() => void revoke(invite.id)} />
+              <InviteRow key={invite.id} invite={invite} isDisabled={isPending} onRevoke={() => revoke(invite.id)} />
             ))}
           </Card>
         )}

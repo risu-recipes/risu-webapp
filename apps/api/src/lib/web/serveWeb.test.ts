@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -5,7 +6,8 @@ import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { createApp } from "../../app";
 import { createTestContext } from "../../test/createTestContext";
 
-const html = "<!doctype html><title>app</title>";
+const themeScript = "document.documentElement.className = 'dark';";
+const html = `<!doctype html><title>app</title><script>${themeScript}</script><script type="module" src="/assets/app-AbCd1234.js"></script>`;
 let webDir: string;
 let test: ReturnType<typeof createTestContext>;
 
@@ -63,8 +65,41 @@ describe("serving the web app", () => {
       expect(response.status).toBe(200);
       expect(response.headers.get("X-Content-Type-Options")).toBe("nosniff");
       expect(response.headers.get("X-Frame-Options")).toBe("DENY");
-      expect(response.headers.get("Content-Security-Policy")).toBe("frame-ancestors 'none'");
+      expect(response.headers.get("Content-Security-Policy")).toContain("frame-ancestors 'none'");
       expect(response.headers.get("Referrer-Policy")).toBe("strict-origin-when-cross-origin");
+    }
+  });
+
+  it("sends a full Content-Security-Policy with the hash of the inline script", async () => {
+    const hash = createHash("sha256").update(themeScript).digest("base64");
+    const response = await createApp(test.ctx).request("/", { headers: browser });
+    const policy = response.headers.get("Content-Security-Policy")!;
+    const directives = Object.fromEntries(policy.split("; ").map((part) => [part.split(" ")[0], part.split(" ").slice(1)]));
+    expect(directives["default-src"]).toEqual(["'self'"]);
+    expect(directives["script-src"]).toEqual(["'self'", `'sha256-${hash}'`]);
+    expect(policy).not.toContain("unsafe-eval");
+    expect(directives["script-src"]).not.toContain("'unsafe-inline'");
+    expect(directives["connect-src"]).toEqual(["'self'"]);
+    expect(directives["img-src"]).toEqual(["'self'", "data:", "blob:", "https://www.themealdb.com"]);
+    expect(directives["object-src"]).toEqual(["'none'"]);
+    expect(directives["frame-ancestors"]).toEqual(["'none'"]);
+  });
+
+  it("sends HSTS when the public URL is https, and never on plain http", async () => {
+    const secure = await createApp(test.ctx).request("/", { headers: browser });
+    expect(secure.headers.get("Strict-Transport-Security")).toBe("max-age=31536000");
+    const api = await createApp(test.ctx).request("/api/v1/health");
+    expect(api.headers.get("Strict-Transport-Security")).toBe("max-age=31536000");
+
+    const plain = createTestContext({ RISU_SERVER_WEB_DIR: webDir, RISU_SERVER_PUBLIC_URL: "http://192.168.1.5:3000" });
+    try {
+      const app = createApp(plain.ctx);
+      expect((await app.request("http://192.168.1.5:3000/", { headers: browser })).headers.get("Strict-Transport-Security")).toBeNull();
+      expect((await app.request("http://192.168.1.5:3000/api/v1/health")).headers.get("Strict-Transport-Security")).toBeNull();
+      // A request that itself came in over https counts, whatever the public URL says
+      expect((await app.request("https://192.168.1.5:3000/api/v1/health")).headers.get("Strict-Transport-Security")).toBe("max-age=31536000");
+    } finally {
+      plain.cleanup();
     }
   });
 

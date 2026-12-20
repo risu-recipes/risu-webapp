@@ -2,7 +2,7 @@ import type { Collection } from "@risu/shared/collection";
 import type { FC } from "react";
 import type { useCollectionActions } from "../../../hooks/useCollectionActions";
 import type { RecipeCategory } from "../../../models/recipe";
-import { Button } from "@heroui/react";
+import { Button, Card } from "@heroui/react";
 import { Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { SortableList } from "../../../components/sortableList/sortableList";
@@ -30,7 +30,7 @@ const AddRecipesButton: FC<{ onPress: () => void; className?: string }> = ({ onP
   );
 };
 
-const LIST_CLASS = "border-border bg-surface rounded-card divide-border divide-y border";
+const LIST_CLASS = "divide-border divide-y";
 const ROW_CLASS = "flex items-center gap-3 p-3";
 
 /** The recipes of a collection in their order, with the owner's handles and menus. */
@@ -53,44 +53,48 @@ export const CollectionRecipes: FC<CollectionRecipesProps> = ({ collection, cate
         {onAddRecipes && <AddRecipesButton onPress={onAddRecipes} />}
       </div>
       {actions ? (
-        <SortableList
-          as="ul"
-          itemAs="li"
-          className={LIST_CLASS}
-          itemClassName={ROW_CLASS}
-          items={recipes}
-          getId={(recipe) => recipe.id}
-          getName={(recipe) => recipe.title}
-          onReorder={(from, to) => actions.moveTo(recipes[from]!.id, to)}
-          renderItem={(recipe, index, handle) => (
-            <CollectionRecipeRow
-              recipe={recipe}
-              categories={categories}
-              viewerId={viewerId}
-              handle={handle}
-              menu={(
-                <CollectionRowMenu
-                  title={recipe.title}
-                  isFirst={index === 0}
-                  isLast={index === recipes.length - 1}
-                  onMove={(direction) => void actions.move(recipe.id, direction)}
-                  onRemove={() => void actions.remove(recipe.id)}
-                />
-              )}
-            />
-          )}
-          footer={unavailableRecipeIds.map((id) => (
-            <UnavailableEntryRow key={id} isDisabled={actions.isPending} onRemove={() => void actions.remove(id)} />
-          ))}
-        />
+        <Card className="list-card">
+          <SortableList
+            as="ul"
+            itemAs="li"
+            className={LIST_CLASS}
+            itemClassName={ROW_CLASS}
+            items={recipes}
+            getId={(recipe) => recipe.id}
+            getName={(recipe) => recipe.title}
+            onReorder={(from, to) => actions.moveTo(recipes[from]!.id, to)}
+            renderItem={(recipe, index, handle) => (
+              <CollectionRecipeRow
+                recipe={recipe}
+                categories={categories}
+                viewerId={viewerId}
+                handle={handle}
+                menu={(
+                  <CollectionRowMenu
+                    title={recipe.title}
+                    isFirst={index === 0}
+                    isLast={index === recipes.length - 1}
+                    onMove={(direction) => void actions.move(recipe.id, direction)}
+                    onRemove={() => void actions.remove(recipe.id)}
+                  />
+                )}
+              />
+            )}
+            footer={unavailableRecipeIds.map((id) => (
+              <UnavailableEntryRow key={id} isDisabled={actions.isPending} onRemove={() => void actions.remove(id)} />
+            ))}
+          />
+        </Card>
       ) : (
-        <ul className={LIST_CLASS}>
-          {recipes.map((recipe) => (
-            <li key={recipe.id} className={ROW_CLASS}>
-              <CollectionRecipeRow recipe={recipe} categories={categories} viewerId={viewerId} />
-            </li>
-          ))}
-        </ul>
+        <Card className="list-card">
+          <ul className={LIST_CLASS}>
+            {recipes.map((recipe) => (
+              <li key={recipe.id} className={ROW_CLASS}>
+                <CollectionRecipeRow recipe={recipe} categories={categories} viewerId={viewerId} />
+              </li>
+            ))}
+          </ul>
+        </Card>
       )}
     </section>
   );

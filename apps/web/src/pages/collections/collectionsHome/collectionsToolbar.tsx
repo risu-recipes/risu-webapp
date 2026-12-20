@@ -1,7 +1,8 @@
 import type { FC } from "react";
 import type { CollectionsSource } from "../../../utils/collections/collectionList";
-import { SearchField, ToggleButton, ToggleButtonGroup } from "@heroui/react";
+import { SearchField } from "@heroui/react";
 import { useTranslation } from "react-i18next";
+import { ChipGroup } from "../../../components/chipGroup/chipGroup";
 import { COLLECTION_SOURCES } from "../../../utils/collections/collectionList";
 import { DiscoverLink } from "../../discover/discoverLink";
 import { CollectionsChip } from "../collectionsChip";
@@ -30,25 +31,16 @@ export const CollectionsToolbar: FC<CollectionsToolbarProps> = ({ search, onSear
         </SearchField>
         <DiscoverLink />
       </div>
-      <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1">
-        <CollectionsChip isSelected />
-        <ToggleButtonGroup
-          isDetached
-          aria-label={t("collections.filters")}
-          selectionMode="single"
-          disallowEmptySelection
-          className="w-max"
-          selectedKeys={[source]}
-          onSelectionChange={(keys) => {
-            const [id] = [...keys].map(String);
-            if (id) onSourceChange(id as CollectionsSource);
-          }}
-        >
-          {COLLECTION_SOURCES.filter((id) => id !== "household" || hasHousehold || source === "household").map((id) => (
-            <ToggleButton key={id} id={id}>{t(`collections.${id}`)}</ToggleButton>
-          ))}
-        </ToggleButtonGroup>
-      </div>
+      <ChipGroup
+        selectionMode="single"
+        layout="scroll"
+        isLabelHidden
+        label={t("collections.filters")}
+        leading={<CollectionsChip isSelected />}
+        options={COLLECTION_SOURCES.filter((id) => id !== "household" || hasHousehold || source === "household").map((id) => ({ id, label: t(`collections.${id}`) }))}
+        value={source}
+        onChange={(id) => onSourceChange(id as CollectionsSource)}
+      />
     </div>
   );
 };

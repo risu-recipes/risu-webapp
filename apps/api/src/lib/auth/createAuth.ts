@@ -77,6 +77,8 @@ export interface AuthHooks {
   loggedOutEverywhere?: (userId: string) => void;
   /** The password was changed, or reset with a reset link */
   passwordChanged?: (userId: string) => void;
+  /** Tests swap the slow scrypt hash for a cheap one; the app always uses Better Auth's own */
+  passwordHasher?: { hash: (password: string) => Promise<string>; verify: (data: { hash: string; password: string }) => Promise<boolean> };
 }
 
 const sessionUpdateSeconds = 60 * 60;
@@ -105,6 +107,7 @@ export function createAuth(config: Pick<ReturnType<typeof loadConfig>, "auth" | 
     database: drizzleAdapter(db, { provider: "sqlite", schema }),
     emailAndPassword: {
       enabled: config.auth.password_login,
+      ...(hooks.passwordHasher ? { password: hooks.passwordHasher } : {}),
       minPasswordLength,
       maxPasswordLength,
       resetPasswordTokenExpiresIn: resetLinkMinutes * 60,

@@ -7,9 +7,9 @@ import { ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { saveFirstSettings, setupInstance } from "../../../api/instance";
-import { AuthNotice } from "../../../components/authNotice/authNotice";
 import { EmailField } from "../../../components/emailField/emailField";
 import { LanguageSelect } from "../../../components/languageSelect/languageSelect";
+import { Notice } from "../../../components/notice/notice";
 import { PasswordField } from "../../../components/passwordField/passwordField";
 import { UsernameField } from "../../../components/usernameField/usernameField";
 import { useAuthAction } from "../../../hooks/useAuthAction";
@@ -62,7 +62,7 @@ export const SetupForm: FC<SetupFormProps> = ({ defaultName }) => {
 
   return (
     <Form className="flex flex-col gap-3.5" validationBehavior="aria" onSubmit={onSubmit}>
-      {error && <AuthNotice status="danger">{error}</AuthNotice>}
+      {error && <Notice status="danger">{error}</Notice>}
       <TextField fullWidth value={instanceName} onChange={setInstanceName} isInvalid={!!errors.instanceName}>
         <Label>{t("setup.instanceName")}</Label>
         <Input maxLength={maxInstanceNameLength} />

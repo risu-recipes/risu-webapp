@@ -8,6 +8,9 @@ import { rateLimits } from "../lib/auth/rateLimits";
 import { backupDirOf, createBackup } from "../lib/backups/backups";
 import { createTestUser, jsonOf, request } from "../test/authHelpers";
 import { createTestContext } from "../test/createTestContext";
+import { restoreClock, tick } from "../test/timing";
+
+afterEach(restoreClock);
 
 let test: ReturnType<typeof createTestContext>;
 let app: ReturnType<typeof createApp>;
@@ -115,7 +118,7 @@ describe("POST /admin/backups", () => {
     for (let index = 0; index <= rateLimits.backupCreate.max; index++) {
       statuses.push((await request(app, base, { method: "POST", cookie: admin.cookie, peerIp: "203.0.113.9" })).status);
       // Distinct timestamps, so no backup trips over a file of the same millisecond
-      await Bun.sleep(2);
+      tick(10);
     }
     expect(statuses.slice(0, -1).every((status) => status === 201)).toBe(true);
     expect(statuses.at(-1)).toBe(429);

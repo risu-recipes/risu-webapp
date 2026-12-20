@@ -1,5 +1,5 @@
-import type { Page } from "@risu/shared/admin";
 import type { LogEntry, LogFilter, LogListQuery } from "@risu/shared/log";
+import type { Page } from "@risu/shared/page";
 import type { SQL } from "drizzle-orm";
 import type { Db } from "../../db/connection";
 import type { LogEntryRow } from "../../db/schema";

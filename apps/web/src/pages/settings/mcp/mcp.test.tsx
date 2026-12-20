@@ -108,6 +108,12 @@ describe("connect an AI", () => {
     expect(list.textContent).toContain("via claude.ai, connected");
   });
 
+  it("says that an AI unused for 180 days is disconnected, once one is connected", async () => {
+    mocks.listConnectedApps.mockResolvedValue([claude]);
+    renderPage();
+    expect(await screen.findByText(/not used for 180 days is disconnected automatically/)).toBeTruthy();
+  });
+
   it("points to the API keys page for keys made for other clients", async () => {
     renderPage();
     const links = screen.getAllByRole("link", { name: "API keys" });
@@ -139,6 +145,7 @@ describe("connect an AI", () => {
   it("says when no AI is connected", async () => {
     renderPage();
     expect(await screen.findByText("No AI is connected yet. Add the URL in your AI app to connect one.")).toBeTruthy();
+    expect(screen.queryByText(/180 days/)).toBeNull();
   });
 
   it("changes what a connected AI may do without connecting it again", async () => {

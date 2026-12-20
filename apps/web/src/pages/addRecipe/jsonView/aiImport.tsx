@@ -17,7 +17,7 @@ export const AiImport: FC<AiImportProps> = ({ onLoad }) => {
   return (
     <Card>
       <Card.Content className="flex flex-col gap-3">
-        <span className="section-label">{t("json.aiTitle")}</span>
+        <span className="field-label">{t("json.aiTitle")}</span>
         <p className="hint">{t("json.aiHint")}</p>
         <div className="flex gap-2">
           <Button variant="outline" className="flex-1" onPress={() => void copyAiInstructions({ success: t("json.copied"), failure: t("json.copyFailed") })}>

@@ -1,4 +1,4 @@
-import type { Page } from "@risu/shared/admin";
+import type { Page } from "@risu/shared/page";
 import { toast } from "@heroui/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { i18n } from "../i18n/i18n";

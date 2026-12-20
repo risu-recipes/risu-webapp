@@ -3,6 +3,21 @@ import type { Logger } from "../logging/logger";
 import { consoleLogger } from "../logging/logger";
 
 export const maxTopicsPerConnection = 20;
+/** Open connections one user may have (all tabs, devices and API keys together); a new one over it ends the oldest */
+export const maxConnectionsPerUser = 20;
+export const defaultMaxConnections = 1000;
+
+/** The server as a whole has no room for another connection */
+export class LiveCapacityError extends Error {
+  constructor() {
+    super("Too many live connections");
+  }
+}
+
+export interface HubLimits {
+  perUser: number;
+  total: number;
+}
 
 /** Who a connection belongs to, so it can be ended when that person's access changes */
 export interface LiveOwner {
@@ -21,7 +36,9 @@ export interface Subscriber {
 }
 
 /** In-process pub/sub by topic. One instance per server process. */
-export function createHub(log: Logger = consoleLogger) {
+export function createHub(log: Logger = consoleLogger, limits: Partial<HubLimits> = {}) {
+  const perUser = limits.perUser ?? maxConnectionsPerUser;
+  const total = limits.total ?? defaultMaxConnections;
   const subscribersByTopic = new Map<string, Set<Subscriber>>();
   const topicsOf = new Map<Subscriber, string[]>();
   let counter = 0;
@@ -48,7 +65,22 @@ export function createHub(log: Logger = consoleLogger) {
     }
   }
 
+  function ownCount(userId: string): number {
+    let count = 0;
+    for (const subscriber of topicsOf.keys()) {
+      if (subscriber.owner?.userId === userId) {
+        count += 1;
+      }
+    }
+    return count;
+  }
+
   return {
+    /** Whether a connection of this owner would be refused: the server is full and ending the owner's oldest would not make room */
+    isFullFor(owner?: LiveOwner): boolean {
+      return topicsOf.size >= total && !(owner && ownCount(owner.userId) >= perUser);
+    },
+
     /** Listens to the topics until the returned function is called */
     subscribe(topics: readonly string[], subscriber: Subscriber): () => void {
       const unique = [...new Set(topics)];
@@ -58,6 +90,18 @@ export function createHub(log: Logger = consoleLogger) {
       if (closed) {
         subscriber.onClose();
         return () => {};
+      }
+      // Oldest first: a Map keeps the order its keys were added in
+      const userId = subscriber.owner?.userId;
+      if (userId !== undefined) {
+        const own = [...topicsOf.keys()].filter((other) => other.owner?.userId === userId);
+        for (const oldest of own.slice(0, Math.max(0, own.length - perUser + 1))) {
+          remove(oldest);
+          oldest.onClose();
+        }
+      }
+      if (topicsOf.size >= total) {
+        throw new LiveCapacityError();
       }
       topicsOf.set(subscriber, unique);
       for (const topic of unique) {

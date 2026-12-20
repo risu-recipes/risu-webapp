@@ -209,7 +209,6 @@ const settings: Translation<typeof en> = {
   },
   data: {
     title: "Export & Import",
-    heading: "Export & Import",
     intro: "Deine Daten gehören dir. Nimm eine Kopie mit oder hol Rezepte herein.",
     exportTitle: "Meine Daten als JSON herunterladen",
     exportText: "Eine Datei mit deinen Rezepten, Sammlungen, Bewertungen, Einkaufsliste und Einstellungen.",

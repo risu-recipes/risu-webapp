@@ -2,15 +2,11 @@ import type { Label } from "@risu/shared/label";
 import type { FC } from "react";
 import type { RecipeCategory } from "../../../models/recipe";
 import type { RecipeFilterState } from "./useRecipeFilter";
-import {
-  SearchField,
-  ToggleButton,
-  ToggleButtonGroup,
-  useOverlayState,
-} from "@heroui/react";
+import { SearchField, useOverlayState } from "@heroui/react";
 import { SlidersHorizontal } from "lucide-react";
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { ChipGroup } from "../../../components/chipGroup/chipGroup";
 import { ChipsLoading } from "../../../components/loading/chipsLoading";
 import { SearchFieldButton } from "../../../components/searchFieldButton/searchFieldButton";
 import { useBlurOnScroll } from "../../../hooks/useBlurOnScroll";
@@ -79,36 +75,31 @@ export const RecipeFilter: FC<RecipeFilterProps> = ({
         </SearchField>
         {isSignedIn && <DiscoverLink />}
       </div>
-      {(!isEmpty || isSignedIn) && (
-        <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1">
-          {isSignedIn && <CollectionsChip isSelected={false} />}
-          {isEmpty ? null : isLoading ? (
-            <ChipsLoading />
-          ) : (
-            <ToggleButtonGroup
-              isDetached
-              aria-label={t("categories.label")}
+      {(!isEmpty || isSignedIn) && (isEmpty || isLoading
+        ? (
+            <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1">
+              {isSignedIn && <CollectionsChip isSelected={false} />}
+              {isEmpty ? null : <ChipsLoading />}
+            </div>
+          )
+        : (
+            <ChipGroup
               selectionMode="single"
-              disallowEmptySelection
-              className="w-max"
-              selectedKeys={[chipSelection(filter)]}
-              onSelectionChange={(keys) => {
-                const [id] = [...keys];
-                if (id !== undefined) state.setFilter(selectChip(filter, String(id)));
-              }}
-            >
-              <ToggleButton id={ALL_CATEGORIES}>{t("categories.all")}</ToggleButton>
-              {isSignedIn && <ToggleButton id="source:mine">{t("categories.mine")}</ToggleButton>}
-              {isSignedIn && <ToggleButton id="source:saved">{t("categories.saved")}</ToggleButton>}
-              {allCategories.map((category) => (
-                <ToggleButton key={category.id} id={category.id}>
-                  {category.name}
-                </ToggleButton>
-              ))}
-            </ToggleButtonGroup>
-          )}
-        </div>
-      )}
+              layout="scroll"
+              isLabelHidden
+              label={t("categories.label")}
+              leading={isSignedIn && <CollectionsChip isSelected={false} />}
+              options={[
+                { id: ALL_CATEGORIES, label: t("categories.all") },
+                ...(isSignedIn
+                  ? [{ id: "source:mine", label: t("categories.mine") }, { id: "source:saved", label: t("categories.saved") }]
+                  : []),
+                ...allCategories.map((category) => ({ id: category.id, label: category.name })),
+              ]}
+              value={chipSelection(filter)}
+              onChange={(id) => state.setFilter(selectChip(filter, id))}
+            />
+          ))}
       {!isEmpty && (
         <p className="text-muted text-xs">
           {formatRecipeCount(result.length + stubCount)} ·{" "}

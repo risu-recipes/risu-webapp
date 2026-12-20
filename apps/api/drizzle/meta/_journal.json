@@ -218,6 +218,13 @@
       "when": 1797700641557,
       "tag": "0030_shopping_plan_entry_ids",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "6",
+      "when": 1797716191766,
+      "tag": "0031_household_members_household_index",
+      "breakpoints": true
     }
   ]
 }

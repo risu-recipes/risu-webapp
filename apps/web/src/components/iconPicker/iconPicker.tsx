@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { ToggleButton, ToggleButtonGroup } from "@heroui/react";
+import { ChipGroup } from "../chipGroup/chipGroup";
 
 interface IconPickerProps<Id extends string> {
   /** Names the group for screen readers */
@@ -15,23 +15,15 @@ interface IconPickerProps<Id extends string> {
 /** A grid of icon buttons, one of which is chosen. */
 export function IconPicker<Id extends string>({ label, options, value, onChange, columns }: IconPickerProps<Id>) {
   return (
-    <ToggleButtonGroup
-      isDetached
-      aria-label={label}
+    <ChipGroup
       selectionMode="single"
-      disallowEmptySelection
-      className={`grid w-full gap-2 ${columns}`}
-      selectedKeys={[value]}
-      onSelectionChange={(keys) => {
-        const [key] = keys;
-        if (key !== undefined) onChange(String(key) as Id);
-      }}
-    >
-      {options.map(({ id, icon: Icon, label: optionLabel }) => (
-        <ToggleButton key={id} id={id} isIconOnly className="w-full" aria-label={optionLabel}>
-          <Icon />
-        </ToggleButton>
-      ))}
-    </ToggleButtonGroup>
+      layout="grid"
+      columns={columns}
+      isLabelHidden
+      label={label}
+      options={options.map(({ id, icon: Icon, label: optionLabel }) => ({ id, label: optionLabel, icon: <Icon />, isIconOnly: true }))}
+      value={value}
+      onChange={(id) => onChange(id as Id)}
+    />
   );
 }

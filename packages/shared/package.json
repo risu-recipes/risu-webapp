@@ -24,6 +24,7 @@
     "./mcpAccess": "./src/mcpAccess.ts",
     "./mealPlan": "./src/mealPlan.ts",
     "./notification": "./src/notification.ts",
+    "./page": "./src/page.ts",
     "./recipe": "./src/recipe.ts",
     "./report": "./src/report.ts",
     "./share": "./src/share.ts",

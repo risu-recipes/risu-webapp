@@ -7,10 +7,9 @@ import {
   Label,
   TextArea,
   TextField,
-  ToggleButton,
-  ToggleButtonGroup,
 } from "@heroui/react";
 import { useTranslation } from "react-i18next";
+import { ChipGroup } from "../../../components/chipGroup/chipGroup";
 import { LanguageSelect } from "../../../components/languageSelect/languageSelect";
 import { inkOn } from "../../../utils/color/contrast";
 import { CATEGORY_TINTS, getCategoryVisual, NEUTRAL_TINT_COLOR } from "../../../utils/recipeUtils/categoryVisual";
@@ -58,29 +57,25 @@ export const BasicsSection: FC<BasicsSectionProps> = ({
             label: t("basics.language"),
           }}
         />
-        <div className="flex flex-col gap-2">
-          <span className="section-label">{t("basics.categories")}</span>
-          <ToggleButtonGroup
-            isDetached
-            aria-label={t("basics.categories")}
-            size="sm"
-            selectionMode="multiple"
-            className="flex-wrap justify-start"
-            selectedKeys={new Set(recipe.categoryIds)}
-            onSelectionChange={(keys) =>
-              onChange({ categoryIds: Array.from(keys).map(String) })}
-          >
-            {allCategories.map((category) => {
-              const visual = getCategoryVisual([category]);
-              return (
-                <ToggleButton key={category.id} id={category.id} className="category-chip" data-tint={visual.tint ?? "neutral"} data-ink={inkOn(visual.tint ? CATEGORY_TINTS[visual.tint].color : NEUTRAL_TINT_COLOR)}>
-                  <visual.icon aria-hidden />
-                  {category.name}
-                </ToggleButton>
-              );
-            })}
-          </ToggleButtonGroup>
-        </div>
+        <ChipGroup
+          size="sm"
+          label={t("basics.categories")}
+          options={allCategories.map((category) => {
+            const visual = getCategoryVisual([category]);
+            return {
+              id: category.id,
+              label: category.name,
+              icon: <visual.icon aria-hidden />,
+              chipProps: {
+                "className": "category-chip",
+                "data-tint": visual.tint ?? "neutral",
+                "data-ink": inkOn(visual.tint ? CATEGORY_TINTS[visual.tint].color : NEUTRAL_TINT_COLOR),
+              },
+            };
+          })}
+          value={recipe.categoryIds}
+          onChange={(categoryIds) => onChange({ categoryIds })}
+        />
         <VisibilityControl
           visibility={recipe.visibility}
           onChange={(visibility) => onChange({ visibility })}

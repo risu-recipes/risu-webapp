@@ -31,7 +31,9 @@ export const EditList: FC<EditListProps> = ({ label, items, onSelect, newLabel, 
         <ListBox.Item key={item.id} id={item.id} textValue={item.name} onAction={() => onSelect(item.id)}>
           {item.icon}
           <div className="flex flex-col">
-            <Label>{item.name}</Label>
+            <Label>
+              <bdi>{item.name}</bdi>
+            </Label>
             {item.description && <Description>{item.description}</Description>}
           </div>
           <Pencil className="ms-auto" aria-label={item.editLabel} role="img" />

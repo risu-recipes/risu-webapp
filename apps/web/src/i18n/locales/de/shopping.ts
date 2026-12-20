@@ -6,7 +6,10 @@ const shopping: Translation<typeof en> = {
   householdTitle: "Einkaufsliste {{name}}",
   clearChecked: "Abgehakte entfernen ({{count}})",
   logInHint: "Melde dich an, um deine Einkaufsliste zu sehen.",
-  empty: "Deine Einkaufsliste ist leer. Füge Zutaten auf einer Rezeptseite hinzu oder gib oben einen Artikel ein.",
+  empty: {
+    title: "Deine Einkaufsliste ist leer",
+    description: "Füge Zutaten auf einer Rezeptseite hinzu oder gib oben einen Artikel ein.",
+  },
   checked: "Im Wagen ({{count}})",
   saveFailed: "Deine Einkaufsliste konnte nicht gespeichert werden",
   undo: "Rückgängig",

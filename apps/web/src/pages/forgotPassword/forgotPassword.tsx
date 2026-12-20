@@ -3,9 +3,9 @@ import { buttonVariants } from "@heroui/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, Navigate } from "react-router";
-import { AuthNotice } from "../../components/authNotice/authNotice";
 import { AuthPage } from "../../components/authPage/authPage";
 import { PageLoading } from "../../components/loading/pageLoading";
+import { Notice } from "../../components/notice/notice";
 import { useInstance } from "../../hooks/useInstance";
 import { ForgotPasswordForm } from "./forgotPasswordForm/forgotPasswordForm";
 import { ForgotPasswordSent } from "./forgotPasswordSent/forgotPasswordSent";
@@ -25,7 +25,7 @@ export const ForgotPassword: FC = () => {
   if (instance && !instance.emailEnabled) {
     return (
       <AuthPage title={t("forgotPassword.title")}>
-        <AuthNotice title={t("forgotPassword.noEmailTitle")}>{t("forgotPassword.noEmailText")}</AuthNotice>
+        <Notice title={t("forgotPassword.noEmailTitle")}>{t("forgotPassword.noEmailText")}</Notice>
         <p className="hint text-center">{t("forgotPassword.noEmailLink")}</p>
         <Link to="/login" className={buttonVariants({ variant: "outline", fullWidth: true })}>
           {t("backToLogin")}

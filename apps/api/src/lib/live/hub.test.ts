@@ -1,7 +1,7 @@
 import type { LiveEvent } from "@risu/shared/live";
 import { describe, expect, it } from "bun:test";
 import { createMemoryLogger } from "../logging/logger";
-import { createHub, maxTopicsPerConnection } from "./hub";
+import { createHub, LiveCapacityError, maxConnectionsPerUser, maxTopicsPerConnection } from "./hub";
 
 function listener() {
   const state = { events: [] as LiveEvent[], closed: 0 };
@@ -130,5 +130,63 @@ describe("hub", () => {
     hub.closeKey("k1");
     expect([phone.state.closed, laptop.state.closed, script.state.closed]).toEqual([1, 0, 1]);
     expect(hub.connectionCount).toBe(1);
+  });
+
+  describe("connection limits", () => {
+    const of = (userId: string) => ({ ...listener(), owner: { userId } });
+    function open(hub: ReturnType<typeof createHub>, userId: string) {
+      const l = of(userId);
+      hub.subscribe(["t"], { ...l.subscriber, owner: l.owner });
+      return l;
+    }
+
+    it("allows 20 connections per user and ends the oldest when a 21st comes", () => {
+      expect(maxConnectionsPerUser).toBe(20);
+      const hub = createHub();
+      const mine = Array.from({ length: 20 }, () => open(hub, "u1"));
+      const other = open(hub, "u2");
+      expect(hub.connectionCount).toBe(21);
+      const newest = open(hub, "u1");
+      expect(mine[0]!.state.closed).toBe(1);
+      expect(mine.slice(1).every((l) => l.state.closed === 0)).toBe(true);
+      expect(newest.state.closed).toBe(0);
+      expect(other.state.closed).toBe(0);
+      expect(hub.connectionCount).toBe(21);
+      open(hub, "u1");
+      expect(mine[1]!.state.closed).toBe(1);
+    });
+
+    it("counts sessions and keys of one user together", () => {
+      const hub = createHub(undefined, { perUser: 2 });
+      const a = listener();
+      const b = listener();
+      const c = listener();
+      hub.subscribe(["t"], { ...a.subscriber, owner: { userId: "u", sessionId: "s" } });
+      hub.subscribe(["t"], { ...b.subscriber, owner: { userId: "u", keyId: "k" } });
+      hub.subscribe(["t"], { ...c.subscriber, owner: { userId: "u", sessionId: "s" } });
+      expect([a.state.closed, b.state.closed, c.state.closed]).toEqual([1, 0, 0]);
+    });
+
+    it("refuses a connection when the server is full, but still lets a user at their limit replace their oldest", () => {
+      const hub = createHub(undefined, { perUser: 2, total: 3 });
+      const first = open(hub, "u1");
+      open(hub, "u1");
+      open(hub, "u2");
+      expect(hub.isFullFor({ userId: "u3" })).toBe(true);
+      expect(() => hub.subscribe(["t"], { ...listener().subscriber, owner: { userId: "u3" } })).toThrow(LiveCapacityError);
+      expect(hub.connectionCount).toBe(3);
+      expect(hub.isFullFor({ userId: "u1" })).toBe(false);
+      open(hub, "u1");
+      expect(first.state.closed).toBe(1);
+      expect(hub.connectionCount).toBe(3);
+    });
+
+    it("has room again once a connection ends", () => {
+      const hub = createHub(undefined, { total: 1 });
+      const stop = hub.subscribe(["t"], listener().subscriber);
+      expect(hub.isFullFor()).toBe(true);
+      stop();
+      expect(hub.isFullFor()).toBe(false);
+    });
   });
 });

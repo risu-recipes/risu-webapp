@@ -2,8 +2,8 @@ import type { FC, FormEvent } from "react";
 import { Button, Form, Input, InputOTP, Label, TextField } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router";
-import { AuthNotice } from "../../components/authNotice/authNotice";
 import { AuthPage } from "../../components/authPage/authPage";
+import { Notice } from "../../components/notice/notice";
 import { loginPath } from "../../utils/auth/accessRules";
 import { isCodeComplete, TOTP_LENGTH } from "../../utils/auth/twoFactorCode";
 import { useTwoFactor } from "./useTwoFactor";
@@ -30,7 +30,7 @@ export const TwoFactor: FC = () => {
       )}
     >
       <Form className="flex flex-col gap-3.5" validationBehavior="aria" onSubmit={onSubmit}>
-        {error && <AuthNotice status="danger">{error}</AuthNotice>}
+        {error && <Notice status="danger">{error}</Notice>}
         {isBackup ? (
           <TextField fullWidth value={code} onChange={changeCode} autoFocus>
             <Label>{t("twoFactor.backupCode")}</Label>

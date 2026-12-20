@@ -1,6 +1,6 @@
 import type { FC } from "react";
-import { AlertDialog, Button } from "@heroui/react";
 import { useTranslation } from "react-i18next";
+import { ConfirmDialog } from "../../../components/confirmDialog/confirmDialog";
 
 interface DiscardDialogProps {
   isOpen: boolean;
@@ -12,26 +12,8 @@ interface DiscardDialogProps {
 export const DiscardDialog: FC<DiscardDialogProps> = ({ isOpen, onOpenChange, onDiscard }) => {
   const { t } = useTranslation("editor");
   return (
-    <AlertDialog.Backdrop isOpen={isOpen} onOpenChange={onOpenChange}>
-      <AlertDialog.Container>
-        <AlertDialog.Dialog>
-          <AlertDialog.Header>
-            <AlertDialog.Icon status="warning" />
-            <AlertDialog.Heading>{t("discard.title")}</AlertDialog.Heading>
-          </AlertDialog.Header>
-          <AlertDialog.Body>
-            <p>{t("discard.description")}</p>
-          </AlertDialog.Body>
-          <AlertDialog.Footer>
-            <Button variant="tertiary" onPress={() => onOpenChange(false)}>
-              {t("discard.keep")}
-            </Button>
-            <Button variant="danger" onPress={onDiscard}>
-              {t("discard.confirm")}
-            </Button>
-          </AlertDialog.Footer>
-        </AlertDialog.Dialog>
-      </AlertDialog.Container>
-    </AlertDialog.Backdrop>
+    <ConfirmDialog isOpen={isOpen} onClose={() => onOpenChange(false)} title={t("discard.title")} status="warning" cancelLabel={t("discard.keep")} confirmLabel={t("discard.confirm")} onConfirm={onDiscard}>
+      <p>{t("discard.description")}</p>
+    </ConfirmDialog>
   );
 };

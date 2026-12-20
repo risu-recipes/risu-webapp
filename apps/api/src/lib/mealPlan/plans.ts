@@ -8,9 +8,10 @@ import { dateInZone } from "@risu/shared/calendarDate";
 import { mealSlots } from "@risu/shared/category";
 import { isTimeZone } from "@risu/shared/user";
 import { and, asc, eq } from "drizzle-orm";
-import { categories, householdMembers, households, mealPlanRules, mealPlans, mealPlanSlots, user as userTable } from "../../db/schema";
+import { categories, households, mealPlanRules, mealPlans, mealPlanSlots, user as userTable } from "../../db/schema";
 import { defaultSlotOf } from "../categories/defaultCategories";
 import { activeOwnerOf } from "../households/activeOwner";
+import { memberIdsOfHousehold } from "../households/memberIds";
 import { CodedHttpException } from "../http/errors";
 import { markPlanChanged } from "./planEvents";
 
@@ -59,7 +60,7 @@ export function memberIdsOf(db: Pick<Db, "select">, plan: Pick<MealPlanRow, "own
   if (plan.ownerType === "user") {
     return [plan.ownerId];
   }
-  return db.select({ id: householdMembers.userId }).from(householdMembers).where(eq(householdMembers.householdId, plan.ownerId)).all().map((row) => row.id);
+  return memberIdsOfHousehold(db, plan.ownerId);
 }
 
 /** The household's time zone, else the user's own, else the server's */

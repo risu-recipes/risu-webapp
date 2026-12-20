@@ -56,10 +56,22 @@ describe("share links of a recipe", () => {
     await waitFor(() => expect(mocks.createShareLink).toHaveBeenCalledWith("r1", { expiresInDays: 7 }));
   });
 
-  it("revokes a link", async () => {
+  it("does not revoke a link when the question is cancelled", async () => {
+    render(<ShareLinks recipeId="r1" />);
+    fireEvent.click(await screen.findByRole("button", { name: "Revoke" }));
+    const dialog = await screen.findByRole("alertdialog", { name: "Revoke this link?" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(mocks.revokeShareLink).not.toHaveBeenCalled();
+  });
+
+  it("revokes a link after asking", async () => {
     mocks.revokeShareLink.mockResolvedValue(undefined);
     render(<ShareLinks recipeId="r1" />);
     fireEvent.click(await screen.findByRole("button", { name: "Revoke" }));
+    const dialog = await screen.findByRole("alertdialog", { name: "Revoke this link?" });
+    expect(mocks.revokeShareLink).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Revoke" }));
     await waitFor(() => expect(mocks.revokeShareLink).toHaveBeenCalledWith("r1", "l1"));
     await waitFor(() => expect(mocks.listRecipeShareLinks).toHaveBeenCalledTimes(2));
   });

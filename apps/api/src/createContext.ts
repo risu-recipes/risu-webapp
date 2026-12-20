@@ -1,4 +1,5 @@
 import type { AppContext } from "./context";
+import type { AuthHooks } from "./lib/auth/createAuth";
 import type { loadConfig } from "./lib/config/loadConfig";
 import type { Mailer } from "./lib/email/mailer";
 import type { Logger } from "./lib/logging/logger";
@@ -32,6 +33,8 @@ interface ContextOverrides {
   migrate?: boolean;
   /** The server's logger (index.ts makes it before the context, to log start-up problems); one is made from the config otherwise */
   log?: Logger;
+  /** Tests only: a cheaper password hash (see `AuthHooks.passwordHasher`) */
+  passwordHasher?: AuthHooks["passwordHasher"];
 }
 
 /** Opens the database, applies pending migrations and wires storage and services; throws `DatabaseNewerError` for a newer database */
@@ -77,9 +80,10 @@ export function createContext(config: Config, overrides: ContextOverrides = {}):
       }
     },
     // A password that leaked may have been used to connect an AI; API keys stay as they are
+    passwordHasher: overrides.passwordHasher,
     passwordChanged: (userId) => ready && revokeAllGrants(ready, userId, "password changed"),
   });
-  const live = createLive({ resolveTopics: resolveUserTopics(db) }, log);
+  const live = createLive({ resolveTopics: resolveUserTopics(db) }, log, { total: config.server.max_live_connections });
   const webhooks = createWebhookService({ db, config, live, mailer, log }, overrides.webhooks);
   const ctx: AppContext = { config, db, auth, storage, images: createImageService(db, storage), live, mailer, webhooks, log };
   ready = ctx;

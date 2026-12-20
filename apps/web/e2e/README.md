@@ -19,24 +19,35 @@ PLAYWRIGHT_CHROMIUM_PATH=/usr/bin/chromium pnpm e2e   # the path of your system 
 CI installs Chromium with `playwright install --with-deps chromium` and uploads the
 report when a run fails.
 
-`flow.spec.ts` walks the real thing against the API: first-run setup, a recipe with a photo,
-the shopping list, signing out and in again. It starts from an empty instance, so it runs
-once (in the phone project) and the two projects run one after the other (`workers: 1`).
+The `setup` project (`instance.setup.ts`) runs first: it walks the first-run setup of the empty instance and so creates
+the administrator. The phone (`mobile`) and `desktop` projects depend on it, so any spec also runs alone
+(`pnpm e2e e2e/recipes.spec.ts`) and file names do not matter. The two projects then run one after the other
+(`workers: 1`) on the same server and data.
 
-The auth specs (`invite`, `twoFactor`, `resetPassword`, `visitor`) build on the instance the flow spec
-sets up, so their names sort after it. They create accounts and invites through the API
-(`support/api.ts`; `support/totp.ts` computes authenticator codes) and then walk the screens. Rate limiting is
-off for the e2e server, since every spec signs in from the same address.
+`flow.spec.ts` walks the real thing against the API: a recipe with a photo, the shopping list, signing out and in
+again. Most specs run in the phone project only; `desktop.spec.ts` runs a few key journeys on the desktop layout
+(top bar, modal dialogs) with an account of its own, and `smoke.spec.ts` and `manageLogs.spec.ts` run in both.
+
+The auth specs (`invite`, `twoFactor`, `resetPassword`, `visitor`) build on the administrator the setup project makes.
+They create accounts and invites through the API (`support/api.ts`; `support/totp.ts` computes authenticator codes) and
+then walk the screens. Rate limiting is off for the e2e server, since every spec signs in from the same address.
+
+`forgotPassword.spec.ts` needs a server that can send mail. The shared server has none on purpose (with mail an admin's
+reset link is mailed, not shown), so the spec starts a second server with SMTP pointed at a small in-process sink
+(`support/mailInstance.ts`, `support/smtpSink.ts`) and reads the link from the mail.
 
 The account and admin specs (`manageInvites`, `manageUsers`, `manageCategoriesLabels`, `manageLogs`, `shoppingList`, `securitySettings`, `settingsPreferences`,
-`settingsDeleteAccount`, `recipeEditor`) sign in through the login page as the admin or as an account they make through the API, so
-their names sort after `flow.spec.ts` too. `support/ui.ts` has the sign-in helper.
+`settingsProfile`, `settingsDeleteAccount`, `recipeEditor`, `mealPlanHousehold`) sign in through the login page as the admin or as an account they make through the API.
+`support/ui.ts` has the sign-in helper.
 
 The sharing and integrations specs (`settingsShareLinks`, `settingsNotifications`, `settingsApiKeys`, `settingsMcpConnect`, `settingsWebhooks`) also build on that instance: they make
 share links and read them logged out, let a report notify the admin, call the API with a key, connect an MCP client over OAuth
 (registration, login and consent in the browser, the code caught at the client's loopback address with `page.route`, then MCP
 calls with the token), and receive a webhook test on a receiver the spec starts itself.
 
-Layout: `playwright.config.ts` (in `apps/web`) starts the server, `global-setup.ts` removes
+In CI a test that fails is retried once. One that passes on the retry makes the run green, but the flaky reporter
+(`support/flakyReporter.ts`) lists it as a warning and in the job summary.
+
+Layout: `playwright.config.ts` (in `apps/web`) starts the server, `instance.setup.ts` is the setup project, `global-setup.ts` removes
 the data folder after the run, `support/e2eEnv.ts` holds the server settings. Prefer
 `getByRole` / `getByLabel` over CSS selectors.

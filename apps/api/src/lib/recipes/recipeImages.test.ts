@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
 import { createTestContext } from "../../test/createTestContext";
+import { restoreClock, tick } from "../../test/timing";
 import { imageInfoFor } from "./recipeImages";
+
+afterEach(restoreClock);
 
 let test: ReturnType<typeof createTestContext>;
 
@@ -35,7 +38,7 @@ describe("imageInfoFor", () => {
     await ctx.images.save({ kind: "cover", recipeId: "a" }, bytes, "image/webp");
     const first = imageInfoFor(ctx.db, ["a"]).get("a")!.imageVersion;
     expect(first).toBeGreaterThan(0);
-    await Bun.sleep(5);
+    tick();
     await ctx.images.save({ kind: "step", recipeId: "a", stepId: "s" }, bytes, "image/webp");
     expect(imageInfoFor(ctx.db, ["a"]).get("a")!.imageVersion).toBeGreaterThan(first);
   });

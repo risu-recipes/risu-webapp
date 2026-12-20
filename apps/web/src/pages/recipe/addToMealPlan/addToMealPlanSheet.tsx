@@ -1,6 +1,7 @@
 import type { FC } from "react";
-import { Button, Input, Label, TextField, ToggleButton, ToggleButtonGroup } from "@heroui/react";
+import { Button, Input, Label, TextField } from "@heroui/react";
 import { useTranslation } from "react-i18next";
+import { ChipGroup } from "../../../components/chipGroup/chipGroup";
 import { ResponsiveDialog } from "../../../components/responsiveDialog/responsiveDialog";
 import { slotLabel } from "../../mealPlan/utils/planEntries";
 import { useAddToMealPlan } from "./useAddToMealPlan";
@@ -44,24 +45,13 @@ const AddToMealPlanContent: FC<{ recipeId: string; onDone: () => void }> = ({ re
             </Button>
           </div>
         ) : (
-          <div className="flex flex-col gap-2">
-            <p className="section-label">{t("addToPlan.slot")}</p>
-            <ToggleButtonGroup
-              isDetached
-              aria-label={t("addToPlan.slot")}
-              selectionMode="single"
-              disallowEmptySelection
-              className="flex-wrap justify-start"
-              selectedKeys={plan.slotId ? [plan.slotId] : []}
-              onSelectionChange={(keys) => plan.setSlotId(String([...keys][0] ?? plan.slotId))}
-            >
-              {plan.slots.map((slot) => (
-                <ToggleButton key={slot.id} id={slot.id}>
-                  {slotLabel(slot)}
-                </ToggleButton>
-              ))}
-            </ToggleButtonGroup>
-          </div>
+          <ChipGroup
+            selectionMode="single"
+            label={t("addToPlan.slot")}
+            options={plan.slots.map((slot) => ({ id: slot.id, label: slotLabel(slot) }))}
+            value={plan.slotId ?? ""}
+            onChange={plan.setSlotId}
+          />
         )}
         {plan.occupant && <p className="hint">{t("addToPlan.replaces", { title: plan.occupant.title })}</p>}
         {plan.isShared && <p className="hint">{t("addToPlan.sharedHint")}</p>}

@@ -11,6 +11,7 @@ const renderAt = (entries: string[]) =>
         <Route path="/settings" element={<p>Settings</p>} />
         <Route path="/notifications" element={<p>Notifications</p>} />
         <Route path="/settings/household" element={<SubPage title="Household" backTo="/settings">Members</SubPage>} />
+        <Route path="/settings/intro" element={<SubPage title="Keys" intro="What keys are for.">Body</SubPage>} />
         <Route path="/u/mia" element={<SubPage title="@mia">Recipes</SubPage>} />
       </Routes>
     </MemoryRouter>
@@ -33,5 +34,12 @@ describe("subPage", () => {
     renderAt(["/u/mia"]);
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
     expect(await screen.findByText("Home")).toBeTruthy();
+  });
+
+  it("shows its intro once, under the title in the top bar", () => {
+    renderAt(["/settings/intro"]);
+    expect(screen.getAllByText("Keys")).toHaveLength(1);
+    expect(screen.getByRole("heading", { level: 1, name: "Keys" })).toBeTruthy();
+    expect(screen.getByText("What keys are for.")).toBeTruthy();
   });
 });

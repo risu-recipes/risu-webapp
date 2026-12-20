@@ -1,12 +1,15 @@
 import type { TestUser, ToolResult } from "../../test/mcpHelpers";
-import { describe, expect, it } from "bun:test";
+import { afterEach, describe, expect, it } from "bun:test";
 import { eq } from "drizzle-orm";
 import { createApp } from "../../app";
 import { recipes, user as userTable } from "../../db/schema";
 import { createTestUser, jsonOf, request } from "../../test/authHelpers";
 import { createTestContext } from "../../test/createTestContext";
 import { allScopes, expiryFor, recipeBody, useMcpTestApp } from "../../test/mcpHelpers";
+import { restoreClock, tick } from "../../test/timing";
 import { rateLimits } from "../auth/rateLimits";
+
+afterEach(restoreClock);
 
 const t = useMcpTestApp();
 
@@ -231,7 +234,7 @@ describe("backups", () => {
       for (let index = 0; index < rateLimits.backupCreate.max; index++) {
         expect((await createBackup()).isError).toBeUndefined();
         // Distinct timestamps, so no backup trips over a file of the same millisecond
-        await Bun.sleep(2);
+        tick(10);
       }
       expect((await createBackup()).content[0]?.text).toMatch(/^Too many requests, try again later \(retry after \d+ seconds\)$/);
     } finally {

@@ -271,6 +271,12 @@ describe("validation", () => {
     expect(problemsOf({ ...minimal(), RISU_SERVER_LOG_KEEP_ENTRIES: "-1" })).toContain("server.log_keep_entries");
   });
 
+  it("limits live connections for the whole server, 1000 by default", () => {
+    expect(loadConfig(minimal()).server.max_live_connections).toBe(1000);
+    expect(loadConfig({ ...minimal(), RISU_SERVER_MAX_LIVE_CONNECTIONS: "50" }).server.max_live_connections).toBe(50);
+    expect(problemsOf({ ...minimal(), RISU_SERVER_MAX_LIVE_CONNECTIONS: "0" })).toContain("server.max_live_connections (RISU_SERVER_MAX_LIVE_CONNECTIONS)");
+  });
+
   it("rejects an unknown time zone in the config file", () => {
     writeYaml("server:\n  timezone: Mars/Base\n");
     expect(problemsOf(minimal())).toContain("server.timezone");

@@ -41,7 +41,7 @@ export const CollectionBody: FC<CollectionBodyProps> = ({ collection, viewerId, 
       <CollectionMosaic recipes={collection.recipes} categories={categories} />
       <div className="flex items-start justify-between gap-3">
         <h2 className="font-display text-2xl leading-tight font-bold tracking-tight">{collection.name}</h2>
-        {isOwner && <CollectionMenu onEdit={editSheet.open} onDelete={deleteDialog.open} />}
+        {isOwner && <CollectionMenu name={collection.name} onEdit={editSheet.open} onDelete={deleteDialog.open} />}
         {!isOwner && viewerId && (collection.visibility === "public" || collection.saved) && (
           <CollectionSaveButton isSaved={collection.saved} isPending={actions.isPending} onSave={() => void actions.save()} onUnsave={() => void actions.unsave()} />
         )}

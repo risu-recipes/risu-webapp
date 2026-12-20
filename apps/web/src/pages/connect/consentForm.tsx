@@ -29,7 +29,8 @@ export const ConsentForm: FC<ConsentFormProps> = ({ requestId, request, onAllowe
   const choice = useAccessChoice({ access: defaultAreaAccess, ends: defaultAccessDays });
   const { isPending, run } = useToastAction();
   const name = request.clientName;
-  const strong = { strong: <strong className="text-foreground font-semibold" /> };
+  // The app names itself: isolate the name so right-to-left text cannot reorder the words around it
+  const components = { strong: <strong className="text-foreground font-semibold" />, name: <bdi /> };
 
   const allow = () => run(async () => onAllowed(await allowConnect(requestId, { scopes: choice.scopes, days: choice.days ?? defaultAccessDays })), { failure: t("connect.allowFailed") });
   const cancel = () => run(async () => window.location.assign((await denyConnect(requestId)).redirectTo), { failure: t("connect.cancelFailed") });
@@ -39,7 +40,7 @@ export const ConsentForm: FC<ConsentFormProps> = ({ requestId, request, onAllowe
   };
 
   return (
-    <AuthPage header={<ConnectHeader clientName={name} host={request.redirectHost} title={t("connect.consentTitle", { name })} text={t("connect.consentText")} />}>
+    <AuthPage header={<ConnectHeader clientName={name} host={request.redirectHost} title={<Trans t={t} i18nKey="connect.consentTitle" values={{ name }} components={components} />} text={t("connect.consentText")} />}>
       {user && (
         <Card className="flex-row items-center gap-3 px-4 py-3">
           <UserAvatar name={user.name} image={user.image} size="sm" />
@@ -53,12 +54,12 @@ export const ConsentForm: FC<ConsentFormProps> = ({ requestId, request, onAllowe
         </Card>
       )}
 
-      <AccessFields choice={choice} label={t("connect.mayDo", { name })} isDisabled={isPending} />
+      <AccessFields choice={choice} label={<Trans t={t} i18nKey="connect.mayDo" values={{ name }} components={components} />} isDisabled={isPending} />
 
       <Card className="flex-row items-start gap-2.5 px-4 py-3">
         <Info className="text-muted mt-0.5 size-4.5 shrink-0" aria-hidden />
         <p className="hint">
-          <Trans t={t} i18nKey="connect.note" values={{ name, host: request.redirectHost }} components={strong} />
+          <Trans t={t} i18nKey="connect.note" values={{ name, host: request.redirectHost }} components={components} />
         </p>
       </Card>
 

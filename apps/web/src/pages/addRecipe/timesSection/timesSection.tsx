@@ -1,13 +1,8 @@
 import type { FC } from "react";
 import type { RecipeDraft } from "../../../models/recipe";
-import {
-  Card,
-  Label,
-  NumberField,
-  ToggleButton,
-  ToggleButtonGroup,
-} from "@heroui/react";
+import { Card, Label, NumberField } from "@heroui/react";
 import { useTranslation } from "react-i18next";
+import { ChipGroup } from "../../../components/chipGroup/chipGroup";
 import { DecimalInput } from "../../../components/decimalInput/decimalInput";
 import { StarRating } from "../../../components/starRating/starRating";
 import { NUMBER_FIELD_FORMAT } from "../../../utils/numberUtils";
@@ -56,28 +51,17 @@ export const TimesSection: FC<TimesSectionProps> = ({ recipe, onChange }) => {
             onChange={(cookingTime) => onChange({ cookingTime })}
           />
         </div>
-        <div className="flex flex-col gap-2">
-          <span className="section-label">{t("times.difficulty")}</span>
-          <ToggleButtonGroup
-            fullWidth
-            aria-label={t("times.difficulty")}
-            selectionMode="single"
-            selectedKeys={new Set([String(Math.round(recipe.difficulty))])}
-            onSelectionChange={(keys) => {
-              const [key] = Array.from(keys);
-              onChange({ difficulty: key ? Number(key) : 0 });
-            }}
-          >
-            {[1, 2, 3, 4, 5].map((level) => (
-              <ToggleButton key={level} id={String(level)}>
-                {level > 1 && <ToggleButtonGroup.Separator />}
-                {level}
-              </ToggleButton>
-            ))}
-          </ToggleButtonGroup>
-        </div>
+        <ChipGroup
+          layout="segmented"
+          selectionMode="single"
+          allowEmpty
+          label={t("times.difficulty")}
+          options={[1, 2, 3, 4, 5].map((level) => ({ id: String(level), label: String(level) }))}
+          value={String(Math.round(recipe.difficulty))}
+          onChange={(key) => onChange({ difficulty: key ? Number(key) : 0 })}
+        />
         <div className="flex items-center justify-between">
-          <span className="section-label">{t("times.rating")}</span>
+          <span className="field-label">{t("times.rating")}</span>
           <StarRating
             value={recipe.rating}
             onChange={(stars) => onChange({ rating: nextRating(recipe.rating ?? 0, stars) || null })}

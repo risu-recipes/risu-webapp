@@ -1,5 +1,6 @@
-import type { AdminInvite, AdminOverview, AdminUser, CreatedInvite, InviteStatus, Page, ResetLink } from "@risu/shared/admin";
+import type { AdminInvite, AdminOverview, AdminUser, CreatedInvite, InviteStatus, ResetLink } from "@risu/shared/admin";
 import type { AdminSettings, InstanceSettings } from "@risu/shared/instance";
+import type { Page } from "@risu/shared/page";
 import type { UserRole } from "@risu/shared/user";
 import { request } from "./client";
 

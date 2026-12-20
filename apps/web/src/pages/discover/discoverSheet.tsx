@@ -2,10 +2,10 @@ import type { FC } from "react";
 import type { DiscoverFilter } from "../../utils/discover/discoverFilter";
 import { Button } from "@heroui/react";
 import { useTranslation } from "react-i18next";
+import { ChipGroup } from "../../components/chipGroup/chipGroup";
 import { ResponsiveDialog } from "../../components/responsiveDialog/responsiveDialog";
 import { LANGUAGES } from "../../i18n/languages";
 import { effectiveSort, sortOptions } from "../../utils/discover/discoverFilter";
-import { OptionGroup } from "../home/recipeFilter/filterSheet/optionGroup";
 
 const ANY = "any";
 
@@ -30,14 +30,18 @@ export const DiscoverSheet: FC<DiscoverSheetProps> = ({ isOpen, onOpenChange, fi
       headerEnd={<Button variant="ghost" onPress={() => onChange({ sort: undefined, language: undefined })}>{t("discover.sheet.reset")}</Button>}
     >
       <ResponsiveDialog.Body className="flex flex-col gap-5">
-        <OptionGroup
-          fullWidth
+        <ChipGroup
+          heading="section"
+          selectionMode="single"
+          layout="segmented"
           label={t("discover.sheet.sortBy")}
           options={sorts}
           value={effectiveSort(filter)}
           onChange={(id) => onChange({ sort: id === "relevance" ? undefined : (id as DiscoverFilter["sort"]) })}
         />
-        <OptionGroup
+        <ChipGroup
+          heading="section"
+          selectionMode="single"
           label={t("discover.sheet.language")}
           options={languages}
           value={filter.language ?? ANY}

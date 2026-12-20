@@ -46,10 +46,27 @@ not covered here, for code as well as infrastructure.
   inside a dvh-high column: with a retracting browser toolbar (Firefox on Android) it jumps and leaves a gap.
 - Dialog and sheet footers dismiss with `ResponsiveDialog.Cancel` (tertiary, "Cancel"). Buttons
   in a footer or a page's `ActionFooter` get their size from `global.css`; don't pass `size`.
+- Every "are you sure?" is the one `ConfirmDialog` (`components/confirmDialog`): a title, a body, and optionally a
+  typed name to confirm (`typedName`), a third button (`extraAction`), a custom cancel label and a status
+  ("danger" red, "warning" amber, "accent" neutral). `DeleteDialog`, `DiscardDialog`, `ConflictDialog` and
+  `ReportActionDialog` are thin uses of it; don't build another `AlertDialog` by hand. Revoking an invite or a link
+  is a `RevokeButton` (`components/revokeButton`), which asks first.
+- A link or code shown once (invite, share and reset links) is a `CreatedLinkCard` (warning, copy field, optional
+  Close); a secret made in a sheet is a `SecretSheet`.
+- A message inside a page, form or sheet is a `Notice` (`components/notice`: danger, warning, success or plain);
+  don't write a raw `Alert`. The small lock line under an admin list is a `LockNote`.
+- Text that comes from outside (an app's name on the connect pages) is wrapped in `<bdi>` where it is shown, so
+  right-to-left text cannot reorder the words around it. A string with the name is a `Trans` with a `<name>` tag.
 - A link inside running text uses the `.text-link` class. Status chips are `size="sm"
   variant="soft"` with a colour; tags (webhook events, step ingredients) are `size="sm"
   variant="secondary"`. A heading over a group of controls, on a page or in a sheet, is a
-  `.section-label`.
+  `.section-label`. The label of a control inside a form that has no text field of its own (chips,
+  rating) is a `.field-label`, set like the label of a text field, so a form has one label style.
+- Rows of toggle buttons (one or many on, wrapping, a scrolling row, the weekdays, an icon grid) are the
+  `ChipGroup` (`components/chipGroup`); don't build a `ToggleButtonGroup` by hand. A sub-page puts its intro
+  in `SubPage`'s `intro` prop, not in a heading of its own (the title is in the top bar), and a box is a
+  `Card` (`list-card` for rows), not a bordered `div`. The recipe cards of home and Discover are one
+  `RecipeTile`.
 - Who can see a recipe or collection is shown with the `VisibilityBadge`
   (`components/visibilityBadge`): a lock for private, a house for household, a globe for public. It is also shown on other people's household recipes and collections (cards and the recipe page), so members see why they can read them.
 - The design canvas is the target; its shared parts (button sizes, segmented control,
@@ -179,6 +196,23 @@ Skeletons:
   2FA, adding a recipe, sharing, the meal plan to shopping list, household invites.
 - Tests sit next to the code as `*.test.ts(x)`. The web keeps Vitest; the API uses
   `bun test`.
+- Both suites and the shared package run in `Pacific/Auckland` (`TZ`), far from UTC and with
+  daylight saving, so code that assumes UTC fails. A test that shows a date builds its time in
+  the local zone, or names a zone itself; daylight saving days are tested with fixed dates in
+  `Europe/Berlin` (2026-03-29, 2026-10-25).
+- API tests: `createTestContext` copies a migrated database and uses a cheap password hash, so
+  a test does not pay for 30 migrations or scrypt. New tests use `call` and `createRecipe`
+  (`src/test/apiHelpers.ts`). Do not sleep to get a later timestamp: `tick()` moves the clock
+  (and the file calls `afterEach(restoreClock)`), mails are awaited with `test.mail.settled()`,
+  and background work with `waitFor`/`flush` (`src/test/timing.ts`).
+- Web tests: new page and hook tests use `renderWithProviders` / `renderHookWithProviders`
+  (`src/test/renderWithProviders.tsx`) and mock only `api/*`. Older tests move over when they
+  are touched anyway.
+- E2E: the `setup` project creates the administrator before the other projects, so a spec
+  runs alone. A spec that needs mail starts its own server and SMTP sink
+  (`e2e/support/mailInstance.ts`, `smtpSink.ts`). The desktop layout has its own few journeys
+  in `desktop.spec.ts`; the other specs run on the phone project. CI retries a failed test
+  once and lists the ones that passed only on the retry (`e2e/support/flakyReporter.ts`).
 
 ## Internationalization
 

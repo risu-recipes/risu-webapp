@@ -4,7 +4,7 @@ import { Button } from "@heroui/react";
 import { Plus } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AuthNotice } from "../../../components/authNotice/authNotice";
+import { Notice } from "../../../components/notice/notice";
 import { isManager } from "../../../utils/household/householdRules";
 import { HouseholdMembers } from "./householdMembers";
 import { HouseholdSettings } from "./householdSettings";
@@ -45,7 +45,7 @@ export const HouseholdView: FC<HouseholdViewProps> = ({ household, viewerId, onC
 
       {manager && <HouseholdSettings household={household} onChanged={onChanged} />}
 
-      <AuthNotice>{t("shares")}</AuthNotice>
+      <Notice>{t("shares")}</Notice>
 
       <LeaveSection household={household} onChanged={onChanged} />
 

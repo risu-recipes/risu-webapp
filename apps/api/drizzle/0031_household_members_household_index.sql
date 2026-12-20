@@ -1,0 +1,1 @@
+CREATE INDEX `household_members_household_idx` ON `household_members` (`household_id`);

@@ -9,6 +9,7 @@ import { loadConfig } from "./lib/config/loadConfig";
 import { ConfigError } from "./lib/config/sources";
 import { consoleLogger, createLogger } from "./lib/logging/logger";
 import { startDailyFill } from "./lib/mealPlan/fill";
+import { startGrantCleanup } from "./lib/oauth/grants";
 import { appVersion } from "./lib/version";
 import { createShutdown } from "./shutdown";
 
@@ -75,10 +76,12 @@ async function main() {
 
   const stopDailyFill = startDailyFill(ctx);
   const stopDailyBackup = startDailyBackup(ctx);
+  const stopGrantCleanup = startGrantCleanup(ctx);
   const shutdown = createShutdown({
     stopJobs: () => {
       stopDailyFill();
       stopDailyBackup();
+      stopGrantCleanup();
     },
     stopWorkers: () => ctx.webhooks.stop(),
     closeStreams: () => ctx.live.hub.close(),

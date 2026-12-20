@@ -1,7 +1,6 @@
 import type { AppContext } from "../../context";
 import type { ShoppingListRow } from "../../db/schema";
-import { eq } from "drizzle-orm";
-import { householdMembers } from "../../db/schema";
+import { memberIdsOfHousehold } from "../households/memberIds";
 
 type Ctx = Pick<AppContext, "db" | "webhooks">;
 
@@ -18,7 +17,7 @@ export function emitCooked(ctx: Pick<AppContext, "webhooks">, userId: string, re
 export function emitShoppingListChanged(ctx: Ctx, list: Pick<ShoppingListRow, "id" | "ownerType" | "ownerId">, version: number): void {
   const userIds =
     list.ownerType === "household"
-      ? ctx.db.select({ userId: householdMembers.userId }).from(householdMembers).where(eq(householdMembers.householdId, list.ownerId)).all().map((row) => row.userId)
+      ? memberIdsOfHousehold(ctx.db, list.ownerId)
       : [list.ownerId];
   ctx.webhooks.emit({ event: "shopping_list.changed", userIds, data: { id: list.id, version, scope: list.ownerType } });
 }
@@ -27,7 +26,7 @@ export function emitShoppingListChanged(ctx: Ctx, list: Pick<ShoppingListRow, "i
 export function emitMealPlanChanged(ctx: Ctx, plan: { id: string; ownerType: "user" | "household"; ownerId: string }): void {
   const userIds =
     plan.ownerType === "household"
-      ? ctx.db.select({ userId: householdMembers.userId }).from(householdMembers).where(eq(householdMembers.householdId, plan.ownerId)).all().map((row) => row.userId)
+      ? memberIdsOfHousehold(ctx.db, plan.ownerId)
       : [plan.ownerId];
   ctx.webhooks.emit({ event: "meal_plan.changed", userIds, data: { id: plan.id, scope: plan.ownerType } });
 }

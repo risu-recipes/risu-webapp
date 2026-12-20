@@ -296,6 +296,11 @@
     @apply font-sans text-xs font-bold tracking-wider text-muted uppercase;
   }
 
+  /* Label of a form control that has no text field of its own (chips, ratings), set like a field label. */
+  .field-label {
+    @apply text-sm font-medium;
+  }
+
   /* Card whose content is a list of full-width rows. */
   .list-card {
     @apply gap-0 p-0;
@@ -743,6 +748,11 @@
   /* Bottom bar with the page's main action(s). */
   .action-footer {
     @apply bg-surface-secondary border-border sticky bottom-0 z-10 flex gap-2.5 border-t px-4 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] md:bg-background md:border-transparent md:px-5;
+  }
+
+  /* On desktop the action bar of a sub-page has the width of the page's body. */
+  .sub-page .action-footer {
+    @apply md:mx-auto md:w-full md:max-w-2xl;
   }
 
   /* Centered page column: phone width on mobile, wider on desktop. */

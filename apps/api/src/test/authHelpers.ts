@@ -74,3 +74,5 @@ export function request(app: Hono<AppEnv>, path: string, options: RequestOptions
 export async function jsonOf(response: Response): Promise<any> {
   return response.json();
 }
+
+export type TestUser = Awaited<ReturnType<typeof createTestUser>>;

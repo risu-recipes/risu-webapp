@@ -11,11 +11,7 @@ import { ExportCard } from "./exportCard";
 export const Data: FC = () => {
   const { t } = useTranslation("settings");
   return (
-    <SubPage title={t("data.title")} backTo="/settings">
-      <div className="flex flex-col gap-1 px-1">
-        <h2 className="page-title">{t("data.heading")}</h2>
-        <p className="hint">{t("data.intro")}</p>
-      </div>
+    <SubPage title={t("data.title")} backTo="/settings" intro={t("data.intro")}>
       <ExportCard />
       <section className="flex flex-col gap-2">
         <p className="section-label px-1">{t("data.importSection")}</p>

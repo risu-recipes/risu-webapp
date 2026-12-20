@@ -26,7 +26,7 @@ export const ConnectedAppSheet: FC<ConnectedAppSheetProps> = ({ app, isPending, 
   };
 
   return (
-    <ResponsiveDialog isOpen onOpenChange={(isOpen) => !isOpen && onClose()} title={app.clientName}>
+    <ResponsiveDialog isOpen onOpenChange={(isOpen) => !isOpen && onClose()} title={<bdi>{app.clientName}</bdi>}>
       <ResponsiveDialog.Body className="flex flex-col gap-5">
         <p className="hint">{t("mcp.connectedVia", { host: app.redirectHost })}</p>
         <AccessFields choice={choice} isDisabled={isPending} />

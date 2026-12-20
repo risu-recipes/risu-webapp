@@ -5,9 +5,9 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router";
 import { resetPassword } from "../../api/auth";
-import { AuthNotice } from "../../components/authNotice/authNotice";
 import { AuthPage } from "../../components/authPage/authPage";
 import { LinkExpired } from "../../components/linkExpired/linkExpired";
+import { Notice } from "../../components/notice/notice";
 import { PasswordField } from "../../components/passwordField/passwordField";
 import { useAuth } from "../../contexts/authContext";
 import { useAuthAction } from "../../hooks/useAuthAction";
@@ -44,7 +44,7 @@ export const ResetPassword: FC = () => {
   return (
     <AuthPage title={t("resetPassword.title")}>
       <Form className="flex flex-col gap-3.5" validationBehavior="aria" onSubmit={onSubmit}>
-        {error && <AuthNotice status="danger">{error}</AuthNotice>}
+        {error && <Notice status="danger">{error}</Notice>}
         <PasswordField
           label={t("resetPassword.newPassword")}
           value={password}

@@ -114,3 +114,21 @@ describe("limits while past days are hidden", () => {
     expect(pickableDate("2026-12-03", "2027-01-01", "2026-12-16")).toBe("2027-01-01");
   });
 });
+
+describe("over the clock changes in Europe/Berlin", () => {
+  it("keeps seven days in the week of each change", () => {
+    expect(weekDays("2026-03-29")).toEqual(["2026-03-23", "2026-03-24", "2026-03-25", "2026-03-26", "2026-03-27", "2026-03-28", "2026-03-29"]);
+    expect(weekDays("2026-10-25")).toEqual(["2026-10-19", "2026-10-20", "2026-10-21", "2026-10-22", "2026-10-23", "2026-10-24", "2026-10-25"]);
+  });
+
+  it("shifts anchors and builds month grids without losing or doubling a day", () => {
+    expect(shiftAnchor("week", "2026-03-25", 1)).toBe("2026-04-01");
+    expect(shiftAnchor("week", "2026-10-28", -1)).toBe("2026-10-21");
+    for (const month of ["2026-03-15", "2026-10-15"]) {
+      const grid = monthGrid(month);
+      expect(new Set(grid).size).toBe(grid.length);
+      expect(grid.length % 7).toBe(0);
+    }
+    expect(viewRange("month", "2026-03-29")).toEqual({ from: "2026-02-23", to: "2026-04-05" });
+  });
+});

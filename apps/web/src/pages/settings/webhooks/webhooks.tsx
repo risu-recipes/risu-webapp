@@ -32,12 +32,7 @@ const WebhooksPage: FC = () => {
   if (hooks.error) return <ErrorState onRetry={hooks.retry} />;
 
   return (
-    <SubPage title={t("webhooks.title")} backTo="/settings">
-      <section className="flex flex-col gap-1">
-        <h2 className="section-title">{t("webhooks.title")}</h2>
-        <p className="hint">{t("webhooks.text")}</p>
-      </section>
-
+    <SubPage title={t("webhooks.title")} backTo="/settings" intro={t("webhooks.text")}>
       {!webhooks ? (
         <CardsLoading variant="webhook" />
       ) : (

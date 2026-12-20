@@ -1,5 +1,5 @@
-import type { Page } from "@risu/shared/admin";
 import type { LiveEvent } from "@risu/shared/live";
+import type { Page } from "@risu/shared/page";
 import type { Recipe, RecipeSummary } from "@risu/shared/recipe";
 import { userTopic } from "@risu/shared/live";
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";

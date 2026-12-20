@@ -1,4 +1,4 @@
-import type { Page } from "@risu/shared/admin";
+import type { Page } from "@risu/shared/page";
 import type { Recipe, RecipeSummary } from "@risu/shared/recipe";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -119,6 +119,17 @@ describe("GET /discover", () => {
     const [item] = (await discover(leo)).items;
     expect(item).toMatchObject({ title: "Soup", owner: { id: anna.id }, community: { average: 4, count: 1, mine: 4 }, saved: true });
     expect(item).not.toHaveProperty("stepCategories");
+  });
+
+  it("gives visitors every public recipe, as the older /recipes?scope=public does, which also keeps a member's own", async () => {
+    const { anna, leo } = await setup();
+    await createRecipe(anna, "Anna public");
+    await createRecipe(anna, "Anna household", "household");
+    await createRecipe(leo, "Leo public");
+    updateSettings(test.ctx, { publicContent: true });
+    expect(titles(await discover(undefined)).sort()).toEqual(["Anna public", "Leo public"]);
+    expect(titles((await jsonOf(await call(undefined, "/recipes?scope=public"))) as Page<RecipeSummary>).sort()).toEqual(["Anna public", "Leo public"]);
+    expect(titles((await jsonOf(await call(anna, "/recipes?scope=public"))) as Page<RecipeSummary>).sort()).toEqual(["Anna public", "Leo public"]);
   });
 
   it("follows the public content switch for visitors", async () => {

@@ -3,7 +3,7 @@ import type { MealPlanEntry, MealPlanFillResult, MealPlanInfo, MealPlanRule, Mea
 import type { ShoppingList } from "@risu/shared/shopping";
 import { householdTopic, userTopic } from "@risu/shared/live";
 import { mergeItems } from "@risu/shared/shopping";
-import { afterEach, beforeEach, describe, expect, it } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it, setSystemTime } from "bun:test";
 import { eq } from "drizzle-orm";
 import { createApp } from "../app";
 import { categories, householdMembers, households, mealPlanEntries, mealPlanRules, mealPlans, mealPlanSlots, user as userTable } from "../db/schema";
@@ -12,6 +12,7 @@ import { runDailyFill } from "../lib/mealPlan/fill";
 import { createRandom } from "../lib/mealPlan/random";
 import { createTestUser, jsonOf, request } from "../test/authHelpers";
 import { createTestContext } from "../test/createTestContext";
+import { restoreClock } from "../test/timing";
 
 let test: ReturnType<typeof createTestContext>;
 let app: ReturnType<typeof createApp>;
@@ -639,6 +640,57 @@ describe("the daily fill", () => {
     expect(runDailyFill(test.ctx, new Date("2026-12-16T12:00:00Z"), createRandom(1))).toBe(0);
     leaveHousehold(alice);
     expect(runDailyFill(test.ctx, new Date("2026-12-16T12:00:00Z"), createRandom(1))).toBe(1);
+  });
+
+  describe("on the days the clocks change in Europe/Berlin", () => {
+    async function berlinPlan() {
+      const { alice } = await setup();
+      await planWithRule(alice);
+      await ok(alice, "/settings", "PATCH", { fillDays: 1 });
+      test.ctx.db.update(userTable).set({ timezone: "Europe/Berlin" }).where(eq(userTable.id, alice.id)).run();
+      return alice;
+    }
+    const fillAt = (instant: string) => runDailyFill(test.ctx, new Date(instant), createRandom(1));
+    const filledDays = async (user: TestUser, from: string, to: string) => (await entriesOf(user, from, to)).map((entry) => entry.date);
+
+    it("fills each day once on the 23 hour day of spring (2026-03-29)", async () => {
+      const alice = await berlinPlan();
+      // 23:30 on the 28th (CET), then 00:30 on the 29th, 23:30 on the 29th (now CEST, UTC+2) and 00:30 on the 30th
+      expect(fillAt("2026-03-28T22:30:00Z")).toBe(1);
+      expect(fillAt("2026-03-28T23:30:00Z")).toBe(1);
+      expect(fillAt("2026-03-29T21:30:00Z")).toBe(0);
+      expect(fillAt("2026-03-29T22:30:00Z")).toBe(1);
+      expect(await filledDays(alice, "2026-03-27", "2026-03-31")).toEqual(["2026-03-28", "2026-03-29", "2026-03-30"]);
+    });
+
+    it("fills each day once on the 25 hour day of autumn (2026-10-25)", async () => {
+      const alice = await berlinPlan();
+      // 00:30 on the 25th (CEST), 23:30 on the 25th (now CET, UTC+1) and 00:30 on the 26th
+      expect(fillAt("2026-10-24T22:30:00Z")).toBe(1);
+      expect(fillAt("2026-10-25T00:30:00Z")).toBe(0);
+      expect(fillAt("2026-10-25T22:30:00Z")).toBe(0);
+      expect(fillAt("2026-10-25T23:30:00Z")).toBe(1);
+      expect(await filledDays(alice, "2026-10-24", "2026-10-27")).toEqual(["2026-10-25", "2026-10-26"]);
+    });
+
+    it("tells today right around the changes, and the default range starts there", async () => {
+      const alice = await berlinPlan();
+      const todayAt = async (instant: string) => {
+        setSystemTime(new Date(instant));
+        return (await view(alice)).plan.today;
+      };
+      try {
+        expect(await todayAt("2026-03-29T21:59:00Z")).toBe("2026-03-29");
+        expect(await todayAt("2026-03-29T22:00:00Z")).toBe("2026-03-30");
+        expect(await todayAt("2026-10-25T22:59:00Z")).toBe("2026-10-25");
+        expect(await todayAt("2026-10-25T23:00:00Z")).toBe("2026-10-26");
+        setSystemTime(new Date("2026-03-29T10:00:00Z"));
+        const result = await ok<MealPlanFillResult>(alice, "/fill", "POST");
+        expect(result.entries.map((entry) => entry.date)).toEqual(["2026-03-29"]);
+      } finally {
+        restoreClock();
+      }
+    });
   });
 });
 

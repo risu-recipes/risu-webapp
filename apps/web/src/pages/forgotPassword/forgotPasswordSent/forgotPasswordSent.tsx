@@ -4,8 +4,8 @@ import { MailCheck } from "lucide-react";
 import { Trans, useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { requestPasswordReset } from "../../../api/auth";
-import { AuthNotice } from "../../../components/authNotice/authNotice";
 import { AuthPage } from "../../../components/authPage/authPage";
+import { Notice } from "../../../components/notice/notice";
 import { useAuthAction } from "../../../hooks/useAuthAction";
 
 interface ForgotPasswordSentProps {
@@ -33,7 +33,7 @@ export const ForgotPasswordSent: FC<ForgotPasswordSentProps> = ({ email }) => {
           <Trans t={t} i18nKey="forgotPassword.sentText" values={{ email }} components={{ strong: <strong className="text-foreground" /> }} />
         </p>
       </div>
-      {error && <AuthNotice status="danger">{error}</AuthNotice>}
+      {error && <Notice status="danger">{error}</Notice>}
       <div className="flex flex-col gap-2.5">
         <Link to="/login" className={buttonVariants({ variant: "primary", fullWidth: true })}>
           {t("backToLogin")}

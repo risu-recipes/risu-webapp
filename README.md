@@ -102,6 +102,9 @@ Terminate TLS in a reverse proxy and forward everything to port 3000. Set `RISU_
 `https://` URL and list the proxy's address in `RISU_SERVER_TRUSTED_PROXIES`. Live updates use server-sent events
 (`/api/v1/live`), so the proxy must not buffer that response and must allow long-lived requests.
 
+The server sends a Content-Security-Policy with the web app and, when `RISU_SERVER_PUBLIC_URL` is `https://`, an HSTS header
+(see "Security headers" in [docs/configuration.md](docs/configuration.md)). It never sends HSTS on a plain-http instance.
+
 Publish the port on `127.0.0.1` only (`"127.0.0.1:3000:3000"`, as in the compose file above). With a plain `"3000:3000"`
 anyone can reach the app directly on port 3000, past your proxy and without TLS (Docker's published ports also get
 around host firewalls such as ufw).

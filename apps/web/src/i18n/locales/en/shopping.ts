@@ -4,7 +4,10 @@ const shopping = {
   householdTitle: "{{name}} shopping list",
   clearChecked: "Clear checked ({{count}})",
   logInHint: "Log in to see your shopping list.",
-  empty: "Your shopping list is empty. Add ingredients from a recipe page, or type an item above.",
+  empty: {
+    title: "Your shopping list is empty",
+    description: "Add ingredients from a recipe page, or type an item above.",
+  },
   checked: "In the cart ({{count}})",
   saveFailed: "Couldn't save your shopping list",
   undo: "Undo",

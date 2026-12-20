@@ -31,8 +31,8 @@ export const ConnectLoginHeader: FC<{ app: ConnectRequest }> = ({ app }) => {
     <ConnectHeader
       clientName={name}
       host={app.redirectHost}
-      title={t("connect.loginTitle", { name })}
-      text={<Trans t={t} i18nKey="connect.loginText" values={{ name, host: window.location.host }} components={{ strong: <strong className="text-foreground font-semibold" /> }} />}
+      title={<Trans t={t} i18nKey="connect.loginTitle" values={{ name }} components={{ name: <bdi /> }} />}
+      text={<Trans t={t} i18nKey="connect.loginText" values={{ name, host: window.location.host }} components={{ strong: <strong className="text-foreground font-semibold" />, name: <bdi /> }} />}
     />
   );
 };

@@ -116,6 +116,7 @@ const integrations = {
     disconnectFailed: "Could not disconnect",
     via: "via {{host}}, connected {{date}}",
     connectedVia: "Gets its codes at {{host}}.",
+    idleNote: "An AI that is not used for 180 days is disconnected automatically. You can connect it again any time.",
     keysElsewhere: "Keys you made for other clients are under <goto>API keys</goto>, where you can revoke them.",
     setup: "Setup",
     clients: {
@@ -219,14 +220,14 @@ const integrations = {
   },
   /** The pages an AI app sends the browser to when it connects */
   connect: {
-    loginTitle: "Log in to connect {{name}}",
-    loginText: "{{name}} wants to use your recipes on <strong>{{host}}</strong>. Log in first, then you choose what it may do.",
+    loginTitle: "Log in to connect <name>{{name}}</name>",
+    loginText: "<name>{{name}}</name> wants to use your recipes on <strong>{{host}}</strong>. Log in first, then you choose what it may do.",
     loginCancel: "Not now? <cancel>Cancel and go back to {{name}}</cancel>",
-    consentTitle: "{{name}} wants access to your recipes",
+    consentTitle: "<name>{{name}}</name> wants access to your recipes",
     consentText: "Choose what it may do. You can change this or disconnect it any time.",
     notYou: "Not you?",
-    mayDo: "What {{name}} may do",
-    note: "The app picked the name \"{{name}}\" itself. Only allow it if you started this connection. After you allow, you go back to <strong>{{host}}</strong>.",
+    mayDo: "What <name>{{name}}</name> may do",
+    note: "The app picked the name \"<name>{{name}}</name>\" itself. Only allow it if you started this connection. After you allow, you go back to <strong>{{host}}</strong>.",
     allow: "Allow access",
     cancel: "Cancel",
     allowFailed: "Could not allow access",

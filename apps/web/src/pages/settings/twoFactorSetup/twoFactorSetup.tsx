@@ -3,7 +3,7 @@ import { Button, Form } from "@heroui/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActionFooter } from "../../../components/actionFooter/actionFooter";
-import { AuthNotice } from "../../../components/authNotice/authNotice";
+import { Notice } from "../../../components/notice/notice";
 import { PasswordField } from "../../../components/passwordField/passwordField";
 import { SubPage } from "../../../components/subPage/subPage";
 import { i18n } from "../../../i18n/i18n";
@@ -50,7 +50,7 @@ export const TwoFactorSetup: FC = () => {
       <SubPage title={t("twoFactorSetup.title")} backTo="/settings/security">
         <Form className="flex flex-col gap-3.5" validationBehavior="aria" onSubmit={handleStart}>
           <p className="hint">{t("twoFactorSetup.passwordText")}</p>
-          {error && <AuthNotice status="danger">{error}</AuthNotice>}
+          {error && <Notice status="danger">{error}</Notice>}
           <PasswordField label={t("accountDialog.currentPassword")} value={password} onChange={setPassword} error={passwordError} autoComplete="current-password" />
           <Button type="submit" variant="primary" fullWidth isPending={isPending}>
             {t("twoFactorSetup.start")}
@@ -93,7 +93,7 @@ export const TwoFactorSetup: FC = () => {
         </ActionFooter>
       )}
     >
-      {error && <AuthNotice status="danger">{error}</AuthNotice>}
+      {error && <Notice status="danger">{error}</Notice>}
       <SetupCards setup={setup} code={code} onCodeChange={handleCode} isPending={isPending} hasError={!!error} />
     </SubPage>
   );

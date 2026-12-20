@@ -1,6 +1,6 @@
 import type { FC } from "react";
-import { AlertDialog, Button } from "@heroui/react";
 import { useTranslation } from "react-i18next";
+import { ConfirmDialog } from "../../../components/confirmDialog/confirmDialog";
 
 interface ConflictDialogProps {
   isOpen: boolean;
@@ -14,29 +14,19 @@ interface ConflictDialogProps {
 export const ConflictDialog: FC<ConflictDialogProps> = ({ isOpen, isSaving, onKeepEditing, onOverwrite, onDiscard }) => {
   const { t } = useTranslation("editor");
   return (
-    <AlertDialog.Backdrop isOpen={isOpen} onOpenChange={(open) => !open && onKeepEditing()}>
-      <AlertDialog.Container>
-        <AlertDialog.Dialog>
-          <AlertDialog.Header>
-            <AlertDialog.Icon status="warning" />
-            <AlertDialog.Heading>{t("conflict.title")}</AlertDialog.Heading>
-          </AlertDialog.Header>
-          <AlertDialog.Body>
-            <p>{t("conflict.description")}</p>
-          </AlertDialog.Body>
-          <AlertDialog.Footer className="flex-wrap">
-            <Button variant="tertiary" onPress={onKeepEditing}>
-              {t("conflict.keep")}
-            </Button>
-            <Button variant="danger-soft" onPress={onDiscard}>
-              {t("conflict.discard")}
-            </Button>
-            <Button variant="primary" isPending={isSaving} onPress={onOverwrite}>
-              {t("conflict.overwrite")}
-            </Button>
-          </AlertDialog.Footer>
-        </AlertDialog.Dialog>
-      </AlertDialog.Container>
-    </AlertDialog.Backdrop>
+    <ConfirmDialog
+      isOpen={isOpen}
+      onClose={onKeepEditing}
+      title={t("conflict.title")}
+      status="warning"
+      cancelLabel={t("conflict.keep")}
+      extraAction={{ label: t("conflict.discard"), onPress: onDiscard, variant: "danger-soft" }}
+      confirmLabel={t("conflict.overwrite")}
+      confirmVariant="primary"
+      onConfirm={onOverwrite}
+      isPending={isSaving}
+    >
+      <p>{t("conflict.description")}</p>
+    </ConfirmDialog>
   );
 };

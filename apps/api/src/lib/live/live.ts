@@ -1,7 +1,7 @@
 import type { LiveEvent } from "@risu/shared/live";
 import type { AppEnv } from "../auth/types";
 import type { Logger } from "../logging/logger";
-import type { Hub, LiveOwner } from "./hub";
+import type { Hub, HubLimits, LiveOwner } from "./hub";
 import { publicTopic } from "@risu/shared/live";
 import { createHub } from "./hub";
 
@@ -30,9 +30,9 @@ export interface Live {
   heartbeatMs: number;
 }
 
-export function createLive(overrides: Partial<Live> = {}, log?: Logger): Live {
+export function createLive(overrides: Partial<Live> = {}, log?: Logger, limits?: Partial<HubLimits>): Live {
   return {
-    hub: createHub(log),
+    hub: createHub(log, limits),
     resolveTopics: () => [publicTopic],
     heartbeatMs: defaultHeartbeatMs,
     ...overrides,

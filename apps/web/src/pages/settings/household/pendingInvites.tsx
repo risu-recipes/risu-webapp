@@ -1,14 +1,15 @@
 import type { HouseholdInvite } from "@risu/shared/household";
 import type { FC } from "react";
-import { Button, Card } from "@heroui/react";
+import { Card } from "@heroui/react";
 import { useTranslation } from "react-i18next";
+import { RevokeButton } from "../../../components/revokeButton/revokeButton";
 import { formatRelativeTime } from "../../../utils/formatRelativeTime";
 import { daysLeft } from "../../../utils/household/inviteExpiry";
 
 interface PendingInvitesProps {
   invites: HouseholdInvite[];
   isDisabled: boolean;
-  onRevoke: (id: string) => void;
+  onRevoke: (id: string) => void | Promise<void>;
 }
 
 /** Invites nobody used yet: who each is for, when it was sent and expires, and a button to cancel it. */
@@ -25,9 +26,7 @@ export const PendingInvites: FC<PendingInvitesProps> = ({ invites, isDisabled, o
                 <span className="row-title truncate">{invite.targetUser?.displayName ?? invite.targetEmail ?? t("invite.forLink")}</span>
                 <span className="hint">{t("invite.sentAndExpires", { ago: formatRelativeTime(invite.createdAt), count: daysLeft(invite.expiresAt) })}</span>
               </span>
-              <Button size="sm" variant="danger-soft" isDisabled={isDisabled} onPress={() => onRevoke(invite.id)}>
-                {t("invite.revoke")}
-              </Button>
+              <RevokeButton label={t("invite.revoke")} title={t("invite.revokeTitle")} text={t("invite.revokeText")} isDisabled={isDisabled} onRevoke={() => onRevoke(invite.id)} />
             </li>
           ))}
         </ul>

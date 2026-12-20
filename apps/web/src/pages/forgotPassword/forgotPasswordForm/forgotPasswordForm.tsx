@@ -4,8 +4,8 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { requestPasswordReset } from "../../../api/auth";
-import { AuthNotice } from "../../../components/authNotice/authNotice";
 import { EmailField } from "../../../components/emailField/emailField";
+import { Notice } from "../../../components/notice/notice";
 import { useAuthAction } from "../../../hooks/useAuthAction";
 import { validateEmail } from "../../../utils/validation";
 
@@ -30,7 +30,7 @@ export const ForgotPasswordForm: FC<ForgotPasswordFormProps> = ({ onSent }) => {
 
   return (
     <Form className="flex flex-col gap-3.5" validationBehavior="aria" onSubmit={onSubmit}>
-      {error && <AuthNotice status="danger">{error}</AuthNotice>}
+      {error && <Notice status="danger">{error}</Notice>}
       <EmailField value={email} onChange={setEmail} error={fieldError} />
       <Button variant="primary" type="submit" fullWidth isPending={isPending}>
         {t("forgotPassword.submit")}

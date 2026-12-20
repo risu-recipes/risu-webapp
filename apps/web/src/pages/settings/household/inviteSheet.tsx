@@ -1,10 +1,10 @@
 import type { FC, FormEvent } from "react";
-import { Button, Card, Form } from "@heroui/react";
+import { Button, Form } from "@heroui/react";
 import { defaultHouseholdInviteDays } from "@risu/shared/household";
 import { Link } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { CopyField } from "../../../components/copyField/copyField";
+import { CreatedLinkCard } from "../../../components/createdLinkCard/createdLinkCard";
 import { EmailField } from "../../../components/emailField/emailField";
 import { OrDivider } from "../../../components/orDivider/orDivider";
 import { ResponsiveDialog } from "../../../components/responsiveDialog/responsiveDialog";
@@ -72,13 +72,8 @@ export const InviteSheet: FC<InviteSheetProps> = ({ householdName, isOpen, onOpe
           </Button>
           <p className="hint">{t("invite.linkHint", { days: defaultHouseholdInviteDays })}</p>
         </div>
-        {created && (
-          <Card className="gap-2" role="region" aria-label={t("invite.linkTitle")}>
-            <p className="hint">{t("invite.linkText")}</p>
-            <CopyField value={created.link} label={t("invite.linkTitle")} copyLabel={t("invite.copy")} messages={{ success: t("invite.copied"), failure: t("invite.copyFailed") }} />
-          </Card>
-        )}
-        {loadError ? <LoadFailedCard message={t("invite.loadFailed")} onRetry={retry} /> : invites && invites.length > 0 && <PendingInvites invites={invites} isDisabled={isPending} onRevoke={(id) => void revoke(id)} />}
+        {created && <CreatedLinkCard title={t("invite.linkTitle")} link={created.link} hint={t("invite.linkText")} />}
+        {loadError ? <LoadFailedCard message={t("invite.loadFailed")} onRetry={retry} /> : invites && invites.length > 0 && <PendingInvites invites={invites} isDisabled={isPending} onRevoke={(id) => revoke(id)} />}
       </ResponsiveDialog.Body>
     </ResponsiveDialog>
   );

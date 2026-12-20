@@ -79,6 +79,15 @@ describe("consent page", () => {
     expect(screen.getByTestId("redirect-host").textContent).toBe("claude.ai");
   });
 
+  it("isolates the app name so right-to-left text cannot reorder the words around it", async () => {
+    mocks.getConnectRequest.mockResolvedValue({ clientName: "تطبيق الوصفات", redirectHost: "claude.ai" });
+    renderAt("/connect?request=req1");
+    const heading = await screen.findByRole("heading", { level: 1 });
+    expect(heading.querySelector("bdi")?.textContent).toBe("تطبيق الوصفات");
+    expect(screen.getByText(/picked the name/).querySelector("bdi")?.textContent).toBe("تطبيق الوصفات");
+    expect(screen.getByRole("heading", { name: /What .* may do/ }).querySelector("bdi")?.textContent).toBe("تطبيق الوصفات");
+  });
+
   it("allows the chosen areas for a year and shows what was allowed", async () => {
     mocks.allowConnect.mockResolvedValue(result);
     renderAt("/connect?request=req1");

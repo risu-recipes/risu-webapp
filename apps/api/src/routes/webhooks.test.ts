@@ -8,9 +8,11 @@ import { createApiKey } from "../lib/apiKeys/apiKeys";
 import { deleteAccount } from "../lib/auth/accounts";
 import { disableAfterFailures, maxAttempts, retryDelaysSeconds } from "../lib/webhooks/service";
 import { verifySignature } from "../lib/webhooks/signature";
+import { createRecipe } from "../test/apiHelpers";
 import { createTestUser, jsonOf, request, testOrigin } from "../test/authHelpers";
 import { createTestContext } from "../test/createTestContext";
 import { pngOf } from "../test/images";
+import { flush } from "../test/timing";
 
 interface Sent {
   url: string;
@@ -331,6 +333,22 @@ describe("events", () => {
     expect(sent).toHaveLength(1);
   });
 
+  it("fails a queued delivery without sending it when the webhook is switched off before the worker runs", async () => {
+    const { alice } = await users();
+    const created = await create(alice, { events: ["recipe.created"] });
+    await createRecipe(app, alice);
+    // The delivery is queued while the webhook is on
+    expect((await detail(alice, created.webhook.id)).deliveries).toMatchObject([{ status: "pending" }]);
+    await call(alice, `/${created.webhook.id}`, "PATCH", { active: false });
+    await test.ctx.webhooks.processDue();
+    expect(sent).toHaveLength(0);
+    expect((await detail(alice, created.webhook.id)).deliveries).toMatchObject([{ status: "failed", error: "webhook_disabled", attempts: 0 }]);
+    // Switching it on again does not revive the failed delivery
+    await call(alice, `/${created.webhook.id}`, "PATCH", { active: true });
+    await test.ctx.webhooks.processDue();
+    expect(sent).toHaveLength(0);
+  });
+
   it("never sends one user's events to another user's webhook", async () => {
     const { admin, alice } = await users();
     await create(admin);
@@ -514,7 +532,7 @@ describe("retries", () => {
     const stopping = test.ctx.webhooks.stop().then(() => {
       stopped = true;
     });
-    await Bun.sleep(10);
+    await flush();
     expect(stopped).toBe(false);
     release();
     await Promise.all([running, stopping]);
@@ -615,7 +633,7 @@ describe("retries", () => {
         await advance(delay);
       }
     }
-    await Bun.sleep(50);
+    await test.mail.settled();
     expect(test.mail.sent.map((mail) => mail.subject)).toEqual(["Your webhook to hooks.example.com was paused"]);
     expect(test.mail.sent[0]!.text).toContain("https://recipes.example.com/settings/webhooks");
   });

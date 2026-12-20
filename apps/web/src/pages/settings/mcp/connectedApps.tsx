@@ -58,6 +58,7 @@ export const ConnectedApps: FC = () => {
           onSelect={(id) => setEditing(apps.find((app) => app.id === id) ?? null)}
         />
       )}
+      {apps && apps.length > 0 && <p className="hint px-1">{t("mcp.idleNote")}</p>}
       <p className="hint px-1">
         <Trans t={t} i18nKey="mcp.keysElsewhere" components={{ goto: <Link to="/settings/api-keys" className="text-link" /> }} />
       </p>

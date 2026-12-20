@@ -1,30 +1,17 @@
 import { expect, test } from "@playwright/test";
 import { admin } from "./support/accounts";
 import { solidPng } from "./support/png";
+import { signInThroughUi } from "./support/ui";
 
-// A retry would find the instance already set up, so it can only fail again
+// A retry would find the recipe already made, so it can only fail again
 test.describe.configure({ retries: 0 });
 
-// The first run of a fresh instance happens once, so only one of the two projects walks through it
-test("set up the instance, cook up a recipe and shop for it", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile", "The instance is set up by the first project");
+// The instance and its administrator come from the setup project (instance.setup.ts)
+test("cook up a recipe and shop for it", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "mobile", "The recipe is made once");
   test.setTimeout(90_000);
 
-  await test.step("a fresh instance leads to the setup", async () => {
-    await page.goto("/");
-    await expect(page).toHaveURL(/\/setup$/);
-    await expect(page.getByRole("heading", { name: /set up Risu/ })).toBeVisible();
-  });
-
-  await test.step("the first account becomes the administrator and is signed in", async () => {
-    await page.getByLabel("Name", { exact: true }).fill(admin.name);
-    await page.getByLabel("Email").fill(admin.email);
-    await page.getByLabel("Password", { exact: true }).fill(admin.password);
-    await page.getByLabel("Repeat password").fill(admin.password);
-    await page.getByRole("button", { name: "Set up Risu" }).click();
-    await expect(page).toHaveURL(/\/$/);
-    await expect(page.getByRole("searchbox", { name: "Search recipes" })).toBeVisible();
-  });
+  await signInThroughUi(page, admin.email, admin.password);
 
   await test.step("create a recipe with a photo", async () => {
     await page.goto("/add-recipe");

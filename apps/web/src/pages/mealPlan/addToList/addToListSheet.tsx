@@ -1,7 +1,7 @@
 import type { MealPlanSlot } from "@risu/shared/mealPlan";
 import type { FC } from "react";
 import type { DateRange } from "../utils/planRange";
-import { Button, buttonVariants } from "@heroui/react";
+import { Button, buttonVariants, Card } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { PhotoRowsLoading } from "../../../components/loading/photoRowsLoading";
@@ -44,11 +44,13 @@ export const AddToListSheet: FC<AddToListSheetProps> = ({ initialRange, today, s
               <p className="hint">{t("list.none")}</p>
             ) : (
               <>
-                <ul className="border-border rounded-card border" aria-label={t("list.recipes")}>
-                  {recipes.map((recipe) => (
-                    <PlannedRecipeRow key={recipe.recipeId} recipe={recipe} slots={slots} servings={state.servingsOf(recipe.recipeId, recipe.defaultServings)} onServings={(servings) => state.setServings(recipe.recipeId, servings)} />
-                  ))}
-                </ul>
+                <Card className="list-card">
+                  <ul aria-label={t("list.recipes")}>
+                    {recipes.map((recipe) => (
+                      <PlannedRecipeRow key={recipe.recipeId} recipe={recipe} slots={slots} servings={state.servingsOf(recipe.recipeId, recipe.defaultServings)} onServings={(servings) => state.setServings(recipe.recipeId, servings)} />
+                    ))}
+                  </ul>
+                </Card>
                 <p className="hint">{t("list.hint")}</p>
               </>
             )}

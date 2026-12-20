@@ -207,7 +207,6 @@ const settings = {
   },
   data: {
     title: "Export & import",
-    heading: "Export & import",
     intro: "Your data belongs to you. Take a copy, or bring recipes in.",
     exportTitle: "Download my data as JSON",
     exportText: "One file with your recipes, collections, ratings, shopping list and settings.",

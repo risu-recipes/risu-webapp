@@ -137,6 +137,9 @@ MCP tools, and admin scopes still need the admin role when used. Tokens work onl
 issued for (the MCP spec and RFC 8707): the REST API and the live stream answer `401` to them, so a token that leaks from
 an AI app is no general API key. Scripts use API keys.
 
+A connection nobody used for 180 days (never used: 180 days since it was made) is deleted by a cleanup at start-up and
+then daily; the AI app connects again in one step. The Connect an AI page says so.
+
 Connections end on disconnect in the settings, a revoke from the app, the end date, a password change or reset (also with the
 `reset-admin` command), logging out everywhere, a suspension, account deletion, and a reused code or refresh
 token. The admin log records registrations, allowed and denied connections, changes, refused refresh tokens of real

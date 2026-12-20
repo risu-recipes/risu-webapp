@@ -1,10 +1,10 @@
 import type { FC } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
-import { AuthNotice } from "../../components/authNotice/authNotice";
 import { AuthPage } from "../../components/authPage/authPage";
 import { ErrorState } from "../../components/errorState/errorState";
 import { PageLoading } from "../../components/loading/pageLoading";
+import { Notice } from "../../components/notice/notice";
 import { OrDivider } from "../../components/orDivider/orDivider";
 import { ProviderButtons } from "../../components/providerButtons/providerButtons";
 import { useAuth } from "../../contexts/authContext";
@@ -58,7 +58,7 @@ export const Login: FC = () => {
         <BannedNotice ban={isSessionBanned ? undefined : signIn.ban} onBack={isSessionBanned ? undefined : signIn.clearError} />
       ) : (
         <>
-          {signIn.error && <AuthNotice status="danger">{signIn.error}</AuthNotice>}
+          {signIn.error && <Notice status="danger">{signIn.error}</Notice>}
           {view.showPasswordForm && <LoginForm signIn={signIn} returnTo={returnTo} view={view} />}
           {view.showPasswordForm && view.showProviders && <OrDivider />}
           {view.showProviders && <ProviderButtons isDisabled={signIn.isLoading} onSelect={signIn.signInWithOidc} />}

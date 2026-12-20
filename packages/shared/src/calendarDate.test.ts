@@ -32,4 +32,27 @@ describe("calendar dates", () => {
     expect(dateInZone(instant, "Europe/Berlin")).toBe("2026-12-17");
     expect(dateInZone(instant, "America/Los_Angeles")).toBe("2026-12-16");
   });
+
+  it("tells the date right at the clock changes in Europe/Berlin", () => {
+    // Spring forward at 01:00 UTC on 2026-03-29: the day has 23 hours and ends at 22:00 UTC
+    expect(dateInZone(new Date("2026-03-28T22:59:00Z"), "Europe/Berlin")).toBe("2026-03-28");
+    expect(dateInZone(new Date("2026-03-28T23:00:00Z"), "Europe/Berlin")).toBe("2026-03-29");
+    expect(dateInZone(new Date("2026-03-29T21:59:00Z"), "Europe/Berlin")).toBe("2026-03-29");
+    expect(dateInZone(new Date("2026-03-29T22:00:00Z"), "Europe/Berlin")).toBe("2026-03-30");
+    // Back at 01:00 UTC on 2026-10-25: the day has 25 hours and ends at 23:00 UTC
+    expect(dateInZone(new Date("2026-10-24T21:59:00Z"), "Europe/Berlin")).toBe("2026-10-24");
+    expect(dateInZone(new Date("2026-10-24T22:00:00Z"), "Europe/Berlin")).toBe("2026-10-25");
+    expect(dateInZone(new Date("2026-10-25T22:59:00Z"), "Europe/Berlin")).toBe("2026-10-25");
+    expect(dateInZone(new Date("2026-10-25T23:00:00Z"), "Europe/Berlin")).toBe("2026-10-26");
+  });
+
+  it("counts whole days over the clock changes", () => {
+    expect(addDays("2026-03-28", 2)).toBe("2026-03-30");
+    expect(addDays("2026-10-24", 2)).toBe("2026-10-26");
+    expect(daysBetween("2026-03-28", "2026-03-30")).toBe(2);
+    expect(daysBetween("2026-10-24", "2026-10-26")).toBe(2);
+    expect(datesBetween("2026-10-24", "2026-10-26")).toEqual(["2026-10-24", "2026-10-25", "2026-10-26"]);
+    expect(isoWeekday("2026-03-29")).toBe(7);
+    expect(isoWeekday("2026-10-25")).toBe(7);
+  });
 });
