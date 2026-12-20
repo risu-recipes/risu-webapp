@@ -1,5 +1,5 @@
 import type { ConvertedQuantity, UnitId, UnitSystem } from "@risu/shared/units";
-import { convertQuantity, formatFraction, MEASURE_UNITS } from "@risu/shared/units";
+import { convertQuantity, formatFraction, MEASURE_UNITS, parseUnit } from "@risu/shared/units";
 import { i18n } from "../../i18n/i18n";
 import { formatNumber } from "../numberUtils";
 
@@ -16,10 +16,13 @@ export function formatConverted({ amount, unit }: ConvertedQuantity): string {
 }
 
 /**
- * Display text of an amount in `system`, e.g. "200 g" or "1 ½ cups". Amounts that are not
- * converted keep the unit as written; `adjusted` ones (scaled, added up) get the unit that fits their size.
+ * Display text of an amount in `system`, e.g. "200 g" or "1 ½ cups". Amounts that are not converted keep
+ * their unit, named in the app language when the app knows it ("2 tbsp" reads "2 EL" in German) and as
+ * written otherwise; `adjusted` ones (scaled, added up) get the unit that fits their size.
  */
 export function formatQuantity(amount: number, unit: string, system: UnitSystem, adjusted = false): string {
   const converted = convertQuantity(amount, unit, system, { adjusted });
-  return converted ? formatConverted(converted) : `${formatNumber(amount)} ${unit}`.trim();
+  if (converted) return formatConverted(converted);
+  const known = parseUnit(unit);
+  return known ? `${formatNumber(amount)} ${unitLabel(known, amount)}` : `${formatNumber(amount)} ${unit}`.trim();
 }

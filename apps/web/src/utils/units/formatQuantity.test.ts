@@ -34,9 +34,24 @@ describe("formatQuantity", () => {
     expect(formatQuantity(1, "g", "imperial")).toBe("0.04 oz");
   });
 
-  it("leaves counted and unknown units alone", () => {
+  it("does not convert counted units and leaves unknown ones as written", () => {
     expect(formatQuantity(5, "cloves", "metric")).toBe("5 cloves");
     expect(formatQuantity(2, "bundles", "imperial")).toBe("2 bundles");
+  });
+
+  it("names a known unit that is not converted in the app language", async () => {
+    // A German recipe read in English
+    expect(formatQuantity(2, "EL", "original")).toBe("2 tbsp");
+    expect(formatQuantity(3, "Zehen", "metric")).toBe("3 cloves");
+    expect(formatQuantity(1, "Prise", "imperial")).toBe("1 pinch");
+    expect(formatQuantity(1, "Tablespoon", "original")).toBe("1 tbsp");
+    await i18n.changeLanguage("de");
+    // An English recipe read in German, spoons are never converted
+    expect(formatQuantity(2, "tbsp", "metric")).toBe("2 EL");
+    expect(formatQuantity(0.5, "tsp", "original")).toBe("0,5 TL");
+    expect(formatQuantity(3, "cloves", "original")).toBe("3 Zehen");
+    expect(formatQuantity(2, "pinches", "metric")).toBe("2 Prisen");
+    expect(formatQuantity(2, "Stängel", "metric")).toBe("2 Stängel");
   });
 
   it("names units in the app language", async () => {
