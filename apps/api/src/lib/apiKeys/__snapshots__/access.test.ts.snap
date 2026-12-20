@@ -147,6 +147,7 @@ POST /api/v1/recipes -> recipes:write
 POST /api/v1/recipes/:id/cooked -> recipes:write
 POST /api/v1/recipes/:id/copy -> recipes:write
 POST /api/v1/recipes/:id/share-links -> share_links:write
+POST /api/v1/recipes/import-url -> recipes:write
 POST /api/v1/reports -> recipes:write
 POST /api/v1/saved/:id/request-public -> recipes:write
 POST /api/v1/setup -> closed

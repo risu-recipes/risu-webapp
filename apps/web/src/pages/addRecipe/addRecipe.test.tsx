@@ -11,6 +11,7 @@ import { AddRecipe } from "./addRecipe";
 const mocks = vi.hoisted(() => ({
   useRecipe: vi.fn(),
   createRecipe: vi.fn(),
+  importRecipeFromUrl: vi.fn(),
   updateRecipe: vi.fn(),
   getRecipe: vi.fn(),
   putCover: vi.fn(),
@@ -29,7 +30,7 @@ vi.mock("../../hooks/useRecipe", () => ({ useRecipe: mocks.useRecipe }));
 vi.mock("../../hooks/useCategories", () => ({
   useCategories: () => [makeCategory({ id: "c1", name: "Dinner" }), makeCategory({ id: "c2", name: "Lunch" })],
 }));
-vi.mock("../../api/recipes", () => ({ createRecipe: mocks.createRecipe, updateRecipe: mocks.updateRecipe, getRecipe: mocks.getRecipe }));
+vi.mock("../../api/recipes", () => ({ importRecipeFromUrl: mocks.importRecipeFromUrl, createRecipe: mocks.createRecipe, updateRecipe: mocks.updateRecipe, getRecipe: mocks.getRecipe }));
 vi.mock("../../api/images", () => ({
   putCover: mocks.putCover,
   deleteCover: mocks.deleteCover,
@@ -334,7 +335,7 @@ describe("recipe editor JSON view", () => {
     window.scrollTo = vi.fn();
   });
 
-  const jsonField = () => screen.getByLabelText("Recipe as JSON") as HTMLTextAreaElement;
+  const jsonField = () => screen.getByLabelText("Or paste recipe JSON") as HTMLTextAreaElement;
   const replaceJson = async (text: string) => {
     await userEvent.clear(jsonField());
     // Typing braces needs escaping in user-event, so the text is pasted
@@ -344,16 +345,19 @@ describe("recipe editor JSON view", () => {
 
   it("opens straight in the JSON view from the import link in the settings", () => {
     renderEditor("/add-recipe?import");
-    expect(screen.getByLabelText("Recipe as JSON")).toBeTruthy();
+    expect(screen.getByLabelText("Or paste recipe JSON")).toBeTruthy();
   });
 
   it("shows the recipe as JSON with the AI import, and comes back to the form with the change applied", async () => {
     renderEditor("/edit/r1");
     expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+    // An icon button like the history one beside it, named by its label
+    expect(screen.getByRole("button", { name: "Import" }).textContent).toBe("");
     await userEvent.click(screen.getByRole("button", { name: "Import" }));
-    expect(screen.getByText("From an AI chat")).toBeTruthy();
-    // The footer's "Preview recipe" is the one way back to the form
-    expect(screen.queryByRole("button", { name: "Import" })).toBeNull();
+    expect(screen.getByText("Or from an AI chat")).toBeTruthy();
+    // The footer's "Preview recipe" is the one way back to the form: the header's Import button is gone
+    expect(screen.getAllByRole("button", { name: "Import" })).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Preview recipe" })).toBeTruthy();
     const json = JSON.parse(jsonField().value);
     expect(json.title).toBe("Curry");
     await replaceJson(JSON.stringify({ ...json, title: "Green curry" }));
@@ -381,7 +385,7 @@ describe("recipe editor JSON view", () => {
     await userEvent.click(screen.getByRole("button", { name: "Import" }));
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect((screen.getByLabelText("Title") as HTMLInputElement).value).toBe("Curry bowl");
-    expect(screen.queryByLabelText("Recipe as JSON")).toBeNull();
+    expect(screen.queryByLabelText("Or paste recipe JSON")).toBeNull();
   });
 
   it("asks before leaving an import page that has pasted JSON, and leaves at once without", async () => {
@@ -395,6 +399,121 @@ describe("recipe editor JSON view", () => {
     await replaceJson(JSON.stringify({ title: "Green curry" }));
     await userEvent.click(screen.getByRole("button", { name: "Back to the form" }));
     expect(await screen.findByText("Discard your changes?")).toBeTruthy();
+  });
+
+  describe("from a website", () => {
+    const imported = {
+      recipe: {
+        title: "Chili miso noodles",
+        description: "",
+        language: "en",
+        categoryIds: ["c1"],
+        difficulty: 0,
+        rating: 0,
+        prepTime: 600,
+        cookingTime: 900,
+        ingredientCategories: [{ name: "", ingredients: [{ id: "ing-1", name: "noodles", amount: 200, unit: "g" }] }],
+        amountsTo: { amount: 2, unit: "servings" },
+        stepCategories: [{ name: "", steps: [{ id: "step-1", text: "Boil.", ingredientRefs: [] }] }],
+        note: "",
+        sources: [{ name: "cheffatty.com", url: "https://www.cheffatty.com/chili" }],
+      },
+      cover: { contentType: "image/jpeg", data: btoa("pic") },
+    };
+    const link = () => screen.getByLabelText("Recipe link") as HTMLInputElement;
+    const importLink = async (text = "https://www.cheffatty.com/chili") => {
+      await userEvent.type(link(), text);
+      await userEvent.click(screen.getByRole("button", { name: "Import" }));
+    };
+
+    beforeEach(() => {
+      window.URL.createObjectURL = vi.fn(() => "blob:preview");
+      window.URL.revokeObjectURL = vi.fn();
+      mocks.compressRecipePhoto.mockResolvedValue(picture);
+    });
+
+    it("starts with the link section on top and the other ways below", () => {
+      renderEditor("/add-recipe?import");
+      const labels = ["From a website", "Or from an AI chat", "Or paste recipe JSON"].map((text) => screen.getByText(text));
+      labels.slice(1).forEach((label, index) => expect(labels[index]!.compareDocumentPosition(label) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy());
+      expect(link().type).toBe("url");
+      // Nothing to import without a link
+      expect((screen.getByRole("button", { name: "Import" }) as HTMLButtonElement).disabled).toBe(true);
+    });
+
+    it("shows what it is doing while it reads, with the field locked", async () => {
+      let finish: (value: unknown) => void = () => {};
+      mocks.importRecipeFromUrl.mockReturnValue(new Promise((resolve) => {
+        finish = resolve;
+      }));
+      renderEditor("/add-recipe?import");
+      await importLink();
+      expect(mocks.importRecipeFromUrl).toHaveBeenCalledWith("https://www.cheffatty.com/chili");
+      expect(link().readOnly).toBe(true);
+      expect(screen.getByText("Reading the recipe from cheffatty.com…").getAttribute("role")).toBe("status");
+      expect(screen.getByRole("button", { name: "Importing" })).toBeTruthy();
+      await act(async () => finish(imported));
+    });
+
+    it("fills the form like Preview recipe does, sets the cover and saves nothing", async () => {
+      mocks.importRecipeFromUrl.mockResolvedValue(imported);
+      renderEditor("/add-recipe?import");
+      await importLink();
+      expect(await screen.findByDisplayValue("Chili miso noodles")).toBeTruthy();
+      expect(screen.queryByLabelText("Recipe link")).toBeNull();
+      expect(screen.getByText(/Read 1 ingredient and 1 step/)).toBeTruthy();
+      expect(screen.getByDisplayValue("cheffatty.com")).toBeTruthy();
+      await waitFor(() => expect(mocks.compressRecipePhoto).toHaveBeenCalledTimes(1));
+      expect(mocks.compressRecipePhoto.mock.calls[0]![0]).toMatchObject({ type: "image/jpeg" });
+      expect(mocks.createRecipe).not.toHaveBeenCalled();
+      mocks.createRecipe.mockResolvedValue({ id: "new1" });
+      mocks.putCover.mockResolvedValue({});
+      await userEvent.click(screen.getByRole("button", { name: "Save recipe" }));
+      expect(mocks.createRecipe).toHaveBeenCalledWith(expect.objectContaining({ title: "Chili miso noodles", categoryIds: ["c1"] }));
+      await waitFor(() => expect(mocks.putCover).toHaveBeenCalledWith("new1", picture));
+    });
+
+    it("imports without a picture", async () => {
+      mocks.importRecipeFromUrl.mockResolvedValue({ ...imported, cover: null });
+      renderEditor("/add-recipe?import");
+      await importLink();
+      expect(await screen.findByDisplayValue("Chili miso noodles")).toBeTruthy();
+      expect(mocks.compressRecipePhoto).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ["no_recipe_found", "No recipe found on this page. Some sites don't include their recipe in a form Risu can read. Use the AI instructions below instead."],
+      ["site_refused", "This site blocks apps like Risu from reading its pages, so it can't be imported. Use the AI instructions below instead."],
+      ["page_not_found", "The site says this page doesn't exist. Check the link."],
+      ["site_not_found", "This website couldn't be found. Check the link."],
+      ["site_error", "The site has a problem right now. Try again later."],
+      ["site_timeout", "The site took too long to answer. Try again later."],
+      ["page_too_large", "This page is too large to read. Use the AI instructions below instead."],
+      ["not_a_web_page", "This link doesn't open a web page (it might be a PDF or a picture). Use the AI instructions below instead."],
+      ["unreachable", "Couldn't reach this page. Check the link and try again."],
+      ["blocked_target", "This link isn't allowed."],
+      ["invalid_url", "This isn't a valid link."],
+    ])("says what went wrong for %s and keeps the link to fix", async (code, message) => {
+      mocks.importRecipeFromUrl.mockRejectedValue(new ApiRequestError(422, code, "technical"));
+      renderEditor("/add-recipe?import");
+      await importLink();
+      expect((await screen.findByRole("alert")).textContent).toBe(message);
+      expect(link().getAttribute("aria-invalid")).toBe("true");
+      expect(link().readOnly).toBe(false);
+      expect(link().value).toBe("https://www.cheffatty.com/chili");
+      // The JSON view stays, nothing was filled in
+      expect(screen.getByLabelText("Or paste recipe JSON")).toBeTruthy();
+      // Typing clears the message
+      await userEvent.type(link(), "x");
+      expect(screen.queryByRole("alert")).toBeNull();
+    });
+
+    it("falls back to the unreachable text for a failure without a known code", async () => {
+      mocks.importRecipeFromUrl.mockRejectedValue(new Error("offline"));
+      renderEditor("/add-recipe?import");
+      await importLink();
+      expect((await screen.findByRole("alert")).textContent).toBe("Couldn't reach this page. Check the link and try again.");
+    });
   });
 
   it("takes the language of an imported recipe", async () => {

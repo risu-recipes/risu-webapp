@@ -50,6 +50,7 @@ const definitions: Array<[path: string, kind: KeyKind, env?: string]> = [
   ["api.enabled", "boolean"],
   ["api.docs_enabled", "boolean"],
   ["mcp.enabled", "boolean"],
+  ["recipes.import_allow_private_targets", "boolean"],
   ["webhooks.enabled", "boolean"],
   ["webhooks.allow_private_targets", "boolean"],
   ["webhooks.timeout_seconds", "number"],

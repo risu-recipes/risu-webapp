@@ -100,6 +100,9 @@ export const configSchema = z.strictObject({
   }).prefault({}),
   api: z.strictObject({ enabled: z.boolean().default(true), docs_enabled: z.boolean().default(true) }).prefault({}),
   mcp: z.strictObject({ enabled: z.boolean().default(true) }).prefault({}),
+  recipes: z.strictObject({
+    import_allow_private_targets: z.boolean().default(false),
+  }).prefault({}),
   webhooks: z.strictObject({
     enabled: z.boolean().default(true),
     allow_private_targets: z.boolean().default(false),

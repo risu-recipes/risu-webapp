@@ -280,3 +280,13 @@ export type CookingHistory = {
   items: CookingHistoryEntry[];
   totals: { meals: number; recipes: number };
 };
+
+/** Body of `POST /api/v1/recipes/import-url` */
+export const importUrlInputSchema = z.object({ url: z.string().trim().min(1).max(2000) });
+
+/** What the import answers: the recipe in the editor's import format, and the page's picture when it had one (nothing is saved) */
+export const importedRecipeSchema = z.object({
+  recipe: z.record(z.string(), z.unknown()),
+  cover: z.object({ contentType: z.string(), data: z.string().describe("Base64 of the image bytes") }).nullable(),
+});
+export type ImportedRecipeResult = z.infer<typeof importedRecipeSchema>;

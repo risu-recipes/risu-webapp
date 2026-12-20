@@ -148,6 +148,21 @@ Send JSON bodies as `application/json` (a missing or `text/*` type is read as JS
 read, so the request fails validation. JSON bodies stop at 1 MB and `/api/auth/*` bodies at 64 KB (`413 payload_too_large`);
 image uploads stop at `storage.max_upload_mb`.
 
+`POST /api/v1/recipes/import-url` with `{ "url": "https://..." }` reads a recipe from a web page and returns it without
+saving anything (signed-in users; API keys need `recipes:write`; 10 a minute per user). The answer is
+`{ "recipe": {...}, "cover": { "contentType", "data" } | null }`: `recipe` is in the format of the editor's JSON import
+(the "AI instructions" format: ingredients and steps in groups, times in seconds, `categoryIds` of the instance's categories
+matched by name, one source with the site name and the page address), `cover` is the page's picture as base64 (at most
+10 MB) or `null` when it has none or could not be fetched. Send `recipe` to `POST /api/v1/recipes` to keep it. Only recipes
+that a page states as schema.org `Recipe` in JSON-LD are read; there is no guessing from the page's markup. Errors:
+`invalid_url` (400, not an http or https address), `blocked_target` (400, an address on this machine or the local network,
+unless `recipes.import_allow_private_targets` is on, or a link-local or metadata address, which is always refused),
+and, all 422, `site_not_found` (the host name does not resolve), `site_refused` (the site turns away automated requests:
+401, 403, 429, 451 or a bot challenge; many large sites do this for requests from servers), `page_not_found` (404, 410),
+`site_error` (5xx), `site_timeout` (no answer within 10 seconds), `page_too_large` (more than 3 MB), `not_a_web_page`
+(not an HTML page), `unreachable` (anything else: the connection failed, more than 4 redirects, another status) and
+`no_recipe_found`. Every redirect is checked again.
+
 Replacing a recipe (`PUT /api/v1/recipes/<id>`) takes an optional `baseUpdatedAt` beside the recipe's fields: the
 `updatedAt` of the version you read. If the recipe changed since, the answer is `409 recipe_changed` and nothing is saved,
 so you do not overwrite someone else's newer edit. Without it, the last save wins. A step sent without an `id` takes the
@@ -181,7 +196,7 @@ Decide on `error`, not on `message` (which is English and for people). Codes: `n
 `conflict`, `validation_failed`, `rate_limited`, `internal`, `insufficient_scope`, and the specific causes the web app reacts
 to (`email_not_configured`, `email_failed`, `wrong_password`, `reauth_required`, `last_admin`, `already_in_household`,
 `manager_must_hand_over`, `own_account`, `recipe_not_shared`, `unsupported_image`, `image_too_large`, `share_link_limit`,
-`recipe_changed`, `plan_changed`, `email_not_verified`, `username_taken`, `registration_closed`, `mcp_disabled`). The status codes are the usual ones: 400 or 422 for a bad
+`recipe_changed`, `plan_changed`, `email_not_verified`, `username_taken`, `registration_closed`, `mcp_disabled`, and for the recipe import `invalid_url`, `blocked_target`, `site_not_found`, `site_refused`, `page_not_found`, `site_error`, `site_timeout`, `page_too_large`, `not_a_web_page`, `unreachable`, `no_recipe_found`). The status codes are the usual ones: 400 or 422 for a bad
 request, 401, 403, 404, 409, 429, 500.
 
 ## Rate limits
@@ -189,8 +204,8 @@ request, 401, 403, 404, 409, 429, 500.
 Every API key (and every AI connection at the MCP endpoint) is limited to 120 requests per 60 seconds by default (`auth.rate_limit.api_key_per_minute`, when `auth.rate_limit.enabled` is on). Over the limit you get
 `429 rate_limited` and a `Retry-After` header (seconds). On top of that, limits apply per client address to the sensitive routes:
 sign-in, sign-up, 2FA codes and password resets, the setup route, invite and username checks, the data export, account deletion, shared recipe
-pages and calendar feeds, the admin log download (10 a minute), to reports, "make public" requests, picture uploads (30 per 10 minutes by default, `auth.rate_limit.uploads_per_10_minutes`) and the webhook test button
-(10 a minute) per user, and to household invites (20 per day) per household. Invalid or expired API keys and OAuth access tokens together are limited
+pages and calendar feeds, the admin log download (10 a minute), to reports, "make public" requests, picture uploads (30 per 10 minutes by default, `auth.rate_limit.uploads_per_10_minutes`) the webhook test button
+(10 a minute) and the recipe import from a link (10 a minute) per user, and to household invites (20 per day) per household. Invalid or expired API keys and OAuth access tokens together are limited
 to 20 per minute per address; `/oauth/authorize` and the OAuth token endpoint to 30 per minute; client registration to 20 per hour.
 Every `429` carries a `Retry-After` header: the seconds until the limit's window ends. Sign-in routes under `/api/auth`
 send it too, and repeat it as `retryAfter` in the JSON body (the password lockout, `PASSWORD_LOCKED`, and the reset

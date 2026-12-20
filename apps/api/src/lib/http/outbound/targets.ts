@@ -1,6 +1,6 @@
 import { lookup as dnsLookup } from "node:dns/promises";
 import { isIP } from "node:net";
-import { createIpMatcher, normalizeIp } from "../http/clientIp";
+import { createIpMatcher, normalizeIp } from "../clientIp";
 
 export type TargetErrorCode = "invalid_url" | "scheme_not_allowed" | "blocked_target" | "unresolvable";
 
@@ -53,9 +53,13 @@ export function reachOf(address: string): Reach {
   return isPrivate(ip) ? "private" : "public";
 }
 
-interface Policy {
+export interface TargetPolicy {
+  /** Addresses on this machine or the local network */
   allowPrivate: boolean;
+  /** Plain http to addresses on the internet; webhooks insist on TLS, a page fetch does not */
+  allowPublicHttp?: boolean;
 }
+type Policy = TargetPolicy;
 
 const hostOf = (url: URL) => url.hostname.replace(/^\[|\]$/g, "");
 
@@ -86,7 +90,7 @@ export function assertAddressesAllowed(addresses: readonly string[], policy: Pol
 function assertReach(reaches: Reach[], url: URL, policy: Policy): void {
   assertReachAllowed(reaches, policy);
   // Plain http is for devices on the local network; anything on the internet needs TLS
-  if (url.protocol === "http:" && reaches.includes("public")) {
+  if (url.protocol === "http:" && reaches.includes("public") && !policy.allowPublicHttp) {
     throw new TargetError("scheme_not_allowed", "Addresses on the internet need https");
   }
 }

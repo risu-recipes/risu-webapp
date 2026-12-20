@@ -1,14 +1,17 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { McpCaller } from "./defineTool";
 import { recipeLabelsSchema } from "@risu/shared/label";
-import { cookedInputSchema, cookingHistoryQuerySchema, cookingScopes, maxRecipePageSize, recipeBaseSchema, recipeInputSchema, recipeListQuerySchema } from "@risu/shared/recipe";
+import { cookedInputSchema, cookingHistoryQuerySchema, cookingScopes, importUrlInputSchema, maxRecipePageSize, recipeBaseSchema, recipeInputSchema, recipeListQuerySchema } from "@risu/shared/recipe";
 import { z } from "zod";
+import { rateLimits } from "../auth/rateLimits";
 import { listCategories } from "../categories/categories";
 import { collectionsForRecipe } from "../collections/collections";
+import { limitAction } from "../http/rateLimit";
 import { listLabels } from "../labels/labels";
 import { deleteCooked, listCooked, logCooked } from "../recipes/cooked";
 import { listCookingHistory } from "../recipes/cookingHistory";
 import { copyRecipe } from "../recipes/copy";
+import { createRecipeImporter } from "../recipes/import/createRecipeImporter";
 import { listLibrary } from "../recipes/library";
 import { createRecipe, deleteRecipe, getRecipe, listRecipes, setRecipeLabels, updateRecipe } from "../recipes/recipes";
 import { defineTool, toolResult } from "./defineTool";
@@ -45,6 +48,7 @@ const labelsInput = z.object({
 
 export function registerRecipeTools(server: McpServer, caller: McpCaller): void {
   const { ctx, user } = caller;
+  const importer = createRecipeImporter(ctx);
 
   defineTool(
     server,
@@ -89,6 +93,27 @@ export function registerRecipeTools(server: McpServer, caller: McpCaller): void 
     (input) => {
       const recipe = createRecipe(ctx, user, input);
       return toolResult(`Created recipe "${recipe.title}" with id ${recipe.id}`, { id: recipe.id, recipe });
+    }
+  );
+
+  defineTool(
+    server,
+    caller,
+    "import_recipe_from_url",
+    {
+      title: "Read a recipe from a web page",
+      description:
+        "Fetches a web page and reads the recipe it holds (schema.org JSON-LD), returning it in the format of create_recipe without saving anything. " +
+        "Look it over, then pass it to create_recipe to keep it. Fails with a message when the link is not allowed, the page cannot be reached or it has no recipe in a form that can be read. " +
+        "Many large sites refuse requests from servers; then read the recipe some other way (for example ask the user to paste it) and use create_recipe.",
+      scope: "recipes:write",
+      input: z.object({ url: importUrlInputSchema.shape.url.describe("The address of the recipe page (http or https)") }),
+      readOnly: true,
+    },
+    async ({ url }) => {
+      limitAction(ctx, `recipeImportUrl:user:${user.id}`, rateLimits.recipeImportUrl);
+      const { recipe } = await importer.import(url, { withPicture: false });
+      return toolResult(`Read recipe "${recipe.title}" from the page; it is not saved yet`, { recipe });
     }
   );
 

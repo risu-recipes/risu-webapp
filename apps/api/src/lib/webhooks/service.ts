@@ -1,17 +1,17 @@
 import type { WebhookDelivery, WebhookDeliveryEvent, WebhookEvent, WebhookPayload } from "@risu/shared/webhook";
 import type { NotifyCtx } from "../../context";
 import type { WebhookDeliveryRow, WebhookRow } from "../../db/schema";
-import type { PinnedRequest } from "./pinnedFetch";
-import type { Lookup } from "./targets";
+import type { PinnedRequest } from "../http/outbound/pinnedFetch";
+import type { Lookup } from "../http/outbound/targets";
 import { branding } from "@risu/shared/branding";
 import { webhookHeaders } from "@risu/shared/webhook";
 import { and, asc, eq, inArray, lte, ne } from "drizzle-orm";
 import { user as userTable, webhookDeliveries, webhooks } from "../../db/schema";
 import { isBanned } from "../auth/permissions";
+import { createPinnedFetch } from "../http/outbound/pinnedFetch";
+import { checkTarget, resolveHost, TargetError } from "../http/outbound/targets";
 import { notify } from "../notifications/notify";
-import { createPinnedFetch } from "./pinnedFetch";
 import { signPayload } from "./signature";
-import { checkTarget, resolveHost, TargetError } from "./targets";
 import { deliveriesKept, findWebhook, toDelivery } from "./webhooks";
 
 /** Seconds to wait after the first, second, ... failed attempt; one more attempt follows each */

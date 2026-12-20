@@ -1,5 +1,5 @@
 import { recipeLabelsSchema } from "@risu/shared/label";
-import { cookedInputSchema, cookingHistoryQuerySchema, discoverQuerySchema, ratingInputSchema, recipeBaseSchema, recipeInputSchema, recipeListQuerySchema } from "@risu/shared/recipe";
+import { cookedInputSchema, cookingHistoryQuerySchema, discoverQuerySchema, importedRecipeSchema, importUrlInputSchema, ratingInputSchema, recipeBaseSchema, recipeInputSchema, recipeListQuerySchema } from "@risu/shared/recipe";
 import { createShareLinkSchema } from "@risu/shared/share";
 import { z } from "zod";
 import { tagged } from "../routeDoc";
@@ -21,6 +21,13 @@ export const recipeRoutes = [
     response: libraryPageSchema,
   }),
   recipes.post("/api/v1/recipes", "Create a recipe", "session", { body: recipeInput, response: recipeSchema, status: 201 }),
+  recipes.post("/api/v1/recipes/import-url", "Read a recipe from a web page", "session", {
+    description:
+      "Fetches the page, reads its schema.org Recipe (JSON-LD) and returns it in the format of the editor's JSON import; nothing is saved (send `recipe` to `POST /recipes` to keep it). `cover` is the page's picture as base64, or null. Errors: `invalid_url`, `blocked_target` (addresses on this machine or the local network are refused unless `recipes.import_allow_private_targets` is on), `site_not_found`, `site_refused` (the site turns away automated requests), `page_not_found`, `site_error`, `site_timeout`, `page_too_large`, `not_a_web_page`, `unreachable` (anything else) and `no_recipe_found`. Limited per user.",
+    body: importUrlInputSchema,
+    response: importedRecipeSchema,
+    rateLimited: true,
+  }),
   recipes.get("/api/v1/recipes/:id", "Get a recipe", "optional", { response: recipeSchema }),
   recipes.put("/api/v1/recipes/:id", "Replace a recipe", "session", {
     description:

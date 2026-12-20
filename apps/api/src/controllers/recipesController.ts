@@ -1,12 +1,14 @@
 import type { Context } from "hono";
 import type { AppContext } from "../context";
+import { Buffer } from "node:buffer";
 import { recipeLabelsSchema } from "@risu/shared/label";
-import { cookedInputSchema, ratingInputSchema, recipeBaseSchema, recipeInputSchema, recipeListQuerySchema } from "@risu/shared/recipe";
+import { cookedInputSchema, importUrlInputSchema, ratingInputSchema, recipeBaseSchema, recipeInputSchema, recipeListQuerySchema } from "@risu/shared/recipe";
 import { currentUser } from "../lib/auth/permissions";
 import { parseJsonBody } from "../lib/http/parseBody";
 import { readUpload } from "../lib/images/readUpload";
 import { deleteCooked, listCooked, logCooked } from "../lib/recipes/cooked";
 import { copyRecipe } from "../lib/recipes/copy";
+import { createRecipeImporter } from "../lib/recipes/import/createRecipeImporter";
 import { keepStepIds } from "../lib/recipes/keepStepIds";
 import { listLibrary, wholeLibrary } from "../lib/recipes/library";
 import { viewerOf } from "../lib/recipes/permissions";
@@ -38,6 +40,16 @@ export function getOneRecipe(ctx: AppContext) {
 
 export function postRecipe(ctx: AppContext) {
   return async (c: Context) => c.json(createRecipe(ctx, currentUser(c), recipeInputSchema.parse(await parseJsonBody(c))), 201);
+}
+
+/** Reads a recipe from a web page and returns it for the editor; nothing is saved */
+export function postImportUrl(ctx: AppContext) {
+  const importer = createRecipeImporter(ctx);
+  return async (c: Context) => {
+    const { url } = importUrlInputSchema.parse(await parseJsonBody(c));
+    const { recipe, picture } = await importer.import(url);
+    return c.json({ recipe, cover: picture ? { contentType: picture.contentType, data: Buffer.from(picture.bytes).toString("base64") } : null });
+  };
 }
 
 export function putRecipe(ctx: AppContext) {

@@ -6,7 +6,7 @@ import { maxWebhooksPerUser } from "@risu/shared/webhook";
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { webhookDeliveries, webhooks } from "../../db/schema";
 import { CodedHttpException } from "../http/errors";
-import { checkTargetOffline, TargetError } from "./targets";
+import { checkTargetOffline, TargetError } from "../http/outbound/targets";
 
 export const deliveriesKept = 20;
 

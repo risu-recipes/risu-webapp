@@ -43,6 +43,8 @@ export const rateLimits = {
   oauthToken: { window: 60, max: 30 },
   /** Per user: each test sends a request from the server to the webhook's URL */
   webhookTest: { window: 60, max: 10 },
+  /** Per user: each import fetches a page (and a picture) from the internet */
+  recipeImportUrl: { window: 60, max: 10 },
 } satisfies Record<string, RateRule>;
 
 /** The two limits an admin sets in `auth.rate_limit`; their windows are fixed, so the setting names can say them */

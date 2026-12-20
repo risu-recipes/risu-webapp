@@ -5,6 +5,8 @@ import process from "node:process";
 
 // Parallel checkouts can run e2e side by side with their own RISU_E2E_PORT
 export const E2E_PORT = Number(process.env.RISU_E2E_PORT) || 3100;
+/** Where specs serve fixture pages from, next to the app's own port */
+export const E2E_FIXTURE_PORT = Number(process.env.RISU_E2E_FIXTURE_PORT) || E2E_PORT + 1;
 export const E2E_BASE_URL = `http://localhost:${E2E_PORT}`;
 
 /**
@@ -27,5 +29,7 @@ export function e2eApiEnv(): Record<string, string> {
     RISU_AUTH_RATE_LIMIT_ENABLED: "false",
     // The webhook spec sends to a receiver on 127.0.0.1
     RISU_WEBHOOKS_ALLOW_PRIVATE_TARGETS: "true",
+    // The recipe import spec reads a page from a local server
+    RISU_RECIPES_IMPORT_ALLOW_PRIVATE_TARGETS: "true",
   };
 }

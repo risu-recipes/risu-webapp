@@ -1,5 +1,6 @@
+import { gzipSync } from "node:zlib";
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
-import { createPinnedFetch } from "./pinnedFetch";
+import { createPinnedFetch, createPinnedGet } from "./pinnedFetch";
 import { TargetError } from "./targets";
 
 let server: ReturnType<typeof Bun.serve>;
@@ -10,6 +11,19 @@ beforeAll(() => {
     hostname: "127.0.0.1",
     port: 0,
     async fetch(request) {
+      const path = new URL(request.url).pathname;
+      if (path === "/page") {
+        return new Response("<html>plain</html>", { headers: { "content-type": "text/html" } });
+      }
+      if (path === "/gzip") {
+        return new Response(gzipSync("<html>zipped</html>"), { headers: { "content-type": "text/html", "content-encoding": "gzip" } });
+      }
+      if (path === "/exotic") {
+        return new Response("x", { headers: { "content-encoding": "zstd" } });
+      }
+      if (path === "/redirect") {
+        return new Response(null, { status: 302, headers: { location: "http://169.254.169.254/" } });
+      }
       seen.push({ host: request.headers.get("host"), body: await request.text() });
       return new Response("ignored", { status: 202 });
     },
@@ -63,5 +77,42 @@ describe("createPinnedFetch", () => {
     const send = createPinnedFetch({ allowPrivate: true }, () => new Promise(() => {}));
     const error = await send(`http://slow.test:${server.port}/in`, { ...post, signal: AbortSignal.timeout(20) }).catch((caught: unknown) => caught);
     expect((error as Error).name).toMatch(/AbortError|TimeoutError/);
+  });
+});
+
+describe("createPinnedGet", () => {
+  const headers = { "user-agent": "Risu/test" };
+
+  it("returns status, headers and the body of a page, with the name kept for Host", async () => {
+    const get = createPinnedGet({ allowPrivate: true }, async () => ["127.0.0.1"]);
+    const response = await get(`http://pages.home.test:${server.port}/page`, { headers });
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toBe("text/html");
+    expect(await response.text()).toBe("<html>plain</html>");
+  });
+
+  it("decodes a gzipped body", async () => {
+    const get = createPinnedGet({ allowPrivate: true }, async () => ["127.0.0.1"]);
+    expect(await (await get(`http://pages.home.test:${server.port}/gzip`, { headers })).text()).toBe("<html>zipped</html>");
+  });
+
+  it("refuses an encoding it cannot decode", async () => {
+    const get = createPinnedGet({ allowPrivate: true }, async () => ["127.0.0.1"]);
+    await expect(get(`http://pages.home.test:${server.port}/exotic`, { headers })).rejects.toThrow("content encoding");
+  });
+
+  it("does not follow a redirect, it hands it back", async () => {
+    const get = createPinnedGet({ allowPrivate: true }, async () => ["127.0.0.1"]);
+    const response = await get(`http://pages.home.test:${server.port}/redirect`, { headers });
+    expect(response.status).toBe(302);
+    expect(response.headers.get("location")).toBe("http://169.254.169.254/");
+  });
+
+  it("connects only to vetted addresses, also when the name now points inward", async () => {
+    const get = createPinnedGet({ allowPrivate: false }, async () => ["127.0.0.1"]);
+    const error = await get(`http://rebind.test:${server.port}/page`, { headers }).catch((caught: unknown) => caught);
+    expect((error as TargetError).code).toBe("blocked_target");
+    const metadata = createPinnedGet({ allowPrivate: true }, async () => ["169.254.169.254"]);
+    expect(((await metadata(`http://meta.test:${server.port}/page`, { headers }).catch((caught: unknown) => caught)) as TargetError).code).toBe("blocked_target");
   });
 });

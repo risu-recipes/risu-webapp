@@ -61,6 +61,7 @@ const userTools = [
   "get_shopping_list",
   "get_unread_notification_count",
   "get_user_profile",
+  "import_recipe_from_url",
   "invite_to_household",
   "leave_household",
   "list_categories",
@@ -322,6 +323,50 @@ describe("the endpoint", () => {
     } finally {
       limited.cleanup();
     }
+  });
+});
+
+describe("import_recipe_from_url", () => {
+  const pageHtml = "<script type=\"application/ld+json\">{\"@type\":\"Recipe\",\"name\":\"Stew\",\"image\":\"/pic.png\",\"recipeIngredient\":[\"2 cups broth\"],\"recipeInstructions\":[\"Simmer.\"]}</script>";
+  let server: ReturnType<typeof Bun.serve>;
+  const seen: string[] = [];
+
+  beforeEach(() => {
+    seen.length = 0;
+    server = Bun.serve({
+      hostname: "127.0.0.1",
+      port: 0,
+      fetch: (req) => {
+        seen.push(new URL(req.url).pathname);
+        return new Response(pageHtml, { headers: { "content-type": "text/html" } });
+      },
+    });
+  });
+  afterEach(() => {
+    void server.stop(true);
+  });
+
+  it("returns the recipe without saving it, and without fetching the picture", async () => {
+    test.cleanup();
+    test = createTestContext({ RISU_RECIPES_IMPORT_ALLOW_PRIVATE_TARGETS: "true" });
+    app = createApp(test.ctx);
+    const { secret } = await setup();
+    const data = await toolData<{ recipe: { title: string; ingredientCategories: { ingredients: { amount: number; unit: string; name: string }[] }[] } }>(secret, "import_recipe_from_url", { url: `http://127.0.0.1:${server.port}/stew` });
+    expect(data.recipe.title).toBe("Stew");
+    expect(data.recipe.ingredientCategories[0]!.ingredients[0]).toMatchObject({ amount: 2, unit: "cup", name: "broth" });
+    expect(seen).toEqual(["/stew"]);
+    expect((await toolData<{ total: number }>(secret, "list_recipes")).total).toBe(0);
+  });
+
+  it("explains a refused link, and needs the recipes:write scope", async () => {
+    const { alice, secret } = await setup();
+    const refused = await callTool(secret, "import_recipe_from_url", { url: `http://127.0.0.1:${server.port}/stew` });
+    expect(refused.isError).toBe(true);
+    expect(refused.content[0]!.text).toBe("This address is not allowed");
+    expect(seen).toEqual([]);
+    const readOnly = await callTool(await createKey(alice, ["recipes:read"]), "import_recipe_from_url", { url: "https://example.com/" });
+    expect(readOnly.isError).toBe(true);
+    expect(readOnly.content[0]!.text).toContain("recipes:write");
   });
 });
 

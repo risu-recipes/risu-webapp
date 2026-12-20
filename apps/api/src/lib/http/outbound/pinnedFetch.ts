@@ -1,13 +1,13 @@
 import type { LookupAddress, LookupOptions } from "node:dns";
-import type { Lookup } from "./targets";
+import type { Lookup, TargetPolicy } from "./targets";
 import http from "node:http";
 import https from "node:https";
 import { isIP } from "node:net";
+import { Readable } from "node:stream";
+import { createBrotliDecompress, createGunzip, createInflate } from "node:zlib";
 import { assertAddressesAllowed, TargetError } from "./targets";
 
-interface Policy {
-  allowPrivate: boolean;
-}
+type Policy = TargetPolicy;
 
 type LookupCallback = (error: NodeJS.ErrnoException | null, address: string | LookupAddress[], family?: number) => void;
 
@@ -61,5 +61,66 @@ export function createPinnedFetch(policy: Policy, resolve: Lookup) {
       });
       request.on("error", reject);
       request.end(init.body);
+    });
+}
+
+export interface PinnedGetRequest {
+  headers: Record<string, string>;
+  signal?: AbortSignal;
+}
+
+/** The decoder for a `Content-Encoding`, or undefined for plain bytes; an encoding we do not know is refused by the caller */
+function decoderFor(encoding: string | undefined) {
+  switch (encoding?.trim().toLowerCase()) {
+    case undefined:
+    case "":
+    case "identity":
+      return null;
+    case "gzip":
+    case "x-gzip":
+      return createGunzip();
+    case "deflate":
+      return createInflate();
+    case "br":
+      return createBrotliDecompress();
+    default:
+      return undefined;
+  }
+}
+
+/**
+ * A GET over node:http(s) with the vetted lookup, like createPinnedFetch, but the response comes back whole: status,
+ * headers and a body stream (decoded when the server compressed it). Redirects are never followed; the caller
+ * checks the next address and asks again. The caller reads only as much of the body as it accepts and cancels the rest.
+ */
+export function createPinnedGet(policy: Policy, resolve: Lookup) {
+  const lookup = vettedLookup(policy, resolve);
+  return (url: string, init: PinnedGetRequest): Promise<Response> =>
+    new Promise((settle, reject) => {
+      const target = new URL(url);
+      const client = target.protocol === "https:" ? https : http;
+      const headers = { "accept-encoding": "gzip, deflate, br", ...init.headers };
+      const request = client.request(target, { method: "GET", headers, lookup, signal: init.signal }, (response) => {
+        const decoder = decoderFor(response.headers["content-encoding"]);
+        if (decoder === undefined) {
+          response.destroy();
+          reject(new Error("Unsupported content encoding"));
+          return;
+        }
+        const responseHeaders = new Headers();
+        for (const [name, value] of Object.entries(response.headers)) {
+          if (name !== "content-encoding" && name !== "content-length" && value !== undefined) {
+            responseHeaders.set(name, Array.isArray(value) ? value.join(", ") : value);
+          }
+        }
+        let source: Readable = response;
+        if (decoder) {
+          response.on("error", (error) => decoder.destroy(error));
+          source = response.pipe(decoder);
+        }
+        settle(new Response(Readable.toWeb(source) as ReadableStream<Uint8Array>, { status: response.statusCode ?? 0, headers: responseHeaders }));
+      });
+      request.on("error", reject);
+      request.end();
     });
 }

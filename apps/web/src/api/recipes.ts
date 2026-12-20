@@ -1,11 +1,16 @@
 import type { Page } from "@risu/shared/page";
-import type { Recipe, RecipeInput, RecipeListQuery, RecipeSummary } from "@risu/shared/recipe";
+import type { ImportedRecipeResult, Recipe, RecipeInput, RecipeListQuery, RecipeSummary } from "@risu/shared/recipe";
 import { request } from "./client";
 
 type ListQuery = Partial<Omit<RecipeListQuery, "page" | "pageSize">>;
 
 export function listRecipes(query: ListQuery & { page?: number; pageSize?: number } = {}, signal?: AbortSignal): Promise<Page<RecipeSummary>> {
   return request("/recipes", { query, signal });
+}
+
+/** Reads a recipe from a web page: the recipe in the editor's JSON import format, and the page's picture; nothing is saved */
+export function importRecipeFromUrl(url: string): Promise<ImportedRecipeResult> {
+  return request("/recipes/import-url", { method: "POST", body: { url } });
 }
 
 export function getRecipe(id: string): Promise<Recipe> {

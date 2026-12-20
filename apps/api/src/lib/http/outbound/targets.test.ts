@@ -104,3 +104,15 @@ describe("checkTargetOffline", () => {
     expect(() => checkTargetOffline("https://10.0.0.1", local)).not.toThrow();
   });
 });
+
+describe("plain http to the internet", () => {
+  it("needs allowPublicHttp, which a page fetch sets and webhooks do not", async () => {
+    expect(await code(() => checkTarget("http://example.test/x", strict, publicHost))).toBe("scheme_not_allowed");
+    expect(await code(() => checkTarget("http://example.test/x", { allowPrivate: false, allowPublicHttp: true }, publicHost))).toBeUndefined();
+    expect(code(() => checkTargetOffline("http://93.184.216.34/", { allowPrivate: false, allowPublicHttp: true }))).resolves.toBeUndefined();
+  });
+
+  it("still blocks metadata addresses with it", async () => {
+    expect(await code(() => checkTarget("http://169.254.169.254/", { allowPrivate: true, allowPublicHttp: true }, publicHost))).toBe("blocked_target");
+  });
+});

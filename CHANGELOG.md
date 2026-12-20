@@ -15,7 +15,8 @@ A self-hosted recipe app that runs from one Docker image.
 - Households that share a shopping list, a meal plan and what they cooked; public profiles at a unique,
   changeable username (`/u/<username>`).
 - Recipes with public, household and private visibility, labels, admin-managed categories, one picture per step,
-  "cooked it" history, saved recipes and editable copies, ratings, search and discovery.
+  "cooked it" history, saved recipes and editable copies, ratings, search and discovery, and adding a recipe from the
+  link of a website (read from its schema.org data; also an API route and an MCP tool).
 - Shopping list with merged ingredients, servings and undo, updated live on every open device.
 - A meal plan, shared in a household, that rules can fill on their own, with a private calendar feed (iCal) for
   calendar apps.

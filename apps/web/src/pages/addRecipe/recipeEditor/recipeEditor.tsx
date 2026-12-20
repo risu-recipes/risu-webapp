@@ -2,7 +2,7 @@ import type { FC } from "react";
 import type { RecipeDraft } from "../../../models/recipe";
 import type { SavedPictures } from "./useRecipeEditor";
 import { Button, Card, Form, Label, TextArea, TextField } from "@heroui/react";
-import { ArrowLeft, Braces, Eye, X } from "lucide-react";
+import { ArrowLeft, Eye, Import, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { ActionFooter } from "../../../components/actionFooter/actionFooter";
 import { Content } from "../../../components/layouts/content";
@@ -67,9 +67,8 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({ recipeId, initialRecipe, s
               isDisabled={isJsonView}
             />
             {!isJsonView && (
-              <Button size="sm" variant="ghost" onPress={editor.showJson}>
-                <Braces />
-                {t("page.import")}
+              <Button isIconOnly variant="ghost" aria-label={t("page.import")} onPress={editor.showJson}>
+                <Import />
               </Button>
             )}
           </>
@@ -89,7 +88,7 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({ recipeId, initialRecipe, s
       />
       {isJsonView && (
         <Content narrow>
-          <JsonView value={json} onChange={editor.changeJson} error={editor.jsonError} />
+          <JsonView value={json} onChange={editor.changeJson} error={editor.jsonError} onImportUrl={editor.importFromUrl} />
         </Content>
       )}
       <Form id={FORM_ID} validationBehavior="aria" onSubmit={editor.save} className={isJsonView ? "hidden" : "contents"}>

@@ -50,6 +50,7 @@ describe("defaults", () => {
     expect(config.auth.rate_limit).toEqual({ enabled: true, api_key_per_minute: 120, uploads_per_10_minutes: 30 });
     expect(config.email.smtp).toMatchObject({ host: "", port: 587, security: "starttls" });
     expect(config.defaults).toMatchObject({ instance_name: branding.name, language: "en", registration: "invite", public_content: false });
+    expect(config.recipes).toEqual({ import_allow_private_targets: false });
     expect(config.webhooks).toMatchObject({ enabled: true, allow_private_targets: false, timeout_seconds: 10 });
   });
 

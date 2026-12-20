@@ -37,6 +37,28 @@ export const errorCodes = [
   "mcp_disabled",
   /** Registration is closed, so an invite could not be used */
   "registration_closed",
+  /** The link of a recipe import is not a web address */
+  "invalid_url",
+  /** The link of a recipe import points at an address the server may not call (this machine, the local network, metadata) */
+  "blocked_target",
+  /** The website of a recipe import does not exist: its host name does not resolve */
+  "site_not_found",
+  /** The site of a recipe import refuses automated requests (401, 403, 429, 451 or a bot challenge) */
+  "site_refused",
+  /** The site of a recipe import has no page at the address (404, 410) */
+  "page_not_found",
+  /** The site of a recipe import answered with a server error (5xx) */
+  "site_error",
+  /** The site of a recipe import did not answer in time */
+  "site_timeout",
+  /** The page of a recipe import is larger than the server reads */
+  "page_too_large",
+  /** The link of a recipe import leads to something other than a web page (a PDF, a picture) */
+  "not_a_web_page",
+  /** The page of a recipe import could not be read for another reason: the connection failed, too many redirects, an unexpected status */
+  "unreachable",
+  /** The page loaded, but it has no recipe in a form Risu can read */
+  "no_recipe_found",
 ] as const;
 
 export type ErrorCode = (typeof errorCodes)[number];

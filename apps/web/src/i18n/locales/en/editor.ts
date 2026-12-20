@@ -131,14 +131,36 @@ const editor = {
     /** A backup in the list, e.g. "Pancakes - 5 mins". */
     backupLabel: "{{title}} - {{elapsed}}",
   },
+  importUrl: {
+    title: "From a website",
+    hint: "Paste the link of a recipe page. Risu reads the recipe and fills in the form for you to check before saving.",
+    label: "Recipe link",
+    submit: "Import",
+    importing: "Importing",
+    /** `host` is the site's address, e.g. cheffatty.com */
+    reading: "Reading the recipe from {{host}}…",
+    errors: {
+      noRecipe: "No recipe found on this page. Some sites don't include their recipe in a form Risu can read. Use the AI instructions below instead.",
+      siteNotFound: "This website couldn't be found. Check the link.",
+      siteRefused: "This site blocks apps like Risu from reading its pages, so it can't be imported. Use the AI instructions below instead.",
+      pageNotFound: "The site says this page doesn't exist. Check the link.",
+      siteError: "The site has a problem right now. Try again later.",
+      siteTimeout: "The site took too long to answer. Try again later.",
+      pageTooLarge: "This page is too large to read. Use the AI instructions below instead.",
+      notAWebPage: "This link doesn't open a web page (it might be a PDF or a picture). Use the AI instructions below instead.",
+      unreachable: "Couldn't reach this page. Check the link and try again.",
+      notAllowed: "This link isn't allowed.",
+      invalid: "This isn't a valid link.",
+    },
+  },
   json: {
-    aiTitle: "From an AI chat",
+    aiTitle: "Or from an AI chat",
     aiHint: "Copy the instructions into any AI chat together with a recipe (text, link or photo), then paste its answer below.",
     copyInstructions: "Copy AI instructions",
     copied: "AI instructions copied",
     copyFailed: "Could not copy to the clipboard",
     loadFile: "Load file",
-    label: "Recipe as JSON",
+    label: "Or paste recipe JSON",
     hint: "Edit it here or replace it with an AI answer. \"Preview recipe\" checks it and takes you back to the form with your changes. Times are in seconds. Fields left out become empty; the photo and visibility stay as they are.",
   },
   import: {

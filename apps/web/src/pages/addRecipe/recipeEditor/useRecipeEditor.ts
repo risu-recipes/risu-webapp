@@ -1,3 +1,4 @@
+import type { ImportedRecipeResult } from "@risu/shared/recipe";
 import type { FormEvent } from "react";
 import type { RecipeDraft } from "../../../models/recipe";
 import type { StepPictureControls } from "../stepsSection/stepPicture";
@@ -118,18 +119,34 @@ export function useRecipeEditor({ recipeId, initialRecipe, saved, baseUpdatedAt,
     setJsonError("");
   };
 
-  /** Puts the JSON into the form; stays in the JSON view when it is invalid. */
-  const previewJson = () => {
-    const result = applyRecipeJson(recipe, json ?? "", allCategories);
+  /** Puts JSON text into the form and closes the JSON view; false (and the view stays) when it is invalid. */
+  const applyJson = (text: string, summarize: boolean): boolean => {
+    const result = applyRecipeJson(recipe, text, allCategories);
     if (!result.success) {
       setJsonError(result.error);
-      return;
+      return false;
     }
-    if (json !== recipeToJson(recipe)) setImported(result.recipe);
+    if (summarize) setImported(result.recipe);
     setRecipe(result.recipe);
     // Pop the JSON view's history entry, so a later back leaves the editor instead of reopening the view
     if (isJsonEntry) navigate(-1);
     dropJson();
+    return true;
+  };
+
+  /** Puts the JSON into the form; stays in the JSON view when it is invalid. */
+  const previewJson = () => {
+    applyJson(json ?? "", json !== recipeToJson(recipe));
+  };
+
+  /** A recipe read from a web page goes the way of "Preview recipe", and its picture becomes the cover, as if it was picked. Nothing is saved. */
+  const importFromUrl = (result: ImportedRecipeResult): Promise<boolean> => {
+    if (!applyJson(JSON.stringify(result.recipe), true)) return Promise.resolve(false);
+    if (result.cover) {
+      const bytes = Uint8Array.from(atob(result.cover.data), (char) => char.charCodeAt(0));
+      void photo.pick(new File([bytes], "cover", { type: result.cover.contentType }));
+    }
+    return Promise.resolve(true);
   };
 
   const pictures: StepPictureControls = {
@@ -217,6 +234,7 @@ export function useRecipeEditor({ recipeId, initialRecipe, saved, baseUpdatedAt,
     hideJson,
     changeJson,
     previewJson,
+    importFromUrl,
     problems,
     photo,
     pictures,
