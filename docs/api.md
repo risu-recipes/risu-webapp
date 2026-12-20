@@ -38,7 +38,7 @@ curl -H "Authorization: Bearer risu_..." https://recipes.example.com/api/v1/reci
 
 | Scope | Allows |
 |---|---|
-| `recipes:read` | Reading recipes, collections, saved recipes, discover, images, categories, labels and public profiles |
+| `recipes:read` | Reading recipes, collections, saved recipes, the library, discover, images, categories, labels and public profiles |
 | `recipes:write` | Creating, changing and deleting recipes and collections, uploads, ratings, cooked entries, saving, reporting a recipe or collection |
 | `share_links:read`, `share_links:write` | Listing your share links, and creating and revoking them. A share link is a public URL, so `recipes:write` does not include it |
 | `shopping_list:read`, `shopping_list:write` | The shopping list |
@@ -72,7 +72,7 @@ Session only, for Settings, Connect an AI and the consent page:
 
 `GET /api/v1/live` is a server-sent event stream that tells open apps what to reload (`changed` events with a resource
 name, an id or a version, never content). A key needs at least one read scope and only gets events about what its scopes
-can read: `recipe`, `collection`, `categories` and `labels` with `recipes:read`, `shoppingList` with `shopping_list:read`,
+can read: `recipe` (with the recipe `id`, so a client can reload just that recipe), `collection`, `categories` and `labels` with `recipes:read`, `shoppingList` with `shopping_list:read`,
 `mealPlan` with `meal_plan:read`, `household`, `householdMembership` and `householdInvites` with `household:read`, and `notifications` (with the
 unread count) with `notifications:read`. `household` goes to the whole household when its settings, roles or members change (reload the household and the plan); `householdMembership` goes only to the people who joined or left (reconnect and start the shopping list over). A key that can read none of these gets `403`. A session gets every event.
 The topics are chosen when the stream opens, so the server ends it when access changes: when its session signs out or is
@@ -101,6 +101,10 @@ Admins read the server's recent log entries (see [configuration](configuration.m
 - `GET /recipes?scope=public` is the older way to list public recipes and stays for existing clients; it still returns
   every public recipe, including your own, and no household recipes. The web app uses `/discover` only, and new
   clients should too.
+- `GET /library` (needs `recipes:read`) returns `{ recipes, stubs }` in one response: your own recipes, the Household and
+  Public recipes of your household and the ones you saved, as summaries (each once, newest first), and `stubs` for saved
+  recipes that are gone or no longer public. It is not paged or filtered; the web app filters and sorts it. Over MCP,
+  `list_recipes` with `scope=all` (own and saved, with stubs) and `scope=household` cover the same.
 - `GET /discover` leaves out the caller's own recipes (they are in the library) and also returns the household-visibility recipes of the other members of the caller's household (members only).
 - `GET /collections?source=own|saved|household` (default: all three merged). Household collections of other members
   are listed even when empty.

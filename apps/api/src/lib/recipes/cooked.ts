@@ -1,8 +1,9 @@
 import type { CookedEvent } from "@risu/shared/recipe";
-import type { AppContext } from "../../context";
+import type { ServiceCtx } from "../../context";
 import type { Db } from "../../db/connection";
 import type { Viewer } from "./permissions";
 import { householdTopic, userTopic } from "@risu/shared/live";
+import { shownName } from "@risu/shared/user";
 import { and, desc, eq, inArray, max } from "drizzle-orm";
 import { cookedEvents, user as userTable } from "../../db/schema";
 import { memberIdsOfHousehold } from "../households/memberIds";
@@ -11,8 +12,6 @@ import { linkableUsername, ownerColumns } from "../users/owners";
 import { emitCooked } from "../webhooks/events";
 import { householdIdOf } from "./permissions";
 import { readableRow } from "./recipeRows";
-
-type Ctx = Pick<AppContext, "db" | "config" | "live" | "webhooks">;
 
 /** Whose "cooked it" counts for a viewer: their own and their household members' */
 export function cookerIdsOf(db: Db, userId: string): string[] {
@@ -38,7 +37,7 @@ export function lastCookedFor(db: Db, viewer: Viewer, recipeIds: string[]): Map<
 }
 
 /** Tells the viewer's devices and their household's to reload the recipe */
-function publishCookedChanged(ctx: Ctx, userId: string, recipeId: string): void {
+function publishCookedChanged(ctx: ServiceCtx, userId: string, recipeId: string): void {
   const payload = { resource: "recipe", id: recipeId };
   ctx.live.hub.publish(userTopic(userId), "changed", payload);
   const household = householdIdOf(ctx.db, userId);
@@ -50,7 +49,7 @@ function publishCookedChanged(ctx: Ctx, userId: string, recipeId: string): void 
 /** Allows a little clock difference between the device and the server */
 const futureToleranceMs = 60_000;
 
-export function logCooked(ctx: Ctx, viewer: { id: string }, recipeId: string, cookedAt: string | undefined): CookedEvent {
+export function logCooked(ctx: ServiceCtx, viewer: { id: string }, recipeId: string, cookedAt: string | undefined): CookedEvent {
   const recipe = readableRow(ctx, viewer, recipeId);
   const when = cookedAt ? new Date(cookedAt) : new Date();
   if (when.getTime() > Date.now() + futureToleranceMs) {
@@ -60,11 +59,11 @@ export function logCooked(ctx: Ctx, viewer: { id: string }, recipeId: string, co
   publishCookedChanged(ctx, viewer.id, recipe.id);
   emitCooked(ctx, viewer.id, recipe, when);
   const cook = ctx.db.select(ownerColumns).from(userTable).where(eq(userTable.id, viewer.id)).get()!;
-  return { id: row.id, recipeId: row.recipeId, userId: row.userId, userName: cook.displayName || cook.name, username: linkableUsername(cook), cookedAt: row.cookedAt.toISOString(), own: true };
+  return { id: row.id, recipeId: row.recipeId, userId: row.userId, userName: shownName(cook), username: linkableUsername(cook), cookedAt: row.cookedAt.toISOString(), own: true };
 }
 
 /** The viewer's own history of the recipe and their household members', latest first */
-export function listCooked(ctx: Ctx, viewer: { id: string }, recipeId: string): CookedEvent[] {
+export function listCooked(ctx: ServiceCtx, viewer: { id: string }, recipeId: string): CookedEvent[] {
   readableRow(ctx, viewer, recipeId);
   const rows = ctx.db
     .select({ event: cookedEvents, cook: ownerColumns })
@@ -78,7 +77,7 @@ export function listCooked(ctx: Ctx, viewer: { id: string }, recipeId: string): 
     id: event.id,
     recipeId: event.recipeId,
     userId: event.userId,
-    userName: cook.displayName || cook.name,
+    userName: shownName(cook),
     username: linkableUsername(cook),
     cookedAt: event.cookedAt.toISOString(),
     own: event.userId === viewer.id,
@@ -86,7 +85,7 @@ export function listCooked(ctx: Ctx, viewer: { id: string }, recipeId: string): 
 }
 
 /** Only your own entries can be deleted; a household member's is visible but 403 */
-export function deleteCooked(ctx: Ctx, viewer: { id: string }, recipeId: string, eventId: string): void {
+export function deleteCooked(ctx: ServiceCtx, viewer: { id: string }, recipeId: string, eventId: string): void {
   readableRow(ctx, viewer, recipeId);
   const event = ctx.db.select().from(cookedEvents).where(and(eq(cookedEvents.id, eventId), eq(cookedEvents.recipeId, recipeId))).get();
   if (!event || !cookerIdsOf(ctx.db, viewer.id).includes(event.userId)) {

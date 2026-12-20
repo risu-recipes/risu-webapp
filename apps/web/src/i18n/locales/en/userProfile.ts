@@ -6,8 +6,6 @@ const userProfile = {
   recipeCount_other: "{{count}} public recipes",
   recipes: "Recipes",
   empty: "No public recipes yet",
-  loadMore: "Show more",
-  loadFailed: "More recipes could not be loaded.",
 };
 
 export default userProfile;

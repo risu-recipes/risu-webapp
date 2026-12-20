@@ -1,5 +1,5 @@
 import type { AddedRecipe, PlanToListInput, PlanToListResult } from "@risu/shared/mealPlan";
-import type { AppContext } from "../../context";
+import type { ServiceCtx } from "../../context";
 import type { RecipeRow } from "../../db/schema";
 import { maxMultiplier } from "@risu/shared/shopping";
 import { inArray } from "drizzle-orm";
@@ -9,8 +9,6 @@ import { addRecipes, buyableIngredients, countedEntryIds, getShoppingList } from
 import { entryRowsIn } from "./entries";
 import { planFor } from "./plans";
 
-type Ctx = Pick<AppContext, "db" | "config" | "live" | "mailer" | "webhooks">;
-
 /**
  * Puts the recipes planned in a date range on the plan owner's active shopping list. Each recipe becomes one
  * group scaled to its servings (the shopping list merges equal ingredients when it is shown); a recipe planned
@@ -19,7 +17,7 @@ type Ctx = Pick<AppContext, "db" | "config" | "live" | "mailer" | "webhooks">;
  * and leaves what was already bought ticked. Manual texts, recipes that are gone or not readable and entries
  * already counted are reported as skipped.
  */
-export function addRangeToShoppingList(ctx: Ctx, userId: string, input: PlanToListInput): PlanToListResult {
+export function addRangeToShoppingList(ctx: ServiceCtx, userId: string, input: PlanToListInput): PlanToListResult {
   const plan = planFor(ctx, userId);
   const rows = entryRowsIn(ctx.db, plan, input.from, input.to);
   const recipeIds = [...new Set(rows.flatMap((row) => (row.recipeId ? [row.recipeId] : [])))];

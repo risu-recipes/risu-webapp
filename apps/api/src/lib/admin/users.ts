@@ -18,7 +18,6 @@ import { revokeAllGrants } from "../oauth/grants";
 import { escapeLike } from "../search/escapeLike";
 import { recipeCountsByUser } from "./userCounts";
 
-type Ctx = Pick<AppContext, "auth" | "db" | "config" | "images" | "live" | "mailer" | "log">;
 type UserRow = typeof userTable.$inferSelect;
 
 function toAdminUser(row: UserRow, recipeCount: number): AdminUser {
@@ -39,7 +38,7 @@ function toAdminUser(row: UserRow, recipeCount: number): AdminUser {
   };
 }
 
-export function listUsers(ctx: Ctx, options: { q?: string; page: number; pageSize: number }): Page<AdminUser> {
+export function listUsers(ctx: AppContext, options: { q?: string; page: number; pageSize: number }): Page<AdminUser> {
   const term = options.q?.trim().toLowerCase();
   const pattern = term ? `%${escapeLike(term)}%` : undefined;
   const where = pattern
@@ -64,7 +63,7 @@ export function listUsers(ctx: Ctx, options: { q?: string; page: number; pageSiz
   return { items: rows.map((row) => toAdminUser(row, counts.get(row.id) ?? 0)), total, page: options.page, pageSize: options.pageSize };
 }
 
-function findUser(ctx: { db: Pick<Ctx["db"], "select"> }, id: string): UserRow {
+function findUser(ctx: { db: Pick<AppContext["db"], "select"> }, id: string): UserRow {
   const row = ctx.db.select().from(userTable).where(and(isRealUser, eq(userTable.id, id))).get();
   if (!row) {
     throw new CodedHttpException(404, "not_found", "User not found");
@@ -78,7 +77,7 @@ function assertNotSelf(actorId: string, targetId: string, what: string): void {
   }
 }
 
-function loadAdminUser(ctx: Ctx, id: string): AdminUser {
+function loadAdminUser(ctx: AppContext, id: string): AdminUser {
   const row = findUser(ctx, id);
   return toAdminUser(row, recipeCountsByUser(ctx.db, [id]).get(id) ?? 0);
 }
@@ -91,7 +90,7 @@ function loadAdminUser(ctx: Ctx, id: string): AdminUser {
 
 // The last-admin check and the write run in one synchronous transaction, and one admin change at a time, so two
 // admins demoting or banning each other at once cannot both pass the check
-export function changeRole(ctx: Ctx, targetId: string, role: UserRole): Promise<AdminUser> {
+export function changeRole(ctx: AppContext, targetId: string, role: UserRole): Promise<AdminUser> {
   return oneAdminChangeAtATime(async () => {
     ctx.db.transaction((tx) => {
       const target = findUser({ db: tx }, targetId);
@@ -107,7 +106,7 @@ export function changeRole(ctx: Ctx, targetId: string, role: UserRole): Promise<
   });
 }
 
-export function banUser(ctx: Ctx, actorId: string, targetId: string, options: { reason?: string; expiresAt?: Date }): Promise<AdminUser> {
+export function banUser(ctx: AppContext, actorId: string, targetId: string, options: { reason?: string; expiresAt?: Date }): Promise<AdminUser> {
   assertNotSelf(actorId, targetId, "ban");
   if (options.expiresAt && options.expiresAt.getTime() <= Date.now()) {
     throw new HTTPException(400, { message: "The ban must end in the future" });
@@ -131,7 +130,7 @@ export function banUser(ctx: Ctx, actorId: string, targetId: string, options: { 
   });
 }
 
-export async function unbanUser(ctx: Ctx, targetId: string): Promise<AdminUser> {
+export async function unbanUser(ctx: AppContext, targetId: string): Promise<AdminUser> {
   findUser(ctx, targetId);
   const { internalAdapter } = await ctx.auth.$context;
   await internalAdapter.updateUser(targetId, { banned: false, banReason: null, banExpires: null, updatedAt: new Date() });
@@ -142,7 +141,7 @@ export async function unbanUser(ctx: Ctx, targetId: string): Promise<AdminUser> 
  * For instances without SMTP, where nobody can confirm an address: an OIDC login only links to an account whose
  * email is verified, so in SSO-only mode an unverified password account could not sign in at all.
  */
-export async function markEmailVerified(ctx: Ctx, targetId: string): Promise<AdminUser> {
+export async function markEmailVerified(ctx: AppContext, targetId: string): Promise<AdminUser> {
   findUser(ctx, targetId);
   const { internalAdapter } = await ctx.auth.$context;
   await internalAdapter.updateUser(targetId, { emailVerified: true, updatedAt: new Date() });
@@ -154,7 +153,7 @@ export async function markEmailVerified(ctx: Ctx, targetId: string): Promise<Adm
  * and the next login asks for the password only. Logged in the auth log. Not for the admin's own account, which has the
  * security settings (and could otherwise lower its own protection with a stolen session alone).
  */
-export function turnOffTwoFactor(ctx: Ctx, actorId: string, targetId: string): AdminUser {
+export function turnOffTwoFactor(ctx: AppContext, actorId: string, targetId: string): AdminUser {
   assertNotSelf(actorId, targetId, "turn off two-factor authentication for");
   const target = findUser(ctx, targetId);
   if (target.twoFactorEnabled === true) {
@@ -164,14 +163,14 @@ export function turnOffTwoFactor(ctx: Ctx, actorId: string, targetId: string): A
   return loadAdminUser(ctx, targetId);
 }
 
-export async function removeUser(ctx: Ctx, actorId: string, targetId: string): Promise<void> {
+export async function removeUser(ctx: AppContext, actorId: string, targetId: string): Promise<void> {
   assertNotSelf(actorId, targetId, "delete");
   findUser(ctx, targetId);
   await deleteAccount(ctx, targetId);
 }
 
 /** "Log out everywhere" for a user: their sessions, their API keys and their connected AIs */
-export async function revokeSessions(ctx: Ctx, targetId: string): Promise<void> {
+export async function revokeSessions(ctx: AppContext, targetId: string): Promise<void> {
   findUser(ctx, targetId);
   const { internalAdapter } = await ctx.auth.$context;
   await internalAdapter.deleteUserSessions(targetId);
@@ -179,7 +178,7 @@ export async function revokeSessions(ctx: Ctx, targetId: string): Promise<void> 
   revokeAllGrants(ctx, targetId, "logged out everywhere");
 }
 
-export async function createResetLink(ctx: Ctx, targetId: string): Promise<ResetLink> {
+export async function createResetLink(ctx: AppContext, targetId: string): Promise<ResetLink> {
   const target = findUser(ctx, targetId);
   if (!ctx.config.auth.password_login) {
     throw new HTTPException(409, { message: "Password login is turned off" });
@@ -201,7 +200,7 @@ export async function createResetLink(ctx: Ctx, targetId: string): Promise<Reset
   return { link: link.url, expiresAt: link.expiresAt.toISOString() };
 }
 
-export function countUsers(ctx: Ctx): { users: number; admins: number } {
+export function countUsers(ctx: AppContext): { users: number; admins: number } {
   const users = ctx.db.select({ value: count() }).from(userTable).where(isRealUser).get()?.value ?? 0;
   const admins = ctx.db.select({ value: count() }).from(userTable).where(and(isRealUser, eq(userTable.role, "admin"))).get()?.value ?? 0;
   return { users, admins };

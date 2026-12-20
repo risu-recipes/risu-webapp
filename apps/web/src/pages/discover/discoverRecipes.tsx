@@ -4,6 +4,7 @@ import { listDiscover } from "../../api/discover";
 import { CardGrid } from "../../components/cardGrid/cardGrid";
 import { CardGridLoading } from "../../components/cardGrid/cardGridLoading";
 import { ErrorState } from "../../components/errorState/errorState";
+import { LoadMore } from "../../components/loadMore/loadMore";
 import { useAuth } from "../../contexts/authContext";
 import { useCategories } from "../../hooks/useCategories";
 import { usePagedList } from "../../hooks/usePagedList";
@@ -12,7 +13,6 @@ import { toDiscoverQuery } from "../../utils/discover/discoverFilter";
 import { withCategories } from "../../utils/recipeUtils/recipeCategories";
 import { DiscoverEmpty } from "./discoverEmpty";
 import { DiscoverRecipeCard } from "./discoverRecipeCard";
-import { LoadMore } from "./loadMore";
 
 const PAGE_SIZE = 24;
 

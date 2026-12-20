@@ -1,5 +1,5 @@
 import type { RecipeVisibility } from "@risu/shared/recipe";
-import type { AppContext } from "../../context";
+import type { ServiceCtx } from "../../context";
 import { householdTopic, userTopic } from "@risu/shared/live";
 import { householdIdOf } from "./permissions";
 import { saversOf } from "./saved";
@@ -10,7 +10,7 @@ import { saversOf } from "./saved";
  * the people who saved it when it was or is now public (they must not learn when a recipe they cannot
  * read is edited).
  */
-export function publishRecipeChanged(ctx: Pick<AppContext, "db" | "live">, recipe: { id: string; ownerId: string }, visibilities: RecipeVisibility[], options: { deleted?: boolean } = {}): void {
+export function publishRecipeChanged(ctx: ServiceCtx, recipe: { id: string; ownerId: string }, visibilities: RecipeVisibility[], options: { deleted?: boolean } = {}): void {
   // Only those who could see the recipe hear that it was deleted, so an open page can tell it from one made private
   const payload = { resource: "recipe", id: recipe.id, ...(options.deleted ? { deleted: true } : {}) };
   ctx.live.hub.publish(userTopic(recipe.ownerId), "changed", payload);

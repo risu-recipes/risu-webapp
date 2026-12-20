@@ -16,6 +16,10 @@ import { useAuth } from "./authContext";
  */
 export interface LiveState {
   recipes: number;
+  /** How often each recipe changed, by id: a page of one recipe loads again only when its own count goes up */
+  changedRecipes: Record<string, number>;
+  /** Goes up when the channel cannot say which recipe changed (no id, or changes may have been missed): every recipe loads again */
+  recipeResyncs: number;
   /** The viewer's own or saved collections, or the recipes in one, changed */
   collections: number;
   categories: number;
@@ -37,7 +41,7 @@ export interface LiveState {
   deletedRecipeIds: string[] | null;
 }
 
-const initialState: LiveState = { recipes: 0, collections: 0, categories: 0, labels: 0, household: 0, membership: 0, householdInvites: 0, mealPlan: 0, shoppingListVersion: 0, notifications: 0, unreadNotifications: null, deletedRecipeIds: null };
+const initialState: LiveState = { recipes: 0, changedRecipes: {}, recipeResyncs: 0, collections: 0, categories: 0, labels: 0, household: 0, membership: 0, householdInvites: 0, mealPlan: 0, shoppingListVersion: 0, notifications: 0, unreadNotifications: null, deletedRecipeIds: null };
 
 const LiveContext = createContext<LiveState>(initialState);
 
@@ -49,7 +53,13 @@ export function useLive(): LiveState {
 export function applyChange(state: LiveState, { resource, id, version, unread, deleted }: LiveEventOf<"changed">["payload"]): LiveState {
   switch (resource) {
     case "recipe":
-      return { ...state, recipes: state.recipes + 1, deletedRecipeIds: deleted && id ? [...(state.deletedRecipeIds ?? []), id] : state.deletedRecipeIds };
+      return {
+        ...state,
+        recipes: state.recipes + 1,
+        changedRecipes: id ? { ...state.changedRecipes, [id]: (state.changedRecipes[id] ?? 0) + 1 } : state.changedRecipes,
+        recipeResyncs: id ? state.recipeResyncs : state.recipeResyncs + 1,
+        deletedRecipeIds: deleted && id ? [...(state.deletedRecipeIds ?? []), id] : state.deletedRecipeIds,
+      };
     case collectionResource:
       return { ...state, collections: state.collections + 1 };
     case liveResources.categories:

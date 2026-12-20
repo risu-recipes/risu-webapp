@@ -1,19 +1,18 @@
 import type { RecipeOrigin } from "@risu/shared/recipe";
-import type { AppContext } from "../../context";
+import type { DbConfigCtx } from "../../context";
 import type { RecipeRow } from "../../db/schema";
 import type { Viewer } from "./permissions";
+import { shownName } from "@risu/shared/user";
 import { inArray } from "drizzle-orm";
 import { recipes, user as userTable } from "../../db/schema";
 import { linkableUsername, ownerColumns } from "../users/owners";
 import { readerFor } from "./permissions";
 
-type Ctx = Pick<AppContext, "db" | "config">;
-
 /**
  * The "based on" of copies, for all `rows` at once. While the original is readable for the viewer, title and
  * owner are its current ones; afterwards (deleted, private, or the viewer lost access) the saved snapshot.
  */
-export function originsFor(ctx: Ctx, viewer: Viewer, rows: RecipeRow[]): Map<string, RecipeOrigin | null> {
+export function originsFor(ctx: DbConfigCtx, viewer: Viewer, rows: RecipeRow[]): Map<string, RecipeOrigin | null> {
   const result = new Map<string, RecipeOrigin | null>(rows.map((row) => [row.id, null]));
   const copies = rows.filter((row) => row.basedOnRecipeId);
   if (copies.length === 0) {
@@ -33,7 +32,7 @@ export function originsFor(ctx: Ctx, viewer: Viewer, rows: RecipeRow[]): Map<str
       recipeId: copy.basedOnRecipeId!,
       ownerId,
       title: available ? original.title : copy.basedOnTitle ?? "",
-      ownerName: (available && owner ? owner.displayName || owner.name : undefined) ?? copy.basedOnOwnerName ?? "",
+      ownerName: (available && owner ? shownName(owner) : undefined) ?? copy.basedOnOwnerName ?? "",
       ownerUsername: linkableUsername(owner),
       available,
     });

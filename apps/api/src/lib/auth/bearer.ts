@@ -1,4 +1,4 @@
-import type { AppContext } from "../../context";
+import type { DbConfigCtx } from "../../context";
 import type { KeyAuth } from "../apiKeys/apiKeys";
 import { authenticateKey } from "../apiKeys/apiKeys";
 import { isOAuthEnabled } from "../oauth/metadata";
@@ -12,7 +12,7 @@ export const isOAuthResourcePath = (path: string) => path === "/api/v1/mcp" || p
  * endpoint. Both come out the same, so the MCP tools check them alike. Tokens stop working while connecting AIs is off.
  * API keys are looked up first: the prefix only tells which other table to try, since an older key may start like a token.
  */
-export function authenticateBearer(ctx: Pick<AppContext, "db" | "config">, secret: string, path: string): KeyAuth | null {
+export function authenticateBearer(ctx: DbConfigCtx, secret: string, path: string): KeyAuth | null {
   const key = authenticateKey(ctx.db, secret);
   if (key || !looksLikeAccessToken(secret)) {
     return key;

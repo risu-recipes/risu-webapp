@@ -1,5 +1,5 @@
 import type { WebhookDelivery, WebhookDeliveryEvent, WebhookEvent, WebhookPayload } from "@risu/shared/webhook";
-import type { AppContext } from "../../context";
+import type { NotifyCtx } from "../../context";
 import type { WebhookDeliveryRow, WebhookRow } from "../../db/schema";
 import type { PinnedRequest } from "./pinnedFetch";
 import type { Lookup } from "./targets";
@@ -13,8 +13,6 @@ import { createPinnedFetch } from "./pinnedFetch";
 import { signPayload } from "./signature";
 import { checkTarget, resolveHost, TargetError } from "./targets";
 import { deliveriesKept, findWebhook, toDelivery } from "./webhooks";
-
-type Ctx = Pick<AppContext, "db" | "config" | "live" | "mailer" | "log">;
 
 /** Seconds to wait after the first, second, ... failed attempt; one more attempt follows each */
 export const retryDelaysSeconds = [10, 60, 300, 1800];
@@ -53,7 +51,7 @@ function hostOf(url: string): string | undefined {
   }
 }
 
-export function createWebhookService(ctx: Ctx, deps: WebhookServiceDeps = {}) {
+export function createWebhookService(ctx: NotifyCtx, deps: WebhookServiceDeps = {}) {
   const send = deps.fetch ?? createPinnedFetch({ allowPrivate: ctx.config.webhooks.allow_private_targets }, deps.lookup ?? resolveHost);
   const now = deps.now ?? (() => new Date());
   const autoRun = deps.autoRun ?? true;

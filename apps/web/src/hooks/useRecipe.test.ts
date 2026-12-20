@@ -7,7 +7,7 @@ import { recipeErrorOf, useRecipe } from "./useRecipe";
 const mocks = vi.hoisted(() => ({
   useAuth: vi.fn(),
   getRecipe: vi.fn(),
-  live: { recipes: 0 },
+  live: { recipes: 0, changedRecipes: {} as Record<string, number>, recipeResyncs: 0 },
 }));
 
 vi.mock("../contexts/authContext", () => ({ useAuth: mocks.useAuth }));
@@ -46,6 +46,8 @@ describe("useRecipe", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     mocks.useAuth.mockReturnValue(auth());
     mocks.live.recipes = 0;
+    mocks.live.changedRecipes = {};
+    mocks.live.recipeResyncs = 0;
   });
 
   it("loads the recipe", async () => {
@@ -118,7 +120,27 @@ describe("useRecipe", () => {
     mocks.getRecipe.mockResolvedValue(recipe);
     const { rerender } = renderHook(() => useRecipe("r1"));
     await waitFor(() => expect(mocks.getRecipe).toHaveBeenCalledTimes(1));
+    mocks.live.changedRecipes = { r1: 1 };
+    rerender();
+    await waitFor(() => expect(mocks.getRecipe).toHaveBeenCalledTimes(2));
+  });
+
+  it("stays as it is when another recipe changed", async () => {
+    mocks.getRecipe.mockResolvedValue(recipe);
+    const { result, rerender } = renderHook(() => useRecipe("r1"));
+    await waitFor(() => expect(result.current.recipe?.id).toBe("r1"));
     mocks.live.recipes = 1;
+    mocks.live.changedRecipes = { other: 1 };
+    rerender();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(mocks.getRecipe).toHaveBeenCalledTimes(1);
+  });
+
+  it("loads again when the channel cannot say which recipe changed", async () => {
+    mocks.getRecipe.mockResolvedValue(recipe);
+    const { rerender } = renderHook(() => useRecipe("r1"));
+    await waitFor(() => expect(mocks.getRecipe).toHaveBeenCalledTimes(1));
+    mocks.live.recipeResyncs = 1;
     rerender();
     await waitFor(() => expect(mocks.getRecipe).toHaveBeenCalledTimes(2));
   });
@@ -139,7 +161,7 @@ describe("useRecipe", () => {
     mocks.getRecipe.mockResolvedValueOnce(recipe).mockRejectedValue(failure(404));
     const { result, rerender } = renderHook(() => useRecipe("r1"));
     await waitFor(() => expect(result.current.recipe?.id).toBe("r1"));
-    mocks.live.recipes = 1;
+    mocks.live.changedRecipes = { r1: 1 };
     rerender();
     await waitFor(() => expect(result.current.error).toBe("not-found"));
   });

@@ -7,7 +7,7 @@ const mocks = vi.hoisted(() => ({
   listCooked: vi.fn(),
   logCooked: vi.fn(),
   deleteCooked: vi.fn(),
-  live: { recipes: 0 },
+  live: { recipes: 0, changedRecipes: {} as Record<string, number>, recipeResyncs: 0 },
   toast: { success: vi.fn(), danger: vi.fn(), close: vi.fn() },
 }));
 
@@ -22,6 +22,8 @@ describe("useCooked", () => {
     vi.clearAllMocks();
     localStorage.clear();
     mocks.live.recipes = 0;
+    mocks.live.changedRecipes = {};
+    mocks.live.recipeResyncs = 0;
     mocks.listCooked.mockResolvedValue([event("e1")]);
     mocks.logCooked.mockResolvedValue(event("e2"));
   });
@@ -91,9 +93,19 @@ describe("useCooked", () => {
     const { result, rerender } = renderHook(() => useCooked("r1", true));
     await waitFor(() => expect(result.current.events).toHaveLength(1));
     mocks.listCooked.mockResolvedValue([]);
-    mocks.live.recipes = 1;
+    mocks.live.changedRecipes = { r1: 1 };
     rerender();
     await waitFor(() => expect(result.current.events).toEqual([]));
+  });
+
+  it("does not load again when another recipe changed", async () => {
+    const { result, rerender } = renderHook(() => useCooked("r1", true));
+    await waitFor(() => expect(result.current.events).toHaveLength(1));
+    mocks.live.recipes = 1;
+    mocks.live.changedRecipes = { other: 1 };
+    rerender();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(mocks.listCooked).toHaveBeenCalledTimes(1);
   });
 
   it("tells it was logged and takes it back with Undo", async () => {

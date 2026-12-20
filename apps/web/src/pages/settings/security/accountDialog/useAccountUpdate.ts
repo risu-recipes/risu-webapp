@@ -3,7 +3,7 @@ import { toast } from "@heroui/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { isApiRequestError } from "../../../../api/client";
-import { accountErrorMessage } from "../../../../utils/auth/accountErrorMessage";
+import { apiErrorMessage } from "../../../../utils/apiErrorMessage";
 import { isReauthError, logInAgain } from "../../../../utils/auth/reauth";
 
 /** How an update went: done, or failed with the field the error belongs to (none when it was told in a toast) */
@@ -42,7 +42,7 @@ export function useAccountUpdate<F extends string = never>(fieldCodes: Partial<R
       await update();
       return { done: true };
     } catch (error) {
-      const message = accountErrorMessage(error, t("accountDialog.updateFailed"));
+      const message = apiErrorMessage(error, t("accountDialog.updateFailed"));
       const field = fieldOf(error);
       if (field) return { done: false, field, message };
       const actionProps = isReauthError(error) ? { children: t("accountDialog.logInAgain"), onPress: () => void logInAgain("/settings/security") } : undefined;

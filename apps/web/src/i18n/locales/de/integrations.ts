@@ -152,7 +152,7 @@ const integrations: Translation<typeof en> = {
       mealPlan: "Mahlzeiten planen, verschieben und neu würfeln, freie Slots füllen, Slots und Regeln verwalten, Tage auf die Einkaufsliste setzen",
       household: "Einen Haushalt gründen oder verlassen, Leute einladen, Einladungen annehmen, Mitglieder verwalten",
       profile: "Dein Profil und deine Einstellungen, Benachrichtigungen lesen und verwalten",
-      admin: "Konten, Einladungen, Instanz-Einstellungen, Kategorien, Labels, Meldungen und Backups",
+      admin: "Die Zahlen der Admin-Übersicht und die Meldungen: ansehen, schließen oder den gemeldeten Inhalt privat stellen",
     },
   },
   access: {

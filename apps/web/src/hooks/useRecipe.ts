@@ -5,13 +5,13 @@ import { getRecipe } from "../api/recipes";
 import { useAuth } from "../contexts/authContext";
 import { useLive } from "../contexts/liveContext";
 import { withCategories } from "../utils/recipeUtils/recipeCategories";
+import { recipeVersionOf } from "../utils/recipeUtils/recipeVersion";
 import { useAsync } from "./useAsync";
 import { useCategories } from "./useCategories";
+import { waitForAuth } from "./waitForAuth";
 
 /** Why a recipe is unavailable: it does not exist, the viewer may not read it, or loading failed. */
 export type RecipeError = "not-found" | "private" | "failed";
-
-const waitForAuth = () => new Promise<never>(() => {});
 
 /** The API answers 404 for a recipe a viewer may not read, so only a visitor can still hope to see it by logging in */
 export function recipeErrorOf(error: unknown, isLoggedIn: boolean): RecipeError {
@@ -24,11 +24,11 @@ export function recipeErrorOf(error: unknown, isLoggedIn: boolean): RecipeError 
 
 /**
  * One recipe. Reloads when the viewer changes, since what they may read
- * depends on it, and when it changed on another device; responses for a previous viewer are ignored.
+ * depends on it, and when this recipe changed on another device (other recipes changing leave it alone); responses for a previous viewer are ignored.
  */
 export function useRecipe(id: string) {
   const { user, isLoading: isAuthLoading } = useAuth();
-  const { recipes: version } = useLive();
+  const version = recipeVersionOf(useLive(), id);
   const categories = useCategories();
   const userId = user?.id;
   const load = useCallback(

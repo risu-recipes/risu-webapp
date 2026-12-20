@@ -1,6 +1,6 @@
 import type { AdminInvite, CreatedInvite, inviteInputSchema } from "@risu/shared/admin";
 import type { z } from "zod";
-import type { AppContext } from "../../context";
+import type { AppContext, DbCtx } from "../../context";
 import { HTTPException } from "hono/http-exception";
 import { MailError } from "../email/mailer";
 import { sendInviteMail } from "../email/mails";
@@ -34,7 +34,7 @@ export async function createInviteAndMail(ctx: AppContext, createdBy: string, in
 }
 
 /** Revokes an open invite; 404 when there is none with this id, 409 when it is no longer open */
-export function revokeOpenInvite(ctx: Pick<AppContext, "db">, id: string): AdminInvite {
+export function revokeOpenInvite(ctx: DbCtx, id: string): AdminInvite {
   const { invite, revoked } = revokeInvite(ctx.db, id);
   if (!invite) {
     throw new CodedHttpException(404, "not_found", "Invite not found");

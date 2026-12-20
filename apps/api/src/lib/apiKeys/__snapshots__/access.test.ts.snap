@@ -59,6 +59,7 @@ GET /api/v1/images/recipes/:id/steps/:stepId -> recipes:read
 GET /api/v1/instance -> open
 GET /api/v1/invites/:token -> closed
 GET /api/v1/labels -> recipes:read
+GET /api/v1/library -> recipes:read
 GET /api/v1/live -> any_read
 GET /api/v1/me -> profile:read
 GET /api/v1/me/export -> closed

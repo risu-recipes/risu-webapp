@@ -2,7 +2,7 @@
 
 The API has a built-in [Model Context Protocol](https://modelcontextprotocol.io) server, so AI assistants can do nearly everything you
 can do in the app: recipes, collections, the shopping list, the meal plan, your household, profile and notifications, and
-for admins the admin area too.
+for admins the report queue too.
 
 - **URL:** `<public_url>/api/v1/mcp` (for example `https://recipes.example.com/api/v1/mcp`). Settings, Connect an AI shows
   it from `public_url` (the instance info carries it as `publicUrl`), whatever address the browser uses, because OAuth
@@ -231,14 +231,11 @@ register an account, make it an admin and take over the instance in the browser.
 | Tool | What it does |
 |---|---|
 | `get_admin_overview` | The numbers of the admin dashboard |
-| `get_instance_settings`, `update_instance_settings` | Instance settings (registration, mail and so on) |
-| `list_invites`, `revoke_invite` | Invites to the instance (new ones are made in the app) |
-| `list_users`, `suspend_user`, `unsuspend_user`, `revoke_user_sessions` | Users |
-| `list_admin_categories`, `create_category`, `update_category`, `delete_category` | Categories |
-| `create_label`, `update_label`, `delete_label` | Labels (listed by text; they have no order of their own) |
-| `list_reports`, `get_report`, `resolve_report`, `dismiss_report`, `make_reported_content_private`, `suspend_reported_owner` | Reports |
-| `list_backups`, `create_backup` | Backups |
-| `list_logs` | Recent log entries, filtered by level, area, time and text (the download stays in the web app) |
+| `list_reports`, `get_report` | The report queue: reported recipes, collections and profiles, with every report on them |
+| `resolve_report`, `dismiss_report`, `make_reported_content_private` | Close reports, or make the reported public recipe or collection private (the owner can make it public again) |
+
+Everything else in the admin area stays in the web app: instance settings, users and suspensions, invites, categories, labels,
+backups and the log.
 
 ## Resources
 
@@ -256,4 +253,4 @@ cannot be undone:
   household invite links and sign-up invites
 - changing a user's role
 - API keys, webhooks, the data export and deleting your account
-- deleting users, and downloading, restoring or deleting backups
+- instance settings, users (suspending, deleting), invites, categories, labels, and backups and the log

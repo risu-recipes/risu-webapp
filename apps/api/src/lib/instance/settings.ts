@@ -1,5 +1,5 @@
 import type { InstanceSettings } from "@risu/shared/instance";
-import type { AppContext } from "../../context";
+import type { AppContext, ServiceCtx } from "../../context";
 import { instanceSettingsSchema } from "@risu/shared/instance";
 import { liveResources } from "@risu/shared/live";
 import { eq } from "drizzle-orm";
@@ -41,7 +41,7 @@ export function readSettings({ db, config }: Source): InstanceSettings {
  * Also renames the default categories and labels nobody renamed when the language changes. Logs which settings an
  * admin changed and to what (none of them is secret), so "who opened registration" has an answer.
  */
-export function updateSettings(source: Source & Pick<AppContext, "live" | "log">, patch: Partial<InstanceSettings>, actorId?: string): InstanceSettings {
+export function updateSettings(source: Source & ServiceCtx, patch: Partial<InstanceSettings>, actorId?: string): InstanceSettings {
   const current = readSettings(source);
   const changes = Object.fromEntries(Object.entries(patch).filter(([key, value]) => current[key as keyof InstanceSettings] !== value));
   const before = mailLocale(undefined, current.defaultLanguage);

@@ -2,8 +2,8 @@ import type { FC } from "react";
 import { Card } from "@heroui/react";
 import { CalendarDays, ShoppingCart, Users } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { SectionError } from "../../../components/sectionError/sectionError";
 import { CreateHouseholdForm } from "./createHouseholdForm";
-import { LoadFailedCard } from "./loadFailedCard";
 import { ReceivedInviteCard } from "./receivedInviteCard";
 import { useReceivedInvites } from "./useHousehold";
 
@@ -27,7 +27,7 @@ export const HouseholdNone: FC<HouseholdNoneProps> = ({ onChanged }) => {
 
   return (
     <>
-      {error ? <LoadFailedCard message={t("none.invitationsFailed")} onRetry={retry} /> : invites && invites.length > 0 && (
+      {error ? <SectionError message={t("none.invitationsFailed")} onRetry={retry} /> : invites && invites.length > 0 && (
         <section className="flex flex-col gap-2">
           <p className="section-label px-1">{t("none.invitation")}</p>
           {invites.map((invite) => (

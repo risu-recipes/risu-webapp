@@ -4,15 +4,13 @@ import { CodedHttpException } from "../http/errors";
 import { hasPassword } from "./logins";
 import { freshSessionMinutes } from "./selfDelete";
 
-type Ctx = Pick<AppContext, "auth" | "db" | "config">;
-
 /**
  * Gives an account that signs in through a provider only a password, the way to move from OIDC to a password. There
  * is no password to ask for, so like the other security steps of such accounts it needs a session younger than
  * `freshSessionMinutes` (403 `reauth_required` tells the web to sign in again first).
  */
 export async function setOwnPassword(
-  ctx: Ctx,
+  ctx: AppContext,
   { user, session, headers, newPassword }: { user: AuthUser; session: AuthSession; headers: Headers; newPassword: string },
   now = new Date()
 ): Promise<void> {

@@ -1,10 +1,11 @@
 import type { MealPlanRule, RuleFilters, RuleInput } from "@risu/shared/mealPlan";
-import type { AppContext } from "../../context";
+import type { ServiceCtx } from "../../context";
 import type { Db } from "../../db/connection";
 import type { MealPlanRow, MealPlanRuleRow } from "../../db/schema";
 import type { Candidate } from "./planFill";
 import { dateInZone } from "@risu/shared/calendarDate";
 import { maxRules } from "@risu/shared/mealPlan";
+import { shownName } from "@risu/shared/user";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { mealPlanRules, mealPlans, user as userTable } from "../../db/schema";
 import { CodedHttpException } from "../http/errors";
@@ -13,8 +14,6 @@ import { matchesRule } from "./planFill";
 import { planFor, slotsOf, timezoneOf } from "./plans";
 import { existingIds, healthOf, loadCandidates, rulesOf, toFillRule } from "./pool";
 
-type Ctx = Pick<AppContext, "db" | "config" | "live" | "mailer" | "webhooks" | "log">;
-
 function toRule(row: MealPlanRuleRow, existing: ReturnType<typeof existingIds>, candidates: Candidate[], today: string, creators: Map<string, string>): MealPlanRule {
   const health = healthOf(row, existing);
   const fill = toFillRule(row, existing);
@@ -22,22 +21,22 @@ function toRule(row: MealPlanRuleRow, existing: ReturnType<typeof existingIds>, 
   return { ...fields, createdByName: (row.createdBy && creators.get(row.createdBy)) || null, matchCount: candidates.filter((candidate) => matchesRule({ ...fill, noRepeatDays: null }, candidate, today, [])).length, broken: health.broken };
 }
 
-function view(ctx: Ctx, plan: MealPlanRow, rows: MealPlanRuleRow[]): MealPlanRule[] {
+function view(ctx: ServiceCtx, plan: MealPlanRow, rows: MealPlanRuleRow[]): MealPlanRule[] {
   const existing = existingIds(ctx.db);
   const candidates = loadCandidates(ctx, plan);
   const today = dateInZone(new Date(), timezoneOf(ctx, plan));
   const creatorIds = [...new Set(rows.flatMap((row) => (row.createdBy ? [row.createdBy] : [])))];
-  const creators = new Map(creatorIds.length === 0 ? [] : ctx.db.select({ id: userTable.id, name: userTable.name, displayName: userTable.displayName }).from(userTable).where(inArray(userTable.id, creatorIds)).all().map((person) => [person.id, person.displayName || person.name]));
+  const creators = new Map(creatorIds.length === 0 ? [] : ctx.db.select({ id: userTable.id, name: userTable.name, displayName: userTable.displayName }).from(userTable).where(inArray(userTable.id, creatorIds)).all().map((person) => [person.id, shownName(person)]));
   return rows.map((row) => toRule(row, existing, candidates, today, creators));
 }
 
-export function listRules(ctx: Ctx, userId: string): MealPlanRule[] {
+export function listRules(ctx: ServiceCtx, userId: string): MealPlanRule[] {
   const plan = planFor(ctx, userId);
   return view(ctx, plan, rulesOf(ctx, plan.id));
 }
 
 /** Slots must be the plan's, categories and the label must exist: 400 otherwise */
-function assertValid(ctx: Ctx, plan: MealPlanRow, input: RuleFilters): void {
+function assertValid(ctx: ServiceCtx, plan: MealPlanRow, input: RuleFilters): void {
   const slotIds = new Set(slotsOf(ctx.db, plan.id).map((slot) => slot.id));
   const existing = existingIds(ctx.db);
   if (input.slotIds.some((id) => !slotIds.has(id))) {
@@ -51,7 +50,7 @@ function assertValid(ctx: Ctx, plan: MealPlanRow, input: RuleFilters): void {
   }
 }
 
-function findRule(ctx: Ctx, plan: MealPlanRow, id: string): MealPlanRuleRow {
+function findRule(ctx: ServiceCtx, plan: MealPlanRow, id: string): MealPlanRuleRow {
   const row = ctx.db.select().from(mealPlanRules).where(and(eq(mealPlanRules.id, id), eq(mealPlanRules.planId, plan.id))).get();
   if (!row) {
     throw new CodedHttpException(404, "not_found", "Rule not found");
@@ -59,7 +58,7 @@ function findRule(ctx: Ctx, plan: MealPlanRow, id: string): MealPlanRuleRow {
   return row;
 }
 
-export function createRule(ctx: Ctx, userId: string, input: RuleInput): MealPlanRule {
+export function createRule(ctx: ServiceCtx, userId: string, input: RuleInput): MealPlanRule {
   const plan = planFor(ctx, userId);
   assertValid(ctx, plan, input);
   if (rulesOf(ctx, plan.id).length >= maxRules) {
@@ -72,7 +71,7 @@ export function createRule(ctx: Ctx, userId: string, input: RuleInput): MealPlan
 }
 
 /** Replaces the rule's settings; whose labels count ("mine") stays with the person who created it */
-export function replaceRule(ctx: Ctx, userId: string, id: string, input: RuleInput): MealPlanRule {
+export function replaceRule(ctx: ServiceCtx, userId: string, id: string, input: RuleInput): MealPlanRule {
   const plan = planFor(ctx, userId);
   findRule(ctx, plan, id);
   assertValid(ctx, plan, input);
@@ -81,7 +80,7 @@ export function replaceRule(ctx: Ctx, userId: string, id: string, input: RuleInp
   return view(ctx, plan, [row])[0];
 }
 
-export function deleteRule(ctx: Ctx, userId: string, id: string): void {
+export function deleteRule(ctx: ServiceCtx, userId: string, id: string): void {
   const plan = planFor(ctx, userId);
   findRule(ctx, plan, id);
   ctx.db.delete(mealPlanRules).where(eq(mealPlanRules.id, id)).run();
@@ -92,7 +91,7 @@ export function deleteRule(ctx: Ctx, userId: string, id: string): void {
  * How many recipes the filters of a rule being edited match. The "mine" scope counts the labels of the rule's
  * creator, as the fill does: the viewer for a new rule, the rule's creator for an existing one.
  */
-export function previewRule(ctx: Ctx, userId: string, input: RuleFilters): { matchCount: number } {
+export function previewRule(ctx: ServiceCtx, userId: string, input: RuleFilters): { matchCount: number } {
   const plan = planFor(ctx, userId);
   assertValid(ctx, plan, input);
   const { ruleId, ...filters } = input;

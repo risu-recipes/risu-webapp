@@ -7,7 +7,9 @@ import { ApiRequestError } from "../../api/client";
 import { makeCollectionSummary } from "../../test/collectionFixtures";
 import { UserProfilePage } from "./userProfile";
 
-const mocks = vi.hoisted(() => ({ findUserProfile: vi.fn(), getUserProfile: vi.fn(), listPublicCollections: vi.fn() }));
+const mocks = vi.hoisted(() => ({ findUserProfile: vi.fn(), getUserProfile: vi.fn(), listPublicCollections: vi.fn(), toast: { danger: vi.fn() } }));
+
+vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: mocks.toast }));
 
 vi.mock("../../api/profile", () => ({ findUserProfile: mocks.findUserProfile, getUserProfile: mocks.getUserProfile, profilePageSize: 12 }));
 vi.mock("../../api/collections", () => ({ listPublicCollections: mocks.listPublicCollections }));
@@ -26,7 +28,7 @@ const profile = (items: RecipeSummary[], total = items.length, overrides: Partia
   bio: "Weeknight cooking for four.",
   memberSince: new Date(2026, 2, 3, 12).toISOString(),
   publicRecipeCount: total,
-  recipes: { items, total, page: 1, pageSize: 12 },
+  recipes: { items, total, page: 1, pageSize: Math.max(items.length, 1) },
   ...overrides,
 });
 
@@ -63,7 +65,7 @@ describe("user profile page", () => {
     expect(screen.getByText("Weeknight cooking for four.")).toBeTruthy();
     expect(screen.getByText("Member since 3 Mar 2026 · 1 public recipe")).toBeTruthy();
     expect(screen.getByRole("link", { name: /Green curry/ }).getAttribute("href")).toBe("/recipe/r1");
-    expect(mocks.findUserProfile).toHaveBeenCalledWith("anna");
+    expect(mocks.findUserProfile).toHaveBeenCalledWith("anna", expect.anything());
   });
 
   it("does not repeat the owner on every card", async () => {
@@ -91,8 +93,18 @@ describe("user profile page", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Show more" }));
     expect(await screen.findByText("Lentil salad")).toBeTruthy();
     expect(screen.getByText("Green curry")).toBeTruthy();
-    expect(mocks.getUserProfile).toHaveBeenLastCalledWith("anna", 2);
+    expect(mocks.getUserProfile).toHaveBeenLastCalledWith("anna", 2, expect.anything());
     await waitFor(() => expect(screen.queryByRole("button", { name: "Show more" })).toBeNull());
+  });
+
+  it("asks later pages by the username when the first one was found by id", async () => {
+    mocks.findUserProfile.mockResolvedValue(profile([recipe("r1", "Green curry")], 2));
+    mocks.getUserProfile.mockResolvedValue(profile([recipe("r2", "Lentil salad")], 2));
+    renderProfile("ANNA");
+    await waitFor(() => expect(screen.getByTestId("location").textContent).toBe("/u/anna"));
+    fireEvent.click(await screen.findByRole("button", { name: "Show more" }));
+    await screen.findByText("Lentil salad");
+    expect(mocks.getUserProfile).toHaveBeenLastCalledWith("anna", 2, expect.anything());
   });
 
   it("hides the button when a page brings nothing new because the list shifted", async () => {
@@ -104,12 +116,12 @@ describe("user profile page", () => {
     expect(screen.getAllByText("Green curry")).toHaveLength(1);
   });
 
-  it("keeps the recipes and says so when the next page fails", async () => {
+  it("keeps the recipes and says so in a toast when the next page fails", async () => {
     mocks.findUserProfile.mockResolvedValue(profile([recipe("r1", "Green curry")], 2));
     mocks.getUserProfile.mockRejectedValue(new Error("down"));
     renderProfile();
     fireEvent.click(await screen.findByRole("button", { name: "Show more" }));
-    expect(await screen.findByText("More recipes could not be loaded.")).toBeTruthy();
+    await waitFor(() => expect(mocks.toast.danger).toHaveBeenCalledWith("More could not be loaded. Please try again."));
     expect(screen.getByText("Green curry")).toBeTruthy();
   });
 
@@ -129,7 +141,7 @@ describe("user profile page", () => {
     renderProfile("u2");
     await waitFor(() => expect(screen.getByTestId("location").textContent).toBe("/u/anna"));
     expect(await screen.findByRole("heading", { name: "Anna Weber" })).toBeTruthy();
-    expect(mocks.findUserProfile).toHaveBeenCalledWith("u2");
-    expect(mocks.findUserProfile).toHaveBeenLastCalledWith("anna");
+    expect(mocks.findUserProfile).toHaveBeenCalledWith("u2", expect.anything());
+    expect(mocks.findUserProfile).toHaveBeenLastCalledWith("anna", expect.anything());
   });
 });

@@ -11,7 +11,7 @@ import { PasswordField } from "../../../components/passwordField/passwordField";
 import { useAuth } from "../../../contexts/authContext";
 import { twoFactorPath } from "../../../utils/auth/accessRules";
 import { hasErrors, validateLoginForm } from "../../../utils/validation";
-import { assertSignedIn } from "../authErrorMessage";
+import { assertSignedIn } from "../authErrors";
 
 interface LoginFormProps {
   signIn: ReturnType<typeof useSignIn>;

@@ -2,6 +2,7 @@ import type { ConnectRequest, ConsentResult } from "@risu/shared/mcpAccess";
 import type { FC } from "react";
 import { Button, Card } from "@heroui/react";
 import { defaultAccessDays, defaultAreaAccess } from "@risu/shared/mcpAccess";
+import { shownName } from "@risu/shared/user";
 import { Info } from "lucide-react";
 import { Trans, useTranslation } from "react-i18next";
 import { signOutOfSession } from "../../api/auth";
@@ -43,9 +44,9 @@ export const ConsentForm: FC<ConsentFormProps> = ({ requestId, request, onAllowe
     <AuthPage header={<ConnectHeader clientName={name} host={request.redirectHost} title={<Trans t={t} i18nKey="connect.consentTitle" values={{ name }} components={components} />} text={t("connect.consentText")} />}>
       {user && (
         <Card className="flex-row items-center gap-3 px-4 py-3">
-          <UserAvatar name={user.name} image={user.image} size="sm" />
+          <UserAvatar name={shownName(user)} image={user.image} size="sm" />
           <span className="flex min-w-0 flex-1 flex-col">
-            <span className="truncate font-semibold">{user.name}</span>
+            <span className="truncate font-semibold">{shownName(user)}</span>
             <span className="hint truncate">@{user.username}</span>
           </span>
           <button type="button" className="text-link text-sm" onClick={() => void notYou()}>

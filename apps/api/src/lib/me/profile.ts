@@ -1,6 +1,6 @@
 import type { preferencesSchema, profileSchema, PublicUser } from "@risu/shared/user";
 import type { z } from "zod";
-import type { AppContext } from "../../context";
+import type { DbCtx } from "../../context";
 import type { AuthUser } from "../auth/types";
 import { eq } from "drizzle-orm";
 import { user as userTable } from "../../db/schema";
@@ -8,15 +8,13 @@ import { toPublicUser } from "../auth/publicUser";
 import { CodedHttpException } from "../http/errors";
 import { isUsernameTaken } from "../users/usernames";
 
-type Ctx = Pick<AppContext, "db">;
-
 /** Writes the given user columns and returns the user as `GET /me` shows it */
-function updateUser(ctx: Ctx, user: AuthUser, patch: Partial<typeof userTable.$inferInsert>): PublicUser {
+function updateUser(ctx: DbCtx, user: AuthUser, patch: Partial<typeof userTable.$inferInsert>): PublicUser {
   const row = ctx.db.update(userTable).set(patch).where(eq(userTable.id, user.id)).returning().get();
   return toPublicUser({ ...user, ...row });
 }
 
-export function updatePreferences(ctx: Ctx, user: AuthUser, patch: z.output<typeof preferencesSchema>): PublicUser {
+export function updatePreferences(ctx: DbCtx, user: AuthUser, patch: z.output<typeof preferencesSchema>): PublicUser {
   return updateUser(ctx, user, patch);
 }
 
@@ -25,7 +23,7 @@ function usernameTaken(): CodedHttpException {
 }
 
 /** A new username takes effect at once; links to the old one stop working (no redirects are kept) */
-export function updateProfile(ctx: Ctx, user: AuthUser, patch: z.output<typeof profileSchema>): PublicUser {
+export function updateProfile(ctx: DbCtx, user: AuthUser, patch: z.output<typeof profileSchema>): PublicUser {
   if (patch.username !== undefined && isUsernameTaken(ctx.db, patch.username, user.id)) {
     throw usernameTaken();
   }

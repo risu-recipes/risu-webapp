@@ -1,5 +1,5 @@
 import type { FillInput, MealPlanFillResult } from "@risu/shared/mealPlan";
-import type { AppContext } from "../../context";
+import type { ServiceCtx } from "../../context";
 import type { MealPlanRow } from "../../db/schema";
 import { addDays, dateInZone, datesBetween } from "@risu/shared/calendarDate";
 import { and, between, eq, inArray, or } from "drizzle-orm";
@@ -11,8 +11,6 @@ import { planFill, takenKey } from "./planFill";
 import { planFor, slotsOf, timezoneOf, toPlanInfo } from "./plans";
 import { fillRulesOf, loadCandidates } from "./pool";
 
-type Ctx = Pick<AppContext, "db" | "config" | "live" | "mailer" | "webhooks" | "log">;
-
 /** How far around a fill the plan is read for the no-repeat filter; the longest no-repeat setting is a year */
 const repeatWindowDays = 366;
 
@@ -22,7 +20,7 @@ const repeatWindowDays = 366;
  * `regenerate` first frees the slots rules filled and the emptied ones; manual entries and rule picks someone
  * edited or moved stay. Returns how many entries were created.
  */
-export function fillRange(ctx: Ctx, plan: MealPlanRow, from: string, to: string, options: { regenerate?: boolean; random?: () => number } = {}): number {
+export function fillRange(ctx: ServiceCtx, plan: MealPlanRow, from: string, to: string, options: { regenerate?: boolean; random?: () => number } = {}): number {
   const { db } = ctx;
   const slotIds = slotsOf(db, plan.id).map((slot) => slot.id);
   const rules = fillRulesOf(ctx, plan.id);
@@ -57,7 +55,7 @@ export function fillRange(ctx: Ctx, plan: MealPlanRow, from: string, to: string,
 }
 
 /** Today and the days after it, as many as the plan looks ahead */
-export function defaultFillRange(ctx: Ctx, plan: MealPlanRow, now = new Date()): { from: string; to: string } {
+export function defaultFillRange(ctx: ServiceCtx, plan: MealPlanRow, now = new Date()): { from: string; to: string } {
   const from = dateInZone(now, timezoneOf(ctx, plan));
   return { from, to: addDays(from, plan.fillDays - 1) };
 }
@@ -67,7 +65,7 @@ export function defaultFillRange(ctx: Ctx, plan: MealPlanRow, now = new Date()):
  * is the plan's own (household or user time zone), so each plan is filled shortly after its midnight, however
  * often this runs. A user's own plan is skipped while they are in a household. Returns the plans it filled.
  */
-export function runDailyFill(ctx: Ctx, now = new Date(), random?: () => number): number {
+export function runDailyFill(ctx: ServiceCtx, now = new Date(), random?: () => number): number {
   let filled = 0;
   for (const plan of ctx.db.select().from(mealPlans).all()) {
     if (plan.ownerType === "user" && activeOwnerOf(ctx.db, plan.ownerId).ownerType === "household") {
@@ -89,7 +87,7 @@ export function runDailyFill(ctx: Ctx, now = new Date(), random?: () => number):
 }
 
 /** Runs the daily fill now and then every `intervalMs`; returns the function that stops it */
-export function startDailyFill(ctx: Ctx, intervalMs = 60 * 60 * 1000): () => void {
+export function startDailyFill(ctx: ServiceCtx, intervalMs = 60 * 60 * 1000): () => void {
   const run = () => {
     const started = Date.now();
     try {
@@ -106,7 +104,7 @@ export function startDailyFill(ctx: Ctx, intervalMs = 60 * 60 * 1000): () => voi
 }
 
 /** What `POST /meal-plan/fill` and the MCP tool do: fill the given range (default: today and the next days) and return it with the plan */
-export function fillPlan(ctx: Ctx, userId: string, input: FillInput): MealPlanFillResult {
+export function fillPlan(ctx: ServiceCtx, userId: string, input: FillInput): MealPlanFillResult {
   const plan = planFor(ctx, userId);
   const { from, to } = input.from !== undefined && input.to !== undefined ? { from: input.from, to: input.to } : defaultFillRange(ctx, plan);
   const filled = fillRange(ctx, plan, from, to, { regenerate: input.regenerate });

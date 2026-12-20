@@ -13,12 +13,11 @@ import { useInstance } from "../../../hooks/useInstance";
 import { hasPassword } from "../../../utils/auth/linkedAccounts";
 import { useOidcErrorToast } from "../../login/useOidcErrorToast";
 import { ChangeEmailModal } from "./changeEmailModal/changeEmailModal";
-import { ChangePasswordModal } from "./changePasswordModal/changePasswordModal";
 import { EmailVerification } from "./emailVerification/emailVerification";
 import { LinkedAccounts } from "./linkedAccounts/linkedAccounts";
 import { linkErrorMessage } from "./linkErrorKey";
+import { PasswordModal } from "./passwordModal/passwordModal";
 import { Sessions } from "./sessions/sessions";
-import { SetPasswordModal } from "./setPasswordModal/setPasswordModal";
 import { TwoFactorSection } from "./twoFactorSection/twoFactorSection";
 
 /** `/settings/security`: email and password, two-factor, linked sign-ins and sessions. */
@@ -74,8 +73,8 @@ export const Security: FC = () => {
           </section>
 
           <ChangeEmailModal hasPassword={withPassword} isOpen={isEmailOpen} onOpenChange={setIsEmailOpen} />
-          <ChangePasswordModal isOpen={isPasswordOpen} onOpenChange={setIsPasswordOpen} />
-          <SetPasswordModal isOpen={isSetPasswordOpen} onOpenChange={setIsSetPasswordOpen} onSet={reload} />
+          <PasswordModal askCurrent isOpen={isPasswordOpen} onOpenChange={setIsPasswordOpen} />
+          <PasswordModal askCurrent={false} isOpen={isSetPasswordOpen} onOpenChange={setIsSetPasswordOpen} onSet={reload} />
         </>
       )}
     </SubPage>

@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { confirmTwoFactor, startTwoFactor } from "../../../api/auth";
 import { useAuth } from "../../../contexts/authContext";
-import { accountErrorMessage } from "../../../utils/auth/accountErrorMessage";
+import { apiErrorMessage } from "../../../utils/apiErrorMessage";
 
 /**
  * Setting up two-factor: the password starts it (secret and backup codes), the first valid code turns it on.
@@ -27,7 +27,7 @@ export function useTwoFactorSetup() {
       await action();
     } catch (failure) {
       console.error(failure);
-      setError(accountErrorMessage(failure, fallback));
+      setError(apiErrorMessage(failure, fallback));
     } finally {
       setIsPending(false);
     }

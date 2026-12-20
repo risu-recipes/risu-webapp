@@ -1,4 +1,4 @@
-import type { AppContext } from "../../context";
+import type { ServiceCtx } from "../../context";
 import { and, eq, inArray, ne } from "drizzle-orm";
 import { recipes } from "../../db/schema";
 import { ensureDeletedUser } from "../auth/deletedUser";
@@ -10,7 +10,7 @@ import { markSavedRecipesDeleted } from "./saved";
  * placeholder, and household recipes pass to the household member who takes over (the placeholder is in no
  * household, so nobody could read them there). They go too when nobody else is in the household.
  */
-export async function removeRecipesOfUser(ctx: Pick<AppContext, "db" | "images">, userId: string): Promise<void> {
+export async function removeRecipesOfUser(ctx: ServiceCtx, userId: string): Promise<void> {
   const { db } = ctx;
   const heir = householdHeirOf(db, userId);
   if (heir) {

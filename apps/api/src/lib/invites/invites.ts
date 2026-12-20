@@ -1,8 +1,9 @@
 import type { AdminInvite, CreatedInvite, InviteStatus } from "@risu/shared/admin";
-import type { AppContext } from "../../context";
+import type { AppContext, DbConfigCtx } from "../../context";
 import type { InviteRow } from "../../db/schema";
 import { Buffer } from "node:buffer";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { shownName } from "@risu/shared/user";
 import { and, desc, eq, gt, isNull } from "drizzle-orm";
 import { invites, user } from "../../db/schema";
 
@@ -43,7 +44,7 @@ export function toAdminInvite(invite: InviteRow, now = new Date()): AdminInvite 
 }
 
 export function createInvite(
-  { db, config }: Pick<AppContext, "db" | "config">,
+  { db, config }: DbConfigCtx,
   input: { createdBy: string; email?: string; expiresInDays?: number },
   now = new Date()
 ): NewInvite {
@@ -98,7 +99,7 @@ export function claimInvite(db: Db, id: string, now = new Date()): boolean {
 /** The name the person who made an invite shows to others, or null when they are gone */
 export function inviterName(db: Db, userId: string | null): string | null {
   const row = userId ? db.select({ name: user.name, displayName: user.displayName }).from(user).where(eq(user.id, userId)).get() : undefined;
-  return row ? row.displayName || row.name : null;
+  return row ? shownName(row) : null;
 }
 
 export function setInviteUser(db: Db, id: string, userId: string): void {

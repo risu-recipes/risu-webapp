@@ -4,6 +4,7 @@ import { CalendarDays, RefreshCw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { CopyField } from "../../../components/copyField/copyField";
 import { SettingCardLoading } from "../../../components/loading/settingCardLoading";
+import { SectionError } from "../../../components/sectionError/sectionError";
 import { useCalendarFeed } from "./useCalendarFeed";
 
 /** The secret iCal link of the plan: turn it on, copy it, renew it (the old one stops working) or turn it off. */
@@ -13,14 +14,7 @@ export const CalendarFeedCard: FC = () => {
 
   if (isLoading) return <SettingCardLoading variant="action" />;
   if (!feed) {
-    return (
-      <Card>
-        <p className="hint">{t("settings.feed.loadFailed")}</p>
-        <Button variant="secondary" onPress={retry}>
-          {t("settings.feed.retry")}
-        </Button>
-      </Card>
-    );
+    return <SectionError message={t("settings.feed.loadFailed")} onRetry={retry} />;
   }
 
   return (

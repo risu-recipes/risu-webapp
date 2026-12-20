@@ -1,5 +1,5 @@
 import type { MiddlewareHandler } from "hono";
-import type { AppContext } from "../../context";
+import type { AppContext, DbConfigCtx } from "../../context";
 import type { AppEnv } from "../auth/types";
 import { eq, lt } from "drizzle-orm";
 import { rateLimit } from "../../db/schema";
@@ -50,7 +50,7 @@ export function clientSubject(c: { get: (key: "clientIp") => string | undefined 
 }
 
 /** Limits a route per signed-in user (mount it after requireUser); answers 429 like limitRequests */
-export function limitPerUser(ctx: Pick<AppContext, "db" | "config">, name: string, rule: RateRule): MiddlewareHandler<AppEnv> {
+export function limitPerUser(ctx: DbConfigCtx, name: string, rule: RateRule): MiddlewareHandler<AppEnv> {
   return async (c, next) => {
     const user = c.get("user");
     if (user) {
@@ -61,7 +61,7 @@ export function limitPerUser(ctx: Pick<AppContext, "db" | "config">, name: strin
 }
 
 /** Limits a route per client address; answers 429 `rate_limited` with `Retry-After` when `auth.rate_limit.enabled` is on and the client is over `rule` */
-export function limitRequests(ctx: Pick<AppContext, "db" | "config">, name: string, rule: RateRule): MiddlewareHandler<AppEnv> {
+export function limitRequests(ctx: DbConfigCtx, name: string, rule: RateRule): MiddlewareHandler<AppEnv> {
   return async (c, next) => {
     limitAction(ctx, `${name}:${clientSubject(c)}`, rule);
     await next();
@@ -69,7 +69,7 @@ export function limitRequests(ctx: Pick<AppContext, "db" | "config">, name: stri
 }
 
 /** Counts one action for `key` (an account, a household, an address) and throws 429 `rate_limited` when it is over `rule` */
-export function limitAction(ctx: Pick<AppContext, "db" | "config">, key: string, rule: RateRule, message?: string): void {
+export function limitAction(ctx: DbConfigCtx, key: string, rule: RateRule, message?: string): void {
   if (!ctx.config.auth.rate_limit.enabled) {
     return;
   }

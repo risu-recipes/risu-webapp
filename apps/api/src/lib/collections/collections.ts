@@ -1,6 +1,6 @@
 import type { Collection, CollectionListItem, CollectionMembership, CollectionPage, CollectionSummary, createCollectionSchema, publicCollectionsQuerySchema, updateCollectionSchema } from "@risu/shared/collection";
 import type { z } from "zod";
-import type { AppContext } from "../../context";
+import type { ServiceCtx } from "../../context";
 import type { CollectionRow } from "../../db/schema";
 import type { Viewer } from "../recipes/permissions";
 import { maxCollectionRecipes } from "@risu/shared/collection";
@@ -19,13 +19,11 @@ import { findCollection, ownedCollection, readableCollection } from "./collectio
 import { entryIds, hasOpenEntry, toCollection, toCollectionSummary } from "./collectionView";
 import { collectionSavers, refreshSavedName, savedCollectionItems } from "./savedCollections";
 
-type Ctx = Pick<AppContext, "db" | "config" | "images" | "live" | "mailer" | "webhooks" | "log">;
-
 /**
  * Tells the owner's and the savers' open devices to reload the collection, and the owner's household when the
  * collection is or (`before`: the visibility it had) was shared with it, so it also disappears there
  */
-export function publishChanged(ctx: Ctx, collection: Pick<CollectionRow, "id" | "ownerId" | "visibility">, before?: CollectionRow["visibility"]): void {
+export function publishChanged(ctx: ServiceCtx, collection: Pick<CollectionRow, "id" | "ownerId" | "visibility">, before?: CollectionRow["visibility"]): void {
   const payload = { resource: "collection", id: collection.id };
   for (const userId of [collection.ownerId, ...collectionSavers(ctx.db, collection.id)]) {
     ctx.live.hub.publish(userTopic(userId), "changed", payload);
@@ -38,21 +36,21 @@ export function publishChanged(ctx: Ctx, collection: Pick<CollectionRow, "id" | 
   }
 }
 
-function touch(ctx: Ctx, id: string): CollectionRow {
+function touch(ctx: ServiceCtx, id: string): CollectionRow {
   return ctx.db.update(collections).set({ updatedAt: new Date() }).where(eq(collections.id, id)).returning().get();
 }
 
-export function createCollection(ctx: Ctx, viewer: { id: string }, input: z.output<typeof createCollectionSchema>): Collection {
+export function createCollection(ctx: ServiceCtx, viewer: { id: string }, input: z.output<typeof createCollectionSchema>): Collection {
   const row = ctx.db.insert(collections).values({ ownerId: viewer.id, ...input }).returning().get();
   publishChanged(ctx, row);
   return toCollection(ctx, viewer, row);
 }
 
-export function getCollection(ctx: Ctx, viewer: Viewer, id: string): Collection {
+export function getCollection(ctx: ServiceCtx, viewer: Viewer, id: string): Collection {
   return toCollection(ctx, viewer, readableCollection(ctx, viewer, id));
 }
 
-export function updateCollection(ctx: Ctx, viewer: { id: string }, id: string, patch: z.output<typeof updateCollectionSchema>): Collection {
+export function updateCollection(ctx: ServiceCtx, viewer: { id: string }, id: string, patch: z.output<typeof updateCollectionSchema>): Collection {
   const before = ownedCollection(ctx, viewer, id);
   const row = ctx.db.update(collections).set({ ...patch, updatedAt: new Date() }).where(eq(collections.id, id)).returning().get();
   // Savers may only learn names given while it is public: a rename while private (or while going private) stays
@@ -64,7 +62,7 @@ export function updateCollection(ctx: Ctx, viewer: { id: string }, id: string, p
   return toCollection(ctx, viewer, row);
 }
 
-export function deleteCollection(ctx: Ctx, viewer: { id: string }, id: string): void {
+export function deleteCollection(ctx: ServiceCtx, viewer: { id: string }, id: string): void {
   const row = ownedCollection(ctx, viewer, id);
   // Savers are looked up first: their entries stay (as "deleted"), the collection goes
   const savers = collectionSavers(ctx.db, id);
@@ -80,7 +78,7 @@ export function deleteCollection(ctx: Ctx, viewer: { id: string }, id: string): 
 }
 
 /** Adds a recipe the owner can open at the end; adding it twice changes nothing */
-export function addRecipe(ctx: Ctx, viewer: { id: string }, id: string, recipeId: string): Collection {
+export function addRecipe(ctx: ServiceCtx, viewer: { id: string }, id: string, recipeId: string): Collection {
   const collection = ownedCollection(ctx, viewer, id);
   readableRow(ctx, viewer, recipeId);
   const present = ctx.db.select().from(collectionRecipes).where(and(eq(collectionRecipes.collectionId, id), eq(collectionRecipes.recipeId, recipeId))).get();
@@ -96,7 +94,7 @@ export function addRecipe(ctx: Ctx, viewer: { id: string }, id: string, recipeId
 }
 
 /** Works for entries the owner cannot open anymore too; removing something that is not in it changes nothing */
-export function removeRecipe(ctx: Ctx, viewer: { id: string }, id: string, recipeId: string): void {
+export function removeRecipe(ctx: ServiceCtx, viewer: { id: string }, id: string, recipeId: string): void {
   ownedCollection(ctx, viewer, id);
   const removed = ctx.db.delete(collectionRecipes).where(and(eq(collectionRecipes.collectionId, id), eq(collectionRecipes.recipeId, recipeId))).returning().all();
   if (removed.length > 0) {
@@ -105,7 +103,7 @@ export function removeRecipe(ctx: Ctx, viewer: { id: string }, id: string, recip
 }
 
 /** `recipeIds` must name every entry once, including the ones the owner cannot open anymore */
-export function reorderRecipes(ctx: Ctx, viewer: { id: string }, id: string, recipeIds: string[]): Collection {
+export function reorderRecipes(ctx: ServiceCtx, viewer: { id: string }, id: string, recipeIds: string[]): Collection {
   ownedCollection(ctx, viewer, id);
   const current = entryIds(ctx.db, id);
   if (recipeIds.length !== current.length || new Set(recipeIds).size !== recipeIds.length || !recipeIds.every((recipeId) => current.includes(recipeId))) {
@@ -122,7 +120,7 @@ export function reorderRecipes(ctx: Ctx, viewer: { id: string }, id: string, rec
 }
 
 /** The viewer's own collections and the ones they saved, last changed first; saved ones that are gone or private come last as stubs */
-export function listCollections(ctx: Ctx, viewer: { id: string }, source?: "own" | "saved" | "household"): CollectionListItem[] {
+export function listCollections(ctx: ServiceCtx, viewer: { id: string }, source?: "own" | "saved" | "household"): CollectionListItem[] {
   const newestFirst = (a: CollectionSummary, b: CollectionSummary) => b.updatedAt.localeCompare(a.updatedAt) || a.id.localeCompare(b.id);
   if (source === "household") {
     return householdCollections(ctx, viewer);
@@ -140,7 +138,7 @@ export function listCollections(ctx: Ctx, viewer: { id: string }, source?: "own"
 }
 
 /** The Household collections of the other members of the viewer's household, last changed first (empty ones too: nothing is hidden from the household) */
-function householdCollections(ctx: Ctx, viewer: { id: string }): CollectionSummary[] {
+function householdCollections(ctx: ServiceCtx, viewer: { id: string }): CollectionSummary[] {
   const household = householdIdOf(ctx.db, viewer.id);
   if (!household) {
     return [];
@@ -159,7 +157,7 @@ function householdCollections(ctx: Ctx, viewer: { id: string }): CollectionSumma
  * Public collections of everyone, or of one owner; visitors only while the admin allows public content. Banned owners
  * are left out, and so are collections with no recipe the viewer can open, except the viewer's own. `q` narrows by name
  */
-export function listPublicCollections(ctx: Ctx, viewer: Viewer, query: z.output<typeof publicCollectionsQuerySchema>): CollectionPage {
+export function listPublicCollections(ctx: ServiceCtx, viewer: Viewer, query: z.output<typeof publicCollectionsQuerySchema>): CollectionPage {
   if (!viewer && !readSettings(ctx).publicContent) {
     throw new CodedHttpException(401, "unauthorized", "Sign in first");
   }
@@ -180,7 +178,7 @@ export function listPublicCollections(ctx: Ctx, viewer: Viewer, query: z.output<
 }
 
 /** All of the viewer's own collections, with whether each holds the recipe, for the "add to collection" sheet */
-export function collectionsForRecipe(ctx: Ctx, viewer: { id: string }, recipeId: string): CollectionMembership[] {
+export function collectionsForRecipe(ctx: ServiceCtx, viewer: { id: string }, recipeId: string): CollectionMembership[] {
   readableRow(ctx, viewer, recipeId);
   return ctx.db
     .select()

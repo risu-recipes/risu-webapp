@@ -6,7 +6,7 @@ import { isApiRequestError } from "../../api/client";
 import { createShareLink, listRecipeShareLinks, revokeShareLink } from "../../api/shareLinks";
 import { useAsync } from "../../hooks/useAsync";
 import { useToastAction } from "../../hooks/useToastAction";
-import { accountErrorMessage } from "../../utils/auth/accountErrorMessage";
+import { apiErrorMessage } from "../../utils/apiErrorMessage";
 import { shareLinkBody } from "../../utils/share/shareLinkInfo";
 
 /** The share links of one recipe: the list, the link just made (shown once), revoking. */
@@ -15,7 +15,7 @@ export function useRecipeShareLinks(recipeId: string) {
   const [version, setVersion] = useState(0);
   const [created, setCreated] = useState<CreatedShareLink | null>(null);
   const { isPending, run } = useToastAction((error, fallback) =>
-    isApiRequestError(error) && error.code === "share_link_limit" ? t("sheet.limitReached", { count: maxShareLinksPerRecipe }) : accountErrorMessage(error, fallback)
+    isApiRequestError(error) && error.code === "share_link_limit" ? t("sheet.limitReached", { count: maxShareLinksPerRecipe }) : apiErrorMessage(error, fallback)
   );
   const load = useCallback(() => listRecipeShareLinks(recipeId), [recipeId]);
   const { data, error, retry } = useAsync(load, version);

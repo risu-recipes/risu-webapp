@@ -115,31 +115,12 @@ const userTools = [
 
 /** The tools an admin's key sees on top */
 const adminTools = [
-  "create_backup",
-  "create_category",
-  "create_label",
-  "delete_category",
-  "delete_label",
   "dismiss_report",
   "get_admin_overview",
-  "get_instance_settings",
   "get_report",
-  "list_admin_categories",
-  "list_backups",
-  "list_invites",
-  "list_logs",
   "list_reports",
-  "list_users",
   "make_reported_content_private",
   "resolve_report",
-  "revoke_invite",
-  "revoke_user_sessions",
-  "suspend_reported_owner",
-  "suspend_user",
-  "unsuspend_user",
-  "update_category",
-  "update_instance_settings",
-  "update_label",
 ];
 
 /** The tools that delete or overwrite, so a client asks before it runs them */
@@ -174,15 +155,7 @@ const userDestructiveTools = [
   "update_recipe",
 ];
 
-const adminDestructiveTools = [
-  "delete_category",
-  "delete_label",
-  "make_reported_content_private",
-  "revoke_invite",
-  "revoke_user_sessions",
-  "suspend_reported_owner",
-  "suspend_user",
-];
+const adminDestructiveTools = ["make_reported_content_private"];
 const mcpHeaders = { accept: "application/json, text/event-stream" };
 
 async function createKey(user: TestUser, scopes: ApiKeyScope[] = allScopes): Promise<string> {

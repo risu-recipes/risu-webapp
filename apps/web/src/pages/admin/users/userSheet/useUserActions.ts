@@ -1,12 +1,12 @@
 import type { AdminUser, ResetLink } from "@risu/shared/admin";
 import type { UserRole } from "@risu/shared/user";
 import type { BanDuration } from "../../../../utils/admin/banDuration";
+import { shownName } from "@risu/shared/user";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { banUser, createResetLink, deleteUser, logOutUserEverywhere, markEmailVerified, setUserRole, turnOffUserTwoFactor, unbanUser } from "../../../../api/admin";
 import { useToastAction } from "../../../../hooks/useToastAction";
 import { banExpiresAt } from "../../../../utils/admin/banDuration";
-import { shownName } from "../../../../utils/shownName";
 
 /**
  * What an admin can do to one user. Each action tells its outcome in a toast; `onChanged` runs after one that

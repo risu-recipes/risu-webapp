@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { isApiRequestError } from "../../../api/client";
 import { setRecipeLabels, updateRecipe } from "../../../api/recipes";
 import { useToastAction } from "../../../hooks/useToastAction";
-import { accountErrorMessage } from "../../../utils/auth/accountErrorMessage";
+import { apiErrorMessage } from "../../../utils/apiErrorMessage";
 import { saveBlob } from "../../../utils/download/saveBlob";
 import { recipeFileName } from "../../../utils/recipeUtils/exportImportUtils";
 import { toRecipeInput } from "../../../utils/recipeUtils/recipeInput";
@@ -13,7 +13,7 @@ import { toRecipeInput } from "../../../utils/recipeUtils/recipeInput";
 /** What the actions sheet does to a recipe; `onChanged` runs after the server took a change. */
 export function useRecipeActions(recipe: Recipe, onChanged: () => void) {
   const { t } = useTranslation("recipe");
-  const { isPending, run } = useToastAction((error, fallback) => (isApiRequestError(error) && error.code === "recipe_changed" ? t("actions.changedElsewhere") : accountErrorMessage(error, fallback)));
+  const { isPending, run } = useToastAction((error, fallback) => (isApiRequestError(error) && error.code === "recipe_changed" ? t("actions.changedElsewhere") : apiErrorMessage(error, fallback)));
   // The recipe reloads only after a change was saved, so a quick second tap must build on the first one, not on the old labels
   const [unsavedLabelIds, setUnsavedLabelIds] = useState<string[] | null>(null);
   if (unsavedLabelIds && !isPending && sameIds(unsavedLabelIds, recipe.labelIds)) {

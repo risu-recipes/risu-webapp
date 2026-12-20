@@ -1,7 +1,8 @@
 import type { RecipeOwner, RecipeStub, RecipeVisibility, SavedRecipe } from "@risu/shared/recipe";
-import type { AppContext } from "../../context";
+import type { ServiceCtx } from "../../context";
 import type { RecipeRow, SavedRecipeRow } from "../../db/schema";
 import { userTopic } from "@risu/shared/live";
+import { shownName } from "@risu/shared/user";
 import { and, asc, desc, eq, gt, inArray, isNull } from "drizzle-orm";
 import { publicRequests, recipes, savedRecipes, user as userTable } from "../../db/schema";
 import { deletedUserId } from "../auth/deletedUser";
@@ -12,8 +13,7 @@ import { readerFor } from "./permissions";
 import { setUserRecipeLabels } from "./recipeLinks";
 import { findRecipeRow, readableRow } from "./recipeRows";
 
-type Ctx = Pick<AppContext, "db" | "config" | "live" | "mailer" | "log">;
-type Db = Ctx["db"];
+type Db = ServiceCtx["db"];
 
 const weekMs = 7 * 24 * 60 * 60 * 1000;
 
@@ -29,16 +29,12 @@ export function hasSaved(db: Db, userId: string, recipeId: string): boolean {
   return savedIdsOf(db, userId, [recipeId]).has(recipeId);
 }
 
-function displayNameOf(user: { name: string; displayName: string | null }): string {
-  return user.displayName || user.name;
-}
-
-function publishSavedChanged(ctx: Ctx, userId: string, recipeId: string): void {
+function publishSavedChanged(ctx: ServiceCtx, userId: string, recipeId: string): void {
   ctx.live.hub.publish(userTopic(userId), "changed", { resource: "recipe", id: recipeId });
 }
 
 /** Only someone else's public recipe can be saved: 404 when the viewer cannot read it, 400 otherwise */
-export function saveRecipe(ctx: Ctx, viewer: { id: string }, recipeId: string): void {
+export function saveRecipe(ctx: ServiceCtx, viewer: { id: string }, recipeId: string): void {
   const row = readableRow(ctx, viewer, recipeId);
   if (row.ownerId === viewer.id) {
     throw new CodedHttpException(400, "validation_failed", "You cannot save your own recipe");
@@ -47,13 +43,13 @@ export function saveRecipe(ctx: Ctx, viewer: { id: string }, recipeId: string): 
     throw new CodedHttpException(400, "validation_failed", "Only public recipes can be saved");
   }
   const owner = ctx.db.select({ name: userTable.name, displayName: userTable.displayName }).from(userTable).where(eq(userTable.id, row.ownerId)).get()!;
-  const snapshot = { ownerId: row.ownerId, title: row.title, ownerName: displayNameOf(owner) };
+  const snapshot = { ownerId: row.ownerId, title: row.title, ownerName: shownName(owner) };
   ctx.db.insert(savedRecipes).values({ userId: viewer.id, recipeId, ...snapshot }).onConflictDoUpdate({ target: [savedRecipes.userId, savedRecipes.recipeId], set: snapshot }).run();
   publishSavedChanged(ctx, viewer.id, recipeId);
 }
 
 /** Idempotent; also removes entries of recipes that are gone, and the labels the user had put on the recipe */
-export function unsaveRecipe(ctx: Ctx, viewer: { id: string }, recipeId: string): void {
+export function unsaveRecipe(ctx: ServiceCtx, viewer: { id: string }, recipeId: string): void {
   const isOwner = findRecipeRow(ctx.db, recipeId)?.ownerId === viewer.id;
   ctx.db.transaction((tx) => {
     tx.delete(savedRecipes).where(and(eq(savedRecipes.userId, viewer.id), eq(savedRecipes.recipeId, recipeId))).run();
@@ -88,7 +84,7 @@ export function saversOf(db: Db, recipeId: string): string[] {
 }
 
 /** The recipes that saved entries still lead to and the user can open, by id, in two queries */
-function availableRows(ctx: Ctx, userId: string, entries: SavedRecipeRow[]): Map<string, RecipeRow> {
+function availableRows(ctx: ServiceCtx, userId: string, entries: SavedRecipeRow[]): Map<string, RecipeRow> {
   if (entries.length === 0) {
     return new Map();
   }
@@ -108,7 +104,7 @@ function entriesOf(db: Db, userId: string): SavedRecipeRow[] {
   return db.select().from(savedRecipes).where(eq(savedRecipes.userId, userId)).orderBy(desc(savedRecipes.savedAt), asc(savedRecipes.recipeId)).all();
 }
 
-export function listSaved(ctx: Ctx, userId: string): SavedRecipe[] {
+export function listSaved(ctx: ServiceCtx, userId: string): SavedRecipe[] {
   const requests = new Map<string, Date>();
   for (const request of ctx.db.select().from(publicRequests).where(eq(publicRequests.userId, userId)).orderBy(asc(publicRequests.requestedAt)).all()) {
     requests.set(request.recipeId, request.requestedAt);
@@ -137,14 +133,14 @@ export function listSaved(ctx: Ctx, userId: string): SavedRecipe[] {
 }
 
 /** Ids of the recipes the user saved that they can still open */
-export function availableSavedIds(ctx: Ctx, userId: string): string[] {
+export function availableSavedIds(ctx: ServiceCtx, userId: string): string[] {
   const entries = entriesOf(ctx.db, userId);
   const available = availableRows(ctx, userId, entries);
   return entries.filter((entry) => available.has(entry.recipeId)).map((entry) => entry.recipeId);
 }
 
 /** Saved entries that no longer lead to a recipe, newest first */
-export function stubsFor(ctx: Ctx, userId: string): RecipeStub[] {
+export function stubsFor(ctx: ServiceCtx, userId: string): RecipeStub[] {
   const entries = entriesOf(ctx.db, userId);
   const available = availableRows(ctx, userId, entries);
   const ownerOfEntry = ownersOfEntries(ctx.db, entries);
@@ -161,16 +157,16 @@ export function stubsFor(ctx: Ctx, userId: string): RecipeStub[] {
 }
 
 /** The owner hears who would like their recipe public again */
-function notifyPublicRequest(ctx: Ctx, request: { requesterId: string; ownerId: string; recipeId: string; title: string }): void {
+function notifyPublicRequest(ctx: ServiceCtx, request: { requesterId: string; ownerId: string; recipeId: string; title: string }): void {
   const requester = ctx.db.select({ name: userTable.name, displayName: userTable.displayName }).from(userTable).where(eq(userTable.id, request.requesterId)).get();
-  notify(ctx, [request.ownerId], "public_request", { recipeId: request.recipeId, title: request.title, requesterName: requester ? displayNameOf(requester) : "" });
+  notify(ctx, [request.ownerId], "public_request", { recipeId: request.recipeId, title: request.title, requesterName: requester ? shownName(requester) : "" });
 }
 
 /**
  * The viewer asks the owner of a saved recipe that is no longer available to make it public again.
  * One request per recipe per week: 429 `rate_limited` after that.
  */
-export function requestPublic(ctx: Ctx, viewer: { id: string }, recipeId: string, now = new Date()): { requestedAt: string } {
+export function requestPublic(ctx: ServiceCtx, viewer: { id: string }, recipeId: string, now = new Date()): { requestedAt: string } {
   const entry = ctx.db.select().from(savedRecipes).where(and(eq(savedRecipes.userId, viewer.id), eq(savedRecipes.recipeId, recipeId))).get();
   const recipe = findRecipeRow(ctx.db, recipeId);
   // A deleted recipe cannot come back, so there is nothing to ask for

@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { listSessions, revokeOtherSessions, revokeSession } from "../../../../api/auth";
 import { ConfirmDialog } from "../../../../components/confirmDialog/confirmDialog";
 import { RowsLoading } from "../../../../components/loading/rowsLoading";
+import { SectionError } from "../../../../components/sectionError/sectionError";
 import { useAsync } from "../../../../hooks/useAsync";
 import { useToastAction } from "../../../../hooks/useToastAction";
 import { sessionViews } from "../../../../utils/auth/sessions";
@@ -24,12 +25,7 @@ export const Sessions: FC = () => {
   const reload = () => setVersion((count) => count + 1);
 
   if (error) {
-    return (
-      <Card className="gap-2">
-        <p className="hint">{t("security.loadFailed")}</p>
-        <Button variant="secondary" onPress={retry}>{t("common:actions.tryAgain")}</Button>
-      </Card>
-    );
+    return <SectionError message={t("security.loadFailed")} onRetry={retry} />;
   }
   if (!data) return <RowsLoading lead="small-icon" trailing="button" />;
 

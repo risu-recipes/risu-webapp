@@ -2,12 +2,12 @@ import type { AdminUser } from "@risu/shared/admin";
 import type { FC } from "react";
 import type { BanDuration } from "../../../../utils/admin/banDuration";
 import { Button, Input, Label, ListBox, Select, TextField } from "@heroui/react";
+import { shownName } from "@risu/shared/user";
 import { Ban } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { banDurations } from "../../../../utils/admin/banDuration";
 import { formatDate } from "../../../../utils/admin/formatDate";
-import { shownName } from "../../../../utils/shownName";
 import { SheetSection } from "./sheetSection";
 
 interface BanSectionProps {

@@ -8,8 +8,6 @@ const userProfile: Translation<typeof en> = {
   recipeCount_other: "{{count}} öffentliche Rezepte",
   recipes: "Rezepte",
   empty: "Noch keine öffentlichen Rezepte",
-  loadMore: "Mehr anzeigen",
-  loadFailed: "Weitere Rezepte konnten nicht geladen werden.",
 };
 
 export default userProfile;

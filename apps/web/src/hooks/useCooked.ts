@@ -5,6 +5,7 @@ import { deleteCooked, listCooked, logCooked } from "../api/cooked";
 import { useLive } from "../contexts/liveContext";
 import { i18n } from "../i18n/i18n";
 import { hideCookedButton, isCookedButtonHidden, localDay, showCookedButton } from "../utils/recipeUtils/cookedHidden";
+import { recipeVersionOf } from "../utils/recipeUtils/recipeVersion";
 import { useAsync } from "./useAsync";
 
 const undoTimeout = 6000;
@@ -16,7 +17,7 @@ const undoTimeout = 6000;
  * Without an account there are none to load.
  */
 export function useCooked(recipeId: string, enabled: boolean) {
-  const { recipes: version } = useLive();
+  const version = recipeVersionOf(useLive(), recipeId);
   const [changes, setChanges] = useState(0);
   const load = useCallback(
     (): Promise<CookedEvent[]> => (enabled ? listCooked(recipeId) : Promise.resolve([])),

@@ -46,6 +46,14 @@ export const preferencesSchema = z
   .partial()
   .refine((patch) => Object.keys(patch).length > 0, "Send at least one field");
 
+/**
+ * What a person is called on screen: the display name when they set one, else the account name, else the username
+ * (or the email where the caller has it). Everything that names a person in the API and the web app uses this.
+ */
+export function shownName(user: { displayName?: string | null; name?: string | null; username?: string | null; email?: string | null }): string {
+  return user.displayName?.trim() || user.name?.trim() || user.username || user.email || "";
+}
+
 /** Longest name a person can show to others, counted after trimming */
 export const maxDisplayNameLength = 50;
 

@@ -1,9 +1,10 @@
-import type { DeleteFailure } from "../../../utils/auth/accountErrorMessage";
+import type { DeleteFailure } from "../../../utils/auth/deleteFailure";
 import { toast } from "@heroui/react";
 import { useState } from "react";
 import { deleteAccount } from "../../../api/me";
 import { i18n } from "../../../i18n/i18n";
-import { accountErrorMessage, deleteFailure } from "../../../utils/auth/accountErrorMessage";
+import { apiErrorMessage } from "../../../utils/apiErrorMessage";
+import { deleteFailure } from "../../../utils/auth/deleteFailure";
 import { logInAgain } from "../../../utils/auth/reauth";
 import { clearRecipeBackups } from "../../../utils/recipeUtils/recoverRecipeUtil";
 import { clearStepProgress } from "../../../utils/recipeUtils/storeStepProgression";
@@ -30,7 +31,7 @@ export function useDeleteAccount() {
       console.error(error);
       const failure = deleteFailure(error);
       setFailure(failure);
-      if (!failure) toast.danger(accountErrorMessage(error, i18n.t("settings:deleteAccount.failed")));
+      if (!failure) toast.danger(apiErrorMessage(error, i18n.t("settings:deleteAccount.failed")));
       setIsPending(false);
     }
   };

@@ -1,7 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { McpCaller } from "./defineTool";
 import { notificationListQuerySchema, notificationPreferencesPatchSchema } from "@risu/shared/notification";
-import { preferencesSchema, profileSchema } from "@risu/shared/user";
+import { preferencesSchema, profileSchema, shownName } from "@risu/shared/user";
 import { z } from "zod";
 import { toPublicUser } from "../auth/publicUser";
 import { updatePreferences, updateProfile } from "../me/profile";
@@ -60,7 +60,7 @@ function registerAccountTools(server: McpServer, caller: McpCaller): void {
     },
     () => {
       const me = toPublicUser(user);
-      return toolResult(`Account of ${me.displayName ?? me.name}`, { user: me });
+      return toolResult(`Account of ${shownName(me)}`, { user: me });
     }
   );
 

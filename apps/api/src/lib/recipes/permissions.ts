@@ -1,4 +1,4 @@
-import type { AppContext } from "../../context";
+import type { DbConfigCtx } from "../../context";
 import type { RecipeRow } from "../../db/schema";
 import type { AuthUser } from "../auth/types";
 import { eq } from "drizzle-orm";
@@ -8,7 +8,6 @@ import { assertActiveUser, isBanned } from "../auth/permissions";
 import { CodedHttpException } from "../http/errors";
 import { readSettings } from "../instance/settings";
 
-type Ctx = Pick<AppContext, "db" | "config">;
 type Access = Pick<RecipeRow, "ownerId" | "visibility">;
 
 /** The signed-in user, or null for a visitor */
@@ -21,7 +20,7 @@ export function viewerOf(c: { get: (key: "user") => AuthUser | null }): Viewer {
 }
 
 /** Takes a transaction as well as the database */
-export function householdIdOf(db: Pick<Ctx["db"], "select">, userId: string): string | null {
+export function householdIdOf(db: Pick<DbConfigCtx["db"], "select">, userId: string): string | null {
   const row = db.select({ householdId: householdMembers.householdId }).from(householdMembers).where(eq(householdMembers.userId, userId)).get();
   return row?.householdId ?? null;
 }
@@ -34,7 +33,7 @@ export function householdIdOf(db: Pick<Ctx["db"], "select">, userId: string): st
  *
  * Returns a check for many recipes: the viewer's household, the setting and each owner are looked up once.
  */
-export function readerFor(ctx: Ctx, viewer: Viewer): (recipe: Access) => boolean {
+export function readerFor(ctx: DbConfigCtx, viewer: Viewer): (recipe: Access) => boolean {
   let publicContent: boolean | undefined;
   const households = new Map<string, string | null>();
   const active = new Map<string, boolean>();
@@ -66,7 +65,7 @@ export function readerFor(ctx: Ctx, viewer: Viewer): (recipe: Access) => boolean
   };
 }
 
-export function canRead(ctx: Ctx, viewer: Viewer, recipe: Access): boolean {
+export function canRead(ctx: DbConfigCtx, viewer: Viewer, recipe: Access): boolean {
   return readerFor(ctx, viewer)(recipe);
 }
 
@@ -86,7 +85,7 @@ export function canLabel(viewer: Viewer, recipe: Access, saved = false): boolean
 }
 
 /** 404 for what the viewer may not read, so the answer does not reveal that it exists */
-export function assertCanRead(ctx: Ctx, viewer: Viewer, recipe: Access | undefined): asserts recipe is Access {
+export function assertCanRead(ctx: DbConfigCtx, viewer: Viewer, recipe: Access | undefined): asserts recipe is Access {
   if (!recipe || !canRead(ctx, viewer, recipe)) {
     throw new CodedHttpException(404, "not_found", "Recipe not found");
   }

@@ -1,11 +1,11 @@
 import type { Label } from "@risu/shared/label";
 import type { FC } from "react";
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { DeleteDialog } from "../../../components/deleteDialog/deleteDialog";
 import { ErrorState } from "../../../components/errorState/errorState";
 import { EditListLoading } from "../../../components/loading/editListLoading";
 import { SubPage } from "../../../components/subPage/subPage";
+import { useEditAndDelete } from "../editable/useEditAndDelete";
 import { LabelList } from "./labelList";
 import { LabelSheet } from "./labelSheet/labelSheet";
 import { useAdminLabels } from "./useAdminLabels";
@@ -14,11 +14,7 @@ import { useAdminLabels } from "./useAdminLabels";
 export const AdminLabels: FC = () => {
   const { t } = useTranslation("labels");
   const { labels, isLoading, error, retry, isPending, save, remove } = useAdminLabels();
-  /** The label in the sheet; `null` for a new one */
-  const [editing, setEditing] = useState<Label | null | undefined>();
-  // Kept after closing, so the dialog keeps its text while it animates out
-  const [deleting, setDeleting] = useState<Label | undefined>();
-  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const { editing, deleting, isDeleteOpen, edit, startNew, closeSheet, askDelete, closeDelete } = useEditAndDelete<Label>();
 
   if (error) return <ErrorState onRetry={retry} />;
 
@@ -27,7 +23,7 @@ export const AdminLabels: FC = () => {
       {isLoading ? (
         <EditListLoading />
       ) : (
-        <LabelList labels={labels} onSelect={setEditing} onNew={() => setEditing(null)} />
+        <LabelList labels={labels} onSelect={edit} onNew={startNew} />
       )}
       <p className="hint px-1">{t("hint")}</p>
 
@@ -37,17 +33,13 @@ export const AdminLabels: FC = () => {
           label={editing ?? undefined}
           isPending={isPending}
           onSave={(values) => save(editing ?? undefined, values)}
-          onClose={() => setEditing(undefined)}
-          onDelete={(label) => {
-            setEditing(undefined);
-            setDeleting(label);
-            setIsDeleteOpen(true);
-          }}
+          onClose={closeSheet}
+          onDelete={askDelete}
         />
       )}
       <DeleteDialog
         isOpen={isDeleteOpen}
-        onClose={() => setIsDeleteOpen(false)}
+        onClose={closeDelete}
         onDelete={async () => void (deleting && (await remove(deleting)))}
         title={t("deleteDialog.title", { text: deleting?.text ?? "" })}
         description={t("deleteDialog.description")}

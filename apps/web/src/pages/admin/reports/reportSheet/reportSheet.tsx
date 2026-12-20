@@ -7,9 +7,9 @@ import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { getReport } from "../../../../api/adminReports";
-import { ErrorState } from "../../../../components/errorState/errorState";
 import { SectionLoading } from "../../../../components/loading/sectionLoading";
 import { ResponsiveDialog } from "../../../../components/responsiveDialog/responsiveDialog";
+import { SectionError } from "../../../../components/sectionError/sectionError";
 import { useAsync } from "../../../../hooks/useAsync";
 import { reportActions, reportTargetLinkKey, reportTargetPath } from "../../../../utils/admin/reportActions";
 import { reportOwnerName, reportTitle } from "../../../../utils/admin/reportNames";
@@ -56,7 +56,7 @@ export const ReportSheet: FC<ReportSheetProps> = ({ group, onClose, onChanged })
               {t(reportTargetLinkKey(current.targetType))}
             </Link>
           )}
-          {error ? <ErrorState onRetry={retry} /> : data ? <ReportEntries entries={data.reports} /> : <SectionLoading />}
+          {error ? <SectionError onRetry={retry} variant="plain" /> : data ? <ReportEntries entries={data.reports} /> : <SectionLoading />}
           {data?.resolution && (
             <p className="hint">
               {t(`reports.resolution.${data.resolution}`)}

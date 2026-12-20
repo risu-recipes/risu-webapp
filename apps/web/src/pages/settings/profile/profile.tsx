@@ -1,6 +1,6 @@
 import type { FC, FormEvent } from "react";
 import { Button, FieldError, Form, Input, Label, TextArea, TextField, toast } from "@heroui/react";
-import { maxBioLength, maxDisplayNameLength } from "@risu/shared/user";
+import { maxBioLength, maxDisplayNameLength, shownName } from "@risu/shared/user";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
@@ -10,9 +10,8 @@ import { SubPage } from "../../../components/subPage/subPage";
 import { UsernameField } from "../../../components/usernameField/usernameField";
 import { useAuth } from "../../../contexts/authContext";
 import { useUsernameInput } from "../../../hooks/useUsernameInput";
-import { accountErrorMessage } from "../../../utils/auth/accountErrorMessage";
+import { apiErrorMessage } from "../../../utils/apiErrorMessage";
 import { profilePatch, validateProfile } from "../../../utils/profileForm";
-import { shownName } from "../../../utils/shownName";
 import { hasErrors } from "../../../utils/validation";
 import { AvatarEditor } from "./avatarEditor";
 
@@ -53,7 +52,7 @@ export const Profile: FC = () => {
       navigate("/settings");
     } catch (error) {
       console.error(error);
-      toast.danger(accountErrorMessage(error, t("profile.saveFailed")));
+      toast.danger(apiErrorMessage(error, t("profile.saveFailed")));
     } finally {
       setIsPending(false);
     }

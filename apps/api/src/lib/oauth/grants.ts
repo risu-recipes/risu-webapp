@@ -1,5 +1,5 @@
 import type { ConnectedApp, GrantUpdate } from "@risu/shared/mcpAccess";
-import type { AppContext } from "../../context";
+import type { DbCtx, ServiceCtx } from "../../context";
 import type { OAuthClientRow, OAuthGrantRow } from "../../db/schema";
 import type { AuthUser } from "../auth/types";
 import { isAdminScope } from "@risu/shared/apiKey";
@@ -10,19 +10,17 @@ import { isAdmin } from "../auth/permissions";
 import { CodedHttpException } from "../http/errors";
 import { redirectTargetOf } from "./clients";
 
-type Ctx = Pick<AppContext, "db" | "log">;
-
 /** Why a connection ended, for the log */
 export type RevokeReason = "disconnected" | "ended" | "revoked by the app" | "banned" | "logged out everywhere" | "password changed" | "code reused" | "refresh token reused";
 
 /** Deletes a connection; its tokens stop working with it (they only work at the MCP endpoint, which keeps no streams open) */
-export function revokeGrant(ctx: Ctx, grant: Pick<OAuthGrantRow, "id" | "userId" | "clientId">, reason: RevokeReason): void {
+export function revokeGrant(ctx: ServiceCtx, grant: Pick<OAuthGrantRow, "id" | "userId" | "clientId">, reason: RevokeReason): void {
   ctx.db.delete(oauthGrants).where(eq(oauthGrants.id, grant.id)).run();
   ctx.log.info("mcp", "MCP access revoked", { userId: grant.userId, clientId: grant.clientId, reason });
 }
 
 /** Every connected AI of a user goes: a ban, a new password or "log out everywhere". Deleting the account removes them with it. */
-export function revokeAllGrants(ctx: Ctx, userId: string, reason: RevokeReason): void {
+export function revokeAllGrants(ctx: ServiceCtx, userId: string, reason: RevokeReason): void {
   for (const grant of ctx.db.select().from(oauthGrants).where(eq(oauthGrants.userId, userId)).all()) {
     revokeGrant(ctx, grant, reason);
   }
@@ -32,7 +30,7 @@ export function revokeAllGrants(ctx: Ctx, userId: string, reason: RevokeReason):
 export const grantIdleDays = 180;
 
 /** Deletes the grants nobody used for `grantIdleDays` (never used: counted from when they were made); returns how many */
-export function deleteIdleGrants(ctx: Ctx, now = new Date()): number {
+export function deleteIdleGrants(ctx: ServiceCtx, now = new Date()): number {
   const cutoff = now.getTime() - grantIdleDays * 24 * 60 * 60 * 1000;
   const idle = ctx.db
     .select()
@@ -47,7 +45,7 @@ export function deleteIdleGrants(ctx: Ctx, now = new Date()): number {
 }
 
 /** Cleans up now and then daily; returns the function that stops it */
-export function startGrantCleanup(ctx: Ctx, intervalMs = 24 * 60 * 60 * 1000): () => void {
+export function startGrantCleanup(ctx: ServiceCtx, intervalMs = 24 * 60 * 60 * 1000): () => void {
   const run = () => {
     try {
       deleteIdleGrants(ctx);
@@ -73,7 +71,7 @@ function toConnectedApp(row: OAuthGrantRow, client: Pick<OAuthClientRow, "name">
 }
 
 /** The user's connected AIs, oldest first; ended ones are cleared away here, since nothing can use them any more */
-export function listGrants(ctx: Pick<AppContext, "db">, userId: string, now = new Date()): ConnectedApp[] {
+export function listGrants(ctx: DbCtx, userId: string, now = new Date()): ConnectedApp[] {
   ctx.db
     .delete(oauthGrants)
     .where(and(eq(oauthGrants.userId, userId), isNotNull(oauthGrants.expiresAt), lte(oauthGrants.expiresAt, now)))
@@ -88,7 +86,7 @@ export function listGrants(ctx: Pick<AppContext, "db">, userId: string, now = ne
     .map(({ grant, client }) => toConnectedApp(grant, client));
 }
 
-function findGrant(ctx: Pick<AppContext, "db">, userId: string, id: string) {
+function findGrant(ctx: DbCtx, userId: string, id: string) {
   const found = ctx.db
     .select({ grant: oauthGrants, client: { name: oauthClients.name } })
     .from(oauthGrants)
@@ -102,7 +100,7 @@ function findGrant(ctx: Pick<AppContext, "db">, userId: string, id: string) {
 }
 
 /** New permissions (and end, if given) without connecting again; tokens already out get them on their next request */
-export function updateGrant(ctx: Ctx, user: AuthUser, id: string, input: GrantUpdate, now = new Date()): ConnectedApp {
+export function updateGrant(ctx: ServiceCtx, user: AuthUser, id: string, input: GrantUpdate, now = new Date()): ConnectedApp {
   const { grant, client } = findGrant(ctx, user.id, id);
   if (!isAdmin(user) && input.scopes.some(isAdminScope)) {
     throw new CodedHttpException(403, "forbidden", "Only admins can allow admin scopes");
@@ -116,6 +114,6 @@ export function updateGrant(ctx: Ctx, user: AuthUser, id: string, input: GrantUp
   return toConnectedApp(updated, client);
 }
 
-export function disconnectGrant(ctx: Ctx, userId: string, id: string): void {
+export function disconnectGrant(ctx: ServiceCtx, userId: string, id: string): void {
   revokeGrant(ctx, findGrant(ctx, userId, id).grant, "disconnected");
 }

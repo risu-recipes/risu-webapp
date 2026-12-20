@@ -1,6 +1,7 @@
 import type { AdminUser } from "@risu/shared/admin";
 import type { FC } from "react";
 import { Button } from "@heroui/react";
+import { shownName } from "@risu/shared/user";
 import { LogOut, ShieldCheck, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -9,7 +10,6 @@ import { ResponsiveDialog } from "../../../../components/responsiveDialog/respon
 import { SegmentedControl } from "../../../../components/segmentedControl/segmentedControl";
 import { useInstance } from "../../../../hooks/useInstance";
 import { formatDate } from "../../../../utils/admin/formatDate";
-import { shownName } from "../../../../utils/shownName";
 import { BanSection } from "./banSection";
 import { ResetLinkSection } from "./resetLinkSection";
 import { SheetSection } from "./sheetSection";

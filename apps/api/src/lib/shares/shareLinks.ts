@@ -1,5 +1,5 @@
 import type { CreatedShareLink, MyShareLink, ShareLink } from "@risu/shared/share";
-import type { AppContext } from "../../context";
+import type { DbConfigCtx } from "../../context";
 import type { RecipeRow, ShareLinkRow } from "../../db/schema";
 import { randomBytes } from "node:crypto";
 import { maxShareLinksPerRecipe } from "@risu/shared/share";
@@ -10,8 +10,6 @@ import { CodedHttpException } from "../http/errors";
 import { hashToken } from "../invites/invites";
 import { assertCanEdit } from "../recipes/permissions";
 import { readableRow } from "../recipes/recipeRows";
-
-type Ctx = Pick<AppContext, "db" | "config">;
 
 const dayMs = 24 * 60 * 60 * 1000;
 
@@ -26,7 +24,7 @@ function toShareLink(row: ShareLinkRow, now = new Date()): ShareLink {
 }
 
 /** The recipe row when the viewer owns it: 404 if they cannot read it, 403 if they can but it is not theirs */
-function ownedRow(ctx: Ctx, viewer: { id: string }, recipeId: string): RecipeRow {
+function ownedRow(ctx: DbConfigCtx, viewer: { id: string }, recipeId: string): RecipeRow {
   const row = readableRow(ctx, viewer, recipeId);
   assertCanEdit(viewer, row);
   return row;
@@ -36,7 +34,7 @@ function ownedRow(ctx: Ctx, viewer: { id: string }, recipeId: string): RecipeRow
  * Any recipe of the owner can get a link, public ones too: it keeps working if the recipe turns private
  * later, and for a public one it is simply one more way in. At most `maxShareLinksPerRecipe` work at once.
  */
-export function createShareLink(ctx: Ctx, viewer: { id: string }, recipeId: string, input: { expiresInDays?: number }): CreatedShareLink {
+export function createShareLink(ctx: DbConfigCtx, viewer: { id: string }, recipeId: string, input: { expiresInDays?: number }): CreatedShareLink {
   ownedRow(ctx, viewer, recipeId);
   const now = new Date();
   const isWorking = and(eq(shareLinks.recipeId, recipeId), isNull(shareLinks.revokedAt), or(isNull(shareLinks.expiresAt), gt(shareLinks.expiresAt, now)));
@@ -60,7 +58,7 @@ export function createShareLink(ctx: Ctx, viewer: { id: string }, recipeId: stri
 }
 
 /** The recipe's links that are not revoked, newest first */
-export function listShareLinks(ctx: Ctx, viewer: { id: string }, recipeId: string): ShareLink[] {
+export function listShareLinks(ctx: DbConfigCtx, viewer: { id: string }, recipeId: string): ShareLink[] {
   ownedRow(ctx, viewer, recipeId);
   return ctx.db
     .select()
@@ -72,7 +70,7 @@ export function listShareLinks(ctx: Ctx, viewer: { id: string }, recipeId: strin
 }
 
 /** All links of the user that are not revoked, with the recipe's title, for the settings page */
-export function listMyShareLinks(ctx: Ctx, userId: string): MyShareLink[] {
+export function listMyShareLinks(ctx: DbConfigCtx, userId: string): MyShareLink[] {
   return ctx.db
     .select({ link: shareLinks, title: recipes.title })
     .from(shareLinks)
@@ -84,7 +82,7 @@ export function listMyShareLinks(ctx: Ctx, userId: string): MyShareLink[] {
 }
 
 /** Revoking twice is fine; a link that does not belong to the recipe is 404 */
-export function revokeShareLink(ctx: Ctx, viewer: { id: string }, recipeId: string, linkId: string): void {
+export function revokeShareLink(ctx: DbConfigCtx, viewer: { id: string }, recipeId: string, linkId: string): void {
   ownedRow(ctx, viewer, recipeId);
   const row = ctx.db
     .select()
@@ -100,7 +98,7 @@ export function revokeShareLink(ctx: Ctx, viewer: { id: string }, recipeId: stri
 }
 
 /** Moderation: every link of the recipe stops working */
-export function revokeAllShareLinks(db: Ctx["db"], recipeId: string): void {
+export function revokeAllShareLinks(db: DbConfigCtx["db"], recipeId: string): void {
   db.update(shareLinks).set({ revokedAt: new Date() }).where(and(eq(shareLinks.recipeId, recipeId), isNull(shareLinks.revokedAt))).run();
 }
 
@@ -108,7 +106,7 @@ export function revokeAllShareLinks(db: Ctx["db"], recipeId: string): void {
  * The recipe a token opens, or 404 for every reason alike (unknown, revoked, expired, recipe gone,
  * owner banned), so the answer reveals nothing. Whether public content is on does not matter.
  */
-export function resolveShare(ctx: Ctx, token: string): RecipeRow {
+export function resolveShare(ctx: DbConfigCtx, token: string): RecipeRow {
   const found = ctx.db
     .select({ link: shareLinks, recipe: recipes, owner: userTable })
     .from(shareLinks)

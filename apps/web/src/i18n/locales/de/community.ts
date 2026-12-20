@@ -24,7 +24,6 @@ const community: Translation<typeof en> = {
       newest: "Neueste",
       rating: "Beste Bewertung",
     },
-    loadMore: "Mehr anzeigen",
     empty: {
       none: {
         title: "Noch nichts zu entdecken",

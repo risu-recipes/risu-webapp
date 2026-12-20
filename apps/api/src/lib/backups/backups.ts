@@ -1,11 +1,9 @@
 import type { Backup } from "@risu/shared/backup";
-import type { AppContext } from "../../context";
+import type { AppContext, ServiceCtx } from "../../context";
 import { existsSync, lstatSync, mkdirSync, readdirSync, renameSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { backupKindOf } from "@risu/shared/backup";
 import { CodedHttpException } from "../http/errors";
-
-type Ctx = Pick<AppContext, "db" | "config" | "log">;
 
 export function backupDirOf(config: AppContext["config"]): string {
   return join(config.storage.data_dir, "backups");
@@ -19,7 +17,7 @@ const running = new WeakSet<object>();
  * Written under a temporary name first, so a half-written file never shows up in the list.
  * Images are not part of the copy: they live in storage.images_dir and are backed up as files.
  */
-export async function createBackup(ctx: Ctx, options: { now?: Date; pause?: () => Promise<unknown>; prefix?: "backup" | "daily" } = {}): Promise<Backup> {
+export async function createBackup(ctx: ServiceCtx, options: { now?: Date; pause?: () => Promise<unknown>; prefix?: "backup" | "daily" } = {}): Promise<Backup> {
   if (running.has(ctx.db)) {
     throw new CodedHttpException(409, "conflict", "A backup is already running");
   }
@@ -68,7 +66,7 @@ function describe(dir: string, name: string): Backup | null {
 }
 
 /** Manual and automatic backups, newest first */
-export function listBackups(ctx: Ctx): Backup[] {
+export function listBackups(ctx: ServiceCtx): Backup[] {
   const dir = backupDirOf(ctx.config);
   if (!existsSync(dir)) {
     return [];
@@ -79,7 +77,7 @@ export function listBackups(ctx: Ctx): Backup[] {
 }
 
 /** The path of a backup by name; 404 for anything that is not a backup file of ours (also for names with path parts) */
-export function backupPath(ctx: Ctx, name: string): { path: string; backup: Backup } {
+export function backupPath(ctx: ServiceCtx, name: string): { path: string; backup: Backup } {
   const dir = backupDirOf(ctx.config);
   const backup = describe(dir, name);
   if (!backup) {
@@ -88,7 +86,7 @@ export function backupPath(ctx: Ctx, name: string): { path: string; backup: Back
   return { path: join(dir, name), backup };
 }
 
-export function deleteBackup(ctx: Ctx, name: string): void {
+export function deleteBackup(ctx: ServiceCtx, name: string): void {
   rmSync(backupPath(ctx, name).path);
   ctx.log.info("backups", "Backup deleted", { name });
 }
@@ -101,7 +99,7 @@ const dailyIntervalMs = 24 * 60 * 60 * 1000;
  * `storage.backups.daily_keep` are removed. Manual and pre-migration copies are never touched. Returns the new
  * backup, or null when nothing was due.
  */
-export async function runDailyBackup(ctx: Ctx, now = new Date()): Promise<Backup | null> {
+export async function runDailyBackup(ctx: ServiceCtx, now = new Date()): Promise<Backup | null> {
   const newest = listBackups(ctx).find((backup) => backup.kind === "daily");
   if (newest && now.getTime() - new Date(newest.createdAt).getTime() < dailyIntervalMs) {
     return null;
@@ -116,7 +114,7 @@ export async function runDailyBackup(ctx: Ctx, now = new Date()): Promise<Backup
 }
 
 /** Checks now and then every `intervalMs` whether a daily backup is due; returns the function that stops it. Does nothing when `storage.backups.daily` is off. */
-export function startDailyBackup(ctx: Ctx, intervalMs = 60 * 60 * 1000): () => void {
+export function startDailyBackup(ctx: ServiceCtx, intervalMs = 60 * 60 * 1000): () => void {
   if (!ctx.config.storage.backups.daily) {
     return () => {};
   }

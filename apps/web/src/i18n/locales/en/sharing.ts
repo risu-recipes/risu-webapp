@@ -16,7 +16,6 @@ const sharing = {
     existing: "Links of this recipe",
     none: "No links yet.",
     loadFailed: "Could not load the links.",
-    retry: "Try again",
   },
   link: {
     created: "Created {{date}}",

@@ -1,5 +1,5 @@
 import type { ReportReason, ReportResolution, ReportTargetType } from "@risu/shared/report";
-import type { NotifyCtx } from "../notifications/notify";
+import type { NotifyCtx } from "../../context";
 import { and, eq, ne } from "drizzle-orm";
 import { user as userTable } from "../../db/schema";
 import { isRealUser } from "../auth/deletedUser";

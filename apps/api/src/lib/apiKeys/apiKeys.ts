@@ -1,5 +1,5 @@
 import type { ApiKey, ApiKeyInput, ApiKeyScope, CreatedApiKey } from "@risu/shared/apiKey";
-import type { AppContext } from "../../context";
+import type { AppContext, ServiceCtx } from "../../context";
 import type { ApiKeyRow } from "../../db/schema";
 import type { AuthUser } from "../auth/types";
 import { randomBytes } from "node:crypto";
@@ -22,7 +22,7 @@ export const oauthTokenPrefixes = { access: `${apiKeyPrefix}at_`, refresh: `${ap
 export const lastUsedThrottleMs = 60_000;
 
 /** Key management switched off in the config answers 404, like webhooks */
-export function assertApiKeysEnabled(ctx: Pick<AppContext, "config">): void {
+export function assertApiKeysEnabled(ctx: ServiceCtx): void {
   if (!ctx.config.api.enabled) {
     throw new CodedHttpException(404, "not_found", "API keys are turned off on this server");
   }
@@ -77,7 +77,7 @@ export function revokeApiKey(db: Db, userId: string, id: string): boolean {
  * "Log out everywhere" (the user's own, or an admin's for them): every key of the user goes, and so do the live
  * streams opened with them. A password reset or change leaves keys alone.
  */
-export function revokeAllApiKeys(ctx: Pick<AppContext, "db" | "live">, userId: string): void {
+export function revokeAllApiKeys(ctx: ServiceCtx, userId: string): void {
   const revoked = ctx.db.delete(apiKeys).where(eq(apiKeys.userId, userId)).returning({ id: apiKeys.id }).all();
   for (const { id } of revoked) {
     ctx.live.hub.closeKey(id);

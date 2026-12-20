@@ -1,4 +1,4 @@
-import type { AppContext } from "../../context";
+import type { AppContext, DbCtx, ServiceCtx } from "../../context";
 import type { OAuthGrantRow } from "../../db/schema";
 import type { KeyAuth } from "../apiKeys/apiKeys";
 import type { AuthUser } from "../auth/types";
@@ -13,8 +13,6 @@ import { hashToken } from "../invites/invites";
 import { revokeGrant } from "./grants";
 import { OAuthError } from "./oauthError";
 import { noteCodeGrant, takeCode } from "./requests";
-
-type Ctx = Pick<AppContext, "db" | "log" | "config">;
 
 /** An access token lives an hour (never past the end of the access); the app gets a new one with its refresh token */
 export const accessTokenLifetimeMs = 60 * 60 * 1000;
@@ -65,7 +63,7 @@ function pairSecrets(secret: string, previousRefreshToken?: string) {
 }
 
 /** A token pair; the access token never outlives the access itself */
-function newTokens(ctx: Pick<AppContext, "config">, grantEndsAt: Date | null, now: Date, previousRefreshToken?: string) {
+function newTokens(ctx: ServiceCtx, grantEndsAt: Date | null, now: Date, previousRefreshToken?: string) {
   const secrets = pairSecrets(ctx.config.auth.secret, previousRefreshToken);
   const accessToken = `${accessTokenPrefix}${secrets.access}`;
   const refreshToken = `${refreshTokenPrefix}${secrets.refresh}`;
@@ -88,7 +86,7 @@ function tokenResponse(tokens: Pick<ReturnType<typeof newTokens>, "accessToken" 
   };
 }
 
-function userOf(ctx: Pick<AppContext, "db">, userId: string): AuthUser | undefined {
+function userOf(ctx: DbCtx, userId: string): AuthUser | undefined {
   return ctx.db.select().from(userTable).where(eq(userTable.id, userId)).get() as AuthUser | undefined;
 }
 
@@ -104,7 +102,7 @@ export interface CodeExchange {
  * cannot be retried, and a code that comes back ends the connection it made. Connecting an app again replaces what
  * it was allowed before and its old tokens.
  */
-export function exchangeCode(ctx: Ctx, params: CodeExchange, now = new Date()): TokenResponse {
+export function exchangeCode(ctx: ServiceCtx, params: CodeExchange, now = new Date()): TokenResponse {
   if (!params.code || !params.client_id || !params.redirect_uri) {
     throw new OAuthError("invalid_request", "code, client_id, redirect_uri and code_verifier are required");
   }
@@ -152,7 +150,7 @@ export interface RefreshParams {
 }
 
 /** The connection a refresh token belongs to, and when it was replaced if it is no longer the current one */
-function grantOfRefreshToken(ctx: Pick<AppContext, "db">, hash: string): { grant: OAuthGrantRow; retiredAt?: Date } | undefined {
+function grantOfRefreshToken(ctx: DbCtx, hash: string): { grant: OAuthGrantRow; retiredAt?: Date } | undefined {
   const grant = ctx.db.select().from(oauthGrants).where(eq(oauthGrants.refreshTokenHash, hash)).get();
   if (grant) {
     return { grant };
@@ -172,7 +170,7 @@ function grantOfRefreshToken(ctx: Pick<AppContext, "db">, hash: string): { grant
  * replaced token, or that one later, ends the connection: only a leaked copy would still be sent (RFC 9700 4.14.2).
  * A `scope` may only name scopes the connection has.
  */
-export function refreshTokens(ctx: Ctx, params: RefreshParams, ip: string | undefined, now = new Date()): TokenResponse {
+export function refreshTokens(ctx: ServiceCtx, params: RefreshParams, ip: string | undefined, now = new Date()): TokenResponse {
   // Anyone can send made-up tokens, so those only go to the debug log; a real token used wrongly is worth a warning
   const refused = (reason: string, grant?: OAuthGrantRow) => {
     ctx.log.log(grant ? "warn" : "debug", "mcp", "Refused an MCP refresh token", { reason, clientId: params.client_id, grantId: grant?.id, ip });
@@ -221,7 +219,7 @@ export function refreshTokens(ctx: Ctx, params: RefreshParams, ip: string | unde
 }
 
 /** RFC 7009: either token of a connection ends the whole connection. Unknown tokens, and other clients' tokens, are not an error. */
-export function revokeToken(ctx: Ctx, token: string | undefined, clientId: string | undefined): void {
+export function revokeToken(ctx: ServiceCtx, token: string | undefined, clientId: string | undefined): void {
   if (!token) {
     throw new OAuthError("invalid_request", "token is required");
   }

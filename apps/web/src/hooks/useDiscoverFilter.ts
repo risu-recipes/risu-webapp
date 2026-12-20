@@ -1,10 +1,8 @@
 import type { DiscoverFilter } from "../utils/discover/discoverFilter";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useSearchParams } from "react-router";
 import { discoverFilterToParams, parseDiscoverFilter } from "../utils/discover/discoverFilter";
-import { useDebouncedValue } from "./useDebouncedValue";
-
-const isBlank = (text: string) => text.trim() === "";
+import { useUrlSearchText } from "./useUrlSearchText";
 
 /**
  * The Discover filter: everything but the search lives in the URL right away; the search
@@ -12,23 +10,9 @@ const isBlank = (text: string) => text.trim() === "";
  */
 export function useDiscoverFilter() {
   const [params, setParams] = useSearchParams();
-  const fromUrl = useMemo(() => parseDiscoverFilter(params), [params]);
-  const [searchText, setSearchText] = useState(fromUrl.search);
-  const settled = useDebouncedValue(searchText, undefined, isBlank);
-
-  // Back/forward replaces the text; otherwise the URL follows the settled text
-  const [urlSearch, setUrlSearch] = useState(fromUrl.search);
-  if (urlSearch !== fromUrl.search) {
-    setUrlSearch(fromUrl.search);
-    if (fromUrl.search !== settled) setSearchText(fromUrl.search);
-  }
-
-  useEffect(() => {
-    if (settled === fromUrl.search) return;
-    setParams((prev) => discoverFilterToParams({ ...parseDiscoverFilter(prev), search: settled }), { replace: true });
-  }, [settled, fromUrl.search, setParams]);
-
-  const filter: DiscoverFilter = { ...fromUrl, search: settled };
+  const filter = useMemo(() => parseDiscoverFilter(params), [params]);
+  const { searchText, setSearchText } = useUrlSearchText(filter.search, (search) =>
+    setParams((prev) => discoverFilterToParams({ ...parseDiscoverFilter(prev), search }), { replace: true }));
   const update = (patch: Partial<DiscoverFilter>) => setParams(discoverFilterToParams({ ...filter, ...patch }), { replace: true });
 
   return { filter, searchText, setSearchText, update };

@@ -14,8 +14,6 @@ import { loadConfig } from "../lib/config/loadConfig";
 import { ConfigError } from "../lib/config/sources";
 import { revokeAllGrants } from "../lib/oauth/grants";
 
-type Ctx = Pick<AppContext, "auth" | "db" | "config" | "log">;
-
 export interface CliIo {
   out: (line: string) => void;
   err: (line: string) => void;
@@ -74,7 +72,7 @@ function parseArgs(argv: string[]): Parsed {
   return parsed;
 }
 
-function findUserByEmail(ctx: Ctx, email: string) {
+function findUserByEmail(ctx: AppContext, email: string) {
   const row = ctx.db.select().from(userTable).where(and(isRealUser, eq(userTable.email, email))).get();
   if (!row) {
     throw new Error(`No account with the email address ${email}`);
@@ -82,7 +80,7 @@ function findUserByEmail(ctx: Ctx, email: string) {
   return row;
 }
 
-function listAdmins(ctx: Ctx, io: CliIo): void {
+function listAdmins(ctx: AppContext, io: CliIo): void {
   const admins = ctx.db.select().from(userTable).where(and(isRealUser, eq(userTable.role, "admin"))).orderBy(asc(userTable.createdAt)).all();
   if (admins.length === 0) {
     io.out("There is no admin. Promote an account with: reset-admin --make-admin <email>");
@@ -102,7 +100,7 @@ async function readPassword(io: CliIo): Promise<string> {
   return password;
 }
 
-async function setPassword(ctx: Ctx, userId: string, password: string): Promise<void> {
+async function setPassword(ctx: AppContext, userId: string, password: string): Promise<void> {
   const { internalAdapter, password: hasher } = await ctx.auth.$context;
   const hash = await hasher.hash(password);
   const credential = ctx.db.select().from(account).where(and(eq(account.userId, userId), eq(account.providerId, "credential"))).get();
@@ -116,7 +114,7 @@ async function setPassword(ctx: Ctx, userId: string, password: string): Promise<
   revokeAllGrants(ctx, userId, "password changed");
 }
 
-async function resetPassword(ctx: Ctx, io: CliIo, parsed: Parsed): Promise<void> {
+async function resetPassword(ctx: AppContext, io: CliIo, parsed: Parsed): Promise<void> {
   const target = findUserByEmail(ctx, parsed.email!);
   const generated = parsed.passwordStdin ? undefined : randomBytes(15).toString("base64url");
   const password = generated ?? (await readPassword(io));
@@ -138,14 +136,14 @@ async function resetPassword(ctx: Ctx, io: CliIo, parsed: Parsed): Promise<void>
   }
 }
 
-function disable2faOnly(ctx: Ctx, io: CliIo, parsed: Parsed): void {
+function disable2faOnly(ctx: AppContext, io: CliIo, parsed: Parsed): void {
   const target = findUserByEmail(ctx, parsed.email!);
   disableTwoFactor(ctx, target.id);
   ctx.log.info("admin", "reset-admin: turned off 2FA", { targetId: target.id, action: "disable_2fa" });
   io.out(`Two-factor authentication of ${target.email} is off.`);
 }
 
-function makeAdmin(ctx: Ctx, io: CliIo, parsed: Parsed): void {
+function makeAdmin(ctx: AppContext, io: CliIo, parsed: Parsed): void {
   const target = findUserByEmail(ctx, parsed.email!);
   ctx.db
     .update(userTable)
@@ -158,7 +156,7 @@ function makeAdmin(ctx: Ctx, io: CliIo, parsed: Parsed): void {
 }
 
 /** The command; returns the exit code. Everything it prints goes through `io`. */
-export async function runResetAdmin(argv: string[], ctx: Ctx, io: CliIo): Promise<number> {
+export async function runResetAdmin(argv: string[], ctx: AppContext, io: CliIo): Promise<number> {
   try {
     const parsed = parseArgs(argv);
     if (parsed.help) {

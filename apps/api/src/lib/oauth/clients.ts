@@ -1,12 +1,10 @@
-import type { AppContext } from "../../context";
+import type { DbCtx, ServiceCtx } from "../../context";
 import type { OAuthClientRow } from "../../db/schema";
 import { randomBytes } from "node:crypto";
 import { and, eq, isNull, lt, notExists } from "drizzle-orm";
 import { z } from "zod";
 import { oauthClients, oauthGrants } from "../../db/schema";
 import { OAuthError } from "./oauthError";
-
-type Ctx = Pick<AppContext, "db" | "log">;
 
 /** Clients that never got as far as a connection are deleted after this */
 export const unusedClientMs = 24 * 60 * 60 * 1000;
@@ -111,7 +109,7 @@ export function clientNameOf(name: string | undefined, redirectUri: string): str
  * Dynamic client registration. Every client is public (`token_endpoint_auth_method: none`) whatever it asked for:
  * it gets no secret, and the answer tells it so. PKCE protects its codes instead.
  */
-export function registerClient(ctx: Ctx, body: unknown, ip: string | undefined, now = new Date()): RegisteredClient {
+export function registerClient(ctx: ServiceCtx, body: unknown, ip: string | undefined, now = new Date()): RegisteredClient {
   const parsed = registrationSchema.safeParse(body);
   if (!parsed.success) {
     throw new OAuthError("invalid_client_metadata", "The registration needs redirect_uris and may have a client_name of up to 100 characters");
@@ -148,7 +146,7 @@ export function registerClient(ctx: Ctx, body: unknown, ip: string | undefined, 
  * Anyone may register, so clients that never led to a connection go after a day (their open requests with them).
  * A client that connected once stays after a disconnect: apps keep their client id and come back with it.
  */
-export function pruneUnusedClients(ctx: Pick<AppContext, "db">, now = new Date()): void {
+export function pruneUnusedClients(ctx: DbCtx, now = new Date()): void {
   ctx.db
     .delete(oauthClients)
     .where(
@@ -161,6 +159,6 @@ export function pruneUnusedClients(ctx: Pick<AppContext, "db">, now = new Date()
     .run();
 }
 
-export function findClient(ctx: Pick<AppContext, "db">, id: string | undefined): OAuthClientRow | undefined {
+export function findClient(ctx: DbCtx, id: string | undefined): OAuthClientRow | undefined {
   return id ? ctx.db.select().from(oauthClients).where(eq(oauthClients.id, id)).get() : undefined;
 }

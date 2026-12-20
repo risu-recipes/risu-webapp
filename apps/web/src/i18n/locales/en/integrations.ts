@@ -150,7 +150,7 @@ const integrations = {
       mealPlan: "Plan meals, move and reroll them, fill free slots, manage slots and rules, send days to the shopping list",
       household: "Create or leave a household, invite people, accept invites, manage members",
       profile: "Your profile and preferences, read and manage notifications",
-      admin: "Users, invites, instance settings, categories, labels, reports and backups",
+      admin: "The admin overview numbers and the reports: read them, close them, or make the reported content private",
     },
   },
   /** The permission picker of the consent page, a connected AI and a key for an MCP client */

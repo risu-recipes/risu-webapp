@@ -9,7 +9,7 @@ import { runInOidcScope } from "./oidcScope";
  * lib/http/clientIpMiddleware.ts (a client's own copy of our header is dropped), so its rate limits
  * and session records cannot be fooled with a spoofed X-Forwarded-For.
  */
-export function authHandler(ctx: Pick<AppContext, "auth">) {
+export function authHandler(ctx: AppContext) {
   return (c: Context<AppEnv>) => {
     const headers = new Headers(c.req.raw.headers);
     headers.delete(clientIpHeader);

@@ -1,14 +1,14 @@
 import type { Label, LabelInput } from "@risu/shared/label";
-import type { FC, FormEvent } from "react";
-import { Button, FieldError, Label as FieldLabel, Form, Input, TextField } from "@heroui/react";
+import type { FC } from "react";
+import { FieldError, Label as FieldLabel, Input, TextField } from "@heroui/react";
 import { labelTextMaxLength } from "@risu/shared/label";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { IconPicker } from "../../../../components/iconPicker/iconPicker";
 import { LabelBadge } from "../../../../components/labelBadge/labelBadge";
-import { ResponsiveDialog } from "../../../../components/responsiveDialog/responsiveDialog";
 import { TintPicker } from "../../../../components/tintPicker/tintPicker";
 import { labelIconOptions } from "../../../../utils/recipeUtils/labelVisual";
+import { AdminEditSheet } from "../../editable/adminEditSheet";
 
 const FORM_ID = "label-form";
 
@@ -29,49 +29,37 @@ export const LabelSheet: FC<LabelSheetProps> = ({ label, isPending, onSave, onDe
   const [color, setColor] = useState<LabelInput["color"]>(label?.color ?? "breakfast");
   const [icon, setIcon] = useState<LabelInput["icon"]>(label?.icon ?? "sparkles");
 
-  const handleSubmit = async (event: FormEvent) => {
-    event.preventDefault();
-    if (isPending) return;
-    if (await onSave({ text: text.trim(), color, icon })) onClose();
-  };
-
   return (
-    <ResponsiveDialog isOpen onOpenChange={(isOpen) => !isOpen && onClose()} title={label ? t("sheet.editTitle") : t("sheet.newTitle")}>
-      <ResponsiveDialog.Body>
-        <Form id={FORM_ID} className="flex flex-col gap-5" onSubmit={handleSubmit}>
-          <TextField fullWidth isRequired maxLength={labelTextMaxLength} value={text} onChange={setText} validate={(value) => (value.trim() ? null : t("sheet.textRequired"))}>
-            <FieldLabel>{t("sheet.text")}</FieldLabel>
-            <Input placeholder={t("sheet.textPlaceholder")} />
-            <FieldError />
-          </TextField>
-          <div className="flex flex-col gap-2">
-            <span className="section-label">{t("sheet.colour")}</span>
-            <TintPicker label={t("sheet.colour")} value={color} onChange={setColor} />
-          </div>
-          <div className="flex flex-col gap-2">
-            <span className="section-label">{t("sheet.icon")}</span>
-            <IconPicker label={t("sheet.icon")} options={labelIconOptions()} value={icon} onChange={setIcon} columns="grid-cols-4" />
-          </div>
-          <div className="flex flex-col gap-2">
-            <span className="section-label">{t("sheet.preview")}</span>
-            <div className="bg-surface-secondary rounded-control flex items-center gap-3 p-3">
-              <LabelBadge label={{ id: "preview", text: text.trim() || t("sheet.textPlaceholder"), color, icon }} />
-              <span className="hint">{t("sheet.previewHint")}</span>
-            </div>
-          </div>
-        </Form>
-      </ResponsiveDialog.Body>
-      <ResponsiveDialog.Footer>
-        {label && (
-          <Button variant="danger-soft" className="me-auto" onPress={() => onDelete(label)}>
-            {t("sheet.delete")}
-          </Button>
-        )}
-        <ResponsiveDialog.Cancel onPress={onClose} />
-        <Button type="submit" form={FORM_ID} variant="primary" isPending={isPending}>
-          {t("sheet.save")}
-        </Button>
-      </ResponsiveDialog.Footer>
-    </ResponsiveDialog>
+    <AdminEditSheet
+      title={label ? t("sheet.editTitle") : t("sheet.newTitle")}
+      formId={FORM_ID}
+      isPending={isPending}
+      saveLabel={t("sheet.save")}
+      deleteLabel={label ? t("sheet.delete") : undefined}
+      onDelete={() => label && onDelete(label)}
+      onSave={() => onSave({ text: text.trim(), color, icon })}
+      onClose={onClose}
+    >
+      <TextField fullWidth isRequired maxLength={labelTextMaxLength} value={text} onChange={setText} validate={(value) => (value.trim() ? null : t("sheet.textRequired"))}>
+        <FieldLabel>{t("sheet.text")}</FieldLabel>
+        <Input placeholder={t("sheet.textPlaceholder")} />
+        <FieldError />
+      </TextField>
+      <div className="flex flex-col gap-2">
+        <span className="section-label">{t("sheet.colour")}</span>
+        <TintPicker label={t("sheet.colour")} value={color} onChange={setColor} />
+      </div>
+      <div className="flex flex-col gap-2">
+        <span className="section-label">{t("sheet.icon")}</span>
+        <IconPicker label={t("sheet.icon")} options={labelIconOptions()} value={icon} onChange={setIcon} columns="grid-cols-4" />
+      </div>
+      <div className="flex flex-col gap-2">
+        <span className="section-label">{t("sheet.preview")}</span>
+        <div className="bg-surface-secondary rounded-control flex items-center gap-3 p-3">
+          <LabelBadge label={{ id: "preview", text: text.trim() || t("sheet.textPlaceholder"), color, icon }} />
+          <span className="hint">{t("sheet.previewHint")}</span>
+        </div>
+      </div>
+    </AdminEditSheet>
   );
 };

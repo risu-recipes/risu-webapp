@@ -1,11 +1,11 @@
 import type { Label } from "@risu/shared/label";
 import type { FC } from "react";
-import { Button } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 import { Navigate, useParams } from "react-router";
 import { isApiRequestError } from "../../api/client";
 import { ErrorState } from "../../components/errorState/errorState";
 import { HeaderGridLoading } from "../../components/loading/headerGridLoading";
+import { LoadMore } from "../../components/loadMore/loadMore";
 import { NotFound } from "../../components/notFound/notFound";
 import { ProfileCollections } from "../../components/profileCollections/profileCollections";
 import { SubPage } from "../../components/subPage/subPage";
@@ -25,7 +25,7 @@ const ProfileContent: FC<{ username: string }> = ({ username }) => {
   const { user } = useAuth();
   const addCategories = withCategories(useCategories());
   const { labels } = useLabels();
-  const { profile, error, retry, recipes, hasMore, isLoadingMore, moreFailed, loadMore } = useUserProfile(username);
+  const { profile, error, retry, recipes, hasMore, isLoadingMore, loadMore } = useUserProfile(username);
 
   if (error) return isApiRequestError(error) && error.status === 404 ? <NotFound /> : <ErrorState onRetry={retry} />;
   // An old link by id, or the username in other letter case: on to the profile's own address
@@ -50,12 +50,7 @@ const ProfileContent: FC<{ username: string }> = ({ username }) => {
                 ))}
               </div>
             )}
-            {moreFailed && <p className="text-danger px-1 text-sm">{t("loadFailed")}</p>}
-            {hasMore && (
-              <Button variant="secondary" fullWidth isPending={isLoadingMore} onPress={() => void loadMore()}>
-                {t("loadMore")}
-              </Button>
-            )}
+            <LoadMore hasMore={hasMore} isLoading={isLoadingMore} onLoadMore={() => void loadMore()} />
           </section>
           <ProfileCollections ownerId={profile.id} />
         </>

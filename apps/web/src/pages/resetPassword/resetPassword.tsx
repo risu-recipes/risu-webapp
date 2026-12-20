@@ -12,7 +12,7 @@ import { PasswordField } from "../../components/passwordField/passwordField";
 import { useAuth } from "../../contexts/authContext";
 import { useAuthAction } from "../../hooks/useAuthAction";
 import { hasErrors, validateResetForm } from "../../utils/validation";
-import { isLinkExpiredError } from "../login/authErrorMessage";
+import { isLinkExpiredError } from "../login/authErrors";
 
 /** `/reset-password/:token`: a new password from a link the mail (or the admin) gave. */
 export const ResetPassword: FC = () => {

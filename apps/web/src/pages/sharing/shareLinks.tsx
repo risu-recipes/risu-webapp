@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CreatedLinkCard } from "../../components/createdLinkCard/createdLinkCard";
 import { RowsLoading } from "../../components/loading/rowsLoading";
+import { SectionError } from "../../components/sectionError/sectionError";
 import { DEFAULT_SHARE_DAYS, shareExpiryDays } from "../../utils/share/shareLinkInfo";
 import { ShareLinkRow } from "./shareLinkRow";
 import { useRecipeShareLinks } from "./useRecipeShareLinks";
@@ -46,10 +47,7 @@ export const ShareLinks: FC<{ recipeId: string }> = ({ recipeId }) => {
       <section className="flex flex-col gap-2">
         <p className="section-label">{t("sheet.existing")}</p>
         {error ? (
-          <div className="flex flex-col items-start gap-2">
-            <p className="hint">{t("sheet.loadFailed")}</p>
-            <Button variant="secondary" onPress={retry}>{t("sheet.retry")}</Button>
-          </div>
+          <SectionError message={t("sheet.loadFailed")} onRetry={retry} variant="plain" />
         ) : !links ? (
           <RowsLoading hasTitle={false} lines={2} trailing="button" />
         ) : links.length === 0 ? (

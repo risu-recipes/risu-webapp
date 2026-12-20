@@ -1,6 +1,6 @@
 import type { ApiKeyScope } from "@risu/shared/apiKey";
 import type { ConnectErrorReason, ConnectRequest, ConsentInput, ConsentResult, DenyResult } from "@risu/shared/mcpAccess";
-import type { AppContext } from "../../context";
+import type { DbConfigCtx, DbCtx, ServiceCtx } from "../../context";
 import type { OAuthRequestRow } from "../../db/schema";
 import type { AuthUser } from "../auth/types";
 import { randomBytes } from "node:crypto";
@@ -13,8 +13,6 @@ import { CodedHttpException } from "../http/errors";
 import { hashToken } from "../invites/invites";
 import { findClient, maxRedirectUriLength, redirectMatches, redirectTargetOf } from "./clients";
 import { isOAuthEnabled, oauthUrls } from "./metadata";
-
-type Ctx = Pick<AppContext, "db" | "config" | "log">;
 
 /** Time to log in (with a second factor or at a provider) and choose before the request runs out */
 export const requestLifetimeMs = 30 * 60 * 1000;
@@ -31,7 +29,7 @@ export type AuthorizeOutcome =
   { kind: "consent"; to: string };
 
 /** The redirect URI with the OAuth answer added; `iss` lets the app check who answered (RFC 9207) */
-function redirectWith(ctx: Pick<AppContext, "config">, redirectUri: string, params: Record<string, string | null | undefined>): string {
+function redirectWith(ctx: ServiceCtx, redirectUri: string, params: Record<string, string | null | undefined>): string {
   const url = new URL(redirectUri);
   for (const [name, value] of Object.entries(params)) {
     if (value != null) {
@@ -53,7 +51,7 @@ export const maxStateLength = 1024;
  * redirect from here would make this server an open redirector (RFC 9700 4.11.2). Only the person's own Allow or
  * Cancel on the consent page sends the browser to the app. A spec-following client never sees the error page.
  */
-export function startAuthorization(ctx: Ctx, query: Record<string, string | undefined>, now = new Date()): AuthorizeOutcome {
+export function startAuthorization(ctx: ServiceCtx, query: Record<string, string | undefined>, now = new Date()): AuthorizeOutcome {
   const urls = oauthUrls(ctx.config);
   if (!isOAuthEnabled(ctx.config)) {
     return { kind: "errorPage", reason: "mcp_disabled" };
@@ -88,7 +86,7 @@ export function startAuthorization(ctx: Ctx, query: Record<string, string | unde
 }
 
 /** A request that still waits for the consent, with its client; the pages show "expired" for anything else */
-function openRequest(ctx: Pick<AppContext, "db" | "config">, id: string, now: Date) {
+function openRequest(ctx: DbConfigCtx, id: string, now: Date) {
   if (!isOAuthEnabled(ctx.config)) {
     throw new CodedHttpException(404, "mcp_disabled", "Connecting AIs is turned off on this server");
   }
@@ -104,7 +102,7 @@ function openRequest(ctx: Pick<AppContext, "db" | "config">, id: string, now: Da
   return found;
 }
 
-export function connectRequest(ctx: Pick<AppContext, "db" | "config">, id: string, now = new Date()): ConnectRequest {
+export function connectRequest(ctx: DbConfigCtx, id: string, now = new Date()): ConnectRequest {
   const { request, clientName } = openRequest(ctx, id, now);
   return { clientName, redirectHost: redirectTargetOf(request.redirectUri) };
 }
@@ -113,7 +111,7 @@ export function connectRequest(ctx: Pick<AppContext, "db" | "config">, id: strin
  * The person allowed access: the request gets their choice and a code, and the browser goes back to the app with
  * it. Only admins may allow admin scopes; whether they are still admins is checked again whenever the scopes are used.
  */
-export function consent(ctx: Ctx, id: string, user: AuthUser, input: ConsentInput, now = new Date()): ConsentResult {
+export function consent(ctx: ServiceCtx, id: string, user: AuthUser, input: ConsentInput, now = new Date()): ConsentResult {
   const { request, clientName } = openRequest(ctx, id, now);
   if (!isAdmin(user) && input.scopes.some(isAdminScope)) {
     throw new CodedHttpException(403, "forbidden", "Only admins can allow admin scopes");
@@ -140,7 +138,7 @@ export function consent(ctx: Ctx, id: string, user: AuthUser, input: ConsentInpu
 }
 
 /** Cancel: the request goes, and the app hears `access_denied`. Works signed out too (the login page offers it). */
-export function deny(ctx: Ctx, id: string, userId: string | undefined, now = new Date()): DenyResult {
+export function deny(ctx: ServiceCtx, id: string, userId: string | undefined, now = new Date()): DenyResult {
   const { request } = openRequest(ctx, id, now);
   ctx.db.delete(oauthRequests).where(eq(oauthRequests.id, id)).run();
   ctx.log.info("mcp", "MCP access denied", { userId, clientId: request.clientId });
@@ -153,7 +151,7 @@ export type CodeRequest = OAuthRequestRow & { userId: string; scopes: ApiKeyScop
  * Marks the code used, so it works once, and returns its request. A code that comes back after it was used gives
  * `reused` with the connection it made, which then ends (OAuth 2.1 4.1.3: someone else has the code).
  */
-export function takeCode(ctx: Pick<AppContext, "db">, code: string, now = new Date()): { request: CodeRequest } | { reused: string | null } | null {
+export function takeCode(ctx: DbCtx, code: string, now = new Date()): { request: CodeRequest } | { reused: string | null } | null {
   const codeHash = hashToken(code);
   const row = ctx.db
     .update(oauthRequests)
@@ -172,6 +170,6 @@ export function takeCode(ctx: Pick<AppContext, "db">, code: string, now = new Da
 }
 
 /** Notes the connection a code made, so a second use of the code can end it */
-export function noteCodeGrant(ctx: Pick<AppContext, "db">, requestId: string, grantId: string): void {
+export function noteCodeGrant(ctx: DbCtx, requestId: string, grantId: string): void {
   ctx.db.update(oauthRequests).set({ grantId }).where(eq(oauthRequests.id, requestId)).run();
 }

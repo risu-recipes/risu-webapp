@@ -1,6 +1,6 @@
 import type { RecipeOwner } from "@risu/shared/recipe";
 import type { AppContext } from "../../context";
-import { deletedUserId } from "@risu/shared/user";
+import { deletedUserId, shownName } from "@risu/shared/user";
 import { deletedUsername } from "@risu/shared/username";
 import { eq } from "drizzle-orm";
 import { user as userTable } from "../../db/schema";
@@ -9,7 +9,7 @@ import { user as userTable } from "../../db/schema";
 export const ownerColumns = { id: userTable.id, name: userTable.name, username: userTable.username, displayName: userTable.displayName };
 
 export function toOwner(row: { id: string; name: string; username: string; displayName: string | null }): RecipeOwner {
-  return { id: row.id, username: row.username, displayName: row.displayName || row.name };
+  return { id: row.id, username: row.username, displayName: shownName(row) };
 }
 
 /**

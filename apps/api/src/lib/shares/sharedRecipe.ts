@@ -1,11 +1,10 @@
 import type { SharedRecipe } from "@risu/shared/share";
-import type { AppContext } from "../../context";
+import type { DbCtx } from "../../context";
 import type { RecipeRow } from "../../db/schema";
+import { shownName } from "@risu/shared/user";
 import { eq } from "drizzle-orm";
 import { user as userTable } from "../../db/schema";
 import { imageInfoFor } from "../recipes/recipeImages";
-
-type Ctx = Pick<AppContext, "db">;
 
 /** Image URLs of a shared recipe: under the token, so they need no account (the `v` busts caches like elsewhere) */
 export function sharedImageUrls(token: string, info: { hasCover: boolean; stepPictureIds: string[]; imageVersion: number }) {
@@ -19,7 +18,7 @@ export function sharedImageUrls(token: string, info: { hasCover: boolean; stepPi
 }
 
 /** The recipe as a link holder sees it: content and the owner's name, nothing personal and no ids */
-export function toSharedRecipe(ctx: Ctx, token: string, row: RecipeRow): SharedRecipe {
+export function toSharedRecipe(ctx: DbCtx, token: string, row: RecipeRow): SharedRecipe {
   const owner = ctx.db.select({ name: userTable.name, displayName: userTable.displayName }).from(userTable).where(eq(userTable.id, row.ownerId)).get()!;
   const info = imageInfoFor(ctx.db, [row.id]).get(row.id)!;
   return {
@@ -35,7 +34,7 @@ export function toSharedRecipe(ctx: Ctx, token: string, row: RecipeRow): SharedR
     stepCategories: row.stepCategories,
     note: row.note,
     sources: row.sources,
-    owner: { displayName: owner.displayName || owner.name },
+    owner: { displayName: shownName(owner) },
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
     ...sharedImageUrls(token, info),

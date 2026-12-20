@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { isApiRequestError } from "../../../api/client";
 import { createReport } from "../../../api/reports";
-import { authErrorMessage } from "../../login/authErrorMessage";
+import { apiErrorMessage } from "../../../utils/apiErrorMessage";
 
 /** Sends a report about a recipe or a collection; resolves with whether it went through. The failure is told in a toast. */
 export function useReport(targetId: string, targetType: ReportTargetType = "recipe") {
@@ -20,7 +20,7 @@ export function useReport(targetId: string, targetType: ReportTargetType = "reci
     } catch (error) {
       console.error(error);
       const isDuplicate = isApiRequestError(error) && error.code === "conflict";
-      toast.danger(isDuplicate ? t(targetType === "recipe" ? "report.alreadySent" : "report.alreadySentCollection") : authErrorMessage(error, t("report.failed")));
+      toast.danger(isDuplicate ? t(targetType === "recipe" ? "report.alreadySent" : "report.alreadySentCollection") : apiErrorMessage(error, t("report.failed")));
       return false;
     } finally {
       setIsPending(false);

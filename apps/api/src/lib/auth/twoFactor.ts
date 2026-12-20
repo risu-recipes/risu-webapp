@@ -1,4 +1,4 @@
-import type { AppContext } from "../../context";
+import type { DbCtx } from "../../context";
 import { and, eq, like } from "drizzle-orm";
 import { twoFactor, user, verification } from "../../db/schema";
 
@@ -7,7 +7,7 @@ import { twoFactor, user, verification } from "../../db/schema";
  * `reset-admin` command uses it for people who lost their authenticator and backup codes. Also forgets
  * the devices the user marked as trusted, so nothing of the old setup survives.
  */
-export function disableTwoFactor(ctx: Pick<AppContext, "db">, userId: string): void {
+export function disableTwoFactor(ctx: DbCtx, userId: string): void {
   ctx.db.transaction((tx) => {
     tx.delete(twoFactor).where(eq(twoFactor.userId, userId)).run();
     tx.delete(verification).where(and(like(verification.identifier, "trust-device-%"), eq(verification.value, userId))).run();

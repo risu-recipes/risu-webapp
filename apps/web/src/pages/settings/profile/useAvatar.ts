@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { removeAvatar, uploadAvatar } from "../../../api/me";
 import { useAuth } from "../../../contexts/authContext";
 import { useToastAction } from "../../../hooks/useToastAction";
-import { accountErrorMessage } from "../../../utils/auth/accountErrorMessage";
+import { apiErrorMessage } from "../../../utils/apiErrorMessage";
 import { compressAvatar } from "../../../utils/imageUtils/compressImage";
 import { isRateLimited, retryWhen } from "../../../utils/retryWait/retryWait";
 
@@ -11,7 +11,7 @@ export function useAvatar() {
   const { t } = useTranslation("settings");
   const { refresh } = useAuth();
   const { isPending, run } = useToastAction((error, fallback) =>
-    isRateLimited(error) ? t("profile.photoRateLimited", { when: retryWhen(error) }) : accountErrorMessage(error, fallback));
+    isRateLimited(error) ? t("profile.photoRateLimited", { when: retryWhen(error) }) : apiErrorMessage(error, fallback));
 
   const change = (action: () => Promise<unknown>, success: string) =>
     run(async () => {

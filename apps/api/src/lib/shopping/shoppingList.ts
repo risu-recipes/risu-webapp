@@ -1,7 +1,7 @@
 import type { addRecipeSchema, manualItemPatchSchema, manualItemSchema, ShoppingItem, ShoppingList, ShoppingRecipeGroup, ShoppingRemoval, ShoppingRemoved } from "@risu/shared/shopping";
 import type { SQL } from "drizzle-orm";
 import type { z } from "zod";
-import type { AppContext } from "../../context";
+import type { ServiceCtx } from "../../context";
 import type { Db } from "../../db/connection";
 import type { RecipeRow, ShoppingListItemRow, ShoppingListRecipeRow } from "../../db/schema";
 import { maxMultiplier } from "@risu/shared/shopping";
@@ -13,7 +13,6 @@ import { readableRow } from "../recipes/recipeRows";
 import { activeListFor } from "./activeList";
 import { publishShoppingChanged } from "./shoppingEvents";
 
-type Ctx = Pick<AppContext, "db" | "config" | "live" | "webhooks">;
 type Tx = Pick<Db, "select" | "insert" | "update" | "delete">;
 
 const notFound = (what: string) => new CodedHttpException(404, "not_found", `${what} not found`);
@@ -43,17 +42,17 @@ export function readList(db: Tx, listId: string): ShoppingList {
 }
 
 /** The meal plan entries already counted on the list, by recipe */
-export function countedEntryIds(ctx: Ctx, userId: string): Map<string, Set<string>> {
+export function countedEntryIds(ctx: ServiceCtx, userId: string): Map<string, Set<string>> {
   const groups = ctx.db.select().from(shoppingListRecipes).where(eq(shoppingListRecipes.listId, activeListFor(ctx, userId).id)).all();
   return new Map(groups.flatMap((group) => (group.recipeId ? [[group.recipeId, new Set(group.planEntryIds)] as const] : [])));
 }
 
-export function getShoppingList(ctx: Ctx, userId: string): ShoppingList {
+export function getShoppingList(ctx: ServiceCtx, userId: string): ShoppingList {
   return readList(ctx.db, activeListFor(ctx, userId).id);
 }
 
 /** Runs one change in a transaction, counts the version up, tells the other devices and returns the new list */
-function change<T>(ctx: Ctx, userId: string, run: (tx: Tx, listId: string) => T): { list: ShoppingList; result: T } {
+function change<T>(ctx: ServiceCtx, userId: string, run: (tx: Tx, listId: string) => T): { list: ShoppingList; result: T } {
   const row = activeListFor(ctx, userId);
   const result = ctx.db.transaction((tx) => {
     const value = run(tx, row.id);
@@ -88,7 +87,7 @@ function removedOf(tx: Tx, listId: string, groupIds: string[], itemIds: string[]
   };
 }
 
-function removeAndReport(ctx: Ctx, userId: string, pick: (tx: Tx, listId: string) => { groupIds: string[]; itemIds: string[] }): ShoppingRemoval {
+function removeAndReport(ctx: ServiceCtx, userId: string, pick: (tx: Tx, listId: string) => { groupIds: string[]; itemIds: string[] }): ShoppingRemoval {
   const { list, result } = change(ctx, userId, (tx, listId) => {
     const { groupIds, itemIds } = pick(tx, listId);
     const removed = removedOf(tx, listId, groupIds, itemIds);
@@ -134,7 +133,7 @@ function putRecipeGroup(tx: Tx, listId: string, recipe: RecipeRow, amountMultipl
 }
 
 /** Adding a recipe again replaces its entry (fresh snapshot, nothing checked), as the list did before */
-export function addRecipe(ctx: Ctx, userId: string, input: z.output<typeof addRecipeSchema>): ShoppingList {
+export function addRecipe(ctx: ServiceCtx, userId: string, input: z.output<typeof addRecipeSchema>): ShoppingList {
   const recipe = readableRow(ctx, { id: userId }, input.recipeId);
   return change(ctx, userId, (tx, listId) => putRecipeGroup(tx, listId, recipe, input.amountMultiplier)).list;
 }
@@ -161,7 +160,7 @@ function growRecipeGroup(tx: Tx, listId: string, recipe: RecipeRow, amountMultip
  * Several recipes in one change (one version, one live event); the caller has checked that the user may read
  * them. A recipe already on the list is replaced, or with `merge` gets the new servings added to it.
  */
-export function addRecipes(ctx: Ctx, userId: string, items: { recipe: RecipeRow; amountMultiplier: number; planEntryIds?: string[] }[], options: { merge?: boolean } = {}): ShoppingList {
+export function addRecipes(ctx: ServiceCtx, userId: string, items: { recipe: RecipeRow; amountMultiplier: number; planEntryIds?: string[] }[], options: { merge?: boolean } = {}): ShoppingList {
   return change(ctx, userId, (tx, listId) => {
     for (const item of items) {
       if (!(options.merge && growRecipeGroup(tx, listId, item.recipe, item.amountMultiplier, item.planEntryIds ?? []))) {
@@ -171,7 +170,7 @@ export function addRecipes(ctx: Ctx, userId: string, items: { recipe: RecipeRow;
   }).list;
 }
 
-export function setRecipeServings(ctx: Ctx, userId: string, groupId: string, amountMultiplier: number): ShoppingList {
+export function setRecipeServings(ctx: ServiceCtx, userId: string, groupId: string, amountMultiplier: number): ShoppingList {
   return change(ctx, userId, (tx, listId) => {
     const updated = tx
       .update(shoppingListRecipes)
@@ -185,7 +184,7 @@ export function setRecipeServings(ctx: Ctx, userId: string, groupId: string, amo
   }).list;
 }
 
-export function removeRecipe(ctx: Ctx, userId: string, groupId: string): ShoppingRemoval {
+export function removeRecipe(ctx: ServiceCtx, userId: string, groupId: string): ShoppingRemoval {
   return removeAndReport(ctx, userId, (tx, listId) => {
     if (!tx.select().from(shoppingListRecipes).where(and(eq(shoppingListRecipes.id, groupId), eq(shoppingListRecipes.listId, listId))).get()) {
       throw notFound("Recipe on the list");
@@ -194,12 +193,12 @@ export function removeRecipe(ctx: Ctx, userId: string, groupId: string): Shoppin
   });
 }
 
-export function addManualItem(ctx: Ctx, userId: string, input: z.output<typeof manualItemSchema>): ShoppingList {
+export function addManualItem(ctx: ServiceCtx, userId: string, input: z.output<typeof manualItemSchema>): ShoppingList {
   return addManualItems(ctx, userId, [input]);
 }
 
 /** Several items in one change (one version, one live event), in the given order */
-export function addManualItems(ctx: Ctx, userId: string, inputs: z.output<typeof manualItemSchema>[]): ShoppingList {
+export function addManualItems(ctx: ServiceCtx, userId: string, inputs: z.output<typeof manualItemSchema>[]): ShoppingList {
   return change(ctx, userId, (tx, listId) => {
     const first = nextPosition(tx, shoppingListItems, listId, sql`${shoppingListItems.listRecipeId} is null`);
     tx.insert(shoppingListItems)
@@ -217,7 +216,7 @@ function findItem(tx: Tx, listId: string, itemId: string): ShoppingListItemRow {
 }
 
 /** Only manual items can be edited: the others are a snapshot of a recipe */
-export function editManualItem(ctx: Ctx, userId: string, itemId: string, patch: z.output<typeof manualItemPatchSchema>): ShoppingList {
+export function editManualItem(ctx: ServiceCtx, userId: string, itemId: string, patch: z.output<typeof manualItemPatchSchema>): ShoppingList {
   return change(ctx, userId, (tx, listId) => {
     if (findItem(tx, listId, itemId).listRecipeId !== null) {
       throw new CodedHttpException(400, "validation_failed", "Only items you added yourself can be edited");
@@ -227,7 +226,7 @@ export function editManualItem(ctx: Ctx, userId: string, itemId: string, patch: 
 }
 
 /** Deleting the last item of a recipe takes the recipe off the list too */
-export function deleteItem(ctx: Ctx, userId: string, itemId: string): ShoppingRemoval {
+export function deleteItem(ctx: ServiceCtx, userId: string, itemId: string): ShoppingRemoval {
   return removeAndReport(ctx, userId, (tx, listId) => {
     const item = findItem(tx, listId, itemId);
     const siblings = item.listRecipeId ? tx.select({ id: shoppingListItems.id }).from(shoppingListItems).where(eq(shoppingListItems.listRecipeId, item.listRecipeId)).all() : [];
@@ -236,7 +235,7 @@ export function deleteItem(ctx: Ctx, userId: string, itemId: string): ShoppingRe
 }
 
 /** Unknown ids are skipped: another member may have deleted the item a moment ago */
-export function checkItems(ctx: Ctx, userId: string, ids: string[], checked: boolean): ShoppingList {
+export function checkItems(ctx: ServiceCtx, userId: string, ids: string[], checked: boolean): ShoppingList {
   return change(ctx, userId, (tx, listId) => {
     tx.update(shoppingListItems)
       .set({ checked })
@@ -246,7 +245,7 @@ export function checkItems(ctx: Ctx, userId: string, ids: string[], checked: boo
 }
 
 /** Checked items go; a recipe left without open items (also one that had none) goes with them */
-export function clearChecked(ctx: Ctx, userId: string): ShoppingRemoval {
+export function clearChecked(ctx: ServiceCtx, userId: string): ShoppingRemoval {
   return removeAndReport(ctx, userId, (tx, listId) => {
     const items = tx.select().from(shoppingListItems).where(eq(shoppingListItems.listId, listId)).all();
     const groups = tx.select({ id: shoppingListRecipes.id }).from(shoppingListRecipes).where(eq(shoppingListRecipes.listId, listId)).all();
@@ -255,7 +254,7 @@ export function clearChecked(ctx: Ctx, userId: string): ShoppingRemoval {
   });
 }
 
-export function clearAll(ctx: Ctx, userId: string): ShoppingRemoval {
+export function clearAll(ctx: ServiceCtx, userId: string): ShoppingRemoval {
   return removeAndReport(ctx, userId, (tx, listId) => ({
     groupIds: tx.select({ id: shoppingListRecipes.id }).from(shoppingListRecipes).where(eq(shoppingListRecipes.listId, listId)).all().map((row) => row.id),
     itemIds: tx.select({ id: shoppingListItems.id }).from(shoppingListItems).where(eq(shoppingListItems.listId, listId)).all().map((row) => row.id),
@@ -267,7 +266,7 @@ export function clearAll(ctx: Ctx, userId: string): ShoppingRemoval {
  * skipped), so a second press changes nothing, and what no longer fits (an item of a recipe that is gone,
  * a recipe that was added again meanwhile) is left out.
  */
-export function restoreRemoved(ctx: Ctx, userId: string, removed: ShoppingRemoved): ShoppingList {
+export function restoreRemoved(ctx: ServiceCtx, userId: string, removed: ShoppingRemoved): ShoppingList {
   const canRead = readerFor(ctx, { id: userId });
   return change(ctx, userId, (tx, listId) => {
     const onList = new Set(tx.select({ recipeId: shoppingListRecipes.recipeId }).from(shoppingListRecipes).where(eq(shoppingListRecipes.listId, listId)).all().map((row) => row.recipeId));

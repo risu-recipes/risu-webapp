@@ -1,4 +1,4 @@
-import type { AppContext } from "../../context";
+import type { DbCtx, ServiceCtx } from "../../context";
 import type { MealPlanRow, MealPlanRuleRow } from "../../db/schema";
 import type { Candidate, FillRule } from "./planFill";
 import { dateInZone } from "@risu/shared/calendarDate";
@@ -7,13 +7,11 @@ import { categories, cookedEvents, labels, mealPlanRules, recipeCategories, reci
 import { availableSavedIds } from "../recipes/saved";
 import { memberIdsOf, timezoneOf } from "./plans";
 
-type Ctx = Pick<AppContext, "db" | "config" | "live" | "mailer" | "webhooks" | "log">;
-
 /**
  * The recipes a plan may pick: its members' own (for a household only those set to Household or Public, private
  * ones stay private) and the public recipes they saved, with the facts the rules look at.
  */
-export function loadCandidates(ctx: Ctx, plan: MealPlanRow): Candidate[] {
+export function loadCandidates(ctx: ServiceCtx, plan: MealPlanRow): Candidate[] {
   const { db } = ctx;
   const memberIds = memberIdsOf(db, plan);
   const owned = db
@@ -62,7 +60,7 @@ export function loadCandidates(ctx: Ctx, plan: MealPlanRow): Candidate[] {
 }
 
 /** The ids of categories and labels that still exist */
-export function existingIds(db: Ctx["db"]): { categories: Set<string>; labels: Set<string> } {
+export function existingIds(db: ServiceCtx["db"]): { categories: Set<string>; labels: Set<string> } {
   return { categories: new Set(db.select({ id: categories.id }).from(categories).all().map((row) => row.id)), labels: new Set(db.select({ id: labels.id }).from(labels).all().map((row) => row.id)) };
 }
 
@@ -89,11 +87,11 @@ export function toFillRule(row: MealPlanRuleRow, existing: ReturnType<typeof exi
   return { ...row, categoryIds: health.categoryIds, matchNothing: health.matchNothing };
 }
 
-export function rulesOf(ctx: Pick<Ctx, "db">, planId: string): MealPlanRuleRow[] {
+export function rulesOf(ctx: DbCtx, planId: string): MealPlanRuleRow[] {
   return ctx.db.select().from(mealPlanRules).where(eq(mealPlanRules.planId, planId)).orderBy(mealPlanRules.position, mealPlanRules.createdAt).all();
 }
 
-export const fillRulesOf = (ctx: Pick<Ctx, "db">, planId: string): FillRule[] => {
+export const fillRulesOf = (ctx: DbCtx, planId: string): FillRule[] => {
   const existing = existingIds(ctx.db);
   return rulesOf(ctx, planId).map((row) => toFillRule(row, existing));
 };

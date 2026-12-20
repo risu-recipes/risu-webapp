@@ -32,6 +32,10 @@ not covered here, for code as well as infrastructure.
   "Move up" and "Move down" may stay in it as a fallback. A drop is one move (`moveTo` in `utils/listOps`) and one save.
 - A long list that is fully loaded (client-side filtering) is drawn in chunks with `useProgressiveList` (`pages/home`): an
   `IntersectionObserver` sentinel after the `CardGrid` adds the next chunk, no "load more" button.
+- Loading data: `useAsync` for one request (a `load` that waits for the session returns `waitForAuth()`), `usePagedList`
+  plus `LoadMore` (`components/loadMore`) for every "show more" list. No data library. A hook that reloads on a live
+  event keys on the counter of its own data; a recipe on `recipeVersionOf(live, id)`, so another recipe changing leaves it alone.
+- A search field that lives in the URL uses `useUrlSearchText` (typing pauses, then the URL; cleared at once).
 - Every page has one `h1` with its name. `AppShell` names the browser tab after it and moves
   focus to it after a change of page, so don't set `document.title` or move focus on arrival
   yourself.
@@ -147,6 +151,18 @@ Skeletons:
   `validationBehavior="aria"` (a plain `<form>` or the native default lets a field marked invalid block the next submit,
   also after the person fixed it).
 
+- Loading has a matching error state: `ErrorState` for a whole page (with "Try again" and a way back), `SectionError`
+  (`components/sectionError`, message and "Try again") for a list, card or sheet body that could not be loaded.
+  Never leave a section empty or without a retry when its request failed.
+- A screen that needs one recipe (the recipe page, cook mode, the editor) is wrapped in `RecipeGate`
+  (`components/recipeGate`): it covers loading, not found (the screen may pass its own element), private and
+  failed, and hands the loaded recipe to its children.
+- A failed request becomes text in one place: `apiErrorMessage(error, fallback)` (`utils/apiErrorMessage`)
+  maps our error codes and Better Auth's to translated texts and never shows the server's English message.
+  Pass a `fallback` that names the action ("Could not save the recipe"). A new error code needs a text in
+  `errorMessageKeys` or a place in `genericErrorCodes` (a test checks this). Toasts for actions go through
+  `useToastAction`, which uses it.
+
 ## Components
 
 - Keep components small and readable: a component should give an overview of what the
@@ -178,6 +194,8 @@ Skeletons:
 - Hono routes stay thin; handlers live in `controllers/`, split when a controller mixes
   resources. Domain logic lives in `lib/<domain>/` (`mealPlan/`, `units/`, `permissions/`).
 - Request and response bodies are validated with zod schemas from `packages/shared`.
+- A service function takes the context as `DbCtx`, `DbConfigCtx`, `NotifyCtx`, `ServiceCtx` or `AppContext`
+  (all from `context.ts`), not its own `Pick<AppContext, ...>`. Take the narrowest that has what it uses.
 - Every query goes through Drizzle; permission checks (owner, household, public, admin)
   happen in one place per resource, not scattered across handlers.
 - Errors carry an `ErrorCode` beside the English message, for failures a user can act on;

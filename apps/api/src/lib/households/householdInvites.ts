@@ -1,11 +1,12 @@
 import type { CreatedHouseholdInvite, createHouseholdInviteSchema, Household, HouseholdInvite, HouseholdInvitee, HouseholdInviteStatus, HouseholdInviteUser, ReceivedHouseholdInvite } from "@risu/shared/household";
 import type { z } from "zod";
-import type { AppContext } from "../../context";
+import type { ServiceCtx } from "../../context";
 import type { HouseholdInviteRow } from "../../db/schema";
 import type { AuthUser } from "../auth/types";
 import { randomBytes } from "node:crypto";
 import { defaultHouseholdInviteDays, maxInviteeResults } from "@risu/shared/household";
 import { isOwnAvatarUrl } from "@risu/shared/image";
+import { shownName } from "@risu/shared/user";
 import { normalizeUsername } from "@risu/shared/username";
 import { and, count, desc, eq, gt, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { householdInvites, householdMembers, households, user as userTable } from "../../db/schema";
@@ -22,8 +23,7 @@ import { escapeLike } from "../search/escapeLike";
 import { publishHouseholdChanged, publishInvitesChanged } from "./householdEvents";
 import { assertNotInHousehold, getHousehold, isOpenInvite, requireManagedHousehold } from "./households";
 
-type Ctx = Pick<AppContext, "db" | "config" | "live" | "mailer" | "log">;
-type Db = Ctx["db"];
+type Db = ServiceCtx["db"];
 type Invitee = Pick<AuthUser, "id" | "email" | "emailVerified">;
 
 const dayMs = 24 * 60 * 60 * 1000;
@@ -44,7 +44,7 @@ function inviteStatus(invite: HouseholdInviteRow, now: Date): HouseholdInviteSta
 const inviteUserColumns = { id: userTable.id, name: userTable.name, username: userTable.username, displayName: userTable.displayName, image: userTable.image };
 
 function toInviteUser(row: { id: string; name: string; username: string; displayName: string | null; image: string | null }): HouseholdInviteUser {
-  return { userId: row.id, username: row.username, displayName: row.displayName || row.name, avatarUrl: isOwnAvatarUrl(row.image) ? row.image : null };
+  return { userId: row.id, username: row.username, displayName: shownName(row), avatarUrl: isOwnAvatarUrl(row.image) ? row.image : null };
 }
 
 /** The people invites by user are for, by id */
@@ -82,7 +82,7 @@ function hasOpenInvite(db: Db, householdId: string, userId: string, now: Date): 
  * and banned accounts are not found, like their profiles. Counted per manager so the invite route cannot be used to
  * try out usernames in bulk.
  */
-function findByUsername(ctx: Ctx, managerId: string, username: string) {
+function findByUsername(ctx: ServiceCtx, managerId: string, username: string) {
   limitAction(ctx, `household-invite-username:user:${managerId}`, rateLimits.usernameCheck);
   const row = ctx.db
     .select({ ...inviteUserColumns, banned: userTable.banned, banExpires: userTable.banExpires })
@@ -93,7 +93,7 @@ function findByUsername(ctx: Ctx, managerId: string, username: string) {
 }
 
 /** Shown name as people see it: the display name, else the name */
-const shownName = sql`coalesce(nullif(${userTable.displayName}, ''), ${userTable.name})`;
+const shownNameSql = sql`coalesce(nullif(${userTable.displayName}, ''), ${userTable.name})`;
 
 /**
  * People a manager may invite, for `term` (already cleaned, at least 2 characters): usernames that start with it
@@ -101,20 +101,20 @@ const shownName = sql`coalesce(nullif(${userTable.displayName}, ''), ${userTable
  * alphabetical by name. Emails are never searched. The placeholder of deleted accounts and banned accounts are left
  * out, like their profiles.
  */
-export function searchInvitees(ctx: Ctx, managerId: string, term: string, now = new Date()): HouseholdInvitee[] {
+export function searchInvitees(ctx: ServiceCtx, managerId: string, term: string, now = new Date()): HouseholdInvitee[] {
   const household = requireManagedHousehold(ctx.db, managerId);
   limitAction(ctx, `household-invitee-search:user:${managerId}`, rateLimits.inviteeSearch);
   const escaped = escapeLike(term.toLowerCase());
   const prefix = `${escaped}%`;
   const anywhere = `%${escaped}%`;
   const usernameStarts = sql`${userTable.username} like ${prefix} escape '\\'`;
-  const nameContains = sql`lower(${shownName}) like ${anywhere} escape '\\'`;
+  const nameContains = sql`lower(${shownNameSql}) like ${anywhere} escape '\\'`;
   const rank = sql`case when ${userTable.username} = ${term.toLowerCase()} then 0 when ${usernameStarts} then 1 else 2 end`;
   const rows = ctx.db
     .select(inviteUserColumns)
     .from(userTable)
     .where(and(isRealUser, notBannedNow(now), or(usernameStarts, nameContains)))
-    .orderBy(rank, sql`lower(${shownName})`, userTable.username)
+    .orderBy(rank, sql`lower(${shownNameSql})`, userTable.username)
     .limit(maxInviteeResults)
     .all();
   if (rows.length === 0) {
@@ -147,7 +147,7 @@ function confirmedAccountWith(db: Db, email: string) {
  * so a key may only invite a named person
  */
 export function createHouseholdInvite(
-  ctx: Ctx,
+  ctx: ServiceCtx,
   managerId: string,
   input: z.output<typeof createHouseholdInviteSchema>,
   { requireTarget = false, now = new Date() }: { requireTarget?: boolean; now?: Date } = {}
@@ -203,14 +203,14 @@ export function createHouseholdInvite(
   if (target && !isMember && !isInvited) {
     publishInvitesChanged(ctx, target.id);
     const inviter = db.select({ name: userTable.name, displayName: userTable.displayName }).from(userTable).where(eq(userTable.id, managerId)).get()!;
-    notify(ctx, [target.id], "household_invite", { inviteId: row.id, householdName: household.name, inviterName: inviter.displayName || inviter.name });
+    notify(ctx, [target.id], "household_invite", { inviteId: row.id, householdName: household.name, inviterName: shownName(inviter) });
   }
   const link = `${ctx.config.server.public_url.replace(/\/$/, "")}/household/join?token=${token}`;
   return { ...toInvite(row, inviteUsersOf(db, [row]), now), token, link };
 }
 
 /** The household's invites that are still open, newest first */
-export function listHouseholdInvites(ctx: Ctx, managerId: string, now = new Date()): HouseholdInvite[] {
+export function listHouseholdInvites(ctx: ServiceCtx, managerId: string, now = new Date()): HouseholdInvite[] {
   const household = requireManagedHousehold(ctx.db, managerId);
   const rows = ctx.db
     .select()
@@ -223,7 +223,7 @@ export function listHouseholdInvites(ctx: Ctx, managerId: string, now = new Date
   return rows.map((row) => toInvite(row, users, now));
 }
 
-export function revokeHouseholdInvite(ctx: Ctx, managerId: string, inviteId: string, now = new Date()): void {
+export function revokeHouseholdInvite(ctx: ServiceCtx, managerId: string, inviteId: string, now = new Date()): void {
   const household = requireManagedHousehold(ctx.db, managerId);
   const row = ctx.db
     .update(householdInvites)
@@ -279,7 +279,7 @@ function toReceived(db: Db, row: HouseholdInviteRow): ReceivedHouseholdInvite | 
     return null;
   }
   const memberCount = db.select({ value: count() }).from(householdMembers).where(eq(householdMembers.householdId, household.id)).get()?.value ?? 0;
-  return { id: row.id, householdName: household.name, invitedBy: inviter.displayName || inviter.name, memberCount, expiresAt: row.expiresAt.toISOString() };
+  return { id: row.id, householdName: household.name, invitedBy: shownName(inviter), memberCount, expiresAt: row.expiresAt.toISOString() };
 }
 
 /**
@@ -312,7 +312,7 @@ export function previewInvite(db: Db, user: Invitee, token: string, now = new Da
   return received;
 }
 
-function join(ctx: Ctx, user: Invitee, row: HouseholdInviteRow, now: Date): Household {
+function join(ctx: ServiceCtx, user: Invitee, row: HouseholdInviteRow, now: Date): Household {
   const { db } = ctx;
   db.transaction((tx) => {
     assertNotInHousehold(tx, user.id);
@@ -333,12 +333,12 @@ function join(ctx: Ctx, user: Invitee, row: HouseholdInviteRow, now: Date): Hous
   const joined = db.select({ name: userTable.name, displayName: userTable.displayName }).from(userTable).where(eq(userTable.id, user.id)).get()!;
   const household = db.select({ name: households.name }).from(households).where(eq(households.id, row.householdId)).get();
   // The inviter may have left or been deleted since
-  notify(ctx, [row.createdBy], "invite_accepted", { via: "household", userName: joined.displayName || joined.name, householdName: household?.name });
+  notify(ctx, [row.createdBy], "invite_accepted", { via: "household", userName: shownName(joined), householdName: household?.name });
   return getHousehold(ctx, user.id)!;
 }
 
 /** The caller has already checked the `confirm` flag in the body */
-export function acceptInviteById(ctx: Ctx, user: Invitee, inviteId: string, now = new Date()): Household {
+export function acceptInviteById(ctx: ServiceCtx, user: Invitee, inviteId: string, now = new Date()): Household {
   const row = ctx.db.select().from(householdInvites).where(eq(householdInvites.id, inviteId)).get();
   const invite = usableInvite(row, user, now);
   // Only invites aimed at the user are reachable by id; a link invite needs its token
@@ -348,11 +348,11 @@ export function acceptInviteById(ctx: Ctx, user: Invitee, inviteId: string, now 
   return join(ctx, user, invite, now);
 }
 
-export function acceptInviteByToken(ctx: Ctx, user: Invitee, token: string, now = new Date()): Household {
+export function acceptInviteByToken(ctx: ServiceCtx, user: Invitee, token: string, now = new Date()): Household {
   return join(ctx, user, usableInvite(findByToken(ctx.db, token), user, now), now);
 }
 
-export function declineInvite(ctx: Ctx, user: Invitee, inviteId: string, now = new Date()): void {
+export function declineInvite(ctx: ServiceCtx, user: Invitee, inviteId: string, now = new Date()): void {
   const row = ctx.db.select().from(householdInvites).where(eq(householdInvites.id, inviteId)).get();
   const invite = usableInvite(row, user, now);
   if (!invite.targetUserId && !invite.targetEmail) {

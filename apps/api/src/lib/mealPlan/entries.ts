@@ -1,7 +1,8 @@
 import type { EntryInput, EntryPatch, MealPlanEntry, MealPlanView } from "@risu/shared/mealPlan";
-import type { AppContext } from "../../context";
+import type { ServiceCtx } from "../../context";
 import type { Db } from "../../db/connection";
 import type { MealPlanEntryRow, MealPlanRow, RecipeRow } from "../../db/schema";
+import { shownName } from "@risu/shared/user";
 import { and, asc, between, eq, inArray } from "drizzle-orm";
 import { mealPlanEntries, recipes, user as userTable } from "../../db/schema";
 import { CodedHttpException } from "../http/errors";
@@ -15,17 +16,16 @@ import { pickForSlot } from "./planFill";
 import { memberIdsOf, planFor, slotsOf, toPlanInfo } from "./plans";
 import { fillRulesOf, loadCandidates } from "./pool";
 
-type Ctx = Pick<AppContext, "db" | "config" | "live" | "mailer" | "webhooks" | "log">;
 type Tx = Pick<Db, "select" | "insert" | "update" | "delete">;
 
 const notFound = (what: string) => new CodedHttpException(404, "not_found", `${what} not found`);
 
 function addedByOf(person: { id: string; name: string; username: string; displayName: string | null } | undefined): MealPlanEntry["addedBy"] {
-  return person ? { userId: person.id, displayName: person.displayName || person.name, username: linkableUsername(person) } : null;
+  return person ? { userId: person.id, displayName: shownName(person), username: linkableUsername(person) } : null;
 }
 
 /** Entries with the live facts of their recipes, as one viewer may see them */
-function toEntries(ctx: Ctx, viewerId: string, rows: MealPlanEntryRow[]): MealPlanEntry[] {
+function toEntries(ctx: ServiceCtx, viewerId: string, rows: MealPlanEntryRow[]): MealPlanEntry[] {
   const recipeIds = [...new Set(rows.flatMap((row) => (row.recipeId ? [row.recipeId] : [])))];
   const found = new Map<string, RecipeRow>(recipeIds.length === 0 ? [] : ctx.db.select().from(recipes).where(inArray(recipes.id, recipeIds)).all().map((row) => [row.id, row]));
   const images = imageInfoFor(ctx.db, recipeIds);
@@ -67,11 +67,11 @@ export function entryRowsIn(db: Tx, plan: MealPlanRow, from: string, to: string)
     .sort((a, b) => a.date.localeCompare(b.date) || (order.get(a.slotId) ?? 0) - (order.get(b.slotId) ?? 0));
 }
 
-export function entriesIn(ctx: Ctx, viewerId: string, plan: MealPlanRow, from: string, to: string): MealPlanEntry[] {
+export function entriesIn(ctx: ServiceCtx, viewerId: string, plan: MealPlanRow, from: string, to: string): MealPlanEntry[] {
   return toEntries(ctx, viewerId, entryRowsIn(ctx.db, plan, from, to));
 }
 
-export function getPlanView(ctx: Ctx, userId: string, from: string, to: string): MealPlanView {
+export function getPlanView(ctx: ServiceCtx, userId: string, from: string, to: string): MealPlanView {
   const plan = planFor(ctx, userId);
   return { plan: toPlanInfo(ctx, plan), from, to, entries: entriesIn(ctx, userId, plan, from, to) };
 }
@@ -83,7 +83,7 @@ function assertSlot(db: Tx, plan: MealPlanRow, slotId: string): void {
 }
 
 /** A recipe in a shared plan must be readable by every member (404 for the adder, 400 for the others), not just the adder */
-function recipeForPlan(ctx: Ctx, plan: MealPlanRow, userId: string, recipeId: string): RecipeRow {
+function recipeForPlan(ctx: ServiceCtx, plan: MealPlanRow, userId: string, recipeId: string): RecipeRow {
   const row = readableRow(ctx, { id: userId }, recipeId);
   if (memberIdsOf(ctx.db, plan).some((memberId) => !canRead(ctx, { id: memberId }, row))) {
     throw new CodedHttpException(400, "recipe_not_shared", "Everyone in the household must be able to see this recipe");
@@ -99,7 +99,7 @@ function findEntry(db: Tx, plan: MealPlanRow, id: string): MealPlanEntryRow {
   return row;
 }
 
-const contentOf = (ctx: Ctx, plan: MealPlanRow, userId: string, input: { recipeId?: string; title?: string }) => {
+const contentOf = (ctx: ServiceCtx, plan: MealPlanRow, userId: string, input: { recipeId?: string; title?: string }) => {
   if (input.recipeId !== undefined) {
     const recipe = recipeForPlan(ctx, plan, userId, input.recipeId);
     return { recipeId: recipe.id, title: recipe.title };
@@ -111,7 +111,7 @@ const contentOf = (ctx: Ctx, plan: MealPlanRow, userId: string, input: { recipeI
 const emptied = { cleared: true, recipeId: null, title: "", servings: null, note: "", sourceType: "manual" as const, ruleId: null, ruleName: null, addedBy: null };
 
 /** Puts a recipe or text into a slot, replacing what is there (a recipe, a text, or the mark of an emptied slot) */
-export function addEntry(ctx: Ctx, userId: string, input: EntryInput): MealPlanEntry {
+export function addEntry(ctx: ServiceCtx, userId: string, input: EntryInput): MealPlanEntry {
   const plan = planFor(ctx, userId);
   assertSlot(ctx.db, plan, input.slotId);
   const content = contentOf(ctx, plan, userId, input);
@@ -145,7 +145,7 @@ function moveEntry(tx: Tx, plan: MealPlanRow, entry: MealPlanEntryRow, date: str
   }
 }
 
-export function patchEntry(ctx: Ctx, userId: string, id: string, patch: EntryPatch): MealPlanEntry {
+export function patchEntry(ctx: ServiceCtx, userId: string, id: string, patch: EntryPatch): MealPlanEntry {
   const plan = planFor(ctx, userId);
   const entry = findEntry(ctx.db, plan, id);
   if (patch.slotId !== undefined) {
@@ -168,7 +168,7 @@ export function patchEntry(ctx: Ctx, userId: string, id: string, patch: EntryPat
 }
 
 /** Empties the slot; the mark stays so rules do not refill it. Idempotent */
-export function clearEntry(ctx: Ctx, userId: string, id: string): void {
+export function clearEntry(ctx: ServiceCtx, userId: string, id: string): void {
   const plan = planFor(ctx, userId);
   const row = ctx.db.select().from(mealPlanEntries).where(and(eq(mealPlanEntries.id, id), eq(mealPlanEntries.planId, plan.id))).get();
   if (!row) {
@@ -182,7 +182,7 @@ export function clearEntry(ctx: Ctx, userId: string, id: string): void {
 }
 
 /** Picks another recipe for the slot from what the rules for it match (not the current one); 409 when there is none */
-export function rerollEntry(ctx: Ctx, userId: string, id: string, random: () => number = Math.random): MealPlanEntry {
+export function rerollEntry(ctx: ServiceCtx, userId: string, id: string, random: () => number = Math.random): MealPlanEntry {
   const plan = planFor(ctx, userId);
   const entry = findEntry(ctx.db, plan, id);
   const planned = ctx.db

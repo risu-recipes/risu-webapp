@@ -9,6 +9,7 @@ import { useLive } from "../contexts/liveContext";
 import { i18n } from "../i18n/i18n";
 import { newerList, withGroupMultiplier, withItemsChecked } from "../pages/shoppingList/utils/shoppingListUtils";
 import { useAsync } from "./useAsync";
+import { waitForAuth } from "./waitForAuth";
 
 export interface ShoppingListState {
   /** Null until loaded, and for visitors */
@@ -34,7 +35,6 @@ export interface ShoppingListState {
 }
 
 const emptyList: Pick<ShoppingList, "recipes" | "manual"> = { recipes: [], manual: [] };
-const waitForAuth = () => new Promise<never>(() => {});
 
 /**
  * The signed-in user's shopping list (their household's when they are in one). Changes show at once

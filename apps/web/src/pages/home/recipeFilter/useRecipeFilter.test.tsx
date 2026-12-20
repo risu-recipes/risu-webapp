@@ -74,14 +74,14 @@ describe("useRecipeFilter", () => {
     ]);
   });
 
-  it("shows typed text at once but writes it to the URL after 250 ms", () => {
+  it("shows typed text at once but writes it to the URL after 300 ms", () => {
     const { result } = renderFilter();
     act(() => result.current.filter.setSearchText("app"));
     expect(result.current.filter.searchText).toBe("app");
     expect(result.current.search).toBe("");
 
     act(() => {
-      vi.advanceTimersByTime(249);
+      vi.advanceTimersByTime(299);
     });
     expect(result.current.search).toBe("");
 
@@ -104,7 +104,7 @@ describe("useRecipeFilter", () => {
     });
     expect(result.current.search).toBe("");
     act(() => {
-      vi.advanceTimersByTime(50);
+      vi.advanceTimersByTime(100);
     });
     expect(result.current.search).toBe("?q=ap");
   });
@@ -113,7 +113,7 @@ describe("useRecipeFilter", () => {
     const { result } = renderFilter("/?time=30&sort=rating");
     act(() => result.current.filter.setSearchText("soup"));
     act(() => {
-      vi.advanceTimersByTime(250);
+      vi.advanceTimersByTime(300);
     });
     expect(new URLSearchParams(result.current.search).toString()).toBe(
       "q=soup&time=30&sort=rating"

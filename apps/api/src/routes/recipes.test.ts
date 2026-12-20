@@ -1,6 +1,7 @@
 import type { LiveEvent } from "@risu/shared/live";
 import { householdTopic, userTopic } from "@risu/shared/live";
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
+import { eq } from "drizzle-orm";
 import { createApp } from "../app";
 import { householdMembers, households, images, recipes } from "../db/schema";
 import { deleteAccount } from "../lib/auth/accounts";
@@ -326,6 +327,78 @@ describe("household visibility", () => {
     household("h", [bob]);
     const { id } = await create(alice, { visibility: "household" });
     expect((await get(id, bob)).status).toBe(404);
+  });
+});
+
+describe("GET /api/v1/library", () => {
+  const library = (user: TestUser | undefined) => request(app, "/api/v1/library", { cookie: user?.cookie });
+  const idsOf = (items: { id: string }[]) => items.map((item) => item.id).sort();
+
+  it("answers visitors with 401", async () => {
+    expect((await library(undefined)).status).toBe(401);
+  });
+
+  it("returns own, household and saved recipes in one response, each once, and nothing else", async () => {
+    const { alice, bob } = await setup();
+    const carol = await createTestUser(test.ctx);
+    household("h", [alice, bob]);
+    const mine = await create(alice);
+    const hidden = await create(bob);
+    const shared = await create(bob, { visibility: "household" });
+    const pub = await create(bob, { visibility: "public" });
+    const saved = await create(carol, { visibility: "public" });
+    await create(carol, { visibility: "household" });
+    await create(carol);
+    expect((await request(app, `/api/v1/recipes/${saved.id}/save`, { method: "PUT", cookie: alice.cookie })).status).toBe(200);
+    const body = await jsonOf(await library(alice));
+    expect(idsOf(body.recipes)).toEqual([mine.id, shared.id, pub.id, saved.id].sort());
+    expect(body.recipes.map((item: { id: string }) => item.id)).not.toContain(hidden.id);
+    expect(body.stubs).toEqual([]);
+  });
+
+  it("holds summaries only: no ingredients or steps", async () => {
+    const { alice } = await setup();
+    await create(alice);
+    const [first] = (await jsonOf(await library(alice))).recipes;
+    expect(first.title).toBeDefined();
+    expect(first.ingredientCategories).toBeUndefined();
+    expect(first.stepCategories).toBeUndefined();
+  });
+
+  it("is not limited to one page", async () => {
+    const { alice } = await setup();
+    for (let index = 0; index < 55; index++) {
+      await create(alice, { title: `Recipe ${index}` });
+    }
+    expect((await jsonOf(await library(alice))).recipes).toHaveLength(55);
+  });
+
+  it("returns stubs for saved recipes that are gone or no longer public, unless the household still shows them", async () => {
+    const { alice, bob } = await setup();
+    const carol = await createTestUser(test.ctx);
+    const gone = await create(carol, { visibility: "public" });
+    const turnedPrivate = await create(carol, { visibility: "public" });
+    const viaHousehold = await create(bob, { visibility: "public" });
+    for (const recipe of [gone, turnedPrivate, viaHousehold]) {
+      await request(app, `/api/v1/recipes/${recipe.id}/save`, { method: "PUT", cookie: alice.cookie });
+    }
+    household("h", [alice, bob]);
+    test.ctx.db.update(recipes).set({ visibility: "household" }).where(eq(recipes.id, viaHousehold.id)).run();
+    test.ctx.db.update(recipes).set({ visibility: "private" }).where(eq(recipes.id, turnedPrivate.id)).run();
+    expect((await request(app, `/api/v1/recipes/${gone.id}`, { method: "DELETE", cookie: carol.cookie })).status).toBe(204);
+    const body = await jsonOf(await library(alice));
+    expect(idsOf(body.stubs)).toEqual([gone.id, turnedPrivate.id].sort());
+    expect(idsOf(body.recipes)).toEqual([viaHousehold.id]);
+  });
+
+  it("matches the pages of scope=all plus scope=household", async () => {
+    const { alice, bob } = await setup();
+    household("h", [alice, bob]);
+    await create(alice);
+    await create(bob, { visibility: "household" });
+    const paged = [...(await jsonOf(await list(alice, "?scope=all"))).items, ...(await jsonOf(await list(alice, "?scope=household"))).items];
+    const body = await jsonOf(await library(alice));
+    expect(idsOf(body.recipes)).toEqual([...new Set(idsOf(paged))]);
   });
 });
 

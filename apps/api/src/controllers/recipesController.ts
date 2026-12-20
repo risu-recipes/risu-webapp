@@ -8,7 +8,7 @@ import { readUpload } from "../lib/images/readUpload";
 import { deleteCooked, listCooked, logCooked } from "../lib/recipes/cooked";
 import { copyRecipe } from "../lib/recipes/copy";
 import { keepStepIds } from "../lib/recipes/keepStepIds";
-import { listLibrary } from "../lib/recipes/library";
+import { listLibrary, wholeLibrary } from "../lib/recipes/library";
 import { viewerOf } from "../lib/recipes/permissions";
 import { rateRecipe, unrateRecipe } from "../lib/recipes/ratings";
 import { removeCover, removeStepPicture, setCover, setStepPicture } from "../lib/recipes/recipePictures";
@@ -24,6 +24,11 @@ export function getRecipes(ctx: AppContext) {
     const query = recipeListQuerySchema.parse(c.req.query());
     return c.json(query.scope === "all" ? listLibrary(ctx, viewerOf(c), query) : listRecipes(ctx, viewerOf(c), query));
   };
+}
+
+/** The home list in one response: own, household and saved recipes plus the stubs of gone saved ones */
+export function getLibrary(ctx: AppContext) {
+  return (c: Context) => c.json(wholeLibrary(ctx, currentUser(c)));
 }
 
 /** Open to visitors: whether they may read the recipe is up to the permission module */

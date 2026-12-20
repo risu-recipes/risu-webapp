@@ -7,14 +7,12 @@ import { checkCountedPassword } from "./passwordLockout";
 /** An account without a password (OIDC only) may delete itself only soon after it signed in */
 export const freshSessionMinutes = 10;
 
-type Ctx = Pick<AppContext, "auth" | "db" | "config" | "images" | "live" | "mailer" | "log">;
-
 /**
  * Deletes the signed-in user's own account after proving it is them: the current password when the account has one,
  * else a session younger than `freshSessionMinutes` (403 `reauth_required` tells the web to sign in again first).
  */
 export async function deleteOwnAccount(
-  ctx: Ctx,
+  ctx: AppContext,
   { user, session, password, ip }: { user: AuthUser; session: AuthSession; password?: string; ip?: string },
   now = new Date()
 ): Promise<void> {

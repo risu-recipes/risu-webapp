@@ -249,7 +249,6 @@ const mealPlan: Translation<typeof en> = {
       hint: "Abonniere ihn in Google Kalender, Apple Kalender oder Home Assistant. Beim Erneuern funktioniert der alte Link nicht mehr.",
       lost: "Der Link kann nicht mehr angezeigt werden. Erneuere ihn, um einen neuen zu bekommen; der alte funktioniert dann nicht mehr.",
       loadFailed: "Der Kalender-Feed konnte nicht geladen werden.",
-      retry: "Erneut versuchen",
       toast: {
         on: "Kalender-Feed ist an",
         renewed: "Neuer Link erstellt, der alte funktioniert nicht mehr",

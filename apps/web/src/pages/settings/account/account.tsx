@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { listLinkedAccounts } from "../../../api/auth";
 import { InlineLoading } from "../../../components/loading/inlineLoading";
+import { SectionError } from "../../../components/sectionError/sectionError";
 import { SubPage } from "../../../components/subPage/subPage";
 import { useAsync } from "../../../hooks/useAsync";
 import { hasPassword } from "../../../utils/auth/linkedAccounts";
@@ -27,12 +28,7 @@ export const Account: FC = () => {
             {t("account.deleteButton")}
           </Button>
         ) : error ? (
-          <>
-            <p className="hint">{t("security.loadFailed")}</p>
-            <Button variant="secondary" fullWidth onPress={retry}>
-              {t("common:actions.tryAgain")}
-            </Button>
-          </>
+          <SectionError message={t("security.loadFailed")} onRetry={retry} variant="plain" />
         ) : (
           <div className="flex h-10 items-center justify-center">
             <InlineLoading />

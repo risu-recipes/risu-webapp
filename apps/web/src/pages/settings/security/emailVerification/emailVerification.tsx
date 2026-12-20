@@ -3,7 +3,7 @@ import { Button, toast } from "@heroui/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { sendVerificationEmail } from "../../../../api/auth";
-import { accountErrorMessage } from "../../../../utils/auth/accountErrorMessage";
+import { apiErrorMessage } from "../../../../utils/apiErrorMessage";
 
 interface EmailVerificationProps {
   email: string;
@@ -21,7 +21,7 @@ export const EmailVerification: FC<EmailVerificationProps> = ({ email }) => {
       toast.success(t("security.verificationSent"), { description: t("security.verificationSentDescription") });
     } catch (error) {
       console.error(error);
-      toast.danger(accountErrorMessage(error, t("security.verificationFailed")));
+      toast.danger(apiErrorMessage(error, t("security.verificationFailed")));
     } finally {
       setIsPending(false);
     }

@@ -3,6 +3,7 @@ import { Button, Input, Label, TextField } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 import { ChipGroup } from "../../../components/chipGroup/chipGroup";
 import { ResponsiveDialog } from "../../../components/responsiveDialog/responsiveDialog";
+import { SectionError } from "../../../components/sectionError/sectionError";
 import { slotLabel } from "../../mealPlan/utils/planEntries";
 import { useAddToMealPlan } from "./useAddToMealPlan";
 
@@ -38,12 +39,7 @@ const AddToMealPlanContent: FC<{ recipeId: string; onDone: () => void }> = ({ re
           <Input type="date" />
         </TextField>
         {plan.error !== undefined && plan.slots.length === 0 ? (
-          <div className="flex flex-col items-start gap-2">
-            <p className="hint">{t("addToPlan.loadFailed")}</p>
-            <Button variant="secondary" onPress={plan.retry}>
-              {t("common:actions.tryAgain")}
-            </Button>
-          </div>
+          <SectionError message={t("addToPlan.loadFailed")} onRetry={plan.retry} variant="plain" />
         ) : (
           <ChipGroup
             selectionMode="single"

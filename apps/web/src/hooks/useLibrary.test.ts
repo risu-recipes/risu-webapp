@@ -1,19 +1,21 @@
 import { renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { makeCategory, makeOverview } from "../test/recipeFixtures";
+import { makeCategory, makeOverview, makeRecipe } from "../test/recipeFixtures";
 import { useLibrary } from "./useLibrary";
 
 const mocks = vi.hoisted(() => ({
   useAuth: vi.fn(),
   listLibrary: vi.fn(),
   listAllDiscover: vi.fn(),
-  live: { recipes: 0, membership: 0 },
+  getRecipe: vi.fn(),
+  live: { changedRecipes: {} as Record<string, number>, recipeResyncs: 0, membership: 0 },
 }));
 
 vi.mock("../contexts/authContext", () => ({ useAuth: mocks.useAuth }));
 vi.mock("../contexts/liveContext", () => ({ useLive: () => mocks.live }));
 vi.mock("./useCategories", () => ({ useCategories: () => [dinner] }));
 vi.mock("../api/library", () => ({ listLibrary: mocks.listLibrary }));
+vi.mock("../api/recipes", () => ({ getRecipe: mocks.getRecipe }));
 vi.mock("../api/discover", () => ({ listAllDiscover: mocks.listAllDiscover }));
 
 const dinner = makeCategory({ id: "c1", name: "Dinner" });
@@ -26,7 +28,8 @@ describe("useLibrary", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.spyOn(console, "error").mockImplementation(() => {});
-    mocks.live.recipes = 0;
+    mocks.live.changedRecipes = {};
+    mocks.live.recipeResyncs = 0;
     mocks.live.membership = 0;
     mocks.useAuth.mockReturnValue(auth("u1"));
     mocks.listLibrary.mockResolvedValue({ recipes: [summary], stubs: [stub] });
@@ -59,10 +62,41 @@ describe("useLibrary", () => {
     expect(mocks.listAllDiscover).not.toHaveBeenCalled();
   });
 
-  it("reloads when something changed on another device", async () => {
+  it("replaces only the entry of a recipe that changed, without loading the list again", async () => {
+    const { result, rerender } = renderHook(() => useLibrary());
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    mocks.getRecipe.mockResolvedValue(makeRecipe({ id: "r1", title: "Stew", categoryIds: ["c1"] }));
+    mocks.live.changedRecipes = { r1: 1 };
+    rerender();
+    await waitFor(() => expect(result.current.recipes[0].title).toBe("Stew"));
+    expect(result.current.recipes[0].categories).toEqual([dinner]);
+    expect(result.current.recipes[0]).not.toHaveProperty("stepCategories");
+    expect(mocks.getRecipe).toHaveBeenCalledWith("r1");
+    expect(mocks.listLibrary).toHaveBeenCalledTimes(1);
+  });
+
+  it("loads the list again for a recipe it does not hold (new, or newly shared)", async () => {
+    const { result, rerender } = renderHook(() => useLibrary());
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    mocks.live.changedRecipes = { other: 1 };
+    rerender();
+    await waitFor(() => expect(mocks.listLibrary).toHaveBeenCalledTimes(2));
+    expect(mocks.getRecipe).not.toHaveBeenCalled();
+  });
+
+  it("loads the list again when the changed recipe cannot be read any more", async () => {
+    const { result, rerender } = renderHook(() => useLibrary());
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    mocks.getRecipe.mockRejectedValue(new Error("404"));
+    mocks.live.changedRecipes = { r1: 1 };
+    rerender();
+    await waitFor(() => expect(mocks.listLibrary).toHaveBeenCalledTimes(2));
+  });
+
+  it("loads the list again when changes may have been missed", async () => {
     const { rerender } = renderHook(() => useLibrary());
     await waitFor(() => expect(mocks.listLibrary).toHaveBeenCalledTimes(1));
-    mocks.live.recipes = 1;
+    mocks.live.recipeResyncs = 1;
     rerender();
     await waitFor(() => expect(mocks.listLibrary).toHaveBeenCalledTimes(2));
   });

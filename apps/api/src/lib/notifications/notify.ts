@@ -1,5 +1,5 @@
 import type { NotificationDataOf, NotificationKind } from "@risu/shared/notification";
-import type { AppContext } from "../../context";
+import type { NotifyCtx } from "../../context";
 import type { MailKind } from "../email/templates";
 import { notificationsResource, userTopic } from "@risu/shared/live";
 import { inArray } from "drizzle-orm";
@@ -9,8 +9,6 @@ import { isBanned } from "../auth/permissions";
 import { sendNotificationMail, sendQuietly } from "../email/mails";
 import { unreadCount } from "./notifications";
 import { channelsFor } from "./preferences";
-
-export type NotifyCtx = Pick<AppContext, "db" | "config" | "live" | "mailer" | "log">;
 
 type MailParts = { kind: Extract<MailKind, `notify${string}`>; values: Record<string, string>; path: string };
 

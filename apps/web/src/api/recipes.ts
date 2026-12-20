@@ -1,29 +1,11 @@
 import type { Page } from "@risu/shared/page";
 import type { Recipe, RecipeInput, RecipeListQuery, RecipeSummary } from "@risu/shared/recipe";
-import { maxRecipePageSize } from "@risu/shared/recipe";
 import { request } from "./client";
 
 type ListQuery = Partial<Omit<RecipeListQuery, "page" | "pageSize">>;
 
 export function listRecipes(query: ListQuery & { page?: number; pageSize?: number } = {}, signal?: AbortSignal): Promise<Page<RecipeSummary>> {
   return request("/recipes", { query, signal });
-}
-
-/** Every recipe of the scopes (all pages), each recipe once: a household recipe of your own is in `mine` and `household` */
-export async function listAllRecipes(scopes: NonNullable<RecipeListQuery["scope"]>[]): Promise<RecipeSummary[]> {
-  const byId = new Map<string, RecipeSummary>();
-  for (const scope of scopes) {
-    for (let page = 1; ; page++) {
-      const result = await listRecipes({ scope, page, pageSize: maxRecipePageSize });
-      for (const recipe of result.items) {
-        byId.set(recipe.id, recipe);
-      }
-      if (page * result.pageSize >= result.total) {
-        break;
-      }
-    }
-  }
-  return [...byId.values()];
 }
 
 export function getRecipe(id: string): Promise<Recipe> {

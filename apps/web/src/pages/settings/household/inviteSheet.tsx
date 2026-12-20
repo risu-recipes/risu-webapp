@@ -8,10 +8,10 @@ import { CreatedLinkCard } from "../../../components/createdLinkCard/createdLink
 import { EmailField } from "../../../components/emailField/emailField";
 import { OrDivider } from "../../../components/orDivider/orDivider";
 import { ResponsiveDialog } from "../../../components/responsiveDialog/responsiveDialog";
+import { SectionError } from "../../../components/sectionError/sectionError";
 import { useInstance } from "../../../hooks/useInstance";
 import { validateEmail } from "../../../utils/validation";
 import { InviteByUsername } from "./inviteByUsername";
-import { LoadFailedCard } from "./loadFailedCard";
 import { PendingInvites } from "./pendingInvites";
 import { useHouseholdInvites } from "./useHouseholdInvites";
 
@@ -73,7 +73,7 @@ export const InviteSheet: FC<InviteSheetProps> = ({ householdName, isOpen, onOpe
           <p className="hint">{t("invite.linkHint", { days: defaultHouseholdInviteDays })}</p>
         </div>
         {created && <CreatedLinkCard title={t("invite.linkTitle")} link={created.link} hint={t("invite.linkText")} />}
-        {loadError ? <LoadFailedCard message={t("invite.loadFailed")} onRetry={retry} /> : invites && invites.length > 0 && <PendingInvites invites={invites} isDisabled={isPending} onRevoke={(id) => revoke(id)} />}
+        {loadError ? <SectionError message={t("invite.loadFailed")} onRetry={retry} /> : invites && invites.length > 0 && <PendingInvites invites={invites} isDisabled={isPending} onRevoke={(id) => revoke(id)} />}
       </ResponsiveDialog.Body>
     </ResponsiveDialog>
   );

@@ -1,6 +1,7 @@
 import type { Recipe } from "@risu/shared/recipe";
-import type { AppContext } from "../../context";
+import type { ServiceCtx } from "../../context";
 import type { RecipeRow } from "../../db/schema";
+import { shownName } from "@risu/shared/user";
 import { eq } from "drizzle-orm";
 import { recipeCategories, recipes, user as userTable } from "../../db/schema";
 import { CodedHttpException } from "../http/errors";
@@ -8,8 +9,6 @@ import { emitRecipeEvent } from "../webhooks/events";
 import { publishRecipeChanged } from "./recipeEvents";
 import { readableRow } from "./recipeRows";
 import { getRecipe } from "./recipes";
-
-type Ctx = Pick<AppContext, "db" | "config" | "images" | "live" | "mailer" | "webhooks" | "log">;
 
 /**
  * A copy of someone else's recipe points at it. A copy of your own keeps the origin your recipe had (none for
@@ -27,7 +26,7 @@ function originOf(original: RecipeRow, viewerId: string, ownerName: string): Pic
  * the image files, so the original can go without breaking it. Own recipes, other people's public ones and the
  * Household ones of the viewer's household can be copied (`readableRow` already holds back the rest). Labels, rating and cooked history are personal and stay behind.
  */
-export async function copyRecipe(ctx: Ctx, viewer: { id: string }, recipeId: string): Promise<Recipe> {
+export async function copyRecipe(ctx: ServiceCtx, viewer: { id: string }, recipeId: string): Promise<Recipe> {
   const original = readableRow(ctx, viewer, recipeId);
   if (original.ownerId !== viewer.id && original.visibility === "private") {
     throw new CodedHttpException(403, "forbidden", "Only public and household recipes can be copied");
@@ -45,7 +44,7 @@ export async function copyRecipe(ctx: Ctx, viewer: { id: string }, recipeId: str
         ownerId: viewer.id,
         visibility: "private",
         rating: null,
-        ...originOf(original, viewer.id, owner.displayName || owner.name),
+        ...originOf(original, viewer.id, shownName(owner)),
         createdAt: now,
         updatedAt: now,
       })

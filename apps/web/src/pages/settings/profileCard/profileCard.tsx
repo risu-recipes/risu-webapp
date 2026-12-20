@@ -1,11 +1,11 @@
 import type { FC } from "react";
 import { Card } from "@heroui/react";
+import { shownName } from "@risu/shared/user";
 import { ChevronRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { UserAvatar } from "../../../components/userAvatar/userAvatar";
 import { useAuth } from "../../../contexts/authContext";
-import { shownName } from "../../../utils/shownName";
 
 /** Who is signed in, with the way to the profile. */
 export const ProfileCard: FC = () => {

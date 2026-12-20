@@ -17,7 +17,6 @@ const sharing: Translation<typeof en> = {
     existing: "Links dieses Rezepts",
     none: "Noch keine Links.",
     loadFailed: "Die Links konnten nicht geladen werden.",
-    retry: "Noch einmal versuchen",
   },
   link: {
     created: "Erstellt am {{date}}",

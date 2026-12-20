@@ -19,7 +19,7 @@ export function needsSetup(db: AppContext["db"]): boolean {
 }
 
 /** Creating the first account: checks and creates under one lock, so concurrent requests make exactly one admin */
-export function createSetup({ auth, db, config }: Pick<AppContext, "auth" | "db" | "config">) {
+export function createSetup({ auth, db, config }: AppContext) {
   // One process owns the database, so a promise chain is the lock
   let lock: Promise<unknown> = Promise.resolve();
 

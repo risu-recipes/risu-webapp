@@ -8,12 +8,13 @@ interface LoadMoreProps {
   onLoadMore: () => void;
 }
 
+/** The button under a list read page by page (see `usePagedList`); nothing once everything is shown */
 export const LoadMore: FC<LoadMoreProps> = ({ hasMore, isLoading, onLoadMore }) => {
-  const { t } = useTranslation("community");
+  const { t } = useTranslation("common");
   if (!hasMore) return null;
   return (
     <Button variant="secondary" className="self-center" isPending={isLoading} onPress={onLoadMore}>
-      {t("discover.loadMore")}
+      {t("loadMore")}
     </Button>
   );
 };

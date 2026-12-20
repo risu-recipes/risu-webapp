@@ -1,7 +1,7 @@
 import type { MealSlot } from "@risu/shared/category";
 import type { MealPlanInfo, MealPlanSlot, planSettingsSchema, slotsSchema } from "@risu/shared/mealPlan";
 import type { z } from "zod";
-import type { AppContext } from "../../context";
+import type { DbConfigCtx, DbCtx, ServiceCtx } from "../../context";
 import type { Db } from "../../db/connection";
 import type { MealPlanRow, MealPlanSlotRow } from "../../db/schema";
 import { dateInZone } from "@risu/shared/calendarDate";
@@ -14,8 +14,6 @@ import { activeOwnerOf } from "../households/activeOwner";
 import { memberIdsOfHousehold } from "../households/memberIds";
 import { CodedHttpException } from "../http/errors";
 import { markPlanChanged } from "./planEvents";
-
-type Ctx = Pick<AppContext, "db" | "config" | "live" | "mailer" | "webhooks">;
 
 const defaultSlotNames: Record<MealSlot, string> = { breakfast: "Breakfast", lunch: "Lunch", dinner: "Dinner" };
 
@@ -50,7 +48,7 @@ function createPlan(db: Db, owner: { ownerType: "user" | "household"; ownerId: s
 }
 
 /** The plan a user works on (their household's, else their own; created on first use) */
-export function planFor(ctx: Pick<AppContext, "db">, userId: string): MealPlanRow {
+export function planFor(ctx: DbCtx, userId: string): MealPlanRow {
   const owner = activeOwnerOf(ctx.db, userId);
   return ctx.db.select().from(mealPlans).where(and(eq(mealPlans.ownerType, owner.ownerType), eq(mealPlans.ownerId, owner.ownerId))).get() ?? createPlan(ctx.db, owner, userId);
 }
@@ -64,7 +62,7 @@ export function memberIdsOf(db: Pick<Db, "select">, plan: Pick<MealPlanRow, "own
 }
 
 /** The household's time zone, else the user's own, else the server's */
-export function timezoneOf(ctx: Pick<AppContext, "db" | "config">, plan: Pick<MealPlanRow, "ownerType" | "ownerId">): string {
+export function timezoneOf(ctx: DbConfigCtx, plan: Pick<MealPlanRow, "ownerType" | "ownerId">): string {
   const row =
     plan.ownerType === "household"
       ? ctx.db.select({ timezone: households.timezone }).from(households).where(eq(households.id, plan.ownerId)).get()
@@ -79,7 +77,7 @@ export function slotsOf(db: Pick<Db, "select">, planId: string): MealPlanSlotRow
 
 const toSlot = ({ id, name, key, position }: MealPlanSlotRow): MealPlanSlot => ({ id, name, key, position });
 
-export function toPlanInfo(ctx: Pick<AppContext, "db" | "config">, plan: MealPlanRow, now = new Date()): MealPlanInfo {
+export function toPlanInfo(ctx: DbConfigCtx, plan: MealPlanRow, now = new Date()): MealPlanInfo {
   const household = plan.ownerType === "household" ? ctx.db.select({ id: households.id, name: households.name }).from(households).where(eq(households.id, plan.ownerId)).get() : undefined;
   const timezone = timezoneOf(ctx, plan);
   return { id: plan.id, version: plan.version, household: household ?? null, timezone, today: dateInZone(now, timezone), fillDays: plan.fillDays, showPastDays: plan.showPastDays, slots: slotsOf(ctx.db, plan.id).map(toSlot) };
@@ -89,7 +87,7 @@ export function toPlanInfo(ctx: Pick<AppContext, "db" | "config">, plan: MealPla
  * Replaces the slot list: kept slots are renamed and reordered, new ones added, missing ones removed with their entries.
  * A list read before the plan changed may lack a slot someone else just added, so it may not remove slots.
  */
-export function updateSlots(ctx: Ctx, userId: string, input: z.output<typeof slotsSchema>): MealPlanInfo {
+export function updateSlots(ctx: ServiceCtx, userId: string, input: z.output<typeof slotsSchema>): MealPlanInfo {
   const plan = planFor(ctx, userId);
   ctx.db.transaction((tx) => {
     const existing = new Map(slotsOf(tx, plan.id).map((slot) => [slot.id, slot]));
@@ -132,7 +130,7 @@ export function updateSlots(ctx: Ctx, userId: string, input: z.output<typeof slo
   return toPlanInfo(ctx, planFor(ctx, userId));
 }
 
-export function updateSettings(ctx: Ctx, userId: string, patch: z.output<typeof planSettingsSchema>): MealPlanInfo {
+export function updateSettings(ctx: ServiceCtx, userId: string, patch: z.output<typeof planSettingsSchema>): MealPlanInfo {
   const plan = planFor(ctx, userId);
   ctx.db.update(mealPlans).set(patch).where(eq(mealPlans.id, plan.id)).run();
   markPlanChanged(ctx, plan);

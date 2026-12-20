@@ -3,7 +3,7 @@ import { cookedInputSchema, discoverQuerySchema, ratingInputSchema, recipeBaseSc
 import { createShareLinkSchema } from "@risu/shared/share";
 import { z } from "zod";
 import { tagged } from "../routeDoc";
-import { anyObject, cookedEventSchema, itemsOf, libraryPageSchema, named, recipePageSchema, recipeSchema, savedRecipeSchema } from "../schemas";
+import { anyObject, cookedEventSchema, itemsOf, libraryPageSchema, named, recipePageSchema, recipeSchema, savedRecipeSchema, wholeLibrarySchema } from "../schemas";
 
 const recipes = tagged("Recipes");
 const library = tagged("Discover and library");
@@ -50,6 +50,11 @@ export const recipeRoutes = [
     description: "Public recipes of active members; `q` is a full-text search and `sort=relevance` ranks by it.",
     query: discoverQuerySchema,
     response: recipePageSchema,
+  }),
+  library.get("/api/v1/library", "Your whole library in one response", "session", {
+    description:
+      "Your own recipes, the Household and Public recipes of your household and the ones you saved, as summaries (each recipe once, newest first), plus `stubs` for saved recipes that are gone or no longer public. Nothing is paged or filtered: this is what the web app filters and sorts itself.",
+    response: wholeLibrarySchema,
   }),
   library.get("/api/v1/saved", "List saved recipes", "session", { description: "Recipes you saved; ones that are gone or no longer public stay as stubs, and `deletedAt` tells the deleted ones apart.", response: itemsOf("SavedRecipes", savedRecipeSchema) }),
   library.post("/api/v1/saved/:id/request-public", "Ask the owner to make a saved recipe public again", "session", { rateLimited: true, description: "Once a week per recipe (429 with `Retry-After` after that).", response: anyObject, status: 201 }),

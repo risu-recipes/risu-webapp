@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { isApiRequestError } from "../api/client";
 import { addCollectionRecipe, deleteCollection, removeCollectionRecipe, reorderCollection, saveCollection, setCollectionVisibility, unsaveCollection, updateCollection } from "../api/collections";
-import { accountErrorMessage } from "../utils/auth/accountErrorMessage";
+import { apiErrorMessage } from "../utils/apiErrorMessage";
 import { orderAfterMove, orderAfterMoveTo } from "../utils/collections/collectionList";
 import { useToastAction } from "./useToastAction";
 
@@ -13,7 +13,7 @@ export function useCollectionActions(collection: Collection, onChanged: () => vo
   const navigate = useNavigate();
   const general = useToastAction();
   // A reorder sent from an old list (a recipe added or removed elsewhere meanwhile) is refused with a 400
-  const reorder = useToastAction((error, fallback) => (isApiRequestError(error) && error.status === 400 ? t("collection.changedElsewhere") : accountErrorMessage(error, fallback)));
+  const reorder = useToastAction((error, fallback) => (isApiRequestError(error) && error.status === 400 ? t("collection.changedElsewhere") : apiErrorMessage(error, fallback)));
   const { run } = general;
   const failure = t("collection.failed");
 

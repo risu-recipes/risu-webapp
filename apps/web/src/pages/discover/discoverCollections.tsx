@@ -4,11 +4,11 @@ import { CardGrid } from "../../components/cardGrid/cardGrid";
 import { CardGridLoading } from "../../components/cardGrid/cardGridLoading";
 import { CollectionCard } from "../../components/collectionCard/collectionCard";
 import { ErrorState } from "../../components/errorState/errorState";
+import { LoadMore } from "../../components/loadMore/loadMore";
 import { useAuth } from "../../contexts/authContext";
 import { usePagedList } from "../../hooks/usePagedList";
 import { useSaveToggles } from "../../hooks/useSaveToggles";
 import { DiscoverEmpty } from "./discoverEmpty";
-import { LoadMore } from "./loadMore";
 
 const PAGE_SIZE = 24;
 

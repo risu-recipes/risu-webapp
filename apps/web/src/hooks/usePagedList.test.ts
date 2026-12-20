@@ -44,6 +44,14 @@ describe("usePagedList", () => {
     expect(result.current.isLoadingMore).toBe(false);
   });
 
+  it("hands out why the first page failed", async () => {
+    const failure = new Error("down");
+    loadPage.mockRejectedValue(failure);
+    const { result } = renderHook(() => usePagedList("q", loadPage));
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(result.current.error).toBe(failure);
+  });
+
   it("starts over when the key changes", async () => {
     loadPage.mockImplementation(async () => pageOf(["x"], 1, 1));
     const { result, rerender } = renderHook(({ key }) => usePagedList(key, loadPage), { initialProps: { key: "one" } });

@@ -5,8 +5,8 @@ import { Trans, useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { ConfirmDialog } from "../../../components/confirmDialog/confirmDialog";
 import { EditList } from "../../../components/editList/editList";
-import { ErrorState } from "../../../components/errorState/errorState";
 import { EditListLoading } from "../../../components/loading/editListLoading";
+import { SectionError } from "../../../components/sectionError/sectionError";
 import { formatDate } from "../../../utils/admin/formatDate";
 import { formatRelativeTime } from "../../../utils/formatRelativeTime";
 import { grantedAreas, initialOf } from "../../../utils/integrations/accessText";
@@ -36,7 +36,7 @@ export const ConnectedApps: FC = () => {
     <section className="flex flex-col gap-2">
       <p className="section-label px-1">{t("mcp.connected")}</p>
       {error ? (
-        <ErrorState onRetry={retry} />
+        <SectionError onRetry={retry} />
       ) : !apps ? (
         <EditListLoading count={2} hasNewButton={false} />
       ) : apps.length === 0 ? (

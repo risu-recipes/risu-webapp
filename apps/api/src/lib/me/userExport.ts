@@ -1,6 +1,6 @@
 import type { ExportedRecipe, UserExport } from "@risu/shared/export";
 import type { Recipe } from "@risu/shared/recipe";
-import type { AppContext } from "../../context";
+import type { ServiceCtx } from "../../context";
 import type { AuthUser } from "../auth/types";
 import { exportFormatVersion } from "@risu/shared/export";
 import { recipeCoverUrl, stepPictureUrl } from "@risu/shared/image";
@@ -15,8 +15,6 @@ import { listSaved } from "../recipes/saved";
 import { readList } from "../shopping/shoppingList";
 import { exportCollections, exportMealPlan, exportRatings } from "./exportPlanning";
 
-type Ctx = Pick<AppContext, "db" | "config" | "images" | "live" | "mailer" | "webhooks" | "log">;
-
 function exportedRecipe(full: Recipe): ExportedRecipe {
   const { lastCookedAt: _lastCookedAt, saved: _saved, ...recipe } = full;
   return {
@@ -30,7 +28,7 @@ function exportedRecipe(full: Recipe): ExportedRecipe {
  * Everything the user owns, as one JSON document (see `UserExport`). Every query is scoped to the user's
  * own id: other people's recipes appear only as references, and the household only by name and role.
  */
-export function buildUserExport(ctx: Ctx, user: AuthUser, now = new Date()): UserExport {
+export function buildUserExport(ctx: ServiceCtx, user: AuthUser, now = new Date()): UserExport {
   const { db } = ctx;
   const exported = getOwnRecipes(ctx, user).map(exportedRecipe);
 

@@ -275,6 +275,7 @@ describe("routes closed to keys", () => {
     ["POST", "/api/v1/categories", { name: "x" }],
     ["DELETE", "/api/v1/labels/some-id", undefined],
     ["POST", "/api/v1/discover", {}],
+    ["POST", "/api/v1/library", {}],
     ["GET", "/api/v1/meal-plan/calendar-feed", undefined],
     ["POST", "/api/v1/meal-plan/calendar-feed", undefined],
     ["DELETE", "/api/v1/meal-plan/calendar-feed", undefined],
@@ -423,6 +424,8 @@ describe("discover, collections and the public pages", () => {
     const reader = await createKey(alice, { scopes: ["recipes:read"] });
     expect((await withKey(reader.secret, "/api/v1/discover")).status).toBe(200);
     const other = await createKey(alice, { scopes: ["shopping_list:read"] });
+    expect((await withKey(reader.secret, "/api/v1/library")).status).toBe(200);
+    expect((await withKey(other.secret, "/api/v1/library")).status).toBe(403);
     const denied = await withKey(other.secret, "/api/v1/discover");
     expect(denied.status).toBe(403);
     expect(await jsonOf(denied)).toMatchObject({ error: "insufficient_scope" });

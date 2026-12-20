@@ -20,3 +20,20 @@ export interface AppContext {
   webhooks: WebhookService;
   log: Logger;
 }
+
+/*
+ * Named slices of the context, so a function says how much of it it uses without a one-off `Pick`. Each one is
+ * contained in the next, so a function can call any of the narrower kind with the context it has.
+ */
+
+/** Only the database */
+export type DbCtx = Pick<AppContext, "db">;
+
+/** The database and the settings: permission checks, reading rows and rate limits */
+export type DbConfigCtx = Pick<AppContext, "db" | "config">;
+
+/** What it takes to notify someone: the database, the settings, live events, mail and the log (the webhook service is built from just these) */
+export type NotifyCtx = Pick<AppContext, "db" | "config" | "live" | "mailer" | "log">;
+
+/** Everything the domain services use; sign-in (`auth`) and raw `storage` stay with the code that needs them */
+export type ServiceCtx = Pick<AppContext, "db" | "config" | "images" | "live" | "mailer" | "webhooks" | "log">;

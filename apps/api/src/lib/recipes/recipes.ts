@@ -1,7 +1,7 @@
 import type { Page } from "@risu/shared/page";
 import type { Recipe, RecipeInput, RecipeListQuery, RecipeSummary } from "@risu/shared/recipe";
 import type { SQL } from "drizzle-orm";
-import type { AppContext } from "../../context";
+import type { ServiceCtx } from "../../context";
 import type { RecipeRow } from "../../db/schema";
 import type { Viewer } from "./permissions";
 import type { RecipeImageInfo } from "./recipeImages";
@@ -29,13 +29,12 @@ import { readableRow } from "./recipeRows";
 import { hasSaved, markSavedRecipesDeleted, refreshSavedTitle, savedIdsOf } from "./saved";
 import { matchQueryOf, recipeSearch } from "./search";
 
-type Ctx = Pick<AppContext, "db" | "config" | "images" | "live" | "mailer" | "webhooks" | "log">;
 type Owner = { id: string; name: string; username: string; displayName: string | null };
 
 type Extras = RecipeImageInfo & RecipeLinks & Pick<Recipe, "lastCookedAt" | "saved" | "basedOn" | "community">;
 
 /** Images, categories, the viewer's labels, saved flag and origin of the recipes, batched */
-function extrasFor(ctx: Ctx, viewer: Viewer, rows: RecipeRow[]): Map<string, Extras> {
+function extrasFor(ctx: ServiceCtx, viewer: Viewer, rows: RecipeRow[]): Map<string, Extras> {
   const { db } = ctx;
   const recipeIds = rows.map((row) => row.id);
   const images = imageInfoFor(db, recipeIds);
@@ -77,11 +76,11 @@ function toSummary(recipe: Recipe): RecipeSummary {
   return summary;
 }
 
-function ownerOf(db: Ctx["db"], ownerId: string): Owner {
+function ownerOf(db: ServiceCtx["db"], ownerId: string): Owner {
   return db.select(ownerColumns).from(userTable).where(eq(userTable.id, ownerId)).get()!;
 }
 
-export function getRecipe(ctx: Ctx, viewer: Viewer, id: string): Recipe {
+export function getRecipe(ctx: ServiceCtx, viewer: Viewer, id: string): Recipe {
   const row = readableRow(ctx, viewer, id);
   return toRecipe(row, ownerOf(ctx.db, row.ownerId), viewer, extrasFor(ctx, viewer, [row]).get(row.id)!);
 }
@@ -89,7 +88,7 @@ export function getRecipe(ctx: Ctx, viewer: Viewer, id: string): Recipe {
 const fullRecipeBatch = 500;
 
 /** Every recipe the user owns in full, oldest first, as `getRecipe` gives them; the extras are read per batch, not per recipe */
-export function getOwnRecipes(ctx: Ctx, viewer: { id: string }): Recipe[] {
+export function getOwnRecipes(ctx: ServiceCtx, viewer: { id: string }): Recipe[] {
   const rows = ctx.db.select().from(recipes).where(eq(recipes.ownerId, viewer.id)).orderBy(asc(recipes.createdAt), asc(recipes.id)).all();
   const owner = ownerOf(ctx.db, viewer.id);
   const result: Recipe[] = [];
@@ -106,7 +105,7 @@ function relevanceMatchOf(query: RecipeListQuery): string | null {
   return query.sort === "relevance" ? matchQueryOf(query.q) : null;
 }
 
-function orderingFor(db: Ctx["db"], viewer: Viewer, query: RecipeListQuery) {
+function orderingFor(db: ServiceCtx["db"], viewer: Viewer, query: RecipeListQuery) {
   const title = asc(sql`lower(${recipes.title})`);
   switch (query.sort) {
     case "relevance":
@@ -141,7 +140,7 @@ function orderingFor(db: Ctx["db"], viewer: Viewer, query: RecipeListQuery) {
 }
 
 /** The user ids of the viewer's household (the viewer included) as a subquery; null without a household */
-export function householdMembersOf(db: Ctx["db"], userId: string) {
+export function householdMembersOf(db: ServiceCtx["db"], userId: string) {
   const household = householdIdOf(db, userId);
   return household ? memberIdsQuery(db, household) : null;
 }
@@ -154,7 +153,7 @@ export function householdMembersOf(db: Ctx["db"], userId: string) {
  * `filter.ownerId` narrows the scope to one owner's recipes (profile pages). `filter.withHousehold` adds the Household recipes of
  * the viewer's household to the public scope, and `filter.othersOnly` leaves out the viewer's own recipes (both for Discover).
  */
-export function listRecipes(ctx: Ctx, viewer: Viewer, query: RecipeListQuery, filter: { ownerId?: string; withHousehold?: boolean; othersOnly?: boolean } = {}): Page<RecipeSummary> {
+export function listRecipes(ctx: ServiceCtx, viewer: Viewer, query: RecipeListQuery, filter: { ownerId?: string; withHousehold?: boolean; othersOnly?: boolean } = {}): Page<RecipeSummary> {
   const { db } = ctx;
   const empty = { items: [], total: 0, page: query.page, pageSize: query.pageSize };
   let where: SQL | undefined;
@@ -190,7 +189,7 @@ export function listRecipes(ctx: Ctx, viewer: Viewer, query: RecipeListQuery, fi
 }
 
 /** Adds the category and label filters of the query; null when nothing can match (labels need a viewer) */
-export function narrowByQuery(ctx: Ctx, viewer: Viewer, query: RecipeListQuery, where: SQL | undefined): SQL | undefined | null {
+export function narrowByQuery(ctx: ServiceCtx, viewer: Viewer, query: RecipeListQuery, where: SQL | undefined): SQL | undefined | null {
   const { db } = ctx;
   if (query.language) {
     where = and(where, eq(recipes.language, query.language));
@@ -218,7 +217,7 @@ export function narrowByQuery(ctx: Ctx, viewer: Viewer, query: RecipeListQuery, 
 }
 
 /** One page of the recipes matching `where`, sorted by the query */
-export function pageOf(ctx: Ctx, viewer: Viewer, query: RecipeListQuery, where: SQL | undefined): Page<RecipeSummary> {
+export function pageOf(ctx: ServiceCtx, viewer: Viewer, query: RecipeListQuery, where: SQL | undefined): Page<RecipeSummary> {
   const { db } = ctx;
   const total = db.select({ value: count() }).from(recipes).where(where).get()?.value ?? 0;
   // Joining the index ranks every hit in one full-text scan; a bm25 lookup per row (or a joined subquery, which
@@ -240,7 +239,7 @@ export function pageOf(ctx: Ctx, viewer: Viewer, query: RecipeListQuery, where: 
 }
 
 /** Summaries of the given recipes the viewer can read, by id (unreadable and unknown ids are left out) */
-export function summariesFor(ctx: Ctx, viewer: Viewer, ids: string[]): Map<string, RecipeSummary> {
+export function summariesFor(ctx: ServiceCtx, viewer: Viewer, ids: string[]): Map<string, RecipeSummary> {
   if (ids.length === 0) {
     return new Map();
   }
@@ -274,7 +273,7 @@ function columnsOf(input: RecipeInput) {
   };
 }
 
-export function createRecipe(ctx: Ctx, viewer: { id: string }, input: RecipeInput): Recipe {
+export function createRecipe(ctx: ServiceCtx, viewer: { id: string }, input: RecipeInput): Recipe {
   const now = new Date();
   assertCategoriesExist(ctx.db, input.categoryIds);
   const row = ctx.db.transaction((tx) => {
@@ -300,7 +299,7 @@ const recipeChanged = () => new CodedHttpException(409, "recipe_changed", "The r
  * edit started from) a recipe that changed since is refused with 409 `recipe_changed`, so a stale editor cannot
  * undo newer changes (or drop the pictures of steps it never saw).
  */
-export async function updateRecipe(ctx: Ctx, viewer: { id: string }, id: string, input: RecipeInput, baseUpdatedAt?: string): Promise<Recipe> {
+export async function updateRecipe(ctx: ServiceCtx, viewer: { id: string }, id: string, input: RecipeInput, baseUpdatedAt?: string): Promise<Recipe> {
   const before = readableRow(ctx, viewer, id);
   assertCanEdit(viewer, before);
   if (baseUpdatedAt !== undefined && Date.parse(baseUpdatedAt) !== before.updatedAt.getTime()) {
@@ -334,7 +333,7 @@ export async function updateRecipe(ctx: Ctx, viewer: { id: string }, id: string,
 }
 
 /** Replaces the viewer's labels on a recipe they may label; returns the recipe as the viewer sees it */
-export function setRecipeLabels(ctx: Ctx, viewer: { id: string }, id: string, labelIds: string[]): Recipe {
+export function setRecipeLabels(ctx: ServiceCtx, viewer: { id: string }, id: string, labelIds: string[]): Recipe {
   const row = readableRow(ctx, viewer, id);
   assertCanLabel(viewer, row, hasSaved(ctx.db, viewer.id, id));
   assertLabelsExist(ctx.db, labelIds);
@@ -345,7 +344,7 @@ export function setRecipeLabels(ctx: Ctx, viewer: { id: string }, id: string, la
 }
 
 /** Removes the recipe and its image files */
-export async function deleteRecipe(ctx: Ctx, viewer: { id: string }, id: string): Promise<void> {
+export async function deleteRecipe(ctx: ServiceCtx, viewer: { id: string }, id: string): Promise<void> {
   const row = readableRow(ctx, viewer, id);
   assertCanEdit(viewer, row);
   ctx.db.transaction((tx) => {

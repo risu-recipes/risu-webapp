@@ -1,8 +1,9 @@
 import type { createHouseholdSchema, Household, HouseholdMember, updateHouseholdSchema } from "@risu/shared/household";
 import type { z } from "zod";
-import type { AppContext } from "../../context";
+import type { ServiceCtx } from "../../context";
 import type { HouseholdRow } from "../../db/schema";
 import { isOwnAvatarUrl } from "@risu/shared/image";
+import { shownName } from "@risu/shared/user";
 import { and, asc, eq, gt, isNull, ne } from "drizzle-orm";
 import { householdInvites, householdMembers, households, shoppingLists, user as userTable } from "../../db/schema";
 import { CodedHttpException } from "../http/errors";
@@ -12,8 +13,7 @@ import { deleteHouseholdInviteNotifications } from "../notifications/notificatio
 import { householdIdOf } from "../recipes/permissions";
 import { publishHouseholdChanged } from "./householdEvents";
 
-type Ctx = Pick<AppContext, "db" | "config" | "live">;
-type Db = Ctx["db"];
+type Db = ServiceCtx["db"];
 
 function membersOf(db: Db, householdId: string, managerUserId: string): HouseholdMember[] {
   return db
@@ -26,7 +26,7 @@ function membersOf(db: Db, householdId: string, managerUserId: string): Househol
     .map((row) => ({
       userId: row.userId,
       username: row.username,
-      displayName: row.displayName || row.name,
+      displayName: shownName(row),
       avatarUrl: isOwnAvatarUrl(row.image) ? row.image : null,
       role: row.userId === managerUserId ? "manager" : "member",
       joinedAt: row.joinedAt.toISOString(),
@@ -50,7 +50,7 @@ export function findHouseholdOf(db: Db, userId: string): HouseholdRow | null {
   return id ? (db.select().from(households).where(eq(households.id, id)).get() ?? null) : null;
 }
 
-export function getHousehold(ctx: Ctx, userId: string): Household | null {
+export function getHousehold(ctx: ServiceCtx, userId: string): Household | null {
   const row = findHouseholdOf(ctx.db, userId);
   return row ? toHousehold(ctx.db, row, userId) : null;
 }
@@ -139,7 +139,7 @@ export function assertNotInHousehold(db: Pick<Db, "select">, userId: string): vo
   }
 }
 
-export function createHousehold(ctx: Ctx, userId: string, input: z.output<typeof createHouseholdSchema>): Household {
+export function createHousehold(ctx: ServiceCtx, userId: string, input: z.output<typeof createHouseholdSchema>): Household {
   const { db } = ctx;
   const row = db.transaction((tx) => {
     assertNotInHousehold(tx, userId);
@@ -155,7 +155,7 @@ export function createHousehold(ctx: Ctx, userId: string, input: z.output<typeof
   return toHousehold(db, row, userId);
 }
 
-export function updateHousehold(ctx: Ctx, userId: string, patch: z.output<typeof updateHouseholdSchema>): Household {
+export function updateHousehold(ctx: ServiceCtx, userId: string, patch: z.output<typeof updateHouseholdSchema>): Household {
   const { db } = ctx;
   const current = requireManagedHousehold(db, userId);
   const row = db.update(households).set(patch).where(eq(households.id, current.id)).returning().get();
@@ -167,7 +167,7 @@ export function updateHousehold(ctx: Ctx, userId: string, patch: z.output<typeof
  * Drops the membership; the last member takes the household (and its shopping list) with them. Only the manager
  * creates invites, and a manager is never removed while others stay, so only the last one leaves open invites behind.
  */
-function removeMembership(ctx: Ctx, household: HouseholdRow, memberId: string): void {
+function removeMembership(ctx: ServiceCtx, household: HouseholdRow, memberId: string): void {
   const goneInvites = ctx.db.transaction((tx) => {
     releaseRulesOf(tx, household.id, memberId);
     tx.delete(householdMembers).where(eq(householdMembers.userId, memberId)).run();
@@ -186,7 +186,7 @@ function removeMembership(ctx: Ctx, household: HouseholdRow, memberId: string): 
 }
 
 /** A manager hands the role over first, unless they are the last one in the household */
-export function leaveHousehold(ctx: Ctx, userId: string): void {
+export function leaveHousehold(ctx: ServiceCtx, userId: string): void {
   const household = requireHousehold(ctx.db, userId);
   if (household.managerUserId === userId) {
     const others = ctx.db.select({ userId: householdMembers.userId }).from(householdMembers).where(and(eq(householdMembers.householdId, household.id), ne(householdMembers.userId, userId))).all();
@@ -197,7 +197,7 @@ export function leaveHousehold(ctx: Ctx, userId: string): void {
   removeMembership(ctx, household, userId);
 }
 
-export function removeMember(ctx: Ctx, managerId: string, memberId: string): Household {
+export function removeMember(ctx: ServiceCtx, managerId: string, memberId: string): Household {
   const household = requireManagedHousehold(ctx.db, managerId);
   if (memberId === managerId) {
     throw new CodedHttpException(409, "manager_must_hand_over", "Hand the manager role over and leave instead");
@@ -209,7 +209,7 @@ export function removeMember(ctx: Ctx, managerId: string, memberId: string): Hou
   return toHousehold(ctx.db, household, managerId);
 }
 
-export function handOverManager(ctx: Ctx, managerId: string, memberId: string): Household {
+export function handOverManager(ctx: ServiceCtx, managerId: string, memberId: string): Household {
   const { db } = ctx;
   const household = requireManagedHousehold(db, managerId);
   if (memberId === managerId || householdIdOf(db, memberId) !== household.id) {

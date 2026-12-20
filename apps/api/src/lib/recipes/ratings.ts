@@ -1,5 +1,5 @@
 import type { RecipeCommunity } from "@risu/shared/recipe";
-import type { AppContext } from "../../context";
+import type { ServiceCtx } from "../../context";
 import type { Db } from "../../db/connection";
 import type { Viewer } from "./permissions";
 import { userTopic } from "@risu/shared/live";
@@ -8,8 +8,6 @@ import { recipeRatings } from "../../db/schema";
 import { CodedHttpException } from "../http/errors";
 import { publishRecipeChanged } from "./recipeEvents";
 import { readableRow } from "./recipeRows";
-
-type Ctx = Pick<AppContext, "db" | "config" | "live">;
 
 const noRatings: RecipeCommunity = { average: null, count: 0, mine: null };
 
@@ -39,7 +37,7 @@ export function communityFor(db: Db, viewer: Viewer, rows: { id: string; visibil
 }
 
 /** 404 when the viewer cannot read the recipe, 400 for their own and for ones that are not public */
-function ratableRow(ctx: Ctx, viewer: { id: string }, recipeId: string) {
+function ratableRow(ctx: ServiceCtx, viewer: { id: string }, recipeId: string) {
   const row = readableRow(ctx, viewer, recipeId);
   if (row.ownerId === viewer.id) {
     throw new CodedHttpException(400, "validation_failed", "You cannot rate your own recipe");
@@ -50,14 +48,14 @@ function ratableRow(ctx: Ctx, viewer: { id: string }, recipeId: string) {
   return row;
 }
 
-function publishRatingChanged(ctx: Ctx, viewer: { id: string }, row: { id: string; ownerId: string }): void {
+function publishRatingChanged(ctx: ServiceCtx, viewer: { id: string }, row: { id: string; ownerId: string }): void {
   publishRecipeChanged(ctx, row, ["public"]);
   // The rater's other devices show their own stars
   ctx.live.hub.publish(userTopic(viewer.id), "changed", { resource: "recipe", id: row.id });
 }
 
 /** Sets or replaces the viewer's rating */
-export function rateRecipe(ctx: Ctx, viewer: { id: string }, recipeId: string, stars: number): void {
+export function rateRecipe(ctx: ServiceCtx, viewer: { id: string }, recipeId: string, stars: number): void {
   const row = ratableRow(ctx, viewer, recipeId);
   const values = { stars, updatedAt: new Date() };
   ctx.db.insert(recipeRatings).values({ recipeId, userId: viewer.id, ...values }).onConflictDoUpdate({ target: [recipeRatings.recipeId, recipeRatings.userId], set: values }).run();
@@ -65,7 +63,7 @@ export function rateRecipe(ctx: Ctx, viewer: { id: string }, recipeId: string, s
 }
 
 /** Removes the viewer's rating; no error when there is none */
-export function unrateRecipe(ctx: Ctx, viewer: { id: string }, recipeId: string): void {
+export function unrateRecipe(ctx: ServiceCtx, viewer: { id: string }, recipeId: string): void {
   const row = ratableRow(ctx, viewer, recipeId);
   ctx.db.delete(recipeRatings).where(and(eq(recipeRatings.recipeId, recipeId), eq(recipeRatings.userId, viewer.id))).run();
   publishRatingChanged(ctx, viewer, row);

@@ -247,7 +247,6 @@ const mealPlan = {
       hint: "Subscribe in Google Calendar, Apple Calendar or Home Assistant. Renewing stops the old link from working.",
       lost: "The link cannot be shown any more. Renew it to get a new one; the old one stops working.",
       loadFailed: "The calendar feed could not be loaded.",
-      retry: "Try again",
       toast: {
         on: "Calendar feed is on",
         renewed: "New link made, the old one stopped working",

@@ -1,11 +1,11 @@
 import type { AdminCategory } from "@risu/shared/category";
 import type { FC } from "react";
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { DeleteDialog } from "../../../components/deleteDialog/deleteDialog";
 import { ErrorState } from "../../../components/errorState/errorState";
 import { EditListLoading } from "../../../components/loading/editListLoading";
 import { SubPage } from "../../../components/subPage/subPage";
+import { useEditAndDelete } from "../editable/useEditAndDelete";
 import { CategoryList } from "./categoryList";
 import { CategorySheet } from "./categorySheet/categorySheet";
 import { useAdminCategories } from "./useAdminCategories";
@@ -14,11 +14,7 @@ import { useAdminCategories } from "./useAdminCategories";
 export const AdminCategories: FC = () => {
   const { t } = useTranslation("categories");
   const { categories, isLoading, error, retry, isPending, save, remove } = useAdminCategories();
-  /** The category in the sheet; `null` for a new one */
-  const [editing, setEditing] = useState<AdminCategory | null | undefined>();
-  // Kept after closing, so the dialog keeps its text while it animates out
-  const [deleting, setDeleting] = useState<AdminCategory | undefined>();
-  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const { editing, deleting, isDeleteOpen, edit, startNew, closeSheet, askDelete, closeDelete } = useEditAndDelete<AdminCategory>();
 
   if (error) return <ErrorState onRetry={retry} />;
 
@@ -27,7 +23,7 @@ export const AdminCategories: FC = () => {
       {isLoading ? (
         <EditListLoading />
       ) : (
-        <CategoryList categories={categories} onSelect={setEditing} onNew={() => setEditing(null)} />
+        <CategoryList categories={categories} onSelect={edit} onNew={startNew} />
       )}
 
       {editing !== undefined && (
@@ -36,17 +32,13 @@ export const AdminCategories: FC = () => {
           category={editing ?? undefined}
           isPending={isPending}
           onSave={(values) => save(editing ?? undefined, values)}
-          onClose={() => setEditing(undefined)}
-          onDelete={(category) => {
-            setEditing(undefined);
-            setDeleting(category);
-            setIsDeleteOpen(true);
-          }}
+          onClose={closeSheet}
+          onDelete={askDelete}
         />
       )}
       <DeleteDialog
         isOpen={isDeleteOpen}
-        onClose={() => setIsDeleteOpen(false)}
+        onClose={closeDelete}
         onDelete={async () => void (deleting && (await remove(deleting)))}
         title={t("deleteDialog.title", { name: deleting?.name ?? "" })}
         description={deleting ? (deleting.recipeCount > 0 ? t("deleteDialog.description", { count: deleting.recipeCount }) : t("deleteDialog.unused")) : undefined}

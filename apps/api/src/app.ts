@@ -26,6 +26,7 @@ import { imageRoutes } from "./routes/images";
 import { instanceRoutes } from "./routes/instance";
 import { inviteRoutes } from "./routes/invites";
 import { labelRoutes } from "./routes/labels";
+import { libraryRoutes } from "./routes/library";
 import { liveRoutes } from "./routes/live";
 import { mcpRoutes } from "./routes/mcp";
 import { meRoutes } from "./routes/me";
@@ -74,6 +75,7 @@ export function createApp(ctx: AppContext): Hono<AppEnv> {
   app.route("/api/v1/api-keys", apiKeyRoutes(ctx));
   app.route("/api/v1/images", imageRoutes(ctx));
   app.route("/api/v1/discover", discoverRoutes(ctx));
+  app.route("/api/v1/library", libraryRoutes(ctx));
   app.route("/api/v1/recipes", recipeRoutes(ctx));
   app.route("/api/v1/shared", sharedRoutes(ctx));
   app.route("/api/v1/notifications", notificationRoutes(ctx));

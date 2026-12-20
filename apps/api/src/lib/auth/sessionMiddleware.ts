@@ -8,15 +8,13 @@ import { looksLikeAccessToken } from "../oauth/tokens";
 import { authenticateBearer, isOAuthResourcePath } from "./bearer";
 import { configuredRateLimits, rateLimits } from "./rateLimits";
 
-type Ctx = Pick<AppContext, "auth" | "db" | "config" | "log">;
-
 /**
  * Puts the user of the request on it (null for visitors); the guards in permissions.ts decide what that allows.
  * An `Authorization: Bearer risu_...` header (an API key, or at the MCP endpoint the access token of a connected AI) authenticates as
  * its user and wins over a cookie; a bad key is a 401 instead of falling back to the session, and so is any key while `api.enabled` is off. Which
  * routes a key may reach is access.ts.
  */
-export function loadSession(ctx: Ctx): MiddlewareHandler<AppEnv> {
+export function loadSession(ctx: AppContext): MiddlewareHandler<AppEnv> {
   return async (c, next) => {
     const secret = bearerKeyOf(c.req.raw.headers);
     if (secret) {

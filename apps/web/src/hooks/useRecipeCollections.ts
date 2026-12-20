@@ -4,7 +4,7 @@ import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { addCollectionRecipe, createCollection, listRecipeCollections, removeCollectionRecipe } from "../api/collections";
 import { useLive } from "../contexts/liveContext";
-import { accountErrorMessage } from "../utils/auth/accountErrorMessage";
+import { apiErrorMessage } from "../utils/apiErrorMessage";
 import { useAsync } from "./useAsync";
 import { useToastAction } from "./useToastAction";
 
@@ -49,7 +49,7 @@ export function useRecipeCollections(recipeId: string) {
     } catch (error) {
       console.error(error);
       setChosen((current) => ({ ...current, [collection.id]: { value: before, saving: false } }));
-      toast.danger(accountErrorMessage(error, failure));
+      toast.danger(apiErrorMessage(error, failure));
     }
   };
 

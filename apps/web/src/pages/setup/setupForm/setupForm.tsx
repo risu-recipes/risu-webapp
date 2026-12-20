@@ -7,6 +7,7 @@ import { ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { saveFirstSettings, setupInstance } from "../../../api/instance";
+import { DisplayNameField } from "../../../components/displayNameField/displayNameField";
 import { EmailField } from "../../../components/emailField/emailField";
 import { LanguageSelect } from "../../../components/languageSelect/languageSelect";
 import { Notice } from "../../../components/notice/notice";
@@ -70,11 +71,7 @@ export const SetupForm: FC<SetupFormProps> = ({ defaultName }) => {
       </TextField>
       <LanguageSelect choice={{ value: language, onChange: chooseLanguage, label: t("setup.defaultLanguage") }} />
       <p className="section-label mt-2">{t("setup.firstAdmin")}</p>
-      <TextField fullWidth value={displayName} onChange={setDisplayName} isInvalid={!!errors.displayName} autoComplete="name">
-        <Label>{t("fields.name")}</Label>
-        <Input placeholder={t("fields.namePlaceholder")} />
-        <FieldError>{errors.displayName}</FieldError>
-      </TextField>
+      <DisplayNameField value={displayName} onChange={setDisplayName} error={errors.displayName} />
       <UsernameField input={username} />
       <EmailField value={email} onChange={setEmail} error={errors.email} />
       <PasswordField

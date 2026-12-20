@@ -3,7 +3,7 @@ import { verifyTwoFactor } from "../../api/auth";
 import { useAuth } from "../../contexts/authContext";
 import { useAuthAction } from "../../hooks/useAuthAction";
 import { isCodeComplete } from "../../utils/auth/twoFactorCode";
-import { assertSignedIn } from "../login/authErrorMessage";
+import { assertSignedIn } from "../login/authErrors";
 
 /** The second step of a sign-in: the code from the app, or a backup code, sent once it is complete. */
 export function useTwoFactor() {

@@ -2,6 +2,7 @@ import type { Page } from "@risu/shared/page";
 import { toast } from "@heroui/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { i18n } from "../i18n/i18n";
+import { appendNew } from "../utils/appendNew";
 
 interface Loaded<T> {
   key: string;
@@ -12,15 +13,10 @@ interface Loaded<T> {
   error?: unknown;
 }
 
-/** Appends the items of a later page that an earlier page did not hold already (the order can shift between requests) */
-function appendNew<T extends { id: string }>(items: T[], next: T[]): T[] {
-  const seen = new Set(items.map((item) => item.id));
-  return [...items, ...next.filter((item) => !seen.has(item.id))];
-}
-
 /**
  * A list read page by page: the first page loads when `key` changes (the key names the query, so a new
- * search starts over; answers of an older query are dropped), `loadMore` appends the next page.
+ * search starts over; answers of an older query are dropped), `loadMore` appends the next page. The one list
+ * behind every "show more" button: Discover recipes and collections, the recipes of a profile.
  */
 export function usePagedList<T extends { id: string }>(key: string, loadPage: (page: number, signal: AbortSignal) => Promise<Page<T>>) {
   const [state, setState] = useState<Loaded<T> | null>(null);
@@ -72,6 +68,8 @@ export function usePagedList<T extends { id: string }>(key: string, loadPage: (p
     total,
     isLoading: !isCurrent,
     isError: isCurrent && state.error !== undefined,
+    /** Why the first page failed */
+    error: isCurrent ? state.error : undefined,
     // Counted in pages, not items: dropped duplicates would otherwise keep "load more" forever
     hasMore: isCurrent && state.error === undefined && state.page * state.pageSize < total,
     isLoadingMore,

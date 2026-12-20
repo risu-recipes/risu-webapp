@@ -4,8 +4,9 @@ import type {
   SortConfig,
 } from "../../../utils/recipeUtils/sortUtils";
 import type { FilterOffer, RecipeFilterData } from "./recipeFilterUrlUtils";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useSearchParams } from "react-router";
+import { useUrlSearchText } from "../../../hooks/useUrlSearchText";
 import {
   sortRecipesByType,
 } from "../../../utils/recipeUtils/sortUtils";
@@ -20,12 +21,10 @@ import {
 
 } from "./recipeFilterUrlUtils";
 
-const SEARCH_DEBOUNCE_MS = 250;
-
 export interface RecipeFilterState {
   filter: RecipeFilterData;
   sort: SortConfig;
-  /** What the search field shows; written to the URL shortly after typing stops. */
+  /** What the search field shows; written to the URL shortly after typing stops (at once when cleared). */
   searchText: string;
   setSearchText: (searchText: string) => void;
   setFilter: (filter: RecipeFilterData) => void;
@@ -66,33 +65,16 @@ export function useRecipeFilter(
     [searchParams]
   );
 
-  // The field is typed into directly; following the URL (e.g. back/forward) replaces the text.
-  const [searchText, setSearchText] = useState(filter.search);
-  const [urlSearch, setUrlSearch] = useState(filter.search);
-  if (urlSearch !== filter.search) {
-    setUrlSearch(filter.search);
-    setSearchText(filter.search);
-  }
-
-  useEffect(() => {
-    if (searchText === filter.search) return;
-    const timeout = setTimeout(
-      () =>
-        setSearchParams(
-          (prev) =>
-            filterAndSortToSearchParams(
-              {
-                ...parseFilterFromSearchParams(prev, validCategoryIds, validLabelIds, offer),
-                search: searchText,
-              },
-              parseSortFromSearchParams(prev)
-            ),
-          { replace: true }
+  // The field is typed into directly; the URL follows once typing pauses
+  const { searchText, setSearchText } = useUrlSearchText(filter.search, (search) =>
+    setSearchParams(
+      (prev) =>
+        filterAndSortToSearchParams(
+          { ...parseFilterFromSearchParams(prev, validCategoryIds, validLabelIds, offer), search },
+          parseSortFromSearchParams(prev)
         ),
-      SEARCH_DEBOUNCE_MS
-    );
-    return () => clearTimeout(timeout);
-  }, [searchText, filter.search, validCategoryIds, validLabelIds, offer, setSearchParams]);
+      { replace: true }
+    ));
 
   const result = useMemo(
     () =>

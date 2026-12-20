@@ -1,6 +1,6 @@
 import type { Collection, CollectionStub, CollectionSummary } from "@risu/shared/collection";
 import type { SQL } from "drizzle-orm";
-import type { AppContext } from "../../context";
+import type { ServiceCtx } from "../../context";
 import type { CollectionRow, RecipeRow, SavedCollectionRow } from "../../db/schema";
 import type { Viewer } from "../recipes/permissions";
 import { and, asc, eq, exists, inArray, or } from "drizzle-orm";
@@ -13,12 +13,7 @@ import { imageInfoFor } from "../recipes/recipeImages";
 import { summariesFor } from "../recipes/recipes";
 import { ownerOf } from "../users/owners";
 
-type Ctx = Pick<AppContext, "db" | "config" | "images" | "live" | "mailer" | "webhooks" | "log">;
-type Db = Ctx["db"];
-
-export function displayNameOf(user: { name: string; displayName: string | null }): string {
-  return user.displayName || user.name;
-}
+type Db = ServiceCtx["db"];
 
 /** Recipe ids of the collection in its order, whoever may open them */
 export function entryIds(db: Db, collectionId: string): string[] {
@@ -35,7 +30,7 @@ export function entryIds(db: Db, collectionId: string): string[] {
  * The entries the viewer may open, in order. Private recipes of others never count or show, and neither do public
  * recipes of banned owners (see `readerFor`)
  */
-function readableEntries(ctx: Ctx, viewer: Viewer, collectionId: string): { ids: string[]; unavailable: string[]; rows: Map<string, RecipeRow> } {
+function readableEntries(ctx: ServiceCtx, viewer: Viewer, collectionId: string): { ids: string[]; unavailable: string[]; rows: Map<string, RecipeRow> } {
   const all = entryIds(ctx.db, collectionId);
   const rows = new Map(all.length === 0 ? [] : ctx.db.select().from(recipes).where(inArray(recipes.id, all)).all().map((row) => [row.id, row]));
   const canRead = readerFor(ctx, viewer);
@@ -67,7 +62,7 @@ export function hasOpenEntry(db: Db, viewer: Viewer): SQL {
   return exists(entries);
 }
 
-function summaryOf(ctx: Ctx, viewer: Viewer, row: CollectionRow, saved: boolean): { summary: CollectionSummary; entries: ReturnType<typeof readableEntries> } {
+function summaryOf(ctx: ServiceCtx, viewer: Viewer, row: CollectionRow, saved: boolean): { summary: CollectionSummary; entries: ReturnType<typeof readableEntries> } {
   const entries = readableEntries(ctx, viewer, row.id);
   const info = imageInfoFor(ctx.db, entries.ids);
   const coverId = entries.ids.find((id) => info.get(id)?.hasCover);
@@ -95,12 +90,12 @@ export function isSavedBy(db: Db, userId: string | undefined, collectionId: stri
   return db.select().from(savedCollections).where(and(eq(savedCollections.userId, userId), eq(savedCollections.collectionId, collectionId))).get() !== undefined;
 }
 
-export function toCollectionSummary(ctx: Ctx, viewer: Viewer, row: CollectionRow): CollectionSummary {
+export function toCollectionSummary(ctx: ServiceCtx, viewer: Viewer, row: CollectionRow): CollectionSummary {
   return summaryOf(ctx, viewer, row, isSavedBy(ctx.db, viewer?.id, row.id)).summary;
 }
 
 /** The collection with its recipes as the viewer may see them; `unavailableRecipeIds` is for the owner only */
-export function toCollection(ctx: Ctx, viewer: Viewer, row: CollectionRow): Collection {
+export function toCollection(ctx: ServiceCtx, viewer: Viewer, row: CollectionRow): Collection {
   const { summary, entries } = summaryOf(ctx, viewer, row, isSavedBy(ctx.db, viewer?.id, row.id));
   const summaries = summariesFor(ctx, viewer, entries.ids);
   return {

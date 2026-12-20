@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { applyChange, withResyncs } from "./liveContext";
 
-const start = { recipes: 0, categories: 0, labels: 0, household: 0, membership: 0, householdInvites: 0, collections: 0, mealPlan: 0, shoppingListVersion: 0, notifications: 0, unreadNotifications: null, deletedRecipeIds: null };
+const start = { recipes: 0, changedRecipes: {}, recipeResyncs: 0, categories: 0, labels: 0, household: 0, membership: 0, householdInvites: 0, collections: 0, mealPlan: 0, shoppingListVersion: 0, notifications: 0, unreadNotifications: null, deletedRecipeIds: null };
 
 describe("applyChange", () => {
   it("counts changes of recipes, categories and labels", () => {
@@ -10,6 +10,13 @@ describe("applyChange", () => {
     expect(state.deletedRecipeIds).toBeNull();
     expect(applyChange(start, { resource: "categories" }).categories).toBe(1);
     expect(applyChange(start, { resource: "labels" }).labels).toBe(1);
+  });
+
+  it("counts the changes of each recipe by id, and lets every recipe reload for a change without one", () => {
+    const state = applyChange(applyChange(applyChange(start, { resource: "recipe", id: "r1" }), { resource: "recipe", id: "r1" }), { resource: "recipe", id: "r2" });
+    expect(state.changedRecipes).toEqual({ r1: 2, r2: 1 });
+    expect(state.recipeResyncs).toBe(0);
+    expect(applyChange(state, { resource: "recipe" }).recipeResyncs).toBe(1);
   });
 
   it("remembers which recipes were deleted", () => {
@@ -72,6 +79,7 @@ describe("withResyncs", () => {
     expect(withResyncs({ ...start, shoppingListVersion: 3, unreadNotifications: 2 }, 1)).toEqual({
       ...start,
       recipes: 1,
+      recipeResyncs: 1,
       categories: 1,
       labels: 1,
       household: 1,
@@ -85,6 +93,6 @@ describe("withResyncs", () => {
   });
 
   it("raises the membership too after a reconnect", () => {
-    expect(withResyncs(start, 3)).toMatchObject({ recipes: 3, household: 3, membership: 2, deletedRecipeIds: null });
+    expect(withResyncs({ ...start, changedRecipes: { r1: 2 } }, 3)).toMatchObject({ recipes: 3, recipeResyncs: 3, changedRecipes: { r1: 2 }, household: 3, membership: 2, deletedRecipeIds: null });
   });
 });

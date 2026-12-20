@@ -15,7 +15,6 @@ import { settleReportsOfUser } from "../reports/reports";
 import { deletedUserId } from "./deletedUser";
 import { isBanned } from "./permissions";
 
-type Ctx = Pick<AppContext, "auth" | "db" | "config" | "images" | "live" | "mailer" | "log">;
 type Target = { id: string; role: string };
 
 /** Whether an admin other than `userId` is left who is not banned */
@@ -35,7 +34,7 @@ export function assertNotLastAdmin(db: Pick<AppContext["db"], "select">, target:
   }
 }
 
-type CleanupStep = (ctx: Ctx, userId: string) => Promise<void>;
+type CleanupStep = (ctx: AppContext, userId: string) => Promise<void>;
 
 /**
  * What a user owns outside the auth tables, cleaned up before the account goes. Each step must be safe to run
@@ -83,11 +82,11 @@ export function oneAdminChangeAtATime<T>(change: () => Promise<T>): Promise<T> {
  * longest-standing member, owned data goes through `ownedDataSteps`, and Better Auth's tables
  * (sessions, logins, two-factor setup, invites the user created) follow with the user row.
  */
-export function deleteAccount(ctx: Ctx, userId: string): Promise<void> {
+export function deleteAccount(ctx: AppContext, userId: string): Promise<void> {
   return oneAdminChangeAtATime(() => deleteNow(ctx, userId));
 }
 
-async function deleteNow(ctx: Ctx, userId: string): Promise<void> {
+async function deleteNow(ctx: AppContext, userId: string): Promise<void> {
   const { db } = ctx;
   if (userId === deletedUserId) {
     throw new Error("The placeholder for deleted users cannot be deleted");

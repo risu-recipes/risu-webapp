@@ -34,6 +34,11 @@ describe("keyAccessFor", () => {
     expect(keyAccessFor("GET", "/api/v1/me/share-links")).toEqual({ allowed: true, scope: "share_links:read" });
   });
 
+  it("lets a key read the library with the recipe scope, but never write to it", () => {
+    expect(keyAccessFor("GET", "/api/v1/library")).toEqual({ allowed: true, scope: "recipes:read" });
+    expect(keyAccessFor("POST", "/api/v1/library")).toEqual({ allowed: false });
+  });
+
   it("closes only the methods a rule names, and lets the others fall through", () => {
     expect(keyAccessFor("DELETE", "/api/v1/admin/users/:id")).toEqual({ allowed: false });
     expect(keyAccessFor("GET", "/api/v1/admin/users/:id")).toEqual({ allowed: true, scope: "admin:read" });

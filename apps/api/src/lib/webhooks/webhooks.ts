@@ -1,5 +1,5 @@
 import type { CreatedWebhook, Webhook, WebhookDelivery, WebhookDetail, WebhookInput, WebhookPatch } from "@risu/shared/webhook";
-import type { AppContext } from "../../context";
+import type { DbConfigCtx, ServiceCtx } from "../../context";
 import type { WebhookDeliveryRow, WebhookRow } from "../../db/schema";
 import { randomBytes } from "node:crypto";
 import { maxWebhooksPerUser } from "@risu/shared/webhook";
@@ -7,8 +7,6 @@ import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { webhookDeliveries, webhooks } from "../../db/schema";
 import { CodedHttpException } from "../http/errors";
 import { checkTargetOffline, TargetError } from "./targets";
-
-type Ctx = Pick<AppContext, "db" | "config">;
 
 export const deliveriesKept = 20;
 
@@ -26,12 +24,12 @@ export function toDelivery(row: WebhookDeliveryRow): WebhookDelivery {
   };
 }
 
-function latestDeliveries(db: Ctx["db"], webhookId: string, limit: number): WebhookDeliveryRow[] {
+function latestDeliveries(db: DbConfigCtx["db"], webhookId: string, limit: number): WebhookDeliveryRow[] {
   return db.select().from(webhookDeliveries).where(eq(webhookDeliveries.webhookId, webhookId)).orderBy(desc(webhookDeliveries.createdAt), desc(webhookDeliveries.id)).limit(limit).all();
 }
 
 /** The newest delivery of each of the webhooks, in one query */
-function lastDeliveries(db: Ctx["db"], webhookIds: string[]): Map<string, WebhookDeliveryRow> {
+function lastDeliveries(db: DbConfigCtx["db"], webhookIds: string[]): Map<string, WebhookDeliveryRow> {
   if (webhookIds.length === 0) {
     return new Map();
   }
@@ -64,7 +62,7 @@ function toWebhook(row: WebhookRow, last: WebhookDeliveryRow | undefined): Webho
 export const newSecret = () => `whsec_${randomBytes(32).toString("base64url")}`;
 
 /** Turns a refused target into a 400 the form can show */
-function assertTargetAllowed(ctx: Ctx, url: string): void {
+function assertTargetAllowed(ctx: DbConfigCtx, url: string): void {
   try {
     checkTargetOffline(url, { allowPrivate: ctx.config.webhooks.allow_private_targets });
   } catch (error) {
@@ -75,13 +73,13 @@ function assertTargetAllowed(ctx: Ctx, url: string): void {
   }
 }
 
-export function assertEnabled(ctx: Pick<AppContext, "config">): void {
+export function assertEnabled(ctx: ServiceCtx): void {
   if (!ctx.config.webhooks.enabled) {
     throw new CodedHttpException(404, "not_found", "Webhooks are turned off on this server");
   }
 }
 
-export function findWebhook(ctx: Ctx, userId: string, id: string): WebhookRow {
+export function findWebhook(ctx: DbConfigCtx, userId: string, id: string): WebhookRow {
   const row = ctx.db.select().from(webhooks).where(and(eq(webhooks.id, id), eq(webhooks.userId, userId))).get();
   if (!row) {
     throw new CodedHttpException(404, "not_found", "Webhook not found");
@@ -89,20 +87,20 @@ export function findWebhook(ctx: Ctx, userId: string, id: string): WebhookRow {
   return row;
 }
 
-export function listWebhooks(ctx: Ctx, userId: string): Webhook[] {
+export function listWebhooks(ctx: DbConfigCtx, userId: string): Webhook[] {
   const rows = ctx.db.select().from(webhooks).where(eq(webhooks.userId, userId)).orderBy(asc(webhooks.createdAt)).all();
   const last = lastDeliveries(ctx.db, rows.map((row) => row.id));
   return rows.map((row) => toWebhook(row, last.get(row.id)));
 }
 
-export function getWebhook(ctx: Ctx, userId: string, id: string): WebhookDetail {
+export function getWebhook(ctx: DbConfigCtx, userId: string, id: string): WebhookDetail {
   const row = findWebhook(ctx, userId, id);
   const deliveries = latestDeliveries(ctx.db, id, deliveriesKept);
   return { webhook: toWebhook(row, deliveries[0]), deliveries: deliveries.map(toDelivery) };
 }
 
 /** The secret is returned here and by `regenerateSecret` only */
-export function createWebhook(ctx: Ctx, userId: string, input: WebhookInput): CreatedWebhook {
+export function createWebhook(ctx: DbConfigCtx, userId: string, input: WebhookInput): CreatedWebhook {
   assertTargetAllowed(ctx, input.url);
   if (ctx.db.select({ id: webhooks.id }).from(webhooks).where(eq(webhooks.userId, userId)).all().length >= maxWebhooksPerUser) {
     throw new CodedHttpException(409, "conflict", `You can have at most ${maxWebhooksPerUser} webhooks`);
@@ -112,7 +110,7 @@ export function createWebhook(ctx: Ctx, userId: string, input: WebhookInput): Cr
   return { webhook: toWebhook(row, latestDeliveries(ctx.db, row.id, 1)[0]), secret };
 }
 
-export function updateWebhook(ctx: Ctx, userId: string, id: string, patch: WebhookPatch): Webhook {
+export function updateWebhook(ctx: DbConfigCtx, userId: string, id: string, patch: WebhookPatch): Webhook {
   findWebhook(ctx, userId, id);
   if (patch.url !== undefined) {
     assertTargetAllowed(ctx, patch.url);
@@ -132,14 +130,14 @@ export function updateWebhook(ctx: Ctx, userId: string, id: string, patch: Webho
   return toWebhook(row, latestDeliveries(ctx.db, row.id, 1)[0]);
 }
 
-export function regenerateSecret(ctx: Ctx, userId: string, id: string): CreatedWebhook {
+export function regenerateSecret(ctx: DbConfigCtx, userId: string, id: string): CreatedWebhook {
   findWebhook(ctx, userId, id);
   const secret = newSecret();
   const row = ctx.db.update(webhooks).set({ secret }).where(eq(webhooks.id, id)).returning().get();
   return { webhook: toWebhook(row, latestDeliveries(ctx.db, row.id, 1)[0]), secret };
 }
 
-export function deleteWebhook(ctx: Ctx, userId: string, id: string): void {
+export function deleteWebhook(ctx: DbConfigCtx, userId: string, id: string): void {
   findWebhook(ctx, userId, id);
   ctx.db.delete(webhooks).where(eq(webhooks.id, id)).run();
 }

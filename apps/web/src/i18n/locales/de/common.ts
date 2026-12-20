@@ -8,6 +8,7 @@ const common: Translation<typeof en> = {
   or: "oder",
   deletedUser: "Gelöschter Nutzer",
   handle: "@{{username}}",
+  loadMore: "Mehr anzeigen",
   loadMoreFailed: "Mehr konnte nicht geladen werden. Bitte versuch es noch einmal.",
   loading: "Wird geladen",
   actions: {

@@ -22,7 +22,6 @@ const community = {
       newest: "Newest",
       rating: "Top rated",
     },
-    loadMore: "Show more",
     empty: {
       none: {
         title: "Nothing to discover yet",

@@ -1,42 +1,32 @@
-import { useCallback, useState } from "react";
+import type { UserProfile } from "@risu/shared/user";
+import { useState } from "react";
 import { findUserProfile, getUserProfile } from "../../api/profile";
-import { useAsync } from "../../hooks/useAsync";
-import { appendRecipes, reachedLastPage } from "../../utils/profile/appendRecipes";
+import { usePagedList } from "../../hooks/usePagedList";
 
-/** A user's public profile by username (or old id link); the first page of recipes comes with it, `loadMore` adds the next ones. */
+/**
+ * A user's public profile by username (or old id link). The recipes are read page by page like every
+ * "show more" list: the first page comes with the profile, `loadMore` adds the next ones.
+ */
 export function useUserProfile(username: string) {
-  const load = useCallback(() => findUserProfile(username), [username]);
-  const { data, error, retry } = useAsync(load);
-  const [more, setMore] = useState<{ page: number; items: NonNullable<typeof data>["recipes"]["items"]; reachedEnd: boolean }>({ page: 1, items: [], reachedEnd: false });
-  const [isLoadingMore, setIsLoadingMore] = useState(false);
-  const [moreFailed, setMoreFailed] = useState(false);
-
-  const recipes = data ? appendRecipes(data.recipes.items, more.items) : [];
-
-  const loadMore = async () => {
-    if (!data) return;
-    setIsLoadingMore(true);
-    setMoreFailed(false);
-    try {
-      const next = await getUserProfile(data.username, more.page + 1);
-      const added = appendRecipes(recipes, next.recipes.items).length - recipes.length;
-      setMore((current) => ({ page: current.page + 1, items: appendRecipes(current.items, next.recipes.items), reachedEnd: reachedLastPage(next.recipes, added) }));
-    } catch (loadError) {
-      console.error(loadError);
-      setMoreFailed(true);
-    } finally {
-      setIsLoadingMore(false);
+  const [profile, setProfile] = useState<UserProfile | undefined>();
+  const list = usePagedList(username, async (page, signal) => {
+    if (page === 1) {
+      const found = await findUserProfile(username, signal);
+      if (!signal.aborted) setProfile(found);
+      return found.recipes;
     }
-  };
+    // The canonical username: an old id link or other letter case found the profile, but later pages ask by name
+    return (await getUserProfile(profile?.username ?? username, page, signal)).recipes;
+  });
 
   return {
-    profile: data,
-    error,
-    retry,
-    recipes,
-    hasMore: data ? !more.reachedEnd && recipes.length < data.recipes.total : false,
-    isLoadingMore,
-    moreFailed,
-    loadMore,
+    // Not the profile of an earlier try while the page loads again, or after it failed
+    profile: list.isLoading || list.isError ? undefined : profile,
+    error: list.error,
+    retry: list.retry,
+    recipes: list.items,
+    hasMore: list.hasMore,
+    isLoadingMore: list.isLoadingMore,
+    loadMore: list.loadMore,
   };
 }

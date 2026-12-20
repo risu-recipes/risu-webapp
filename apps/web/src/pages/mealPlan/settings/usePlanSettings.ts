@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { isApiRequestError } from "../../../api/client";
 import { saveFillDays, saveShowPastDays, saveSlots } from "../../../api/mealPlan";
 import { useToastAction } from "../../../hooks/useToastAction";
-import { accountErrorMessage } from "../../../utils/auth/accountErrorMessage";
+import { apiErrorMessage } from "../../../utils/apiErrorMessage";
 
 const isPlanChanged = (error: unknown) => isApiRequestError(error) && error.code === "plan_changed";
 
@@ -14,7 +14,7 @@ const isPlanChanged = (error: unknown) => isApiRequestError(error) && error.code
 export function usePlanSettings(reload: () => void, version?: number) {
   const { t } = useTranslation("mealPlan");
   const { isPending, run } = useToastAction((error, fallback) => {
-    if (!isPlanChanged(error)) return accountErrorMessage(error, fallback);
+    if (!isPlanChanged(error)) return apiErrorMessage(error, fallback);
     reload();
     return t("settings.toast.planChanged");
   });

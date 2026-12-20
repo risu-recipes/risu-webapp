@@ -100,6 +100,9 @@ export const recipePageSchema = pageOf("RecipePage", recipeSummarySchema);
 /** `GET /api/v1/recipes`: with `scope=all`, saved recipes that are gone or private come as stubs after the recipes */
 export const libraryPageSchema = pageOf("LibraryPage", z.union([recipeSummarySchema, recipeStubSchema]));
 
+/** `GET /api/v1/library` */
+export const wholeLibrarySchema = named("Library", z.object({ recipes: z.array(recipeSummarySchema), stubs: z.array(recipeStubSchema) }));
+
 export const userProfileSchema = named(
   "UserProfile",
   z.object({

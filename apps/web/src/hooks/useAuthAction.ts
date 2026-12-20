@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { isApiRequestError } from "../api/client";
-import { authErrorMessage, isBannedError } from "../pages/login/authErrorMessage";
+import { isBannedError } from "../pages/login/authErrors";
+import { apiErrorMessage } from "../utils/apiErrorMessage";
 
 interface Options {
   /** Stay pending after a success; the page leaves (or the auth state changes) by itself */
@@ -34,7 +35,7 @@ export function useAuthAction({ keepPending = true }: Options = {}) {
       setIsBanned(isBannedError(caught));
       setFailure(caught);
       // A server error with a message of its own (a rate limit, a lock) beats the fallback
-      setError(fallback === undefined ? authErrorMessage(caught, t("errors.signInFailed")) : isApiRequestError(caught) ? authErrorMessage(caught, fallback) : fallback);
+      setError(fallback === undefined ? apiErrorMessage(caught, t("errors.signInFailed")) : isApiRequestError(caught) ? apiErrorMessage(caught, fallback) : fallback);
       setIsPending(false);
       return false;
     }
