@@ -25,7 +25,7 @@ export const MemberRow: FC<MemberRowProps> = ({ member, isSelf, onManage }) => {
         <span className="hint">{t("joined", { date: formatDate(member.joinedAt) })}</span>
       </span>
       {member.role === "manager" && (
-        <Chip size="sm" variant="soft">
+        <Chip size="sm">
           {t("manager")}
         </Chip>
       )}

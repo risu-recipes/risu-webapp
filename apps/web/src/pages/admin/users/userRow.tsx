@@ -26,8 +26,8 @@ export const UserRow: FC<UserRowProps> = ({ user, isSelf, onOpen }) => {
           <Chip size="sm" color={user.role === "admin" ? "accent" : "default"} variant="soft">
             {user.role === "admin" ? t("users.roleAdmin") : t("users.roleUser")}
           </Chip>
-          {user.twoFactorEnabled && <Chip size="sm" variant="soft">{t("users.twoFactorBadge")}</Chip>}
-          {isSelf && <Chip size="sm" variant="soft">{t("users.youBadge")}</Chip>}
+          {user.twoFactorEnabled && <Chip size="sm">{t("users.twoFactorBadge")}</Chip>}
+          {isSelf && <Chip size="sm">{t("users.youBadge")}</Chip>}
         </span>
         <span className="hint truncate">{t("common:handle", { username: user.username })} · {user.email}</span>
         <span className="hint">{t("users.recipes", { count: user.recipeCount })}</span>

@@ -31,7 +31,7 @@ export const RuleCard: FC<RuleCardProps> = ({ rule, slots, context }) => {
         {chips.length > 0 && (
           <div className="flex flex-wrap gap-1.5">
             {chips.map((chip) => (
-              <Chip key={chip.id} size="sm" variant="soft">
+              <Chip key={chip.id} size="sm">
                 {chip.text}
               </Chip>
             ))}

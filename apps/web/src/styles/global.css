@@ -30,6 +30,8 @@
     --surface: #ffffff;
     --surface-secondary: #f2ebe1;
     --surface-tertiary: #e6ddd0;
+    /* Fill of neutral chips: a soft step above the white card */
+    --chip-neutral: var(--surface-secondary);
     --overlay: #ffffff;
 
     --default: #ebe2d5;
@@ -75,6 +77,8 @@
     --surface: #211e1a;
     --surface-secondary: #1a1815;
     --surface-tertiary: #36312b;
+    /* Fill of neutral chips: here the secondary surface is darker than the card, so one step up */
+    --chip-neutral: var(--surface-tertiary);
     --overlay: #24211d;
 
     --default: #2d2925;
@@ -209,6 +213,12 @@
 
   .chip {
     @apply rounded-control;
+  }
+
+  /* Neutral chips stand out from the card or page they are on: HeroUI fills them with --default (half of it for soft),
+     which in the dark theme is barely lighter than our surface. Coloured soft chips keep their tint. */
+  .chip--default:is(.chip--secondary, .chip--soft) {
+    --chip-bg: var(--chip-neutral);
   }
 
   /* The tab track sits one step above the page, so the active tab stands out. */

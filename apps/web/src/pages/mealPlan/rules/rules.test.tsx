@@ -39,6 +39,14 @@ describe("meal plan rules", () => {
     expect(within(card).getByText("23 recipes match")).toBeTruthy();
   });
 
+  it("shows the filters as neutral chips, not the faint soft ones", () => {
+    renderPage();
+    const card = screen.getByRole("link", { name: "Edit rule Weeknight dinners" });
+    const chip = within(card).getByText("max 30 min").closest(".chip");
+    expect(chip?.classList.contains("chip--secondary")).toBe(true);
+    expect(chip?.classList.contains("chip--soft")).toBe(false);
+  });
+
   it("says what is wrong with a broken rule", () => {
     renderPage();
     const card = screen.getByRole("link", { name: "Edit rule Soup Sunday" });

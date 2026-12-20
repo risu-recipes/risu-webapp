@@ -22,7 +22,7 @@ export const ReportRow: FC<ReportRowProps> = ({ group, onOpen }) => {
         <span className="flex items-center gap-2">
           <span className="row-title truncate">{title}</span>
           {!group.available && (
-            <Chip size="sm" variant="soft">
+            <Chip size="sm">
               {t("reports.unavailable")}
             </Chip>
           )}

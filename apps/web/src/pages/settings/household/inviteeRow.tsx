@@ -25,7 +25,7 @@ export const InviteeRow: FC<InviteeRowProps> = ({ invitee, isPending, onInvite }
           {t("invite.submit")}
         </Button>
       ) : (
-        <Chip size="sm" variant="soft">
+        <Chip size="sm">
           {invitee.status === "member" ? t("invite.alreadyMember") : t("invite.alreadyInvited")}
         </Chip>
       )}
