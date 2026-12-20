@@ -74,5 +74,7 @@ describe("data", () => {
   it("links to the recipe editor's import", async () => {
     renderData();
     expect(screen.getByRole("option", { name: /Import a recipe/ }).getAttribute("href")).toBe("/add-recipe?import");
+    // The import takes website links as well as JSON
+    expect(screen.getByRole("option", { name: /Import a recipe/ }).textContent).toContain("From a website link, or as JSON from an AI chat");
   });
 });

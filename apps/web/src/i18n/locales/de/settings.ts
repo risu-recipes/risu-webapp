@@ -242,7 +242,7 @@ const settings: Translation<typeof en> = {
     exportFailed: "Deine Daten konnten nicht exportiert werden",
     importSection: "Importieren",
     importRecipe: "Rezept importieren",
-    importRecipeDescription: "Füge ein Rezept als JSON ein, zum Beispiel von einer KI",
+    importRecipeDescription: "Über den Link einer Website oder als JSON aus einem KI-Chat",
     copyInstructions: "KI-Anleitung kopieren",
     copyInstructionsDescription: "Auch im Rezept-Editor unter Importieren",
     copied: "KI-Anleitung kopiert",

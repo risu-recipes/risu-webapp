@@ -240,7 +240,7 @@ const settings = {
     exportFailed: "Could not export your data",
     importSection: "Import",
     importRecipe: "Import a recipe",
-    importRecipeDescription: "Paste a recipe as JSON, for example from an AI",
+    importRecipeDescription: "From a website link, or as JSON from an AI chat",
     copyInstructions: "Copy AI instructions",
     copyInstructionsDescription: "Also in the recipe editor under Import",
     copied: "AI instructions copied",
