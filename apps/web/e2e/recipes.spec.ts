@@ -22,6 +22,15 @@ test("find, open, cook, share and delete a recipe", async ({ page }, testInfo) =
 
   await signInThroughUi(page, admin.email, admin.password);
 
+  await test.step("the search is as tall as the discover button and the chip row has no scroll bar", async () => {
+    const search = page.locator(".search-field__group").first();
+    const discover = page.getByRole("link", { name: "Open Discover" });
+    expect((await search.boundingBox())!.height).toBe((await discover.boundingBox())!.height);
+    const chipRow = page.locator(".scroll-row").first();
+    await expect(chipRow).toBeVisible();
+    expect(await chipRow.evaluate((row) => getComputedStyle(row).scrollbarWidth)).toBe("none");
+  });
+
   await test.step("search narrows the list", async () => {
     await page.getByRole("searchbox", { name: "Search recipes" }).fill("e2e");
     await expect(page).toHaveURL(/q=e2e/);

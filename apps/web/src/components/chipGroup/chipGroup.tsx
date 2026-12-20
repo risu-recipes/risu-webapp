@@ -120,7 +120,7 @@ export function ChipGroup(props: ChipGroupProps) {
 
   const body = layout === "scroll"
     ? (
-        <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1">
+        <div className="scroll-row -mx-5 flex gap-2 px-5 pb-1">
           {leading}
           {group}
         </div>

@@ -215,6 +215,23 @@
     @apply rounded-control;
   }
 
+  /* HeroUI draws search fields 36px tall everywhere but buttons 40px on phones (36px from md): follow the buttons, so
+     a search lines up with the button beside it. */
+  .search-field__group {
+    @apply h-10 md:h-9;
+  }
+
+  /* A row that scrolls sideways, like the chip filters. No scroll bar: Chrome shows its bar until the row is first
+     scrolled, and the chip cut off at the edge already shows there is more. */
+  .scroll-row {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .scroll-row::-webkit-scrollbar {
+    display: none;
+  }
+
   /* Neutral chips stand out from the card or page they are on: HeroUI fills them with --default (half of it for soft),
      which in the dark theme is barely lighter than our surface. Coloured soft chips keep their tint. */
   .chip--default:is(.chip--secondary, .chip--soft) {

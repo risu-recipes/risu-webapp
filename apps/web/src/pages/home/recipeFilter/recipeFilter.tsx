@@ -77,7 +77,7 @@ export const RecipeFilter: FC<RecipeFilterProps> = ({
       </div>
       {(!isEmpty || isSignedIn) && (isEmpty || isLoading
         ? (
-            <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1">
+            <div className="scroll-row -mx-5 flex gap-2 px-5 pb-1">
               {isSignedIn && <CollectionsChip isSelected={false} />}
               {isEmpty ? null : <ChipsLoading />}
             </div>
