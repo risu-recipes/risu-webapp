@@ -79,6 +79,7 @@ describe("settings", () => {
       ["Shared links", "/settings/shared-links"],
       ["Export & import", "/settings/data"],
       ["Account", "/settings/account"],
+      ["Cooking history", "/settings/cooking-history"],
     ]) {
       const row = screen.getByRole("option", { name });
       // A link, so it shows its address and opens in a new tab like one

@@ -1,9 +1,9 @@
 import { recipeLabelsSchema } from "@risu/shared/label";
-import { cookedInputSchema, discoverQuerySchema, ratingInputSchema, recipeBaseSchema, recipeInputSchema, recipeListQuerySchema } from "@risu/shared/recipe";
+import { cookedInputSchema, cookingHistoryQuerySchema, discoverQuerySchema, ratingInputSchema, recipeBaseSchema, recipeInputSchema, recipeListQuerySchema } from "@risu/shared/recipe";
 import { createShareLinkSchema } from "@risu/shared/share";
 import { z } from "zod";
 import { tagged } from "../routeDoc";
-import { anyObject, cookedEventSchema, itemsOf, libraryPageSchema, named, recipePageSchema, recipeSchema, savedRecipeSchema, wholeLibrarySchema } from "../schemas";
+import { anyObject, cookedEventSchema, cookingHistorySchema, itemsOf, libraryPageSchema, named, recipePageSchema, recipeSchema, savedRecipeSchema, wholeLibrarySchema } from "../schemas";
 
 const recipes = tagged("Recipes");
 const library = tagged("Discover and library");
@@ -29,6 +29,12 @@ export const recipeRoutes = [
     response: recipeSchema,
   }),
   recipes.delete("/api/v1/recipes/:id", "Delete a recipe", "session"),
+  recipes.get("/api/v1/cooked", "List what was cooked in a time range", "session", {
+    description:
+      "Cooking history for a month view: `from` is included, `to` is not (ISO times with offset, at most 62 days apart). `scope=me` (default) is your own entries, `scope=household` those of your current household members as well. Entries of recipes you cannot read are left out.",
+    query: cookingHistoryQuerySchema,
+    response: cookingHistorySchema,
+  }),
   recipes.get("/api/v1/recipes/:id/cooked", "List the times a recipe was cooked", "session", { response: cooked }),
   recipes.post("/api/v1/recipes/:id/cooked", "Log that a recipe was cooked", "session", { body: cookedInputSchema, bodyOptional: true, response: cookedEventSchema, status: 201 }),
   recipes.delete("/api/v1/recipes/:id/cooked/:eventId", "Delete one of your cooked entries", "session"),

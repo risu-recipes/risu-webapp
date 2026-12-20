@@ -53,10 +53,13 @@ export const StepRow: FC<StepRowProps> = ({
 
   return (
     <div className="flex items-start gap-1">
-      {handle}
+      {/* The number sits above the grip, so the text gets the rest of the width */}
+      <div className="flex flex-col items-center gap-1 pt-2.5">
+        <StepNumber step={number} />
+        {handle}
+      </div>
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <div className="flex items-start gap-1">
-          <StepNumber step={number} className="mt-2.5" />
           <TextField
             isRequired
             aria-label={t("steps.stepNumber", { number })}
@@ -73,7 +76,7 @@ export const StepRow: FC<StepRowProps> = ({
             onRemove={onRemove}
           />
         </div>
-        <div className="ms-8">
+        <div>
           <StepPicture
             src={pictures.srcFor(step.id)}
             stepNumber={number}

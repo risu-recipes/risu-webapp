@@ -1,8 +1,8 @@
 import type { FC } from "react";
 import type { RecipeDraft } from "../../../models/recipe";
 import type { SavedPictures } from "./useRecipeEditor";
-import { Button, Card, Form, Label, TextArea, TextField, useOverlayState } from "@heroui/react";
-import { Braces, Eye, History, X } from "lucide-react";
+import { Button, Card, Form, Label, TextArea, TextField } from "@heroui/react";
+import { ArrowLeft, Braces, Eye, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { ActionFooter } from "../../../components/actionFooter/actionFooter";
 import { Content } from "../../../components/layouts/content";
@@ -40,7 +40,6 @@ interface RecipeEditorProps {
 
 export const RecipeEditor: FC<RecipeEditorProps> = ({ recipeId, initialRecipe, saved = noPictures, baseUpdatedAt, startInJson }) => {
   const { t } = useTranslation("editor");
-  const restoreState = useOverlayState();
   const editor = useRecipeEditor({ recipeId, initialRecipe, saved, baseUpdatedAt, startInJson });
   const { recipe, update, photo, json, problems } = editor;
   const isJsonView = json !== null;
@@ -48,26 +47,25 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({ recipeId, initialRecipe, s
 
   // With unsaved changes the leave guard holds this and asks first, as for any other way out
   const close = useBack(recipeId ? `/recipe/${recipeId}` : "/");
+  // Opened from the form, the JSON view goes back to it; opened as the import page, it leaves like the close button
+  const leaveJson = editor.isJsonEntry || !startInJson ? editor.hideJson : close;
 
   return (
     <>
       <PageHeader
-        title={recipeId ? t("page.editTitle") : t("page.newTitle")}
-        backIcon={<X />}
-        backLabel={t("page.close")}
-        onBack={close}
+        title={isJsonView ? t("page.importTitle") : recipeId ? t("page.editTitle") : t("page.newTitle")}
+        backIcon={isJsonView ? <ArrowLeft /> : <X />}
+        backLabel={isJsonView ? t("page.backToForm") : t("page.close")}
+        onBack={isJsonView ? leaveJson : close}
         end={(
           <>
-            <Button
-              isIconOnly
-              variant="ghost"
-              aria-label={t("page.restore")}
+            <RestoreRecipe
+              setRecipe={editor.setRecipe}
+              recipe={recipe}
+              recipeId={recipeId}
+              hasUnsavedChanges={editor.hasUnsavedChanges}
               isDisabled={isJsonView}
-              onPress={restoreState.open}
-            >
-              <History />
-            </Button>
-            {/* The JSON view goes back to the form through "Preview recipe" in the footer */}
+            />
             {!isJsonView && (
               <Button size="sm" variant="ghost" onPress={editor.showJson}>
                 <Braces />
@@ -76,14 +74,6 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({ recipeId, initialRecipe, s
             )}
           </>
         )}
-      />
-      <RestoreRecipe
-        setRecipe={editor.setRecipe}
-        recipe={recipe}
-        recipeId={recipeId}
-        hasUnsavedChanges={editor.hasUnsavedChanges}
-        isOpen={restoreState.isOpen}
-        onOpenChange={restoreState.setOpen}
       />
       <ConflictDialog
         isOpen={editor.conflict.isOpen}
@@ -136,10 +126,15 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({ recipeId, initialRecipe, s
         {isJsonView
           ? (
               // Another key from the save button: the click that applies the JSON must not land on a submit button
-              <Button key="preview" variant="primary" fullWidth onPress={editor.previewJson}>
-                <Eye />
-                {t("page.previewRecipe")}
-              </Button>
+              <>
+                <Button key="cancel" variant="tertiary" onPress={leaveJson}>
+                  {t("page.cancelImport")}
+                </Button>
+                <Button key="preview" variant="primary" fullWidth onPress={editor.previewJson}>
+                  <Eye />
+                  {t("page.previewRecipe")}
+                </Button>
+              </>
             )
           : (
               <Button key="save" type="submit" form={FORM_ID} variant="primary" fullWidth isPending={editor.isSaving} isDisabled={editor.isCompressing}>

@@ -22,15 +22,44 @@ test("save, rate, copy and report recipes of others, ask for one that went priva
   const ramenId = await createRecipe(api, { title: "Ramen saved e2e", visibility: "public" });
   const stewId = await createRecipe(api, { title: "Stew rated e2e", visibility: "public" });
   const soupId = await createRecipe(api, { title: "Soup reported e2e", visibility: "public" });
+  const miso = await createRecipe(api, { title: "Miso discover e2e", visibility: "public" });
 
   await signInThroughUi(page, bea.email, bea.password);
+
+  await test.step("the bookmark on a Discover card opens the Save to sheet, and saving there fills it", async () => {
+    await page.goto("/discover");
+    const bookmark = page.getByRole("button", { name: "Save Miso discover e2e to" });
+    await expect(bookmark.locator("svg")).not.toHaveClass(/fill-current/);
+    await bookmark.click();
+    const sheet = page.getByRole("dialog", { name: "Save to" });
+    await sheet.getByText("Save recipe", { exact: true }).click();
+    await expect(sheet.getByRole("checkbox", { name: /Save recipe/ })).toBeChecked();
+    await sheet.getByRole("button", { name: "Done" }).click();
+    await expect(sheet).toBeHidden();
+    await expect(bookmark.locator("svg")).toHaveClass(/fill-current/);
+    await page.goto("/");
+    await expect(page.getByRole("link", { name: /Miso discover e2e/ })).toBeVisible();
+  });
 
   await test.step("saving a recipe of someone else lists it under Saved", async () => {
     await page.goto(`/recipe/${ramenId}`);
     await expect(page.getByRole("heading", { name: "Ramen saved e2e" })).toBeVisible();
     await expect(page.getByText(`by ${admin.name}`)).toBeVisible();
-    await page.getByRole("button", { name: "Save recipe" }).click();
-    await expect(page.getByRole("button", { name: "Remove from saved" })).toBeVisible();
+    const bookmark = page.getByRole("button", { name: "Save to", exact: true });
+    await bookmark.click();
+    const sheet = page.getByRole("dialog", { name: "Save to" });
+    const saveRow = sheet.getByRole("checkbox", { name: /Save recipe/ });
+    await expect(saveRow).not.toBeChecked();
+    await sheet.getByText("Save recipe", { exact: true }).click();
+    await expect(saveRow).toBeChecked();
+    await sheet.getByRole("button", { name: "New collection" }).click();
+    await sheet.getByLabel("Name of the new collection").fill("Ramen nights e2e");
+    await sheet.getByRole("button", { name: "Create and add" }).click();
+    await expect(sheet.getByRole("checkbox", { name: /Ramen nights e2e/ })).toBeChecked();
+    await sheet.getByRole("button", { name: "Done", exact: true }).click();
+    await expect(sheet).toBeHidden();
+    // The header shows the bookmark filled while the recipe is saved
+    await expect(bookmark.locator("svg")).toHaveAttribute("fill", "currentColor");
 
     await page.goto("/");
     await page.getByRole("radio", { name: "Saved" }).click();
@@ -103,8 +132,11 @@ test("save, rate, copy and report recipes of others, ask for one that went priva
 
   await test.step("a saved recipe its owner deleted says so and cannot be asked back", async () => {
     await page.goto(`/recipe/${stewId}`);
-    await page.getByRole("button", { name: "Save recipe" }).click();
-    await expect(page.getByRole("button", { name: "Remove from saved" })).toBeVisible();
+    await page.getByRole("button", { name: "Save to", exact: true }).click();
+    const sheet = page.getByRole("dialog", { name: "Save to" });
+    await sheet.getByText("Save recipe", { exact: true }).click();
+    await expect(sheet.getByRole("checkbox", { name: /Save recipe/ })).toBeChecked();
+    await sheet.getByRole("button", { name: "Done", exact: true }).click();
     expect((await api.delete(`/api/v1/recipes/${stewId}`)).ok(), "delete the recipe").toBe(true);
 
     await page.goto("/?source=saved");
@@ -114,5 +146,6 @@ test("save, rate, copy and report recipes of others, ask for one that went priva
     await expect(page.getByRole("button", { name: "Remove from saved" })).toBeVisible();
   });
 
+  await api.delete(`/api/v1/recipes/${miso}`);
   await api.dispose();
 });

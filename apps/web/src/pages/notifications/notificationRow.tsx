@@ -47,13 +47,13 @@ export const NotificationRow: FC<NotificationRowProps> = ({ notification, action
   return (
     <li className={`list-row items-start px-4 py-3.5 ${isUnread ? "" : "text-muted"}`}>
       {isUnread ? (
-        <Button isIconOnly size="sm" variant="ghost" aria-label={t("markRead")} isDisabled={actions.isPending} onPress={() => void actions.markRead(notification.id)}>
-          <span className="bg-accent size-2.5 rounded-full" />
+        <Button isIconOnly variant="ghost" className="relative shrink-0 overflow-visible" aria-label={t("markReadUnread")} isDisabled={actions.isPending} onPress={() => void actions.markRead(notification.id)}>
+          <NotificationAvatar name={view.personName} />
+          <span aria-hidden className="bg-accent ring-surface absolute -top-0.5 -right-0.5 size-3 rounded-full ring-2" />
         </Button>
       ) : (
-        <span className="w-8 shrink-0" aria-hidden />
+        <NotificationAvatar name={view.personName} />
       )}
-      <NotificationAvatar name={view.personName} />
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <p>
           <Trans

@@ -104,6 +104,18 @@ describe("cooked history", () => {
     expect((await mcp.toolData(secret, "list_cooked", { id: recipe.id })).items).toEqual([]);
   });
 
+  it("lists a time range of the cooking history", async () => {
+    const { secret } = await mcp.setup();
+    const recipe = await create(secret);
+    await mcp.toolData(secret, "mark_cooked", { id: recipe.id, cookedAt: "2026-12-01T18:00:00+01:00" });
+    const range = { from: "2026-12-01T00:00:00+01:00", to: "2027-01-01T00:00:00+01:00" };
+    const history = await mcp.toolData<{ items: { recipe: { id: string } }[]; totals: unknown }>(secret, "list_cooking_history", range);
+    expect(history.items.map((item) => item.recipe.id)).toEqual([recipe.id]);
+    expect(history.totals).toEqual({ meals: 1, recipes: 1 });
+    expect((await mcp.toolData<{ items: unknown[] }>(secret, "list_cooking_history", { from: "2026-11-01T00:00:00+01:00", to: "2026-12-01T00:00:00+01:00" })).items).toEqual([]);
+    expect(await mcp.toolError(secret, "list_cooking_history", { from: range.to, to: range.from })).toContain("from must be before to");
+  });
+
   it("refuses the history of a recipe you cannot read and entries of others", async () => {
     const { secret, other } = await twoUsers();
     const hidden = await create(other);

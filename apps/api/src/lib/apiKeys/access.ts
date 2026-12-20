@@ -47,6 +47,7 @@ const rules: Rule[] = [
   { prefix: "/api/v1/recipes", pattern: /^\/api\/v1\/recipes\/[^/]+\/share-links(\/.*)?$/, requirement: "share_links" },
   { prefix: "/api/v1/recipes", requirement: "recipes" },
   { prefix: "/api/v1/saved", requirement: "recipes" },
+  { prefix: "/api/v1/cooked", requirement: "recipes", readOnly: true },
   { prefix: "/api/v1/library", requirement: "recipes", readOnly: true },
   { prefix: "/api/v1/collections", requirement: "recipes" },
   { prefix: "/api/v1/discover", requirement: "recipes", readOnly: true },

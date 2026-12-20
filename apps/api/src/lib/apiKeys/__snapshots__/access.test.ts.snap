@@ -45,6 +45,7 @@ GET /api/v1/categories -> recipes:read
 GET /api/v1/collections -> recipes:read
 GET /api/v1/collections/:id -> recipes:read
 GET /api/v1/collections/public -> recipes:read
+GET /api/v1/cooked -> recipes:read
 GET /api/v1/discover -> recipes:read
 GET /api/v1/health -> open
 GET /api/v1/household -> household:read

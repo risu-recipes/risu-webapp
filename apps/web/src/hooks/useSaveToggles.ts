@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { saveCollection, unsaveCollection } from "../api/collections";
-import { saveRecipe, unsaveRecipe } from "../api/saved";
 import { useToastAction } from "./useToastAction";
 
 /**
@@ -22,9 +21,7 @@ export function useSaveToggles() {
 
   return {
     isPending,
-    isRecipeSaved: (id: string, loaded: boolean | undefined) => chosen[`recipe:${id}`] ?? loaded ?? false,
     isCollectionSaved: (id: string, loaded: boolean) => chosen[`collection:${id}`] ?? loaded,
-    toggleRecipe: (id: string, isSaved: boolean) => toggle(`recipe:${id}`, isSaved, () => saveRecipe(id), () => unsaveRecipe(id)),
     toggleCollection: (id: string, isSaved: boolean) => toggle(`collection:${id}`, isSaved, () => saveCollection(id), () => unsaveCollection(id)),
   };
 }

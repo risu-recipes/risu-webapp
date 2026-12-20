@@ -77,6 +77,17 @@ export function getBackupedRecipes(userId: string, recipeId: string | null): Bac
   return listBackups(readBackups(userId), recipeId);
 }
 
+/** The stored backups that fit the editor (the same saved recipe, or new ones), with their drafts. */
+export function getBackupDrafts(userId: string, recipeId: string | null): BackupRecipe[] {
+  return readBackups(userId).filter((b) => b.recipeId === recipeId);
+}
+
+/** The backups that would change the recipe being edited; one that merges into the same recipe is not worth offering. */
+export function changingBackups(backups: BackupRecipe[], current: RecipeDraft): BackupRecipe[] {
+  const now = JSON.stringify(current);
+  return backups.filter((b) => JSON.stringify(mergeBackup(current, b.recipe)) !== now);
+}
+
 export function recoverRecipe(userId: string, id: string): RecipeDraft | undefined {
   return readBackups(userId).find((b) => b.id === id)?.recipe;
 }

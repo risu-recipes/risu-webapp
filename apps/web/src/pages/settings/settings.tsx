@@ -1,6 +1,6 @@
 import type { FC } from "react";
 import { Card, ListBox } from "@heroui/react";
-import { ArrowDownUp, BellRing, House, KeyRound, Link2, LogOut, Plug, Server, Shield, ShieldCheck, UserRound } from "lucide-react";
+import { ArrowDownUp, BellRing, CalendarCheck, House, KeyRound, Link2, LogOut, Plug, Server, Shield, ShieldCheck, UserRound } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Content } from "../../components/layouts/content";
 import { SettingsRow } from "../../components/settingsRow/settingsRow";
@@ -35,6 +35,7 @@ export const Settings: FC = () => {
             <SettingsRow id="household" icon={<House />} title={t("index.household")} href="/settings/household" />
             <SettingsRow id="security" icon={<Shield />} title={t("index.security")} href="/settings/security" />
             <SettingsRow id="email-notifications" icon={<BellRing />} title={t("index.emailNotifications")} href="/settings/notifications" />
+            <SettingsRow id="cooking-history" icon={<CalendarCheck />} title={t("index.cookingHistory")} href="/settings/cooking-history" />
           </ListBox>
         </Card>
       </section>

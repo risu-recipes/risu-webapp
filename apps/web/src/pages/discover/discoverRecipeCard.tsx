@@ -1,6 +1,7 @@
 import type { RecipeSummary } from "@risu/shared/recipe";
 import type { FC } from "react";
 import type { RecipeCategory } from "../../models/recipe";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { RecipeTile } from "../../components/recipeTile/recipeTile";
 import { SaveToggle } from "../../components/saveToggle/saveToggle";
@@ -8,18 +9,20 @@ import { VisibilityBadge } from "../../components/visibilityBadge/visibilityBadg
 import { communityRating } from "../../utils/discover/communityRating";
 import { ownerName } from "../../utils/ownerName";
 import { formatDuration } from "../../utils/recipeUtils/recipeLabels";
+import { AddToCollectionSheet } from "../collections/addToCollection/addToCollectionSheet";
 
 interface DiscoverRecipeCardProps {
   recipe: RecipeSummary;
   categories: RecipeCategory[];
   isSaved: boolean;
-  /** Without it there is no save button (visitors, own recipes) */
-  onToggleSave?: () => void;
+  /** Given when the viewer can save the recipe (not for visitors, own or household recipes): the bookmark opens the "Save to" sheet and this hears each change of the saved state */
+  onSavedChange?: (saved: boolean) => void;
 }
 
-/** A public (or household) recipe: photo, time, owner, a house for household ones and the community rating, with a save button. */
-export const DiscoverRecipeCard: FC<DiscoverRecipeCardProps> = ({ recipe, categories, isSaved, onToggleSave }) => {
+/** A public (or household) recipe: photo, time, owner, a house for household ones and the community rating, with a bookmark that opens the "Save to" sheet. */
+export const DiscoverRecipeCard: FC<DiscoverRecipeCardProps> = ({ recipe, categories, isSaved, onSavedChange }) => {
   const { t } = useTranslation("community");
+  const [isSheetOpen, setIsSheetOpen] = useState(false);
   const rating = communityRating(recipe.community);
   const meta = [
     { key: "owner", node: <span className="truncate">{t("card.by", { name: ownerName(recipe.owner.id, recipe.owner.displayName) })}</span> },
@@ -35,12 +38,15 @@ export const DiscoverRecipeCard: FC<DiscoverRecipeCardProps> = ({ recipe, catego
     },
   ].filter((part) => !!part);
   return (
-    <RecipeTile
-      recipe={recipe}
-      categories={categories}
-      time={recipe.totalTime > 0 ? formatDuration(recipe.totalTime) : undefined}
-      meta={meta}
-      action={onToggleSave && <SaveToggle isSaved={isSaved} label={t(isSaved ? "card.unsave" : "card.save", { title: recipe.title })} onToggle={onToggleSave} />}
-    />
+    <>
+      <RecipeTile
+        recipe={recipe}
+        categories={categories}
+        time={recipe.totalTime > 0 ? formatDuration(recipe.totalTime) : undefined}
+        meta={meta}
+        action={onSavedChange && <SaveToggle opensSheet isSaved={isSaved} label={t("card.saveTo", { title: recipe.title })} onToggle={() => setIsSheetOpen(true)} />}
+      />
+      {onSavedChange && <AddToCollectionSheet recipeId={recipe.id} save={{ saved: isSaved, onChanged: onSavedChange }} isOpen={isSheetOpen} onOpenChange={setIsSheetOpen} />}
+    </>
   );
 };

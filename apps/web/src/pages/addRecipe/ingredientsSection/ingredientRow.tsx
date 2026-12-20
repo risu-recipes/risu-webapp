@@ -7,7 +7,7 @@ import { NUMBER_FIELD_FORMAT } from "../../../utils/numberUtils";
 import { ingredientScales } from "../../../utils/recipeUtils/ingredientAmount";
 import { RowMenu } from "../rowMenu/rowMenu";
 import { numberOrZero } from "../utils/editorInput";
-import { UNIT_LIST_ID } from "./unitSuggestions";
+import { UnitInput } from "./unitInput";
 
 interface IngredientRowProps {
   ingredient: Ingredient;
@@ -57,14 +57,14 @@ export const IngredientRow: FC<IngredientRowProps> = ({
               <DecimalInput onKeyDown={onEnter} />
             </NumberField.Group>
           </NumberField>
-          <TextField
-            aria-label={t("ingredients.unit")}
+          <UnitInput
+            label={t("ingredients.unit")}
             className="ingredient-row__unit"
             value={ingredient.unit}
             onChange={(unit) => onChange({ ...ingredient, unit })}
-          >
-            <Input list={UNIT_LIST_ID} placeholder={t("ingredients.unitPlaceholder")} onKeyDown={onEnter} />
-          </TextField>
+            placeholder={t("ingredients.unitPlaceholder")}
+            onKeyDown={onEnter}
+          />
           <TextField
             isRequired
             aria-label={t("ingredients.ingredient")}

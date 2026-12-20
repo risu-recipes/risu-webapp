@@ -63,11 +63,20 @@ describe("notifications page", () => {
     expect(list.textContent).toContain("Anna signed up with your invite");
   });
 
-  it("marks one notification read from its dot", async () => {
+  it("marks one notification read from the dot on its avatar", async () => {
     renderPage();
     await screen.findByRole("list", { name: "Notifications" });
-    fireEvent.click(screen.getAllByRole("button", { name: "Mark as read" })[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: "Unread. Mark as read" })[0]);
     await waitFor(() => expect(mocks.markNotificationRead).toHaveBeenCalledWith("n1"));
+  });
+
+  it("marks only unread ones with a dot on the avatar and gives read rows no spacer", async () => {
+    renderPage();
+    const list = await screen.findByRole("list", { name: "Notifications" });
+    expect(within(list).getAllByRole("button", { name: "Unread. Mark as read" })).toHaveLength(2);
+    const read = within(list).getAllByRole("listitem").filter((row) => !within(row).queryByRole("button", { name: "Unread. Mark as read" }));
+    expect(read).toHaveLength(1);
+    expect(read[0].querySelector("[aria-hidden].w-8")).toBeNull();
   });
 
   it("marks everything read", async () => {

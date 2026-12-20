@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { getDefaultRecipe } from "../../models/recipe";
 import {
   backupRecipe,
+  changingBackups,
   clearRecipeBackups,
   formatBackupLabel,
   getBackupedRecipes,
@@ -171,5 +172,21 @@ describe("backups in localStorage", () => {
     localStorage.setItem("RecentRecipe:u1", "garbage");
     backupRecipe("u1", null, titled("Soup"));
     expect(getBackupedRecipes("u1", null).map((b) => b.title)).toEqual(["Soup"]);
+  });
+});
+
+describe("changingBackups", () => {
+  const backup = (recipe: RecipeDraft, id = "b"): BackupRecipe => ({ id, recipeId: null, recipe, timestamp: 1 });
+
+  it("leaves out a backup that merges into the same recipe", () => {
+    const same = backup({ ...current, language: "en", visibility: "private" }, "same");
+    const other = backup({ ...current, note: "Salt" }, "other");
+    expect(changingBackups([same, other], current).map((b) => b.id)).toEqual(["other"]);
+  });
+
+  it("follows the current recipe", () => {
+    const b = backup({ ...current, note: "Salt" });
+    expect(changingBackups([b], current)).toHaveLength(1);
+    expect(changingBackups([b], { ...current, note: "Salt" })).toHaveLength(0);
   });
 });

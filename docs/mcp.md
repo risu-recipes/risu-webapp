@@ -162,7 +162,7 @@ Tools that delete or overwrite carry the `destructiveHint` annotation, so a clie
 | `create_recipe`, `update_recipe`, `delete_recipe`, `copy_recipe` | Create, change, delete or copy a recipe. `update_recipe` takes only the fields to change (`changes`) and keeps the rest; a list that is sent (ingredients, steps, sources, categories) replaces the old list as a whole. Send the recipe's `updatedAt` as `baseUpdatedAt` so a newer version is not overwritten |
 | `list_categories`, `list_labels` | The ids for the filters and for `categoryIds` |
 | `set_recipe_labels` | Your labels on a recipe |
-| `mark_cooked`, `list_cooked`, `delete_cooked_entry` | The cooking log |
+| `mark_cooked`, `list_cooked`, `list_cooking_history`, `delete_cooked_entry` | The cooking log; `list_cooking_history` lists a time range (up to 62 days) for you or your household |
 | `list_saved_recipes`, `save_recipe`, `unsave_recipe`, `request_public_recipe` | Saved recipes of other people |
 | `rate_recipe`, `remove_rating` | Ratings |
 | `discover`, `get_user_profile` | Public recipes of everyone else (not your own) and public profiles |

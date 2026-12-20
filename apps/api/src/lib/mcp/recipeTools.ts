@@ -1,12 +1,13 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { McpCaller } from "./defineTool";
 import { recipeLabelsSchema } from "@risu/shared/label";
-import { cookedInputSchema, maxRecipePageSize, recipeBaseSchema, recipeInputSchema, recipeListQuerySchema } from "@risu/shared/recipe";
+import { cookedInputSchema, cookingHistoryQuerySchema, cookingScopes, maxRecipePageSize, recipeBaseSchema, recipeInputSchema, recipeListQuerySchema } from "@risu/shared/recipe";
 import { z } from "zod";
 import { listCategories } from "../categories/categories";
 import { collectionsForRecipe } from "../collections/collections";
 import { listLabels } from "../labels/labels";
 import { deleteCooked, listCooked, logCooked } from "../recipes/cooked";
+import { listCookingHistory } from "../recipes/cookingHistory";
 import { copyRecipe } from "../recipes/copy";
 import { listLibrary } from "../recipes/library";
 import { createRecipe, deleteRecipe, getRecipe, listRecipes, setRecipeLabels, updateRecipe } from "../recipes/recipes";
@@ -32,6 +33,11 @@ const updateInput = z.object({
 });
 const cookedInput = z.object({ id: recipeId, cookedAt: cookedInputSchema.shape.cookedAt.describe("When it was cooked, ISO 8601 with offset; now if left out") });
 const deleteCookedInput = z.object({ id: recipeId, eventId: z.string().min(1).max(64).describe("The id of the entry, as returned by list_cooked") });
+const cookingHistoryInput = z.object({
+  from: z.string().describe("Start of the range, included: ISO 8601 time with offset, such as 2026-12-01T00:00:00+01:00"),
+  to: z.string().describe("End of the range, not included: ISO 8601 time with offset"),
+  scope: z.enum(cookingScopes).optional().describe("me (default) or household"),
+});
 const labelsInput = z.object({
   id: recipeId,
   labelIds: recipeLabelsSchema.shape.labelIds.describe("Every label you want on the recipe afterwards (ids from list_labels); an empty list removes all of yours"),
@@ -166,6 +172,23 @@ export function registerRecipeTools(server: McpServer, caller: McpCaller): void 
     ({ id }) => {
       const items = listCooked(ctx, user, id);
       return toolResult(`${items.length} cooked entries`, { items });
+    }
+  );
+
+  defineTool(
+    server,
+    caller,
+    "list_cooking_history",
+    {
+      title: "List what was cooked in a time range",
+      description: "Lists what you (scope me) or you and your household members (scope household) cooked from a start time up to, but not including, an end time (at most 62 days), latest first, with the recipe of each entry and the totals. Entries of recipes you cannot read are left out.",
+      scope: "recipes:read",
+      input: cookingHistoryInput,
+      readOnly: true,
+    },
+    (query) => {
+      const history = listCookingHistory(ctx, user, cookingHistoryQuerySchema.parse(query));
+      return toolResult(`${history.totals.meals} meals, ${history.totals.recipes} recipes`, history);
     }
   );
 

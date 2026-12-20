@@ -102,6 +102,30 @@ test("write a recipe, edit it, change it as JSON and cook it", async ({ page }, 
     await expect.poll(async () => (await stored(recipeIds[0])).stepCategories[0].steps.map((step: { text: string }) => step.text)).toEqual(["Cook the rice.", "Rinse the rice."]);
   });
 
+  await test.step("browser back from the JSON view returns to the form with its changes, and Preview leaves no entry behind", async () => {
+    await openEditor(recipeIds[0]);
+    const title = page.getByLabel("Title");
+    const savedTitle = await title.inputValue();
+    await title.fill(`${savedTitle} changed`);
+    await page.getByRole("button", { name: "Import" }).click();
+    await expect(page.getByText("From an AI chat")).toBeVisible();
+    await page.goBack();
+    // Back is one step inside the editor: the form is shown again with the change, and nothing asked about leaving
+    await expect(page.getByRole("heading", { name: "Edit recipe" })).toBeVisible();
+    await expect(page.getByText("From an AI chat")).toHaveCount(0);
+    await expect(title).toHaveValue(`${savedTitle} changed`);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await title.fill(savedTitle);
+    // Preview takes the JSON into the form and pops the JSON view's entry: back now leaves the editor, not reopens the view
+    await page.getByRole("button", { name: "Import" }).click();
+    await page.getByRole("button", { name: "Preview recipe" }).click();
+    await expect(page.getByRole("heading", { name: "Edit recipe" })).toBeVisible();
+    await expect(page.getByText("From an AI chat")).toHaveCount(0);
+    await page.goBack();
+    await expect(page).toHaveURL(new RegExp(`/recipe/${recipeIds[0]}$`));
+    await expect(page.getByRole("button", { name: "Edit recipe" })).toBeVisible();
+  });
+
   await test.step("a mistake in the JSON stays in the JSON view with its line", async () => {
     await openEditor(recipeIds[0]);
     await page.getByRole("button", { name: "Import" }).click();
@@ -212,4 +236,57 @@ test("the unit field of an ingredient shows a whole unit word on small phones", 
     const [unitBox, nameBox] = [await unit.boundingBox(), await name.boundingBox()];
     expect(nameBox!.y + nameBox!.height).toBeLessThanOrEqual(unitBox!.y);
   }
+});
+
+test("the unit field lists the units on focus, filters while typing and keeps free text", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "mobile", "The instance is set up by the first project");
+  await signInThroughUi(page, admin.email, admin.password);
+  await page.goto("/add-recipe");
+  await expect(page.getByRole("heading", { name: "New recipe" })).toBeVisible();
+  const unit = page.getByLabel("Unit", { exact: true }).first();
+  // No arrow button next to the field; the list opens when it gets focus
+  await expect(page.getByRole("button", { name: "Show suggestions" })).toHaveCount(0);
+  await unit.click();
+  await expect(page.getByRole("listbox")).toBeVisible();
+  const all = await page.getByRole("option").count();
+  await unit.fill("G");
+  await expect(page.getByRole("option").first()).toContainText(/g/i);
+  expect(await page.getByRole("option").count()).toBeLessThan(all);
+  // A tap: the list closes on scrolling, so the option is hit where it is instead of being scrolled to
+  const box = (await page.getByRole("option").first().boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(page.getByRole("listbox")).toBeHidden();
+  const picked = await unit.inputValue();
+  expect(picked.toLowerCase()).toContain("g");
+  await unit.fill("knob of");
+  await page.keyboard.press("Tab");
+  await expect(unit).toHaveValue("knob of");
+});
+
+test("the JSON import view has a way back to the form and out of the editor", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "mobile", "The instance is set up by the first project");
+  await signInThroughUi(page, admin.email, admin.password);
+  await page.goto("/add-recipe");
+  await expect(page.getByRole("heading", { name: "New recipe" })).toBeVisible();
+  await page.getByLabel("Title").fill("Kept in the form");
+  await page.getByRole("button", { name: "Import", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Import recipe" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Close without saving" })).toHaveCount(0);
+  await page.getByLabel("Recipe as JSON").fill("{ \"title\": \"Dropped\" }");
+  await page.getByRole("button", { name: "Back to the form" }).click();
+  await expect(page.getByRole("heading", { name: "New recipe" })).toBeVisible();
+  await expect(page.getByLabel("Title")).toHaveValue("Kept in the form");
+  await page.getByRole("button", { name: "Import", exact: true }).click();
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(page.getByLabel("Title")).toHaveValue("Kept in the form");
+
+  // Opened as the import page, both leave the editor, and ask first when JSON was pasted
+  await page.goto("/add-recipe?import");
+  await page.getByLabel("Recipe as JSON").fill("{ \"title\": \"Pasted\" }");
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Discard your changes?" })).toBeVisible();
+  await page.getByRole("button", { name: "Keep editing" }).click();
+  await page.getByRole("button", { name: "Back to the form" }).click();
+  await page.getByRole("button", { name: "Discard" }).click();
+  await expect(page).not.toHaveURL(/add-recipe/);
 });

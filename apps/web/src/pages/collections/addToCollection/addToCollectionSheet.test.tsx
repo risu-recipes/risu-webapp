@@ -113,6 +113,22 @@ describe("add to collection sheet", () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
+  it("has no save row and is called Add to collection without the save prop", async () => {
+    renderSheet();
+    await screen.findByRole("checkbox", { name: /Baking day/ });
+    expect(screen.getByRole("dialog", { name: "Add to collection" })).toBeTruthy();
+    expect(screen.queryByRole("checkbox", { name: /Save recipe/ })).toBeNull();
+  });
+
+  it("with the save prop it is the Save to sheet with a Save recipe row before the collections", async () => {
+    render(<AddToCollectionSheet recipeId="r1" save={{ saved: true, onChanged: vi.fn() }} isOpen onOpenChange={vi.fn()} />);
+    await screen.findByRole("checkbox", { name: /Baking day/ });
+    expect(screen.getByRole("dialog", { name: "Save to" })).toBeTruthy();
+    const boxes = screen.getAllByRole("checkbox");
+    expect(boxes[0].closest("label")?.textContent).toContain("Shows in My recipes");
+    expect((boxes[0] as HTMLInputElement).checked).toBe(true);
+  });
+
   it("does not load anything while closed", () => {
     render(<AddToCollectionSheet recipeId="r1" isOpen={false} onOpenChange={vi.fn()} />);
     expect(mocks.listRecipeCollections).not.toHaveBeenCalled();

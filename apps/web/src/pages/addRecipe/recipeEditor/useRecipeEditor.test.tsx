@@ -129,3 +129,47 @@ describe("useRecipeEditor saving", () => {
     expect(mocks.createRecipe).not.toHaveBeenCalled();
   });
 });
+
+describe("useRecipeEditor JSON view history", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  it("gives the JSON view its own history entry on the same route, and back closes it with the form kept", async () => {
+    const editor = renderEditor(filled());
+    act(() => editor.editor().update({ title: "Changed" }));
+    act(() => editor.editor().showJson());
+    expect(editor.editor().json).not.toBeNull();
+    expect(editor.router.state.location.pathname).toBe("/add-recipe");
+    expect(editor.router.state.historyAction).toBe("PUSH");
+    await act(() => editor.router.navigate(-1));
+    await waitFor(() => expect(editor.editor().json).toBeNull());
+    expect(editor.editor().recipe.title).toBe("Changed");
+    expect(editor.router.state.location.pathname).toBe("/add-recipe");
+    expect(editor.editor().leaveGuard.isAsking).toBe(false);
+  });
+
+  it("the back arrow and Cancel go back through the history and drop the JSON edits", async () => {
+    const editor = renderEditor(filled());
+    act(() => editor.editor().showJson());
+    act(() => editor.editor().changeJson("{}"));
+    expect(editor.editor().isDirty).toBe(true);
+    act(() => editor.editor().hideJson());
+    await waitFor(() => expect(editor.editor().json).toBeNull());
+    expect(editor.editor().isDirty).toBe(false);
+    expect(editor.editor().isJsonEntry).toBe(false);
+  });
+
+  it("preview applies the JSON and pops the entry, so a later back does not reopen the view", async () => {
+    const editor = renderEditor(filled());
+    act(() => editor.editor().showJson());
+    act(() => editor.editor().changeJson(JSON.stringify({ title: "From JSON" })));
+    act(() => editor.editor().previewJson());
+    await waitFor(() => expect(editor.editor().isJsonEntry).toBe(false));
+    expect(editor.editor().json).toBeNull();
+    expect(editor.editor().recipe.title).toBe("From JSON");
+    // Nothing before the form: a back now would leave the editor, and the entry that was popped is only ahead
+    expect(editor.router.state.location.state).toBeNull();
+  });
+});

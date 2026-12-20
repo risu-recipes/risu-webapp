@@ -65,11 +65,6 @@ const recipe: Translation<typeof en> = {
   },
   by: "von {{name}}",
   community: {
-    save: "Rezept speichern",
-    unsave: "Aus Gespeichert entfernen",
-    saved: "In deinen Rezepten gespeichert",
-    unsaved: "Aus deinen gespeicherten Rezepten entfernt",
-    saveFailed: "Die gespeicherten Rezepte konnten nicht geändert werden.",
     copy: "Bearbeitbare Kopie erstellen",
     copyHint: "Eine private Kopie, die du ändern kannst",
     copied: "Kopie erstellt",

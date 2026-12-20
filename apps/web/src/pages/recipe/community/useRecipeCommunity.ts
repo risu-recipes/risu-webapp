@@ -2,23 +2,14 @@ import type { Recipe } from "../../../models/recipe";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { rateRecipe, unrateRecipe } from "../../../api/ratings";
-import { copyRecipe, saveRecipe, unsaveRecipe } from "../../../api/saved";
+import { copyRecipe } from "../../../api/saved";
 import { useToastAction } from "../../../hooks/useToastAction";
 
-/** What a viewer does with someone else's public recipe: save it, copy it (owners copy their own too), rate it. `onChanged` runs after the server took a change. */
+/** What a viewer does with someone else's public recipe: copy it (owners copy their own too), rate it. `onChanged` runs after the server took a change. */
 export function useRecipeCommunity(recipe: Recipe, onChanged: () => void) {
   const { t } = useTranslation("recipe");
   const navigate = useNavigate();
   const { isPending, run } = useToastAction();
-
-  const toggleSaved = () =>
-    run(
-      async () => {
-        await (recipe.saved ? unsaveRecipe(recipe.id) : saveRecipe(recipe.id));
-        onChanged();
-      },
-      { success: recipe.saved ? t("community.unsaved") : t("community.saved"), failure: t("community.saveFailed") }
-    );
 
   const copy = () =>
     run(
@@ -39,5 +30,5 @@ export function useRecipeCommunity(recipe: Recipe, onChanged: () => void) {
       { failure: t("community.rateFailed") }
     );
 
-  return { isPending, toggleSaved, copy, rate };
+  return { isPending, copy, rate };
 }

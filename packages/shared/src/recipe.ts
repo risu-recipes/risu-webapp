@@ -244,3 +244,39 @@ export interface CookedEvent {
   /** Whether it is the viewer's own entry, the only kind they can delete */
   own: boolean;
 }
+
+export const cookingScopes = ["me", "household"] as const;
+export type CookingScope = (typeof cookingScopes)[number];
+/** The longest range one cooking history call takes (a month view shows up to 42 days, plus room for time zones) */
+export const maxCookingHistoryDays = 62;
+
+/**
+ * Query of `GET /api/v1/cooked`: `from` is included, `to` is not (the start of the next month for a month view),
+ * both ISO times with offset, so the client decides where its days begin. `me` is the viewer's own entries,
+ * `household` those of their current household members (and theirs).
+ */
+export const cookingHistoryQuerySchema = z
+  .object({
+    from: z.iso.datetime({ offset: true }),
+    to: z.iso.datetime({ offset: true }),
+    scope: z.enum(cookingScopes).default("me"),
+  })
+  .refine((query) => Date.parse(query.from) < Date.parse(query.to), "from must be before to")
+  .refine((query) => (Date.parse(query.to) - Date.parse(query.from)) / 86_400_000 <= maxCookingHistoryDays, `At most ${maxCookingHistoryDays} days`);
+export type CookingHistoryQuery = z.infer<typeof cookingHistoryQuerySchema>;
+
+/** One entry of the cooking history: who cooked which readable recipe, and when */
+export interface CookingHistoryEntry {
+  id: string;
+  /** ISO time */
+  cookedAt: string;
+  cook: { userId: string; name: string; username: string | null; own: boolean };
+  recipe: RecipeSummary;
+}
+
+export type CookingHistory = {
+  scope: CookingScope;
+  /** Latest first */
+  items: CookingHistoryEntry[];
+  totals: { meals: number; recipes: number };
+};

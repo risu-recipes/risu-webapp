@@ -63,11 +63,6 @@ const recipe = {
   },
   by: "by {{name}}",
   community: {
-    save: "Save recipe",
-    unsave: "Remove from saved",
-    saved: "Saved to your recipes",
-    unsaved: "Removed from your saved recipes",
-    saveFailed: "Could not change the saved recipes.",
     copy: "Make an editable copy",
     copyHint: "A private copy you can change",
     copied: "Copy created",

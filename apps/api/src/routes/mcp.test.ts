@@ -66,6 +66,7 @@ const userTools = [
   "list_categories",
   "list_collections",
   "list_cooked",
+  "list_cooking_history",
   "list_household_invites",
   "list_labels",
   "list_meal_plan_rules",

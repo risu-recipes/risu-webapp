@@ -14,9 +14,11 @@ const store = (backups: BackupRecipe[]) => localStorage.setItem(KEY, JSON.string
 
 let unsaved = true;
 
-const editor = (recipe: RecipeDraft, setRecipe = vi.fn(), onOpenChange = vi.fn(), isOpen = false, recipeId?: string) => (
-  <RestoreRecipe recipe={recipe} recipeId={recipeId} hasUnsavedChanges={() => unsaved} setRecipe={setRecipe} isOpen={isOpen} onOpenChange={onOpenChange} />
+const editor = (recipe: RecipeDraft, setRecipe = vi.fn(), recipeId?: string, isDisabled = false) => (
+  <RestoreRecipe recipe={recipe} recipeId={recipeId} hasUnsavedChanges={() => unsaved} setRecipe={setRecipe} isDisabled={isDisabled} />
 );
+
+const restoreButton = () => screen.queryByRole("button", { name: "Restore recipe" });
 
 describe("restoreRecipe", () => {
   beforeEach(() => {
@@ -39,14 +41,15 @@ describe("restoreRecipe", () => {
   });
 
   it("keeps the backup of a saved recipe apart, and offers it only in that recipe's editor", async () => {
-    const { unmount } = render(editor(draft({ title: "Pancakes" }), vi.fn(), vi.fn(), false, "r1"));
+    const { unmount } = render(editor(draft({ title: "Pancakes" }), vi.fn(), "r1"));
     unmount();
     expect(stored().map((backup) => backup.recipeId)).toEqual(["r1"]);
-    const other = render(editor(draft({ title: "Soup" }), vi.fn(), vi.fn(), true, "r2"));
-    expect(other.container.textContent).toBe("");
+    const other = render(editor(draft({ title: "Soup" }), vi.fn(), "r2"));
+    expect(restoreButton()).toBeNull();
     other.unmount();
-    render(editor(draft({ title: "Pancakes" }), vi.fn(), vi.fn(), true, "r1"));
-    expect(await screen.findByText("Restore recipe")).toBeTruthy();
+    render(editor(draft({ title: "Pancakes", description: "Other" }), vi.fn(), "r1"));
+    fireEvent.click(restoreButton()!);
+    expect(await screen.findByText("Recipes are automatically backed up when you close the page without saving.")).toBeTruthy();
   });
 
   it("does not back up a recipe without a title", () => {
@@ -71,9 +74,9 @@ describe("restoreRecipe", () => {
       { id: "new", recipeId: null, timestamp: now - 60_000, recipe: draft({ title: "Curry", description: "Hot" }) },
     ]);
     const setRecipe = vi.fn();
-    const onOpenChange = vi.fn();
-    render(editor(draft({ title: "", language: "de" }), setRecipe, onOpenChange, true));
+    render(editor(draft({ title: "", language: "de" }), setRecipe));
 
+    fireEvent.click(restoreButton()!);
     fireEvent.click(screen.getAllByRole("button", { name: /Select a recipe to restore/ })[0]);
     const options = within(await screen.findByRole("listbox")).getAllByRole("option");
     expect(options.map((option) => option.textContent)).toEqual(["Curry - 1 min", "Soup - 3 days"]);
@@ -81,12 +84,26 @@ describe("restoreRecipe", () => {
     fireEvent.click(options[1]);
     fireEvent.click(screen.getByRole("button", { name: "Restore" }));
     expect(setRecipe).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ title: "Soup", description: "Old soup", language: "de" }));
-    expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
-  it("shows nothing without backups", () => {
-    const { container } = render(editor(draft({ title: "" }), vi.fn(), vi.fn(), true));
+  it("shows no button without backups", () => {
+    const { container } = render(editor(draft({ title: "" })));
     expect(container.textContent).toBe("");
-    expect(screen.queryByText("Restore recipe")).toBeNull();
+    expect(restoreButton()).toBeNull();
+  });
+
+  it("does not offer a backup that would change nothing, and stops offering it once it is restored", () => {
+    const recipe = draft({ title: "Soup", description: "Hot" });
+    store([{ id: "same", recipeId: null, timestamp: Date.now(), recipe }]);
+    const { rerender } = render(editor(draft({ title: "Soup", description: "Cold" })));
+    expect(restoreButton()).not.toBeNull();
+    rerender(editor(recipe));
+    expect(restoreButton()).toBeNull();
+  });
+
+  it("disables the button in the JSON view", () => {
+    store([{ id: "a", recipeId: null, timestamp: Date.now(), recipe: draft({ title: "Soup" }) }]);
+    render(editor(draft({ title: "" }), vi.fn(), undefined, true));
+    expect(restoreButton()?.hasAttribute("disabled")).toBe(true);
   });
 });

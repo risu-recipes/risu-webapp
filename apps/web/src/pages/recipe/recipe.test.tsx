@@ -21,6 +21,7 @@ const mocks = vi.hoisted(() => ({
   listSaved: vi.fn(),
   saveRecipe: vi.fn(),
   unsaveRecipe: vi.fn(),
+  listRecipeCollections: vi.fn(),
   copyRecipe: vi.fn(),
   createReport: vi.fn(),
   rateRecipe: vi.fn(),
@@ -61,6 +62,12 @@ vi.mock("../../api/saved", () => ({
   unsaveRecipe: mocks.unsaveRecipe,
   copyRecipe: mocks.copyRecipe,
   requestPublic: vi.fn(),
+}));
+vi.mock("../../api/collections", () => ({
+  listRecipeCollections: mocks.listRecipeCollections,
+  addCollectionRecipe: vi.fn(),
+  removeCollectionRecipe: vi.fn(),
+  createCollection: vi.fn(),
 }));
 vi.mock("../../api/ratings", () => ({ rateRecipe: mocks.rateRecipe, unrateRecipe: vi.fn() }));
 vi.mock("../../api/reports", () => ({ createReport: mocks.createReport }));
@@ -103,6 +110,7 @@ const soup = makeRecipe({
 describe("recipeView", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.listRecipeCollections.mockResolvedValue([]);
     localStorage.clear();
     mocks.user = { id: "u1", units: "original" };
     mocks.listSaved.mockResolvedValue([]);
@@ -278,10 +286,12 @@ describe("recipeView", () => {
       expect(mocks.reload).toHaveBeenCalled();
     });
 
-    it("saves the recipe with the bookmark", async () => {
+    it("opens the Save to sheet with the bookmark and saves from its first row", async () => {
       mocks.saveRecipe.mockResolvedValue({});
       renderPage();
-      await userEvent.click(screen.getByRole("button", { name: "Save recipe" }));
+      await userEvent.click(screen.getByRole("button", { name: "Save to" }));
+      expect(mocks.saveRecipe).not.toHaveBeenCalled();
+      await userEvent.click(await screen.findByRole("checkbox", { name: /Save recipe/ }));
       expect(mocks.saveRecipe).toHaveBeenCalledWith("r1");
       expect(mocks.reload).toHaveBeenCalled();
     });
@@ -321,14 +331,14 @@ describe("recipeView", () => {
       renderPage();
       expect(screen.getByText("★ 4.8")).toBeTruthy();
       expect(screen.queryByRole("button", { name: "3 stars" })).toBeNull();
-      expect(screen.queryByRole("button", { name: "Save recipe" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Save to" })).toBeNull();
     });
 
     it("has none of them on a household recipe", () => {
       loaded({ ...others(), visibility: "household" });
       renderPage();
       expect(screen.queryByText("Community")).toBeNull();
-      expect(screen.queryByRole("button", { name: "Save recipe" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Save to" })).toBeNull();
       expect(screen.queryByRole("button", { name: "3 stars" })).toBeNull();
     });
 
@@ -336,8 +346,10 @@ describe("recipeView", () => {
       mocks.unsaveRecipe.mockResolvedValue(undefined);
       loaded({ ...others(), visibility: "household", saved: true });
       renderPage();
-      await userEvent.click(screen.getByRole("button", { name: "Remove from saved" }));
+      await userEvent.click(screen.getByRole("button", { name: "Save to" }));
+      await userEvent.click(await screen.findByRole("checkbox", { name: /Save recipe/ }));
       expect(mocks.unsaveRecipe).toHaveBeenCalledWith("r1");
+      await userEvent.click(screen.getByRole("button", { name: "Done" }));
       await userEvent.click(screen.getByRole("button", { name: "More" }));
       expect(screen.queryByRole("option", { name: "Report recipe" })).toBeNull();
     });
@@ -405,7 +417,7 @@ describe("recipeView", () => {
 
     it("has no save button, since only public recipes can be saved", () => {
       renderPage();
-      expect(screen.queryByRole("button", { name: "Save recipe" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Save to" })).toBeNull();
     });
   });
 

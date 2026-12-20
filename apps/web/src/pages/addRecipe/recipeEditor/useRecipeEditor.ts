@@ -6,7 +6,7 @@ import { toast } from "@heroui/react";
 import { stepPictureUrl } from "@risu/shared/image";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import { isApiRequestError } from "../../../api/client";
 import { getRecipe } from "../../../api/recipes";
 import { useAuth } from "../../../contexts/authContext";
@@ -49,6 +49,7 @@ interface RecipeEditorInput {
 export function useRecipeEditor({ recipeId, initialRecipe, saved, baseUpdatedAt, startInJson = false }: RecipeEditorInput) {
   const { t } = useTranslation("editor");
   const navigate = useNavigate();
+  const location = useLocation();
   const { user } = useAuth();
   const allCategories = useCategories();
   const [initialJson] = useState(() => JSON.stringify(initialRecipe));
@@ -83,9 +84,33 @@ export function useRecipeEditor({ recipeId, initialRecipe, saved, baseUpdatedAt,
     setRecipe((current) => ({ ...current, ...patch }));
   };
 
+  // The JSON view opened from the form has a history entry of its own (same route, a flag in the history state), so
+  // the browser's back button closes the view instead of leaving the editor. The editor stays mounted throughout.
+  const isJsonEntry = (location.state as { jsonView?: boolean } | null)?.jsonView === true;
+  const wasJsonEntryRef = useRef(false);
+
+  const dropJson = () => {
+    setJson(null);
+    setJsonError("");
+  };
+
+  // The entry went away (browser back, or hideJson below): the JSON edits go with it
+  useEffect(() => {
+    if (wasJsonEntryRef.current && !isJsonEntry) dropJson();
+    wasJsonEntryRef.current = isJsonEntry;
+  }, [isJsonEntry]);
+
   const showJson = () => {
     setJson(recipeToJson(recipe));
     setJsonError("");
+    navigate(`${location.pathname}${location.search}`, { state: { jsonView: true } });
+  };
+
+  /** Back to the form from the JSON view, dropping the JSON edits; the form keeps its state. */
+  const hideJson = () => {
+    // Going back through the history keeps the entries in step; the effect above drops the JSON
+    if (isJsonEntry) navigate(-1);
+    else dropJson();
   };
 
   const changeJson = (value: string) => {
@@ -102,7 +127,9 @@ export function useRecipeEditor({ recipeId, initialRecipe, saved, baseUpdatedAt,
     }
     if (json !== recipeToJson(recipe)) setImported(result.recipe);
     setRecipe(result.recipe);
-    setJson(null);
+    // Pop the JSON view's history entry, so a later back leaves the editor instead of reopening the view
+    if (isJsonEntry) navigate(-1);
+    dropJson();
   };
 
   const pictures: StepPictureControls = {
@@ -184,8 +211,10 @@ export function useRecipeEditor({ recipeId, initialRecipe, saved, baseUpdatedAt,
     imported,
     allCategories,
     json,
+    isJsonEntry,
     jsonError,
     showJson,
+    hideJson,
     changeJson,
     previewJson,
     problems,

@@ -1,6 +1,6 @@
 import type { PublicUser } from "@risu/shared/user";
 import { deletedUserId } from "@risu/shared/user";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   user: null as Partial<PublicUser> | null,
   listDiscover: vi.fn(),
   listPublicCollections: vi.fn(),
+  listRecipeCollections: vi.fn(),
   saveRecipe: vi.fn(),
   unsaveRecipe: vi.fn(),
 }));
@@ -20,7 +21,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("../../contexts/authContext", () => ({ useAuth: () => ({ user: mocks.user }) }));
 vi.mock("../../hooks/useCategories", () => ({ useCategories: () => [makeCategory({ id: "c1", name: "Dinner" })] }));
 vi.mock("../../api/discover", () => ({ listDiscover: mocks.listDiscover }));
-vi.mock("../../api/collections", () => ({ listPublicCollections: mocks.listPublicCollections, saveCollection: vi.fn(), unsaveCollection: vi.fn() }));
+vi.mock("../../api/collections", () => ({ listPublicCollections: mocks.listPublicCollections, listRecipeCollections: mocks.listRecipeCollections, saveCollection: vi.fn(), unsaveCollection: vi.fn() }));
 vi.mock("../../api/saved", () => ({ saveRecipe: mocks.saveRecipe, unsaveRecipe: mocks.unsaveRecipe }));
 
 const curry = makeOverview({ id: "r1", title: "Green curry", visibility: "public", owner: { id: "u2", username: "anna", displayName: "Anna" }, community: { average: 4.6, count: 23, mine: null } });
@@ -89,11 +90,20 @@ describe("discover", () => {
     await waitFor(() => expect(mocks.listDiscover).toHaveBeenLastCalledWith(expect.objectContaining({ category: "c1", language: "de" }), expect.anything()));
   });
 
-  it("saves someone else's recipe and has no button on one's own", async () => {
+  it("opens the Save to sheet from the bookmark of someone else's recipe, and keeps it filled after saving there", async () => {
+    mocks.listRecipeCollections.mockResolvedValue([]);
     renderDiscover();
-    await userEvent.click(await screen.findByRole("button", { name: "Save Green curry" }));
+    const bookmark = await screen.findByRole("button", { name: "Save Green curry to" });
+    expect(bookmark.getAttribute("aria-haspopup")).toBe("dialog");
+    expect(bookmark.querySelector("svg")?.getAttribute("class")).not.toContain("fill-current");
+    await userEvent.click(bookmark);
+    const sheet = await screen.findByRole("dialog", { name: "Save to" });
+    expect(mocks.saveRecipe).not.toHaveBeenCalled();
+    await userEvent.click(within(sheet).getByRole("checkbox", { name: /Save recipe/ }));
     expect(mocks.saveRecipe).toHaveBeenCalledWith("r1");
-    expect(await screen.findByRole("button", { name: "Remove Green curry from saved" })).toBeTruthy();
+    await userEvent.click(within(sheet).getByRole("button", { name: "Done" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Save to" })).toBeNull());
+    expect(screen.getByRole("button", { name: "Save Green curry to" }).querySelector("svg")?.getAttribute("class")).toContain("fill-current");
     expect(screen.queryByRole("button", { name: /My soup/ })).toBeNull();
   });
 
@@ -103,8 +113,8 @@ describe("discover", () => {
     renderDiscover();
     expect(await screen.findByText("Sunday roast")).toBeTruthy();
     expect(screen.getAllByRole("img", { name: "Household" })).toHaveLength(1);
-    expect(screen.queryByRole("button", { name: "Save Sunday roast" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Save Green curry" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Save Sunday roast to" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Save Green curry to" })).toBeTruthy();
   });
 
   it("switches to public collections with the first chip", async () => {
@@ -147,7 +157,7 @@ describe("discover", () => {
     renderDiscover();
     expect(await screen.findByText("Green curry")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Log in" }).getAttribute("href")).toBe("/login");
-    expect(screen.queryByRole("button", { name: /^Save / })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Save .* to$/ })).toBeNull();
   });
 
   it("explains an empty instance", async () => {

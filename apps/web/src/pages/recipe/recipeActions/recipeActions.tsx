@@ -137,7 +137,7 @@ export const RecipeActions: FC<RecipeActionsProps> = ({ recipe, isOwner, isOpen,
       </ResponsiveDialog>
       <ShareDialog recipeId={recipe.id} isOpen={isShareOpen} onOpenChange={setIsShareOpen} />
       <AddToMealPlanSheet recipeId={recipe.id} isOpen={isPlanOpen} onOpenChange={setIsPlanOpen} />
-      <AddToCollectionSheet recipeId={recipe.id} isOpen={isCollectionsOpen} onOpenChange={setIsCollectionsOpen} />
+      <AddToCollectionSheet recipeId={recipe.id} save={isOthersPublic || (!isOwner && recipe.saved) ? { saved: recipe.saved, onChanged } : undefined} isOpen={isCollectionsOpen} onOpenChange={setIsCollectionsOpen} />
     </>
   );
 };

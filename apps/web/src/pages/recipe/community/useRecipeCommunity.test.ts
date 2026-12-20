@@ -7,15 +7,13 @@ import { makeRecipe } from "../../../test/recipeFixtures";
 import { useRecipeCommunity } from "./useRecipeCommunity";
 
 const mocks = vi.hoisted(() => ({
-  saveRecipe: vi.fn(),
-  unsaveRecipe: vi.fn(),
   copyRecipe: vi.fn(),
   rateRecipe: vi.fn(),
   unrateRecipe: vi.fn(),
   toast: { success: vi.fn(), danger: vi.fn() },
 }));
 
-vi.mock("../../../api/saved", () => ({ saveRecipe: mocks.saveRecipe, unsaveRecipe: mocks.unsaveRecipe, copyRecipe: mocks.copyRecipe }));
+vi.mock("../../../api/saved", () => ({ copyRecipe: mocks.copyRecipe }));
 vi.mock("../../../api/ratings", () => ({ rateRecipe: mocks.rateRecipe, unrateRecipe: mocks.unrateRecipe }));
 vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: mocks.toast }));
 
@@ -30,23 +28,8 @@ describe("useRecipeCommunity", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.spyOn(console, "error").mockImplementation(() => {});
-    for (const fn of [mocks.saveRecipe, mocks.unsaveRecipe, mocks.rateRecipe, mocks.unrateRecipe]) fn.mockResolvedValue(undefined);
+    for (const fn of [mocks.rateRecipe, mocks.unrateRecipe]) fn.mockResolvedValue(undefined);
     mocks.copyRecipe.mockResolvedValue({ id: "copy1" });
-  });
-
-  it("saves a recipe that is not saved yet", async () => {
-    const { result, onChanged } = render({ saved: false });
-    await act(() => result.current.community.toggleSaved());
-    expect(mocks.saveRecipe).toHaveBeenCalledWith("r1");
-    expect(onChanged).toHaveBeenCalled();
-    expect(mocks.toast.success).toHaveBeenCalledWith("Saved to your recipes");
-  });
-
-  it("removes a saved recipe from the saved ones", async () => {
-    const { result } = render({ saved: true });
-    await act(() => result.current.community.toggleSaved());
-    expect(mocks.unsaveRecipe).toHaveBeenCalledWith("r1");
-    expect(mocks.saveRecipe).not.toHaveBeenCalled();
   });
 
   it("opens the copy it makes", async () => {

@@ -7,6 +7,7 @@ const notifications: Translation<typeof en> = {
   unread_other: "{{count}} ungelesen",
   markAllRead: "Alle als gelesen markieren",
   markRead: "Als gelesen markieren",
+  markReadUnread: "Ungelesen. Als gelesen markieren",
   delete: "Benachrichtigung löschen",
   showMore: "Mehr anzeigen",
   emailHint: "E-Mail-Benachrichtigungen kannst du in den Benachrichtigungseinstellungen einschalten.",

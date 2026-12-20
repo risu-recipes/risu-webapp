@@ -1,5 +1,6 @@
 import type { FC } from "react";
 import type { DiscoverFilter } from "../../utils/discover/discoverFilter";
+import { useState } from "react";
 import { listDiscover } from "../../api/discover";
 import { CardGrid } from "../../components/cardGrid/cardGrid";
 import { CardGridLoading } from "../../components/cardGrid/cardGridLoading";
@@ -8,7 +9,6 @@ import { LoadMore } from "../../components/loadMore/loadMore";
 import { useAuth } from "../../contexts/authContext";
 import { useCategories } from "../../hooks/useCategories";
 import { usePagedList } from "../../hooks/usePagedList";
-import { useSaveToggles } from "../../hooks/useSaveToggles";
 import { toDiscoverQuery } from "../../utils/discover/discoverFilter";
 import { withCategories } from "../../utils/recipeUtils/recipeCategories";
 import { DiscoverEmpty } from "./discoverEmpty";
@@ -25,7 +25,8 @@ interface DiscoverRecipesProps {
 export const DiscoverRecipes: FC<DiscoverRecipesProps> = ({ filter, onClear }) => {
   const { user } = useAuth();
   const addCategories = withCategories(useCategories());
-  const toggles = useSaveToggles();
+  // Saved state changed in the sheet of a card: the list is not reloaded, so it is remembered here and wins over the loaded value
+  const [savedChanges, setSavedChanges] = useState<Record<string, boolean>>({});
   const query = toDiscoverQuery(filter);
   const key = JSON.stringify(query);
   const list = usePagedList(key, (page, signal) => listDiscover({ ...query, page, pageSize: PAGE_SIZE }, signal));
@@ -40,7 +41,7 @@ export const DiscoverRecipes: FC<DiscoverRecipesProps> = ({ filter, onClear }) =
     <>
       <CardGrid>
         {list.items.map((recipe) => {
-          const isSaved = toggles.isRecipeSaved(recipe.id, recipe.saved);
+          const isSaved = savedChanges[recipe.id] ?? recipe.saved ?? false;
           // Household recipes of the household cannot be saved, only public ones
           const canSave = user !== null && recipe.owner.id !== user.id && recipe.visibility === "public";
           return (
@@ -49,7 +50,7 @@ export const DiscoverRecipes: FC<DiscoverRecipesProps> = ({ filter, onClear }) =
               recipe={recipe}
               categories={addCategories(recipe).categories}
               isSaved={isSaved}
-              onToggleSave={canSave ? () => void toggles.toggleRecipe(recipe.id, isSaved) : undefined}
+              onSavedChange={canSave ? (saved) => setSavedChanges((current) => ({ ...current, [recipe.id]: saved })) : undefined}
             />
           );
         })}

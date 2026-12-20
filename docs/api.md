@@ -154,6 +154,13 @@ so you do not overwrite someone else's newer edit. Without it, the last save win
 id of the step at the same place before (unless another step keeps that id), so its picture stays; a step that is gone
 takes its picture with it.
 
+`GET /api/v1/cooked?from=...&to=...&scope=me|household` lists what was cooked (needs `recipes:read`). `from` is included and `to` is
+not; both are ISO times with offset, at most 62 days apart, so the client decides where its days and months begin (the web
+app sends the month in the browser's time zone). `scope=me` (default) is your own entries, `household` those of your current
+household members as well. It answers `{ "scope", "items", "totals": { "meals", "recipes" } }`, latest first; each item has
+`id`, `cookedAt`, `cook` (`userId`, `name`, `username`, `own`) and the `recipe` as a list summary. Entries of recipes you
+cannot read are left out (and not counted), so a household member's private recipe never shows up.
+
 Setting the meal slots (`PUT /api/v1/meal-plan/slots`) takes an optional `baseVersion`: the plan `version` you read. A
 list that leaves out a slot (which deletes it with its entries) is refused with `409 plan_changed` when the plan changed
 since, because the slot may be one someone else just added. Renames, reorders and new slots go through either way.

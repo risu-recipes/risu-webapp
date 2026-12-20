@@ -5,6 +5,7 @@ const notifications = {
   unread_other: "{{count}} unread",
   markAllRead: "Mark all read",
   markRead: "Mark as read",
+  markReadUnread: "Unread. Mark as read",
   delete: "Delete notification",
   showMore: "Show more",
   emailHint: "Email notifications can be turned on in the notification settings.",

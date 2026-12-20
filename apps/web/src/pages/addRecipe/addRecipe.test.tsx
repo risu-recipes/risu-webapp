@@ -367,11 +367,33 @@ describe("recipe editor JSON view", () => {
     expect(mocks.updateRecipe).toHaveBeenCalledWith("r1", expect.objectContaining({ title: "Green curry", visibility: "private" }), curry.updatedAt);
   });
 
-  it("asks before discarding JSON text that was not put into the form yet", async () => {
+  it("goes back to the form from the JSON view, dropping the JSON edits and keeping the form", async () => {
     renderEditor("/edit/r1");
+    await userEvent.type(screen.getByLabelText("Title"), " bowl");
     await userEvent.click(screen.getByRole("button", { name: "Import" }));
+    expect(screen.getByRole("heading", { name: "Import recipe" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Close without saving" })).toBeNull();
     await replaceJson(JSON.stringify({ title: "Green curry" }));
-    await userEvent.click(screen.getByRole("button", { name: "Close without saving" }));
+    await userEvent.click(screen.getByRole("button", { name: "Back to the form" }));
+    expect(screen.queryByText("Discard your changes?")).toBeNull();
+    expect((screen.getByLabelText("Title") as HTMLInputElement).value).toBe("Curry bowl");
+
+    await userEvent.click(screen.getByRole("button", { name: "Import" }));
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect((screen.getByLabelText("Title") as HTMLInputElement).value).toBe("Curry bowl");
+    expect(screen.queryByLabelText("Recipe as JSON")).toBeNull();
+  });
+
+  it("asks before leaving an import page that has pasted JSON, and leaves at once without", async () => {
+    renderEditor("/add-recipe?import");
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByText("Discard your changes?")).toBeNull();
+  });
+
+  it("asks before discarding pasted JSON when the import page is left", async () => {
+    renderEditor("/add-recipe?import");
+    await replaceJson(JSON.stringify({ title: "Green curry" }));
+    await userEvent.click(screen.getByRole("button", { name: "Back to the form" }));
     expect(await screen.findByText("Discard your changes?")).toBeTruthy();
   });
 

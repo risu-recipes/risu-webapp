@@ -65,6 +65,22 @@ export const recipeSummarySchema = named(
   recipeFieldsSchema.omit({ ingredientCategories: true, stepCategories: true, note: true, sources: true }).extend(recipeMeta)
 );
 
+export const cookingHistorySchema = named(
+  "CookingHistory",
+  z.object({
+    scope: z.enum(["me", "household"]),
+    items: z.array(
+      z.object({
+        id: z.string(),
+        cookedAt: z.iso.datetime(),
+        cook: z.object({ userId: z.string(), name: z.string(), username: z.string().nullable().describe("For the link to /u/:username; null for the placeholder of deleted accounts"), own: z.boolean() }),
+        recipe: recipeSummarySchema,
+      })
+    ),
+    totals: z.object({ meals: z.number().int(), recipes: z.number().int().describe("Distinct recipes") }),
+  })
+);
+
 export const recipeStubSchema = named(
   "RecipeStub",
   z.object({
