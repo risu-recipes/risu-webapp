@@ -63,7 +63,7 @@ export const adminRoutes = [
   admin.post("/api/v1/admin/labels", "Create a label", "admin", { body: labelInputSchema, response: anyObject, status: 201 }),
   admin.patch("/api/v1/admin/labels/:id", "Change a label", "admin", { body: labelPatchSchema, response: anyObject }),
   admin.delete("/api/v1/admin/labels/:id", "Delete a label", "admin"),
-  admin.get("/api/v1/admin/backups", "List backups", "admin", { response: z.object({ backups: z.array(anyObject) }) }),
+  admin.get("/api/v1/admin/backups", "List backups", "admin", { description: "The backups, and the automatic backup settings from config.yaml (`storage.backups.*`), which the app only shows.", response: z.object({ backups: z.array(anyObject), settings: z.object({ keep: z.number(), daily: z.boolean(), dailyKeep: z.number() }) }) }),
   admin.post("/api/v1/admin/backups", "Create a backup now", "admin", { rateLimited: true, response: z.object({ backup: anyObject }), status: 201 }),
   admin.get("/api/v1/admin/backups/:name", "Download a backup", "admin", { rateLimited: true, contentType: "application/octet-stream" }),
   admin.delete("/api/v1/admin/backups/:name", "Delete a backup", "admin"),

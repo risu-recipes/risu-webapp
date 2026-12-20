@@ -8,6 +8,7 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { i18n } from "../../i18n/i18n";
 import { makeRecipe } from "../../test/recipeFixtures";
+import { PRINT_REQUEST_EVENT } from "./print/printRequest";
 import { RecipeView } from "./recipe";
 
 const mocks = vi.hoisted(() => ({
@@ -232,6 +233,24 @@ describe("recipeView", () => {
     expect(screen.queryByRole("button", { name: "Add to shopping list" })).toBeNull();
     expect(screen.getByText("Log in to collect recipes, plan your meals and keep a shopping list.")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Log in" }).getAttribute("href")).toMatch(/^\/login\?returnTo=/);
+  });
+
+  it("gives a visitor a Print button and a signed-in user only the one in the menu", async () => {
+    const onPrint = vi.fn();
+    window.addEventListener(PRINT_REQUEST_EVENT, onPrint);
+    try {
+      mocks.user = null;
+      loaded({ ...soup, visibility: "public", labelIds: [], lastCookedAt: null });
+      const { unmount } = renderPage();
+      await userEvent.click(screen.getByRole("button", { name: "Print" }));
+      expect(onPrint).toHaveBeenCalledTimes(1);
+      unmount();
+      mocks.user = { id: "u1", units: "original" };
+      renderPage();
+      expect(screen.queryByRole("button", { name: "Print" })).toBeNull();
+    } finally {
+      window.removeEventListener(PRINT_REQUEST_EVENT, onPrint);
+    }
   });
 
   it("does not offer the login to someone signed in", () => {

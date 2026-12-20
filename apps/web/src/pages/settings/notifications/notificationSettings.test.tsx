@@ -64,6 +64,32 @@ describe("notification settings", () => {
     await waitFor(() => expect((within(email).getByRole("switch", { name: "Household invites" }) as HTMLInputElement).checked).toBe(true));
   });
 
+  it("turns off the email of every kind with one request, and then has nothing left to turn off", async () => {
+    const off = { ...preferences(true), kinds: Object.fromEntries(Object.keys(preferences(true).kinds).map((kind) => [kind, channels(true, false)])) };
+    mocks.patchNotificationPreferences.mockResolvedValue(off);
+    renderPage();
+    const email = await screen.findByRole("region", { name: "By email" });
+    fireEvent.click(within(email).getByRole("button", { name: "Turn off all emails" }));
+    await waitFor(() =>
+      expect(mocks.patchNotificationPreferences).toHaveBeenCalledWith({
+        public_request: { email: false },
+        household_invite: { email: false },
+        invite_accepted: { email: false },
+        report_resolved: { email: false },
+      })
+    );
+    expect(mocks.patchNotificationPreferences).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect((within(email).getByRole("switch", { name: "Requests to make a recipe public" }) as HTMLInputElement).checked).toBe(false));
+    expect(within(email).getByRole("button", { name: "Turn off all emails" }).hasAttribute("disabled")).toBe(true);
+  });
+
+  it("disables turning off all emails while email is unavailable", async () => {
+    mocks.getNotificationPreferences.mockResolvedValue(preferences(false));
+    renderPage();
+    const email = await screen.findByRole("region", { name: "By email" });
+    expect(within(email).getByRole("button", { name: "Turn off all emails" }).hasAttribute("disabled")).toBe(true);
+  });
+
   it("can turn off the in-app notifications of a kind", async () => {
     mocks.patchNotificationPreferences.mockResolvedValue(preferences(true));
     renderPage();

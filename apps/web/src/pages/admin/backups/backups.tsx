@@ -7,13 +7,14 @@ import { DeleteDialog } from "../../../components/deleteDialog/deleteDialog";
 import { ErrorState } from "../../../components/errorState/errorState";
 import { RowsLoading } from "../../../components/loading/rowsLoading";
 import { SubPage } from "../../../components/subPage/subPage";
+import { AutoBackupSettings } from "./autoBackupSettings";
 import { BackupRow } from "./backupRow";
 import { useBackups } from "./useBackups";
 
 /** `/admin/backups`: make a backup of the database, download or delete the copies. */
 export const Backups: FC = () => {
   const { t } = useTranslation("admin");
-  const { backups, error, retry, isCreating, isPending, create, remove } = useBackups();
+  const { backups, settings, error, retry, isCreating, isPending, create, remove } = useBackups();
   const [toDelete, setToDelete] = useState<string | null>(null);
 
   if (error) return <ErrorState onRetry={retry} />;
@@ -39,6 +40,8 @@ export const Backups: FC = () => {
           </Card>
         )}
       </section>
+
+      {settings && <AutoBackupSettings settings={settings} />}
 
       <p className="hint px-1">{t("backups.note")}</p>
 

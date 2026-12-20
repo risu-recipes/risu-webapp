@@ -3,6 +3,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiRequestError } from "../../api/client";
+import { PRINT_REQUEST_EVENT } from "../recipe/print/printRequest";
 import { SharedRecipe } from "./sharedRecipe";
 
 const mocks = vi.hoisted(() => ({ getSharedRecipe: vi.fn(), auth: { user: null as { id: string } | null, isLoading: false } }));
@@ -70,6 +71,19 @@ describe("shared recipe page", () => {
     expect(screen.getByText("Plums")).toBeTruthy();
     expect(screen.queryByText("Rating")).toBeNull();
     expect(screen.queryByRole("button", { name: "More" })).toBeNull();
+  });
+
+  it("prints from a button on the photo, for visitors and signed-in users", async () => {
+    const onPrint = vi.fn();
+    window.addEventListener(PRINT_REQUEST_EVENT, onPrint);
+    try {
+      renderPage();
+      await screen.findByRole("heading", { name: "Plum cake" });
+      fireEvent.click(within(photoBar()).getByRole("button", { name: "Print" }));
+      expect(onPrint).toHaveBeenCalledTimes(1);
+    } finally {
+      window.removeEventListener(PRINT_REQUEST_EVENT, onPrint);
+    }
   });
 
   it("loads the cover and the step pictures through the link", async () => {

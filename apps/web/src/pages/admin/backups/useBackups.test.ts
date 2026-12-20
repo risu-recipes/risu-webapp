@@ -11,7 +11,7 @@ describe("useBackups", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.spyOn(console, "error").mockImplementation(() => {});
-    mocks.listBackups.mockResolvedValue([]);
+    mocks.listBackups.mockResolvedValue({ backups: [], settings: { keep: 5, daily: true, dailyKeep: 7 } });
   });
 
   it("makes a backup and reloads the list", async () => {

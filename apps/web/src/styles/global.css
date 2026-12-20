@@ -522,26 +522,26 @@
     color: color-mix(in oklab, var(--tint) var(--tint-text-share), var(--foreground));
   }
 
-  :is(.photo, .tint-tile, .category-chip, .meta-badge, .list-icon)[data-tint="breakfast"] { --tint: var(--tint-breakfast); }
-  :is(.photo, .tint-tile, .category-chip, .meta-badge, .list-icon)[data-tint="sunflower"] { --tint: var(--tint-sunflower); }
-  :is(.photo, .tint-tile, .category-chip, .meta-badge, .list-icon)[data-tint="apricot"] { --tint: var(--tint-apricot); }
-  :is(.photo, .tint-tile, .category-chip, .meta-badge, .list-icon)[data-tint="coral"] { --tint: var(--tint-coral); }
-  :is(.photo, .tint-tile, .category-chip, .meta-badge, .list-icon)[data-tint="dinner"] { --tint: var(--tint-dinner); }
-  :is(.photo, .tint-tile, .category-chip, .meta-badge, .list-icon)[data-tint="rose"] { --tint: var(--tint-rose); }
-  :is(.photo, .tint-tile, .category-chip, .meta-badge, .list-icon)[data-tint="dessert"] { --tint: var(--tint-dessert); }
-  :is(.photo, .tint-tile, .category-chip, .meta-badge, .list-icon)[data-tint="fuchsia"] { --tint: var(--tint-fuchsia); }
-  :is(.photo, .tint-tile, .category-chip, .meta-badge, .list-icon)[data-tint="lavender"] { --tint: var(--tint-lavender); }
-  :is(.photo, .tint-tile, .category-chip, .meta-badge, .list-icon)[data-tint="work"] { --tint: var(--tint-work); }
-  :is(.photo, .tint-tile, .category-chip, .meta-badge, .list-icon)[data-tint="indigo"] { --tint: var(--tint-indigo); }
-  :is(.photo, .tint-tile, .category-chip, .meta-badge, .list-icon)[data-tint="snack"] { --tint: var(--tint-snack); }
-  :is(.photo, .tint-tile, .category-chip, .meta-badge, .list-icon)[data-tint="sky"] { --tint: var(--tint-sky); }
-  :is(.photo, .tint-tile, .category-chip, .meta-badge, .list-icon)[data-tint="turquoise"] { --tint: var(--tint-turquoise); }
-  :is(.photo, .tint-tile, .category-chip, .meta-badge, .list-icon)[data-tint="teal"] { --tint: var(--tint-teal); }
-  :is(.photo, .tint-tile, .category-chip, .meta-badge, .list-icon)[data-tint="mint"] { --tint: var(--tint-mint); }
-  :is(.photo, .tint-tile, .category-chip, .meta-badge, .list-icon)[data-tint="lunch"] { --tint: var(--tint-lunch); }
-  :is(.photo, .tint-tile, .category-chip, .meta-badge, .list-icon)[data-tint="lime"] { --tint: var(--tint-lime); }
+  :is(.photo, .tint-tile, .tint-chip, .meta-badge, .list-icon)[data-tint="breakfast"] { --tint: var(--tint-breakfast); }
+  :is(.photo, .tint-tile, .tint-chip, .meta-badge, .list-icon)[data-tint="sunflower"] { --tint: var(--tint-sunflower); }
+  :is(.photo, .tint-tile, .tint-chip, .meta-badge, .list-icon)[data-tint="apricot"] { --tint: var(--tint-apricot); }
+  :is(.photo, .tint-tile, .tint-chip, .meta-badge, .list-icon)[data-tint="coral"] { --tint: var(--tint-coral); }
+  :is(.photo, .tint-tile, .tint-chip, .meta-badge, .list-icon)[data-tint="dinner"] { --tint: var(--tint-dinner); }
+  :is(.photo, .tint-tile, .tint-chip, .meta-badge, .list-icon)[data-tint="rose"] { --tint: var(--tint-rose); }
+  :is(.photo, .tint-tile, .tint-chip, .meta-badge, .list-icon)[data-tint="dessert"] { --tint: var(--tint-dessert); }
+  :is(.photo, .tint-tile, .tint-chip, .meta-badge, .list-icon)[data-tint="fuchsia"] { --tint: var(--tint-fuchsia); }
+  :is(.photo, .tint-tile, .tint-chip, .meta-badge, .list-icon)[data-tint="lavender"] { --tint: var(--tint-lavender); }
+  :is(.photo, .tint-tile, .tint-chip, .meta-badge, .list-icon)[data-tint="work"] { --tint: var(--tint-work); }
+  :is(.photo, .tint-tile, .tint-chip, .meta-badge, .list-icon)[data-tint="indigo"] { --tint: var(--tint-indigo); }
+  :is(.photo, .tint-tile, .tint-chip, .meta-badge, .list-icon)[data-tint="snack"] { --tint: var(--tint-snack); }
+  :is(.photo, .tint-tile, .tint-chip, .meta-badge, .list-icon)[data-tint="sky"] { --tint: var(--tint-sky); }
+  :is(.photo, .tint-tile, .tint-chip, .meta-badge, .list-icon)[data-tint="turquoise"] { --tint: var(--tint-turquoise); }
+  :is(.photo, .tint-tile, .tint-chip, .meta-badge, .list-icon)[data-tint="teal"] { --tint: var(--tint-teal); }
+  :is(.photo, .tint-tile, .tint-chip, .meta-badge, .list-icon)[data-tint="mint"] { --tint: var(--tint-mint); }
+  :is(.photo, .tint-tile, .tint-chip, .meta-badge, .list-icon)[data-tint="lunch"] { --tint: var(--tint-lunch); }
+  :is(.photo, .tint-tile, .tint-chip, .meta-badge, .list-icon)[data-tint="lime"] { --tint: var(--tint-lime); }
   /* Categories without a colour */
-  :is(.tint-tile, .category-chip)[data-tint="neutral"] { --tint: var(--tint-neutral); }
+  :is(.tint-tile, .tint-chip)[data-tint="neutral"] { --tint: var(--tint-neutral); }
 
   /* Small square with a category icon, tinted like the photo placeholder. */
   .tint-tile {
@@ -566,9 +566,9 @@
     color: color-mix(in oklab, var(--tint) var(--tint-text-share), var(--foreground));
   }
 
-  /* Category chip in the recipe editor: the icon in the category's colour, and once
+  /* Chip with a tinted icon (categories and labels in the recipe editor, the label icon picker): the icon in the colour, and once
      selected the whole chip (dark text reads at least 4.7:1 on every tint). */
-  .category-chip[data-tint] {
+  .tint-chip[data-tint] {
     --toggle-button-bg-selected: var(--tint);
     --toggle-button-bg-selected-hover: color-mix(in oklab, var(--tint) 88%, white);
     --toggle-button-bg-selected-pressed: color-mix(in oklab, var(--tint) 88%, white);
@@ -576,11 +576,11 @@
   }
 
   /* The text colour on a selected chip is picked from the tint (see inkOn): white where it reads better. */
-  .category-chip[data-ink="light"] {
+  .tint-chip[data-ink="light"] {
     --toggle-button-fg-selected: #fff;
   }
 
-  .category-chip[data-tint]:not([data-selected="true"]) > svg {
+  .tint-chip[data-tint]:not([data-selected="true"]) > svg {
     color: color-mix(in oklab, var(--tint) var(--tint-text-share), var(--foreground));
   }
 

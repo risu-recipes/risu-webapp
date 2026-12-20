@@ -11,8 +11,8 @@ import {
 import { useTranslation } from "react-i18next";
 import { ChipGroup } from "../../../components/chipGroup/chipGroup";
 import { LanguageSelect } from "../../../components/languageSelect/languageSelect";
-import { inkOn } from "../../../utils/color/contrast";
-import { CATEGORY_TINTS, getCategoryVisual, NEUTRAL_TINT_COLOR } from "../../../utils/recipeUtils/categoryVisual";
+import { getCategoryVisual } from "../../../utils/recipeUtils/categoryVisual";
+import { tintChipProps } from "../../../utils/recipeUtils/tintChip";
 import { VisibilityControl } from "./visibilityControl";
 
 interface BasicsSectionProps {
@@ -66,11 +66,7 @@ export const BasicsSection: FC<BasicsSectionProps> = ({
               id: category.id,
               label: category.name,
               icon: <visual.icon aria-hidden />,
-              chipProps: {
-                "className": "category-chip",
-                "data-tint": visual.tint ?? "neutral",
-                "data-ink": inkOn(visual.tint ? CATEGORY_TINTS[visual.tint].color : NEUTRAL_TINT_COLOR),
-              },
+              chipProps: tintChipProps(visual.tint),
             };
           })}
           value={recipe.categoryIds}

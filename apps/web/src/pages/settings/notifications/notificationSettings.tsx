@@ -1,6 +1,6 @@
 import type { NotificationChannels } from "@risu/shared/notification";
 import type { FC } from "react";
-import { Card } from "@heroui/react";
+import { Button, Card } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 import { ErrorState } from "../../../components/errorState/errorState";
 import { SwitchRowsLoading } from "../../../components/loading/switchRowsLoading";
@@ -14,7 +14,9 @@ const CHANNELS: (keyof NotificationChannels)[] = ["inApp", "email"];
 /** `/settings/notifications`: for each kind of notification, whether it shows in the app and whether it is mailed. */
 export const NotificationSettings: FC = () => {
   const { t } = useTranslation("notifications");
-  const { preferences, error, retry, isPending, toggle } = useNotificationPreferences();
+  const { preferences, error, retry, isPending, toggle, turnOffAllEmail } = useNotificationPreferences();
+
+  const isAnyEmailOn = preferences ? applicableKinds(preferences).some((kind) => preferences.kinds[kind]?.email) : false;
 
   if (error) return <ErrorState onRetry={retry} />;
 
@@ -52,6 +54,11 @@ export const NotificationSettings: FC = () => {
                 ))}
               </Card>
               {channel === "email" && !preferences.emailAvailable && <p className="hint px-1">{t("settings.switchesDisabled")}</p>}
+              {channel === "email" && (
+                <Button variant="secondary" fullWidth isDisabled={isPending || !preferences.emailAvailable || !isAnyEmailOn} onPress={() => void turnOffAllEmail()}>
+                  {t("settings.turnOffAllEmail")}
+                </Button>
+              )}
             </section>
           ))}
         </>

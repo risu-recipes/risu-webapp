@@ -56,6 +56,23 @@ describe("access", () => {
   });
 });
 
+describe("GET /admin/backups", () => {
+  it("tells the automatic backup settings next to the list", async () => {
+    const { admin } = await setup();
+    const body = await jsonOf(await request(app, base, { cookie: admin.cookie }));
+    expect(body.settings).toEqual({ keep: 5, daily: true, dailyKeep: 7 });
+  });
+
+  it("follows the configuration", async () => {
+    test.cleanup();
+    test = createTestContext({ RISU_STORAGE_BACKUPS_KEEP: "0", RISU_STORAGE_BACKUPS_DAILY: "false", RISU_STORAGE_BACKUPS_DAILY_KEEP: "3" });
+    app = createApp(test.ctx);
+    const { admin } = await setup();
+    const body = await jsonOf(await request(app, base, { cookie: admin.cookie }));
+    expect(body.settings).toEqual({ keep: 0, daily: false, dailyKeep: 3 });
+  });
+});
+
 describe("POST /admin/backups", () => {
   it("writes a consistent copy that opens and holds the data", async () => {
     const { admin, user } = await setup();

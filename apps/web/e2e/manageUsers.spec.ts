@@ -28,6 +28,7 @@ test("an admin suspends a user, who cannot sign in, and lifts it again", async (
   await test.step("suspend with a reason", async () => {
     await page.getByLabel("Reason (shown to Ben)").fill("Left a spam comment");
     await page.getByRole("button", { name: "Suspend Ben" }).click();
+    await page.getByRole("alertdialog", { name: "Suspend Ben?" }).getByRole("button", { name: "Suspend", exact: true }).click();
     await expect(page.getByText(/Reason: Left a spam comment/)).toBeVisible();
     expect(await canSignIn()).toBe(false);
   });

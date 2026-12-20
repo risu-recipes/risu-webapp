@@ -55,6 +55,7 @@ const notifications: Translation<typeof en> = {
     noEmailTitle: "E-Mail ist auf diesem Server nicht eingerichtet",
     noEmailText: "Bitte einen Admin, einen SMTP-Server hinzuzufügen. Bis dahin bekommst du Benachrichtigungen nur in der App.",
     switchesDisabled: "Die Schalter sind aus, solange E-Mail nicht eingerichtet ist.",
+    turnOffAllEmail: "Alle E-Mails ausschalten",
     saveFailed: "Diese Einstellung konnte nicht gespeichert werden",
     channel: {
       inApp: "In der App",

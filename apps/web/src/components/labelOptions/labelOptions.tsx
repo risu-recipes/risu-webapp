@@ -2,6 +2,7 @@ import type { Label } from "@risu/shared/label";
 import type { FC } from "react";
 import { labelVisual } from "../../utils/recipeUtils/labelVisual";
 import { sortLabels } from "../../utils/recipeUtils/sortLabels";
+import { tintChipProps } from "../../utils/recipeUtils/tintChip";
 import { ChipGroup } from "../chipGroup/chipGroup";
 
 interface LabelOptionsProps {
@@ -20,7 +21,7 @@ export const LabelOptions: FC<LabelOptionsProps> = ({ title, labels, value, isDi
     isDisabled={isDisabled}
     options={sortLabels(labels).map((label) => {
       const visual = labelVisual(label.icon);
-      return { id: label.id, label: label.text, icon: <visual.icon /> };
+      return { id: label.id, label: label.text, icon: <visual.icon aria-hidden />, chipProps: tintChipProps(label.color) };
     })}
     value={value}
     onChange={onChange}

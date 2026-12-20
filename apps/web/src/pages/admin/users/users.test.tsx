@@ -113,11 +113,27 @@ describe("users", () => {
     fireEvent.click(await screen.findByRole("option", { name: /Leo/ }));
     fireEvent.change(await screen.findByLabelText("Reason (shown to Leo)"), { target: { value: "spam" } });
     fireEvent.click(screen.getByRole("button", { name: "Suspend Leo" }));
+    const dialog = await screen.findByRole("alertdialog", { name: "Suspend Leo?" });
+    expect(mocks.banUser).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Suspend" }));
     await waitFor(() => expect(mocks.banUser).toHaveBeenCalled());
     const [id, body] = mocks.banUser.mock.calls[0];
     expect(id).toBe("u1");
     expect(body.reason).toBe("spam");
     expect(body.expiresAt).toBeTruthy();
+  });
+
+  it("shows the sheet instead of a stacked dialog, and brings it back with the typed reason when a confirmation is cancelled", async () => {
+    renderUsers();
+    fireEvent.click(await screen.findByRole("option", { name: /Leo/ }));
+    fireEvent.change(await screen.findByLabelText("Reason (shown to Leo)"), { target: { value: "spam" } });
+    fireEvent.click(screen.getByRole("button", { name: "Suspend Leo" }));
+    const dialog = await screen.findByRole("alertdialog", { name: "Suspend Leo?" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(await screen.findByRole("dialog", { name: "Leo" })).toBeTruthy();
+    expect((screen.getByLabelText("Reason (shown to Leo)") as HTMLInputElement).value).toBe("spam");
+    expect(mocks.banUser).not.toHaveBeenCalled();
   });
 
   it("lifts the suspension of a suspended user", async () => {
@@ -157,6 +173,7 @@ describe("users", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Turn off 2FA" }));
     expect(await screen.findByText(/Turn off 2FA for Leo\?/)).toBeTruthy();
     expect(mocks.turnOffUserTwoFactor).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     const dialog = screen.getByRole("alertdialog");
     fireEvent.click(within(dialog).getByRole("button", { name: "Turn off 2FA" }));
     await waitFor(() => expect(mocks.turnOffUserTwoFactor).toHaveBeenCalledWith("u1"));
@@ -196,7 +213,11 @@ describe("users", () => {
     fireEvent.click(await screen.findByRole("option", { name: /Leo/ }));
     expect(await screen.findByText(/and revokes their API keys/)).toBeTruthy();
     fireEvent.click(await screen.findByRole("button", { name: "Log out everywhere" }));
+    const dialog = await screen.findByRole("alertdialog", { name: "Log out Leo everywhere?" });
+    expect(mocks.logOutUserEverywhere).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Log out everywhere" }));
     await waitFor(() => expect(mocks.logOutUserEverywhere).toHaveBeenCalledWith("u1"));
+    expect(await screen.findByRole("dialog", { name: "Leo" })).toBeTruthy();
   });
 
   it("deletes a user only after the email is typed", async () => {
@@ -205,6 +226,7 @@ describe("users", () => {
     expect(screen.getAllByText(/Leo's private recipes are deleted/).length).toBeGreaterThan(0);
     fireEvent.click(await screen.findByRole("button", { name: "Delete Leo" }));
     const confirm = await screen.findByRole("button", { name: "Delete" });
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(confirm.hasAttribute("disabled")).toBe(true);
     fireEvent.change(screen.getByLabelText("Confirmation"), { target: { value: "leo@example.com" } });
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));

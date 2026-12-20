@@ -4,28 +4,33 @@ import type { BanDuration } from "../../../../utils/admin/banDuration";
 import { Button, Input, Label, ListBox, Select, TextField } from "@heroui/react";
 import { shownName } from "@risu/shared/user";
 import { Ban } from "lucide-react";
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { banDurations } from "../../../../utils/admin/banDuration";
 import { formatDate } from "../../../../utils/admin/formatDate";
 import { SheetSection } from "./sheetSection";
 
+export interface BanDraft {
+  duration: BanDuration;
+  reason: string;
+}
+
 interface BanSectionProps {
   user: AdminUser;
   isPending: boolean;
-  onBan: (duration: BanDuration, reason: string) => void;
+  /** Kept by the sheet, so it survives the confirmation that replaces the sheet for a moment */
+  draft: BanDraft;
+  onDraftChange: (draft: BanDraft) => void;
+  onAskBan: () => void;
   onUnban: () => void;
 }
 
 /** Suspends the user for a time with a reason, or lifts a running suspension. */
-export const BanSection: FC<BanSectionProps> = ({ user, isPending, onBan, onUnban }) => {
+export const BanSection: FC<BanSectionProps> = ({ user, isPending, draft, onDraftChange, onAskBan, onUnban }) => {
   const { t } = useTranslation("admin");
-  const [duration, setDuration] = useState<BanDuration>("week");
-  const [reason, setReason] = useState("");
   const name = shownName(user);
 
   return (
-    <SheetSection icon={Ban} title={t("sheet.banTitle")}>
+    <SheetSection icon={Ban} title={t("sheet.banTitle")} tone={user.banned ? "default" : "danger"}>
       {user.banned ? (
         <>
           <p className="hint">
@@ -38,7 +43,7 @@ export const BanSection: FC<BanSectionProps> = ({ user, isPending, onBan, onUnba
         </>
       ) : (
         <>
-          <Select fullWidth value={duration} onChange={(key) => key && setDuration(String(key) as BanDuration)}>
+          <Select fullWidth value={draft.duration} onChange={(key) => key && onDraftChange({ ...draft, duration: String(key) as BanDuration })}>
             <Label>{t("sheet.duration")}</Label>
             <Select.Trigger>
               <Select.Value />
@@ -55,11 +60,11 @@ export const BanSection: FC<BanSectionProps> = ({ user, isPending, onBan, onUnba
               </ListBox>
             </Select.Popover>
           </Select>
-          <TextField fullWidth value={reason} onChange={setReason}>
+          <TextField fullWidth value={draft.reason} onChange={(reason) => onDraftChange({ ...draft, reason })}>
             <Label>{t("sheet.reason", { name })}</Label>
             <Input maxLength={200} />
           </TextField>
-          <Button variant="secondary" isDisabled={isPending} onPress={() => onBan(duration, reason)}>
+          <Button variant="danger-soft" isDisabled={isPending} onPress={onAskBan}>
             {t("sheet.suspend", { name })}
           </Button>
         </>

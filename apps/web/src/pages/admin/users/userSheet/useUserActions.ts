@@ -41,7 +41,9 @@ export function useUserActions(user: AdminUser, { onChanged, onDeleted }: { onCh
       if (link) setResetLink(link);
     },
     remove: async () => {
-      if (await run(() => deleteUser(user.id), { success: t("sheet.deleted"), failure })) onDeleted();
+      const isDeleted = await run(() => deleteUser(user.id), { success: t("sheet.deleted"), failure });
+      if (isDeleted) onDeleted();
+      return isDeleted;
     },
   };
 }

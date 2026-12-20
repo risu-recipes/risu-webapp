@@ -59,7 +59,7 @@ describe("contrast", () => {
     });
 
     it.each(tints)("%s: the selected chip's dark text also reads on its hover colour", (_key, color) => {
-      // .category-chip: color-mix(in oklab, var(--tint) 88%, white)
+      // .tint-chip: color-mix(in oklab, var(--tint) 88%, white)
       expect(contrastRatio(INK.dark, mixOklab(color, "#ffffff", 0.88))).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
     });
 

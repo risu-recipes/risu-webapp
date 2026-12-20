@@ -30,7 +30,8 @@ export function useBackups() {
   };
 
   return {
-    backups: data,
+    backups: data?.backups,
+    settings: data?.settings,
     error,
     retry,
     isCreating,

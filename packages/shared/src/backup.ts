@@ -11,6 +11,22 @@ export interface Backup {
   createdAt: string;
 }
 
+/** The automatic backup settings (`storage.backups.*` in config.yaml), read-only in the app */
+export interface BackupSettings {
+  /** Pre-migration copies kept; 0 means none are made */
+  keep: number;
+  /** Whether the daily backup job runs */
+  daily: boolean;
+  /** Daily copies kept */
+  dailyKeep: number;
+}
+
+/** The answer of `GET /api/v1/admin/backups` */
+export interface BackupList {
+  backups: Backup[];
+  settings: BackupSettings;
+}
+
 const manualPattern = /^backup-[\w.-]{1,64}\.db$/;
 const autoPattern = /^pre-migration-[\w.-]{1,64}\.db$/;
 const dailyPattern = /^daily-[\w.-]{1,64}\.db$/;

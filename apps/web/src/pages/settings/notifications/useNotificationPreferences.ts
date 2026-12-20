@@ -27,5 +27,11 @@ export function useNotificationPreferences() {
     toggle: async (kind: NotificationKind, channel: keyof NotificationChannels, value: boolean) => {
       await run(async () => setSaved(await patchNotificationPreferences({ [kind]: { [channel]: value } })), { failure: t("settings.saveFailed") });
     },
+    /** One request that turns the email off for every kind that applies */
+    turnOffAllEmail: async () => {
+      if (!preferences) return;
+      const patch = Object.fromEntries(applicableKinds(preferences).map((kind) => [kind, { email: false }]));
+      await run(async () => setSaved(await patchNotificationPreferences(patch)), { failure: t("settings.saveFailed") });
+    },
   };
 }

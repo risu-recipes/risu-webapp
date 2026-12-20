@@ -8,10 +8,11 @@ import { RecipePhoto } from "../../../components/recipePhoto/recipePhoto";
 import { useAuth } from "../../../contexts/authContext";
 import { useBack } from "../../../hooks/useBack";
 import { canEditRecipe } from "../../../utils/permissions";
+import { PrintButton } from "../print/printButton";
 
 interface RecipeHeroProps {
   recipe: Recipe;
-  /** Opens the actions sheet; visitors have none. */
+  /** Opens the actions sheet; visitors have none and get a Print button instead. */
   onMore?: () => void;
   /** Buttons before the edit and more buttons, e.g. save. */
   actions?: ReactNode;
@@ -56,6 +57,7 @@ export const RecipeHero: FC<RecipeHeroProps> = ({ recipe, onMore, actions }) => 
               <Pencil />
             </Button>
           )}
+          {!onMore && <PrintButton />}
           {onMore && (
             <Button isIconOnly variant="secondary" aria-label={t("hero.more")} onPress={onMore}>
               <Ellipsis />

@@ -60,6 +60,15 @@ describe("admin labels", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
+  it("draws the icon picker in the colour chosen in the sheet", async () => {
+    renderPage();
+    await userEvent.click(screen.getByRole("button", { name: "New label" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByRole("radio", { name: "Heart" }).getAttribute("data-tint")).toBe("breakfast");
+    await userEvent.click(within(dialog).getByRole("option", { name: "Sky" }));
+    expect(within(dialog).getByRole("radio", { name: "Heart" }).getAttribute("data-tint")).toBe("sky");
+  });
+
   it("edits a label", async () => {
     renderPage();
     await userEvent.click(screen.getByRole("option", { name: /To try/ }));

@@ -24,7 +24,7 @@ describe("admin backups", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.spyOn(console, "error").mockImplementation(() => {});
-    mocks.listBackups.mockResolvedValue([manual, auto, daily]);
+    mocks.listBackups.mockResolvedValue({ backups: [manual, auto, daily], settings: { keep: 5, daily: true, dailyKeep: 7 } });
     mocks.createBackup.mockResolvedValue(manual);
     mocks.deleteBackup.mockResolvedValue(undefined);
   });
@@ -35,6 +35,20 @@ describe("admin backups", () => {
     expect(screen.getByText(/212 MB/)).toBeTruthy();
     expect(screen.getAllByText("AUTO")).toHaveLength(2);
     expect(screen.getByText("Daily backup")).toBeTruthy();
+  });
+
+  it("shows the automatic backup settings, read-only", async () => {
+    renderBackups();
+    expect(await screen.findByText("Daily backups: on, the last 7 are kept")).toBeTruthy();
+    expect(screen.getByText("Before updates: the last 5 copies are kept")).toBeTruthy();
+    expect(screen.getByText(/RISU_STORAGE_BACKUPS_\*/)).toBeTruthy();
+  });
+
+  it("says when the daily backup and the copies before updates are off", async () => {
+    mocks.listBackups.mockResolvedValue({ backups: [manual], settings: { keep: 0, daily: false, dailyKeep: 7 } });
+    renderBackups();
+    expect(await screen.findByText("Daily backups: off")).toBeTruthy();
+    expect(screen.getByText("Before updates: no copy is made")).toBeTruthy();
   });
 
   it("makes a backup and shows it busy meanwhile", async () => {

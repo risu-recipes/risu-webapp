@@ -12,6 +12,7 @@ import { useAuth } from "../../contexts/authContext";
 import { RecipePageContext } from "../../contexts/recipePageContext";
 import { useBack } from "../../hooks/useBack";
 import { useStepProgress } from "../../hooks/useStepProgress";
+import { PrintButton } from "../recipe/print/printButton";
 import { PrintRecipe } from "../recipe/print/printRecipe";
 import { RecipeSections } from "../recipe/recipeSections/recipeSections";
 import { RecipeSources } from "../recipe/recipeSources/recipeSources";
@@ -48,6 +49,9 @@ export const SharedRecipe: FC = () => {
               </Button>
             )}
             <Chip variant="secondary">{t("shared.by", { name: shared.owner.displayName })}</Chip>
+            <div className="ms-auto">
+              <PrintButton />
+            </div>
           </div>
         </div>
         <div className="bg-background relative -mt-6 flex flex-1 flex-col gap-5 rounded-t-card px-5 pt-4 pb-6 lg:mt-0 lg:pt-6">

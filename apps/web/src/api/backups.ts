@@ -1,10 +1,10 @@
-import type { Backup } from "@risu/shared/backup";
+import type { Backup, BackupList } from "@risu/shared/backup";
 import { apiBase, request } from "./client";
 
 const backupPath = (name: string) => `/admin/backups/${encodeURIComponent(name)}`;
 
-export async function listBackups(): Promise<Backup[]> {
-  return (await request<{ backups: Backup[] }>("/admin/backups")).backups;
+export async function listBackups(): Promise<BackupList> {
+  return request<BackupList>("/admin/backups");
 }
 
 export async function createBackup(): Promise<Backup> {

@@ -1,10 +1,14 @@
+import type { BackupList } from "@risu/shared/backup";
 import type { Context } from "hono";
 import type { AppContext } from "../context";
 import { currentUser } from "../lib/auth/permissions";
 import { backupPath, createBackup, deleteBackup, listBackups } from "../lib/backups/backups";
 
 export function getBackups(ctx: AppContext) {
-  return (c: Context) => c.json({ backups: listBackups(ctx) });
+  return (c: Context) => {
+    const { keep, daily, daily_keep: dailyKeep } = ctx.config.storage.backups;
+    return c.json({ backups: listBackups(ctx), settings: { keep, daily, dailyKeep } } satisfies BackupList);
+  };
 }
 
 export function postBackup(ctx: AppContext) {

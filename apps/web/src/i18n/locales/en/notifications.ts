@@ -53,6 +53,7 @@ const notifications = {
     noEmailTitle: "Email is not set up on this server",
     noEmailText: "Ask an admin to add an SMTP server. Until then you only get notifications in the app.",
     switchesDisabled: "Switches are disabled while email is off.",
+    turnOffAllEmail: "Turn off all emails",
     saveFailed: "Could not save this setting",
     channel: {
       inApp: "In the app",

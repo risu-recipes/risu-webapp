@@ -51,7 +51,7 @@ export const LabelSheet: FC<LabelSheetProps> = ({ label, isPending, onSave, onDe
       </div>
       <div className="flex flex-col gap-2">
         <span className="section-label">{t("sheet.icon")}</span>
-        <IconPicker label={t("sheet.icon")} options={labelIconOptions()} value={icon} onChange={setIcon} columns="grid-cols-4" />
+        <IconPicker label={t("sheet.icon")} options={labelIconOptions()} value={icon} onChange={setIcon} columns="grid-cols-4" tint={color} />
       </div>
       <div className="flex flex-col gap-2">
         <span className="section-label">{t("sheet.preview")}</span>
