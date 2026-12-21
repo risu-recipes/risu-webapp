@@ -25,7 +25,7 @@ export const RuleEdit: FC = () => {
   if (error !== undefined && !rules) return <ErrorState onRetry={retry} />;
   if (!rules || !plan || categoriesLoading || labelsLoading) {
     return (
-      <SubPage title="" backTo="/meal-plan/rules">
+      <SubPage pageFooter={false} title="" backTo="/meal-plan/rules">
         <FormLoading fields={4} isCard={false} />
       </SubPage>
     );

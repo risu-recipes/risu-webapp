@@ -68,6 +68,7 @@ describe("cook mode", () => {
     expect(screen.getByRole("heading", { name: "Fry the paste." })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Previous step" }).hasAttribute("disabled")).toBe(true);
     expect(screen.getByRole("button", { name: "Keep screen on" })).toBeTruthy();
+    expect(screen.queryByTestId("page-footer")).toBeNull();
   });
 
   it("shows the step's picture and the ingredients it needs in the unit system of the account", async () => {

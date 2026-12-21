@@ -49,6 +49,10 @@ describe("contrast", () => {
     const foreground = themeVar(theme, "--foreground");
     const surfaces = ["--background", "--surface", "--surface-tertiary"].map((name) => themeVar(theme, name));
 
+    it("muted text (the page footer's name and version, hints) reads on the page background", () => {
+      expect(contrastRatio(themeVar(theme, "--muted"), themeVar(theme, "--background"))).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
+    });
+
     it.each(tints)("%s: the chosen text reads on the tint (selected category chip)", (_key, color) => {
       expect(contrastRatio(INK[inkOn(color)], color)).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
     });

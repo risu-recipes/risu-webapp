@@ -1,9 +1,15 @@
 import type { FC, PropsWithChildren } from "react";
+import { PageFooter } from "../pageFooter/pageFooter";
 
 interface ContentProps {
   className?: string;
   /** Keep a readable width on desktop (forms, lists, settings). */
   narrow?: boolean;
+  /**
+   * End the page with the app footer (logo, name, version). Only for the pages that scroll to their end: not sheets or flows.
+   * The page above it is at least as tall as the screen, so the footer only shows on scrolling down, even under a short list.
+   */
+  pageFooter?: boolean;
 }
 
 /** Padded, vertically stacked page body. */
@@ -11,6 +17,7 @@ export const Content: FC<PropsWithChildren<ContentProps>> = ({
   children,
   className = "",
   narrow = false,
+  pageFooter = false,
 }) => {
   return (
     <div
@@ -18,7 +25,16 @@ export const Content: FC<PropsWithChildren<ContentProps>> = ({
         narrow ? "mx-auto md:max-w-2xl" : ""
       } ${className}`}
     >
-      {children}
+      {pageFooter ? (
+        <>
+          <div className={`flex min-h-screen flex-col gap-3 ${className}`} data-testid="page-body">
+            {children}
+          </div>
+          <PageFooter />
+        </>
+      ) : (
+        children
+      )}
     </div>
   );
 };

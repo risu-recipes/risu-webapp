@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { SubPage } from "./subPage";
 
 const renderAt = (entries: string[]) =>
@@ -17,7 +17,16 @@ const renderAt = (entries: string[]) =>
     </MemoryRouter>
   );
 
+vi.mock("../../hooks/useInstance", () => ({ useInstance: () => ({ instance: null, isLoading: true, isError: false }) }));
+
 describe("subPage", () => {
+  it("ends with the page footer unless the page opts out", () => {
+    const { rerender } = render(<MemoryRouter><SubPage title="Keys">Body</SubPage></MemoryRouter>);
+    expect(screen.getByTestId("page-footer")).toBeTruthy();
+    rerender(<MemoryRouter><SubPage title="Keys" pageFooter={false}>Body</SubPage></MemoryRouter>);
+    expect(screen.queryByTestId("page-footer")).toBeNull();
+  });
+
   it("goes back to the page it was opened from", async () => {
     renderAt(["/notifications", "/settings/household"]);
     fireEvent.click(screen.getByRole("button", { name: "Back" }));

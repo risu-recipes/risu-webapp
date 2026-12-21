@@ -50,7 +50,7 @@ export const MealPlan: FC = () => {
   if (error !== undefined && !view) return <ErrorState onRetry={retry} />;
 
   return (
-    <Content narrow>
+    <Content pageFooter narrow>
       <PlanHeader plan={plan} />
       <RangeNav view={nav.view} anchor={nav.anchor} today={today} canGoBack={canShiftBack(nav.view, nav.anchor, floor)} onPrevious={nav.previous} onNext={nav.next} onToday={() => nav.goToToday(today)} />
       <SegmentedControl

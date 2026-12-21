@@ -6,6 +6,7 @@ import { banUser, changeRole, createResetLink } from "../lib/admin/users";
 import { createApiKey } from "../lib/apiKeys/apiKeys";
 import { passwordLockout, recordPasswordFailure } from "../lib/auth/passwordLockout";
 import { createInvite } from "../lib/invites/invites";
+import { appVersion } from "../lib/version";
 import { cookieOf, createTestUser, jsonOf, request, testOrigin, testPassword } from "../test/authHelpers";
 import { createTestContext } from "../test/createTestContext";
 import { secretOfUri, totpCode } from "../test/totp";
@@ -96,6 +97,7 @@ describe("instance and settings", () => {
       webhooksEnabled: true,
       publicUrl: testOrigin,
       oidcProviders: [],
+      version: appVersion,
     });
   });
 

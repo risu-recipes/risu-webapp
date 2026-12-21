@@ -135,6 +135,8 @@ describe("recipeView", () => {
     expect(screen.getByText("1 Dec 2025")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Edit recipe" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Add to shopping list" })).toBeTruthy();
+    // The sticky "Start cooking" bar ends this page
+    expect(screen.queryByTestId("page-footer")).toBeNull();
   });
 
   it("does not repeat \"servings\" as the unit next to the servings stepper, but names other units", () => {

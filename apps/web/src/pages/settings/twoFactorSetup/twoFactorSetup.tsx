@@ -47,7 +47,7 @@ export const TwoFactorSetup: FC = () => {
 
   if (!setup) {
     return (
-      <SubPage title={t("twoFactorSetup.title")} backTo="/settings/account">
+      <SubPage pageFooter={false} title={t("twoFactorSetup.title")} backTo="/settings/account">
         <Form className="flex flex-col gap-3.5" validationBehavior="aria" onSubmit={handleStart}>
           <p className="hint">{t("twoFactorSetup.passwordText")}</p>
           {error && <Notice status="danger">{error}</Notice>}
@@ -63,6 +63,7 @@ export const TwoFactorSetup: FC = () => {
   if (isOn) {
     return (
       <SubPage
+        pageFooter={false}
         title={t("twoFactorSetup.title")}
         backTo="/settings/account"
         footer={(
@@ -80,6 +81,7 @@ export const TwoFactorSetup: FC = () => {
 
   return (
     <SubPage
+      pageFooter={false}
       title={t("twoFactorSetup.title")}
       backTo="/settings/account"
       footer={(

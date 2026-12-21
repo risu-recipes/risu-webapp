@@ -31,7 +31,7 @@ export const CollectionsHome: FC = () => {
   const summary = saved > 0 ? t("collections.summarySaved", { count: items.length, saved }) : t("collections.summary", { count: items.length });
 
   return (
-    <Content>
+    <Content pageFooter>
       <CollectionsToolbar search={search} onSearchChange={setSearch} source={source} onSourceChange={setSource} hasHousehold={countHousehold(items, user?.id) > 0} />
       {!isLoading && <p className="text-muted text-xs">{summary}</p>}
       {isLoading ? (

@@ -68,7 +68,7 @@ export const RuleEditForm: FC<RuleEditFormProps> = ({ ruleId, initial, plan, cat
   );
 
   return (
-    <SubPage title={t(ruleId ? "rules.form.editTitle" : "rules.form.newTitle")} backTo="/meal-plan/rules" footer={footer}>
+    <SubPage pageFooter={false} title={t(ruleId ? "rules.form.editTitle" : "rules.form.newTitle")} backTo="/meal-plan/rules" footer={footer}>
       <Form id={FORM_ID} className="flex flex-col gap-6" onSubmit={handleSubmit}>
         <TextField fullWidth maxLength={maxRuleNameLength} value={form.name} onChange={(name) => update({ name })} isInvalid={showErrors && errors.name !== null}>
           <Label>{t("rules.form.name")}</Label>

@@ -27,7 +27,7 @@ over OAuth (`risu_at_...`) work only at the MCP endpoint (see [MCP](mcp.md#conne
    everywhere" by an admin) revokes all of a user's keys; changing or resetting the password does not.
    While `api.enabled` is off on the server every key gets `401` (the public instance info at `/api/v1/instance` says
    `apiEnabled`, `mcpEnabled` and `webhooksEnabled`, and the settings grey out what is off; `publicUrl` is the configured
-   address).
+   address; `version` is the release the server runs, the one the web app shows in its page footer).
 3. Send it as a bearer token:
 
 ```sh

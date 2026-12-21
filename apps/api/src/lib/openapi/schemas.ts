@@ -201,6 +201,7 @@ export const publicInstanceSchema = named(
     webhooksEnabled: z.boolean().describe("`webhooks.enabled`"),
     publicUrl: z.string().describe("`server.public_url`, the address to give AI apps for MCP"),
     oidcProviders: z.array(z.object({ id: z.string(), name: z.string(), icon: z.string() })),
+    version: z.string().describe("The release the server runs, e.g. `1.0.0`"),
   })
 );
 

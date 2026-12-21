@@ -43,7 +43,7 @@ export const ShoppingList: FC = () => {
   if (isError && !list) return <ErrorState onRetry={retry} />;
 
   return (
-    <Content>
+    <Content pageFooter>
       <div className="flex items-center justify-between gap-3">
         <h1 className="page-title px-1">{list?.household ? t("householdTitle", { name: list.household.name }) : t("title")}</h1>
         {user && !isLoading && !isEmpty && <ListMenu onClear={() => void undoable(state.clearAll(), t("clearedAll"))} />}

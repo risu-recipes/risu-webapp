@@ -49,7 +49,7 @@ export const UnavailableRecipe: FC<UnavailableRecipeProps> = ({ id }) => {
         : t("unavailable.descriptionHidden");
 
   return (
-    <SubPage title={t("unavailable.pageTitle")} backTo="/">
+    <SubPage pageFooter={false} title={t("unavailable.pageTitle")} backTo="/">
       <Card className="items-center gap-3 text-center">
         {isDeleted ? <Trash2 className="text-muted size-10" strokeWidth={1.5} aria-hidden /> : <Lock className="text-muted size-10" strokeWidth={1.5} aria-hidden />}
         <h1 className="section-title">{isDeleted ? t("unavailable.titleDeleted") : t("unavailable.title")}</h1>

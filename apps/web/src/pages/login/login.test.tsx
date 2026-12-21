@@ -72,6 +72,7 @@ describe("login page", () => {
     expect(screen.getByRole("button", { name: "Continue with Authentik" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "See recipes without an account" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Create one" }).getAttribute("href")).toBe("/register");
+    expect(screen.queryByTestId("page-footer")).toBeNull();
   });
 
   it("shows the password as text with the toggle", async () => {

@@ -15,6 +15,7 @@ export function testInstance(overrides: Partial<PublicInstance> = {}): PublicIns
     webhooksEnabled: true,
     publicUrl: "https://recipes.example.com",
     oidcProviders: [],
+    version: "1.0.0",
     ...overrides,
   };
 }

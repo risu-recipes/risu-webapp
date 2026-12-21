@@ -44,7 +44,7 @@ export const Home: FC = () => {
   }
 
   return (
-    <Content>
+    <Content pageFooter>
       <RecipeFilter
         state={filterState}
         allCategories={categories}

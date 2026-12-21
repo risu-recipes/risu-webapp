@@ -4,6 +4,7 @@ import type { AppContext } from "../context";
 import { needsSetup } from "../lib/auth/setup";
 import { readSettings } from "../lib/instance/settings";
 import { oauthUrls } from "../lib/oauth/metadata";
+import { appVersion } from "../lib/version";
 
 export function getInstance(ctx: AppContext) {
   return (c: Context) => {
@@ -17,6 +18,7 @@ export function getInstance(ctx: AppContext) {
       webhooksEnabled: ctx.config.webhooks.enabled,
       publicUrl: oauthUrls(ctx.config).issuer,
       oidcProviders: ctx.config.auth.oidc.map(({ id, name, icon }) => ({ id, name, icon })),
+      version: appVersion,
     };
     return c.json(instance);
   };

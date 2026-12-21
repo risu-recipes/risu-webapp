@@ -13,7 +13,7 @@ export const VisitorSettings: FC = () => {
   const { instance } = useInstance();
 
   return (
-    <Content narrow className="gap-6">
+    <Content pageFooter narrow className="gap-6">
       <h1 className="page-title px-1">{t("title")}</h1>
 
       <Card className="gap-3">

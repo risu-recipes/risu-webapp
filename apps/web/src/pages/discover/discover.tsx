@@ -28,7 +28,7 @@ export const Discover: FC = () => {
   return (
     <div className="flex flex-1 flex-col">
       <DiscoverHeader isVisitor={user === null} />
-      <Content>
+      <Content pageFooter>
         <DiscoverSearch
           value={searchText}
           onChange={setSearchText}

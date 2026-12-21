@@ -53,6 +53,14 @@ describe("settings", () => {
     expect(screen.queryByRole("option", { name: "Account" })).toBeNull();
   });
 
+  it("ends with the app footer showing the version", () => {
+    mocks.instance = testInstance({ version: "1.4.0" });
+    renderSettings();
+    const footer = screen.getByTestId("page-footer");
+    expect(within(footer).getByText("Risu")).toBeTruthy();
+    expect(within(footer).getByText("1.4.0")).toBeTruthy();
+  });
+
   it("shows the account, the inline preferences and the data and log out rows", () => {
     renderSettings();
     expect(screen.getByRole("link", { name: /Ada/ }).getAttribute("href")).toBe("/settings/profile");

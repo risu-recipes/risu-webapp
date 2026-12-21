@@ -37,6 +37,8 @@ export interface PublicInstance extends InstanceSettings {
   /** `server.public_url` without a trailing slash: the address AI apps are given, which OAuth checks against */
   publicUrl: string;
   oidcProviders: { id: string; name: string; icon: string }[];
+  /** The release the server runs (`RISU_VERSION`, else the package version); the footer shows it */
+  version: string;
 }
 
 /** What the admin settings page shows about SMTP; never the credentials */

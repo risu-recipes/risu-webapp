@@ -42,7 +42,7 @@ export const CollectionPage: FC = () => {
     <div className="flex flex-1 flex-col">
       <PageHeader title={t("collection.title")} />
       {collection ? (
-        <Content narrow className="gap-4">
+        <Content narrow pageFooter className="gap-4">
           <CollectionBody collection={collection} viewerId={user?.id} onChanged={reload} />
         </Content>
       ) : missing}
