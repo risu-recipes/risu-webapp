@@ -1,4 +1,5 @@
 import { apiKeyInputSchema, apiKeyScopeSchema } from "@risu/shared/apiKey";
+import { importStates, importWarningCodes } from "@risu/shared/import";
 import { recipeFieldsSchema } from "@risu/shared/recipe";
 import { userRoles } from "@risu/shared/user";
 import { z } from "zod";
@@ -206,3 +207,33 @@ export const publicInstanceSchema = named(
 );
 
 export const itemsOf = (name: string, item: z.ZodType = anyObject) => named(name, z.object({ items: z.array(item) }));
+
+const importCounts = z.object({ recipes: z.number().int(), pictures: z.number().int(), collections: z.number().int(), cooked: z.number().int(), ratings: z.number().int(), planEntries: z.number().int(), shoppingItems: z.number().int() });
+
+export const importInfoSchema = named("ImportInfo", z.object({ maxSizeMb: z.number().describe("storage.max_import_mb"), formats: z.array(z.string()) }));
+
+export const importPreviewSchema = named("ImportPreview", z.object({
+  id: z.string(),
+  fileName: z.string(),
+  sizeBytes: z.number().int(),
+  format: z.string().describe("risu-export, risu-export-v1, risu-recipes, schema-org, nextcloud, mealie, tandoor or paprika"),
+  source: z.object({ name: z.string().nullable(), exportedAt: z.string().nullable() }),
+  counts: importCounts,
+  duplicates: z.array(z.string()).describe("Titles one of your own recipes already has"),
+  duplicateCount: z.number().int().describe("How many recipes of the file have one of those titles"),
+  offers: z.object({ collections: z.boolean(), history: z.boolean(), planning: z.boolean() }).describe("The switches the file has content for"),
+  warnings: z.array(z.object({ code: z.enum(importWarningCodes), count: z.number().int() })),
+}));
+
+const progressPart = z.object({ done: z.number().int(), total: z.number().int() });
+
+export const importJobSchema = named("ImportJob", z.object({
+  id: z.string(),
+  state: z.enum(importStates),
+  preview: importPreviewSchema,
+  progress: z.object({ recipes: progressPart, pictures: progressPart }).nullable(),
+  summary: z.object({
+    imported: z.object({ recipes: z.number().int(), pictures: z.number().int(), collections: z.number().int(), cooked: z.number().int(), ratings: z.number().int(), labels: z.number().int(), newCategories: z.number().int(), planEntries: z.number().int(), shoppingItems: z.number().int() }),
+    skipped: z.object({ duplicates: z.array(z.string()), recipes: z.number().int(), pictures: z.number().int(), categories: z.number().int(), labels: z.number().int(), savedRecipes: z.number().int(), savedCollections: z.number().int(), otherEntries: z.number().int() }),
+  }).nullable(),
+}));

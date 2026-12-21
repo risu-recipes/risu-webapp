@@ -1,4 +1,5 @@
 import { branding } from "@risu/shared/branding";
+import { defaultMaxImportMb } from "@risu/shared/import";
 import { instanceSettingsSchema } from "@risu/shared/instance";
 import { logLevels } from "@risu/shared/log";
 import { passwordSchema } from "@risu/shared/user";
@@ -56,6 +57,8 @@ export const configSchema = z.strictObject({
     database_file: z.string().min(1).optional(),
     images_dir: z.string().min(1).optional(),
     max_upload_mb: z.number().positive().default(10),
+    // One file of an import from a file (a whole export with its pictures); only that route takes bodies this large
+    max_import_mb: z.number().positive().max(100_000).default(defaultMaxImportMb),
     backups: z.strictObject({
       keep: z.number().int().min(0).default(5),
       daily: z.boolean().default(true),

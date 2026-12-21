@@ -70,7 +70,7 @@ function stepsOf(value: unknown, found: FoundRecipe): { name: string; steps: str
 }
 
 /** "4 servings", "Serves 4", 6, ["4", "4 servings"], "12 muffins": the amount and what it is of */
-function yieldOf(value: unknown): { amount: number; unit: string } {
+export function yieldOf(value: unknown): { amount: number; unit: string } {
   const parsed = asList(value)
     .map((entry) => {
       const text = typeof entry === "number" ? String(entry) : typeof entry === "string" ? oneLine(entry) : "";
@@ -116,9 +116,15 @@ function languageOf(found: FoundRecipe, page: Page): string | undefined {
   return primary;
 }
 
-function categoryIdsOf(found: FoundRecipe, categories: Category[]): string[] {
+/** The names in `recipeCategory` ("Dinner", "Soup, Starter"), as written */
+export function categoryNamesOf(found: FoundRecipe): string[] {
   const names = asList(found.node.recipeCategory).flatMap((entry) => (typeof entry === "string" ? oneLine(entry).split(/[,;]/) : []));
-  const ids = names.map((name) => name.trim().toLowerCase()).filter((name) => name !== "").flatMap((name) => categories.filter((category) => category.name.trim().toLowerCase() === name).map((category) => category.id));
+  return [...new Set(names.map((name) => name.trim()).filter((name) => name !== ""))];
+}
+
+function categoryIdsOf(found: FoundRecipe, categories: Category[]): string[] {
+  const names = categoryNamesOf(found);
+  const ids = names.map((name) => name.toLowerCase()).flatMap((name) => categories.filter((category) => category.name.trim().toLowerCase() === name).map((category) => category.id));
   return [...new Set(ids)].slice(0, 20);
 }
 
@@ -155,7 +161,9 @@ export function toRecipeJson(found: FoundRecipe, page: Page, categories: Categor
   const description = typeof node.description === "string" ? plainText(node.description) : "";
   const publisher = follow(node.publisher, found.byId);
   const siteName = page.siteName ?? found.siteName ?? (isObject(publisher) && typeof publisher.name === "string" ? publisher.name : undefined);
-  const host = new URL(page.url).hostname.replace(/^www\./, "");
+  // A recipe from a file may have no address of its own
+  const host = URL.canParse(page.url) ? new URL(page.url).hostname.replace(/^www\./, "") : "";
+  const sourceName = clip(oneLine(siteName ?? "") || host, 200);
   const language = languageOf(found, page);
 
   return {
@@ -171,6 +179,6 @@ export function toRecipeJson(found: FoundRecipe, page: Page, categories: Categor
     amountsTo: yieldOf(node.recipeYield),
     stepCategories,
     note: "",
-    sources: [{ name: clip(oneLine(siteName ?? "") || host, 200), url: clip(page.url, 2000) }],
+    sources: sourceName || page.url ? [{ name: sourceName, url: clip(page.url, 2000) }] : [],
   };
 }

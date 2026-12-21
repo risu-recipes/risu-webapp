@@ -16,6 +16,27 @@ export function jsonBodyLimit(maxBytes: number) {
   });
 }
 
+/**
+ * `jsonBodyLimit` for every body except a POST to one of `exact` (the import upload, which reads its body itself with
+ * a higher limit). The server's own `maxRequestBodySize` is as high as that route needs, so this keeps the rest lower.
+ * Pictures (`image/*` bodies) stop at `imageMaxMb` with the answer of the picture uploads, `image_too_large`.
+ */
+export function limitOtherBodies(maxBytes: number, exact: readonly string[], imageMaxMb?: number): MiddlewareHandler {
+  const limit = jsonBodyLimit(maxBytes);
+  const imageLimit = imageMaxMb === undefined
+    ? limit
+    : bodyLimit({
+        maxSize: imageMaxMb * 1024 * 1024,
+        onError: (c) => errorResponse(c, 413, { error: "image_too_large", message: `The file is larger than ${imageMaxMb} MB` }),
+      });
+  return (c, next) => {
+    if (c.req.method === "POST" && exact.includes(c.req.path)) {
+      return next();
+    }
+    return c.req.header("content-type")?.toLowerCase().startsWith("image/") ? imageLimit(c, next) : limit(c, next);
+  };
+}
+
 /** Whether a body of this content type may end up in `c.req.json()`, which parses whatever it is given */
 export function isJsonLikeBody(contentType: string | undefined): boolean {
   const type = contentType?.split(";")[0]?.trim().toLowerCase() ?? "";
@@ -24,10 +45,11 @@ export function isJsonLikeBody(contentType: string | undefined): boolean {
 
 /**
  * `jsonBodyLimit` for JSON (and untyped or text) bodies only, so file uploads keep their own limits. Routes under
- * `skip` read their bodies themselves.
+ * `skip` (and everything below them) read their bodies themselves, as does a POST to exactly one of `skipPost` (the
+ * import upload: its `/run` below it is plain JSON and keeps the limit).
  */
-export function limitJsonBodies(maxBytes: number, skip: readonly string[] = []): MiddlewareHandler {
+export function limitJsonBodies(maxBytes: number, skip: readonly string[] = [], skipPost: readonly string[] = []): MiddlewareHandler {
   const limit = jsonBodyLimit(maxBytes);
-  const skipped = (path: string) => skip.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
-  return (c, next) => (isJsonLikeBody(c.req.header("content-type")) && !skipped(c.req.path) ? limit(c, next) : next());
+  const skipped = (method: string, path: string) => skip.some((prefix) => path === prefix || path.startsWith(`${prefix}/`)) || (method === "POST" && skipPost.includes(path));
+  return (c, next) => (isJsonLikeBody(c.req.header("content-type")) && !skipped(c.req.method, c.req.path) ? limit(c, next) : next());
 }

@@ -12,8 +12,8 @@ export interface RouteOptions {
   description?: string;
   /** Query string; every key becomes a parameter */
   query?: ZodType;
-  /** JSON body, or `image` for a raw image upload (the bytes are the body) */
-  body?: ZodType | "image";
+  /** JSON body, `image` for a raw image upload (the bytes are the body), or `file` for any other raw file */
+  body?: ZodType | "image" | "file";
   /** The JSON body may be left out entirely (every field is optional and the route reads a missing body as `{}`) */
   bodyOptional?: boolean;
   /** Main success shape; without one the answer is described as a plain JSON object */

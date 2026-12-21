@@ -1,14 +1,17 @@
 import type { UserExport } from "@risu/shared/export";
 import type { AuthUser } from "../lib/auth/types";
-import { exportFormatVersion } from "@risu/shared/export";
+import { exportFormatVersion, exportJsonName } from "@risu/shared/export";
 import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
 import { createApp } from "../app";
 import { cookedEvents, householdMembers, households } from "../db/schema";
 import { rateLimits } from "../lib/auth/rateLimits";
 import { buildUserExport } from "../lib/me/userExport";
+import { notify } from "../lib/notifications/notify";
+import { createWebhook } from "../lib/webhooks/webhooks";
 import { createTestUser, jsonOf, request, testOrigin } from "../test/authHelpers";
 import { createTestContext } from "../test/createTestContext";
 import { photoWithGps } from "../test/images";
+import { unzip } from "../test/zips";
 
 let test: ReturnType<typeof createTestContext>;
 let app: ReturnType<typeof createApp>;
@@ -40,11 +43,12 @@ async function createRecipe(user: TestUser, overrides: Record<string, unknown> =
 }
 
 const call = (user: TestUser | undefined, path: string, method = "GET", body?: unknown) => request(app, `/api/v1${path}`, { method, body, cookie: user?.cookie });
-const exportOf = async (user: TestUser) => {
+const zipOf = async (user: TestUser) => {
   const response = await call(user, "/me/export");
   expect(response.status).toBe(200);
-  return (await jsonOf(response)) as UserExport;
+  return unzip(new Uint8Array(await response.arrayBuffer()));
 };
+const exportOf = async (user: TestUser) => JSON.parse(new TextDecoder().decode((await zipOf(user)).get(exportJsonName))) as UserExport;
 
 describe("GET /me/export access", () => {
   it("answers 401 to visitors and 403 to banned users", async () => {
@@ -54,11 +58,13 @@ describe("GET /me/export access", () => {
     expect((await call(banned, "/me/export")).status).toBe(403);
   });
 
-  it("is a download with a dated file name", async () => {
+  it("is a zip download named after the user and the day", async () => {
     const { alice } = await setup();
     const response = await call(alice, "/me/export");
-    expect(response.headers.get("content-disposition")).toMatch(/^attachment; filename="recipes-export-\d{4}-\d{2}-\d{2}\.json"$/);
+    expect(response.headers.get("content-type")).toBe("application/zip");
+    expect(response.headers.get("content-disposition")).toBe(`attachment; filename="risu-export-${alice.username}-${new Date().toISOString().slice(0, 10)}.zip"`);
     expect(response.headers.get("cache-control")).toBe("no-store");
+    expect([...(await unzip(new Uint8Array(await response.arrayBuffer()))).keys()]).toEqual([exportJsonName]);
   });
 
   it("is rate limited", async () => {
@@ -78,7 +84,7 @@ describe("GET /me/export content", () => {
   it("is empty but complete for a new user", async () => {
     const { alice } = await setup();
     const data = await exportOf(alice);
-    expect(data).toMatchObject({ formatVersion: exportFormatVersion, recipes: [], categories: [], labels: [], labelAssignments: [], cooked: [], saved: [], shoppingList: null, household: null, collections: [], savedCollections: [], ratings: [], mealPlan: null });
+    expect(data).toMatchObject({ formatVersion: exportFormatVersion, recipes: [], categories: [], labels: [], labelAssignments: [], cooked: [], saved: [], shoppingList: null, household: null, collections: [], savedCollections: [], ratings: [], mealPlan: null, avatarFile: null, notifications: [], reports: [], webhooks: [], shareLinks: [] });
     expect(data.notificationPreferences).toMatchObject({ household_invite: { inApp: true, email: false } });
     expect(data.notificationPreferences).not.toHaveProperty("report_new");
     expect(new Date(data.exportedAt).getTime()).toBeGreaterThan(Date.now() - 60_000);
@@ -92,7 +98,7 @@ describe("GET /me/export content", () => {
     expect((await exportOf(alice)).profile).toMatchObject({ displayName: "Alice", bio: "Cook", units: "metric", theme: "dark", locale: "de", timezone: "Europe/Berlin" });
   });
 
-  it("holds every own recipe in full, whatever its visibility, with picture paths", async () => {
+  it("holds every own recipe in full, whatever its visibility, with its pictures as files in the zip", async () => {
     const { alice } = await setup();
     const categories = (await jsonOf(await call(alice, "/categories"))) as { id: string }[];
     const priv = await createRecipe(alice, { title: "Private", note: "Secret sauce", categoryIds: [categories[0].id] });
@@ -103,17 +109,24 @@ describe("GET /me/export content", () => {
     expect((await put(`/api/v1/recipes/${priv.id}/cover`)).status).toBe(200);
     expect((await put(`/api/v1/recipes/${priv.id}/steps/s1/picture`)).status).toBe(200);
 
-    const data = await exportOf(alice);
+    expect((await app.request("/api/v1/me/avatar", { method: "PUT", headers: { "origin": testOrigin, "content-type": "image/jpeg", "cookie": alice.cookie }, body: bytes })).status).toBe(200);
+
+    const files = await zipOf(alice);
+    const data = JSON.parse(new TextDecoder().decode(files.get(exportJsonName))) as UserExport;
     expect(data.recipes.map((recipe) => recipe.title).sort()).toEqual(["Household", "Private", "Public"]);
     expect(data.recipes.map((recipe) => recipe.id).sort()).toEqual([priv.id, pub.id, hh.id].sort());
     const exported = data.recipes.find((recipe) => recipe.id === priv.id)!;
     expect(exported.note).toBe("Secret sauce");
     expect(exported.stepCategories[0].steps[0]).toMatchObject({ id: "s1", text: "Boil" });
     expect(exported.categoryIds).toEqual([categories[0].id]);
-    expect(exported.coverUrl).toStartWith(`/api/v1/images/recipes/${priv.id}/cover?v=`);
-    expect(exported.stepPictureUrls.s1).toStartWith(`/api/v1/images/recipes/${priv.id}/steps/s1?v=`);
+    expect(exported.coverFile).toBe(`pictures/recipes/${priv.id}/cover.webp`);
+    expect(exported.stepPictureFiles).toEqual({ s1: `pictures/recipes/${priv.id}/steps/s1.webp` });
+    expect(data.avatarFile).toBe(`pictures/avatars/${alice.id}.webp`);
+    expect([...files.keys()].sort()).toEqual([exportJsonName, data.avatarFile!, exported.coverFile!, exported.stepPictureFiles.s1].sort());
+    const cover = files.get(exported.coverFile!)!;
+    expect(new TextDecoder().decode(cover.slice(8, 12))).toBe("WEBP");
     expect(data.categories.map((category) => category.id)).toEqual([categories[0].id]);
-    expect(data.recipes.find((recipe) => recipe.id === pub.id)!.coverUrl).toBeNull();
+    expect(data.recipes.find((recipe) => recipe.id === pub.id)!).toMatchObject({ coverFile: null, stepPictureFiles: {} });
   });
 
   it("reads the recipes in batches, so a large library does not take one query set per recipe", async () => {
@@ -122,7 +135,7 @@ describe("GET /me/export content", () => {
     const statements = () => {
       const prepare = spyOn(test.ctx.db.$client, "prepare");
       const query = spyOn(test.ctx.db.$client, "query");
-      const data = buildUserExport(test.ctx, user);
+      const { data } = buildUserExport(test.ctx, user);
       const used = prepare.mock.calls.length + query.mock.calls.length;
       prepare.mockRestore();
       query.mockRestore();
@@ -161,6 +174,27 @@ describe("GET /me/export content", () => {
     expect(data.recipes.map((recipe) => recipe.id)).toEqual([mine.id]);
     expect(data.shoppingList!.manual).toMatchObject([{ name: "Milk", amount: 2, unit: "l" }]);
     expect(data.shoppingList!.recipes).toMatchObject([{ recipeId: mine.id, recipeTitle: "Soup" }]);
+  });
+});
+
+describe("GET /me/export account data", () => {
+  it("holds the notifications, the reports sent, the webhooks without secrets and the share links", async () => {
+    const { alice, bob } = await setup();
+    const recipe = await createRecipe(alice, { title: "Shared" });
+    const bobs = await createRecipe(bob, { title: "Spam", visibility: "public" });
+    expect((await call(alice, `/recipes/${recipe.id}/share-links`, "POST", {})).status).toBe(201);
+    expect((await call(alice, "/reports", "POST", { targetType: "recipe", targetId: bobs.id, reason: "spam", note: "Ads" })).status).toBe(201);
+    notify(test.ctx, [alice.id], "invite_accepted", { via: "instance", userName: "Carla" });
+    const webhook = createWebhook(test.ctx, alice.id, { url: "https://hooks.example.com/in", events: ["recipe.created"] });
+
+    const data = await exportOf(alice);
+    expect(data.notifications).toMatchObject([{ kind: "invite_accepted" }]);
+    expect(data.reports).toMatchObject([{ targetType: "recipe", targetId: bobs.id, targetTitle: "Spam", reason: "spam", note: "Ads", status: "open" }]);
+    expect(data.reports[0]).not.toHaveProperty("resolutionNote");
+    expect(data.webhooks).toEqual([{ id: webhook.webhook.id, url: "https://hooks.example.com/in", events: ["recipe.created"], active: true, disabledReason: null, createdAt: expect.any(String) }]);
+    expect(JSON.stringify(data)).not.toContain(webhook.secret);
+    expect(data.shareLinks).toMatchObject([{ recipeId: recipe.id }]);
+    expect((await exportOf(bob)).reports).toEqual([]);
   });
 });
 

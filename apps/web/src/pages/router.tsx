@@ -33,6 +33,7 @@ const RuleEdit = lazyPage(() => import("./mealPlan/ruleEdit/ruleEdit"), "RuleEdi
 const Rules = lazyPage(() => import("./mealPlan/rules/rules"), "Rules");
 const Login = lazyPage(() => import("./login/login"), "Login");
 const Data = lazyPage(() => import("./settings/data/data"), "Data");
+const FileImport = lazyPage(() => import("./settings/data/fileImport/fileImport"), "FileImport");
 const CookingHistory = lazyPage(() => import("./settings/cookingHistory/cookingHistory"), "CookingHistory");
 const Account = lazyPage(() => import("./settings/account/account"), "Account");
 const HouseholdJoin = lazyPage(() => import("./householdJoin/householdJoin"), "HouseholdJoin");
@@ -78,6 +79,7 @@ const routes = createRoutesFromElements(
       <Route path="/settings/security/*" element={<SecurityRedirect />} />
       <Route path="/settings/account/two-factor" element={<TwoFactorSetup />} />
       <Route path="/settings/data" element={<Data />} />
+      <Route path="/settings/data/import" element={<FileImport />} />
       <Route path="/settings/account" element={<Account />} />
       <Route path="/settings/cooking-history" element={<CookingHistory />} />
       <Route path="/settings/notifications" element={<NotificationSettings />} />

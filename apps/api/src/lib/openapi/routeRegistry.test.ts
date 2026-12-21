@@ -29,7 +29,7 @@ describe("route registry", () => {
     const optional = routeRegistry.filter((route) => route.bodyOptional);
     expect(optional.length).toBeGreaterThan(0);
     for (const route of optional) {
-      expect(route.body !== undefined && route.body !== "image" && route.body.safeParse({}).success, routeKey(route.method, route.path)).toBe(true);
+      expect(typeof route.body === "object" && route.body.safeParse({}).success, routeKey(route.method, route.path)).toBe(true);
     }
   });
 
@@ -64,7 +64,7 @@ describe("route registry", () => {
     const mismatches: string[] = [];
     for (const route of routeRegistry.filter((entry) => entry.auth === "session" || entry.auth === "admin")) {
       const path = route.path.replace(/:\w+/g, "x1");
-      const body = ["POST", "PUT", "PATCH"].includes(route.method) && route.body !== "image" ? {} : undefined;
+      const body = ["POST", "PUT", "PATCH"].includes(route.method) && typeof route.body !== "string" ? {} : undefined;
       const visitor = await request(app, path, { method: route.method, body });
       // A missing route (404) keeps visitors out as well
       if (visitor.status !== 401 && visitor.status !== 404) {

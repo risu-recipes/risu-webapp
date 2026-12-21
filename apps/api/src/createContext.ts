@@ -14,6 +14,7 @@ import { seedDefaultCategories } from "./lib/categories/defaultCategories";
 import { createMailer } from "./lib/email/mailer";
 import { mailLocale } from "./lib/email/templates";
 import { createImageService } from "./lib/images/imageService";
+import { createImportJobs } from "./lib/imports/importJobs";
 import { readSettings } from "./lib/instance/settings";
 import { notifyInstanceInviteAccepted } from "./lib/invites/inviteEvents";
 import { seedDefaultLabels } from "./lib/labels/defaultLabels";
@@ -85,7 +86,7 @@ export function createContext(config: Config, overrides: ContextOverrides = {}):
   });
   const live = createLive({ resolveTopics: resolveUserTopics(db) }, log, { total: config.server.max_live_connections });
   const webhooks = createWebhookService({ db, config, live, mailer, log }, overrides.webhooks);
-  const ctx: AppContext = { config, db, auth, storage, images: createImageService(db, storage), live, mailer, webhooks, log };
+  const ctx: AppContext = { config, db, auth, storage, images: createImageService(db, storage), live, mailer, webhooks, log, imports: createImportJobs(config.storage.data_dir) };
   ready = ctx;
   return { ctx, migration };
 }

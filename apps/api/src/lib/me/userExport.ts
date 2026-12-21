@@ -2,8 +2,8 @@ import type { ExportedRecipe, UserExport } from "@risu/shared/export";
 import type { Recipe } from "@risu/shared/recipe";
 import type { ServiceCtx } from "../../context";
 import type { AuthUser } from "../auth/types";
+import type { ImageRef } from "../storage/keys";
 import { exportFormatVersion } from "@risu/shared/export";
-import { recipeCoverUrl, stepPictureUrl } from "@risu/shared/image";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { cookedEvents, householdMembers, households, labels, shoppingLists, userRecipeLabels } from "../../db/schema";
 import { toPublicUser } from "../auth/publicUser";
@@ -13,24 +13,50 @@ import { getPreferences } from "../notifications/preferences";
 import { getOwnRecipes } from "../recipes/recipes";
 import { listSaved } from "../recipes/saved";
 import { readList } from "../shopping/shoppingList";
+import { imageKey } from "../storage/keys";
+import { exportNotifications, exportReports, exportShareLinks, exportWebhooks } from "./exportAccount";
 import { exportCollections, exportMealPlan, exportRatings } from "./exportPlanning";
 
-function exportedRecipe(full: Recipe): ExportedRecipe {
+/** A picture of the export: where it goes in the zip and the storage key it is read from */
+export interface ExportFile {
+  path: string;
+  key: string;
+}
+
+export interface BuiltExport {
+  data: UserExport;
+  files: ExportFile[];
+}
+
+/** Inside the zip, pictures keep the layout of the image storage below `pictures/` */
+function fileOf(ref: ImageRef, files: ExportFile[]): string {
+  const key = imageKey(ref);
+  const path = `pictures/${key}`;
+  files.push({ path, key });
+  return path;
+}
+
+function exportedRecipe(full: Recipe, files: ExportFile[]): ExportedRecipe {
   const { lastCookedAt: _lastCookedAt, saved: _saved, ...recipe } = full;
   return {
     ...recipe,
-    coverUrl: recipeCoverUrl(recipe, "cover"),
-    stepPictureUrls: Object.fromEntries(recipe.stepPictureIds.map((stepId) => [stepId, stepPictureUrl(recipe, stepId)!])),
+    coverFile: recipe.hasCover ? fileOf({ kind: "cover", recipeId: recipe.id }, files) : null,
+    stepPictureFiles: Object.fromEntries(recipe.stepPictureIds.map((stepId) => [stepId, fileOf({ kind: "step", recipeId: recipe.id, stepId }, files)])),
   };
 }
 
 /**
- * Everything the user owns, as one JSON document (see `UserExport`). Every query is scoped to the user's
- * own id: other people's recipes appear only as references, and the household only by name and role.
+ * Everything the user owns, as one JSON document (see `UserExport`), and the pictures that go beside it. Every
+ * query is scoped to the user's own id: other people's recipes appear only as references, and the household only
+ * by name and role.
  */
-export function buildUserExport(ctx: ServiceCtx, user: AuthUser, now = new Date()): UserExport {
+export function buildUserExport(ctx: ServiceCtx, user: AuthUser, now = new Date()): BuiltExport {
   const { db } = ctx;
-  const exported = getOwnRecipes(ctx, user).map(exportedRecipe);
+  const files: ExportFile[] = [];
+  const exported = getOwnRecipes(ctx, user).map((recipe) => exportedRecipe(recipe, files));
+  const avatar: ImageRef = { kind: "avatar", userId: user.id };
+  const avatarRow = ctx.images.find(avatar);
+  const avatarFile = avatarRow ? fileOf(avatar, files) : null;
 
   const assignments = db
     .select({ recipeId: userRecipeLabels.recipeId, labelId: userRecipeLabels.labelId })
@@ -65,10 +91,11 @@ export function buildUserExport(ctx: ServiceCtx, user: AuthUser, now = new Date(
     .where(eq(householdMembers.userId, user.id))
     .get();
 
-  return {
+  const data: UserExport = {
     formatVersion: exportFormatVersion,
     exportedAt: now.toISOString(),
     profile: toPublicUser(user),
+    avatarFile,
     recipes: exported,
     categories: listCategories(db).filter((category) => categoryIds.has(category.id)),
     labels: usedLabels.map((row) => ({ id: row.id, text: row.text, color: row.color, icon: row.icon })),
@@ -82,5 +109,10 @@ export function buildUserExport(ctx: ServiceCtx, user: AuthUser, now = new Date(
     ratings: exportRatings(db, user.id),
     notificationPreferences: getPreferences(ctx, user).kinds,
     mealPlan: exportMealPlan(db, user.id),
+    notifications: exportNotifications(ctx, user.id),
+    reports: exportReports(ctx, user.id),
+    webhooks: exportWebhooks(ctx, user.id),
+    shareLinks: exportShareLinks(ctx, user.id),
   };
+  return { data, files };
 }

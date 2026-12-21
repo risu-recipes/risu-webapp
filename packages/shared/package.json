@@ -18,6 +18,7 @@
     "./export": "./src/export.ts",
     "./household": "./src/household.ts",
     "./image": "./src/image.ts",
+    "./import": "./src/import.ts",
     "./instance": "./src/instance.ts",
     "./label": "./src/label.ts",
     "./live": "./src/live.ts",

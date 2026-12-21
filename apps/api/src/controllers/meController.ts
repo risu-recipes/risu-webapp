@@ -1,5 +1,7 @@
 import type { Context } from "hono";
 import type { AppContext } from "../context";
+import { branding } from "@risu/shared/branding";
+import { exportJsonName } from "@risu/shared/export";
 import { maxPasswordLength, passwordSchema, preferencesSchema, profileSchema } from "@risu/shared/user";
 import { z } from "zod";
 import { currentUser } from "../lib/auth/permissions";
@@ -11,6 +13,7 @@ import { removeAvatar, setAvatar } from "../lib/images/avatars";
 import { readUpload } from "../lib/images/readUpload";
 import { updatePreferences, updateProfile } from "../lib/me/profile";
 import { buildUserExport } from "../lib/me/userExport";
+import { zipStream } from "../lib/zip/zipWriter";
 
 const deleteBody = z.strictObject({ password: z.string().max(maxPasswordLength).optional() });
 const setPasswordBody = z.strictObject({ newPassword: passwordSchema });
@@ -43,11 +46,19 @@ export function postPassword(ctx: AppContext) {
   };
 }
 
+/** The export zip: `export.json` and the pictures it names, streamed from storage as the client reads */
 export function getExport(ctx: AppContext) {
   return (c: Context) => {
     const now = new Date();
-    return c.json(buildUserExport(ctx, currentUser(c), now), 200, {
-      "Content-Disposition": `attachment; filename="recipes-export-${now.toISOString().slice(0, 10)}.json"`,
+    const user = currentUser(c);
+    const { data, files } = buildUserExport(ctx, user, now);
+    const body = zipStream(
+      [{ path: exportJsonName, text: JSON.stringify(data, null, 2) }],
+      files.map((file) => ({ path: file.path, open: async () => (await ctx.storage.get(file.key))?.body ?? null }))
+    );
+    return c.body(body, 200, {
+      "Content-Type": "application/zip",
+      "Content-Disposition": `attachment; filename="${branding.name.toLowerCase()}-export-${user.username}-${now.toISOString().slice(0, 10)}.zip"`,
       "Cache-Control": "no-store",
     });
   };

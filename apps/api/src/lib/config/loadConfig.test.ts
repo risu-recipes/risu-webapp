@@ -43,6 +43,7 @@ describe("defaults", () => {
     expect(config.server).toMatchObject({ port: 3000, host: "0.0.0.0", timezone: "UTC", trusted_proxies: [], web_dir: "" });
     expect(config.server).toMatchObject({ log_level: "info", log_format: "text", log_keep_days: 14, log_keep_entries: 10_000 });
     expect(config.storage.max_upload_mb).toBe(10);
+    expect(config.storage.max_import_mb).toBe(500);
     expect(config.storage.backups.keep).toBe(5);
     expect(config.storage.backups.daily).toBe(true);
     expect(config.storage.backups.daily_keep).toBe(7);
@@ -172,8 +173,9 @@ describe("environment variables", () => {
   });
 
   it("coerce numbers", () => {
-    const config = loadConfig({ ...minimal(), RISU_STORAGE_MAX_UPLOAD_MB: "2.5", RISU_AUTH_SESSION_DAYS: " 7 " });
+    const config = loadConfig({ ...minimal(), RISU_STORAGE_MAX_UPLOAD_MB: "2.5", RISU_STORAGE_MAX_IMPORT_MB: "50", RISU_AUTH_SESSION_DAYS: " 7 " });
     expect(config.storage.max_upload_mb).toBe(2.5);
+    expect(config.storage.max_import_mb).toBe(50);
     expect(config.auth.session_days).toBe(7);
   });
 

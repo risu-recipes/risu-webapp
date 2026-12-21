@@ -193,8 +193,8 @@ function operationOf(route: RouteDoc, book: SchemaBook): Json {
   if (parameters.length > 0) {
     operation.parameters = parameters;
   }
-  if (route.body === "image") {
-    operation.requestBody = { required: true, content: { "image/*": { schema: { type: "string", format: "binary" } } } };
+  if (route.body === "image" || route.body === "file") {
+    operation.requestBody = { required: true, content: { [route.body === "image" ? "image/*" : "application/octet-stream"]: { schema: { type: "string", format: "binary" } } } };
   } else if (route.body) {
     operation.requestBody = { required: !route.bodyOptional, content: { "application/json": { schema: book.ref(route.body, `${capitalize(id)}Request`, "input") } } };
   }

@@ -327,6 +327,7 @@ const admin: Translation<typeof en> = {
       mcp: "MCP",
       live: "Live-Updates",
       config: "Konfiguration",
+      imports: "Importe",
     },
     time: "Zeitraum",
     ranges: {

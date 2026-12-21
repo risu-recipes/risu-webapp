@@ -65,6 +65,10 @@ export const errorMessageKeys = {
   invalid_url: "editor:importUrl.errors.invalid",
   already_in_household: "household:errors.alreadyInHousehold",
   manager_must_hand_over: "household:errors.managerMustHandOver",
+  unsupported_import: "settings:fileImport.refusedTitle",
+  import_unreadable: "settings:fileImport.refusedTitle",
+  import_too_large: "settings:fileImport.tooLargeTitle",
+  import_busy: "settings:errors.importBusy",
 } as const;
 
 /**

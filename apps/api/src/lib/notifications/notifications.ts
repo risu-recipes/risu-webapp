@@ -12,7 +12,7 @@ export function unreadCount(db: Db, userId: string): number {
   return db.select({ value: count() }).from(notifications).where(and(eq(notifications.userId, userId), isNull(notifications.readAt))).get()?.value ?? 0;
 }
 
-function toNotification(row: NotificationRow): Notification {
+export function toNotification(row: NotificationRow): Notification {
   return { id: row.id, kind: row.kind, data: row.data, createdAt: row.createdAt.toISOString(), readAt: row.readAt?.toISOString() ?? null } as Notification;
 }
 

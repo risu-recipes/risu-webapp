@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 import { admin } from "./support/accounts";
 import { adminApi, createRecipe, createUser, signedInApi } from "./support/api";
 import { signInThroughUi } from "./support/ui";
+import { unzipEntries } from "./support/zip";
 
 const owner = { name: "Mia", email: "mia.reports@example.com", password: "plum-cake-2027" };
 const reporter = { name: "Leo", email: "leo.reports@example.com", password: "green-curry-2027" };
@@ -108,7 +109,7 @@ test("an admin makes a backup, downloads it and deletes it", async ({ page }, te
   });
 });
 
-test("a user downloads their data and it holds their recipe titles", async ({ page }, testInfo) => {
+test("a user downloads their data as a zip and it holds their recipe titles", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "mobile", "The accounts are made by the first project");
 
   const adminSession = await adminApi();
@@ -125,8 +126,8 @@ test("a user downloads their data and it holds their recipe titles", async ({ pa
   const downloading = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export" }).click();
   const download = await downloading;
-  expect(download.suggestedFilename()).toMatch(/^recipes-export-\d{4}-\d{2}-\d{2}\.json$/);
-  const data = JSON.parse(await readFile((await download.path()) ?? "", "utf8"));
+  expect(download.suggestedFilename()).toMatch(/^risu-export-[\w-]+-\d{4}-\d{2}-\d{2}\.zip$/);
+  const data = JSON.parse(unzipEntries(await readFile((await download.path()) ?? "")).get("export.json")!.toString("utf8"));
   const titles = data.recipes.map((recipe: { title: string }) => recipe.title);
   expect(titles).toEqual(expect.arrayContaining(["Export soup", "Export salad"]));
 });

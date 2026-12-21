@@ -29,8 +29,13 @@ A self-hosted recipe app that runs from one Docker image.
 - Notifications in the app and, if you turn it on, by email.
 - An installable app (PWA) for the home screen.
 - Unit conversion (original, metric, imperial) from the account settings.
-- Admin screens for users, invites and instance settings; backups with a "Back up now" button and downloads; a JSON
-  export of everything a user owns.
+- Admin screens for users, invites and instance settings; backups with a "Back up now" button and downloads.
+- A data export of everything a user owns as one zip with the pictures (recipes, collections, ratings, cooking history,
+  meal plan, shopping list, settings, notifications, reports sent, webhooks without their secrets and share links).
+- Import from a file: a Risu export (also the older JSON one), recipes as JSON, schema.org recipes, Nextcloud Cookbook,
+  Mealie, Tandoor and Paprika. The page shows what is in the file first, lets you choose collections, cooking history
+  and the meal plan and shopping list, skips or copies recipes you already have, adds to a collection of the same name
+  instead of making it twice, and says what was imported and what was left out. Imported recipes are private. Files up to `storage.max_import_mb` (500 MB by default).
 - Personal API keys with scopes for a REST API, webhooks, and a built-in MCP server that lets AI assistants do
   almost everything the web app can, including the admin area for admins.
 - Logging with levels (`server.log_level`) as text or JSON lines, and a Logs page in the admin area that filters,

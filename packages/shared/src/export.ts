@@ -2,20 +2,29 @@ import type { Category } from "./category";
 import type { CollectionVisibility } from "./collection";
 import type { Label } from "./label";
 import type { EntrySourceType, MealPlanSlot, RuleInput } from "./mealPlan";
-import type { NotificationPreferences } from "./notification";
+import type { Notification, NotificationPreferences } from "./notification";
 import type { Recipe, RecipeOwner, SavedRecipe } from "./recipe";
+import type { ReportReason, ReportResolution, ReportStatus, ReportTargetType } from "./report";
+import type { MyShareLink } from "./share";
 import type { ShoppingGroups } from "./shopping";
 import type { PublicUser } from "./user";
+import type { Webhook } from "./webhook";
 
-/** Counts up when the shape of the export changes in a way readers must handle */
-export const exportFormatVersion = 1;
+/**
+ * Counts up when the shape of the export changes in a way readers must handle. 2: a zip with `export.json` and the
+ * picture files (1 was the JSON alone, with links to the pictures on the server)
+ */
+export const exportFormatVersion = 2;
 
-/** A recipe of the export: the recipe as the API shows it to its owner, plus where its pictures can be fetched (signed in) */
+/** Name of the JSON document inside the export zip */
+export const exportJsonName = "export.json";
+
+/** A recipe of the export: the recipe as the API shows it to its owner, plus where its pictures are in the zip */
 export type ExportedRecipe = Omit<Recipe, "lastCookedAt" | "saved"> & {
-  /** Path on this server, or null */
-  coverUrl: string | null;
-  /** Step id to path on this server */
-  stepPictureUrls: Record<string, string>;
+  /** Path of the cover inside the zip, or null */
+  coverFile: string | null;
+  /** Step id to the path of its picture inside the zip */
+  stepPictureFiles: Record<string, string>;
 };
 
 export interface ExportedCookedEvent {
@@ -76,12 +85,34 @@ export interface ExportedMealPlan {
   entries: ExportedPlanEntry[];
 }
 
-/** `GET /api/v1/me/export`: everything the signed-in user owns, and nothing of anyone else's */
+/** A report the user sent; the moderators' own notes stay on the server */
+export interface ExportedReport {
+  id: string;
+  targetType: ReportTargetType;
+  targetId: string;
+  /** The title or name as it was when reported */
+  targetTitle: string;
+  targetOwnerName: string;
+  reason: ReportReason;
+  note: string | null;
+  status: ReportStatus;
+  resolution: ReportResolution | null;
+  /** ISO times */
+  createdAt: string;
+  resolvedAt: string | null;
+}
+
+/** A webhook without its signing secret and delivery history */
+export type ExportedWebhook = Pick<Webhook, "id" | "url" | "events" | "active" | "disabledReason" | "createdAt">;
+
+/** `export.json` of `GET /api/v1/me/export`: everything the signed-in user owns, and nothing of anyone else's */
 export interface UserExport {
   formatVersion: typeof exportFormatVersion;
   /** ISO time */
   exportedAt: string;
   profile: PublicUser;
+  /** Path of the avatar inside the zip, when the user uploaded one */
+  avatarFile: string | null;
   recipes: ExportedRecipe[];
   /** Categories the exported recipes are in; recipes refer to them by id */
   categories: Category[];
@@ -105,4 +136,11 @@ export interface UserExport {
   notificationPreferences: NotificationPreferences["kinds"];
   /** The personal plan; null when the user never opened it. A household plan belongs to the household and is not included */
   mealPlan: ExportedMealPlan | null;
+  /** The user's notifications, newest first */
+  notifications: Notification[];
+  /** Reports the user sent, newest first */
+  reports: ExportedReport[];
+  webhooks: ExportedWebhook[];
+  /** Share links that still work or ran out; revoked ones are left out. The links themselves are shown once and not stored */
+  shareLinks: MyShareLink[];
 }

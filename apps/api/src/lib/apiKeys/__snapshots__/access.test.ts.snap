@@ -65,6 +65,8 @@ GET /api/v1/library -> recipes:read
 GET /api/v1/live -> any_read
 GET /api/v1/me -> profile:read
 GET /api/v1/me/export -> closed
+GET /api/v1/me/imports -> closed
+GET /api/v1/me/imports/:id -> closed
 GET /api/v1/me/share-links -> share_links:read
 GET /api/v1/meal-plan -> meal_plan:read
 GET /api/v1/meal-plan/calendar-feed -> closed
@@ -132,6 +134,8 @@ POST /api/v1/household/leave -> household:write
 POST /api/v1/household/manager -> household:write
 POST /api/v1/mcp -> open
 POST /api/v1/me/delete -> closed
+POST /api/v1/me/imports -> closed
+POST /api/v1/me/imports/:id/run -> closed
 POST /api/v1/me/password -> closed
 POST /api/v1/meal-plan/calendar-feed -> closed
 POST /api/v1/meal-plan/entries -> meal_plan:write

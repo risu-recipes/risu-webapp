@@ -1,5 +1,5 @@
 import process from "node:process";
-import { createApp } from "./app";
+import { createApp, maxBodyBytes } from "./app";
 import { createContext } from "./createContext";
 import { closeDatabase } from "./db/connection";
 import { DatabaseNewerError } from "./db/migrate";
@@ -7,6 +7,7 @@ import { ensureInitialAdmin } from "./lib/auth/initialAdmin";
 import { startDailyBackup } from "./lib/backups/backups";
 import { loadConfig } from "./lib/config/loadConfig";
 import { ConfigError } from "./lib/config/sources";
+import { startImportCleanup } from "./lib/imports/imports";
 import { consoleLogger, createLogger } from "./lib/logging/logger";
 import { startDailyFill } from "./lib/mealPlan/fill";
 import { startGrantCleanup } from "./lib/oauth/grants";
@@ -60,6 +61,8 @@ async function main() {
     process.exit(1);
   }
 
+  // Files of imports that were waiting when the server stopped: their previews went with the process
+  ctx.imports.clearLeftovers();
   const app = createApp(ctx);
   ctx.webhooks.start();
   const server = Bun.serve({
@@ -67,8 +70,8 @@ async function main() {
     hostname: config.server.host,
     // Must stay well above the live channel heartbeat, or Bun drops idle event streams
     idleTimeout: 120,
-    // Nothing we accept is larger than an image upload (JSON bodies stop at 1 MB); Bun's default is 128 MB
-    maxRequestBodySize: (config.storage.max_upload_mb + 1) * 1024 * 1024,
+    // The largest body is an import file; every other route keeps its own, smaller limit in app.ts (Bun's default is 128 MB)
+    maxRequestBodySize: maxBodyBytes(config),
     // The peer address is what lib/http/clientIp.ts needs to know whether X-Forwarded-For may be believed
     fetch: (request, bunServer) => app.fetch(request, { peerIp: bunServer.requestIP(request)?.address }),
   });
@@ -77,11 +80,13 @@ async function main() {
   const stopDailyFill = startDailyFill(ctx);
   const stopDailyBackup = startDailyBackup(ctx);
   const stopGrantCleanup = startGrantCleanup(ctx);
+  const stopImportCleanup = startImportCleanup(ctx);
   const shutdown = createShutdown({
     stopJobs: () => {
       stopDailyFill();
       stopDailyBackup();
       stopGrantCleanup();
+      stopImportCleanup();
     },
     stopWorkers: () => ctx.webhooks.stop(),
     closeStreams: () => ctx.live.hub.close(),

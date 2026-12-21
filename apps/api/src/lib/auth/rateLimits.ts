@@ -29,6 +29,8 @@ export const rateLimits = {
   backupDownload: { window: 60, max: 10 },
   logDownload: { window: 60, max: 10 },
   dataExport: { window: 900, max: 5 },
+  /** Per user: each upload of an import file may be hundreds of megabytes */
+  dataImport: { window: 900, max: 10 },
   /** Per email address, whether or not it has an account */
   resetMail: { window: 60 * 60, max: 3 },
   /** Per email address, whether or not it has an account: "Send link again" for the verification mail */

@@ -1,4 +1,5 @@
 import { apiKeyInputSchema } from "@risu/shared/apiKey";
+import { importRunSchema } from "@risu/shared/import";
 import { consentInputSchema, grantUpdateSchema } from "@risu/shared/mcpAccess";
 import { notificationListQuerySchema, notificationPreferencesPatchSchema } from "@risu/shared/notification";
 import { maxDisplayNameLength, maxPasswordLength, passwordSchema, preferencesSchema, profileSchema } from "@risu/shared/user";
@@ -6,7 +7,7 @@ import { usernameSchema } from "@risu/shared/username";
 import { webhookInputSchema, webhookPatchSchema } from "@risu/shared/webhook";
 import { z } from "zod";
 import { tagged } from "../routeDoc";
-import { anyObject, apiKeyListSchema, createdApiKeySchema, healthSchema, meSchema, named, publicInstanceSchema, publicUserSchema } from "../schemas";
+import { anyObject, apiKeyListSchema, createdApiKeySchema, healthSchema, importInfoSchema, importJobSchema, importPreviewSchema, meSchema, named, publicInstanceSchema, publicUserSchema } from "../schemas";
 
 const system = tagged("System");
 const account = tagged("Account");
@@ -44,7 +45,28 @@ export const accountRoutes = [
     response: z.object({ valid: z.boolean(), email: z.string().nullable(), invitedBy: z.string().nullable() }),
   }),
   account.get("/api/v1/me", "The signed-in user", "session", { description: "Also works with any valid API key; it needs no scope.", response: meSchema }),
-  account.get("/api/v1/me/export", "Export all your data as JSON", "session", { rateLimited: true, description: "Rate limited per address.", response: anyObject }),
+  account.get("/api/v1/me/export", "Export all your data as a zip", "session", {
+    rateLimited: true,
+    description: "A zip with `export.json` (format version 2) and the pictures it names by path. Rate limited per address.",
+    contentType: "application/zip",
+  }),
+  account.get("/api/v1/me/imports", "What an import from a file takes", "session", { description: "The largest file (`storage.max_import_mb`) and the formats the server reads.", response: importInfoSchema }),
+  account.post("/api/v1/me/imports", "Upload a file to import", "session", {
+    rateLimited: true,
+    description: "The file is the raw body, its name the `name` query parameter. The server recognizes the format and answers with what is in the file; nothing is saved yet. 413 `import_too_large` over `storage.max_import_mb`, 415 `unsupported_import` for a file of no known format, 422 `import_unreadable` for a damaged file or one that unpacks to too much. The preview is kept for an hour; a new upload replaces it.",
+    query: z.object({ name: z.string().optional().describe("The file's name") }),
+    body: "file",
+    response: importPreviewSchema,
+    status: 201,
+  }),
+  account.get("/api/v1/me/imports/:id", "An import's preview, progress and summary", "session", { description: "Only the user who uploaded the file sees it.", response: importJobSchema }),
+  account.post("/api/v1/me/imports/:id/run", "Run an import", "session", {
+    description: "Starts the import with the preview's choices and answers at once; poll the import for its progress and summary. 409 `import_busy` while another of your imports runs, 409 `conflict` when this one ran already.",
+    body: importRunSchema,
+    bodyOptional: true,
+    response: importJobSchema,
+    status: 202,
+  }),
   account.patch("/api/v1/me/preferences", "Change your preferences", "session", { body: preferencesSchema, response: meSchema }),
   account.patch("/api/v1/me/profile", "Change your public profile", "session", {
     description: "A new `username` answers 409 `username_taken` when someone else has it; links to the old username stop working.",

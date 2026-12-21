@@ -3,6 +3,7 @@ import type { Auth } from "./lib/auth/createAuth";
 import type { loadConfig } from "./lib/config/loadConfig";
 import type { Mailer } from "./lib/email/mailer";
 import type { ImageService } from "./lib/images/imageService";
+import type { ImportJobs } from "./lib/imports/importJobs";
 import type { Live } from "./lib/live/live";
 import type { Logger } from "./lib/logging/logger";
 import type { Storage } from "./lib/storage/storage";
@@ -19,6 +20,8 @@ export interface AppContext {
   mailer: Mailer;
   webhooks: WebhookService;
   log: Logger;
+  /** Imports from a file that wait to be run, run, or just finished */
+  imports: ImportJobs;
 }
 
 /*

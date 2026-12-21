@@ -1,0 +1,119 @@
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ApiRequestError } from "../../../../api/client";
+import { renderWithProviders } from "../../../../test/renderWithProviders";
+import { FileImport } from "./fileImport";
+import { jobOf, previewOf, summaryOf } from "./fixtures";
+
+const mocks = vi.hoisted(() => ({ getImportInfo: vi.fn(), uploadImport: vi.fn(), runImport: vi.fn(), getImport: vi.fn(), toast: { success: vi.fn(), danger: vi.fn() } }));
+
+vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: mocks.toast }));
+vi.mock("../../../../api/imports", () => ({ getImportInfo: mocks.getImportInfo, uploadImport: mocks.uploadImport, runImport: mocks.runImport, getImport: mocks.getImport }));
+
+const file = new File(["zip"], "risu-export-mia-2026-12-21.zip");
+
+const renderPage = () => renderWithProviders(<FileImport />, { route: "/settings/data/import", otherRoutes: { "/": "My library" } });
+
+async function chooseFile(chosen = file) {
+  await userEvent.upload(document.querySelector("input[type=file]") as HTMLInputElement, chosen);
+}
+
+describe("fileImport", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.getImportInfo.mockResolvedValue({ maxSizeMb: 50, formats: ["risu-export", "mealie", "paprika"] });
+  });
+
+  it("says which files it takes and how large they may be", async () => {
+    renderPage();
+    expect(await screen.findByText("Files up to 50 MB. This reads: Risu export (.zip), Mealie, and Paprika (.paprikarecipes).")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Choose a file" })).toBeTruthy();
+  });
+
+  it("shows what is in the file and imports it with the choices made", async () => {
+    mocks.uploadImport.mockResolvedValue(previewOf({ offers: { collections: true, history: true, planning: false } }));
+    mocks.runImport.mockResolvedValue(jobOf("running"));
+    mocks.getImport.mockResolvedValue(jobOf("done"));
+    renderPage();
+    await chooseFile();
+    expect(await screen.findByText("Risu export of Mia, 21 Dec 2026 · 18 MB")).toBeTruthy();
+    expect(screen.getByText("42 recipes with 128 pictures, their labels and categories")).toBeTruthy();
+    expect(screen.getByText("210 cooked, 37 ratings")).toBeTruthy();
+    // The file has no plan or list, so there is no switch for them
+    expect(screen.queryByText("Meal plan and shopping list")).toBeNull();
+    expect(screen.getByText("3 recipes have the same title as one of yours: Green Thai curry, Pancakes, and Mia's Secret Chili.")).toBeTruthy();
+    expect(screen.getByText("Imported recipes and collections are private. Share them again when you like.")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("radio", { name: "Import as copies" }));
+    fireEvent.click(screen.getByRole("switch", { name: /Collections/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Import 42 recipes" }));
+    await waitFor(() => expect(mocks.runImport).toHaveBeenCalledWith("imp-1", { collections: false, history: true, planning: false, duplicates: "copy" }));
+    expect(await screen.findByText("18 of 39")).toBeTruthy();
+    expect(screen.getByText("52 of 128")).toBeTruthy();
+
+    expect(await screen.findByRole("heading", { name: "39 recipes imported" }, { timeout: 3000 })).toBeTruthy();
+    expect(screen.getByText("39 recipes with 124 pictures")).toBeTruthy();
+    expect(screen.getByText("210 cooked entries and 37 ratings")).toBeTruthy();
+    expect(screen.getByText("8 labels, 3 new categories")).toBeTruthy();
+    expect(screen.getByText("3 recipes already here: Green Thai curry, Pancakes, and Mia's Secret Chili")).toBeTruthy();
+    expect(screen.getByText("4 pictures could not be read")).toBeTruthy();
+    expect(screen.getByText("6 saved recipes of other people: they stay on the old server")).toBeTruthy();
+  });
+
+  it("goes to the recipes or back to choosing a file when done", async () => {
+    mocks.uploadImport.mockResolvedValue(previewOf());
+    mocks.runImport.mockResolvedValue(jobOf("done", { summary: summaryOf({ recipes: 1, pictures: 0, collections: 0, cooked: 0, ratings: 0, labels: 0, newCategories: 0 }, { duplicates: [], pictures: 0, savedRecipes: 0 }) }));
+    const { router } = renderPage();
+    await chooseFile();
+    fireEvent.click(await screen.findByRole("button", { name: "Import 39 recipes" }));
+    expect(await screen.findByRole("heading", { name: "1 recipe imported" })).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Skipped" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Import another file" }));
+    expect(screen.getByRole("button", { name: "Choose a file" })).toBeTruthy();
+    await chooseFile();
+    fireEvent.click(await screen.findByRole("button", { name: "Import 39 recipes" }));
+    fireEvent.click(await screen.findByRole("button", { name: "My recipes" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/"));
+  });
+
+  it("names the formats it reads when a file is none of them", async () => {
+    mocks.uploadImport.mockRejectedValue(new ApiRequestError(415, "unsupported_import", "No"));
+    renderPage();
+    await screen.findByText(/Files up to 50 MB/);
+    await chooseFile(new File(["%PDF"], "my-recipes.pdf"));
+    expect(await screen.findByText("This file can't be imported")).toBeTruthy();
+    expect(screen.getByText("Choose one of these: Risu export (.zip), Mealie, and Paprika (.paprikarecipes). Files up to 50 MB.")).toBeTruthy();
+    expect(screen.getByText("Recipes from a website: use Import a recipe with the link instead.")).toBeTruthy();
+    expect(screen.getByText("my-recipes.pdf")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Choose another file" })).toBeTruthy();
+  });
+
+  it("tells the server's limit when a file is too large, also when a proxy refused it", async () => {
+    mocks.uploadImport.mockRejectedValue(new ApiRequestError(413, undefined, "Request Entity Too Large"));
+    renderPage();
+    await screen.findByText(/Files up to 50 MB/);
+    await chooseFile();
+    expect(await screen.findByText("This file is too large")).toBeTruthy();
+    expect(screen.getByText("This server takes files up to 50 MB.")).toBeTruthy();
+  });
+
+  it("shows the warnings of the file and the switch for the plan, off at first", async () => {
+    mocks.uploadImport.mockResolvedValue(previewOf({ duplicates: [], duplicateCount: 0, warnings: [{ code: "pictures_not_included", count: 2 }] }));
+    renderPage();
+    await chooseFile();
+    expect(await screen.findByText("This older export only links to its pictures, so 2 pictures stay on the old server.")).toBeTruthy();
+    expect((screen.getByRole("switch", { name: /Meal plan and shopping list/ }) as HTMLInputElement).checked).toBe(false);
+    expect(screen.queryByText("Already here")).toBeNull();
+  });
+
+  it("tells when the import could not start", async () => {
+    mocks.uploadImport.mockResolvedValue(previewOf());
+    mocks.runImport.mockRejectedValue(new ApiRequestError(409, "import_busy", "Busy"));
+    renderPage();
+    await chooseFile();
+    await act(async () => fireEvent.click(await screen.findByRole("button", { name: "Import 39 recipes" })));
+    await waitFor(() => expect(mocks.toast.danger).toHaveBeenCalledWith("Another import is still running. Wait until it is done."));
+  });
+});

@@ -325,6 +325,7 @@ const admin = {
       mcp: "MCP",
       live: "Live updates",
       config: "Configuration",
+      imports: "Imports",
     },
     time: "Time",
     ranges: {

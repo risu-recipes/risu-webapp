@@ -1,6 +1,7 @@
 import type { AppContext } from "../context";
 import type { AppEnv } from "../lib/auth/types";
 import { Hono } from "hono";
+import { getImportInfo, getImportJob, postImport, postImportRun } from "../controllers/importsController";
 import { deleteAvatar, getExport, getMe, patchPreferences, patchProfile, postDeleteMe, postPassword, putAvatar } from "../controllers/meController";
 import { getMyShareLinks } from "../controllers/shareLinksController";
 import { requireUser } from "../lib/auth/permissions";
@@ -12,6 +13,10 @@ export function meRoutes(ctx: AppContext) {
     .use(requireUser)
     .get("/", getMe())
     .get("/export", limitRequests(ctx, "data-export", rateLimits.dataExport), getExport(ctx))
+    .get("/imports", getImportInfo(ctx))
+    .post("/imports", limitPerUser(ctx, "data-import", rateLimits.dataImport), postImport(ctx))
+    .get("/imports/:id", getImportJob(ctx))
+    .post("/imports/:id/run", postImportRun(ctx))
     .patch("/preferences", patchPreferences(ctx))
     .patch("/profile", patchProfile(ctx))
     .get("/share-links", getMyShareLinks(ctx))

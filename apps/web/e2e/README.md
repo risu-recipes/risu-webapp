@@ -37,7 +37,7 @@ reset link is mailed, not shown), so the spec starts a second server with SMTP p
 (`support/mailInstance.ts`, `support/smtpSink.ts`) and reads the link from the mail.
 
 The account and admin specs (`manageInvites`, `manageUsers`, `manageCategoriesLabels`, `manageLogs`, `shoppingList`, `accountSettings`, `settingsPreferences`,
-`settingsProfile`, `settingsDeleteAccount`, `recipeEditor`, `mealPlanHousehold`) sign in through the login page as the admin or as an account they make through the API.
+`settingsProfile`, `settingsDeleteAccount`, `recipeEditor`, `mealPlanHousehold`, `dataImport`) sign in through the login page as the admin or as an account they make through the API.
 `support/ui.ts` has the sign-in helper.
 
 The sharing and integrations specs (`settingsShareLinks`, `settingsNotifications`, `settingsApiKeys`, `settingsMcpConnect`, `settingsWebhooks`) also build on that instance: they make

@@ -49,7 +49,7 @@ curl -H "Authorization: Bearer risu_..." https://recipes.example.com/api/v1/reci
 | `admin:read`, `admin:write` | The admin area. Only admins can create keys with these scopes, such keys must have an expiry, and the admin role is checked on every request |
 
 Every operation in the spec names what it needs in `x-required-scope`. Routes with `null` there are session only: sign-in,
-password and two-factor, account deletion, the data export, the calendar feed link, webhooks, the key management
+password and two-factor, account deletion, the data export and the import from a file, the calendar feed link, webhooks, the key management
 itself, and in the admin area changing a user's role, creating sign-up invites, password reset links, marking an email
 as verified, deleting users, backup files and the log download. A key is refused on them
 whatever its scopes (`403 forbidden`). A key without the needed scope gets `403 insufficient_scope`.
@@ -151,7 +151,66 @@ and the category and label lists (`GET /categories`, `GET /labels`, `GET /admin/
 
 Send JSON bodies as `application/json` (a missing or `text/*` type is read as JSON too); a body of any other type is not
 read, so the request fails validation. JSON bodies stop at 1 MB and `/api/auth/*` bodies at 64 KB (`413 payload_too_large`);
-image uploads stop at `storage.max_upload_mb`.
+image uploads stop at `storage.max_upload_mb`, and every other body at one megabyte more. Only the import upload
+(`POST /api/v1/me/imports`) takes more: up to `storage.max_import_mb` (500 MB by default).
+
+## Export and import
+
+`GET /api/v1/me/export` (session only, 5 per 15 minutes per address) downloads everything you own as a zip, streamed:
+`risu-export-<username>-<date>.zip`. It holds `export.json` (`formatVersion: 2`) and the pictures as files:
+`pictures/recipes/<recipe id>/cover.webp`, `pictures/recipes/<recipe id>/steps/<step id>.webp` and
+`pictures/avatars/<user id>.webp`. In `export.json` each recipe names its pictures by those paths (`coverFile`,
+`stepPictureFiles` by step id), and `avatarFile` the avatar. Next to the profile, preferences, recipes, labels, categories,
+cooked history, saved recipes and collections, ratings, collections, meal plan and shopping list it now has your
+`notifications`, the `reports` you sent (without the moderators' notes), your `webhooks` (address, events and state,
+never the signing secret) and your `shareLinks`. Version 1 was a JSON file whose pictures were links to the server.
+
+The import from a file reads such an export, or recipes of other apps, into your account. It runs in three steps, all
+session only:
+
+1. `POST /api/v1/me/imports?name=<file name>` with the file's bytes as the body (`application/octet-stream`; no form
+   encoding) uploads it (10 per 15 minutes per user). The server streams it to a folder of its own under the data
+   folder, recognizes the format and reads it, but saves nothing yet. It answers `201` with the preview: `id`, `fileName`,
+   `sizeBytes`, `format` (one of the ids below), `source` (`name`, `exportedAt` when the file says so), `counts`
+   (`recipes`, `pictures`, `collections`, `cooked`, `ratings`, `planEntries`, `shoppingItems`), `duplicates` (titles one
+   of your recipes already has, compared without case) and `duplicateCount`, `offers` (which of `collections`,
+   `history` and `planning` the file has) and `warnings` (`recipe_unreadable`, `picture_unreadable`,
+   `pictures_not_included`, each with a `count`). A preview you do not run is thrown away after an hour, or when you
+   upload the next file.
+2. `POST /api/v1/me/imports/<id>/run` with `{ "collections": true, "history": true, "planning": false, "duplicates": "skip" }`
+   (those are the defaults; `duplicates` is `skip` or `copy`) starts it and answers `202` with the job. Only what the
+   file offers can be switched on. `409 import_busy` while another import of yours runs, `409 conflict` when this one
+   already ran.
+3. `GET /api/v1/me/imports/<id>` answers the job: `state` (`ready`, `running`, `done`, `failed`), `progress`
+   (`recipes` and `pictures`, each `done` of `total`) and, when done, `summary`: `imported` (`recipes`, `pictures`,
+   `collections`, `cooked`, `ratings`, `labels`, `newCategories`, `planEntries`, `shoppingItems`) and `skipped`
+   (`duplicates` by title, `recipes` and `pictures` that could not be read, `categories` and `labels` this server lacks,
+   `savedRecipes` and `savedCollections` of other people, and `otherEntries`: other people's recipes in your collections,
+   history and ratings). The web app asks every second. A finished job can be read for an hour.
+
+Only the person who uploaded a file sees or runs its import; for anyone else it is `404`. `GET /api/v1/me/imports`
+answers `{ "maxSizeMb": 500, "formats": [...] }`.
+
+What is saved: every recipe, always **private** and owned by you, with its pictures (checked and converted like an upload,
+each at most `storage.max_upload_mb`), categories matched by name (an admin's import creates the missing ones, anyone
+else's leaves them out and counts them), labels (likewise), stars and its date when the file has them. Imports do not send
+`recipe.created` webhooks. On request: collections (private, with the recipes of the file and those you already had;
+a collection whose name one of yours already has gets the recipes added instead of a second collection, so importing a
+file again makes none twice, and only new collections count in `imported`), the cooking history and stars, and the meal plan and shopping list, which **replace** your personal plan and list.
+Saved references to other people's recipes and collections stay on the old server. Notifications, reports, webhooks and
+share links of a Risu export are not imported.
+
+Formats (`format`): `risu-export` (the zip above), `risu-export-v1` (the old JSON export; its pictures are links and are
+left out), `risu-recipes` (one recipe or a list in the editor's JSON format), `schema-org` (schema.org `Recipe` JSON-LD
+in a `.json` file or a saved web page; pictures there are links and are not fetched), `nextcloud` (Nextcloud Cookbook
+folders downloaded as a zip), `mealie` (the zip of one recipe, the bulk recipe export or an admin backup), `tandoor`
+(the default export, a zip of recipe zips) and `paprika` (`.paprikarecipes`, or one `.paprikarecipe`).
+
+Errors: `413 import_too_large` over `storage.max_import_mb` (the message says the limit), `415 unsupported_import` for a
+file of no known format, `422 import_unreadable` for a damaged zip, an entry name that leaves its folder, or a file that
+unpacks to more than the server reads (all zips of one upload together at most 50,000 entries and 4 times
+`storage.max_import_mb`, at least 2 GB; one document at most 64 MB). A reverse proxy has its own limit; see
+[configuration](configuration.md).
 
 `POST /api/v1/recipes/import-url` with `{ "url": "https://..." }` reads a recipe from a web page and returns it without
 saving anything (signed-in users; API keys need `recipes:write`; 10 a minute per user). The answer is
@@ -207,7 +266,7 @@ Decide on `error`, not on `message` (which is English and for people). Codes: `n
 `conflict`, `validation_failed`, `rate_limited`, `internal`, `insufficient_scope`, and the specific causes the web app reacts
 to (`email_not_configured`, `email_failed`, `wrong_password`, `reauth_required`, `last_admin`, `already_in_household`,
 `manager_must_hand_over`, `own_account`, `recipe_not_shared`, `unsupported_image`, `image_too_large`, `share_link_limit`,
-`recipe_changed`, `plan_changed`, `email_not_verified`, `username_taken`, `registration_closed`, `mcp_disabled`, and for the recipe import `invalid_url`, `blocked_target`, `site_not_found`, `site_refused`, `page_not_found`, `site_error`, `site_timeout`, `page_too_large`, `not_a_web_page`, `unreachable`, `no_recipe_found`). The status codes are the usual ones: 400 or 422 for a bad
+`recipe_changed`, `plan_changed`, `email_not_verified`, `username_taken`, `registration_closed`, `mcp_disabled`, for the import from a file `unsupported_import`, `import_unreadable`, `import_too_large`, `import_busy`, and for the recipe import `invalid_url`, `blocked_target`, `site_not_found`, `site_refused`, `page_not_found`, `site_error`, `site_timeout`, `page_too_large`, `not_a_web_page`, `unreachable`, `no_recipe_found`). The status codes are the usual ones: 400 or 422 for a bad
 request, 401, 403, 404, 409, 429, 500.
 
 ## Rate limits
@@ -216,7 +275,7 @@ Every API key (and every AI connection at the MCP endpoint) is limited to 120 re
 `429 rate_limited` and a `Retry-After` header (seconds). On top of that, limits apply per client address to the sensitive routes:
 sign-in, sign-up, 2FA codes and password resets, the setup route, invite and username checks, the data export, account deletion, shared recipe
 pages and calendar feeds, the admin log download (10 a minute), to reports, "make public" requests, picture uploads (30 per 10 minutes by default, `auth.rate_limit.uploads_per_10_minutes`) the webhook test button
-(10 a minute) and the recipe import from a link (10 a minute) per user, and to household invites (20 per day) per household. Invalid or expired API keys and OAuth access tokens together are limited
+(10 a minute), the recipe import from a link (10 a minute) and the import from a file (10 uploads per 15 minutes) per user, and to household invites (20 per day) per household. Invalid or expired API keys and OAuth access tokens together are limited
 to 20 per minute per address; `/oauth/authorize` and the OAuth token endpoint to 30 per minute; client registration to 20 per hour.
 Every `429` carries a `Retry-After` header: the seconds until the limit's window ends. Sign-in routes under `/api/auth`
 send it too, and repeat it as `retryAfter` in the JSON body (the password lockout, `PASSWORD_LOCKED`, and the reset

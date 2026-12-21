@@ -290,6 +290,24 @@ export function createRecipe(ctx: ServiceCtx, viewer: { id: string }, input: Rec
   return toRecipe(row, ownerOf(ctx.db, row.ownerId), viewer, extrasFor(ctx, viewer, [row]).get(row.id)!);
 }
 
+/**
+ * Saves a recipe of an import from a file for its new owner: like `createRecipe`, with the creation time of the file
+ * and no webhook event (an import is not a recipe created by hand, and could send hundreds). Categories must exist.
+ * The caller tells open devices with `publishRecipeChanged` once the pictures are in.
+ */
+export function insertImportedRecipe(ctx: ServiceCtx, ownerId: string, input: RecipeInput, createdAt: Date): RecipeRow {
+  const row = ctx.db.transaction((tx) => {
+    const created = tx
+      .insert(recipes)
+      .values({ id: crypto.randomUUID(), ownerId, ...columnsOf(input), createdAt, updatedAt: createdAt })
+      .returning()
+      .get();
+    setRecipeCategories(tx, created.id, input.categoryIds);
+    return created;
+  });
+  return row;
+}
+
 const stepIds = (row: Pick<RecipeRow, "stepCategories">) => row.stepCategories.flatMap((group) => group.steps.map((step) => step.id));
 
 const recipeChanged = () => new CodedHttpException(409, "recipe_changed", "The recipe changed since you opened it; reload it and make your changes again");

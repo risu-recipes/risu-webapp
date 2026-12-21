@@ -59,6 +59,14 @@ export const errorCodes = [
   "unreachable",
   /** The page loaded, but it has no recipe in a form Risu can read */
   "no_recipe_found",
+  /** The file of an import from a file is none of the formats the server reads */
+  "unsupported_import",
+  /** The file of an import is of a known kind but damaged, or unpacks to more than the server allows */
+  "import_unreadable",
+  /** The file of an import is larger than `storage.max_import_mb` */
+  "import_too_large",
+  /** Another import of the user is still running */
+  "import_busy",
 ] as const;
 
 export type ErrorCode = (typeof errorCodes)[number];

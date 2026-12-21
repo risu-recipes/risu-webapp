@@ -71,6 +71,14 @@ describe("data", () => {
     await waitFor(() => expect(mocks.toast.danger).toHaveBeenCalledWith("Too many attempts. Try again later."));
   });
 
+  it("says the export is a zip with the pictures and links to the import from a file", async () => {
+    renderData();
+    expect(screen.getByText(/A zip file with your recipes and their pictures/)).toBeTruthy();
+    const row = screen.getByRole("option", { name: /Import from a file/ });
+    expect(row.getAttribute("href")).toBe("/settings/data/import");
+    expect(row.textContent).toContain("A Risu export, or recipes from Mealie, Tandoor, Paprika and more");
+  });
+
   it("links to the recipe editor's import", async () => {
     renderData();
     expect(screen.getByRole("option", { name: /Import a recipe/ }).getAttribute("href")).toBe("/add-recipe?import");

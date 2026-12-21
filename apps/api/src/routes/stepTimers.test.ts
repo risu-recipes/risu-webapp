@@ -6,6 +6,7 @@ import { createApp } from "../app";
 import { call, createRecipe } from "../test/apiHelpers";
 import { createTestUser, jsonOf } from "../test/authHelpers";
 import { createTestContext } from "../test/createTestContext";
+import { unzip } from "../test/zips";
 
 let test: ReturnType<typeof createTestContext>;
 let app: ReturnType<typeof createApp>;
@@ -66,7 +67,8 @@ describe("a step's timer", () => {
     const created = await createRecipe(app, user, { stepCategories });
     const copy = (await jsonOf(await call(app, user, `/recipes/${created.id}/copy`, { method: "POST" }))) as Recipe;
     expect(timersOf(copy)).toEqual(expectedTimers);
-    const exported = (await jsonOf(await call(app, user, "/me/export"))) as UserExport;
+    const files = await unzip(new Uint8Array(await (await call(app, user, "/me/export")).arrayBuffer()));
+    const exported = JSON.parse(new TextDecoder().decode(files.get("export.json"))) as UserExport;
     expect(exported.recipes.map(timersOf)).toContainEqual(expectedTimers);
   });
 
