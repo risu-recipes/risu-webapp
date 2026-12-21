@@ -8,16 +8,15 @@ import { reportOwnerName, reportTitle } from "../../../utils/admin/reportNames";
 
 interface ReportRowProps {
   group: AdminReportGroup;
-  onOpen: () => void;
 }
 
 /** One reported target: its title and owner, the reasons, how many reports and when the last came. */
-export const ReportRow: FC<ReportRowProps> = ({ group, onOpen }) => {
+export const ReportRow: FC<ReportRowProps> = ({ group }) => {
   const { t } = useTranslation("admin");
   const title = reportTitle(group);
   const reasons = group.reasons.map((reason) => t(`reports.reason.${reason}`)).join(", ");
   return (
-    <ListBox.Item id={group.id} textValue={title} onAction={onOpen}>
+    <ListBox.Item id={group.id} textValue={title} href={`/admin/reports/${encodeURIComponent(group.id)}`}>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="flex items-center gap-2">
           <span className="row-title truncate">{title}</span>

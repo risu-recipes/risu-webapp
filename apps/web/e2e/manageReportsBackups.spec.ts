@@ -34,8 +34,11 @@ test("a reported recipe is made private by the admin and the report moves to Res
     await expect(page.getByText("Copyright", { exact: true })).toBeVisible();
   });
 
-  await test.step("the sheet shows the report and making private asks to confirm", async () => {
+  await test.step("the report page shows the report and making private asks to confirm", async () => {
     await page.getByRole("option", { name: /Reported plum cake/ }).click();
+    await expect(page).toHaveURL(/\/admin\/reports\/[^/?]+$/);
+    await expect(page.getByRole("heading", { name: "Report", exact: true })).toBeVisible();
+    await expect(page.getByText("Recipe · by Mia · public")).toBeVisible();
     await expect(page.getByText("Copied from a cookbook")).toBeVisible();
     await page.getByRole("button", { name: "Make private" }).click();
     await expect(page.getByText("Make this private?")).toBeVisible();
@@ -49,6 +52,12 @@ test("a reported recipe is made private by the admin and the report moves to Res
     await expect(page.getByRole("option", { name: /Reported plum cake/ })).toBeVisible();
     await page.getByRole("option", { name: /Reported plum cake/ }).click();
     await expect(page.getByText(/Made private · Ada · Please use your own words/)).toBeVisible();
+  });
+
+  await test.step("going back keeps the Resolved filter", async () => {
+    await page.goBack();
+    await expect(page).toHaveURL(/status=resolved/);
+    await expect(page.getByRole("radio", { name: "Resolved" })).toBeChecked();
   });
 
   await test.step("the recipe is private now", async () => {

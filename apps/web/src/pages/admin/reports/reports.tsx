@@ -1,8 +1,6 @@
-import type { AdminReportGroup } from "@risu/shared/report";
 import type { FC } from "react";
 import type { ReportTab } from "./useAdminReports";
 import { Card, ListBox } from "@heroui/react";
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorState } from "../../../components/errorState/errorState";
 import { RowsLoading } from "../../../components/loading/rowsLoading";
@@ -10,14 +8,12 @@ import { Pager } from "../../../components/pager/pager";
 import { SegmentedControl } from "../../../components/segmentedControl/segmentedControl";
 import { SubPage } from "../../../components/subPage/subPage";
 import { ReportRow } from "./reportRow";
-import { ReportSheet } from "./reportSheet/reportSheet";
 import { useAdminReports } from "./useAdminReports";
 
-/** `/admin/reports`: reported recipes, collections and users, open or resolved; open one to act on it. */
+/** `/admin/reports`: reported recipes, collections and users, open or resolved; open one to see its reports and act on it. */
 export const Reports: FC = () => {
   const { t } = useTranslation("admin");
-  const { tab, setTab, page, setPage, pages, data, error, retry, reload } = useAdminReports();
-  const [opened, setOpened] = useState<AdminReportGroup | null>(null);
+  const { tab, setTab, page, setPage, pages, data, error, retry } = useAdminReports();
 
   if (error) return <ErrorState onRetry={retry} />;
 
@@ -38,7 +34,7 @@ export const Reports: FC = () => {
         <Card className="list-card">
           <ListBox aria-label={t("reports.title")}>
             {data.items.map((group) => (
-              <ReportRow key={group.id} group={group} onOpen={() => setOpened(group)} />
+              <ReportRow key={group.id} group={group} />
             ))}
           </ListBox>
         </Card>
@@ -48,7 +44,6 @@ export const Reports: FC = () => {
 
       <p className="hint px-1">{t("reports.note")}</p>
 
-      {opened && <ReportSheet key={opened.id} group={opened} onClose={() => setOpened(null)} onChanged={reload} />}
     </SubPage>
   );
 };

@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import { useSearchParams } from "react-router";
 import { listReports } from "../../../api/adminReports";
 import { useAsync } from "../../../hooks/useAsync";
 import { pageCount } from "../../../utils/admin/paging";
@@ -8,7 +9,9 @@ export type ReportTab = "open" | "closed";
 
 /** The report groups of one tab, with paging and a reload that keeps the list on screen. */
 export function useAdminReports() {
-  const [tab, setTab] = useState<ReportTab>("open");
+  // The tab lives in the URL (`?status=resolved`), so going to a report and back keeps it
+  const [params, setParams] = useSearchParams();
+  const tab: ReportTab = params.get("status") === "resolved" ? "closed" : "open";
   const [page, setPage] = useState(1);
   const [version, setVersion] = useState(0);
   const load = useCallback(() => listReports({ status: tab, page, pageSize: REPORTS_PAGE_SIZE }), [tab, page]);
@@ -21,7 +24,7 @@ export function useAdminReports() {
   return {
     tab,
     setTab: (next: ReportTab) => {
-      setTab(next);
+      setParams(next === "closed" ? { status: "resolved" } : {}, { replace: true });
       setPage(1);
     },
     page,
