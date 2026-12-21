@@ -246,10 +246,10 @@ describe("auth client", () => {
       expect(await listLinkedAccounts()).toEqual([{ id: "1", providerId: "authentik", accountId: "x" }]);
     });
 
-    it("links a provider and returns to the security page", async () => {
+    it("links a provider and returns to the account page", async () => {
       mocks.linkSocial.mockResolvedValue(ok({ url: "https://idp" }));
       await linkProvider("authentik");
-      const callbackURL = `${window.location.origin}/settings/security`;
+      const callbackURL = `${window.location.origin}/settings/account`;
       expect(mocks.linkSocial).toHaveBeenCalledWith({ provider: "authentik", callbackURL, errorCallbackURL: callbackURL });
     });
 

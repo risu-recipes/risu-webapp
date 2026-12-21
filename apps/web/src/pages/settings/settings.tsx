@@ -1,6 +1,6 @@
 import type { FC } from "react";
 import { Card, ListBox } from "@heroui/react";
-import { ArrowDownUp, BellRing, CalendarCheck, House, KeyRound, Link2, LogOut, Plug, Server, Shield, ShieldCheck, UserRound } from "lucide-react";
+import { ArrowDownUp, BellRing, CalendarCheck, House, KeyRound, Link2, LogOut, Plug, Server, ShieldCheck, UserRound } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Content } from "../../components/layouts/content";
 import { SettingsRow } from "../../components/settingsRow/settingsRow";
@@ -29,16 +29,28 @@ export const Settings: FC = () => {
       <NotificationsRow />
 
       <section className="flex flex-col gap-2">
-        <p className="section-label px-1">{t("sections.account")}</p>
+        <p className="section-label px-1">{t("sections.personal")}</p>
         <Card className="list-card">
-          <ListBox aria-label={t("sections.account")}>
+          <ListBox aria-label={t("sections.personal")}>
             <SettingsRow id="household" icon={<House />} title={t("index.household")} href="/settings/household" />
-            <SettingsRow id="security" icon={<Shield />} title={t("index.security")} href="/settings/security" />
+            <SettingsRow id="account" icon={<UserRound />} title={t("index.account")} href="/settings/account" />
             <SettingsRow id="email-notifications" icon={<BellRing />} title={t("index.emailNotifications")} href="/settings/notifications" />
             <SettingsRow id="cooking-history" icon={<CalendarCheck />} title={t("index.cookingHistory")} href="/settings/cooking-history" />
+            <SettingsRow id="data" icon={<ArrowDownUp />} title={t("index.data")} href="/settings/data" />
           </ListBox>
         </Card>
       </section>
+
+      {isAdmin && (
+        <section className="flex flex-col gap-2">
+          <p className="section-label px-1">{t("sections.administration")}</p>
+          <Card className="list-card">
+            <ListBox aria-label={t("sections.administration")}>
+              <SettingsRow id="admin" icon={<ShieldCheck />} title={t("index.admin")} href="/admin" />
+            </ListBox>
+          </Card>
+        </section>
+      )}
 
       <section className="flex flex-col gap-2">
         <p className="section-label px-1">{t("sections.app")}</p>
@@ -56,27 +68,6 @@ export const Settings: FC = () => {
           </ListBox>
         </Card>
       </section>
-
-      <section className="flex flex-col gap-2">
-        <p className="section-label px-1">{t("sections.data")}</p>
-        <Card className="list-card">
-          <ListBox aria-label={t("sections.data")}>
-            <SettingsRow id="data" icon={<ArrowDownUp />} title={t("index.data")} href="/settings/data" />
-            <SettingsRow id="account" icon={<UserRound />} title={t("index.account")} href="/settings/account" />
-          </ListBox>
-        </Card>
-      </section>
-
-      {isAdmin && (
-        <section className="flex flex-col gap-2">
-          <p className="section-label px-1">{t("sections.administration")}</p>
-          <Card className="list-card">
-            <ListBox aria-label={t("sections.administration")}>
-              <SettingsRow id="admin" icon={<ShieldCheck />} title={t("index.admin")} href="/admin" />
-            </ListBox>
-          </Card>
-        </section>
-      )}
 
       <Card className="list-card">
         <ListBox aria-label={t("index.logOut")}>

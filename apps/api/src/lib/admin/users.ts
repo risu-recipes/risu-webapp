@@ -151,7 +151,7 @@ export async function markEmailVerified(ctx: AppContext, targetId: string): Prom
 /**
  * For someone who lost the authenticator and the backup codes: their two-factor setup and trusted devices are removed
  * and the next login asks for the password only. Logged in the auth log. Not for the admin's own account, which has the
- * security settings (and could otherwise lower its own protection with a stolen session alone).
+ * account settings (and could otherwise lower its own protection with a stolen session alone).
  */
 export function turnOffTwoFactor(ctx: AppContext, actorId: string, targetId: string): AdminUser {
   assertNotSelf(actorId, targetId, "turn off two-factor authentication for");

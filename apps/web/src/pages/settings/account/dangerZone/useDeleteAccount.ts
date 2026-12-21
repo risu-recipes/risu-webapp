@@ -1,13 +1,13 @@
-import type { DeleteFailure } from "../../../utils/auth/deleteFailure";
+import type { DeleteFailure } from "../../../../utils/auth/deleteFailure";
 import { toast } from "@heroui/react";
 import { useState } from "react";
-import { deleteAccount } from "../../../api/me";
-import { i18n } from "../../../i18n/i18n";
-import { apiErrorMessage } from "../../../utils/apiErrorMessage";
-import { deleteFailure } from "../../../utils/auth/deleteFailure";
-import { logInAgain } from "../../../utils/auth/reauth";
-import { clearRecipeBackups } from "../../../utils/recipeUtils/recoverRecipeUtil";
-import { clearStepProgress } from "../../../utils/recipeUtils/storeStepProgression";
+import { deleteAccount } from "../../../../api/me";
+import { i18n } from "../../../../i18n/i18n";
+import { apiErrorMessage } from "../../../../utils/apiErrorMessage";
+import { deleteFailure } from "../../../../utils/auth/deleteFailure";
+import { logInAgain } from "../../../../utils/auth/reauth";
+import { clearRecipeBackups } from "../../../../utils/recipeUtils/recoverRecipeUtil";
+import { clearStepProgress } from "../../../../utils/recipeUtils/storeStepProgression";
 
 /**
  * Deleting the own account: a wrong password or a too old session for the dialog to show (with the way to log in

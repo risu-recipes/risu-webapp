@@ -4,9 +4,8 @@ import type en from "../en/settings";
 const settings: Translation<typeof en> = {
   title: "Einstellungen",
   sections: {
-    account: "Konto",
+    personal: "Persönlich",
     app: "App",
-    data: "Daten",
     administration: "Verwaltung",
     connections: "Verbindungen",
     appearance: "Darstellung",
@@ -28,7 +27,6 @@ const settings: Translation<typeof en> = {
     sharedLinks: "Geteilte Links",
     editProfile: "Profil bearbeiten",
     household: "Haushalt",
-    security: "Sicherheit",
     theme: "Design",
     units: "Einheiten",
     data: "Export & Import",
@@ -136,7 +134,6 @@ const settings: Translation<typeof en> = {
     },
   },
   security: {
-    title: "Sicherheit",
     signIn: "Anmeldung",
     changeEmail: "E-Mail ändern",
     emailNotVerified: "Deine E-Mail-Adresse ist noch nicht bestätigt.",

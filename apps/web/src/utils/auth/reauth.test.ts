@@ -22,8 +22,8 @@ describe("reauth", () => {
 
   it("logs out first and then leads to the login that returns to the page", async () => {
     mocks.signOutOfSession.mockResolvedValue(undefined);
-    await logInAgain("/settings/security");
+    await logInAgain("/settings/account");
     expect(mocks.signOutOfSession).toHaveBeenCalled();
-    expect(mocks.assign).toHaveBeenCalledWith("/login?returnTo=%2Fsettings%2Fsecurity");
+    expect(mocks.assign).toHaveBeenCalledWith("/login?returnTo=%2Fsettings%2Faccount");
   });
 });

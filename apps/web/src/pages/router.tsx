@@ -8,6 +8,7 @@ import { RouteError } from "../components/routeError/routeError";
 import { HomeStart } from "./collections/homeStart";
 import { lazyPage, preloadPagesWhenIdle } from "./lazyPage";
 import { MealPlan } from "./mealPlan/mealPlan";
+import { SecurityRedirect } from "./settings/account/securityRedirect";
 import { Settings } from "./settings/settings";
 import { ShoppingList } from "./shoppingList/shoppingList";
 
@@ -46,7 +47,6 @@ const Profile = lazyPage(() => import("./settings/profile/profile"), "Profile");
 const RecipeView = lazyPage(() => import("./recipe/recipe"), "RecipeView");
 const Register = lazyPage(() => import("./register/register"), "Register");
 const ResetPassword = lazyPage(() => import("./resetPassword/resetPassword"), "ResetPassword");
-const Security = lazyPage(() => import("./settings/security/security"), "Security");
 const Setup = lazyPage(() => import("./setup/setup"), "Setup");
 const UserProfilePage = lazyPage(() => import("./userProfile/userProfile"), "UserProfilePage");
 const TwoFactorSetup = lazyPage(() => import("./settings/twoFactorSetup/twoFactorSetup"), "TwoFactorSetup");
@@ -73,8 +73,8 @@ const routes = createRoutesFromElements(
       <Route path="/meal-plan/settings" element={<PlanSettings />} />
       <Route path="/settings/profile" element={<Profile />} />
       <Route path="/settings/household" element={<HouseholdPage />} />
-      <Route path="/settings/security" element={<Security />} />
-      <Route path="/settings/security/two-factor" element={<TwoFactorSetup />} />
+      <Route path="/settings/security/*" element={<SecurityRedirect />} />
+      <Route path="/settings/account/two-factor" element={<TwoFactorSetup />} />
       <Route path="/settings/data" element={<Data />} />
       <Route path="/settings/account" element={<Account />} />
       <Route path="/settings/cooking-history" element={<CookingHistory />} />

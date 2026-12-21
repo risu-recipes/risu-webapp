@@ -23,7 +23,7 @@ over OAuth (`risu_at_...`) work only at the MCP endpoint (see [MCP](mcp.md#conne
 1. In the settings, create an API key. Pick only the scopes the script needs; set an expiry if it is temporary. A user
    can have up to 50 keys.
 2. Copy the secret (`risu_...`). It is shown once and cannot be read again; lose it and you create a new key.
-   A key works until it expires or is revoked. "Log out everywhere else" in the security settings (and "Log out
+   A key works until it expires or is revoked. "Log out everywhere else" on the account page (and "Log out
    everywhere" by an admin) revokes all of a user's keys; changing or resetting the password does not.
    While `api.enabled` is off on the server every key gets `401` (the public instance info at `/api/v1/instance` says
    `apiEnabled`, `mcpEnabled` and `webhooksEnabled`, and the settings grey out what is off; `publicUrl` is the configured

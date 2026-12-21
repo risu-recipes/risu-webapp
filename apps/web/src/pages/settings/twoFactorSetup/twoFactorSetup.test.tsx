@@ -94,7 +94,7 @@ describe("twoFactorSetup", () => {
     expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
     expect(mocks.navigate).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
-    expect(mocks.navigate).toHaveBeenCalledWith("/settings/security");
+    expect(mocks.navigate).toHaveBeenCalledWith("/settings/account");
   });
 
   it("names a wrong code", async () => {
@@ -107,10 +107,10 @@ describe("twoFactorSetup", () => {
     expect(mocks.navigate).not.toHaveBeenCalled();
   });
 
-  it("cancels back to the security page", async () => {
+  it("cancels back to the account page", async () => {
     renderSetup();
     await start();
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(mocks.navigate).toHaveBeenCalledWith("/settings/security");
+    expect(mocks.navigate).toHaveBeenCalledWith("/settings/account");
   });
 });

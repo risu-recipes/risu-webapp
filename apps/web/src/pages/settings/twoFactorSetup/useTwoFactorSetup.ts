@@ -46,7 +46,7 @@ export function useTwoFactorSetup() {
         await refresh();
         setIsOn(true);
       }, t("twoFactorSetup.startFailed")),
-    cancel: () => navigate("/settings/security"),
-    finish: () => navigate("/settings/security"),
+    cancel: () => navigate("/settings/account"),
+    finish: () => navigate("/settings/account"),
   };
 }

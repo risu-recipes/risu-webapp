@@ -1,11 +1,12 @@
 import { expect, test } from "@playwright/test";
+import { admin } from "./support/accounts";
 import { adminApi, createUser } from "./support/api";
 import { totpCode } from "./support/totp";
 import { signInThroughUi } from "./support/ui";
 
 const user = { name: "Tess", email: "tess@example.com", password: "tomato-soup-2027" };
 
-test("a user turns on two-factor on the security screen and signs in with the code", async ({ page }, testInfo) => {
+test("a user turns on two-factor on the account page and signs in with the code", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "mobile", "The accounts are made by the first project");
 
   const api = await adminApi();
@@ -13,7 +14,7 @@ test("a user turns on two-factor on the security screen and signs in with the co
   await api.dispose();
 
   await signInThroughUi(page, user.email, user.password);
-  await page.goto("/settings/security");
+  await page.goto("/settings/account");
   await expect(page.getByText("Two-factor is off")).toBeVisible();
   await page.getByRole("button", { name: "Set up" }).click();
 
@@ -33,12 +34,12 @@ test("a user turns on two-factor on the security screen and signs in with the co
 
   await test.step("the backup codes come in a step of their own, and Done leaves", async () => {
     await expect(page.getByRole("heading", { name: "Save your backup codes" })).toBeVisible();
-    await expect(page).toHaveURL(/\/settings\/security\/two-factor$/);
+    await expect(page).toHaveURL(/\/settings\/account\/two-factor$/);
     await expect(page.getByRole("list", { name: "Save your backup codes" }).getByRole("listitem")).toHaveCount(10);
     await expect(page.getByRole("button", { name: "Download" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Copy" })).toBeVisible();
     await page.getByRole("button", { name: "Done" }).click();
-    await expect(page).toHaveURL(/\/settings\/security$/);
+    await expect(page).toHaveURL(/\/settings\/account$/);
     await expect(page.getByText("Two-factor is on")).toBeVisible();
   });
 
@@ -54,7 +55,16 @@ test("a user turns on two-factor on the security screen and signs in with the co
   });
 
   await test.step("this browser is the current session", async () => {
-    await page.goto("/settings/security");
+    await page.goto("/settings/account");
     await expect(page.getByText("Current")).toBeVisible();
   });
+});
+
+test("the old security address lands on the account page and keeps the query and the hash", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "mobile", "The accounts are made by the first project");
+
+  await signInThroughUi(page, admin.email, admin.password);
+  await page.goto("/settings/security?from=email#sessions");
+  await expect(page).toHaveURL(/\/settings\/account\?from=email#sessions$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Account" })).toBeVisible();
 });

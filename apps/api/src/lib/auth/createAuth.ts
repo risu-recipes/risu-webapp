@@ -120,7 +120,7 @@ export function createAuth(config: Pick<ReturnType<typeof loadConfig>, "auth" | 
       },
       // An admin who asked for the link gets it (lib/admin/users.ts mails it or shows it); a person who asked for it
       // themselves ("forgot password") gets it by mail, or nothing visible when SMTP is off. An account without a
-      // password (OIDC only) gets nothing that way: it adds one from the security page, so the mailbox alone
+      // password (OIDC only) gets nothing that way: it adds one from the account page, so the mailbox alone
       // cannot get around the provider.
       sendResetPassword: async ({ user, token }) => {
         const url = `${public_url.replace(/\/$/, "")}/reset-password/${token}`;
@@ -167,7 +167,7 @@ export function createAuth(config: Pick<ReturnType<typeof loadConfig>, "auth" | 
       },
     },
     account: {
-      // Every provider counts as trusted here so that a signed-in user can always link one from the security page.
+      // Every provider counts as trusted here so that a signed-in user can always link one from the account page.
       // Linking a login to an existing account by email alone is limited to `trust_email` providers by the account
       // hook below, which also needs the provider's email_verified claim. Better Auth also refuses when the local account's email is not verified (the pre-registration
       // takeover case).

@@ -47,10 +47,10 @@ describe("useTwoFactorSetup", () => {
     expect(mocks.navigate).not.toHaveBeenCalled();
   });
 
-  it("leaves for the security page when finished", () => {
+  it("leaves for the account page when finished", () => {
     const { result } = renderHook(() => useTwoFactorSetup());
     act(() => result.current.finish());
-    expect(mocks.navigate).toHaveBeenCalledWith("/settings/security");
+    expect(mocks.navigate).toHaveBeenCalledWith("/settings/account");
   });
 
   it("names a wrong code and keeps the page", async () => {

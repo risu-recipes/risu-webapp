@@ -45,7 +45,7 @@ export function useAccountUpdate<F extends string = never>(fieldCodes: Partial<R
       const message = apiErrorMessage(error, t("accountDialog.updateFailed"));
       const field = fieldOf(error);
       if (field) return { done: false, field, message };
-      const actionProps = isReauthError(error) ? { children: t("accountDialog.logInAgain"), onPress: () => void logInAgain("/settings/security") } : undefined;
+      const actionProps = isReauthError(error) ? { children: t("accountDialog.logInAgain"), onPress: () => void logInAgain("/settings/account") } : undefined;
       toast.danger(message, actionProps && { actionProps });
       return { done: false, message };
     } finally {

@@ -1,7 +1,7 @@
 import type { PublicInstance } from "@risu/shared/instance";
 import type { PublicUser } from "@risu/shared/user";
 import { RouterProvider } from "@heroui/react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { testInstance } from "../../test/instanceFixtures";
@@ -50,14 +50,14 @@ describe("settings", () => {
     mocks.user = null;
     renderSettings();
     expect(screen.getByRole("link", { name: "Log in" })).toBeTruthy();
-    expect(screen.queryByRole("option", { name: "Security" })).toBeNull();
+    expect(screen.queryByRole("option", { name: "Account" })).toBeNull();
   });
 
   it("shows the account, the inline preferences and the data and log out rows", () => {
     renderSettings();
     expect(screen.getByRole("link", { name: /Ada/ }).getAttribute("href")).toBe("/settings/profile");
     expect(screen.getByRole("link", { name: /Ada/ }).textContent).toContain("@ada");
-    for (const name of ["Household", "Security", "Export & import", "Account", "Log out"]) {
+    for (const name of ["Household", "Account", "Export & import", "Log out"]) {
       expect(screen.getByRole("option", { name })).toBeTruthy();
     }
     // The profile card is the way to the profile; no second row for it
@@ -107,6 +107,16 @@ describe("settings", () => {
     renderSettings();
     const row = screen.getByRole("option", { name: "Notifications, 3 new" });
     expect(row.textContent).toContain("3");
+  });
+
+  it("groups the settings as Personal, Administration (admins), App and Connections", () => {
+    mocks.isAdmin = true;
+    renderSettings();
+    const labels = Array.from(document.querySelectorAll(".section-label")).map((node) => node.textContent);
+    expect(labels).toEqual(["Personal", "Administration", "App", "Connections"]);
+    const personal = within(screen.getByRole("listbox", { name: "Personal" })).getAllByRole("option").map((row) => row.textContent);
+    expect(personal).toEqual(["Household", "Account", "Notification settings", "Cooking history", "Export & import"]);
+    expect(screen.queryByRole("listbox", { name: "Data" })).toBeNull();
   });
 
   it("shows the admin panel only to admins", () => {

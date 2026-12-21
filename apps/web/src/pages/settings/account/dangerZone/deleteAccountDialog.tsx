@@ -2,11 +2,11 @@ import type { FC, FormEvent } from "react";
 import { Button, Form, Input, Label, TextField } from "@heroui/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { PasswordField } from "../../../components/passwordField/passwordField";
-import { ResponsiveDialog } from "../../../components/responsiveDialog/responsiveDialog";
-import { useAuth } from "../../../contexts/authContext";
-import { i18n } from "../../../i18n/i18n";
-import { matchesUsername } from "../../../utils/auth/confirmUsername";
+import { PasswordField } from "../../../../components/passwordField/passwordField";
+import { ResponsiveDialog } from "../../../../components/responsiveDialog/responsiveDialog";
+import { useAuth } from "../../../../contexts/authContext";
+import { i18n } from "../../../../i18n/i18n";
+import { matchesUsername } from "../../../../utils/auth/confirmUsername";
 import { useDeleteAccount } from "./useDeleteAccount";
 
 interface DeleteAccountDialogProps {

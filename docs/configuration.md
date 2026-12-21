@@ -135,7 +135,7 @@ Configured in the file as a list. As environment variables, one numbered set per
 | `client_secret` | - required | Use `_FILE` |
 | `scopes` | `openid email profile` | |
 | `allow_sign_up` | `false` | Create accounts for unknown users who log in through this provider, whatever the instance's registration mode. When `false`, the registration mode decides: `open` lets them in, `invite` needs an invite, `closed` refuses |
-| `trust_email` | `false` | Link a login through this provider to an existing account with the same email (the account's email must be verified, and the provider must send `email_verified: true`). Only turn it on for a provider that checks its users' email addresses: anyone who can get an account with your email there can then sign in as you. When `false`, people link the provider themselves while signed in (security page) |
+| `trust_email` | `false` | Link a login through this provider to an existing account with the same email (the account's email must be verified, and the provider must send `email_verified: true`). Only turn it on for a provider that checks its users' email addresses: anyone who can get an account with your email there can then sign in as you. When `false`, people link the provider themselves while signed in (account page) |
 | `admin_group` | empty | Optional: users whose `groups` claim contains this name become admin at every login, and lose admin when they are not in it any more (the last admin is never demoted). Add `groups` to `scopes` if the provider needs it; a login without a `groups` claim changes nothing. When unset, roles are only managed in the app |
 | `icon` | empty | Optional icon for the button |
 
@@ -147,7 +147,7 @@ How logins through a provider behave:
   fits that address).
 - With `trust_email: true`, a person who is already known by email is linked to their account and signed in, if the account's
   email is verified and the provider says it verified the address (`email_verified` claim `true`). Otherwise (the default, and for accounts created with a password on an instance without SMTP, which are not
-  verified) the login is refused and those users link the provider while signed in (security page) instead.
+  verified) the login is refused and those users link the provider while signed in (account page) instead.
 - 2FA is not asked for after an OIDC login: the provider is trusted to handle it.
 - SSO-only (`auth.password_login: false`) with existing password accounts: those people can only come in through a provider
   that has `trust_email: true`, and only when their account's email is verified. Without SMTP nobody verified it, so an admin
@@ -166,7 +166,7 @@ With it, the app sends:
 - invite emails (when the admin enters an address; the link is still shown to copy),
 - password reset emails for "forgot password" (at most 3 per address per hour; the link works for 1 hour). Only accounts
   that already have a password get one; an account that signs in through a provider only gets the same answer as an
-  unknown address and adds a password from the security page instead,
+  unknown address and adds a password from the account page instead,
 - password reset emails for a link an admin makes for a user: the admin only sees that it was sent, never the link
   (without SMTP the admin gets the link to pass on; it also works for accounts without a password),
 - a confirmation email when someone changes their email address, and a verification email on sign-up.

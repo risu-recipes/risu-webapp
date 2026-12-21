@@ -122,7 +122,7 @@ describe("passwordModal adding a password", () => {
     const options = mocks.toast.danger.mock.calls[0][1] as { actionProps: { children: string; onPress: () => void } };
     expect(options.actionProps.children).toBe("Log in again");
     options.actionProps.onPress();
-    expect(mocks.logInAgain).toHaveBeenCalledWith("/settings/security");
+    expect(mocks.logInAgain).toHaveBeenCalledWith("/settings/account");
     expect(mocks.onSet).not.toHaveBeenCalled();
   });
 

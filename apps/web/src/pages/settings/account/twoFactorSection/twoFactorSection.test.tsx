@@ -37,7 +37,7 @@ describe("twoFactorSection", () => {
     renderSection();
     expect(screen.getByText("Two-factor is off")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Set up" }));
-    expect(mocks.navigate).toHaveBeenCalledWith("/settings/security/two-factor");
+    expect(mocks.navigate).toHaveBeenCalledWith("/settings/account/two-factor");
   });
 
   it("explains that an account without a password cannot set it up", () => {

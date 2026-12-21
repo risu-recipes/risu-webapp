@@ -56,7 +56,7 @@ export const TwoFactorSection: FC<TwoFactorSectionProps> = ({ hasPassword }) => 
           </div>
         ) : (
           hasPassword && (
-            <Button variant="primary" onPress={() => navigate("/settings/security/two-factor")}>
+            <Button variant="primary" onPress={() => navigate("/settings/account/two-factor")}>
               {t("twoFactor.turnOn")}
             </Button>
           )

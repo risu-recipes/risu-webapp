@@ -81,9 +81,9 @@ export async function resetPassword(token: string, newPassword: string): Promise
   unwrap(await authClient.resetPassword({ token, newPassword }));
 }
 
-/** Mails the link that verifies the address again; it leads back to the security page. The server allows a few per address and hour */
+/** Mails the link that verifies the address again; it leads back to the account page. The server allows a few per address and hour */
 export async function sendVerificationEmail(email: string): Promise<void> {
-  unwrap(await authClient.sendVerificationEmail({ email, callbackURL: "/settings/security" }));
+  unwrap(await authClient.sendVerificationEmail({ email, callbackURL: "/settings/account" }));
 }
 
 export async function changePassword(currentPassword: string, newPassword: string): Promise<void> {
@@ -138,7 +138,7 @@ export async function listLinkedAccounts(): Promise<LinkedAccount[]> {
 
 /** Leaves for the provider's page to link it to the signed-in account */
 export async function linkProvider(providerId: string): Promise<void> {
-  const callbackURL = `${window.location.origin}/settings/security`;
+  const callbackURL = `${window.location.origin}/settings/account`;
   unwrap(await authClient.linkSocial({ provider: providerId, callbackURL, errorCallbackURL: callbackURL }));
 }
 

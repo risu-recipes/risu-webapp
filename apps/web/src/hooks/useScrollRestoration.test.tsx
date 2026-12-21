@@ -22,8 +22,8 @@ const Shell = () => {
   go = useNavigate();
   return (
     <Routes>
-      <Route path="/settings" element={<Link to="/settings/security">Security</Link>} />
-      <Route path="/settings/security" element={<h1>Security</h1>} />
+      <Route path="/settings" element={<Link to="/settings/account">Account</Link>} />
+      <Route path="/settings/account" element={<h1>Account</h1>} />
     </Routes>
   );
 };
@@ -47,7 +47,7 @@ describe("useScrollRestoration", () => {
   it("starts a page opened from a scrolled one at the top", () => {
     const { getByText } = renderAt("/settings");
     scrollBy(640);
-    act(() => getByText("Security").click());
+    act(() => getByText("Account").click());
     expect(scrollTo).toHaveBeenLastCalledWith({ top: 0 });
     expect(offset).toBe(0);
   });
@@ -55,7 +55,7 @@ describe("useScrollRestoration", () => {
   it("returns to where the page was on going back", () => {
     const { getByText } = renderAt("/settings");
     scrollBy(640);
-    act(() => getByText("Security").click());
+    act(() => getByText("Account").click());
     scrollBy(30);
     act(() => void go(-1));
     expect(scrollTo).toHaveBeenLastCalledWith({ top: 640 });
@@ -76,7 +76,7 @@ describe("useScrollRestoration", () => {
     Object.defineProperty(window, "innerHeight", { configurable: true, value: 100 });
     const { getByText } = renderAt("/settings");
     scrollBy(640);
-    act(() => getByText("Security").click());
+    act(() => getByText("Account").click());
     // The old page is not tall enough yet: the browser clamps the scroll
     height.mockReturnValue(500);
     scrollTo.mockImplementation((options) => {
@@ -105,7 +105,7 @@ describe("useScrollRestoration", () => {
     Object.defineProperty(window, "innerHeight", { configurable: true, value: 100 });
     const { getByText } = renderAt("/settings");
     scrollBy(640);
-    act(() => getByText("Security").click());
+    act(() => getByText("Account").click());
     act(() => void go(-1));
     window.dispatchEvent(new Event("wheel"));
     height.mockReturnValue(1200);

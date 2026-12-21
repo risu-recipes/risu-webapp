@@ -36,7 +36,7 @@ then walk the screens. Rate limiting is off for the e2e server, since every spec
 reset link is mailed, not shown), so the spec starts a second server with SMTP pointed at a small in-process sink
 (`support/mailInstance.ts`, `support/smtpSink.ts`) and reads the link from the mail.
 
-The account and admin specs (`manageInvites`, `manageUsers`, `manageCategoriesLabels`, `manageLogs`, `shoppingList`, `securitySettings`, `settingsPreferences`,
+The account and admin specs (`manageInvites`, `manageUsers`, `manageCategoriesLabels`, `manageLogs`, `shoppingList`, `accountSettings`, `settingsPreferences`,
 `settingsProfile`, `settingsDeleteAccount`, `recipeEditor`, `mealPlanHousehold`) sign in through the login page as the admin or as an account they make through the API.
 `support/ui.ts` has the sign-in helper.
 

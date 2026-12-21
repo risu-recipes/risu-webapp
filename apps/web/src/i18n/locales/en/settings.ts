@@ -2,9 +2,8 @@
 const settings = {
   title: "Settings",
   sections: {
-    account: "Account",
+    personal: "Personal",
     app: "App",
-    data: "Data",
     administration: "Administration",
     connections: "Connections",
     appearance: "Appearance",
@@ -26,7 +25,6 @@ const settings = {
     sharedLinks: "Shared links",
     editProfile: "Edit profile",
     household: "Household",
-    security: "Security",
     theme: "Theme",
     units: "Units",
     data: "Export & import",
@@ -134,7 +132,6 @@ const settings = {
     },
   },
   security: {
-    title: "Security",
     signIn: "Sign-in",
     changeEmail: "Change email",
     emailNotVerified: "Your email address is not verified yet.",

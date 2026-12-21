@@ -77,6 +77,6 @@ describe("useAccountUpdate", () => {
     expect(message).toBe("Please log in again to make this change");
     expect(options.actionProps.children).toBe("Log in again");
     options.actionProps.onPress();
-    expect(mocks.logInAgain).toHaveBeenCalledWith("/settings/security");
+    expect(mocks.logInAgain).toHaveBeenCalledWith("/settings/account");
   });
 });

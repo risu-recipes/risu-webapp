@@ -81,7 +81,7 @@ export const UserSheet: FC<UserSheetProps> = ({ user, isSelf, onClose, onChanged
 
           {!isSelf && <BanSection user={user} isPending={actions.isPending} draft={banDraft} onDraftChange={setBanDraft} onAskBan={() => setStep("ban")} onUnban={() => void actions.unban()} />}
 
-          {/* Ending your own sessions belongs to the security settings, where the current one is kept */}
+          {/* Ending your own sessions belongs to the account page, where the current one is kept */}
           {!isSelf && (
             <div className="flex flex-col gap-1">
               <Button variant="danger-soft" fullWidth isDisabled={actions.isPending} onPress={() => setStep("logOut")}>
