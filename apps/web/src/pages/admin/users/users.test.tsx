@@ -27,7 +27,7 @@ const user = (overrides: Partial<AdminUser>): AdminUser => ({
   ...overrides,
 });
 
-const page = (items: AdminUser[], total = items.length) => ({ items, total, page: 1, pageSize: 25 });
+const page = (items: AdminUser[], total = items.length) => ({ items, total, page: 1, pageSize: 25, counts: { all: 4, admins: 1, suspended: 1 } });
 
 const Where: FC = () => {
   const { pathname, search } = useLocation();
@@ -63,7 +63,7 @@ describe("users", () => {
     expect(screen.getByRole("option", { name: /Ada/ }).textContent).toContain("You");
     expect(screen.getByRole("option", { name: /Leo/ }).textContent).toContain("31 recipes");
     expect(screen.getByRole("option", { name: /Mia/ }).textContent).toContain("Suspended until 12 Jan 2027");
-    expect(screen.getByText("Private recipes stay private: you only see counts.")).toBeTruthy();
+    expect(screen.queryByText("Private recipes stay private: you only see counts.")).toBeNull();
   });
 
   it("links each user to their page", async () => {
@@ -105,5 +105,37 @@ describe("users", () => {
     renderUsers();
     fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
     expect(await screen.findByRole("option", { name: /Leo/ })).toBeTruthy();
+  });
+
+  it("shows the counts in the labels of the filter", async () => {
+    renderUsers();
+    expect(await screen.findByRole("radio", { name: "All 4" })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "Admins 1" })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "Suspended 1" })).toBeTruthy();
+  });
+
+  it("filters, keeps the filter in the URL and goes back to the first page", async () => {
+    renderUsers("/admin/users?q=mi&page=2");
+    fireEvent.click(await screen.findByRole("radio", { name: "Suspended 1" }));
+    await waitFor(() => expect(mocks.listUsers).toHaveBeenLastCalledWith({ q: "mi", filter: "suspended", page: 1, pageSize: 25 }));
+    expect(screen.getByTestId("where").textContent).toBe("/admin/users?q=mi&filter=suspended");
+    fireEvent.click(screen.getByRole("radio", { name: /^All/ }));
+    await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/admin/users?q=mi"));
+  });
+
+  it("starts with the filter of the URL", async () => {
+    renderUsers("/admin/users?filter=admins");
+    const admins = await screen.findByRole("radio", { name: "Admins 1" });
+    expect(admins.getAttribute("aria-checked")).toBe("true");
+    await waitFor(() => expect(mocks.listUsers).toHaveBeenLastCalledWith({ q: undefined, filter: "admins", page: 1, pageSize: 25 }));
+  });
+
+  it("says that nobody is suspended, and keeps the search message for a search", async () => {
+    mocks.listUsers.mockResolvedValue({ ...page([]), counts: { all: 4, admins: 1, suspended: 0 } });
+    renderUsers("/admin/users?filter=suspended");
+    expect(await screen.findByText("Nobody is suspended")).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "Suspended 0" })).toBeTruthy();
+    renderUsers("/admin/users?filter=suspended&q=zzz");
+    expect(await screen.findByText("No users found")).toBeTruthy();
   });
 });

@@ -37,6 +37,21 @@ test("an admin suspends a user, who cannot sign in, and lifts it again", async (
     expect(await canSignIn()).toBe(false);
   });
 
+  await test.step("the Suspended tab lists them, and going back from their page keeps the tab", async () => {
+    await page.goBack();
+    await expect(page.getByRole("radio", { name: /^Suspended/ })).not.toBeChecked();
+    await page.getByRole("radio", { name: /^Suspended/ }).click();
+    await expect(page).toHaveURL(/filter=suspended/);
+    await page.getByRole("option", { name: /Ben/ }).click();
+    await expect(page.getByRole("button", { name: "Lift suspension" })).toBeVisible();
+    await page.goBack();
+    await expect(page).toHaveURL(/filter=suspended/);
+    await expect(page.getByRole("radio", { name: /^Suspended/ })).toBeChecked();
+    await expect(page.getByRole("option", { name: /Ben/ })).toBeVisible();
+    await page.getByRole("radio", { name: /^All/ }).click();
+    await page.getByRole("option", { name: /Ben/ }).click();
+  });
+
   await test.step("lift the suspension", async () => {
     await page.getByRole("button", { name: "Lift suspension" }).click();
     await expect(page.getByRole("button", { name: "Suspend Ben" })).toBeVisible();

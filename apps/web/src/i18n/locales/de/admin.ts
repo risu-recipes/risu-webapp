@@ -35,6 +35,13 @@ const admin: Translation<typeof en> = {
   users: {
     title: "Nutzer",
     search: "Nach Name, Benutzername oder E-Mail suchen",
+    filter: {
+      label: "Anzeigen",
+      all: "Alle",
+      admins: "Admins",
+      suspended: "Gesperrt",
+      empty: { all: "Keine Nutzer gefunden", admins: "Keine Admins gefunden", suspended: "Niemand ist gesperrt" },
+    },
     empty: "Keine Nutzer gefunden",
     youBadge: "Du",
     roleAdmin: "Admin",
@@ -44,7 +51,6 @@ const admin: Translation<typeof en> = {
     recipes_other: "{{count}} Rezepte",
     suspended: "Gesperrt",
     suspendedUntil: "Gesperrt bis {{date}}",
-    privacy: "Private Rezepte bleiben privat: Du siehst nur Anzahlen.",
   },
   userPage: {
     pageTitle: "Nutzer",

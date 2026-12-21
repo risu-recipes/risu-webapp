@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
+import { eq } from "drizzle-orm";
 import { createApp } from "../app";
+import { user as userTable } from "../db/schema";
 import { banUser, changeRole, createResetLink } from "../lib/admin/users";
 import { createApiKey } from "../lib/apiKeys/apiKeys";
 import { passwordLockout, recordPasswordFailure } from "../lib/auth/passwordLockout";
@@ -226,6 +228,62 @@ describe("user list", () => {
 
     expect((await as(admin.cookie)("/api/v1/admin/users?pageSize=1000")).status).toBe(400);
     expect((await as(admin.cookie)("/api/v1/admin/users?page=0")).status).toBe(400);
+  });
+});
+
+describe("user list filter", () => {
+  const list = async (query: string) => jsonOf(await as(admin.cookie)(`/api/v1/admin/users${query}`));
+  const emails = (body: { items: { email: string }[] }) => body.items.map((u) => u.email).sort();
+
+  async function seed() {
+    const anna = await createTestUser(test.ctx, { email: "anna@example.com" });
+    const bob = await createTestUser(test.ctx, { email: "bob@example.com" });
+    const cleo = await createTestUser(test.ctx, { email: "cleo@example.com" });
+    const dan = await createTestUser(test.ctx, { email: "dan@example.com" });
+    await changeRole(test.ctx, anna.id, "admin");
+    await banUser(test.ctx, admin.id, bob.id, {});
+    await banUser(test.ctx, admin.id, cleo.id, { expiresAt: new Date(Date.now() + 86_400_000) });
+    // A temporary ban that ended: `banned` stays true until the next sign-in clears it
+    test.ctx.db.update(userTable).set({ banned: true, banExpires: new Date(Date.now() - 1000) }).where(eq(userTable.id, dan.id)).run();
+  }
+
+  it("keeps the admins", async () => {
+    await seed();
+    const body = await list("?filter=admins");
+    expect(emails(body)).toEqual(["admin@example.com", "anna@example.com"]);
+    expect(body.total).toBe(2);
+  });
+
+  it("keeps the accounts suspended right now, permanent or temporary, not the ones whose ban ended", async () => {
+    await seed();
+    const body = await list("?filter=suspended");
+    expect(emails(body)).toEqual(["bob@example.com", "cleo@example.com"]);
+    expect(body.total).toBe(2);
+    expect(body.items.every((u: { banned: boolean }) => u.banned)).toBe(true);
+  });
+
+  it("counts the three filters whichever one is chosen", async () => {
+    await seed();
+    const counts = { all: 5, admins: 2, suspended: 2 };
+    expect((await list("")).counts).toEqual(counts);
+    expect((await list("?filter=admins")).counts).toEqual(counts);
+    expect((await list("?filter=suspended&pageSize=1")).counts).toEqual(counts);
+    expect((await list("?filter=suspended&pageSize=1")).items).toHaveLength(1);
+  });
+
+  it("counts within the search, and combines the filter with it", async () => {
+    await seed();
+    const searched = await list("?q=an");
+    expect(searched.counts).toEqual({ all: 2, admins: 1, suspended: 0 });
+    expect(emails(searched)).toEqual(["anna@example.com", "dan@example.com"]);
+    const combined = await list("?q=b&filter=suspended");
+    expect(emails(combined)).toEqual(["bob@example.com"]);
+    expect(combined.counts).toEqual({ all: 1, admins: 0, suspended: 1 });
+    expect((await list("?q=anna&filter=suspended")).items).toEqual([]);
+  });
+
+  it("rejects an unknown filter", async () => {
+    expect((await as(admin.cookie)("/api/v1/admin/users?filter=banned")).status).toBe(400);
   });
 });
 

@@ -34,6 +34,13 @@ const admin = {
     title: "Users",
     search: "Search by name, username or email",
     empty: "No users found",
+    filter: {
+      label: "Show",
+      all: "All",
+      admins: "Admins",
+      suspended: "Suspended",
+      empty: { all: "No users found", admins: "No admins found", suspended: "Nobody is suspended" },
+    },
     youBadge: "You",
     roleAdmin: "Admin",
     roleUser: "User",
@@ -42,7 +49,6 @@ const admin = {
     recipes_other: "{{count}} recipes",
     suspended: "Suspended",
     suspendedUntil: "Suspended until {{date}}",
-    privacy: "Private recipes stay private: you only see counts.",
   },
   userPage: {
     pageTitle: "User",

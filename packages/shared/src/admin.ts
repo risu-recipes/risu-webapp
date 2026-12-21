@@ -1,3 +1,4 @@
+import type { Page } from "./page";
 import type { UserRole } from "./user";
 import { z } from "zod";
 import { userRoles } from "./user";
@@ -32,9 +33,21 @@ export type InviteStatus = (typeof inviteStatuses)[number];
 export const maxAdminPageSize = 100;
 export const maxInviteDays = 90;
 
-/** Query of `GET /api/v1/admin/users`; `q` matches email, name, display name and username */
+export const userFilters = ["admins", "suspended"] as const;
+export type UserFilter = (typeof userFilters)[number];
+
+/** The list of `GET /api/v1/admin/users`; `counts` are those of the three filters for the current search */
+export interface AdminUserPage extends Page<AdminUser> {
+  counts: { all: number; admins: number; suspended: number };
+}
+
+/**
+ * Query of `GET /api/v1/admin/users`; `q` matches email, name, display name and username,
+ * `filter` keeps the admins or the accounts that are suspended right now
+ */
 export const userListQuerySchema = z.object({
   q: z.string().max(100).optional(),
+  filter: z.enum(userFilters).optional(),
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(maxAdminPageSize).default(25),
 });

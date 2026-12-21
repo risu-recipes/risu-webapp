@@ -1,14 +1,14 @@
-import type { AdminUser, ResetLink } from "@risu/shared/admin";
-import type { Page } from "@risu/shared/page";
+import type { AdminUser, AdminUserPage, ResetLink, UserFilter } from "@risu/shared/admin";
 import type { UserRole } from "@risu/shared/user";
+import type { SQL } from "drizzle-orm";
 import type { AppContext } from "../../context";
-import { and, count, desc, eq, or, sql } from "drizzle-orm";
+import { and, count, desc, eq, not, or, sql } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 import { user as userTable } from "../../db/schema";
 import { revokeAllApiKeys } from "../apiKeys/apiKeys";
 import { assertNotLastAdmin, deleteAccount, oneAdminChangeAtATime } from "../auth/accounts";
 import { isRealUser } from "../auth/deletedUser";
-import { isBanned } from "../auth/permissions";
+import { isBanned, notBannedNow } from "../auth/permissions";
 import { captureResetLink } from "../auth/resetLinks";
 import { disableTwoFactor } from "../auth/twoFactor";
 import { MailError } from "../email/mailer";
@@ -38,7 +38,7 @@ function toAdminUser(row: UserRow, recipeCount: number): AdminUser {
   };
 }
 
-export function listUsers(ctx: AppContext, options: { q?: string; page: number; pageSize: number }): Page<AdminUser> {
+export function listUsers(ctx: AppContext, options: { q?: string; filter?: UserFilter; page: number; pageSize: number }): AdminUserPage {
   const term = options.q?.trim().toLowerCase();
   const pattern = term ? `%${escapeLike(term)}%` : undefined;
   const where = pattern
@@ -49,8 +49,13 @@ export function listUsers(ctx: AppContext, options: { q?: string; page: number; 
         sql`${userTable.username} like ${pattern} escape '\\'`
       )
     : undefined;
-  const visible = and(isRealUser, where);
-  const total = ctx.db.select({ value: count() }).from(userTable).where(visible).get()?.value ?? 0;
+  const searched = and(isRealUser, where);
+  const countWhere = (extra?: SQL) => ctx.db.select({ value: count() }).from(userTable).where(and(searched, extra)).get()?.value ?? 0;
+  const isAdminUser = eq(userTable.role, "admin");
+  const isSuspended = not(notBannedNow());
+  const counts = { all: countWhere(), admins: countWhere(isAdminUser), suspended: countWhere(isSuspended) };
+  const total = counts[options.filter ?? "all"];
+  const visible = and(searched, options.filter === "admins" ? isAdminUser : options.filter === "suspended" ? isSuspended : undefined);
   const rows = ctx.db
     .select()
     .from(userTable)
@@ -59,8 +64,8 @@ export function listUsers(ctx: AppContext, options: { q?: string; page: number; 
     .limit(options.pageSize)
     .offset((options.page - 1) * options.pageSize)
     .all();
-  const counts = recipeCountsByUser(ctx.db, rows.map((row) => row.id));
-  return { items: rows.map((row) => toAdminUser(row, counts.get(row.id) ?? 0)), total, page: options.page, pageSize: options.pageSize };
+  const recipeCounts = recipeCountsByUser(ctx.db, rows.map((row) => row.id));
+  return { items: rows.map((row) => toAdminUser(row, recipeCounts.get(row.id) ?? 0)), total, page: options.page, pageSize: options.pageSize, counts };
 }
 
 function findUser(ctx: { db: Pick<AppContext["db"], "select"> }, id: string): UserRow {

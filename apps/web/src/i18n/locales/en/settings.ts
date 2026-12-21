@@ -216,6 +216,8 @@ const settings = {
     logOutOthers: "Log out everywhere else",
     logOutOthersText: "This also revokes all your API keys, so apps and AI assistants that use them stop working. Changing or resetting your password keeps them.",
     confirmTitle: "Log out everywhere else?",
+    showAll_one: "Show all {{count}} session",
+    showAll_other: "Show all {{count}} sessions",
     confirmText_one: "Your other device is logged out, and all your API keys are revoked. Apps and AI assistants that use them stop working until you give them a new key.",
     confirmText_other: "Your {{count}} other devices are logged out, and all your API keys are revoked. Apps and AI assistants that use them stop working until you give them a new key.",
     loggedOut: "Session ended",

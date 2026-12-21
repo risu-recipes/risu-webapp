@@ -218,6 +218,8 @@ const settings: Translation<typeof en> = {
     logOutOthers: "Überall sonst abmelden",
     logOutOthersText: "Damit widerrufst du auch alle deine API-Schlüssel, Apps und KI-Assistenten, die sie nutzen, funktionieren dann nicht mehr. Wenn du dein Passwort änderst oder zurücksetzt, bleiben sie erhalten.",
     confirmTitle: "Überall sonst abmelden?",
+    showAll_one: "{{count}} Sitzung anzeigen",
+    showAll_other: "Alle {{count}} Sitzungen anzeigen",
     confirmText_one: "Dein anderes Gerät wird abgemeldet, und alle deine API-Schlüssel werden widerrufen. Apps und KI-Assistenten, die sie nutzen, funktionieren erst wieder, wenn du ihnen einen neuen Schlüssel gibst.",
     confirmText_other: "Deine {{count}} anderen Geräte werden abgemeldet, und alle deine API-Schlüssel werden widerrufen. Apps und KI-Assistenten, die sie nutzen, funktionieren erst wieder, wenn du ihnen einen neuen Schlüssel gibst.",
     loggedOut: "Sitzung beendet",

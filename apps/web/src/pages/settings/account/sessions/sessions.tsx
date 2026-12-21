@@ -12,6 +12,9 @@ import { useToastAction } from "../../../../hooks/useToastAction";
 import { sessionViews } from "../../../../utils/auth/sessions";
 import { SessionRow } from "./sessionRow";
 
+// The current session comes first in the list, so it is always among these
+const COLLAPSED_COUNT = 5;
+
 /** The sessions of the account with the one of this browser marked, and buttons to end them. */
 export const Sessions: FC = () => {
   const { t } = useTranslation(["settings", "common"]);
@@ -22,6 +25,8 @@ export const Sessions: FC = () => {
   const views = useMemo(() => (data ? sessionViews(data.sessions, data.currentId) : []), [data]);
   const [now] = useState(() => new Date());
   const [confirming, setConfirming] = useState(false);
+  const [showAll, setShowAll] = useState(false);
+  const shown = showAll ? views : views.slice(0, COLLAPSED_COUNT);
   const reload = () => setVersion((count) => count + 1);
 
   if (error) {
@@ -41,10 +46,15 @@ export const Sessions: FC = () => {
   return (
     <div className="flex flex-col gap-3">
       <Card className="list-card">
-        {views.map((session) => (
+        {shown.map((session) => (
           <SessionRow key={session.id} session={session} now={now} isDisabled={isPending} onLogOut={() => void logOut(session.token)} />
         ))}
       </Card>
+      {!showAll && views.length > COLLAPSED_COUNT && (
+        <Button variant="secondary" fullWidth onPress={() => setShowAll(true)}>
+          {t("sessions.showAll", { count: views.length })}
+        </Button>
+      )}
       {views.length > 1 && (
         <>
           <Button variant="danger-soft" fullWidth isDisabled={isPending} onPress={() => setConfirming(true)}>

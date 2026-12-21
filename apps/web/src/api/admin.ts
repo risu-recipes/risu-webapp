@@ -1,6 +1,5 @@
-import type { AdminInvite, AdminOverview, AdminUser, CreatedInvite, InviteStatus, ResetLink } from "@risu/shared/admin";
+import type { AdminInvite, AdminOverview, AdminUser, AdminUserPage, CreatedInvite, InviteStatus, ResetLink, UserFilter } from "@risu/shared/admin";
 import type { AdminSettings, InstanceSettings } from "@risu/shared/instance";
-import type { Page } from "@risu/shared/page";
 import type { UserRole } from "@risu/shared/user";
 import { request } from "./client";
 
@@ -23,7 +22,7 @@ export async function sendTestEmail(): Promise<string> {
   return (await request<{ sentTo: string }>("/admin/settings/test-email", { method: "POST" })).sentTo;
 }
 
-export function listUsers(query: { q?: string; page: number; pageSize: number }): Promise<Page<AdminUser>> {
+export function listUsers(query: { q?: string; filter?: UserFilter; page: number; pageSize: number }): Promise<AdminUserPage> {
   return request("/admin/users", { query });
 }
 

@@ -84,4 +84,55 @@ describe("sessions", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
     expect(await screen.findByText("Firefox on Linux")).toBeTruthy();
   });
+
+  describe("with many sessions", () => {
+    const many = (total: number, currentIndex = 0) => ({
+      currentId: `s${currentIndex}`,
+      sessions: Array.from({ length: total }, (_, index) => ({
+        id: `s${index}`,
+        token: `t${index}`,
+        userAgent: index === currentIndex ? FIREFOX : CHROME,
+        createdAt: "2026-01-01T00:00:00Z",
+        updatedAt: new Date(Date.now() - index * 3_600_000).toISOString(),
+      })),
+    });
+
+    it("shows five rows and a button with the count", async () => {
+      mocks.listSessions.mockResolvedValue(many(8));
+      render(<Sessions />);
+      expect(await screen.findByRole("button", { name: "Show all 8 sessions" })).toBeTruthy();
+      expect(screen.getAllByRole("button", { name: "Log out" })).toHaveLength(4);
+      expect(screen.getByText("Current")).toBeTruthy();
+    });
+
+    it("keeps the current session visible even when it is the oldest", async () => {
+      mocks.listSessions.mockResolvedValue(many(8, 7));
+      render(<Sessions />);
+      expect(await screen.findByText("Firefox on Linux")).toBeTruthy();
+      expect(screen.getByText("Current")).toBeTruthy();
+    });
+
+    it("shows all of them after pressing the button", async () => {
+      mocks.listSessions.mockResolvedValue(many(8));
+      render(<Sessions />);
+      fireEvent.click(await screen.findByRole("button", { name: "Show all 8 sessions" }));
+      expect(screen.getAllByRole("button", { name: "Log out" })).toHaveLength(7);
+      expect(screen.queryByRole("button", { name: /Show all/ })).toBeNull();
+    });
+
+    it("has no button with five sessions or fewer", async () => {
+      mocks.listSessions.mockResolvedValue(many(5));
+      render(<Sessions />);
+      expect(await screen.findAllByRole("button", { name: "Log out" })).toHaveLength(4);
+      expect(screen.queryByRole("button", { name: /Show all/ })).toBeNull();
+    });
+
+    it("still logs out a session after expanding", async () => {
+      mocks.listSessions.mockResolvedValue(many(8));
+      render(<Sessions />);
+      fireEvent.click(await screen.findByRole("button", { name: "Show all 8 sessions" }));
+      fireEvent.click(screen.getAllByRole("button", { name: "Log out" })[6]);
+      await waitFor(() => expect(mocks.revokeSession).toHaveBeenCalledWith("t7"));
+    });
+  });
 });

@@ -140,6 +140,9 @@ curl -X PUT -H "Authorization: Bearer risu_..." -H "Content-Type: image/jpeg" \
   --data-binary @cover.jpg https://recipes.example.com/api/v1/recipes/<id>/cover
 ```
 
+`GET /admin/users` also takes `filter=admins|suspended` (suspended means banned right now; an ended ban does not count) and adds
+`"counts": { "all", "admins", "suspended" }` to the list, those of the three filters for the current `q`.
+
 Paged lists answer `{ "items": [...], "total": 0, "page": 1, "pageSize": 50 }`; pass `page` and `pageSize`. A few short
 lists come whole instead: `GET /admin/invites` answers `{ "items": [...] }`, `GET /admin/backups` `{ "backups": [...], "settings": { "keep": 5, "daily": true, "dailyKeep": 7 } }`
 (the automatic backup settings from `storage.backups.*`, read-only),

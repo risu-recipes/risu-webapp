@@ -73,4 +73,26 @@ describe("useAdminUsers", () => {
     expect(where).toBe("/admin/users?page=2");
     await waitFor(() => expect(mocks.listUsers).toHaveBeenLastCalledWith({ q: undefined, page: 2, pageSize: 25 }));
   });
+
+  it("reads the filter from the URL and ignores an unknown one", async () => {
+    const { result } = renderHook(() => useAdminUsers(), { wrapper: inRouter("/admin/users?filter=suspended") });
+    expect(result.current.filter).toBe("suspended");
+    await waitFor(() => expect(mocks.listUsers).toHaveBeenLastCalledWith({ q: undefined, filter: "suspended", page: 1, pageSize: 25 }));
+    const other = renderHook(() => useAdminUsers(), { wrapper: inRouter("/admin/users?filter=bogus") });
+    expect(other.result.current.filter).toBeUndefined();
+  });
+
+  it("changes the filter in the URL, starts at the first page and keeps the search", async () => {
+    const { result } = renderHook(() => useAdminUsers(), { wrapper: inRouter("/admin/users?q=mia&page=2") });
+    await waitFor(() => expect(result.current.data).toBeDefined());
+    act(() => result.current.setFilter("admins"));
+    expect(where).toBe("/admin/users?q=mia&filter=admins");
+    await waitFor(() => expect(mocks.listUsers).toHaveBeenLastCalledWith({ q: "mia", filter: "admins", page: 1, pageSize: 25 }));
+    act(() => result.current.setPage(2));
+    expect(where).toBe("/admin/users?q=mia&filter=admins&page=2");
+    act(() => result.current.setSearch("leo"));
+    expect(where).toBe("/admin/users?q=leo&filter=admins");
+    act(() => result.current.setFilter(undefined));
+    expect(where).toBe("/admin/users?q=leo");
+  });
 });
