@@ -21,4 +21,15 @@ describe("top nav", () => {
     expect(home.getAttribute("aria-label")).toBe(branding.name);
     expect(home.querySelector("img")?.getAttribute("alt")).toBe("");
   });
+
+  it("keeps Recipes highlighted on Discover, which has no item of its own", () => {
+    render(
+      <MemoryRouter initialEntries={["/discover"]}>
+        <TopNav />
+      </MemoryRouter>
+    );
+    const recipes = screen.getByRole("link", { name: "Recipes" });
+    expect(recipes.classList.contains("active")).toBe(true);
+    expect(recipes.getAttribute("aria-current")).toBeNull();
+  });
 });

@@ -3,6 +3,7 @@ import type { LucideIcon } from "lucide-react";
 import type { FC } from "react";
 import { Badge } from "@heroui/react";
 import { CalendarDays, Compass, CookingPot, Settings, ShoppingCart } from "lucide-react";
+import { useLocation } from "react-router";
 import { useAuth } from "../../contexts/authContext";
 import { useShoppingList } from "../../contexts/shoppingListContext";
 import { useUnreadNotifications } from "../../hooks/useUnreadNotifications";
@@ -13,10 +14,12 @@ export interface NavItem {
   /** Key of the label in `common:nav`. */
   labelKey: "recipes" | "discover" | "plan" | "shopping" | "settings";
   icon: LucideIcon;
+  /** Other pages reached from this one, where its tab stays highlighted (they have no tab of their own). */
+  activeOn?: string[];
 }
 
 export const NAV_ITEMS: NavItem[] = [
-  { to: "/", labelKey: "recipes", icon: CookingPot },
+  { to: "/", labelKey: "recipes", icon: CookingPot, activeOn: ["/discover"] },
   { to: "/meal-plan", labelKey: "plan", icon: CalendarDays },
   { to: "/shopping-list", labelKey: "shopping", icon: ShoppingCart },
   { to: "/settings", labelKey: "settings", icon: Settings },
@@ -27,6 +30,16 @@ export const VISITOR_NAV_ITEMS: NavItem[] = [
   { to: "/discover", labelKey: "discover", icon: Compass },
   { to: "/settings", labelKey: "settings", icon: Settings },
 ];
+
+/**
+ * Class name of a nav link: `active` on its own page (as `NavLink` decides) and on the pages listed in `activeOn`.
+ * Those only get the highlight, not `aria-current`, as the link does not lead to the page you are on.
+ */
+export const useNavItemClassName = (item: NavItem, base: string): ((state: { isActive: boolean }) => string) => {
+  const { pathname } = useLocation();
+  const isAlsoActive = item.activeOn?.includes(pathname) ?? false;
+  return ({ isActive }) => (isActive || isAlsoActive ? `${base} active` : base);
+};
 
 /** Someone without an account; not while the session is still being read. */
 export const useIsVisitor = (): boolean => {

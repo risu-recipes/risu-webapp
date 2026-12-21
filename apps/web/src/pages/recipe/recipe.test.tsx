@@ -478,14 +478,13 @@ describe("recipeView", () => {
     expect(screen.queryByRole("option", { name: /Share link/ })).toBeNull();
   });
 
-  it("deletes after the title is typed to confirm", async () => {
+  it("deletes after one confirm, without typing the title", async () => {
     mocks.deleteRecipe.mockResolvedValue(undefined);
     renderPage();
     await userEvent.click(screen.getByRole("button", { name: "More" }));
     await userEvent.click(await screen.findByRole("option", { name: "Delete recipe" }));
     const confirm = await screen.findByRole("button", { name: "Delete" });
-    expect(confirm.hasAttribute("disabled") || confirm.getAttribute("aria-disabled") === "true").toBe(true);
-    await userEvent.type(screen.getByLabelText("Confirmation"), "Soup");
+    expect(screen.queryByLabelText("Confirmation")).toBeNull();
     await userEvent.click(confirm);
     expect(mocks.deleteRecipe).toHaveBeenCalledWith("r1");
     expect(await screen.findByText("Recipe list")).toBeTruthy();

@@ -1,9 +1,27 @@
 import type { FC } from "react";
+import type { NavItem } from "./navItems";
 import { buttonVariants } from "@heroui/react";
 import { Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink } from "react-router";
-import { NAV_ITEMS, navAriaLabel, NavIcon, useIsVisitor, useNavCounts, VISITOR_NAV_ITEMS } from "./navItems";
+import { NAV_ITEMS, navAriaLabel, NavIcon, useIsVisitor, useNavCounts, useNavItemClassName, VISITOR_NAV_ITEMS } from "./navItems";
+
+const TopNavItem: FC<{ item: NavItem; count: number }> = ({ item, count }) => {
+  const { t } = useTranslation();
+  const className = useNavItemClassName(item, "top-nav__item");
+  return (
+    <NavLink
+      to={item.to}
+      end
+      aria-label={navAriaLabel(item, count, t) ?? t(`nav.${item.labelKey}`)}
+      title={t(`nav.${item.labelKey}`)}
+      className={className}
+    >
+      <NavIcon item={item} count={count} />
+      <span className="top-nav__label">{t(`nav.${item.labelKey}`)}</span>
+    </NavLink>
+  );
+};
 
 /** Top navigation bar on desktop. */
 export const TopNav: FC = () => {
@@ -24,17 +42,7 @@ export const TopNav: FC = () => {
         </Link>
         <nav aria-label={t("nav.main")} className="flex flex-1 justify-end gap-1">
           {items.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end
-              aria-label={navAriaLabel(item, counts[item.to] ?? 0, t) ?? t(`nav.${item.labelKey}`)}
-              title={t(`nav.${item.labelKey}`)}
-              className="top-nav__item"
-            >
-              <NavIcon item={item} count={counts[item.to] ?? 0} />
-              <span className="top-nav__label">{t(`nav.${item.labelKey}`)}</span>
-            </NavLink>
+            <TopNavItem key={item.to} item={item} count={counts[item.to] ?? 0} />
           ))}
         </nav>
         {!isVisitor && (

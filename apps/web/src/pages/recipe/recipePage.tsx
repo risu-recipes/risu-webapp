@@ -113,7 +113,6 @@ export const RecipePage: FC<RecipePageProps> = ({ recipe, onReload: reload }) =>
         isOpen={isDeleteDialogOpen}
         onClose={() => setIsDeleteDialogOpen(false)}
         onDelete={handleDelete}
-        input={recipe.title}
         title={t("deleteDialog.title")}
         description={t("deleteDialog.description", { title: recipe.title })}
       />

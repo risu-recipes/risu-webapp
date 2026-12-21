@@ -4,12 +4,13 @@ import { buttonVariants } from "@heroui/react";
 import { Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink } from "react-router";
-import { NAV_ITEMS, navAriaLabel, NavIcon, useIsVisitor, useNavCounts, VISITOR_NAV_ITEMS } from "./navItems";
+import { NAV_ITEMS, navAriaLabel, NavIcon, useIsVisitor, useNavCounts, useNavItemClassName, VISITOR_NAV_ITEMS } from "./navItems";
 
 const Tab: FC<{ item: NavItem; count: number }> = ({ item, count }) => {
   const { t } = useTranslation();
+  const className = useNavItemClassName(item, "tab-bar__item");
   return (
-    <NavLink to={item.to} end aria-label={navAriaLabel(item, count, t)} className="tab-bar__item">
+    <NavLink to={item.to} end aria-label={navAriaLabel(item, count, t)} className={className}>
       <NavIcon item={item} count={count} />
       {t(`nav.${item.labelKey}`)}
     </NavLink>

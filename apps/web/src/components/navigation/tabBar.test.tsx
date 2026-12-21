@@ -9,9 +9,9 @@ vi.mock("../../contexts/authContext", () => ({ useAuth: () => mocks.auth }));
 vi.mock("../../hooks/useUnreadNotifications", () => ({ useUnreadNotifications: () => mocks.unread }));
 vi.mock("../../contexts/shoppingListContext", () => ({ useShoppingList: () => ({ list: null }) }));
 
-const renderBar = () =>
+const renderBar = (path = "/") =>
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[path]}>
       <TabBar />
     </MemoryRouter>
   );
@@ -40,6 +40,28 @@ describe("tab bar", () => {
       "Settings",
     ]);
     expect(screen.getByRole("link", { name: "Add recipe" }).getAttribute("href")).toBe("/add-recipe");
+  });
+
+  it("keeps Recipes highlighted on Discover, which is reached from it, without calling it the current page", () => {
+    mocks.auth = { userLoggedIn: true, isLoading: false };
+    renderBar("/discover");
+    const recipes = screen.getByRole("link", { name: "Recipes" });
+    expect(recipes.classList.contains("active")).toBe(true);
+    expect(recipes.getAttribute("aria-current")).toBeNull();
+    expect(screen.getByRole("link", { name: "Plan" }).classList.contains("active")).toBe(false);
+  });
+
+  it("highlights only the tab of the page you are on", () => {
+    mocks.auth = { userLoggedIn: true, isLoading: false };
+    renderBar("/meal-plan");
+    expect(screen.getByRole("link", { name: "Plan" }).classList.contains("active")).toBe(true);
+    expect(screen.getByRole("link", { name: "Plan" }).getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("link", { name: "Recipes" }).classList.contains("active")).toBe(false);
+  });
+
+  it("highlights Discover itself for visitors, who have it as a tab", () => {
+    renderBar("/discover");
+    expect(screen.getByRole("link", { name: "Discover" }).getAttribute("aria-current")).toBe("page");
   });
 
   it("names the unread notifications on the Settings tab", () => {

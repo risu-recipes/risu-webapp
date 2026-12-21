@@ -114,11 +114,10 @@ test("find, open, cook, share and delete a recipe", async ({ page }, testInfo) =
     await expect(page.getByRole("dialog")).toHaveCount(0);
   });
 
-  await test.step("deleting asks to type the title", async () => {
+  await test.step("deleting takes one confirm, without typing the title", async () => {
     await page.getByRole("button", { name: "More" }).click();
     await page.getByRole("option", { name: "Delete recipe" }).click();
-    await expect(page.getByRole("button", { name: "Delete", exact: true })).toBeDisabled();
-    await page.getByLabel("Confirmation").fill("Pasta e2e");
+    await expect(page.getByRole("alertdialog").getByRole("textbox")).toHaveCount(0);
     await page.getByRole("button", { name: "Delete", exact: true }).click();
     await expect(page).toHaveURL(/\/$/);
     await expect(page.getByRole("link", { name: /Pasta e2e/ })).toHaveCount(0);

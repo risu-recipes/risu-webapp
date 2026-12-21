@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { admin } from "./support/accounts";
+import { adminApi, createUser } from "./support/api";
 import { signInThroughUi } from "./support/ui";
 
 // Builds on the administrator the flow spec sets up
@@ -45,9 +46,18 @@ test("the settings page ends with the app footer, naming the version the server 
   expect(bar.y - (box.y + box.height)).toBeGreaterThanOrEqual(20);
 });
 
-test("a short page keeps the footer out of sight until scrolling down", async ({ page }) => {
-  await signInThroughUi(page, admin.email, admin.password);
+test("a short page keeps the footer out of sight until scrolling down, and what follows an empty state in sight", async ({ page }, testInfo) => {
+  // Someone new, so the notifications page is the empty state
+  const person = { name: "Nell", email: `nell-${testInfo.project.name}@example.com`, password: "nell-password-123" };
+  const api = await adminApi();
+  await createUser(api, person);
+  await api.dispose();
+
+  await signInThroughUi(page, person.email, person.password);
   await page.goto("/notifications");
+  await expect(page.getByRole("heading", { name: "No notifications" })).toBeVisible();
+  // The link under the empty state is not pushed below the first screen
+  await expect(page.getByRole("link", { name: /notification settings/ })).toBeInViewport();
   const footer = page.getByTestId("page-footer");
   await expect(footer).toBeAttached();
   await expect(footer).not.toBeInViewport();

@@ -27,7 +27,8 @@ export const Content: FC<PropsWithChildren<ContentProps>> = ({
     >
       {pageFooter ? (
         <>
-          <div className={`flex min-h-screen flex-col gap-3 ${className}`} data-testid="page-body">
+          {/* An empty state keeps its own height here: grown to the screen-tall body it would push what follows it out of sight */}
+          <div className={`flex min-h-screen flex-col gap-3 [&_.page-state]:flex-none ${className}`} data-testid="page-body">
             {children}
           </div>
           <PageFooter />

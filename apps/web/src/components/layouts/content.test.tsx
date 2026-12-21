@@ -1,6 +1,8 @@
 import { render, screen } from "@testing-library/react";
+import { Bell } from "lucide-react";
 import { describe, expect, it, vi } from "vitest";
 import { testInstance } from "../../test/instanceFixtures";
+import { PageState } from "../pageState/pageState";
 import { Content } from "./content";
 
 vi.mock("../../hooks/useInstance", () => ({ useInstance: () => ({ instance: testInstance({ version: "1.0.0" }), isLoading: false, isError: false }) }));
@@ -20,6 +22,13 @@ describe("content", () => {
     expect(body.classList.contains("gap-6")).toBe(true);
     expect(body.contains(screen.getByText("List"))).toBe(true);
     expect(body.contains(screen.getByTestId("page-footer"))).toBe(false);
+  });
+
+  it("keeps an empty state at its own height there, so what follows it stays on the first screen", () => {
+    render(<Content pageFooter><PageState icon={Bell} title="Nothing here">Text</PageState><p>Hint below</p></Content>);
+    const body = screen.getByTestId("page-body");
+    expect(body.className).toContain("[&_.page-state]:flex-none");
+    expect(body.contains(screen.getByRole("heading", { name: "Nothing here" }))).toBe(true);
   });
 
   it("has none by default (sheets, flows)", () => {
