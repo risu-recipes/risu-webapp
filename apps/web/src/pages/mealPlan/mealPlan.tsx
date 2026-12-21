@@ -24,7 +24,8 @@ import { WeekView } from "./weekView/weekView";
 /** `/meal-plan`: the stored plan as a week or a month, with its slots, rules and the range to the shopping list. */
 export const MealPlan: FC = () => {
   const { t } = useTranslation("mealPlan");
-  const nav = usePlanNavigation(useMemo(deviceToday, []));
+  const [planToday, setPlanToday] = useState<string>();
+  const nav = usePlanNavigation(useMemo(deviceToday, []), planToday);
   const { view, error, isLoading, retry, reload } = useMealPlan(nav.range);
   const actions = useEntryActions(reload);
   const [sheet, setSheet] = useState<PlanSheet>(null);
@@ -32,6 +33,8 @@ export const MealPlan: FC = () => {
   const entries = useMemo(() => indexEntries(view?.entries ?? []), [view]);
   const plan = view?.plan;
   const today = plan?.today ?? deviceToday();
+  // The plan's today decides which week opens, not the device's date (see usePlanNavigation); kept when it loads
+  if (plan && plan.today !== planToday) setPlanToday(plan.today);
   const isShared = plan?.household != null;
   // While past days are hidden the plan starts at today: no way back from there, and a day before it cannot be picked
   const floor = plan && !plan.showPastDays ? plan.today : null;

@@ -32,4 +32,28 @@ describe("usePlanNavigation", () => {
     act(() => result.current.previous());
     expect(result.current.selectedDate).toBe("2026-12-20");
   });
+
+  it("moves to the week of the plan's today when the device's date is in another week", () => {
+    // Monday on the device, still Sunday in the account's zone
+    const { result, rerender } = renderHook(({ planToday }: { planToday?: string }) => usePlanNavigation("2026-12-21", planToday), { initialProps: {} });
+    expect(result.current.range.from).toBe("2026-12-21");
+    rerender({ planToday: "2026-12-20" });
+    expect(result.current.range).toEqual({ from: "2026-12-14", to: "2026-12-20" });
+    expect(result.current.anchor).toBe("2026-12-20");
+  });
+
+  it("stays where the person stepped to when the plan's today changes", () => {
+    const { result, rerender } = renderHook(({ planToday }: { planToday?: string }) => usePlanNavigation("2026-12-21", planToday), { initialProps: { planToday: "2026-12-21" } });
+    act(() => result.current.next());
+    rerender({ planToday: "2026-12-20" });
+    expect(result.current.range.from).toBe("2026-12-28");
+  });
+
+  it("keeps a day the person picked when the plan's today changes", () => {
+    const { result, rerender } = renderHook(({ planToday }: { planToday?: string }) => usePlanNavigation("2026-12-16", planToday), { initialProps: { planToday: "2026-12-16" } });
+    act(() => result.current.setView("month"));
+    act(() => result.current.selectDate("2026-12-24"));
+    rerender({ planToday: "2026-12-17" });
+    expect(result.current.selectedDate).toBe("2026-12-24");
+  });
 });

@@ -79,6 +79,14 @@ describe("meal plan page", () => {
     expect(mocks.range[0]).toEqual({ from: "2026-12-14", to: "2026-12-20" });
   });
 
+  it("opens the week of the plan's today when the device's date is in another week", () => {
+    // Wednesday 16 on the device, already Monday 21 in the household's zone
+    mocks.plan = { ...mocks.plan, view: makeView([], makePlan({ showPastDays: true, today: "2026-12-21" })) };
+    renderPage();
+    expect(mocks.range.at(-1)).toEqual({ from: "2026-12-21", to: "2026-12-27" });
+    expect(screen.getByRole("group", { name: "Mon 21" }).getAttribute("data-today")).toBe("true");
+  });
+
   it("names a shared plan after the household and says who added what", () => {
     mocks.plan.view = makeView(entries, makePlan({ showPastDays: true, household: { id: "h1", name: "Home" } }));
     renderPage();
