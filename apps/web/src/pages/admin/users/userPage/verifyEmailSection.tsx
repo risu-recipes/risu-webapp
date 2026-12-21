@@ -2,7 +2,7 @@ import type { FC } from "react";
 import { Button } from "@heroui/react";
 import { MailCheck } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { SheetSection } from "./sheetSection";
+import { UserSection } from "./userSection";
 
 interface VerifyEmailSectionProps {
   isPending: boolean;
@@ -13,11 +13,11 @@ interface VerifyEmailSectionProps {
 export const VerifyEmailSection: FC<VerifyEmailSectionProps> = ({ isPending, onVerify }) => {
   const { t } = useTranslation("admin");
   return (
-    <SheetSection icon={MailCheck} title={t("sheet.emailTitle")}>
-      <p className="hint">{t("sheet.emailUnverified")}</p>
+    <UserSection icon={MailCheck} title={t("userPage.emailTitle")}>
+      <p className="hint">{t("userPage.emailUnverified")}</p>
       <Button variant="secondary" isDisabled={isPending} onPress={onVerify}>
-        {t("sheet.markEmailVerified")}
+        {t("userPage.markEmailVerified")}
       </Button>
-    </SheetSection>
+    </UserSection>
   );
 };

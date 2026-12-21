@@ -38,7 +38,7 @@ export function useInvites() {
       return done;
     },
     revoke: async (id: string) => {
-      if (await run(() => revokeInvite(id), { success: t("invites.revoked"), failure: t("sheet.actionFailed") })) reload();
+      if (await run(() => revokeInvite(id), { success: t("invites.revoked"), failure: t("userPage.actionFailed") })) reload();
     },
   };
 }

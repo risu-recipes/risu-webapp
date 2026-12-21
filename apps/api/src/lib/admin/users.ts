@@ -77,7 +77,7 @@ function assertNotSelf(actorId: string, targetId: string, what: string): void {
   }
 }
 
-function loadAdminUser(ctx: AppContext, id: string): AdminUser {
+export function loadAdminUser(ctx: AppContext, id: string): AdminUser {
   const row = findUser(ctx, id);
   return toAdminUser(row, recipeCountsByUser(ctx.db, [id]).get(id) ?? 0);
 }

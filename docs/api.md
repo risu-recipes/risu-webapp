@@ -143,6 +143,7 @@ curl -X PUT -H "Authorization: Bearer risu_..." -H "Content-Type: image/jpeg" \
 Paged lists answer `{ "items": [...], "total": 0, "page": 1, "pageSize": 50 }`; pass `page` and `pageSize`. A few short
 lists come whole instead: `GET /admin/invites` answers `{ "items": [...] }`, `GET /admin/backups` `{ "backups": [...], "settings": { "keep": 5, "daily": true, "dailyKeep": 7 } }`
 (the automatic backup settings from `storage.backups.*`, read-only),
+`GET /admin/users/<id>` answers one user in the shape of a list entry (`404 not_found` for an unknown or deleted id; `admin:read`),
 and the category and label lists (`GET /categories`, `GET /labels`, `GET /admin/categories`) a bare array.
 
 Send JSON bodies as `application/json` (a missing or `text/*` type is read as JSON too); a body of any other type is not

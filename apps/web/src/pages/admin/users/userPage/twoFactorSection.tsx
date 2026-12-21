@@ -2,7 +2,7 @@ import type { FC } from "react";
 import { Button } from "@heroui/react";
 import { KeyRound } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { SheetSection } from "./sheetSection";
+import { UserSection } from "./userSection";
 
 interface TwoFactorSectionProps {
   name: string;
@@ -14,11 +14,11 @@ interface TwoFactorSectionProps {
 export const TwoFactorSection: FC<TwoFactorSectionProps> = ({ name, isPending, onAskTurnOff }) => {
   const { t } = useTranslation("admin");
   return (
-    <SheetSection icon={KeyRound} title={t("sheet.twoFactorTitle")}>
-      <p className="hint">{t("sheet.twoFactorText", { name })}</p>
+    <UserSection icon={KeyRound} title={t("userPage.twoFactorTitle")}>
+      <p className="hint">{t("userPage.twoFactorText", { name })}</p>
       <Button variant="secondary" isDisabled={isPending} onPress={onAskTurnOff}>
-        {t("sheet.twoFactorTurnOff")}
+        {t("userPage.twoFactorTurnOff")}
       </Button>
-    </SheetSection>
+    </UserSection>
   );
 };

@@ -34,6 +34,7 @@ const adminEndpoints: [string, string, unknown][] = [
   ["POST", "/api/v1/admin/invites", {}],
   ["DELETE", "/api/v1/admin/invites/some-id", undefined],
   ["GET", "/api/v1/admin/users", undefined],
+  ["GET", "/api/v1/admin/users/some-id", undefined],
   ["PUT", "/api/v1/admin/users/some-id/role", { role: "user" }],
   ["POST", "/api/v1/admin/users/some-id/ban", {}],
   ["POST", "/api/v1/admin/users/some-id/unban", {}],
@@ -225,6 +226,22 @@ describe("user list", () => {
 
     expect((await as(admin.cookie)("/api/v1/admin/users?pageSize=1000")).status).toBe(400);
     expect((await as(admin.cookie)("/api/v1/admin/users?page=0")).status).toBe(400);
+  });
+});
+
+describe("one user", () => {
+  it("answers with the shape of a list entry", async () => {
+    const anna = await createTestUser(test.ctx, { email: "anna@example.com" });
+    await banUser(test.ctx, admin.id, anna.id, { reason: "Spam" });
+    const entry = await jsonOf(await as(admin.cookie)(`/api/v1/admin/users/${anna.id}`));
+    const listed = (await jsonOf(await as(admin.cookie)("/api/v1/admin/users?q=anna"))).items[0];
+    expect(entry).toEqual(listed);
+    expect(entry).toMatchObject({ id: anna.id, email: "anna@example.com", banned: true, banReason: "Spam", recipeCount: 0 });
+    expect(entry.password).toBeUndefined();
+  });
+
+  it("answers 404 for an unknown user", async () => {
+    expect((await as(admin.cookie)("/api/v1/admin/users/missing")).status).toBe(404);
   });
 });
 

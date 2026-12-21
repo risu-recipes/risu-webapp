@@ -10,14 +10,14 @@ import { banExpiresAt } from "../../../../utils/admin/banDuration";
 
 /**
  * What an admin can do to one user. Each action tells its outcome in a toast; `onChanged` runs after one that
- * changed the user (the list loads again), `onDeleted` after the user is gone.
+ * succeeded (the user loads again), `onDeleted` after the user is gone.
  */
 export function useUserActions(user: AdminUser, { onChanged, onDeleted }: { onChanged: () => void; onDeleted: () => void }) {
   const { t } = useTranslation("admin");
   const { isPending, run } = useToastAction();
   const [resetLink, setResetLink] = useState<ResetLink | null>(null);
   const name = shownName(user);
-  const failure = t("sheet.actionFailed");
+  const failure = t("userPage.actionFailed");
 
   const change = async (action: () => Promise<unknown>, success?: string) => {
     if (await run(action, { success, failure })) onChanged();
@@ -26,13 +26,13 @@ export function useUserActions(user: AdminUser, { onChanged, onDeleted }: { onCh
   return {
     isPending,
     resetLink,
-    changeRole: (role: UserRole) => change(() => setUserRole(user.id, role), t("sheet.roleChanged")),
+    changeRole: (role: UserRole) => change(() => setUserRole(user.id, role), t("userPage.roleChanged")),
     ban: (duration: BanDuration, reason: string) =>
-      change(() => banUser(user.id, { reason: reason.trim() || undefined, expiresAt: banExpiresAt(duration) }), t("sheet.suspended", { name })),
-    unban: () => change(() => unbanUser(user.id), t("sheet.unbanned")),
-    markEmailVerified: () => change(() => markEmailVerified(user.id), t("sheet.emailMarkedVerified")),
-    turnOffTwoFactor: () => change(() => turnOffUserTwoFactor(user.id), t("sheet.twoFactorTurnedOff")),
-    logOutEverywhere: () => run(() => logOutUserEverywhere(user.id), { success: t("sheet.loggedOutEverywhere", { name }), failure }),
+      change(() => banUser(user.id, { reason: reason.trim() || undefined, expiresAt: banExpiresAt(duration) }), t("userPage.suspended", { name })),
+    unban: () => change(() => unbanUser(user.id), t("userPage.unbanned")),
+    markEmailVerified: () => change(() => markEmailVerified(user.id), t("userPage.emailMarkedVerified")),
+    turnOffTwoFactor: () => change(() => turnOffUserTwoFactor(user.id), t("userPage.twoFactorTurnedOff")),
+    logOutEverywhere: () => change(() => logOutUserEverywhere(user.id), t("userPage.loggedOutEverywhere", { name })),
     makeResetLink: async () => {
       let link: ResetLink | null = null;
       await run(async () => {
@@ -41,7 +41,7 @@ export function useUserActions(user: AdminUser, { onChanged, onDeleted }: { onCh
       if (link) setResetLink(link);
     },
     remove: async () => {
-      const isDeleted = await run(() => deleteUser(user.id), { success: t("sheet.deleted"), failure });
+      const isDeleted = await run(() => deleteUser(user.id), { success: t("userPage.deleted"), failure });
       if (isDeleted) onDeleted();
       return isDeleted;
     },

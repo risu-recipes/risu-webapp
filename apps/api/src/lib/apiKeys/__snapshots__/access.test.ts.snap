@@ -39,6 +39,7 @@ GET /api/v1/admin/reports -> admin:read
 GET /api/v1/admin/reports/:id -> admin:read
 GET /api/v1/admin/settings -> admin:read
 GET /api/v1/admin/users -> admin:read
+GET /api/v1/admin/users/:id -> admin:read
 GET /api/v1/api-keys -> closed
 GET /api/v1/calendar/:file -> open
 GET /api/v1/categories -> recipes:read

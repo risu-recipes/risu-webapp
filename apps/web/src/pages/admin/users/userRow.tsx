@@ -10,15 +10,14 @@ import { formatDate } from "../../../utils/admin/formatDate";
 interface UserRowProps {
   user: AdminUser;
   isSelf: boolean;
-  onOpen: () => void;
 }
 
-/** One user in the list: name, role, username and email, recipe count and, when suspended, until when. */
-export const UserRow: FC<UserRowProps> = ({ user, isSelf, onOpen }) => {
+/** One user in the list, a link to their page: name, role, username and email, recipe count and, when suspended, until when. */
+export const UserRow: FC<UserRowProps> = ({ user, isSelf }) => {
   const { t } = useTranslation(["admin", "common"]);
   const name = shownName(user);
   return (
-    <ListBox.Item id={user.id} textValue={name} onAction={onOpen}>
+    <ListBox.Item id={user.id} textValue={name} href={`/admin/users/${encodeURIComponent(user.id)}`}>
       <UserAvatar name={name} />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="flex items-center gap-2">

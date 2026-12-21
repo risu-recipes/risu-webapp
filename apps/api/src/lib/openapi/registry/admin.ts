@@ -36,6 +36,7 @@ export const adminRoutes = [
   admin.post("/api/v1/admin/invites", "Create an invite", "admin", { body: inviteBody, bodyOptional: true, response: anyObject, status: 201 }),
   admin.delete("/api/v1/admin/invites/:id", "Revoke an invite", "admin", { response: anyObject }),
   admin.get("/api/v1/admin/users", "List users", "admin", { query: userListQuerySchema, response: anyObject }),
+  admin.get("/api/v1/admin/users/:id", "Get a user", "admin", { response: anyObject }),
   admin.put("/api/v1/admin/users/:id/role", "Change a user's role", "admin", { body: roleBody, response: anyObject }),
   admin.post("/api/v1/admin/users/:id/ban", "Ban a user", "admin", { body: banBody, bodyOptional: true, response: anyObject }),
   admin.post("/api/v1/admin/users/:id/unban", "Lift a ban", "admin", { response: anyObject }),

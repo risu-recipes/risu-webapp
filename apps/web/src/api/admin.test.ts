@@ -4,6 +4,7 @@ import {
   createInvite,
   createResetLink,
   deleteUser,
+  getUser,
   listInvites,
   listUsers,
   logOutUserEverywhere,
@@ -27,6 +28,11 @@ describe("admin api", () => {
   it("lists users with search and paging", async () => {
     await listUsers({ q: "mia", page: 2, pageSize: 25 });
     expect(mocks.request).toHaveBeenCalledWith("/admin/users", { query: { q: "mia", page: 2, pageSize: 25 } });
+  });
+
+  it("loads one user by id", async () => {
+    await getUser("u/1");
+    expect(mocks.request).toHaveBeenCalledWith("/admin/users/u%2F1");
   });
 
   it("sends user actions to the user's own path", async () => {

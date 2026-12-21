@@ -27,6 +27,10 @@ export function listUsers(query: { q?: string; page: number; pageSize: number })
   return request("/admin/users", { query });
 }
 
+export function getUser(id: string): Promise<AdminUser> {
+  return request(userPath(id));
+}
+
 export function setUserRole(id: string, role: UserRole): Promise<AdminUser> {
   return request(`${userPath(id)}/role`, { method: "PUT", body: { role } });
 }

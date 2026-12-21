@@ -1,7 +1,7 @@
 import type { Context } from "hono";
 import type { AppContext } from "../context";
 import { banInputSchema, userListQuerySchema, userRoleInputSchema } from "@risu/shared/admin";
-import { banUser, changeRole, createResetLink, listUsers, markEmailVerified, removeUser, revokeSessions, turnOffTwoFactor, unbanUser } from "../lib/admin/users";
+import { banUser, changeRole, createResetLink, listUsers, loadAdminUser, markEmailVerified, removeUser, revokeSessions, turnOffTwoFactor, unbanUser } from "../lib/admin/users";
 import { currentUser } from "../lib/auth/permissions";
 import { parseJsonBody } from "../lib/http/parseBody";
 
@@ -9,6 +9,10 @@ const userId = (c: Context) => c.req.param("id") ?? "";
 
 export function getUsers(ctx: AppContext) {
   return (c: Context) => c.json(listUsers(ctx, userListQuerySchema.parse(c.req.query())));
+}
+
+export function getUser(ctx: AppContext) {
+  return (c: Context) => c.json(loadAdminUser(ctx, userId(c)));
 }
 
 export function putRole(ctx: AppContext) {

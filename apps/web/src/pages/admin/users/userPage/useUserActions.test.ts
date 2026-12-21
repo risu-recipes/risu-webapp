@@ -56,7 +56,7 @@ describe("useUserActions", () => {
 
   const setup = () => renderHook(() => useUserActions(user, { onChanged, onDeleted }));
 
-  it("turns off two-factor authentication, reloads the list and tells a failure", async () => {
+  it("turns off two-factor authentication, reloads the user and tells a failure", async () => {
     const { result } = setup();
     await act(() => result.current.turnOffTwoFactor());
     expect(mocks.turnOffUserTwoFactor).toHaveBeenCalledWith("u1");
@@ -68,7 +68,7 @@ describe("useUserActions", () => {
     expect(mocks.toast.danger).toHaveBeenCalled();
   });
 
-  it("marks the email as confirmed and reloads the list", async () => {
+  it("marks the email as confirmed and reloads the user", async () => {
     const { result } = setup();
     await act(() => result.current.markEmailVerified());
     expect(mocks.markEmailVerified).toHaveBeenCalledWith("u1");
@@ -76,7 +76,7 @@ describe("useUserActions", () => {
     expect(mocks.toast.success).toHaveBeenCalledWith("Email marked as confirmed");
   });
 
-  it("changes the role and reloads the list", async () => {
+  it("changes the role and reloads the user", async () => {
     const { result } = setup();
     await act(() => result.current.changeRole("admin"));
     expect(mocks.setUserRole).toHaveBeenCalledWith("u1", "admin");
@@ -106,7 +106,7 @@ describe("useUserActions", () => {
     expect(onChanged).toHaveBeenCalled();
   });
 
-  it("keeps the reset link for the sheet to show", async () => {
+  it("keeps the reset link for the page to show", async () => {
     mocks.createResetLink.mockResolvedValue({ link: "https://x/reset-password/t", expiresAt: "2027-01-01T00:00:00.000Z" });
     const { result } = setup();
     await act(() => result.current.makeResetLink());

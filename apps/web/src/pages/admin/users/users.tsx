@@ -1,7 +1,5 @@
-import type { AdminUser } from "@risu/shared/admin";
 import type { FC } from "react";
 import { Card, ListBox, SearchField } from "@heroui/react";
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorState } from "../../../components/errorState/errorState";
 import { RowsLoading } from "../../../components/loading/rowsLoading";
@@ -11,16 +9,12 @@ import { SubPage } from "../../../components/subPage/subPage";
 import { useAuth } from "../../../contexts/authContext";
 import { useAdminUsers } from "./useAdminUsers";
 import { UserRow } from "./userRow";
-import { UserSheet } from "./userSheet/userSheet";
 
-/** `/admin/users`: search and page through the users, open one to manage it. */
+/** `/admin/users`: search and page through the users, open one to manage it on its own page. */
 export const Users: FC = () => {
   const { t } = useTranslation("admin");
   const { user: me } = useAuth();
-  const { search, setSearch, page, setPage, pages, data, error, retry, reload } = useAdminUsers();
-  // Kept as it was opened: a search or page change reloads the list, which must not close the sheet
-  const [opened, setOpened] = useState<AdminUser | null>(null);
-  const selected = (opened && data?.items.find((user) => user.id === opened.id)) || opened;
+  const { search, setSearch, page, setPage, pages, data, error, retry } = useAdminUsers();
 
   if (error) return <ErrorState onRetry={retry} />;
 
@@ -42,7 +36,7 @@ export const Users: FC = () => {
         <Card className="list-card">
           <ListBox aria-label={t("users.title")}>
             {data.items.map((user) => (
-              <UserRow key={user.id} user={user} isSelf={user.id === me?.id} onOpen={() => setOpened(user)} />
+              <UserRow key={user.id} user={user} isSelf={user.id === me?.id} />
             ))}
           </ListBox>
         </Card>
@@ -51,8 +45,6 @@ export const Users: FC = () => {
       <Pager page={page} pages={pages} onPage={setPage} />
 
       <LockNote>{t("users.privacy")}</LockNote>
-
-      {selected && <UserSheet key={selected.id} user={selected} isSelf={selected.id === me?.id} onClose={() => setOpened(null)} onChanged={reload} />}
     </SubPage>
   );
 };

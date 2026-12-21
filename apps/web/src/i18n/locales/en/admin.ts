@@ -44,8 +44,12 @@ const admin = {
     suspendedUntil: "Suspended until {{date}}",
     privacy: "Private recipes stay private: you only see counts.",
   },
-  sheet: {
-    joined: "joined {{date}}",
+  userPage: {
+    pageTitle: "User",
+    joined: "Joined {{date}}",
+    notFoundTitle: "User not found",
+    notFoundText: "This user does not exist anymore.",
+    backToList: "Back to users",
     role: "Role",
     makeUser: "User",
     makeAdmin: "Admin",

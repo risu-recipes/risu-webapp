@@ -24,6 +24,10 @@ test("an admin suspends a user, who cannot sign in, and lifts it again", async (
   await page.goto("/admin/users");
   await page.getByRole("searchbox", { name: "Search by name, username or email" }).fill("ben@");
   await page.getByRole("option", { name: /Ben/ }).click();
+  await expect(page).toHaveURL(/\/admin\/users\/[^/?]+$/);
+  await expect(page.getByRole("heading", { name: "User", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Ben" })).toBeVisible();
+  await expect(page.getByText("@ben · ben@example.com")).toBeVisible();
 
   await test.step("suspend with a reason", async () => {
     await page.getByLabel("Reason (shown to Ben)").fill("Left a spam comment");
@@ -39,10 +43,18 @@ test("an admin suspends a user, who cannot sign in, and lifts it again", async (
     expect(await canSignIn()).toBe(true);
   });
 
+  await test.step("going back keeps the search", async () => {
+    await page.goBack();
+    await expect(page).toHaveURL(/q=ben%40/);
+    await expect(page.getByRole("searchbox", { name: "Search by name, username or email" })).toHaveValue("ben@");
+    await expect(page.getByRole("option", { name: /Ben/ })).toBeVisible();
+  });
+
   await test.step("the own account has no suspend or delete", async () => {
     await page.goto("/admin/users");
     await page.getByRole("searchbox", { name: "Search by name, username or email" }).fill("ada@");
     await page.getByRole("option", { name: /Ada/ }).click();
+    await expect(page.getByRole("heading", { name: "Ada" })).toBeVisible();
     await expect(page.getByText(/This is your own account/)).toBeVisible();
     await expect(page.getByRole("button", { name: /Suspend/ })).toHaveCount(0);
   });
@@ -77,14 +89,16 @@ test("an admin makes a user an admin and back, and the access follows the role",
     expect(await adminAreaStatus()).toBe(200);
   });
 
-  await test.step("the list shows the new role after a reload", async () => {
+  await test.step("the list shows the new role after a reload, with the search kept", async () => {
+    await page.goBack();
     await page.reload();
-    await page.getByRole("searchbox", { name: "Search by name, username or email" }).fill("rae@");
+    await expect(page.getByRole("searchbox", { name: "Search by name, username or email" })).toHaveValue("rae@");
     await expect(page.getByRole("option", { name: /Rae/ })).toContainText("Admin");
   });
 
   await test.step("making the user a user again takes the access away", async () => {
     await page.getByRole("option", { name: /Rae/ }).click();
+    await expect(page.getByRole("heading", { name: "Rae" })).toBeVisible();
     await role.getByRole("radio", { name: "User" }).click();
     await expect(role.getByRole("radio", { name: "User" })).toBeChecked();
     await expect.poll(adminAreaStatus).toBe(403);
@@ -120,12 +134,16 @@ test("an admin deletes a user: the account is gone, the private recipe with it a
     await expect(page.getByText("Account deleted")).toBeVisible();
   });
 
+  await test.step("after the delete the list is shown again with the search", async () => {
+    await expect(page).toHaveURL(/\/admin\/users\?q=sam%40/);
+    await expect(page.getByRole("searchbox", { name: "Search by name, username or email" })).toHaveValue("sam@");
+  });
+
   await test.step("the account cannot sign in and is gone from the list", async () => {
     const visitor = await newApi();
     const response = await visitor.post("/api/auth/sign-in/email", { data: { email: sam.email, password: sam.password } });
     await visitor.dispose();
     expect(response.ok()).toBe(false);
-    await page.getByRole("searchbox", { name: "Search by name, username or email" }).fill("sam@");
     await expect(page.getByText("No users found")).toBeVisible();
   });
 

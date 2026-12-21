@@ -2,7 +2,7 @@ import type { AppContext } from "../context";
 import type { AppEnv } from "../lib/auth/types";
 import { Hono } from "hono";
 import { getOverview, getSettings, patchSettings, postTestEmail } from "../controllers/adminController";
-import { deleteUser, getUsers, postBan, postResetLink, postRevokeSessions, postTurnOffTwoFactor, postUnban, postVerifyEmail, putRole } from "../controllers/adminUsersController";
+import { deleteUser, getUser, getUsers, postBan, postResetLink, postRevokeSessions, postTurnOffTwoFactor, postUnban, postVerifyEmail, putRole } from "../controllers/adminUsersController";
 import { getBackupFile, getBackups, postBackup, removeBackup } from "../controllers/backupsController";
 import { getAdminCategories, patchCategory, postCategory, removeCategory } from "../controllers/categoriesController";
 import { deleteInvite, getInvites, postInvite } from "../controllers/invitesController";
@@ -26,6 +26,7 @@ export function adminRoutes(ctx: AppContext) {
     .post("/invites", postInvite(ctx))
     .delete("/invites/:id", deleteInvite(ctx))
     .get("/users", getUsers(ctx))
+    .get("/users/:id", getUser(ctx))
     .put("/users/:id/role", putRole(ctx))
     .post("/users/:id/ban", postBan(ctx))
     .post("/users/:id/unban", postUnban(ctx))

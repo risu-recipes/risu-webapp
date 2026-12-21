@@ -46,8 +46,12 @@ const admin: Translation<typeof en> = {
     suspendedUntil: "Gesperrt bis {{date}}",
     privacy: "Private Rezepte bleiben privat: Du siehst nur Anzahlen.",
   },
-  sheet: {
-    joined: "dabei seit {{date}}",
+  userPage: {
+    pageTitle: "Nutzer",
+    joined: "Dabei seit {{date}}",
+    notFoundTitle: "Nutzer nicht gefunden",
+    notFoundText: "Diesen Nutzer gibt es nicht mehr.",
+    backToList: "Zurück zu den Nutzern",
     role: "Rolle",
     makeUser: "Nutzer",
     makeAdmin: "Admin",
