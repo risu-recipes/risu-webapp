@@ -1,9 +1,9 @@
 import type { SharedRecipe as SharedRecipeData } from "@risu/shared/share";
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiRequestError } from "../../api/client";
+import { renderWithProviders } from "../../test/renderWithProviders";
 import { SharedCook } from "./sharedCook";
 
 const mocks = vi.hoisted(() => ({
@@ -45,15 +45,7 @@ const shared: SharedRecipeData = {
   stepPictureUrls: { s2: "/api/v1/shared/tok/images/steps/s2?v=1" },
 };
 
-const renderCook = () =>
-  render(
-    <MemoryRouter initialEntries={["/s/tok/cook"]}>
-      <Routes>
-        <Route path="/s/:token/cook" element={<SharedCook />} />
-        <Route path="/s/:token" element={<p>Shared page</p>} />
-      </Routes>
-    </MemoryRouter>
-  );
+const renderCook = () => renderWithProviders(<SharedCook />, { route: "/s/tok/cook", path: "/s/:token/cook", otherRoutes: { "/s/:token": "Shared page" } });
 
 const next = () => userEvent.click(screen.getByRole("button", { name: /^(Next step|Finish)$/ }));
 

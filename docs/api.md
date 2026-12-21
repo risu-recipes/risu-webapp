@@ -174,6 +174,12 @@ so you do not overwrite someone else's newer edit. Without it, the last save win
 id of the step at the same place before (unless another step keeps that id), so its picture stays; a step that is gone
 takes its picture with it.
 
+A step can carry a `timer` for cooking mode. Left out, cooking mode offers a timer for each time the step's text names
+("simmer for 10–15 minutes", "1 Stunde und 20 Minuten"; English and German are read). `{ "seconds": 1500 }` is a time of
+the step's own instead, `{ "seconds": 600, "maxSeconds": 900 }` a range (1 second to 24 hours, `maxSeconds` more than
+`seconds`), and `"off"` means no timer, whatever the text says. Any other value is refused with 400. A recipe read from a
+web page (`import-url`) has no `timer` on its steps.
+
 `GET /api/v1/cooked?from=...&to=...&scope=me|household` lists what was cooked (needs `recipes:read`). `from` is included and `to` is
 not; both are ISO times with offset, at most 62 days apart, so the client decides where its days and months begin (the web
 app sends the month in the browser's time zone). `scope=me` (default) is your own entries, `household` those of your current

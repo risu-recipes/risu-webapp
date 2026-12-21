@@ -92,6 +92,16 @@ describe("buildSavePayload half-filled rows", () => {
     expect(payload.stepCategories[0].steps.map((step) => step.id)).toEqual(["s1", "s2"]);
   });
 
+  it("keeps a step without text that has a timer of its own or none", () => {
+    const steps = [
+      { id: "s1", text: "", ingredientRefs: [], timer: { seconds: 600 } },
+      { id: "s2", text: "", ingredientRefs: [], timer: "off" as const },
+      { id: "s3", text: "", ingredientRefs: [] },
+    ];
+    const payload = buildSavePayload({ ...getDefaultRecipe(), stepCategories: [{ name: "", steps }] });
+    expect(payload.stepCategories[0].steps.map((step) => step.id)).toEqual(["s1", "s2"]);
+  });
+
   it("gives a step that shares its id with another a new one", () => {
     const payload = buildSavePayload({ ...getDefaultRecipe(), stepCategories: [{ name: "", steps: [stir, { ...stir, text: "Serve" }] }] });
     const [first, second] = payload.stepCategories[0].steps;

@@ -17,6 +17,8 @@ interface StepGroupProps {
   count: number;
   /** Flat index of the group's first step */
   offset: number;
+  /** The recipe's language, for reading the times in the steps */
+  language: string;
   ingredients: Ingredient[];
   pictures: StepPictureControls;
   onChange: (group: StepCategory) => void;
@@ -32,6 +34,7 @@ export const StepGroup: FC<StepGroupProps> = ({
   index,
   count,
   offset,
+  language,
   ingredients,
   pictures,
   onChange,
@@ -68,6 +71,7 @@ export const StepGroup: FC<StepGroupProps> = ({
             index={i}
             count={steps.length}
             number={offset + i + 1}
+            language={language}
             ingredients={ingredients}
             pictures={pictures}
             onChange={(next) => setSteps(replaceAt(steps, i, next))}

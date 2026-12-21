@@ -62,6 +62,24 @@ describe("parseRecipe", () => {
     expect(invalid.success && invalid.recipe.language).toBeUndefined();
   });
 
+  it("keeps a step's timer, and drops one the app would refuse", () => {
+    const result = parseRecipe({
+      title: "Soup",
+      stepCategories: [{ steps: [
+        { text: "Own", timer: { seconds: 600, maxSeconds: 900 } },
+        { text: "Off", timer: "off" },
+        { text: "Bad", timer: { seconds: 0 } },
+        { text: "None", timer: null },
+        { text: "Absent" },
+      ] }],
+    });
+    expect(result.success).toBe(true);
+    if (!result.success) return;
+    const steps = result.recipe.stepCategories[0].steps;
+    expect(steps.map((step) => step.timer)).toEqual([{ seconds: 600, maxSeconds: 900 }, "off", undefined, undefined, undefined]);
+    expect(steps.slice(2).some((step) => "timer" in step)).toBe(false);
+  });
+
   it("makes whole numbers of times and difficulty and clamps them", () => {
     const result = parseRecipe({ title: "Soup", prepTime: 90.6, cookingTime: -5, difficulty: 9 });
     expect(result.success).toBe(true);

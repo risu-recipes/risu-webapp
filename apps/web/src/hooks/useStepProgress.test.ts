@@ -18,6 +18,17 @@ describe("useStepProgress", () => {
     expect(result.current.done).toEqual([]);
   });
 
+  it("goTo can mark one step as not done on the way, in one change", () => {
+    const { result } = renderHook(() => useStepProgress("r1"));
+    act(() => result.current.complete(0, 3));
+    act(() => result.current.complete(1, 3));
+    act(() => result.current.complete(2, 3));
+    act(() => result.current.goTo(0, 2));
+    expect(result.current.current).toBe(0);
+    expect(result.current.done).toEqual([0, 1]);
+    expect(getRecipeStepProgress("r1")).toMatchObject({ current: 0, done: [0, 1] });
+  });
+
   it("complete marks the step done and moves on", () => {
     const { result } = renderHook(() => useStepProgress("r1"));
     act(() => result.current.complete(0, 3));

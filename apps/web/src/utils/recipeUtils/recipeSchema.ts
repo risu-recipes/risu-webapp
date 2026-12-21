@@ -1,5 +1,6 @@
 import type { RecipeDraft } from "../../models/recipe";
 import { recipeFieldsSchema } from "@risu/shared/recipe";
+import { stepTimerSchema } from "@risu/shared/stepTimer";
 import { z } from "zod";
 import { i18n } from "../../i18n/i18n";
 import { getDefaultRecipe } from "../../models/recipe";
@@ -23,11 +24,15 @@ const ingredientSchema = z
     return text ? { ...ingredient, info: text } : ingredient;
   });
 
-const stepSchema = z.object({
-  id: z.string().default(generateId),
-  text: z.string(),
-  ingredientRefs: z.array(z.string()).default([]),
-});
+const stepSchema = z
+  .object({
+    id: z.string().default(generateId),
+    text: z.string(),
+    ingredientRefs: z.array(z.string()).default([]),
+    // A timer the app would refuse (or null from an AI) is dropped: the step then times what its text says
+    timer: stepTimerSchema.optional().catch(undefined),
+  })
+  .transform(({ timer, ...step }) => (timer === undefined ? step : { ...step, timer }));
 
 /** An AI or an older export names a category by label, ours by name */
 const categorySchema = z

@@ -1,9 +1,9 @@
 import type { PublicUser } from "@risu/shared/user";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { makeRecipe } from "../../test/recipeFixtures";
+import { renderWithProviders } from "../../test/renderWithProviders";
 import { Cook } from "./cook";
 
 const mocks = vi.hoisted(() => ({
@@ -40,15 +40,7 @@ vi.mock("../../hooks/useCooked", () => ({ useCooked: () => ({ events: mocks.even
 vi.mock("../../hooks/useWakeLock", () => ({ useWakeLock: () => ({ isSupported: mocks.isWakeLockSupported, isActive: true }) }));
 vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: mocks.toast }));
 
-const renderCook = () =>
-  render(
-    <MemoryRouter initialEntries={["/recipe/r1/cook"]}>
-      <Routes>
-        <Route path="/recipe/:id/cook" element={<Cook />} />
-        <Route path="/recipe/:id" element={<p>Recipe page</p>} />
-      </Routes>
-    </MemoryRouter>
-  );
+const renderCook = () => renderWithProviders(<Cook />, { route: "/recipe/r1/cook", path: "/recipe/:id/cook", otherRoutes: { "/recipe/:id": "Recipe page" } });
 
 const next = () => userEvent.click(screen.getByRole("button", { name: /^(Next step|Finish)$/ }));
 
@@ -67,7 +59,7 @@ describe("cook mode", () => {
     expect(screen.getByText("Step 1 of 2")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Fry the paste." })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Previous step" }).hasAttribute("disabled")).toBe(true);
-    expect(screen.getByRole("button", { name: "Keep screen on" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "More" })).toBeTruthy();
     expect(screen.queryByTestId("page-footer")).toBeNull();
   });
 
@@ -192,10 +184,30 @@ describe("cook mode", () => {
     expect(screen.getByRole("button", { name: "Close" })).toBeTruthy();
   });
 
-  it("has no screen-on toggle where the browser cannot keep the screen on", () => {
+  it("keeps the screen on, with a switch in the menu", async () => {
+    renderCook();
+    await userEvent.click(screen.getByRole("button", { name: "More" }));
+    const sheet = await screen.findByRole("dialog");
+    const toggle = within(sheet).getByRole("switch", { name: "Keep screen on" });
+    expect((toggle as HTMLInputElement).checked).toBe(true);
+    await userEvent.click(toggle);
+    expect((toggle as HTMLInputElement).checked).toBe(false);
+  });
+
+  it("has no screen-on switch where the browser cannot keep the screen on", async () => {
     mocks.isWakeLockSupported = false;
     renderCook();
-    expect(screen.queryByRole("button", { name: "Keep screen on" })).toBeNull();
-    expect(screen.getByText("Step 1 of 2")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "More" }));
+    const sheet = await screen.findByRole("dialog");
+    expect(within(sheet).queryByRole("switch")).toBeNull();
+    expect(within(sheet).getByRole("button", { name: "Start 5 min timer" })).toBeTruthy();
+  });
+
+  it("has no menu on the done screen where the browser cannot keep the screen on", async () => {
+    mocks.isWakeLockSupported = false;
+    renderCook();
+    await next();
+    await next();
+    expect(screen.queryByRole("button", { name: "More" })).toBeNull();
   });
 });

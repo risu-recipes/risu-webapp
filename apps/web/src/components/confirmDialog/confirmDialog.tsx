@@ -1,4 +1,4 @@
-import type { FC, PropsWithChildren } from "react";
+import type { FC, PropsWithChildren, ReactNode } from "react";
 import { AlertDialog, Button, Input, Label, TextField } from "@heroui/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -19,6 +19,8 @@ interface ConfirmDialogProps {
   isPending?: boolean;
   /** The look of the icon: "danger" is red, "warning" is amber, "accent" is neutral */
   status?: "danger" | "warning" | "accent";
+  /** Another icon than the status's own, in the status's colours */
+  icon?: ReactNode;
   /** The confirm button follows the status (red unless "accent") unless set here */
   confirmVariant?: "primary" | "danger";
   /** Replaces "Cancel" */
@@ -38,6 +40,7 @@ export const ConfirmDialog: FC<PropsWithChildren<ConfirmDialogProps>> = ({
   onConfirm,
   isPending,
   status = "danger",
+  icon,
   confirmVariant,
   cancelLabel,
   typedName,
@@ -56,7 +59,7 @@ export const ConfirmDialog: FC<PropsWithChildren<ConfirmDialogProps>> = ({
       <AlertDialog.Container>
         <AlertDialog.Dialog>
           <AlertDialog.Header>
-            <AlertDialog.Icon status={status} />
+            <AlertDialog.Icon status={status}>{icon}</AlertDialog.Icon>
             <AlertDialog.Heading>{title}</AlertDialog.Heading>
           </AlertDialog.Header>
           <AlertDialog.Body className="flex flex-col gap-3">

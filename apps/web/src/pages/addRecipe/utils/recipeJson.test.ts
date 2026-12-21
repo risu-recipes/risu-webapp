@@ -36,7 +36,11 @@ describe("recipeToJson", () => {
   it("comes back unchanged when applied as it is", () => {
     const recipe = current({
       ingredientCategories: [{ name: "", ingredients: [{ id: "i1", name: "Salt", amount: 1, unit: "g", info: "fine" }] }],
-      stepCategories: [{ name: "", steps: [{ id: "s1", text: "Add salt", ingredientRefs: ["i1"] }] }],
+      stepCategories: [{ name: "", steps: [
+        { id: "s1", text: "Add salt", ingredientRefs: ["i1"] },
+        { id: "s2", text: "Simmer", ingredientRefs: [], timer: { seconds: 600, maxSeconds: 900 } },
+        { id: "s3", text: "Rest 1 hour", ingredientRefs: [], timer: "off" },
+      ] }],
       sources: [{ name: "Book", url: "" }],
     });
     expect(apply(recipe, JSON.parse(recipeToJson(recipe)))).toEqual(recipe);

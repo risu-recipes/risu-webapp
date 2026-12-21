@@ -45,8 +45,9 @@ export function isBlankIngredient(ingredient: Ingredient): boolean {
   );
 }
 
+/** A step with only a timer is not blank: the required text field then asks for its text. */
 function isBlankStep(step: Step, hasPicture: (stepId: string) => boolean): boolean {
-  return !step.text.trim() && step.ingredientRefs.length === 0 && !hasPicture(step.id);
+  return !step.text.trim() && step.ingredientRefs.length === 0 && step.timer === undefined && !hasPicture(step.id);
 }
 
 /** A group that lost all its rows goes too, unless it has a name. */

@@ -15,16 +15,20 @@ import { CookDone } from "../cookDone/cookDone";
 import { CookDoneActions } from "../cookDoneActions/cookDoneActions";
 import { CookHeader } from "../cookHeader/cookHeader";
 import { CookIngredients } from "../cookIngredients/cookIngredients";
+import { CookMenu } from "../cookMenu/cookMenu";
 import { CookProgress } from "../cookProgress/cookProgress";
 import { CookStep } from "../cookStep/cookStep";
 import { CookSwipe } from "../cookSwipe/cookSwipe";
+import { StepTimers } from "../cookTimers/stepTimers";
+import { TimerDock } from "../cookTimers/timerDock";
+import { CookLeaveDialog } from "./cookLeaveDialog";
 import { useCookSession } from "./useCookSession";
 
 export const CookSession: FC<{ recipe: Recipe; options?: CookOptions }> = ({ recipe, options }) => {
   const { t } = useTranslation("recipe");
   const unitSystem = useUnitSystem();
   const session = useCookSession(recipe, options);
-  const { steps, current, isDone, progress } = session;
+  const { steps, current, isDone, progress, timers } = session;
   const hasIngredients = recipe.ingredientCategories.some((category) => category.ingredients.length > 0);
 
   if (steps.length === 0) {
@@ -48,6 +52,7 @@ export const CookSession: FC<{ recipe: Recipe; options?: CookOptions }> = ({ rec
   }
 
   const { group, step } = steps[current];
+  const hasMenu = !isDone || session.canKeepScreenOn;
 
   return (
     <div className="bg-cook-background fixed inset-0 z-40 overflow-hidden">
@@ -55,16 +60,15 @@ export const CookSession: FC<{ recipe: Recipe; options?: CookOptions }> = ({ rec
         <CookHeader
           current={current + 1}
           total={steps.length}
-          canKeepScreenOn={session.canKeepScreenOn}
-          keepScreenOn={session.keepScreenOn}
-          onKeepScreenOnChange={session.setKeepScreenOn}
           onIngredients={hasIngredients ? session.ingredientsSheet.open : undefined}
+          onMenu={hasMenu ? session.menu.open : undefined}
           onClose={session.handleClose}
         />
         <CookProgress
           stepCount={steps.length}
           groupStarts={session.groupStarts}
           isFilled={(index) => isDone || isSegmentFilled(index, { current, done: progress.done })}
+          hasTimer={session.hasTimer}
         />
 
         <CookSwipe
@@ -88,6 +92,8 @@ export const CookSession: FC<{ recipe: Recipe; options?: CookOptions }> = ({ rec
                 <CookStep
                   group={group}
                   text={step.text}
+                  offers={session.currentOffers}
+                  timers={<StepTimers stepId={step.id} offers={session.currentOffers} timers={timers} />}
                   pictureUrl={options?.stepPictureUrls ? (options.stepPictureUrls[step.id] ?? null) : stepPictureUrl(recipe, step.id)}
                   ingredients={getStepIngredients(step, recipe)}
                   amountMultiplier={progress.amountMultiplier}
@@ -96,21 +102,40 @@ export const CookSession: FC<{ recipe: Recipe; options?: CookOptions }> = ({ rec
               )}
         </CookSwipe>
 
+        <TimerDock entries={session.dockTimers} timers={timers} onGoTo={session.handleGoTo} />
         {isDone
           ? (
               <CookDoneActions
                 canLogCooked={session.canLogCooked}
                 isPending={session.isCookedPending}
                 onPrevious={session.handlePrevious}
-                onCooked={() => void session.handleCooked()}
+                onCooked={session.handleCooked}
                 onClose={session.handleClose}
               />
             )
-          : <CookControls isFirst={current === 0} isLast={session.isLast} onPrevious={session.handlePrevious} onNext={session.handleNext} />}
+          : (
+              <CookControls
+                isFirst={current === 0}
+                isLast={session.isLast}
+                showHint={session.dockTimers.length === 0}
+                onPrevious={session.handlePrevious}
+                onNext={session.handleNext}
+              />
+            )}
       </div>
       <RecipePageContext value={{ recipe, progress }}>
         <CookIngredients recipe={recipe} isOpen={session.ingredientsSheet.isOpen} onOpenChange={session.ingredientsSheet.setOpen} />
       </RecipePageContext>
+      <CookMenu
+        isOpen={session.menu.isOpen}
+        onOpenChange={session.menu.setOpen}
+        stepNumber={isDone ? null : current + 1}
+        onStartTimer={session.startTimer}
+        canKeepScreenOn={session.canKeepScreenOn}
+        keepScreenOn={session.keepScreenOn}
+        onKeepScreenOnChange={session.setKeepScreenOn}
+      />
+      <CookLeaveDialog isOpen={session.leave.isAsking} count={timers.activeCount} onStay={session.leave.stay} onLeave={session.leave.leave} />
     </div>
   );
 };

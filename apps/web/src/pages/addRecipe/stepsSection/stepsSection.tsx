@@ -27,6 +27,7 @@ export const StepsSection: FC<StepsSectionProps> = ({ recipe, pictures, onChange
     <Card>
       <Card.Header>
         <Card.Title>{t("steps.title")}</Card.Title>
+        <Card.Description>{t("steps.timerHint")}</Card.Description>
       </Card.Header>
       <Card.Content className="flex flex-col gap-3">
         {/* Groups have no id of their own, so the position is the id: the rows keep their place while the data moves */}
@@ -43,6 +44,7 @@ export const StepsSection: FC<StepsSectionProps> = ({ recipe, pictures, onChange
               index={index}
               count={groups.length}
               offset={offsets[index]}
+              language={recipe.language}
               ingredients={ingredients}
               pictures={pictures}
               onChange={(next) => setGroups(replaceAt(groups, index, next))}

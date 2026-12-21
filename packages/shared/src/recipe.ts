@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { stepTimerSchema } from "./stepTimer";
 
 export const recipeVisibilities = ["private", "household", "public"] as const;
 export type RecipeVisibility = (typeof recipeVisibilities)[number];
@@ -22,6 +23,7 @@ export const stepSchema = z.object({
   id: itemIdSchema,
   text: z.string().max(5000),
   ingredientRefs: z.array(z.string().max(64)).max(200).default([]),
+  timer: stepTimerSchema.optional(),
 });
 
 const ingredientGroupSchema = z.object({

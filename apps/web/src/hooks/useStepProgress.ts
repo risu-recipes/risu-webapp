@@ -9,7 +9,8 @@ import {
 } from "../utils/recipeUtils/storeStepProgression";
 
 export interface StepProgress extends RecipeProgress {
-  goTo: (index: number) => void;
+  /** Goes to a step; `undone` is a step marked as not done again on the way (the last one, from the finished screen). */
+  goTo: (index: number, undone?: number) => void;
   /** Marks the step as done and moves on to the next one. */
   complete: (index: number, stepCount: number) => void;
   /** Moves back one step and un-does it. */
@@ -42,7 +43,8 @@ export function useStepProgress(recipeId: string): StepProgress {
     [progress, recipeId]
   );
 
-  const goTo = (current: number) => update({ current });
+  const goTo = (current: number, undone?: number) =>
+    update(undone === undefined ? { current } : { current, done: progress.done.filter((step) => step !== undone) });
 
   const complete = (index: number, stepCount: number) =>
     update({

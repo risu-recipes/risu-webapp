@@ -17,6 +17,8 @@ A self-hosted recipe app that runs from one Docker image.
 - Recipes with public, household and private visibility, labels, admin-managed categories, one picture per step,
   "cooked it" history, saved recipes and editable copies, ratings, search and discovery, and adding a recipe from the
   link of a website (read from its schema.org data; also an API route and an MCP tool).
+- Step timers in cooking mode: the times a step names (English and German, ranges included) or a time set for the step
+  in the editor, several at once, kept through a reload, with a sound when one is up.
 - Shopping list with merged ingredients, servings and undo, updated live on every open device.
 - A meal plan, shared in a household, that rules can fill on their own, with a private calendar feed (iCal) for
   calendar apps.

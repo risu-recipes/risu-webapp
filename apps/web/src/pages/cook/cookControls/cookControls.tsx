@@ -6,19 +6,23 @@ import { useTranslation } from "react-i18next";
 interface CookControlsProps {
   isFirst: boolean;
   isLast: boolean;
+  /** The hint gives way to the timers of other steps */
+  showHint?: boolean;
   onPrevious: () => void;
   onNext: () => void;
 }
 
 /** The swipe hint and the back and next buttons under a step */
-export const CookControls: FC<CookControlsProps> = ({ isFirst, isLast, onPrevious, onNext }) => {
+export const CookControls: FC<CookControlsProps> = ({ isFirst, isLast, showHint = true, onPrevious, onNext }) => {
   const { t } = useTranslation("recipe");
 
   return (
     <>
-      <p className="text-muted mb-3 text-center text-xs">
-        {t("cook.swipeHint")}
-      </p>
+      {showHint && (
+        <p className="text-muted mb-3 text-center text-xs">
+          {t("cook.swipeHint")}
+        </p>
+      )}
       <div className="flex gap-2.5">
         <Button
           isIconOnly

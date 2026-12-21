@@ -46,6 +46,17 @@ describe("update_recipe", () => {
     expect(ids[2]).toMatch(/^[\w-]{1,64}$/);
   });
 
+  it("sets, keeps and turns off a step's timer", async () => {
+    const { secret } = await mcp.setup();
+    const recipe = await create(secret, { stepCategories: [{ name: "", steps: [{ id: "s1", text: "Simmer", timer: { seconds: 600, maxSeconds: 900 } }] }] });
+    expect(recipe.stepCategories[0].steps[0].timer).toEqual({ seconds: 600, maxSeconds: 900 });
+    const { recipe: renamed } = await mcp.toolData<{ recipe: Recipe }>(secret, "update_recipe", { id: recipe.id, changes: { title: "Curry" } });
+    expect(renamed.stepCategories[0].steps[0].timer).toEqual({ seconds: 600, maxSeconds: 900 });
+    const { recipe: off } = await mcp.toolData<{ recipe: Recipe }>(secret, "update_recipe", { id: recipe.id, changes: { stepCategories: [{ steps: [{ text: "Simmer", timer: "off" }] }] } });
+    expect(off.stepCategories[0].steps[0]).toMatchObject({ id: "s1", timer: "off" });
+    expect(await mcp.toolError(secret, "update_recipe", { id: recipe.id, changes: { stepCategories: [{ steps: [{ text: "Simmer", timer: { seconds: 0 } }] }] } })).toBeTruthy();
+  });
+
   it("refuses to overwrite a newer version when given the version it read", async () => {
     const { secret } = await mcp.setup();
     const read = await create(secret, { title: "Bread", description: "Crusty" });

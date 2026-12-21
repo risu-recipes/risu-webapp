@@ -6,6 +6,7 @@ import { isApiRequestError, onSessionRejected } from "../api/client";
 import { getMe } from "../api/me";
 import { i18n } from "../i18n/i18n";
 import { loginPath } from "../utils/auth/accessRules";
+import { clearCookTimers } from "../utils/cookTimers/timerStorage";
 import { isAdmin as hasAdminRole } from "../utils/permissions";
 import { clearRecipeBackups } from "../utils/recipeUtils/recoverRecipeUtil";
 import { clearStepProgress } from "../utils/recipeUtils/storeStepProgression";
@@ -110,9 +111,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = useCallback(async () => {
     await signOutOfSession();
-    // Drafts and step progress of this account must not be offered to the next one on the device
+    // Drafts, step progress and timers of this account must not be offered to the next one on the device
     clearRecipeBackups();
     clearStepProgress();
+    clearCookTimers();
     // A full reload drops everything the previous user had loaded
     window.location.assign("/");
   }, []);

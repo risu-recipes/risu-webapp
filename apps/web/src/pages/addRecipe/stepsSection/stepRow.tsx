@@ -15,6 +15,7 @@ import { StepNumber } from "../../../components/stepNumber/stepNumber";
 import { RowMenu } from "../rowMenu/rowMenu";
 import { getLinkableIngredients, ingredientLabel } from "../utils/editorInput";
 import { StepPicture } from "./stepPicture";
+import { StepTimerChips } from "./stepTimerChips";
 
 interface StepRowProps {
   step: Step;
@@ -25,6 +26,8 @@ interface StepRowProps {
   count: number;
   /** Number shown to the user, counted across groups like the recipe view and cook mode */
   number: number;
+  /** The recipe's language, for reading the times in the text */
+  language: string;
   ingredients: Ingredient[];
   pictures: StepPictureControls;
   onChange: (step: Step) => void;
@@ -39,6 +42,7 @@ export const StepRow: FC<StepRowProps> = ({
   index,
   count,
   number,
+  language,
   ingredients,
   pictures,
   onChange,
@@ -85,6 +89,7 @@ export const StepRow: FC<StepRowProps> = ({
           />
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
+          <StepTimerChips step={step} language={language} stepNumber={number} onChange={onChange} />
           {step.ingredientRefs.map((ref) => (
             <Chip key={ref}>
               <Chip.Label>

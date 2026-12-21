@@ -12,7 +12,7 @@ interface ApiRecipe {
   visibility: string;
   hasCover: boolean;
   stepPictureIds: string[];
-  stepCategories: { steps: { id: string; text: string }[] }[];
+  stepCategories: { steps: { id: string; text: string; timer?: unknown }[] }[];
 }
 
 // Builds on the instance and the administrator the flow spec sets up
@@ -149,13 +149,33 @@ test("write a recipe, edit it, change it as JSON and cook it", async ({ page }, 
     expect((await stored(recipeIds[0])).stepPictureIds).toHaveLength(1);
   });
 
+  await test.step("a step gets a time of its own, which cooking mode offers", async () => {
+    await openEditor(recipeIds[0]);
+    await expect(page.getByText("Times in a step become a timer in cooking mode. Tap one to change it.")).toBeVisible();
+    await page.getByRole("button", { name: "Add timer" }).first().click();
+    const sheet = page.getByRole("dialog");
+    await expect(sheet.getByRole("heading", { name: "Timer for step 1" })).toBeVisible();
+    await sheet.getByRole("textbox", { name: "From, minutes" }).fill("12");
+    await sheet.getByRole("button", { name: "Done" }).click();
+    await expect(page.getByRole("button", { name: "Own timer 12 min, change" })).toBeVisible();
+    await page.getByRole("button", { name: "Save recipe" }).click();
+    await expect(page).toHaveURL(/\/recipe\/[\w-]+$/);
+    await expect.poll(async () => (await stored(recipeIds[0])).stepCategories[0].steps[0].timer).toEqual({ seconds: 720 });
+    await page.getByRole("button", { name: "Start cooking" }).click();
+    await expect(page.getByRole("button", { name: /Start a 12 min timer/ })).toContainText("12:00");
+    // An own time is not in the text, so nothing in it is underlined
+    await expect(page.locator(".timer-mention")).toHaveCount(0);
+    await page.getByRole("button", { name: "Leave cooking mode" }).click();
+    await expect(page).toHaveURL(/\/recipe\/[\w-]+\?tab=steps$/);
+  });
+
   await test.step("cook mode walks the steps to the done screen and logs it", async () => {
     await page.goto(`/recipe/${recipeIds[0]}`);
     await expect(page.getByText("Not cooked yet")).toBeVisible();
     await page.getByRole("button", { name: "Start cooking" }).click();
     await expect(page.getByText("Step 1 of 2")).toBeVisible();
-    // The step count stays centred between the close button and the "keep screen on" toggle
-    await expect(page.getByRole("button", { name: "Keep screen on" })).toBeVisible();
+    // The step count stays centred between the close button and the menu
+    await expect(page.getByRole("button", { name: "More" })).toBeVisible();
     const header = (await page.locator("header").filter({ hasText: "Step 1 of 2" }).boundingBox())!;
     const count = (await page.getByText("Step 1 of 2").boundingBox())!;
     expect(Math.abs(count.x + count.width / 2 - (header.x + header.width / 2))).toBeLessThanOrEqual(1);
