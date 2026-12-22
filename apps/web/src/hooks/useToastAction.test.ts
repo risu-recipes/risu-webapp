@@ -39,6 +39,14 @@ describe("useToastAction", () => {
     expect(mocks.toast.danger).toHaveBeenLastCalledWith("This is the last admin. Make someone else an admin first.");
   });
 
+  it("tells a call's failure with that call's own message, when it gives one", async () => {
+    const { result } = renderHook(() => useToastAction(() => "From the hook"));
+    await act(() => result.current.run(() => Promise.reject(new Error("boom")), { failure: "Failed", errorMessage: (_error, fallback) => `${fallback}: own` }));
+    expect(mocks.toast.danger).toHaveBeenLastCalledWith("Failed: own");
+    await act(() => result.current.run(() => Promise.reject(new Error("boom")), { failure: "Failed" }));
+    expect(mocks.toast.danger).toHaveBeenLastCalledWith("From the hook");
+  });
+
   it("ignores a second call while one runs", async () => {
     let finish: () => void = () => {};
     const first = vi.fn(() => new Promise<void>((resolve) => (finish = resolve)));

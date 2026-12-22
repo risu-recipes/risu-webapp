@@ -58,6 +58,8 @@ const rules: Rule[] = [
   // Categories and labels are managed by admins under /admin; here they are only read
   { prefix: "/api/v1/categories", requirement: "recipes", readOnly: true },
   { prefix: "/api/v1/labels", requirement: "recipes", readOnly: true },
+  // The names list the editor links ingredients with; foods are changed by admins under /admin
+  { prefix: "/api/v1/foods", requirement: "recipes", readOnly: true },
   { prefix: "/api/v1/shopping-list", requirement: "shopping_list" },
   // Writes the shopping list from what the plan holds, so it needs both
   { prefix: "/api/v1/meal-plan/shopping-list", requirement: "shopping_list", alsoNeeds: "meal_plan:read" },

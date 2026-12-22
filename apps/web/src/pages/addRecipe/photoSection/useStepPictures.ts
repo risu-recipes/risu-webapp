@@ -1,7 +1,7 @@
 import type { PhotoChange } from "../utils/photoEditor";
 import type { StepPictureChanges } from "../utils/stepPictures";
 import { toast } from "@heroui/react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { i18n } from "../../../i18n/i18n";
 import { errorMessage } from "../../../utils/errorMessage";
 import { compressRecipePhoto } from "../../../utils/imageUtils/compressImage";
@@ -24,14 +24,6 @@ export function useStepPictures(): StepPictureEditor {
   const changesRef = useRef<StepPictureChanges>({});
   const requestsRef = useRef(new Map<string, number>());
 
-  const setChange = (stepId: string, next: PhotoChange | undefined) => {
-    const previous = changesRef.current[stepId];
-    if (previous && previous !== "remove") URL.revokeObjectURL(previous.previewUrl);
-    const { [stepId]: _old, ...rest } = changesRef.current;
-    changesRef.current = next ? { ...rest, [stepId]: next } : rest;
-    setChanges(changesRef.current);
-  };
-
   useEffect(() => {
     const requests = requestsRef.current;
     return () => {
@@ -42,14 +34,17 @@ export function useStepPictures(): StepPictureEditor {
     };
   }, []);
 
-  const startRequest = (stepId: string) => {
-    const request = (requestsRef.current.get(stepId) ?? 0) + 1;
-    requestsRef.current.set(stepId, request);
-    return request;
-  };
+  const setChange = useCallback((stepId: string, next: PhotoChange | undefined) => {
+    const previous = changesRef.current[stepId];
+    if (previous && previous !== "remove") URL.revokeObjectURL(previous.previewUrl);
+    const { [stepId]: _old, ...rest } = changesRef.current;
+    changesRef.current = next ? { ...rest, [stepId]: next } : rest;
+    setChanges(changesRef.current);
+  }, []);
 
-  const pick = async (stepId: string, file: File) => {
-    const request = startRequest(stepId);
+  // Stable, so the step rows that get them can skip rendering
+  const pick = useCallback(async (stepId: string, file: File) => {
+    const request = startRequest(requestsRef.current, stepId);
     const isLatest = () => requestsRef.current.get(stepId) === request;
     setCompressing((count) => count + 1);
     try {
@@ -60,13 +55,20 @@ export function useStepPictures(): StepPictureEditor {
     } finally {
       setCompressing((count) => count - 1);
     }
-  };
+  }, [setChange]);
 
-  const remove = (stepId: string, hasStored: boolean) => {
+  const remove = useCallback((stepId: string, hasStored: boolean) => {
     // Drops a pick that is still compressing
-    startRequest(stepId);
+    startRequest(requestsRef.current, stepId);
     setChange(stepId, removalFor(hasStored));
-  };
+  }, [setChange]);
 
   return { changes, isCompressing: compressing > 0, pick, remove };
+}
+
+/** Starts a new pick or removal of the step's picture; an older pick that is still compressing then no longer applies */
+function startRequest(requests: Map<string, number>, stepId: string): number {
+  const request = (requests.get(stepId) ?? 0) + 1;
+  requests.set(stepId, request);
+  return request;
 }

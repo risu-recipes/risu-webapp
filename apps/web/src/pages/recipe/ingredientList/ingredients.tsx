@@ -1,15 +1,16 @@
 import type { FC } from "react";
 import { Label, NumberField } from "@heroui/react";
+import { isServingsUnit } from "@risu/shared/recipe";
 import { useTranslation } from "react-i18next";
 import { DecimalInput } from "../../../components/decimalInput/decimalInput";
 import { useRecipePage } from "../../../contexts/recipePageContext";
 import { NUMBER_FIELD_FORMAT } from "../../../utils/numberUtils";
 import {
-  isServingsUnit,
   multiplierToServings,
   scalingOf,
   servingsToMultiplier,
 } from "../../../utils/recipeUtils/ingredientAmount";
+import { RecipeNutrition } from "../nutrition/recipeNutrition";
 import { IngredientList } from "./ingredientList";
 
 export const Ingredients: FC = () => {
@@ -56,6 +57,7 @@ export const Ingredients: FC = () => {
           ingredients={category.ingredients}
         />
       ))}
+      <RecipeNutrition />
     </div>
   );
 };

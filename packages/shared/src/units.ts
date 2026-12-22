@@ -152,7 +152,8 @@ export interface ConvertedQuantity {
   unit: MeasureUnitId;
 }
 
-function round(value: number, digits: number): number {
+/** Rounded to `digits` decimals (1: tenths, as grams and nutrition values are kept) */
+export function roundTo(value: number, digits: number): number {
   const factor = 10 ** digits;
   return Math.round(value * factor) / factor;
 }
@@ -209,7 +210,7 @@ export function hasConvertibleUnits(quantities: { amount: number; unit: string }
 /** Grams or millilitres, rounded as a cook would write them. */
 function roundMetric(value: number, precise: boolean): number {
   if (value < (precise ? 100 : 10)) {
-    return round(value, 1);
+    return roundTo(value, 1);
   }
   if (value < 100 || precise) {
     return Math.round(value);
@@ -222,13 +223,13 @@ function toMetric(base: number, dimension: Dimension, precise: boolean): Convert
   const large = dimension === "mass" ? "kg" : "l";
   const rounded = roundMetric(base, precise);
   if (rounded >= 1000) {
-    return { amount: round(base / 1000, 2), unit: large };
+    return { amount: roundTo(base / 1000, 2), unit: large };
   }
   if (rounded < 1 && dimension === "mass") {
     return { amount: roundMetric(base * 1000, precise), unit: "mg" };
   }
   // Never rounds a positive amount down to nothing
-  return { amount: rounded || round(base, 2), unit: small };
+  return { amount: rounded || roundTo(base, 2), unit: small };
 }
 
 /** The parts of a whole each imperial unit is measured in. */
@@ -282,7 +283,7 @@ function toVolume(base: number, units: { unit: MeasureUnitId; from: number }[]):
 function toOunces(base: number): ConvertedQuantity {
   const ounces = base / MEASURE_UNITS.oz.factor;
   if (ounces < 1 / 4) {
-    return { amount: Math.max(round(ounces, 2), 0.01), unit: "oz" };
+    return { amount: Math.max(roundTo(ounces, 2), 0.01), unit: "oz" };
   }
   const amount = roundToFraction(ounces, "oz");
   return amount >= 16 ? { amount: roundToFraction(base / MEASURE_UNITS.lb.factor, "lb"), unit: "lb" } : { amount, unit: "oz" };

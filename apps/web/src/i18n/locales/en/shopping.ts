@@ -37,9 +37,7 @@ const shopping = {
     clear: "Clear list",
   },
   merged: {
-    title: "Merged ingredients",
-    from_one: "from {{count}} recipe: {{titles}}",
-    from_other: "from {{count}} recipes: {{titles}}",
+    from: "from {{titles}}",
   },
   group: {
     remove: "Remove {{title}} from the list",

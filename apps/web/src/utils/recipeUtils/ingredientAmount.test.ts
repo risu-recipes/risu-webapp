@@ -3,7 +3,6 @@ import {
   formatIngredientAmount,
   getScaledAmount,
   ingredientScales,
-  isServingsUnit,
   isValidMultiplier,
   multiplierToServings,
   scalingOf,
@@ -103,12 +102,5 @@ describe("scalingOf", () => {
   it("falls back to a factor from 1 for a recipe that makes nothing, so there are no fake servings", () => {
     expect(scalingOf({ amount: 0 })).toEqual({ base: 1, isFactor: true, minValue: 0.5, step: 0.5 });
     expect(servingsToMultiplier(2, scalingOf({ amount: 0 }).base)).toBe(2);
-  });
-});
-
-describe("isServingsUnit", () => {
-  it("knows the words for servings in English and German, whatever the case", () => {
-    for (const unit of ["servings", "Serving", " Portionen ", "Personen", "people"]) expect(isServingsUnit(unit)).toBe(true);
-    for (const unit of ["", "cake", "g", "Stück"]) expect(isServingsUnit(unit)).toBe(false);
   });
 });

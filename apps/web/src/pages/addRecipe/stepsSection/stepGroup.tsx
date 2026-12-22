@@ -1,12 +1,13 @@
-import type { FC, ReactNode } from "react";
-import type { Ingredient, Step, StepCategory } from "../../../models/recipe";
+import type { ReactNode } from "react";
+import type { Step, StepCategory } from "../../../models/recipe";
+import type { ListChange, ListEditing } from "../utils/useListEditing";
 import type { StepPictureControls } from "./stepPicture";
+import { memo, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { SortableList } from "../../../components/sortableList/sortableList";
 import { generateId } from "../../../utils/idUtils";
-import { moveAt, moveTo, removeAt, replaceAt } from "../../../utils/listOps";
 import { EditorGroup } from "../editorGroup/editorGroup";
-import { handleRowEnter } from "../utils/editorInput";
+import { useListEditing } from "../utils/useListEditing";
 import { StepRow } from "./stepRow";
 
 interface StepGroupProps {
@@ -19,50 +20,46 @@ interface StepGroupProps {
   offset: number;
   /** The recipe's language, for reading the times in the steps */
   language: string;
-  ingredients: Ingredient[];
   pictures: StepPictureControls;
-  onChange: (group: StepCategory) => void;
-  onMove: (up: boolean) => void;
-  onRemove: () => void;
+  /** The groups' handlers, the same for every group */
+  handlers: Pick<ListEditing<StepCategory>, "update" | "move" | "remove">;
 }
 
 export const newStep = (): Step => ({ id: generateId(), text: "", ingredientRefs: [] });
 
-export const StepGroup: FC<StepGroupProps> = ({
+export const StepGroup = memo(({
   group,
   handle,
   index,
   count,
   offset,
   language,
-  ingredients,
   pictures,
-  onChange,
-  onMove,
-  onRemove,
-}) => {
+  handlers: { update, move, remove },
+}: StepGroupProps) => {
   const { t } = useTranslation("editor");
   const { steps } = group;
-  const setSteps = (next: Step[]) => onChange({ ...group, steps: next });
-  const addStep = () => setSteps([...steps, newStep()]);
+  const setSteps: ListChange<Step> = useCallback((change) =>
+    update(index, (current) => ({ ...current, steps: change(current.steps) })), [update, index]);
+  const rows = useListEditing(setSteps, newStep, steps.length);
 
   return (
     <EditorGroup
       name={group.name}
       handle={handle}
-      onNameChange={(name) => onChange({ ...group, name })}
+      onNameChange={(name) => update(index, (current) => ({ ...current, name }))}
       index={index}
       count={count}
-      onMove={onMove}
-      onRemove={onRemove}
+      onMove={(up) => move(index, up)}
+      onRemove={() => remove(index)}
       addLabel={t("steps.add")}
-      onAdd={addStep}
+      onAdd={rows.add}
     >
       <SortableList
         items={steps}
         getId={(step, i) => step.id || `row-${i}`}
         getName={(_step, i) => t("steps.stepNumber", { number: offset + i + 1 })}
-        onReorder={(from, to) => setSteps(moveTo(steps, from, to))}
+        onReorder={rows.reorder}
         className="flex flex-col gap-2"
         renderItem={(step, i, rowHandle) => (
           <StepRow
@@ -72,15 +69,11 @@ export const StepGroup: FC<StepGroupProps> = ({
             count={steps.length}
             number={offset + i + 1}
             language={language}
-            ingredients={ingredients}
             pictures={pictures}
-            onChange={(next) => setSteps(replaceAt(steps, i, next))}
-            onMove={(up) => setSteps(moveAt(steps, i, up))}
-            onRemove={() => setSteps(removeAt(steps, i))}
-            onEnter={(e) => handleRowEnter(e, i === steps.length - 1, addStep)}
+            handlers={rows}
           />
         )}
       />
     </EditorGroup>
   );
-};
+});

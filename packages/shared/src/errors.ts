@@ -67,6 +67,8 @@ export const errorCodes = [
   "import_too_large",
   /** Another import of the user is still running */
   "import_busy",
+  /** Another food already has one of the names or spellings of a food an admin saves */
+  "food_name_taken",
 ] as const;
 
 export type ErrorCode = (typeof errorCodes)[number];

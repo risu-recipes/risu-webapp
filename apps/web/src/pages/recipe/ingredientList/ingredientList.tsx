@@ -14,7 +14,8 @@ export const IngredientList: FC<IngredientListProps> = ({
   ingredients,
   title,
 }) => {
-  const { amountMultiplier } = useRecipePage().progress;
+  const { recipe, progress } = useRecipePage();
+  const { amountMultiplier } = progress;
   const unitSystem = useUnitSystem();
 
   return (
@@ -22,7 +23,7 @@ export const IngredientList: FC<IngredientListProps> = ({
       {title && <h3 className="section-label mb-1">{title}</h3>}
       {ingredients.map((ingredient) => (
         <div key={ingredient.id} className="list-row">
-          <IngredientImage ingredient={ingredient} />
+          <IngredientImage ingredient={ingredient} food={recipe.ingredientFoods[ingredient.id]} />
           <span className="flex-1">
             {ingredient.name}
             {ingredient.info && (

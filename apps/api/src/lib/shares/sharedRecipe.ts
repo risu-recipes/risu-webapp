@@ -4,6 +4,8 @@ import type { RecipeRow } from "../../db/schema";
 import { shownName } from "@risu/shared/user";
 import { eq } from "drizzle-orm";
 import { user as userTable } from "../../db/schema";
+import { getCatalog } from "../foods/catalog";
+import { recipeFoodFields } from "../foods/recipeNutrition";
 import { imageInfoFor } from "../recipes/recipeImages";
 
 /** Image URLs of a shared recipe: under the token, so they need no account (the `v` busts caches like elsewhere) */
@@ -38,5 +40,6 @@ export function toSharedRecipe(ctx: DbCtx, token: string, row: RecipeRow): Share
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
     ...sharedImageUrls(token, info),
+    ...recipeFoodFields(getCatalog(ctx), row),
   };
 }

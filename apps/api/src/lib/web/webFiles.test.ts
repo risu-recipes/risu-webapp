@@ -69,6 +69,11 @@ describe("pickEncoding", () => {
     expect(pickEncoding(file(), "gzip;q=1.0")).toEqual({ path: `${file()}.gz`, encoding: "gzip" });
   });
 
+  it("leaves out an encoding the request refuses with q=0", () => {
+    expect(pickEncoding(file(), "br;q=0, gzip")).toEqual({ path: `${file()}.gz`, encoding: "gzip" });
+    expect(pickEncoding(file(), "br;q=0, gzip;q=0")).toEqual({ path: file() });
+  });
+
   it("sends the plain file when nothing fits", () => {
     expect(pickEncoding(file(), "")).toEqual({ path: file() });
     expect(pickEncoding(join(root, "index.html"), "br")).toEqual({ path: join(root, "index.html") });

@@ -1,6 +1,6 @@
 import type { PhotoChange } from "../utils/photoEditor";
 import { toast } from "@heroui/react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { i18n } from "../../../i18n/i18n";
 import { errorMessage } from "../../../utils/errorMessage";
 import { compressRecipePhoto } from "../../../utils/imageUtils/compressImage";
@@ -25,18 +25,19 @@ export function usePhotoEditor(hasCover: boolean): PhotoEditor {
   const latestRequestRef = useRef(0);
   const previewUrlRef = useRef<string | undefined>(undefined);
 
-  const setChange = (next: PhotoChange | undefined) => {
+  const setChange = useCallback((next: PhotoChange | undefined) => {
     if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
     previewUrlRef.current = next && next !== "remove" ? next.previewUrl : undefined;
     setPhotoChange(next);
-  };
+  }, []);
 
   useEffect(() => () => {
     latestRequestRef.current += 1;
     if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
   }, []);
 
-  const pick = async (file: File) => {
+  // Stable, so the photo section can skip rendering while the form is typed in
+  const pick = useCallback(async (file: File) => {
     latestRequestRef.current += 1;
     const request = latestRequestRef.current;
     setIsCompressing(true);
@@ -50,14 +51,14 @@ export function usePhotoEditor(hasCover: boolean): PhotoEditor {
     } finally {
       if (request === latestRequestRef.current) setIsCompressing(false);
     }
-  };
+  }, [setChange]);
 
-  const remove = () => {
+  const remove = useCallback(() => {
     // Drops a pick that is still compressing
     latestRequestRef.current += 1;
     setIsCompressing(false);
     setChange(removalFor(hasCover));
-  };
+  }, [hasCover, setChange]);
 
   return { photoChange, isCompressing, pick, remove };
 }

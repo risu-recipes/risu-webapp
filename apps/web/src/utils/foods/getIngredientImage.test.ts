@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { getIngredientImage } from "./getIngredientImage";
+import { getIngredientImage, ingredientImageOf } from "./getIngredientImage";
 
-const url = (name: string) => getIngredientImage({ id: "i", name, amount: 1, unit: "" });
+const url = (name: string) => getIngredientImage(name);
 const base = "https://www.themealdb.com/images/ingredients/";
 
 describe("getIngredientImage", () => {
@@ -28,5 +28,13 @@ describe("getIngredientImage", () => {
 
   it("removes other special characters", () => {
     expect(url("Salt & Pepper (fresh)")).toBe(`${base}salt__pepper_fresh-small.png`);
+  });
+});
+
+describe("ingredientImageOf", () => {
+  it("takes the linked food's picture, else the ingredient's name", () => {
+    expect(ingredientImageOf("Rote Zwiebeln", { image: "Red Onions" })).toBe(`${base}red_onions-small.png`);
+    expect(ingredientImageOf("Gochujang", { image: null })).toBe(`${base}gochujang-small.png`);
+    expect(ingredientImageOf("Gochujang", undefined)).toBe(`${base}gochujang-small.png`);
   });
 });

@@ -310,3 +310,52 @@ test("the JSON import view has a way back to the form and out of the editor", as
   await page.getByRole("button", { name: "Discard" }).click();
   await expect(page).not.toHaveURL(/add-recipe/);
 });
+
+test("an ingredient links to a food: a picked suggestion, its picture, and another food from the sheet", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "mobile", "The instance is set up by the first project");
+  const api = await adminApi();
+  await signInThroughUi(page, admin.email, admin.password);
+  await page.goto("/add-recipe");
+  await expect(page.getByRole("heading", { name: "New recipe" })).toBeVisible();
+  await page.getByLabel("Title").fill("Foods e2e");
+  const name = page.getByRole("combobox", { name: "Ingredient", exact: true });
+  const picture = page.locator(".food-picture").first();
+  await expect(picture).toHaveAttribute("data-link", "unlinked");
+
+  // In the middle of the screen, so the list opens without scrolling (which closes it)
+  await name.evaluate((element) => element.scrollIntoView({ block: "center" }));
+  await name.click();
+  await expect(page.getByRole("option")).toHaveCount(0);
+  await name.pressSequentially("red oni");
+  // A tap: the list closes on scrolling, so the option is hit where it is instead of being scrolled to, once the list
+  // has its place on the screen (it stays transparent until then)
+  const option = page.getByRole("option", { name: /Red onion/ });
+  await expect(option).toBeVisible();
+  await expect(page.locator(".combo-box__popover")).not.toHaveCSS("opacity", "0");
+  const box = (await option.boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(name).toHaveValue("Red onion");
+  await expect(page.getByRole("option")).toHaveCount(0);
+  await expect(picture).toHaveAttribute("data-link", "matched");
+  await expect(picture).toHaveAccessibleName("Food: Red onion");
+
+  await picture.click();
+  const sheet = page.getByRole("dialog");
+  await expect(sheet.getByText("Food for this ingredient")).toBeVisible();
+  await expect(sheet.getByRole("option", { name: /^Red onion/ })).toContainText("Matched automatically");
+  await sheet.getByRole("searchbox", { name: "Search foods" }).fill("shall");
+  await sheet.getByRole("option", { name: /^Shallot/ }).click();
+  await expect(sheet).toBeHidden();
+  await expect(picture).toHaveAttribute("data-link", "chosen");
+  await expect(picture).toHaveAccessibleName("Food: Shallot");
+  await expect(name).toHaveValue("Red onion");
+
+  await page.getByRole("button", { name: "Save recipe" }).click();
+  await expect(page).toHaveURL(/\/recipe\/[\w-]+$/);
+  const id = new URL(page.url()).pathname.split("/")[2];
+  const saved = (await (await api.get(`/api/v1/recipes/${id}`)).json()) as { ingredientCategories: { ingredients: { id: string; food?: string }[] }[]; ingredientFoods: Record<string, { id: string; chosen: boolean }> };
+  const ingredient = saved.ingredientCategories[0].ingredients[0];
+  expect(ingredient.food).toBe("shallot");
+  expect(saved.ingredientFoods[ingredient.id]).toMatchObject({ id: "shallot", chosen: true });
+  await api.delete(`/api/v1/recipes/${id}`);
+});

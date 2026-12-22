@@ -5,6 +5,7 @@ import { z } from "zod";
 import { adminOverview } from "../admin/overview";
 import { dismissReport, getReport, listReports, makeReportedPrivate, resolveReport } from "../reports/adminReports";
 import { defineTool, toolResult } from "./defineTool";
+import { registerAdminFoodTools } from "./foodTools";
 
 const reportId = z.string().min(1).max(64).describe("The id of the report, as listed by list_reports");
 
@@ -15,13 +16,14 @@ const listReportsInput = reportListQuerySchema.extend({
 const reportActionInput = reportActionSchema.extend({ id: reportId, note: reportActionSchema.shape.note.describe("A note for the other admins about what was done") });
 
 /**
- * The admin area an AI app needs: the dashboard numbers and the report queue. Instance settings, users, invites,
+ * The admin area an AI app needs: the dashboard numbers, the report queue and the food names no food matches yet. Instance settings, users, invites,
  * categories, labels, backups and logs stay in the web app, and so do the steps that are hard to undo (role changes,
  * sign-up invites, suspensions).
  */
 export function registerAdminTools(server: McpServer, caller: McpCaller): void {
   registerOverviewTool(server, caller);
   registerReportTools(server, caller);
+  registerAdminFoodTools(server, caller);
 }
 
 function registerOverviewTool(server: McpServer, caller: McpCaller): void {

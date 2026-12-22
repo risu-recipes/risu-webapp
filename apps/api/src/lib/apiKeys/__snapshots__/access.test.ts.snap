@@ -3,6 +3,8 @@
 exports[`what API keys reach, route by route matches the checked-in table, so every change to a key's reach shows up in review 1`] = `
 "DELETE /api/v1/admin/backups/:name -> closed
 DELETE /api/v1/admin/categories/:id -> admin:write
+DELETE /api/v1/admin/foods/:id -> admin:write
+DELETE /api/v1/admin/foods/ignored -> admin:write
 DELETE /api/v1/admin/invites/:id -> admin:write
 DELETE /api/v1/admin/labels/:id -> admin:write
 DELETE /api/v1/admin/users/:id -> closed
@@ -31,6 +33,11 @@ DELETE /api/v1/webhooks/:id -> closed
 GET /api/v1/admin/backups -> admin:read
 GET /api/v1/admin/backups/:name -> closed
 GET /api/v1/admin/categories -> admin:read
+GET /api/v1/admin/foods -> admin:read
+GET /api/v1/admin/foods/:id -> admin:read
+GET /api/v1/admin/foods/unmatched -> admin:read
+GET /api/v1/admin/foods/unmatched/count -> admin:read
+GET /api/v1/admin/foods/usda -> admin:read
 GET /api/v1/admin/invites -> admin:read
 GET /api/v1/admin/logs -> admin:read
 GET /api/v1/admin/logs/download -> closed
@@ -48,6 +55,7 @@ GET /api/v1/collections/:id -> recipes:read
 GET /api/v1/collections/public -> recipes:read
 GET /api/v1/cooked -> recipes:read
 GET /api/v1/discover -> recipes:read
+GET /api/v1/foods -> recipes:read
 GET /api/v1/health -> open
 GET /api/v1/household -> household:read
 GET /api/v1/household/invitees -> household:read
@@ -110,6 +118,11 @@ PATCH /api/v1/shopping-list/recipes/:id -> shopping_list:write
 PATCH /api/v1/webhooks/:id -> closed
 POST /api/v1/admin/backups -> admin:write
 POST /api/v1/admin/categories -> admin:write
+POST /api/v1/admin/foods -> admin:write
+POST /api/v1/admin/foods/:id/reset -> admin:write
+POST /api/v1/admin/foods/:id/restore -> admin:write
+POST /api/v1/admin/foods/:id/spellings -> admin:write
+POST /api/v1/admin/foods/ignored -> admin:write
 POST /api/v1/admin/invites -> closed
 POST /api/v1/admin/labels -> admin:write
 POST /api/v1/admin/reports/:id/dismiss -> admin:write
@@ -165,6 +178,7 @@ POST /api/v1/shopping-list/restore -> shopping_list:write
 POST /api/v1/webhooks -> closed
 POST /api/v1/webhooks/:id/regenerate-secret -> closed
 POST /api/v1/webhooks/:id/test -> closed
+PUT /api/v1/admin/foods/:id -> admin:write
 PUT /api/v1/admin/users/:id/role -> closed
 PUT /api/v1/collections/:id/order -> recipes:write
 PUT /api/v1/collections/:id/recipes/:recipeId -> recipes:write

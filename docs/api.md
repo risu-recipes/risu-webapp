@@ -239,6 +239,78 @@ the step's own instead, `{ "seconds": 600, "maxSeconds": 900 }` a range (1 secon
 `seconds`), and `"off"` means no timer, whatever the text says. Any other value is refused with 400. A recipe read from a
 web page (`import-url`) has no `timer` on its steps.
 
+### Foods
+
+An ingredient can carry a `food`: the food from the instance's food list it stands for (pictures, and later merging on
+the shopping list and nutrition). Left out, the server matches the ingredient's name on its own ("2 red onions, finely
+chopped" is Red onion; English and German names and their other spellings, in the recipe's language first). Matching is
+careful: the longest name wins ("chicken stock" before "chicken"), and words with more than one meaning ("peppers",
+"curd") match nothing, unless the amount and unit tell which one is meant: "pepper" with no amount or by the pinch or
+spoon is black pepper, "2 peppers" bell pepper, "1 Bund Koriander" cilantro. Of alternatives the first food counts
+("peanuts or walnuts", "Butter bzw. Margarine"), names joined by a slash link only when they mean one food
+("marraqueta/bread", but not "salt/pepper"), and "and" or "&" link nothing. Parentheses, sizes ("1 large onion", "thumb
+of ginger"), a trailing "light" and hyphens are left out; when the part before the first comma matches nothing, the
+whole name counts ("boneless, skinless chicken breast"); a name typed without spaces matches as a whole ("coconutmilk").
+A food id (`"red-onion"`) is a food chosen by hand, and `"none"` means no food, whatever the name
+says. An id the list does not have (or no longer has) is dropped when the recipe is saved, so the ingredient goes back to
+automatic matching. Like the step `timer`, the field goes through export, import, the JSON view and MCP as it is.
+
+A recipe read with `GET /recipes/<id>` (and a shared recipe) has `ingredientFoods`: per ingredient id the linked food,
+`{ "id", "name", "image", "aisle", "chosen" }`, with `name` in the recipe's language, `image` the TheMealDB ingredient name its
+picture is looked up by, `aisle` the food's aisle (clients show its icon when there is no picture), and `chosen` whether the owner picked it. Ingredients without a food are left out, and the data export leaves the field out (each ingredient keeps its
+`food`). When the food list changes, every recipe is matched again (a few seconds after the last change of an admin, and
+once at startup after an update brings a new built-in list).
+
+It also has `nutrition`, an estimate from the per-100 g values (USDA FoodData Central) of the linked foods, or `null`:
+`{ "per", "values": { "kcal", "protein", "fat", "saturatedFat", "carbs", "sugar", "fibre", "salt" }, "counted", "total" }`.
+Only ingredients with an amount take part ("salt to taste" counts neither way); `total` is their number, and one is
+`counted` when its food has nutrition and its weight in grams is known (a weight, a volume through the food's density, or
+pieces through its piece weight). The estimate is given only when at least 80% of those ingredients are counted and they
+make up at least 80% of the weight that can be told (an ingredient without a food weighs in only when it is measured by
+weight, "200 g"), and it comes to at least 10 kcal; otherwise `nutrition` is `null`. `per` says what the values are for: `serving` when
+the recipe makes a number of servings (`amountsTo` with a unit such as "servings", "Portionen" or "people", or none),
+`unit` for one of what it makes otherwise ("1 of 12 cookies"), and `recipe` for the whole recipe when `amountsTo.amount`
+is 0. kcal are rounded to tens, grams to one decimal under 10 g and to whole grams above; a value a food does not have
+counts as 0. The estimate is left out of the data export, and lists (summaries) do not have it.
+
+The shopping list (`GET /shopping-list` and the answers of its changes) gives each item its `food`, worked out by the
+server from the food list as it is then: `{ "id", "aisle", "names": { "en": { "name", "plural" }, "de": {...} } }`, or
+`null` for no food. An item of a recipe follows the ingredient's `food` while the recipe still exists and has the
+ingredient under the same name, and is otherwise matched by its name in the recipe's language; a manual item (and one
+whose recipe is gone) is matched in the language of the user who asks, or in every language when they have none set.
+The food is not part of the snapshot: `removed` and the export leave it out. The web app merges the items of one food
+into a line, named in the app's language, and sorts the lines by the food's aisle.
+
+`GET /api/v1/foods` (signed in, or a key with `recipes:read`) answers the food names the editor matches and suggests with,
+`{ "foods": [{ "id", "names": { "en", "de" }, "parent", "image", "aisle", "uses" }], "ambiguous": { "en": [...], "de": [...] }, "hints": { "en": { "pepper": { "spice": "black-pepper", "count": "bell-pepper" } }, "de": {...} } }`,
+where each language has `name`, `plural` and `spellings`, `hints` says what an ambiguous word means for a line measured
+without an amount or by the pinch or spoon (`spice`), by the bunch, sprig or handful (`fresh`) or counted (`count`), and `uses` counts the recipes linked to the food (public ones, and
+private ones once at least three people use the food). It sends an `ETag`; ask again with `If-None-Match` for a `304`.
+It is sent gzip-compressed (`Content-Encoding: gzip`, about 50 KB instead of 290 KB) when the request's `Accept-Encoding` takes gzip.
+
+Admins manage the list under `/api/v1/admin/foods` (`admin:read` to read, `admin:write` to change):
+
+- `GET /admin/foods?q=&filter=all|own|changed|deleted&language=en|de&page=&pageSize=` lists foods in the admin's
+  language (search covers both), with `counts` for the four filters.
+- `GET /admin/foods/<id>` answers `{ "food", "status": "builtIn"|"changed"|"own", "deleted", "builtIn", "parent" }` (`builtIn` is
+  the shipped version of a built-in food, to compare with; `parent` is the broader food as a list row, also when it is deleted).
+- `POST /admin/foods` adds a food and `PUT /admin/foods/<id>` changes one: `names` (one language is enough; the other
+  takes the same name), `parent`, `aisle`, `units`, `density`, `nutrition`, `keepsDays`, `source`, `image`. A name or
+  spelling another food already has is refused with `409 food_name_taken`. The `parent` must be a food that can be linked
+  (a deleted one stays while it is not changed), and a food at most two levels below another, without cycles. Changing a
+  built-in food keeps the change over later built-in lists; `POST /admin/foods/<id>/reset` goes back to the shipped version.
+- `DELETE /admin/foods/<id>` deletes an own food and marks a built-in one deleted (gone from matching and lists);
+  `POST /admin/foods/<id>/restore` brings it back. Foods below a deleted own food lose it as their parent; below a built-in
+  one they keep it, so it comes back whole. Recipes linked to a deleted food go back to automatic matching. Restore
+  and reset answer `409 food_name_taken` when another food has one of the names that would come back.
+- `POST /admin/foods/<id>/spellings` with `{ "language", "spelling" }` adds one more spelling.
+- `GET /admin/foods/unmatched` lists ingredient names that matched nothing, most common first, with the number of
+  recipes and a suggested food, never recipe titles. Names from private recipes are listed only once at least three
+  people use them. `POST /admin/foods/ignored?name=` hides a name, `DELETE` brings it back; the hidden ones come as `ignored`.
+  `GET /admin/foods/unmatched/count` answers `{ "count" }`, how many names the list has, without the suggestions.
+- `GET /admin/foods/usda?q=` searches the USDA reference list shipped with the server (weights and nutrition per 100 g)
+  for "Fill in from USDA".
+
 `GET /api/v1/cooked?from=...&to=...&scope=me|household` lists what was cooked (needs `recipes:read`). `from` is included and `to` is
 not; both are ISO times with offset, at most 62 days apart, so the client decides where its days and months begin (the web
 app sends the month in the browser's time zone). `scope=me` (default) is your own entries, `household` those of your current

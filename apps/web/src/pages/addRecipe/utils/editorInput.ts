@@ -1,4 +1,4 @@
-import type { Ingredient } from "../../../models/recipe";
+import type { Ingredient, IngredientCategory } from "../../../models/recipe";
 import { i18n } from "../../../i18n/i18n";
 
 interface EnterKeyEvent {
@@ -25,16 +25,26 @@ export function handleRowEnter(
   if (isLast) onAdd();
 }
 
+/** What a step needs of an ingredient to link it. */
+export type IngredientName = Pick<Ingredient, "id" | "name">;
+
+/** The ingredients of all groups, as steps link them. */
+export function ingredientNamesOf(groups: IngredientCategory[]): IngredientName[] {
+  return groups.flatMap((group) => group.ingredients.map(({ id, name }) => ({ id, name })));
+}
+
+/** Whether two lists name the same ingredients in the same order. */
+export function sameIngredientNames(a: IngredientName[], b: IngredientName[]): boolean {
+  return a.length === b.length && a.every((ingredient, i) => ingredient.id === b[i]?.id && ingredient.name === b[i]?.name);
+}
+
 /** Named ingredients a step does not link yet. */
-export function getLinkableIngredients(
-  ingredients: Ingredient[],
-  refs: string[]
-): Ingredient[] {
+export function getLinkableIngredients(ingredients: IngredientName[], refs: string[]): IngredientName[] {
   return ingredients.filter((i) => i.name && !refs.includes(i.id));
 }
 
 /** Name of the linked ingredient; a placeholder when it is unnamed or gone. */
-export function ingredientLabel(ingredients: Ingredient[], ref: string): string {
+export function ingredientLabel(ingredients: IngredientName[], ref: string): string {
   return ingredients.find((i) => i.id === ref)?.name || i18n.t("editor:ingredients.unnamed");
 }
 

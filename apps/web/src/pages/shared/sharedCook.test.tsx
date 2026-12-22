@@ -43,6 +43,8 @@ const shared: SharedRecipeData = {
   coverUrl: "/api/v1/shared/tok/images/cover?v=1",
   coverThumbUrl: "/api/v1/shared/tok/images/cover-thumb?v=1",
   stepPictureUrls: { s2: "/api/v1/shared/tok/images/steps/s2?v=1" },
+  ingredientFoods: {},
+  nutrition: null,
 };
 
 const renderCook = () => renderWithProviders(<SharedCook />, { route: "/s/tok/cook", path: "/s/:token/cook", otherRoutes: { "/s/:token": "Shared page" } });

@@ -5,7 +5,7 @@ import type { StepPictureControls } from "../stepsSection/stepPicture";
 import type { RecipeProblem } from "../utils/validateRecipe";
 import { toast } from "@heroui/react";
 import { stepPictureUrl } from "@risu/shared/image";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
 import { isApiRequestError } from "../../../api/client";
@@ -23,6 +23,9 @@ import { hasUnsavedChanges } from "../utils/unsavedChanges";
 import { validateRecipe } from "../utils/validateRecipe";
 import { useLeaveGuard } from "./useLeaveGuard";
 import { useUnsavedChanges } from "./useUnsavedChanges";
+
+/** A change of the draft: the fields to set, or a function of the current draft that returns them. */
+export type RecipePatch = Partial<RecipeDraft> | ((current: RecipeDraft) => Partial<RecipeDraft>);
 
 /** The saved recipe's pictures; a new recipe has none. */
 export interface SavedPictures {
@@ -80,10 +83,11 @@ export function useRecipeEditor({ recipeId, initialRecipe, saved, baseUpdatedAt,
     isDirtyRef.current = isDirty;
   }, [isDirty]);
 
-  const update = (patch: Partial<RecipeDraft>) => {
+  /** Changes the draft; a function gets the draft as it is then, so a section can change its part without the rest */
+  const update = useCallback((patch: RecipePatch) => {
     setProblems([]);
-    setRecipe((current) => ({ ...current, ...patch }));
-  };
+    setRecipe((current) => ({ ...current, ...(typeof patch === "function" ? patch(current) : patch) }));
+  }, []);
 
   // The JSON view opened from the form has a history entry of its own (same route, a flag in the history state), so
   // the browser's back button closes the view instead of leaving the editor. The editor stays mounted throughout.
@@ -149,11 +153,13 @@ export function useRecipeEditor({ recipeId, initialRecipe, saved, baseUpdatedAt,
     return Promise.resolve(true);
   };
 
-  const pictures: StepPictureControls = {
-    srcFor: (stepId) => stepPictureSource(stepPictures.changes[stepId], stepPictureUrl(saved, stepId)),
-    pick: (stepId, file) => void stepPictures.pick(stepId, file),
-    remove: (stepId) => stepPictures.remove(stepId, saved.stepPictureIds.includes(stepId)),
-  };
+  const { changes: stepPictureChanges, pick: pickStepPicture, remove: removeStepPicture } = stepPictures;
+  // Changes only with the pictures, so the step rows are not rendered again for every key press
+  const pictures = useMemo<StepPictureControls>(() => ({
+    srcFor: (stepId) => stepPictureSource(stepPictureChanges[stepId], stepPictureUrl(saved, stepId)),
+    pick: (stepId, file) => void pickStepPicture(stepId, file),
+    remove: (stepId) => removeStepPicture(stepId, saved.stepPictureIds.includes(stepId)),
+  }), [stepPictureChanges, pickStepPicture, removeStepPicture, saved]);
 
   /** Saves over `baseVersion`; a newer version on the server refuses it, which opens the conflict question */
   const submit = async (baseVersion = base) => {

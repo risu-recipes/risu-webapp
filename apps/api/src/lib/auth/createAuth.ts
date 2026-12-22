@@ -164,6 +164,7 @@ export function createAuth(config: Pick<ReturnType<typeof loadConfig>, "auth" | 
         // Changed through PATCH /api/v1/me/preferences, which validates them
         units: { type: "string", required: false, defaultValue: "original", input: false },
         theme: { type: "string", required: false, defaultValue: "system", input: false },
+        showNutrition: { type: "boolean", required: false, defaultValue: true, input: false },
       },
     },
     account: {

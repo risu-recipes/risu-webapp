@@ -13,6 +13,7 @@ import { defineTool, toolResult } from "./defineTool";
 const preferencesInput = preferencesSchema.safeExtend({
   units: preferencesSchema.shape.units.describe("How amounts are shown: original (as written), metric or imperial"),
   theme: preferencesSchema.shape.theme.describe("Color theme of the web app"),
+  showNutrition: preferencesSchema.shape.showNutrition.describe("Whether recipe pages show you the nutrition estimate"),
   locale: preferencesSchema.shape.locale.describe("Language of the web app; null follows the browser"),
   timezone: preferencesSchema.shape.timezone.describe("IANA time zone such as Europe/Berlin; null follows the browser"),
 });
@@ -68,7 +69,7 @@ function registerAccountTools(server: McpServer, caller: McpCaller): void {
     server,
     caller,
     "update_preferences",
-    { title: "Update your preferences", description: "Changes your units, theme, language or time zone; send only what changes.", scope: "profile:write", input: preferencesInput, readOnly: false },
+    { title: "Update your preferences", description: "Changes your units, theme, whether nutrition is shown, language or time zone; send only what changes.", scope: "profile:write", input: preferencesInput, readOnly: false },
     (patch) => {
       const me = updatePreferences(ctx, user, patch);
       return toolResult("Updated your preferences", { user: me });

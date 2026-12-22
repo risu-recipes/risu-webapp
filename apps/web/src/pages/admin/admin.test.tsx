@@ -49,7 +49,7 @@ describe("admin overview", () => {
     mocks.getOverview.mockResolvedValue({ users: 1, admins: 1, openInvites: 0, openReports: 0, recipes: 0, storageBytes: 0, version: "1.0.0" });
     renderAdmin();
     const groups = {
-      General: ["Instance settings", "Categories", "Labels"],
+      General: ["Instance settings", "Categories", "Labels", "Foods"],
       Moderation: ["Users", "Invites", "Reports"],
       System: ["Backups", "Logs"],
     };

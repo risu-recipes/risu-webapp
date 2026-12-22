@@ -1,5 +1,5 @@
-import type { MergedLine, MergedList, ShoppingList, ShoppingRecipeGroup } from "@risu/shared/shopping";
-import { isAdjusted, scaledAmount } from "@risu/shared/shopping";
+import type { AisleLines, MergedAmount, MergedLine, MergedList, ShoppingList, ShoppingRecipeGroup } from "@risu/shared/shopping";
+import { isAdjusted, linesByAisle, scaledAmount } from "@risu/shared/shopping";
 import { splitGroups } from "./shoppingListUtils";
 
 export type ShoppingMode = "recipes" | "merged";
@@ -16,20 +16,32 @@ export interface CheckedRow {
   converted: boolean;
   /** Scaled to other servings, so the unit is picked by size */
   adjusted: boolean;
+  /** Amounts in units that do not add up with `amount` (merged lines) */
+  more: MergedAmount[];
   itemIds: string[];
 }
 
 export interface ShoppingSections {
-  /** Open manual items, one line each */
+  /** Open manual items, one line each, in their own group (the recipes view) */
   manual: MergedLine[];
   /** Open groups per recipe (the recipes view) */
   recipes: ShoppingRecipeGroup[];
-  /** Open merged lines (the merged view) */
-  lines: MergedLine[];
+  /** Open merged lines by aisle, the manual items among them (the merged view) */
+  aisles: AisleLines[];
   checked: CheckedRow[];
 }
 
-const rowOfLine = (line: MergedLine): CheckedRow => ({ key: line.key, name: line.name, amount: line.amount, unit: line.unit, manual: line.manual, converted: line.converted, adjusted: false, itemIds: line.itemIds });
+const rowOfLine = (line: MergedLine): CheckedRow => ({
+  key: line.key,
+  name: line.name,
+  amount: line.amount,
+  unit: line.unit,
+  manual: line.manual,
+  converted: line.converted,
+  adjusted: false,
+  more: line.more,
+  itemIds: line.itemIds,
+});
 
 /** What the page shows, from the list and its merged form; checked and open items never share a section */
 export function shoppingSections(list: ShoppingList | null, merged: MergedList, mode: ShoppingMode): ShoppingSections {
@@ -37,9 +49,9 @@ export function shoppingSections(list: ShoppingList | null, merged: MergedList, 
   const checkedManual = merged.manual.filter((line) => line.checked).map(rowOfLine);
   if (mode === "merged") {
     return {
-      manual,
+      manual: [],
       recipes: [],
-      lines: merged.lines.filter((line) => !line.checked),
+      aisles: linesByAisle([...merged.lines.filter((line) => !line.checked), ...manual]),
       checked: [...merged.lines.filter((line) => line.checked).map(rowOfLine), ...checkedManual],
     };
   }
@@ -53,13 +65,14 @@ export function shoppingSections(list: ShoppingList | null, merged: MergedList, 
       manual: false,
       converted: false,
       adjusted: isAdjusted(item, group.amountMultiplier),
+      more: [],
       itemIds: [item.id],
     }))
   );
-  return { manual, recipes: active, lines: [], checked: [...checkedItems, ...checkedManual] };
+  return { manual, recipes: active, aisles: [], checked: [...checkedItems, ...checkedManual] };
 }
 
-/** "from 2 recipes: Plum cake, Banana bread" needs the distinct recipe titles of a merged line */
+/** "from Plum cake, Banana bread" needs the distinct recipe titles of a merged line */
 export function lineRecipeTitles(line: MergedLine): string[] {
   return [...new Set(line.parts.map((part) => part.recipeTitle).filter((title): title is string => title !== null))];
 }

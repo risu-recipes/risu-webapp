@@ -3,6 +3,7 @@ export * from "./auth";
 export * from "./categories";
 export * from "./collections";
 export * from "./cooked";
+export * from "./foods";
 export * from "./households";
 // Every schema file is exported here so the connection knows all tables; add new files below
 export * from "./images";

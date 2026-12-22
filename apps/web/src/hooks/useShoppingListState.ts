@@ -1,7 +1,6 @@
-import type { MergedList, ShoppingList, ShoppingRemoval, ShoppingRemoved } from "@risu/shared/shopping";
+import type { ShoppingList, ShoppingRemoval, ShoppingRemoved } from "@risu/shared/shopping";
 import type { ManualItemInput } from "../api/shoppingList";
 import { toast } from "@heroui/react";
-import { mergeItems } from "@risu/shared/shopping";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import * as shoppingApi from "../api/shoppingList";
 import { useAuth } from "../contexts/authContext";
@@ -17,8 +16,6 @@ export interface ShoppingListState {
   isLoading: boolean;
   isError: boolean;
   retry: () => void;
-  /** The list as one line per ingredient, amounts in the user's unit setting */
-  merged: MergedList;
   /** Each change answers whether it was saved; a failure shows a toast and loads the list again */
   toggleItems: (ids: string[], checked: boolean) => Promise<boolean>;
   addRecipe: (recipeId: string, amountMultiplier: number) => Promise<boolean>;
@@ -33,8 +30,6 @@ export interface ShoppingListState {
   clearAll: () => Promise<ShoppingRemoved | null>;
   restore: (removed: ShoppingRemoved) => Promise<boolean>;
 }
-
-const emptyList: Pick<ShoppingList, "recipes" | "manual"> = { recipes: [], manual: [] };
 
 /**
  * The signed-in user's shopping list (their household's when they are in one). Changes show at once
@@ -64,8 +59,6 @@ export function useShoppingListState(): ShoppingListState {
     return () => window.removeEventListener("online", reload);
   }, []);
   const list = userId ? newerList(data ?? null, local) : null;
-
-  const merged = useMemo(() => mergeItems(list ?? emptyList, { units: user?.units ?? "original" }), [list, user?.units]);
 
   const failed = useCallback(() => {
     toast.danger(i18n.t("shopping:saveFailed"));
@@ -135,7 +128,6 @@ export function useShoppingListState(): ShoppingListState {
       isLoading: isListLoading,
       isError,
       retry,
-      merged,
       toggleItems,
       addRecipe: (recipeId, amountMultiplier) => save(() => shoppingApi.addRecipeToList(recipeId, amountMultiplier)),
       addItem: (input) => save(() => shoppingApi.addManualItem(input)),
@@ -147,6 +139,6 @@ export function useShoppingListState(): ShoppingListState {
       clearAll: () => remove(() => shoppingApi.clearList()),
       restore: (removed) => save(() => shoppingApi.restoreRemoved(removed)),
     }),
-    [list, isListLoading, isError, retry, merged, toggleItems, save, setServings, remove]
+    [list, isListLoading, isError, retry, toggleItems, save, setServings, remove]
   );
 }

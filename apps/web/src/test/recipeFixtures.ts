@@ -13,6 +13,8 @@ export function makeRecipe(patch: Partial<Recipe> = {}): Recipe {
     updatedAt: "2026-01-01T00:00:00.000Z",
     hasCover: false,
     stepPictureIds: [],
+    ingredientFoods: {},
+    nutrition: null,
     imageVersion: 0,
     labelIds: [],
     lastCookedAt: null,
@@ -27,7 +29,7 @@ export function makeRecipe(patch: Partial<Recipe> = {}): Recipe {
 
 /** An entry of a recipe list, for tests */
 export function makeOverview(patch: Partial<RecipeOverview> = {}): RecipeOverview {
-  const { ingredientCategories: _ingredients, stepCategories: _steps, note: _note, sources: _sources, ...overview } = makeRecipe();
+  const { ingredientCategories: _ingredients, stepCategories: _steps, note: _note, sources: _sources, ingredientFoods: _foods, nutrition: _nutrition, ...overview } = makeRecipe();
   return { ...overview, ...patch };
 }
 

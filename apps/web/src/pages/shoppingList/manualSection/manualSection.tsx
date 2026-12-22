@@ -4,9 +4,7 @@ import type { ManualItemInput } from "../../../api/shoppingList";
 import { Card } from "@heroui/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ShoppingRow } from "../shoppingRow/shoppingRow";
-import { amountText } from "../utils/amountText";
-import { EditItemRow } from "./editItemRow";
+import { ManualLineRow } from "./manualLineRow";
 
 interface ManualSectionProps {
   lines: MergedLine[];
@@ -27,23 +25,17 @@ export const ManualSection: FC<ManualSectionProps> = ({ lines, onToggle, onEdit,
         <span className="hint">{lines.length}</span>
       </div>
       <Card className="list-card">
-        {lines.map((line) =>
-          line.key === editingKey ? (
-            <EditItemRow key={line.key} item={{ name: line.name, amount: line.amount, unit: line.unit }} onSave={(item) => onEdit(line, item)} onCancel={() => setEditingKey(null)} />
-          ) : (
-            <ShoppingRow
-              key={line.key}
-              name={line.name}
-              amount={amountText(line, "original")}
-              isChecked={false}
-              onToggle={(checked) => onToggle(line.itemIds, checked)}
-              onEdit={() => setEditingKey(line.key)}
-              editLabel={t("manual.edit", { name: line.name })}
-              onDelete={() => onDelete(line)}
-              deleteLabel={t("manual.delete", { name: line.name })}
-            />
-          )
-        )}
+        {lines.map((line) => (
+          <ManualLineRow
+            key={line.key}
+            line={line}
+            isEditing={line.key === editingKey}
+            onEditingChange={(isEditing) => setEditingKey(isEditing ? line.key : null)}
+            onToggle={onToggle}
+            onEdit={onEdit}
+            onDelete={onDelete}
+          />
+        ))}
       </Card>
     </section>
   );

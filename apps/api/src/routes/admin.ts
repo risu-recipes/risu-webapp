@@ -5,6 +5,7 @@ import { getOverview, getSettings, patchSettings, postTestEmail } from "../contr
 import { deleteUser, getUser, getUsers, postBan, postResetLink, postRevokeSessions, postTurnOffTwoFactor, postUnban, postVerifyEmail, putRole } from "../controllers/adminUsersController";
 import { getBackupFile, getBackups, postBackup, removeBackup } from "../controllers/backupsController";
 import { getAdminCategories, patchCategory, postCategory, removeCategory } from "../controllers/categoriesController";
+import { getAdminFoodById, getAdminFoods, getUnmatchedFoodNameCount, getUnmatchedFoodNames, getUsdaFoods, postFood, postFoodSpelling, postIgnoredFoodName, postResetFood, postRestoreFood, putFood, removeFood, removeIgnoredFoodName } from "../controllers/foodsController";
 import { deleteInvite, getInvites, postInvite } from "../controllers/invitesController";
 import { patchLabel, postLabel, removeLabel } from "../controllers/labelsController";
 import { getLogDownload, getLogs } from "../controllers/logsController";
@@ -48,6 +49,19 @@ export function adminRoutes(ctx: AppContext) {
     .post("/labels", postLabel(ctx))
     .patch("/labels/:id", patchLabel(ctx))
     .delete("/labels/:id", removeLabel(ctx))
+    .get("/foods", getAdminFoods(ctx))
+    .post("/foods", postFood(ctx))
+    .get("/foods/unmatched", getUnmatchedFoodNames(ctx))
+    .get("/foods/unmatched/count", getUnmatchedFoodNameCount(ctx))
+    .post("/foods/ignored", postIgnoredFoodName(ctx))
+    .delete("/foods/ignored", removeIgnoredFoodName(ctx))
+    .get("/foods/usda", getUsdaFoods())
+    .get("/foods/:id", getAdminFoodById(ctx))
+    .put("/foods/:id", putFood(ctx))
+    .delete("/foods/:id", removeFood(ctx))
+    .post("/foods/:id/spellings", postFoodSpelling(ctx))
+    .post("/foods/:id/restore", postRestoreFood(ctx))
+    .post("/foods/:id/reset", postResetFood(ctx))
     .get("/backups", getBackups(ctx))
     .post("/backups", limitRequests(ctx, "backup-create", rateLimits.backupCreate), postBackup(ctx))
     .get("/backups/:name", limitRequests(ctx, "backup-download", rateLimits.backupDownload), getBackupFile(ctx))

@@ -1,8 +1,8 @@
-import type { FC } from "react";
 import type { RecipeCategory } from "../../../models/recipe";
 import type { PhotoChange } from "../utils/photoEditor";
 import { Button, Card } from "@heroui/react";
 import { ImagePlus, Trash2 } from "lucide-react";
+import { memo } from "react";
 import { FileTrigger } from "react-aria-components";
 import { useTranslation } from "react-i18next";
 import { RecipePhoto } from "../../../components/recipePhoto/recipePhoto";
@@ -20,7 +20,7 @@ interface PhotoSectionProps {
   onRemove: () => void;
 }
 
-export const PhotoSection: FC<PhotoSectionProps> = ({
+export const PhotoSection = memo(({
   cover,
   title,
   categories,
@@ -28,7 +28,7 @@ export const PhotoSection: FC<PhotoSectionProps> = ({
   isCompressing,
   onPick,
   onRemove,
-}) => {
+}: PhotoSectionProps) => {
   const { t } = useTranslation("editor");
 
   return (
@@ -65,4 +65,4 @@ export const PhotoSection: FC<PhotoSectionProps> = ({
       </Card.Content>
     </Card>
   );
-};
+});

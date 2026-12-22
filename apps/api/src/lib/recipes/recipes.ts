@@ -3,6 +3,7 @@ import type { Recipe, RecipeInput, RecipeListQuery, RecipeSummary } from "@risu/
 import type { SQL } from "drizzle-orm";
 import type { ServiceCtx } from "../../context";
 import type { RecipeRow } from "../../db/schema";
+import type { Catalog } from "../foods/catalog";
 import type { Viewer } from "./permissions";
 import type { RecipeImageInfo } from "./recipeImages";
 import type { RecipeLinks } from "./recipeLinks";
@@ -11,6 +12,9 @@ import { and, asc, count, desc, eq, inArray, ne, or, sql } from "drizzle-orm";
 import { cookedEvents, recipeCategories, recipeRatings, recipes, userRecipeLabels, user as userTable } from "../../db/schema";
 import { deletedUserId } from "../auth/deletedUser";
 import { notBannedNow } from "../auth/permissions";
+import { getCatalog } from "../foods/catalog";
+import { recipeFoodsForSave } from "../foods/recipeFoods";
+import { recipeFoodFields } from "../foods/recipeNutrition";
 import { memberIdsQuery } from "../households/memberIds";
 import { CodedHttpException } from "../http/errors";
 import { readSettings } from "../instance/settings";
@@ -46,7 +50,8 @@ function extrasFor(ctx: ServiceCtx, viewer: Viewer, rows: RecipeRow[]): Map<stri
   return new Map(recipeIds.map((id) => [id, { ...images.get(id)!, ...links.get(id)!, lastCookedAt: cooked.get(id) ?? null, saved: saved.has(id), basedOn: origins.get(id) ?? null, community: community.get(id)! }]));
 }
 
-function toRecipe(row: RecipeRow, owner: Owner, viewer: Viewer, extras: Extras): Recipe {
+/** `catalog` fills in the ingredients' foods and the nutrition; lists, which only show summaries, leave it out */
+function toRecipe(row: RecipeRow, owner: Owner, viewer: Viewer, extras: Extras, catalog?: Catalog): Recipe {
   return {
     id: row.id,
     owner: toOwner(owner),
@@ -68,11 +73,12 @@ function toRecipe(row: RecipeRow, owner: Owner, viewer: Viewer, extras: Extras):
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
     ...extras,
+    ...(catalog ? recipeFoodFields(catalog, row) : { ingredientFoods: {}, nutrition: null }),
   };
 }
 
 function toSummary(recipe: Recipe): RecipeSummary {
-  const { ingredientCategories: _ingredients, stepCategories: _steps, note: _note, sources: _sources, ...summary } = recipe;
+  const { ingredientCategories: _ingredients, stepCategories: _steps, note: _note, sources: _sources, ingredientFoods: _foods, nutrition: _nutrition, ...summary } = recipe;
   return summary;
 }
 
@@ -82,7 +88,7 @@ function ownerOf(db: ServiceCtx["db"], ownerId: string): Owner {
 
 export function getRecipe(ctx: ServiceCtx, viewer: Viewer, id: string): Recipe {
   const row = readableRow(ctx, viewer, id);
-  return toRecipe(row, ownerOf(ctx.db, row.ownerId), viewer, extrasFor(ctx, viewer, [row]).get(row.id)!);
+  return toRecipe(row, ownerOf(ctx.db, row.ownerId), viewer, extrasFor(ctx, viewer, [row]).get(row.id)!, getCatalog(ctx));
 }
 
 const fullRecipeBatch = 500;
@@ -91,11 +97,12 @@ const fullRecipeBatch = 500;
 export function getOwnRecipes(ctx: ServiceCtx, viewer: { id: string }): Recipe[] {
   const rows = ctx.db.select().from(recipes).where(eq(recipes.ownerId, viewer.id)).orderBy(asc(recipes.createdAt), asc(recipes.id)).all();
   const owner = ownerOf(ctx.db, viewer.id);
+  const catalog = getCatalog(ctx);
   const result: Recipe[] = [];
   for (let start = 0; start < rows.length; start += fullRecipeBatch) {
     const batch = rows.slice(start, start + fullRecipeBatch);
     const extras = extrasFor(ctx, viewer, batch);
-    result.push(...batch.map((row) => toRecipe(row, owner, viewer, extras.get(row.id)!)));
+    result.push(...batch.map((row) => toRecipe(row, owner, viewer, extras.get(row.id)!, catalog)));
   }
   return result;
 }
@@ -276,18 +283,20 @@ function columnsOf(input: RecipeInput) {
 export function createRecipe(ctx: ServiceCtx, viewer: { id: string }, input: RecipeInput): Recipe {
   const now = new Date();
   assertCategoriesExist(ctx.db, input.categoryIds);
+  const foods = recipeFoodsForSave(ctx, input);
   const row = ctx.db.transaction((tx) => {
     const created = tx
       .insert(recipes)
-      .values({ id: crypto.randomUUID(), ownerId: viewer.id, ...columnsOf(input), createdAt: now, updatedAt: now })
+      .values({ id: crypto.randomUUID(), ownerId: viewer.id, ...columnsOf(foods.recipe), createdAt: now, updatedAt: now })
       .returning()
       .get();
     setRecipeCategories(tx, created.id, input.categoryIds);
+    foods.write(tx, created.id);
     return created;
   });
   publishRecipeChanged(ctx, row, [row.visibility]);
   emitRecipeEvent(ctx, "recipe.created", row);
-  return toRecipe(row, ownerOf(ctx.db, row.ownerId), viewer, extrasFor(ctx, viewer, [row]).get(row.id)!);
+  return toRecipe(row, ownerOf(ctx.db, row.ownerId), viewer, extrasFor(ctx, viewer, [row]).get(row.id)!, foods.catalog);
 }
 
 /**
@@ -296,13 +305,15 @@ export function createRecipe(ctx: ServiceCtx, viewer: { id: string }, input: Rec
  * The caller tells open devices with `publishRecipeChanged` once the pictures are in.
  */
 export function insertImportedRecipe(ctx: ServiceCtx, ownerId: string, input: RecipeInput, createdAt: Date): RecipeRow {
+  const foods = recipeFoodsForSave(ctx, input);
   const row = ctx.db.transaction((tx) => {
     const created = tx
       .insert(recipes)
-      .values({ id: crypto.randomUUID(), ownerId, ...columnsOf(input), createdAt, updatedAt: createdAt })
+      .values({ id: crypto.randomUUID(), ownerId, ...columnsOf(foods.recipe), createdAt, updatedAt: createdAt })
       .returning()
       .get();
     setRecipeCategories(tx, created.id, input.categoryIds);
+    foods.write(tx, created.id);
     return created;
   });
   return row;
@@ -326,10 +337,11 @@ export async function updateRecipe(ctx: ServiceCtx, viewer: { id: string }, id: 
   assertCategoriesExist(ctx.db, input.categoryIds);
   // Strictly later than before, so two saves within one millisecond still tell apart
   const updatedAt = new Date(Math.max(Date.now(), before.updatedAt.getTime() + 1));
+  const foods = recipeFoodsForSave(ctx, input);
   const row = ctx.db.transaction((tx) => {
     const updated = tx
       .update(recipes)
-      .set({ ...columnsOf(input), updatedAt })
+      .set({ ...columnsOf(foods.recipe), updatedAt })
       .where(and(eq(recipes.id, id), eq(recipes.updatedAt, before.updatedAt)))
       .returning()
       .get();
@@ -337,6 +349,7 @@ export async function updateRecipe(ctx: ServiceCtx, viewer: { id: string }, id: 
       throw recipeChanged();
     }
     setRecipeCategories(tx, id, input.categoryIds);
+    foods.write(tx, id);
     return updated;
   });
   refreshSavedTitle(ctx.db, id, row.title, row.visibility);
@@ -347,7 +360,7 @@ export async function updateRecipe(ctx: ServiceCtx, viewer: { id: string }, id: 
   }
   publishRecipeChanged(ctx, row, [before.visibility, row.visibility]);
   emitRecipeEvent(ctx, "recipe.updated", row);
-  return toRecipe(row, ownerOf(ctx.db, row.ownerId), viewer, extrasFor(ctx, viewer, [row]).get(row.id)!);
+  return toRecipe(row, ownerOf(ctx.db, row.ownerId), viewer, extrasFor(ctx, viewer, [row]).get(row.id)!, foods.catalog);
 }
 
 /** Replaces the viewer's labels on a recipe they may label; returns the recipe as the viewer sees it */

@@ -1,21 +1,18 @@
-import type { FC } from "react";
-import type { RecipeDraft, RecipeSource } from "../../../models/recipe";
+import type { RecipeSource } from "../../../models/recipe";
+import type { RecipePatch } from "../recipeEditor/useRecipeEditor";
 import { Button, Card, Input, Label, TextField } from "@heroui/react";
 import { Plus, X } from "lucide-react";
+import { memo } from "react";
 import { useTranslation } from "react-i18next";
 import { removeAt, replaceAt } from "../../../utils/listOps";
 
 interface SourcesSectionProps {
-  recipe: RecipeDraft;
-  onChange: (patch: Partial<RecipeDraft>) => void;
+  sources: RecipeSource[];
+  onChange: (patch: RecipePatch) => void;
 }
 
-export const SourcesSection: FC<SourcesSectionProps> = ({
-  recipe,
-  onChange,
-}) => {
+export const SourcesSection = memo(({ sources, onChange }: SourcesSectionProps) => {
   const { t } = useTranslation("editor");
-  const sources = recipe.sources;
   const setSources = (next: RecipeSource[]) => onChange({ sources: next });
   const updateSource = (index: number, patch: Partial<RecipeSource>) =>
     setSources(replaceAt(sources, index, { ...sources[index], ...patch }));
@@ -64,4 +61,4 @@ export const SourcesSection: FC<SourcesSectionProps> = ({
       </Card.Content>
     </Card>
   );
-};
+});

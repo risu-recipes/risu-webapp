@@ -101,7 +101,8 @@ describe("connect an AI", () => {
     mocks.listConnectedApps.mockResolvedValue([claude]);
     renderPage();
     const list = await screen.findByRole("listbox", { name: "Connected AIs" });
-    expect(list.textContent).toContain("Claude");
+    // The list can show before its rows do
+    await waitFor(() => expect(list.textContent).toContain("Claude"));
     expect(list.textContent).toContain("Recipes: Read and write");
     expect(list.textContent).toContain("Shopping list: Read");
     expect(list.textContent).toContain("Not used yet");

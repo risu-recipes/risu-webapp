@@ -22,11 +22,14 @@ export function refreshCategories(): void {
   shared = null;
 }
 
+/** The same empty list while loading, so components that get the list can skip rendering */
+const noCategories: Category[] = [];
+
 /** All categories, sorted by name by the server, and whether they are still loading. They load again when anyone changes them. */
 export function useCategoryList() {
   const { categories: version } = useLive();
   const { data, isLoading } = useAsync(sharedCategories, version);
-  return { categories: data ?? [], isLoading };
+  return { categories: data ?? noCategories, isLoading };
 }
 
 export function useCategories(): Category[] {

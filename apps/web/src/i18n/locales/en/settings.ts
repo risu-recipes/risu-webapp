@@ -27,6 +27,8 @@ const settings = {
     household: "Household",
     theme: "Theme",
     units: "Units",
+    showNutrition: "Show nutrition",
+    showNutritionHint: "An estimate of calories and nutrients on recipe pages, only for you",
     data: "Export & import",
     account: "Account",
     admin: "Admin",

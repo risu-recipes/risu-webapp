@@ -69,6 +69,7 @@ export const errorMessageKeys = {
   import_unreadable: "settings:fileImport.refusedTitle",
   import_too_large: "settings:fileImport.tooLargeTitle",
   import_busy: "settings:errors.importBusy",
+  food_name_taken: "foods:errors.nameTaken",
 } as const;
 
 /**

@@ -31,6 +31,8 @@ const shared: SharedRecipeData = {
   coverUrl: "/api/v1/shared/tok/images/cover?v=1",
   coverThumbUrl: "/api/v1/shared/tok/images/cover-thumb?v=1",
   stepPictureUrls: { s1: "/api/v1/shared/tok/images/steps/s1?v=1" },
+  ingredientFoods: {},
+  nutrition: { per: "unit", values: { kcal: 30, protein: 0.4, fat: 0.2, saturatedFat: 0, carbs: 7, sugar: 6, fibre: 0.9, salt: 0 }, counted: 1, total: 1 },
 };
 
 const renderPage = (path = "/s/tok") =>
@@ -71,6 +73,12 @@ describe("shared recipe page", () => {
     expect(screen.getByText("Plums")).toBeTruthy();
     expect(screen.queryByText("Rating")).toBeNull();
     expect(screen.queryByRole("button", { name: "More" })).toBeNull();
+  });
+
+  it("shows the nutrition estimate for one of what the recipe makes", async () => {
+    renderPage();
+    expect(await screen.findByRole("heading", { name: "Nutrition for 1 of 8 slices" })).toBeTruthy();
+    expect(screen.getByText("About 30 kcal")).toBeTruthy();
   });
 
   it("prints from a button on the photo, for visitors and signed-in users", async () => {

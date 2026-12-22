@@ -39,9 +39,7 @@ const shopping: Translation<typeof en> = {
     clear: "Liste leeren",
   },
   merged: {
-    title: "Zusammengefasste Zutaten",
-    from_one: "aus {{count}} Rezept: {{titles}}",
-    from_other: "aus {{count}} Rezepten: {{titles}}",
+    from: "aus {{titles}}",
   },
   group: {
     remove: "{{title}} von der Liste entfernen",

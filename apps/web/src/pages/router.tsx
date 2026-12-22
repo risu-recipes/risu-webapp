@@ -17,6 +17,9 @@ const Discover = lazyPage(() => import("./discover/discover"), "Discover");
 const Admin = lazyPage(() => import("./admin/admin"), "Admin");
 const AdminCategories = lazyPage(() => import("./admin/categories/categories"), "AdminCategories");
 const AdminLabels = lazyPage(() => import("./admin/labels/labels"), "AdminLabels");
+const AdminFoods = lazyPage(() => import("./admin/foods/foods"), "Foods");
+const AdminFood = lazyPage(() => import("./admin/foods/foodEdit/foodEdit"), "FoodEdit");
+const AdminUnmatchedFoods = lazyPage(() => import("./admin/foods/unmatched/unmatched"), "Unmatched");
 const AdminSettings = lazyPage(() => import("./admin/settings/adminSettings"), "AdminSettings");
 const AdminBackups = lazyPage(() => import("./admin/backups/backups"), "Backups");
 const AdminReports = lazyPage(() => import("./admin/reports/reports"), "Reports");
@@ -95,6 +98,10 @@ const routes = createRoutesFromElements(
       <Route path="/admin/invites" element={<Invites />} />
       <Route path="/admin/categories" element={<AdminCategories />} />
       <Route path="/admin/labels" element={<AdminLabels />} />
+      <Route path="/admin/foods" element={<AdminFoods />} />
+      <Route path="/admin/foods/new" element={<AdminFood />} />
+      <Route path="/admin/foods/unmatched" element={<AdminUnmatchedFoods />} />
+      <Route path="/admin/foods/:id" element={<AdminFood />} />
       <Route path="/admin/reports" element={<AdminReports />} />
       <Route path="/admin/reports/:id" element={<AdminReport />} />
       <Route path="/admin/backups" element={<AdminBackups />} />

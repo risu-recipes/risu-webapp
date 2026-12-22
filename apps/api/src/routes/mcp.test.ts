@@ -64,6 +64,7 @@ const userTools = [
   "import_recipe_from_url",
   "invite_to_household",
   "leave_household",
+  "link_ingredient_foods",
   "list_categories",
   "list_collections",
   "list_cooked",
@@ -77,6 +78,7 @@ const userTools = [
   "list_recipe_collections",
   "list_recipes",
   "list_saved_recipes",
+  "list_unlinked_ingredients",
   "mark_all_notifications_read",
   "mark_cooked",
   "mark_notification_read",
@@ -95,6 +97,7 @@ const userTools = [
   "revoke_household_invite",
   "save_collection",
   "save_recipe",
+  "search_foods",
   "search_household_invitees",
   "set_meal_plan_slots",
   "set_recipe_labels",
@@ -117,10 +120,13 @@ const userTools = [
 
 /** The tools an admin's key sees on top */
 const adminTools = [
+  "add_food_spelling",
+  "create_food",
   "dismiss_report",
   "get_admin_overview",
   "get_report",
   "list_reports",
+  "list_unmatched_food_names",
   "make_reported_content_private",
   "resolve_report",
 ];

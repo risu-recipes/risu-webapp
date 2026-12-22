@@ -1,6 +1,7 @@
 import type { CookedEvent, Recipe } from "@risu/shared/recipe";
 import { describe, expect, it } from "bun:test";
 import { recipeBody, useMcpTestApp } from "../../test/mcpHelpers";
+import { builtInFoods } from "../foods/builtInFoods";
 
 const mcp = useMcpTestApp();
 
@@ -74,6 +75,23 @@ describe("update_recipe", () => {
     expect(updated.amountsTo).toEqual({ amount: 4, unit: "servings" });
     expect(updated.ingredientCategories).toEqual(recipe.ingredientCategories);
     expect(updated.stepCategories).toEqual(recipe.stepCategories);
+  });
+
+  it("carries the ingredients' foods", async () => {
+    const { secret } = await mcp.setup();
+    const [food] = builtInFoods().foods;
+    const recipe = await create(secret, { ingredientCategories: [{ name: "", ingredients: [{ id: "a", name: "Zzyzx paste", food: food.id }, { id: "b", name: "Salt", food: "none" }] }] });
+    const read = await mcp.toolData<Recipe>(secret, "get_recipe", { id: recipe.id });
+    expect(read.ingredientCategories[0].ingredients.map((item) => item.food)).toEqual([food.id, "none"]);
+    expect(read.ingredientFoods).toEqual({ a: expect.objectContaining({ id: food.id, chosen: true }) });
+  });
+
+  it("carries the nutrition estimate", async () => {
+    const { secret } = await mcp.setup();
+    const recipe = await create(secret, { amountsTo: { amount: 12, unit: "cookies" }, ingredientCategories: [{ name: "", ingredients: [{ name: "Flour", amount: 300, unit: "g" }, { name: "Sugar", amount: 100, unit: "g" }] }] });
+    const read = await mcp.toolData<Recipe>(secret, "get_recipe", { id: recipe.id });
+    // 300 g flour and 100 g sugar: 1479 kcal for twelve cookies
+    expect(read.nutrition).toMatchObject({ per: "unit", values: { kcal: 120 }, counted: 2, total: 2 });
   });
 
   it("replaces a list that is sent as a whole", async () => {

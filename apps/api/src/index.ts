@@ -7,6 +7,7 @@ import { ensureInitialAdmin } from "./lib/auth/initialAdmin";
 import { startDailyBackup } from "./lib/backups/backups";
 import { loadConfig } from "./lib/config/loadConfig";
 import { ConfigError } from "./lib/config/sources";
+import { cancelFoodRefresh } from "./lib/foods/foodChanges";
 import { startImportCleanup } from "./lib/imports/imports";
 import { consoleLogger, createLogger } from "./lib/logging/logger";
 import { startDailyFill } from "./lib/mealPlan/fill";
@@ -87,6 +88,7 @@ async function main() {
       stopDailyBackup();
       stopGrantCleanup();
       stopImportCleanup();
+      cancelFoodRefresh(ctx);
     },
     stopWorkers: () => ctx.webhooks.stop(),
     closeStreams: () => ctx.live.hub.close(),

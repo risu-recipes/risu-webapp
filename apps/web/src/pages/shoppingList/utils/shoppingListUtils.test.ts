@@ -19,6 +19,7 @@ const item = (id: string, checked = false, listRecipeId: string | null = "g1") =
   scales: true,
   checked,
   position: 0,
+  food: null,
 });
 
 function makeList(version = 1): ShoppingList {

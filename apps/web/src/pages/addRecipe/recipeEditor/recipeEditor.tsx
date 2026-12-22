@@ -3,6 +3,7 @@ import type { RecipeDraft } from "../../../models/recipe";
 import type { SavedPictures } from "./useRecipeEditor";
 import { Button, Card, Form, Label, TextArea, TextField } from "@heroui/react";
 import { ArrowLeft, Eye, Import, X } from "lucide-react";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { ActionFooter } from "../../../components/actionFooter/actionFooter";
 import { Content } from "../../../components/layouts/content";
@@ -18,6 +19,7 @@ import { PhotoSection } from "../photoSection/photoSection";
 import { ProblemsAlert } from "../problemsAlert/problemsAlert";
 import { RestoreRecipe } from "../restoreRecipe/restoreRecipe";
 import { SourcesSection } from "../sourcesSection/sourcesSection";
+import { useIngredientNames } from "../stepsSection/stepIngredientLinks";
 import { StepsSection } from "../stepsSection/stepsSection";
 import { TimesSection } from "../timesSection/timesSection";
 import { titleProblem } from "../utils/validateRecipe";
@@ -44,6 +46,10 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({ recipeId, initialRecipe, s
   const { recipe, update, photo, json, problems } = editor;
   const isJsonView = json !== null;
   const titleError = titleProblem(problems) ? t("problems.titleRequired") : undefined;
+  // Each section gets only its fields and stable values, so a key press renders just the part that changed
+  const { allCategories } = editor;
+  const coverCategories = useMemo(() => allCategories.filter((c) => recipe.categoryIds.includes(c.id)), [allCategories, recipe.categoryIds]);
+  const ingredientNames = useIngredientNames(recipe.ingredientCategories);
 
   // With unsaved changes the leave guard holds this and asks first, as for any other way out
   const close = useBack(recipeId ? `/recipe/${recipeId}` : "/");
@@ -95,22 +101,48 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({ recipeId, initialRecipe, s
         <Content narrow>
           {problems.length > 0 && <ProblemsAlert problems={problems} />}
           {editor.imported && (
-            <ImportAlerts imported={editor.imported} recipe={recipe} allCategories={editor.allCategories} />
+            <ImportAlerts imported={editor.imported} recipe={recipe} allCategories={allCategories} />
           )}
           <PhotoSection
             cover={saved}
             title={recipe.title}
-            categories={editor.allCategories.filter((c) => recipe.categoryIds.includes(c.id))}
+            categories={coverCategories}
             photoChange={photo.photoChange}
             isCompressing={photo.isCompressing}
             onPick={photo.pick}
             onRemove={photo.remove}
           />
-          <BasicsSection recipe={recipe} allCategories={editor.allCategories} titleError={titleError} onChange={update} />
-          <SourcesSection recipe={recipe} onChange={update} />
-          <TimesSection recipe={recipe} onChange={update} />
-          <IngredientsSection recipe={recipe} onChange={update} />
-          <StepsSection recipe={recipe} pictures={editor.pictures} onChange={update} />
+          <BasicsSection
+            title={recipe.title}
+            description={recipe.description}
+            language={recipe.language}
+            categoryIds={recipe.categoryIds}
+            visibility={recipe.visibility}
+            allCategories={allCategories}
+            titleError={titleError}
+            onChange={update}
+          />
+          <SourcesSection sources={recipe.sources} onChange={update} />
+          <TimesSection
+            prepTime={recipe.prepTime}
+            cookingTime={recipe.cookingTime}
+            difficulty={recipe.difficulty}
+            rating={recipe.rating}
+            onChange={update}
+          />
+          <IngredientsSection
+            ingredientCategories={recipe.ingredientCategories}
+            amountsTo={recipe.amountsTo}
+            language={recipe.language}
+            onChange={update}
+          />
+          <StepsSection
+            stepCategories={recipe.stepCategories}
+            language={recipe.language}
+            ingredients={ingredientNames}
+            pictures={editor.pictures}
+            onChange={update}
+          />
           <Card>
             <Card.Content>
               <TextField value={recipe.note} onChange={(note) => update({ note })}>

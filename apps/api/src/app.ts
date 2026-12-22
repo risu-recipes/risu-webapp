@@ -21,6 +21,7 @@ import { categoryRoutes } from "./routes/categories";
 import { collectionRoutes } from "./routes/collections";
 import { cookingHistoryRoutes } from "./routes/cookingHistory";
 import { discoverRoutes } from "./routes/discover";
+import { foodRoutes } from "./routes/foods";
 import { healthRoutes } from "./routes/health";
 import { householdRoutes } from "./routes/household";
 import { imageRoutes } from "./routes/images";
@@ -98,6 +99,7 @@ export function createApp(ctx: AppContext): Hono<AppEnv> {
   app.route("/api/v1/collections", collectionRoutes(ctx));
   app.route("/api/v1/categories", categoryRoutes(ctx));
   app.route("/api/v1/labels", labelRoutes(ctx));
+  app.route("/api/v1/foods", foodRoutes(ctx));
   app.route("/api/v1/shopping-list", shoppingListRoutes(ctx));
   app.route("/api/v1/calendar", calendarRoutes(ctx));
   app.route("/api/v1/meal-plan", mealPlanRoutes(ctx));

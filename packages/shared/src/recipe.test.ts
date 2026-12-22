@@ -1,4 +1,4 @@
-import { ratingInputSchema, recipeInputSchema, recipeListQuerySchema } from "./recipe";
+import { isServingsUnit, nutritionPer, ratingInputSchema, recipeInputSchema, recipeListQuerySchema } from "./recipe";
 
 const minimal = { title: "Soup", language: "en" };
 
@@ -149,5 +149,26 @@ describe("ratingInputSchema", () => {
 
   it("is a listing sort", () => {
     expect(recipeListQuerySchema.parse({ sort: "rating" }).sort).toBe("rating");
+  });
+});
+
+describe("isServingsUnit", () => {
+  it("knows the words for servings in English and German, whatever the case", () => {
+    for (const unit of ["servings", "Serving", " Portionen ", "Personen", "people"]) expect(isServingsUnit(unit)).toBe(true);
+    for (const unit of ["", "cake", "g", "Stück"]) expect(isServingsUnit(unit)).toBe(false);
+  });
+});
+
+describe("nutritionPer", () => {
+  it("is per serving for servings and for a number without a unit, per unit for anything else, and the whole recipe for nothing", () => {
+    expect(nutritionPer({ amount: 4, unit: "Portionen" })).toBe("serving");
+    expect(nutritionPer({ amount: 4, unit: "" })).toBe("serving");
+    expect(nutritionPer({ amount: 12, unit: "cookies" })).toBe("unit");
+    expect(nutritionPer({ amount: 0, unit: "servings" })).toBe("recipe");
+  });
+
+  it("is the whole recipe when it makes a weight or volume, which is no count, and per unit for counted units", () => {
+    for (const unit of ["g", "kg", "ml", "l", "Liter", "cups", "oz."]) expect(nutritionPer({ amount: 500, unit })).toBe("recipe");
+    for (const unit of ["slices", "Stück", "pieces"]) expect(nutritionPer({ amount: 8, unit })).toBe("unit");
   });
 });

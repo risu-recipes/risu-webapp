@@ -6,7 +6,7 @@ import type { Notification, NotificationPreferences } from "./notification";
 import type { Recipe, RecipeOwner, SavedRecipe } from "./recipe";
 import type { ReportReason, ReportResolution, ReportStatus, ReportTargetType } from "./report";
 import type { MyShareLink } from "./share";
-import type { ShoppingGroups } from "./shopping";
+import type { StoredShoppingGroups } from "./shopping";
 import type { PublicUser } from "./user";
 import type { Webhook } from "./webhook";
 
@@ -19,8 +19,11 @@ export const exportFormatVersion = 2;
 /** Name of the JSON document inside the export zip */
 export const exportJsonName = "export.json";
 
-/** A recipe of the export: the recipe as the API shows it to its owner, plus where its pictures are in the zip */
-export type ExportedRecipe = Omit<Recipe, "lastCookedAt" | "saved"> & {
+/**
+ * A recipe of the export: the recipe as the API shows it to its owner, plus where its pictures are in the zip. What the
+ * server works out from its food list (each ingredient's food, the nutrition) is left out; an ingredient keeps its `food`.
+ */
+export type ExportedRecipe = Omit<Recipe, "lastCookedAt" | "saved" | "nutrition" | "ingredientFoods"> & {
   /** Path of the cover inside the zip, or null */
   coverFile: string | null;
   /** Step id to the path of its picture inside the zip */
@@ -124,7 +127,7 @@ export interface UserExport {
   /** References to other people's public recipes, not their content */
   saved: SavedRecipe[];
   /** The personal list (recipe groups and manual items); null when there is none. A household list belongs to the household and is not included */
-  shoppingList: ShoppingGroups | null;
+  shoppingList: StoredShoppingGroups | null;
   household: { name: string; role: "manager" | "member" } | null;
   /** The user's own collections */
   collections: ExportedCollection[];

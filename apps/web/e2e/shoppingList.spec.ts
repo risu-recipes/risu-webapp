@@ -49,11 +49,12 @@ test("shop from the list: servings, merged view, checking, undo and your own ite
     }).toBe(1.5);
   });
 
-  await test.step("the merged view adds the same ingredient up", async () => {
+  await test.step("the merged view adds the same food up, by aisle", async () => {
     await page.getByRole("radio", { name: "Merged" }).click();
-    await expect(page.getByText("Merged ingredients")).toBeVisible();
-    await expect(page.getByText("from 2 recipes: Bread list e2e, Cake list e2e")).toBeVisible();
-    await expect(page.getByText("600 g")).toBeVisible();
+    const pantry = page.getByRole("region", { name: "Pantry" });
+    await expect(pantry).toBeVisible();
+    await expect(pantry.getByText("from Bread list e2e, Cake list e2e")).toBeVisible();
+    await expect(pantry.getByText("600 g")).toBeVisible();
     await expect(page.getByRole("link", { name: "Bread list e2e" })).toHaveCount(0);
     await page.getByRole("radio", { name: "By recipe" }).click();
   });

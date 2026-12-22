@@ -1,5 +1,7 @@
 import { banInputSchema, inviteInputSchema, inviteListQuerySchema, userListQuerySchema, userRoleInputSchema } from "@risu/shared/admin";
 import { categoryInputSchema, categoryPatchSchema } from "@risu/shared/category";
+import { adminFoodFilters, adminFoodListQuerySchema, foodInputSchema, foodSpellingInputSchema, foodStatuses, ignoredNameSchema, usdaSearchQuerySchema } from "@risu/shared/foods/foodApi";
+import { foodAisles, foodLanguages, foodSchema, usdaFoodSchema } from "@risu/shared/foods/foodData";
 import { instanceSettingsPatchSchema } from "@risu/shared/instance";
 import { labelInputSchema, labelPatchSchema } from "@risu/shared/label";
 import { logAreas, logDownloadQuerySchema, logLevels, logListQuerySchema } from "@risu/shared/log";
@@ -26,6 +28,42 @@ const logEntry = named(
   })
 );
 const logPage = named("LogEntryPage", z.object({ items: z.array(logEntry), total: z.number().int(), page: z.number().int(), pageSize: z.number().int() }));
+
+const foodBody = named("FoodInput", foodInputSchema);
+const food = named("Food", foodSchema);
+const foodStatus = z.enum(foodStatuses).describe("Built in, built in with an admin's changes, or added by an admin");
+const foodLanguage = z.enum(foodLanguages);
+const adminFoodSummary = named(
+  "AdminFoodSummary",
+  z.object({ id: z.string(), names: z.object(Object.fromEntries(foodLanguages.map((language) => [language, z.object({ name: z.string() })]))), aisle: z.enum(foodAisles), status: foodStatus, deleted: z.boolean() })
+);
+const adminFood = named(
+  "AdminFood",
+  z.object({
+    food,
+    status: foodStatus,
+    deleted: z.boolean(),
+    builtIn: food.nullable().describe("The built-in version, for built-in foods"),
+    parent: adminFoodSummary.nullable().describe("The broader food, also when it is deleted"),
+  })
+);
+const adminFoodPage = named(
+  "AdminFoodPage",
+  z.object({
+    items: z.array(adminFoodSummary),
+    total: z.number().int(),
+    page: z.number().int(),
+    pageSize: z.number().int(),
+    counts: z.object(Object.fromEntries(adminFoodFilters.map((filter) => [filter, z.number().int()]))).describe("Foods per filter, without the search"),
+  })
+);
+const unmatchedNames = named(
+  "UnmatchedFoodNames",
+  z.object({
+    items: z.array(z.object({ name: z.string(), recipes: z.number().int(), language: foodLanguage, suggestion: z.object({ id: z.string(), name: z.string() }).nullable() })),
+    ignored: z.array(z.string()),
+  })
+);
 
 export const adminRoutes = [
   admin.get("/api/v1/admin/overview", "Instance overview", "admin", { response: anyObject }),
@@ -55,6 +93,33 @@ export const adminRoutes = [
   admin.post("/api/v1/admin/categories", "Create a category", "admin", { body: categoryInputSchema, response: anyObject, status: 201 }),
   admin.patch("/api/v1/admin/categories/:id", "Change a category", "admin", { body: categoryPatchSchema, response: anyObject }),
   admin.delete("/api/v1/admin/categories/:id", "Delete a category", "admin", { response: z.object({ affectedRecipes: z.number().int() }) }),
+  admin.get("/api/v1/admin/foods", "List foods", "admin", {
+    description: "The built-in food list with the admins' changes and own foods, searched in English and German names and spellings, sorted by the names of `language`.",
+    query: adminFoodListQuerySchema,
+    response: adminFoodPage,
+  }),
+  admin.post("/api/v1/admin/foods", "Add a food", "admin", { description: "Only one name is needed: a missing one takes the other language's, a missing plural the name. A name another food has is refused with `food_name_taken`.", body: foodBody, response: adminFood, status: 201 }),
+  admin.get("/api/v1/admin/foods/unmatched", "Ingredient names that match no food", "admin", {
+    description: "Most common first, with how many recipes use each name. Recipe titles are never shown; a name only in private or household recipes is listed once at least 3 people use it.",
+    response: unmatchedNames,
+  }),
+  admin.get("/api/v1/admin/foods/unmatched/count", "How many names match no food", "admin", {
+    description: "The number of names `GET /admin/foods/unmatched` lists, without working out their suggestions.",
+    response: named("UnmatchedFoodNameCount", z.object({ count: z.number().int() })),
+  }),
+  admin.post("/api/v1/admin/foods/ignored", "Leave a name off the unmatched list", "admin", { body: ignoredNameSchema, status: 204 }),
+  admin.delete("/api/v1/admin/foods/ignored", "Put an ignored name back on the unmatched list", "admin", { query: ignoredNameSchema }),
+  admin.get("/api/v1/admin/foods/usda", "Search the USDA reference list", "admin", {
+    description: "USDA FoodData Central SR Legacy, nutrition per 100 g, for filling in a food's nutrition. At most 25 results.",
+    query: usdaSearchQuerySchema,
+    response: z.array(usdaFoodSchema),
+  }),
+  admin.get("/api/v1/admin/foods/:id", "Get a food", "admin", { response: adminFood }),
+  admin.put("/api/v1/admin/foods/:id", "Change a food", "admin", { description: "Changes of a built-in food are kept as this server's version (see reset).", body: foodBody, response: adminFood }),
+  admin.delete("/api/v1/admin/foods/:id", "Delete a food", "admin", { description: "Own foods are deleted; built-in foods are marked deleted and can be restored. Recipes that chose the food are matched by their names again." }),
+  admin.post("/api/v1/admin/foods/:id/spellings", "Add a spelling to a food", "admin", { body: foodSpellingInputSchema, response: adminFood }),
+  admin.post("/api/v1/admin/foods/:id/restore", "Bring back a deleted built-in food", "admin", { response: adminFood }),
+  admin.post("/api/v1/admin/foods/:id/reset", "Reset a built-in food", "admin", { description: "Drops this server's changes and deletion, so the built-in version applies again.", response: adminFood }),
   admin.get("/api/v1/admin/reports", "List reports", "admin", { query: reportListQuerySchema, response: anyObject }),
   admin.get("/api/v1/admin/reports/:id", "Get a report", "admin", { response: anyObject }),
   admin.post("/api/v1/admin/reports/:id/dismiss", "Dismiss a report", "admin", { body: reportActionSchema, bodyOptional: true, response: anyObject }),

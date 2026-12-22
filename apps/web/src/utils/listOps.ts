@@ -4,6 +4,12 @@ export function replaceAt<T>(list: T[], index: number, item: T): T[] {
   return list.map((existing, i) => (i === index ? item : existing));
 }
 
+/** The item at `index` replaced by what `change` makes of it; the list as it is when there is no such item. */
+export function updateAt<T>(list: T[], index: number, change: (item: T) => T): T[] {
+  if (index < 0 || index >= list.length) return list;
+  return list.map((existing, i) => (i === index ? change(existing) : existing));
+}
+
 export function removeAt<T>(list: T[], index: number): T[] {
   return list.filter((_, i) => i !== index);
 }

@@ -11,6 +11,7 @@ import { closeDatabase, openDatabase } from "../db/connection";
 import { runMigrations } from "../db/migrate";
 import { loadConfig } from "../lib/config/loadConfig";
 import { createRecordingMailer } from "../lib/email/testMailer";
+import { cancelFoodRefresh } from "../lib/foods/foodChanges";
 import { createLogger } from "../lib/logging/logger";
 
 export interface TestContext {
@@ -78,6 +79,7 @@ export function createTestContext(env: Record<string, string> = {}, webhooks: We
     mail,
     logs,
     cleanup() {
+      cancelFoodRefresh(ctx);
       closeDatabase(ctx.db);
       rmSync(dataDir, { recursive: true, force: true });
     },

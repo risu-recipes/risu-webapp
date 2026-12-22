@@ -5,9 +5,11 @@ import {
   getLinkableIngredients,
   handleRowEnter,
   ingredientLabel,
+  ingredientNamesOf,
   minutesToSeconds,
   nextRating,
   numberOrZero,
+  sameIngredientNames,
   secondsToMinutes,
 } from "./editorInput";
 
@@ -74,6 +76,30 @@ describe("getLinkableIngredients", () => {
 
   it("is empty without ingredients", () => {
     expect(getLinkableIngredients([], [])).toEqual([]);
+  });
+});
+
+describe("ingredientNamesOf", () => {
+  it("lists the id and name of every ingredient across the groups, in order", () => {
+    const groups = [
+      { name: "", ingredients: [ingredient("a", "Flour")] },
+      { name: "Topping", ingredients: [{ ...ingredient("b", "Cress"), info: "fresh", food: "cress" }] },
+    ];
+    expect(ingredientNamesOf(groups)).toEqual([{ id: "a", name: "Flour" }, { id: "b", name: "Cress" }]);
+  });
+});
+
+describe("sameIngredientNames", () => {
+  const names = [{ id: "a", name: "Flour" }, { id: "b", name: "Milk" }];
+
+  it("is true for the same ids and names, whatever else changed", () => {
+    expect(sameIngredientNames(names, [{ id: "a", name: "Flour" }, { id: "b", name: "Milk" }])).toBe(true);
+  });
+
+  it("is false when a name, the order or the count differs", () => {
+    expect(sameIngredientNames(names, [{ id: "a", name: "Flour" }, { id: "b", name: "Milks" }])).toBe(false);
+    expect(sameIngredientNames(names, [names[1]!, names[0]!])).toBe(false);
+    expect(sameIngredientNames(names, [names[0]!])).toBe(false);
   });
 });
 

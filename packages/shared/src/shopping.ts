@@ -1,5 +1,8 @@
+import type { FoodAisle, FoodLanguageCode } from "./foods/foodData";
 import type { MeasureUnitId, UnitSystem } from "./units";
 import { z } from "zod";
+import { foodAisles } from "./foods/foodData";
+import { foodLanguageOf } from "./foods/search";
 import { convertQuantity, fromBase, isMeasureUnit, MEASURE_UNITS, parseUnit, targetSystem } from "./units";
 
 /** The user's unit setting */
@@ -65,8 +68,26 @@ export const removedSchema = z.object({
 
 export const restoreSchema = z.object({ removed: removedSchema });
 
-export type ShoppingItem = z.output<typeof itemSchema>;
-export type ShoppingRecipeGroup = z.output<typeof recipeGroupSchema>;
+/** An item as it is stored, and as `removed` and the data export carry it */
+export type StoredShoppingItem = z.output<typeof itemSchema>;
+export type StoredShoppingGroup = z.output<typeof recipeGroupSchema>;
+
+/** The groups of a list as they are stored (the data export) */
+export interface StoredShoppingGroups {
+  recipes: StoredShoppingGroup[];
+  manual: StoredShoppingItem[];
+}
+
+/** The food an item stands for, with its names in both languages, so each client shows them in its own */
+export interface ShoppingFood {
+  id: string;
+  aisle: FoodAisle;
+  names: Record<FoodLanguageCode, { name: string; plural: string }>;
+}
+
+/** An item as the API answers it: what is stored, and the food the server worked out for it (null for none) */
+export type ShoppingItem = StoredShoppingItem & { food: ShoppingFood | null };
+export type ShoppingRecipeGroup = Omit<StoredShoppingGroup, "items"> & { items: ShoppingItem[] };
 export type ShoppingRemoved = z.output<typeof removedSchema>;
 
 export interface ShoppingList {
@@ -109,15 +130,35 @@ export interface MergedPart {
   unit: string;
 }
 
-/** One line on the list: one or more items of the same ingredient that can be added up */
-export interface MergedLine {
-  /** Stable while the same items are on the line, usable as a React key */
-  key: string;
-  name: string;
+/** An amount of a line in one unit */
+export interface MergedAmount {
   amount: number | null;
   unit: string;
   /** The amount was converted or its unit picked by its size; `unit` is then a unit id (`MeasureUnitId`) */
   converted: boolean;
+}
+
+/** The food a line stands for, with its names in the language the list is shown in */
+export interface MergedFood {
+  id: string;
+  aisle: FoodAisle;
+  name: string;
+  plural: string;
+}
+
+/**
+ * One line on the list: one or more items of the same ingredient (the same food, else the same name). The amounts that
+ * can be added up are; `amount` is the first of them and `more` holds those in units that do not add up with it.
+ */
+export interface MergedLine extends MergedAmount {
+  /** Stable while the same items are on the line, usable as a React key */
+  key: string;
+  /** The food's name (its plural for more than one piece) when the line has a food, else the item's name */
+  name: string;
+  /** Amounts in other units than `amount`'s ("2 + 200 g"); empty when everything adds up */
+  more: MergedAmount[];
+  /** Null when the line's items are no food */
+  food: MergedFood | null;
   checked: boolean;
   manual: boolean;
   /** Every item behind the line, to check them all at once */
@@ -189,50 +230,96 @@ function sumOf(entries: Entry[], system: System): { amount: number; unit: string
   return { ...fromBase(total, dimension, target, { precise }), converted: true };
 }
 
-function lineOf(entries: Entry[], key: string, manual: boolean, system: System): MergedLine {
-  const parts = entries.map(({ item, recipeTitle, amount }) => ({ itemId: item.id, recipeTitle, amount, unit: item.unit }));
+/** The amount of items of one unit kind (see `unitKind`) */
+function amountOf(entries: Entry[], system: System): MergedAmount {
   const first = entries[0];
-  const base = { key, name: first.item.name, checked: first.item.checked, manual, itemIds: entries.map((entry) => entry.item.id), parts };
   if (first.amount === null) {
-    // Only items without an amount share a line (see mergeKey)
-    return { ...base, amount: null, unit: first.item.unit, converted: false };
+    // Only items without an amount share a kind (see lineOf)
+    return { amount: null, unit: first.item.unit, converted: false };
   }
   if (entries.length === 1) {
     const converted = convertQuantity(first.amount, first.item.unit, system, { adjusted: first.adjusted });
-    return converted ? { ...base, ...converted, converted: true } : { ...base, amount: first.amount, unit: first.item.unit, converted: false };
+    return converted ? { ...converted, converted: true } : { amount: first.amount, unit: first.item.unit, converted: false };
   }
-  return { ...base, ...sumOf(entries, system) };
+  return sumOf(entries, system);
+}
+
+/** Whether an amount counts more than one whole thing ("3", "3 pieces"), so the food's plural fits */
+function countsMore(amount: MergedAmount): boolean {
+  return amount.amount !== null && amount.amount > 1 && (amount.unit.trim() === "" || parseUnit(amount.unit) === "piece");
+}
+
+function lineOf(entries: Entry[], key: string, manual: boolean, system: System, food: MergedFood | null): MergedLine {
+  const parts = entries.map(({ item, recipeTitle, amount }) => ({ itemId: item.id, recipeTitle, amount, unit: item.unit }));
+  const kinds = new Map<string, Entry[]>();
+  for (const entry of entries) {
+    // Items without an amount only join each other: "to taste" has nothing to add up
+    const kind = entry.amount === null ? "none" : unitKind(entry.item.unit, system);
+    kinds.set(kind, [...(kinds.get(kind) ?? []), entry]);
+  }
+  const amounts = [...kinds.values()].map((same) => amountOf(same, system));
+  // "To taste" next to an amount says nothing more about what to buy
+  const shown = amounts.some((amount) => amount.amount !== null) ? amounts.filter((amount) => amount.amount !== null) : amounts.slice(0, 1);
+  const [first, ...more] = shown;
+  // Manual items keep the name they were typed with; their food only says where they are in the shop
+  const name = food && !manual ? (shown.some(countsMore) ? food.plural : food.name) : entries[0].item.name;
+  return { key, name, ...first, more, food, checked: entries[0].item.checked, manual, itemIds: entries.map((entry) => entry.item.id), parts };
+}
+
+/** The item's food with its names in `language` */
+function mergedFoodOf(item: ShoppingItem, language: FoodLanguageCode): MergedFood | null {
+  if (!item.food) return null;
+  const { id, aisle, names } = item.food;
+  return { id, aisle, ...names[language] };
 }
 
 /**
- * The list as the web shows it: the same ingredient of several recipes on one line when the amounts
- * can be added up (names compare without case and extra spaces; see `unitKind` for the units).
- * Checked and open items never share a line, so ticking a line ticks exactly its items. With
- * `units` set to metric or imperial the amounts are converted first (spoons, counted and unknown units
- * stay as written); manual items are never converted or merged. Items stay stored per recipe; this is
- * display only.
+ * The list as the web shows it: the same ingredient of several recipes on one line. Items are the same ingredient
+ * when they are the same food (the server works out each item's `food`: "2 onions", "1 onion, diced" and "Zwiebel");
+ * items without a food are when their names are the same (without case and extra spaces). The food's names are
+ * shown in `language` (the app's). The amounts of a line are added up where their units allow (see `unitKind`) and
+ * listed side by side where they do not. Checked and open items never share a line, so ticking a line ticks exactly
+ * its items. With `units` set to metric or imperial the amounts are converted first (spoons, counted and unknown
+ * units stay as written); manual items are never converted or merged, and keep their own name. Items stay stored per
+ * recipe; this is display only.
  */
-export function mergeItems(list: ShoppingGroups, options: { units?: MergeUnits } = {}): MergedList {
+export function mergeItems(list: ShoppingGroups, options: { units?: MergeUnits; language?: string } = {}): MergedList {
   const system = options.units ?? "original";
-  const groups = new Map<string, Entry[]>();
+  const language = foodLanguageOf(options.language);
+  const lines = new Map<string, { entries: Entry[]; food: MergedFood | null }>();
   for (const group of list.recipes) {
     for (const item of group.items) {
       const entry = { item, recipeTitle: group.recipeTitle, amount: scaledAmount(item, group.amountMultiplier), adjusted: isAdjusted(item, group.amountMultiplier) };
-      const key = mergeKey(item, entry.amount, system);
-      groups.set(key, [...(groups.get(key) ?? []), entry]);
+      const food = mergedFoodOf(item, language);
+      const key = `${food ? `food:${food.id}` : `name:${normalizeText(item.name)}`}|${item.checked ? "checked" : "open"}`;
+      const line = lines.get(key);
+      if (line) line.entries.push(entry);
+      else lines.set(key, { entries: [entry], food });
     }
   }
   return {
-    lines: [...groups].map(([key, entries]) => lineOf(entries, key, false, system)),
-    manual: list.manual.map((item) => lineOf([{ item, recipeTitle: null, amount: item.amount, adjusted: false }], `manual:${item.id}`, true, "original")),
+    lines: [...lines].map(([key, { entries, food }]) => lineOf(entries, key, false, system, food)),
+    manual: list.manual.map((item) => lineOf([{ item, recipeTitle: null, amount: item.amount, adjusted: false }], `manual:${item.id}`, true, "original", mergedFoodOf(item, language))),
   };
 }
 
-function mergeKey(item: ShoppingItem, amount: number | null, system: System): string {
-  const name = normalizeText(item.name);
-  // Items without an amount only join each other: "to taste" has nothing to add up
-  const kind = amount === null ? "none" : unitKind(item.unit, system);
-  return `${name}|${kind}|${item.checked ? "checked" : "open"}`;
+/** The lines of one aisle */
+export interface AisleLines {
+  aisle: FoodAisle;
+  lines: MergedLine[];
+}
+
+/** The lines by the aisle of their food, aisles in the order of `foodAisles`; lines without a food go under "other" */
+export function linesByAisle(lines: MergedLine[]): AisleLines[] {
+  const byAisle = new Map<FoodAisle, MergedLine[]>();
+  for (const line of lines) {
+    const aisle = line.food?.aisle ?? "other";
+    byAisle.set(aisle, [...(byAisle.get(aisle) ?? []), line]);
+  }
+  return foodAisles.flatMap((aisle) => {
+    const these = byAisle.get(aisle);
+    return these ? [{ aisle, lines: these }] : [];
+  });
 }
 
 /** `changed.resource` of the live event for the shopping list */

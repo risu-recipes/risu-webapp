@@ -1,4 +1,4 @@
-import type { RecipeInput } from "./recipe";
+import type { LinkedFood, RecipeInput, RecipeNutrition } from "./recipe";
 import { z } from "zod";
 
 export const maxShareLinkDays = 365;
@@ -48,4 +48,8 @@ export type SharedRecipe = Pick<
   coverThumbUrl: string | null;
   /** By step id, only for steps that have a picture */
   stepPictureUrls: Record<string, string>;
+  /** As on `Recipe`: the food of each linked ingredient, by ingredient id */
+  ingredientFoods: Record<string, LinkedFood>;
+  /** As on `Recipe` */
+  nutrition: RecipeNutrition | null;
 };

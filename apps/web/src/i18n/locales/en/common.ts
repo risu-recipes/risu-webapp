@@ -229,6 +229,19 @@ const common = {
     lunch: "Lunch",
     dinner: "Dinner",
   },
+  /** The aisles of the shop a food is bought in: the shopping list's groups and a food's aisle in the admin */
+  aisles: {
+    produce: "Produce",
+    dairy: "Dairy & eggs",
+    meat: "Meat",
+    fish: "Fish",
+    bakery: "Bakery",
+    pantry: "Pantry",
+    spices: "Spices",
+    frozen: "Frozen",
+    drinks: "Drinks",
+    other: "Other",
+  },
 };
 
 export default common;

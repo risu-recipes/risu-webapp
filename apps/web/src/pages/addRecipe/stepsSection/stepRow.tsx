@@ -1,19 +1,14 @@
-import type { FC, KeyboardEvent, ReactNode } from "react";
-import type { Ingredient, Step } from "../../../models/recipe";
+import type { ReactNode } from "react";
+import type { Step } from "../../../models/recipe";
+import type { RowEditing } from "../utils/useListEditing";
 import type { StepPictureControls } from "./stepPicture";
-import {
-  Button,
-  Chip,
-  CloseButton,
-  Dropdown,
-  TextArea,
-  TextField,
-} from "@heroui/react";
-import { Link2 } from "lucide-react";
+import { TextArea, TextField } from "@heroui/react";
+import { memo } from "react";
 import { useTranslation } from "react-i18next";
 import { StepNumber } from "../../../components/stepNumber/stepNumber";
 import { RowMenu } from "../rowMenu/rowMenu";
-import { getLinkableIngredients, ingredientLabel } from "../utils/editorInput";
+import { rowHandlersAt } from "../utils/useListEditing";
+import { StepIngredientLinks } from "./stepIngredientLinks";
 import { StepPicture } from "./stepPicture";
 import { StepTimerChips } from "./stepTimerChips";
 
@@ -28,30 +23,23 @@ interface StepRowProps {
   number: number;
   /** The recipe's language, for reading the times in the text */
   language: string;
-  ingredients: Ingredient[];
   pictures: StepPictureControls;
-  onChange: (step: Step) => void;
-  onMove: (up: boolean) => void;
-  onRemove: () => void;
-  onEnter: (e: KeyboardEvent) => void;
+  /** The list's handlers, the same for every row, so the other rows skip rendering */
+  handlers: RowEditing<Step>;
 }
 
-export const StepRow: FC<StepRowProps> = ({
+export const StepRow = memo(({
   step,
   handle,
   index,
   count,
   number,
   language,
-  ingredients,
   pictures,
-  onChange,
-  onMove,
-  onRemove,
-  onEnter,
-}) => {
+  handlers,
+}: StepRowProps) => {
   const { t } = useTranslation("editor");
-  const linkable = getLinkableIngredients(ingredients, step.ingredientRefs);
+  const { onChange, onMove, onRemove, onEnter } = rowHandlersAt(index, handlers);
   const setRefs = (ingredientRefs: string[]) =>
     onChange({ ...step, ingredientRefs });
 
@@ -90,37 +78,9 @@ export const StepRow: FC<StepRowProps> = ({
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           <StepTimerChips step={step} language={language} stepNumber={number} onChange={onChange} />
-          {step.ingredientRefs.map((ref) => (
-            <Chip key={ref}>
-              <Chip.Label>
-                {ingredientLabel(ingredients, ref)}
-              </Chip.Label>
-              <CloseButton
-                aria-label={t("steps.unlinkIngredient")}
-                onPress={() => setRefs(step.ingredientRefs.filter((r) => r !== ref))}
-              />
-            </Chip>
-          ))}
-          <Dropdown>
-            <Button variant="ghost" size="sm" isDisabled={linkable.length === 0}>
-              <Link2 />
-              {t("steps.linkIngredient")}
-            </Button>
-            <Dropdown.Popover>
-              <Dropdown.Menu
-                aria-label={t("steps.linkIngredient")}
-                onAction={(key) => setRefs([...step.ingredientRefs, String(key)])}
-              >
-                {linkable.map((i) => (
-                  <Dropdown.Item key={i.id} id={i.id} textValue={i.name}>
-                    {i.name}
-                  </Dropdown.Item>
-                ))}
-              </Dropdown.Menu>
-            </Dropdown.Popover>
-          </Dropdown>
+          <StepIngredientLinks refs={step.ingredientRefs} onChange={setRefs} />
         </div>
       </div>
     </div>
   );
-};
+});

@@ -22,6 +22,8 @@ const shared: SharedRecipe = {
   coverUrl: "/api/v1/shared/t/images/cover",
   coverThumbUrl: "/api/v1/shared/t/images/cover-thumb",
   stepPictureUrls: { s1: "/api/v1/shared/t/images/steps/s1" },
+  ingredientFoods: {},
+  nutrition: null,
 };
 
 describe("sharedToRecipe", () => {

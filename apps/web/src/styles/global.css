@@ -589,6 +589,23 @@
     @apply rounded-card px-2.5 py-2;
   }
 
+  /* The calories of the nutrition estimate on the recipe page. */
+  .nutrition-total {
+    @apply font-display text-xl font-bold tracking-tight;
+  }
+
+  /* The five values on one row, spread over the card's width. On a very narrow card they make a tidy grid of three
+     columns instead of a row that wraps with gaps. */
+  .nutrition-values {
+    @apply flex justify-between gap-x-3;
+  }
+
+  @container (max-width: 15rem) {
+    .nutrition-values {
+      @apply grid grid-cols-3 gap-y-2;
+    }
+  }
+
   /* Icons in list items: small and muted, as in the HeroUI examples. */
   .list-box-item > svg {
     @apply size-4 text-muted;
@@ -777,6 +794,60 @@
     .ingredient-description {
       @apply ms-0;
     }
+  }
+
+  /* Ingredient name field with the linked food's picture inside on the left: a 24 px picture in a 40 px tap
+     area over the start of the input, which leaves room for it. */
+  .food-name-field {
+    @apply relative min-w-0;
+  }
+
+  .food-name-field__input {
+    @apply ps-10;
+  }
+
+  /* An unlinked name is a little grey, between the text and the placeholder, so linked names stand out at a glance. */
+  .food-name-field:not([data-linked]) .food-name-field__input {
+    color: color-mix(in oklab, var(--foreground) 20%, var(--muted));
+  }
+
+  .food-picture {
+    @apply absolute inset-y-0 start-0 z-10 my-auto size-10 min-w-10 rounded-full p-0;
+  }
+
+  .food-picture .food-avatar {
+    @apply size-6;
+  }
+
+  /* Unlinked: faint and neutral, so every field lines up without it looking like a warning. */
+  .food-picture__none {
+    @apply text-muted size-4 opacity-60;
+  }
+
+  /* A linked food without a picture: its aisle's icon on the tile, in full color so it never looks unlinked. */
+  .food-avatar__aisle {
+    @apply text-foreground size-[60%];
+  }
+
+  /* A suggestion or an option of the food sheet: picture, name and a quiet second line. */
+  .food-option {
+    @apply flex items-center gap-3;
+  }
+
+  .food-option .food-avatar {
+    @apply size-6 shrink-0;
+  }
+
+  .food-sheet__option {
+    @apply flex items-center gap-3 py-2;
+  }
+
+  .food-sheet__icon {
+    @apply text-muted flex size-7 shrink-0 items-center justify-center;
+  }
+
+  .food-sheet__icon .food-avatar {
+    @apply size-7;
   }
 
   /* Thumbnail of a step's picture in the editor. */

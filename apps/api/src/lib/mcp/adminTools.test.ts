@@ -8,10 +8,13 @@ import { recipeBody, useMcpTestApp } from "../../test/mcpHelpers";
 const t = useMcpTestApp();
 
 const adminTools = [
+  "add_food_spelling",
+  "create_food",
   "dismiss_report",
   "get_admin_overview",
   "get_report",
   "list_reports",
+  "list_unmatched_food_names",
   "make_reported_content_private",
   "resolve_report",
 ];

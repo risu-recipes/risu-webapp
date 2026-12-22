@@ -1,6 +1,7 @@
 import { apiKeyInputSchema, apiKeyScopeSchema } from "@risu/shared/apiKey";
+import { foodAisles, nutrientKeys } from "@risu/shared/foods/foodData";
 import { importStates, importWarningCodes } from "@risu/shared/import";
-import { recipeFieldsSchema } from "@risu/shared/recipe";
+import { nutritionBases, recipeFieldsSchema } from "@risu/shared/recipe";
 import { userRoles } from "@risu/shared/user";
 import { z } from "zod";
 
@@ -46,6 +47,36 @@ const recipeMeta = {
   community: z.object({ average: z.number().nullable(), count: z.number().int(), mine: z.number().int().nullable() }),
 };
 
+export const linkedFoodSchema = named(
+  "LinkedFood",
+  z.object({
+    id: z.string(),
+    name: z.string().describe("In the recipe's language (English for languages foods have no names in)"),
+    image: z.string().nullable().describe("The ingredient name of TheMealDB its picture is looked up by: the food's own, else its English name"),
+    aisle: z.enum(foodAisles).describe("Its aisle, whose icon stands in when the picture cannot be shown"),
+    chosen: z.boolean().describe("Whether the owner chose it (the ingredient's `food`), rather than it being matched by the name"),
+  })
+);
+
+const ingredientFoods = z.record(z.string(), linkedFoodSchema).describe("The food each linked ingredient stands for, by ingredient id; unlinked ingredients are left out");
+
+export const recipeNutritionSchema = named(
+  "RecipeNutrition",
+  z
+    .object({
+      per: z
+        .enum(nutritionBases)
+        .describe("serving: per serving (amountsTo is a number of servings, or a number without a unit). unit: per one of amountsTo (\"1 of 12 cookies\"). recipe: the whole recipe (amountsTo.amount is 0)"),
+      values: z
+        .object(Object.fromEntries(nutrientKeys.map((key) => [key, z.number()])) as Record<(typeof nutrientKeys)[number], z.ZodNumber>)
+        .describe("kcal rounded to tens; grams to one decimal under 10 g, else whole grams. A value a food does not have counts as 0"),
+      counted: z.number().int().describe("Ingredients with an amount whose food has nutrition and whose weight is known"),
+      total: z.number().int().describe("Ingredients with an amount; ingredients without one (\"salt to taste\") count neither way"),
+    })
+    .nullable()
+    .describe("An estimate from the per-100 g values of the linked foods; null when less than 80% of the ingredients (or of their known weight) are counted")
+);
+
 export const cookedEventSchema = named(
   "CookedEvent",
   z.object({
@@ -59,7 +90,7 @@ export const cookedEventSchema = named(
   })
 );
 
-export const recipeSchema = named("Recipe", recipeFieldsSchema.extend(recipeMeta));
+export const recipeSchema = named("Recipe", recipeFieldsSchema.extend({ ...recipeMeta, ingredientFoods, nutrition: recipeNutritionSchema }));
 
 export const recipeSummarySchema = named(
   "RecipeSummary",
@@ -177,6 +208,7 @@ export const publicUserSchema = named(
     timezone: z.string().nullable(),
     units: z.string(),
     theme: z.string(),
+    showNutrition: z.boolean().describe("Whether the web app shows the nutrition estimate on recipe pages"),
     image: z.string().nullable(),
     role: z.enum(userRoles),
     emailVerified: z.boolean(),

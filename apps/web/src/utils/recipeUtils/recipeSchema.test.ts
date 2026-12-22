@@ -80,6 +80,24 @@ describe("parseRecipe", () => {
     expect(steps.slice(2).some((step) => "timer" in step)).toBe(false);
   });
 
+  it("keeps an ingredient's food, and drops one the app would refuse", () => {
+    const result = parseRecipe({
+      title: "Soup",
+      ingredientCategories: [{ ingredients: [
+        { name: "Red onion", food: "red-onion" },
+        { name: "Love", food: "none" },
+        { name: "Bad", food: "Not An Id" },
+        { name: "Null", food: null },
+        { name: "Absent" },
+      ] }],
+    });
+    expect(result.success).toBe(true);
+    if (!result.success) return;
+    const ingredients = result.recipe.ingredientCategories[0].ingredients;
+    expect(ingredients.map((ingredient) => ingredient.food)).toEqual(["red-onion", "none", undefined, undefined, undefined]);
+    expect(ingredients.slice(2).some((ingredient) => "food" in ingredient)).toBe(false);
+  });
+
   it("makes whole numbers of times and difficulty and clamps them", () => {
     const result = parseRecipe({ title: "Soup", prepTime: 90.6, cookingTime: -5, difficulty: 9 });
     expect(result.success).toBe(true);

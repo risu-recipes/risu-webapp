@@ -13,9 +13,11 @@ interface RowMenuProps {
   scales?: { isOn: boolean; onToggle: () => void };
   /** Optional add/remove of a description (ingredients only). */
   description?: { hasOne: boolean; onToggle: () => void };
+  /** Optional "Food: Red onion…" entry that opens the food sheet (ingredients only). */
+  food?: { label: string; onOpen: () => void };
 }
 
-/** "More" menu of a list row: reorder, scaling, description and remove. */
+/** "More" menu of a list row: reorder, scaling, food, description and remove. */
 export const RowMenu: FC<RowMenuProps> = ({
   index,
   count,
@@ -23,6 +25,7 @@ export const RowMenu: FC<RowMenuProps> = ({
   onRemove,
   scales,
   description,
+  food,
 }) => {
   const { t } = useTranslation("editor");
   const disabledKeys = getDisabledRowActions(index, count);
@@ -47,6 +50,16 @@ export const RowMenu: FC<RowMenuProps> = ({
                 <Dropdown.Item id="scales" textValue={t("rowMenu.scales")}>
                   {t("rowMenu.scales")}
                   <Dropdown.ItemIndicator />
+                </Dropdown.Item>
+              </Dropdown.Section>
+              <Separator />
+            </>
+          )}
+          {food && (
+            <>
+              <Dropdown.Section aria-label={t("rowMenu.food")}>
+                <Dropdown.Item id="food" textValue={food.label} onAction={food.onOpen}>
+                  {food.label}
                 </Dropdown.Item>
               </Dropdown.Section>
               <Separator />

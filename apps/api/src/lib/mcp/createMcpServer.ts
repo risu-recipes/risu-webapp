@@ -6,6 +6,7 @@ import { z } from "zod";
 import { isAdmin } from "../auth/permissions";
 import { registerAdminTools } from "./adminTools";
 import { registerCollectionTools } from "./collectionTools";
+import { registerFoodTools } from "./foodTools";
 import { registerHouseholdTools } from "./householdTools";
 import { registerMealPlanTools } from "./mealPlanTools";
 import { registerProfileTools } from "./profileTools";
@@ -16,6 +17,7 @@ const instructions =
   `The recipes of one person in ${branding.name}, with nearly everything the web app can do: recipes, collections, the shopping list, ` +
   "the meal plan, the household, the profile and notifications, and the admin area for admins. " +
   "Find recipes with list_recipes and read them with get_recipe. Recipe times are in seconds. " +
+  "Ingredients link to foods (for the shopping list aisles, pictures and nutrition): list_unlinked_ingredients, search_foods and link_ingredient_foods link the ones the app could not match; admins can add spellings and foods. " +
   "The shopping list and the meal plan are shared with the household when the user is in one. " +
   "Every tool needs a scope on the API key; if one is refused, tell the user which scope to add. " +
   "These are not available here: share links, invite links (to sign up or to join a household), changing a user's role, " +
@@ -30,6 +32,7 @@ function recipeFormat(): string {
 export function createMcpServer(caller: McpCaller): McpServer {
   const server = new McpServer({ name: branding.name.toLowerCase(), title: branding.name, version: "1.0.0" }, { instructions });
   registerRecipeTools(server, caller);
+  registerFoodTools(server, caller);
   registerShoppingTools(server, caller);
   registerMealPlanTools(server, caller);
   registerCollectionTools(server, caller);

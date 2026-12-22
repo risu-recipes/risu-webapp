@@ -98,6 +98,30 @@ const editor = {
     descriptionOfUnnamed: "Description of the ingredient",
     descriptionPlaceholder: "e.g. finely chopped",
   },
+  food: {
+    /** Label of the picture in the name field of an ingredient without a food */
+    choose: "Choose food",
+    /** Label of the picture in the name field */
+    of: "Food: {{name}}",
+    none: "Food: none",
+    /** The row menu entry that opens the food sheet: the picture's label ("Food: Red onion") with an ellipsis */
+    menuItem: "{{label}}…",
+    suggestions: "Foods",
+    /** Shown under a suggestion found by another name or spelling */
+    alsoKnownAs: "also {{name}}",
+    sheetTitle: "Food for this ingredient",
+    search: "Search foods",
+    chosenByYou: "Chosen by you",
+    matchedAutomatically: "Matched automatically",
+    noFood: "No food",
+    noFoodHint: "This ingredient is not linked",
+    matchAutomatically: "Match automatically",
+    wouldLink: "Would link: {{name}}",
+    findsNothing: "Finds no food for this name yet",
+    noneFound: "No food found",
+    addAsNew: "Add as new food",
+    loadFailed: "Could not load the foods",
+  },
   steps: {
     title: "Steps",
     addGroup: "Add step group",
@@ -142,6 +166,7 @@ const editor = {
   rowMenu: {
     options: "Row options",
     scaling: "Scaling",
+    food: "Food",
     scales: "Scales with servings",
     description: "Description",
     addDescription: "Add description",

@@ -37,6 +37,7 @@ const item = (id: string, checked = false): ShoppingItem => ({
   scales: true,
   checked,
   position: 0,
+  food: null,
 });
 
 const group = (items: ShoppingItem[]): ShoppingRecipeGroup => ({
@@ -312,12 +313,5 @@ describe("useShoppingListState", () => {
     });
     expect(took).toBeNull();
     expect(mocks.toast.danger).toHaveBeenCalled();
-  });
-
-  it("merges the ingredients into lines", async () => {
-    const { result } = renderHook(() => useShoppingListState());
-    expect(result.current.merged.lines).toEqual([]);
-    await waitFor(() => expect(result.current.list).not.toBeNull());
-    expect(result.current.merged.lines).toHaveLength(2);
   });
 });

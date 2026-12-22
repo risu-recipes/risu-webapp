@@ -1,5 +1,6 @@
 import { existsSync, statSync } from "node:fs";
 import { join, normalize, sep } from "node:path";
+import { acceptsEncoding } from "../http/compression";
 
 export interface WebFile {
   path: string;
@@ -39,11 +40,10 @@ export function resolveWebFile(root: string, urlPath: string): string | undefine
 
 /** Picks a precompressed copy (.br, then .gz) the client accepts, if the build has one */
 export function pickEncoding(path: string, acceptEncoding: string): { path: string; encoding?: "br" | "gzip" } {
-  const accepted = acceptEncoding.split(",").map((part) => part.trim().split(";")[0]);
-  if (accepted.includes("br") && isFile(`${path}.br`)) {
+  if (acceptsEncoding(acceptEncoding, "br") && isFile(`${path}.br`)) {
     return { path: `${path}.br`, encoding: "br" };
   }
-  if (accepted.includes("gzip") && isFile(`${path}.gz`)) {
+  if (acceptsEncoding(acceptEncoding, "gzip") && isFile(`${path}.gz`)) {
     return { path: `${path}.gz`, encoding: "gzip" };
   }
   return { path };

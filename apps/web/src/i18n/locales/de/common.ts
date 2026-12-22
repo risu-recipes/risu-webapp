@@ -225,6 +225,18 @@ const common: Translation<typeof en> = {
     lunch: "Mittagessen",
     dinner: "Abendessen",
   },
+  aisles: {
+    produce: "Obst & Gemüse",
+    dairy: "Milch & Eier",
+    meat: "Fleisch",
+    fish: "Fisch",
+    bakery: "Backwaren",
+    pantry: "Vorrat",
+    spices: "Gewürze",
+    frozen: "Tiefkühl",
+    drinks: "Getränke",
+    other: "Sonstiges",
+  },
 };
 
 export default common;

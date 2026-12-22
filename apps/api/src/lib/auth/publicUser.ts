@@ -15,6 +15,7 @@ export function toPublicUser(user: AuthUser): PublicUser {
     timezone: (user.timezone as string | null | undefined) ?? null,
     units: unitSystems.find((units) => units === user.units) ?? "original",
     theme: themes.find((theme) => theme === user.theme) ?? "system",
+    showNutrition: user.showNutrition !== false,
     image: user.image ?? null,
     emailVerified: user.emailVerified === true,
     twoFactorEnabled: user.twoFactorEnabled === true,

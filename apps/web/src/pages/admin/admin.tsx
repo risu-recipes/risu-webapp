@@ -1,6 +1,6 @@
 import type { FC } from "react";
 import { Card, ListBox } from "@heroui/react";
-import { DatabaseBackup, Flag, LayoutGrid, Mail, ScrollText, Settings, Tags, Users } from "lucide-react";
+import { Carrot, DatabaseBackup, Flag, LayoutGrid, Mail, ScrollText, Settings, Tags, Users } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { getOverview } from "../../api/admin";
 import { ErrorState } from "../../components/errorState/errorState";
@@ -19,7 +19,7 @@ const Stat: FC<{ label: string; value: string }> = ({ label, value }) => (
 
 /** `/admin`: counts of the instance and the way to each admin page. */
 export const Admin: FC = () => {
-  const { t } = useTranslation(["admin", "settings"]);
+  const { t } = useTranslation(["admin", "settings", "foods"]);
   const { data, error, retry } = useAsync(getOverview);
 
   if (error) return <ErrorState onRetry={retry} />;
@@ -44,6 +44,7 @@ export const Admin: FC = () => {
             <SettingsRow id="settings" icon={<Settings />} title={t("overview.settingsLink")} description={t("overview.settingsText")} href="/admin/settings" />
             <SettingsRow id="categories" icon={<LayoutGrid />} title={t("overview.categoriesLink")} description={t("overview.categoriesText")} href="/admin/categories" />
             <SettingsRow id="labels" icon={<Tags />} title={t("overview.labelsLink")} description={t("overview.labelsText")} href="/admin/labels" />
+            <SettingsRow id="foods" icon={<Carrot />} title={t("foods:link.title")} description={t("foods:link.description")} href="/admin/foods" />
           </ListBox>
         </Card>
       </section>

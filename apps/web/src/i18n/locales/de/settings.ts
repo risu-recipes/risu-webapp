@@ -29,6 +29,8 @@ const settings: Translation<typeof en> = {
     household: "Haushalt",
     theme: "Design",
     units: "Einheiten",
+    showNutrition: "Nährwerte anzeigen",
+    showNutritionHint: "Eine Schätzung von Kalorien und Nährstoffen auf Rezeptseiten, nur für dich",
     data: "Export & Import",
     account: "Konto",
     admin: "Admin",

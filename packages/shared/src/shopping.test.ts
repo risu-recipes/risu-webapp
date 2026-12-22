@@ -1,11 +1,16 @@
-import type { ShoppingItem, ShoppingRecipeGroup } from "./shopping";
-import { addRecipeSchema, manualItemPatchSchema, manualItemSchema, mergeItems, scaledAmount } from "./shopping";
+import type { FoodAisle } from "./foods/foodData";
+import type { ShoppingFood, ShoppingItem, ShoppingRecipeGroup } from "./shopping";
+import { addRecipeSchema, linesByAisle, manualItemPatchSchema, manualItemSchema, mergeItems, scaledAmount } from "./shopping";
 
 let counter = 0;
 
 function item(overrides: Partial<ShoppingItem> = {}): ShoppingItem {
   counter += 1;
-  return { id: `i${counter}`, listRecipeId: null, ingredientId: null, name: "Flour", amount: 100, unit: "g", scales: true, checked: false, position: 0, ...overrides };
+  return { id: `i${counter}`, listRecipeId: null, ingredientId: null, name: "Flour", amount: 100, unit: "g", scales: true, checked: false, position: 0, food: null, ...overrides };
+}
+
+function shoppingFood(id: string, aisle: FoodAisle, en: [string, string], de: [string, string] = en): ShoppingFood {
+  return { id, aisle, names: { en: { name: en[0], plural: en[1] }, de: { name: de[0], plural: de[1] } } };
 }
 
 function group(title: string, items: ShoppingItem[], amountMultiplier = 1): ShoppingRecipeGroup {
@@ -44,9 +49,13 @@ describe("mergeItems", () => {
     expect(small.lines[0]).toMatchObject({ amount: 500, unit: "ml" });
   });
 
-  it("does not merge units that do not fit", () => {
-    const list = { recipes: [group("A", [item({ amount: 200 })]), group("B", [item({ amount: 1, unit: "cup" })]), group("C", [item({ amount: 100, unit: "ml" })])], manual: [] };
-    expect(mergeItems(list).lines.map((line) => [line.amount, line.unit])).toEqual([[200, "g"], [1, "cup"], [100, "ml"]]);
+  it("lists the amounts of units that do not add up side by side on one line", () => {
+    const list = { recipes: [group("A", [item({ amount: 200 })]), group("B", [item({ amount: 1, unit: "cup" })]), group("C", [item({ amount: 100, unit: "ml" }), item({ amount: 50 })])], manual: [] };
+    const { lines } = mergeItems(list);
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatchObject({ amount: 250, unit: "g" });
+    expect(lines[0].more.map((more) => [more.amount, more.unit])).toEqual([[1, "cup"], [100, "ml"]]);
+    expect(lines[0].itemIds).toHaveLength(4);
   });
 
   it("compares names and units without case and extra spaces", () => {
@@ -64,10 +73,12 @@ describe("mergeItems", () => {
     expect(mergeItems(list).lines[0].amount).toBe(550);
   });
 
-  it("keeps items without an amount apart from items with one", () => {
+  it("shows the amount, not to taste, when only some items have one", () => {
     const list = { recipes: [group("A", [item({ name: "Salt", amount: null, unit: "" })]), group("B", [item({ name: "Salt", amount: 1, unit: "tsp" })]), group("C", [item({ name: "Salt", amount: null, unit: "" })])], manual: [] };
     const { lines } = mergeItems(list);
-    expect(lines.map((line) => [line.amount, line.parts.length])).toEqual([[null, 2], [1, 1]]);
+    expect(lines.map((line) => [line.amount, line.unit, line.more, line.parts.length])).toEqual([[1, "tsp", [], 3]]);
+    const tasted = mergeItems({ recipes: [group("A", [item({ name: "Salt", amount: null, unit: "" })]), group("B", [item({ name: "Salt", amount: null, unit: "" })])], manual: [] });
+    expect(tasted.lines.map((line) => [line.amount, line.parts.length])).toEqual([[null, 2]]);
   });
 
   it("keeps checked and open items on separate lines, each with its own item ids", () => {
@@ -99,7 +110,8 @@ describe("mergeItems", () => {
 
   it("does not mix systems or spoons with cups in the original view", () => {
     const list = { recipes: [group("A", [item({ amount: 1, unit: "lb" })]), group("B", [item({ amount: 200 })]), group("C", [item({ amount: 1, unit: "tbsp" })]), group("D", [item({ amount: 1, unit: "cup" })])], manual: [] };
-    expect(mergeItems(list).lines).toHaveLength(4);
+    const { lines } = mergeItems(list);
+    expect([lines[0], ...lines[0].more].map((amount) => amount.unit)).toEqual(["lb", "g", "tbsp", "cup"]);
   });
 
   it("merges counted units under any spelling", () => {
@@ -146,7 +158,8 @@ describe("mergeItems with a units setting", () => {
   it("merges spoons only with spoons, and manual items stay as typed", () => {
     const list = { recipes: [group("A", [item({ name: "Oil", amount: 1, unit: "tbsp" })]), group("B", [item({ name: "Oil", amount: 100, unit: "ml" })])], manual: [item({ name: "Flour", amount: 1, unit: "lb" })] };
     const merged = mergeItems(list, { units: "metric" });
-    expect(merged.lines).toHaveLength(2);
+    expect(merged.lines).toHaveLength(1);
+    expect(merged.lines[0]).toMatchObject({ amount: 1, unit: "tbsp", more: [{ amount: 100, unit: "ml" }] });
     expect(merged.manual[0]).toMatchObject({ amount: 1, unit: "lb" });
   });
 
@@ -159,6 +172,105 @@ describe("mergeItems with a units setting", () => {
   it("keeps checked lines apart in converted views too", () => {
     const list = { recipes: [group("A", [item({ amount: 1, unit: "lb", checked: true })]), group("B", [item({ amount: 200 })])], manual: [] };
     expect(mergeItems(list, { units: "metric" }).lines.map((line) => [line.checked, line.unit])).toEqual([[true, "g"], [false, "g"]]);
+  });
+});
+
+describe("mergeItems by food", () => {
+  const foods: Record<string, ShoppingFood> = {
+    "onion": shoppingFood("onion", "produce", ["Onion", "Onions"], ["Zwiebel", "Zwiebeln"]),
+    "red-onion": shoppingFood("red-onion", "produce", ["Red onion", "Red onions"]),
+    "garlic": shoppingFood("garlic", "produce", ["Garlic", "Garlic"]),
+    "milk": shoppingFood("milk", "dairy", ["Milk", "Milk"]),
+  };
+  // Stands in for the server's food of each item: the first word, lower case
+  const foodItem = (overrides: Partial<ShoppingItem>) => {
+    const made = item(overrides);
+    return { ...made, food: foods[made.name.toLowerCase().split(/[ ,]/)[0]] ?? null };
+  };
+
+  it("puts items of the same food on one line, named after the food, and other foods on their own", () => {
+    const list = {
+      recipes: [group("Curry", [foodItem({ name: "onion", amount: 1, unit: "" }), foodItem({ name: "red-onion", amount: 2, unit: "" })]), group("Chili", [foodItem({ name: "Onion, diced", amount: 2, unit: "" })])],
+      manual: [],
+    };
+    const { lines } = mergeItems(list);
+    expect(lines.map((line) => [line.name, line.amount, line.food?.id, line.parts.map((part) => part.recipeTitle)])).toEqual([
+      ["Onions", 3, "onion", ["Curry", "Chili"]],
+      ["Red onions", 2, "red-onion", ["Curry"]],
+    ]);
+  });
+
+  it("uses the plural only for more than one whole thing", () => {
+    const merge = (...items: Partial<ShoppingItem>[]) => mergeItems({ recipes: [group("A", items.map((patch) => foodItem({ name: "onion", ...patch })))], manual: [] }).lines[0].name;
+    expect(merge({ amount: 1, unit: "" })).toBe("Onion");
+    expect(merge({ amount: 0.5, unit: "" }, { amount: 0.5, unit: "" })).toBe("Onion");
+    expect(merge({ amount: 3, unit: "pcs" })).toBe("Onions");
+    expect(merge({ amount: 500, unit: "g" })).toBe("Onion");
+    expect(merge({ amount: null, unit: "" })).toBe("Onion");
+    expect(merge({ amount: 200, unit: "g" }, { amount: 2, unit: "" })).toBe("Onions");
+  });
+
+  it("adds the amounts of one food up with the unit rules, and lists the rest", () => {
+    const list = {
+      recipes: [group("A", [foodItem({ name: "garlic", amount: 1, unit: "clove" }), foodItem({ name: "onion", amount: 200, unit: "g" })]), group("B", [foodItem({ name: "garlic", amount: 2, unit: "Zehen" }), foodItem({ name: "onion", amount: 1, unit: "kg" }), foodItem({ name: "onion", amount: 2, unit: "" })])],
+      manual: [],
+    };
+    const { lines } = mergeItems(list);
+    expect(lines.map((line) => [line.name, line.amount, line.unit, line.more.map((more) => [more.amount, more.unit])])).toEqual([
+      ["Garlic", 3, "clove", []],
+      ["Onions", 1.2, "kg", [[2, ""]]],
+    ]);
+  });
+
+  it("merges items without a food by their name, as before", () => {
+    const list = { recipes: [group("A", [foodItem({ name: "Ras el hanout", amount: 1, unit: "tsp" })]), group("B", [foodItem({ name: "ras el  hanout", amount: 1, unit: "tsp" })])], manual: [] };
+    expect(mergeItems(list).lines.map((line) => [line.name, line.amount, line.food])).toEqual([["Ras el hanout", 2, null]]);
+  });
+
+  it("keeps checked and open items of a food apart", () => {
+    const open = foodItem({ name: "onion", amount: 1, unit: "" });
+    const done = foodItem({ name: "onion", amount: 1, unit: "", checked: true });
+    const { lines } = mergeItems({ recipes: [group("A", [open]), group("B", [done])], manual: [] });
+    expect(lines.map((line) => [line.checked, line.itemIds])).toEqual([[false, [open.id]], [true, [done.id]]]);
+  });
+
+  it("gives manual items their food but keeps their own name and never merges them", () => {
+    const { lines, manual } = mergeItems({ recipes: [group("A", [foodItem({ name: "milk", amount: 200, unit: "ml" })])], manual: [foodItem({ name: "Milk", amount: 2, unit: "l" }), foodItem({ name: "Toilet paper", amount: 1, unit: "pack" })] });
+    expect(lines).toHaveLength(1);
+    expect(manual.map((line) => [line.name, line.food?.aisle ?? null])).toEqual([["Milk", "dairy"], ["Toilet paper", null]]);
+  });
+
+  it("names the foods in the app's language", () => {
+    const list = { recipes: [group("A", [foodItem({ name: "onion", amount: 2, unit: "" })])], manual: [] };
+    expect(mergeItems(list, { language: "de" }).lines.map((line) => line.name)).toEqual(["Zwiebeln"]);
+    expect(mergeItems(list, { language: "fr" }).lines.map((line) => line.name)).toEqual(["Onions"]);
+  });
+});
+
+describe("linesByAisle", () => {
+  // The unit stands in for the aisle of the item's food
+  const aisleItem = (overrides: Partial<ShoppingItem>) => {
+    const made = item(overrides);
+    return { ...made, food: made.unit ? shoppingFood(made.name, made.unit as FoodAisle, [made.name, made.name]) : null };
+  };
+
+  it("groups the lines in the order of the shop, with lines without a food under other", () => {
+    const list = {
+      recipes: [group("A", [aisleItem({ name: "Ice", unit: "frozen" }), aisleItem({ name: "Mystery", unit: "" }), aisleItem({ name: "Cumin", unit: "spices" }), aisleItem({ name: "Basil", unit: "produce" }), aisleItem({ name: "Milk", unit: "dairy" }), aisleItem({ name: "Leek", unit: "produce" })])],
+      manual: [],
+    };
+    const { lines } = mergeItems(list);
+    expect(linesByAisle(lines).map(({ aisle, lines: these }) => [aisle, these.map((line) => line.name)])).toEqual([
+      ["produce", ["Basil", "Leek"]],
+      ["dairy", ["Milk"]],
+      ["spices", ["Cumin"]],
+      ["frozen", ["Ice"]],
+      ["other", ["Mystery"]],
+    ]);
+  });
+
+  it("leaves out empty aisles", () => {
+    expect(linesByAisle([])).toEqual([]);
   });
 });
 

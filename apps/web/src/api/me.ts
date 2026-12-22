@@ -14,7 +14,7 @@ export async function getMe(): Promise<PublicUser | null> {
   }
 }
 
-export type Preferences = Partial<Pick<PublicUser, "units" | "theme" | "locale" | "timezone">>;
+export type Preferences = Partial<Pick<PublicUser, "units" | "theme" | "showNutrition" | "locale" | "timezone">>;
 
 export async function updatePreferences(patch: Preferences): Promise<PublicUser> {
   return (await request<{ user: PublicUser }>("/me/preferences", { method: "PATCH", body: patch })).user;

@@ -36,6 +36,7 @@ export const preferencesSchema = z
   .strictObject({
     units: z.enum(unitSystems),
     theme: z.enum(themes),
+    showNutrition: z.boolean(),
     locale: z.enum(locales).nullable(),
     timezone: z
       .string()
@@ -85,6 +86,8 @@ export interface PublicUser {
   timezone: string | null;
   units: UnitSystem;
   theme: Theme;
+  /** Whether recipe pages show the nutrition estimate to this user */
+  showNutrition: boolean;
   image: string | null;
   role: UserRole;
   /** Whether the address was confirmed (by the link in the sign-up mail, or by the login provider) */

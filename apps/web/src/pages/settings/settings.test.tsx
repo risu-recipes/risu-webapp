@@ -42,7 +42,7 @@ describe("settings", () => {
     mocks.isAdmin = false;
     mocks.unread = 0;
     mocks.instance = null;
-    mocks.user = { id: "u1", name: "Ada", username: "ada", displayName: null, email: "ada@example.com", image: null, units: "original", theme: "system", locale: null };
+    mocks.user = { id: "u1", name: "Ada", username: "ada", displayName: null, email: "ada@example.com", image: null, units: "original", theme: "system", showNutrition: true, locale: null };
     mocks.updatePreferences.mockResolvedValue({});
   });
 
@@ -146,6 +146,17 @@ describe("settings", () => {
     renderSettings();
     fireEvent.click(screen.getByRole("radio", { name: "Dark" }));
     await waitFor(() => expect(mocks.updatePreferences).toHaveBeenCalledWith({ theme: "dark" }));
+  });
+
+  it("turns nutrition off and on with the account", async () => {
+    renderSettings();
+    const toggle = screen.getByRole("switch", { name: "Show nutrition" });
+    expect((toggle as HTMLInputElement).checked).toBe(true);
+    fireEvent.click(toggle);
+    await waitFor(() => expect(mocks.updatePreferences).toHaveBeenCalledWith({ showNutrition: false }));
+    mocks.user = { ...mocks.user, showNutrition: false };
+    renderSettings();
+    expect((screen.getAllByRole("switch", { name: "Show nutrition" }).at(-1) as HTMLInputElement).checked).toBe(false);
   });
 
   it("logs out", () => {

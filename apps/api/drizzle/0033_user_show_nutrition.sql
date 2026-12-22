@@ -1,0 +1,1 @@
+ALTER TABLE `user` ADD `show_nutrition` integer DEFAULT true NOT NULL;

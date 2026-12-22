@@ -1,11 +1,25 @@
 import { describe, expect, it } from "vitest";
-import { moveAt, moveId, moveIdTo, moveTo, removeAt, replaceAt } from "./listOps";
+import { moveAt, moveId, moveIdTo, moveTo, removeAt, replaceAt, updateAt } from "./listOps";
 
 describe("replaceAt", () => {
   it("replaces one item without mutating the list", () => {
     const list = ["a", "b", "c"];
     expect(replaceAt(list, 1, "x")).toEqual(["a", "x", "c"]);
     expect(list).toEqual(["a", "b", "c"]);
+  });
+});
+
+describe("updateAt", () => {
+  it("changes one item from its current value without mutating the list", () => {
+    const list = [1, 2, 3];
+    expect(updateAt(list, 1, (n) => n * 10)).toEqual([1, 20, 3]);
+    expect(list).toEqual([1, 2, 3]);
+  });
+
+  it("returns the same list for an index out of range", () => {
+    const list = [1, 2];
+    expect(updateAt(list, 2, (n) => n + 1)).toBe(list);
+    expect(updateAt(list, -1, (n) => n + 1)).toBe(list);
   });
 });
 

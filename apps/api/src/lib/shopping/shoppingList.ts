@@ -1,9 +1,10 @@
-import type { addRecipeSchema, manualItemPatchSchema, manualItemSchema, ShoppingItem, ShoppingList, ShoppingRecipeGroup, ShoppingRemoval, ShoppingRemoved } from "@risu/shared/shopping";
+import type { addRecipeSchema, manualItemPatchSchema, manualItemSchema, ShoppingList, ShoppingRemoval, ShoppingRemoved, StoredShoppingGroup, StoredShoppingItem } from "@risu/shared/shopping";
 import type { SQL } from "drizzle-orm";
 import type { z } from "zod";
 import type { ServiceCtx } from "../../context";
 import type { Db } from "../../db/connection";
 import type { RecipeRow, ShoppingListItemRow, ShoppingListRecipeRow } from "../../db/schema";
+import type { StoredShoppingList } from "./listFoods";
 import { maxMultiplier } from "@risu/shared/shopping";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { households, recipes, shoppingListItems, shoppingListRecipes, shoppingLists } from "../../db/schema";
@@ -11,23 +12,25 @@ import { CodedHttpException } from "../http/errors";
 import { readerFor } from "../recipes/permissions";
 import { readableRow } from "../recipes/recipeRows";
 import { activeListFor } from "./activeList";
+import { withFoods } from "./listFoods";
 import { publishShoppingChanged } from "./shoppingEvents";
 
 type Tx = Pick<Db, "select" | "insert" | "update" | "delete">;
 
 const notFound = (what: string) => new CodedHttpException(404, "not_found", `${what} not found`);
 
-function toItem(row: ShoppingListItemRow): ShoppingItem {
+function toItem(row: ShoppingListItemRow): StoredShoppingItem {
   const { listId: _listId, ...item } = row;
   return item;
 }
 
-function toGroup(row: ShoppingListRecipeRow, items: ShoppingListItemRow[]): ShoppingRecipeGroup {
+function toGroup(row: ShoppingListRecipeRow, items: ShoppingListItemRow[]): StoredShoppingGroup {
   const { listId: _listId, addedAt, planEntryIds: _planEntryIds, ...group } = row;
   return { ...group, addedAt: addedAt.toISOString(), items: items.filter((item) => item.listRecipeId === row.id).map(toItem) };
 }
 
-export function readList(db: Tx, listId: string): ShoppingList {
+/** The list as it is stored (the data export reads it so); answers add the foods with `withFoods` */
+export function readList(db: Tx, listId: string): StoredShoppingList {
   const list = db.select().from(shoppingLists).where(eq(shoppingLists.id, listId)).get()!;
   const groups = db.select().from(shoppingListRecipes).where(eq(shoppingListRecipes.listId, listId)).orderBy(asc(shoppingListRecipes.position)).all();
   const items = db.select().from(shoppingListItems).where(eq(shoppingListItems.listId, listId)).orderBy(asc(shoppingListItems.position)).all();
@@ -48,7 +51,7 @@ export function countedEntryIds(ctx: ServiceCtx, userId: string): Map<string, Se
 }
 
 export function getShoppingList(ctx: ServiceCtx, userId: string): ShoppingList {
-  return readList(ctx.db, activeListFor(ctx, userId).id);
+  return withFoods(ctx, userId, readList(ctx.db, activeListFor(ctx, userId).id));
 }
 
 /** Runs one change in a transaction, counts the version up, tells the other devices and returns the new list */
@@ -62,7 +65,7 @@ function change<T>(ctx: ServiceCtx, userId: string, run: (tx: Tx, listId: string
       .run();
     return value;
   });
-  const list = readList(ctx.db, row.id);
+  const list = withFoods(ctx, userId, readList(ctx.db, row.id));
   publishShoppingChanged(ctx, row, list.version);
   return { list, result };
 }

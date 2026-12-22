@@ -13,6 +13,7 @@ import { backupDirOf } from "./lib/backups/backups";
 import { seedDefaultCategories } from "./lib/categories/defaultCategories";
 import { createMailer } from "./lib/email/mailer";
 import { mailLocale } from "./lib/email/templates";
+import { refreshRecipeFoods } from "./lib/foods/recipeFoods";
 import { createImageService } from "./lib/images/imageService";
 import { createImportJobs } from "./lib/imports/importJobs";
 import { readSettings } from "./lib/instance/settings";
@@ -66,6 +67,9 @@ export function createContext(config: Config, overrides: ContextOverrides = {}):
     const locale = mailLocale(undefined, readSettings({ db, config }).defaultLanguage);
     seedDefaultCategories(db, locale);
     seedDefaultLabels(db, locale);
+    // After an update with a new food list (the first time: recipes from before foods existed), before requests come in
+    const matched = refreshRecipeFoods({ db });
+    if (matched > 0) log.info("startup", `Matched the ingredients of ${matched} recipe(s) to foods`, { recipes: matched });
   }
   const storage = createDiskStorage(config.storage.images_dir);
   const mailer = overrides.mailer ?? createMailer(config.email, log);

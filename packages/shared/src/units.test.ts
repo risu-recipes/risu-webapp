@@ -1,4 +1,4 @@
-import { CASE_SENSITIVE_ALIASES, convertQuantity, formatFraction, fromBase, hasConvertibleUnits, parseUnit, roundToFraction, UNIT_ALIASES, UNIT_IDS } from "./units";
+import { CASE_SENSITIVE_ALIASES, convertQuantity, formatFraction, fromBase, hasConvertibleUnits, parseUnit, roundTo, roundToFraction, UNIT_ALIASES, UNIT_IDS } from "./units";
 
 describe("unit list", () => {
   it("gives every spelling to one unit only", () => {
@@ -13,6 +13,14 @@ describe("unit list", () => {
     }
   });
 });
+describe("roundTo", () => {
+  it("rounds to the given decimals without float noise", () => {
+    expect(roundTo(0.1 + 0.2, 1)).toBe(0.3);
+    expect(roundTo(12.345, 2)).toBe(12.35);
+    expect(roundTo(2.25, 0)).toBe(2);
+  });
+});
+
 describe("parseUnit", () => {
   it.each([
     ["g", "g"],

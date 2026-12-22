@@ -1,5 +1,5 @@
 import type { RecipeDraft } from "../../models/recipe";
-import { recipeFieldsSchema } from "@risu/shared/recipe";
+import { ingredientFoodSchema, recipeFieldsSchema } from "@risu/shared/recipe";
 import { stepTimerSchema } from "@risu/shared/stepTimer";
 import { z } from "zod";
 import { i18n } from "../../i18n/i18n";
@@ -17,8 +17,11 @@ const ingredientSchema = z
     info: z.string().nullish(),
     // Accepted as another name for info, as an AI may use that word
     description: z.string().nullish(),
+    // A food id the app would refuse is dropped: the ingredient is then matched by its name
+    food: ingredientFoodSchema.optional().catch(undefined),
   })
-  .transform(({ description, info, ...ingredient }) => {
+  .transform(({ description, info, food, ...rest }) => {
+    const ingredient = food === undefined ? rest : { ...rest, food };
     // An empty info does not hide a filled description
     const text = info?.trim() || description?.trim();
     return text ? { ...ingredient, info: text } : ingredient;

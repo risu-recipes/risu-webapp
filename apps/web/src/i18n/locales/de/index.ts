@@ -6,6 +6,7 @@ import categories from "./categories";
 import common from "./common";
 import community from "./community";
 import editor from "./editor";
+import foods from "./foods";
 import home from "./home";
 import household from "./household";
 import integrations from "./integrations";
@@ -38,4 +39,5 @@ export const de: Translation<typeof en> = {
   sharing,
   integrations,
   community,
+  foods,
 };

@@ -1,12 +1,21 @@
-import type { FC, KeyboardEvent, ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { Ingredient } from "../../../models/recipe";
+import type { RowEditing } from "../utils/useListEditing";
 import { Input, NumberField, TextField } from "@heroui/react";
+import { foodAfterRename, withFood } from "@risu/shared/foods/linkRules";
+import { memo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { DecimalInput } from "../../../components/decimalInput/decimalInput";
 import { NUMBER_FIELD_FORMAT } from "../../../utils/numberUtils";
 import { ingredientScales } from "../../../utils/recipeUtils/ingredientAmount";
 import { RowMenu } from "../rowMenu/rowMenu";
 import { numberOrZero } from "../utils/editorInput";
+import { rowHandlersAt } from "../utils/useListEditing";
+import { foodLabel } from "./foods/editorFoods";
+import { FoodNameField } from "./foods/foodNameField";
+import { useFoods } from "./foods/foodsContext";
+import { FoodSheet } from "./foods/foodSheet";
+import { useFoodLink } from "./foods/useFoodLink";
 import { UnitInput } from "./unitInput";
 
 interface IngredientRowProps {
@@ -15,23 +24,13 @@ interface IngredientRowProps {
   handle: ReactNode;
   index: number;
   count: number;
-  onChange: (ingredient: Ingredient) => void;
-  onMove: (up: boolean) => void;
-  onRemove: () => void;
-  onEnter: (e: KeyboardEvent) => void;
+  /** The list's handlers, the same for every row, so the other rows skip rendering */
+  handlers: RowEditing<Ingredient>;
 }
 
-export const IngredientRow: FC<IngredientRowProps> = ({
-  ingredient,
-  handle,
-  index,
-  count,
-  onChange,
-  onMove,
-  onRemove,
-  onEnter,
-}) => {
+export const IngredientRow = memo(({ ingredient, handle, index, count, handlers }: IngredientRowProps) => {
   const { t } = useTranslation("editor");
+  const { onChange, onMove, onRemove, onEnter } = rowHandlersAt(index, handlers);
   const scales = ingredientScales(ingredient);
   // The field shows once the ingredient has a description, even an empty one just added
   const hasDescription = ingredient.info !== undefined;
@@ -39,6 +38,9 @@ export const IngredientRow: FC<IngredientRowProps> = ({
     if (hasDescription) onChange(withoutDescription(ingredient));
     else onChange({ ...ingredient, info: "" });
   };
+  const { foods, language } = useFoods();
+  const link = useFoodLink(ingredient);
+  const [isSheetOpen, setIsSheetOpen] = useState(false);
   return (
     <div className="flex items-start gap-1">
       {handle}
@@ -65,15 +67,22 @@ export const IngredientRow: FC<IngredientRowProps> = ({
             placeholder={t("ingredients.unitPlaceholder")}
             onKeyDown={onEnter}
           />
-          <TextField
-            isRequired
-            aria-label={t("ingredients.ingredient")}
+          <FoodNameField
+            ingredient={ingredient}
+            link={link.shown}
+            pickedName={link.pickedName}
+            label={t("ingredients.ingredient")}
+            placeholder={t("ingredients.ingredient")}
             className="ingredient-row__name"
-            value={ingredient.name}
-            onChange={(name) => onChange({ ...ingredient, name })}
-          >
-            <Input placeholder={t("ingredients.ingredient")} onKeyDown={onEnter} />
-          </TextField>
+            onNameChange={(name) =>
+              onChange(withFood({ ...ingredient, name }, foodAfterRename(ingredient.food, ingredient.name, name, foods?.matcher ?? noMentions)))}
+            onPick={(name, food) => {
+              link.setPickedName(name);
+              onChange(withFood({ ...ingredient, name }, food));
+            }}
+            onOpenSheet={() => setIsSheetOpen(true)}
+            onEnter={onEnter}
+          />
           <div className="ingredient-row__menu">
             <RowMenu
               index={index}
@@ -85,6 +94,7 @@ export const IngredientRow: FC<IngredientRowProps> = ({
                 onToggle: () => onChange({ ...ingredient, scales: !scales }),
               }}
               description={{ hasOne: hasDescription, onToggle: toggleDescription }}
+              food={{ label: t("food.menuItem", { label: foodLabel(link.now, language, t) }), onOpen: () => setIsSheetOpen(true) }}
             />
           </div>
         </div>
@@ -101,9 +111,20 @@ export const IngredientRow: FC<IngredientRowProps> = ({
           </TextField>
         )}
       </div>
+      {isSheetOpen && (
+        <FoodSheet
+          ingredient={ingredient}
+          link={link.now}
+          onChoose={(food) => onChange(withFood(ingredient, food))}
+          onClose={() => setIsSheetOpen(false)}
+        />
+      )}
     </div>
   );
-};
+});
+
+/** Without the food list nothing counts as mentioned: a choice then stays only while the name grows */
+const noMentions = { mentions: () => false };
 
 /** The ingredient without its `info` field. */
 function withoutDescription({ info: _info, ...rest }: Ingredient): Ingredient {

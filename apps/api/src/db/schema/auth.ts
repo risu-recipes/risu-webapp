@@ -7,7 +7,7 @@ export const userRoles = ["admin", "user"] as const;
 export type UserRole = (typeof userRoles)[number];
 
 // Generated with `auth generate`, then adjusted: `role` is typed and never null.
-// `units` and `theme` (additionalFields in createAuth.ts) are typed too. When auth plugins change, regenerate and re-apply that.
+// `units`, `theme` and `showNutrition` (additionalFields in createAuth.ts) are typed too. When auth plugins change, regenerate and re-apply that.
 export const user = sqliteTable("user", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
@@ -37,6 +37,7 @@ export const user = sqliteTable("user", {
   timezone: text("timezone"),
   units: text("units", { enum: unitSystems }).default("original").notNull(),
   theme: text("theme", { enum: themes }).default("system").notNull(),
+  showNutrition: integer("show_nutrition", { mode: "boolean" }).default(true).notNull(),
 });
 
 export const session = sqliteTable(

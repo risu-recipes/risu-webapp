@@ -526,12 +526,36 @@ describe("the recipe", () => {
       stepPictureIds: [],
       imageVersion: 0,
       categoryIds: [],
+      ingredientFoods: expect.any(Object),
+      // Water has no calories, so there is nothing to estimate
+      nutrition: null,
       labelIds: [],
       lastCookedAt: null,
       saved: false,
       basedOn: null,
       community: { average: null, count: 0, mine: null },
     });
+  });
+
+  it("has a nutrition estimate per serving when enough of it is linked, which lists leave out", async () => {
+    const { alice } = await setup();
+    const ingredients = [
+      { name: "Flour", amount: 500, unit: "g" },
+      { name: "Eggs", amount: 2, unit: "" },
+      { name: "Salt", amount: 0, unit: "" },
+    ];
+    const { id } = await create(alice, { amountsTo: { amount: 4, unit: "servings" }, ingredientCategories: [{ ingredients }] });
+    // 500 g flour (364 kcal per 100 g) and two eggs of 50 g (143 kcal per 100 g), for four
+    expect((await jsonOf(await get(id, alice))).nutrition).toEqual({
+      per: "serving",
+      values: { kcal: 490, protein: 16, fat: 3.6, saturatedFat: 1, carbs: 96, sugar: 0.4, fibre: 3.4, salt: 0.1 },
+      counted: 2,
+      total: 2,
+    });
+    expect((await jsonOf(await list(alice))).items[0]).not.toHaveProperty("nutrition");
+
+    await put(id, alice, body({ amountsTo: { amount: 4, unit: "servings" }, ingredientCategories: [{ ingredients: [...ingredients, { name: "Zorblax", amount: 2, unit: "tbsp" }] }] }));
+    expect((await jsonOf(await get(id, alice))).nutrition).toBeNull();
   });
 
   it("names the owner by display name, falling back to the account name", async () => {

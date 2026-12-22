@@ -4,6 +4,7 @@ import type { RecipeRow } from "../../db/schema";
 import { shownName } from "@risu/shared/user";
 import { eq } from "drizzle-orm";
 import { recipeCategories, recipes, user as userTable } from "../../db/schema";
+import { recipeFoodsForSave } from "../foods/recipeFoods";
 import { CodedHttpException } from "../http/errors";
 import { emitRecipeEvent } from "../webhooks/events";
 import { publishRecipeChanged } from "./recipeEvents";
@@ -54,6 +55,7 @@ export async function copyRecipe(ctx: ServiceCtx, viewer: { id: string }, recipe
     if (categoryIds.length > 0) {
       tx.insert(recipeCategories).values(categoryIds.map(({ id: categoryId }) => ({ recipeId: id, categoryId }))).run();
     }
+    recipeFoodsForSave(ctx, created).write(tx, id);
     return created;
   });
   try {

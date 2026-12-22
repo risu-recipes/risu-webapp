@@ -13,6 +13,7 @@ const item = (id: string, name: string, patch: Partial<ShoppingItem> = {}): Shop
   scales: true,
   checked: false,
   position: 0,
+  food: null,
   ...patch,
 });
 
@@ -43,7 +44,7 @@ describe("shoppingSections", () => {
   it("keeps the groups of the recipes view, with their open items", () => {
     const sections = shoppingSections(list, merged, "recipes");
     expect(sections.recipes.map((g) => [g.id, g.items.map((i) => i.id)])).toEqual([["g1", ["a"]], ["g2", ["c"]]]);
-    expect(sections.lines).toEqual([]);
+    expect(sections.aisles).toEqual([]);
     expect(sections.manual.map((line) => line.name)).toEqual(["Milk"]);
   });
 
@@ -55,15 +56,28 @@ describe("shoppingSections", () => {
     ]);
   });
 
-  it("shows merged lines instead of groups in the merged view", () => {
+  it("shows merged lines by aisle instead of groups in the merged view, with the open manual items among them", () => {
     const sections = shoppingSections(list, merged, "merged");
     expect(sections.recipes).toEqual([]);
-    expect(sections.lines.map((line) => [line.name, line.amount, line.itemIds])).toEqual([["Flour", 500, ["a", "c"]]]);
+    expect(sections.manual).toEqual([]);
+    expect(sections.aisles.map(({ aisle, lines }) => [aisle, lines.map((line) => [line.name, line.amount, line.itemIds])])).toEqual([
+      ["other", [["Flour", 500, ["a", "c"]], ["Milk", 2, ["m1"]]]],
+    ]);
     expect(sections.checked.map((row) => row.name)).toEqual(["Sugar", "Soap"]);
   });
 
+  it("sorts lines into the aisles of their foods", () => {
+    const milk = { id: "milk", aisle: "dairy" as const, names: { en: { name: "Milk", plural: "Milk" }, de: { name: "Milch", plural: "Milch" } } };
+    const withMilk = { ...list, manual: list.manual.map((manual) => (manual.name === "Milk" ? { ...manual, food: milk } : manual)) };
+    const sections = shoppingSections(withMilk, mergeItems(withMilk), "merged");
+    expect(sections.aisles.map(({ aisle, lines }) => [aisle, lines.map((line) => line.name)])).toEqual([
+      ["dairy", ["Milk"]],
+      ["other", ["Flour"]],
+    ]);
+  });
+
   it("is empty without a list", () => {
-    expect(shoppingSections(null, mergeItems({ recipes: [], manual: [] }), "recipes")).toEqual({ manual: [], recipes: [], lines: [], checked: [] });
+    expect(shoppingSections(null, mergeItems({ recipes: [], manual: [] }), "recipes")).toEqual({ manual: [], recipes: [], aisles: [], checked: [] });
   });
 });
 

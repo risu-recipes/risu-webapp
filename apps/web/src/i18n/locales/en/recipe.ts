@@ -153,6 +153,32 @@ const recipe = {
     /** The stepper of a recipe that does not say how many it makes: x1, x2 */
     factor: "Amount",
   },
+  nutrition: {
+    perServing: "Nutrition per serving",
+    /** What the recipe makes is one of something: "Nutrition per loaf" */
+    perOne: "Nutrition per {{unit}}",
+    /** What the recipe makes is several of something: "Nutrition for 1 of 12 cookies" */
+    perUnit: "Nutrition for 1 of {{amount}} {{unit}}",
+    perRecipe: "Nutrition for the whole recipe",
+    kcal: "About {{value}} kcal",
+    grams: "{{value}} g",
+    protein: "Protein",
+    carbs: "Carbs",
+    fat: "Fat",
+    fibre: "Fibre",
+    salt: "Salt",
+    short: {
+      protein: "Protein",
+      carbs: "Carbs",
+      fat: "Fat",
+      fibre: "Fibre",
+      salt: "Salt",
+    },
+    basedOn: "Estimate based on {{counted}} of {{total}} ingredients",
+    about: "About these numbers",
+    explanation: "An estimate from the values per 100 g of the foods the ingredients are linked to (USDA FoodData Central). Ingredients without a food or without a known weight are left out.",
+    turnOff: "You can hide nutrition in the settings.",
+  },
   steps: {
     progress: "{{done}} of {{total}} done",
     reset: "Reset",

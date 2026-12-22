@@ -27,13 +27,6 @@ export function scalingOf(amountsTo: { amount: number }): { base: number; isFact
   return isFactor ? { base: 1, isFactor, minValue: 0.5, step: 0.5 } : { base: amountsTo.amount, isFactor, minValue: 1, step: 1 };
 }
 
-const servingsWords = new Set(["serving", "servings", "portion", "portions", "person", "persons", "people", "portionen", "personen"]);
-
-/** Whether the unit of "makes" only says "servings", which the label of the stepper says already */
-export function isServingsUnit(unit: string): boolean {
-  return servingsWords.has(unit.trim().toLowerCase());
-}
-
 /** A multiplier is usable when it is a finite number above zero. */
 export function isValidMultiplier(multiplier: number): boolean {
   return Number.isFinite(multiplier) && multiplier > 0;

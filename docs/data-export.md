@@ -10,8 +10,8 @@ new fields can appear without a new version, so readers should ignore fields the
 
 | Field | Content |
 |---|---|
-| `profile` | The account as `GET /api/v1/me` shows it, including preferences (units, theme, language, time zone) |
-| `recipes` | Every recipe the user owns (any visibility) in full, with `coverUrl` and `stepPictureUrls` (paths on this server; fetching them needs a login) |
+| `profile` | The account as `GET /api/v1/me` shows it, including preferences (units, theme, language, time zone, whether nutrition is shown) |
+| `recipes` | Every recipe the user owns (any visibility) in full, with `coverUrl` and `stepPictureUrls` (paths on this server; fetching them needs a login), without what the server works out from its food list (`ingredientFoods` and the nutrition estimate); each ingredient keeps its own `food` |
 | `categories` | The categories the exported recipes are in; recipes refer to them by id |
 | `labels`, `labelAssignments` | The labels the user used, and which recipe each was put on (own and saved recipes) |
 | `cooked` | The user's own "cooked it" entries (id, recipe id, time), not their household's |

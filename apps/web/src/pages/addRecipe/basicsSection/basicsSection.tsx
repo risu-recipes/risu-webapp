@@ -1,5 +1,5 @@
-import type { FC } from "react";
 import type { RecipeCategory, RecipeDraft } from "../../../models/recipe";
+import type { RecipePatch } from "../recipeEditor/useRecipeEditor";
 import {
   Card,
   FieldError,
@@ -8,6 +8,7 @@ import {
   TextArea,
   TextField,
 } from "@heroui/react";
+import { memo } from "react";
 import { useTranslation } from "react-i18next";
 import { ChipGroup } from "../../../components/chipGroup/chipGroup";
 import { LanguageSelect } from "../../../components/languageSelect/languageSelect";
@@ -16,19 +17,28 @@ import { tintChipProps } from "../../../utils/recipeUtils/tintChip";
 import { VisibilityControl } from "./visibilityControl";
 
 interface BasicsSectionProps {
-  recipe: RecipeDraft;
+  title: string;
+  description: string;
+  language: string;
+  categoryIds: string[];
+  visibility: RecipeDraft["visibility"];
   allCategories: RecipeCategory[];
   /** Why the title can't be saved yet; empty when it is fine. */
   titleError?: string;
-  onChange: (patch: Partial<RecipeDraft>) => void;
+  onChange: (patch: RecipePatch) => void;
 }
 
-export const BasicsSection: FC<BasicsSectionProps> = ({
-  recipe,
+// Memoized with the fields it shows, so typing elsewhere in the form does not render it again
+export const BasicsSection = memo(({
+  title,
+  description,
+  language,
+  categoryIds,
+  visibility,
   allCategories,
   titleError,
   onChange,
-}) => {
+}: BasicsSectionProps) => {
   const { t } = useTranslation("editor");
   return (
     <Card>
@@ -36,7 +46,7 @@ export const BasicsSection: FC<BasicsSectionProps> = ({
         <TextField
           isRequired
           isInvalid={!!titleError}
-          value={recipe.title}
+          value={title}
           onChange={(title) => onChange({ title })}
         >
           <Label>{t("basics.title")}</Label>
@@ -44,7 +54,7 @@ export const BasicsSection: FC<BasicsSectionProps> = ({
           <FieldError>{titleError}</FieldError>
         </TextField>
         <TextField
-          value={recipe.description}
+          value={description}
           onChange={(description) => onChange({ description })}
         >
           <Label>{t("basics.description")}</Label>
@@ -52,7 +62,7 @@ export const BasicsSection: FC<BasicsSectionProps> = ({
         </TextField>
         <LanguageSelect
           choice={{
-            value: recipe.language,
+            value: language,
             onChange: (language) => onChange({ language }),
             label: t("basics.language"),
           }}
@@ -69,14 +79,14 @@ export const BasicsSection: FC<BasicsSectionProps> = ({
               chipProps: tintChipProps(visual.tint),
             };
           })}
-          value={recipe.categoryIds}
+          value={categoryIds}
           onChange={(categoryIds) => onChange({ categoryIds })}
         />
         <VisibilityControl
-          visibility={recipe.visibility}
+          visibility={visibility}
           onChange={(visibility) => onChange({ visibility })}
         />
       </Card.Content>
     </Card>
   );
-};
+});

@@ -1,4 +1,6 @@
+import type { MergedLine } from "@risu/shared/shopping";
 import type { FC } from "react";
+import type { ManualItemInput } from "../../api/shoppingList";
 import { buttonVariants } from "@heroui/react";
 import { ShoppingBasket } from "lucide-react";
 import { useMemo } from "react";
@@ -19,6 +21,7 @@ import { ListMenu } from "./listMenu/listMenu";
 import { ManualSection } from "./manualSection/manualSection";
 import { MergedSection } from "./mergedSection/mergedSection";
 import { ShoppingGroup } from "./shoppingGroup/shoppingGroup";
+import { useMergedList } from "./useMergedList";
 import { useShoppingMode } from "./useShoppingMode";
 import { useUndoableRemoval } from "./useUndoableRemoval";
 import { shoppingSections } from "./utils/shoppingSections";
@@ -27,14 +30,21 @@ export const ShoppingList: FC = () => {
   const { t } = useTranslation(["shopping", "common"]);
   const { user, isLoading: isAuthLoading } = useAuth();
   const state = useShoppingList();
-  const { list, merged, isError, retry } = state;
+  const { list, isError, retry } = state;
   const system = useUnitSystem();
-  const { mode, setMode } = useShoppingMode();
+  const { mode: chosenMode, setMode } = useShoppingMode();
+  // Without recipes there is nothing to merge and no switch: the manual items keep their own group
+  const hasRecipes = Boolean(list && list.recipes.length > 0);
+  const mode = hasRecipes ? chosenMode : "recipes";
+  const merged = useMergedList(list);
   const undoable = useUndoableRemoval(state.restore);
   const isLoading = isAuthLoading || state.isLoading;
 
   const sections = useMemo(() => shoppingSections(list, merged, mode), [list, merged, mode]);
   const isEmpty = !list || (list.recipes.length === 0 && list.manual.length === 0);
+
+  const editItem = (line: MergedLine, item: ManualItemInput) => state.editItem(line.itemIds[0], item);
+  const deleteItem = (line: MergedLine) => void undoable(state.removeItem(line.itemIds[0]), t("removed", { title: line.name }));
 
   const handleMultiplierChange = (groupId: string, multiplier: number) => {
     if (isValidMultiplier(multiplier)) void state.setServings(groupId, multiplier);
@@ -61,7 +71,7 @@ export const ShoppingList: FC = () => {
       ) : (
         <>
           <AddItemForm onAdd={state.addItem} />
-          {list && list.recipes.length > 0 && (
+          {hasRecipes && (
             <SegmentedControl
               label={t("mode.label")}
               value={mode}
@@ -77,11 +87,11 @@ export const ShoppingList: FC = () => {
             <ManualSection
               lines={sections.manual}
               onToggle={(ids, checked) => void state.toggleItems(ids, checked)}
-              onEdit={(line, item) => state.editItem(line.itemIds[0], item)}
-              onDelete={(line) => void undoable(state.removeItem(line.itemIds[0]), t("removed", { title: line.name }))}
+              onEdit={editItem}
+              onDelete={deleteItem}
             />
           )}
-          {sections.lines.length > 0 && <MergedSection lines={sections.lines} system={system} onToggle={(ids, checked) => void state.toggleItems(ids, checked)} />}
+          {sections.aisles.length > 0 && <MergedSection aisles={sections.aisles} system={system} onToggle={(ids, checked) => void state.toggleItems(ids, checked)} onEdit={editItem} onDelete={deleteItem} />}
           <div className="md:columns-2 md:gap-4">
             {sections.recipes.map((group) => (
               <ShoppingGroup

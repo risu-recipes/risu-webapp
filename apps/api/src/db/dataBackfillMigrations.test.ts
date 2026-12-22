@@ -2,7 +2,10 @@ import type { Db } from "./connection";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { createFoodMatcher } from "@risu/shared/foods/matcher";
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
+import { builtInFoods } from "../lib/foods/builtInFoods";
+import { refreshRecipeFoods } from "../lib/foods/recipeFoods";
 import { insertRow, migrationsBefore } from "../test/migrationsBefore";
 import { closeDatabase, openDatabase } from "./connection";
 import { runMigrations } from "./migrate";
@@ -82,5 +85,22 @@ describe("the migration that adds updated_at to meal plan entries", () => {
       { id: "e1", updated_at: 1_700_000_000 },
       { id: "e2", updated_at: 1_750_000_000 },
     ]);
+  });
+});
+
+describe("the migration that adds foods", () => {
+  it("lets the recipes that existed before be matched once, with grams, and not again until the food list changes", () => {
+    const db = migratedBefore("_foods");
+    const matcher = createFoodMatcher(builtInFoods().foods, builtInFoods().ambiguous);
+    const food = builtInFoods().foods.find((candidate) => candidate.units.piece && matcher.match(candidate.names.en.plural, "en")?.foodId === candidate.id)!;
+    const ingredients = JSON.stringify([{ name: "", ingredients: [{ id: "a", name: food.names.en.plural, amount: 2, unit: "" }, { id: "b", name: "Zzyzx paste", amount: 1, unit: "" }] }]);
+    insertRow(db, "recipes", { id: "r1", owner_id: "u1", title: "Stew", visibility: "private", language: "en", ingredient_categories: ingredients, step_categories: "[]" });
+    runMigrations(db, options);
+    const matched = refreshRecipeFoods({ db });
+    const again = refreshRecipeFoods({ db });
+    const rows = db.$client.query("SELECT recipe_id, food_id, grams FROM recipe_foods").all();
+    closeDatabase(db);
+    expect([matched, again]).toEqual([1, 0]);
+    expect(rows).toEqual([{ recipe_id: "r1", food_id: food.id, grams: 2 * food.units.piece! }]);
   });
 });

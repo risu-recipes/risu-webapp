@@ -2,7 +2,7 @@
 
 The API has a built-in [Model Context Protocol](https://modelcontextprotocol.io) server, so AI assistants can do nearly everything you
 can do in the app: recipes, collections, the shopping list, the meal plan, your household, profile and notifications, and
-for admins the report queue too.
+for admins the report queue and the food names no food matches yet too.
 
 - **URL:** `<public_url>/api/v1/mcp` (for example `https://recipes.example.com/api/v1/mcp`). Settings, Connect an AI shows
   it from `public_url` (the instance info carries it as `publicUrl`), whatever address the browser uses, because OAuth
@@ -169,6 +169,19 @@ Tools that delete or overwrite carry the `destructiveHint` annotation, so a clie
 | `discover`, `get_user_profile` | Public recipes of everyone else (not your own) and public profiles |
 | `report_content` | Reports a recipe, collection or profile to the admins |
 
+### Foods (`recipes:read`, `recipes:write`)
+
+Ingredients link to foods from the instance's food list (pictures, shopping list aisles, nutrition); most link on their own
+by their names. `get_recipe` shows each ingredient's food in `ingredientFoods` (`chosen` tells a picked food from a matched one),
+and the estimated nutrition in `nutrition` (null when too little of the recipe is linked; see the REST API docs).
+To link the rest: `list_unlinked_ingredients`, then `search_foods` where no candidate fits, then `link_ingredient_foods`.
+
+| Tool | What it does |
+|---|---|
+| `search_foods` | Foods for a search text `q` (English or German, `language` ranks), at most 20, with their English and German names, aisle and parent |
+| `list_unlinked_ingredients` | The ingredients of your own recipes that link to no food and are not set to "none", optionally of one recipe (`recipeId`), paged, each with its recipe, amount, unit and up to 3 candidate foods |
+| `link_ingredient_foods` | Sets the food of some ingredients of a recipe you may change: `links` of `{ ingredientId, food }` with a food id, `"none"` or `"auto"` (match by the name again). Only those ingredients change; a food the name matches anyway stays automatic. Optional `baseUpdatedAt` |
+
 ### Collections (`recipes:read`, `recipes:write`)
 
 | Tool | What it does |
@@ -234,6 +247,9 @@ register an account, make it an admin and take over the instance in the browser.
 | `get_admin_overview` | The numbers of the admin dashboard |
 | `list_reports`, `get_report` | The report queue: reported recipes, collections and profiles, with every report on them |
 | `resolve_report`, `dismiss_report`, `make_reported_content_private` | Close reports, or make the reported public recipe or collection private (the owner can make it public again) |
+| `list_unmatched_food_names` | Ingredient names of all recipes that match no food, most common first, with a suggested food (never which recipes; names only in private recipes once at least three people use them) |
+| `add_food_spelling` | Adds a spelling (`id` of the food, `language`, `spelling`) to a food, so ingredients written that way link to it; every recipe is matched again |
+| `create_food` | Creates a food (`names` in English and German, `aisle`, optional `parent`, `units`, `density`, `nutrition`, `keepsDays`), as the admin area does |
 
 Everything else in the admin area stays in the web app: instance settings, users and suspensions, invites, categories, labels,
 backups and the log.

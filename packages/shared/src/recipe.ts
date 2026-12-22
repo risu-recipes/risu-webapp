@@ -1,5 +1,8 @@
+import type { FoodAisle, NutrientKey } from "./foods/foodData";
 import { z } from "zod";
+import { foodIdSchema } from "./foods/foodData";
 import { stepTimerSchema } from "./stepTimer";
+import { isMeasureUnit, parseUnit } from "./units";
 
 export const recipeVisibilities = ["private", "household", "public"] as const;
 export type RecipeVisibility = (typeof recipeVisibilities)[number];
@@ -9,6 +12,17 @@ const newId = () => crypto.randomUUID();
 export const itemIdPattern = /^[\w-]{1,64}$/;
 const itemIdSchema = z.string().regex(itemIdPattern, "Use letters, digits, - and _ only (at most 64)").default(newId);
 
+/** The value of an ingredient's `food` that links it to no food, whatever its name says */
+export const noFood = "none";
+
+/**
+ * Which food an ingredient is. Left out, it is matched by its name; a food id is a choice that stays; "none" links it
+ * to nothing. Ids the server does not know (any more) count as left out.
+ */
+export const ingredientFoodSchema = z
+  .union([z.literal(noFood), foodIdSchema])
+  .describe("Left out: matched to a food by the name. A food id (GET /api/v1/foods): this food. \"none\": no food.");
+
 const ingredientSchema = z.object({
   id: itemIdSchema,
   name: z.string().max(200),
@@ -16,6 +30,7 @@ const ingredientSchema = z.object({
   unit: z.string().max(40).default(""),
   scales: z.boolean().optional(),
   info: z.string().max(500).optional(),
+  food: ingredientFoodSchema.optional(),
 });
 
 /** The id is what a step picture hangs on, so it stays when steps are reordered */
@@ -96,6 +111,39 @@ export type RecipeInput = z.output<typeof recipeInputSchema>;
  */
 export const recipeBaseSchema = z.object({ baseUpdatedAt: z.iso.datetime().optional() });
 export type Ingredient = RecipeInput["ingredientCategories"][number]["ingredients"][number];
+
+const servingsWords = new Set(["serving", "servings", "portion", "portions", "person", "persons", "people", "portionen", "personen"]);
+
+/** Whether the unit of what a recipe makes only says "servings" (an empty unit counts as servings too, see `nutritionPer`) */
+export function isServingsUnit(unit: string): boolean {
+  return servingsWords.has(unit.trim().toLowerCase());
+}
+
+/** What nutrition values are given for: one serving, one of what the recipe makes ("1 of 12 cookies"), or the whole recipe */
+export const nutritionBases = ["serving", "unit", "recipe"] as const;
+export type NutritionBasis = (typeof nutritionBases)[number];
+
+/**
+ * Servings when the recipe makes a number of servings (or a number without a unit), else one of its units ("1 of 12
+ * cookies"). The whole recipe when it says nothing, or when it makes a weight or volume ("500 g"), which is no count.
+ */
+export function nutritionPer(amountsTo: RecipeInput["amountsTo"]): NutritionBasis {
+  if (!(amountsTo.amount > 0)) return "recipe";
+  if (amountsTo.unit.trim() === "" || isServingsUnit(amountsTo.unit)) return "serving";
+  const unit = parseUnit(amountsTo.unit);
+  return unit !== undefined && isMeasureUnit(unit) ? "recipe" : "unit";
+}
+
+/** An estimate of a recipe's nutrition from the foods its ingredients are linked to (see docs/api.md) */
+export interface RecipeNutrition {
+  per: NutritionBasis;
+  /** Rounded: kcal to tens, grams to one decimal under 10 g and whole grams above. A value a food does not have counts as 0 */
+  values: Record<NutrientKey, number>;
+  /** Ingredients with an amount whose food and weight are known */
+  counted: number;
+  /** Ingredients with an amount; "to taste" ones count neither way */
+  total: number;
+}
 export type Step = RecipeInput["stepCategories"][number]["steps"][number];
 
 export interface RecipeOwner {
@@ -129,6 +177,23 @@ export interface RecipeMeta {
   /** Set on copies: what they were made from; null otherwise */
   basedOn: RecipeOrigin | null;
   community: RecipeCommunity;
+  /** The food each linked ingredient stands for, by ingredient id: chosen, or matched by its name. Unlinked ones are left out */
+  ingredientFoods: Record<string, LinkedFood>;
+  /** Estimated nutrition, per serving where the recipe says how many it makes; null when too little of it is known */
+  nutrition: RecipeNutrition | null;
+}
+
+/** The food an ingredient is linked to */
+export interface LinkedFood {
+  id: string;
+  /** In the recipe's language (English for languages foods have no names in) */
+  name: string;
+  /** The ingredient name of TheMealDB its picture is looked up by: the food's own, else its English name */
+  image: string | null;
+  /** Its aisle, whose icon stands in when the picture cannot be shown */
+  aisle: FoodAisle;
+  /** Whether the owner chose it, rather than it being matched by the name */
+  chosen: boolean;
 }
 
 /** What everyone rated a public recipe. Other states (private, household) show no community rating */
@@ -188,7 +253,7 @@ export interface SavedRecipe {
 export type Recipe = RecipeInput & RecipeMeta;
 
 /** What a list returns: the recipe without the parts that are only needed on its page */
-export type RecipeSummary = Omit<Recipe, "ingredientCategories" | "stepCategories" | "note" | "sources">;
+export type RecipeSummary = Omit<Recipe, "ingredientCategories" | "stepCategories" | "note" | "sources" | "ingredientFoods" | "nutrition">;
 
 /** `all`: the viewer's own recipes and the ones they saved (gone ones as stubs), see `source` */
 export const recipeScopes = ["mine", "household", "public", "all"] as const;

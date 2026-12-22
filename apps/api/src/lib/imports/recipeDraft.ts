@@ -1,5 +1,5 @@
 import type { BundleRecipe, ImportBundle, PictureSource, RecipeFields } from "./bundle";
-import { itemIdPattern, languageSchema, recipeInputSchema } from "@risu/shared/recipe";
+import { ingredientFoodSchema, itemIdPattern, languageSchema, recipeInputSchema } from "@risu/shared/recipe";
 import { stepTimerSchema } from "@risu/shared/stepTimer";
 import { warn } from "./bundle";
 
@@ -30,6 +30,8 @@ export interface DraftIngredient {
   unit?: unknown;
   scales?: unknown;
   info?: unknown;
+  /** A food id or "none"; ids this server does not know are dropped when the recipe is saved */
+  food?: unknown;
 }
 
 export interface DraftStep {
@@ -111,6 +113,7 @@ export function finishRecipe(draft: RecipeDraft): FinishedRecipe | null {
           ingredientIds.set(ingredient.id, id);
         }
         const info = text(ingredient.info, 500);
+        const food = ingredientFoodSchema.safeParse(ingredient.food);
         return {
           id,
           name,
@@ -118,6 +121,7 @@ export function finishRecipe(draft: RecipeDraft): FinishedRecipe | null {
           unit: line(ingredient.unit, 40),
           ...(typeof ingredient.scales === "boolean" ? { scales: ingredient.scales } : {}),
           ...(info ? { info } : {}),
+          ...(food.success ? { food: food.data } : {}),
         };
       }),
   })).filter((group) => group.ingredients.length > 0);

@@ -37,6 +37,7 @@ describe("GET /api/v1/me", () => {
       timezone: null,
       units: "original",
       theme: "system",
+      showNutrition: true,
       image: null,
       role: "admin",
       emailVerified: false,
@@ -71,9 +72,17 @@ describe("PATCH /api/v1/me/preferences", () => {
     expect(await me(cookie)).toMatchObject({ locale: null, timezone: null, units: "imperial" });
   });
 
+  it("turns the nutrition estimate off and on again", async () => {
+    const { cookie } = await createTestUser(test.ctx);
+    expect((await jsonOf(await patch(cookie, { showNutrition: false }))).user).toMatchObject({ showNutrition: false, units: "original" });
+    expect(await me(cookie)).toMatchObject({ showNutrition: false });
+    await patch(cookie, { showNutrition: true });
+    expect(await me(cookie)).toMatchObject({ showNutrition: true });
+  });
+
   it("rejects unknown values, unknown fields and an empty patch", async () => {
     const { cookie } = await createTestUser(test.ctx);
-    for (const body of [{ units: "cubits" }, { theme: "blue" }, { locale: "fr" }, { timezone: "Mars/Base" }, { role: "admin" }, {}]) {
+    for (const body of [{ units: "cubits" }, { theme: "blue" }, { showNutrition: "no" }, { locale: "fr" }, { timezone: "Mars/Base" }, { role: "admin" }, {}]) {
       expect((await patch(cookie, body)).status).toBe(400);
     }
     expect(await me(cookie)).toMatchObject({ units: "original", theme: "system" });
@@ -88,8 +97,8 @@ describe("PATCH /api/v1/me/preferences", () => {
 
   it("is not reachable through Better Auth's own update route", async () => {
     const { cookie } = await createTestUser(test.ctx);
-    await request(createApp(test.ctx), "/api/auth/update-user", { method: "POST", body: { units: "bogus", theme: "bogus" }, cookie });
-    expect(await me(cookie)).toMatchObject({ units: "original", theme: "system" });
+    await request(createApp(test.ctx), "/api/auth/update-user", { method: "POST", body: { units: "bogus", theme: "bogus", showNutrition: false }, cookie });
+    expect(await me(cookie)).toMatchObject({ units: "original", theme: "system", showNutrition: true });
   });
 });
 

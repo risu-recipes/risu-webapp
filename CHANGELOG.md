@@ -19,7 +19,19 @@ A self-hosted recipe app that runs from one Docker image.
   link of a website (read from its schema.org data; also an API route and an MCP tool).
 - Step timers in cooking mode: the times a step names (English and German, ranges included) or a time set for the step
   in the editor, several at once, kept through a reload, with a sound when one is up.
-- Shopping list with merged ingredients, servings and undo, updated live on every open device.
+- Foods: ingredients link to a food from a built-in list of about 1000 foods (English and German names, aisles, weights
+  and nutrition, plus a USDA reference list), matched by their names on their own or chosen in the editor, where the
+  ingredient field suggests foods while typing and shows the food's picture; the recipe page takes ingredient pictures
+  from the linked food. Admins add, change, delete and restore foods, fill in nutrition from USDA and link names that
+  matched nothing yet (Admin › Foods). The `food` of an ingredient goes through the API, export, import and MCP.
+  Matching reads alternatives ("peanuts or walnuts"), slashes, commas, sizes and names without spaces, and the amount
+  and unit decide what words like "pepper" or "Koriander" mean. MCP tools list the ingredients that link to no food,
+  search foods and link them, and let admins add spellings and foods.
+- Nutrition on the recipe page: an estimate per serving (or per piece, or for the whole recipe) from the linked foods,
+  shown when most of the recipe is linked, with how many ingredients it is based on; a "Show nutrition" setting hides it
+  for yourself. Also in the API, share links and MCP `get_recipe`.
+- Shopping list with servings and undo, updated live on every open device; its merged view puts one food on one line
+  ("2 onions" and "Zwiebel" together) and sorts the lines by aisle.
 - A meal plan, shared in a household, that rules can fill on their own, with a private calendar feed (iCal) for
   calendar apps.
 - Collections of recipes that others can save when they are public, and share links that open a recipe without an

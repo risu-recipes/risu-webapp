@@ -225,6 +225,20 @@
       "when": 1797716191766,
       "tag": "0031_household_members_household_index",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "6",
+      "when": 1797905743639,
+      "tag": "0032_foods",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "6",
+      "when": 1797948372662,
+      "tag": "0033_user_show_nutrition",
+      "breakpoints": true
     }
   ]
 }

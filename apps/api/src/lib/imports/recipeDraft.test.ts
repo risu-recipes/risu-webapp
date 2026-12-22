@@ -33,6 +33,11 @@ describe("finishRecipe", () => {
     expect(finishRecipe({ title: "A", language: "Klingon!" })!.fields.language).toBeUndefined();
   });
 
+  it("keeps an ingredient's food when it has the shape of one; the server drops ids it does not know when it saves", () => {
+    const { fields } = finishRecipe({ title: "A", ingredientCategories: [{ name: "", ingredients: [{ name: "Onion", food: "onion" }, { name: "Pepper", food: "none" }, { name: "Salt", food: "Not An Id" }, { name: "Oil", food: 7 }] }] })!;
+    expect(fields.ingredientCategories[0].ingredients.map((ingredient) => ingredient.food)).toEqual(["onion", "none", undefined, undefined]);
+  });
+
   it("drops a timer the API would refuse", () => {
     const { fields } = finishRecipe({ title: "A", stepCategories: [{ name: "", steps: [{ text: "Wait", timer: { seconds: -1 } }, { text: "Bake", timer: { seconds: 600 } }] }] })!;
     expect(fields.stepCategories[0].steps.map((step) => step.timer)).toEqual([undefined, { seconds: 600 }]);

@@ -4,7 +4,7 @@ import { householdTopic, userTopic } from "@risu/shared/live";
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { eq } from "drizzle-orm";
 import { createApp } from "../app";
-import { householdMembers, households, shoppingListItems, shoppingListRecipes, shoppingLists } from "../db/schema";
+import { householdMembers, households, shoppingListItems, shoppingListRecipes, shoppingLists, user } from "../db/schema";
 import { deleteAccount } from "../lib/auth/accounts";
 import { activeListFor } from "../lib/shopping/activeList";
 import { createTestUser, jsonOf, request } from "../test/authHelpers";
@@ -167,6 +167,40 @@ describe("adding a recipe", () => {
     const after = await getList(bob);
     expect(after.recipes[0]).toMatchObject({ recipeTitle: "Bread", recipeId: null });
     expect(after.recipes[0].items).toHaveLength(3);
+  });
+
+  it("gives each item its food: the ingredient's choice while the recipe still has it under that name, else its name's", async () => {
+    const { alice } = await setup();
+    const ingredients = [
+      { id: "a", name: "Schalotten", amount: 2, unit: "", food: "red-onion" },
+      { id: "b", name: "Zwiebel", amount: 1, unit: "", food: "none" },
+      { id: "c", name: "Mehl", amount: 100, unit: "g" },
+    ];
+    const recipe = await createRecipe(alice, { language: "de", ingredientCategories: [{ name: "", ingredients }] });
+    const list = await addRecipe(alice, recipe.id);
+    expect(list.recipes[0].items.map((item) => [item.name, item.food?.id ?? null])).toEqual([["Schalotten", "red-onion"], ["Zwiebel", null], ["Mehl", "flour"]]);
+    expect(list.recipes[0].items[0].food).toEqual({ id: "red-onion", aisle: "produce", names: { en: { name: "Red onion", plural: "Red onions" }, de: { name: "Rote Zwiebel", plural: "Rote Zwiebeln" } } });
+    const renamed = ingredients.map((ingredient) => (ingredient.id === "a" ? { ...ingredient, name: "Lauch" } : ingredient));
+    const put = await request(app, `/api/v1/recipes/${recipe.id}`, { method: "PUT", body: recipeBody({ language: "de", ingredientCategories: [{ name: "", ingredients: renamed }] }), cookie: alice.cookie });
+    expect(put.status).toBe(200);
+    // The item keeps its name, which is matched in the recipe's language now
+    expect((await getList(alice)).recipes[0].items.map((item) => [item.name, item.food?.id ?? null])).toEqual([["Schalotten", "shallot"], ["Zwiebel", null], ["Mehl", "flour"]]);
+    const withManual = await ok<ShoppingList>(alice, "/items", "POST", { name: "Milk" });
+    expect(withManual.manual.map((item) => item.food?.aisle ?? null)).toEqual(["dairy"]);
+    // Never stored with the snapshot, so a removal hands back only what the list keeps
+    const removal = await ok<ShoppingRemoval>(alice, `/recipes/${list.recipes[0].id}`, "DELETE");
+    expect(removal.removed.recipes[0].items.every((item) => !("food" in item))).toBe(true);
+  });
+
+  it("matches the names of manual items in the user's language", async () => {
+    const { alice } = await setup();
+    const manual = async (name: string) => (await ok<ShoppingList>(alice, "/items", "POST", { name })).manual.at(-1)?.food?.id ?? null;
+    expect(await manual("Zwiebeln")).toBe("onion");
+    expect(await manual("Toilet paper")).toBeNull();
+    // "Chips" means several foods in English, which is looked in first without a language; in German it is crisps
+    expect(await manual("Chips")).toBeNull();
+    test.ctx.db.update(user).set({ locale: "de" }).where(eq(user.id, alice.id)).run();
+    expect(await manual("Chips")).toBe("potato-chips");
   });
 
   it("lets a household member add a household recipe of another member", async () => {

@@ -6,7 +6,7 @@ import { ChevronDown, ChevronRight, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ShoppingRow } from "../shoppingRow/shoppingRow";
-import { amountText } from "../utils/amountText";
+import { lineAmountText } from "../utils/amountText";
 
 interface CheckedSectionProps {
   rows: CheckedRow[];
@@ -38,7 +38,7 @@ export const CheckedSection: FC<CheckedSectionProps> = ({ rows, system, onToggle
             <ShoppingRow
               key={row.key}
               name={row.name}
-              amount={amountText(row, system)}
+              amount={lineAmountText(row, system)}
               isChecked
               onToggle={(checked) => onToggle(row.itemIds, checked)}
             />
