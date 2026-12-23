@@ -1,9 +1,12 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { McpCaller } from "./defineTool";
 import { notificationListQuerySchema, notificationPreferencesPatchSchema } from "@risu/shared/notification";
+import { dailyNeeds } from "@risu/shared/nutrition/dailyNeeds";
+import { nutritionProfileSchema } from "@risu/shared/nutrition/profile";
 import { preferencesSchema, profileSchema, shownName } from "@risu/shared/user";
 import { z } from "zod";
 import { toPublicUser } from "../auth/publicUser";
+import { getNutritionProfile, removeNutritionProfile, setNutritionProfile } from "../me/nutritionProfile";
 import { updatePreferences, updateProfile } from "../me/profile";
 import { deleteNotification, listNotifications, markAllRead, markRead, unreadCount } from "../notifications/notifications";
 import { getPreferences as getNotificationPreferences, updatePreferences as updateNotificationPreferences } from "../notifications/preferences";
@@ -22,6 +25,17 @@ const profileInput = profileSchema.safeExtend({
   displayName: profileSchema.shape.displayName.describe("The name others see; an empty text falls back to the account name"),
   bio: profileSchema.shape.bio.describe("A short text about you on your public profile; an empty text clears it"),
   username: profileSchema.shape.username.describe("Your unique username (3 to 30 lowercase letters, digits, _ or -); links to the old one stop working"),
+});
+
+// safeExtend keeps the shared rule that the body fields are needed without an own number
+const nutritionProfileInput = nutritionProfileSchema.safeExtend({
+  formula: nutritionProfileSchema.shape.formula.describe("Which Mifflin-St Jeor formula: female, male, or average (the middle of the two)"),
+  birthYear: nutritionProfileSchema.shape.birthYear.describe("Year of birth; adults only (18 to 110 this year)"),
+  heightCm: nutritionProfileSchema.shape.heightCm.describe("Height in whole centimetres (100 to 250)"),
+  weightKg: nutritionProfileSchema.shape.weightKg.describe("Weight in kg (30 to 300); with ownKcal it still sets the protein target"),
+  activity: nutritionProfileSchema.shape.activity.describe("sitting (× 1.2), light (× 1.375), active (× 1.55) or very (× 1.725)"),
+  goal: nutritionProfileSchema.shape.goal.describe("keep the weight, lose (10% less) or gain (10% more)"),
+  ownKcal: nutritionProfileSchema.shape.ownKcal.describe("Your own number of kcal a day (800 to 6000), for example from a doctor; replaces the calculation, the other fields may then be null"),
 });
 
 const listInput = z.object({
@@ -43,6 +57,7 @@ export function registerProfileTools(server: McpServer, caller: McpCaller): void
   registerAccountTools(server, caller);
   registerNotificationTools(server, caller);
   registerNotificationPreferenceTools(server, caller);
+  registerNutritionProfileTools(server, caller);
 }
 
 function registerAccountTools(server: McpServer, caller: McpCaller): void {
@@ -190,5 +205,59 @@ function registerNotificationPreferenceTools(server: McpServer, caller: McpCalle
       readOnly: false,
     },
     (patch) => toolResult("Updated notification preferences", { ...updateNotificationPreferences(ctx, user, patch) })
+  );
+}
+
+/** The day worked out from a profile, so a model does not repeat the formula */
+const withNeeds = (profile: ReturnType<typeof getNutritionProfile>) => ({ profile, dailyNeeds: profile && dailyNeeds(profile, new Date().getFullYear()) });
+
+function registerNutritionProfileTools(server: McpServer, caller: McpCaller): void {
+  const { ctx, user } = caller;
+
+  defineTool(
+    server,
+    caller,
+    "get_nutrition_profile",
+    {
+      title: "Get your daily needs",
+      description:
+        "Returns the daily needs you set for nutrition (formula, year of birth, height, weight, activity, goal, or your own kcal) and the day worked out from them; null when not set. Estimates for adults, not medical advice.",
+      scope: "profile:read",
+      input: z.object({}),
+      readOnly: true,
+    },
+    () => {
+      const profile = getNutritionProfile(ctx, user.id);
+      return toolResult(profile ? "Your daily needs" : "No daily needs set", withNeeds(profile));
+    }
+  );
+
+  defineTool(
+    server,
+    caller,
+    "set_nutrition_profile",
+    {
+      title: "Set your daily needs",
+      description: "Replaces your daily needs. Send formula, birthYear, heightCm, weightKg, activity and goal, or ownKcal (the others may then be null). Only you can see them.",
+      scope: "profile:write",
+      input: nutritionProfileInput,
+      readOnly: false,
+      destructive: true,
+    },
+    (input) => {
+      const profile = setNutritionProfile(ctx, user.id, input);
+      return toolResult(`Saved your daily needs: about ${withNeeds(profile).dailyNeeds?.kcal} kcal a day`, withNeeds(profile));
+    }
+  );
+
+  defineTool(
+    server,
+    caller,
+    "remove_nutrition_profile",
+    { title: "Remove your daily needs", description: "Deletes the daily needs you set; recipes then compare with the EU 2,000 kcal day.", scope: "profile:write", input: z.object({}), readOnly: false, destructive: true },
+    () => {
+      removeNutritionProfile(ctx, user.id);
+      return toolResult("Removed your daily needs", {});
+    }
   );
 }

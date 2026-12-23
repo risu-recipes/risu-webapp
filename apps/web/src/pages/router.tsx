@@ -43,6 +43,7 @@ const HouseholdJoin = lazyPage(() => import("./householdJoin/householdJoin"), "H
 const HouseholdPage = lazyPage(() => import("./settings/household/household"), "HouseholdPage");
 const ApiKeys = lazyPage(() => import("./settings/apiKeys/apiKeys"), "ApiKeys");
 const Mcp = lazyPage(() => import("./settings/mcp/mcp"), "Mcp");
+const NutritionSettings = lazyPage(() => import("./settings/nutrition/nutritionSettings"), "NutritionSettings");
 const NotificationSettings = lazyPage(() => import("./settings/notifications/notificationSettings"), "NotificationSettings");
 const Notifications = lazyPage(() => import("./notifications/notifications"), "Notifications");
 const SharedLinks = lazyPage(() => import("./settings/sharedLinks/sharedLinks"), "SharedLinks");
@@ -86,6 +87,7 @@ const routes = createRoutesFromElements(
       <Route path="/settings/account" element={<Account />} />
       <Route path="/settings/cooking-history" element={<CookingHistory />} />
       <Route path="/settings/notifications" element={<NotificationSettings />} />
+      <Route path="/settings/nutrition" element={<NutritionSettings />} />
       <Route path="/settings/shared-links" element={<SharedLinks />} />
       <Route path="/settings/api-keys" element={<ApiKeys />} />
       <Route path="/settings/webhooks" element={<Webhooks />} />

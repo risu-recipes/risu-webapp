@@ -3,6 +3,7 @@ import type { CollectionVisibility } from "./collection";
 import type { Label } from "./label";
 import type { EntrySourceType, MealPlanSlot, RuleInput } from "./mealPlan";
 import type { Notification, NotificationPreferences } from "./notification";
+import type { NutritionProfile } from "./nutrition/profile";
 import type { Recipe, RecipeOwner, SavedRecipe } from "./recipe";
 import type { ReportReason, ReportResolution, ReportStatus, ReportTargetType } from "./report";
 import type { MyShareLink } from "./share";
@@ -137,6 +138,8 @@ export interface UserExport {
   ratings: ExportedRating[];
   /** The kinds that apply to the user and the channels they chose (or the defaults) */
   notificationPreferences: NotificationPreferences["kinds"];
+  /** The daily needs the user set for nutrition; null when they never did */
+  nutritionProfile: NutritionProfile | null;
   /** The personal plan; null when the user never opened it. A household plan belongs to the household and is not included */
   mealPlan: ExportedMealPlan | null;
   /** The user's notifications, newest first */

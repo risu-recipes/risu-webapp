@@ -12,6 +12,7 @@ export * from "./labels";
 export * from "./logs";
 export * from "./mealPlan";
 export * from "./notifications";
+export * from "./nutrition";
 export * from "./oauth";
 export * from "./ratings";
 export * from "./recipes";

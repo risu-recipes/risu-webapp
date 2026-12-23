@@ -28,8 +28,16 @@ A self-hosted recipe app that runs from one Docker image.
   and unit decide what words like "pepper" or "Koriander" mean. MCP tools list the ingredients that link to no food,
   search foods and link them, and let admins add spellings and foods.
 - Nutrition on the recipe page: an estimate per serving (or per piece, or for the whole recipe) from the linked foods,
-  shown when most of the recipe is linked, with how many ingredients it is based on; a "Show nutrition" setting hides it
-  for yourself. Also in the API, share links and MCP `get_recipe`.
+  shown when most of the recipe is linked, with how many ingredients it is based on. Every built-in food has nutrition
+  (USDA, or typical label values where USDA has nothing close), pinches, splashes and heaped spoons are weighed, and a
+  little seasoning that cannot be counted does not hold the estimate back. The card starts compact (calories,
+  the share of a 2,000 kcal day and what stands out, such as "High protein" or "High salt") and opens to a row per
+  nutrient with its share of the day; an info sheet explains how the numbers work. Also in the API, share links and MCP
+  `get_recipe`.
+- Settings › Nutrition: the "Show nutrition" switch, and optional daily needs (year of birth, height, weight, activity
+  and goal with the Mifflin-St Jeor formula, or your own number). With them, recipes compare with your own day and
+  suggest how many servings suit you for the recipe's meal. Only you see them; they are in the API
+  (`/api/v1/me/nutrition-profile`), the data export and MCP.
 - Shopping list with servings and undo, updated live on every open device; its merged view puts one food on one line
   ("2 onions" and "Zwiebel" together) and sorts the lines by aisle.
 - A meal plan, shared in a household, that rules can fill on their own, with a private calendar feed (iCal) for

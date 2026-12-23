@@ -554,7 +554,10 @@ describe("the recipe", () => {
     });
     expect((await jsonOf(await list(alice))).items[0]).not.toHaveProperty("nutrition");
 
+    // A spoon of something unknown is left out of the count; a jar of it holds the estimate back
     await put(id, alice, body({ amountsTo: { amount: 4, unit: "servings" }, ingredientCategories: [{ ingredients: [...ingredients, { name: "Zorblax", amount: 2, unit: "tbsp" }] }] }));
+    expect((await jsonOf(await get(id, alice))).nutrition).toMatchObject({ counted: 2, total: 2 });
+    await put(id, alice, body({ amountsTo: { amount: 4, unit: "servings" }, ingredientCategories: [{ ingredients: [...ingredients, { name: "Zorblax", amount: 2, unit: "jars" }] }] }));
     expect((await jsonOf(await get(id, alice))).nutrition).toBeNull();
   });
 

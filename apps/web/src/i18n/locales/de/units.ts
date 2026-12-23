@@ -38,6 +38,8 @@ const units: Translation<typeof en> = {
   pinch_other: "Prisen",
   dash_one: "Spritzer",
   dash_other: "Spritzer",
+  splash_one: "Schuss",
+  splash_other: "Schuss",
   knifeTip_one: "Msp.",
   knifeTip_other: "Msp.",
   piece_one: "Stück",

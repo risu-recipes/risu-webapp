@@ -2,6 +2,7 @@ import { apiKeyInputSchema } from "@risu/shared/apiKey";
 import { importRunSchema } from "@risu/shared/import";
 import { consentInputSchema, grantUpdateSchema } from "@risu/shared/mcpAccess";
 import { notificationListQuerySchema, notificationPreferencesPatchSchema } from "@risu/shared/notification";
+import { activityLevels, nutritionFormulas, nutritionGoals, nutritionProfileSchema } from "@risu/shared/nutrition/profile";
 import { maxDisplayNameLength, maxPasswordLength, passwordSchema, preferencesSchema, profileSchema } from "@risu/shared/user";
 import { usernameSchema } from "@risu/shared/username";
 import { webhookInputSchema, webhookPatchSchema } from "@risu/shared/webhook";
@@ -26,6 +27,25 @@ const deleteBody = named("DeleteAccountInput", z.strictObject({ password: z.stri
 const setPasswordBody = named("SetPasswordInput", z.strictObject({ newPassword: passwordSchema }));
 const unread = named("UnreadCount", z.object({ unread: z.number().int() }));
 const webhookList = named("WebhookList", z.object({ webhooks: z.array(anyObject) }));
+const nutritionProfileBody = named("NutritionProfileInput", nutritionProfileSchema);
+const nutritionProfileAnswer = named(
+  "NutritionProfileAnswer",
+  z.object({
+    profile: z
+      .object({
+        formula: z.enum(nutritionFormulas).nullable(),
+        birthYear: z.number().int().nullable(),
+        heightCm: z.number().int().nullable(),
+        weightKg: z.number().nullable(),
+        activity: z.enum(activityLevels).nullable(),
+        goal: z.enum(nutritionGoals).nullable(),
+        ownKcal: z.number().int().nullable(),
+        updatedAt: z.iso.datetime(),
+      })
+      .nullable()
+      .describe("Null when the person never set their daily needs"),
+  })
+);
 
 export const accountRoutes = [
   system.get("/api/v1/health", "Health check", "none", { description: "Answers 503 with `status: error` when the database is unreachable.", response: healthSchema }),
@@ -73,6 +93,16 @@ export const accountRoutes = [
     body: profileSchema,
     response: meSchema,
   }),
+  account.get("/api/v1/me/nutrition-profile", "Your daily needs", "session", {
+    description: "Only you can read them; they are never part of public or admin data. `profile` is null when you never set them.",
+    response: nutritionProfileAnswer,
+  }),
+  account.put("/api/v1/me/nutrition-profile", "Set your daily needs", "session", {
+    description: "Replaces them. Without `ownKcal`, `formula`, `birthYear` (an adult: 18 to 110 this year), `heightCm`, `weightKg`, `activity` and `goal` are all needed.",
+    body: nutritionProfileBody,
+    response: nutritionProfileAnswer,
+  }),
+  account.delete("/api/v1/me/nutrition-profile", "Remove your daily needs", "session"),
   account.get("/api/v1/me/share-links", "All your share links", "session", { response: z.object({ items: z.array(anyObject) }) }),
   account.put("/api/v1/me/avatar", "Upload your avatar", "session", { rateLimited: true, body: "image", response: z.object({ image: z.string() }) }),
   account.delete("/api/v1/me/avatar", "Remove your avatar", "session"),

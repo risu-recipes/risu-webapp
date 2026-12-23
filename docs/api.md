@@ -44,7 +44,7 @@ curl -H "Authorization: Bearer risu_..." https://recipes.example.com/api/v1/reci
 | `shopping_list:read`, `shopping_list:write` | The shopping list |
 | `meal_plan:read`, `meal_plan:write` | The meal plan (not the calendar feed link, which is a secret) |
 | `household:read`, `household:write` | Your household, its members and invites (joining by an invite link stays in the browser) |
-| `profile:read`, `profile:write` | Your profile (with your username), avatar and preferences (time zone included: the web app sets it from the browser at first sign-in), and checking whether a username is free |
+| `profile:read`, `profile:write` | Your profile (with your username), avatar, preferences (time zone included: the web app sets it from the browser at first sign-in) and daily needs for nutrition, and checking whether a username is free |
 | `notifications:read`, `notifications:write` | Your notifications and their settings |
 | `admin:read`, `admin:write` | The admin area. Only admins can create keys with these scopes, such keys must have an expiry, and the admin role is checked on every request |
 
@@ -163,7 +163,7 @@ image uploads stop at `storage.max_upload_mb`, and every other body at one megab
 `stepPictureFiles` by step id), and `avatarFile` the avatar. Next to the profile, preferences, recipes, labels, categories,
 cooked history, saved recipes and collections, ratings, collections, meal plan and shopping list it now has your
 `notifications`, the `reports` you sent (without the moderators' notes), your `webhooks` (address, events and state,
-never the signing secret) and your `shareLinks`. Version 1 was a JSON file whose pictures were links to the server.
+never the signing secret), your `shareLinks` and your `nutritionProfile` (the daily needs below, or `null`). Version 1 was a JSON file whose pictures were links to the server.
 
 The import from a file reads such an export, or recipes of other apps, into your account. It runs in three steps, all
 session only:
@@ -261,17 +261,40 @@ picture is looked up by, `aisle` the food's aisle (clients show its icon when th
 `food`). When the food list changes, every recipe is matched again (a few seconds after the last change of an admin, and
 once at startup after an update brings a new built-in list).
 
-It also has `nutrition`, an estimate from the per-100 g values (USDA FoodData Central) of the linked foods, or `null`:
+It also has `nutrition`, an estimate from the per-100 g values of the linked foods (USDA FoodData Central, typical label
+values for the few foods it has no match for), or `null`:
 `{ "per", "values": { "kcal", "protein", "fat", "saturatedFat", "carbs", "sugar", "fibre", "salt" }, "counted", "total" }`.
 Only ingredients with an amount take part ("salt to taste" counts neither way); `total` is their number, and one is
-`counted` when its food has nutrition and its weight in grams is known (a weight, a volume through the food's density, or
-pieces through its piece weight). The estimate is given only when at least 80% of those ingredients are counted and they
-make up at least 80% of the weight that can be told (an ingredient without a food weighs in only when it is measured by
-weight, "200 g"), and it comes to at least 10 kcal; otherwise `nutrition` is `null`. `per` says what the values are for: `serving` when
+`counted` when its food has nutrition and its weight in grams is known (a weight, a volume through the food's density,
+pieces through its piece weight, also when the unit is the food's name, "1 Onion"; a pinch or knife tip is 0.4 g, a dash
+0.6 ml and a splash 10 ml, and "heaped" or "generous" make a unit bigger). A small measure that cannot be counted (a
+pinch, dash, splash, spoon, sprig or leaf, or "to taste", "some" and the like) is left out of `total` too, so a little
+seasoning does not hold the estimate back. The estimate is given only when at least 80% of those ingredients are counted
+and they make up at least 80% of the weight that can be told (an ingredient without a food weighs in only when it is
+measured by weight, "200 g"), and it comes to at least 10 kcal; otherwise `nutrition` is `null`. `per` says what the values are for: `serving` when
 the recipe makes a number of servings (`amountsTo` with a unit such as "servings", "Portionen" or "people", or none),
 `unit` for one of what it makes otherwise ("1 of 12 cookies"), and `recipe` for the whole recipe when `amountsTo.amount`
 is 0. kcal are rounded to tens, grams to one decimal under 10 g and to whole grams above; a value a food does not have
 counts as 0. The estimate is left out of the data export, and lists (summaries) do not have it.
+
+### Your daily needs
+
+`GET /api/v1/me/nutrition-profile` answers `{ "profile": ... }`, `null` when you never set it; `PUT` replaces it with
+`{ "formula", "birthYear", "heightCm", "weightKg", "activity", "goal", "ownKcal" }` and answers the same, `DELETE` removes
+it (`204`). The web app compares a serving with this day and suggests how many servings suit you. Only you can read it
+(`profile:read` and `profile:write` for keys); it is never in `GET /me`, public profiles, discover or the admin area, and
+it goes when the account is deleted.
+
+- `formula`: `female`, `male` or `average`; `birthYear`: adults only, 18 to 110 years old in the current year;
+  `heightCm`: 100 to 250 (whole cm); `weightKg`: 30 to 300; `activity`: `sitting`, `light`, `active` or `very`;
+  `goal`: `keep`, `lose` or `gain`.
+- `ownKcal` (800 to 6000) replaces the calculation; the other fields may then be `null` (a weight still sets the protein).
+  Without it, all of them are needed (`400 validation_failed` names each missing field in `issues`, message `required` or `range`).
+- The day (`dailyNeeds` in `packages/shared/src/nutrition/dailyNeeds.ts`): resting energy by Mifflin-St Jeor
+  (10 × kg + 6.25 × cm − 5 × age + 5 for `male`, − 161 for `female`, − 78 for `average`), times the activity (1.2,
+  1.375, 1.55, 1.725) and the goal (1, 0.9, 1.1), rounded to tens. Targets: protein 0.8 g per kg (without a weight
+  50 g scaled by the day), carbs 260 g, sugar 90 g, fat 70 g and saturated fat 20 g scaled by kcal / 2000, fibre
+  30 g, salt 6 g. Without a profile the EU reference day of 2,000 kcal is used.
 
 The shopping list (`GET /shopping-list` and the answers of its changes) gives each item its `food`, worked out by the
 server from the food list as it is then: `{ "id", "aisle", "names": { "en": { "name", "plural" }, "de": {...} } }`, or

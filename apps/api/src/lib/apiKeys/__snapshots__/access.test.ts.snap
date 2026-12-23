@@ -15,6 +15,7 @@ DELETE /api/v1/collections/:id/save -> recipes:write
 DELETE /api/v1/household/invites/:id -> household:write
 DELETE /api/v1/household/members/:userId -> household:write
 DELETE /api/v1/me/avatar -> profile:write
+DELETE /api/v1/me/nutrition-profile -> profile:write
 DELETE /api/v1/meal-plan/calendar-feed -> closed
 DELETE /api/v1/meal-plan/entries/:id -> meal_plan:write
 DELETE /api/v1/meal-plan/rules/:id -> meal_plan:write
@@ -75,6 +76,7 @@ GET /api/v1/me -> profile:read
 GET /api/v1/me/export -> closed
 GET /api/v1/me/imports -> closed
 GET /api/v1/me/imports/:id -> closed
+GET /api/v1/me/nutrition-profile -> profile:read
 GET /api/v1/me/share-links -> share_links:read
 GET /api/v1/meal-plan -> meal_plan:read
 GET /api/v1/meal-plan/calendar-feed -> closed
@@ -184,6 +186,7 @@ PUT /api/v1/collections/:id/order -> recipes:write
 PUT /api/v1/collections/:id/recipes/:recipeId -> recipes:write
 PUT /api/v1/collections/:id/save -> recipes:write
 PUT /api/v1/me/avatar -> profile:write
+PUT /api/v1/me/nutrition-profile -> profile:write
 PUT /api/v1/meal-plan/rules/:id -> meal_plan:write
 PUT /api/v1/meal-plan/slots -> meal_plan:write
 PUT /api/v1/recipes/:id -> recipes:write

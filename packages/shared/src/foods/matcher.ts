@@ -8,7 +8,7 @@ import { coreWords, isIn, keyOf, nameWords, wordSetsOf } from "./normalize";
 import { foodLanguageOf } from "./search";
 
 /** Goes up whenever the matching rules change, so saved recipes are matched again after an update */
-export const matcherVersion = 2;
+export const matcherVersion = 3;
 
 /** What the matcher needs of a food: its id and its names in each language */
 export interface MatchableFood {
@@ -74,7 +74,7 @@ function buildIndex(language: FoodLanguage, foods: MatchableFood[], ambiguous: s
   return { language, sets: wordSetsOf(language), entries, compact, hints: hintIndex };
 }
 
-const spiceUnits = new Set(["pinch", "dash", "knifeTip", "tsp", "tbsp"]);
+const spiceUnits = new Set(["pinch", "dash", "splash", "knifeTip", "tsp", "tbsp"]);
 const freshUnits = new Set(["bunch", "sprig", "handful"]);
 const startsWithNumber = /^[\d½⅓⅔¼¾⅕⅛]/;
 

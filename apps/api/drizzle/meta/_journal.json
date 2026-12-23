@@ -239,6 +239,13 @@
       "when": 1797948372662,
       "tag": "0033_user_show_nutrition",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "6",
+      "when": 1797982227103,
+      "tag": "0034_nutrition_profiles",
+      "breakpoints": true
     }
   ]
 }

@@ -53,6 +53,9 @@
     /* Status "needs work" and "to try" (at least 4.5:1 on the background). */
     --needs-work: #be123c;
     --to-try: #15803d;
+    /* Nutrition highlights: worth having (protein, fibre) and worth watching (salt, fat, sugar); at least 4.5:1 on the surfaces. */
+    --nutrition-good: #157238;
+    --nutrition-warn: #b23c0a;
 
     --segment: #ffffff;
     --segment-foreground: var(--foreground);
@@ -93,6 +96,8 @@
     --verified: #60a5fa;
     --needs-work: #fb7185;
     --to-try: #4ade80;
+    --nutrition-good: #8fd4a4;
+    --nutrition-warn: #f2a272;
 
     --segment: #48423b;
     --segment-foreground: var(--foreground);
@@ -249,7 +254,7 @@
   }
 
   .button--outline {
-    @apply border-strong-border;
+    @apply border-muted;
   }
 
   /* Segmented controls highlight the selection neutrally… */
@@ -594,16 +599,152 @@
     @apply font-display text-xl font-bold tracking-tight;
   }
 
-  /* The five values on one row, spread over the card's width. On a very narrow card they make a tidy grid of three
-     columns instead of a row that wraps with gaps. */
-  .nutrition-values {
-    @apply flex justify-between gap-x-3;
+  /* The nutrition card's header row: the whole row opens and closes the details. */
+  .nutrition-toggle {
+    @apply flex w-full min-w-0 items-center gap-2 rounded-control text-start;
   }
 
-  @container (max-width: 15rem) {
-    .nutrition-values {
-      @apply grid grid-cols-3 gap-y-2;
+  .nutrition-toggle__label {
+    @apply text-muted flex shrink-0 items-center gap-0.5 font-sans text-sm font-semibold tracking-normal normal-case;
+  }
+
+  /* Bars of the card: a quiet track one step above the card, kcal in the accent, nutrients coloured by their highlight. */
+  .nutrition-meter .meter__track {
+    @apply bg-surface-tertiary;
+  }
+
+  .nutrition-meter--neutral {
+    --meter-fill: color-mix(in oklab, var(--muted) 65%, var(--surface));
+  }
+
+  .nutrition-meter--good {
+    --meter-fill: var(--nutrition-good);
+  }
+
+  .nutrition-meter--warn {
+    --meter-fill: var(--nutrition-warn);
+  }
+
+  /* The share of the day's energy: a thin bar with a mark where a meal of this recipe ends for the person. */
+  .nutrition-day .meter__track {
+    @apply h-1.5 overflow-visible;
+  }
+
+  .nutrition-day__mark {
+    @apply bg-foreground absolute -top-[3px] h-3 w-0.5 -translate-x-1/2 rounded-full;
+  }
+
+  .nutrition-day__mark-label {
+    @apply text-muted absolute -translate-x-1/2 text-[11px] leading-4 whitespace-nowrap;
+  }
+
+  /* The highlights as coloured words ("High protein · High salt") and as chips on the opened card. */
+  .nutrition-highlight--good {
+    color: var(--nutrition-good);
+  }
+
+  .nutrition-highlight--warn {
+    color: var(--nutrition-warn);
+  }
+
+  .nutrition-highlight__dot {
+    @apply text-strong-border;
+  }
+
+  /* The opened values line up with the header: HeroUI pads a disclosure's body */
+  .nutrition-card .disclosure__body {
+    @apply p-0;
+  }
+
+  .nutrition-card .chip--success.chip--soft {
+    --chip-bg: color-mix(in oklab, var(--nutrition-good) 15%, transparent);
+    --chip-fg: var(--nutrition-good);
+  }
+
+  .nutrition-card .chip--warning.chip--soft {
+    --chip-bg: color-mix(in oklab, var(--nutrition-warn) 15%, transparent);
+    --chip-fg: var(--nutrition-warn);
+  }
+
+  /* A soft box inside a card: the serving suggestion and the live result of the daily needs. */
+  .nutrition-box {
+    @apply bg-surface-secondary rounded-card flex items-center gap-3 px-3 py-2.5;
+  }
+
+  /* One nutrient of the opened card: name, bar, grams and share of the day. Without comparisons only name and grams. */
+  .nutrient-row {
+    @apply border-separator grid min-h-[30px] grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)_3.25rem_2.5rem] items-center gap-2.5 border-t text-sm;
+  }
+
+  .nutrient-row--plain {
+    @apply grid-cols-[minmax(0,1fr)_auto];
+  }
+
+  .nutrient-row--part .nutrient-row__name {
+    @apply text-muted ps-3;
+  }
+
+  .nutrient-row__bar {
+    @apply min-w-0;
+  }
+
+  .nutrient-row__short {
+    @apply hidden;
+  }
+
+  /* On a very narrow card (German names are long) the short names show and the bars step aside. */
+  @container (max-width: 18rem) {
+    .nutrient-row {
+      @apply grid-cols-[minmax(0,1fr)_3.25rem_2.5rem];
     }
+
+    .nutrient-row__bar {
+      @apply hidden;
+    }
+
+    .nutrient-row__full {
+      @apply sr-only;
+    }
+
+    .nutrient-row__short {
+      @apply inline;
+    }
+  }
+
+  /* A highlighted box with the disclaimer in the explanation sheet. */
+  .nutrition-disclaimer {
+    @apply rounded-card flex gap-3 px-3.5 py-3;
+    background: color-mix(in oklab, var(--accent) 12%, var(--overlay));
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 35%, transparent);
+  }
+
+  /* The activity levels in Settings > Nutrition: one bordered list, a row per level with its factor at the end. */
+  .activity-list {
+    @apply border-separator rounded-control flex flex-col overflow-hidden border;
+  }
+
+  .activity-list .radio {
+    @apply border-separator w-full border-t px-3 py-2.5 first:border-t-0;
+  }
+
+  /* The field border is too faint on a card: an unselected level gets a ring in the muted colour (3:1, see contrast.test.ts) */
+  .activity-list .radio:not(:has([data-slot="radio-content"][aria-checked="true"])) .radio__control {
+    @apply border-muted;
+  }
+
+  .activity-list .radio__content {
+    @apply w-full;
+  }
+
+  .activity-list .radio [data-slot="description"] {
+    @apply ps-7;
+  }
+
+  /* Radios are round, the control and its fill: with the app's small radius HeroUI's would look like a checkbox, and a square
+     fill would hide parts of the round ring. */
+  .radio__control,
+  .radio__indicator:empty::before {
+    @apply rounded-full;
   }
 
   /* Icons in list items: small and muted, as in the HeroUI examples. */

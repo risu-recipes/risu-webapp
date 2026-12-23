@@ -1,5 +1,24 @@
 import { describe, expect, it } from "vitest";
-import { decimalSeparator, withDecimalSeparator } from "./numberUtils";
+import { i18n } from "../i18n/i18n";
+import { decimalSeparator, formatFactor, formatPercent, formatWhole, withDecimalSeparator } from "./numberUtils";
+
+describe("formatWhole, formatFactor and formatPercent", () => {
+  it("group digits, keep a factor's digits and write percentages as the language does", async () => {
+    expect(formatWhole(2390)).toBe("2,390");
+    expect(formatWhole(780.4)).toBe("780");
+    expect(formatFactor(1.375)).toBe("1.375");
+    expect(formatFactor(1.2)).toBe("1.2");
+    expect(formatPercent(22)).toBe("22%");
+    await i18n.changeLanguage("de");
+    try {
+      expect(formatWhole(2390)).toBe("2.390");
+      expect(formatFactor(1.375)).toBe("1,375");
+      expect(formatPercent(22)).toBe("22\u00A0%");
+    } finally {
+      await i18n.changeLanguage("en");
+    }
+  });
+});
 
 describe("decimalSeparator", () => {
   it("is a comma in German and a point in English", () => {

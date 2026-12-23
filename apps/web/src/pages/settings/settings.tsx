@@ -1,12 +1,14 @@
 import type { FC } from "react";
 import { Card, ListBox } from "@heroui/react";
-import { ArrowDownUp, BellRing, CalendarCheck, House, KeyRound, Link2, LogOut, Plug, Server, ShieldCheck, UserRound } from "lucide-react";
+import { Apple, ArrowDownUp, BellRing, CalendarCheck, House, KeyRound, Link2, LogOut, Plug, Server, ShieldCheck, UserRound } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Content } from "../../components/layouts/content";
 import { SettingsRow } from "../../components/settingsRow/settingsRow";
 import { useAuth } from "../../contexts/authContext";
 import { useInstance } from "../../hooks/useInstance";
+import { useNutritionProfile } from "../../hooks/useNutritionProfile";
 import { integrationsOff } from "../../utils/integrations/features";
+import { formatWhole } from "../../utils/numberUtils";
 import { AppSettings } from "./appSettings/appSettings";
 import { NotificationsRow } from "./notificationsRow/notificationsRow";
 import { ProfileCard } from "./profileCard/profileCard";
@@ -17,6 +19,7 @@ export const Settings: FC = () => {
   const { isAdmin, userLoggedIn, signOut } = useAuth();
   const { instance } = useInstance();
   const off = integrationsOff(instance);
+  const { needs } = useNutritionProfile();
 
   if (!userLoggedIn) return <VisitorSettings />;
 
@@ -34,6 +37,7 @@ export const Settings: FC = () => {
           <ListBox aria-label={t("sections.personal")}>
             <SettingsRow id="household" icon={<House />} title={t("index.household")} href="/settings/household" />
             <SettingsRow id="account" icon={<UserRound />} title={t("index.account")} href="/settings/account" />
+            <SettingsRow id="nutrition" icon={<Apple />} title={t("index.nutrition")} description={needs ? t("nutrition.rowDescription", { kcal: formatWhole(needs.kcal) }) : undefined} href="/settings/nutrition" />
             <SettingsRow id="email-notifications" icon={<BellRing />} title={t("index.emailNotifications")} href="/settings/notifications" />
             <SettingsRow id="cooking-history" icon={<CalendarCheck />} title={t("index.cookingHistory")} href="/settings/cooking-history" />
             <SettingsRow id="data" icon={<ArrowDownUp />} title={t("index.data")} href="/settings/data" />

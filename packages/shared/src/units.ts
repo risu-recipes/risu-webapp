@@ -12,7 +12,7 @@ export type MeasureUnitId =
   "floz" | "cup" | "pint" | "quart" | "gallon";
 
 export type CountUnitId =
-  | "pinch" | "dash" | "knifeTip" |
+  | "pinch" | "dash" | "splash" | "knifeTip" |
   "piece" | "clove" | "bunch" | "sprig" | "slice" | "handful" |
   "can" | "pack" | "cube" | "container";
 
@@ -55,6 +55,7 @@ export const MEASURE_UNITS: Record<MeasureUnitId, MeasureUnit> = {
 export const COUNT_UNIT_IDS: CountUnitId[] = [
   "pinch",
   "dash",
+  "splash",
   "knifeTip",
   "piece",
   "clove",
@@ -99,7 +100,8 @@ export const UNIT_ALIASES: Record<UnitId, string[]> = {
   quart: ["quart", "quarts", "qt"],
   gallon: ["gallon", "gallons", "gal", "gallone", "gallonen"],
   pinch: ["pinch", "pinches", "prise", "prisen"],
-  dash: ["dash", "dashes", "splash", "spritzer", "schuss"],
+  dash: ["dash", "dashes", "spritzer"],
+  splash: ["splash", "splashes", "schuss", "schuß"],
   knifeTip: ["msp", "messerspitze", "messerspitzen", "knife tip", "knife tips"],
   piece: ["piece", "pieces", "pc", "pcs", "stück", "stk", "st"],
   clove: ["clove", "cloves", "zehe", "zehen"],
@@ -140,6 +142,82 @@ export function parseUnit(text: string): UnitId | undefined {
   // hasOwn: a unit such as "constructor" must not find Object.prototype members
   const caseSensitive = Object.hasOwn(CASE_SENSITIVE_ALIASES, trimmed) ? CASE_SENSITIVE_ALIASES[trimmed] : undefined;
   return caseSensitive ?? ALIAS_TO_UNIT.get(normalize(text));
+}
+
+/**
+ * Words before a unit that make it bigger or smaller ("1 heaped tbsp", "1 gehäufter EL", "a generous splash"), as a
+ * factor. Only weighing reads them: the unit stays as written on screen. Matched after lowercasing.
+ */
+export const UNIT_SIZE_WORDS: Record<string, number> = {
+  heaped: 1.5,
+  heaping: 1.5,
+  rounded: 1.5,
+  geh: 1.5,
+  gehäuft: 1.5,
+  gehäufte: 1.5,
+  gehäufter: 1.5,
+  gehäuftes: 1.5,
+  generous: 2,
+  good: 1.5,
+  big: 1.5,
+  large: 1.5,
+  großzügig: 2,
+  großzügige: 2,
+  großzügiger: 2,
+  kräftige: 1.5,
+  kräftiger: 1.5,
+  guter: 1.5,
+  gute: 1.5,
+  große: 1.5,
+  großer: 1.5,
+  großes: 1.5,
+  level: 1,
+  medium: 1,
+  gestr: 1,
+  gestrichen: 1,
+  gestrichene: 1,
+  gestrichener: 1,
+  gestrichenes: 1,
+  mittelgroße: 1,
+  mittelgroßer: 1,
+  mittelgroßes: 1,
+  scant: 0.75,
+  small: 0.75,
+  knapp: 0.75,
+  knappe: 0.75,
+  knapper: 0.75,
+  kleine: 0.75,
+  kleiner: 0.75,
+  kleines: 0.75,
+};
+
+/**
+ * Words that mean one of the thing itself ("1 vanilla bean", "2 stalks of celery", "1 Schote"), weighed like a piece.
+ * Not spellings of "piece" in `UNIT_ALIASES`, so the recipe keeps showing them as written.
+ */
+export const PIECE_WORDS = new Set(["bean", "beans", "pod", "pods", "stalk", "stalks", "stick", "sticks", "knob", "knobs", "head", "heads", "ear", "ears", "fillet", "fillets", "wheel", "ball", "balls", "bulb", "bulbs", "root", "roots", "sheet", "sheets", "schote", "schoten", "stange", "stangen", "stiel", "stiele", "knolle", "knollen", "kopf", "köpfe", "kugel", "kugeln", "filet", "filets", "platte", "platten", "rolle", "rollen"]);
+
+export interface SizedUnit {
+  unit: UnitId;
+  /** From the size words before it, 1 without */
+  factor: number;
+}
+
+/**
+ * The unit a recipe means for weighing, with the size words before it: "heaped tbsp" -> tbsp × 1.5, "1 kleine" ->
+ * piece × 0.75, "Bean" -> piece. Undefined for an empty or unknown unit.
+ */
+export function parseSizedUnit(text: string): SizedUnit | undefined {
+  const plain = parseUnit(text);
+  if (plain) return { unit: plain, factor: 1 };
+  const words = normalize(text).split(" ").filter(Boolean);
+  let factor = 1;
+  let start = 0;
+  while (start < words.length && Object.hasOwn(UNIT_SIZE_WORDS, words[start])) factor *= UNIT_SIZE_WORDS[words[start++]];
+  const rest = words.slice(start).join(" ");
+  if (!rest) return start > 0 ? { unit: "piece", factor } : undefined;
+  const unit = parseUnit(rest) ?? (PIECE_WORDS.has(rest) ? "piece" : undefined);
+  return unit && { unit, factor };
 }
 
 /** How amounts are shown: as the recipe has them, or converted to one system. */

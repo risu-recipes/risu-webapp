@@ -73,6 +73,7 @@ const rules: Rule[] = [
   { prefix: "/api/v1/me/share-links", requirement: "share_links", readOnly: true },
   { prefix: "/api/v1/me/preferences", requirement: "profile" },
   { prefix: "/api/v1/me/profile", requirement: "profile" },
+  { prefix: "/api/v1/me/nutrition-profile", requirement: "profile" },
   { prefix: "/api/v1/me/avatar", requirement: "profile" },
   // Reporting a recipe or collection is part of using recipes
   { prefix: "/api/v1/reports", requirement: "recipes" },

@@ -3,6 +3,7 @@ import type { AppEnv } from "../lib/auth/types";
 import { Hono } from "hono";
 import { getImportInfo, getImportJob, postImport, postImportRun } from "../controllers/importsController";
 import { deleteAvatar, getExport, getMe, patchPreferences, patchProfile, postDeleteMe, postPassword, putAvatar } from "../controllers/meController";
+import { deleteMyNutritionProfile, getMyNutritionProfile, putMyNutritionProfile } from "../controllers/nutritionProfileController";
 import { getMyShareLinks } from "../controllers/shareLinksController";
 import { requireUser } from "../lib/auth/permissions";
 import { configuredRateLimits, rateLimits } from "../lib/auth/rateLimits";
@@ -19,6 +20,9 @@ export function meRoutes(ctx: AppContext) {
     .post("/imports/:id/run", postImportRun(ctx))
     .patch("/preferences", patchPreferences(ctx))
     .patch("/profile", patchProfile(ctx))
+    .get("/nutrition-profile", getMyNutritionProfile(ctx))
+    .put("/nutrition-profile", putMyNutritionProfile(ctx))
+    .delete("/nutrition-profile", deleteMyNutritionProfile(ctx))
     .get("/share-links", getMyShareLinks(ctx))
     .put("/avatar", limitPerUser(ctx, "upload", configuredRateLimits(ctx.config).upload), putAvatar(ctx))
     .delete("/avatar", deleteAvatar(ctx))

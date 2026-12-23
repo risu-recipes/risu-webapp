@@ -59,8 +59,24 @@ describe("the nutrition of a recipe", () => {
 
   it("is shown from 80% of the ingredients on, and not below", () => {
     const four = [...dough(), line("Milk", 100, "ml"), line("Flour", 100, "g")];
-    expect(nutritionOf(catalog, recipe([...four, line("Mystery herb", 1, "tsp")]))).toMatchObject({ counted: 4, total: 5 });
-    expect(nutritionOf(catalog, recipe([...dough(), line("Milk", 100, "ml"), line("Mystery herb", 1, "tsp")]))).toBeNull();
+    expect(nutritionOf(catalog, recipe([...four, line("Mystery root", 1)]))).toMatchObject({ counted: 4, total: 5 });
+    expect(nutritionOf(catalog, recipe([...dough(), line("Milk", 100, "ml"), line("Mystery root", 1)]))).toBeNull();
+  });
+
+  it("leaves out a little seasoning that cannot be counted", () => {
+    // Two of four would be 50%: the unlinked pinch and the teaspoon without a known weight stay out of the count
+    const seasoned = [...dough(), line("Mystery spice mix", 1, "pinch"), line("Butter", 1, "tsp"), line("Mystery herb", 1, "to taste")];
+    expect(nutritionOf(catalog, recipe(seasoned))).toMatchObject({ counted: 2, total: 2, values: { kcal: 490 } });
+    // A teaspoon that can be counted still counts
+    expect(nutritionOf(catalog, recipe([...dough(), line("Milk", 1, "tsp")]))).toMatchObject({ counted: 3, total: 3 });
+    // Larger amounts that cannot be counted still hold it back
+    expect(nutritionOf(catalog, recipe([...dough(), line("Mystery root", 1), line("Butter", 1, "cup")]))).toBeNull();
+  });
+
+  it("weighs a pinch, a splash and a heaped spoon, and pieces named like the food", () => {
+    // A splash of milk is 10 ml, a heaped tablespoon of flour 1.5 level ones: 60 kcal × 0.1 and 360 × 0.11 on top of 1940
+    expect(nutritionOf(catalog, recipe([...dough(), line("Milk", 1, "splash"), line("Flour", 1, "heaped tbsp")], { amount: 0, unit: "" }))?.values.kcal).toBe(1990);
+    expect(nutritionOf(catalog, recipe([line("Flour", 500, "g"), line("Eggs", 2, "Eggs")]))).toMatchObject({ counted: 2, total: 2 });
   });
 
   it("is not shown when the unknown ingredients make up too much of the weight", () => {

@@ -36,6 +36,8 @@ const units = {
   pinch_other: "pinches",
   dash_one: "dash",
   dash_other: "dashes",
+  splash_one: "splash",
+  splash_other: "splashes",
   knifeTip_one: "knife tip",
   knifeTip_other: "knife tips",
   piece_one: "piece",

@@ -1,5 +1,5 @@
 import type { FC } from "react";
-import { Card, Description, Label, Switch } from "@heroui/react";
+import { Card } from "@heroui/react";
 import { unitSystems } from "@risu/shared/units";
 import { useTranslation } from "react-i18next";
 import { LanguageSelect } from "../../../components/languageSelect/languageSelect";
@@ -7,7 +7,7 @@ import { SegmentedControl } from "../../../components/segmentedControl/segmented
 import { usePreferences } from "../../../hooks/usePreferences";
 import { ThemeToggle } from "../themeToggle/themeToggle";
 
-/** Language, theme, units and nutrition of the signed-in user; each change is saved with the account. */
+/** Language, theme and units of the signed-in user; each change is saved with the account. */
 export const AppSettings: FC = () => {
   const { t } = useTranslation(["settings", "common"]);
   const { user, save } = usePreferences();
@@ -31,15 +31,6 @@ export const AppSettings: FC = () => {
           onChange={(units) => void save({ units })}
         />
       </div>
-      <Switch className="switch--row" isSelected={user?.showNutrition ?? true} onChange={(showNutrition) => void save({ showNutrition })}>
-        <Switch.Content>
-          <Switch.Control>
-            <Switch.Thumb />
-          </Switch.Control>
-          <Label className="row-title">{t("index.showNutrition")}</Label>
-        </Switch.Content>
-        <Description>{t("index.showNutritionHint")}</Description>
-      </Switch>
     </Card>
   );
 };

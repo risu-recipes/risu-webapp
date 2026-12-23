@@ -71,7 +71,7 @@ export const recipeNutritionSchema = named(
         .object(Object.fromEntries(nutrientKeys.map((key) => [key, z.number()])) as Record<(typeof nutrientKeys)[number], z.ZodNumber>)
         .describe("kcal rounded to tens; grams to one decimal under 10 g, else whole grams. A value a food does not have counts as 0"),
       counted: z.number().int().describe("Ingredients with an amount whose food has nutrition and whose weight is known"),
-      total: z.number().int().describe("Ingredients with an amount; ingredients without one (\"salt to taste\") count neither way"),
+      total: z.number().int().describe("Ingredients with an amount; ingredients without one (\"salt to taste\"), and small measures that cannot be counted (\"1 pinch\" of something unknown), count neither way"),
     })
     .nullable()
     .describe("An estimate from the per-100 g values of the linked foods; null when less than 80% of the ingredients (or of their known weight) are counted")

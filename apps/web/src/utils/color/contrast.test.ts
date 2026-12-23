@@ -49,6 +49,22 @@ describe("contrast", () => {
     const foreground = themeVar(theme, "--foreground");
     const surfaces = ["--background", "--surface", "--surface-tertiary"].map((name) => themeVar(theme, name));
 
+    it.each(["--nutrition-good", "--nutrition-warn"])("%s (nutrition highlights) reads on the surfaces and on its own soft chip", (name) => {
+      const color = themeVar(theme, name);
+      for (const surface of ["--background", "--surface", "--surface-secondary"].map((surface) => themeVar(theme, surface))) {
+        expect(contrastRatio(color, surface)).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
+      }
+      // .nutrition-card .chip--soft: color-mix(in oklab, var(--nutrition-*) 15%, transparent) on the card
+      expect(contrastRatio(color, mixOklab(color, themeVar(theme, "--surface"), 0.15))).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
+    });
+
+    it("an unselected radio's ring (.activity-list, in --muted) stands out from the card and the field", () => {
+      // WCAG 1.4.11: the boundary of a control needs 3:1 against what is next to it
+      for (const surface of ["--surface", "--field-background"].map((name) => themeVar(theme, name))) {
+        expect(contrastRatio(themeVar(theme, "--muted"), surface)).toBeGreaterThanOrEqual(3);
+      }
+    });
+
     it("muted text (the page footer's name and version, hints) reads on the page background", () => {
       expect(contrastRatio(themeVar(theme, "--muted"), themeVar(theme, "--background"))).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
     });

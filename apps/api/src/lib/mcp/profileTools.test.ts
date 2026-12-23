@@ -57,6 +57,30 @@ describe("profile tools", () => {
   });
 });
 
+describe("nutrition profile tools", () => {
+  it("sets, reads and removes the daily needs, with the day worked out", async () => {
+    const { secret } = await mcp.setup();
+    expect(await toolData(secret, "get_nutrition_profile")).toEqual({ profile: null, dailyNeeds: null });
+    const birthYear = new Date().getFullYear() - 34;
+    const saved = await toolData(secret, "set_nutrition_profile", { formula: "male", birthYear, heightCm: 180, weightKg: 78, activity: "light", goal: "keep" });
+    expect(saved.profile).toMatchObject({ formula: "male", birthYear, ownKcal: null });
+    expect(saved.dailyNeeds).toMatchObject({ restingKcal: 1740, activityFactor: 1.375, kcal: 2390 });
+    expect((await toolData(secret, "set_nutrition_profile", { ownKcal: 2000 })).dailyNeeds).toMatchObject({ restingKcal: null, kcal: 2000 });
+    expect((await toolData(secret, "get_nutrition_profile")).profile).toMatchObject({ ownKcal: 2000, formula: null });
+    await toolData(secret, "remove_nutrition_profile");
+    expect((await toolData(secret, "get_nutrition_profile")).profile).toBeNull();
+  });
+
+  it("validates like the REST API and needs the profile scopes", async () => {
+    const { secret, alice } = await mcp.setup();
+    expect(await toolError(secret, "set_nutrition_profile", { formula: "male" })).toContain("required");
+    await toolError(secret, "set_nutrition_profile", { ownKcal: 100 });
+    const readOnly = await mcp.createKey(alice, ["profile:read"]);
+    expect((await toolData(readOnly, "get_nutrition_profile")).profile).toBeNull();
+    expect(await toolError(readOnly, "set_nutrition_profile", { ownKcal: 2000 })).toContain("profile:write");
+  });
+});
+
 describe("notification tools", () => {
   it("lists notifications with paging and the unread filter", async () => {
     const { bobKey } = await bobWithNotifications(3);

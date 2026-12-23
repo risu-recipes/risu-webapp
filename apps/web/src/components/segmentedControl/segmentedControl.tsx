@@ -4,7 +4,8 @@ interface SegmentedControlProps<Id extends string> {
   /** Names the group for screen readers */
   label: string;
   options: { id: Id; label: string }[];
-  value: Id;
+  /** Null while nothing is chosen yet */
+  value: Id | null;
   onChange: (id: Id) => void;
   isDisabled?: boolean;
 }
@@ -18,7 +19,7 @@ export function SegmentedControl<Id extends string>({ label, options, value, onC
       selectionMode="single"
       disallowEmptySelection
       isDisabled={isDisabled}
-      selectedKeys={new Set([value])}
+      selectedKeys={new Set(value === null ? [] : [value])}
       onSelectionChange={(keys) => {
         const [next] = keys;
         if (next !== undefined) onChange(String(next) as Id);

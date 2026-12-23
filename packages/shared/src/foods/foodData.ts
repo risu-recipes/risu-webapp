@@ -52,7 +52,7 @@ export const foodSchema = z.object({
   nutrition: nutritionSchema.nullable().default(null),
   /** Roughly how many days it keeps at home */
   keepsDays: z.number().int().min(0).max(36_500).nullable().default(null),
-  /** Where the nutrition came from, `usda:<fdc id>` */
+  /** Where the nutrition came from: `usda:<fdc id>`, or "typical label values" where the USDA list has nothing close */
   source: z.string().max(100).nullable().default(null),
   /** The ingredient name of TheMealDB whose picture fits */
   image: z.string().max(100).nullable().default(null),

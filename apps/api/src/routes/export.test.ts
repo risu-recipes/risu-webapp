@@ -84,7 +84,7 @@ describe("GET /me/export content", () => {
   it("is empty but complete for a new user", async () => {
     const { alice } = await setup();
     const data = await exportOf(alice);
-    expect(data).toMatchObject({ formatVersion: exportFormatVersion, recipes: [], categories: [], labels: [], labelAssignments: [], cooked: [], saved: [], shoppingList: null, household: null, collections: [], savedCollections: [], ratings: [], mealPlan: null, avatarFile: null, notifications: [], reports: [], webhooks: [], shareLinks: [] });
+    expect(data).toMatchObject({ formatVersion: exportFormatVersion, recipes: [], categories: [], labels: [], labelAssignments: [], cooked: [], saved: [], shoppingList: null, household: null, collections: [], savedCollections: [], ratings: [], mealPlan: null, avatarFile: null, notifications: [], reports: [], webhooks: [], shareLinks: [], nutritionProfile: null });
     expect(data.notificationPreferences).toMatchObject({ household_invite: { inApp: true, email: false } });
     expect(data.notificationPreferences).not.toHaveProperty("report_new");
     expect(new Date(data.exportedAt).getTime()).toBeGreaterThan(Date.now() - 60_000);
@@ -96,6 +96,12 @@ describe("GET /me/export content", () => {
     await call(alice, "/me/profile", "PATCH", { displayName: "Alice", bio: "Cook" });
     await call(alice, "/me/preferences", "PATCH", { units: "metric", theme: "dark", locale: "de", timezone: "Europe/Berlin" });
     expect((await exportOf(alice)).profile).toMatchObject({ displayName: "Alice", bio: "Cook", units: "metric", theme: "dark", locale: "de", timezone: "Europe/Berlin" });
+  });
+
+  it("holds the daily needs set for nutrition", async () => {
+    const { alice } = await setup();
+    await call(alice, "/me/nutrition-profile", "PUT", { ownKcal: 2100, weightKg: 70 });
+    expect((await exportOf(alice)).nutritionProfile).toMatchObject({ ownKcal: 2100, weightKg: 70, formula: null });
   });
 
   it("holds every own recipe in full, whatever its visibility, with its pictures as files in the zip", async () => {

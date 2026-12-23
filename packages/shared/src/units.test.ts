@@ -1,4 +1,4 @@
-import { CASE_SENSITIVE_ALIASES, convertQuantity, formatFraction, fromBase, hasConvertibleUnits, parseUnit, roundTo, roundToFraction, UNIT_ALIASES, UNIT_IDS } from "./units";
+import { CASE_SENSITIVE_ALIASES, convertQuantity, formatFraction, fromBase, hasConvertibleUnits, parseSizedUnit, parseUnit, PIECE_WORDS, roundTo, roundToFraction, UNIT_ALIASES, UNIT_IDS, UNIT_SIZE_WORDS } from "./units";
 
 describe("unit list", () => {
   it("gives every spelling to one unit only", () => {
@@ -13,6 +13,41 @@ describe("unit list", () => {
     }
   });
 });
+describe("parseSizedUnit", () => {
+  it.each([
+    ["tbsp", { unit: "tbsp", factor: 1 }],
+    ["heaped tbsp", { unit: "tbsp", factor: 1.5 }],
+    ["Heaped Tablespoon", { unit: "tbsp", factor: 1.5 }],
+    ["gehäufter EL", { unit: "tbsp", factor: 1.5 }],
+    ["gestr. TL", { unit: "tsp", factor: 1 }],
+    ["geh. EL", { unit: "tbsp", factor: 1.5 }],
+    ["gestrichener TL", { unit: "tsp", factor: 1 }],
+    ["generous splash", { unit: "splash", factor: 2 }],
+    ["großzügiger Schuss", { unit: "splash", factor: 2 }],
+    ["kleine", { unit: "piece", factor: 0.75 }],
+    ["large", { unit: "piece", factor: 1.5 }],
+    ["Bean", { unit: "piece", factor: 1 }],
+    ["stalk", { unit: "piece", factor: 1 }],
+    ["Schote", { unit: "piece", factor: 1 }],
+    ["sheet", { unit: "piece", factor: 1 }],
+    ["", undefined],
+    ["servings", undefined],
+    ["heaped servings", undefined],
+  ])("reads %j as %j", (text, expected) => {
+    expect(parseSizedUnit(text)).toEqual(expected);
+  });
+
+  it("keeps size and piece words apart from the spellings of units", () => {
+    const aliases = new Set(UNIT_IDS.flatMap((id) => UNIT_ALIASES[id]));
+    for (const word of [...Object.keys(UNIT_SIZE_WORDS), ...PIECE_WORDS]) expect(aliases.has(word)).toBe(false);
+  });
+
+  it("leaves the unit as written for display", () => {
+    expect(parseUnit("heaped tbsp")).toBeUndefined();
+    expect(parseUnit("Bean")).toBeUndefined();
+  });
+});
+
 describe("roundTo", () => {
   it("rounds to the given decimals without float noise", () => {
     expect(roundTo(0.1 + 0.2, 1)).toBe(0.3);
@@ -38,6 +73,10 @@ describe("parseUnit", () => {
     ["lbs", "lb"],
     ["Prise", "pinch"],
     ["Msp.", "knifeTip"],
+    ["dash", "dash"],
+    ["Spritzer", "dash"],
+    ["splash", "splash"],
+    ["Schuss", "splash"],
     ["Zehen", "clove"],
     ["Gallonen", "gallon"],
     ["knife tips", "knifeTip"],

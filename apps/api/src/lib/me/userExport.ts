@@ -16,6 +16,7 @@ import { readList } from "../shopping/shoppingList";
 import { imageKey } from "../storage/keys";
 import { exportNotifications, exportReports, exportShareLinks, exportWebhooks } from "./exportAccount";
 import { exportCollections, exportMealPlan, exportRatings } from "./exportPlanning";
+import { getNutritionProfile } from "./nutritionProfile";
 
 /** A picture of the export: where it goes in the zip and the storage key it is read from */
 export interface ExportFile {
@@ -109,6 +110,7 @@ export function buildUserExport(ctx: ServiceCtx, user: AuthUser, now = new Date(
     savedCollections: exportSavedCollections(ctx, user.id),
     ratings: exportRatings(db, user.id),
     notificationPreferences: getPreferences(ctx, user).kinds,
+    nutritionProfile: getNutritionProfile(ctx, user.id),
     mealPlan: exportMealPlan(db, user.id),
     notifications: exportNotifications(ctx, user.id),
     reports: exportReports(ctx, user.id),

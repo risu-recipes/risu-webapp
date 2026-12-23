@@ -9,6 +9,21 @@ export function formatNumber(number: number): string {
   }).format(round(number, 2));
 }
 
+/** A whole number with digit grouping in the app language: "2,390" or "2.390" */
+export function formatWhole(number: number): string {
+  return new Intl.NumberFormat(intlLocale(), { maximumFractionDigits: 0 }).format(number);
+}
+
+/** An activity factor with all its digits: "1.375" or "1,375" */
+export function formatFactor(factor: number): string {
+  return new Intl.NumberFormat(intlLocale(), { maximumFractionDigits: 3 }).format(factor);
+}
+
+/** A share given in whole percent, as the app language writes it: "22%" or "22 %" */
+export function formatPercent(percent: number): string {
+  return new Intl.NumberFormat(intlLocale(), { style: "percent", maximumFractionDigits: 0 }).format(percent / 100);
+}
+
 /**
  * Format of number inputs. Without digit grouping, a German "1.5" is refused
  * as typed instead of being read as 15 ("." groups thousands there).
