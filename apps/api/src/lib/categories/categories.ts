@@ -10,7 +10,7 @@ import { publishInstanceChanged } from "../instance/instanceEvents";
 const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name);
 
 function toCategory(row: CategoryRow): Category {
-  return { id: row.id, name: row.name, icon: row.icon, tint: row.tint };
+  return { id: row.id, name: row.name, icon: row.icon, tint: row.tint, mealShare: row.mealShare };
 }
 
 function findRow(db: ServiceCtx["db"], id: string): CategoryRow {

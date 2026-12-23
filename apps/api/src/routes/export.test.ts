@@ -132,6 +132,7 @@ describe("GET /me/export content", () => {
     const cover = files.get(exported.coverFile!)!;
     expect(new TextDecoder().decode(cover.slice(8, 12))).toBe("WEBP");
     expect(data.categories.map((category) => category.id)).toEqual([categories[0].id]);
+    expect(data.categories[0]).toMatchObject({ name: "Breakfast", mealShare: 25 });
     expect(data.recipes.find((recipe) => recipe.id === pub.id)!).toMatchObject({ coverFile: null, stepPictureFiles: {} });
   });
 

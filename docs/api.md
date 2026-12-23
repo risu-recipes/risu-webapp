@@ -149,6 +149,15 @@ lists come whole instead: `GET /admin/invites` answers `{ "items": [...] }`, `GE
 `GET /admin/users/<id>` answers one user in the shape of a list entry (`404 not_found` for an unknown or deleted id; `admin:read`),
 and the category and label lists (`GET /categories`, `GET /labels`, `GET /admin/categories`) a bare array.
 
+A category is `{ "id", "name", "icon", "tint", "mealShare" }`; `GET /admin/categories` adds `recipeCount` and `createdAt`.
+`mealShare` is the whole percent of a person's day one meal of the category is (1 to 100), or `null` for categories that
+are not a meal. The web app's nutrition card suggests servings from the largest share among a recipe's categories, and
+counts a recipe in no category with a share as a main meal, 35%. Admins set it with `POST /admin/categories` (left out, it
+is `null`) and `PATCH /admin/categories/<id>` (left out, it stays; `null` clears it); anything else than a whole number from
+1 to 100 or `null` answers `400 validation_failed`. A new server starts with Breakfast 25, Lunch 35, Dinner 35 and Dessert
+10; on a server from before, the first start with this version filled it in once from the category names (breakfast 25,
+lunch or dinner 35, snack and dessert words 10, other names `null`).
+
 Send JSON bodies as `application/json` (a missing or `text/*` type is read as JSON too); a body of any other type is not
 read, so the request fails validation. JSON bodies stop at 1 MB and `/api/auth/*` bodies at 64 KB (`413 payload_too_large`);
 image uploads stop at `storage.max_upload_mb`, and every other body at one megabyte more. Only the import upload
@@ -160,7 +169,7 @@ image uploads stop at `storage.max_upload_mb`, and every other body at one megab
 `risu-export-<username>-<date>.zip`. It holds `export.json` (`formatVersion: 2`) and the pictures as files:
 `pictures/recipes/<recipe id>/cover.webp`, `pictures/recipes/<recipe id>/steps/<step id>.webp` and
 `pictures/avatars/<user id>.webp`. In `export.json` each recipe names its pictures by those paths (`coverFile`,
-`stepPictureFiles` by step id), and `avatarFile` the avatar. Next to the profile, preferences, recipes, labels, categories,
+`stepPictureFiles` by step id), and `avatarFile` the avatar. Next to the profile, preferences, recipes, labels, categories (those your recipes use, with their `mealShare`),
 cooked history, saved recipes and collections, ratings, collections, meal plan and shopping list it now has your
 `notifications`, the `reports` you sent (without the moderators' notes), your `webhooks` (address, events and state,
 never the signing secret), your `shareLinks` and your `nutritionProfile` (the daily needs below, or `null`). Version 1 was a JSON file whose pictures were links to the server.
@@ -192,8 +201,8 @@ Only the person who uploaded a file sees or runs its import; for anyone else it 
 answers `{ "maxSizeMb": 500, "formats": [...] }`.
 
 What is saved: every recipe, always **private** and owned by you, with its pictures (checked and converted like an upload,
-each at most `storage.max_upload_mb`), categories matched by name (an admin's import creates the missing ones, anyone
-else's leaves them out and counts them), labels (likewise), stars and its date when the file has them. Imports do not send
+each at most `storage.max_upload_mb`), categories matched by name (an admin's import creates the missing ones, with the default icon, no colour and no share
+of the day; anyone else's leaves them out and counts them), labels (likewise), stars and its date when the file has them. Imports do not send
 `recipe.created` webhooks. On request: collections (private, with the recipes of the file and those you already had;
 a collection whose name one of yours already has gets the recipes added instead of a second collection, so importing a
 file again makes none twice, and only new collections count in `imported`), the cooking history and stars, and the meal plan and shopping list, which **replace** your personal plan and list.

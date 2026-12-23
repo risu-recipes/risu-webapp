@@ -12,6 +12,8 @@ export const categories = sqliteTable(
     name: text("name").notNull(),
     icon: text("icon").$type<CategoryIconId>().notNull(),
     tint: text("tint").$type<TintId>(),
+    /** Whole percent of a person's day one meal of this category is (1 to 100); null for categories that are not a meal */
+    mealShare: integer("meal_share"),
     createdAt: integer("created_at", { mode: "timestamp_ms" })
       .notNull()
       .$defaultFn(() => new Date()),

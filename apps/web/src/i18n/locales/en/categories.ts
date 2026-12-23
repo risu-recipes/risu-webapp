@@ -28,6 +28,9 @@ const categories = {
     colour: "Colour",
     colourWithName: "Colour · {{name}}",
     noColour: "No colour",
+    nutrition: "Nutrition",
+    mealShare: "Share of the day",
+    mealShareHint: "How much of a person's day one meal of this category is. The nutrition card suggests servings from it. Leave it empty for categories that are not a meal, like Quick & Easy.",
     delete: "Delete",
     save: "Save",
   },
@@ -35,7 +38,12 @@ const categories = {
   hint: {
     recipes_one: "{{count}} recipe",
     recipes_other: "{{count}} recipes",
+    /** share is "25%" */
+    recipesWithShare_one: "{{count}} recipe · <share>{{share}} of the day</share>",
+    recipesWithShare_other: "{{count}} recipes · <share>{{share}} of the day</share>",
   },
+  /** Under the list */
+  sharesHint: "The share of the day decides how many servings the nutrition card suggests. Recipes in no category with a share count as a main meal, {{share}}.",
 };
 
 export default categories;

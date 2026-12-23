@@ -30,13 +30,19 @@ const categories: Translation<typeof en> = {
     colour: "Farbe",
     colourWithName: "Farbe · {{name}}",
     noColour: "Keine Farbe",
+    nutrition: "Nährwerte",
+    mealShare: "Anteil am Tag",
+    mealShareHint: "Wie viel vom Tag einer Person eine Mahlzeit dieser Kategorie ist. Die Nährwertkarte schlägt danach Portionen vor. Lass das Feld leer für Kategorien, die keine Mahlzeit sind, wie Schnell & einfach.",
     delete: "Löschen",
     save: "Speichern",
   },
   hint: {
     recipes_one: "{{count}} Rezept",
     recipes_other: "{{count}} Rezepte",
+    recipesWithShare_one: "{{count}} Rezept · <share>{{share}} des Tages</share>",
+    recipesWithShare_other: "{{count}} Rezepte · <share>{{share}} des Tages</share>",
   },
+  sharesHint: "Der Anteil am Tag bestimmt, wie viele Portionen die Nährwertkarte vorschlägt. Rezepte in keiner Kategorie mit Anteil zählen als Hauptmahlzeit, {{share}}.",
 };
 
 export default categories;

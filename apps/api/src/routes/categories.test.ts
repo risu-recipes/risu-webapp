@@ -20,7 +20,7 @@ afterEach(() => {
 });
 
 type TestUser = Awaited<ReturnType<typeof createTestUser>>;
-type Cat = { id: string; name: string; icon: string; tint: string | null; recipeCount?: number };
+type Cat = { id: string; name: string; icon: string; tint: string | null; mealShare: number | null; recipeCount?: number };
 
 /** The first user of a fresh instance is the admin */
 async function setup() {
@@ -136,6 +136,32 @@ describe("creating and editing", () => {
     expect(await jsonOf(await patch(admin, id, { icon: "soup", tint: "teal" }))).toMatchObject({ name: "Soups", icon: "soup", tint: "teal" });
     expect(await jsonOf(await patch(admin, id, { name: "SOUPS", tint: null }))).toMatchObject({ name: "SOUPS", icon: "soup", tint: null });
     expect((await patch(admin, id, { icon: "rocket" })).status).toBe(400);
+  });
+
+  it("stores a share of the day of 1 to 100 whole percent, or none", async () => {
+    const { admin } = await setup();
+    expect(await newCategory(admin, "Plain")).toMatchObject({ mealShare: null });
+    const created = await jsonOf(await create(admin, { name: "Morgens", mealShare: 25 }));
+    expect(created).toMatchObject({ name: "Morgens", mealShare: 25, recipeCount: 0 });
+    expect(await jsonOf(await patch(admin, created.id, { name: "Am Morgen" }))).toMatchObject({ name: "Am Morgen", mealShare: 25 });
+    expect(await jsonOf(await patch(admin, created.id, { mealShare: 100 }))).toMatchObject({ mealShare: 100 });
+    expect(await jsonOf(await patch(admin, created.id, { mealShare: 1 }))).toMatchObject({ mealShare: 1 });
+    expect(await jsonOf(await patch(admin, created.id, { mealShare: null }))).toMatchObject({ mealShare: null });
+    for (const mealShare of [0, 101, 12.5, -5, "25"]) {
+      expect((await patch(admin, created.id, { mealShare })).status).toBe(400);
+      expect((await create(admin, { name: `Share ${mealShare}`, mealShare })).status).toBe(400);
+    }
+    const listed = ((await jsonOf(await listPublic(admin))) as Cat[]).map((category) => [category.name, category.mealShare]);
+    expect(listed).toEqual([["Am Morgen", null], ["Breakfast", 25], ["Dessert", 10], ["Dinner", 35], ["Lunch", 35], ["Plain", null]]);
+  });
+
+  it("lets only admins set the share", async () => {
+    const { admin, alice } = await setup();
+    const { id } = await newCategory(admin, "Soups");
+    expect((await patch(alice, id, { mealShare: 35 })).status).toBe(403);
+    expect((await patch(undefined, id, { mealShare: 35 })).status).toBe(401);
+    expect((await create(alice, { name: "Brunch", mealShare: 25 })).status).toBe(403);
+    expect(((await jsonOf(await listPublic(admin))) as Cat[]).find((category) => category.id === id)?.mealShare).toBeNull();
   });
 
   it("answers 404 for an unknown category", async () => {

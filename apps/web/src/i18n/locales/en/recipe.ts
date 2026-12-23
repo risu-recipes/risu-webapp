@@ -187,37 +187,21 @@ const recipe = {
     ofYourDay: "{{percent}} of your day",
     /** Read out for the bar */
     barReference: "{{percent}} of a 2,000 kcal day",
-    barPersonal: "{{percent}} of your {{day}} kcal day; a {{meal}} for you is about {{mealPercent}}",
-    /** The meal the mark on the bar stands for, read out in barPersonal */
-    mealName: {
-      breakfast: "breakfast",
-      lunch: "lunch",
-      dinner: "dinner",
-      main: "main meal",
-      snack: "snack",
-    },
-    /** Under the mark on the opened card's bar */
-    mealMark: {
-      breakfast: "Breakfast for you",
-      lunch: "Lunch for you",
-      dinner: "Dinner for you",
-      main: "Main meal for you",
-      snack: "Snack for you",
-    },
+    /** name is the category the recipe's share of the day comes from, as written */
+    barPersonal: "{{percent}} of your {{day}} kcal day. {{name}}: about {{mealPercent}}",
+    barPersonalMain: "{{percent}} of your {{day}} kcal day. Main meal: about {{mealPercent}}",
+    /** Under the mark on the opened card's bar: "Breakfast · 25%" */
+    mealMark: "<name/> · {{percent}}",
+    mealMarkMain: "Main meal · {{percent}}",
     /** The serving suggestion from the daily needs; amount is servingsAmount, or unitAmount with the recipe's own word ("2 Burritos") */
     suggestion: "For you: {{amount}}",
     /** servings is "½", "1½", "2" */
     servingsAmount_one: "{{servings}} serving",
     servingsAmount_other: "{{servings}} servings",
     unitAmount: "{{servings}} {{unit}}",
-    /** Under the suggestion on the opened card */
-    suggestionMeal: {
-      breakfast: "For breakfast, about {{kcal}} kcal, {{percent}} of your day",
-      lunch: "For lunch, about {{kcal}} kcal, {{percent}} of your day",
-      dinner: "For dinner, about {{kcal}} kcal, {{percent}} of your day",
-      main: "For a main meal, about {{kcal}} kcal, {{percent}} of your day",
-      snack: "As a snack, about {{kcal}} kcal, {{percent}} of your day",
-    },
+    /** Under the suggestion on the opened card, with the category's name as written */
+    suggestionMeal: "<name/>: about {{kcal}} kcal, {{percent}} of your day",
+    suggestionMain: "Main meal: about {{kcal}} kcal, {{percent}} of your day",
     highlights: "What stands out",
     highlight: {
       protein: "High protein",
@@ -271,7 +255,11 @@ const recipe = {
       noProfile: "Without your details, the numbers compare with the EU reference intake of an adult: 2,000 kcal a day.",
       setUp: "Add your daily needs",
       servings: "Servings for you",
-      servingsText: "A meal gets a share of your day from the recipe's categories: breakfast 25%, lunch or dinner 35%, a snack or dessert 10%, anything else 35%. The recommended amount is rounded to the nearest half.",
+      servingsShares: "Share of the day per category",
+      servingsMain: "Anything else (main meal)",
+      /** When the table cannot be shown (a visitor on a server that keeps its content to itself) */
+      servingsMainText: "A recipe in no category with a share counts as a main meal, {{percent}}.",
+      servingsText: "A meal gets a share of your day from the recipe's categories, as set on this server. A recipe in several takes the largest. The recommended amount is rounded to the nearest half.",
       highLow: "High and low",
       bars: "Bars compare a serving, or one of what the recipe makes, with a day: protein 0.8 g per kg of body weight; carbs, sugar, fat and saturated fat from the EU reference scaled to your day; fibre 30 g; salt 6 g. Without your details we use the EU reference for a 2,000 kcal day.",
       rules: "High salt, fat, saturated fat or sugar: one serving, or one of what the recipe makes, has more than 30% of the EU reference day. High protein: at least 20% of the energy comes from protein. High fibre: at least 3 g per 100 kcal.",

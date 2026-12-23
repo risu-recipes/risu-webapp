@@ -405,6 +405,12 @@ describe("recipe tools", () => {
     expect(result.content[0].text.split("\n")[0]).toMatch(/^Created recipe "Bread" with id /);
   });
 
+  it("lists the categories with their share of the day", async () => {
+    const { secret } = await setup();
+    const categories = await toolData<{ items: { name: string; mealShare: number | null }[] }>(secret, "list_categories");
+    expect(categories.items.map((category) => [category.name, category.mealShare])).toEqual([["Breakfast", 25], ["Dessert", 10], ["Dinner", 35], ["Lunch", 35]]);
+  });
+
   it("filters by text, category and label", async () => {
     const { secret, alice } = await setup();
     const categories = await toolData<{ items: { id: string }[] }>(secret, "list_categories");

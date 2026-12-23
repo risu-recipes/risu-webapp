@@ -3,11 +3,15 @@ import type { NutritionProfileInput } from "@risu/shared/nutrition/profile";
 import type { RecipeNutrition } from "@risu/shared/recipe";
 import type { FC, PropsWithChildren } from "react";
 import { Button } from "@heroui/react";
+import { mainMealShare } from "@risu/shared/nutrition/meals";
 import { Info } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { useInstance } from "../../hooks/useInstance";
 import { intlLocale } from "../../i18n/i18n";
+import { formatPercent } from "../../utils/numberUtils";
 import { ResponsiveDialog } from "../responsiveDialog/responsiveDialog";
 import { DaySection } from "./daySection";
+import { MealSharesTable } from "./mealSharesTable";
 
 const Section: FC<PropsWithChildren<{ title: string }>> = ({ title, children }) => (
   <section className="flex flex-col gap-2">
@@ -33,6 +37,9 @@ interface NutritionSheetProps {
 /** "How these numbers work": the recipe's estimate, the person's day, servings, the high and low rules and the disclaimer */
 export const NutritionSheet: FC<NutritionSheetProps> = ({ isOpen, onOpenChange, recipe, profile, needs, imperial, isSignedIn, onEdit }) => {
   const { t } = useTranslation("recipe");
+  const { instance } = useInstance();
+  // The category list is open to signed-in people, and to visitors while the server shows public content
+  const canListCategories = isSignedIn || instance?.publicContent === true;
   const close = () => onOpenChange(false);
   const edit = onEdit && (() => {
     close();
@@ -61,7 +68,11 @@ export const NutritionSheet: FC<NutritionSheetProps> = ({ isOpen, onOpenChange, 
           <DaySection profile={profile} needs={needs} imperial={imperial} onSetUp={edit} />
         </Section>
         <Section title={t("nutrition.sheet.servings")}>
-          <p className="text-sm">{t("nutrition.sheet.servingsText")}</p>
+          {canListCategories && <MealSharesTable />}
+          <p className="text-sm">
+            {t("nutrition.sheet.servingsText")}
+            {!canListCategories && ` ${t("nutrition.sheet.servingsMainText", { percent: formatPercent(mainMealShare) })}`}
+          </p>
         </Section>
         <Section title={t("nutrition.sheet.highLow")}>
           <p className="text-sm">{t("nutrition.sheet.bars")}</p>

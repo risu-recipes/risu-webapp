@@ -12,7 +12,7 @@ const estimate = (patch: Partial<RecipeNutrition> = {}): RecipeNutrition => ({
   ...patch,
 });
 const servings = { amount: 4, unit: "servings" };
-const dinner = { categories: [makeCategory({ id: "c1", name: "Dinner" })], amountsTo: servings };
+const dinner = { categories: [makeCategory({ id: "c1", name: "Dinner", mealShare: 35 })], amountsTo: servings };
 const needs = dailyNeeds({ formula: "male", birthYear: 1992, heightCm: 180, weightKg: 78, activity: "light", goal: "keep", ownKcal: null }, 2026);
 
 describe("isComparable", () => {
@@ -41,9 +41,9 @@ describe("nutritionComparison", () => {
 
   it("compares with the person's day and suggests servings for the recipe's meal", () => {
     const comparison = nutritionComparison(estimate(), dinner, needs)!;
-    expect(comparison).toMatchObject({ isPersonal: true, percent: 22, meal: { meal: "dinner", percent: 35 } });
+    expect(comparison).toMatchObject({ isPersonal: true, percent: 22, meal: { name: "Dinner", share: 35 } });
     // 2390 × 0.35 = 836.5 kcal, 1.6 servings of 520: 1½, 780 kcal, 33% of the day
-    expect(comparison.suggestion).toEqual({ meal: "dinner", servings: 1.5, unit: null, kcal: 780, percent: 33 });
+    expect(comparison.suggestion).toEqual({ servings: 1.5, unit: null, kcal: 780, percent: 33 });
     expect(comparison.rows.find((row) => row.key === "protein")).toMatchObject({ grams: 28, percent: 45 });
   });
 
@@ -51,13 +51,22 @@ describe("nutritionComparison", () => {
     expect(nutritionComparison(estimate(), dinner, needs)!.highlights).toEqual(nutritionComparison(estimate(), dinner, null)!.highlights);
   });
 
-  it("suggests one of what the recipe makes in the recipe's own word, and reads the meal from the categories", () => {
-    const baguette = nutritionComparison(estimate({ per: "unit" }), { categories: [], amountsTo: { amount: 3, unit: " Baguettes " } }, needs)!;
-    expect(baguette.suggestion).toMatchObject({ meal: "main", servings: 1.5, unit: "Baguettes" });
-    expect(baguette.meal).toEqual({ meal: "main", percent: 35 });
-    const snack = nutritionComparison(estimate({ values: { ...estimate().values, kcal: 120 } }), { ...dinner, categories: [makeCategory({ id: "c2", name: "Desserts" })] }, needs)!;
-    expect(snack.suggestion).toMatchObject({ meal: "snack", servings: 2 });
-    expect(snack.meal).toEqual({ meal: "snack", percent: 10 });
+  it("suggests one of what the recipe makes in the recipe's own word, as a main meal without a category share", () => {
+    const baguette = nutritionComparison(estimate({ per: "unit" }), { categories: [makeCategory({ id: "c3", name: "Breakfast" })], amountsTo: { amount: 3, unit: " Baguettes " } }, needs)!;
+    expect(baguette.suggestion).toMatchObject({ servings: 1.5, unit: "Baguettes" });
+    expect(baguette.meal).toEqual({ name: null, share: 35 });
+  });
+
+  it("takes the largest share among the recipe's categories, named after its category as written", () => {
+    // 2390 × 0.1 = 239 kcal; ÷ 120 = 2
+    const snack = nutritionComparison(estimate({ values: { ...estimate().values, kcal: 120 } }), { ...dinner, categories: [makeCategory({ id: "c2", name: "Kleinigkeiten", mealShare: 10 })] }, needs)!;
+    expect(snack.suggestion).toMatchObject({ servings: 2 });
+    expect(snack.meal).toEqual({ name: "Kleinigkeiten", share: 10 });
+    const categories = [makeCategory({ id: "a", name: "Quick & Easy" }), makeCategory({ id: "b", name: "Am Morgen", mealShare: 25 }), makeCategory({ id: "c", name: "Sweets", mealShare: 10 })];
+    const morning = nutritionComparison(estimate(), { ...dinner, categories }, needs)!;
+    expect(morning.meal).toEqual({ name: "Am Morgen", share: 25 });
+    // 2390 × 0.25 = 597.5 kcal; ÷ 520 = 1.1: 1 serving, 520 kcal, 22% of the day
+    expect(morning.suggestion).toEqual({ servings: 1, unit: null, kcal: 520, percent: 22 });
   });
 
   it("compares one of several units like a serving, and leaves out the whole recipe", () => {

@@ -15,7 +15,7 @@ const recipe = (patch: Partial<Recipe> = {}) =>
   makeRecipe({
     title: "Chili Noodles",
     description: "Sticky and dark.",
-    categories: [{ id: "c1", name: "Dinner", icon: "pot", tint: null }, { id: "c2", name: "Lunch", icon: "pot", tint: null }],
+    categories: [{ id: "c1", name: "Dinner", icon: "pot", tint: null, mealShare: null }, { id: "c2", name: "Lunch", icon: "pot", tint: null, mealShare: null }],
     difficulty: 2,
     prepTime: 300,
     cookingTime: 900,

@@ -15,8 +15,8 @@ vi.mock("../../../hooks/useCategories", () => ({ refreshCategories: mocks.refres
 vi.mock("../../../contexts/liveContext", () => ({ useLive: () => mocks.live }));
 vi.mock("@heroui/react", () => ({ toast: mocks.toast }));
 
-const category = (id: string, name: string): AdminCategory => ({ id, name, icon: "pot", tint: "dinner", recipeCount: 3, createdAt: "2026-01-01T00:00:00.000Z" });
-const values = { name: "Soup", icon: "soup", tint: "snack" } as const;
+const category = (id: string, name: string): AdminCategory => ({ id, name, icon: "pot", tint: "dinner", mealShare: null, recipeCount: 3, createdAt: "2026-01-01T00:00:00.000Z" });
+const values = { name: "Soup", icon: "soup", tint: "snack", mealShare: 35 } as const;
 
 describe("useAdminCategories", () => {
   beforeEach(() => {

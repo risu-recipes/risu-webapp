@@ -15,13 +15,13 @@ afterEach(() => {
 });
 
 describe("default categories", () => {
-  it("are created on a fresh instance", () => {
+  it("are created on a fresh instance, with their shares of the day", () => {
     test = createTestContext();
     expect(listCategories(test.ctx.db)).toEqual([
-      expect.objectContaining({ name: "Breakfast", icon: "egg", tint: "breakfast" }),
-      expect.objectContaining({ name: "Dessert", icon: "dessert", tint: "dessert" }),
-      expect.objectContaining({ name: "Dinner", icon: "main", tint: "dinner" }),
-      expect.objectContaining({ name: "Lunch", icon: "salad", tint: "lunch" }),
+      expect.objectContaining({ name: "Breakfast", icon: "egg", tint: "breakfast", mealShare: 25 }),
+      expect.objectContaining({ name: "Dessert", icon: "dessert", tint: "dessert", mealShare: 10 }),
+      expect.objectContaining({ name: "Dinner", icon: "main", tint: "dinner", mealShare: 35 }),
+      expect.objectContaining({ name: "Lunch", icon: "salad", tint: "lunch", mealShare: 35 }),
     ]);
   });
 

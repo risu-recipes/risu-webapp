@@ -94,6 +94,21 @@ describe("contrast", () => {
     });
   });
 
+  describe.each(themes)("%s theme category pill", (theme) => {
+    it("is tinted like the category tiles in global.css", () => {
+      const rule = /\.category-pill\[data-tint\] \{([^}]*)\}/.exec(css)?.[1];
+      expect(rule).toContain("color-mix(in oklab, var(--tint) 22%, var(--surface-tertiary))");
+      expect(rule).toContain("color-mix(in oklab, var(--tint) var(--tint-text-share), var(--foreground))");
+    });
+
+    it.each(tints)("%s: the pill's name and icon read on the pill (shares of the day in the nutrition explanation)", (_key, color) => {
+      const share = Number.parseInt(themeVar(theme, "--tint-text-share", "\\d+%"), 10) / 100;
+      const text = mixOklab(color, themeVar(theme, "--foreground"), share);
+      const pill = mixOklab(color, themeVar(theme, "--surface-tertiary"), 0.22);
+      expect(contrastRatio(text, pill)).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
+    });
+  });
+
   describe.each(themes)("%s theme accent", (theme) => {
     it("keeps the text on accent buttons readable", () => {
       expect(contrastRatio(themeVar(theme, "--accent-foreground"), themeVar(theme, "--accent"))).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);

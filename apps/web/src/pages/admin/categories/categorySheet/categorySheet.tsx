@@ -8,6 +8,7 @@ import { IconPicker } from "../../../../components/iconPicker/iconPicker";
 import { TintPicker } from "../../../../components/tintPicker/tintPicker";
 import { CATEGORY_ICON_KEYS, CATEGORY_ICONS, CATEGORY_TINTS, categoryVisualOf } from "../../../../utils/recipeUtils/categoryVisual";
 import { AdminEditSheet } from "../../editable/adminEditSheet";
+import { MealShareField } from "./mealShareField";
 
 const FORM_ID = "category-form";
 const iconOptions = () => CATEGORY_ICON_KEYS.map((id) => ({ id, icon: CATEGORY_ICONS[id].icon, label: CATEGORY_ICONS[id].label }));
@@ -30,6 +31,7 @@ export const CategorySheet: FC<CategorySheetProps> = ({ category, isPending, onS
   const [icon, setIcon] = useState<CategoryInput["icon"]>(category?.icon ?? "pot");
   // A new category starts with a colour; an existing one keeps having none
   const [tint, setTint] = useState<CategoryInput["tint"]>(category ? category.tint : "breakfast");
+  const [mealShare, setMealShare] = useState<CategoryInput["mealShare"]>(category?.mealShare ?? null);
   const visual = categoryVisualOf({ icon, tint });
 
   return (
@@ -40,7 +42,7 @@ export const CategorySheet: FC<CategorySheetProps> = ({ category, isPending, onS
       saveLabel={t("dialog.save")}
       deleteLabel={category ? t("dialog.delete") : undefined}
       onDelete={() => category && onDelete(category)}
-      onSave={() => onSave({ name: name.trim(), icon, tint })}
+      onSave={() => onSave({ name: name.trim(), icon, tint, mealShare })}
       onClose={onClose}
     >
       <div className="flex items-end gap-3">
@@ -60,6 +62,10 @@ export const CategorySheet: FC<CategorySheetProps> = ({ category, isPending, onS
       <div className="flex flex-col gap-2">
         <span className="section-label">{t("dialog.colourWithName", { name: tint ? CATEGORY_TINTS[tint].label : t("dialog.noColour") })}</span>
         <TintPicker label={t("dialog.colour")} value={tint} onChange={setTint} noneLabel={t("dialog.noColour")} />
+      </div>
+      <div className="flex flex-col gap-2">
+        <span className="section-label">{t("dialog.nutrition")}</span>
+        <MealShareField value={mealShare} onChange={setMealShare} />
       </div>
     </AdminEditSheet>
   );

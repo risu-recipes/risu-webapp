@@ -34,5 +34,5 @@ export function makeOverview(patch: Partial<RecipeOverview> = {}): RecipeOvervie
 }
 
 export function makeCategory(patch: Partial<Category> & Pick<Category, "id">): Category {
-  return { name: patch.id, icon: "pot", tint: null, ...patch };
+  return { name: patch.id, icon: "pot", tint: null, mealShare: null, ...patch };
 }

@@ -1,10 +1,12 @@
 import type { AdminCategory } from "@risu/shared/category";
 import type { FC } from "react";
+import { mainMealShare } from "@risu/shared/nutrition/meals";
 import { useTranslation } from "react-i18next";
 import { DeleteDialog } from "../../../components/deleteDialog/deleteDialog";
 import { ErrorState } from "../../../components/errorState/errorState";
 import { EditListLoading } from "../../../components/loading/editListLoading";
 import { SubPage } from "../../../components/subPage/subPage";
+import { formatPercent } from "../../../utils/numberUtils";
 import { useEditAndDelete } from "../editable/useEditAndDelete";
 import { CategoryList } from "./categoryList";
 import { CategorySheet } from "./categorySheet/categorySheet";
@@ -25,6 +27,7 @@ export const AdminCategories: FC = () => {
       ) : (
         <CategoryList categories={categories} onSelect={edit} onNew={startNew} />
       )}
+      <p className="hint px-1">{t("sharesHint", { share: formatPercent(mainMealShare) })}</p>
 
       {editing !== undefined && (
         <CategorySheet

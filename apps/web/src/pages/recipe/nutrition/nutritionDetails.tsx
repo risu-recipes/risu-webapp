@@ -1,9 +1,10 @@
+import type { MealShare } from "@risu/shared/nutrition/meals";
 import type { RecipeNutrition } from "@risu/shared/recipe";
 import type { FC } from "react";
 import type { NutritionComparison, ServingSuggestion } from "../../../utils/nutrition/cardModel";
 import { Chip, ListBox } from "@heroui/react";
 import { Sparkles } from "lucide-react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { SettingsRow } from "../../../components/settingsRow/settingsRow";
 import { formatPercent, formatWhole } from "../../../utils/numberUtils";
@@ -14,13 +15,16 @@ import { NutritionTotal } from "./nutritionTotal";
 
 export const nutritionSettingsPath = "/settings/nutrition";
 
-const SuggestionBox: FC<{ suggestion: ServingSuggestion }> = ({ suggestion }) => {
+const SuggestionBox: FC<{ suggestion: ServingSuggestion; meal: MealShare }> = ({ suggestion, meal }) => {
   const { t } = useTranslation("recipe");
+  const values = { kcal: formatWhole(suggestion.kcal), percent: formatPercent(suggestion.percent) };
   return (
     <div className="nutrition-box">
       <div className="flex min-w-0 flex-1 flex-col">
         <span className="font-semibold wrap-anywhere">{suggestionText(t, suggestion)}</span>
-        <span className="hint text-sm">{t(`nutrition.suggestionMeal.${suggestion.meal}`, { kcal: formatWhole(suggestion.kcal), percent: formatPercent(suggestion.percent) })}</span>
+        <span className="hint text-sm wrap-anywhere">
+          {meal.name === null ? t("nutrition.suggestionMain", values) : <Trans t={t} i18nKey="nutrition.suggestionMeal" values={values} components={{ name: <bdi>{meal.name}</bdi> }} />}
+        </span>
       </div>
     </div>
   );
@@ -45,7 +49,7 @@ export const NutritionDetails: FC<NutritionDetailsProps> = ({ nutrition, compari
         <NutritionTotal kcal={nutrition.values.kcal} comparison={comparison} />
         {comparison && <DayBar comparison={comparison} dayKcal={dayKcal} withMarkLabel />}
       </div>
-      {comparison?.suggestion && <SuggestionBox suggestion={comparison.suggestion} />}
+      {comparison?.suggestion && comparison.meal && <SuggestionBox suggestion={comparison.suggestion} meal={comparison.meal} />}
       {comparison && comparison.highlights.length > 0 && (
         <ul className="flex flex-wrap gap-1.5" aria-label={t("nutrition.highlights")}>
           {comparison.highlights.map(({ key, kind }) => (

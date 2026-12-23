@@ -36,8 +36,14 @@ A self-hosted recipe app that runs from one Docker image.
   `get_recipe`.
 - Settings › Nutrition: the "Show nutrition" switch, and optional daily needs (year of birth, height, weight, activity
   and goal with the Mifflin-St Jeor formula, or your own number). With them, recipes compare with your own day and
-  suggest how many servings suit you for the recipe's meal. Only you see them; they are in the API
+  suggest how many servings suit you for the recipe's meal: the largest share of the day among its categories ("Breakfast:
+  about 660 kcal, 27% of your day"), or a main meal at 35%. Only you see them; they are in the API
   (`/api/v1/me/nutrition-profile`), the data export and MCP.
+- A share of the day per category for the nutrition card, set by admins in the category sheet (Admin › Categories,
+  "Share of the day", a whole percent or empty for categories that are not a meal) and shown in the category list. A new
+  server starts with Breakfast 25%, Lunch 35%, Dinner 35% and Dessert 10%; an existing one fills them in once from the
+  category names. "How these numbers work" lists the shares with each category as a chip in its colour. Also in the API
+  (`mealShare`), the data export and MCP `list_categories`.
 - Shopping list with servings and undo, updated live on every open device; its merged view puts one food on one line
   ("2 onions" and "Zwiebel" together) and sorts the lines by aisle.
 - A meal plan, shared in a household, that rules can fill on their own, with a private calendar feed (iCal) for

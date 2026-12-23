@@ -1,8 +1,15 @@
 import { expect, test } from "@playwright/test";
+import { admin } from "./support/accounts";
 import { adminApi, createRecipe, createUser, signedInApi } from "./support/api";
 import { signInThroughUi } from "./support/ui";
 
 const user = { name: "Nia", email: "nia@example.com", password: "lentil-stew-2027" };
+const cook = { name: "Ravi", email: "ravi@example.com", password: "barley-soup-2027" };
+// 400 g flour (364 kcal per 100 g) and four eggs of 50 g (143 kcal per 100 g), for four: about 440 kcal a serving
+const eggNoodles = [
+  { name: "Flour", amount: 400, unit: "g" },
+  { name: "Eggs", amount: 4, unit: "" },
+];
 
 test("the recipe page estimates nutrition per serving, suggests servings from a user's daily needs, and a user can hide it", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "mobile", "The accounts are made by the first project");
@@ -73,4 +80,54 @@ test("the recipe page estimates nutrition per serving, suggests servings from a 
     await expect(page.getByRole("heading", { name: "Egg noodles" })).toBeVisible();
     await expect(card).toHaveCount(0);
   });
+});
+
+test("an admin sets the share of the day on a category, and the card suggests servings from it with the category's name", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "mobile", "The accounts are made by the first project");
+  const categoryName = "Spec mornings";
+
+  await test.step("the admin gives a new category a share of 30% in its sheet", async () => {
+    await signInThroughUi(page, admin.email, admin.password);
+    await page.goto("/admin/categories");
+    await expect(page.getByText("Recipes in no category with a share count as a main meal, 35%.")).toBeVisible();
+    await expect(page.getByRole("option", { name: /Breakfast/ })).toContainText("25% of the day");
+    await page.getByRole("button", { name: "New category" }).click();
+    const sheet = page.getByRole("dialog");
+    await sheet.getByLabel("Name").fill(categoryName);
+    await expect(sheet.getByText("Nutrition", { exact: true })).toBeVisible();
+    await sheet.getByRole("textbox", { name: "Share of the day" }).fill("30");
+    await sheet.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByRole("option", { name: new RegExp(categoryName) })).toContainText("0 recipes · 30% of the day");
+    await page.context().clearCookies();
+  });
+
+  const api = await adminApi();
+  await createUser(api, cook);
+  const categories = (await (await api.get("/api/v1/categories")).json()) as { id: string; name: string; mealShare: number | null }[];
+  const category = categories.find((entry) => entry.name === categoryName)!;
+  expect(category.mealShare).toBe(30);
+  const own = await signedInApi(cook.email, cook.password);
+  expect((await own.put("/api/v1/me/nutrition-profile", { data: { ownKcal: 2000 } })).ok()).toBe(true);
+  const recipeId = await createRecipe(own, { title: "Morning noodles", servings: 4, ingredients: eggNoodles, categoryIds: [category.id] });
+  await own.dispose();
+
+  try {
+    await test.step("the opened card names the category and its share", async () => {
+      await signInThroughUi(page, cook.email, cook.password);
+      await page.goto(`/recipe/${recipeId}`);
+      const card = page.locator(".nutrition-card");
+      // 2,000 × 30% = 600 kcal: 1½ servings of about 440
+      await expect(card.getByText("For you: 1½ servings")).toBeVisible();
+      await page.getByRole("button", { name: "Nutrition per serving" }).click();
+      await expect(card.locator(".nutrition-box")).toContainText(/Spec mornings: about [\d,]+ kcal, \d+% of your day/);
+      await expect(card.getByText(`${categoryName} · 30%`)).toBeVisible();
+      await page.getByRole("button", { name: "How these numbers work" }).click();
+      const shares = page.getByRole("dialog").getByRole("list", { name: "Share of the day per category" });
+      await expect(shares).toContainText(`${categoryName}30%`);
+      await expect(shares.getByRole("listitem").last()).toHaveText("Anything else (main meal)35%");
+    });
+  } finally {
+    await api.delete(`/api/v1/admin/categories/${category.id}`);
+    await api.dispose();
+  }
 });

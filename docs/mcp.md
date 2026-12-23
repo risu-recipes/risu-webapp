@@ -161,7 +161,7 @@ Tools that delete or overwrite carry the `destructiveHint` annotation, so a clie
 | `get_recipe` | One recipe with ingredients and steps |
 | `create_recipe`, `update_recipe`, `delete_recipe`, `copy_recipe` | Create, change, delete or copy a recipe. `update_recipe` takes only the fields to change (`changes`) and keeps the rest; a list that is sent (ingredients, steps, sources, categories) replaces the old list as a whole. Send the recipe's `updatedAt` as `baseUpdatedAt` so a newer version is not overwritten |
 | `import_recipe_from_url` | Reads the recipe from a web page (`url`, http or https; schema.org JSON-LD only) and returns it in the format of `create_recipe` without saving it, so you can check it and then call `create_recipe`. Categories are matched by name; the picture is not fetched. Needs `recipes:write`; fails with a message when the link is not allowed (see `recipes.import_allow_private_targets`), the page cannot be reached or has no readable recipe |
-| `list_categories`, `list_labels` | The ids for the filters and for `categoryIds` |
+| `list_categories`, `list_labels` | The ids for the filters and for `categoryIds`; a category also has its `mealShare` (whole percent of a person's day one meal of it is, `null` when it is not a meal; admins set it in the web app) |
 | `set_recipe_labels` | Your labels on a recipe |
 | `mark_cooked`, `list_cooked`, `list_cooking_history`, `delete_cooked_entry` | The cooking log; `list_cooking_history` lists a time range (up to 62 days) for you or your household |
 | `list_saved_recipes`, `save_recipe`, `unsave_recipe`, `request_public_recipe` | Saved recipes of other people |

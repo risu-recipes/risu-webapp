@@ -1,12 +1,12 @@
 import type { DailyNeeds, TargetKey } from "@risu/shared/nutrition/dailyNeeds";
 import type { NutritionHighlight } from "@risu/shared/nutrition/highlights";
-import type { Meal } from "@risu/shared/nutrition/meals";
+import type { MealShare } from "@risu/shared/nutrition/meals";
 import type { RecipeNutrition } from "@risu/shared/recipe";
 import type { Recipe } from "../../models/recipe";
 import { isSmallMeasure } from "@risu/shared/foods/grams";
 import { referenceNeeds } from "@risu/shared/nutrition/dailyNeeds";
 import { nutritionHighlights } from "@risu/shared/nutrition/highlights";
-import { mealOf, mealShares, servingsFor } from "@risu/shared/nutrition/meals";
+import { mealShareOf, servingsFor } from "@risu/shared/nutrition/meals";
 
 /** One line of the opened card: a nutrient against the day */
 export interface NutrientRow {
@@ -21,7 +21,6 @@ export interface NutrientRow {
 }
 
 export interface ServingSuggestion {
-  meal: Meal;
   /** In halves; may be large for a light recipe */
   servings: number;
   /** What a serving is counted in: null for servings, else the recipe's own word as written ("Burritos") */
@@ -37,8 +36,11 @@ export interface NutritionComparison {
   isPersonal: boolean;
   /** Whole percent of the day's energy in what the values are for */
   percent: number;
-  /** Where a meal of this recipe ends on the bar (whole percent of the day); only against the person's own day */
-  meal: { meal: Meal; percent: number } | null;
+  /**
+   * The share of the day a meal of this recipe is (`share`, whole percent, also where its mark sits on the bar) and the
+   * category it comes from (`name`, null for a main meal); only against the person's own day
+   */
+  meal: MealShare | null;
   /** Only against the person's own day */
   suggestion: ServingSuggestion | null;
   highlights: NutritionHighlight[];
@@ -67,8 +69,8 @@ export function isComparable(nutrition: RecipeNutrition): boolean {
 
 /**
  * What the nutrition card compares: the share of the day, the nutrient rows, the highlights and, with the person's own
- * day, how many servings (or of what the recipe makes) suit them for the recipe's meal. Null when the values cannot be
- * compared.
+ * day, how many servings (or of what the recipe makes) suit them for the recipe's meal: the largest share of the day
+ * among its categories, else a main meal. Null when the values cannot be compared.
  */
 export function nutritionComparison(nutrition: RecipeNutrition, recipe: Pick<Recipe, "categories" | "amountsTo">, needs: DailyNeeds | null): NutritionComparison | null {
   if (!isComparable(nutrition)) return null;
@@ -76,18 +78,18 @@ export function nutritionComparison(nutrition: RecipeNutrition, recipe: Pick<Rec
   const { values } = nutrition;
   const highlights = nutritionHighlights(values);
   const kindOf = (key: TargetKey) => highlights.find((highlight) => highlight.key === key)?.kind ?? null;
-  const meal = needs ? mealOf(recipe.categories.map((category) => category.name)) : null;
+  const meal = needs ? mealShareOf(recipe.categories) : null;
   let suggestion: ServingSuggestion | null = null;
   if (needs && meal && values.kcal > 0) {
-    const servings = servingsFor(values.kcal, needs, meal);
+    const servings = servingsFor(values.kcal, needs, meal.share);
     const kcal = Math.round((servings * values.kcal) / 10) * 10;
     const unit = nutrition.per === "unit" ? recipe.amountsTo.unit.trim() : null;
-    suggestion = { meal, servings, unit, kcal, percent: percentOf(servings * values.kcal, needs.kcal) };
+    suggestion = { servings, unit, kcal, percent: percentOf(servings * values.kcal, needs.kcal) };
   }
   return {
     isPersonal: needs !== null,
     percent: percentOf(values.kcal, day.kcal),
-    meal: meal && { meal, percent: Math.round(mealShares[meal] * 100) },
+    meal,
     suggestion,
     highlights,
     rows: rowKeys.map(({ key, isPart }) => ({ key, isPart, grams: values[key], percent: percentOf(values[key], day.targets[key]), kind: kindOf(key) })),

@@ -143,7 +143,7 @@ export function registerRecipeTools(server: McpServer, caller: McpCaller): void 
     server,
     caller,
     "list_categories",
-    { title: "List categories", description: "Lists the recipe categories of this instance (ids for the category filter and the categoryIds of a recipe).", scope: "recipes:read", input: z.object({}), readOnly: true },
+    { title: "List categories", description: "Lists the recipe categories of this instance (ids for the category filter and the categoryIds of a recipe). mealShare is the whole percent of a person's day one meal of the category is, set by the admins (null: not a meal; a recipe in no category with a share counts as a main meal, 35%).", scope: "recipes:read", input: z.object({}), readOnly: true },
     () => {
       const items = listCategories(ctx.db);
       return toolResult(`${items.length} categories`, { items });

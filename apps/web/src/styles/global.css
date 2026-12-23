@@ -302,6 +302,11 @@
     @apply text-muted text-sm;
   }
 
+  /* The part of a secondary line that matters most ("25% of the day" in the admin's category rows). */
+  .hint-emphasis {
+    @apply text-foreground font-semibold;
+  }
+
   /* Title of a row or tile in a list (recipe card, meal, account). */
   .row-title {
     @apply text-base font-semibold;
@@ -634,8 +639,9 @@
     @apply bg-foreground absolute -top-[3px] h-3 w-0.5 -translate-x-1/2 rounded-full;
   }
 
+  /* Moved left by as much of its width as the mark is along the bar (inline style), so a long category name near either end stays on the card */
   .nutrition-day__mark-label {
-    @apply text-muted absolute -translate-x-1/2 text-[11px] leading-4 whitespace-nowrap;
+    @apply text-muted absolute max-w-full truncate text-[11px] leading-4;
   }
 
   /* The highlights as coloured words ("High protein · High salt") and as chips on the opened card. */
@@ -669,6 +675,23 @@
   /* A soft box inside a card: the serving suggestion and the live result of the daily needs. */
   .nutrition-box {
     @apply bg-surface-secondary rounded-card flex items-center gap-3 px-3 py-2.5;
+  }
+
+  /* The shares of the day per category in "How these numbers work": a soft box of rows, a line between them. */
+  .nutrition-shares {
+    @apply bg-surface-secondary rounded-card flex flex-col px-3 py-1;
+  }
+
+  .nutrition-shares > li {
+    @apply border-separator flex min-h-10 items-center justify-between gap-3 border-t py-1.5 text-sm first:border-t-0;
+  }
+
+  .nutrition-shares__other {
+    @apply text-muted;
+  }
+
+  .nutrition-shares__value {
+    @apply font-semibold;
   }
 
   /* One nutrient of the opened card: name, bar, grams and share of the day. Without comparisons only name and grams. */
@@ -824,33 +847,43 @@
     @apply bg-surface/80 absolute top-2 right-2 backdrop-blur-sm;
   }
 
-  /* Placeholder tinted by the recipe's category type (see RecipePhoto); category icon tiles look the same. */
+  /* Placeholder tinted by the recipe's category type (see RecipePhoto); category icon tiles and pills look the same. */
   .photo[data-tint],
-  .tint-tile[data-tint] {
+  .tint-tile[data-tint],
+  .category-pill[data-tint] {
     background-color: color-mix(in oklab, var(--tint) 22%, var(--surface-tertiary));
     color: color-mix(in oklab, var(--tint) var(--tint-text-share), var(--foreground));
   }
 
-  :is(.photo, .tint-tile, .tint-chip, .meta-badge, .list-icon)[data-tint="breakfast"] { --tint: var(--tint-breakfast); }
-  :is(.photo, .tint-tile, .tint-chip, .meta-badge, .list-icon)[data-tint="sunflower"] { --tint: var(--tint-sunflower); }
-  :is(.photo, .tint-tile, .tint-chip, .meta-badge, .list-icon)[data-tint="apricot"] { --tint: var(--tint-apricot); }
-  :is(.photo, .tint-tile, .tint-chip, .meta-badge, .list-icon)[data-tint="coral"] { --tint: var(--tint-coral); }
-  :is(.photo, .tint-tile, .tint-chip, .meta-badge, .list-icon)[data-tint="dinner"] { --tint: var(--tint-dinner); }
-  :is(.photo, .tint-tile, .tint-chip, .meta-badge, .list-icon)[data-tint="rose"] { --tint: var(--tint-rose); }
-  :is(.photo, .tint-tile, .tint-chip, .meta-badge, .list-icon)[data-tint="dessert"] { --tint: var(--tint-dessert); }
-  :is(.photo, .tint-tile, .tint-chip, .meta-badge, .list-icon)[data-tint="fuchsia"] { --tint: var(--tint-fuchsia); }
-  :is(.photo, .tint-tile, .tint-chip, .meta-badge, .list-icon)[data-tint="lavender"] { --tint: var(--tint-lavender); }
-  :is(.photo, .tint-tile, .tint-chip, .meta-badge, .list-icon)[data-tint="work"] { --tint: var(--tint-work); }
-  :is(.photo, .tint-tile, .tint-chip, .meta-badge, .list-icon)[data-tint="indigo"] { --tint: var(--tint-indigo); }
-  :is(.photo, .tint-tile, .tint-chip, .meta-badge, .list-icon)[data-tint="snack"] { --tint: var(--tint-snack); }
-  :is(.photo, .tint-tile, .tint-chip, .meta-badge, .list-icon)[data-tint="sky"] { --tint: var(--tint-sky); }
-  :is(.photo, .tint-tile, .tint-chip, .meta-badge, .list-icon)[data-tint="turquoise"] { --tint: var(--tint-turquoise); }
-  :is(.photo, .tint-tile, .tint-chip, .meta-badge, .list-icon)[data-tint="teal"] { --tint: var(--tint-teal); }
-  :is(.photo, .tint-tile, .tint-chip, .meta-badge, .list-icon)[data-tint="mint"] { --tint: var(--tint-mint); }
-  :is(.photo, .tint-tile, .tint-chip, .meta-badge, .list-icon)[data-tint="lunch"] { --tint: var(--tint-lunch); }
-  :is(.photo, .tint-tile, .tint-chip, .meta-badge, .list-icon)[data-tint="lime"] { --tint: var(--tint-lime); }
+  :is(.photo, .tint-tile, .tint-chip, .meta-badge, .list-icon, .category-pill)[data-tint="breakfast"] { --tint: var(--tint-breakfast); }
+  :is(.photo, .tint-tile, .tint-chip, .meta-badge, .list-icon, .category-pill)[data-tint="sunflower"] { --tint: var(--tint-sunflower); }
+  :is(.photo, .tint-tile, .tint-chip, .meta-badge, .list-icon, .category-pill)[data-tint="apricot"] { --tint: var(--tint-apricot); }
+  :is(.photo, .tint-tile, .tint-chip, .meta-badge, .list-icon, .category-pill)[data-tint="coral"] { --tint: var(--tint-coral); }
+  :is(.photo, .tint-tile, .tint-chip, .meta-badge, .list-icon, .category-pill)[data-tint="dinner"] { --tint: var(--tint-dinner); }
+  :is(.photo, .tint-tile, .tint-chip, .meta-badge, .list-icon, .category-pill)[data-tint="rose"] { --tint: var(--tint-rose); }
+  :is(.photo, .tint-tile, .tint-chip, .meta-badge, .list-icon, .category-pill)[data-tint="dessert"] { --tint: var(--tint-dessert); }
+  :is(.photo, .tint-tile, .tint-chip, .meta-badge, .list-icon, .category-pill)[data-tint="fuchsia"] { --tint: var(--tint-fuchsia); }
+  :is(.photo, .tint-tile, .tint-chip, .meta-badge, .list-icon, .category-pill)[data-tint="lavender"] { --tint: var(--tint-lavender); }
+  :is(.photo, .tint-tile, .tint-chip, .meta-badge, .list-icon, .category-pill)[data-tint="work"] { --tint: var(--tint-work); }
+  :is(.photo, .tint-tile, .tint-chip, .meta-badge, .list-icon, .category-pill)[data-tint="indigo"] { --tint: var(--tint-indigo); }
+  :is(.photo, .tint-tile, .tint-chip, .meta-badge, .list-icon, .category-pill)[data-tint="snack"] { --tint: var(--tint-snack); }
+  :is(.photo, .tint-tile, .tint-chip, .meta-badge, .list-icon, .category-pill)[data-tint="sky"] { --tint: var(--tint-sky); }
+  :is(.photo, .tint-tile, .tint-chip, .meta-badge, .list-icon, .category-pill)[data-tint="turquoise"] { --tint: var(--tint-turquoise); }
+  :is(.photo, .tint-tile, .tint-chip, .meta-badge, .list-icon, .category-pill)[data-tint="teal"] { --tint: var(--tint-teal); }
+  :is(.photo, .tint-tile, .tint-chip, .meta-badge, .list-icon, .category-pill)[data-tint="mint"] { --tint: var(--tint-mint); }
+  :is(.photo, .tint-tile, .tint-chip, .meta-badge, .list-icon, .category-pill)[data-tint="lunch"] { --tint: var(--tint-lunch); }
+  :is(.photo, .tint-tile, .tint-chip, .meta-badge, .list-icon, .category-pill)[data-tint="lime"] { --tint: var(--tint-lime); }
   /* Categories without a colour */
-  :is(.tint-tile, .tint-chip)[data-tint="neutral"] { --tint: var(--tint-neutral); }
+  :is(.tint-tile, .tint-chip, .category-pill)[data-tint="neutral"] { --tint: var(--tint-neutral); }
+
+  /* A category's icon and name as a small pill in its colour (the shares of the day in "How these numbers work"). */
+  .category-pill {
+    @apply inline-flex min-w-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-sm font-semibold;
+  }
+
+  .category-pill > svg {
+    @apply size-3.5 shrink-0;
+  }
 
   /* Small square with a category icon, tinted like the photo placeholder. */
   .tint-tile {

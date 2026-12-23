@@ -3,6 +3,9 @@ import { categoryIconIds, tintIds } from "./visuals";
 
 export const categoryNameMaxLength = 40;
 
+/** The share of the day a category's meal may have, in whole percent */
+export const mealShareRange = { min: 1, max: 100 } as const;
+
 /** The meal plan's default slots */
 export const mealSlots = ["breakfast", "lunch", "dinner"] as const;
 export type MealSlot = (typeof mealSlots)[number];
@@ -12,9 +15,11 @@ const fields = {
   icon: z.enum(categoryIconIds),
   /** Null for no colour */
   tint: z.enum(tintIds).nullable(),
+  /** Whole percent of a person's day one meal of this category is; null for categories that are not a meal (the nutrition card counts them as a main meal) */
+  mealShare: z.number().int().min(mealShareRange.min).max(mealShareRange.max).nullable(),
 };
 
-export const categoryInputSchema = z.object({ ...fields, icon: fields.icon.default("pot"), tint: fields.tint.default(null) });
+export const categoryInputSchema = z.object({ ...fields, icon: fields.icon.default("pot"), tint: fields.tint.default(null), mealShare: fields.mealShare.default(null) });
 
 /** The fields to change; unlike the input it has no defaults, so what is not sent stays */
 export const categoryPatchSchema = z

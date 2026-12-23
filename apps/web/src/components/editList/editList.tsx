@@ -6,7 +6,7 @@ export interface EditListItem {
   id: string;
   name: string;
   /** Second line under the name, e.g. how many recipes use it */
-  description?: string;
+  description?: ReactNode;
   /** Shown before the name; decorative, so it is hidden from screen readers */
   icon: ReactNode;
   /** Accessible name of the pencil, e.g. "Edit Soups" */

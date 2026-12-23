@@ -11,6 +11,7 @@ import { createAuth } from "./lib/auth/createAuth";
 import { resolveUserTopics } from "./lib/auth/liveTopics";
 import { backupDirOf } from "./lib/backups/backups";
 import { seedDefaultCategories } from "./lib/categories/defaultCategories";
+import { fillCategoryMealShares } from "./lib/categories/mealShareFill";
 import { createMailer } from "./lib/email/mailer";
 import { mailLocale } from "./lib/email/templates";
 import { refreshRecipeFoods } from "./lib/foods/recipeFoods";
@@ -66,6 +67,8 @@ export function createContext(config: Config, overrides: ContextOverrides = {}):
   if (overrides.migrate !== false) {
     const locale = mailLocale(undefined, readSettings({ db, config }).defaultLanguage);
     seedDefaultCategories(db, locale);
+    // After the defaults, so a fresh instance keeps their shares and has nothing left to fill
+    fillCategoryMealShares(db);
     seedDefaultLabels(db, locale);
     // After an update with a new food list (the first time: recipes from before foods existed), before requests come in
     const matched = refreshRecipeFoods({ db });

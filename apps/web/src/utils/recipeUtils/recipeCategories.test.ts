@@ -2,7 +2,7 @@ import type { Category } from "@risu/shared/category";
 import { describe, expect, it } from "vitest";
 import { withCategories } from "./recipeCategories";
 
-const category = (id: string, name: string): Category => ({ id, name, icon: "pot", tint: null });
+const category = (id: string, name: string): Category => ({ id, name, icon: "pot", tint: null, mealShare: null });
 
 describe("withCategories", () => {
   it("adds the categories the ids name, in the order of the ids", () => {

@@ -6,6 +6,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RecipePageContext } from "../../../contexts/recipePageContext";
+import { refreshCategories } from "../../../hooks/useCategories";
 import { resetNutritionProfileCache } from "../../../hooks/useNutritionProfile";
 import { i18n } from "../../../i18n/i18n";
 import { makeCategory, makeRecipe } from "../../../test/recipeFixtures";
@@ -15,9 +16,13 @@ import { RecipeNutrition } from "./recipeNutrition";
 const mocks = vi.hoisted(() => ({
   user: null as Partial<PublicUser> | null,
   getNutritionProfile: vi.fn(),
+  listCategories: vi.fn(),
+  publicContent: false,
 }));
 vi.mock("../../../contexts/authContext", () => ({ useAuth: () => ({ user: mocks.user }) }));
 vi.mock("../../../api/nutritionProfile", () => ({ getNutritionProfile: mocks.getNutritionProfile }));
+vi.mock("../../../api/categories", () => ({ listCategories: mocks.listCategories }));
+vi.mock("../../../hooks/useInstance", () => ({ useInstance: () => ({ instance: { publicContent: mocks.publicContent }, isLoading: false, isError: false }) }));
 
 const estimate = (patch: Partial<Nutrition> = {}): Nutrition => ({
   per: "serving",
@@ -30,7 +35,7 @@ const estimate = (patch: Partial<Nutrition> = {}): Nutrition => ({
 /** Born 1992, 180 cm, 78 kg, lightly active: about 2,390 kcal a day */
 const profile: NutritionProfile = { formula: "male", birthYear: 1992, heightCm: 180, weightKg: 78, activity: "light", goal: "keep", ownKcal: null, updatedAt: "2026-12-22T10:00:00.000Z" };
 
-const dinner = [makeCategory({ id: "c1", name: "Dinner" })];
+const dinner = [makeCategory({ id: "c1", name: "Dinner", mealShare: 35 })];
 
 function renderCard(patch: Partial<Recipe>) {
   return renderWithProviders(
@@ -42,6 +47,10 @@ function renderCard(patch: Partial<Recipe>) {
 }
 
 const toggle = () => screen.getByRole("button", { name: /Nutrition|Nährwerte/ });
+/** The line under the suggestion and the label under the bar's mark; both hold the category's name in a `bdi` */
+const mealLine = () => document.querySelector(".nutrition-box .hint")?.textContent?.replaceAll("\u00A0", " ");
+const markLabel = () => document.querySelector(".nutrition-day__mark-label")?.textContent?.replaceAll("\u00A0", " ");
+const meterName = () => screen.getByRole("meter").getAttribute("aria-label")?.replaceAll("\u00A0", " ");
 
 describe("the nutrition card", () => {
   beforeEach(() => {
@@ -50,6 +59,9 @@ describe("the nutrition card", () => {
     resetNutritionProfileCache();
     mocks.user = { id: "u1", showNutrition: true, units: "metric" };
     mocks.getNutritionProfile.mockReset().mockResolvedValue(null);
+    mocks.listCategories.mockReset().mockResolvedValue([]);
+    mocks.publicContent = false;
+    refreshCategories();
   });
 
   afterEach(() => {
@@ -96,27 +108,56 @@ describe("the nutrition card", () => {
     renderCard({ nutrition: estimate(), categories: dinner });
     expect(await screen.findByText("22% of your day")).toBeTruthy();
     expect(screen.getByText("For you: 1½ servings")).toBeTruthy();
-    expect(screen.getByRole("meter", { name: "22% of your 2,390 kcal day; a dinner for you is about 35%" })).toBeTruthy();
+    expect(meterName()).toBe("22% of your 2,390 kcal day. Dinner: about 35%");
     await userEvent.click(toggle());
     expect(screen.getByText("For you: 1½ servings")).toBeTruthy();
-    expect(screen.getByText("For dinner, about 780 kcal, 33% of your day")).toBeTruthy();
-    expect(screen.getByText("Dinner for you")).toBeTruthy();
+    expect(mealLine()).toBe("Dinner: about 780 kcal, 33% of your day");
+    expect(markLabel()).toBe("Dinner · 35%");
     expect(screen.getByText("Share of your day")).toBeTruthy();
     await userEvent.click(screen.getByRole("link", { name: "Edit daily needs" }));
     expect(await screen.findByText("Daily needs page")).toBeTruthy();
   });
 
-  it("takes a recipe without a meal category as a main meal, and a snack as a snack", async () => {
+  it("takes a recipe in no category with a share as a main meal, and names the category with the largest share as written", async () => {
     mocks.getNutritionProfile.mockResolvedValue(profile);
-    const main = renderCard({ nutrition: estimate() });
+    const main = renderCard({ nutrition: estimate(), categories: [makeCategory({ id: "c3", name: "Breakfast" })] });
     expect(await screen.findByText("For you: 1½ servings")).toBeTruthy();
+    expect(meterName()).toBe("22% of your 2,390 kcal day. Main meal: about 35%");
     await userEvent.click(toggle());
-    expect(screen.getByText("For a main meal, about 780 kcal, 33% of your day")).toBeTruthy();
+    expect(mealLine()).toBe("Main meal: about 780 kcal, 33% of your day");
+    expect(markLabel()).toBe("Main meal · 35%");
     main.unmount();
-    renderCard({ nutrition: estimate({ values: { ...estimate().values, kcal: 120 } }), categories: [makeCategory({ id: "c2", name: "Snacks" })] });
+    const categories = [makeCategory({ id: "c2", name: "Kleinigkeiten", mealShare: 10 }), makeCategory({ id: "c4", name: "Quick & Easy" })];
+    renderCard({ nutrition: estimate({ values: { ...estimate().values, kcal: 120 } }), categories });
     expect(await screen.findByText("For you: 2 servings")).toBeTruthy();
+    expect(meterName()).toBe("5% of your 2,390 kcal day. Kleinigkeiten: about 10%");
     await userEvent.click(toggle());
-    expect(screen.getByText("As a snack, about 240 kcal, 10% of your day")).toBeTruthy();
+    expect(mealLine()).toBe("Kleinigkeiten: about 240 kcal, 10% of your day");
+    expect(markLabel()).toBe("Kleinigkeiten · 10%");
+    // Near the start of the bar the label leans right of the mark, so it stays on the card
+    expect(document.querySelector<HTMLElement>(".nutrition-day__mark-label")!.style.transform).toBe("translateX(-10%)");
+    expect(screen.getAllByText("Kleinigkeiten", { selector: "bdi" })).toHaveLength(2);
+  });
+
+  it("names the meal in German with du", async () => {
+    mocks.getNutritionProfile.mockResolvedValue(profile);
+    await i18n.changeLanguage("de");
+    try {
+      const breakfast = renderCard({ nutrition: estimate(), categories: [makeCategory({ id: "c5", name: "Frühstück", mealShare: 25 })] });
+      expect(await screen.findByText("Für dich: 1 Portion")).toBeTruthy();
+      expect(meterName()).toBe("22 % deines Tages mit 2.390 kcal. Frühstück: etwa 25 %");
+      await userEvent.click(toggle());
+      expect(mealLine()).toBe("Frühstück: etwa 520 kcal, 22 % deines Tages");
+      expect(markLabel()).toBe("Frühstück · 25 %");
+      breakfast.unmount();
+      renderCard({ nutrition: estimate() });
+      expect(await screen.findByText("Für dich: 1½ Portionen")).toBeTruthy();
+      await userEvent.click(toggle());
+      expect(mealLine()).toBe("Hauptmahlzeit: etwa 780 kcal, 33 % deines Tages");
+      expect(markLabel()).toBe("Hauptmahlzeit · 35 %");
+    } finally {
+      await i18n.changeLanguage("en");
+    }
   });
 
   it("says a large suggestion for a very light recipe as a number", async () => {
@@ -124,7 +165,7 @@ describe("the nutrition card", () => {
     renderCard({ nutrition: estimate({ values: { ...estimate().values, kcal: 40 } }), categories: dinner });
     expect(await screen.findByText("For you: 21 servings")).toBeTruthy();
     await userEvent.click(toggle());
-    expect(screen.getByText("For dinner, about 840 kcal, 35% of your day")).toBeTruthy();
+    expect(mealLine()).toBe("Dinner: about 840 kcal, 35% of your day");
   });
 
   it("offers a signed-in person without daily needs to add them", async () => {
@@ -204,6 +245,11 @@ describe("the nutrition card", () => {
     expect(dialog.textContent).toContain("Without your details, the numbers compare with the EU reference intake of an adult: 2,000 kcal a day.");
     expect(dialog.textContent).toContain("Estimates, not medical advice");
     expect(dialog.textContent).not.toContain("turn nutrition off");
+    expect(dialog.textContent).toContain("A meal gets a share of your day from the recipe's categories, as set on this server. A recipe in several takes the largest.");
+    // A visitor on a server that keeps its content to itself (also on a shared link) gets the main meal share as text
+    expect(within(dialog).queryByRole("list", { name: "Share of the day per category" })).toBeNull();
+    expect(mocks.listCategories).not.toHaveBeenCalled();
+    expect(dialog.textContent?.replaceAll("\u00A0", " ")).toContain("A recipe in no category with a share counts as a main meal, 35%.");
     expect(within(dialog).queryByRole("button", { name: "Edit daily needs" })).toBeNull();
     expect(within(dialog).queryByRole("button", { name: "Add your daily needs" })).toBeNull();
     await userEvent.click(within(dialog).getByRole("button", { name: "Done" }));
@@ -232,5 +278,66 @@ describe("the nutrition card", () => {
     expect(dialog.textContent).toContain("turn nutrition off in Settings");
     await userEvent.click(within(dialog).getByRole("button", { name: "Edit daily needs" }));
     expect(await screen.findByText("Daily needs page")).toBeTruthy();
+  });
+
+  it("lists the server's shares of the day per category in the explanation, each as a chip in its colour", async () => {
+    mocks.listCategories.mockResolvedValue([
+      makeCategory({ id: "b", name: "Breakfast", icon: "egg", tint: "breakfast", mealShare: 25 }),
+      makeCategory({ id: "d", name: "Dessert", icon: "dessert", tint: null, mealShare: 10 }),
+      makeCategory({ id: "di", name: "Dinner", icon: "main", tint: "dinner", mealShare: 35 }),
+      makeCategory({ id: "q", name: "Quick & Easy", mealShare: null }),
+    ]);
+    renderCard({ nutrition: estimate() });
+    await userEvent.click(screen.getByRole("button", { name: "How these numbers work" }));
+    const dialog = await screen.findByRole("dialog");
+    const table = await within(dialog).findByRole("list", { name: "Share of the day per category" });
+    const rows = within(table).getAllByRole("listitem");
+    expect(rows.map((row) => row.textContent)).toEqual(["Dinner35%", "Breakfast25%", "Dessert10%", "Anything else (main meal)35%"]);
+    const chip = rows[0].querySelector(".category-pill")!;
+    expect(chip.getAttribute("data-tint")).toBe("dinner");
+    expect(chip.querySelector("svg")).toBeTruthy();
+    expect(rows[2].querySelector(".category-pill")!.getAttribute("data-tint")).toBe("neutral");
+    expect(dialog.textContent).not.toContain("Quick & Easy");
+  });
+
+  it("keeps the main meal row when no category has a share, or the categories cannot be loaded", async () => {
+    mocks.listCategories.mockResolvedValue([makeCategory({ id: "q", name: "Quick & Easy", mealShare: null })]);
+    const empty = renderCard({ nutrition: estimate() });
+    await userEvent.click(screen.getByRole("button", { name: "How these numbers work" }));
+    let table = await within(await screen.findByRole("dialog")).findByRole("list", { name: "Share of the day per category" });
+    expect(within(table).getAllByRole("listitem").map((row) => row.textContent)).toEqual(["Anything else (main meal)35%"]);
+    empty.unmount();
+
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    refreshCategories();
+    mocks.listCategories.mockRejectedValue(new Error("offline"));
+    renderCard({ nutrition: estimate() });
+    await userEvent.click(screen.getByRole("button", { name: "How these numbers work" }));
+    const dialog = await screen.findByRole("dialog");
+    table = await within(dialog).findByRole("list", { name: "Share of the day per category" });
+    expect(within(table).getAllByRole("listitem").map((row) => row.textContent)).toEqual(["Anything else (main meal)35%"]);
+    expect(dialog.textContent).toContain("The recommended amount is rounded to the nearest half.");
+  });
+
+  it("lists the shares for a visitor while the server shows public content", async () => {
+    mocks.user = null;
+    mocks.publicContent = true;
+    mocks.listCategories.mockResolvedValue([makeCategory({ id: "b", name: "Breakfast", mealShare: 25 })]);
+    renderCard({ nutrition: estimate() });
+    await userEvent.click(screen.getByRole("button", { name: "How these numbers work" }));
+    const dialog = await screen.findByRole("dialog");
+    const table = await within(dialog).findByRole("list", { name: "Share of the day per category" });
+    expect(within(table).getAllByRole("listitem").map((row) => row.textContent)).toEqual(["Breakfast25%", "Anything else (main meal)35%"]);
+    expect(dialog.textContent).not.toContain("counts as a main meal, 35%.");
+  });
+
+  it("shows a category name with angle brackets as written, never as markup", async () => {
+    mocks.getNutritionProfile.mockResolvedValue(profile);
+    renderCard({ nutrition: estimate(), categories: [makeCategory({ id: "v", name: "<Vegan> Breakfast", mealShare: 25 })] });
+    await screen.findByText("22% of your day");
+    await userEvent.click(toggle());
+    expect(markLabel()).toBe("<Vegan> Breakfast · 25%");
+    expect(mealLine()?.startsWith("<Vegan> Breakfast: about ")).toBe(true);
+    expect(document.querySelector(".nutrition-box .hint bdi")?.textContent).toBe("<Vegan> Breakfast");
   });
 });

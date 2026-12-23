@@ -1,41 +1,31 @@
+import type { Category } from "../category";
 import type { DailyNeeds } from "./dailyNeeds";
 
-export const meals = ["breakfast", "lunch", "dinner", "main", "snack"] as const;
-/** What a recipe is eaten as; "main" when its categories say lunch and dinner, or nothing */
-export type Meal = (typeof meals)[number];
+/** Whole percent of the day a recipe in no category with a share counts as: a main meal */
+export const mainMealShare = 35;
 
-/** The share of the day's energy one meal gets */
-export const mealShares: Record<Meal, number> = { breakfast: 0.25, lunch: 0.35, dinner: 0.35, main: 0.35, snack: 0.1 };
-
-/** Words in category names, English and German, folded (see `foldWord`) */
-const mealWords: Record<Exclude<Meal, "main">, string[]> = {
-  breakfast: ["breakfast", "fruhstuck", "brunch"],
-  lunch: ["lunch", "mittag", "mittagessen"],
-  dinner: ["dinner", "abendessen", "abendbrot", "supper"],
-  snack: ["snack", "dessert", "nachtisch", "kuchen", "cake", "cookie", "cookies", "kekse", "drink", "getrank", "sweets", "susses"],
-};
-
-/** Lower case without accents or umlaut dots, ß as ss: "Frühstück" is "fruhstuck" */
-function foldWord(text: string): string {
-  return text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replaceAll("ß", "ss");
+/** The share of the day a recipe is eaten as, and the category that gave it */
+export interface MealShare {
+  /** The category's name as written (names of categories with the same largest share, joined: "Dinner / Lunch"); null when no category has a share (a main meal) */
+  name: string | null;
+  /** Whole percent of the day */
+  share: number;
 }
 
-function wordsOf(name: string): string[] {
-  return foldWord(name).split(/\P{L}+/u).filter(Boolean);
+/**
+ * The largest share among the recipe's categories that have one, else a main meal. Categories with the same largest
+ * share are all named, by name, so the order the recipe lists them in does not pick one ("Dinner / Lunch").
+ */
+export function mealShareOf(categories: Pick<Category, "name" | "mealShare">[]): MealShare {
+  const shares = categories.flatMap(({ mealShare }) => (mealShare === null ? [] : [mealShare]));
+  if (shares.length === 0) return { name: null, share: mainMealShare };
+  const share = Math.max(...shares);
+  const names = [...new Set(categories.filter((category) => category.mealShare === share).map((category) => category.name))];
+  return { name: names.sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" })).join(" / "), share };
 }
 
-/** A word of a category name names the meal as it is, or as a plural ("Desserts", "Snacks") */
-const names = (word: string, list: string[]) => list.includes(word) || (word.endsWith("s") && list.includes(word.slice(0, -1)));
-
-/** The meal a recipe is from its category names: exactly one of breakfast, lunch, dinner or snack, else "main" */
-export function mealOf(categoryNames: string[]): Meal {
-  const words = categoryNames.flatMap(wordsOf);
-  const found = (Object.keys(mealWords) as Exclude<Meal, "main">[]).filter((meal) => words.some((word) => names(word, mealWords[meal])));
-  return found.length === 1 ? found[0] : "main";
-}
-
-/** How many servings fill the meal's share of the day, to the nearest half and at least half a serving */
-export function servingsFor(kcalPerServing: number, needs: Pick<DailyNeeds, "kcal">, meal: Meal): number {
+/** How many servings fill `share` (whole percent) of the day, to the nearest half and at least half a serving */
+export function servingsFor(kcalPerServing: number, needs: Pick<DailyNeeds, "kcal">, share: number): number {
   if (!(kcalPerServing > 0)) return 0.5;
-  return Math.max(0.5, Math.round(((needs.kcal * mealShares[meal]) / kcalPerServing) * 2) / 2);
+  return Math.max(0.5, Math.round(((needs.kcal * share) / 100 / kcalPerServing) * 2) / 2);
 }
