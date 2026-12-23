@@ -7,9 +7,10 @@ export type NutritionFormula = (typeof nutritionFormulas)[number];
 export const activityLevels = ["sitting", "light", "active", "very"] as const;
 export type ActivityLevel = (typeof activityLevels)[number];
 
-/** Keep the weight, or lose or gain a little (10% less or more than the day) */
-export const nutritionGoals = ["keep", "lose", "gain"] as const;
-export type NutritionGoal = (typeof nutritionGoals)[number];
+/** The goal as a share of the day: negative to lose, positive to gain, 0 to keep the weight */
+export const goalPercentSteps = [-20, -10, 0, 10, 20] as const;
+export type GoalPercent = (typeof goalPercentSteps)[number];
+export const goalPercentRange = { min: -20, max: 20, step: 10 } as const;
 
 /** The formula is made for adults, so a birth year must give an age in this range in the current year */
 export const nutritionAgeRange = { min: 18, max: 110 } as const;
@@ -18,7 +19,7 @@ export const weightRangeKg = { min: 30, max: 300 } as const;
 export const ownKcalRange = { min: 800, max: 6000 } as const;
 
 /** The fields the calculation needs unless the person gives their own number */
-export const bodyFields = ["formula", "birthYear", "heightCm", "weightKg", "activity", "goal"] as const;
+export const bodyFields = ["formula", "birthYear", "heightCm", "weightKg", "activity", "goalPercent"] as const;
 export type BodyField = (typeof bodyFields)[number];
 
 /** Birth years that give an adult age in `year`: the oldest first */
@@ -33,8 +34,8 @@ const range = (schema: z.ZodNumber, { min, max }: { min: number; max: number }) 
 
 /**
  * Body of `PUT /api/v1/me/nutrition-profile`, replacing what was there. With `ownKcal` the body fields may be null (the
- * ones given still count: the weight sets the protein); without it they are all needed. The birth year is checked
- * against the current year.
+ * ones given still count: the weight sets the protein, but the own number has no goal); without it they are all
+ * needed. The birth year is checked against the current year.
  */
 export const nutritionProfileSchema = z
   .strictObject({
@@ -51,7 +52,7 @@ export const nutritionProfileSchema = z
     heightCm: range(z.number().int(), heightRangeCm).nullable().default(null),
     weightKg: range(z.number(), weightRangeKg).nullable().default(null),
     activity: z.enum(activityLevels).nullable().default(null),
-    goal: z.enum(nutritionGoals).nullable().default(null),
+    goalPercent: range(z.number().int(), goalPercentRange).multipleOf(goalPercentRange.step, nutritionProfileErrors.range).nullable().default(null),
     ownKcal: range(z.number().int(), ownKcalRange).nullable().default(null),
   })
   .superRefine(

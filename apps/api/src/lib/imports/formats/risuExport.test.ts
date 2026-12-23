@@ -91,6 +91,14 @@ describe("Risu export", () => {
     expect(bundle!.warnings).toEqual({ recipe_unreadable: 1 });
   });
 
+  it("reads exports with daily needs", async () => {
+    // The daily needs are not imported; the rest of the file is
+    const nutritionProfile = { formula: "male", birthYear: 1990, heightCm: 180, weightKg: 78, activity: "light", goalPercent: -10, ownKcal: null, updatedAt: "2026-12-01T08:00:00.000Z" };
+    const { format, bundle } = await readImport("risu-export.zip", await zipOf({ "export.json": { ...exportJson, nutritionProfile } }));
+    expect(format).toBe("risu-export");
+    expect(bundle!.recipes.map((recipe) => recipe.fields.title)).toEqual(["Risotto", "Paella"]);
+  });
+
   it("is not taken for a zip whose export.json is no Risu export", async () => {
     expect((await readImport("x.zip", await zipOf({ "export.json": { hello: 1 } }))).format).toBeUndefined();
   });

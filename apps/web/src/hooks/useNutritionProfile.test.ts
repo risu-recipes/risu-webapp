@@ -8,7 +8,7 @@ vi.mock("../api/nutritionProfile", () => ({ getNutritionProfile: mocks.getNutrit
 vi.mock("../contexts/authContext", () => ({ useAuth: () => ({ user: mocks.user }) }));
 
 const thisYear = new Date().getFullYear();
-const profile = { formula: "male", birthYear: thisYear - 34, heightCm: 180, weightKg: 78, activity: "light", goal: "keep", ownKcal: null, updatedAt: "2026-12-01T00:00:00.000Z" } as const;
+const profile = { formula: "male", birthYear: thisYear - 34, heightCm: 180, weightKg: 78, activity: "light", goalPercent: 0, ownKcal: null, updatedAt: "2026-12-01T00:00:00.000Z" } as const;
 
 describe("useNutritionProfile", () => {
   beforeEach(() => {

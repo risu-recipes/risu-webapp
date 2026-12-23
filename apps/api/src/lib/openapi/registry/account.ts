@@ -2,7 +2,7 @@ import { apiKeyInputSchema } from "@risu/shared/apiKey";
 import { importRunSchema } from "@risu/shared/import";
 import { consentInputSchema, grantUpdateSchema } from "@risu/shared/mcpAccess";
 import { notificationListQuerySchema, notificationPreferencesPatchSchema } from "@risu/shared/notification";
-import { activityLevels, nutritionFormulas, nutritionGoals, nutritionProfileSchema } from "@risu/shared/nutrition/profile";
+import { activityLevels, nutritionFormulas, nutritionProfileSchema } from "@risu/shared/nutrition/profile";
 import { maxDisplayNameLength, maxPasswordLength, passwordSchema, preferencesSchema, profileSchema } from "@risu/shared/user";
 import { usernameSchema } from "@risu/shared/username";
 import { webhookInputSchema, webhookPatchSchema } from "@risu/shared/webhook";
@@ -38,7 +38,7 @@ const nutritionProfileAnswer = named(
         heightCm: z.number().int().nullable(),
         weightKg: z.number().nullable(),
         activity: z.enum(activityLevels).nullable(),
-        goal: z.enum(nutritionGoals).nullable(),
+        goalPercent: z.number().int().nullable().describe("-20 to 20 in steps of 10: negative to lose, positive to gain, 0 to keep the weight; null with an own number"),
         ownKcal: z.number().int().nullable(),
         updatedAt: z.iso.datetime(),
       })
@@ -98,7 +98,7 @@ export const accountRoutes = [
     response: nutritionProfileAnswer,
   }),
   account.put("/api/v1/me/nutrition-profile", "Set your daily needs", "session", {
-    description: "Replaces them. Without `ownKcal`, `formula`, `birthYear` (an adult: 18 to 110 this year), `heightCm`, `weightKg`, `activity` and `goal` are all needed.",
+    description: "Replaces them. Without `ownKcal`, `formula`, `birthYear` (an adult: 18 to 110 this year), `heightCm`, `weightKg`, `activity` and `goalPercent` (-20, -10, 0, 10 or 20) are all needed. With `ownKcal` the goal is not used and saved as null.",
     body: nutritionProfileBody,
     response: nutritionProfileAnswer,
   }),

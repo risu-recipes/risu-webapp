@@ -22,7 +22,7 @@ new fields can appear without a new version, so readers should ignore fields the
 | `savedCollections` | References to other people's collections the user saved: id, name and owner as last seen, whether the user can still open it, and when it was saved (no recipes) |
 | `ratings` | The stars the user gave (recipe id, stars, time) |
 | `notificationPreferences` | The channels (in-app, email) per notification kind that applies to the user |
-| `nutritionProfile` | The daily needs the user set in Settings › Nutrition (formula, year of birth, height in cm, weight in kg, activity, goal, or an own number of kcal) and when they were saved; null if they never set them |
+| `nutritionProfile` | The daily needs the user set in Settings › Nutrition (formula, year of birth, height in cm, weight in kg, activity, goal as `goalPercent` from -20 to 20, or an own number of kcal) and when they were saved; null if they never set them |
 | `mealPlan` | The user's own plan: slots, fill rules and planned entries; null if they never opened it. A household plan belongs to the household and is not included |
 
 Pictures are not embedded; the file only points at them.

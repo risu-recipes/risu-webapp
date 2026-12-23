@@ -34,11 +34,12 @@ A self-hosted recipe app that runs from one Docker image.
   the share of a 2,000 kcal day and what stands out, such as "High protein" or "High salt") and opens to a row per
   nutrient with its share of the day; an info sheet explains how the numbers work. Also in the API, share links and MCP
   `get_recipe`.
-- Settings › Nutrition: the "Show nutrition" switch, and optional daily needs (year of birth, height, weight, activity
-  and goal with the Mifflin-St Jeor formula, or your own number). With them, recipes compare with your own day and
-  suggest how many servings suit you for the recipe's meal: the largest share of the day among its categories ("Breakfast:
-  about 660 kcal, 27% of your day"), or a main meal at 35%. Only you see them; they are in the API
-  (`/api/v1/me/nutrition-profile`), the data export and MCP.
+- Settings › Nutrition: the "Show nutrition" switch, and optional daily needs, worked out from your details (year of
+  birth, height, weight and activity with the Mifflin-St Jeor formula, and a goal slider from 20% less to 20% more than
+  the day in steps of 10%) or your own number, chosen at the top of the card. With them, recipes compare with your own
+  day and suggest how many servings suit you for the recipe's meal: the largest share of the day among its categories
+  ("Breakfast: about 660 kcal, 27% of your day"), or a main meal at 35%. Only you see them; they are in the API
+  (`/api/v1/me/nutrition-profile`, the goal as `goalPercent`), the data export and MCP.
 - A share of the day per category for the nutrition card, set by admins in the category sheet (Admin › Categories,
   "Share of the day", a whole percent or empty for categories that are not a meal) and shown in the category list. A new
   server starts with Breakfast 25%, Lunch 35%, Dinner 35% and Dessert 10%; an existing one fills them in once from the

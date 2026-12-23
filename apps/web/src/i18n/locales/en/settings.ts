@@ -83,25 +83,53 @@ const settings = {
     },
     factor: "× {{factor}}",
     goal: "Goal",
-    goals: {
-      keep: "Keep weight",
+    goalSteps: {
+      loseMore: "Lose more",
       lose: "Lose a little",
+      keep: "Keep weight",
       gain: "Gain a little",
+      gainMore: "Gain more",
     },
-    goalHint: "Lose or gain a little: 10% less or more than your day.",
+    /** How much a step changes the day */
+    goalChanges: {
+      loseMore: "20% less",
+      lose: "10% less",
+      gain: "10% more",
+      gainMore: "20% more",
+    },
+    /** The chosen step beside the label, the change muted: "Lose a little · 10% less" */
+    goalStep: "{{name}} <muted>· {{change}}</muted>",
+    /** The chosen step as screen readers read the slider */
+    goalStepText: "{{name}}, {{change}}",
+    /** Under the ends and the middle of the slider */
+    goalEnds: {
+      lose: "Lose",
+      keep: "Keep",
+      gain: "Gain",
+    },
+    goalHint: "Slide to lose or gain: each step is 10% of your day. To lose more than this, ask a doctor or dietitian.",
     result: "Your day",
     resultKcal: "About {{kcal}} kcal",
+    /** An own number counts as it is, so it is not "about" */
+    resultOwnKcal: "{{kcal}} kcal",
     resultWay: {
-      keep: "Resting {{resting}} kcal × {{factor}} for activity",
+      loseMore: "Resting {{resting}} kcal × {{factor}} for activity, 20% less to lose more",
       lose: "Resting {{resting}} kcal × {{factor}} for activity, 10% less to lose a little",
+      keep: "Resting {{resting}} kcal × {{factor}} for activity",
       gain: "Resting {{resting}} kcal × {{factor}} for activity, 10% more to gain a little",
+      gainMore: "Resting {{resting}} kcal × {{factor}} for activity, 20% more to gain more",
     },
     resultOwn: "Your own number",
     resultEmpty: "Fill in your details to see your day",
+    resultEmptyOwn: "Enter your daily calories to see your day",
     howWorkedOut: "How this is worked out",
-    useOwn: "Use my own number",
-    useOwnHint: "For example one from your doctor",
+    mode: "Work out your day",
+    modes: {
+      details: "From my details",
+      own: "My own number",
+    },
     ownKcal: "Daily calories",
+    ownKcalHint: "For example one from your doctor or dietitian. Recipes compare with it as it is.",
     note: "Estimates for adults, not medical advice.",
     howItWorks: "How it works",
     save: "Save",
@@ -119,7 +147,6 @@ const settings = {
       height: { required: "Enter your height", range: "Between {{min}} and {{max}}" },
       weight: { required: "Enter your weight", range: "Between {{min}} and {{max}}" },
       activity: { required: "Choose how active you are" },
-      goal: { required: "Choose a goal" },
       ownKcal: { required: "Enter your daily calories", range: "Between {{min}} and {{max}} kcal" },
     },
   },

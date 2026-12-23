@@ -33,7 +33,7 @@ const estimate = (patch: Partial<Nutrition> = {}): Nutrition => ({
 });
 
 /** Born 1992, 180 cm, 78 kg, lightly active: about 2,390 kcal a day */
-const profile: NutritionProfile = { formula: "male", birthYear: 1992, heightCm: 180, weightKg: 78, activity: "light", goal: "keep", ownKcal: null, updatedAt: "2026-12-22T10:00:00.000Z" };
+const profile: NutritionProfile = { formula: "male", birthYear: 1992, heightCm: 180, weightKg: 78, activity: "light", goalPercent: 0, ownKcal: null, updatedAt: "2026-12-22T10:00:00.000Z" };
 
 const dinner = [makeCategory({ id: "c1", name: "Dinner", mealShare: 35 })];
 

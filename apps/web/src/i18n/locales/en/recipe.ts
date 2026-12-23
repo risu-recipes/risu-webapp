@@ -243,9 +243,11 @@ const recipe = {
       factor: "× {{factor}}",
       goal: "Goal: {{goal}}",
       goalChange: {
-        keep: "± 0",
+        loseMore: "− 20%",
         lose: "− 10%",
+        keep: "± 0",
         gain: "+ 10%",
+        gainMore: "+ 20%",
       },
       own: "Your own number",
       total: "Your day",

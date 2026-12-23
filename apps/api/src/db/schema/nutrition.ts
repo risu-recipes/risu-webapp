@@ -1,4 +1,4 @@
-import { activityLevels, nutritionFormulas, nutritionGoals } from "@risu/shared/nutrition/profile";
+import { activityLevels, nutritionFormulas } from "@risu/shared/nutrition/profile";
 import { integer, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { user } from "./auth";
 
@@ -12,7 +12,8 @@ export const nutritionProfiles = sqliteTable("nutrition_profiles", {
   heightCm: integer("height_cm"),
   weightKg: real("weight_kg"),
   activity: text("activity", { enum: activityLevels }),
-  goal: text("goal", { enum: nutritionGoals }),
+  /** -20 to 20 in steps of 10; null with an own number */
+  goalPercent: integer("goal_percent"),
   ownKcal: integer("own_kcal"),
   updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
 });

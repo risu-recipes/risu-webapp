@@ -27,7 +27,7 @@ vi.mock("../../../api/nutritionProfile", () => ({
 }));
 vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: mocks.toast }));
 
-const profile: NutritionProfile = { formula: "male", birthYear: 1992, heightCm: 180, weightKg: 78, activity: "light", goal: "keep", ownKcal: null, updatedAt: "2026-12-22T10:00:00.000Z" };
+const profile: NutritionProfile = { formula: "male", birthYear: 1992, heightCm: 180, weightKg: 78, activity: "light", goalPercent: 0, ownKcal: null, updatedAt: "2026-12-22T10:00:00.000Z" };
 
 const renderPage = () => renderWithProviders(<NutritionSettings />, { route: "/settings/nutrition", path: "/settings/nutrition", otherRoutes: { "/settings": "Settings page" } });
 
@@ -72,8 +72,10 @@ describe("nutrition settings", () => {
     const { router } = renderPage();
     await screen.findByRole("textbox", { name: "Born in" });
     expect(screen.getByText("Fill in your details to see your day")).toBeTruthy();
-    // Keeping the weight is chosen to start with
-    expect(screen.getByRole("radio", { name: "Keep weight" }).getAttribute("aria-checked")).toBe("true");
+    // Keeping the weight is chosen to start with, in the middle of the slider
+    const goal = screen.getByRole("slider", { name: "Goal" });
+    expect((goal as HTMLInputElement).value).toBe("0");
+    expect(goal.getAttribute("aria-valuetext")).toBe("Keep weight");
     await userEvent.click(screen.getByRole("radio", { name: "Male" }));
     await fill("Born in", "1992");
     await fill("Height", "180");
@@ -81,13 +83,57 @@ describe("nutrition settings", () => {
     await userEvent.click(screen.getByRole("radio", { name: /A bit active/ }));
     expect(await screen.findByText("About 2,390 kcal")).toBeTruthy();
     expect(screen.getByText("Resting 1,740 kcal × 1.375 for activity")).toBeTruthy();
-    await userEvent.click(screen.getByRole("radio", { name: "Lose a little" }));
+    fireEvent.change(goal, { target: { value: "-10" } });
     expect(await screen.findByText("About 2,150 kcal")).toBeTruthy();
+    expect(screen.getByText("Resting 1,740 kcal × 1.375 for activity, 10% less to lose a little")).toBeTruthy();
+    expect(goal.getAttribute("aria-valuetext")).toBe("Lose a little, 10% less");
 
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
-    await waitFor(() => expect(mocks.saveNutritionProfile).toHaveBeenCalledWith({ formula: "male", birthYear: 1992, heightCm: 180, weightKg: 78, activity: "light", goal: "lose", ownKcal: null }));
+    await waitFor(() => expect(mocks.saveNutritionProfile).toHaveBeenCalledWith({ formula: "male", birthYear: 1992, heightCm: 180, weightKg: 78, activity: "light", goalPercent: -10, ownKcal: null }));
     expect(mocks.toast.success).toHaveBeenCalledWith("Saved your daily needs");
     await waitFor(() => expect(router.state.location.pathname).toBe("/settings"));
+  });
+
+  it("moves the goal in five steps of 10% and says what each one does", async () => {
+    mocks.getNutritionProfile.mockResolvedValue(profile);
+    renderPage();
+    await screen.findByText("About 2,390 kcal");
+    const goal = screen.getByRole("slider", { name: "Goal" });
+    expect(goal.getAttribute("min")).toBe("-20");
+    expect(goal.getAttribute("max")).toBe("20");
+    expect(goal.getAttribute("step")).toBe("10");
+    // Under the track: the ends and the middle
+    expect(screen.getByText("Lose")).toBeTruthy();
+    expect(screen.getByText("Keep")).toBeTruthy();
+    expect(screen.getByText("Gain")).toBeTruthy();
+    for (const [value, kcal, text, way] of [
+      ["-20", "1,910", "Lose more, 20% less", ", 20% less to lose more"],
+      ["10", "2,630", "Gain a little, 10% more", ", 10% more to gain a little"],
+      ["20", "2,870", "Gain more, 20% more", ", 20% more to gain more"],
+    ]) {
+      fireEvent.change(goal, { target: { value } });
+      expect(await screen.findByText(`About ${kcal} kcal`)).toBeTruthy();
+      expect(goal.getAttribute("aria-valuetext")).toBe(text);
+      expect(screen.getByText(`Resting 1,740 kcal × 1.375 for activity${way}`)).toBeTruthy();
+    }
+    // The step beside the label, its change muted
+    const output = document.querySelector(".goal-slider .slider__output")!;
+    expect(output.textContent).toBe("Gain more · 20% more");
+    expect(output.querySelector(".goal-slider__change")?.textContent).toBe("· 20% more");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(mocks.saveNutritionProfile).toHaveBeenCalledWith(expect.objectContaining({ goalPercent: 20, ownKcal: null })));
+  });
+
+  it("fills in a saved goal", async () => {
+    mocks.getNutritionProfile.mockResolvedValue({ ...profile, goalPercent: -20 });
+    renderPage();
+    await screen.findByText("About 1,910 kcal");
+    expect((screen.getByRole("slider", { name: "Goal" }) as HTMLInputElement).value).toBe("-20");
+    expect(document.querySelector(".goal-slider .slider__output")!.textContent).toBe("Lose more · 20% less");
+    await userEvent.click(screen.getByRole("button", { name: "How it works" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog.textContent).toContain("Goal: Lose more");
+    expect(dialog.textContent).toContain("− 20%");
   });
 
   it("says what is missing or out of range instead of saving", async () => {
@@ -118,20 +164,79 @@ describe("nutrition settings", () => {
     await fill("Weight", "140");
     await userEvent.click(screen.getByRole("radio", { name: /Mostly sitting/ }));
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
-    await waitFor(() => expect(mocks.saveNutritionProfile).toHaveBeenCalledWith({ formula: "female", birthYear: 1990, heightCm: 168, weightKg: 63.5, activity: "sitting", goal: "keep", ownKcal: null }));
+    await waitFor(() => expect(mocks.saveNutritionProfile).toHaveBeenCalledWith({ formula: "female", birthYear: 1990, heightCm: 168, weightKg: 63.5, activity: "sitting", goalPercent: 0, ownKcal: null }));
+  });
+
+  it("starts with the details, and shows only the daily calories for an own number", async () => {
+    renderPage();
+    await screen.findByRole("textbox", { name: "Born in" });
+    expect(screen.getByText("Work out your day")).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "From my details" }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.queryByRole("switch", { name: /Use my own number/ })).toBeNull();
+    await userEvent.click(screen.getByRole("radio", { name: "My own number" }));
+    expect(field("Daily calories")).toBeTruthy();
+    expect(screen.getByText("For example one from your doctor or dietitian. Recipes compare with it as it is.")).toBeTruthy();
+    expect(screen.getByText("Enter your daily calories to see your day")).toBeTruthy();
+    for (const name of ["Born in", "Height", "Weight"]) expect(screen.queryByRole("textbox", { name })).toBeNull();
+    expect(screen.queryByRole("slider", { name: "Goal" })).toBeNull();
+    expect(screen.queryByRole("radio", { name: "Male" })).toBeNull();
   });
 
   it("saves an own number without the body details", async () => {
     renderPage();
     await screen.findByRole("textbox", { name: "Born in" });
-    await userEvent.click(screen.getByRole("switch", { name: /Use my own number/ }));
+    await fill("Weight", "78");
+    await userEvent.click(screen.getByRole("radio", { name: "My own number" }));
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByText("Enter your daily calories")).toBeTruthy();
     await fill("Daily calories", "2200");
-    expect(await screen.findByText("About 2,200 kcal")).toBeTruthy();
+    // The own number counts as it is
+    expect(await screen.findByText("2,200 kcal")).toBeTruthy();
     expect(screen.getByText("Your own number")).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
-    await waitFor(() => expect(mocks.saveNutritionProfile).toHaveBeenCalledWith({ formula: null, birthYear: null, heightCm: null, weightKg: null, activity: null, goal: "keep", ownKcal: 2200 }));
+    await waitFor(() => expect(mocks.saveNutritionProfile).toHaveBeenCalledWith({ formula: null, birthYear: null, heightCm: null, weightKg: null, activity: null, goalPercent: null, ownKcal: 2200 }));
+  });
+
+  it("keeps what was typed in the other way until saving", async () => {
+    mocks.getNutritionProfile.mockResolvedValue(profile);
+    renderPage();
+    await screen.findByText("About 2,390 kcal");
+    fireEvent.change(screen.getByRole("slider", { name: "Goal" }), { target: { value: "-10" } });
+    await fill("Weight", "80");
+    await userEvent.click(screen.getByRole("radio", { name: "My own number" }));
+    await fill("Daily calories", "1800");
+    await userEvent.click(screen.getByRole("radio", { name: "From my details" }));
+    expect((field("Weight") as HTMLInputElement).value).toBe("80");
+    expect((screen.getByRole("slider", { name: "Goal" }) as HTMLInputElement).value).toBe("-10");
+    await userEvent.click(screen.getByRole("radio", { name: "My own number" }));
+    expect((field("Daily calories") as HTMLInputElement).value).toBe("1800");
+    await userEvent.click(screen.getByRole("radio", { name: "From my details" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    // Saved from the details, so without the own number
+    await waitFor(() => expect(mocks.saveNutritionProfile).toHaveBeenCalledWith({ formula: "male", birthYear: 1992, heightCm: 180, weightKg: 80, activity: "light", goalPercent: -10, ownKcal: null }));
+  });
+
+  it("opens a saved own number in its way", async () => {
+    mocks.getNutritionProfile.mockResolvedValue({ ...profile, formula: null, birthYear: null, heightCm: null, weightKg: null, activity: null, goalPercent: null, ownKcal: 2000 });
+    renderPage();
+    expect(((await screen.findByRole("textbox", { name: "Daily calories" })) as HTMLInputElement).value).toBe("2000");
+    expect(screen.getByRole("radio", { name: "My own number" }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByText("2,000 kcal")).toBeTruthy();
+    expect(screen.getByText("Your own number")).toBeTruthy();
+    // The details start empty, with the goal in the middle
+    await userEvent.click(screen.getByRole("radio", { name: "From my details" }));
+    expect((field("Born in") as HTMLInputElement).value).toBe("");
+    expect((screen.getByRole("slider", { name: "Goal" }) as HTMLInputElement).value).toBe("0");
+  });
+
+  it("forgets the errors of a way when switching to the other", async () => {
+    renderPage();
+    await screen.findByRole("textbox", { name: "Born in" });
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByText("Enter your height")).toBeTruthy();
+    await userEvent.click(screen.getByRole("radio", { name: "My own number" }));
+    await userEvent.click(screen.getByRole("radio", { name: "From my details" }));
+    expect(screen.queryByText("Enter your height")).toBeNull();
   });
 
   it("stays on the page when saving fails", async () => {

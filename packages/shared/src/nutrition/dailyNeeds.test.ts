@@ -1,5 +1,5 @@
 import type { NutritionProfileInput } from "./profile";
-import { dailyNeeds, referenceDay, referenceNeeds } from "./dailyNeeds";
+import { dailyNeeds, goalFactorOf, referenceDay, referenceNeeds } from "./dailyNeeds";
 
 const profile = (patch: Partial<NutritionProfileInput> = {}): NutritionProfileInput => ({
   formula: "male",
@@ -7,7 +7,7 @@ const profile = (patch: Partial<NutritionProfileInput> = {}): NutritionProfileIn
   heightCm: 180,
   weightKg: 78,
   activity: "light",
-  goal: "keep",
+  goalPercent: 0,
   ownKcal: null,
   ...patch,
 });
@@ -41,17 +41,24 @@ describe("dailyNeeds", () => {
     expect(needs.kcal).toBe(kcal);
   });
 
-  it("takes 10% off to lose a little and adds 10% to gain a little", () => {
-    expect(dailyNeeds(profile({ goal: "lose" }), 2026)).toMatchObject({ goalFactor: 0.9, kcal: 2150 });
-    expect(dailyNeeds(profile({ goal: "gain" }), 2026)).toMatchObject({ goalFactor: 1.1, kcal: 2630 });
+  it.each([
+    [-20, 0.8, 1910],
+    [-10, 0.9, 2150],
+    [0, 1, 2390],
+    [10, 1.1, 2630],
+    [20, 1.2, 2870],
+  ] as const)("changes the day by the goal %d%% (× %d)", (goalPercent, factor, kcal) => {
+    // 1740 × 1.375 = 2392.5 before the goal
+    expect(dailyNeeds(profile({ goalPercent }), 2026)).toMatchObject({ goalFactor: factor, kcal });
+    expect(goalFactorOf(goalPercent)).toBe(factor);
   });
 
   it("counts the age from the year", () => {
     expect(dailyNeeds(profile(), 2036).restingKcal).toBe(1690);
   });
 
-  it("puts the own number in place of the whole calculation", () => {
-    expect(dailyNeeds(profile({ ownKcal: 2500 }), 2026)).toEqual({
+  it("puts the own number in place of the whole calculation, goal included", () => {
+    expect(dailyNeeds(profile({ ownKcal: 2500, goalPercent: -20 }), 2026)).toEqual({
       restingKcal: null,
       activityFactor: null,
       goalFactor: null,
@@ -61,7 +68,7 @@ describe("dailyNeeds", () => {
   });
 
   it("scales the reference protein with an own number and no weight", () => {
-    const needs = dailyNeeds({ formula: null, birthYear: null, heightCm: null, weightKg: null, activity: null, goal: null, ownKcal: 1600 }, 2026);
+    const needs = dailyNeeds({ formula: null, birthYear: null, heightCm: null, weightKg: null, activity: null, goalPercent: null, ownKcal: 1600 }, 2026);
     expect(needs.targets).toEqual({ protein: 40, carbs: 208, sugar: 72, fat: 56, saturatedFat: 16, fibre: 30, salt: 6 });
   });
 

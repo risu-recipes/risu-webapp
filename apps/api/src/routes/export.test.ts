@@ -101,7 +101,11 @@ describe("GET /me/export content", () => {
   it("holds the daily needs set for nutrition", async () => {
     const { alice } = await setup();
     await call(alice, "/me/nutrition-profile", "PUT", { ownKcal: 2100, weightKg: 70 });
-    expect((await exportOf(alice)).nutritionProfile).toMatchObject({ ownKcal: 2100, weightKg: 70, formula: null });
+    expect((await exportOf(alice)).nutritionProfile).toMatchObject({ ownKcal: 2100, weightKg: 70, formula: null, goalPercent: null });
+    await call(alice, "/me/nutrition-profile", "PUT", { formula: "female", birthYear: 1990, heightCm: 168, weightKg: 63, activity: "active", goalPercent: -20 });
+    const profile = (await exportOf(alice)).nutritionProfile;
+    expect(profile).toMatchObject({ formula: "female", goalPercent: -20, ownKcal: null });
+    expect(profile).not.toHaveProperty("goal");
   });
 
   it("holds every own recipe in full, whatever its visibility, with its pictures as files in the zip", async () => {

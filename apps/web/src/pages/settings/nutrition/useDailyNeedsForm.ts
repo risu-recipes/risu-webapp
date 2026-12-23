@@ -20,7 +20,6 @@ const fieldOf: Partial<Record<keyof NutritionDraft, DraftField>> = {
   weightKg: "weight",
   weightLb: "weight",
   activity: "activity",
-  goal: "goal",
   ownKcal: "ownKcal",
 };
 
@@ -42,6 +41,8 @@ export function useDailyNeedsForm(profile: NutritionProfile | null, imperial: bo
 
   const change = (patch: Partial<NutritionDraft>) => {
     setDraft((current) => ({ ...current, ...patch }));
+    // The other way's fields are hidden, and its errors with them; they are checked again at the next save
+    if (patch.mode !== undefined) return setErrors({});
     const cleared = Object.keys(patch).map((key) => fieldOf[key as keyof NutritionDraft]);
     setErrors((current) => Object.fromEntries(Object.entries(current).filter(([field]) => !cleared.includes(field as DraftField))));
   };

@@ -234,7 +234,7 @@ The plan is the household's while you are in one.
 | `get_my_account` | `profile:read` | Your account, profile and preferences |
 | `update_profile`, `update_preferences` | `profile:write` | Change them |
 | `get_nutrition_profile` | `profile:read` | Your daily needs for nutrition and the day worked out from them |
-| `set_nutrition_profile`, `remove_nutrition_profile` | `profile:write` | Replace or remove them |
+| `set_nutrition_profile`, `remove_nutrition_profile` | `profile:write` | Replace or remove them (`goalPercent` -20 to 20 in steps of 10: negative to lose, positive to gain, 0 to keep the weight; none with an own number) |
 | `list_notifications`, `get_unread_notification_count`, `get_notification_preferences` | `notifications:read` | Your notifications |
 | `mark_notification_read`, `mark_all_notifications_read`, `delete_notification`, `update_notification_preferences` | `notifications:write` | Change them |
 

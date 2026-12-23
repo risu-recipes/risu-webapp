@@ -253,6 +253,13 @@
       "when": 1798001126856,
       "tag": "0035_category_meal_share",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "6",
+      "when": 1798039329442,
+      "tag": "0036_goal_percent",
+      "breakpoints": true
     }
   ]
 }

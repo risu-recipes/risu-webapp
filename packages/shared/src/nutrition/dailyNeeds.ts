@@ -1,5 +1,5 @@
 import type { NutrientKey } from "../foods/foodData";
-import type { ActivityLevel, NutritionFormula, NutritionGoal, NutritionProfileInput } from "./profile";
+import type { ActivityLevel, NutritionFormula, NutritionProfileInput } from "./profile";
 
 /** The nutrients a day has a target for: everything but the energy */
 export type TargetKey = Exclude<NutrientKey, "kcal">;
@@ -20,13 +20,14 @@ export const referenceDay: Record<NutrientKey, number> = {
 /** Mifflin-St Jeor: the constant after weight, height and age; "average" sits in the middle of the two */
 export const formulaConstants: Record<NutritionFormula, number> = { male: 5, female: -161, average: -78 };
 export const activityFactors: Record<ActivityLevel, number> = { sitting: 1.2, light: 1.375, active: 1.55, very: 1.725 };
-export const goalFactors: Record<NutritionGoal, number> = { keep: 1, lose: 0.9, gain: 1.1 };
+/** The goal's percentage as a factor: -10 is 0.9, 20 is 1.2 */
+export const goalFactorOf = (goalPercent: number) => 1 + goalPercent / 100;
 
 /** Grams of protein per kg of body weight a day */
 const proteinPerKg = 0.8;
 
 export interface DailyNeeds {
-  /** Rounded to tens; null when the person gave their own number */
+  /** Rounded to tens; null when the person gave their own number (and so are the factors) */
   restingKcal: number | null;
   activityFactor: number | null;
   goalFactor: number | null;
@@ -60,13 +61,13 @@ export function dailyNeeds(profile: NutritionProfileInput, year: number): DailyN
   if (profile.ownKcal !== null) {
     return { restingKcal: null, activityFactor: null, goalFactor: null, kcal: profile.ownKcal, targets: targetsOf(profile.ownKcal, profile.weightKg) };
   }
-  const { formula, birthYear, heightCm, weightKg, activity, goal } = profile;
-  if (formula === null || birthYear === null || heightCm === null || weightKg === null || activity === null || goal === null) {
+  const { formula, birthYear, heightCm, weightKg, activity, goalPercent } = profile;
+  if (formula === null || birthYear === null || heightCm === null || weightKg === null || activity === null || goalPercent === null) {
     throw new Error("A profile without its own number needs every body field");
   }
   const resting = 10 * weightKg + 6.25 * heightCm - 5 * (year - birthYear) + formulaConstants[formula];
   const activityFactor = activityFactors[activity];
-  const goalFactor = goalFactors[goal];
+  const goalFactor = goalFactorOf(goalPercent);
   const kcal = roundToTen(resting * activityFactor * goalFactor);
   return { restingKcal: roundToTen(resting), activityFactor, goalFactor, kcal, targets: targetsOf(kcal, weightKg) };
 }

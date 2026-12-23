@@ -15,9 +15,9 @@ export function getNutritionProfile({ db }: DbCtx, userId: string): NutritionPro
   return row ? toProfile(row) : null;
 }
 
-/** Replaces the whole profile */
+/** Replaces the whole profile. An own number counts as it is, so it has no goal */
 export function setNutritionProfile({ db }: DbCtx, userId: string, input: NutritionProfileInput): NutritionProfile {
-  const values = { ...input, updatedAt: new Date() };
+  const values = { ...input, goalPercent: input.ownKcal === null ? input.goalPercent : null, updatedAt: new Date() };
   const row = db
     .insert(nutritionProfiles)
     .values({ userId, ...values })

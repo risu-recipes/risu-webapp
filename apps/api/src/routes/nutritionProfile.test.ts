@@ -17,7 +17,7 @@ afterEach(() => {
   test.cleanup();
 });
 
-const body = { formula: "male", birthYear: 1990, heightCm: 180, weightKg: 78.5, activity: "light", goal: "keep" };
+const body = { formula: "male", birthYear: 1990, heightCm: 180, weightKg: 78.5, activity: "light", goalPercent: 0 };
 const put = (user: { cookie: string } | undefined, value: unknown) => call(app, user, "/me/nutrition-profile", { method: "PUT", body: value });
 const get = async (user: { cookie: string }) => (await jsonOf(await call(app, user, "/me/nutrition-profile"))).profile;
 
@@ -49,7 +49,7 @@ describe("/api/v1/me/nutrition-profile", () => {
     const { alice } = await setup();
     await put(alice, body);
     expect((await put(alice, { ownKcal: 2100, weightKg: 70 })).status).toBe(200);
-    expect(await get(alice)).toEqual({ formula: null, birthYear: null, heightCm: null, weightKg: 70, activity: null, goal: null, ownKcal: 2100, updatedAt: expect.any(String) });
+    expect(await get(alice)).toEqual({ formula: null, birthYear: null, heightCm: null, weightKg: 70, activity: null, goalPercent: null, ownKcal: 2100, updatedAt: expect.any(String) });
   });
 
   it("refuses missing fields, children and values out of range, and keeps the old profile", async () => {
@@ -57,7 +57,10 @@ describe("/api/v1/me/nutrition-profile", () => {
     await put(alice, body);
     const thisYear = new Date().getFullYear();
     for (const value of [
-      { ...body, goal: undefined },
+      { ...body, goalPercent: undefined },
+      { ...body, goalPercent: 30 },
+      { ...body, goalPercent: -15 },
+      { ...body, goal: "keep" },
       { ...body, birthYear: thisYear - 10 },
       { ...body, heightCm: 260 },
       { ...body, weightKg: 20 },
@@ -69,6 +72,16 @@ describe("/api/v1/me/nutrition-profile", () => {
       expect((await put(alice, value)).status).toBe(400);
     }
     expect(await get(alice)).toMatchObject(body);
+  });
+
+  it("saves each step of the goal, and no goal with an own number", async () => {
+    const { alice } = await setup();
+    for (const goalPercent of [-20, -10, 10, 20]) {
+      expect((await jsonOf(await put(alice, { ...body, goalPercent }))).profile).toMatchObject({ goalPercent });
+    }
+    // The own number counts as it is: a goal sent with it is not kept
+    expect((await jsonOf(await put(alice, { ownKcal: 1900, goalPercent: -20 }))).profile).toMatchObject({ ownKcal: 1900, goalPercent: null });
+    expect(await get(alice)).toMatchObject({ ownKcal: 1900, goalPercent: null });
   });
 
   it("removes the profile", async () => {

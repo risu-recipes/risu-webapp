@@ -289,19 +289,21 @@ counts as 0. The estimate is left out of the data export, and lists (summaries) 
 ### Your daily needs
 
 `GET /api/v1/me/nutrition-profile` answers `{ "profile": ... }`, `null` when you never set it; `PUT` replaces it with
-`{ "formula", "birthYear", "heightCm", "weightKg", "activity", "goal", "ownKcal" }` and answers the same, `DELETE` removes
+`{ "formula", "birthYear", "heightCm", "weightKg", "activity", "goalPercent", "ownKcal" }` and answers the same, `DELETE` removes
 it (`204`). The web app compares a serving with this day and suggests how many servings suit you. Only you can read it
 (`profile:read` and `profile:write` for keys); it is never in `GET /me`, public profiles, discover or the admin area, and
 it goes when the account is deleted.
 
 - `formula`: `female`, `male` or `average`; `birthYear`: adults only, 18 to 110 years old in the current year;
   `heightCm`: 100 to 250 (whole cm); `weightKg`: 30 to 300; `activity`: `sitting`, `light`, `active` or `very`;
-  `goal`: `keep`, `lose` or `gain`.
-- `ownKcal` (800 to 6000) replaces the calculation; the other fields may then be `null` (a weight still sets the protein).
+  `goalPercent`: `-20`, `-10`, `0`, `10` or `20`, the share of the day to eat less (negative, to lose weight) or more
+  (positive, to gain), `0` to keep the weight.
+- `ownKcal` (800 to 6000) replaces the calculation and counts as it is: the other fields may then be `null` (a weight
+  still sets the protein), and `goalPercent` is not used and saved as `null`.
   Without it, all of them are needed (`400 validation_failed` names each missing field in `issues`, message `required` or `range`).
 - The day (`dailyNeeds` in `packages/shared/src/nutrition/dailyNeeds.ts`): resting energy by Mifflin-St Jeor
   (10 × kg + 6.25 × cm − 5 × age + 5 for `male`, − 161 for `female`, − 78 for `average`), times the activity (1.2,
-  1.375, 1.55, 1.725) and the goal (1, 0.9, 1.1), rounded to tens. Targets: protein 0.8 g per kg (without a weight
+  1.375, 1.55, 1.725) and the goal (1 + `goalPercent` / 100, so 0.8 to 1.2), rounded to tens. Targets: protein 0.8 g per kg (without a weight
   50 g scaled by the day), carbs 260 g, sugar 90 g, fat 70 g and saturated fat 20 g scaled by kcal / 2000, fibre
   30 g, salt 6 g. Without a profile the EU reference day of 2,000 kcal is used.
 

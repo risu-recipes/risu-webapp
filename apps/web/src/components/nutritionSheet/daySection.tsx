@@ -6,6 +6,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { formatFactor, formatNumber, formatWhole } from "../../utils/numberUtils";
 import { feetAndInches, poundsOf } from "../../utils/nutrition/bodyUnits";
+import { goalStepKey } from "../../utils/nutrition/goalSteps";
 
 const Row: FC<{ label: ReactNode; value: ReactNode; isTotal?: boolean }> = ({ label, value, isTotal }) => (
   <div className={`border-separator flex justify-between gap-3 border-t py-2 text-sm first:border-t-0 ${isTotal ? "font-bold" : ""}`}>
@@ -41,7 +42,7 @@ export const DaySection: FC<DaySectionProps> = ({ profile, needs, imperial, onSe
   const kcal = (value: number) => t("nutrition.sheet.kcalValue", { kcal: formatWhole(value) });
   const total = <Row label={t("nutrition.sheet.total")} value={t("nutrition.sheet.totalValue", { kcal: formatWhole(needs.kcal) })} isTotal />;
 
-  if (needs.restingKcal === null || !profile.formula || profile.birthYear === null || profile.heightCm === null || profile.weightKg === null || !profile.activity || !profile.goal) {
+  if (needs.restingKcal === null || !profile.formula || profile.birthYear === null || profile.heightCm === null || profile.weightKg === null || !profile.activity || profile.goalPercent === null) {
     return (
       <Card className="py-1">
         <Row label={t("nutrition.sheet.own")} value={kcal(needs.kcal)} />
@@ -53,6 +54,7 @@ export const DaySection: FC<DaySectionProps> = ({ profile, needs, imperial, onSe
   const height = imperial ? t("settings:nutrition.heightFtIn", { feet, inches }) : t("settings:nutrition.heightCm", { cm: profile.heightCm });
   const weight = imperial ? t("settings:nutrition.weightLb", { lb: poundsOf(profile.weightKg) }) : t("settings:nutrition.weightKg", { kg: formatNumber(profile.weightKg) });
   const age = year - profile.birthYear;
+  const goal = goalStepKey(profile.goalPercent);
   return (
     <>
       <Card className="py-1">
@@ -61,7 +63,7 @@ export const DaySection: FC<DaySectionProps> = ({ profile, needs, imperial, onSe
         </p>
         <Row label={t("nutrition.sheet.resting")} value={kcal(needs.restingKcal)} />
         <Row label={t("nutrition.sheet.activity", { level: t(`settings:nutrition.activities.${profile.activity}`) })} value={t("nutrition.sheet.factor", { factor: formatFactor(needs.activityFactor ?? 1) })} />
-        <Row label={t("nutrition.sheet.goal", { goal: t(`settings:nutrition.goals.${profile.goal}`) })} value={t(`nutrition.sheet.goalChange.${profile.goal}`)} />
+        <Row label={t("nutrition.sheet.goal", { goal: t(`settings:nutrition.goalSteps.${goal}`) })} value={t(`nutrition.sheet.goalChange.${goal}`)} />
         {total}
       </Card>
       <p className="hint">{t("nutrition.sheet.formula")}</p>

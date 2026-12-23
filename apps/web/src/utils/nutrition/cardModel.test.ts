@@ -13,7 +13,7 @@ const estimate = (patch: Partial<RecipeNutrition> = {}): RecipeNutrition => ({
 });
 const servings = { amount: 4, unit: "servings" };
 const dinner = { categories: [makeCategory({ id: "c1", name: "Dinner", mealShare: 35 })], amountsTo: servings };
-const needs = dailyNeeds({ formula: "male", birthYear: 1992, heightCm: 180, weightKg: 78, activity: "light", goal: "keep", ownKcal: null }, 2026);
+const needs = dailyNeeds({ formula: "male", birthYear: 1992, heightCm: 180, weightKg: 78, activity: "light", goalPercent: 0, ownKcal: null }, 2026);
 
 describe("isComparable", () => {
   it("compares servings and one of what the recipe makes, not the whole recipe", () => {

@@ -34,8 +34,8 @@ const nutritionProfileInput = nutritionProfileSchema.safeExtend({
   heightCm: nutritionProfileSchema.shape.heightCm.describe("Height in whole centimetres (100 to 250)"),
   weightKg: nutritionProfileSchema.shape.weightKg.describe("Weight in kg (30 to 300); with ownKcal it still sets the protein target"),
   activity: nutritionProfileSchema.shape.activity.describe("sitting (× 1.2), light (× 1.375), active (× 1.55) or very (× 1.725)"),
-  goal: nutritionProfileSchema.shape.goal.describe("keep the weight, lose (10% less) or gain (10% more)"),
-  ownKcal: nutritionProfileSchema.shape.ownKcal.describe("Your own number of kcal a day (800 to 6000), for example from a doctor; replaces the calculation, the other fields may then be null"),
+  goalPercent: nutritionProfileSchema.shape.goalPercent.describe("-20 to 20 in steps of 10: negative to lose, positive to gain, 0 to keep the weight"),
+  ownKcal: nutritionProfileSchema.shape.ownKcal.describe("Your own number of kcal a day (800 to 6000), for example from a doctor; replaces the calculation and counts as it is (no goal), the other fields may then be null"),
 });
 
 const listInput = z.object({
@@ -221,7 +221,7 @@ function registerNutritionProfileTools(server: McpServer, caller: McpCaller): vo
     {
       title: "Get your daily needs",
       description:
-        "Returns the daily needs you set for nutrition (formula, year of birth, height, weight, activity, goal, or your own kcal) and the day worked out from them; null when not set. Estimates for adults, not medical advice.",
+        "Returns the daily needs you set for nutrition (formula, year of birth, height, weight, activity, goal as a percentage of the day, or your own kcal) and the day worked out from them; null when not set. Estimates for adults, not medical advice.",
       scope: "profile:read",
       input: z.object({}),
       readOnly: true,
@@ -238,7 +238,7 @@ function registerNutritionProfileTools(server: McpServer, caller: McpCaller): vo
     "set_nutrition_profile",
     {
       title: "Set your daily needs",
-      description: "Replaces your daily needs. Send formula, birthYear, heightCm, weightKg, activity and goal, or ownKcal (the others may then be null). Only you can see them.",
+      description: "Replaces your daily needs. Send formula, birthYear, heightCm, weightKg, activity and goalPercent, or ownKcal (the others may then be null). Only you can see them.",
       scope: "profile:write",
       input: nutritionProfileInput,
       readOnly: false,

@@ -677,6 +677,70 @@
     @apply bg-surface-secondary rounded-card flex items-center gap-3 px-3 py-2.5;
   }
 
+  /* The goal of the daily needs: five steps, the fill runs from keeping the weight in the middle to the thumb. */
+  .goal-slider .slider__output {
+    @apply text-foreground font-semibold;
+  }
+
+  .goal-slider__change {
+    @apply text-muted font-normal;
+  }
+
+  /* HeroUI fills from the start; this fill is drawn from the middle, so the track's ends stay plain */
+  .goal-slider[data-orientation] .slider__track[data-fill-start="true"],
+  .goal-slider[data-orientation] .slider__track[data-fill-end="true"] {
+    border-inline-color: transparent;
+  }
+
+  /* A thin line instead of HeroUI's thick bar; the track keeps its height so it is easy to tap */
+  .goal-slider[data-orientation] .slider__track {
+    @apply bg-transparent;
+
+    &::before {
+      @apply bg-default pointer-events-none absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 rounded-full;
+      content: "";
+    }
+  }
+
+  .goal-slider__fill {
+    @apply bg-accent pointer-events-none absolute top-1/2 h-1 -translate-y-1/2 rounded-full;
+  }
+
+  /* A round light thumb with a soft accent ring, the focus ring around it */
+  .goal-slider[data-orientation] .slider__thumb {
+    @apply size-[1.375rem] rounded-full bg-transparent;
+
+    &::after {
+      @apply size-[1.375rem] rounded-full bg-white;
+      box-shadow:
+        0 1px 3px rgb(0 0 0 / 0.4),
+        0 0 0 4px color-mix(in oklab, var(--accent) 25%, transparent);
+    }
+  }
+
+  .goal-slider__dot {
+    @apply bg-muted/50 pointer-events-none absolute top-1/2 size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full;
+
+    /* Light on the fill in both themes (the accent's own text colour is dark) */
+    &[data-filled] {
+      background-color: color-mix(in oklab, var(--accent) 30%, white);
+    }
+  }
+
+  .goal-slider .slider__mark,
+  .goal-slider .slider__mark[data-filled="true"] {
+    @apply text-muted;
+  }
+
+  /* The end labels line up with the ends of the slider instead of hanging over them */
+  .goal-slider .slider__marks .slider__mark:first-child {
+    translate: -0.75rem 0;
+  }
+
+  .goal-slider .slider__marks .slider__mark:last-child {
+    translate: calc(-100% + 0.75rem) 0;
+  }
+
   /* The shares of the day per category in "How these numbers work": a soft box of rows, a line between them. */
   .nutrition-shares {
     @apply bg-surface-secondary rounded-card flex flex-col px-3 py-1;

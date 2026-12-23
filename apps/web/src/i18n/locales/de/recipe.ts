@@ -232,9 +232,11 @@ const recipe: Translation<typeof en> = {
       factor: "× {{factor}}",
       goal: "Ziel: {{goal}}",
       goalChange: {
-        keep: "± 0",
+        loseMore: "− 20 %",
         lose: "− 10 %",
+        keep: "± 0",
         gain: "+ 10 %",
+        gainMore: "+ 20 %",
       },
       own: "Deine eigene Zahl",
       total: "Dein Tag",

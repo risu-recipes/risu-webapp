@@ -5,7 +5,7 @@ const mocks = vi.hoisted(() => ({ request: vi.fn() }));
 
 vi.mock("./client", async (importOriginal) => ({ ...(await importOriginal<typeof import("./client")>()), request: mocks.request }));
 
-const input = { formula: null, birthYear: null, heightCm: null, weightKg: null, activity: null, goal: null, ownKcal: 2000 };
+const input = { formula: null, birthYear: null, heightCm: null, weightKg: null, activity: null, goalPercent: null, ownKcal: 2000 };
 
 describe("the nutrition profile API", () => {
   beforeEach(() => vi.clearAllMocks());

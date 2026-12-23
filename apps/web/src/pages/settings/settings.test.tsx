@@ -155,7 +155,7 @@ describe("settings", () => {
   });
 
   it("has nutrition on its own page, which shows the day once the daily needs are set", async () => {
-    mocks.getNutritionProfile.mockResolvedValue({ formula: null, birthYear: null, heightCm: null, weightKg: null, activity: null, goal: null, ownKcal: 2200, updatedAt: "2026-12-22T10:00:00.000Z" });
+    mocks.getNutritionProfile.mockResolvedValue({ formula: null, birthYear: null, heightCm: null, weightKg: null, activity: null, goalPercent: null, ownKcal: 2200, updatedAt: "2026-12-22T10:00:00.000Z" });
     renderSettings();
     expect(screen.queryByRole("switch", { name: "Show nutrition" })).toBeNull();
     await waitFor(() => expect(screen.getByRole("option", { name: /Nutrition/ }).textContent).toContain("About 2,200 kcal a day"));
