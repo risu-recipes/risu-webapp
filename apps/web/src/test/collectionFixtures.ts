@@ -10,6 +10,8 @@ export function makeCollectionSummary(patch: Partial<CollectionSummary> = {}): C
     visibility: "private",
     owner: { id: "u1", username: "jan", displayName: "Jan" },
     recipeCount: 0,
+    hasCover: false,
+    imageVersion: 0,
     coverRecipe: null,
     createdAt: "2026-01-01T00:00:00.000Z",
     updatedAt: "2026-01-01T00:00:00.000Z",

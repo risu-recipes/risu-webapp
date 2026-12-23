@@ -12,6 +12,8 @@ const sizes: Record<Variant, { width: number; height: number; fit: "inside" | "c
   "cover-thumb": { width: 320, height: 320, fit: "inside" },
   "step": { width: 800, height: 800, fit: "inside" },
   "avatar": { width: 256, height: 256, fit: "cover" },
+  "collection-cover": { width: 800, height: 800, fit: "inside" },
+  "collection-cover-thumb": { width: 320, height: 320, fit: "inside" },
 };
 
 // What browsers and phones send; SVG and PDF are left out because they are documents, not photos
@@ -38,7 +40,7 @@ export async function processImage(input: Uint8Array, variant: Variant): Promise
     const output = await source
       .rotate()
       .resize({ width: size.width, height: size.height, fit: size.fit, withoutEnlargement: variant !== "avatar" })
-      .webp({ quality: variant === "cover-thumb" ? 75 : 80 })
+      .webp({ quality: variant === "cover-thumb" || variant === "collection-cover-thumb" ? 75 : 80 })
       .toBuffer();
     return new Uint8Array(output);
   } catch (error) {

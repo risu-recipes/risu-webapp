@@ -10,6 +10,7 @@ DELETE /api/v1/admin/labels/:id -> admin:write
 DELETE /api/v1/admin/users/:id -> closed
 DELETE /api/v1/api-keys/:id -> closed
 DELETE /api/v1/collections/:id -> recipes:write
+DELETE /api/v1/collections/:id/cover -> recipes:write
 DELETE /api/v1/collections/:id/recipes/:recipeId -> recipes:write
 DELETE /api/v1/collections/:id/save -> recipes:write
 DELETE /api/v1/household/invites/:id -> household:write
@@ -64,6 +65,8 @@ GET /api/v1/household/invites -> household:read
 GET /api/v1/household/invites/lookup -> closed
 GET /api/v1/household/invites/received -> household:read
 GET /api/v1/images/avatars/:userId -> recipes:read
+GET /api/v1/images/collections/:id/cover -> recipes:read
+GET /api/v1/images/collections/:id/cover-thumb -> recipes:read
 GET /api/v1/images/recipes/:id/cover -> recipes:read
 GET /api/v1/images/recipes/:id/cover-thumb -> recipes:read
 GET /api/v1/images/recipes/:id/steps/:stepId -> recipes:read
@@ -182,6 +185,7 @@ POST /api/v1/webhooks/:id/regenerate-secret -> closed
 POST /api/v1/webhooks/:id/test -> closed
 PUT /api/v1/admin/foods/:id -> admin:write
 PUT /api/v1/admin/users/:id/role -> closed
+PUT /api/v1/collections/:id/cover -> recipes:write
 PUT /api/v1/collections/:id/order -> recipes:write
 PUT /api/v1/collections/:id/recipes/:recipeId -> recipes:write
 PUT /api/v1/collections/:id/save -> recipes:write

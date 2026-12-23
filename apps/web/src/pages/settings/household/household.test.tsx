@@ -88,8 +88,9 @@ describe("household page", () => {
       expect(await screen.findByText("What a household shares")).toBeTruthy();
       expect(screen.getByText("Recipes set to Household")).toBeTruthy();
       expect(screen.getByRole("button", { name: "Create a household" })).toBeTruthy();
-      // Before creating: the own list and plan are put aside, not lost
-      expect(screen.getByText(/Your own meal plan and shopping list are set aside/)).toBeTruthy();
+      // Before creating, next to the button: the own list and plan are hidden, not lost
+      const note = screen.getByText(/you share its meal plan and shopping list. Your own plan and list are hidden and come back when you leave/);
+      expect(note.closest("form")?.contains(screen.getByRole("button", { name: "Create a household" }))).toBe(true);
     });
 
     it("creates a household with the browser's time zone", async () => {
@@ -113,6 +114,7 @@ describe("household page", () => {
       expect(await screen.findByText("Leo invited you to \"Home\"")).toBeTruthy();
       fireEvent.click(screen.getByRole("button", { name: "Accept" }));
       expect(await screen.findByText(/Recipes you set to Household become visible/)).toBeTruthy();
+      expect(within(screen.getByRole("dialog")).getByText(/Your own plan and list are hidden and come back when you leave/)).toBeTruthy();
       expect(mocks.api.acceptInvite).not.toHaveBeenCalled();
       fireEvent.click(screen.getByRole("button", { name: "Join household" }));
       await waitFor(() => expect(mocks.api.acceptInvite).toHaveBeenCalledWith("i1"));
@@ -398,9 +400,10 @@ describe("household page", () => {
       expect(mocks.api.listInvites).not.toHaveBeenCalled();
     });
 
-    it("leaves after confirming", async () => {
+    it("leaves after confirming, saying that the own plan and list come back", async () => {
       renderPage();
       fireEvent.click(await screen.findByRole("button", { name: "Leave household" }));
+      expect(await screen.findByText("Your own meal plan and shopping list come back. Your recipes stay yours.")).toBeTruthy();
       fireEvent.click(await screen.findByRole("button", { name: "Leave" }));
       await waitFor(() => expect(mocks.api.leaveHousehold).toHaveBeenCalled());
       expect(mocks.toast.success).toHaveBeenCalledWith("You left the household");

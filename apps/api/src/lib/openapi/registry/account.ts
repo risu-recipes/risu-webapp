@@ -8,7 +8,7 @@ import { usernameSchema } from "@risu/shared/username";
 import { webhookInputSchema, webhookPatchSchema } from "@risu/shared/webhook";
 import { z } from "zod";
 import { tagged } from "../routeDoc";
-import { anyObject, apiKeyListSchema, createdApiKeySchema, healthSchema, importInfoSchema, importJobSchema, importPreviewSchema, meSchema, named, publicInstanceSchema, publicUserSchema } from "../schemas";
+import { anyObject, apiKeyListSchema, createdApiKeySchema, healthSchema, importInfoSchema, importJobSchema, importPreviewSchema, itemsOf, meSchema, myShareLinkSchema, named, publicInstanceSchema, publicUserSchema } from "../schemas";
 
 const system = tagged("System");
 const account = tagged("Account");
@@ -103,7 +103,7 @@ export const accountRoutes = [
     response: nutritionProfileAnswer,
   }),
   account.delete("/api/v1/me/nutrition-profile", "Remove your daily needs", "session"),
-  account.get("/api/v1/me/share-links", "All your share links", "session", { response: z.object({ items: z.array(anyObject) }) }),
+  account.get("/api/v1/me/share-links", "All your share links", "session", { description: "Links that are not revoked, newest first, with the recipe's title and the `url` to copy the link again.", response: itemsOf("MyShareLinks", myShareLinkSchema) }),
   account.put("/api/v1/me/avatar", "Upload your avatar", "session", { rateLimited: true, body: "image", response: z.object({ image: z.string() }) }),
   account.delete("/api/v1/me/avatar", "Remove your avatar", "session"),
   account.post("/api/v1/me/password", "Add a password to an account that signs in through a provider only", "session", {

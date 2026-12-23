@@ -29,7 +29,7 @@ export const CollectionCard: FC<CollectionCardProps> = ({ collection, viewerId, 
       <Link to={`/collections/${collection.id}`} className="block">
         <div className="overflow-hidden rounded-card">
           {stub
-            ? <CollectionCover collection={{ name: collection.name, coverRecipe: null }} className="aspect-4/3 w-full opacity-60" />
+            ? <CollectionCover collection={{ id: collection.id, name: collection.name, hasCover: false, imageVersion: 0, coverRecipe: null }} className="aspect-4/3 w-full opacity-60" />
             : <CollectionCover collection={collection} className="aspect-4/3 w-full" />}
         </div>
         <h2 className="row-title mt-2 truncate">{collection.name}</h2>

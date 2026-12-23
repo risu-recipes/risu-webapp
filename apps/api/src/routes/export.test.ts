@@ -108,7 +108,7 @@ describe("GET /me/export content", () => {
     expect(profile).not.toHaveProperty("goal");
   });
 
-  it("holds every own recipe in full, whatever its visibility, with its pictures as files in the zip", async () => {
+  it("holds every own recipe in full, whatever its visibility, with its pictures and collection covers as files in the zip", async () => {
     const { alice } = await setup();
     const categories = (await jsonOf(await call(alice, "/categories"))) as { id: string }[];
     const priv = await createRecipe(alice, { title: "Private", note: "Secret sauce", categoryIds: [categories[0].id] });
@@ -118,6 +118,8 @@ describe("GET /me/export content", () => {
     const put = (path: string) => app.request(path, { method: "PUT", headers: { "origin": testOrigin, "content-type": "image/jpeg", "cookie": alice.cookie }, body: bytes });
     expect((await put(`/api/v1/recipes/${priv.id}/cover`)).status).toBe(200);
     expect((await put(`/api/v1/recipes/${priv.id}/steps/s1/picture`)).status).toBe(200);
+    const collection = (await jsonOf(await call(alice, "/collections", "POST", { name: "Covered" }))) as { id: string };
+    expect((await put(`/api/v1/collections/${collection.id}/cover`)).status).toBe(200);
 
     expect((await app.request("/api/v1/me/avatar", { method: "PUT", headers: { "origin": testOrigin, "content-type": "image/jpeg", "cookie": alice.cookie }, body: bytes })).status).toBe(200);
 
@@ -132,7 +134,10 @@ describe("GET /me/export content", () => {
     expect(exported.coverFile).toBe(`pictures/recipes/${priv.id}/cover.webp`);
     expect(exported.stepPictureFiles).toEqual({ s1: `pictures/recipes/${priv.id}/steps/s1.webp` });
     expect(data.avatarFile).toBe(`pictures/avatars/${alice.id}.webp`);
-    expect([...files.keys()].sort()).toEqual([exportJsonName, data.avatarFile!, exported.coverFile!, exported.stepPictureFiles.s1].sort());
+    const collectionCover = `pictures/collections/${collection.id}/cover.webp`;
+    expect(data.collections[0]!.coverFile).toBe(collectionCover);
+    expect([...files.keys()].sort()).toEqual([exportJsonName, data.avatarFile!, exported.coverFile!, exported.stepPictureFiles.s1, collectionCover].sort());
+    expect(new TextDecoder().decode(files.get(collectionCover)!.slice(8, 12))).toBe("WEBP");
     const cover = files.get(exported.coverFile!)!;
     expect(new TextDecoder().decode(cover.slice(8, 12))).toBe("WEBP");
     expect(data.categories.map((category) => category.id)).toEqual([categories[0].id]);
@@ -196,7 +201,9 @@ describe("GET /me/export account data", () => {
     const { alice, bob } = await setup();
     const recipe = await createRecipe(alice, { title: "Shared" });
     const bobs = await createRecipe(bob, { title: "Spam", visibility: "public" });
-    expect((await call(alice, `/recipes/${recipe.id}/share-links`, "POST", {})).status).toBe(201);
+    const link = await call(alice, `/recipes/${recipe.id}/share-links`, "POST", {});
+    expect(link.status).toBe(201);
+    const { token } = (await link.json()) as { token: string };
     expect((await call(alice, "/reports", "POST", { targetType: "recipe", targetId: bobs.id, reason: "spam", note: "Ads" })).status).toBe(201);
     notify(test.ctx, [alice.id], "invite_accepted", { via: "instance", userName: "Carla" });
     const webhook = createWebhook(test.ctx, alice.id, { url: "https://hooks.example.com/in", events: ["recipe.created"] });
@@ -208,6 +215,9 @@ describe("GET /me/export account data", () => {
     expect(data.webhooks).toEqual([{ id: webhook.webhook.id, url: "https://hooks.example.com/in", events: ["recipe.created"], active: true, disabledReason: null, createdAt: expect.any(String) }]);
     expect(JSON.stringify(data)).not.toContain(webhook.secret);
     expect(data.shareLinks).toMatchObject([{ recipeId: recipe.id }]);
+    // Whoever holds the file must not be able to open the recipe with it
+    expect(data.shareLinks[0]).not.toHaveProperty("url");
+    expect(JSON.stringify(data)).not.toContain(token);
     expect((await exportOf(bob)).reports).toEqual([]);
   });
 });
@@ -286,7 +296,7 @@ describe("GET /me/export planning and community data", () => {
 
     const data = await exportOf(alice);
     expect(data.collections).toHaveLength(1);
-    expect(data.collections[0]).toMatchObject({ id: first.id, name: "Dinners", description: "Fast", visibility: "public", recipeIds: [theirs.id, mine.id] });
+    expect(data.collections[0]).toMatchObject({ id: first.id, name: "Dinners", description: "Fast", visibility: "public", recipeIds: [theirs.id, mine.id], coverFile: null });
     expect(data.ratings).toMatchObject([{ recipeId: theirs.id, stars: 4 }]);
     expect(data.notificationPreferences.household_invite).toEqual({ inApp: true, email: true });
     const text = JSON.stringify(data);

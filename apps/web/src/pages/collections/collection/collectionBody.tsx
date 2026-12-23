@@ -3,6 +3,7 @@ import type { FC } from "react";
 import { Button, useOverlayState } from "@heroui/react";
 import { Flag } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { CollectionCover } from "../../../components/collectionCover/collectionCover";
 import { DeleteDialog } from "../../../components/deleteDialog/deleteDialog";
 import { UserAvatar } from "../../../components/userAvatar/userAvatar";
 import { useCategories } from "../../../hooks/useCategories";
@@ -38,7 +39,9 @@ export const CollectionBody: FC<CollectionBodyProps> = ({ collection, viewerId, 
 
   return (
     <>
-      <CollectionMosaic recipes={collection.recipes} categories={categories} />
+      {collection.hasCover
+        ? <CollectionCover collection={collection} size="cover" className="aspect-5/2 w-full rounded-card" />
+        : <CollectionMosaic recipes={collection.recipes} categories={categories} />}
       <div className="flex items-start justify-between gap-3">
         <h2 className="font-display text-2xl leading-tight font-bold tracking-tight">{collection.name}</h2>
         {isOwner && <CollectionMenu name={collection.name} onEdit={editSheet.open} onDelete={deleteDialog.open} />}
@@ -65,7 +68,7 @@ export const CollectionBody: FC<CollectionBodyProps> = ({ collection, viewerId, 
         <AddRecipesSheet presentIds={[...collection.recipes.map((recipe) => recipe.id), ...collection.unavailableRecipeIds]} isPending={actions.isPending} onAdd={actions.addRecipes} onClose={addSheet.close} />
       )}
       {isOwner && editSheet.isOpen && (
-        <CollectionEditSheet collection={collection} isPending={actions.isPending} onSubmit={actions.rename} onClose={editSheet.close} />
+        <CollectionEditSheet collection={collection} isPending={actions.isPending} onSubmit={actions.edit} onClose={editSheet.close} />
       )}
       {!isOwner && viewerId && (
         <ReportSheet

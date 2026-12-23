@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   createShareLink: vi.fn(),
   revokeShareLink: vi.fn(),
   toast: { success: vi.fn(), danger: vi.fn() },
+  copyText: vi.fn(),
 }));
 
 vi.mock("../../api/shareLinks", () => ({
@@ -14,9 +15,10 @@ vi.mock("../../api/shareLinks", () => ({
   createShareLink: mocks.createShareLink,
   revokeShareLink: mocks.revokeShareLink,
 }));
+vi.mock("../../utils/clipboard", () => ({ copyText: mocks.copyText }));
 vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: mocks.toast }));
 
-const link = { id: "l1", recipeId: "r1", createdAt: "2026-12-01T10:00:00.000Z", expiresAt: null, expired: false };
+const link = { id: "l1", recipeId: "r1", url: "https://recipes.example.com/s/old", createdAt: "2026-12-01T10:00:00.000Z", expiresAt: null, expired: false };
 
 describe("share links of a recipe", () => {
   beforeEach(() => {
@@ -34,13 +36,33 @@ describe("share links of a recipe", () => {
     expect(list.textContent).toContain("expired 10 Dec 2026");
   });
 
-  it("creates a link that does not expire and shows its url once", async () => {
+  it("copies a working link again, but not an expired one", async () => {
+    mocks.listRecipeShareLinks.mockResolvedValue([link, { ...link, id: "l2", url: "https://recipes.example.com/s/gone", expiresAt: "2026-12-10T10:00:00.000Z", expired: true }]);
+    render(<ShareLinks recipeId="r1" />);
+    const list = await screen.findByRole("list", { name: "Links of this recipe" });
+    const copies = within(list).getAllByRole("button", { name: "Copy link" });
+    expect(copies).toHaveLength(1);
+    fireEvent.click(copies[0]!);
+    expect(mocks.copyText).toHaveBeenCalledWith("https://recipes.example.com/s/old", { success: "Link copied", failure: "Could not copy the link" });
+  });
+
+  it("offers no copy for a link without its url", async () => {
+    mocks.listRecipeShareLinks.mockResolvedValue([{ ...link, url: null }]);
+    render(<ShareLinks recipeId="r1" />);
+    const list = await screen.findByRole("list", { name: "Links of this recipe" });
+    expect(within(list).queryByRole("button", { name: "Copy link" })).toBeNull();
+    expect(within(list).getByRole("button", { name: "Revoke" })).toBeTruthy();
+  });
+
+  it("creates a link that does not expire and shows its url, saying it can be copied again", async () => {
     mocks.createShareLink.mockResolvedValue({ link, token: "tok", url: "https://recipes.example.com/s/tok" });
     render(<ShareLinks recipeId="r1" />);
     await screen.findByRole("list", { name: "Links of this recipe" });
     fireEvent.click(screen.getByRole("button", { name: "Create link" }));
     const created = await screen.findByRole("region", { name: "Your new link" });
     expect(created.textContent).toContain("https://recipes.example.com/s/tok");
+    expect(created.textContent).toContain("You can copy it again later");
+    expect(created.textContent).not.toContain("You will not see this link again");
     expect(mocks.createShareLink).toHaveBeenCalledWith("r1", {});
     fireEvent.click(within(created).getByRole("button", { name: "Close" }));
     expect(screen.queryByRole("region", { name: "Your new link" })).toBeNull();

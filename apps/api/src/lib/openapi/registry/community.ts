@@ -8,6 +8,7 @@ import { tagged } from "../routeDoc";
 import { anyObject, itemsOf, named, usernameAvailabilitySchema, userProfileSchema } from "../schemas";
 
 const collections = tagged("Collections");
+const images = tagged("Images");
 const household = tagged("Household");
 const community = tagged("Community");
 
@@ -51,7 +52,14 @@ export const communityRoutes = [
   collections.get("/api/v1/collections/public", "List public collections", "optional", { query: publicCollectionsQuerySchema, response: anyObject }),
   collections.get("/api/v1/collections/:id", "Get a collection", "optional", { response: anyObject }),
   collections.patch("/api/v1/collections/:id", "Change a collection", "session", { body: updateCollectionSchema, response: anyObject }),
-  collections.delete("/api/v1/collections/:id", "Delete a collection", "session"),
+  collections.delete("/api/v1/collections/:id", "Delete a collection", "session", { description: "Its cover picture goes with it." }),
+  collections.put("/api/v1/collections/:id/cover", "Upload the collection's own cover picture", "session", {
+    body: "image",
+    rateLimited: true,
+    description: "Owner only. Shown instead of the first recipe's picture; the collection then has `hasCover` and a new `imageVersion`. Same formats and limits as recipe covers.",
+    response: anyObject,
+  }),
+  collections.delete("/api/v1/collections/:id/cover", "Remove the collection's own cover picture", "session", { description: "Owner only. The first recipe's picture shows again.", response: anyObject }),
   collections.put("/api/v1/collections/:id/recipes/:recipeId", "Add a recipe to a collection", "session", { response: anyObject }),
   collections.delete("/api/v1/collections/:id/recipes/:recipeId", "Remove a recipe from a collection", "session"),
   collections.put("/api/v1/collections/:id/order", "Order the recipes of a collection", "session", { body: collectionOrderSchema, response: anyObject }),
@@ -97,6 +105,8 @@ export const communityRoutes = [
     query: usernameAvailabilityQuerySchema,
     response: usernameAvailabilitySchema,
   }),
+  images.get("/api/v1/images/collections/:id/cover", "Collection cover picture", "optional", { description: "For whoever may open the collection.", contentType: "image/*" }),
+  images.get("/api/v1/images/collections/:id/cover-thumb", "Collection cover thumbnail", "optional", { contentType: "image/*" }),
   community.post("/api/v1/reports", "Report a recipe, collection or user", "session", { rateLimited: true, body: createReportSchema, response: anyObject, status: 201 }),
   community.get("/api/v1/shared/:token", "A recipe shared by link", "none", { rateLimited: true, description: "The share token is the secret; no login needed.", response: anyObject }),
   community.get("/api/v1/shared/:token/images/cover", "Cover image of a shared recipe", "none", { rateLimited: true, contentType: "image/*" }),

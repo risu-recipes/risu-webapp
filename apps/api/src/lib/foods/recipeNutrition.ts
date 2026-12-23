@@ -3,7 +3,7 @@ import type { Recipe, RecipeInput, RecipeNutrition } from "@risu/shared/recipe";
 import type { Catalog } from "./catalog";
 import { nutrientKeys } from "@risu/shared/foods/foodData";
 import { gramsOf, isSmallMeasure } from "@risu/shared/foods/grams";
-import { nutritionPer } from "@risu/shared/recipe";
+import { nutritionPer, roundKcal } from "@risu/shared/recipe";
 import { roundTo } from "@risu/shared/units";
 import { ingredientFoodsOf, linksOf } from "./recipeFoods";
 
@@ -15,8 +15,11 @@ export const nutritionCoverage = 0.8;
 /** An ingredient without a food is weighed only when its unit is a weight ("200 g") */
 const unweighable: Pick<Food, "density" | "units"> = { density: null, units: {} };
 
+/** Energy under this many kcal is not worth a card (a cup of tea, a little stock) */
+const minimumKcal = 1;
+
 const roundValue = (key: NutrientKey, value: number) => {
-  if (key === "kcal") return Math.round(value / 10) * 10;
+  if (key === "kcal") return roundKcal(value);
   return value < 10 ? roundTo(value, 1) : Math.round(value);
 };
 
@@ -54,8 +57,8 @@ export function nutritionOf(catalog: Catalog, recipe: RecipeForNutrition, links 
   if (total === 0 || counted / total < nutritionCoverage || countedGrams / knownGrams < nutritionCoverage) return null;
   const per = nutritionPer(recipe.amountsTo);
   const divisor = per === "recipe" ? 1 : recipe.amountsTo.amount;
+  if (sums.kcal / divisor < minimumKcal) return null;
   const values = Object.fromEntries(nutrientKeys.map((key) => [key, roundValue(key, sums[key] / divisor)])) as Record<NutrientKey, number>;
-  if (values.kcal <= 0) return null;
   return { per, values, counted, total };
 }
 

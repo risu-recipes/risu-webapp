@@ -22,6 +22,9 @@ const mocks = vi.hoisted(() => ({
   saveCollection: vi.fn(),
   unsaveCollection: vi.fn(),
   addCollectionRecipe: vi.fn(),
+  putCollectionCover: vi.fn(),
+  deleteCollectionCover: vi.fn(),
+  compressRecipePhoto: vi.fn(),
   library: [] as unknown[],
   createReport: vi.fn(),
   toast: { success: vi.fn(), danger: vi.fn() },
@@ -43,7 +46,10 @@ vi.mock("../../../api/collections", () => ({
   saveCollection: mocks.saveCollection,
   unsaveCollection: mocks.unsaveCollection,
   addCollectionRecipe: mocks.addCollectionRecipe,
+  putCollectionCover: mocks.putCollectionCover,
+  deleteCollectionCover: mocks.deleteCollectionCover,
 }));
+vi.mock("../../../utils/imageUtils/compressImage", () => ({ compressRecipePhoto: mocks.compressRecipePhoto }));
 vi.mock("../../../hooks/useLibrary", () => ({ useLibrary: () => ({ recipes: mocks.library, stubs: [], isLoading: false, isError: false, retry: vi.fn() }) }));
 
 const soup = makeOverview({ id: "r1", title: "Soup" });
@@ -68,7 +74,9 @@ describe("collection page", () => {
     mocks.getCollection.mockResolvedValue(mine);
     mocks.listCollections.mockResolvedValue([]);
     mocks.library = [soup, stew, makeOverview({ id: "r3", title: "Pancakes" }), makeOverview({ id: "r4", title: "Waffles" })];
-    for (const fn of [mocks.addCollectionRecipe, mocks.updateCollection, mocks.deleteCollection, mocks.removeCollectionRecipe, mocks.reorderCollection, mocks.saveCollection, mocks.unsaveCollection]) {
+    URL.createObjectURL = vi.fn(() => "blob:preview");
+    URL.revokeObjectURL = vi.fn();
+    for (const fn of [mocks.putCollectionCover, mocks.deleteCollectionCover, mocks.addCollectionRecipe, mocks.updateCollection, mocks.deleteCollection, mocks.removeCollectionRecipe, mocks.reorderCollection, mocks.saveCollection, mocks.unsaveCollection]) {
       fn.mockResolvedValue(undefined);
     }
   });
@@ -203,6 +211,45 @@ describe("collection page", () => {
     await userEvent.type(name, "Dinners");
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(mocks.updateCollection).toHaveBeenCalledWith("c1", { name: "Dinners", description: "Fast and filling" }));
+  });
+
+  it("shows the collection's own picture in place of the recipe pictures", async () => {
+    mocks.getCollection.mockResolvedValue({ ...mine, hasCover: true, imageVersion: 7 });
+    renderPage();
+    const picture = await screen.findByRole("img", { name: mine.name });
+    expect(picture.getAttribute("src")).toBe("/api/v1/images/collections/c1/cover?v=7");
+  });
+
+  it("sets its own picture from the edit sheet, saved with the details", async () => {
+    const photo = new Blob(["picked"], { type: "image/webp" });
+    mocks.compressRecipePhoto.mockResolvedValue(photo);
+    renderPage();
+    await userEvent.click(await screen.findByRole("button", { name: "Collection options" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Edit details" }));
+    const sheet = await screen.findByRole("dialog");
+    expect(within(sheet).getByText("Shows the first recipe's picture until you choose one of your own.")).toBeTruthy();
+    expect(within(sheet).queryByRole("button", { name: "Remove picture" })).toBeNull();
+    await userEvent.upload(sheet.querySelector("input[type=file]") as HTMLInputElement, new File(["x"], "cover.jpg", { type: "image/jpeg" }));
+    expect(await within(sheet).findByRole("button", { name: "Remove picture" })).toBeTruthy();
+    expect(within(sheet).getByRole("img", { name: mine.name }).getAttribute("src")).toBe("blob:preview");
+    expect(mocks.putCollectionCover).not.toHaveBeenCalled();
+    await userEvent.click(within(sheet).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(mocks.putCollectionCover).toHaveBeenCalledWith("c1", photo));
+    expect(mocks.updateCollection).toHaveBeenCalledWith("c1", { name: mine.name, description: "Fast and filling" });
+    expect(mocks.deleteCollectionCover).not.toHaveBeenCalled();
+  });
+
+  it("goes back to the automatic picture when its own is removed", async () => {
+    mocks.getCollection.mockResolvedValue({ ...mine, hasCover: true, imageVersion: 7 });
+    renderPage();
+    await userEvent.click(await screen.findByRole("button", { name: "Collection options" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Edit details" }));
+    const sheet = await screen.findByRole("dialog");
+    expect(within(sheet).getByText(/Your own picture/)).toBeTruthy();
+    await userEvent.click(within(sheet).getByRole("button", { name: "Remove picture" }));
+    await userEvent.click(within(sheet).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(mocks.deleteCollectionCover).toHaveBeenCalledWith("c1"));
+    expect(mocks.putCollectionCover).not.toHaveBeenCalled();
   });
 
   it("deletes it after confirming and goes back to the list", async () => {

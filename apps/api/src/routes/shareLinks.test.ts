@@ -67,16 +67,16 @@ async function share(user: TestUser, recipe: Recipe, body: unknown = {}): Promis
 const open = (token: string, path = "") => call(undefined, `/shared/${token}${path}`);
 
 describe("creating, listing and revoking", () => {
-  it("lets the owner create a link that is shown once, and list it", async () => {
+  it("lets the owner create a link and list it with its url, to copy it again", async () => {
     const { owner } = await setup();
     const recipe = await createRecipe(owner);
     const created = await share(owner, recipe);
     expect(created.url).toBe(`https://recipes.example.com/s/${created.token}`);
     expect(created.token.length).toBeGreaterThanOrEqual(40);
-    expect(created.link).toMatchObject({ recipeId: recipe.id, expiresAt: null, expired: false });
+    expect(created.link).toMatchObject({ recipeId: recipe.id, url: created.url, expiresAt: null, expired: false });
     const list = (await jsonOf(await call(owner, `/recipes/${recipe.id}/share-links`))).items as ShareLink[];
     expect(list).toEqual([created.link]);
-    expect(JSON.stringify(list)).not.toContain(created.token);
+    expect(list[0]!.url).toBe(created.url);
   });
 
   it("sets an expiry in days and rejects bad values", async () => {
@@ -156,6 +156,7 @@ describe("creating, listing and revoking", () => {
     await call(owner, `/recipes/${b.id}/share-links/${revoked.link.id}`, "DELETE");
     const items = (await jsonOf(await call(owner, "/me/share-links"))).items as MyShareLink[];
     expect(items).toEqual([{ ...mine.link, recipe: { id: a.id, title: "Plum cake" } }]);
+    expect(items[0]!.url).toBe(mine.url);
   });
 
   it("allows a limited number of working links per recipe; revoked and expired ones do not count", async () => {
@@ -189,12 +190,37 @@ describe("creating, listing and revoking", () => {
 });
 
 describe("the token", () => {
-  it("is stored only as a hash", async () => {
+  it("is looked up by its hash, kept for the owner, and cleared when the link is revoked", async () => {
+    const { owner } = await setup();
+    const recipe = await createRecipe(owner);
+    const created = await share(owner, recipe);
+    const row = () => test.ctx.db.select().from(shareLinks).where(eq(shareLinks.id, created.link.id)).get()!;
+    expect(row().tokenHash).toBe(hashToken(created.token));
+    expect(row().token).toBe(created.token);
+    await call(owner, `/recipes/${recipe.id}/share-links/${created.link.id}`, "DELETE");
+    expect(row().token).toBeNull();
+    expect((await open(created.token)).status).toBe(404);
+  });
+
+  it("goes only to the person who made the link", async () => {
+    const { owner } = await setup();
+    const recipe = await createRecipe(owner);
+    const created = await share(owner, recipe);
+    // A link whose maker is not the viewer (the recipe's owner always makes them; this guards the rule itself)
+    const maker = await createTestUser(test.ctx);
+    test.ctx.db.update(shareLinks).set({ createdBy: maker.id }).where(eq(shareLinks.id, created.link.id)).run();
+    const list = (await jsonOf(await call(owner, `/recipes/${recipe.id}/share-links`))).items as ShareLink[];
+    expect(list).toEqual([{ ...created.link, url: null }]);
+    expect(JSON.stringify(list)).not.toContain(created.token);
+  });
+
+  it("is null for a link made before links were kept", async () => {
     const { owner } = await setup();
     const created = await share(owner, await createRecipe(owner));
-    const [row] = test.ctx.db.select().from(shareLinks).all();
-    expect(row.tokenHash).toBe(hashToken(created.token));
-    expect(JSON.stringify(row)).not.toContain(created.token);
+    test.ctx.db.update(shareLinks).set({ token: null }).where(eq(shareLinks.id, created.link.id)).run();
+    const items = (await jsonOf(await call(owner, "/me/share-links"))).items as MyShareLink[];
+    expect(items[0]).toMatchObject({ id: created.link.id, url: null });
+    expect((await open(created.token)).status).toBe(200);
   });
 });
 

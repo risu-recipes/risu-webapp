@@ -2,11 +2,13 @@ import type { Collection, CollectionListItem, CollectionMembership, CollectionSt
 import type { LiveEvent } from "@risu/shared/live";
 import type { Page } from "@risu/shared/page";
 import type { Recipe } from "@risu/shared/recipe";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { householdTopic, userTopic } from "@risu/shared/live";
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { eq } from "drizzle-orm";
 import { createApp } from "../app";
-import { collectionRecipes, collections, savedCollections, user as userTable } from "../db/schema";
+import { collectionRecipes, collections, images, savedCollections, user as userTable } from "../db/schema";
 import { deleteAccount } from "../lib/auth/accounts";
 import { updateSettings } from "../lib/instance/settings";
 import { createTestUser, jsonOf, request, testOrigin } from "../test/authHelpers";
@@ -83,7 +85,7 @@ describe("CRUD", () => {
   it("creates a private collection by default and changes it", async () => {
     const { owner } = await setup();
     const created = await createCollection(owner, "  Dinners ", { description: "Fast" });
-    expect(created).toMatchObject({ name: "Dinners", description: "Fast", visibility: "private", recipeCount: 0, recipes: [], unavailableRecipeIds: [], coverRecipe: null, saved: false, owner: { id: owner.id } });
+    expect(created).toMatchObject({ name: "Dinners", description: "Fast", visibility: "private", recipeCount: 0, recipes: [], unavailableRecipeIds: [], hasCover: false, imageVersion: 0, coverRecipe: null, saved: false, owner: { id: owner.id } });
     const patched = await jsonOf(await call(owner, `/collections/${created.id}`, "PATCH", { name: "Weeknights", visibility: "public" }));
     expect(patched).toMatchObject({ name: "Weeknights", description: "Fast", visibility: "public" });
     expect(patched.updatedAt >= created.updatedAt).toBe(true);
@@ -209,6 +211,131 @@ describe("recipes in a collection", () => {
     const priv = await createRecipe(owner, "Secret", "private");
     expect((await call(fan, `/recipes/${priv.id}/collections`)).status).toBe(404);
     expect((await call(undefined, `/recipes/${recipe.id}/collections`)).status).toBe(401);
+  });
+});
+
+describe("the collection's own cover picture", () => {
+  const putCover = async (user: TestUser | undefined, collection: { id: string }) =>
+    app.request(`/api/v1/collections/${collection.id}/cover`, { method: "PUT", headers: { "origin": testOrigin, "content-type": "image/jpeg", ...(user ? { cookie: user.cookie } : {}) }, body: await photoWithGps() });
+  const coverFile = (collection: { id: string }, file = "cover") => join(test.ctx.config.storage.images_dir, "collections", collection.id, `${file}.webp`);
+  const image = (user: TestUser | undefined, collection: { id: string }, file = "cover") => app.request(`/api/v1/images/collections/${collection.id}/${file}`, { headers: user ? { cookie: user.cookie } : {} });
+
+  it("lets the owner upload one, shown instead of the first recipe's picture, and remove it again", async () => {
+    const { owner } = await setup();
+    const collection = await createCollection(owner);
+    expect(collection).toMatchObject({ hasCover: false, imageVersion: 0 });
+    const response = await putCover(owner, collection);
+    expect(response.status).toBe(200);
+    const uploaded = (await jsonOf(response)) as Collection;
+    expect(uploaded.hasCover).toBe(true);
+    expect(uploaded.imageVersion).toBeGreaterThan(0);
+    expect(existsSync(coverFile(collection))).toBe(true);
+    expect(existsSync(coverFile(collection, "cover-thumb"))).toBe(true);
+    const picture = await image(owner, collection);
+    expect(picture.status).toBe(200);
+    expect(picture.headers.get("content-type")).toBe("image/webp");
+    expect((await image(owner, collection, "cover-thumb")).status).toBe(200);
+    // Listed with it too
+    const items = (await jsonOf(await call(owner, "/collections"))).items as CollectionSummary[];
+    expect(items[0]).toMatchObject({ id: collection.id, hasCover: true, imageVersion: uploaded.imageVersion });
+
+    const removed = await call(owner, `/collections/${collection.id}/cover`, "DELETE");
+    expect(removed.status).toBe(200);
+    expect(await jsonOf(removed)).toMatchObject({ hasCover: false, imageVersion: 0 });
+    expect(existsSync(coverFile(collection))).toBe(false);
+    expect((await image(owner, collection)).status).toBe(404);
+    // Removing it again changes nothing
+    expect((await call(owner, `/collections/${collection.id}/cover`, "DELETE")).status).toBe(200);
+  });
+
+  it("is only for the owner to change: 404 where the collection cannot be opened, 403 where it can, 401 logged out", async () => {
+    const { owner, fan } = await setup();
+    const hidden = await createCollection(owner, "Hidden");
+    const open = await createCollection(owner, "Open", { visibility: "public" });
+    expect((await putCover(fan, hidden)).status).toBe(404);
+    expect((await putCover(fan, open)).status).toBe(403);
+    expect((await call(fan, `/collections/${open.id}/cover`, "DELETE")).status).toBe(403);
+    expect((await putCover(undefined, open)).status).toBe(401);
+    expect((await call(owner, "/collections/nope/cover", "DELETE")).status).toBe(404);
+  });
+
+  it("shows a household collection's cover to the household, which may not change it, and admins get no more than anyone", async () => {
+    const { admin, owner, fan } = await setup();
+    await joinHousehold(owner, fan);
+    const shared = await createCollection(owner, "Ours", { visibility: "household" });
+    const hidden = await createCollection(owner, "Mine");
+    await putCover(owner, shared);
+    await putCover(owner, hidden);
+    expect((await image(fan, shared)).status).toBe(200);
+    expect((await image(fan, shared, "cover-thumb")).status).toBe(200);
+    expect((await putCover(fan, shared)).status).toBe(403);
+    expect((await call(fan, `/collections/${shared.id}/cover`, "DELETE")).status).toBe(403);
+    expect((await image(fan, hidden)).status).toBe(404);
+    expect((await image(admin, shared)).status).toBe(404);
+    expect((await image(admin, hidden)).status).toBe(404);
+    expect((await putCover(admin, hidden)).status).toBe(404);
+    expect((await call(admin, `/collections/${hidden.id}/cover`, "DELETE")).status).toBe(404);
+    expect((await reload(owner, shared)).hasCover).toBe(true);
+  });
+
+  it("leaves no files behind when the collection is deleted while its cover is being saved", async () => {
+    const { owner } = await setup();
+    const collection = await createCollection(owner);
+    const save = test.ctx.images.save.bind(test.ctx.images);
+    test.ctx.images.save = async (ref, ...rest) => {
+      const saved = await save(ref, ...rest);
+      // Between the cover and its thumbnail
+      if (ref.kind === "collection-cover") {
+        expect((await call(owner, `/collections/${collection.id}`, "DELETE")).status).toBe(204);
+      }
+      return saved;
+    };
+    expect((await putCover(owner, collection)).status).toBe(404);
+    expect(existsSync(coverFile(collection))).toBe(false);
+    expect(existsSync(coverFile(collection, "cover-thumb"))).toBe(false);
+    expect(test.ctx.db.select().from(images).where(eq(images.ownerType, "collection")).all()).toEqual([]);
+  });
+
+  it("refuses a file that is not a picture", async () => {
+    const { owner } = await setup();
+    const collection = await createCollection(owner);
+    const response = await app.request(`/api/v1/collections/${collection.id}/cover`, { method: "PUT", headers: { "origin": testOrigin, "content-type": "image/jpeg", "cookie": owner.cookie }, body: new TextEncoder().encode("not a picture") });
+    expect(response.status).toBe(415);
+    expect((await reload(owner, collection)).hasCover).toBe(false);
+  });
+
+  it("shows to whoever may open the collection: visitors of a public one, nobody else for a private one", async () => {
+    const { owner, fan } = await setup();
+    const open = await createCollection(owner, "Open", { visibility: "public" });
+    const hidden = await createCollection(owner, "Hidden");
+    await putCover(owner, open);
+    await putCover(owner, hidden);
+    updateSettings(test.ctx, { publicContent: true });
+    expect((await image(fan, open)).status).toBe(200);
+    const visitor = await image(undefined, open);
+    expect(visitor.status).toBe(200);
+    expect(visitor.headers.get("cache-control")).toContain("public");
+    expect((await image(fan, hidden)).status).toBe(404);
+    expect((await image(undefined, hidden)).status).toBe(404);
+    expect((await image(owner, hidden)).headers.get("cache-control")).toContain("private");
+    expect((await reload(fan, open)).hasCover).toBe(true);
+    updateSettings(test.ctx, { publicContent: false });
+    expect((await image(undefined, open)).status).toBe(404);
+  });
+
+  it("goes with the collection and with the account", async () => {
+    const { owner } = await setup();
+    const collection = await createCollection(owner);
+    await putCover(owner, collection);
+    expect((await call(owner, `/collections/${collection.id}`, "DELETE")).status).toBe(204);
+    expect(existsSync(coverFile(collection))).toBe(false);
+    expect(test.ctx.db.select().from(images).where(eq(images.ownerType, "collection")).all()).toEqual([]);
+
+    const kept = await createCollection(owner, "Kept");
+    await putCover(owner, kept);
+    await deleteAccount(test.ctx, owner.id);
+    expect(existsSync(coverFile(kept))).toBe(false);
+    expect(test.ctx.db.select().from(images).where(eq(images.ownerType, "collection")).all()).toEqual([]);
   });
 });
 

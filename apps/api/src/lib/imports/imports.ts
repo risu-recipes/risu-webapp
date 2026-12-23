@@ -75,7 +75,7 @@ export function previewOf(ctx: Pick<AppContext, "db">, user: AuthUser, base: Pic
     source: bundle.source,
     counts: {
       recipes: bundle.recipes.length,
-      pictures: bundle.recipes.reduce((sum, recipe) => sum + pictureCount(recipe), 0),
+      pictures: bundle.recipes.reduce((sum, recipe) => sum + pictureCount(recipe), 0) + bundle.collections.filter((collection) => collection.cover).length,
       collections: bundle.collections.length,
       cooked: bundle.cooked.length,
       ratings,

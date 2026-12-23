@@ -134,10 +134,15 @@ export function nutritionPer(amountsTo: RecipeInput["amountsTo"]): NutritionBasi
   return unit !== undefined && isMeasureUnit(unit) ? "recipe" : "unit";
 }
 
+/** Energy as the app shows it: to tens from 100 kcal up, to whole kcal below, so a light serving (4.5 kcal) does not read 0 */
+export function roundKcal(kcal: number): number {
+  return kcal < 100 ? Math.round(kcal) : Math.round(kcal / 10) * 10;
+}
+
 /** An estimate of a recipe's nutrition from the foods its ingredients are linked to (see docs/api.md) */
 export interface RecipeNutrition {
   per: NutritionBasis;
-  /** Rounded: kcal to tens, grams to one decimal under 10 g and whole grams above. A value a food does not have counts as 0 */
+  /** Rounded: kcal to tens from 100 kcal up and to whole kcal below, grams to one decimal under 10 g and whole grams above. A value a food does not have counts as 0 */
   values: Record<NutrientKey, number>;
   /** Ingredients with an amount whose food and weight are known */
   counted: number;

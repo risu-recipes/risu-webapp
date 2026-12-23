@@ -4,7 +4,7 @@ import type { Storage } from "../storage/storage";
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { images } from "../../db/schema/images";
-import { imageKey, imageOwner, imageStepId, recipeFolder } from "../storage/keys";
+import { collectionFolder, imageKey, imageOwner, imageStepId, recipeFolder } from "../storage/keys";
 
 /** Keeps the files in storage and their rows in the images table in step */
 export function createImageService(db: Db, storage: Storage) {
@@ -52,7 +52,7 @@ export function createImageService(db: Db, storage: Storage) {
           continue;
         }
         const bytes = new Uint8Array(await new Response(object.body).arrayBuffer());
-        const ref: ImageRef | null = row.kind === "avatar" ? null : row.kind === "step" ? (row.stepId ? { kind: "step", recipeId: toRecipeId, stepId: row.stepId } : null) : { kind: row.kind, recipeId: toRecipeId };
+        const ref: ImageRef | null = row.kind === "step" ? (row.stepId ? { kind: "step", recipeId: toRecipeId, stepId: row.stepId } : null) : row.kind === "cover" || row.kind === "cover-thumb" ? { kind: row.kind, recipeId: toRecipeId } : null;
         if (!ref) {
           continue;
         }
@@ -64,6 +64,12 @@ export function createImageService(db: Db, storage: Storage) {
     async removeRecipeImages(recipeId: string) {
       await storage.deletePrefix(recipeFolder(recipeId));
       db.delete(images).where(and(eq(images.ownerType, "recipe"), eq(images.ownerId, recipeId))).run();
+    },
+
+    /** Deletes the collection's cover picture and its thumbnail, with their rows */
+    async removeCollectionImages(collectionId: string) {
+      await storage.deletePrefix(collectionFolder(collectionId));
+      db.delete(images).where(and(eq(images.ownerType, "collection"), eq(images.ownerId, collectionId))).run();
     },
   };
 }

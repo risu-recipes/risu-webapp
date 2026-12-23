@@ -122,6 +122,13 @@ const community = {
       moveDown: "Move down",
       remove: "Remove from collection",
     },
+    picture: {
+      label: "Picture",
+      choose: "Choose picture",
+      remove: "Remove picture",
+      ownHint: "Your own picture. Remove it to show the first recipe's picture again.",
+      automaticHint: "Shows the first recipe's picture until you choose one of your own.",
+    },
     editSheet: {
       title: "Edit collection",
       save: "Save",

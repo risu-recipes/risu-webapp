@@ -3,6 +3,7 @@ import { Button, Card, FieldError, Form, Input, Label, TextField } from "@heroui
 import { maxHouseholdNameLength } from "@risu/shared/household";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Notice } from "../../../components/notice/notice";
 import { browserTimeZone } from "../../../utils/household/timeZones";
 import { useHouseholdActions } from "./useHouseholdActions";
 
@@ -32,7 +33,7 @@ export const CreateHouseholdForm: FC<CreateHouseholdFormProps> = ({ onChanged })
           <Input placeholder={t("none.namePlaceholder")} />
           <FieldError>{error}</FieldError>
         </TextField>
-        <p className="hint">{t("none.keptHint")}</p>
+        <Notice>{t("planNote")}</Notice>
         <Button type="submit" variant="primary" fullWidth isPending={isPending}>
           {t("none.create")}
         </Button>

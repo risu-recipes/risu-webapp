@@ -18,14 +18,24 @@ describe("suggestionText", () => {
 
   it("says servings, or the recipe's own word as written", async () => {
     const t = i18n.getFixedT(null, "recipe");
-    expect(suggestionText(t, { servings: 0.5, unit: null })).toBe("For you: ½ serving");
-    expect(suggestionText(t, { servings: 1, unit: null })).toBe("For you: 1 serving");
-    expect(suggestionText(t, { servings: 1.5, unit: null })).toBe("For you: 1½ servings");
-    expect(suggestionText(t, { servings: 2, unit: "Burritos" })).toBe("For you: 2 Burritos");
+    expect(suggestionText(t, { kind: "servings", kcal: 0, percent: 0, servings: 0.5, unit: null })).toBe("For you: ½ serving");
+    expect(suggestionText(t, { kind: "servings", kcal: 0, percent: 0, servings: 1, unit: null })).toBe("For you: 1 serving");
+    expect(suggestionText(t, { kind: "servings", kcal: 0, percent: 0, servings: 1.5, unit: null })).toBe("For you: 1½ servings");
+    expect(suggestionText(t, { kind: "servings", kcal: 0, percent: 0, servings: 2, unit: "Burritos" })).toBe("For you: 2 Burritos");
     await i18n.changeLanguage("de");
     const de = i18n.getFixedT(null, "recipe");
-    expect(suggestionText(de, { servings: 1, unit: null })).toBe("Für dich: 1 Portion");
-    expect(suggestionText(de, { servings: 21, unit: null })).toBe("Für dich: 21 Portionen");
-    expect(suggestionText(de, { servings: 1.5, unit: "Baguettes" })).toBe("Für dich: 1½ Baguettes");
+    expect(suggestionText(de, { kind: "servings", kcal: 0, percent: 0, servings: 1, unit: null })).toBe("Für dich: 1 Portion");
+    expect(suggestionText(de, { kind: "servings", kcal: 0, percent: 0, servings: 20, unit: null })).toBe("Für dich: 20 Portionen");
+    expect(suggestionText(de, { kind: "servings", kcal: 0, percent: 0, servings: 1.5, unit: "Baguettes" })).toBe("Für dich: 1½ Baguettes");
+  });
+
+  it("calls a recipe too light to suggest servings for a light dish, with the energy of one", async () => {
+    const t = i18n.getFixedT(null, "recipe");
+    expect(suggestionText(t, { kind: "light", unit: null, kcal: 15 })).toBe("A light dish: about 15 kcal a serving");
+    expect(suggestionText(t, { kind: "light", unit: "Crackers", kcal: 1200 })).toBe("A light dish: about 1,200 kcal each");
+    await i18n.changeLanguage("de");
+    const de = i18n.getFixedT(null, "recipe");
+    expect(suggestionText(de, { kind: "light", unit: null, kcal: 15 })).toBe("Ein leichtes Gericht: etwa 15 kcal pro Portion");
+    expect(suggestionText(de, { kind: "light", unit: "Cracker", kcal: 8 })).toBe("Ein leichtes Gericht: etwa 8 kcal pro Stück");
   });
 });

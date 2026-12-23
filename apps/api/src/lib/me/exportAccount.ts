@@ -1,6 +1,6 @@
 import type { ExportedReport, ExportedWebhook } from "@risu/shared/export";
 import type { Notification } from "@risu/shared/notification";
-import type { MyShareLink } from "@risu/shared/share";
+import type { ExportedShareLink } from "@risu/shared/share";
 import type { DbConfigCtx, DbCtx } from "../../context";
 import { desc, eq } from "drizzle-orm";
 import { notifications, reports } from "../../db/schema";
@@ -40,6 +40,7 @@ export function exportWebhooks(ctx: DbConfigCtx, userId: string): ExportedWebhoo
   return listWebhooks(ctx, userId).map(({ id, url, events, active, disabledReason, createdAt }) => ({ id, url, events, active, disabledReason, createdAt }));
 }
 
-export function exportShareLinks(ctx: DbConfigCtx, userId: string): MyShareLink[] {
-  return listMyShareLinks(ctx, userId);
+/** Without the links themselves: whoever holds the file could open the recipes with them */
+export function exportShareLinks(ctx: DbConfigCtx, userId: string): ExportedShareLink[] {
+  return listMyShareLinks(ctx, userId, { showsUrls: false }).map(({ url: _url, ...link }) => link);
 }

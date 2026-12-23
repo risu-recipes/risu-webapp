@@ -43,6 +43,7 @@ describe("household join page", () => {
     expect(mocks.lookupInvite).toHaveBeenCalledWith("abc");
     expect(screen.getByText("The household has 2 members.")).toBeTruthy();
     expect(screen.getByText(/Recipes you set to Household become visible/)).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toContain("While you're in the household, you share its meal plan and shopping list. Your own plan and list are hidden and come back when you leave.");
     expect(mocks.acceptInviteByToken).not.toHaveBeenCalled();
   });
 

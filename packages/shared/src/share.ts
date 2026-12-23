@@ -13,6 +13,11 @@ export type CreateShareLinkInput = z.output<typeof createShareLinkSchema>;
 export interface ShareLink {
   id: string;
   recipeId: string;
+  /**
+   * `<public_url>/s/<token>`, to copy the link again; only for the person who made it (null for anyone else, and for an
+   * API key without the `share_links:write` scope, as the address opens the recipe on its own)
+   */
+  url: string | null;
   /** ISO times */
   createdAt: string;
   expiresAt: string | null;
@@ -20,7 +25,7 @@ export interface ShareLink {
   expired: boolean;
 }
 
-/** `POST /api/v1/recipes/:id/share-links`: the only time the token and link are shown */
+/** `POST /api/v1/recipes/:id/share-links`: the new link; its owner finds the `url` in the lists later too */
 export interface CreatedShareLink {
   link: ShareLink;
   token: string;
@@ -32,6 +37,9 @@ export interface CreatedShareLink {
 export interface MyShareLink extends ShareLink {
   recipe: { id: string; title: string };
 }
+
+/** A share link in the data export: without its `url`, so whoever holds the file cannot open the recipe with it */
+export type ExportedShareLink = Omit<MyShareLink, "url">;
 
 /** `GET /api/v1/shared/:token`: a recipe without anything personal (no ids, labels, ratings, visibility) */
 export type SharedRecipe = Pick<

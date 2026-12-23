@@ -7,12 +7,13 @@ import { isSmallMeasure } from "@risu/shared/foods/grams";
 import { referenceNeeds } from "@risu/shared/nutrition/dailyNeeds";
 import { nutritionHighlights } from "@risu/shared/nutrition/highlights";
 import { mealShareOf, servingsFor } from "@risu/shared/nutrition/meals";
+import { roundKcal } from "@risu/shared/recipe";
 
 /** One line of the opened card: a nutrient against the day */
 export interface NutrientRow {
   key: TargetKey;
   grams: number;
-  /** Whole percent of the day's target; may pass 100 */
+  /** Percent of the day's target (see `percentOf`); may pass 100 */
   percent: number;
   /** Coloured when the nutrient is a highlight */
   kind: NutritionHighlight["kind"] | null;
@@ -20,21 +21,41 @@ export interface NutrientRow {
   isPart: boolean;
 }
 
-export interface ServingSuggestion {
-  /** In halves; may be large for a light recipe */
+/** More servings than this are not suggested: the card calls the recipe a light dish instead */
+export const maxSuggestedServings = 20;
+
+/** A number of servings (or of what the recipe makes) */
+export interface ServingsSuggestion {
+  kind: "servings";
+  /** In halves, at most `maxSuggestedServings` */
   servings: number;
   /** What a serving is counted in: null for servings, else the recipe's own word as written ("Burritos") */
   unit: string | null;
-  /** Energy of the suggested servings, rounded to tens */
+  /** Energy of the suggested servings, rounded as the app rounds kcal (`roundKcal`) */
   kcal: number;
-  /** Whole percent of the day */
+  /** Percent of the day (see `percentOf`) */
   percent: number;
 }
+
+/** A recipe that would need more than `maxSuggestedServings` */
+export interface LightDishSuggestion {
+  kind: "light";
+  /** As in `ServingsSuggestion`: null for servings, else the recipe's own word */
+  unit: string | null;
+  /** Energy of one serving (or one of what the recipe makes), rounded as the app rounds kcal */
+  kcal: number;
+}
+
+/**
+ * How much of the recipe suits the person for its meal: a number of servings (`kind: "servings"`), or, when that would
+ * be more than `maxSuggestedServings`, a light dish (`kind: "light"`) with the energy of one serving
+ */
+export type ServingSuggestion = ServingsSuggestion | LightDishSuggestion;
 
 export interface NutritionComparison {
   /** Against the person's own day, or the 2,000 kcal reference day */
   isPersonal: boolean;
-  /** Whole percent of the day's energy in what the values are for */
+  /** Percent of the day's energy in what the values are for (see `percentOf`) */
   percent: number;
   /**
    * The share of the day a meal of this recipe is (`share`, whole percent, also where its mark sits on the bar) and the
@@ -57,7 +78,15 @@ const rowKeys: { key: TargetKey; isPart: boolean }[] = [
   { key: "salt", isPart: false },
 ];
 
-const percentOf = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : 0);
+/**
+ * Whole percent of `whole`, or the exact share when it is above 0 but rounds to 0, so `formatPercent` writes "<1%"
+ * instead of "0%" for a light serving
+ */
+export function percentOf(part: number, whole: number): number {
+  if (!(whole > 0) || !(part > 0)) return 0;
+  const percent = (part / whole) * 100;
+  return Math.round(percent) || percent;
+}
 
 /**
  * Whether the values can be compared with a day: one serving, or one of what the recipe makes ("per loaf", "1 of 12
@@ -82,9 +111,11 @@ export function nutritionComparison(nutrition: RecipeNutrition, recipe: Pick<Rec
   let suggestion: ServingSuggestion | null = null;
   if (needs && meal && values.kcal > 0) {
     const servings = servingsFor(values.kcal, needs, meal.share);
-    const kcal = Math.round((servings * values.kcal) / 10) * 10;
     const unit = nutrition.per === "unit" ? recipe.amountsTo.unit.trim() : null;
-    suggestion = { servings, unit, kcal, percent: percentOf(servings * values.kcal, needs.kcal) };
+    suggestion =
+      servings > maxSuggestedServings
+        ? { kind: "light", unit, kcal: roundKcal(values.kcal) }
+        : { kind: "servings", servings, unit, kcal: roundKcal(servings * values.kcal), percent: percentOf(servings * values.kcal, needs.kcal) };
   }
   return {
     isPersonal: needs !== null,

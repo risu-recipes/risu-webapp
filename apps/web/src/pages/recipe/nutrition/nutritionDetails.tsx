@@ -17,14 +17,17 @@ export const nutritionSettingsPath = "/settings/nutrition";
 
 const SuggestionBox: FC<{ suggestion: ServingSuggestion; meal: MealShare }> = ({ suggestion, meal }) => {
   const { t } = useTranslation("recipe");
-  const values = { kcal: formatWhole(suggestion.kcal), percent: formatPercent(suggestion.percent) };
+  const values = suggestion.kind === "servings" ? { kcal: formatWhole(suggestion.kcal), percent: formatPercent(suggestion.percent) } : null;
   return (
     <div className="nutrition-box">
       <div className="flex min-w-0 flex-1 flex-col">
         <span className="font-semibold wrap-anywhere">{suggestionText(t, suggestion)}</span>
-        <span className="hint text-sm wrap-anywhere">
-          {meal.name === null ? t("nutrition.suggestionMain", values) : <Trans t={t} i18nKey="nutrition.suggestionMeal" values={values} components={{ name: <bdi>{meal.name}</bdi> }} />}
-        </span>
+        {/* A light dish has no number of servings to say the energy of */}
+        {values && (
+          <span className="hint text-sm wrap-anywhere">
+            {meal.name === null ? t("nutrition.suggestionMain", values) : <Trans t={t} i18nKey="nutrition.suggestionMeal" values={values} components={{ name: <bdi>{meal.name}</bdi> }} />}
+          </span>
+        )}
       </div>
     </div>
   );

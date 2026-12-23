@@ -85,6 +85,20 @@ describe("the nutrition card", () => {
     expect(mocks.getNutritionProfile).not.toHaveBeenCalled();
   });
 
+  it("shows a light serving in whole kcal and a share under one percent as <1%", async () => {
+    mocks.user = null;
+    renderCard({ nutrition: estimate({ values: { kcal: 5, protein: 0.3, fat: 0, saturatedFat: 0, carbs: 0.8, sugar: 0.2, fibre: 0, salt: 0.2 } }) });
+    expect(screen.getByText("About 5 kcal")).toBeTruthy();
+    expect(screen.getByText("<1% of a 2,000 kcal day")).toBeTruthy();
+    await userEvent.click(toggle());
+    const fat = screen.getByText("Fat").closest(".nutrient-row")!;
+    expect(fat.textContent).toContain("0%");
+    const salt = screen.getByText("Salt").closest(".nutrient-row")!;
+    expect(salt.textContent).toContain("3%");
+    const carbs = screen.getByText("Carbs").closest(".nutrient-row")!;
+    expect(carbs.textContent).toContain("<1%");
+  });
+
   it("opens to a row per nutrient with its share of the day, and closes again", async () => {
     mocks.user = null;
     renderCard({ nutrition: estimate() });
@@ -160,12 +174,15 @@ describe("the nutrition card", () => {
     }
   });
 
-  it("says a large suggestion for a very light recipe as a number", async () => {
+  it("calls a recipe a light dish instead of suggesting more than 20 servings", async () => {
     mocks.getNutritionProfile.mockResolvedValue(profile);
     renderCard({ nutrition: estimate({ values: { ...estimate().values, kcal: 40 } }), categories: dinner });
-    expect(await screen.findByText("For you: 21 servings")).toBeTruthy();
+    expect(await screen.findByText("A light dish: about 40 kcal a serving")).toBeTruthy();
+    expect(screen.queryByText(/For you/)).toBeNull();
     await userEvent.click(toggle());
-    expect(mealLine()).toBe("Dinner: about 840 kcal, 35% of your day");
+    // Once on the opened card, without the line about the suggested servings' energy
+    expect(screen.getAllByText("A light dish: about 40 kcal a serving")).toHaveLength(1);
+    expect(mealLine()).toBeUndefined();
   });
 
   it("offers a signed-in person without daily needs to add them", async () => {

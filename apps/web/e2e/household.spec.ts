@@ -24,6 +24,7 @@ test("two people share a household: create, invite by link, join with confirmati
     await page.goto("/settings");
     await page.getByRole("option", { name: "Household" }).click();
     await expect(page.getByText("What a household shares")).toBeVisible();
+    await expect(page.getByText(/Your own plan and list are hidden and come back when you leave/)).toBeVisible();
   });
 
   await test.step("creating one makes the person its manager", async () => {
@@ -61,6 +62,7 @@ test("two people share a household: create, invite by link, join with confirmati
     await ivoPage.goto(link);
     await expect(ivoPage.getByRole("heading", { name: "Join Hanna's household \"Casa\"?" })).toBeVisible();
     await expect(ivoPage.getByText(/Recipes you set to Household become visible/)).toBeVisible();
+    await expect(ivoPage.getByText(/Your own plan and list are hidden and come back when you leave/)).toBeVisible();
     await ivoPage.getByRole("button", { name: "Join household" }).click();
     await expect(ivoPage).toHaveURL(/\/settings\/household$/);
     await expect(ivoPage.getByText("2 members")).toBeVisible();
@@ -109,6 +111,7 @@ test("two people share a household: create, invite by link, join with confirmati
   await test.step("leaving goes back to the own, empty list", async () => {
     await ivoPage.goto("/settings/household");
     await ivoPage.getByRole("button", { name: "Leave household" }).click();
+    await expect(ivoPage.getByText("Your own meal plan and shopping list come back. Your recipes stay yours.")).toBeVisible();
     await ivoPage.getByRole("button", { name: "Leave", exact: true }).click();
     await expect(ivoPage.getByText("What a household shares")).toBeVisible();
     await ivoPage.goto("/shopping-list");
@@ -153,6 +156,7 @@ test("two people share a household: create, invite by link, join with confirmati
     await expect(page.getByText(/the household is deleted together with its shopping list/)).toBeVisible();
     await page.getByRole("button", { name: "Leave", exact: true }).click();
     await expect(page.getByText("What a household shares")).toBeVisible();
+    await expect(page.getByText(/Your own plan and list are hidden and come back when you leave/)).toBeVisible();
   });
 
   await test.step("a profile opens from the owner of a recipe, at the username", async () => {

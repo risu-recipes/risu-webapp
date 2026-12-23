@@ -2,7 +2,7 @@ import type { RecipeNutrition } from "@risu/shared/recipe";
 import { dailyNeeds } from "@risu/shared/nutrition/dailyNeeds";
 import { describe, expect, it } from "vitest";
 import { makeCategory } from "../../test/recipeFixtures";
-import { isComparable, leftOutIngredients, nutritionComparison } from "./cardModel";
+import { isComparable, leftOutIngredients, nutritionComparison, percentOf } from "./cardModel";
 
 const estimate = (patch: Partial<RecipeNutrition> = {}): RecipeNutrition => ({
   per: "serving",
@@ -20,6 +20,15 @@ describe("isComparable", () => {
     expect(isComparable(estimate())).toBe(true);
     expect(isComparable(estimate({ per: "unit" }))).toBe(true);
     expect(isComparable(estimate({ per: "recipe" }))).toBe(false);
+  });
+});
+
+describe("percentOf", () => {
+  it("is whole percent, the exact share when it would round to 0, and 0 without a whole", () => {
+    expect(percentOf(520, 2000)).toBe(26);
+    expect(percentOf(5, 2000)).toBe(0.25);
+    expect(percentOf(0, 2000)).toBe(0);
+    expect(percentOf(5, 0)).toBe(0);
   });
 });
 
@@ -43,7 +52,7 @@ describe("nutritionComparison", () => {
     const comparison = nutritionComparison(estimate(), dinner, needs)!;
     expect(comparison).toMatchObject({ isPersonal: true, percent: 22, meal: { name: "Dinner", share: 35 } });
     // 2390 × 0.35 = 836.5 kcal, 1.6 servings of 520: 1½, 780 kcal, 33% of the day
-    expect(comparison.suggestion).toEqual({ servings: 1.5, unit: null, kcal: 780, percent: 33 });
+    expect(comparison.suggestion).toEqual({ kind: "servings", servings: 1.5, unit: null, kcal: 780, percent: 33 });
     expect(comparison.rows.find((row) => row.key === "protein")).toMatchObject({ grams: 28, percent: 45 });
   });
 
@@ -66,7 +75,22 @@ describe("nutritionComparison", () => {
     const morning = nutritionComparison(estimate(), { ...dinner, categories }, needs)!;
     expect(morning.meal).toEqual({ name: "Am Morgen", share: 25 });
     // 2390 × 0.25 = 597.5 kcal; ÷ 520 = 1.1: 1 serving, 520 kcal, 22% of the day
-    expect(morning.suggestion).toEqual({ servings: 1, unit: null, kcal: 520, percent: 22 });
+    expect(morning.suggestion).toEqual({ kind: "servings", servings: 1, unit: null, kcal: 520, percent: 22 });
+  });
+
+  it("reads well for a light serving: a share under one percent and whole kcal in the suggestion", () => {
+    const broth = estimate({ values: { kcal: 5, protein: 0.3, fat: 0, saturatedFat: 0, carbs: 0.8, sugar: 0.2, fibre: 0, salt: 0.9 } });
+    const reference = nutritionComparison(broth, dinner, null)!;
+    expect(reference.percent).toBe(0.25);
+    expect(reference.rows.find((row) => row.key === "fat")).toMatchObject({ grams: 0, percent: 0 });
+    const personal = nutritionComparison(broth, dinner, needs)!;
+    expect(personal.percent).toBeGreaterThan(0);
+    expect(personal.percent).toBeLessThan(0.5);
+    // 2390 × 0.35 = 836.5 kcal would be 167½ servings of 5 kcal: a light dish of 5 kcal a serving
+    expect(personal.suggestion).toEqual({ kind: "light", unit: null, kcal: 5 });
+    // 2390 × 0.01 = 23.9 kcal: 1½ servings of 15 kcal, 22.5 kcal, written as 23 (not rounded to 20)
+    const tea = nutritionComparison(estimate({ values: { ...broth.values, kcal: 15 } }), { ...dinner, categories: [makeCategory({ id: "s", name: "Snack", mealShare: 1 })] }, needs)!;
+    expect(tea.suggestion).toMatchObject({ servings: 1.5, kcal: 23, percent: 1 });
   });
 
   it("compares one of several units like a serving, and leaves out the whole recipe", () => {
@@ -99,9 +123,13 @@ describe("leftOutIngredients", () => {
     expect(leftOutIngredients(recipe([["Pork", 450, true], ["Mystery spice", 1, false]]), estimate({ counted: 0, total: 2 }))).toEqual([]);
   });
 
-  it("suggests many servings of a very light recipe, as a number", () => {
-    // 2390 × 0.35 = 836.5 kcal of a 40 kcal serving: 21 servings
-    const light = nutritionComparison(estimate({ values: { ...estimate().values, kcal: 40 } }), dinner, needs)!;
-    expect(light.suggestion).toMatchObject({ servings: 21, unit: null, kcal: 840 });
+  it("suggests up to 20 servings, and calls a lighter recipe a light dish", () => {
+    const withKcal = (kcal: number) => nutritionComparison(estimate({ values: { ...estimate().values, kcal } }), dinner, needs)!.suggestion;
+    // 2390 × 0.35 = 836.5 kcal of a 42 kcal serving: 20 servings, 840 kcal
+    expect(withKcal(42)).toMatchObject({ kind: "servings", servings: 20, kcal: 840 });
+    // Of a 40 kcal serving it would be 21
+    expect(withKcal(40)).toEqual({ kind: "light", unit: null, kcal: 40 });
+    const crackers = nutritionComparison(estimate({ per: "unit", values: { ...estimate().values, kcal: 12.4 } }), { ...dinner, amountsTo: { amount: 30, unit: " Crackers " } }, needs)!;
+    expect(crackers.suggestion).toEqual({ kind: "light", unit: "Crackers", kcal: 12 });
   });
 });

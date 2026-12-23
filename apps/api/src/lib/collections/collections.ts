@@ -36,8 +36,12 @@ export function publishChanged(ctx: ServiceCtx, collection: Pick<CollectionRow, 
   }
 }
 
-function touch(ctx: ServiceCtx, id: string): CollectionRow {
-  return ctx.db.update(collections).set({ updatedAt: new Date() }).where(eq(collections.id, id)).returning().get();
+/** Marks the collection as changed and tells who sees it; nothing when it was deleted in the meantime */
+export function touchAndPublish(ctx: ServiceCtx, id: string): void {
+  const row = ctx.db.update(collections).set({ updatedAt: new Date() }).where(eq(collections.id, id)).returning().get();
+  if (row) {
+    publishChanged(ctx, row);
+  }
 }
 
 export function createCollection(ctx: ServiceCtx, viewer: { id: string }, input: z.output<typeof createCollectionSchema>): Collection {
@@ -62,12 +66,14 @@ export function updateCollection(ctx: ServiceCtx, viewer: { id: string }, id: st
   return toCollection(ctx, viewer, row);
 }
 
-export function deleteCollection(ctx: ServiceCtx, viewer: { id: string }, id: string): void {
+export async function deleteCollection(ctx: ServiceCtx, viewer: { id: string }, id: string): Promise<void> {
   const row = ownedCollection(ctx, viewer, id);
   // Savers are looked up first: their entries stay (as "deleted"), the collection goes
   const savers = collectionSavers(ctx.db, id);
   ctx.db.delete(collections).where(eq(collections.id, id)).run();
   closeReportsOfCollection(ctx, id);
+  // After the row, so a cover saved at the same time sees the collection gone and removes its files itself
+  await ctx.images.removeCollectionImages(id);
   for (const userId of [row.ownerId, ...savers]) {
     ctx.live.hub.publish(userTopic(userId), "changed", { resource: "collection", id });
   }
@@ -88,7 +94,7 @@ export function addRecipe(ctx: ServiceCtx, viewer: { id: string }, id: string, r
       throw new CodedHttpException(400, "validation_failed", `A collection holds at most ${maxCollectionRecipes} recipes`);
     }
     ctx.db.insert(collectionRecipes).values({ collectionId: id, recipeId, position: (stats.last ?? -1) + 1 }).run();
-    publishChanged(ctx, touch(ctx, id));
+    touchAndPublish(ctx, id);
   }
   return toCollection(ctx, viewer, findCollection(ctx.db, id) ?? collection);
 }
@@ -98,7 +104,7 @@ export function removeRecipe(ctx: ServiceCtx, viewer: { id: string }, id: string
   ownedCollection(ctx, viewer, id);
   const removed = ctx.db.delete(collectionRecipes).where(and(eq(collectionRecipes.collectionId, id), eq(collectionRecipes.recipeId, recipeId))).returning().all();
   if (removed.length > 0) {
-    publishChanged(ctx, touch(ctx, id));
+    touchAndPublish(ctx, id);
   }
 }
 

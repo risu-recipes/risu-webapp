@@ -3,7 +3,7 @@ import type { AdminReportDetail, AdminReportGroup } from "@risu/shared/report";
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { eq } from "drizzle-orm";
 import { createApp } from "../app";
-import { notifications, recipes, reports, user as userTable } from "../db/schema";
+import { notifications, recipes, reports, shareLinks, user as userTable } from "../db/schema";
 import { deleteAccount } from "../lib/auth/accounts";
 import { rateLimits } from "../lib/auth/rateLimits";
 import { createTestUser, jsonOf, request } from "../test/authHelpers";
@@ -343,6 +343,7 @@ describe("admin actions", () => {
     expect((await call(admin, `/admin/reports/${id}/make-private`, "POST")).status).toBe(200);
     expect((await call(undefined, `/shared/${created.token}`)).status).toBe(404);
     expect((await jsonOf(await call(owner, `/recipes/${recipe.id}/share-links`))).items).toEqual([]);
+    expect(test.ctx.db.select({ token: shareLinks.token }).from(shareLinks).all()).toEqual([{ token: null }]);
   });
 
   it("make-private refuses profile reports", async () => {

@@ -7,6 +7,8 @@ describe("storage keys", () => {
     expect(imageKey({ kind: "cover-thumb", recipeId: "r1" })).toBe("recipes/r1/cover-thumb.webp");
     expect(imageKey({ kind: "step", recipeId: "r1", stepId: "s1" })).toBe("recipes/r1/steps/s1.webp");
     expect(imageKey({ kind: "avatar", userId: "u1" })).toBe("avatars/u1.webp");
+    expect(imageKey({ kind: "collection-cover", collectionId: "c1" })).toBe("collections/c1/cover.webp");
+    expect(imageKey({ kind: "collection-cover-thumb", collectionId: "c1" })).toBe("collections/c1/cover-thumb.webp");
   });
 
   it("puts everything of a recipe in its folder", () => {
@@ -18,6 +20,7 @@ describe("storage keys", () => {
   it("names the owner", () => {
     expect(imageOwner({ kind: "step", recipeId: "r1", stepId: "s1" })).toEqual({ ownerType: "recipe", ownerId: "r1" });
     expect(imageOwner({ kind: "avatar", userId: "u1" })).toEqual({ ownerType: "user", ownerId: "u1" });
+    expect(imageOwner({ kind: "collection-cover", collectionId: "c1" })).toEqual({ ownerType: "collection", ownerId: "c1" });
     expect(imageStepId({ kind: "step", recipeId: "r1", stepId: "s1" })).toBe("s1");
     expect(imageStepId({ kind: "cover", recipeId: "r1" })).toBeNull();
   });
@@ -28,5 +31,6 @@ describe("storage keys", () => {
     expect(() => recipeFolder("")).toThrow();
     expect(() => imageKey({ kind: "step", recipeId: "r1", stepId: ".." })).toThrow();
     expect(() => imageKey({ kind: "avatar", userId: "a/../b" })).toThrow();
+    expect(() => imageKey({ kind: "collection-cover", collectionId: "../c" })).toThrow();
   });
 });

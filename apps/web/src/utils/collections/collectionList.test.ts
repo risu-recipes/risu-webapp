@@ -4,7 +4,7 @@ import { countHousehold, countSaved, filterCollections, isStub, orderAfterMove, 
 
 const owner = { id: "me", username: "me", displayName: "Me" };
 const leo = { id: "leo", username: "leo", displayName: "Leo" };
-const base = { description: "", visibility: "public", recipeCount: 1, coverRecipe: null, createdAt: "", updatedAt: "", saved: false } as const;
+const base = { description: "", visibility: "public", recipeCount: 1, hasCover: false, imageVersion: 0, coverRecipe: null, createdAt: "", updatedAt: "", saved: false } as const;
 
 const items: CollectionListItem[] = [
   { ...base, id: "a", name: "Weeknight dinners", owner },

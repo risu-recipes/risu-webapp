@@ -6,7 +6,7 @@ import type { Notification, NotificationPreferences } from "./notification";
 import type { NutritionProfile } from "./nutrition/profile";
 import type { Recipe, RecipeOwner, SavedRecipe } from "./recipe";
 import type { ReportReason, ReportResolution, ReportStatus, ReportTargetType } from "./report";
-import type { MyShareLink } from "./share";
+import type { ExportedShareLink } from "./share";
 import type { StoredShoppingGroups } from "./shopping";
 import type { PublicUser } from "./user";
 import type { Webhook } from "./webhook";
@@ -47,6 +47,8 @@ export interface ExportedCollection {
   createdAt: string;
   /** In the collection's order; recipes of other people appear as ids only */
   recipeIds: string[];
+  /** Path of its own cover picture inside the zip; null without one */
+  coverFile: string | null;
 }
 
 /** A reference to someone else's collection the user saved: its name and owner as last seen, no recipes */
@@ -147,6 +149,6 @@ export interface UserExport {
   /** Reports the user sent, newest first */
   reports: ExportedReport[];
   webhooks: ExportedWebhook[];
-  /** Share links that still work or ran out; revoked ones are left out. The links themselves are shown once and not stored */
-  shareLinks: MyShareLink[];
+  /** Share links that still work or ran out; revoked ones are left out. Without the links themselves (see `ExportedShareLink`) */
+  shareLinks: ExportedShareLink[];
 }

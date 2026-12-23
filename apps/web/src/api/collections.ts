@@ -39,6 +39,16 @@ export function deleteCollection(id: string): Promise<void> {
   return request(path(id), { method: "DELETE" });
 }
 
+/** Replaces the collection's own cover picture; the answer is the collection with its new image version */
+export function putCollectionCover(id: string, image: Blob): Promise<Collection> {
+  return request(`${path(id)}/cover`, { method: "PUT", body: image });
+}
+
+/** Back to the automatic cover, the first recipe's picture */
+export function deleteCollectionCover(id: string): Promise<Collection> {
+  return request(`${path(id)}/cover`, { method: "DELETE" });
+}
+
 export function addCollectionRecipe(id: string, recipeId: string): Promise<Collection> {
   return request(`${path(id)}/recipes/${encodeURIComponent(recipeId)}`, { method: "PUT" });
 }

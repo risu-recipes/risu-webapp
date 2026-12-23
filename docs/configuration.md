@@ -74,6 +74,10 @@ removed while new ones are written (checked every 100 entries and at least every
 | `storage.backups.daily` | `RISU_STORAGE_BACKUPS_DAILY` | `true` | Make a database copy (`daily-<time>.db`) once a day. It is checked at startup and then every hour, and a copy is made when the newest daily one is older than 24 hours, so a restart never makes two in a day. Set `false` to switch it off |
 | `storage.backups.daily_keep` | `RISU_STORAGE_BACKUPS_DAILY_KEEP` | `7` | How many daily copies to keep; older ones are deleted after each new one. Manual and pre-migration copies are not counted and never touched by this |
 
+Keep the data folder and every backup as private as the server itself: besides accounts and recipes, the database
+holds the address of every share link that still works (so its maker can copy it again), and such an address opens
+its recipe without signing in. Restoring an older backup brings back links revoked since it was made.
+
 Later (S3 option): `storage.driver` (`disk` / `s3`), `storage.s3.endpoint`, `bucket`, `region`,
 `access_key_id`, `secret_access_key`.
 

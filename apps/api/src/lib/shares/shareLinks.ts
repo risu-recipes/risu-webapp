@@ -13,10 +13,22 @@ import { readableRow } from "../recipes/recipeRows";
 
 const dayMs = 24 * 60 * 60 * 1000;
 
-function toShareLink(row: ShareLinkRow, now = new Date()): ShareLink {
+const shareUrl = (ctx: DbConfigCtx, token: string) => `${ctx.config.server.public_url.replace(/\/$/, "")}/s/${token}`;
+
+/**
+ * Whether a list shows the links' addresses: they open the recipe on their own, so not to an API key that may only read
+ * share links (a key that may write them can make a link anyway)
+ */
+export interface ShareLinkListOptions {
+  showsUrls: boolean;
+}
+
+/** The link's address goes only to the person who made it */
+function toShareLink(ctx: DbConfigCtx, viewer: { id: string }, row: ShareLinkRow, { showsUrls }: ShareLinkListOptions, now = new Date()): ShareLink {
   return {
     id: row.id,
     recipeId: row.recipeId,
+    url: showsUrls && row.token !== null && row.createdBy === viewer.id ? shareUrl(ctx, row.token) : null,
     createdAt: row.createdAt.toISOString(),
     expiresAt: row.expiresAt?.toISOString() ?? null,
     expired: row.expiresAt !== null && row.expiresAt <= now,
@@ -47,6 +59,7 @@ export function createShareLink(ctx: DbConfigCtx, viewer: { id: string }, recipe
     .insert(shareLinks)
     .values({
       tokenHash: hashToken(token),
+      token,
       recipeId,
       createdBy: viewer.id,
       createdAt: now,
@@ -54,11 +67,11 @@ export function createShareLink(ctx: DbConfigCtx, viewer: { id: string }, recipe
     })
     .returning()
     .get();
-  return { link: toShareLink(row, now), token, url: `${ctx.config.server.public_url.replace(/\/$/, "")}/s/${token}` };
+  return { link: toShareLink(ctx, viewer, row, { showsUrls: true }, now), token, url: shareUrl(ctx, token) };
 }
 
 /** The recipe's links that are not revoked, newest first */
-export function listShareLinks(ctx: DbConfigCtx, viewer: { id: string }, recipeId: string): ShareLink[] {
+export function listShareLinks(ctx: DbConfigCtx, viewer: { id: string }, recipeId: string, options: ShareLinkListOptions): ShareLink[] {
   ownedRow(ctx, viewer, recipeId);
   return ctx.db
     .select()
@@ -66,11 +79,11 @@ export function listShareLinks(ctx: DbConfigCtx, viewer: { id: string }, recipeI
     .where(and(eq(shareLinks.recipeId, recipeId), isNull(shareLinks.revokedAt)))
     .orderBy(desc(shareLinks.createdAt))
     .all()
-    .map((row) => toShareLink(row));
+    .map((row) => toShareLink(ctx, viewer, row, options));
 }
 
 /** All links of the user that are not revoked, with the recipe's title, for the settings page */
-export function listMyShareLinks(ctx: DbConfigCtx, userId: string): MyShareLink[] {
+export function listMyShareLinks(ctx: DbConfigCtx, userId: string, options: ShareLinkListOptions): MyShareLink[] {
   return ctx.db
     .select({ link: shareLinks, title: recipes.title })
     .from(shareLinks)
@@ -78,7 +91,7 @@ export function listMyShareLinks(ctx: DbConfigCtx, userId: string): MyShareLink[
     .where(and(eq(shareLinks.createdBy, userId), isNull(shareLinks.revokedAt)))
     .orderBy(desc(shareLinks.createdAt))
     .all()
-    .map(({ link, title }) => ({ ...toShareLink(link), recipe: { id: link.recipeId, title } }));
+    .map(({ link, title }) => ({ ...toShareLink(ctx, { id: userId }, link, options), recipe: { id: link.recipeId, title } }));
 }
 
 /** Revoking twice is fine; a link that does not belong to the recipe is 404 */
@@ -93,13 +106,13 @@ export function revokeShareLink(ctx: DbConfigCtx, viewer: { id: string }, recipe
     throw new CodedHttpException(404, "not_found", "Share link not found");
   }
   if (!row.revokedAt) {
-    ctx.db.update(shareLinks).set({ revokedAt: new Date() }).where(eq(shareLinks.id, linkId)).run();
+    ctx.db.update(shareLinks).set({ revokedAt: new Date(), token: null }).where(eq(shareLinks.id, linkId)).run();
   }
 }
 
 /** Moderation: every link of the recipe stops working */
 export function revokeAllShareLinks(db: DbConfigCtx["db"], recipeId: string): void {
-  db.update(shareLinks).set({ revokedAt: new Date() }).where(and(eq(shareLinks.recipeId, recipeId), isNull(shareLinks.revokedAt))).run();
+  db.update(shareLinks).set({ revokedAt: new Date(), token: null }).where(and(eq(shareLinks.recipeId, recipeId), isNull(shareLinks.revokedAt))).run();
 }
 
 /**

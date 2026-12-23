@@ -1,8 +1,9 @@
 import type { Collection, CollectionVisibility } from "@risu/shared/collection";
+import type { PhotoChange } from "../pages/addRecipe/utils/photoEditor";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { isApiRequestError } from "../api/client";
-import { addCollectionRecipe, deleteCollection, removeCollectionRecipe, reorderCollection, saveCollection, setCollectionVisibility, unsaveCollection, updateCollection } from "../api/collections";
+import { addCollectionRecipe, deleteCollection, deleteCollectionCover, putCollectionCover, removeCollectionRecipe, reorderCollection, saveCollection, setCollectionVisibility, unsaveCollection, updateCollection } from "../api/collections";
 import { apiErrorMessage } from "../utils/apiErrorMessage";
 import { orderAfterMove, orderAfterMoveTo } from "../utils/collections/collectionList";
 import { useToastAction } from "./useToastAction";
@@ -26,7 +27,13 @@ export function useCollectionActions(collection: Collection, onChanged: () => vo
 
   return {
     isPending: general.isPending || reorder.isPending,
-    rename: (name: string, description: string) => act(() => updateCollection(collection.id, { name, description })),
+    /** The details, then the picture when it changed: a new one, or back to the automatic cover */
+    edit: (name: string, description: string, picture?: PhotoChange) =>
+      act(async () => {
+        await updateCollection(collection.id, { name, description });
+        if (picture === "remove") await deleteCollectionCover(collection.id);
+        else if (picture) await putCollectionCover(collection.id, picture.set);
+      }),
     setVisibility: (visibility: CollectionVisibility) => act(() => setCollectionVisibility(collection.id, visibility)),
     /** One after the other, so the collection's order follows the order of the ids; the ones before a failure stay in */
     addRecipes: (recipeIds: string[]) =>

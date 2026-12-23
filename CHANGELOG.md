@@ -12,7 +12,8 @@ A self-hosted recipe app that runs from one Docker image.
   through an optional `config.yaml` and `RISU_*` environment variables.
 - Accounts with email and password, sign-in with OIDC providers, two-factor codes with backup codes, roles
   (admin and user), invites, registration modes, optional SMTP mail, and a `reset-admin` command for lockouts.
-- Households that share a shopping list, a meal plan and what they cooked; public profiles at a unique,
+- Households that share a shopping list, a meal plan and what they cooked (joining or creating one says first that
+  your own plan and list are hidden while you are in it and come back when you leave); public profiles at a unique,
   changeable username (`/u/<username>`).
 - Recipes with public, household and private visibility, labels, admin-managed categories, one picture per step,
   "cooked it" history, saved recipes and editable copies, ratings, search and discovery, and adding a recipe from the
@@ -28,7 +29,8 @@ A self-hosted recipe app that runs from one Docker image.
   and unit decide what words like "pepper" or "Koriander" mean. MCP tools list the ingredients that link to no food,
   search foods and link them, and let admins add spellings and foods.
 - Nutrition on the recipe page: an estimate per serving (or per piece, or for the whole recipe) from the linked foods,
-  shown when most of the recipe is linked, with how many ingredients it is based on. Every built-in food has nutrition
+  shown when most of the recipe is linked and it comes to at least 1 kcal (tens from 100 kcal up, whole kcal below), with
+  how many ingredients it is based on. Every built-in food has nutrition
   (USDA, or typical label values where USDA has nothing close), pinches, splashes and heaped spoons are weighed, and a
   little seasoning that cannot be counted does not hold the estimate back. The card starts compact (calories,
   the share of a 2,000 kcal day and what stands out, such as "High protein" or "High salt") and opens to a row per
@@ -38,7 +40,8 @@ A self-hosted recipe app that runs from one Docker image.
   birth, height, weight and activity with the Mifflin-St Jeor formula, and a goal slider from 20% less to 20% more than
   the day in steps of 10%) or your own number, chosen at the top of the card. With them, recipes compare with your own
   day and suggest how many servings suit you for the recipe's meal: the largest share of the day among its categories
-  ("Breakfast: about 660 kcal, 27% of your day"), or a main meal at 35%. Only you see them; they are in the API
+  ("Breakfast: about 660 kcal, 27% of your day"), or a main meal at 35%; above 20 servings the card says "A light
+  dish: about 15 kcal a serving" instead. Only you see them; they are in the API
   (`/api/v1/me/nutrition-profile`, the goal as `goalPercent`), the data export and MCP.
 - A share of the day per category for the nutrition card, set by admins in the category sheet (Admin › Categories,
   "Share of the day", a whole percent or empty for categories that are not a meal) and shown in the category list. A new
@@ -49,8 +52,9 @@ A self-hosted recipe app that runs from one Docker image.
   ("2 onions" and "Zwiebel" together) and sorts the lines by aisle.
 - A meal plan, shared in a household, that rules can fill on their own, with a private calendar feed (iCal) for
   calendar apps.
-- Collections of recipes that others can save when they are public, and share links that open a recipe without an
-  account.
+- Collections of recipes that others can save when they are public, with a picture of their own that the owner can
+  upload (the first recipe's picture otherwise), and share links that open a recipe without an
+  account; their owner can copy a link again later from Settings › Shared links or the recipe's share sheet.
 - Reports about recipes, profiles and collections, with a list for admins to act on (dismiss, make private,
   suspend the owner).
 - Notifications in the app and, if you turn it on, by email.

@@ -332,7 +332,7 @@ describe("adding a format", () => {
 });
 
 describe("round trip", () => {
-  it("imports the export of one user into another: recipes, pictures, collections, history and planning", async () => {
+  it("imports the export of one user into another: recipes, pictures, collections with their cover, history and planning", async () => {
     const { alice, bob } = await users();
     const categories = (await jsonOf(await call(app, alice, "/categories"))) as { id: string }[];
     const pancakes = await createRecipe(app, alice, { title: "Pancakes", visibility: "public", rating: 4, categoryIds: [categories[0].id], stepCategories: [{ steps: [{ id: "s1", text: "Fry" }] }] });
@@ -343,6 +343,7 @@ describe("round trip", () => {
     const collection = (await jsonOf(await call(app, alice, "/collections", { body: { name: "Breakfast", visibility: "public" } }))) as { id: string };
     expect((await call(app, alice, `/collections/${collection.id}/recipes/${pancakes.id}`, { method: "PUT" })).status).toBeLessThan(300);
     expect((await call(app, alice, `/collections/${collection.id}/recipes/${bobs.id}`, { method: "PUT" })).status).toBeLessThan(300);
+    expect((await putPicture(alice, `/collections/${collection.id}/cover`, await photoWithGps())).status).toBe(200);
     expect((await call(app, alice, `/recipes/${pancakes.id}/cooked`, { body: {} })).status).toBeLessThan(300);
     expect((await call(app, alice, `/recipes/${bobs.id}/save`, { method: "PUT" })).status).toBeLessThan(300);
     expect((await call(app, alice, "/shopping-list/items", { body: { name: "Milk", amount: 2, unit: "l" } })).status).toBeLessThan(300);
@@ -352,14 +353,14 @@ describe("round trip", () => {
     const found = await preview(bob, "risu-export.zip", zip);
     expect(found).toMatchObject({
       format: "risu-export",
-      counts: { recipes: 2, pictures: 2, collections: 1, cooked: 1, ratings: 1 },
+      counts: { recipes: 2, pictures: 3, collections: 1, cooked: 1, ratings: 1 },
       duplicates: [],
       offers: { collections: true, history: true, planning: true },
     });
     const job = await run(bob, found.id, { planning: true });
     expect(job.state).toBe("done");
     expect(job.summary).toMatchObject({
-      imported: { recipes: 2, pictures: 2, collections: 1, cooked: 1, ratings: 1 },
+      imported: { recipes: 2, pictures: 3, collections: 1, cooked: 1, ratings: 1 },
       skipped: { savedRecipes: 1, otherEntries: 1, recipes: 0, pictures: 0 },
     });
     expect(job.summary!.imported.shoppingItems).toBeGreaterThan(0);
@@ -373,6 +374,9 @@ describe("round trip", () => {
     const collections = JSON.stringify(await jsonOf(await call(app, bob, "/collections")));
     expect(collections).toContain("Breakfast");
     expect(collections).not.toContain("\"public\"");
+    const [imported] = (await jsonOf(await call(app, bob, "/collections"))).items as { id: string; hasCover: boolean }[];
+    expect(imported!.hasCover).toBe(true);
+    expect((await app.request(`/api/v1/images/collections/${imported!.id}/cover`, { headers: { cookie: bob.cookie } })).status).toBe(200);
     const list = (await jsonOf(await call(app, bob, "/shopping-list"))) as { manual: { name: string }[]; recipes: { recipeTitle: string; recipeId: string | null }[] };
     expect(list.manual).toMatchObject([{ name: "Milk" }]);
     expect(list.recipes).toMatchObject([{ recipeTitle: "Soup", recipeId: mine.find((recipe) => recipe.title === "Soup")!.id }]);

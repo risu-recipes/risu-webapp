@@ -21,7 +21,10 @@ export function formatFactor(factor: number): string {
 
 /** A share given in whole percent, as the app language writes it: "22%" or "22 %" */
 export function formatPercent(percent: number): string {
-  return new Intl.NumberFormat(intlLocale(), { style: "percent", maximumFractionDigits: 0 }).format(percent / 100);
+  const format = new Intl.NumberFormat(intlLocale(), { style: "percent", maximumFractionDigits: 0 });
+  // A share above 0 that would round to "0%" reads as less than one percent
+  if (percent > 0 && percent < 0.5) return `<${format.format(0.01)}`;
+  return format.format(percent / 100);
 }
 
 /**

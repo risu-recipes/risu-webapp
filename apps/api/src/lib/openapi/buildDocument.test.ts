@@ -86,6 +86,12 @@ describe("buildDocument", () => {
     expect(document.components.schemas.CreatedApiKey.required).toEqual(["key", "secret"]);
   });
 
+  it("describes share links with the url their owner can copy again", () => {
+    expect(operation("get", "/api/v1/me/share-links").responses["200"].content["application/json"].schema).toEqual({ $ref: "#/components/schemas/MyShareLinks" });
+    expect(operation("post", "/api/v1/recipes/{id}/share-links").responses["201"].content["application/json"].schema).toEqual({ $ref: "#/components/schemas/CreatedShareLink" });
+    expect(document.components.schemas.MyShareLinks.properties.items.items.required).toEqual(expect.arrayContaining(["url", "recipe"]));
+  });
+
   it("gives the setup name the same limit as the server", () => {
     expect(document.components.schemas.SetupInput.properties.displayName.maxLength).toBe(maxDisplayNameLength);
   });

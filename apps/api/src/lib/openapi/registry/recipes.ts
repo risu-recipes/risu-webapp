@@ -3,7 +3,7 @@ import { cookedInputSchema, cookingHistoryQuerySchema, discoverQuerySchema, impo
 import { createShareLinkSchema } from "@risu/shared/share";
 import { z } from "zod";
 import { tagged } from "../routeDoc";
-import { anyObject, cookedEventSchema, cookingHistorySchema, itemsOf, libraryPageSchema, named, recipePageSchema, recipeSchema, savedRecipeSchema, wholeLibrarySchema } from "../schemas";
+import { anyObject, cookedEventSchema, cookingHistorySchema, createdShareLinkSchema, itemsOf, libraryPageSchema, named, recipePageSchema, recipeSchema, savedRecipeSchema, shareLinkSchema, wholeLibrarySchema } from "../schemas";
 
 const recipes = tagged("Recipes");
 const library = tagged("Discover and library");
@@ -51,8 +51,8 @@ export const recipeRoutes = [
   recipes.put("/api/v1/recipes/:id/rating", "Rate a recipe", "session", { body: ratingInputSchema, response: recipeSchema }),
   recipes.delete("/api/v1/recipes/:id/rating", "Remove your rating", "session", { response: recipeSchema }),
   recipes.get("/api/v1/recipes/:id/collections", "Collections a recipe is in", "session", { response: itemsOf("RecipeCollections") }),
-  recipes.get("/api/v1/recipes/:id/share-links", "List the share links of a recipe", "session", { response: itemsOf("ShareLinks") }),
-  recipes.post("/api/v1/recipes/:id/share-links", "Create a share link", "session", { body: createShareLinkSchema, bodyOptional: true, response: anyObject, status: 201 }),
+  recipes.get("/api/v1/recipes/:id/share-links", "List the share links of a recipe", "session", { description: "Links that are not revoked, newest first, each with its `url` to copy it again.", response: itemsOf("ShareLinks", shareLinkSchema) }),
+  recipes.post("/api/v1/recipes/:id/share-links", "Create a share link", "session", { body: createShareLinkSchema, bodyOptional: true, response: createdShareLinkSchema, status: 201 }),
   recipes.delete("/api/v1/recipes/:id/share-links/:linkId", "Revoke a share link", "session"),
   recipes.post("/api/v1/recipes/:id/copy", "Copy a recipe into your own", "session", { response: recipeSchema, status: 201 }),
   recipes.put("/api/v1/recipes/:id/cover", "Upload the cover image", "session", upload),

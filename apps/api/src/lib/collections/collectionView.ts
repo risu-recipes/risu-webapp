@@ -4,7 +4,7 @@ import type { ServiceCtx } from "../../context";
 import type { CollectionRow, RecipeRow, SavedCollectionRow } from "../../db/schema";
 import type { Viewer } from "../recipes/permissions";
 import { and, asc, eq, exists, inArray, or } from "drizzle-orm";
-import { collectionRecipes, collections, recipes, savedCollections, user as userTable } from "../../db/schema";
+import { collectionRecipes, collections, images, recipes, savedCollections, user as userTable } from "../../db/schema";
 import { deletedUserId } from "../auth/deletedUser";
 import { notBannedNow } from "../auth/permissions";
 import { memberIdsQuery } from "../households/memberIds";
@@ -62,6 +62,16 @@ export function hasOpenEntry(db: Db, viewer: Viewer): SQL {
   return exists(entries);
 }
 
+/** Whether the collection has its own cover picture, and the version that busts caches (0 without one) */
+export function collectionImageInfo(db: Db, collectionId: string): { hasCover: boolean; imageVersion: number } {
+  const row = db
+    .select({ updatedAt: images.updatedAt })
+    .from(images)
+    .where(and(eq(images.ownerType, "collection"), eq(images.ownerId, collectionId), eq(images.kind, "collection-cover")))
+    .get();
+  return row ? { hasCover: true, imageVersion: row.updatedAt.getTime() } : { hasCover: false, imageVersion: 0 };
+}
+
 function summaryOf(ctx: ServiceCtx, viewer: Viewer, row: CollectionRow, saved: boolean): { summary: CollectionSummary; entries: ReturnType<typeof readableEntries> } {
   const entries = readableEntries(ctx, viewer, row.id);
   const info = imageInfoFor(ctx.db, entries.ids);
@@ -75,6 +85,7 @@ function summaryOf(ctx: ServiceCtx, viewer: Viewer, row: CollectionRow, saved: b
       visibility: row.visibility,
       owner: ownerOf(ctx.db, row.ownerId),
       recipeCount: entries.ids.length,
+      ...collectionImageInfo(ctx.db, row.id),
       coverRecipe: coverId ? { id: coverId, hasCover: true, imageVersion: info.get(coverId)!.imageVersion } : null,
       createdAt: row.createdAt.toISOString(),
       updatedAt: row.updatedAt.toISOString(),

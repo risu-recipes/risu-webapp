@@ -9,11 +9,14 @@ describe("formatWhole, formatFactor and formatPercent", () => {
     expect(formatFactor(1.375)).toBe("1.375");
     expect(formatFactor(1.2)).toBe("1.2");
     expect(formatPercent(22)).toBe("22%");
+    expect(formatPercent(0)).toBe("0%");
+    expect(formatPercent(0.2)).toBe("<1%");
     await i18n.changeLanguage("de");
     try {
       expect(formatWhole(2390)).toBe("2.390");
       expect(formatFactor(1.375)).toBe("1,375");
       expect(formatPercent(22)).toBe("22\u00A0%");
+      expect(formatPercent(0.2)).toBe("<1\u00A0%");
     } finally {
       await i18n.changeLanguage("en");
     }

@@ -106,7 +106,10 @@ export function buildUserExport(ctx: ServiceCtx, user: AuthUser, now = new Date(
     saved: listSaved(ctx, user.id),
     shoppingList: list && { recipes: list.recipes, manual: list.manual },
     household: household ? { name: household.name, role: household.manager === user.id ? "manager" : "member" } : null,
-    collections: exportCollections(db, user.id),
+    collections: exportCollections(db, user.id, (collectionId) => {
+      const cover: ImageRef = { kind: "collection-cover", collectionId };
+      return ctx.images.find(cover) === null ? null : fileOf(cover, files);
+    }),
     savedCollections: exportSavedCollections(ctx, user.id),
     ratings: exportRatings(db, user.id),
     notificationPreferences: getPreferences(ctx, user).kinds,

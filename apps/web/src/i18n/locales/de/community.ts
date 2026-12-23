@@ -124,6 +124,13 @@ const community: Translation<typeof en> = {
       moveDown: "Nach unten",
       remove: "Aus Sammlung entfernen",
     },
+    picture: {
+      label: "Bild",
+      choose: "Bild auswählen",
+      remove: "Bild entfernen",
+      ownHint: "Dein eigenes Bild. Entferne es, damit wieder das Bild des ersten Rezepts erscheint.",
+      automaticHint: "Zeigt das Bild des ersten Rezepts, bis du ein eigenes auswählst.",
+    },
     editSheet: {
       title: "Sammlung bearbeiten",
       save: "Speichern",

@@ -15,6 +15,18 @@ const renderCard = (props: Parameters<typeof CollectionCard>[0]) =>
   );
 
 describe("collection card", () => {
+  it("shows the collection's own picture, else the first recipe's, else a neutral tile", () => {
+    const coverRecipe = { id: "r9", hasCover: true, imageVersion: 3 };
+    const { unmount } = renderCard({ collection: makeCollectionSummary({ hasCover: true, imageVersion: 5, coverRecipe }), viewerId: "u1" });
+    expect(screen.getByRole("img", { name: "Weeknight dinners" }).getAttribute("src")).toBe("/api/v1/images/collections/c1/cover-thumb?v=5");
+    unmount();
+    const automatic = renderCard({ collection: makeCollectionSummary({ coverRecipe }), viewerId: "u1" });
+    expect(screen.getByRole("img", { name: "Weeknight dinners" }).getAttribute("src")).toBe("/api/v1/images/recipes/r9/cover-thumb?v=3");
+    automatic.unmount();
+    renderCard({ collection: makeCollectionSummary(), viewerId: "u1" });
+    expect(screen.getByRole("img", { name: "Collection without a picture" })).toBeTruthy();
+  });
+
   it("shows an own collection with its recipe count and who can see it, without a save button", () => {
     renderCard({ collection: makeCollectionSummary({ recipeCount: 12, visibility: "public" }), viewerId: "u1", onToggleSave: vi.fn() });
     expect(screen.getByRole("link").getAttribute("href")).toBe("/collections/c1");

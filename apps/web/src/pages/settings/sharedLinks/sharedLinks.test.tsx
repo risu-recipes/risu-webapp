@@ -7,14 +7,17 @@ const mocks = vi.hoisted(() => ({
   listMyShareLinks: vi.fn(),
   revokeShareLink: vi.fn(),
   toast: { success: vi.fn(), danger: vi.fn() },
+  copyText: vi.fn(),
 }));
 
 vi.mock("../../../api/shareLinks", () => ({ listMyShareLinks: mocks.listMyShareLinks, revokeShareLink: mocks.revokeShareLink }));
+vi.mock("../../../utils/clipboard", () => ({ copyText: mocks.copyText }));
 vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: mocks.toast }));
 
 const link = (id: string, title: string) => ({
   id,
   recipeId: `r-${id}`,
+  url: `https://recipes.example.com/s/token-${id}`,
   createdAt: "2026-12-03T10:00:00.000Z",
   expiresAt: null,
   expired: false,
@@ -39,6 +42,12 @@ describe("shared links", () => {
     renderPage();
     expect(await screen.findByText("Plum cake")).toBeTruthy();
     expect(screen.getByText("Banana bread")).toBeTruthy();
+  });
+
+  it("copies a link again, named after its recipe", async () => {
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Copy the link of Banana bread" }));
+    expect(mocks.copyText).toHaveBeenCalledWith("https://recipes.example.com/s/token-b", { success: "Link copied", failure: "Could not copy the link" });
   });
 
   it("revokes the link of the recipe", async () => {

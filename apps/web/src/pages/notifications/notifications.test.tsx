@@ -105,7 +105,7 @@ describe("notifications page", () => {
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "Accept" }));
     expect(await screen.findByText("Join Leo's household \"Home\"?")).toBeTruthy();
-    expect(screen.getByText(/Your own plan and list are kept and come back if you leave/)).toBeTruthy();
+    expect(screen.getByText(/Your own plan and list are hidden and come back when you leave/)).toBeTruthy();
     expect(mocks.acceptInvite).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Join household" }));
     await waitFor(() => expect(mocks.acceptInvite).toHaveBeenCalledWith("i1"));

@@ -128,9 +128,21 @@ describe("the nutrition of a recipe", () => {
     });
   });
 
-  it("is not shown for a recipe with nothing to count or under 10 kcal", () => {
+  it("rounds kcal to whole ones under 100 kcal and to tens from there", () => {
+    // Milk has 60 kcal in 100 g: 7.5 g is 4.5 kcal, 160 g is 96 kcal, 170 g is 102 kcal
+    const milk = (grams: number) => nutritionOf(catalog, recipe([line("Milk", grams, "g")], { amount: 1, unit: "" }))?.values.kcal;
+    expect(milk(7.5)).toBe(5);
+    expect(milk(5)).toBe(3);
+    expect(milk(160)).toBe(96);
+    expect(milk(170)).toBe(100);
+  });
+
+  it("is not shown for a recipe with nothing to count or under 1 kcal", () => {
     expect(nutritionOf(catalog, recipe([]))).toBeNull();
     expect(nutritionOf(catalog, recipe([line("Salt", 0)]))).toBeNull();
     expect(nutritionOf(catalog, recipe([line("Salt", 5, "g")]))).toBeNull();
+    // 1.5 g of milk is 0.9 kcal, 1.7 g just over 1 kcal
+    expect(nutritionOf(catalog, recipe([line("Milk", 1.5, "g")], { amount: 1, unit: "" }))).toBeNull();
+    expect(nutritionOf(catalog, recipe([line("Milk", 1.7, "g")], { amount: 1, unit: "" }))).toMatchObject({ values: { kcal: 1 } });
   });
 });

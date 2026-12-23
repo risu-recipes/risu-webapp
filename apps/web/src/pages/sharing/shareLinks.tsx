@@ -42,7 +42,7 @@ export const ShareLinks: FC<{ recipeId: string }> = ({ recipeId }) => {
         {t("sheet.create")}
       </Button>
 
-      {created && <CreatedLinkCard title={t("sheet.createdTitle")} link={created.url} onClose={dismissCreated} />}
+      {created && <CreatedLinkCard title={t("sheet.createdTitle")} link={created.url} hint={t("sheet.createdHint")} isShownOnce={false} onClose={dismissCreated} />}
 
       <section className="flex flex-col gap-2">
         <p className="section-label">{t("sheet.existing")}</p>

@@ -1,4 +1,4 @@
-import { isServingsUnit, nutritionPer, ratingInputSchema, recipeInputSchema, recipeListQuerySchema } from "./recipe";
+import { isServingsUnit, nutritionPer, ratingInputSchema, recipeInputSchema, recipeListQuerySchema, roundKcal } from "./recipe";
 
 const minimal = { title: "Soup", language: "en" };
 
@@ -170,5 +170,16 @@ describe("nutritionPer", () => {
   it("is the whole recipe when it makes a weight or volume, which is no count, and per unit for counted units", () => {
     for (const unit of ["g", "kg", "ml", "l", "Liter", "cups", "oz."]) expect(nutritionPer({ amount: 500, unit })).toBe("recipe");
     for (const unit of ["slices", "Stück", "pieces"]) expect(nutritionPer({ amount: 8, unit })).toBe("unit");
+  });
+});
+
+describe("roundKcal", () => {
+  it("rounds to whole kcal under 100 and to tens from there", () => {
+    expect(roundKcal(0.6)).toBe(1);
+    expect(roundKcal(4.5)).toBe(5);
+    expect(roundKcal(99.4)).toBe(99);
+    expect(roundKcal(99.6)).toBe(100);
+    expect(roundKcal(104)).toBe(100);
+    expect(roundKcal(525)).toBe(530);
   });
 });

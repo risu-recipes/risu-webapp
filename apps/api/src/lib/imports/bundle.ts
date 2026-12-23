@@ -31,6 +31,8 @@ export interface BundleCollection {
   description: string;
   /** Keys of recipes in the file, in order */
   recipeKeys: string[];
+  /** Its own cover picture; only the Risu export has them */
+  cover?: PictureSource | null;
 }
 
 export interface BundleCooked {

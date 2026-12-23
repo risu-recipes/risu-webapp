@@ -238,6 +238,22 @@ export const publicInstanceSchema = named(
   })
 );
 
+export const shareLinkSchema = named(
+  "ShareLink",
+  z.object({
+    id: z.string(),
+    recipeId: z.string(),
+    url: z.string().nullable().describe("`<public_url>/s/<token>`, to copy the link again; only for the person who made it (null for anyone else, and for a link made before links were kept)"),
+    createdAt: z.iso.datetime(),
+    expiresAt: z.iso.datetime().nullable(),
+    expired: z.boolean().describe("Whether `expiresAt` has passed; such links stay listed until they are revoked"),
+  })
+);
+
+export const createdShareLinkSchema = named("CreatedShareLink", z.object({ link: shareLinkSchema, token: z.string(), url: z.string().describe("`<public_url>/s/<token>`") }));
+
+export const myShareLinkSchema = named("MyShareLink", shareLinkSchema.extend({ recipe: z.object({ id: z.string(), title: z.string() }) }));
+
 export const itemsOf = (name: string, item: z.ZodType = anyObject) => named(name, z.object({ items: z.array(item) }));
 
 const importCounts = z.object({ recipes: z.number().int(), pictures: z.number().int(), collections: z.number().int(), cooked: z.number().int(), ratings: z.number().int(), planEntries: z.number().int(), shoppingItems: z.number().int() });

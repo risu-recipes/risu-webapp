@@ -191,6 +191,8 @@ const recipe: Translation<typeof en> = {
     servingsAmount_one: "{{servings}} Portion",
     servingsAmount_other: "{{servings}} Portionen",
     unitAmount: "{{servings}} {{unit}}",
+    lightServing: "Ein leichtes Gericht: etwa {{kcal}} kcal pro Portion",
+    lightEach: "Ein leichtes Gericht: etwa {{kcal}} kcal pro Stück",
     suggestionMeal: "<name/>: etwa {{kcal}} kcal, {{percent}} deines Tages",
     suggestionMain: "Hauptmahlzeit: etwa {{kcal}} kcal, {{percent}} deines Tages",
     highlights: "Was auffällt",

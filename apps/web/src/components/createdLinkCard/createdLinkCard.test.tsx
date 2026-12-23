@@ -21,6 +21,13 @@ describe("createdLinkCard", () => {
     expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
   });
 
+  it("leaves the warning out for a link that can be copied again later", () => {
+    render(<CreatedLinkCard title="Your new link" link="https://x/s/1" hint="You can copy it again later." isShownOnce={false} />);
+    const card = screen.getByRole("region", { name: "Your new link" });
+    expect(card.textContent).not.toContain("You will not see this link again");
+    expect(card.textContent).toContain("You can copy it again later.");
+  });
+
   it("closes when it can be closed", () => {
     const onClose = vi.fn();
     render(<CreatedLinkCard title="Your new link" link="https://x/s/1" onClose={onClose} />);

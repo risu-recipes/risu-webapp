@@ -5,7 +5,7 @@ import { solidPng } from "./support/png";
 import { signInThroughUi } from "./support/ui";
 
 // Builds on the instance and the administrator the flow spec sets up
-test("share a private recipe with a link, read it logged out with its step picture, then revoke it", async ({ page, browser }, testInfo) => {
+test("share a private recipe with a link, read it logged out with its step picture, copy it again, then revoke it", async ({ page, browser }, testInfo) => {
   test.skip(testInfo.project.name !== "mobile", "The instance is set up by the first project");
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
 
@@ -58,10 +58,14 @@ test("share a private recipe with a link, read it logged out with its step pictu
     await expect(visitorPage.getByRole("heading", { name: "Shared plum cake" })).toBeVisible();
   });
 
-  await test.step("the link is listed in the settings and revoking it there kills it", async () => {
+  await test.step("the link is listed in the settings, copied again there, and revoking it there kills it", async () => {
+    await page.evaluate(() => navigator.clipboard.writeText(""));
     await page.goto("/settings");
     await page.getByRole("option", { name: "Shared links" }).click();
     await expect(page.getByText("Shared plum cake")).toBeVisible();
+    await page.getByRole("button", { name: "Copy the link of Shared plum cake" }).click();
+    await expect(page.getByText("Link copied")).toBeVisible();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(url);
     await page.getByRole("button", { name: "Revoke the link of Shared plum cake" }).click();
     await page.getByRole("alertdialog", { name: "Revoke the link of Shared plum cake?" }).getByRole("button", { name: "Revoke" }).click();
     await expect(page.getByText(/You have not shared a recipe/)).toBeVisible();

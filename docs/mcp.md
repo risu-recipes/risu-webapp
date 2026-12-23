@@ -187,9 +187,12 @@ To link the rest: `list_unlinked_ingredients`, then `search_foods` where no cand
 | Tool | What it does |
 |---|---|
 | `list_collections`, `list_public_collections`, `get_collection`, `list_recipe_collections` | Your collections (also those of your household and the ones you saved), public ones (`q` searches the name, `ownerId` narrows to one user), one collection, the collections a recipe is in |
-| `create_collection`, `update_collection`, `delete_collection` | Manage your collections |
+| `create_collection`, `update_collection`, `delete_collection` | Manage your collections (deleting one deletes its own picture too) |
 | `add_recipe_to_collection`, `remove_recipe_from_collection`, `reorder_collection` | The recipes in a collection |
 | `save_collection`, `unsave_collection` | Saved collections of other people |
+
+Collections carry `hasCover` (the owner uploaded a picture of their own) and `imageVersion`. The picture itself is
+uploaded and removed in the app or through the API (`PUT` and `DELETE /api/v1/collections/<id>/cover`), not over MCP.
 
 ### Shopping list (`shopping_list:read`, `shopping_list:write`)
 

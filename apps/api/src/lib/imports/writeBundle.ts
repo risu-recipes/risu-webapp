@@ -10,6 +10,7 @@ import { labelIconIds, tintIds } from "@risu/shared/visuals";
 import { eq, max } from "drizzle-orm";
 import { collectionRecipes, collections, cookedEvents, recipes } from "../../db/schema";
 import { createCategory, listCategories } from "../categories/categories";
+import { saveCollectionCover } from "../collections/collectionPictures";
 import { publishChanged } from "../collections/collections";
 import { processImage } from "../images/processImage";
 import { readSettings } from "../instance/settings";
@@ -102,14 +103,15 @@ async function savePictures(ctx: ServiceCtx, recipe: BundleRecipe, recipeId: str
 
 /**
  * The collections of the file, private. One with the name of a collection the user already has (an earlier import of
- * the same file, or their own) is not made a second time: its recipes are added to that one instead, at the end.
- * Only collections made new count as imported.
+ * the same file, or their own) is not made a second time: its recipes are added to that one instead, at the end, and
+ * its picture is left alone. Only collections made new count as imported, and only they get the file's cover picture.
  */
-function writeCollections(ctx: ServiceCtx, userId: string, bundle: ImportBundle, keyToId: Map<string, string>, summary: ImportSummary): void {
+async function writeCollections(ctx: ServiceCtx, userId: string, bundle: ImportBundle, keyToId: Map<string, string>, summary: ImportSummary, maxPictureBytes: number, progress: ImportProgress): Promise<void> {
   const owned = new Map(ctx.db.select({ id: collections.id, name: collections.name }).from(collections).where(eq(collections.ownerId, userId)).all().map((row) => [titleKey(row.name), row.id]));
   for (const collection of bundle.collections) {
     const input = createCollectionSchema.safeParse({ name: collection.name, description: collection.description, visibility: "private" });
     if (!input.success) {
+      progress.pictures.done += collection.cover ? 1 : 0;
       continue;
     }
     const recipeIds = [...new Set(collection.recipeKeys.flatMap((key) => (keyToId.has(key) ? [keyToId.get(key)!] : [])))];
@@ -128,6 +130,7 @@ function writeCollections(ctx: ServiceCtx, userId: string, bundle: ImportBundle,
       if (row) {
         publishChanged(ctx, row);
       }
+      progress.pictures.done += collection.cover ? 1 : 0;
       continue;
     }
     const kept = recipeIds.slice(0, maxCollectionRecipes);
@@ -139,6 +142,12 @@ function writeCollections(ctx: ServiceCtx, userId: string, bundle: ImportBundle,
       return created;
     });
     owned.set(titleKey(row.name), row.id);
+    if (collection.cover) {
+      const saved = await savePicture(collection.cover, maxPictureBytes, (bytes) => saveCollectionCover(ctx, row.id, bytes));
+      summary.imported.pictures += saved ? 1 : 0;
+      summary.skipped.pictures += saved ? 0 : 1;
+      progress.pictures.done++;
+    }
     publishChanged(ctx, row);
     summary.imported.collections++;
   }
@@ -166,7 +175,8 @@ export async function writeBundle(ctx: ServiceCtx, user: AuthUser, bundle: Impor
     }
   }
   progress.recipes = { done: 0, total: toImport.length };
-  progress.pictures = { done: 0, total: toImport.reduce((sum, recipe) => sum + pictureCount(recipe), 0) };
+  const collectionCovers = options.collections ? bundle.collections.filter((collection) => collection.cover).length : 0;
+  progress.pictures = { done: 0, total: toImport.reduce((sum, recipe) => sum + pictureCount(recipe), 0) + collectionCovers };
 
   const ruleCategories = options.planning ? (bundle.mealPlan?.rules.flatMap((rule) => rule.categoryNames) ?? []) : [];
   const categories = resolveNames(listCategories(ctx.db), [...toImport.flatMap((recipe) => recipe.categories), ...ruleCategories], isAdmin
@@ -227,7 +237,7 @@ export async function writeBundle(ctx: ServiceCtx, user: AuthUser, bundle: Impor
   summary.skipped.otherEntries = bundle.references.otherEntries;
 
   if (options.collections) {
-    writeCollections(ctx, user.id, bundle, keyToId, summary);
+    await writeCollections(ctx, user.id, bundle, keyToId, summary, maxPictureBytes, progress);
   }
 
   if (options.history) {

@@ -87,6 +87,11 @@ export async function readImport(name: string, bytes: Uint8Array | string, limit
         pictures.set(`${recipe.fields.title}/${which}`, await read().catch(() => null));
       }
     }
+    for (const collection of bundle.collections) {
+      if (collection.cover) {
+        pictures.set(`collection ${collection.name}/cover`, await collection.cover().catch(() => null));
+      }
+    }
     return { format: found.id, bundle, pictures };
   } finally {
     file.close();

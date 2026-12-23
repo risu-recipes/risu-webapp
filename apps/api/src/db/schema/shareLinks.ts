@@ -2,8 +2,9 @@ import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { user } from "./auth";
 import { recipes } from "./recipes";
 
-// The token is shown once and only its SHA-256 is stored. Opens are not counted, so there is no
-// last-used time.
+// Links are looked up by the token's SHA-256. The token itself is kept so its owner can copy the link
+// again (it is cleared when the link is revoked); it is only ever shown to them. Opens are not counted,
+// so there is no last-used time.
 export const shareLinks = sqliteTable(
   "share_links",
   {
@@ -11,6 +12,7 @@ export const shareLinks = sqliteTable(
       .primaryKey()
       .$defaultFn(() => crypto.randomUUID()),
     tokenHash: text("token_hash").notNull().unique(),
+    token: text("token"),
     recipeId: text("recipe_id")
       .notNull()
       .references(() => recipes.id, { onDelete: "cascade" }),

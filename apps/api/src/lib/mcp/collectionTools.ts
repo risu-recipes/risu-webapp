@@ -241,8 +241,8 @@ function registerCollectionCrudTools(server: McpServer, caller: McpCaller): void
       readOnly: false,
       destructive: true,
     },
-    ({ id }) => {
-      deleteCollection(ctx, user, id);
+    async ({ id }) => {
+      await deleteCollection(ctx, user, id);
       return toolResult(`Deleted collection ${id}`, { id, deleted: true });
     }
   );

@@ -1,12 +1,13 @@
 import { expect, test } from "@playwright/test";
 import { admin } from "./support/accounts";
 import { adminApi, createRecipe, createUser } from "./support/api";
+import { solidPng } from "./support/png";
 import { dragHandleTo, expectFilterButtonInsideSearch, signInThroughUi } from "./support/ui";
 
 const cleo = { name: "Cleo", email: "cleo.collections@example.com", password: "correct-horse-battery" };
 
 // Builds on the instance and the administrator the flow spec sets up
-test("collect recipes, make the collection public, and find and save it from Discover", async ({ page, browser }, testInfo) => {
+test("collect recipes, make the collection public with its own picture, and find and save it from Discover", async ({ page, browser }, testInfo) => {
   test.skip(testInfo.project.name !== "mobile", "The instance is set up by the first project");
   test.setTimeout(150_000);
 
@@ -73,6 +74,19 @@ test("collect recipes, make the collection public, and find and save it from Dis
       }).toBe("public");
     });
 
+    await test.step("its own picture is chosen in the edit sheet and replaces the recipe pictures", async () => {
+      await page.getByRole("button", { name: "Collection options" }).click();
+      await page.getByRole("option", { name: "Edit details" }).click();
+      const sheet = page.getByRole("dialog", { name: "Edit collection" });
+      await sheet.locator("input[type=file]").setInputFiles({ name: "autumn.png", mimeType: "image/png", buffer: solidPng() });
+      await expect(sheet.getByRole("button", { name: "Remove picture" })).toBeVisible();
+      await sheet.getByRole("button", { name: "Save" }).click();
+      await expect(sheet).toHaveCount(0);
+      const picture = page.locator("img[src*=\"/images/collections/\"]");
+      await expect(picture).toBeVisible();
+      await expect.poll(() => picture.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+    });
+
     const other = await browser.newContext({ ...testInfo.project.use, storageState: undefined });
     const cleoPage = await other.newPage();
     await signInThroughUi(cleoPage, cleo.email, cleo.password);
@@ -102,6 +116,9 @@ test("collect recipes, make the collection public, and find and save it from Dis
     await test.step("a public collection is saved from the Discover collections chip", async () => {
       await cleoPage.getByRole("radio", { name: "Public collections" }).click();
       await expect(cleoPage.getByText("by Ada · 2 recipes")).toBeVisible();
+      const cover = cleoPage.locator("img[src*=\"/images/collections/\"]");
+      await expect(cover).toBeVisible();
+      await expect.poll(() => cover.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
       await cleoPage.getByRole("button", { name: "Save collection Autumn favourites" }).click();
       await expect(cleoPage.getByRole("button", { name: "Remove collection Autumn favourites from saved" })).toBeVisible();
     });

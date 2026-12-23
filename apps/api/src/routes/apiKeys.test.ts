@@ -320,9 +320,17 @@ describe("routes closed to keys", () => {
     const writer = await createKey(alice, { scopes: ["share_links:write"] });
     const created = await withKey(writer.secret, `/api/v1/recipes/${made.id}/share-links`, "POST", {});
     expect(created.status).toBe(201);
-    const { link } = (await jsonOf(created)) as { link: { id: string } };
-    expect((await withKey(reader.secret, "/api/v1/me/share-links")).status).toBe(200);
-    expect((await withKey(reader.secret, `/api/v1/recipes/${made.id}/share-links`)).status).toBe(200);
+    const { link, url } = (await jsonOf(created)) as { link: { id: string }; url: string };
+    // The address opens the recipe on its own, so a key that may only read share links does not get it
+    const readerMine = await withKey(reader.secret, "/api/v1/me/share-links");
+    expect(readerMine.status).toBe(200);
+    expect(((await jsonOf(readerMine)) as { items: { url: string | null }[] }).items).toMatchObject([{ id: link.id, url: null }]);
+    const readerList = await withKey(reader.secret, `/api/v1/recipes/${made.id}/share-links`);
+    expect(readerList.status).toBe(200);
+    expect(((await jsonOf(readerList)) as { items: { url: string | null }[] }).items).toMatchObject([{ id: link.id, url: null }]);
+    const both = await createKey(alice, { scopes: ["share_links:read", "share_links:write"] });
+    expect(((await jsonOf(await withKey(both.secret, "/api/v1/me/share-links"))) as { items: { url: string | null }[] }).items).toMatchObject([{ id: link.id, url }]);
+    expect(((await jsonOf(await withKey(both.secret, `/api/v1/recipes/${made.id}/share-links`))) as { items: { url: string | null }[] }).items).toMatchObject([{ id: link.id, url }]);
     expect((await withKey(writer.secret, `/api/v1/recipes/${made.id}/share-links/${link.id}`, "DELETE")).status).toBe(204);
   });
 

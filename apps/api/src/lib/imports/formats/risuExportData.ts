@@ -72,7 +72,7 @@ const exportSchema = z.object({
   saved: z.array(z.unknown()).catch([]),
   savedCollections: z.array(z.unknown()).catch([]),
   ratings: z.array(z.unknown()).catch([]),
-  collections: list(z.object({ name: z.string().min(1).max(100), description: z.string().max(1000).catch(""), recipeIds: z.array(z.string()).catch([]) })),
+  collections: list(z.object({ name: z.string().min(1).max(100), description: z.string().max(1000).catch(""), recipeIds: z.array(z.string()).catch([]), coverFile: optionalText })),
   shoppingList: z.object({
     recipes: list(z.object({ recipeId: z.string().nullish().catch(null), recipeTitle: z.string().max(200), amountMultiplier: z.number().positive().catch(1), amountsTo: z.object({ amount: z.number().min(0), unit: z.string().max(40) }).catch({ amount: 0, unit: "" }), items: list(itemSchema) })),
     manual: list(itemSchema),
@@ -173,7 +173,7 @@ export function readRisuExport(value: unknown, pictureAt: (path: string) => Pict
   bundle.collections = data.collections.map((collection) => {
     const recipeKeys = collection.recipeIds.filter((recipeId) => imported.has(recipeId));
     bundle.references.otherEntries += collection.recipeIds.filter((recipeId) => !own.has(recipeId)).length;
-    return { name: collection.name, description: collection.description, recipeKeys };
+    return { name: collection.name, description: collection.description, recipeKeys, cover: collection.coverFile ? picture(collection.coverFile) : null };
   });
   for (const event of data.cooked) {
     const cookedAt = new Date(event.cookedAt);

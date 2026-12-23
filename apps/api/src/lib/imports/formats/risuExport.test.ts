@@ -50,7 +50,8 @@ const exportJson = {
 describe("Risu export", () => {
   it("reads recipes with their pictures, labels and categories by name, and what goes with them", async () => {
     const photo = await photoWithGps();
-    const zip = await zipOf({ "export.json": exportJson, "pictures/recipes/r1/cover.webp": photo, "pictures/recipes/r1/steps/s1.webp": photo });
+    const collections = [{ name: "Rice", description: "", recipeIds: ["r1", "other", "r2"], coverFile: "pictures/collections/k1/cover.webp" }, { name: "Plain", description: "", recipeIds: [] }];
+    const zip = await zipOf({ "export.json": { ...exportJson, collections }, "pictures/recipes/r1/cover.webp": photo, "pictures/recipes/r1/steps/s1.webp": photo, "pictures/collections/k1/cover.webp": photo });
     const { format, bundle, pictures } = await readImport("risu-export-alice-2026-12-01.zip", zip);
     expect(format).toBe("risu-export");
     expect(bundle!.source).toEqual({ name: "Alice", exportedAt: "2026-12-01T08:00:00.000Z" });
@@ -61,7 +62,8 @@ describe("Risu export", () => {
     expect(pictures.get("Risotto/s1")).toEqual(photo);
     expect(paella.cover).toBeNull();
     expect(bundle!.warnings).toEqual({ picture_unreadable: 1 });
-    expect(bundle!.collections).toEqual([{ name: "Rice", description: "", recipeKeys: ["r1", "r2"] }]);
+    expect(bundle!.collections).toMatchObject([{ name: "Rice", description: "", recipeKeys: ["r1", "r2"] }, { name: "Plain", recipeKeys: [], cover: null }]);
+    expect(pictures.get("collection Rice/cover")).toEqual(photo);
     expect(bundle!.cooked).toEqual([{ recipeKey: "r1", cookedAt: new Date("2026-11-01T18:00:00.000Z") }]);
     // Others' recipes in the collection, history and ratings, and the saved references, stay on the old server
     expect(bundle!.references).toEqual({ savedRecipes: 1, savedCollections: 1, otherEntries: 3 });

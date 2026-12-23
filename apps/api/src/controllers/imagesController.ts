@@ -42,7 +42,7 @@ function serve(ctx: AppContext, ref: (c: Context) => ImageRef) {
       throw notFound();
     }
     const imageRef = ref(c);
-    const target: ImageTarget = "userId" in imageRef ? { avatarOfUser: imageRef.userId } : { recipeId: imageRef.recipeId };
+    const target: ImageTarget = "userId" in imageRef ? { avatarOfUser: imageRef.userId } : "collectionId" in imageRef ? { collectionId: imageRef.collectionId } : { recipeId: imageRef.recipeId };
     // Only what a visitor may load right now goes into shared caches
     const open = canReadImage(ctx, null, target);
     return sendImage(ctx, c, imageRef, canReadImage(ctx, viewer, target), open);
@@ -63,4 +63,12 @@ export function getStepPicture(ctx: AppContext) {
 
 export function getAvatar(ctx: AppContext) {
   return serve(ctx, (c) => ({ kind: "avatar", userId: c.req.param("userId") ?? "" }));
+}
+
+export function getCollectionCover(ctx: AppContext) {
+  return serve(ctx, (c) => ({ kind: "collection-cover", collectionId: c.req.param("id") ?? "" }));
+}
+
+export function getCollectionCoverThumb(ctx: AppContext) {
+  return serve(ctx, (c) => ({ kind: "collection-cover-thumb", collectionId: c.req.param("id") ?? "" }));
 }

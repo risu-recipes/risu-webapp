@@ -4,7 +4,8 @@ import type { ImageOwnerType } from "../../db/schema/images";
 export type ImageRef =
   | { kind: "cover" | "cover-thumb"; recipeId: string } |
   { kind: "step"; recipeId: string; stepId: string } |
-  { kind: "avatar"; userId: string };
+  { kind: "avatar"; userId: string } |
+  { kind: "collection-cover" | "collection-cover-thumb"; collectionId: string };
 
 const safeId = /^[\w-]+$/;
 
@@ -25,6 +26,11 @@ export function recipeFolder(recipeId: string): string {
   return `recipes/${checked(recipeId)}`;
 }
 
+/** Folder holding the pictures of one collection */
+export function collectionFolder(collectionId: string): string {
+  return `collections/${checked(collectionId)}`;
+}
+
 export function imageKey(ref: ImageRef): string {
   switch (ref.kind) {
     case "cover":
@@ -35,13 +41,17 @@ export function imageKey(ref: ImageRef): string {
       return `${recipeFolder(ref.recipeId)}/steps/${checked(ref.stepId)}.webp`;
     case "avatar":
       return `avatars/${checked(ref.userId)}.webp`;
+    case "collection-cover":
+      return `${collectionFolder(ref.collectionId)}/cover.webp`;
+    case "collection-cover-thumb":
+      return `${collectionFolder(ref.collectionId)}/cover-thumb.webp`;
   }
 }
 
 export function imageOwner(ref: ImageRef): { ownerType: ImageOwnerType; ownerId: string } {
-  return ref.kind === "avatar"
-    ? { ownerType: "user", ownerId: ref.userId }
-    : { ownerType: "recipe", ownerId: ref.recipeId };
+  if (ref.kind === "avatar") return { ownerType: "user", ownerId: ref.userId };
+  if ("collectionId" in ref) return { ownerType: "collection", ownerId: ref.collectionId };
+  return { ownerType: "recipe", ownerId: ref.recipeId };
 }
 
 export function imageStepId(ref: ImageRef): string | null {

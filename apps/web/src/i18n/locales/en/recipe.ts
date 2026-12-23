@@ -199,6 +199,9 @@ const recipe = {
     servingsAmount_one: "{{servings}} serving",
     servingsAmount_other: "{{servings}} servings",
     unitAmount: "{{servings}} {{unit}}",
+    /** Instead of the suggestion when it would be more than 20 servings; "each" with the recipe's own word */
+    lightServing: "A light dish: about {{kcal}} kcal a serving",
+    lightEach: "A light dish: about {{kcal}} kcal each",
     /** Under the suggestion on the opened card, with the category's name as written */
     suggestionMeal: "<name/>: about {{kcal}} kcal, {{percent}} of your day",
     suggestionMain: "Main meal: about {{kcal}} kcal, {{percent}} of your day",

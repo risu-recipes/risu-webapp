@@ -48,6 +48,10 @@ export interface CollectionSummary {
   owner: RecipeOwner;
   /** Recipes the viewer can open: others' private ones do not count, so nothing leaks through the number */
   recipeCount: number;
+  /** Whether the owner uploaded a cover picture for it (see `collectionCoverUrl`); without one `coverRecipe` stands in */
+  hasCover: boolean;
+  /** Changes with the cover picture, to bust caches; 0 without one */
+  imageVersion: number;
   /** The first recipe with a picture that the viewer can open, for the cover; `imageVersion` busts caches (see `recipeCoverUrl`) */
   coverRecipe: Pick<RecipeMeta, "id" | "hasCover" | "imageVersion"> | null;
   /** ISO times */

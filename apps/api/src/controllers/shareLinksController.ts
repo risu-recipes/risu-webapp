@@ -1,6 +1,8 @@
 import type { Context } from "hono";
 import type { AppContext } from "../context";
+import type { ShareLinkListOptions } from "../lib/shares/shareLinks";
 import type { ImageRef } from "../lib/storage/keys";
+import { hasScope } from "@risu/shared/apiKey";
 import { createShareLinkSchema } from "@risu/shared/share";
 import { currentUser } from "../lib/auth/permissions";
 import { parseJsonBody } from "../lib/http/parseBody";
@@ -11,13 +13,18 @@ import { notFound, sendImage } from "./imagesController";
 
 const recipeId = (c: Context) => c.req.param("id") ?? "";
 const token = (c: Context) => c.req.param("token") ?? "";
+/** Sessions see the addresses of their links; API keys only with the write scope */
+const listOptions = (c: Context): ShareLinkListOptions => {
+  const key = c.get("apiKey");
+  return { showsUrls: !key || hasScope(key.scopes, "share_links:write") };
+};
 
 export function postShareLink(ctx: AppContext) {
   return async (c: Context) => c.json(createShareLink(ctx, currentUser(c), recipeId(c), createShareLinkSchema.parse((await parseJsonBody(c)) ?? {})), 201);
 }
 
 export function getShareLinks(ctx: AppContext) {
-  return (c: Context) => c.json({ items: listShareLinks(ctx, currentUser(c), recipeId(c)) });
+  return (c: Context) => c.json({ items: listShareLinks(ctx, currentUser(c), recipeId(c), listOptions(c)) });
 }
 
 export function deleteShareLink(ctx: AppContext) {
@@ -28,7 +35,7 @@ export function deleteShareLink(ctx: AppContext) {
 }
 
 export function getMyShareLinks(ctx: AppContext) {
-  return (c: Context) => c.json({ items: listMyShareLinks(ctx, currentUser(c).id) });
+  return (c: Context) => c.json({ items: listMyShareLinks(ctx, currentUser(c).id, listOptions(c)) });
 }
 
 export function getSharedRecipe(ctx: AppContext) {

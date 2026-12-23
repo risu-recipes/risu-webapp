@@ -15,6 +15,15 @@ export function recipeCoverUrl(recipe: CoverSource, size: "thumb" | "cover"): st
   return `${imagesBase}/recipes/${encodeURIComponent(recipe.id)}/${file}?v=${recipe.imageVersion}`;
 }
 
+/** The collection's own cover picture, or null when it has none (it shows its first recipe's picture then) */
+export function collectionCoverUrl(collection: { id: string; hasCover: boolean; imageVersion: number }, size: "thumb" | "cover"): string | null {
+  if (!collection.hasCover) {
+    return null;
+  }
+  const file = size === "thumb" ? "cover-thumb" : "cover";
+  return `${imagesBase}/collections/${encodeURIComponent(collection.id)}/${file}?v=${collection.imageVersion}`;
+}
+
 export function stepPictureUrl(recipe: StepSource, stepId: string): string | null {
   if (!recipe.stepPictureIds.includes(stepId)) {
     return null;

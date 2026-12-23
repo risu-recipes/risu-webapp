@@ -55,8 +55,9 @@ not covered here, for code as well as infrastructure.
   ("danger" red, "warning" amber, "accent" neutral). `DeleteDialog`, `DiscardDialog`, `ConflictDialog` and
   `ReportActionDialog` are thin uses of it; don't build another `AlertDialog` by hand. Revoking an invite or a link
   is a `RevokeButton` (`components/revokeButton`), which asks first.
-- A link or code shown once (invite, share and reset links) is a `CreatedLinkCard` (warning, copy field, optional
-  Close); a secret made in a sheet is a `SecretSheet`.
+- A link or code just made (invite, share and reset links) is a `CreatedLinkCard` (copy field, optional Close, and the
+  "shown once" warning unless it can be copied again later, as share links can); a secret made in a sheet is a
+  `SecretSheet`.
 - A message inside a page, form or sheet is a `Notice` (`components/notice`: danger, warning, success or plain);
   don't write a raw `Alert`. The small lock line under an admin list is a `LockNote`.
 - Text that comes from outside (an app's name on the connect pages) is wrapped in `<bdi>` where it is shown, so

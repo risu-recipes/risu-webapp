@@ -1,6 +1,7 @@
 import type { AppContext } from "../../context";
 import { and, eq, ne } from "drizzle-orm";
 import { households, shoppingLists, user as userTable } from "../../db/schema";
+import { removeCollectionImagesOfUser } from "../collections/collectionPictures";
 import { anonymizeCollectionOwner } from "../collections/savedCollections";
 import { publishHouseholdChanged } from "../households/householdEvents";
 import { deleteEmptyHousehold, openInviteIdsBy, successorOf } from "../households/households";
@@ -49,8 +50,10 @@ const ownedDataSteps: CleanupStep[] = [
   async (ctx, userId) => {
     anonymizeOwner(ctx.db, userId);
   },
-  // Their collections go with the account (curation, not content); entries of people who saved them show "Deleted user"
+  // Their collections go with the account (curation, not content), their cover pictures here; entries of people who saved
+  // them show "Deleted user"
   async (ctx, userId) => {
+    await removeCollectionImagesOfUser(ctx, userId);
     anonymizeCollectionOwner(ctx.db, userId);
   },
   // Reports about the user close, those about their remaining public recipes name "Deleted user"

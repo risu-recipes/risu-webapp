@@ -40,7 +40,7 @@ curl -H "Authorization: Bearer risu_..." https://recipes.example.com/api/v1/reci
 |---|---|
 | `recipes:read` | Reading recipes, collections, saved recipes, the library, discover, images, categories, labels and public profiles |
 | `recipes:write` | Creating, changing and deleting recipes and collections, uploads, ratings, cooked entries, saving, reporting a recipe or collection |
-| `share_links:read`, `share_links:write` | Listing your share links, and creating and revoking them. A share link is a public URL, so `recipes:write` does not include it |
+| `share_links:read`, `share_links:write` | Listing your share links, and creating and revoking them. A share link is a public URL, so `recipes:write` does not include it, and a list shows each link's `url` (to copy it again) only to a key that has `share_links:write` as well; with `share_links:read` alone `url` is `null` |
 | `shopping_list:read`, `shopping_list:write` | The shopping list |
 | `meal_plan:read`, `meal_plan:write` | The meal plan (not the calendar feed link, which is a secret) |
 | `household:read`, `household:write` | Your household, its members and invites (joining by an invite link stays in the browser) |
@@ -140,6 +140,20 @@ curl -X PUT -H "Authorization: Bearer risu_..." -H "Content-Type: image/jpeg" \
   --data-binary @cover.jpg https://recipes.example.com/api/v1/recipes/<id>/cover
 ```
 
+### Collection pictures
+
+A collection shows the picture of its first recipe until its owner uploads one of its own. `PUT /collections/<id>/cover`
+(owner only, `recipes:write`, counted like other picture uploads) takes the image bytes as the body, like a recipe cover:
+JPEG, PNG, WebP, GIF, AVIF or TIFF up to `storage.max_upload_mb`, stored as WebP at 800 px with a 320 px thumbnail. It answers
+the collection. `DELETE /collections/<id>/cover` removes the picture again (the first recipe's picture shows instead)
+and also answers the collection; it does nothing when there is none. Someone else's collection is `403` when the
+caller can open it, else `404`. A collection
+carries `hasCover` and `imageVersion`; with `hasCover` the picture is at
+`GET /images/collections/<id>/cover?v=<imageVersion>` and the thumbnail at `.../cover-thumb?v=<imageVersion>`
+(`recipes:read`), readable by whoever may open the collection (visitors too for a public one, when the server shows
+public content). Uploading or removing the picture changes the collection's `updatedAt`. Deleting the collection, or
+the account, deletes its picture files.
+
 `GET /admin/users` also takes `filter=admins|suspended` (suspended means banned right now; an ended ban does not count) and adds
 `"counts": { "all", "admins", "suspended" }` to the list, those of the three filters for the current `q`.
 
@@ -168,11 +182,13 @@ image uploads stop at `storage.max_upload_mb`, and every other body at one megab
 `GET /api/v1/me/export` (session only, 5 per 15 minutes per address) downloads everything you own as a zip, streamed:
 `risu-export-<username>-<date>.zip`. It holds `export.json` (`formatVersion: 2`) and the pictures as files:
 `pictures/recipes/<recipe id>/cover.webp`, `pictures/recipes/<recipe id>/steps/<step id>.webp` and
-`pictures/avatars/<user id>.webp`. In `export.json` each recipe names its pictures by those paths (`coverFile`,
-`stepPictureFiles` by step id), and `avatarFile` the avatar. Next to the profile, preferences, recipes, labels, categories (those your recipes use, with their `mealShare`),
+`pictures/collections/<collection id>/cover.webp` and `pictures/avatars/<user id>.webp`. In `export.json` each recipe
+names its pictures by those paths (`coverFile`, `stepPictureFiles` by step id), each collection its own picture
+(`coverFile`, `null` without one), and `avatarFile` the avatar. Next to the profile, preferences, recipes, labels, categories (those your recipes use, with their `mealShare`),
 cooked history, saved recipes and collections, ratings, collections, meal plan and shopping list it now has your
 `notifications`, the `reports` you sent (without the moderators' notes), your `webhooks` (address, events and state,
-never the signing secret), your `shareLinks` and your `nutritionProfile` (the daily needs below, or `null`). Version 1 was a JSON file whose pictures were links to the server.
+never the signing secret), your `shareLinks` (without the links themselves, so whoever holds the file cannot open
+your recipes with them) and your `nutritionProfile` (the daily needs below, or `null`). Version 1 was a JSON file whose pictures were links to the server.
 
 The import from a file reads such an export, or recipes of other apps, into your account. It runs in three steps, all
 session only:
@@ -203,9 +219,10 @@ answers `{ "maxSizeMb": 500, "formats": [...] }`.
 What is saved: every recipe, always **private** and owned by you, with its pictures (checked and converted like an upload,
 each at most `storage.max_upload_mb`), categories matched by name (an admin's import creates the missing ones, with the default icon, no colour and no share
 of the day; anyone else's leaves them out and counts them), labels (likewise), stars and its date when the file has them. Imports do not send
-`recipe.created` webhooks. On request: collections (private, with the recipes of the file and those you already had;
-a collection whose name one of yours already has gets the recipes added instead of a second collection, so importing a
-file again makes none twice, and only new collections count in `imported`), the cooking history and stars, and the meal plan and shopping list, which **replace** your personal plan and list.
+`recipe.created` webhooks. On request: collections (private, with the recipes of the file and those you already had,
+and their own picture, counted with the pictures;
+a collection whose name one of yours already has gets the recipes added instead of a second collection and keeps its
+picture, so importing a file again makes none twice, and only new collections count in `imported`), the cooking history and stars, and the meal plan and shopping list, which **replace** your personal plan and list.
 Saved references to other people's recipes and collections stay on the old server. Notifications, reports, webhooks and
 share links of a Risu export are not imported.
 
@@ -280,10 +297,10 @@ pieces through its piece weight, also when the unit is the food's name, "1 Onion
 pinch, dash, splash, spoon, sprig or leaf, or "to taste", "some" and the like) is left out of `total` too, so a little
 seasoning does not hold the estimate back. The estimate is given only when at least 80% of those ingredients are counted
 and they make up at least 80% of the weight that can be told (an ingredient without a food weighs in only when it is
-measured by weight, "200 g"), and it comes to at least 10 kcal; otherwise `nutrition` is `null`. `per` says what the values are for: `serving` when
+measured by weight, "200 g"), and it comes to at least 1 kcal (before rounding); otherwise `nutrition` is `null`. `per` says what the values are for: `serving` when
 the recipe makes a number of servings (`amountsTo` with a unit such as "servings", "Portionen" or "people", or none),
 `unit` for one of what it makes otherwise ("1 of 12 cookies"), and `recipe` for the whole recipe when `amountsTo.amount`
-is 0. kcal are rounded to tens, grams to one decimal under 10 g and to whole grams above; a value a food does not have
+is 0. kcal are rounded to tens from 100 kcal up and to whole kcal below (a broth of 4.5 kcal is 5, not 0), grams to one decimal under 10 g and to whole grams above; a value a food does not have
 counts as 0. The estimate is left out of the data export, and lists (summaries) do not have it.
 
 ### Your daily needs

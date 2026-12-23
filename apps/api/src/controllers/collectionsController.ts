@@ -2,9 +2,11 @@ import type { Context } from "hono";
 import type { AppContext } from "../context";
 import { collectionListQuerySchema, collectionOrderSchema, createCollectionSchema, publicCollectionsQuerySchema, updateCollectionSchema } from "@risu/shared/collection";
 import { currentUser } from "../lib/auth/permissions";
+import { removeCollectionCover, setCollectionCover } from "../lib/collections/collectionPictures";
 import { addRecipe, collectionsForRecipe, createCollection, deleteCollection, getCollection, listCollections, listPublicCollections, removeRecipe, reorderRecipes, updateCollection } from "../lib/collections/collections";
 import { saveCollection, unsaveCollection } from "../lib/collections/savedCollections";
 import { parseJsonBody } from "../lib/http/parseBody";
+import { readUpload } from "../lib/images/readUpload";
 import { viewerOf } from "../lib/recipes/permissions";
 
 const id = (c: Context) => c.req.param("id") ?? "";
@@ -31,9 +33,23 @@ export function patchCollection(ctx: AppContext) {
 }
 
 export function removeCollection(ctx: AppContext) {
-  return (c: Context) => {
-    deleteCollection(ctx, currentUser(c), id(c));
+  return async (c: Context) => {
+    await deleteCollection(ctx, currentUser(c), id(c));
     return c.body(null, 204);
+  };
+}
+
+export function putCollectionCover(ctx: AppContext) {
+  return async (c: Context) => {
+    await setCollectionCover(ctx, currentUser(c), id(c), await readUpload(c.req.raw, ctx.config.storage.max_upload_mb));
+    return c.json(getCollection(ctx, viewerOf(c), id(c)));
+  };
+}
+
+export function deleteCollectionCover(ctx: AppContext) {
+  return async (c: Context) => {
+    await removeCollectionCover(ctx, currentUser(c), id(c));
+    return c.json(getCollection(ctx, viewerOf(c), id(c)));
   };
 }
 
