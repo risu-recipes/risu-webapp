@@ -2,12 +2,12 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { makeEntry, makePlan, makeView } from "../../../test/mealPlanFixtures";
+import { makeEntry, makePlan, makeView } from "@/test/mealPlanFixtures";
 import { AddToListSheet } from "./addToListSheet";
 
 const mocks = vi.hoisted(() => ({ api: { getMealPlan: vi.fn(), addRangeToList: vi.fn() } }));
 
-vi.mock("../../../api/mealPlan", () => mocks.api);
+vi.mock("@/api/mealPlan", () => mocks.api);
 
 const entries = [
   makeEntry({ id: "e1", date: "2026-12-15", slotId: "dinner", title: "Green curry", recipeId: "r1" }),

@@ -3,7 +3,7 @@ import { sql } from "drizzle-orm";
 import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import { user } from "./auth";
 
-// A report on public content. The target has no foreign key (it is a recipe, a profile or later a collection)
+// A report on public content. The target has no foreign key (it is a recipe, a profile or a collection)
 // and the title and owner are copied, so the admin list still tells what was reported after it is gone.
 export const reports = sqliteTable(
   "reports",

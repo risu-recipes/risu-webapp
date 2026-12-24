@@ -3,14 +3,14 @@ import { Button, Card } from "@heroui/react";
 import { deletedUserId } from "@risu/shared/user";
 import { Bookmark, Check, Lock, Send, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { AsyncButton } from "../../../components/asyncButton/asyncButton";
-import { ErrorState } from "../../../components/errorState/errorState";
-import { PageLoading } from "../../../components/loading/pageLoading";
-import { RecipeGone } from "../../../components/recipeGone/recipeGone";
-import { SubPage } from "../../../components/subPage/subPage";
-import { UserAvatar } from "../../../components/userAvatar/userAvatar";
-import { useLive } from "../../../contexts/liveContext";
-import { ownerName } from "../../../utils/ownerName";
+import { UserAvatar } from "@/components/badges/userAvatar/userAvatar";
+import { AsyncButton } from "@/components/buttons/asyncButton/asyncButton";
+import { SubPage } from "@/components/layouts/subPage/subPage";
+import { PageLoading } from "@/components/loading/pageLoading";
+import { ErrorState } from "@/components/states/errorState/errorState";
+import { useLive } from "@/contexts/liveContext";
+import { ownerName } from "@/utils/ownerName";
+import { RecipeGone } from "./recipeGone";
 import { useSavedEntry } from "./useSavedEntry";
 
 interface UnavailableRecipeProps {

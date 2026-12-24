@@ -61,21 +61,21 @@ describe("disk storage", () => {
   it("returns null for a missing object", async () => {
     const storage = createDiskStorage(root);
     expect(await storage.get("nope.webp")).toBeNull();
-    expect(await storage.exists("nope.webp")).toBe(false);
+    expect(await storage.get("nope.webp")).toBeNull();
   });
 
   it("reports existing objects, but not folders", async () => {
     const storage = createDiskStorage(root);
     await storage.put("recipes/r1/cover.webp", bytes(1), "image/webp");
-    expect(await storage.exists("recipes/r1/cover.webp")).toBe(true);
-    expect(await storage.exists("recipes/r1")).toBe(false);
+    expect(await storage.get("recipes/r1/cover.webp")).not.toBeNull();
+    expect(await storage.get("recipes/r1")).toBeNull();
   });
 
   it("deletes one object and tolerates a missing one", async () => {
     const storage = createDiskStorage(root);
     await storage.put("a.webp", bytes(1), "image/webp");
     await storage.delete("a.webp");
-    expect(await storage.exists("a.webp")).toBe(false);
+    expect(await storage.get("a.webp")).toBeNull();
     await storage.delete("a.webp");
   });
 
@@ -87,8 +87,8 @@ describe("disk storage", () => {
     await storage.put("avatars/u1.webp", bytes(1), "image/webp");
     await storage.deletePrefix("recipes/r1");
     expect(existsSync(join(root, "recipes", "r1"))).toBe(false);
-    expect(await storage.exists("recipes/r10/cover.webp")).toBe(true);
-    expect(await storage.exists("avatars/u1.webp")).toBe(true);
+    expect(await storage.get("recipes/r10/cover.webp")).not.toBeNull();
+    expect(await storage.get("avatars/u1.webp")).not.toBeNull();
     await storage.deletePrefix("recipes/r1");
   });
 

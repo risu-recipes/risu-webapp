@@ -3,13 +3,12 @@ import type { FC } from "react";
 import { Button, useOverlayState } from "@heroui/react";
 import { Flag } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { CollectionCover } from "../../../components/collectionCover/collectionCover";
-import { DeleteDialog } from "../../../components/deleteDialog/deleteDialog";
-import { UserAvatar } from "../../../components/userAvatar/userAvatar";
-import { useCategories } from "../../../hooks/useCategories";
-import { useCollectionActions } from "../../../hooks/useCollectionActions";
-import { ownerName } from "../../../utils/ownerName";
-import { ReportSheet } from "../../recipe/community/reportSheet";
+import { UserAvatar } from "@/components/badges/userAvatar/userAvatar";
+import { CollectionCover } from "@/components/collection/collectionCover/collectionCover";
+import { DeleteDialog } from "@/components/dialogs/deleteDialog/deleteDialog";
+import { ReportSheet } from "@/components/dialogs/reportSheet/reportSheet";
+import { useCategories } from "@/hooks/useCategories";
+import { ownerName } from "@/utils/ownerName";
 import { AddRecipesSheet } from "./addRecipesSheet";
 import { CollectionEditSheet } from "./collectionEditSheet";
 import { CollectionMenu } from "./collectionMenu";
@@ -17,6 +16,7 @@ import { CollectionMosaic } from "./collectionMosaic";
 import { CollectionRecipes } from "./collectionRecipes";
 import { CollectionSaveButton } from "./collectionSaveButton";
 import { CollectionVisibility } from "./collectionVisibility";
+import { useCollectionActions } from "./useCollectionActions";
 
 interface CollectionBodyProps {
   collection: Collection;

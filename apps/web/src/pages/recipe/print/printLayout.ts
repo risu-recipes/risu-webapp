@@ -1,7 +1,7 @@
-import type { Recipe, RecipeSource } from "../../../models/recipe";
-import { formatNumber } from "../../../utils/numberUtils";
-import { scalingOf } from "../../../utils/recipeUtils/ingredientAmount";
-import { parseHttpUrl } from "../../../utils/recipeUtils/normalizeSources";
+import type { Recipe, RecipeSource } from "@/models/recipe";
+import { formatNumber } from "@/utils/numberUtils";
+import { scalingOf } from "@/utils/recipeUtils/ingredientAmount";
+import { parseHttpUrl } from "@/utils/recipeUtils/normalizeSources";
 
 export type PrintLayout = "side" | "stacked";
 

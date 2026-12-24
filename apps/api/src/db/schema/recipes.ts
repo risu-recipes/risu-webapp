@@ -1,10 +1,10 @@
 import type { RecipeInput } from "@risu/shared/recipe";
 import { recipeVisibilities } from "@risu/shared/recipe";
-import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { index, integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import { user } from "./auth";
 
 // Ingredients and steps are JSON: they are read and written with the recipe, and the ingredient
-// merge for the shopping list works on the parsed list. Full-text search (FTS5) gets its own index later.
+// merge for the shopping list works on the parsed list. Full-text search has its own index (lib/recipes/search.ts).
 export const recipes = sqliteTable(
   "recipes",
   {
@@ -33,6 +33,9 @@ export const recipes = sqliteTable(
     basedOnOwnerId: text("based_on_owner_id"),
     basedOnTitle: text("based_on_title"),
     basedOnOwnerName: text("based_on_owner_name"),
+    // What the client called this recipe when it created it (`recipeCreateSchema`): a repeated try is recognised by it.
+    // Null for copies, imports, and once the recipe has another owner; never shown to anybody
+    createId: text("create_id"),
     createdAt: integer("created_at", { mode: "timestamp_ms" })
       .notNull()
       .$defaultFn(() => new Date()),
@@ -40,7 +43,7 @@ export const recipes = sqliteTable(
       .notNull()
       .$defaultFn(() => new Date()),
   },
-  (table) => [index("recipes_owner_idx").on(table.ownerId), index("recipes_visibility_idx").on(table.visibility)]
+  (table) => [index("recipes_owner_idx").on(table.ownerId), index("recipes_visibility_idx").on(table.visibility), uniqueIndex("recipes_owner_create_id_idx").on(table.ownerId, table.createId)]
 );
 
 export type RecipeRow = typeof recipes.$inferSelect;
@@ -66,7 +69,7 @@ export const savedRecipes = sqliteTable(
   (table) => [primaryKey({ columns: [table.userId, table.recipeId] }), index("saved_recipes_recipe_idx").on(table.recipeId)]
 );
 
-// "Please make this public again", asked by someone who saved the recipe; delivered as a notification later
+// "Please make this public again", asked by someone who saved the recipe; the owner gets a notification
 export const publicRequests = sqliteTable(
   "public_requests",
   {

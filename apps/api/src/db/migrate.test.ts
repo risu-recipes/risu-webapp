@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { closeDatabase, openDatabase } from "./connection";
-import { DatabaseNewerError, migrationsFolder, runMigrations } from "./migrate";
+import { DatabaseRefusedError, migrationsFolder, runMigrations } from "./migrate";
 
 let dir: string;
 let backupDir: string;
@@ -135,6 +135,15 @@ describe("runMigrations", () => {
     closeDatabase(db);
   });
 
+  it("keeps the copy it just made when the clock is behind the older ones", () => {
+    const db = openDatabase(join(dir, "risu.db"));
+    runMigrations(db, options());
+    runMigrations(db, options({ folder: folderWithExtra(1), keepBackups: 1, now: () => new Date("2026-12-01T00:00:00Z") }));
+    const { backupFile } = runMigrations(db, options({ folder: folderWithExtra(2), keepBackups: 1, now: () => new Date("2026-01-01T00:00:00Z") }));
+    expect(readdirSync(backupDir).map((name) => join(backupDir, name))).toEqual([backupFile!]);
+    closeDatabase(db);
+  });
+
   it("makes no copy when keeping copies is turned off", () => {
     const db = openDatabase(join(dir, "risu.db"));
     runMigrations(db, options());
@@ -157,9 +166,35 @@ describe("runMigrations", () => {
     const when = new Date(Date.UTC(2026, 4, 1));
     const copy = join(backupDir, `pre-migration-${when.toISOString().replaceAll(/[:.]/g, "-")}-v${journalLength() + 1}.db`);
     expect(() => runMigrations(db, options({ folder: folderWithSql("broken", [create, ["DELETE FROM parent"]]), now: () => when }))).toThrow(
-      `The database before migrating is saved at ${copy}.`
+      `The database before migrating is saved at ${copy}: stop the app`
     );
     expect(existsSync(copy)).toBe(true);
+    // The migrations are committed: a restart (Docker makes one by itself) finds nothing pending and must refuse as well
+    let failure: unknown;
+    try {
+      runMigrations(db, options({ folder: join(dir, "broken") }));
+    } catch (error) {
+      failure = error;
+    }
+    expect(failure).toBeInstanceOf(DatabaseRefusedError);
+    expect((failure as Error).message).toContain(copy);
+    closeDatabase(db);
+  });
+
+  it("keeps the copies of earlier updates, and one of its own, when an update fails over and over", () => {
+    const db = openDatabase(join(dir, "risu.db"));
+    const at = (day: number) => () => new Date(Date.UTC(2026, 0, day));
+    runMigrations(db, options());
+    runMigrations(db, options({ folder: folderWithSql("update", [["CREATE TABLE one (id integer)"]]), keepBackups: 2, now: at(1) }));
+    const failing = folderWithSql("update", [["CREATE TABLE one (id integer)"], ["CREATE TABLE two (id integer)", "INSERT INTO nowhere VALUES (1)"]]);
+    for (const day of [2, 3, 4]) {
+      expect(() => runMigrations(db, options({ folder: failing, keepBackups: 2, now: at(day) }))).toThrow();
+    }
+    expect(tables(db)).not.toContain("two");
+    const copies = readdirSync(backupDir).sort();
+    expect(copies).toHaveLength(2);
+    expect(copies[0]).toContain("2026-01-01");
+    expect(copies[1]).toContain("2026-01-04");
     closeDatabase(db);
   });
 });
@@ -180,7 +215,7 @@ describe("a database migrated by a newer version", () => {
     } catch (error) {
       failure = error;
     }
-    expect(failure).toBeInstanceOf(DatabaseNewerError);
+    expect(failure).toBeInstanceOf(DatabaseRefusedError);
     const message = (failure as Error).message;
     expect(message).toContain("2 migration(s) this version does not know");
     expect(message).toContain("run the newer version again");
@@ -197,7 +232,7 @@ describe("a database migrated by a newer version", () => {
     const upgrade = runMigrations(db, options({ folder: folderWithExtra(1) }));
     expect(upgrade.backupFile).toBeDefined();
 
-    expect(() => runMigrations(db, options())).toThrow(`with the safety copy ${upgrade.backupFile}, which was made before the upgrade`);
+    expect(() => runMigrations(db, options())).toThrow(`with the safety copy ${upgrade.backupFile}, `);
     closeDatabase(db);
   });
 

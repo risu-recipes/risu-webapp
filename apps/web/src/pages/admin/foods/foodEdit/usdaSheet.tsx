@@ -1,15 +1,16 @@
 import type { UsdaFood } from "@risu/shared/foods/foodData";
 import type { FC } from "react";
-import { Card, ListBox, SearchField } from "@heroui/react";
+import { Card, ListBox } from "@heroui/react";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { searchUsda } from "../../../../api/foods";
-import { RowsLoading } from "../../../../components/loading/rowsLoading";
-import { ResponsiveDialog } from "../../../../components/responsiveDialog/responsiveDialog";
-import { SectionError } from "../../../../components/sectionError/sectionError";
-import { useAsync } from "../../../../hooks/useAsync";
-import { useDebouncedValue } from "../../../../hooks/useDebouncedValue";
-import { formatNumber } from "../../../../utils/numberUtils";
+import { searchUsda } from "@/api/foods";
+import { ResponsiveDialog } from "@/components/dialogs/responsiveDialog/responsiveDialog";
+import { SearchBox } from "@/components/fields/searchBox/searchBox";
+import { RowsLoading } from "@/components/loading/rowsLoading";
+import { SectionError } from "@/components/states/sectionError/sectionError";
+import { useAsync } from "@/hooks/useAsync";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { formatNumber } from "@/utils/numberUtils";
 import { usdaFigures } from "../utils/foodForm";
 
 interface UsdaSheetProps {
@@ -32,13 +33,7 @@ export const UsdaSheet: FC<UsdaSheetProps> = ({ initialText, onPick, onClose }) 
     <ResponsiveDialog isOpen onOpenChange={(isOpen) => !isOpen && onClose()} title={t("usda.title")}>
       <ResponsiveDialog.Body className="flex flex-col gap-3">
         <p className="hint">{t("usda.intro")}</p>
-        <SearchField fullWidth autoFocus aria-label={t("usda.search")} value={text} onChange={setText}>
-          <SearchField.Group>
-            <SearchField.SearchIcon />
-            <SearchField.Input placeholder={t("usda.search")} />
-            <SearchField.ClearButton />
-          </SearchField.Group>
-        </SearchField>
+        <SearchBox autoFocus label={t("usda.search")} value={text} onChange={setText} />
         {error !== undefined && <SectionError variant="plain" message={t("usda.failed")} onRetry={retry} />}
         {isLoading && query !== "" && <RowsLoading variant="menu" lines={2} count={3} />}
         {data && query !== "" && results.length === 0 && <p className="hint px-1">{t("usda.empty")}</p>}

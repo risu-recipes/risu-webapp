@@ -1,17 +1,19 @@
 import type { CookResults, CookSuggestions, SimilarRecipes } from "@risu/shared/cook";
 import type { Staples } from "@risu/shared/foods/pantry";
+import type { TestUser } from "../test/authHelpers";
 import { fewMatches, maxWithClosest } from "@risu/shared/cook";
 import { defaultStaples } from "@risu/shared/foods/pantry";
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { and, eq } from "drizzle-orm";
 import { createApp } from "../app";
-import { householdMembers, households, staples, user as userTable } from "../db/schema";
-import { deleteAccount } from "../lib/auth/accounts";
+import { staples, user as userTable } from "../db/schema";
+import { deleteAccount } from "../lib/auth/account/accounts";
 import { deleteEmptyHousehold } from "../lib/households/households";
 import { updateSettings } from "../lib/instance/settings";
 import { call, createRecipe } from "../test/apiHelpers";
 import { createTestUser, jsonOf } from "../test/authHelpers";
 import { createTestContext } from "../test/createTestContext";
+import { createHousehold, leaveHousehold } from "../test/householdHelpers";
 
 let test: ReturnType<typeof createTestContext>;
 let app: ReturnType<typeof createApp>;
@@ -24,8 +26,6 @@ beforeEach(() => {
 afterEach(() => {
   test.cleanup();
 });
-
-type TestUser = Awaited<ReturnType<typeof createTestUser>>;
 
 /** Ingredient lines from "name amount unit" triples */
 const lines = (...items: [string, number, string][]) => [{ name: "", ingredients: items.map(([name, amount, unit], index) => ({ id: `i${index}`, name, amount, unit })) }];
@@ -45,11 +45,6 @@ const titles = (results: CookResults) => ({
   almost: results.almost.map((match) => match.recipe.title),
   twoMissing: results.twoMissing.map((match) => match.recipe.title),
 });
-
-function household(members: TestUser[]) {
-  test.ctx.db.insert(households).values({ id: "h", name: "Home", managerUserId: members[0].id }).run();
-  test.ctx.db.insert(householdMembers).values(members.map((member) => ({ householdId: "h", userId: member.id }))).run();
-}
 
 describe("recipes for what you have", () => {
   it("groups recipes by how many counted foods are missing, with what each uses and misses", async () => {
@@ -160,7 +155,7 @@ describe("recipes for what you have", () => {
   describe("whose recipes", () => {
     it("takes your own, your household's and your saved recipes, and with everyone the public ones too", async () => {
       const [alice, bob, carol, dave] = [await createTestUser(test.ctx), await createTestUser(test.ctx), await createTestUser(test.ctx), await createTestUser(test.ctx)];
-      household([alice, bob]);
+      createHousehold(test.ctx, [alice, bob]);
       await createRecipe(app, alice, { title: "Own private", ingredientCategories: omelette });
       await createRecipe(app, bob, { title: "Household", visibility: "household", ingredientCategories: omelette });
       await createRecipe(app, bob, { title: "Bob private", ingredientCategories: omelette });
@@ -231,7 +226,7 @@ describe("the foods recipes use most", () => {
 
   it("leaves out recipes the reader rules hide, like a banned household member's public ones", async () => {
     const [alice, bob] = [await createTestUser(test.ctx), await createTestUser(test.ctx)];
-    household([alice, bob]);
+    createHousehold(test.ctx, [alice, bob]);
     await createRecipe(app, bob, { title: "Soup", visibility: "public", ingredientCategories: mushroomSoup });
     expect(await suggested(alice)).toContain("mushroom");
     test.ctx.db.update(userTable).set({ banned: true }).where(eq(userTable.id, bob.id)).run();
@@ -286,7 +281,7 @@ describe("recipes like others", () => {
   it("searches what the viewer can read, in the scope, and nobody else's private recipes", async () => {
     updateSettings(test.ctx, { publicContent: true });
     const [alice, bob, carol, dave] = [await createTestUser(test.ctx), await createTestUser(test.ctx), await createTestUser(test.ctx), await createTestUser(test.ctx)];
-    household([alice, bob]);
+    createHousehold(test.ctx, [alice, bob]);
     const own = await createRecipe(app, alice, { title: "Own", ingredientCategories: omelette });
     await createRecipe(app, alice, { title: "Own private", ingredientCategories: omelette });
     await createRecipe(app, bob, { title: "Household", visibility: "household", ingredientCategories: omelette });
@@ -366,13 +361,13 @@ describe("staples", () => {
   it("are shared by the household and come back as your own when you leave", async () => {
     const [alice, bob, carol] = [await createTestUser(test.ctx), await createTestUser(test.ctx), await createTestUser(test.ctx)];
     await call(app, alice, "/staples", { method: "PUT", body: { foodIds: ["garlic"] } });
-    household([alice, bob]);
+    createHousehold(test.ctx, [alice, bob]);
     expect(await staplesOf(alice)).toEqual({ foodIds: [...defaultStaples], household: true });
     await call(app, bob, "/staples", { method: "PUT", body: { foodIds: ["vinegar"] } });
     expect((await staplesOf(alice)).foodIds).toEqual(["vinegar"]);
     // Someone else keeps their own
     expect((await staplesOf(carol)).foodIds).toEqual([...defaultStaples]);
-    test.ctx.db.delete(householdMembers).where(eq(householdMembers.userId, alice.id)).run();
+    leaveHousehold(test.ctx, alice);
     expect(await staplesOf(alice)).toEqual({ foodIds: ["garlic"], household: false });
   });
 
@@ -380,7 +375,7 @@ describe("staples", () => {
     await createTestUser(test.ctx, { role: "admin" });
     const [alice, bob] = [await createTestUser(test.ctx), await createTestUser(test.ctx)];
     await call(app, alice, "/staples", { method: "PUT", body: { foodIds: ["garlic"] } });
-    household([bob]);
+    createHousehold(test.ctx, [bob]);
     await call(app, bob, "/staples", { method: "PUT", body: { foodIds: ["vinegar"] } });
     await deleteAccount(test.ctx, alice.id);
     expect(test.ctx.db.select().from(staples).where(and(eq(staples.ownerType, "user"), eq(staples.ownerId, alice.id))).all()).toEqual([]);

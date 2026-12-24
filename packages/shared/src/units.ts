@@ -280,11 +280,6 @@ export function fromBase(base: number, dimension: Dimension, system: MeasureSyst
   return dimension === "volume" ? toVolume(base, system === "spoon" ? SPOONS : IMPERIAL_VOLUMES) : toOunces(base);
 }
 
-/** Whether any of these amounts looks different in the metric or imperial view. */
-export function hasConvertibleUnits(quantities: { amount: number; unit: string }[]): boolean {
-  return quantities.some(({ amount, unit }) => convertQuantity(amount, unit, "metric") !== undefined || convertQuantity(amount, unit, "imperial") !== undefined);
-}
-
 /** Grams or millilitres, rounded as a cook would write them. */
 function roundMetric(value: number, precise: boolean): number {
   if (value < (precise ? 100 : 10)) {
@@ -367,14 +362,33 @@ function toOunces(base: number): ConvertedQuantity {
   return amount >= 16 ? { amount: roundToFraction(base / MEASURE_UNITS.lb.factor, "lb"), unit: "lb" } : { amount, unit: "oz" };
 }
 
-const FRACTION_GLYPHS: [number, string][] = [
-  [1 / 8, "⅛"],
-  [1 / 4, "¼"],
-  [1 / 3, "⅓"],
-  [1 / 2, "½"],
-  [2 / 3, "⅔"],
-  [3 / 4, "¾"],
-];
+/** Every fraction that is one character, with its value: what amounts and times may be written with */
+export const FRACTION_GLYPHS: Record<string, number> = {
+  "¼": 1 / 4,
+  "½": 1 / 2,
+  "¾": 3 / 4,
+  "⅐": 1 / 7,
+  "⅑": 1 / 9,
+  "⅒": 1 / 10,
+  "⅓": 1 / 3,
+  "⅔": 2 / 3,
+  "⅕": 1 / 5,
+  "⅖": 2 / 5,
+  "⅗": 3 / 5,
+  "⅘": 4 / 5,
+  "⅙": 1 / 6,
+  "⅚": 5 / 6,
+  "⅛": 1 / 8,
+  "⅜": 3 / 8,
+  "⅝": 5 / 8,
+  "⅞": 7 / 8,
+};
+
+/** The same characters in a row, for the brackets of a regular expression */
+export const FRACTION_CHARS = Object.keys(FRACTION_GLYPHS).join("");
+
+/** The ones amounts are rounded to and shown with */
+const KITCHEN_FRACTIONS = ["⅛", "¼", "⅓", "½", "⅔", "¾"];
 
 /**
  * A kitchen fraction, e.g. 1.5 -> "1 ½", 0.75 -> "¾"; other numbers as `formatNumber` writes them
@@ -386,7 +400,7 @@ export function formatFraction(value: number, formatNumber: (value: number) => s
   if (part < 1e-6) {
     return formatNumber(whole);
   }
-  const glyph = FRACTION_GLYPHS.find(([fraction]) => Math.abs(fraction - part) < 1e-6)?.[1];
+  const glyph = KITCHEN_FRACTIONS.find((fraction) => Math.abs(FRACTION_GLYPHS[fraction] - part) < 1e-6);
   if (!glyph) {
     return formatNumber(value);
   }

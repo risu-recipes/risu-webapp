@@ -1,4 +1,11 @@
 import { gzipSync } from "node:zlib";
+import { compress } from "hono/compress";
+
+/**
+ * Compresses every JSON answer for clients that take gzip, away from the main thread. Pictures, zips and event streams
+ * go out as they are, and so does what is compressed already (see `negotiateJson`).
+ */
+export const compressJsonAnswers = compress({ encoding: "gzip", contentTypeFilter: /^application\/json/ });
 
 /**
  * Whether an `Accept-Encoding` header takes a content coding: listed (gzip also as x-gzip) or `*`, without `q=0`. An

@@ -3,7 +3,7 @@ import { Button, Card, FieldError, Form, Input, Label, TextField } from "@heroui
 import { maxHouseholdNameLength } from "@risu/shared/household";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Notice } from "../../../components/notice/notice";
+import { Notice } from "@/components/states/notice/notice";
 import { useHouseholdActions } from "./useHouseholdActions";
 
 interface CreateHouseholdFormProps {

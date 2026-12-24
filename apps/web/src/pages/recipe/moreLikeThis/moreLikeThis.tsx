@@ -4,12 +4,12 @@ import { ChevronRight } from "lucide-react";
 import { useCallback, useId } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { getSimilarRecipes } from "../../../api/cook";
-import { useAuth } from "../../../contexts/authContext";
-import { useAsync } from "../../../hooks/useAsync";
-import { useCategories } from "../../../hooks/useCategories";
-import { withCategories } from "../../../utils/recipeUtils/recipeCategories";
-import { similarResultsPath } from "../../whatCanICook/findParams";
+import { getSimilarRecipes } from "@/api/cook";
+import { useAuth } from "@/contexts/authContext";
+import { useAsync } from "@/hooks/useAsync";
+import { useCategories } from "@/hooks/useCategories";
+import { withCategories } from "@/utils/recipeUtils/recipeCategories";
+import { similarResultsPath } from "@/utils/whatCanICook/findParams";
 import { MoreCard } from "./moreCard";
 import { useNearScreen } from "./useNearScreen";
 

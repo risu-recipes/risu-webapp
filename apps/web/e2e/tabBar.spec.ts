@@ -4,9 +4,7 @@ import { adminApi, createUser } from "./support/api";
 import { signInThroughUi } from "./support/ui";
 
 // Builds on the administrator the flow spec sets up
-test("the tab bar stays fixed to the bottom of the screen and leaves the end of the page clear", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile", "The tab bar is for phones");
-
+test("the tab bar stays fixed to the bottom of the screen and leaves the end of the page clear", async ({ page }) => {
   await signInThroughUi(page, admin.email, admin.password);
   // A short window, so the settings page scrolls
   await page.setViewportSize({ width: 412, height: 400 });
@@ -28,9 +26,7 @@ test("the tab bar stays fixed to the bottom of the screen and leaves the end of 
   expect((await barBox()).y + (await barBox()).height).toBeCloseTo(await viewportHeight(), 0);
 });
 
-test("the settings page ends with the app footer, naming the version the server runs, above the tab bar", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile", "The tab bar is for phones");
-
+test("the settings page ends with the app footer, naming the version the server runs, above the tab bar", async ({ page }) => {
   await signInThroughUi(page, admin.email, admin.password);
   await page.setViewportSize({ width: 412, height: 400 });
   await page.goto("/settings");
@@ -46,7 +42,7 @@ test("the settings page ends with the app footer, naming the version the server 
   expect(bar.y - (box.y + box.height)).toBeGreaterThanOrEqual(20);
 });
 
-test("a short page keeps the footer out of sight until scrolling down, and what follows an empty state in sight", async ({ page }, testInfo) => {
+test("a short page keeps the footer out of sight until scrolling down, and what follows an empty state in sight", { tag: "@desktop" }, async ({ page }, testInfo) => {
   // Someone new, so the notifications page is the empty state
   const person = { name: "Nell", email: `nell-${testInfo.project.name}@example.com`, password: "nell-password-123" };
   const api = await adminApi();

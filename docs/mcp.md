@@ -246,8 +246,8 @@ The plan is the household's while you are in one.
 ### Admin (`admin:read`, `admin:write`)
 
 Only admins see these tools, and only admins can create a key or allow a connection with the admin scopes (which must have an expiry). Changing a
-user's role and creating sign-up invites are not here, and REST refuses them to keys too: a leaked key could otherwise
-register an account, make it an admin and take over the instance in the browser.
+user's role, creating sign-up invites and changing the instance settings are not here, and REST refuses them to keys too: a
+leaked key could otherwise open the registration, make an account an admin and take over the instance in the browser.
 
 | Tool | What it does |
 |---|---|

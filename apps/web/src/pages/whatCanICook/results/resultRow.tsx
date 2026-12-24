@@ -2,12 +2,12 @@ import type { Category } from "@risu/shared/category";
 import type { RecipeSummary } from "@risu/shared/recipe";
 import type { FC, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { RecipePhoto } from "../../../components/recipePhoto/recipePhoto";
-import { RecipeRowLink, recipeRowPhoto } from "../../../components/recipeRow/recipeRowLink";
-import { useAuth } from "../../../contexts/authContext";
-import { ownerName } from "../../../utils/ownerName";
-import { withCategories } from "../../../utils/recipeUtils/recipeCategories";
-import { formatRecipeMeta } from "../../../utils/recipeUtils/recipeLabels";
+import { RecipePhoto } from "@/components/recipe/recipePhoto/recipePhoto";
+import { RecipeRowLink, recipeRowPhoto } from "@/components/recipe/recipeRow/recipeRowLink";
+import { useAuth } from "@/contexts/authContext";
+import { ownerName } from "@/utils/ownerName";
+import { withCategories } from "@/utils/recipeUtils/recipeCategories";
+import { formatRecipeMeta } from "@/utils/recipeUtils/recipeFacts";
 
 interface ResultRowProps {
   recipe: RecipeSummary;

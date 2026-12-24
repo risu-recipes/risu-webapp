@@ -4,7 +4,7 @@ import { useStepPictures } from "./useStepPictures";
 
 const mocks = vi.hoisted(() => ({ compressRecipePhoto: vi.fn(), toastDanger: vi.fn() }));
 
-vi.mock("../../../utils/imageUtils/compressImage", () => ({ compressRecipePhoto: mocks.compressRecipePhoto }));
+vi.mock("@/utils/photos/compressImage", () => ({ compressRecipePhoto: mocks.compressRecipePhoto }));
 vi.mock("@heroui/react", () => ({ toast: { danger: mocks.toastDanger } }));
 
 const file = new File(["x"], "a.jpg", { type: "image/jpeg" });

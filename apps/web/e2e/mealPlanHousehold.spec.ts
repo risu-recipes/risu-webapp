@@ -21,8 +21,7 @@ async function planToday(api: APIRequestContext): Promise<string> {
   return (await response.json()).plan.today;
 }
 
-test("two household members share one meal plan in the manager's time zone, and leaving gives back the own plan", async ({ page, browser }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile", "The accounts are made by the first project");
+test("two household members share one meal plan in the manager's time zone, and leaving gives back the own plan", async ({ page, browser }) => {
   test.setTimeout(150_000);
 
   const admin = await adminApi();

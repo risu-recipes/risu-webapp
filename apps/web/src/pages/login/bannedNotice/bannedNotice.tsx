@@ -1,9 +1,9 @@
 import type { FC } from "react";
-import type { BanDetails } from "../../../utils/auth/banDetails";
+import type { BanDetails } from "@/utils/auth/banDetails";
 import { Button } from "@heroui/react";
 import { useTranslation } from "react-i18next";
-import { Notice } from "../../../components/notice/notice";
-import { formatDate } from "../../../utils/admin/formatDate";
+import { Notice } from "@/components/states/notice/notice";
+import { formatDate } from "@/utils/dates/formatDate";
 
 interface BannedNoticeProps {
   /** The reason and end date, which the server tells after the right password; without them the admin is the one to ask */

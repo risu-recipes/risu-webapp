@@ -1,4 +1,4 @@
-import type { ManualItemInput } from "../../../api/shoppingList";
+import type { ManualItemInput } from "@/api/shoppingList";
 import { parseUnit } from "@risu/shared/units";
 
 const maxAmount = 1_000_000;

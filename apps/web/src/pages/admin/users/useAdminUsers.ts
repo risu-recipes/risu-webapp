@@ -1,9 +1,9 @@
 import { userFilters } from "@risu/shared/admin";
 import { useCallback } from "react";
-import { listUsers } from "../../../api/admin";
-import { useAdminListPaging, useAdminListParams } from "../../../hooks/useAdminListParams";
-import { useAsync } from "../../../hooks/useAsync";
-import { useDebouncedValue } from "../../../hooks/useDebouncedValue";
+import { listUsers } from "@/api/admin";
+import { useAsync } from "@/hooks/useAsync";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { useAdminListPaging, useAdminListParams } from "../pagedList/useAdminListParams";
 
 export const USERS_PAGE_SIZE = 25;
 

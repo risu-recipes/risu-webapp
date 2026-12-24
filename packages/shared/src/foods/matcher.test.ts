@@ -9,6 +9,7 @@ const cases: [string, string, string | null][] = [
   // English: names, plurals and other spellings
   ["Onion", "en", "onion"],
   ["onions", "en", "onion"],
+  ["⅜ onion", "en", "onion"],
   ["ONIONS", "en", "onion"],
   ["Red onion", "en", "red-onion"],
   ["red onions, finely chopped", "en", "red-onion"],
@@ -202,6 +203,13 @@ describe("matching ingredient names to foods", () => {
   it("keeps an ambiguous word unlinked even when the other language knows it", () => {
     const withGermanPepper = createFoodMatcher([...testFoods, { id: "pepper-de", names: { en: { name: "Peppercorn", plural: "Peppercorns", spellings: [] }, de: { name: "Pepper", plural: "Pepper", spellings: [] } } }], testAmbiguous);
     expect(withGermanPepper.match("pepper", "en")).toBeNull();
+  });
+
+  it("remembers a name apart for each language and way of measuring it", () => {
+    const pepper = () => [matcher.match("pepper", "en", { amount: 1, unit: "tsp" })?.foodId, matcher.match("pepper", "en", { amount: 2 })?.foodId, matcher.match("pepper", "en")?.foodId, matcher.match("Onions", "de")?.language];
+    const first = pepper();
+    expect(new Set(first).size).toBe(4);
+    expect(pepper()).toEqual(first);
   });
 
   it("works without any foods", () => {

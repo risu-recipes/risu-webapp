@@ -1,4 +1,4 @@
-import { CASE_SENSITIVE_ALIASES, convertQuantity, formatFraction, fromBase, hasConvertibleUnits, parseSizedUnit, parseUnit, PIECE_WORDS, roundTo, roundToFraction, UNIT_ALIASES, UNIT_IDS, UNIT_SIZE_WORDS } from "./units";
+import { CASE_SENSITIVE_ALIASES, convertQuantity, formatFraction, fromBase, parseSizedUnit, parseUnit, PIECE_WORDS, roundTo, roundToFraction, UNIT_ALIASES, UNIT_IDS, UNIT_SIZE_WORDS } from "./units";
 
 describe("unit list", () => {
   it("gives every spelling to one unit only", () => {
@@ -210,16 +210,6 @@ describe("convertQuantity with an adjusted amount", () => {
     expect(convertQuantity(6, "Prise", "original", adjusted)).toBeUndefined();
     expect(convertQuantity(6, "handful", "metric", adjusted)).toBeUndefined();
     expect(convertQuantity(6, "", "imperial", adjusted)).toBeUndefined();
-  });
-});
-
-describe("hasConvertibleUnits", () => {
-  it("is true when any amount changes in a view", () => {
-    expect(hasConvertibleUnits([{ amount: 2, unit: "EL" }, { amount: 200, unit: "g" }])).toBe(true);
-  });
-
-  it("is false for spoons, counted and unknown units only", () => {
-    expect(hasConvertibleUnits([{ amount: 2, unit: "EL" }, { amount: 1, unit: "Prise" }, { amount: 3, unit: "" }])).toBe(false);
   });
 });
 

@@ -3,10 +3,9 @@ import type { AppContext } from "../context";
 import { notificationListQuerySchema, notificationPreferencesPatchSchema } from "@risu/shared/notification";
 import { currentUser } from "../lib/auth/permissions";
 import { parseJsonBody } from "../lib/http/parseBody";
+import { pathParam } from "../lib/http/pathParam";
 import { deleteNotification, listNotifications, markAllRead, markRead, unreadCount } from "../lib/notifications/notifications";
 import { getPreferences, updatePreferences } from "../lib/notifications/preferences";
-
-const notificationId = (c: Context) => c.req.param("id") ?? "";
 
 export function getNotifications(ctx: AppContext) {
   return (c: Context) => c.json(listNotifications(ctx, currentUser(c).id, notificationListQuerySchema.parse(c.req.query())));
@@ -17,7 +16,7 @@ export function getUnreadCount(ctx: AppContext) {
 }
 
 export function postRead(ctx: AppContext) {
-  return (c: Context) => c.json({ unread: markRead(ctx, currentUser(c).id, notificationId(c)) });
+  return (c: Context) => c.json({ unread: markRead(ctx, currentUser(c).id, pathParam(c, "id")) });
 }
 
 export function postReadAll(ctx: AppContext) {
@@ -25,7 +24,7 @@ export function postReadAll(ctx: AppContext) {
 }
 
 export function removeNotification(ctx: AppContext) {
-  return (c: Context) => c.json({ unread: deleteNotification(ctx, currentUser(c).id, notificationId(c)) });
+  return (c: Context) => c.json({ unread: deleteNotification(ctx, currentUser(c).id, pathParam(c, "id")) });
 }
 
 export function getNotificationPreferences(ctx: AppContext) {

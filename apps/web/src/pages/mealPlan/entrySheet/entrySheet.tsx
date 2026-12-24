@@ -6,14 +6,14 @@ import { ArrowRight, Dices, ExternalLink, Search, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
-import { ProfileLink } from "../../../components/profileLink/profileLink";
-import { ResponsiveDialog } from "../../../components/responsiveDialog/responsiveDialog";
-import { ServingsField } from "../../../components/servingsField/servingsField";
-import { SettingsRow } from "../../../components/settingsRow/settingsRow";
+import { ResponsiveDialog } from "@/components/dialogs/responsiveDialog/responsiveDialog";
+import { ServingsField } from "@/components/fields/servingsField/servingsField";
+import { SettingsRow } from "@/components/lists/settingsRow/settingsRow";
+import { ProfileLink } from "@/components/navigation/profileLink/profileLink";
+import { fullDayLabel } from "@/utils/dates/dayLabels";
 import { EntryPhoto } from "../entryPhoto/entryPhoto";
 import { entryFacts } from "../utils/entryFacts";
 import { entryAddedBy, entrySubtitle } from "../utils/entrySubtitle";
-import { fullDayLabel } from "../utils/planDates";
 import { slotLabel } from "../utils/planEntries";
 
 interface EntrySheetProps {

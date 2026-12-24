@@ -5,7 +5,7 @@ import { Admin } from "./admin";
 
 const mocks = vi.hoisted(() => ({ getOverview: vi.fn(), navigate: vi.fn() }));
 
-vi.mock("../../api/admin", () => ({ getOverview: mocks.getOverview }));
+vi.mock("@/api/admin", () => ({ getOverview: mocks.getOverview }));
 vi.mock("react-router", async (importOriginal) => ({ ...(await importOriginal<object>()), useNavigate: () => mocks.navigate }));
 
 const renderAdmin = () =>

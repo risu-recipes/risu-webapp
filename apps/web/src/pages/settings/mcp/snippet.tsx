@@ -2,7 +2,7 @@ import type { FC } from "react";
 import { Button } from "@heroui/react";
 import { Copy } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { copyText } from "../../../utils/clipboard";
+import { copyText } from "@/utils/clipboard";
 
 interface SnippetProps {
   text: string;

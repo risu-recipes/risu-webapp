@@ -2,15 +2,16 @@ import type { Page } from "@risu/shared/page";
 import type { RecipeOwner } from "@risu/shared/recipe";
 import type { AdminReportDetail, AdminReportEntry, AdminReportGroup, ReportActionInput, ReportStatusFilter } from "@risu/shared/report";
 import type { AppContext } from "../../context";
+import type { Db } from "../../db/connection";
 import type { ReportRow } from "../../db/schema";
 import { shownName } from "@risu/shared/user";
 import { and, desc, eq, inArray, max, sql } from "drizzle-orm";
 import { collections, recipes, reports, user as userTable } from "../../db/schema";
 import { banUser } from "../admin/users";
-import { deletedUserId } from "../auth/deletedUser";
+import { deletedUserId } from "../auth/account/deletedUser";
 import { isBanned } from "../auth/permissions";
 import { findCollection } from "../collections/collectionAccess";
-import { publishChanged as publishCollectionChanged } from "../collections/collections";
+import { publishCollectionChanged } from "../collections/collectionEvents";
 import { CodedHttpException } from "../http/errors";
 import { publishRecipeChanged } from "../recipes/recipeEvents";
 import { findRecipeRow } from "../recipes/recipeRows";
@@ -18,8 +19,6 @@ import { revokeAllShareLinks } from "../shares/shareLinks";
 import { ownerColumns, ownerOf, toOwner } from "../users/owners";
 import { emitRecipeEvent } from "../webhooks/events";
 import { closeOpenReports, closeOpenReportsOfOwner } from "./reports";
-
-type Db = AppContext["db"];
 
 function statusWhere(status: ReportStatusFilter) {
   if (status === "closed") {

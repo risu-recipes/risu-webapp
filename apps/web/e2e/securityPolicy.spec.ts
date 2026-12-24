@@ -5,8 +5,7 @@ import { signInThroughUi } from "./support/ui";
 
 // The server sends a strict Content-Security-Policy; a page that needs something it forbids would break in
 // production only, so this walks the main screens and fails on any violation the browser reports.
-test("the main screens run without Content-Security-Policy violations", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile", "The instance is set up by the first project");
+test("the main screens run without Content-Security-Policy violations", async ({ page }) => {
   const api = await adminApi();
   const id = await createRecipe(api, { title: "Policy soup", ingredients: [{ name: "Tomatoes", amount: 2, unit: "pcs" }] });
   await api.dispose();

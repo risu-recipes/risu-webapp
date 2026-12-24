@@ -7,8 +7,8 @@ import { createApp } from "../app";
 import { createContext } from "../createContext";
 import { closeDatabase } from "../db/connection";
 import { oauthClients, oauthGrants } from "../db/schema";
-import { ensureDeletedUser } from "../lib/auth/deletedUser";
-import { passwordLockout, recordPasswordFailure } from "../lib/auth/passwordLockout";
+import { ensureDeletedUser } from "../lib/auth/account/deletedUser";
+import { passwordLockout, takePasswordAttempt } from "../lib/auth/password/passwordLockout";
 import { loadConfig } from "../lib/config/loadConfig";
 import { createTestUser, request, testPassword } from "../test/authHelpers";
 import { createTestContext } from "../test/createTestContext";
@@ -44,7 +44,7 @@ const row = (sql: string, ...params: string[]) => test.ctx.db.$client.query(sql)
 
 function lockOut(email: string) {
   for (let i = 0; i < passwordLockout.maxFailures; i++) {
-    recordPasswordFailure(test.ctx.db, email);
+    takePasswordAttempt(test.ctx.db, email);
   }
 }
 

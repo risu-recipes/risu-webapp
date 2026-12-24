@@ -1,11 +1,11 @@
 import type { FC } from "react";
-import type { RecipeOverview } from "../../../models/recipe";
+import type { RecipeOverview } from "@/models/recipe";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { RecipePhoto } from "../../../components/recipePhoto/recipePhoto";
-import { ownerName } from "../../../utils/ownerName";
-import { getTotalTime } from "../../../utils/recipeUtils/recipeHelpers";
-import { formatSetDuration } from "../../../utils/recipeUtils/recipeLabels";
+import { RecipePhoto } from "@/components/recipe/recipePhoto/recipePhoto";
+import { ownerName } from "@/utils/ownerName";
+import { formatSetDuration } from "@/utils/recipeUtils/recipeFacts";
+import { getTotalTime } from "@/utils/recipeUtils/recipeHelpers";
 
 /** A recipe of "More like this": picture, title and "25 min · by Leo" */
 export const MoreCard: FC<{ recipe: RecipeOverview; viewerId?: string }> = ({ recipe, viewerId }) => {

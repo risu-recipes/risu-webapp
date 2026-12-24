@@ -1,10 +1,10 @@
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiRequestError } from "../../../../api/client";
+import { ApiRequestError } from "@/api/client";
 import { useReportAction } from "./useReportAction";
 
 const mocks = vi.hoisted(() => ({ actOnReport: vi.fn(), success: vi.fn(), danger: vi.fn() }));
-vi.mock("../../../../api/adminReports", () => ({ actOnReport: mocks.actOnReport }));
+vi.mock("@/api/adminReports", () => ({ actOnReport: mocks.actOnReport }));
 vi.mock("@heroui/react", () => ({ toast: { success: mocks.success, danger: mocks.danger } }));
 
 describe("useReportAction", () => {

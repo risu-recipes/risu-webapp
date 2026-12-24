@@ -1,17 +1,17 @@
 import type { FC, PropsWithChildren } from "react";
 import type { ShoppingListState } from "../hooks/useShoppingListState";
-import { createContext, useContext } from "react";
+import { createContext, use } from "react";
 import { useShoppingListState } from "../hooks/useShoppingListState";
 
 const ShoppingListContext = createContext<ShoppingListState | null>(null);
 
 /** The shopping list is loaded once for the whole app: the pages, the tab badge and the add button share it */
 export const ShoppingListProvider: FC<PropsWithChildren> = ({ children }) => (
-  <ShoppingListContext.Provider value={useShoppingListState()}>{children}</ShoppingListContext.Provider>
+  <ShoppingListContext value={useShoppingListState()}>{children}</ShoppingListContext>
 );
 
 export function useShoppingList(): ShoppingListState {
-  const state = useContext(ShoppingListContext);
+  const state = use(ShoppingListContext);
   if (!state) {
     throw new Error("useShoppingList must be used within a ShoppingListProvider");
   }

@@ -3,12 +3,12 @@ import { Button, buttonVariants } from "@heroui/react";
 import { House, LinkIcon, Mail } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { ErrorState } from "../../components/errorState/errorState";
-import { Content } from "../../components/layouts/content";
-import { SectionLoading } from "../../components/loading/sectionLoading";
-import { PageState } from "../../components/pageState/pageState";
+import { Content } from "@/components/layouts/content";
+import { SectionLoading } from "@/components/loading/sectionLoading";
+import { ErrorState } from "@/components/states/errorState/errorState";
+import { PageState } from "@/components/states/pageState/pageState";
+import { useHousehold } from "@/hooks/useHousehold";
 import { JoinExplanation } from "../settings/household/joinExplanation";
-import { useHousehold } from "../settings/household/useHousehold";
 import { useHouseholdActions } from "../settings/household/useHouseholdActions";
 import { useInviteLookup } from "./useInviteLookup";
 

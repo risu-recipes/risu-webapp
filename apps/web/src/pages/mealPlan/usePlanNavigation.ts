@@ -1,6 +1,7 @@
 import type { DateRange, PlanView } from "./utils/planRange";
 import { useMemo, useState } from "react";
-import { isInMonth, shiftAnchor, viewRange } from "./utils/planRange";
+import { isInMonth } from "@/utils/dates/calendar";
+import { shiftAnchor, viewRange } from "./utils/planRange";
 
 /**
  * Which week or month the plan shows. `today` only seeds the start: it is the device's date, and the plan's own

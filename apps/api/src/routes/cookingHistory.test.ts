@@ -1,9 +1,12 @@
 import type { CookingHistory } from "@risu/shared/recipe";
+import type { TestUser } from "../test/authHelpers";
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { createApp } from "../app";
-import { householdMembers, households } from "../db/schema";
+import { householdMembers } from "../db/schema";
+import { createRecipe } from "../test/apiHelpers";
 import { createTestUser, jsonOf, request } from "../test/authHelpers";
 import { createTestContext } from "../test/createTestContext";
+import { createHousehold } from "../test/householdHelpers";
 
 let test: ReturnType<typeof createTestContext>;
 let app: ReturnType<typeof createApp>;
@@ -17,17 +20,9 @@ afterEach(() => {
   test.cleanup();
 });
 
-type TestUser = Awaited<ReturnType<typeof createTestUser>>;
-
 async function setup() {
   await createTestUser(test.ctx, { role: "admin" });
   return { alice: await createTestUser(test.ctx), bob: await createTestUser(test.ctx) };
-}
-
-async function createRecipe(user: TestUser, title: string, visibility = "private") {
-  const response = await request(app, "/api/v1/recipes", { method: "POST", body: { title, language: "en", visibility }, cookie: user.cookie });
-  expect(response.status).toBe(201);
-  return (await jsonOf(response)) as { id: string };
 }
 
 const cook = (user: TestUser, recipeId: string, cookedAt: string) => request(app, `/api/v1/recipes/${recipeId}/cooked`, { method: "POST", body: { cookedAt }, cookie: user.cookie });
@@ -39,11 +34,6 @@ async function history(user: TestUser | undefined, query: Record<string, string>
   return { status: response.status, body: (await jsonOf(response)) as CookingHistory };
 }
 
-function household(members: TestUser[]) {
-  test.ctx.db.insert(households).values({ id: "h", name: "Home", managerUserId: members[0].id }).run();
-  test.ctx.db.insert(householdMembers).values(members.map((member) => ({ householdId: "h", userId: member.id }))).run();
-}
-
 describe("GET /cooked", () => {
   it("answers 401 to visitors", async () => {
     expect((await history(undefined)).status).toBe(401);
@@ -51,8 +41,8 @@ describe("GET /cooked", () => {
 
   it("lists the viewer's entries, latest first, with recipe and totals", async () => {
     const { alice } = await setup();
-    const soup = await createRecipe(alice, "Soup");
-    const stew = await createRecipe(alice, "Stew");
+    const soup = await createRecipe(app, alice, { title: "Soup" });
+    const stew = await createRecipe(app, alice, { title: "Stew" });
     await cook(alice, soup.id, "2026-12-02T18:00:00Z");
     await cook(alice, stew.id, "2026-12-05T18:00:00Z");
     await cook(alice, soup.id, "2026-12-09T18:00:00Z");
@@ -70,7 +60,7 @@ describe("GET /cooked", () => {
 
   it("takes the start and not the end, so months do not overlap", async () => {
     const { alice } = await setup();
-    const soup = await createRecipe(alice, "Soup");
+    const soup = await createRecipe(app, alice, { title: "Soup" });
     await cook(alice, soup.id, "2026-11-30T23:59:59Z");
     await cook(alice, soup.id, "2026-12-01T00:00:00Z");
     await cook(alice, soup.id, "2026-12-15T10:00:00Z");
@@ -80,7 +70,7 @@ describe("GET /cooked", () => {
 
   it("follows the client's time zone offset", async () => {
     const { alice } = await setup();
-    const soup = await createRecipe(alice, "Soup");
+    const soup = await createRecipe(app, alice, { title: "Soup" });
     await cook(alice, soup.id, "2026-11-30T23:30:00Z");
     expect((await history(alice)).body.items).toHaveLength(0);
     expect((await history(alice, { from: "2026-12-01T00:00:00+01:00", to: "2027-01-01T00:00:00+01:00" })).body.items).toHaveLength(1);
@@ -89,9 +79,9 @@ describe("GET /cooked", () => {
 
   it("shows only the viewer's own entries in me, and household members' in household", async () => {
     const { alice, bob } = await setup();
-    household([alice, bob]);
-    const shared = await createRecipe(bob, "Bob's pasta", "household");
-    const mine = await createRecipe(alice, "Alice's soup", "household");
+    createHousehold(test.ctx, [alice, bob]);
+    const shared = await createRecipe(app, bob, { title: "Bob's pasta", visibility: "household" });
+    const mine = await createRecipe(app, alice, { title: "Alice's soup", visibility: "household" });
     await cook(alice, mine.id, "2026-12-03T12:00:00Z");
     await cook(bob, shared.id, "2026-12-04T12:00:00Z");
     expect((await history(alice)).body.items.map((item) => item.recipe.title)).toEqual(["Alice's soup"]);
@@ -106,10 +96,10 @@ describe("GET /cooked", () => {
 
   it("household scope is just the viewer without a household, and leaves out people who left", async () => {
     const { alice, bob } = await setup();
-    const publicRecipe = await createRecipe(bob, "Bob's public", "public");
+    const publicRecipe = await createRecipe(app, bob, { title: "Bob's public", visibility: "public" });
     await cook(bob, publicRecipe.id, "2026-12-04T12:00:00Z");
     expect((await history(alice, { scope: "household" })).body.items).toEqual([]);
-    household([alice, bob]);
+    createHousehold(test.ctx, [alice, bob]);
     expect((await history(alice, { scope: "household" })).body.items).toHaveLength(1);
     test.ctx.db.delete(householdMembers).run();
     expect((await history(alice, { scope: "household" })).body.items).toEqual([]);
@@ -117,9 +107,9 @@ describe("GET /cooked", () => {
 
   it("never shows the title of a recipe the viewer cannot read", async () => {
     const { alice, bob } = await setup();
-    household([alice, bob]);
-    const secret = await createRecipe(bob, "Secret sauce");
-    const open = await createRecipe(bob, "Open sauce", "public");
+    createHousehold(test.ctx, [alice, bob]);
+    const secret = await createRecipe(app, bob, { title: "Secret sauce" });
+    const open = await createRecipe(app, bob, { title: "Open sauce", visibility: "public" });
     await cook(bob, secret.id, "2026-12-04T12:00:00Z");
     await cook(bob, open.id, "2026-12-05T12:00:00Z");
     const { body } = await history(alice, { scope: "household" });
@@ -130,7 +120,7 @@ describe("GET /cooked", () => {
 
   it("does not show other people's entries to strangers", async () => {
     const { alice, bob } = await setup();
-    const open = await createRecipe(bob, "Open sauce", "public");
+    const open = await createRecipe(app, bob, { title: "Open sauce", visibility: "public" });
     await cook(bob, open.id, "2026-12-05T12:00:00Z");
     expect((await history(alice)).body.items).toEqual([]);
     expect((await history(alice, { scope: "household" })).body.items).toEqual([]);

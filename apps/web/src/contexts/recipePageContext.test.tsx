@@ -12,9 +12,9 @@ describe("useRecipePage", () => {
     };
     const { result } = renderHook(() => useRecipePage(), {
       wrapper: ({ children }) => (
-        <RecipePageContext.Provider value={value}>
+        <RecipePageContext value={value}>
           {children}
-        </RecipePageContext.Provider>
+        </RecipePageContext>
       ),
     });
     expect(result.current).toBe(value);

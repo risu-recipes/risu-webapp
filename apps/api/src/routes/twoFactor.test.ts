@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { createApp } from "../app";
-import { disableTwoFactor } from "../lib/auth/twoFactor";
+import { disableTwoFactor } from "../lib/auth/password/twoFactor";
 import { updateSettings } from "../lib/instance/settings";
 import { cookieOf, createTestUser, jsonOf, request, testPassword } from "../test/authHelpers";
 import { createTestContext } from "../test/createTestContext";

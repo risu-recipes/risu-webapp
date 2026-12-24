@@ -1,14 +1,15 @@
 import type { FC } from "react";
-import { Button, Card, Description, Label, ListBox, NumberField, Separator, Switch } from "@heroui/react";
+import { Button, Card, Label, ListBox, NumberField, Separator } from "@heroui/react";
 import { ListChecks, Timer } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ChipGroup } from "../../../components/chipGroup/chipGroup";
-import { DecimalInput } from "../../../components/decimalInput/decimalInput";
-import { ResponsiveDialog } from "../../../components/responsiveDialog/responsiveDialog";
-import { SettingsRow } from "../../../components/settingsRow/settingsRow";
-import { useTimerText } from "../../../hooks/useTimerText";
-import { NUMBER_FIELD_FORMAT } from "../../../utils/numberUtils";
+import { ResponsiveDialog } from "@/components/dialogs/responsiveDialog/responsiveDialog";
+import { ChipGroup } from "@/components/fields/chipGroup/chipGroup";
+import { DecimalInput } from "@/components/fields/decimalInput/decimalInput";
+import { SwitchRow } from "@/components/fields/switchRow/switchRow";
+import { SettingsRow } from "@/components/lists/settingsRow/settingsRow";
+import { useTimerText } from "@/hooks/useTimerText";
+import { NUMBER_FIELD_FORMAT } from "@/utils/numberUtils";
 
 const QUICK_MINUTES = [1, 5, 10, 20, 30];
 const DEFAULT_MINUTES = 5;
@@ -88,15 +89,12 @@ export const CookMenu: FC<CookMenuProps> = ({ isOpen, onOpenChange, onIngredient
         )}
         {stepNumber !== null && canKeepScreenOn && <Separator className="my-1" />}
         {canKeepScreenOn && (
-          <Switch className="switch--row" isSelected={keepScreenOn} onChange={onKeepScreenOnChange}>
-            <Switch.Content>
-              <Switch.Control>
-                <Switch.Thumb />
-              </Switch.Control>
-              <Label>{t("cook.keepScreenOn")}</Label>
-            </Switch.Content>
-            <Description>{t("timer.keepScreenOnText")}</Description>
-          </Switch>
+          <SwitchRow
+            label={t("cook.keepScreenOn")}
+            description={t("timer.keepScreenOnText")}
+            isSelected={keepScreenOn}
+            onChange={onKeepScreenOnChange}
+          />
         )}
         {stepNumber !== null && <p className="hint">{t("cook.swipeHint")}</p>}
       </ResponsiveDialog.Body>

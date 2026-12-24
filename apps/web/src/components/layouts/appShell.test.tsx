@@ -1,9 +1,9 @@
 import type { PublicInstance } from "@risu/shared/instance";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { Link, MemoryRouter, Route, Routes } from "react-router";
+import { createMemoryRouter, createRoutesFromElements, Link, Route, RouterProvider } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { testInstance } from "../../test/instanceFixtures";
+import { testInstance } from "@/test/instanceFixtures";
 import { AppShell } from "./appShell";
 
 const mocks = vi.hoisted(() => ({
@@ -11,28 +11,28 @@ const mocks = vi.hoisted(() => ({
   instance: null as PublicInstance | null,
 }));
 
-vi.mock("../../contexts/authContext", () => ({ useAuth: () => mocks.auth }));
-vi.mock("../../hooks/useInstance", () => ({ useInstance: () => ({ instance: mocks.instance, isLoading: false, isError: false }) }));
+vi.mock("@/contexts/authContext", () => ({ useAuth: () => mocks.auth }));
+vi.mock("@/hooks/useInstance", () => ({ useInstance: () => ({ instance: mocks.instance, isLoading: false, isError: false, retry: vi.fn() }) }));
 vi.mock("../navigation/topNav", () => ({ TopNav: () => <nav>top nav</nav> }));
 vi.mock("../navigation/tabBar", () => ({ TabBar: () => <nav aria-label="Tab bar">tab bar</nav> }));
 
+const routes = createRoutesFromElements(
+  <Route element={<AppShell />}>
+    <Route handle={{ hasTabBar: true }}>
+      <Route path="/" element={<><h1>Recipes</h1><Link to="/admin">to admin</Link></>} />
+      <Route path="/discover" element={<p>discover</p>} />
+      <Route path="/shopping-list" element={<p>shopping list</p>} />
+    </Route>
+    <Route path="/admin" element={<h1>Admin</h1>} />
+    <Route path="/login" element={<p>login page</p>} />
+    <Route path="/setup" element={<p>setup page</p>} />
+    <Route path="/connect" element={<p>consent page</p>} />
+    <Route path="/connect/error" element={<p>connect error</p>} />
+  </Route>
+);
+
 const renderAt = (url: string) =>
-  render(
-    <MemoryRouter initialEntries={[url]}>
-      <Routes>
-        <Route element={<AppShell />}>
-          <Route path="/" element={<><h1>Recipes</h1><Link to="/admin">to admin</Link></>} />
-          <Route path="/discover" element={<p>discover</p>} />
-          <Route path="/shopping-list" element={<p>shopping list</p>} />
-          <Route path="/admin" element={<h1>Admin</h1>} />
-          <Route path="/login" element={<p>login page</p>} />
-          <Route path="/setup" element={<p>setup page</p>} />
-          <Route path="/connect" element={<p>consent page</p>} />
-          <Route path="/connect/error" element={<p>connect error</p>} />
-        </Route>
-      </Routes>
-    </MemoryRouter>
-  );
+  render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: [url] })} />);
 
 describe("app shell guard", () => {
   beforeEach(() => {

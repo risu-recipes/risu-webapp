@@ -2,13 +2,6 @@ import { existsSync, statSync } from "node:fs";
 import { join, normalize, sep } from "node:path";
 import { acceptsEncoding } from "../http/compression";
 
-export interface WebFile {
-  path: string;
-  /** What to send as Content-Type, taken from the file without .br/.gz */
-  type: string;
-  headers: Record<string, string>;
-}
-
 // Vite names built files <name>-<8 character hash>.<ext>, so their content never changes
 const hashedAsset = /^assets\/.+-[\w-]{8}\.\w+$/;
 

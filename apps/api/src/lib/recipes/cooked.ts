@@ -1,16 +1,15 @@
 import type { CookedEvent } from "@risu/shared/recipe";
 import type { ServiceCtx } from "../../context";
 import type { Db } from "../../db/connection";
-import type { Viewer } from "./permissions";
-import { householdTopic, userTopic } from "@risu/shared/live";
+import type { Viewer } from "../auth/permissions";
 import { shownName } from "@risu/shared/user";
 import { and, desc, eq, inArray, max } from "drizzle-orm";
 import { cookedEvents, user as userTable } from "../../db/schema";
-import { memberIdsOfHousehold } from "../households/memberIds";
+import { householdIdOf, memberIdsOfHousehold } from "../households/membership";
 import { CodedHttpException } from "../http/errors";
+import { tellDevices } from "../live/tellDevices";
 import { linkableUsername, ownerColumns } from "../users/owners";
 import { emitCooked } from "../webhooks/events";
-import { householdIdOf } from "./permissions";
 import { readableRow } from "./recipeRows";
 
 /** Whose "cooked it" counts for a viewer: their own and their household members' */
@@ -38,12 +37,7 @@ export function lastCookedFor(db: Db, viewer: Viewer, recipeIds: string[]): Map<
 
 /** Tells the viewer's devices and their household's to reload the recipe */
 function publishCookedChanged(ctx: ServiceCtx, userId: string, recipeId: string): void {
-  const payload = { resource: "recipe", id: recipeId };
-  ctx.live.hub.publish(userTopic(userId), "changed", payload);
-  const household = householdIdOf(ctx.db, userId);
-  if (household) {
-    ctx.live.hub.publish(householdTopic(household), "changed", payload);
-  }
+  tellDevices(ctx, { userIds: [userId], householdId: householdIdOf(ctx.db, userId) }, { resource: "recipe", id: recipeId });
 }
 
 /** Allows a little clock difference between the device and the server */
@@ -55,7 +49,7 @@ export function logCooked(ctx: ServiceCtx, viewer: { id: string }, recipeId: str
   if (when.getTime() > Date.now() + futureToleranceMs) {
     throw new CodedHttpException(400, "validation_failed", "A recipe cannot be cooked in the future");
   }
-  const row = ctx.db.insert(cookedEvents).values({ userId: viewer.id, recipeId: recipe.id, householdId: householdIdOf(ctx.db, viewer.id), cookedAt: when }).returning().get();
+  const row = ctx.db.insert(cookedEvents).values({ userId: viewer.id, recipeId: recipe.id, cookedAt: when }).returning().get();
   publishCookedChanged(ctx, viewer.id, recipe.id);
   emitCooked(ctx, viewer.id, recipe, when);
   const cook = ctx.db.select(ownerColumns).from(userTable).where(eq(userTable.id, viewer.id)).get()!;

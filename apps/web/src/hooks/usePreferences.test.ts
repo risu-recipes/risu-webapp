@@ -1,6 +1,7 @@
 import type { PublicUser } from "@risu/shared/user";
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ApiRequestError } from "../api/client";
 import { usePreferences } from "./usePreferences";
 
 const mocks = vi.hoisted(() => ({
@@ -37,7 +38,7 @@ describe("usePreferences", () => {
   });
 
   it("tells when saving failed", async () => {
-    mocks.updatePreferences.mockRejectedValue(new Error("offline"));
+    mocks.updatePreferences.mockRejectedValue(new ApiRequestError(500, "internal", "offline"));
     const { result } = renderHook(() => usePreferences());
     await act(() => result.current.save({ theme: "dark" }));
     expect(mocks.toast.danger).toHaveBeenCalledWith("Could not save this setting");

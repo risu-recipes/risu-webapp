@@ -67,6 +67,10 @@ export const errorCodes = [
   "import_too_large",
   /** Another import of the user is still running */
   "import_busy",
+  /** The server's disk is nearly full, so it takes no large files and makes no backups */
+  "storage_full",
+  /** As many live connections are open as the server takes (`server.max_live_connections`); clients try again by themselves */
+  "server_busy",
   /** Another food already has one of the names or spellings of a food an admin saves */
   "food_name_taken",
 ] as const;

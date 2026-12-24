@@ -1,9 +1,10 @@
 import type { CookedEvent } from "@risu/shared/recipe";
 import { toast } from "@heroui/react";
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 import { deleteCooked, listCooked, logCooked } from "../api/cooked";
 import { useLive } from "../contexts/liveContext";
 import { i18n } from "../i18n/i18n";
+import { apiErrorMessage } from "../utils/apiErrorMessage";
 import { forgetLogged, rememberLogged } from "../utils/recipeUtils/cookedToday";
 import { recipeVersionOf } from "../utils/recipeUtils/recipeVersion";
 import { undoToast } from "../utils/undoToast";
@@ -24,21 +25,19 @@ export interface Cooked {
  */
 export function useCooked(recipeId: string, enabled: boolean): Cooked {
   const version = recipeVersionOf(useLive(), recipeId);
-  // The own changes show without waiting for the live channel, which may be down
-  const [changes, setChanges] = useState(0);
-  const reload = useCallback(() => setChanges((count) => count + 1), []);
   const load = useCallback(
     (): Promise<CookedEvent[]> => (enabled ? listCooked(recipeId) : Promise.resolve([])),
     [recipeId, enabled]
   );
-  const { data } = useAsync(load, version + changes);
+  // `reload` shows the own changes without waiting for the live channel, which may be down
+  const { data, reload } = useAsync(load, version);
 
   const removeEntry = useCallback(async (eventId: string, failure: "recipe:cooked.undoFailed" | "recipe:cooked.removeFailed"): Promise<boolean> => {
     try {
       await deleteCooked(recipeId, eventId);
     } catch (error) {
       console.error(error);
-      toast.danger(i18n.t(failure));
+      toast.danger(apiErrorMessage(error, i18n.t(failure)));
       return false;
     } finally {
       reload();

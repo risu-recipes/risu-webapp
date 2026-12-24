@@ -1,12 +1,12 @@
-import type { Recipe } from "../../../models/recipe";
+import type { Recipe } from "@/models/recipe";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { RecipePageContext } from "../../../contexts/recipePageContext";
-import { makeRecipe } from "../../../test/recipeFixtures";
+import { RecipePageContext } from "@/contexts/recipePageContext";
+import { makeRecipe } from "@/test/recipeFixtures";
 import { PrintRecipe } from "./printRecipe";
 import { requestPrint } from "./printRequest";
 
-vi.mock("../../../hooks/useUnitSystem", () => ({ useUnitSystem: () => "original" }));
+vi.mock("@/hooks/useUnitSystem", () => ({ useUnitSystem: () => "original" }));
 
 const progress = (amountMultiplier = 1) =>
   ({ current: 0, done: [], amountMultiplier }) as never;

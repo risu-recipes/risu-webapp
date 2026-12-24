@@ -2,7 +2,7 @@ import type { FC } from "react";
 import { Button } from "@heroui/react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { monthLabel } from "../../mealPlan/utils/planDates";
+import { monthLabel } from "@/utils/dates/dayLabels";
 import { monthAnchor } from "./cookingDays";
 
 interface MonthNavProps {

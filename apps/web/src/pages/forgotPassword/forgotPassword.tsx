@@ -3,10 +3,10 @@ import { buttonVariants } from "@heroui/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, Navigate } from "react-router";
-import { AuthPage } from "../../components/authPage/authPage";
-import { PageLoading } from "../../components/loading/pageLoading";
-import { Notice } from "../../components/notice/notice";
-import { useInstance } from "../../hooks/useInstance";
+import { AuthPage } from "@/components/auth/authPage/authPage";
+import { PageLoading } from "@/components/loading/pageLoading";
+import { Notice } from "@/components/states/notice/notice";
+import { useInstance } from "@/hooks/useInstance";
 import { ForgotPasswordForm } from "./forgotPasswordForm/forgotPasswordForm";
 import { ForgotPasswordSent } from "./forgotPasswordSent/forgotPasswordSent";
 

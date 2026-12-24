@@ -1,8 +1,8 @@
 import type { CreatedInvite as CreatedInviteData } from "@risu/shared/admin";
 import type { FC } from "react";
 import { useTranslation } from "react-i18next";
-import { CreatedLinkCard } from "../../../components/createdLinkCard/createdLinkCard";
-import { Notice } from "../../../components/notice/notice";
+import { CreatedLinkCard } from "@/components/links/createdLinkCard/createdLinkCard";
+import { Notice } from "@/components/states/notice/notice";
 
 interface CreatedInviteProps {
   invite: CreatedInviteData;

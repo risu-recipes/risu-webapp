@@ -1,14 +1,14 @@
 import type { FC } from "react";
+import type { RouteFrame } from "../components/layouts/appShell";
 import { useEffect } from "react";
 import { createBrowserRouter, createRoutesFromElements, Navigate, Route } from "react-router";
 import { RouterProvider } from "react-router/dom";
-import { AppShell, TabLayout } from "../components/layouts/appShell";
-import { NotFound } from "../components/notFound/notFound";
-import { RouteError } from "../components/routeError/routeError";
-import { HomeStart } from "./collections/homeStart";
-import { lazyPage, preloadPagesWhenIdle } from "./lazyPage";
+import { AppShell } from "../components/layouts/appShell";
+import { NotFound } from "../components/states/notFound/notFound";
+import { RouteError } from "../components/states/routeError/routeError";
+import { lazyPage, preloadPagesWhenIdle } from "../utils/lazyPage";
+import { HomeStart } from "./home/homeStart";
 import { MealPlan } from "./mealPlan/mealPlan";
-import { SecurityRedirect } from "./settings/account/securityRedirect";
 import { Settings } from "./settings/settings";
 import { ShoppingList } from "./shoppingList/shoppingList";
 
@@ -55,23 +55,23 @@ const SharedCook = lazyPage(() => import("./shared/sharedCook"), "SharedCook");
 const SharedRecipe = lazyPage(() => import("./shared/sharedRecipe"), "SharedRecipe");
 const Webhooks = lazyPage(() => import("./settings/webhooks/webhooks"), "Webhooks");
 const Profile = lazyPage(() => import("./settings/profile/profile"), "Profile");
-const RecipeView = lazyPage(() => import("./recipe/recipe"), "RecipeView");
+const RecipeRoute = lazyPage(() => import("./recipe/recipe"), "RecipeRoute");
 const Register = lazyPage(() => import("./register/register"), "Register");
 const ResetPassword = lazyPage(() => import("./resetPassword/resetPassword"), "ResetPassword");
 const Setup = lazyPage(() => import("./setup/setup"), "Setup");
 const WhatCanICook = lazyPage(() => import("./whatCanICook/whatCanICook"), "WhatCanICook");
 const UserProfilePage = lazyPage(() => import("./userProfile/userProfile"), "UserProfilePage");
-const TwoFactorSetup = lazyPage(() => import("./settings/twoFactorSetup/twoFactorSetup"), "TwoFactorSetup");
+const TwoFactorSetup = lazyPage(() => import("./settings/account/twoFactor/setup/twoFactorSetup"), "TwoFactorSetup");
 const Connect = lazyPage(() => import("./connect/connect"), "Connect");
 const ConnectErrorPage = lazyPage(() => import("./connect/connectError"), "ConnectErrorPage");
 const TwoFactor = lazyPage(() => import("./twoFactor/twoFactor"), "TwoFactor");
 
 // A data router, so pages can use `useBlocker` (the recipe editor asks before leaving with unsaved changes)
-const routes = createRoutesFromElements(
+export const routes = createRoutesFromElements(
   <Route element={<AppShell />} errorElement={<RouteError />}>
     {/* A page that fails shows its error inside the app's frame */}
     <Route errorElement={<RouteError />}>
-      <Route element={<TabLayout />}>
+      <Route handle={{ hasTabBar: true } satisfies RouteFrame}>
         <Route path="/" element={<HomeStart />} />
         <Route path="/discover" element={<Discover />} />
         <Route path="/meal-plan" element={<MealPlan />} />
@@ -90,7 +90,6 @@ const routes = createRoutesFromElements(
       <Route path="/meal-plan/settings" element={<PlanSettings />} />
       <Route path="/settings/profile" element={<Profile />} />
       <Route path="/settings/household" element={<HouseholdPage />} />
-      <Route path="/settings/security/*" element={<SecurityRedirect />} />
       <Route path="/settings/account/two-factor" element={<TwoFactorSettings />} />
       <Route path="/settings/account/two-factor/setup" element={<TwoFactorSetup />} />
       <Route path="/settings/account/linked" element={<LinkedSignIns />} />
@@ -98,7 +97,6 @@ const routes = createRoutesFromElements(
       <Route path="/settings/data" element={<Data />} />
       <Route path="/settings/data/import" element={<FileImport />} />
       <Route path="/settings/account" element={<Account />} />
-      {/* Where it was before it moved to the meal plan's menu */}
       <Route path="/settings/cooking-history" element={<CookingHistory />} />
       <Route path="/settings/notifications" element={<NotificationSettings />} />
       <Route path="/settings/nutrition" element={<NutritionSettings />} />
@@ -128,11 +126,10 @@ const routes = createRoutesFromElements(
       <Route path="/u/:username" element={<UserProfilePage />} />
       <Route path="/collections" element={<Navigate to="/?view=collections" replace />} />
       <Route path="/collections/:id" element={<CollectionPage />} />
-      <Route path="/recipe/:id" element={<RecipeView />} />
+      <Route path="/recipe/:id" element={<RecipeRoute />} />
       <Route path="/recipe/:id/cook" element={<Cook />} />
       <Route path="/add-recipe" element={<AddRecipe />} />
       <Route path="/edit/:id" element={<AddRecipe />} />
-      <Route path="/categories" element={<Navigate to="/admin/categories" replace />} />
       <Route path="/login" element={<Login />} />
       <Route path="/login/2fa" element={<TwoFactor />} />
       <Route path="/register" element={<Register />} />

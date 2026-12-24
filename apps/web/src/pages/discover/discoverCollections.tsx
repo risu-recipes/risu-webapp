@@ -1,14 +1,14 @@
 import type { FC } from "react";
-import { listPublicCollections } from "../../api/collections";
-import { CardGrid } from "../../components/cardGrid/cardGrid";
-import { CardGridLoading } from "../../components/cardGrid/cardGridLoading";
-import { CollectionCard } from "../../components/collectionCard/collectionCard";
-import { ErrorState } from "../../components/errorState/errorState";
-import { LoadMore } from "../../components/loadMore/loadMore";
-import { useAuth } from "../../contexts/authContext";
-import { usePagedList } from "../../hooks/usePagedList";
-import { useSaveToggles } from "../../hooks/useSaveToggles";
+import { listPublicCollections } from "@/api/collections";
+import { CollectionCard } from "@/components/collection/collectionCard/collectionCard";
+import { CardGrid } from "@/components/lists/cardGrid/cardGrid";
+import { CardGridLoading } from "@/components/lists/cardGrid/cardGridLoading";
+import { LoadMore } from "@/components/lists/loadMore/loadMore";
+import { ErrorState } from "@/components/states/errorState/errorState";
+import { useAuth } from "@/contexts/authContext";
+import { usePagedList } from "@/hooks/usePagedList";
 import { DiscoverEmpty } from "./discoverEmpty";
+import { useSaveToggles } from "./useSaveToggles";
 
 const PAGE_SIZE = 24;
 

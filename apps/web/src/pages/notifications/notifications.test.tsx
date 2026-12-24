@@ -16,16 +16,16 @@ const mocks = vi.hoisted(() => ({
   toast: { success: vi.fn(), danger: vi.fn() },
 }));
 
-vi.mock("../../api/notifications", () => ({
+vi.mock("@/api/notifications", () => ({
   listNotifications: mocks.listNotifications,
   markNotificationRead: mocks.markNotificationRead,
   markAllNotificationsRead: mocks.markAllNotificationsRead,
   deleteNotification: mocks.deleteNotification,
 }));
-vi.mock("../../api/household", () => ({ acceptInvite: mocks.acceptInvite, declineInvite: mocks.declineInvite }));
-vi.mock("../../api/recipes", () => ({ getRecipe: mocks.getRecipe, updateRecipe: mocks.updateRecipe }));
-vi.mock("../../contexts/authContext", () => ({ useAuth: () => ({ refresh: vi.fn() }) }));
-vi.mock("../../contexts/liveContext", () => ({ useLive: () => ({ notifications: 0 }) }));
+vi.mock("@/api/household", () => ({ acceptInvite: mocks.acceptInvite, declineInvite: mocks.declineInvite }));
+vi.mock("@/api/recipes", () => ({ getRecipe: mocks.getRecipe, updateRecipe: mocks.updateRecipe }));
+vi.mock("@/contexts/authContext", () => ({ useAuth: () => ({ refresh: vi.fn() }) }));
+vi.mock("@/contexts/liveContext", () => ({ useLive: () => ({ notifications: 0 }) }));
 vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: mocks.toast }));
 
 const now = new Date().toISOString();

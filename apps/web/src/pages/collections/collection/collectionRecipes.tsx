@@ -1,11 +1,11 @@
 import type { Collection } from "@risu/shared/collection";
 import type { FC } from "react";
-import type { useCollectionActions } from "../../../hooks/useCollectionActions";
-import type { RecipeCategory } from "../../../models/recipe";
+import type { useCollectionActions } from "./useCollectionActions";
+import type { RecipeCategory } from "@/models/recipe";
 import { Button, Card } from "@heroui/react";
 import { Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { SortableList } from "../../../components/sortableList/sortableList";
+import { SortableList } from "@/components/lists/sortableList/sortableList";
 import { CollectionRecipeRow } from "./collectionRecipeRow";
 import { CollectionRowMenu } from "./collectionRowMenu";
 import { UnavailableEntryRow } from "./unavailableEntryRow";

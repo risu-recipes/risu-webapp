@@ -3,24 +3,43 @@ import type { RecipeSummary } from "./recipe";
 import type { UnitSystem } from "./units";
 import { z } from "zod";
 import { recipeListQuerySchema } from "./recipe";
+import { atLeastOneField } from "./schemaParts";
 import { unitSystems } from "./units";
 import { usernameSchema } from "./username";
 
 export const userRoles = ["admin", "user"] as const;
+export type UserRole = (typeof userRoles)[number];
+
+/** Whether someone may use the admin pages and routes; false for a visitor. Suspensions are checked apart */
+export function isAdmin(user: { role?: string | null } | null): boolean {
+  return user?.role === "admin";
+}
 
 /** Password length, for every place a password is set (sign-up, setup, reset, the reset-admin CLI) */
 export const minPasswordLength = 8;
 export const maxPasswordLength = 128;
 export const passwordSchema = z.string().min(minPasswordLength).max(maxPasswordLength);
 
+/** Longest name a person can show to others, counted after trimming */
+export const maxDisplayNameLength = 50;
+
+/** Body of `POST /api/v1/me/delete`; an account without a password sends none and needs a recent sign-in instead */
+export const deleteAccountSchema = z.strictObject({ password: z.string().max(maxPasswordLength).optional() });
+
+/** Body of `POST /api/v1/me/password`, for an account that signs in through a provider only */
+export const setPasswordSchema = z.strictObject({ newPassword: passwordSchema });
+
 /** Id of the reserved account that public recipes of deleted users move to; it has no profile */
 export const deletedUserId = "deleted-user";
+/** Its name, also in what other people kept of a deleted user (saved entries, copies, reports); the web shows it translated */
+export const deletedUserName = "Deleted user";
 
 export const themes = ["system", "light", "dark"] as const;
 export type Theme = (typeof themes)[number];
 
 /** Languages of the app, as stored in `locale` */
 export const locales = ["en", "de"] as const;
+export type AppLocale = (typeof locales)[number];
 
 /** Whether `value` is an IANA time zone name the runtime knows */
 export function isTimeZone(value: string): boolean {
@@ -45,7 +64,7 @@ export const preferencesSchema = z
       .nullable(),
   })
   .partial()
-  .refine((patch) => Object.keys(patch).length > 0, "Send at least one field");
+  .refine(...atLeastOneField);
 
 /**
  * What a person is called on screen: the display name when they set one, else the account name, else the username
@@ -54,9 +73,6 @@ export const preferencesSchema = z
 export function shownName(user: { displayName?: string | null; name?: string | null; username?: string | null; email?: string | null }): string {
   return user.displayName?.trim() || user.name?.trim() || user.username || user.email || "";
 }
-
-/** Longest name a person can show to others, counted after trimming */
-export const maxDisplayNameLength = 50;
 
 /** Longest bio on a public profile, counted after trimming */
 export const maxBioLength = 300;
@@ -69,9 +85,7 @@ export const profileSchema = z
     username: usernameSchema,
   })
   .partial()
-  .refine((patch) => Object.keys(patch).length > 0, "Send at least one field");
-
-export type UserRole = (typeof userRoles)[number];
+  .refine(...atLeastOneField);
 
 /** What `GET /api/v1/me` returns: the signed-in user's own profile */
 export interface PublicUser {

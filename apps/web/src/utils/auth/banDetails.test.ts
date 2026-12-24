@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ApiRequestError } from "../../api/client";
+import { ApiRequestError } from "@/api/client";
 import { banDetailsOf, BannedUserError, banOfError } from "./banDetails";
 
 describe("banDetailsOf", () => {

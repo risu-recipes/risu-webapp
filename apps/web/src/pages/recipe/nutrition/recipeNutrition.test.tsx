@@ -1,16 +1,16 @@
 import type { NutritionProfile } from "@risu/shared/nutrition/profile";
 import type { RecipeNutrition as Nutrition } from "@risu/shared/recipe";
 import type { PublicUser } from "@risu/shared/user";
-import type { Recipe } from "../../../models/recipe";
+import type { Recipe } from "@/models/recipe";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { RecipePageContext } from "../../../contexts/recipePageContext";
-import { refreshCategories } from "../../../hooks/useCategories";
-import { resetNutritionProfileCache } from "../../../hooks/useNutritionProfile";
-import { i18n } from "../../../i18n/i18n";
-import { makeCategory, makeRecipe } from "../../../test/recipeFixtures";
-import { renderWithProviders } from "../../../test/renderWithProviders";
+import { RecipePageContext } from "@/contexts/recipePageContext";
+import { refreshCategories } from "@/hooks/useCategories";
+import { resetNutritionProfileCache } from "@/hooks/useNutritionProfile";
+import { i18n } from "@/i18n/i18n";
+import { makeCategory, makeRecipe } from "@/test/recipeFixtures";
+import { renderWithProviders } from "@/test/renderWithProviders";
 import { RecipeNutrition } from "./recipeNutrition";
 
 const mocks = vi.hoisted(() => ({
@@ -19,10 +19,10 @@ const mocks = vi.hoisted(() => ({
   listCategories: vi.fn(),
   publicContent: false,
 }));
-vi.mock("../../../contexts/authContext", () => ({ useAuth: () => ({ user: mocks.user }) }));
-vi.mock("../../../api/nutritionProfile", () => ({ getNutritionProfile: mocks.getNutritionProfile }));
-vi.mock("../../../api/categories", () => ({ listCategories: mocks.listCategories }));
-vi.mock("../../../hooks/useInstance", () => ({ useInstance: () => ({ instance: { publicContent: mocks.publicContent }, isLoading: false, isError: false }) }));
+vi.mock("@/contexts/authContext", () => ({ useAuth: () => ({ user: mocks.user }) }));
+vi.mock("@/api/nutritionProfile", () => ({ getNutritionProfile: mocks.getNutritionProfile }));
+vi.mock("@/api/categories", () => ({ listCategories: mocks.listCategories }));
+vi.mock("@/hooks/useInstance", () => ({ useInstance: () => ({ instance: { publicContent: mocks.publicContent }, isLoading: false, isError: false }) }));
 
 const estimate = (patch: Partial<Nutrition> = {}): Nutrition => ({
   per: "serving",

@@ -1,15 +1,14 @@
 import type { ApiKey, ApiKeyInput, ApiKeyScope, CreatedApiKey } from "@risu/shared/apiKey";
-import type { AppContext, ServiceCtx } from "../../context";
+import type { ServiceCtx } from "../../context";
+import type { Db } from "../../db/connection";
 import type { ApiKeyRow } from "../../db/schema";
 import type { AuthUser } from "../auth/types";
-import { randomBytes } from "node:crypto";
-import { apiKeyPrefix, maxApiKeysPerUser } from "@risu/shared/apiKey";
+import { apiKeyPrefix, isAdminScope, maxApiKeysPerUser } from "@risu/shared/apiKey";
+import { isAdmin } from "@risu/shared/user";
 import { and, asc, count, eq } from "drizzle-orm";
 import { apiKeys, user as userTable } from "../../db/schema";
+import { hashToken, newToken } from "../crypto/tokens";
 import { CodedHttpException } from "../http/errors";
-import { hashToken } from "../invites/invites";
-
-type Db = AppContext["db"];
 
 /** "risu_" plus the first characters of the random part stay visible in the list */
 const visiblePrefixLength = apiKeyPrefix.length + 8;
@@ -44,8 +43,15 @@ export function listApiKeys(db: Db, userId: string): ApiKey[] {
   return db.select().from(apiKeys).where(eq(apiKeys.userId, userId)).orderBy(asc(apiKeys.createdAt)).all().map(toApiKey);
 }
 
+/** Whether the user may give a key or a connected AI these scopes. That they are still an admin is checked again on every use */
+export function assertMayGiveScopes(user: Pick<AuthUser, "role">, scopes: readonly ApiKeyScope[]): void {
+  if (!isAdmin(user) && scopes.some(isAdminScope)) {
+    throw new CodedHttpException(403, "forbidden", "Only admins can give admin scopes");
+  }
+}
+
 /** The secret is returned here and never again; only its hash is stored */
-export function createApiKey(db: Db, userId: string, input: ApiKeyInput, random = () => randomBytes(32).toString("base64url")): CreatedApiKey {
+export function createApiKey(db: Db, userId: string, input: ApiKeyInput, random = newToken): CreatedApiKey {
   if ((db.select({ value: count() }).from(apiKeys).where(eq(apiKeys.userId, userId)).get()?.value ?? 0) >= maxApiKeysPerUser) {
     throw new CodedHttpException(409, "conflict", `You can have at most ${maxApiKeysPerUser} API keys; revoke one first`);
   }
@@ -86,7 +92,7 @@ export function revokeAllApiKeys(ctx: ServiceCtx, userId: string): void {
 
 export interface KeyAuth {
   user: AuthUser;
-  key: { id: string; scopes: ApiKeyScope[] };
+  key: { id: string; scopes: ApiKeyScope[]; expiresAt: Date | null };
 }
 
 /**
@@ -118,7 +124,7 @@ export function keyAuthOf(
   if (!row.lastUsedAt || now.getTime() - row.lastUsedAt.getTime() >= lastUsedThrottleMs) {
     touch();
   }
-  return { user: user as AuthUser, key: { id: row.id, scopes: row.scopes } };
+  return { user: user as AuthUser, key: { id: row.id, scopes: row.scopes, expiresAt: row.expiresAt } };
 }
 
 /** The secret of an `Authorization: Bearer risu_...` header; other schemes (and other bearer tokens) are not ours */

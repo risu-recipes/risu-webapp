@@ -4,13 +4,14 @@ import { Button, Card } from "@heroui/react";
 import { Plus } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ConfirmDialog } from "../../../components/confirmDialog/confirmDialog";
-import { ErrorState } from "../../../components/errorState/errorState";
-import { RowsLoading } from "../../../components/loading/rowsLoading";
-import { SubPage } from "../../../components/subPage/subPage";
-import { useInstance } from "../../../hooks/useInstance";
-import { integrationsOff } from "../../../utils/integrations/features";
+import { ConfirmDialog } from "@/components/dialogs/confirmDialog/confirmDialog";
+import { Section } from "@/components/layouts/section/section";
+import { SubPage } from "@/components/layouts/subPage/subPage";
+import { RowsLoading } from "@/components/loading/rowsLoading";
+import { ErrorState } from "@/components/states/errorState/errorState";
+import { useInstance } from "@/hooks/useInstance";
 import { FeatureOff } from "../featureOff/featureOff";
+import { integrationsOff } from "../utils/features";
 import { ApiKeyRow } from "./apiKeyRow";
 import { CreateKeySheet } from "./createKeySheet";
 import { useApiKeys } from "./useApiKeys";
@@ -26,8 +27,7 @@ const ApiKeysPage: FC = () => {
 
   return (
     <SubPage title={t("apiKeys.title")} backTo="/settings/apps" intro={t("apiKeys.text")}>
-      <section className="flex flex-col gap-2">
-        <p className="section-label px-1">{t("apiKeys.yourKeys")}</p>
+      <Section label={t("apiKeys.yourKeys")}>
         {!keys ? (
           <RowsLoading lines={3} trailing="button" />
         ) : keys.length === 0 ? (
@@ -41,7 +41,7 @@ const ApiKeysPage: FC = () => {
             </ul>
           </Card>
         )}
-      </section>
+      </Section>
 
       <Button variant="secondary" fullWidth onPress={() => setAdding(true)}>
         <Plus />

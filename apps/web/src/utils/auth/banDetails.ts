@@ -1,4 +1,4 @@
-import { ApiRequestError, isApiRequestError } from "../../api/client";
+import { ApiRequestError, isApiRequestError } from "@/api/client";
 
 /** What the server tells a banned person who entered the right password; null fields mean none was set */
 export interface BanDetails {

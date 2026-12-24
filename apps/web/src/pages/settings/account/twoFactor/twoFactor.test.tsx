@@ -5,9 +5,9 @@ import { TwoFactor } from "./twoFactor";
 
 const mocks = vi.hoisted(() => ({ listLinkedAccounts: vi.fn(), twoFactorEnabled: false }));
 
-vi.mock("../../../../api/auth", () => ({ listLinkedAccounts: mocks.listLinkedAccounts, newBackupCodes: vi.fn(), turnOffTwoFactor: vi.fn() }));
-vi.mock("../../../../contexts/authContext", () => ({ useAuth: () => ({ user: { twoFactorEnabled: mocks.twoFactorEnabled }, refresh: vi.fn() }) }));
-vi.mock("../../../../hooks/useInstance", () => ({ useInstance: () => ({ instance: null, isLoading: true, isError: false }) }));
+vi.mock("@/api/auth", () => ({ listLinkedAccounts: mocks.listLinkedAccounts, newBackupCodes: vi.fn(), turnOffTwoFactor: vi.fn() }));
+vi.mock("@/contexts/authContext", () => ({ useAuth: () => ({ user: { twoFactorEnabled: mocks.twoFactorEnabled }, refresh: vi.fn() }) }));
+vi.mock("@/hooks/useInstance", () => ({ useInstance: () => ({ instance: null, isLoading: true, isError: false }) }));
 
 const renderPage = () =>
   render(

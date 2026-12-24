@@ -1,5 +1,5 @@
 import type { FC } from "react";
-import type { FindStart } from "./findParams";
+import type { FindStart } from "@/utils/whatCanICook/findParams";
 import { Trans, useTranslation } from "react-i18next";
 
 interface PickCaptionProps {

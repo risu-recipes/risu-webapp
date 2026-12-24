@@ -1,5 +1,4 @@
 import type { Collection, CollectionSummary } from "@risu/shared/collection";
-import { makeOverview } from "./recipeFixtures";
 
 /** A collection summary as the API returns it, for tests */
 export function makeCollectionSummary(patch: Partial<CollectionSummary> = {}): CollectionSummary {
@@ -24,5 +23,3 @@ export function makeCollectionSummary(patch: Partial<CollectionSummary> = {}): C
 export function makeCollection(patch: Partial<Collection> = {}): Collection {
   return { ...makeCollectionSummary(), recipes: [], unavailableRecipeIds: [], ...patch, recipeCount: patch.recipes?.length ?? patch.recipeCount ?? 0 };
 }
-
-export { makeOverview };

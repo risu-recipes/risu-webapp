@@ -1,7 +1,7 @@
-import type { SortConfig } from "../../../utils/recipeUtils/sortUtils";
 import type {
   RecipeFilterData,
 } from "./recipeFilterUrlUtils";
+import type { SortConfig } from "./sortUtils";
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_FILTER,

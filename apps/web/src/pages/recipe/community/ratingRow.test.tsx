@@ -2,12 +2,12 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { makeRecipe } from "../../../test/recipeFixtures";
+import { makeRecipe } from "@/test/recipeFixtures";
 import { RatingRow } from "./ratingRow";
 
 const mocks = vi.hoisted(() => ({ rateRecipe: vi.fn(), unrateRecipe: vi.fn() }));
 
-vi.mock("../../../api/ratings", () => ({ rateRecipe: mocks.rateRecipe, unrateRecipe: mocks.unrateRecipe }));
+vi.mock("@/api/ratings", () => ({ rateRecipe: mocks.rateRecipe, unrateRecipe: mocks.unrateRecipe }));
 
 const renderTile = (mine: number | null, onChanged = vi.fn()) => {
   const recipe = makeRecipe({ id: "r1", community: { average: 4.5, count: 2, mine } });

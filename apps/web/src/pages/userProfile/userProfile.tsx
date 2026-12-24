@@ -2,19 +2,19 @@ import type { Label } from "@risu/shared/label";
 import type { FC } from "react";
 import { useTranslation } from "react-i18next";
 import { Navigate, useParams } from "react-router";
-import { isApiRequestError } from "../../api/client";
-import { ErrorState } from "../../components/errorState/errorState";
-import { HeaderGridLoading } from "../../components/loading/headerGridLoading";
-import { LoadMore } from "../../components/loadMore/loadMore";
-import { NotFound } from "../../components/notFound/notFound";
-import { ProfileCollections } from "../../components/profileCollections/profileCollections";
-import { SubPage } from "../../components/subPage/subPage";
-import { useAuth } from "../../contexts/authContext";
-import { useCategories } from "../../hooks/useCategories";
-import { useLabels } from "../../hooks/useLabels";
-import { profilePath } from "../../utils/profile/profilePath";
-import { withCategories } from "../../utils/recipeUtils/recipeCategories";
-import { RecipeCard } from "../home/recipeCard/recipeCard";
+import { isApiRequestError } from "@/api/client";
+import { SubPage } from "@/components/layouts/subPage/subPage";
+import { LoadMore } from "@/components/lists/loadMore/loadMore";
+import { HeaderGridLoading } from "@/components/loading/headerGridLoading";
+import { RecipeCard } from "@/components/recipe/recipeCard/recipeCard";
+import { ErrorState } from "@/components/states/errorState/errorState";
+import { NotFound } from "@/components/states/notFound/notFound";
+import { useAuth } from "@/contexts/authContext";
+import { useCategories } from "@/hooks/useCategories";
+import { useLabels } from "@/hooks/useLabels";
+import { profilePath } from "@/utils/profile/profilePath";
+import { withCategories } from "@/utils/recipeUtils/recipeCategories";
+import { ProfileCollections } from "./profileCollections";
 import { ProfileHeader } from "./profileHeader";
 import { useUserProfile } from "./useUserProfile";
 
@@ -28,7 +28,7 @@ const ProfileContent: FC<{ username: string }> = ({ username }) => {
   const { profile, error, retry, recipes, hasMore, isLoadingMore, loadMore } = useUserProfile(username);
 
   if (error) return isApiRequestError(error) && error.status === 404 ? <NotFound /> : <ErrorState onRetry={retry} />;
-  // An old link by id, or the username in other letter case: on to the profile's own address
+  // The username in other letter case: on to the profile's own address
   if (profile && profile.username !== username) return <Navigate to={profilePath(profile) ?? "/"} replace />;
 
   return (

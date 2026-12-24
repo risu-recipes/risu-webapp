@@ -8,8 +8,9 @@ import { foodNameIn } from "@risu/shared/foods/search";
 import { X } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useFoodIndex } from "../../../../hooks/useFoodIndex";
-import { aisleIcons } from "../../../../utils/foods/aisleIcons";
+import { Section } from "@/components/layouts/section/section";
+import { useFoodIndex } from "@/hooks/useFoodIndex";
+import { aisleIcons } from "@/utils/foods/aisleIcons";
 import { FoodPickerSheet } from "../foodPicker/foodPickerSheet";
 
 /** The name the parent is shown by: from the names list, else as it was loaded ("Onion (deleted)"), else its id */
@@ -40,8 +41,7 @@ export const KindCard: FC<KindCardProps> = ({ foodId, parent, savedParent, aisle
   const parentName = parentNameOf(parent, foods, savedParent, i18n.language, (name) => t("edit.kind.deletedParent", { name }));
 
   return (
-    <section className="flex flex-col gap-2">
-      <p className="section-label px-1">{t("edit.kind.title")}</p>
+    <Section label={t("edit.kind.title")}>
       <Card>
         <Card.Content className="flex flex-col gap-5">
           <div className="flex flex-col gap-1">
@@ -91,6 +91,6 @@ export const KindCard: FC<KindCardProps> = ({ foodId, parent, savedParent, aisle
           }}
         />
       )}
-    </section>
+    </Section>
   );
 };

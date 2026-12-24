@@ -1,8 +1,8 @@
 import type { FC } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
-import { createCollection } from "../../../api/collections";
-import { useToastAction } from "../../../hooks/useToastAction";
+import { createCollection } from "@/api/collections";
+import { useToastAction } from "@/hooks/useToastAction";
 import { CollectionFormSheet } from "./collectionFormSheet";
 
 /** Creates a private collection and opens it. */

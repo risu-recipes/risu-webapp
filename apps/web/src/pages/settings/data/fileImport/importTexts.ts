@@ -1,9 +1,9 @@
 import type { ImportPreview } from "@risu/shared/import";
 import type { TFunction } from "i18next";
 import { importFormats } from "@risu/shared/import";
-import { currentLanguage } from "../../../../i18n/i18n";
-import { formatBytes } from "../../../../utils/admin/formatBytes";
-import { formatDate } from "../../../../utils/admin/formatDate";
+import { formatDate } from "@/utils/dates/formatDate";
+import { formatBytes } from "@/utils/formatBytes";
+import { andList } from "@/utils/lists";
 
 type SettingsT = TFunction<"settings">;
 
@@ -14,22 +14,16 @@ export function formatName(t: SettingsT, id: string): string {
   return t(`fileImport.formats.${isKnownFormat(id) ? id : "other"}`);
 }
 
-/** "A, B and C" in the language of the app */
-export function listOf(items: string[]): string {
-  return new Intl.ListFormat(currentLanguage(), { type: "conjunction" }).format(items);
-}
-
 /** The file endings that tell a format apart, where its name alone does not */
 const fileEndings: Partial<Record<string, string>> = {
   "risu-export": ".zip",
-  "risu-export-v1": ".json",
   "schema-org": ".json, .html",
   "paprika": ".paprikarecipes",
 };
 
 /** The formats a server reads, as one list for a sentence: "Risu export (.zip), Mealie and Tandoor" */
 export function formatList(t: SettingsT, ids: string[]): string {
-  return listOf([...new Set(ids.map((id) => {
+  return andList([...new Set(ids.map((id) => {
     const ending = isKnownFormat(id) ? fileEndings[id] : undefined;
     return ending ? `${formatName(t, id)} (${ending})` : formatName(t, id);
   }))]);
@@ -37,7 +31,7 @@ export function formatList(t: SettingsT, ids: string[]): string {
 
 /** The first few titles, then how many more: "Pancakes, Soup and 3 more" */
 export function titleList(t: SettingsT, titles: string[], shown = 3): string {
-  if (titles.length <= shown) return listOf(titles);
+  if (titles.length <= shown) return andList(titles);
   return t("fileImport.moreTitles", { titles: titles.slice(0, shown).join(", "), count: titles.length - shown });
 }
 

@@ -1,12 +1,12 @@
 import type { CollectionSummary } from "@risu/shared/collection";
 import type { FC } from "react";
-import type { PhotoChange } from "../../addRecipe/utils/photoEditor";
+import type { PhotoChange } from "@/utils/photos/photoEditor";
 import { Button } from "@heroui/react";
 import { ImagePlus, Trash2 } from "lucide-react";
 import { FileTrigger } from "react-aria-components";
 import { useTranslation } from "react-i18next";
-import { CollectionCover } from "../../../components/collectionCover/collectionCover";
-import { hasUpload, previewSrc } from "../../addRecipe/utils/photoEditor";
+import { CollectionCover } from "@/components/collection/collectionCover/collectionCover";
+import { hasUpload, previewSrc } from "@/utils/photos/photoEditor";
 
 interface CollectionPictureFieldProps {
   collection: Pick<CollectionSummary, "id" | "name" | "hasCover" | "imageVersion" | "coverRecipe">;

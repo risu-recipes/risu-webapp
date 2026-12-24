@@ -1,5 +1,7 @@
-import type { FC, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Checkbox } from "@heroui/react";
+import { memo } from "react";
+import { sameContent } from "../utils/sameContent";
 
 interface ShoppingRowProps {
   name: string;
@@ -8,15 +10,21 @@ interface ShoppingRowProps {
   /** Second line, e.g. where a merged amount comes from */
   note?: string;
   isChecked: boolean;
-  onToggle: (checked: boolean) => void;
+  /** What the row ticks: several items for a merged line */
+  itemIds: string[];
+  /** Has to be the same function on every render, or every row is drawn again */
+  onToggle: (itemIds: string[], checked: boolean) => void;
   /** At the end of the row, beside what ticks it (the ⋯ of an item typed in by hand) */
   end?: ReactNode;
 }
 
-/** One row of the list: tapping it anywhere, but for its `end`, ticks it. */
-export const ShoppingRow: FC<ShoppingRowProps> = ({ name, amount, note, isChecked, onToggle, end }) => (
+/**
+ * One row of the list: tapping it anywhere, but for its `end`, ticks it.
+ * Memoized by content, as the list is a new object after every tick and its answer.
+ */
+export const ShoppingRow = memo(({ name, amount, note, isChecked, itemIds, onToggle, end }: ShoppingRowProps) => (
   <div className="shopping-row">
-    <Checkbox className="checkbox--row" aria-label={[name, amount, note].filter(Boolean).join(" ")} isSelected={isChecked} onChange={onToggle}>
+    <Checkbox className="checkbox--row" aria-label={[name, amount, note].filter(Boolean).join(" ")} isSelected={isChecked} onChange={(checked) => onToggle(itemIds, checked)}>
       <Checkbox.Content>
         <Checkbox.Control>
           <Checkbox.Indicator />
@@ -30,4 +38,4 @@ export const ShoppingRow: FC<ShoppingRowProps> = ({ name, amount, note, isChecke
     </Checkbox>
     {end}
   </div>
-);
+), (before, after) => sameContent(before, after, "itemIds"));

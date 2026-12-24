@@ -1,12 +1,12 @@
+import { roundTo } from "@risu/shared/units";
 import { intlLocale } from "../i18n/i18n";
-import { round } from "./mathUtils";
 
 /** A number rounded to two decimals (or `decimals`) in the app language, e.g. "0.5" or "0,5". */
 export function formatNumber(number: number, decimals = 2): string {
   return new Intl.NumberFormat(intlLocale(), {
     maximumFractionDigits: decimals,
     useGrouping: false,
-  }).format(round(number, decimals));
+  }).format(roundTo(number, decimals));
 }
 
 /** A whole number with digit grouping in the app language: "2,390" or "2.390" */

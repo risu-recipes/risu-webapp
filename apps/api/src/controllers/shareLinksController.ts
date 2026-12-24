@@ -6,13 +6,12 @@ import { hasScope } from "@risu/shared/apiKey";
 import { createShareLinkSchema } from "@risu/shared/share";
 import { currentUser } from "../lib/auth/permissions";
 import { parseJsonBody } from "../lib/http/parseBody";
+import { pathParam } from "../lib/http/pathParam";
+import { imageNotFound, sendImage } from "../lib/images/sendImage";
 import { toSharedRecipe } from "../lib/shares/sharedRecipe";
 import { createShareLink, listMyShareLinks, listShareLinks, resolveShare, revokeShareLink } from "../lib/shares/shareLinks";
 import { isSafeId } from "../lib/storage/keys";
-import { notFound, sendImage } from "./imagesController";
 
-const recipeId = (c: Context) => c.req.param("id") ?? "";
-const token = (c: Context) => c.req.param("token") ?? "";
 /** Sessions see the addresses of their links; API keys only with the write scope */
 const listOptions = (c: Context): ShareLinkListOptions => {
   const key = c.get("apiKey");
@@ -20,16 +19,16 @@ const listOptions = (c: Context): ShareLinkListOptions => {
 };
 
 export function postShareLink(ctx: AppContext) {
-  return async (c: Context) => c.json(createShareLink(ctx, currentUser(c), recipeId(c), createShareLinkSchema.parse((await parseJsonBody(c)) ?? {})), 201);
+  return async (c: Context) => c.json(createShareLink(ctx, currentUser(c), pathParam(c, "id"), createShareLinkSchema.parse((await parseJsonBody(c)) ?? {})), 201);
 }
 
 export function getShareLinks(ctx: AppContext) {
-  return (c: Context) => c.json({ items: listShareLinks(ctx, currentUser(c), recipeId(c), listOptions(c)) });
+  return (c: Context) => c.json({ items: listShareLinks(ctx, currentUser(c), pathParam(c, "id"), listOptions(c)) });
 }
 
 export function deleteShareLink(ctx: AppContext) {
   return (c: Context) => {
-    revokeShareLink(ctx, currentUser(c), recipeId(c), c.req.param("linkId") ?? "");
+    revokeShareLink(ctx, currentUser(c), pathParam(c, "id"), pathParam(c, "linkId"));
     return c.body(null, 204);
   };
 }
@@ -40,10 +39,10 @@ export function getMyShareLinks(ctx: AppContext) {
 
 export function getSharedRecipe(ctx: AppContext) {
   return (c: Context) => {
-    const row = resolveShare(ctx, token(c));
+    const row = resolveShare(ctx, pathParam(c, "token"));
     // The content can change while the link lives, so clients and proxies must ask again
     c.header("Cache-Control", "private, no-store");
-    return c.json(toSharedRecipe(ctx, token(c), row));
+    return c.json(toSharedRecipe(ctx, pathParam(c, "token"), row));
   };
 }
 
@@ -52,13 +51,13 @@ function serveShared(ctx: AppContext, ref: (c: Context, recipeId: string) => Ima
   return async (c: Context) => {
     const stepId = c.req.param("stepId");
     if (stepId !== undefined && !isSafeId(stepId)) {
-      throw notFound();
+      throw imageNotFound();
     }
-    const row = resolveShare(ctx, token(c));
+    const row = resolveShare(ctx, pathParam(c, "token"));
     return sendImage(ctx, c, ref(c, row.id), true, false);
   };
 }
 
 export const getSharedCover = (ctx: AppContext) => serveShared(ctx, (_c, id) => ({ kind: "cover", recipeId: id }));
 export const getSharedCoverThumb = (ctx: AppContext) => serveShared(ctx, (_c, id) => ({ kind: "cover-thumb", recipeId: id }));
-export const getSharedStepPicture = (ctx: AppContext) => serveShared(ctx, (c, id) => ({ kind: "step", recipeId: id, stepId: c.req.param("stepId") ?? "" }));
+export const getSharedStepPicture = (ctx: AppContext) => serveShared(ctx, (c, id) => ({ kind: "step", recipeId: id, stepId: pathParam(c, "stepId") }));

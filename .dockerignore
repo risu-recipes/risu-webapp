@@ -7,10 +7,14 @@
 !**/.env.example
 /data
 apps/api/data
-design
 docs
 **/*.test.ts
 **/*.test.tsx
+apps/api/src/test
+apps/web/e2e
+# The migrator reads the SQL files and the journal; only drizzle-kit needs the snapshots
+apps/api/drizzle/meta/*_snapshot.json
+**/eslint.config.js
 *.md
 **/.turbo
 **/coverage

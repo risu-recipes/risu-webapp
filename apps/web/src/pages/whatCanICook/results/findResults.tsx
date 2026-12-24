@@ -2,9 +2,9 @@ import type { FC, ReactNode } from "react";
 import { Button, Card } from "@heroui/react";
 import { ChefHat } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { ResultRowsLoading } from "../../../components/loading/resultRowsLoading";
-import { PageState } from "../../../components/pageState/pageState";
-import { SectionError } from "../../../components/sectionError/sectionError";
+import { ResultRowsLoading } from "@/components/loading/resultRowsLoading";
+import { PageState } from "@/components/states/pageState/pageState";
+import { SectionError } from "@/components/states/sectionError/sectionError";
 
 interface FindResultsProps {
   /** What was picked, in one line */

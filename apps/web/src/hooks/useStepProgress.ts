@@ -22,7 +22,7 @@ export interface StepProgress extends RecipeProgress {
   setAmountMultiplier: (amountMultiplier: number) => void;
 }
 
-/** Step progress and servings multiplier of a recipe, persisted in localStorage. */
+/** Step progress and servings multiplier of a recipe, kept on the device. */
 export function useStepProgress(recipeId: string): StepProgress {
   const [stored, setStored] = useState(() => ({
     recipeId,

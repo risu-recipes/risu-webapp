@@ -1,0 +1,59 @@
+/* ---------------------------------------------------------------------------
+ * Foods: their picture, the ingredient name field that links one, and the options to pick from.
+ * ------------------------------------------------------------------------ */
+@layer components {
+  /* A linked food without a picture: its aisle's icon on the tile, in full color so it never looks unlinked. */
+  .food-avatar__aisle {
+    @apply text-foreground size-[60%];
+  }
+
+  /* Ingredient name field with the linked food's picture inside on the left: a 24 px picture in a 40 px tap
+     area over the start of the input, which leaves room for it. */
+  .food-name-field {
+    @apply relative min-w-0;
+  }
+
+  .food-name-field[data-picture] .food-name-field__input {
+    @apply ps-10;
+  }
+
+  .food-picture {
+    @apply absolute inset-y-0 start-0 z-10 my-auto size-10 min-w-10 rounded-full p-0;
+  }
+
+  .food-picture .food-avatar {
+    @apply size-6;
+  }
+
+  /* Unlinked: faint and neutral, so every field lines up without it looking like a warning. */
+  .food-picture__none {
+    @apply text-muted size-4 opacity-60;
+  }
+
+  /* A name without a food is a little grey, between the text and the placeholder, so linked names stand out at a glance. */
+  .ingredient-row__name[data-unlinked],
+  .food-name-field:not([data-linked]) .food-name-field__input {
+    color: color-mix(in oklab, var(--foreground) 20%, var(--muted));
+  }
+
+  /* A suggestion or an option of the food sheet: picture, name and a quiet second line. */
+  .food-option {
+    @apply flex items-center gap-3;
+  }
+
+  .food-option .food-avatar {
+    @apply size-6 shrink-0;
+  }
+
+  .food-sheet__option {
+    @apply flex items-center gap-3 py-2;
+  }
+
+  .food-sheet__icon {
+    @apply text-muted flex size-7 shrink-0 items-center justify-center;
+  }
+
+  .food-sheet__icon .food-avatar {
+    @apply size-7;
+  }
+}

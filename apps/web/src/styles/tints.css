@@ -1,0 +1,128 @@
+/* ---------------------------------------------------------------------------
+ * The colours of categories and labels, and what is drawn in them: photo placeholders, icon tiles,
+ * pills, badges and chips.
+ * ------------------------------------------------------------------------ */
+@layer components {
+  /* The colour an element is drawn in; the rules below use it as --tint */
+  [data-tint="breakfast"] { --tint: var(--tint-breakfast); }
+  [data-tint="sunflower"] { --tint: var(--tint-sunflower); }
+  [data-tint="apricot"] { --tint: var(--tint-apricot); }
+  [data-tint="coral"] { --tint: var(--tint-coral); }
+  [data-tint="dinner"] { --tint: var(--tint-dinner); }
+  [data-tint="rose"] { --tint: var(--tint-rose); }
+  [data-tint="dessert"] { --tint: var(--tint-dessert); }
+  [data-tint="fuchsia"] { --tint: var(--tint-fuchsia); }
+  [data-tint="lavender"] { --tint: var(--tint-lavender); }
+  [data-tint="work"] { --tint: var(--tint-work); }
+  [data-tint="indigo"] { --tint: var(--tint-indigo); }
+  [data-tint="snack"] { --tint: var(--tint-snack); }
+  [data-tint="sky"] { --tint: var(--tint-sky); }
+  [data-tint="turquoise"] { --tint: var(--tint-turquoise); }
+  [data-tint="teal"] { --tint: var(--tint-teal); }
+  [data-tint="mint"] { --tint: var(--tint-mint); }
+  [data-tint="lunch"] { --tint: var(--tint-lunch); }
+  [data-tint="lime"] { --tint: var(--tint-lime); }
+  /* Categories without a colour */
+  [data-tint="neutral"] { --tint: var(--tint-neutral); }
+
+  /* Photo or its placeholder when a recipe has no image. */
+  .photo {
+    @apply bg-surface-tertiary text-muted flex items-center justify-center object-cover text-xs;
+  }
+
+  /* Placeholder tinted by the recipe's category type (see RecipePhoto); category icon tiles and pills look the same. */
+  .photo[data-tint],
+  .tint-tile[data-tint],
+  .category-pill[data-tint] {
+    background-color: color-mix(in oklab, var(--tint) 22%, var(--surface-tertiary));
+    color: color-mix(in oklab, var(--tint) var(--tint-text-share), var(--foreground));
+  }
+
+  /* Small square with a category icon, tinted like the photo placeholder. */
+  .tint-tile {
+    @apply bg-surface-tertiary text-muted rounded-control flex size-10 shrink-0 items-center justify-center;
+  }
+
+  .tint-tile > svg {
+    @apply size-5;
+  }
+
+  /* An icon on its own at the start of a list row, as wide as a tint tile so names line up
+     (label rows in the admin list); in the label's colour when it has one. */
+  .list-icon {
+    @apply text-muted flex size-10 shrink-0 items-center justify-center;
+  }
+
+  .list-icon > svg {
+    @apply size-5;
+  }
+
+  .list-icon[data-tint] {
+    color: color-mix(in oklab, var(--tint) var(--tint-text-share), var(--foreground));
+  }
+
+  /* A category's icon and name as a small pill in its colour (the shares of the day in "How these numbers work"). */
+  .category-pill {
+    @apply inline-flex min-w-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-sm font-semibold;
+  }
+
+  .category-pill > svg {
+    @apply size-3.5 shrink-0;
+  }
+
+  /* Small status with an icon (Verified, Private) on recipe cards and the recipe page. */
+  .meta-badge {
+    @apply text-muted inline-flex items-center gap-1 text-xs font-semibold;
+  }
+
+  .meta-badge > svg {
+    @apply size-3.5;
+  }
+
+  /* A label shows its icon and text in the label's colour. */
+  .meta-badge[data-tint] {
+    color: color-mix(in oklab, var(--tint) var(--tint-text-share), var(--foreground));
+  }
+
+  .meta-badge--new {
+    @apply text-accent-ink;
+  }
+
+  .meta-badge--verified {
+    @apply text-verified;
+  }
+
+  .meta-badge--needs-work {
+    @apply text-needs-work;
+  }
+
+  .meta-badge--to-try {
+    @apply text-to-try;
+  }
+
+  /* Chip with a tinted icon (categories and labels in the recipe editor, the label icon picker): the icon in the colour, and once
+     selected the whole chip (dark text reads at least 4.7:1 on every tint). */
+  .tint-chip[data-tint] {
+    --toggle-button-bg-selected: var(--tint);
+    --toggle-button-bg-selected-hover: color-mix(in oklab, var(--tint) 88%, white);
+    --toggle-button-bg-selected-pressed: color-mix(in oklab, var(--tint) 88%, white);
+    --toggle-button-fg-selected: var(--accent-foreground);
+  }
+
+  /* The text colour on a selected chip is picked from the tint (see inkOn): white where it reads better. */
+  .tint-chip[data-ink="light"] {
+    --toggle-button-fg-selected: #fff;
+  }
+
+  /* Quick toggles (the labels in a recipe's actions sheet) keep the tinted icon, but selected is the one accent look. */
+  .tint-chip[data-accent] {
+    --toggle-button-bg-selected: var(--accent);
+    --toggle-button-bg-selected-hover: var(--accent-hover);
+    --toggle-button-bg-selected-pressed: var(--accent-hover);
+    --toggle-button-fg-selected: var(--accent-foreground);
+  }
+
+  .tint-chip[data-tint]:not([data-selected="true"]) > svg {
+    color: color-mix(in oklab, var(--tint) var(--tint-text-share), var(--foreground));
+  }
+}

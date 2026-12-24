@@ -1,0 +1,65 @@
+import type { ReportReason, ReportTargetType } from "@risu/shared/report";
+import type { FC } from "react";
+import { Button, Label, Radio, RadioGroup, TextArea, TextField } from "@heroui/react";
+import { maxReportNoteLength, reportReasons } from "@risu/shared/report";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { ResponsiveDialog } from "../responsiveDialog/responsiveDialog";
+import { useReport } from "./useReport";
+
+interface ReportSheetProps {
+  targetId: string;
+  /** What is reported; a recipe unless said otherwise */
+  targetType?: ReportTargetType;
+  title: string;
+  ownerName: string;
+  isOpen: boolean;
+  onOpenChange: (open: boolean) => void;
+}
+
+/** Reason and an optional note about someone else's public recipe or collection; the owner never learns who reported. */
+export const ReportSheet: FC<ReportSheetProps> = ({ targetId, targetType = "recipe", title, ownerName, isOpen, onOpenChange }) => {
+  const { t } = useTranslation(["recipe", "common"]);
+  const { isPending, send } = useReport(targetId, targetType);
+  const [reason, setReason] = useState<ReportReason>("spam");
+  const [note, setNote] = useState("");
+
+  const handleSend = async () => {
+    if (await send(reason, note)) {
+      setNote("");
+      setReason("spam");
+      onOpenChange(false);
+    }
+  };
+
+  return (
+    <ResponsiveDialog isOpen={isOpen} onOpenChange={onOpenChange} title={t(targetType === "recipe" ? "report.title" : "report.collectionTitle")}>
+      <ResponsiveDialog.Body className="flex flex-col gap-4">
+        <p className="hint">{t("report.subtitle", { title, name: ownerName })}</p>
+        <RadioGroup aria-label={t("report.reason")} value={reason} onChange={(value) => setReason(value as ReportReason)}>
+          {reportReasons.map((id) => (
+            <Radio key={id} value={id}>
+              <Radio.Content>
+                <Radio.Control>
+                  <Radio.Indicator />
+                </Radio.Control>
+                <Label>{t(`report.reasons.${id}`)}</Label>
+              </Radio.Content>
+            </Radio>
+          ))}
+        </RadioGroup>
+        <TextField fullWidth value={note} onChange={setNote}>
+          <Label>{t("report.note")}</Label>
+          <TextArea rows={3} maxLength={maxReportNoteLength} placeholder={t(targetType === "recipe" ? "report.notePlaceholder" : "report.collectionNotePlaceholder")} />
+        </TextField>
+        <p className="hint text-xs">{t("report.privacy", { name: ownerName })}</p>
+      </ResponsiveDialog.Body>
+      <ResponsiveDialog.Footer>
+        <ResponsiveDialog.Cancel onPress={() => onOpenChange(false)} />
+        <Button variant="primary" isPending={isPending} onPress={() => void handleSend()}>
+          {t("report.send")}
+        </Button>
+      </ResponsiveDialog.Footer>
+    </ResponsiveDialog>
+  );
+};

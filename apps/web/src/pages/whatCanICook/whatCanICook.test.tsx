@@ -2,11 +2,12 @@ import type { CookMatch, CookResults, SimilarRecipes } from "@risu/shared/cook";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { resetFoodIndexCache } from "../../hooks/useFoodIndex";
-import { i18n } from "../../i18n/i18n";
-import { kitchenFoodList, makeFood } from "../../test/foodFixtures";
-import { makeOverview } from "../../test/recipeFixtures";
-import { renderWithProviders } from "../../test/renderWithProviders";
+import { resetFoodIndexCache } from "@/hooks/useFoodIndex";
+import { i18n } from "@/i18n/i18n";
+import { kitchenFoodList, makeFood } from "@/test/foodFixtures";
+import { makeOverview } from "@/test/recipeFixtures";
+import { renderWithProviders } from "@/test/renderWithProviders";
+import { forgetLibrary } from "@/utils/recipeUtils/rememberedLibrary";
 import { WhatCanICook } from "./whatCanICook";
 
 const mocks = vi.hoisted(() => ({
@@ -23,11 +24,11 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@heroui/react", async (original) => ({ ...(await original<typeof import("@heroui/react")>()), toast: mocks.toast }));
 
-vi.mock("../../contexts/authContext", () => ({ useAuth: () => ({ user: mocks.user, isLoading: false }) }));
-vi.mock("../../api/foods", () => ({ getFoodNames: mocks.getFoodNames }));
-vi.mock("../../api/library", () => ({ listLibrary: mocks.listLibrary }));
-vi.mock("../../api/categories", () => ({ listCategories: () => Promise.resolve([]) }));
-vi.mock("../../api/cook", () => ({
+vi.mock("@/contexts/authContext", () => ({ useAuth: () => ({ user: mocks.user, isLoading: false }) }));
+vi.mock("@/api/foods", () => ({ getFoodNames: mocks.getFoodNames }));
+vi.mock("@/api/library", () => ({ listLibrary: mocks.listLibrary }));
+vi.mock("@/api/categories", () => ({ listCategories: () => Promise.resolve([]) }));
+vi.mock("@/api/cook", () => ({
   getCookResults: mocks.getCookResults,
   getCookSuggestions: mocks.getCookSuggestions,
   getSimilarRecipes: mocks.getSimilarRecipes,
@@ -66,6 +67,7 @@ const mainButton = (name: string | RegExp) => screen.findByRole("button", { name
 
 beforeEach(() => {
   resetFoodIndexCache();
+  forgetLibrary();
   vi.clearAllMocks();
   mocks.getFoodNames.mockResolvedValue({ ...kitchenFoodList, foods: kitchenFoodList.foods.map((item) => ({ ...item, aisle: item.id === "spinach" ? "produce" : item.id === "feta" || item.id === "egg" ? "dairy" : "pantry" })) });
   mocks.getCookSuggestions.mockResolvedValue({ foodIds: ["egg", "spinach", "feta"] });

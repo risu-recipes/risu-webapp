@@ -1,8 +1,8 @@
 import type { FC } from "react";
-import type { Recipe } from "../../../models/recipe";
+import type { Recipe } from "@/models/recipe";
 import { useTranslation } from "react-i18next";
-import { ResponsiveDialog } from "../../../components/responsiveDialog/responsiveDialog";
-import { IngredientList } from "../../recipe/ingredientList/ingredientList";
+import { ResponsiveDialog } from "@/components/dialogs/responsiveDialog/responsiveDialog";
+import { IngredientList } from "@/pages/recipe/ingredientList/ingredientList";
 
 interface CookIngredientsProps {
   recipe: Recipe;

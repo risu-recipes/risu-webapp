@@ -1,5 +1,5 @@
 import type { ShoppingItem, ShoppingList } from "@risu/shared/shopping";
-import { mergeItems } from "@risu/shared/shopping";
+import { mergeItems } from "@risu/shared/shoppingMerge";
 import { describe, expect, it } from "vitest";
 import { lineRecipeTitles, shoppingSections } from "./shoppingSections";
 

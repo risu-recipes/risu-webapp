@@ -1,12 +1,14 @@
 import type { ApiKeyScope, CreatedApiKey } from "@risu/shared/apiKey";
+import type { Recipe } from "@risu/shared/recipe";
+import type { Hono } from "hono";
+import type { AppEnv } from "../lib/auth/types";
+import type { TestUser } from "./authHelpers";
 import type { TestContext } from "./createTestContext";
 import { apiKeyScopes, isAdminScope } from "@risu/shared/apiKey";
 import { afterEach, beforeEach, expect } from "bun:test";
 import { createApp } from "../app";
 import { createTestUser, jsonOf, request } from "./authHelpers";
 import { createTestContext } from "./createTestContext";
-
-export type TestUser = Awaited<ReturnType<typeof createTestUser>>;
 
 export interface ToolResult {
   isError?: boolean;
@@ -23,8 +25,17 @@ export const allScopes: ApiKeyScope[] = [...apiKeyScopes];
 /** Keys with admin scopes must expire; a day is enough for a test */
 export const expiryFor = (scopes: readonly ApiKeyScope[]): string | undefined => (scopes.some(isAdminScope) ? new Date(Date.now() + 86_400_000).toISOString() : undefined);
 
-const mcpPath = "/api/v1/mcp";
-const mcpHeaders = { accept: "application/json, text/event-stream" };
+export const mcpPath = "/api/v1/mcp";
+export const mcpHeaders = { accept: "application/json, text/event-stream" };
+let nextId = 1;
+
+/** Calls a JSON-RPC method of the MCP endpoint with an API key or access token, or without one when `secret` is undefined */
+export function mcpRequest(app: Hono<AppEnv>, secret: string | undefined, method: string, params?: unknown) {
+  return request(app, mcpPath, {
+    body: { jsonrpc: "2.0", id: nextId++, method, params },
+    headers: { ...mcpHeaders, ...(secret ? { authorization: `Bearer ${secret}` } : {}) },
+  });
+}
 
 /**
  * A fresh app and database for every test in the file, plus helpers to call MCP tools with an API key.
@@ -33,16 +44,23 @@ const mcpHeaders = { accept: "application/json, text/event-stream" };
 export function useMcpTestApp() {
   let test: TestContext;
   let app: ReturnType<typeof createApp>;
-  let nextId = 1;
 
-  beforeEach(() => {
-    test = createTestContext();
+  function start(env: Record<string, string> = {}) {
+    test = createTestContext(env);
     app = createApp(test.ctx);
-  });
+  }
+
+  beforeEach(() => start());
 
   afterEach(() => {
     test.cleanup();
   });
+
+  /** Starts over with other settings */
+  function restart(env: Record<string, string>) {
+    test.cleanup();
+    start(env);
+  }
 
   async function createKey(user: TestUser, scopes: ApiKeyScope[] = userScopes): Promise<string> {
     const response = await request(app, "/api/v1/api-keys", { body: { name: "MCP", scopes, expiresAt: expiryFor(scopes) }, cookie: user.cookie });
@@ -50,11 +68,7 @@ export function useMcpTestApp() {
     return ((await jsonOf(response)) as CreatedApiKey).secret;
   }
 
-  const rpc = (secret: string | undefined, method: string, params?: unknown) =>
-    request(app, mcpPath, {
-      body: { jsonrpc: "2.0", id: nextId++, method, params },
-      headers: { ...mcpHeaders, ...(secret ? { authorization: `Bearer ${secret}` } : {}) },
-    });
+  const rpc = (secret: string | undefined, method: string, params?: unknown) => mcpRequest(app, secret, method, params);
 
   /** Calls a tool and returns the raw result, errors included */
   async function callTool(secret: string, name: string, args: Record<string, unknown> = {}): Promise<ToolResult> {
@@ -79,6 +93,11 @@ export function useMcpTestApp() {
     const result = await callTool(secret, name, args);
     expect(result.isError).toBe(true);
     return result.content[0]?.text ?? "";
+  }
+
+  /** Creates a recipe with the create_recipe tool; without overrides the private bread of `recipeBody` */
+  async function createRecipe(secret: string, overrides: Record<string, unknown> = {}): Promise<Recipe> {
+    return (await toolData<{ recipe: Recipe }>(secret, "create_recipe", recipeBody(overrides))).recipe;
   }
 
   /** Names of the tools the key's user sees */
@@ -108,11 +127,13 @@ export function useMcpTestApp() {
     get app() {
       return app;
     },
+    restart,
     createKey,
     rpc,
     callTool,
     toolData,
     toolError,
+    createRecipe,
     toolNames,
     setup,
     setupAdmin,

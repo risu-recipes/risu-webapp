@@ -3,7 +3,7 @@ import type { FC } from "react";
 import { Button, Card } from "@heroui/react";
 import { Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { SortableList } from "../../../components/sortableList/sortableList";
+import { SortableList } from "@/components/lists/sortableList/sortableList";
 import { slotLabel } from "../utils/planEntries";
 import { canAddSlot } from "../utils/slotList";
 

@@ -1,9 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { adminApi, createInviteLink } from "./support/api";
 
-test("an invited person registers through the link and lands signed in", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile", "The accounts are made by the first project");
-
+test("an invited person registers through the link and lands signed in", async ({ page }) => {
   const api = await adminApi();
   const link = await createInviteLink(api, "leo@example.com");
   await api.dispose();

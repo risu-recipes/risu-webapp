@@ -3,7 +3,7 @@ import type { FC } from "react";
 import { Button, Card } from "@heroui/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { UserAvatar } from "../../../components/userAvatar/userAvatar";
+import { UserAvatar } from "@/components/badges/userAvatar/userAvatar";
 import { JoinDialog } from "./joinDialog";
 import { useHouseholdActions } from "./useHouseholdActions";
 

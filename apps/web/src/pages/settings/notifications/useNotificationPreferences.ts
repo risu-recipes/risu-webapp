@@ -2,9 +2,9 @@ import type { NotificationChannels, NotificationKind, NotificationPreferences } 
 import { notificationKinds } from "@risu/shared/notification";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { getNotificationPreferences, patchNotificationPreferences } from "../../../api/notifications";
-import { useAsync } from "../../../hooks/useAsync";
-import { useToastAction } from "../../../hooks/useToastAction";
+import { getNotificationPreferences, patchNotificationPreferences } from "@/api/notifications";
+import { useAsync } from "@/hooks/useAsync";
+import { useToastAction } from "@/hooks/useToastAction";
 
 /** The kinds that apply to the user, in the order they are shown */
 export function applicableKinds(preferences: NotificationPreferences): NotificationKind[] {

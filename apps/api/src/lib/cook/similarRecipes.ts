@@ -1,6 +1,7 @@
 import type { SimilarQuery, SimilarRecipes } from "@risu/shared/cook";
 import type { ServiceCtx } from "../../context";
-import type { Viewer } from "../recipes/permissions";
+import type { Db } from "../../db/connection";
+import type { Viewer } from "../auth/permissions";
 import type { ComparedRecipe } from "./similarity";
 import { parseSimilarPicks } from "@risu/shared/cook";
 import { defaultStaples, stapleCovers } from "@risu/shared/foods/pantry";
@@ -9,12 +10,12 @@ import { getCatalog } from "../foods/catalog";
 import { countedFoodsOf } from "../foods/recipeFoods";
 import { staplesOf } from "../foods/staples";
 import { CodedHttpException } from "../http/errors";
-import { readSettings } from "../instance/settings";
-import { summariesFor } from "../recipes/recipes";
+import { assertCanBrowse } from "../instance/access";
+import { summariesFor } from "../recipes/recipeView";
 import { recipesInScope } from "./recipesInScope";
 import { rankSimilar } from "./similarity";
 
-function categoriesByRecipe(db: ServiceCtx["db"]): Map<string, string[]> {
+function categoriesByRecipe(db: Db): Map<string, string[]> {
   const categories = new Map<string, string[]>();
   for (const { recipeId, categoryId } of db.select().from(recipeCategories).all()) {
     const list = categories.get(recipeId);
@@ -29,7 +30,8 @@ function categoriesByRecipe(db: ServiceCtx["db"]): Map<string, string[]> {
  * not read are left out as if they did not exist. Visitors compare public recipes, while the admin allows public content.
  */
 export function similarRecipes(ctx: ServiceCtx, viewer: Viewer, query: SimilarQuery): SimilarRecipes {
-  if (!viewer && (query.scope === "mine" || !readSettings(ctx).publicContent)) {
+  assertCanBrowse(ctx, viewer);
+  if (!viewer && query.scope === "mine") {
     throw new CodedHttpException(401, "unauthorized", "Sign in first");
   }
   const readable = summariesFor(ctx, viewer, parseSimilarPicks(query.recipes));

@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiRequestError } from "../../../../api/client";
+import { ApiRequestError } from "@/api/client";
 import { DeleteAccountDialog } from "./deleteAccountDialog";
 
 const mocks = vi.hoisted(() => ({
@@ -14,9 +14,9 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: mocks.toast }));
-vi.mock("../../../../api/auth", () => ({ signOutOfSession: mocks.signOutOfSession }));
-vi.mock("../../../../api/me", () => ({ deleteAccount: mocks.deleteAccount, exportMyData: mocks.exportMyData }));
-vi.mock("../../../../contexts/authContext", () => ({ useAuth: () => ({ user: { username: "jan" } }) }));
+vi.mock("@/api/auth", () => ({ signOutOfSession: mocks.signOutOfSession }));
+vi.mock("@/api/me", () => ({ deleteAccount: mocks.deleteAccount, exportMyData: mocks.exportMyData }));
+vi.mock("@/contexts/authContext", () => ({ useAuth: () => ({ user: { username: "jan" } }) }));
 
 // The red row of the account page opens it
 const Harness = ({ hasPassword }: { hasPassword: boolean }) => {
@@ -61,15 +61,15 @@ describe("delete account dialog", () => {
     expect(screen.getByText(/deleted user/)).toBeTruthy();
   });
 
-  it("deletes the account with the password, forgets its drafts on this device and starts over", async () => {
-    localStorage.setItem("RecentRecipe:u1", "[]");
+  it("deletes the account with the password, forgets what it left on this device and starts over", async () => {
+    for (const name of ["recipeBackups:u1", "stepProgress", "cookTimers", "cookedToday"]) localStorage.setItem(`risu.${name}`, "{}");
     renderAccount();
     await openDialog();
     fireEvent.change(screen.getByLabelText("Current password"), { target: { value: "secret-pass" } });
     fireEvent.click(screen.getByRole("button", { name: "Delete forever" }));
     await waitFor(() => expect(mocks.deleteAccount).toHaveBeenCalledWith("secret-pass"));
     expect(mocks.assign).toHaveBeenCalledWith("/");
-    expect(localStorage.getItem("RecentRecipe:u1")).toBeNull();
+    expect(Object.keys(localStorage).filter((key) => key.startsWith("risu."))).toEqual([]);
   });
 
   it("keeps Delete forever disabled until the username is typed", async () => {

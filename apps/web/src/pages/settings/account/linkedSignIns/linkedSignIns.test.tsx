@@ -6,8 +6,8 @@ import { LinkedSignIns } from "./linkedSignIns";
 const mocks = vi.hoisted(() => ({ listLinkedAccounts: vi.fn(), toastDanger: vi.fn() }));
 
 vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: { danger: mocks.toastDanger, success: vi.fn() } }));
-vi.mock("../../../../api/auth", () => ({ listLinkedAccounts: mocks.listLinkedAccounts, linkProvider: vi.fn(), unlinkProvider: vi.fn() }));
-vi.mock("../../../../hooks/useInstance", () => ({
+vi.mock("@/api/auth", () => ({ listLinkedAccounts: mocks.listLinkedAccounts, linkProvider: vi.fn(), unlinkProvider: vi.fn() }));
+vi.mock("@/hooks/useInstance", () => ({
   useInstance: () => ({ instance: { passwordLogin: true, oidcProviders: [{ id: "authentik", name: "Authentik" }, { id: "google", name: "Google" }] } }),
 }));
 

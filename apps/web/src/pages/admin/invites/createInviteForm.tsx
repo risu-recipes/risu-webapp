@@ -1,11 +1,12 @@
 import type { FC, FormEvent } from "react";
-import { Button, Card, Form, Label, ListBox, Select } from "@heroui/react";
+import { Button, Card, Form } from "@heroui/react";
 import { Plus } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { EmailField } from "../../../components/emailField/emailField";
-import { useInstance } from "../../../hooks/useInstance";
-import { DEFAULT_INVITE_DAYS, inviteExpiryDays, validateInviteEmail } from "../../../utils/admin/inviteForm";
+import { EmailField } from "@/components/fields/emailField/emailField";
+import { OptionSelect } from "@/components/fields/optionSelect/optionSelect";
+import { useInstance } from "@/hooks/useInstance";
+import { DEFAULT_INVITE_DAYS, inviteExpiryDays, validateInviteEmail } from "./utils/inviteForm";
 
 interface CreateInviteFormProps {
   isPending: boolean;
@@ -33,23 +34,12 @@ export const CreateInviteForm: FC<CreateInviteFormProps> = ({ isPending, onCreat
     <Card>
       <Form className="flex flex-col gap-3" validationBehavior="aria" onSubmit={handleSubmit}>
         <EmailField label={t("invites.email")} value={email} onChange={setEmail} error={error} description={instance?.emailEnabled ? t("invites.emailHint") : t("invites.emailHintNoMail")} />
-        <Select fullWidth value={String(days)} onChange={(key) => key && setDays(Number(key))}>
-          <Label>{t("invites.expires")}</Label>
-          <Select.Trigger>
-            <Select.Value />
-            <Select.Indicator />
-          </Select.Trigger>
-          <Select.Popover>
-            <ListBox>
-              {inviteExpiryDays.map((count) => (
-                <ListBox.Item key={count} id={String(count)} textValue={t("invites.days", { count })}>
-                  {t("invites.days", { count })}
-                  <ListBox.ItemIndicator />
-                </ListBox.Item>
-              ))}
-            </ListBox>
-          </Select.Popover>
-        </Select>
+        <OptionSelect
+          label={t("invites.expires")}
+          options={inviteExpiryDays.map((count) => ({ id: String(count), label: t("invites.days", { count }) }))}
+          value={String(days)}
+          onChange={(id) => setDays(Number(id))}
+        />
         <Button type="submit" variant="primary" fullWidth isPending={isPending}>
           <Plus />
           {t("invites.submit")}

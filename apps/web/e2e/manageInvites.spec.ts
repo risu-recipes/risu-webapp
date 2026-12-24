@@ -2,8 +2,7 @@ import { expect, test } from "@playwright/test";
 import { admin } from "./support/accounts";
 import { signInThroughUi } from "./support/ui";
 
-test("an admin invites a person through the screen and the copied link registers them", async ({ page, browser }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile", "The accounts are made by the first project");
+test("an admin invites a person through the screen and the copied link registers them", async ({ page, browser }) => {
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
 
   await signInThroughUi(page, admin.email, admin.password);
@@ -52,7 +51,7 @@ test("an admin invites a person through the screen and the copied link registers
   });
 });
 
-test("the invite status filter is one row on a phone, and on desktop the header sits in the content column", async ({ page }, testInfo) => {
+test("the invite status filter is one row on a phone, and on desktop the header sits in the content column", { tag: "@desktop" }, async ({ page }, testInfo) => {
   await signInThroughUi(page, admin.email, admin.password);
   await page.goto("/admin/invites");
 

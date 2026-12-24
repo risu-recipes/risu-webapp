@@ -4,9 +4,9 @@ import type { CookTimers } from "./useCookTimers";
 import { Button } from "@heroui/react";
 import { BellRing, ChevronRight, Pause, Timer, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { useTimerText } from "../../../hooks/useTimerText";
-import { endedAgoMs, extensionSeconds, remainingMs, timerProgress } from "../../../utils/cookTimers/cookTimer";
-import { countdownText, elapsedClockText } from "../../../utils/cookTimers/timerText";
+import { useTimerText } from "@/hooks/useTimerText";
+import { endedAgoMs, extensionSeconds, remainingMs, timerProgress } from "@/utils/cookTimers/cookTimer";
+import { countdownText, elapsedClockText } from "@/utils/cookTimers/timerText";
 import { useEndedText } from "./useEndedText";
 
 /** One timer of another step: running (with its progress as the background), done (more time or stop), or missed */

@@ -1,9 +1,9 @@
 import type { FC, FormEvent, ReactNode } from "react";
 import { Button, FieldError, Form, Input, Label, TextArea, TextField } from "@heroui/react";
-import { maxCollectionNameLength } from "@risu/shared/collection";
+import { maxCollectionDescriptionLength, maxCollectionNameLength } from "@risu/shared/collection";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ResponsiveDialog } from "../../../components/responsiveDialog/responsiveDialog";
+import { ResponsiveDialog } from "@/components/dialogs/responsiveDialog/responsiveDialog";
 
 const FORM_ID = "collection-form";
 
@@ -40,7 +40,7 @@ export const CollectionFormSheet: FC<CollectionFormSheetProps> = ({ title, submi
             <Input placeholder={t("newSheet.namePlaceholder")} />
             <FieldError />
           </TextField>
-          <TextField fullWidth maxLength={1000} value={description} onChange={setDescription}>
+          <TextField fullWidth maxLength={maxCollectionDescriptionLength} value={description} onChange={setDescription}>
             <Label>{t("newSheet.description")}</Label>
             <TextArea rows={3} placeholder={t("newSheet.descriptionPlaceholder")} />
           </TextField>

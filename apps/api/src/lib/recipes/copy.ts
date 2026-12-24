@@ -1,15 +1,16 @@
 import type { Recipe } from "@risu/shared/recipe";
 import type { ServiceCtx } from "../../context";
 import type { RecipeRow } from "../../db/schema";
-import { shownName } from "@risu/shared/user";
 import { eq } from "drizzle-orm";
-import { recipeCategories, recipes, user as userTable } from "../../db/schema";
+import { recipeCategories, recipes } from "../../db/schema";
 import { recipeFoodsForSave } from "../foods/recipeFoods";
 import { CodedHttpException } from "../http/errors";
+import { shownNameOf } from "../users/owners";
 import { emitRecipeEvent } from "../webhooks/events";
 import { publishRecipeChanged } from "./recipeEvents";
+import { setRecipeCategories } from "./recipeLinks";
 import { readableRow } from "./recipeRows";
-import { getRecipe } from "./recipes";
+import { getRecipe } from "./recipeView";
 
 /**
  * A copy of someone else's recipe points at it. A copy of your own keeps the origin your recipe had (none for
@@ -32,11 +33,10 @@ export async function copyRecipe(ctx: ServiceCtx, viewer: { id: string }, recipe
   if (original.ownerId !== viewer.id && original.visibility === "private") {
     throw new CodedHttpException(403, "forbidden", "Only public and household recipes can be copied");
   }
-  const owner = ctx.db.select({ name: userTable.name, displayName: userTable.displayName }).from(userTable).where(eq(userTable.id, original.ownerId)).get()!;
   const now = new Date();
   const id = crypto.randomUUID();
   const copy = ctx.db.transaction((tx) => {
-    const { id: _id, ownerId: _owner, rating: _rating, createdAt: _created, updatedAt: _updated, ...content } = original;
+    const { id: _id, ownerId: _owner, rating: _rating, createdAt: _created, updatedAt: _updated, createId: _createId, ...content } = original;
     const created = tx
       .insert(recipes)
       .values({
@@ -45,16 +45,14 @@ export async function copyRecipe(ctx: ServiceCtx, viewer: { id: string }, recipe
         ownerId: viewer.id,
         visibility: "private",
         rating: null,
-        ...originOf(original, viewer.id, shownName(owner)),
+        ...originOf(original, viewer.id, shownNameOf(ctx.db, original.ownerId)),
         createdAt: now,
         updatedAt: now,
       })
       .returning()
       .get();
-    const categoryIds = tx.select({ id: recipeCategories.categoryId }).from(recipeCategories).where(eq(recipeCategories.recipeId, original.id)).all();
-    if (categoryIds.length > 0) {
-      tx.insert(recipeCategories).values(categoryIds.map(({ id: categoryId }) => ({ recipeId: id, categoryId }))).run();
-    }
+    const categories = tx.select({ id: recipeCategories.categoryId }).from(recipeCategories).where(eq(recipeCategories.recipeId, original.id)).all();
+    setRecipeCategories(tx, id, categories.map((category) => category.id));
     recipeFoodsForSave(ctx, created).write(tx, id);
     return created;
   });

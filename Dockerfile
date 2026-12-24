@@ -7,8 +7,11 @@ FROM --platform=$BUILDPLATFORM node:24-slim@sha256:115c0283a4266dd3efe6c0cd38417
 ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH
 RUN corepack enable
 WORKDIR /repo
+# The packages come first, from the lockfile alone, so their layer is reused until a dependency changes
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .pnpmfile.cjs ./
+RUN pnpm fetch
 COPY . .
-RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile
+RUN pnpm install --offline --frozen-lockfile
 RUN pnpm --filter @risu/web build
 
 # The API with only its production dependencies, @risu/shared included. Runs on the target platform, so
@@ -17,9 +20,15 @@ FROM node:24-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee
 ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH
 RUN corepack enable
 WORKDIR /repo
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .pnpmfile.cjs ./
+RUN pnpm fetch
 COPY . .
-RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm --filter @risu/api --prod deploy /out/api
+# Not --offline: deploy looks up the versions of @risu/shared's dependencies in the registry
+RUN pnpm --filter @risu/api --prod --prefer-offline deploy /out/api
+# pnpm installs sharp for musl too (its lockfile does not say which libc a package is for); Debian never loads it
+RUN rm -rf /out/api/node_modules/.pnpm/@img+sharp-*linuxmusl-*
 
+# Change .bun-version with this one: it is what the tests run on
 FROM oven/bun:1.4.5-slim@sha256:b780593f3e10918cbdaec3d5a08d52224b9198069a65eb47812085c2ec007643
 # The release version, shown by the API (set by the release workflow)
 ARG VERSION

@@ -1,5 +1,5 @@
-import type { Ingredient, IngredientCategory } from "../../../models/recipe";
-import { updateAt } from "../../../utils/listOps";
+import type { Ingredient, IngredientCategory } from "@/models/recipe";
+import { updateAt } from "@/utils/listOps";
 import { isBlankIngredient } from "./editorRecipe";
 
 type Groups = IngredientCategory[];

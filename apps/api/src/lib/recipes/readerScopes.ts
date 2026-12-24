@@ -1,11 +1,12 @@
 import type { SQL } from "drizzle-orm";
 import type { ServiceCtx } from "../../context";
+import type { Db } from "../../db/connection";
+import type { memberIdsQuery } from "../households/membership";
 import { and, eq, inArray, or } from "drizzle-orm";
 import { recipes, user as userTable } from "../../db/schema";
-import { deletedUserId } from "../auth/deletedUser";
+import { deletedUserId } from "../auth/account/deletedUser";
 import { notBannedNow } from "../auth/permissions";
-import { memberIdsQuery } from "../households/memberIds";
-import { householdIdOf } from "./permissions";
+import { householdMembersOf } from "../households/membership";
 import { availableSavedIds } from "./saved";
 
 /**
@@ -13,16 +14,15 @@ import { availableSavedIds } from "./saved";
  * these narrow a query to the same recipes.
  */
 
-/** The ids of the members of the user's household (themselves included), null without one */
-export function householdMembersOf(db: ServiceCtx["db"], userId: string) {
-  const household = householdIdOf(db, userId);
-  return household ? memberIdsQuery(db, household) : null;
+/** What the members of a household share: their Household recipes, and their Public ones as everyone sees them (see `publicWhere`) */
+export function sharedByMembers(db: Db, memberIds: string[] | ReturnType<typeof memberIdsQuery>): SQL | undefined {
+  return and(inArray(recipes.ownerId, memberIds), or(eq(recipes.visibility, "household"), publicWhere(db)));
 }
 
-/** What the members of the viewer's household share: their Household and Public recipes; undefined without one */
-export function householdWhere(db: ServiceCtx["db"], viewerId: string): SQL | undefined {
+/** What the members of the viewer's household share; undefined without one */
+export function householdWhere(db: Db, viewerId: string): SQL | undefined {
   const members = householdMembersOf(db, viewerId);
-  return members ? and(inArray(recipes.ownerId, members), inArray(recipes.visibility, ["household", "public"])) : undefined;
+  return members ? sharedByMembers(db, members) : undefined;
 }
 
 /** The library: the viewer's own recipes, the household's (see `householdWhere`) and the public ones they saved */
@@ -35,7 +35,7 @@ export function libraryWhere(ctx: ServiceCtx, viewerId: string): SQL | undefined
 }
 
 /** Every Public recipe of an owner who is not banned (the "deleted user" placeholder is banned, but its recipes stay) */
-export function publicWhere(db: ServiceCtx["db"]): SQL | undefined {
+export function publicWhere(db: Db): SQL | undefined {
   const activeOwners = db.select({ id: userTable.id }).from(userTable).where(or(notBannedNow(), eq(userTable.id, deletedUserId)));
   return and(eq(recipes.visibility, "public"), inArray(recipes.ownerId, activeOwners));
 }

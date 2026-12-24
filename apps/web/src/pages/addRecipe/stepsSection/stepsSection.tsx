@@ -1,12 +1,12 @@
-import type { StepCategory } from "../../../models/recipe";
 import type { RecipePatch } from "../recipeEditor/useRecipeEditor";
 import type { IngredientName } from "../utils/editorInput";
 import type { ListChange } from "../utils/useListEditing";
 import type { StepPictureControls } from "./stepPicture";
+import type { StepCategory } from "@/models/recipe";
 import { Card } from "@heroui/react";
 import { memo, useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { getGroupOffsets } from "../../../utils/recipeUtils/stepUtils";
+import { getGroupOffsets } from "@/utils/recipeUtils/stepUtils";
 import { AddGroupButton } from "../editorGroup/editorGroup";
 import { EditorSection } from "../editorSection/editorSection";
 import { hasNoSteps } from "../utils/editorRecipe";

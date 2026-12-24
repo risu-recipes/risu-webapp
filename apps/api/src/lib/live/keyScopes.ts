@@ -1,22 +1,20 @@
 import type { ApiKeyScope } from "@risu/shared/apiKey";
-import type { LiveEvent } from "@risu/shared/live";
+import type { LiveEvent, LiveResource } from "@risu/shared/live";
 import { hasScope } from "@risu/shared/apiKey";
-import { householdResources, instanceTopic, liveResources, notificationsResource } from "@risu/shared/live";
-import { mealPlanResource } from "@risu/shared/mealPlan";
-import { shoppingListResource } from "@risu/shared/shopping";
+import { instanceTopic } from "@risu/shared/live";
 
-/** The read scope a key needs to be told that a resource changed; a resource missing here never reaches a key */
-const scopeOfResource: Record<string, ApiKeyScope> = {
+/** The read scope a key needs to be told that a resource changed */
+const scopeOfResource: Record<LiveResource, ApiKeyScope> = {
   recipe: "recipes:read",
   collection: "recipes:read",
-  [liveResources.categories]: "recipes:read",
-  [liveResources.labels]: "recipes:read",
-  [shoppingListResource]: "shopping_list:read",
-  [mealPlanResource]: "meal_plan:read",
-  [householdResources.household]: "household:read",
-  [householdResources.membership]: "household:read",
-  [householdResources.invites]: "household:read",
-  [notificationsResource]: "notifications:read",
+  categories: "recipes:read",
+  labels: "recipes:read",
+  shoppingList: "shopping_list:read",
+  mealPlan: "meal_plan:read",
+  household: "household:read",
+  householdMembership: "household:read",
+  householdInvites: "household:read",
+  notifications: "notifications:read",
 };
 
 /** Whether a key with these scopes gets the event: only changes of resources it may read (the unread count needs `notifications:read`) */
@@ -24,8 +22,7 @@ export function keyMaySee(scopes: readonly ApiKeyScope[], event: LiveEvent): boo
   if (event.type !== "changed") {
     return true;
   }
-  const scope = scopeOfResource[event.payload.resource];
-  return scope !== undefined && hasScope(scopes, scope);
+  return hasScope(scopes, scopeOfResource[event.payload.resource]);
 }
 
 /**

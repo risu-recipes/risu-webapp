@@ -1,6 +1,6 @@
 import type { ShoppingRemoved } from "@risu/shared/shopping";
 import { useCallback } from "react";
-import { undoToast } from "../../utils/undoToast";
+import { undoToast } from "@/utils/undoToast";
 
 /** Whether a removal took anything out (clearing an empty list does not) */
 export function isEmptyRemoval(removed: ShoppingRemoved): boolean {

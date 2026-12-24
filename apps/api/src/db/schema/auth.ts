@@ -1,10 +1,7 @@
 import { unitSystems } from "@risu/shared/units";
-import { themes } from "@risu/shared/user";
+import { themes, userRoles } from "@risu/shared/user";
 import { relations, sql } from "drizzle-orm";
 import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
-
-export const userRoles = ["admin", "user"] as const;
-export type UserRole = (typeof userRoles)[number];
 
 // Generated with `auth generate`, then adjusted: `role` is typed and never null.
 // `units`, `theme` and `showNutrition` (additionalFields in createAuth.ts) are typed too. When auth plugins change, regenerate and re-apply that.

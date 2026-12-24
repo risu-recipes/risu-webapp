@@ -1,9 +1,9 @@
 import type { FC } from "react";
-import type { RecipeSource } from "../../../models/recipe";
+import type { RecipeSource } from "@/models/recipe";
 import { Link } from "@heroui/react";
 import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
-import { getSourceLabel, parseHttpUrl } from "../../../utils/recipeUtils/normalizeSources";
+import { getSourceLabel, parseHttpUrl } from "@/utils/recipeUtils/normalizeSources";
 
 interface RecipeSourcesProps {
   sources?: RecipeSource[];
@@ -21,6 +21,8 @@ export const RecipeSources: FC<RecipeSourcesProps> = ({ sources = [] }) => {
       {sources.map((source, index) => {
         const url = parseHttpUrl(source.url);
         return (
+          // Sources have no id, and the list does not change while it is shown
+          // eslint-disable-next-line react/no-array-index-key
           <Fragment key={index}>
             {index > 0 && ", "}
             {url ? (

@@ -3,6 +3,7 @@ import type { Context } from "hono";
 import type { AppContext } from "../context";
 import { currentUser } from "../lib/auth/permissions";
 import { backupPath, createBackup, deleteBackup, listBackups } from "../lib/backups/backups";
+import { pathParam } from "../lib/http/pathParam";
 
 export function getBackups(ctx: AppContext) {
   return (c: Context) => {
@@ -17,7 +18,7 @@ export function postBackup(ctx: AppContext) {
 
 export function getBackupFile(ctx: AppContext) {
   return (c: Context) => {
-    const name = c.req.param("name") ?? "";
+    const name = pathParam(c, "name");
     const { path, backup } = backupPath(ctx, name);
     // A download takes the whole database out of the server, so it is logged like a change
     ctx.log.info("backups", "Backup downloaded", { name, sizeBytes: backup.sizeBytes, userId: currentUser(c).id });
@@ -33,7 +34,7 @@ export function getBackupFile(ctx: AppContext) {
 
 export function removeBackup(ctx: AppContext) {
   return (c: Context) => {
-    deleteBackup(ctx, c.req.param("name") ?? "");
+    deleteBackup(ctx, pathParam(c, "name"));
     return c.body(null, 204);
   };
 }

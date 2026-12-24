@@ -1,13 +1,15 @@
 import type { Backup } from "@risu/shared/backup";
+import type { TestUser } from "../test/authHelpers";
 import { existsSync, mkdirSync, readdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Database } from "bun:sqlite";
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { createApp } from "../app";
-import { rateLimits } from "../lib/auth/rateLimits";
 import { backupDirOf, createBackup } from "../lib/backups/backups";
+import { rateLimits } from "../lib/http/rateLimits";
 import { createTestUser, jsonOf, request } from "../test/authHelpers";
 import { createTestContext } from "../test/createTestContext";
+import { pretendFreeSpace } from "../test/diskSpace";
 import { restoreClock, tick } from "../test/timing";
 
 afterEach(restoreClock);
@@ -31,8 +33,6 @@ async function setup() {
   const user = await createTestUser(test.ctx);
   return { admin, user };
 }
-
-type TestUser = Awaited<ReturnType<typeof createTestUser>>;
 
 const create = (user?: TestUser) => request(app, base, { method: "POST", cookie: user?.cookie });
 const list = async (user: TestUser) => (await jsonOf(await request(app, base, { cookie: user.cookie }))).backups as Backup[];
@@ -99,11 +99,25 @@ describe("POST /admin/backups", () => {
     expect(readdirSync(backupDirOf(test.ctx.config)).some((name) => name.endsWith(".tmp"))).toBe(false);
   });
 
+  it("refuses while the disk is nearly full", async () => {
+    const { admin } = await setup();
+    const space = pretendFreeSpace(100);
+    try {
+      const response = await create(admin);
+      expect(response.status).toBe(507);
+      expect(await jsonOf(response)).toMatchObject({ error: "storage_full" });
+    } finally {
+      space.mockRestore();
+    }
+    expect(await list(admin)).toEqual([]);
+  });
+
   it("removes the half-written copy when the backup fails", async () => {
     const failing = {
       ...test.ctx,
       db: {
         $client: {
+          query: (sql: string) => test.ctx.db.$client.query(sql),
           run: (_sql: string, [path]: string[]) => {
             writeFileSync(path, "half a database");
             throw new Error("disk full");

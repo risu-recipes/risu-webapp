@@ -1,37 +1,31 @@
-import type { RecipeDraft } from "../../../models/recipe";
-import type { BackupRecipe } from "../../../utils/recipeUtils/recoverRecipeUtil";
+import type { RecipeDraft } from "@/models/recipe";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useAuth } from "../../../contexts/authContext";
-import { backupRecipe, changingBackups, getBackupDrafts, listBackups, mergeBackup, recoverRecipe, removeBackup } from "../../../utils/recipeUtils/recoverRecipeUtil";
-import { withoutBlankIngredients } from "../utils/editorRecipe";
+import { useAuth } from "@/contexts/authContext";
+import { backupRecipe, changingBackups, getBackupDrafts, listBackups, mergeBackup, recoverRecipe, removeBackup } from "@/utils/recipeUtils/recipeBackups";
 
 interface RecipeBackupsInput {
-  /** The draft as typed so far, text in an open sheet included */
+  /** The draft as typed so far, with the text in an open sheet and without a blank line */
   recipe: RecipeDraft;
   /** The saved recipe being edited; a new one has none */
   recipeId?: string;
+  /** Marks every try to save a new recipe; kept in the backup, so it does after the app was closed in between, too */
+  createId: string;
   /** Read when the editor goes away: whether there are changes that were not saved, worth a backup */
   hasUnsavedChanges: () => boolean;
-  setRecipe: (recipe: RecipeDraft) => void;
+  /** Goes on with a backed up draft; `createId` is the one it was tried to be saved with */
+  onRestore: (recipe: RecipeDraft, createId?: string) => void;
 }
-
-/** Backups of earlier versions hold the blank rows the editor had then */
-const withoutBlankRows = (backup: BackupRecipe): BackupRecipe => ({
-  ...backup,
-  // Very old ones may lack a field
-  recipe: Array.isArray(backup.recipe.ingredientCategories) ? withoutBlankIngredients(backup.recipe) : backup.recipe,
-});
 
 /**
  * Backs up the draft when the editor goes away with unsaved changes: closing it, the page closing, or going to another
  * app (a phone may drop the page then without a word, for example while the camera is open). Gives the backups of the same
  * account that fit: of this saved recipe, or of new recipes for a new one. Only those that would change the form are listed.
  */
-export function useRecipeBackups({ recipe, recipeId, hasUnsavedChanges, setRecipe }: RecipeBackupsInput) {
+export function useRecipeBackups({ recipe, recipeId, createId, hasUnsavedChanges, onRestore }: RecipeBackupsInput) {
   const userId = useAuth().user?.id;
-  const [stored] = useState(() => (userId ? getBackupDrafts(userId, recipeId ?? null).map(withoutBlankRows) : []));
+  const [stored] = useState(() => (userId ? getBackupDrafts(userId, recipeId ?? null) : []));
   // Follows the form: a backup that was just restored, or that matches what is typed, is no longer offered
-  const backups = useMemo(() => listBackups(changingBackups(stored, withoutBlankIngredients(recipe)), recipeId ?? null), [stored, recipe, recipeId]);
+  const backups = useMemo(() => listBackups(changingBackups(stored, recipe), recipeId ?? null), [stored, recipe, recipeId]);
 
   const recipeRef = useRef(recipe);
   const backUpRef = useRef(() => {});
@@ -42,7 +36,7 @@ export function useRecipeBackups({ recipe, recipeId, hasUnsavedChanges, setRecip
     backUpRef.current = () => {
       if (!userId) return;
       if (hasUnsavedChanges()) {
-        madeRef.current = backupRecipe(userId, recipeId ?? null, recipeRef.current, madeRef.current);
+        madeRef.current = backupRecipe(userId, { recipeId: recipeId ?? null, createId, recipe: recipeRef.current }, madeRef.current);
       } else if (madeRef.current) {
         // Saved since then, so there is nothing to bring back
         removeBackup(userId, madeRef.current);
@@ -72,7 +66,7 @@ export function useRecipeBackups({ recipe, recipeId, hasUnsavedChanges, setRecip
   const restore = (id: string): boolean => {
     if (!userId || !recoverRecipe(userId, id)) return false;
     const found = stored.find((backup) => backup.id === id);
-    if (found) setRecipe(mergeBackup(recipe, found.recipe));
+    if (found) onRestore(mergeBackup(recipe, found.recipe), found.createId);
     return found !== undefined;
   };
 

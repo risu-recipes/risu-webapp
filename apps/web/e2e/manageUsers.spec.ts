@@ -12,9 +12,7 @@ const canSignIn = async () => {
   return response.ok();
 };
 
-test("an admin suspends a user, who cannot sign in, and lifts it again", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile", "The accounts are made by the first project");
-
+test("an admin suspends a user, who cannot sign in, and lifts it again", async ({ page }) => {
   const api = await adminApi();
   await createUser(api, user);
   await api.dispose();
@@ -78,9 +76,7 @@ test("an admin suspends a user, who cannot sign in, and lifts it again", async (
   });
 });
 
-test("an admin makes a user an admin and back, and the access follows the role", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile", "The accounts are made by the first project");
-
+test("an admin makes a user an admin and back, and the access follows the role", async ({ page }) => {
   const rae = { name: "Rae", email: "rae@example.com", password: "tomato-soup-2027" };
   const api = await adminApi();
   await createUser(api, rae);
@@ -124,9 +120,7 @@ test("an admin makes a user an admin and back, and the access follows the role",
   await api.dispose();
 });
 
-test("an admin deletes a user: the account is gone, the private recipe with it and the public one stays as a deleted user's", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile", "The accounts are made by the first project");
-
+test("an admin deletes a user: the account is gone, the private recipe with it and the public one stays as a deleted user's", async ({ page }) => {
   const sam = { name: "Sam", email: "sam@example.com", password: "tomato-soup-2027" };
   const api = await adminApi();
   await createUser(api, sam);

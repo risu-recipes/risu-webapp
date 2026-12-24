@@ -1,7 +1,7 @@
 import type { Collection, CollectionListItem } from "@risu/shared/collection";
 import type { Recipe, SavedRecipe } from "@risu/shared/recipe";
 import { describe, expect, it } from "bun:test";
-import { recipeBody, useMcpTestApp } from "../../test/mcpHelpers";
+import { useMcpTestApp } from "../../test/mcpHelpers";
 
 const mcp = useMcpTestApp();
 
@@ -11,14 +11,12 @@ async function twoUsers() {
   return { admin, alice, secret, other: await mcp.createKey(admin) };
 }
 
-const createRecipe = (secret: string, overrides: Record<string, unknown> = {}) =>
-  mcp.toolData<{ recipe: Recipe }>(secret, "create_recipe", recipeBody(overrides)).then((data) => data.recipe);
 const createCollection = (secret: string, args: Record<string, unknown> = {}) => mcp.toolData<Collection>(secret, "create_collection", { name: "Dinner", ...args });
 
 describe("saved recipes", () => {
   it("saves, lists and unsaves someone else's public recipe", async () => {
     const { secret, other } = await twoUsers();
-    const recipe = await createRecipe(other, { title: "Soup", visibility: "public" });
+    const recipe = await mcp.createRecipe(other, { title: "Soup", visibility: "public" });
     expect((await mcp.toolData<Recipe>(secret, "save_recipe", { id: recipe.id })).saved).toBe(true);
     const { items } = await mcp.toolData<{ items: SavedRecipe[] }>(secret, "list_saved_recipes");
     expect(items.map((item) => [item.recipeId, item.title, item.available])).toEqual([[recipe.id, "Soup", true]]);
@@ -29,15 +27,15 @@ describe("saved recipes", () => {
 
   it("refuses private recipes of others and your own", async () => {
     const { secret, other } = await twoUsers();
-    const hidden = await createRecipe(other);
-    const own = await createRecipe(secret, { visibility: "public" });
+    const hidden = await mcp.createRecipe(other);
+    const own = await mcp.createRecipe(secret, { visibility: "public" });
     expect(await mcp.toolError(secret, "save_recipe", { id: hidden.id })).toBe("Recipe not found");
     expect(await mcp.toolError(secret, "save_recipe", { id: own.id })).toBe("You cannot save your own recipe");
   });
 
   it("asks the owner to make a saved recipe public again, once a week", async () => {
     const { secret, other } = await twoUsers();
-    const recipe = await createRecipe(other, { visibility: "public" });
+    const recipe = await mcp.createRecipe(other, { visibility: "public" });
     await mcp.toolData(secret, "save_recipe", { id: recipe.id });
     expect(await mcp.toolError(secret, "request_public_recipe", { id: recipe.id })).toBe("This recipe is still available");
 
@@ -49,7 +47,7 @@ describe("saved recipes", () => {
 
   it("refuses a request for a recipe you never saved", async () => {
     const { secret, other } = await twoUsers();
-    const hidden = await createRecipe(other);
+    const hidden = await mcp.createRecipe(other);
     expect(await mcp.toolError(secret, "request_public_recipe", { id: hidden.id })).toBe("Saved recipe not found");
   });
 });
@@ -57,15 +55,15 @@ describe("saved recipes", () => {
 describe("ratings", () => {
   it("rates a public recipe and removes the rating", async () => {
     const { secret, other } = await twoUsers();
-    const recipe = await createRecipe(other, { visibility: "public" });
+    const recipe = await mcp.createRecipe(other, { visibility: "public" });
     expect((await mcp.toolData<Recipe>(secret, "rate_recipe", { id: recipe.id, stars: 4 })).community).toEqual({ average: 4, count: 1, mine: 4 });
     expect((await mcp.toolData<Recipe>(secret, "remove_rating", { id: recipe.id })).community).toEqual({ average: null, count: 0, mine: null });
   });
 
   it("refuses your own recipe, private ones of others and stars out of range", async () => {
     const { secret, other } = await twoUsers();
-    const own = await createRecipe(secret, { visibility: "public" });
-    const hidden = await createRecipe(other);
+    const own = await mcp.createRecipe(secret, { visibility: "public" });
+    const hidden = await mcp.createRecipe(other);
     expect(await mcp.toolError(secret, "rate_recipe", { id: own.id, stars: 5 })).toBe("You cannot rate your own recipe");
     expect(await mcp.toolError(secret, "rate_recipe", { id: hidden.id, stars: 5 })).toBe("Recipe not found");
     expect(await mcp.toolError(secret, "remove_rating", { id: hidden.id })).toBe("Recipe not found");
@@ -93,8 +91,8 @@ describe("collections", () => {
 
   it("adds, reorders and removes recipes", async () => {
     const { secret } = await mcp.setup();
-    const bread = await createRecipe(secret, { title: "Bread" });
-    const soup = await createRecipe(secret, { title: "Soup" });
+    const bread = await mcp.createRecipe(secret, { title: "Bread" });
+    const soup = await mcp.createRecipe(secret, { title: "Soup" });
     const collection = await createCollection(secret);
     await mcp.toolData(secret, "add_recipe_to_collection", { id: collection.id, recipeId: bread.id });
     const added = await mcp.toolData<Collection>(secret, "add_recipe_to_collection", { id: collection.id, recipeId: soup.id });
@@ -112,7 +110,7 @@ describe("collections", () => {
     const { secret, other } = await twoUsers();
     const hidden = await createCollection(other);
     const shown = await createCollection(other, { visibility: "public" });
-    const recipe = await createRecipe(secret);
+    const recipe = await mcp.createRecipe(secret);
     expect(await mcp.toolError(secret, "get_collection", { id: hidden.id })).toBe("Collection not found");
     expect(await mcp.toolError(secret, "update_collection", { id: hidden.id, name: "Mine" })).toBe("Collection not found");
     expect(await mcp.toolError(secret, "delete_collection", { id: shown.id })).toBe("Only the owner can change this collection");
@@ -123,7 +121,7 @@ describe("collections", () => {
 
   it("refuses to add a recipe you cannot read", async () => {
     const { secret, other } = await twoUsers();
-    const hidden = await createRecipe(other);
+    const hidden = await mcp.createRecipe(other);
     const collection = await createCollection(secret);
     expect(await mcp.toolError(secret, "add_recipe_to_collection", { id: collection.id, recipeId: hidden.id })).toBe("Recipe not found");
   });
@@ -131,7 +129,7 @@ describe("collections", () => {
   it("lists public collections and saves and unsaves one of someone else", async () => {
     const { admin, secret, other } = await twoUsers();
     const shown = await createCollection(other, { name: "Cakes", visibility: "public" });
-    const cake = await createRecipe(other, { title: "Cake", visibility: "public" });
+    const cake = await mcp.createRecipe(other, { title: "Cake", visibility: "public" });
     await mcp.toolData(other, "add_recipe_to_collection", { id: shown.id, recipeId: cake.id });
     await createCollection(other, { name: "Secret" });
     const page = await mcp.toolData<{ items: Collection[]; total: number }>(secret, "list_public_collections", { ownerId: admin.id });
@@ -159,9 +157,9 @@ describe("collections", () => {
 describe("discover and profiles", () => {
   it("discovers public recipes of everyone else, not private or own ones", async () => {
     const { secret, other } = await twoUsers();
-    await createRecipe(other, { title: "Soup", visibility: "public" });
-    await createRecipe(other, { title: "Secret" });
-    await createRecipe(secret, { title: "My soup", visibility: "public" });
+    await mcp.createRecipe(other, { title: "Soup", visibility: "public" });
+    await mcp.createRecipe(other, { title: "Secret" });
+    await mcp.createRecipe(secret, { title: "My soup", visibility: "public" });
     const page = await mcp.toolData<{ items: Recipe[]; total: number }>(secret, "discover", { q: "soup" });
     expect(page.items.map((recipe) => recipe.title)).toEqual(["Soup"]);
     expect((await mcp.toolData(secret, "discover")).total).toBe(1);
@@ -169,8 +167,8 @@ describe("discover and profiles", () => {
 
   it("shows a user's public profile with only their public recipes", async () => {
     const { admin, secret, other } = await twoUsers();
-    await createRecipe(other, { title: "Soup", visibility: "public" });
-    await createRecipe(other, { title: "Secret" });
+    await mcp.createRecipe(other, { title: "Soup", visibility: "public" });
+    await mcp.createRecipe(other, { title: "Secret" });
     const profile = await mcp.toolData(secret, "get_user_profile", { userId: admin.id });
     expect(profile.id).toBe(admin.id);
     expect(profile.publicRecipeCount).toBe(1);
@@ -186,7 +184,7 @@ describe("discover and profiles", () => {
 describe("report_content", () => {
   it("reports a public recipe once", async () => {
     const { secret, other } = await twoUsers();
-    const recipe = await createRecipe(other, { visibility: "public" });
+    const recipe = await mcp.createRecipe(other, { visibility: "public" });
     const report = await mcp.toolData<{ id: string }>(secret, "report_content", { targetType: "recipe", targetId: recipe.id, reason: "spam", note: "Ads" });
     expect(report.id).toBeTruthy();
     expect(await mcp.toolError(secret, "report_content", { targetType: "recipe", targetId: recipe.id, reason: "spam" })).toBe("You already reported this");
@@ -194,7 +192,7 @@ describe("report_content", () => {
 
   it("refuses content you cannot see or own", async () => {
     const { secret, other } = await twoUsers();
-    const hidden = await createRecipe(other);
+    const hidden = await mcp.createRecipe(other);
     const ownCollection = await createCollection(secret, { visibility: "public" });
     expect(await mcp.toolError(secret, "report_content", { targetType: "recipe", targetId: hidden.id, reason: "spam" })).toBe("Recipe not found");
     expect(await mcp.toolError(secret, "report_content", { targetType: "collection", targetId: ownCollection.id, reason: "spam" })).toBe("You cannot report your own collection");
@@ -204,7 +202,7 @@ describe("report_content", () => {
 describe("scopes", () => {
   it("lets a read-only key read but not write", async () => {
     const { alice, secret, other } = await twoUsers();
-    const recipe = await createRecipe(other, { visibility: "public" });
+    const recipe = await mcp.createRecipe(other, { visibility: "public" });
     const collection = await createCollection(secret);
     const readOnly = await mcp.createKey(alice, ["recipes:read"]);
 

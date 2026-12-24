@@ -1,9 +1,9 @@
 import type { FC } from "react";
 import { defaultAccessDays, defaultAreaAccess } from "@risu/shared/mcpAccess";
 import { useTranslation } from "react-i18next";
-import { AccessFields } from "../../../components/accessPicker/accessFields";
-import { useAccessChoice } from "../../../components/accessPicker/useAccessChoice";
-import { jsonConfig } from "../../../utils/integrations/mcpConfig";
+import { AccessFields } from "@/components/fields/accessPicker/accessFields";
+import { useAccessChoice } from "@/components/fields/accessPicker/useAccessChoice";
+import { jsonConfig } from "@/utils/integrations/mcpConfig";
 import { SecretSheet } from "../secretSheet/secretSheet";
 import { Snippet } from "./snippet";
 import { useMcpKey } from "./useMcpKey";

@@ -1,21 +1,23 @@
 import type { RecipeOwner, RecipeStub, RecipeVisibility, SavedRecipe } from "@risu/shared/recipe";
 import type { ServiceCtx } from "../../context";
-import type { RecipeRow, SavedRecipeRow } from "../../db/schema";
-import { userTopic } from "@risu/shared/live";
-import { shownName } from "@risu/shared/user";
+import type { Db, Writer } from "../../db/connection";
+import type { SavedRecipeRow } from "../../db/schema";
+import type { RecipeHead } from "./recipeRows";
+import { dayMs, daysFrom } from "@risu/shared/calendarDate";
+import { publicRequestDays } from "@risu/shared/recipe";
+import { deletedUserName } from "@risu/shared/user";
 import { and, asc, desc, eq, gt, inArray, isNull } from "drizzle-orm";
-import { publicRequests, recipes, savedRecipes, user as userTable } from "../../db/schema";
-import { deletedUserId } from "../auth/deletedUser";
+import { publicRequests, recipes, savedRecipes } from "../../db/schema";
+import { deletedUserId } from "../auth/account/deletedUser";
 import { CodedHttpException, RateLimitedException } from "../http/errors";
+import { tellDevices } from "../live/tellDevices";
 import { notify } from "../notifications/notify";
-import { ownerColumns, ownerOrFallback } from "../users/owners";
-import { readerFor } from "./permissions";
+import { readerFor } from "../permissions/reader";
+import { ownerOrFallback, ownersById, shownNameOf } from "../users/owners";
 import { setUserRecipeLabels } from "./recipeLinks";
-import { findRecipeRow, readableRow } from "./recipeRows";
+import { findRecipeRow, readableRow, recipeHeadsById } from "./recipeRows";
 
-type Db = ServiceCtx["db"];
-
-const weekMs = 7 * 24 * 60 * 60 * 1000;
+const requestPauseMs = publicRequestDays * dayMs;
 
 /** Which of the recipes the user has saved, in one query */
 export function savedIdsOf(db: Db, userId: string | undefined, recipeIds: string[]): Set<string> {
@@ -30,7 +32,7 @@ export function hasSaved(db: Db, userId: string, recipeId: string): boolean {
 }
 
 function publishSavedChanged(ctx: ServiceCtx, userId: string, recipeId: string): void {
-  ctx.live.hub.publish(userTopic(userId), "changed", { resource: "recipe", id: recipeId });
+  tellDevices(ctx, { userIds: [userId] }, { resource: "recipe", id: recipeId });
 }
 
 /** Only someone else's public recipe can be saved: 404 when the viewer cannot read it, 400 otherwise */
@@ -42,8 +44,7 @@ export function saveRecipe(ctx: ServiceCtx, viewer: { id: string }, recipeId: st
   if (row.visibility !== "public") {
     throw new CodedHttpException(400, "validation_failed", "Only public recipes can be saved");
   }
-  const owner = ctx.db.select({ name: userTable.name, displayName: userTable.displayName }).from(userTable).where(eq(userTable.id, row.ownerId)).get()!;
-  const snapshot = { ownerId: row.ownerId, title: row.title, ownerName: shownName(owner) };
+  const snapshot = { ownerId: row.ownerId, title: row.title, ownerName: shownNameOf(ctx.db, row.ownerId) };
   ctx.db.insert(savedRecipes).values({ userId: viewer.id, recipeId, ...snapshot }).onConflictDoUpdate({ target: [savedRecipes.userId, savedRecipes.recipeId], set: snapshot }).run();
   publishSavedChanged(ctx, viewer.id, recipeId);
 }
@@ -72,10 +73,8 @@ export function refreshSavedTitle(db: Db, recipeId: string, title: string, visib
 }
 
 /** The recipes are being deleted: their saved entries remember it, so nobody is offered to ask for them back */
-export function markSavedRecipesDeleted(db: Pick<Db, "update">, recipeIds: string[], now = new Date()): void {
-  if (recipeIds.length > 0) {
-    db.update(savedRecipes).set({ recipeDeletedAt: now }).where(and(inArray(savedRecipes.recipeId, recipeIds), isNull(savedRecipes.recipeDeletedAt))).run();
-  }
+export function markSavedRecipesDeleted(db: Writer, recipeIds: string[], now = new Date()): void {
+  db.update(savedRecipes).set({ recipeDeletedAt: now }).where(and(inArray(savedRecipes.recipeId, recipeIds), isNull(savedRecipes.recipeDeletedAt))).run();
 }
 
 /** The user ids that have saved the recipe, so their devices reload when it changes */
@@ -84,20 +83,16 @@ export function saversOf(db: Db, recipeId: string): string[] {
 }
 
 /** The recipes that saved entries still lead to and the user can open, by id, in two queries */
-function availableRows(ctx: ServiceCtx, userId: string, entries: SavedRecipeRow[]): Map<string, RecipeRow> {
-  if (entries.length === 0) {
-    return new Map();
-  }
+function availableRows(ctx: ServiceCtx, userId: string, entries: SavedRecipeRow[]): Map<string, RecipeHead> {
   const canRead = readerFor(ctx, { id: userId });
-  const rows = ctx.db.select().from(recipes).where(inArray(recipes.id, entries.map((entry) => entry.recipeId))).all();
-  return new Map(rows.filter((row) => row.visibility === "public" && row.ownerId !== userId && canRead(row)).map((row) => [row.id, row]));
+  const heads = recipeHeadsById(ctx.db, entries.map((entry) => entry.recipeId));
+  return new Map([...heads].filter(([, recipe]) => recipe.visibility === "public" && recipe.ownerId !== userId && canRead(recipe)));
 }
 
 /** The owner of each entry as others see them (see `ownerOf`), in one query */
 function ownersOfEntries(db: Db, entries: SavedRecipeRow[]): (entry: SavedRecipeRow) => RecipeOwner {
-  const ids = [...new Set(entries.map((entry) => entry.ownerId))];
-  const rows = new Map((ids.length === 0 ? [] : db.select(ownerColumns).from(userTable).where(inArray(userTable.id, ids)).all()).map((row) => [row.id, row]));
-  return (entry) => ownerOrFallback(rows.get(entry.ownerId), entry.ownerId, entry.ownerName);
+  const owners = ownersById(db, entries.map((entry) => entry.ownerId));
+  return (entry) => ownerOrFallback(owners.get(entry.ownerId), entry.ownerId, entry.ownerName);
 }
 
 function entriesOf(db: Db, userId: string): SavedRecipeRow[] {
@@ -114,9 +109,7 @@ export function listSaved(ctx: ServiceCtx, userId: string): SavedRecipe[] {
   const ownerOfEntry = ownersOfEntries(ctx.db, entries);
   const hiddenIds = entries.filter((entry) => !available.has(entry.recipeId)).map((entry) => entry.recipeId);
   // Still public but not open to the viewer: hidden while its owner is suspended, so a request would change nothing
-  const stillPublic = new Set(
-    hiddenIds.length === 0 ? [] : ctx.db.select({ id: recipes.id }).from(recipes).where(and(inArray(recipes.id, hiddenIds), eq(recipes.visibility, "public"))).all().map((row) => row.id)
-  );
+  const stillPublic = new Set(ctx.db.select({ id: recipes.id }).from(recipes).where(and(inArray(recipes.id, hiddenIds), eq(recipes.visibility, "public"))).all().map((row) => row.id));
   return entries.map((entry) => {
     const live = available.get(entry.recipeId) ?? null;
     return {
@@ -158,8 +151,7 @@ export function stubsFor(ctx: ServiceCtx, userId: string): RecipeStub[] {
 
 /** The owner hears who would like their recipe public again */
 function notifyPublicRequest(ctx: ServiceCtx, request: { requesterId: string; ownerId: string; recipeId: string; title: string }): void {
-  const requester = ctx.db.select({ name: userTable.name, displayName: userTable.displayName }).from(userTable).where(eq(userTable.id, request.requesterId)).get();
-  notify(ctx, [request.ownerId], "public_request", { recipeId: request.recipeId, title: request.title, requesterName: requester ? shownName(requester) : "" });
+  notify(ctx, [request.ownerId], "public_request", { recipeId: request.recipeId, title: request.title, requesterName: shownNameOf(ctx.db, request.requesterId) });
 }
 
 /**
@@ -183,11 +175,11 @@ export function requestPublic(ctx: ServiceCtx, viewer: { id: string }, recipeId:
   const recent = ctx.db
     .select({ requestedAt: publicRequests.requestedAt })
     .from(publicRequests)
-    .where(and(eq(publicRequests.userId, viewer.id), eq(publicRequests.recipeId, recipeId), gt(publicRequests.requestedAt, new Date(now.getTime() - weekMs))))
+    .where(and(eq(publicRequests.userId, viewer.id), eq(publicRequests.recipeId, recipeId), gt(publicRequests.requestedAt, daysFrom(now, -publicRequestDays))))
     .orderBy(desc(publicRequests.requestedAt))
     .get();
   if (recent) {
-    throw new RateLimitedException((recent.requestedAt.getTime() + weekMs - now.getTime()) / 1000, "You can ask once a week per recipe");
+    throw new RateLimitedException((recent.requestedAt.getTime() + requestPauseMs - now.getTime()) / 1000, "You can ask once a week per recipe");
   }
   // Nobody to ask once the owner's account is gone
   const row = ctx.db.insert(publicRequests).values({ userId: viewer.id, recipeId, ownerId: entry.ownerId, requestedAt: now }).returning().get();
@@ -199,7 +191,7 @@ export function requestPublic(ctx: ServiceCtx, viewer: { id: string }, recipeId:
 
 /** Account deletion: what saved entries and copies of the user's recipes show as owner afterwards */
 export function anonymizeOwner(db: Db, userId: string): void {
-  const gone = { ownerId: deletedUserId, ownerName: "Deleted user" };
+  const gone = { ownerId: deletedUserId, ownerName: deletedUserName };
   db.update(savedRecipes).set(gone).where(eq(savedRecipes.ownerId, userId)).run();
-  db.update(recipes).set({ basedOnOwnerId: deletedUserId, basedOnOwnerName: "Deleted user" }).where(eq(recipes.basedOnOwnerId, userId)).run();
+  db.update(recipes).set({ basedOnOwnerId: deletedUserId, basedOnOwnerName: deletedUserName }).where(eq(recipes.basedOnOwnerId, userId)).run();
 }

@@ -1,10 +1,10 @@
 import type { FC } from "react";
 import { useTranslation } from "react-i18next";
-import { ErrorState } from "../../../../components/errorState/errorState";
-import { SettingCardLoading } from "../../../../components/loading/settingCardLoading";
-import { SubPage } from "../../../../components/subPage/subPage";
-import { TwoFactorSection } from "../twoFactorSection/twoFactorSection";
+import { SubPage } from "@/components/layouts/subPage/subPage";
+import { SettingCardLoading } from "@/components/loading/settingCardLoading";
+import { ErrorState } from "@/components/states/errorState/errorState";
 import { useLinkedAccounts } from "../useLinkedAccounts";
+import { TwoFactorSection } from "./twoFactorSection";
 
 /** `/settings/account/two-factor`: whether it is on, setting it up, new backup codes and turning it off. */
 export const TwoFactor: FC = () => {

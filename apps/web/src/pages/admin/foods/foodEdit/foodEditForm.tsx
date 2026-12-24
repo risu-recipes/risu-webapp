@@ -9,11 +9,12 @@ import { foodNameIn } from "@risu/shared/foods/search";
 import { RotateCcw, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ConfirmDialog } from "../../../../components/confirmDialog/confirmDialog";
-import { DeleteDialog } from "../../../../components/deleteDialog/deleteDialog";
-import { Notice } from "../../../../components/notice/notice";
-import { SubPage } from "../../../../components/subPage/subPage";
-import { undoToast } from "../../../../utils/undoToast";
+import { ConfirmDialog } from "@/components/dialogs/confirmDialog/confirmDialog";
+import { DeleteDialog } from "@/components/dialogs/deleteDialog/deleteDialog";
+import { ActionFooter } from "@/components/layouts/actionFooter/actionFooter";
+import { SubPage } from "@/components/layouts/subPage/subPage";
+import { Notice } from "@/components/states/notice/notice";
+import { undoToast } from "@/utils/undoToast";
 import { usdaSource } from "../utils/foodForm";
 import { hasName } from "../utils/foodNamesForm";
 import { DetailSections } from "./detailSections";
@@ -60,7 +61,7 @@ export const FoodEditForm: FC<FoodEditFormProps> = ({ food, initial, language, n
   };
 
   const footer = (
-    <div className="action-footer">
+    <ActionFooter>
       {food && !food.deleted && (
         <Button variant="danger-soft" onPress={() => setDialog("delete")}>
           <Trash2 />
@@ -70,7 +71,7 @@ export const FoodEditForm: FC<FoodEditFormProps> = ({ food, initial, language, n
       <Button type="submit" form={FORM_ID} variant="primary" className="flex-1" isPending={editor.isPending}>
         {t("edit.save")}
       </Button>
-    </div>
+    </ActionFooter>
   );
 
   return (

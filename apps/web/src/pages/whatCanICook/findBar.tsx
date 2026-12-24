@@ -2,8 +2,8 @@ import type { FC, ReactNode } from "react";
 import type { FindButton } from "./useButtonLabel";
 import { Button } from "@heroui/react";
 import { ChevronRight } from "lucide-react";
-import { ActionFooter } from "../../components/actionFooter/actionFooter";
-import { InlineLoading } from "../../components/loading/inlineLoading";
+import { ActionFooter } from "@/components/layouts/actionFooter/actionFooter";
+import { InlineLoading } from "@/components/loading/inlineLoading";
 
 interface FindBarProps extends FindButton {
   caption: ReactNode;

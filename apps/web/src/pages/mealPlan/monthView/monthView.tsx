@@ -2,10 +2,10 @@ import type { MealPlanEntry, MealPlanSlot } from "@risu/shared/mealPlan";
 import type { FC } from "react";
 import type { EntryIndex } from "../utils/planEntries";
 import { useTranslation } from "react-i18next";
+import { isInMonth, monthGrid, weekDays } from "@/utils/dates/calendar";
+import { fullDayLabel, weekdayShort } from "@/utils/dates/dayLabels";
 import { DayCard } from "../dayCard/dayCard";
-import { fullDayLabel, weekdayShort } from "../utils/planDates";
 import { slotLabel, slotTint } from "../utils/planEntries";
-import { isInMonth, monthGrid, weekDays } from "../utils/planRange";
 import { MonthDay } from "./monthDay";
 
 interface MonthViewProps {

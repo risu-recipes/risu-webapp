@@ -1,13 +1,11 @@
 import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 export const imageKinds = ["cover", "cover-thumb", "step", "avatar", "collection-cover", "collection-cover-thumb"] as const;
-export type ImageKind = (typeof imageKinds)[number];
-
 export const imageOwnerTypes = ["recipe", "user", "collection"] as const;
 export type ImageOwnerType = (typeof imageOwnerTypes)[number];
 
-// Metadata per stored image file. No foreign key on the owner: the recipes and users tables
-// come later, and an image's files are removed together with its owner by the image service.
+// Metadata per stored image file. No foreign key on the owner, which is one of three kinds: the image service
+// removes the files together with their owner.
 export const images = sqliteTable(
   "images",
   {
@@ -27,5 +25,3 @@ export const images = sqliteTable(
     index("images_owner_idx").on(table.ownerType, table.ownerId),
   ]
 );
-
-export type ImageRow = typeof images.$inferSelect;

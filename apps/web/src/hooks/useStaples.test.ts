@@ -2,7 +2,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useStaples } from "./useStaples";
 
-const mocks = vi.hoisted(() => ({ getStaples: vi.fn(), saveStaples: vi.fn(), live: { membership: 0 } }));
+const mocks = vi.hoisted(() => ({ getStaples: vi.fn(), saveStaples: vi.fn(), live: { household: 0 } }));
 
 vi.mock("../api/cook", () => ({ getStaples: mocks.getStaples, saveStaples: mocks.saveStaples }));
 vi.mock("../contexts/liveContext", () => ({ useLive: () => mocks.live }));
@@ -10,7 +10,7 @@ vi.mock("../contexts/liveContext", () => ({ useLive: () => mocks.live }));
 describe("useStaples", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.live.membership = 0;
+    mocks.live.household = 0;
     mocks.getStaples.mockResolvedValue({ foodIds: ["salt"], household: false });
     mocks.saveStaples.mockImplementation((foodIds: string[]) => Promise.resolve({ foodIds, household: false }));
   });
@@ -29,7 +29,7 @@ describe("useStaples", () => {
     await waitFor(() => expect(result.current.staples?.foodIds).toEqual(["salt"]));
     await act(() => result.current.save(["pepper"]));
     mocks.getStaples.mockResolvedValue({ foodIds: ["butter"], household: true });
-    mocks.live.membership = 1;
+    mocks.live.household = 1;
     rerender();
     await waitFor(() => expect(result.current.staples).toEqual({ foodIds: ["butter"], household: true }));
     expect(mocks.getStaples).toHaveBeenCalledTimes(2);

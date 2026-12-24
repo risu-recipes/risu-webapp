@@ -4,10 +4,10 @@ import { FieldError, Input, Label, TextField } from "@heroui/react";
 import { categoryNameMaxLength } from "@risu/shared/category";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { IconPicker } from "../../../../components/iconPicker/iconPicker";
-import { TintPicker } from "../../../../components/tintPicker/tintPicker";
-import { CATEGORY_ICON_KEYS, CATEGORY_ICONS, CATEGORY_TINTS, categoryVisualOf } from "../../../../utils/recipeUtils/categoryVisual";
-import { AdminEditSheet } from "../../editable/adminEditSheet";
+import { IconPicker } from "@/components/fields/iconPicker/iconPicker";
+import { TintPicker } from "@/components/fields/tintPicker/tintPicker";
+import { AdminEditSheet } from "@/pages/admin/editable/adminEditSheet";
+import { CATEGORY_ICON_KEYS, CATEGORY_ICONS, CATEGORY_TINTS, categoryVisualOf } from "@/utils/recipeUtils/categoryVisual";
 import { MealShareField } from "./mealShareField";
 
 const FORM_ID = "category-form";

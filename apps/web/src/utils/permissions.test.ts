@@ -1,13 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canEditRecipe, isAdmin } from "./permissions";
-
-describe("isAdmin", () => {
-  it("is true only for the admin role", () => {
-    expect(isAdmin({ role: "admin" })).toBe(true);
-    expect(isAdmin({ role: "user" })).toBe(false);
-    expect(isAdmin(null)).toBe(false);
-  });
-});
+import { canEditRecipe } from "./permissions";
 
 describe("canEditRecipe", () => {
   const recipe = { owner: { id: "u1", username: "jan", displayName: "Jan" } };

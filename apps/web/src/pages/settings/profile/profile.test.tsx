@@ -2,7 +2,7 @@ import type { PublicUser } from "@risu/shared/user";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiRequestError } from "../../../api/client";
+import { ApiRequestError } from "@/api/client";
 import { Profile } from "./profile";
 
 const mocks = vi.hoisted(() => ({
@@ -14,9 +14,9 @@ const mocks = vi.hoisted(() => ({
   toast: { success: vi.fn(), danger: vi.fn() },
 }));
 
-vi.mock("../../../contexts/authContext", () => ({ useAuth: () => ({ user: mocks.user, refresh: mocks.refresh }) }));
-vi.mock("../../../api/me", () => ({ updateProfile: mocks.updateProfile, uploadAvatar: vi.fn(), removeAvatar: vi.fn() }));
-vi.mock("../../../api/profile", () => ({ checkUsername: mocks.checkUsername }));
+vi.mock("@/contexts/authContext", () => ({ useAuth: () => ({ user: mocks.user, refresh: mocks.refresh }) }));
+vi.mock("@/api/me", () => ({ updateProfile: mocks.updateProfile, uploadAvatar: vi.fn(), removeAvatar: vi.fn() }));
+vi.mock("@/api/profile", () => ({ checkUsername: mocks.checkUsername }));
 vi.mock("react-router", async (importOriginal) => ({ ...(await importOriginal<object>()), useNavigate: () => mocks.navigate }));
 vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: mocks.toast }));
 

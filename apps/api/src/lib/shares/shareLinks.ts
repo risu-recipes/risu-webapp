@@ -1,19 +1,18 @@
 import type { CreatedShareLink, MyShareLink, ShareLink } from "@risu/shared/share";
 import type { DbConfigCtx } from "../../context";
+import type { Db } from "../../db/connection";
 import type { RecipeRow, ShareLinkRow } from "../../db/schema";
-import { randomBytes } from "node:crypto";
+import { daysFrom } from "@risu/shared/calendarDate";
 import { maxShareLinksPerRecipe } from "@risu/shared/share";
 import { and, count, desc, eq, gt, isNull, or } from "drizzle-orm";
 import { recipes, shareLinks, user as userTable } from "../../db/schema";
 import { isBanned } from "../auth/permissions";
+import { appUrl } from "../config/appUrl";
+import { hashToken, newToken } from "../crypto/tokens";
 import { CodedHttpException } from "../http/errors";
-import { hashToken } from "../invites/invites";
-import { assertCanEdit } from "../recipes/permissions";
-import { readableRow } from "../recipes/recipeRows";
+import { editableRow } from "../recipes/recipeRows";
 
-const dayMs = 24 * 60 * 60 * 1000;
-
-const shareUrl = (ctx: DbConfigCtx, token: string) => `${ctx.config.server.public_url.replace(/\/$/, "")}/s/${token}`;
+const shareUrl = (ctx: DbConfigCtx, token: string) => appUrl(ctx.config, `/s/${token}`);
 
 /**
  * Whether a list shows the links' addresses: they open the recipe on their own, so not to an API key that may only read
@@ -23,7 +22,7 @@ export interface ShareLinkListOptions {
   showsUrls: boolean;
 }
 
-/** The link's address goes only to the person who made it */
+/** The link's address goes only to the person who made it. Only a revoked link has no token, and no list shows those */
 function toShareLink(ctx: DbConfigCtx, viewer: { id: string }, row: ShareLinkRow, { showsUrls }: ShareLinkListOptions, now = new Date()): ShareLink {
   return {
     id: row.id,
@@ -35,26 +34,19 @@ function toShareLink(ctx: DbConfigCtx, viewer: { id: string }, row: ShareLinkRow
   };
 }
 
-/** The recipe row when the viewer owns it: 404 if they cannot read it, 403 if they can but it is not theirs */
-function ownedRow(ctx: DbConfigCtx, viewer: { id: string }, recipeId: string): RecipeRow {
-  const row = readableRow(ctx, viewer, recipeId);
-  assertCanEdit(viewer, row);
-  return row;
-}
-
 /**
  * Any recipe of the owner can get a link, public ones too: it keeps working if the recipe turns private
  * later, and for a public one it is simply one more way in. At most `maxShareLinksPerRecipe` work at once.
  */
 export function createShareLink(ctx: DbConfigCtx, viewer: { id: string }, recipeId: string, input: { expiresInDays?: number }): CreatedShareLink {
-  ownedRow(ctx, viewer, recipeId);
+  editableRow(ctx, viewer, recipeId);
   const now = new Date();
   const isWorking = and(eq(shareLinks.recipeId, recipeId), isNull(shareLinks.revokedAt), or(isNull(shareLinks.expiresAt), gt(shareLinks.expiresAt, now)));
   const working = ctx.db.select({ value: count() }).from(shareLinks).where(isWorking).get()?.value ?? 0;
   if (working >= maxShareLinksPerRecipe) {
     throw new CodedHttpException(409, "share_link_limit", `A recipe can have at most ${maxShareLinksPerRecipe} working share links; revoke one first`);
   }
-  const token = randomBytes(32).toString("base64url");
+  const token = newToken();
   const row = ctx.db
     .insert(shareLinks)
     .values({
@@ -63,7 +55,7 @@ export function createShareLink(ctx: DbConfigCtx, viewer: { id: string }, recipe
       recipeId,
       createdBy: viewer.id,
       createdAt: now,
-      expiresAt: input.expiresInDays ? new Date(now.getTime() + input.expiresInDays * dayMs) : null,
+      expiresAt: input.expiresInDays ? daysFrom(now, input.expiresInDays) : null,
     })
     .returning()
     .get();
@@ -72,7 +64,7 @@ export function createShareLink(ctx: DbConfigCtx, viewer: { id: string }, recipe
 
 /** The recipe's links that are not revoked, newest first */
 export function listShareLinks(ctx: DbConfigCtx, viewer: { id: string }, recipeId: string, options: ShareLinkListOptions): ShareLink[] {
-  ownedRow(ctx, viewer, recipeId);
+  editableRow(ctx, viewer, recipeId);
   return ctx.db
     .select()
     .from(shareLinks)
@@ -96,7 +88,7 @@ export function listMyShareLinks(ctx: DbConfigCtx, userId: string, options: Shar
 
 /** Revoking twice is fine; a link that does not belong to the recipe is 404 */
 export function revokeShareLink(ctx: DbConfigCtx, viewer: { id: string }, recipeId: string, linkId: string): void {
-  ownedRow(ctx, viewer, recipeId);
+  editableRow(ctx, viewer, recipeId);
   const row = ctx.db
     .select()
     .from(shareLinks)
@@ -111,7 +103,7 @@ export function revokeShareLink(ctx: DbConfigCtx, viewer: { id: string }, recipe
 }
 
 /** Moderation: every link of the recipe stops working */
-export function revokeAllShareLinks(db: DbConfigCtx["db"], recipeId: string): void {
+export function revokeAllShareLinks(db: Db, recipeId: string): void {
   db.update(shareLinks).set({ revokedAt: new Date(), token: null }).where(and(eq(shareLinks.recipeId, recipeId), isNull(shareLinks.revokedAt))).run();
 }
 

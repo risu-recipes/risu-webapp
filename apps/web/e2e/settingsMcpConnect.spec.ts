@@ -20,9 +20,7 @@ async function callTool(client: APIRequestContext, token: string, name: string) 
   return response;
 }
 
-test("an MCP client connects over OAuth with the permissions chosen on the consent page", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile", "The instance is set up by the first project");
-
+test("an MCP client connects over OAuth with the permissions chosen on the consent page", async ({ page }) => {
   const person = { name: "Grace Hopper", email: "grace@example.com", password: "grace-password-123" };
   const admin = await adminApi();
   await createUser(admin, person);

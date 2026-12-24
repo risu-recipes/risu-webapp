@@ -3,7 +3,7 @@ import type { FC } from "react";
 import { Card } from "@heroui/react";
 import { Users } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { Notice } from "../../../components/notice/notice";
+import { Notice } from "@/components/states/notice/notice";
 
 interface JoinExplanationProps {
   /** Without a member count (an invite seen in the notifications) the row about the members is left out */

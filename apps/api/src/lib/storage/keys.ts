@@ -1,6 +1,6 @@
 import type { ImageOwnerType } from "../../db/schema/images";
 
-/** What an image is, which decides where it lives (layout: docs/self-hosting-plan.md, "Image storage") */
+/** What an image is, which decides where it lives (layout: docs/how-it-works.md, "Pictures") */
 export type ImageRef =
   | { kind: "cover" | "cover-thumb"; recipeId: string } |
   { kind: "step"; recipeId: string; stepId: string } |

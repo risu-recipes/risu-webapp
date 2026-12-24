@@ -2,8 +2,8 @@ import type { AdminUser } from "@risu/shared/admin";
 import type { FC } from "react";
 import { shownName } from "@risu/shared/user";
 import { useTranslation } from "react-i18next";
-import { UserAvatar } from "../../../../components/userAvatar/userAvatar";
-import { formatMonth } from "../../../../utils/admin/formatDate";
+import { UserAvatar } from "@/components/badges/userAvatar/userAvatar";
+import { formatMonth } from "@/utils/dates/formatDate";
 
 /** Avatar, name, handle and email, and one line with the join month and the recipe count. */
 export const UserHeader: FC<{ user: AdminUser }> = ({ user }) => {

@@ -3,9 +3,9 @@ import type { Place } from "../useEntryActions";
 import { maxMatches } from "@risu/shared/mealPlan";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { getMatches, getSuggestions } from "../../../api/mealPlan";
-import { useAsync } from "../../../hooks/useAsync";
-import { useToastAction } from "../../../hooks/useToastAction";
+import { getMatches, getSuggestions } from "@/api/mealPlan";
+import { useAsync } from "@/hooks/useAsync";
+import { useToastAction } from "@/hooks/useToastAction";
 
 /** How many recipes that fit the rules are shown before "Show all" */
 export const matchesShown = 5;

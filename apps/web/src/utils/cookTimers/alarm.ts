@@ -10,8 +10,9 @@ const audioContextClass = (): typeof AudioContext | undefined =>
 export function unlockAlarm() {
   const AudioContextClass = audioContextClass();
   if (!AudioContextClass) return;
-  context ??= new AudioContextClass();
-  if (context.state === "suspended") void context.resume().catch(() => {});
+  if (!context || context.state === "closed") context = new AudioContextClass();
+  // Not only "suspended": on an iPhone a call or the locked screen leaves it "interrupted"
+  if (context.state !== "running") void context.resume().catch(() => {});
 }
 
 const BEEPS = [0, 0.2, 0.4];

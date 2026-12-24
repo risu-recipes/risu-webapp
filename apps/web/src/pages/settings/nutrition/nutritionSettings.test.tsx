@@ -4,8 +4,8 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { resetNutritionProfileCache } from "../../../hooks/useNutritionProfile";
-import { renderWithProviders } from "../../../test/renderWithProviders";
+import { resetNutritionProfileCache } from "@/hooks/useNutritionProfile";
+import { renderWithProviders } from "@/test/renderWithProviders";
 import { NutritionSettings } from "./nutritionSettings";
 
 const mocks = vi.hoisted(() => ({
@@ -18,10 +18,10 @@ const mocks = vi.hoisted(() => ({
   toast: { success: vi.fn(), danger: vi.fn() },
 }));
 
-vi.mock("../../../contexts/authContext", () => ({ useAuth: () => ({ user: mocks.user, refresh: mocks.refresh }) }));
-vi.mock("../../../hooks/useInstance", () => ({ useInstance: () => ({ instance: null, isLoading: false, isError: false }) }));
-vi.mock("../../../api/me", () => ({ updatePreferences: mocks.updatePreferences }));
-vi.mock("../../../api/nutritionProfile", () => ({
+vi.mock("@/contexts/authContext", () => ({ useAuth: () => ({ user: mocks.user, refresh: mocks.refresh }) }));
+vi.mock("@/hooks/useInstance", () => ({ useInstance: () => ({ instance: null, isLoading: false, isError: false }) }));
+vi.mock("@/api/me", () => ({ updatePreferences: mocks.updatePreferences }));
+vi.mock("@/api/nutritionProfile", () => ({
   getNutritionProfile: mocks.getNutritionProfile,
   saveNutritionProfile: mocks.saveNutritionProfile,
   removeNutritionProfile: mocks.removeNutritionProfile,

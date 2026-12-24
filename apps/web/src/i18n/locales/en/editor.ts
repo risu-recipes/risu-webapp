@@ -9,7 +9,6 @@ const editor = {
     importTitle: "Import recipe",
     backToForm: "Back to the form",
     cancelImport: "Cancel",
-    mustLogIn: "You must be logged in to save a recipe.",
     saveFailed: "Could not save the recipe.",
     photoFailed: "The recipe was saved, but its photo could not be uploaded.",
     photoRateLimited: "The recipe was saved, but you uploaded a lot of photos, so not all of them could be added. Try again {{when}}.",
@@ -29,10 +28,13 @@ const editor = {
     keep: "Keep editing",
     confirm: "Discard",
   },
+  deletedRecipe: {
+    description: "Your changes are still here. You can save them as a new recipe.",
+    open: "Open as a new recipe",
+  },
   noAccess: {
     title: "You can't edit this recipe",
     description: "Only its owner can edit it.",
-    descriptionLoggedOut: "Only its owner can edit it. If it is yours, log in first.",
     backToRecipe: "Back to the recipe",
   },
   basics: {
@@ -204,7 +206,7 @@ const editor = {
     select: "Select a recipe to restore",
     confirm: "Restore",
     /** A backup in the list, e.g. "Pancakes - 5 mins". */
-    backupLabel: "{{title}} - {{elapsed}}",
+    backupLabel: "{{title}} - {{when}}",
     /** The title of a backup without one */
     untitled: "No title",
   },

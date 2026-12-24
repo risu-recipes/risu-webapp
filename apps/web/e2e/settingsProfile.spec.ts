@@ -6,8 +6,7 @@ import { signInThroughUi } from "./support/ui";
 const vera = { name: "Vera", email: "vera@example.com", password: "tomato-soup-2027" };
 const taken = { name: "Tamsin", email: "tamsin@example.com", password: "tomato-soup-2027" };
 
-test("a user changes name, username and bio, the photo and the language, and each is kept", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile", "The accounts are made by the first project");
+test("a user changes name, username and bio, the photo and the language, and each is kept", async ({ page }) => {
   test.setTimeout(120_000);
 
   const api = await adminApi();

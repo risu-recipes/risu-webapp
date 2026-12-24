@@ -1,6 +1,5 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { McpCaller } from "./defineTool";
-import { hasScope } from "@risu/shared/apiKey";
 import { entryInputSchema, entryPatchSchema, fillSchema, matchesQuerySchema, planSettingsSchema, planToListSchema, rangeQuerySchema, ruleInputSchema, rulePreviewSchema, slotsSchema } from "@risu/shared/mealPlan";
 import { z } from "zod";
 import { addEntry, clearEntry, getPlanView, patchEntry, rerollEntry } from "../mealPlan/entries";
@@ -9,9 +8,9 @@ import { matchesFor } from "../mealPlan/matches";
 import { updateSettings, updateSlots } from "../mealPlan/plans";
 import { createRule, deleteRule, listRules, previewRule, replaceRule } from "../mealPlan/rules";
 import { addRangeToShoppingList } from "../mealPlan/toShoppingList";
-import { defineTool, toolError, toolResult } from "./defineTool";
+import { defineTool, idInput, toolResult } from "./defineTool";
 
-const entryId = z.string().min(1).max(64).describe("The id of the entry, as returned by get_meal_plan");
+const entryId = idInput("The id of the entry, as returned by get_meal_plan");
 
 const moveInput = z
   .object({
@@ -30,7 +29,7 @@ const detailsInput = z
   })
   .refine((input) => input.servings !== undefined || input.note !== undefined, "Send servings, a note or both");
 
-const ruleId = z.string().min(1).max(64).describe("The id of the rule, as returned by list_meal_plan_rules");
+const ruleId = idInput("The id of the rule, as returned by list_meal_plan_rules");
 
 const rule = ruleInputSchema.shape;
 const ruleFilters = {
@@ -55,6 +54,13 @@ const planToListInput = z.strictObject({
 });
 
 export function registerMealPlanTools(server: McpServer, caller: McpCaller): void {
+  registerPlanReads(server, caller);
+  registerEntryTools(server, caller);
+  registerPlanSettingsTools(server, caller);
+  registerRuleTools(server, caller);
+}
+
+function registerPlanReads(server: McpServer, caller: McpCaller): void {
   const { ctx, user } = caller;
 
   defineTool(
@@ -81,8 +87,9 @@ export function registerMealPlanTools(server: McpServer, caller: McpCaller): voi
     {
       title: "List the recipes that fit a meal plan slot",
       description:
-        "Lists the recipes the plan's rules allow for one slot of a day, the ones fill_meal_plan would pick from, without the recipe already there. Recipes that use up fresh ingredients of the days before come first (useUp says which, with food ids, and how many foods are left to buy), then the ones cooked or planned longest ago. total is how many fit in all; none do without a rule for the slot. Also needs the recipes:read scope.",
+        "Lists the recipes the plan's rules allow for one slot of a day, the ones fill_meal_plan would pick from, without the recipe already there. Recipes that use up fresh ingredients of the days before come first (useUp says which, with food ids, and how many foods are left to buy), then the ones cooked or planned longest ago. total is how many fit in all; none do without a rule for the slot.",
       scope: "meal_plan:read",
+      alsoNeeds: "recipes:read",
       input: z.object({
         date: matchesQuerySchema.shape.date.describe("The day, like 2026-12-16"),
         slotId: matchesQuerySchema.shape.slotId.describe("The slot; ids are in the plan of get_meal_plan"),
@@ -91,13 +98,14 @@ export function registerMealPlanTools(server: McpServer, caller: McpCaller): voi
       readOnly: true,
     },
     (input) => {
-      if (!hasScope(caller.scopes, "recipes:read")) {
-        return toolError("This API key needs the recipes:read scope as well to use list_meal_plan_matches. Create a key with that scope in the settings.");
-      }
       const result = matchesFor(ctx, user, input);
       return toolResult(`${result.total} recipes fit, ${result.matches.length} returned`, { ...result });
     }
   );
+}
+
+function registerEntryTools(server: McpServer, caller: McpCaller): void {
+  const { ctx, user } = caller;
 
   defineTool(
     server,
@@ -210,6 +218,31 @@ export function registerMealPlanTools(server: McpServer, caller: McpCaller): voi
   defineTool(
     server,
     caller,
+    "add_meal_plan_to_shopping_list",
+    {
+      title: "Put the planned recipes on the shopping list",
+      description:
+        "Adds every recipe planned between two dates to the shopping list, scaled to the planned servings; a recipe planned twice counts twice and one already on the list gets these servings added. " +
+        "Manual texts and recipes that are gone or not readable come back as skipped.",
+      scope: "shopping_list:write",
+      alsoNeeds: "meal_plan:read",
+      input: planToListInput,
+      readOnly: false,
+      destructive: true,
+    },
+    (input) => {
+      const result = addRangeToShoppingList(ctx, user.id, planToListSchema.parse(input));
+      return toolResult(`Added ${result.added.length} recipes, skipped ${result.skipped.length} entries`, { ...result });
+    }
+  );
+}
+
+function registerPlanSettingsTools(server: McpServer, caller: McpCaller): void {
+  const { ctx, user } = caller;
+
+  defineTool(
+    server,
+    caller,
     "set_meal_plan_slots",
     {
       title: "Set the meal plan slots",
@@ -250,6 +283,10 @@ export function registerMealPlanTools(server: McpServer, caller: McpCaller): voi
       return toolResult(`The daily fill plans ${plan.fillDays} days; past days are ${plan.showPastDays ? "shown" : "hidden"}; using up ingredients is ${plan.useUpIngredients ? "on" : "off"}`, { ...plan });
     }
   );
+}
+
+function registerRuleTools(server: McpServer, caller: McpCaller): void {
+  const { ctx, user } = caller;
 
   defineTool(
     server,
@@ -335,29 +372,6 @@ export function registerMealPlanTools(server: McpServer, caller: McpCaller): voi
     (input) => {
       const preview = previewRule(ctx, user.id, input);
       return toolResult(`${preview.matchCount} recipes match`, { ...preview });
-    }
-  );
-
-  defineTool(
-    server,
-    caller,
-    "add_meal_plan_to_shopping_list",
-    {
-      title: "Put the planned recipes on the shopping list",
-      description:
-        "Adds every recipe planned between two dates to the shopping list, scaled to the planned servings; a recipe planned twice counts twice and one already on the list gets these servings added. " +
-        "Manual texts and recipes that are gone or not readable come back as skipped. Also needs the meal_plan:read scope.",
-      scope: "shopping_list:write",
-      input: planToListInput,
-      readOnly: false,
-      destructive: true,
-    },
-    (input) => {
-      if (!hasScope(caller.scopes, "meal_plan:read")) {
-        return toolError("This API key needs the meal_plan:read scope as well to use add_meal_plan_to_shopping_list. Create a key with that scope in the settings.");
-      }
-      const result = addRangeToShoppingList(ctx, user.id, planToListSchema.parse(input));
-      return toolResult(`Added ${result.added.length} recipes, skipped ${result.skipped.length} entries`, { ...result });
     }
   );
 }

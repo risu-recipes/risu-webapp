@@ -1,15 +1,15 @@
-import type { LiveEvent } from "@risu/shared/live";
+import type { LiveEvent, LiveResource } from "@risu/shared/live";
 import { householdTopic, instanceTopic, userTopic } from "@risu/shared/live";
 import { describe, expect, it } from "bun:test";
 import { keyMaySee, topicsForKey } from "./keyScopes";
 
-const changed = (resource: string, extra: Record<string, unknown> = {}): LiveEvent => ({ id: "1", topic: "user:u1", type: "changed", payload: { resource, ...extra } });
+const changed = (resource: LiveResource, extra: Record<string, unknown> = {}): LiveEvent => ({ id: "1", topic: "user:u1", type: "changed", payload: { resource, ...extra } });
 
 describe("keyMaySee", () => {
   it("passes only changes of resources the key may read", () => {
     const shopping = ["shopping_list:read"] as const;
     expect(keyMaySee(shopping, changed("shoppingList", { version: 2 }))).toBe(true);
-    for (const resource of ["recipe", "collection", "mealPlan", "household", "householdMembership", "householdInvites", "categories", "labels"]) {
+    for (const resource of ["recipe", "collection", "mealPlan", "household", "householdMembership", "householdInvites", "categories", "labels"] as const) {
       expect(keyMaySee(shopping, changed(resource)), resource).toBe(false);
     }
   });
@@ -27,11 +27,11 @@ describe("keyMaySee", () => {
   });
 
   it("never passes a resource it does not know", () => {
-    expect(keyMaySee(["recipes:read", "shopping_list:read", "meal_plan:read", "household:read", "profile:read", "notifications:read", "admin:read"], changed("somethingNew"))).toBe(false);
+    expect(keyMaySee(["recipes:read", "shopping_list:read", "meal_plan:read", "household:read", "profile:read", "notifications:read", "admin:read"], changed("somethingNew" as LiveResource))).toBe(false);
   });
 
   it("passes the hello", () => {
-    expect(keyMaySee(["shopping_list:read"], { id: "0", topic: "user:u1", type: "hello", payload: { topics: [] } })).toBe(true);
+    expect(keyMaySee(["shopping_list:read"], { id: "0", topic: "user:u1", type: "hello", payload: { topics: [], version: "1.0.0" } })).toBe(true);
   });
 });
 

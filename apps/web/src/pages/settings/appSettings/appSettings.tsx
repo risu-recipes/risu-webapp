@@ -1,16 +1,16 @@
 import type { FC } from "react";
-import type { Language } from "../../../i18n/languages";
+import type { Language } from "@/i18n/languages";
 import { Card, ListBox, useTheme } from "@heroui/react";
 import { unitSystems } from "@risu/shared/units";
 import { themes } from "@risu/shared/user";
 import { Languages, Ruler, SunMoon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ChoiceSheet } from "../../../components/choiceSheet/choiceSheet";
-import { SettingsRow } from "../../../components/settingsRow/settingsRow";
-import { usePreferences } from "../../../hooks/usePreferences";
-import { chooseLanguage, currentLanguage } from "../../../i18n/i18n";
-import { LANGUAGE_IDS, LANGUAGES } from "../../../i18n/languages";
+import { ChoiceSheet } from "@/components/dialogs/choiceSheet/choiceSheet";
+import { SettingsRow } from "@/components/lists/settingsRow/settingsRow";
+import { usePreferences } from "@/hooks/usePreferences";
+import { chooseLanguage, currentLanguage } from "@/i18n/i18n";
+import { LANGUAGE_IDS, LANGUAGES } from "@/i18n/languages";
 
 type Theme = (typeof themes)[number];
 type Picker = "language" | "theme" | "units";

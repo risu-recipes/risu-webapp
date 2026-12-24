@@ -1,18 +1,19 @@
 import type { NotificationDataOf, NotificationKind } from "@risu/shared/notification";
 import type { NotifyCtx } from "../../context";
 import type { MailKind } from "../email/templates";
-import { notificationsResource, userTopic } from "@risu/shared/live";
 import { inArray } from "drizzle-orm";
 import { notifications, user as userTable } from "../../db/schema";
-import { deletedUserId } from "../auth/deletedUser";
+import { deletedUserId } from "../auth/account/deletedUser";
 import { isBanned } from "../auth/permissions";
+import { appUrl } from "../config/appUrl";
 import { sendNotificationMail, sendQuietly } from "../email/mails";
-import { unreadCount } from "./notifications";
+import { publishUnread } from "./notifications";
 import { channelsFor } from "./preferences";
 
 type MailParts = { kind: Extract<MailKind, `notify${string}`>; values: Record<string, string>; path: string };
 
-function mailParts<K extends NotificationKind>(kind: K, data: NotificationDataOf[K]): MailParts {
+/** Which mail a notification becomes, what it says and which page of the app it leads to */
+export function mailParts<K extends NotificationKind>(kind: K, data: NotificationDataOf[K]): MailParts {
   const d = data as Record<string, string | undefined>;
   switch (kind) {
     case "public_request":
@@ -25,7 +26,7 @@ function mailParts<K extends NotificationKind>(kind: K, data: NotificationDataOf
       return { kind: "notifyReportNew", values: { title: d.title!, reason: d.reason! }, path: "/admin/reports" };
     case "webhook_paused":
       return { kind: "notifyWebhookPaused", values: { host: d.host! }, path: "/settings/webhooks" };
-    default:
+    case "report_resolved":
       // Closed on its own (made private, deleted or the owner left), so no admin looked at it
       return { kind: d.resolution === "target_gone" ? "notifyReportTargetGone" : "notifyReportResolved", values: { title: d.title! }, path: "/notifications" };
   }
@@ -47,11 +48,11 @@ export function notify<K extends NotificationKind>(ctx: NotifyCtx, userIds: stri
     const { inApp, email } = channels.get(recipient.id)!;
     if (inApp) {
       ctx.db.insert(notifications).values({ userId: recipient.id, kind, data }).run();
-      ctx.live.hub.publish(userTopic(recipient.id), "changed", { resource: notificationsResource, unread: unreadCount(ctx.db, recipient.id) });
+      publishUnread(ctx, recipient.id);
     }
     if (email && ctx.mailer.enabled) {
       const parts = mailParts(kind, data);
-      const link = `${ctx.config.server.public_url.replace(/\/$/, "")}${parts.path}`;
+      const link = appUrl(ctx.config, parts.path);
       void sendQuietly(ctx.log, () => sendNotificationMail(ctx, { to: recipient.email, userLocale: recipient.locale, mail: { kind: parts.kind, values: parts.values, link } }));
     }
   }

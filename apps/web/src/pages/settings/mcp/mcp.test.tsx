@@ -4,7 +4,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { testInstance } from "../../../test/instanceFixtures";
+import { testInstance } from "@/test/instanceFixtures";
 import { Mcp } from "./mcp";
 
 const mocks = vi.hoisted(() => ({
@@ -17,10 +17,10 @@ const mocks = vi.hoisted(() => ({
   instance: null as PublicInstance | null,
 }));
 
-vi.mock("../../../api/apiKeys", () => ({ createApiKey: mocks.createApiKey }));
-vi.mock("../../../api/oauth", () => ({ listConnectedApps: mocks.listConnectedApps, updateConnectedApp: mocks.updateConnectedApp, disconnectApp: mocks.disconnectApp }));
-vi.mock("../../../hooks/useInstance", () => ({ useInstance: () => ({ instance: mocks.instance, isLoading: false, isError: false }) }));
-vi.mock("../../../contexts/authContext", () => ({ useAuth: () => ({ isAdmin: mocks.isAdmin }) }));
+vi.mock("@/api/apiKeys", () => ({ createApiKey: mocks.createApiKey }));
+vi.mock("@/api/oauth", () => ({ listConnectedApps: mocks.listConnectedApps, updateConnectedApp: mocks.updateConnectedApp, disconnectApp: mocks.disconnectApp }));
+vi.mock("@/hooks/useInstance", () => ({ useInstance: () => ({ instance: mocks.instance, isLoading: false, isError: false }) }));
+vi.mock("@/contexts/authContext", () => ({ useAuth: () => ({ isAdmin: mocks.isAdmin }) }));
 vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: mocks.toast }));
 
 const claude: ConnectedApp = {

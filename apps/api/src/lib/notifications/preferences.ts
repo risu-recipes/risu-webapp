@@ -1,15 +1,16 @@
 import type { NotificationChannels, NotificationKind, NotificationPreferences, notificationPreferencesPatchSchema } from "@risu/shared/notification";
 import type { z } from "zod";
 import type { ServiceCtx } from "../../context";
+import type { Db } from "../../db/connection";
 import type { AuthUser } from "../auth/types";
 import { adminNotificationKinds, defaultNotificationChannels, notificationKinds } from "@risu/shared/notification";
+import { isAdmin } from "@risu/shared/user";
 import { and, eq, inArray } from "drizzle-orm";
 import { notificationPreferences, webhooks } from "../../db/schema";
-import { isAdmin } from "../auth/permissions";
 
 /** The channels of each user for one kind; users without a stored choice get the defaults */
-export function channelsFor(db: ServiceCtx["db"], userIds: string[], kind: NotificationKind): Map<string, NotificationChannels> {
-  const rows = userIds.length === 0 ? [] : db.select().from(notificationPreferences).where(and(eq(notificationPreferences.kind, kind), inArray(notificationPreferences.userId, userIds))).all();
+export function channelsFor(db: Db, userIds: string[], kind: NotificationKind): Map<string, NotificationChannels> {
+  const rows = db.select().from(notificationPreferences).where(and(eq(notificationPreferences.kind, kind), inArray(notificationPreferences.userId, userIds))).all();
   const stored = new Map(rows.map((row) => [row.userId, { inApp: row.inApp, email: row.email }]));
   return new Map(userIds.map((id) => [id, stored.get(id) ?? defaultNotificationChannels]));
 }
@@ -19,7 +20,7 @@ function kindsOf(user: Pick<AuthUser, "role">): NotificationKind[] {
 }
 
 /** Paused webhooks only concern someone who has a webhook */
-function hasWebhook(db: ServiceCtx["db"], userId: string): boolean {
+function hasWebhook(db: Db, userId: string): boolean {
   return db.select({ id: webhooks.id }).from(webhooks).where(eq(webhooks.userId, userId)).limit(1).get() !== undefined;
 }
 

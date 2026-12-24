@@ -2,7 +2,7 @@ import type { FC } from "react";
 import type { FoodLink } from "./editorFoods";
 import { foodNameIn } from "@risu/shared/foods/search";
 import { useTranslation } from "react-i18next";
-import { FoodAvatar } from "../../../../components/foodAvatar/foodAvatar";
+import { FoodAvatar } from "@/components/recipe/foodAvatar/foodAvatar";
 import { linkedFoodOf } from "./editorFoods";
 import { useFoods } from "./foodsContext";
 

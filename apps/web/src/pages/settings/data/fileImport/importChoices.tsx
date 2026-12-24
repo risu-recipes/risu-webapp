@@ -1,10 +1,12 @@
 import type { ImportPreview, ImportRunInput } from "@risu/shared/import";
 import type { FC, ReactNode } from "react";
-import { Card, Chip, Description, Label, Switch } from "@heroui/react";
+import { Card, Chip } from "@heroui/react";
 import { BookOpen, CalendarDays, History, Library, Lock } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { Notice } from "../../../../components/notice/notice";
-import { SegmentedControl } from "../../../../components/segmentedControl/segmentedControl";
+import { SegmentedControl } from "@/components/fields/segmentedControl/segmentedControl";
+import { SwitchRow } from "@/components/fields/switchRow/switchRow";
+import { Section } from "@/components/layouts/section/section";
+import { Notice } from "@/components/states/notice/notice";
 import { titleList } from "./importTexts";
 
 interface ImportChoicesProps {
@@ -27,15 +29,7 @@ interface ChoiceRowProps {
 const ChoiceRow: FC<ChoiceRowProps> = ({ icon, title, description, isSelected, isDisabled, onChange }) => (
   <div className="info-row">
     {icon}
-    <Switch className="switch--row" isSelected={isSelected} isDisabled={isDisabled} onChange={onChange}>
-      <Switch.Content>
-        <Switch.Control>
-          <Switch.Thumb />
-        </Switch.Control>
-        <Label className="row-title">{title}</Label>
-      </Switch.Content>
-      <Description>{description}</Description>
-    </Switch>
+    <SwitchRow label={title} description={description} isSelected={isSelected} isDisabled={isDisabled} onChange={onChange} />
   </div>
 );
 
@@ -55,8 +49,7 @@ export const ImportChoices: FC<ImportChoicesProps> = ({ preview, choices, onChan
           {preview.warnings.map((warning) => t(`fileImport.warnings.${warning.code}`, { count: warning.count })).join(" ")}
         </Notice>
       )}
-      <section className="flex flex-col gap-2" aria-label={t("fileImport.whatToImport")}>
-        <h2 className="section-label px-1">{t("fileImport.whatToImport")}</h2>
+      <Section label={t("fileImport.whatToImport")}>
         <Card className="list-card">
           <div className="info-row">
             <BookOpen aria-hidden />
@@ -97,10 +90,9 @@ export const ImportChoices: FC<ImportChoicesProps> = ({ preview, choices, onChan
             />
           )}
         </Card>
-      </section>
+      </Section>
       {preview.duplicates.length > 0 && (
-        <section className="flex flex-col gap-2" aria-label={t("fileImport.alreadyHere")}>
-          <h2 className="section-label px-1">{t("fileImport.alreadyHere")}</h2>
+        <Section label={t("fileImport.alreadyHere")}>
           <Card className="gap-3">
             <p>{t("fileImport.duplicatesText", { count: preview.duplicateCount, titles: titleList(t, preview.duplicates) })}</p>
             <SegmentedControl
@@ -111,7 +103,7 @@ export const ImportChoices: FC<ImportChoicesProps> = ({ preview, choices, onChan
               onChange={(duplicates) => set({ duplicates })}
             />
           </Card>
-        </section>
+        </Section>
       )}
       <Card className="flex-row items-start gap-3">
         <Lock className="text-muted size-5 shrink-0" aria-hidden />

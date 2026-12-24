@@ -1,8 +1,6 @@
-import type { Db } from "../../db/connection";
+import type { Db, Tx } from "../../db/connection";
 import { eq } from "drizzle-orm";
 import { instanceSettings } from "../../db/schema";
-
-export type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
 /**
  * Runs `seed` the first time only: the mark stays in the instance settings, so defaults an admin

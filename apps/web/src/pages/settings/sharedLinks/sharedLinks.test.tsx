@@ -10,8 +10,8 @@ const mocks = vi.hoisted(() => ({
   copyText: vi.fn(),
 }));
 
-vi.mock("../../../api/shareLinks", () => ({ listMyShareLinks: mocks.listMyShareLinks, revokeShareLink: mocks.revokeShareLink }));
-vi.mock("../../../utils/clipboard", () => ({ copyText: mocks.copyText }));
+vi.mock("@/api/shareLinks", () => ({ listMyShareLinks: mocks.listMyShareLinks, revokeShareLink: mocks.revokeShareLink }));
+vi.mock("@/utils/clipboard", () => ({ copyText: mocks.copyText }));
 vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: mocks.toast }));
 
 const link = (id: string, title: string) => ({

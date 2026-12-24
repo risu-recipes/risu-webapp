@@ -1,11 +1,11 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { playAlarm } from "../../../utils/cookTimers/alarm";
-import { remainingMs } from "../../../utils/cookTimers/cookTimer";
-import { getCookTimers } from "../../../utils/cookTimers/timerStorage";
+import { playAlarm } from "@/utils/cookTimers/alarm";
+import { remainingMs } from "@/utils/cookTimers/cookTimer";
+import { getCookTimers } from "@/utils/cookTimers/timerStorage";
 import { useCookTimers } from "./useCookTimers";
 
-vi.mock("../../../utils/cookTimers/alarm", () => ({ playAlarm: vi.fn(), unlockAlarm: vi.fn() }));
+vi.mock("@/utils/cookTimers/alarm", () => ({ playAlarm: vi.fn(), unlockAlarm: vi.fn() }));
 
 const T0 = new Date(2026, 11, 21, 18, 0).getTime();
 
@@ -174,7 +174,7 @@ describe("useCookTimers", () => {
     expect(result.current.timers).toEqual([]);
     act(() => result.current.start("s1", 600));
     act(() => result.current.clear());
-    expect(localStorage.getItem("CookTimers")).toBeNull();
+    expect(localStorage.getItem("risu.cookTimers")).toBeNull();
   });
 
   it("reads the time again when the page shows", () => {

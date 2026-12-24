@@ -6,8 +6,8 @@ import { createContext } from "./createContext";
 import { closeDatabase } from "./db/connection";
 import { logEntries } from "./db/schema";
 import { loadConfig } from "./lib/config/loadConfig";
-import { createRecordingMailer } from "./lib/email/testMailer";
 import { createLogger } from "./lib/logging/logger";
+import { createRecordingMailer } from "./test/testMailer";
 
 const dataDirs: string[] = [];
 

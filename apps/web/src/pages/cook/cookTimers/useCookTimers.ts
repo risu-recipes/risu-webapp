@@ -1,9 +1,9 @@
-import type { CookTimer, TimerState } from "../../../utils/cookTimers/cookTimer";
+import type { CookTimer, TimerState } from "@/utils/cookTimers/cookTimer";
 import { useCallback, useEffect, useState } from "react";
-import { playAlarm, unlockAlarm } from "../../../utils/cookTimers/alarm";
-import { addTime, extensionSeconds, isSounding, newTimer, noticeRinging, pauseTimer, resumeTimer, timerState } from "../../../utils/cookTimers/cookTimer";
-import { getCookTimers, setCookTimers } from "../../../utils/cookTimers/timerStorage";
-import { generateId } from "../../../utils/idUtils";
+import { playAlarm, unlockAlarm } from "@/utils/cookTimers/alarm";
+import { addTime, extensionSeconds, isSounding, newTimer, noticeRinging, pauseTimer, resumeTimer, timerState } from "@/utils/cookTimers/cookTimer";
+import { getCookTimers, setCookTimers } from "@/utils/cookTimers/timerStorage";
+import { generateId } from "@/utils/idUtils";
 
 /** How often the alarm sounds again while a timer rings */
 const ALARM_REPEAT_MS = 2000;

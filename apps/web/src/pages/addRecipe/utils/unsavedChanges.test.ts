@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getDefaultRecipe } from "../../../models/recipe";
+import { getDefaultRecipe } from "@/models/recipe";
 import { comparableRecipe } from "./editorRecipe";
 import { recipeToJson } from "./recipeJson";
 import { hasUnsavedChanges } from "./unsavedChanges";

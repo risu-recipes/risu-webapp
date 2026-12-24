@@ -1,12 +1,12 @@
 import type { FC } from "react";
 import { useTranslation } from "react-i18next";
-import { ErrorState } from "../../../components/errorState/errorState";
-import { RowsLoading } from "../../../components/loading/rowsLoading";
-import { SubPage } from "../../../components/subPage/subPage";
-import { useAuth } from "../../../contexts/authContext";
+import { SubPage } from "@/components/layouts/subPage/subPage";
+import { RowsLoading } from "@/components/loading/rowsLoading";
+import { ErrorState } from "@/components/states/errorState/errorState";
+import { useAuth } from "@/contexts/authContext";
+import { useHousehold } from "@/hooks/useHousehold";
 import { HouseholdNone } from "./householdNone";
 import { HouseholdView } from "./householdView";
-import { useHousehold } from "./useHousehold";
 
 /** `/settings/household`: start a household or answer an invitation; or, in one, see its members and manage it. */
 export const HouseholdPage: FC = () => {

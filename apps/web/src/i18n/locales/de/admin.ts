@@ -1,5 +1,5 @@
-import type { Translation } from "../../translation";
 import type en from "../en/admin";
+import type { Translation } from "@/i18n/translation";
 
 const admin: Translation<typeof en> = {
   title: "Admin",
@@ -67,6 +67,7 @@ const admin: Translation<typeof en> = {
     markEmailVerified: "E-Mail als bestätigt markieren",
     emailMarkedVerified: "E-Mail als bestätigt markiert",
     roleChanged: "Rolle geändert",
+    roleHint: "Wenn {{name}} Nutzer wird, gelten offene Einladungen dieser Person nicht mehr.",
     twoFactorTurnOff: "2FA ausschalten",
     twoFactorConfirmTitle: "2FA für {{name}} ausschalten?",
     twoFactorConfirmText: "{{name}} meldet sich nur mit dem Passwort an, bis die Zwei-Faktor-Authentifizierung neu eingerichtet ist. Das wird im Protokoll festgehalten. Mach das nur, wenn du weißt, dass {{name}} den Zugang verloren hat.",
@@ -87,13 +88,14 @@ const admin: Translation<typeof en> = {
     suspendRow: "Sperren…",
     suspend: "{{name}} sperren",
     suspendHint: "Wird {{name}} angezeigt. Die Person wird sofort abgemeldet.",
+    suspendInvites: "Offene Einladungen von {{name}} gelten dann nicht mehr.",
     suspended: "{{name}} ist gesperrt",
     unban: "Sperre aufheben",
     unbanned: "Sperre aufgehoben",
     banConfirm: "Sperren",
     banReason: "Grund: {{reason}}",
     logOutEverywhere: "Überall abmelden",
-    logOutEverywhereText: "Beendet alle Sitzungen von {{name}} und widerruft die API-Schlüssel.",
+    logOutEverywhereText: "Beendet alle Sitzungen von {{name}}, widerruft die API-Schlüssel und schaltet den Kalender-Feed aus.",
     logOutConfirmTitle: "{{name}} überall abmelden?",
     loggedOutEverywhere: "{{name}} ist überall abgemeldet",
     deleteTitle: "Konto löschen",
@@ -168,7 +170,7 @@ const admin: Translation<typeof en> = {
     testSent: "Test-E-Mail an {{email}} gesendet",
     testFailed: "Die Test-E-Mail konnte nicht gesendet werden",
     discard: "Verwerfen",
-    save: "Änderungen speichern",
+    save: "Speichern",
     saved: "Einstellungen gespeichert",
     saveFailed: "Die Einstellungen konnten nicht gespeichert werden",
     errors: {

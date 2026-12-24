@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { createApp } from "../app";
 import { createApiKey } from "../lib/apiKeys/apiKeys";
 import { call } from "../test/apiHelpers";
-import { createTestUser, jsonOf, request, testPassword } from "../test/authHelpers";
+import { createTestUser, jsonOf, request, requestWithKey, testPassword } from "../test/authHelpers";
 import { createTestContext } from "../test/createTestContext";
 
 let test: ReturnType<typeof createTestContext>;
@@ -129,13 +129,13 @@ describe("/api/v1/me/nutrition-profile", () => {
 
   it("is reached by API keys with the profile scopes only", async () => {
     const { alice } = await setup();
-    const withKey = (secret: string, method = "GET", value?: unknown) => request(app, "/api/v1/me/nutrition-profile", { method, body: value, headers: { authorization: `Bearer ${secret}` } });
+    const profileWithKey = (secret: string, method?: string, value?: unknown) => requestWithKey(app, secret, "/api/v1/me/nutrition-profile", { method, body: value });
     const reader = createApiKey(test.ctx.db, alice.id, { name: "Reader", scopes: ["profile:read"] }).secret;
     const writer = createApiKey(test.ctx.db, alice.id, { name: "Writer", scopes: ["profile:write"] }).secret;
     const recipes = createApiKey(test.ctx.db, alice.id, { name: "Recipes", scopes: ["recipes:read", "recipes:write"] }).secret;
-    expect((await withKey(writer, "PUT", body)).status).toBe(200);
-    expect((await jsonOf(await withKey(reader))).profile).toMatchObject(body);
-    expect((await withKey(reader, "PUT", body)).status).toBe(403);
-    expect((await withKey(recipes)).status).toBe(403);
+    expect((await profileWithKey(writer, "PUT", body)).status).toBe(200);
+    expect((await jsonOf(await profileWithKey(reader))).profile).toMatchObject(body);
+    expect((await profileWithKey(reader, "PUT", body)).status).toBe(403);
+    expect((await profileWithKey(recipes)).status).toBe(403);
   });
 });

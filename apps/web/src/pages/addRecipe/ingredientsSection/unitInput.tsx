@@ -1,7 +1,7 @@
 import type { FC, Key, KeyboardEvent } from "react";
 import { ComboBox, Label, ListBox, useFilter } from "@heroui/react";
-import { unitSuggestions } from "../../../utils/units/unitSuggestions";
 import { ComboInput } from "./comboInput";
+import { unitSuggestions } from "./unitSuggestions";
 import { useAfterPick } from "./useAfterPick";
 
 interface UnitInputProps {

@@ -1,6 +1,6 @@
-import type { Step } from "../../../models/recipe";
+import type { Step } from "@/models/recipe";
 import { describe, expect, it } from "vitest";
-import { getDefaultRecipe } from "../../../models/recipe";
+import { getDefaultRecipe } from "@/models/recipe";
 import { ingredientProblems, titleProblem, validateRecipe } from "./validateRecipe";
 
 const valid = { ...getDefaultRecipe(), title: "Soup" };

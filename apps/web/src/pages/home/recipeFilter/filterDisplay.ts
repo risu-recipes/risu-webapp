@@ -1,5 +1,5 @@
 import type { RecipeFilterData } from "./recipeFilterUrlUtils";
-import { i18n } from "../../../i18n/i18n";
+import { i18n } from "@/i18n/i18n";
 import { hasActiveFilters } from "./recipeFilterUrlUtils";
 
 /** Id of the category toggle that stands for "no category filter". */

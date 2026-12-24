@@ -3,7 +3,8 @@ import type { FC } from "react";
 import type { DayGroup } from "./cookingDays";
 import { Card } from "@heroui/react";
 import { useTranslation } from "react-i18next";
-import { fullDayLabel } from "../../mealPlan/utils/planDates";
+import { Section } from "@/components/layouts/section/section";
+import { fullDayLabel } from "@/utils/dates/dayLabels";
 import { dayName } from "./cookingDays";
 import { CookingRow } from "./cookingRow";
 
@@ -39,10 +40,9 @@ export const DayList: FC<DayListProps> = ({ groups, today, scope }) => {
         const name = dayName(day, today);
         const label = name.kind === "date" ? fullDayLabel(day) : t(`cookingHistory.${name.kind}`);
         return (
-          <section key={day} className="flex flex-col gap-2">
-            <h2 className="section-label px-1">{label}</h2>
+          <Section key={day} label={label}>
             <EntriesCard entries={entries} scope={scope} label={label} />
-          </section>
+          </Section>
         );
       })}
     </>

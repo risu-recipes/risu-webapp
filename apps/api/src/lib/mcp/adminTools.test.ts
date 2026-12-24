@@ -1,8 +1,9 @@
-import type { TestUser } from "../../test/mcpHelpers";
+import type { TestUser } from "../../test/authHelpers";
 import { describe, expect, it } from "bun:test";
 import { eq } from "drizzle-orm";
 import { recipes, user as userTable } from "../../db/schema";
-import { createTestUser, jsonOf, request } from "../../test/authHelpers";
+import { createRecipe } from "../../test/apiHelpers";
+import { createTestUser, request } from "../../test/authHelpers";
 import { recipeBody, useMcpTestApp } from "../../test/mcpHelpers";
 
 const t = useMcpTestApp();
@@ -21,7 +22,7 @@ const adminTools = [
 
 /** A public recipe of `owner` that someone else reported; returns the id the report tools take */
 async function reportedRecipe(secret: string, owner: TestUser) {
-  const recipe = (await jsonOf(await request(t.app, "/api/v1/recipes", { body: recipeBody({ visibility: "public" }), cookie: owner.cookie }))) as { id: string };
+  const recipe = await createRecipe(t.app, owner, recipeBody({ visibility: "public" }));
   const reporter = await createTestUser(t.test.ctx);
   const filed = await request(t.app, "/api/v1/reports", { body: { targetType: "recipe", targetId: recipe.id, reason: "spam" }, cookie: reporter.cookie });
   expect(filed.status).toBe(201);

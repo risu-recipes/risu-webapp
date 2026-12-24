@@ -5,7 +5,7 @@ import { signInThroughUi } from "./support/ui";
 
 const stranger = { email: "nobody.logs@example.com", password: "not-a-real-password" };
 
-test("an admin opens the logs, sees the sign-in and finds a failed one without the email address", async ({ page }) => {
+test("an admin opens the logs, sees the sign-in and finds a failed one without the email address", { tag: "@desktop" }, async ({ page }) => {
   const api = await newApi();
   const failed = await api.post("/api/auth/sign-in/email", { data: stranger });
   expect(failed.ok()).toBe(false);

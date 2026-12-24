@@ -10,9 +10,9 @@ const mocks = vi.hoisted(() => ({
   toast: { success: vi.fn(), danger: vi.fn() },
 }));
 
-vi.mock("../../../api/categories", () => mocks.api);
-vi.mock("../../../hooks/useCategories", () => ({ refreshCategories: mocks.refreshCategories }));
-vi.mock("../../../contexts/liveContext", () => ({ useLive: () => mocks.live }));
+vi.mock("@/api/categories", () => mocks.api);
+vi.mock("@/hooks/useCategories", () => ({ refreshCategories: mocks.refreshCategories }));
+vi.mock("@/contexts/liveContext", () => ({ useLive: () => mocks.live }));
 vi.mock("@heroui/react", () => ({ toast: mocks.toast }));
 
 const category = (id: string, name: string): AdminCategory => ({ id, name, icon: "pot", tint: "dinner", mealShare: null, recipeCount: 3, createdAt: "2026-01-01T00:00:00.000Z" });

@@ -5,8 +5,8 @@ import { useMealPlan } from "./useMealPlan";
 
 const mocks = vi.hoisted(() => ({ getMealPlan: vi.fn(), live: { mealPlan: 0 } }));
 
-vi.mock("../../api/mealPlan", () => ({ getMealPlan: mocks.getMealPlan }));
-vi.mock("../../contexts/liveContext", () => ({ useLive: () => mocks.live }));
+vi.mock("@/api/mealPlan", () => ({ getMealPlan: mocks.getMealPlan }));
+vi.mock("@/contexts/liveContext", () => ({ useLive: () => mocks.live }));
 
 const view = { entries: [] } as unknown as MealPlanView;
 const range = { from: "2026-12-14", to: "2026-12-20" };

@@ -6,15 +6,16 @@ import { fallbackFoodLanguage, foodLanguages } from "@risu/shared/foods/foodLang
 import { recipeBaseSchema } from "@risu/shared/recipe";
 import { z } from "zod";
 import { addFoodSpelling, createFood } from "../foods/adminFoods";
-import { linkIngredientFoods, listUnlinkedIngredients, maxFoodSearchResults, searchFoodSummaries } from "../foods/ingredientLinks";
+import { maxFoodSearchResults, searchFoodSummaries } from "../foods/foodSummaries";
 import { unmatchedFoodNames } from "../foods/unmatched";
-import { defineTool, toolResult } from "./defineTool";
+import { linkIngredientFoods, listUnlinkedIngredients } from "../recipes/ingredientLinks";
+import { defineTool, idInput, toolResult } from "./defineTool";
 import { recipeId } from "./recipeTools";
 
 /** How the tools fit together, repeated in each description so a model sees it wherever it starts */
 const workflow = "To link a whole library: list_unlinked_ingredients, then search_foods for the ones without a fitting candidate, then link_ingredient_foods.";
 
-const foodId = z.string().min(1).max(64).describe("The id of a food, as search_foods returns it");
+const foodId = idInput("The id of a food, as search_foods returns it");
 const language = z.enum(foodLanguages).optional().describe(`The language whose names count most; ${fallbackFoodLanguage} if left out`);
 
 const searchInput = z.object({
@@ -33,8 +34,8 @@ const linkInput = z.object({
   links: z
     .array(
       z.object({
-        ingredientId: z.string().min(1).max(64).describe("The id of the ingredient, as get_recipe or list_unlinked_ingredients returns it"),
-        food: z.string().min(1).max(64).describe("A food id from search_foods; \"none\" for an ingredient that is no food (water, a sauce of the recipe); \"auto\" to match it by its name again"),
+        ingredientId: idInput("The id of the ingredient, as get_recipe or list_unlinked_ingredients returns it"),
+        food: idInput("A food id from search_foods; \"none\" for an ingredient that is no food (water, a sauce of the recipe); \"auto\" to match it by its name again"),
       })
     )
     .min(1)

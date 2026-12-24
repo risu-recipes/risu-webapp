@@ -7,8 +7,8 @@ import { Button, Input, Label, TextField } from "@heroui/react";
 import { isCalendarDate } from "@risu/shared/calendarDate";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ChipGroup } from "../../../components/chipGroup/chipGroup";
-import { ResponsiveDialog } from "../../../components/responsiveDialog/responsiveDialog";
+import { ResponsiveDialog } from "@/components/dialogs/responsiveDialog/responsiveDialog";
+import { ChipGroup } from "@/components/fields/chipGroup/chipGroup";
 import { entryAt, moveOutcome, slotLabel } from "../utils/planEntries";
 
 interface MoveSheetProps {

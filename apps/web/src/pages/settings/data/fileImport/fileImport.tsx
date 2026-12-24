@@ -1,18 +1,19 @@
 import type { FC } from "react";
-import { Button, Card, Spinner } from "@heroui/react";
+import { Button, Card } from "@heroui/react";
 import { defaultMaxImportMb, importFormats } from "@risu/shared/import";
 import { Upload } from "lucide-react";
 import { useCallback } from "react";
 import { FileTrigger } from "react-aria-components";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
-import { getImportInfo } from "../../../../api/imports";
-import { ActionFooter } from "../../../../components/actionFooter/actionFooter";
-import { Notice } from "../../../../components/notice/notice";
-import { SubPage } from "../../../../components/subPage/subPage";
-import { useAsync } from "../../../../hooks/useAsync";
-import { useToastAction } from "../../../../hooks/useToastAction";
-import { formatBytes } from "../../../../utils/admin/formatBytes";
+import { getImportInfo } from "@/api/imports";
+import { ActionFooter } from "@/components/layouts/actionFooter/actionFooter";
+import { SubPage } from "@/components/layouts/subPage/subPage";
+import { InlineLoading } from "@/components/loading/inlineLoading";
+import { Notice } from "@/components/states/notice/notice";
+import { useAsync } from "@/hooks/useAsync";
+import { useToastAction } from "@/hooks/useToastAction";
+import { formatBytes } from "@/utils/formatBytes";
 import { FileCard } from "./fileCard";
 import { ImportChoices } from "./importChoices";
 import { ImportProgress } from "./importProgress";
@@ -91,7 +92,7 @@ export const FileImport: FC = () => {
       )}
       {step.kind === "reading" && (
         <Card className="flex-row items-center gap-3" aria-live="polite">
-          <Spinner size="sm" />
+          <InlineLoading />
           <div className="flex min-w-0 flex-1 flex-col">
             <span className="font-semibold break-words">{step.file.name}</span>
             <span className="hint">{t("fileImport.reading")}</span>

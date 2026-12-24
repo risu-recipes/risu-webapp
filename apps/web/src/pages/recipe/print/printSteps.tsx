@@ -1,7 +1,7 @@
 import type { FC } from "react";
 import { useTranslation } from "react-i18next";
-import { useRecipePage } from "../../../contexts/recipePageContext";
-import { getGroupOffsets } from "../../../utils/recipeUtils/stepUtils";
+import { useRecipePage } from "@/contexts/recipePageContext";
+import { getGroupOffsets } from "@/utils/recipeUtils/stepUtils";
 
 /** Step groups, numbered continuously across the groups. */
 export const PrintSteps: FC = () => {

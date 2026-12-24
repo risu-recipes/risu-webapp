@@ -1,10 +1,10 @@
 import type { FC } from "react";
-import type { Ingredient } from "../../../models/recipe";
+import type { Ingredient } from "@/models/recipe";
 import { Chip } from "@heroui/react";
 import { useTranslation } from "react-i18next";
-import { useRecipePage } from "../../../contexts/recipePageContext";
-import { useUnitSystem } from "../../../hooks/useUnitSystem";
-import { formatIngredientAmount } from "../../../utils/recipeUtils/ingredientAmount";
+import { useRecipePage } from "@/contexts/recipePageContext";
+import { useUnitSystem } from "@/hooks/useUnitSystem";
+import { formatIngredientAmount } from "@/utils/recipeUtils/ingredientAmount";
 import { useHaveCheck } from "../have/haveContext";
 import { HaveMarker } from "../have/haveMarker";
 import { IngredientImage } from "./ingredientImage/ingredientImage";

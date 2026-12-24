@@ -1,10 +1,9 @@
 import { z } from "zod";
+import { pageFields } from "./schemaParts";
 
 /** What a report can name */
 export const reportTargetTypes = ["recipe", "user", "collection"] as const;
 export type ReportTargetType = (typeof reportTargetTypes)[number];
-
-export const reportableTypes = ["recipe", "user", "collection"] as const satisfies readonly ReportTargetType[];
 
 export const reportReasons = ["spam", "offensive", "copyright", "other"] as const;
 export type ReportReason = (typeof reportReasons)[number];
@@ -16,10 +15,13 @@ export type ReportStatus = (typeof reportStatuses)[number];
 export const reportResolutions = ["dismissed", "resolved", "made_private", "owner_suspended", "target_gone"] as const;
 export type ReportResolution = (typeof reportResolutions)[number];
 
+/** What an admin can do about the reports on something: `POST /api/v1/admin/reports/:id/<action>` */
+export type ReportAction = "dismiss" | "resolve" | "make-private" | "suspend-owner";
+
 export const maxReportNoteLength = 500;
 
 export const createReportSchema = z.strictObject({
-  targetType: z.enum(reportableTypes),
+  targetType: z.enum(reportTargetTypes),
   targetId: z.string().min(1).max(100),
   reason: z.enum(reportReasons),
   note: z.string().trim().max(maxReportNoteLength).optional(),
@@ -32,8 +34,7 @@ export type ReportStatusFilter = (typeof reportStatusFilters)[number];
 
 export const reportListQuerySchema = z.object({
   status: z.enum(reportStatusFilters).default("open"),
-  page: z.coerce.number().int().min(1).default(1),
-  pageSize: z.coerce.number().int().min(1).max(100).default(25),
+  ...pageFields({ size: 25, max: 100 }),
 });
 
 export const reportActionSchema = z.strictObject({

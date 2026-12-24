@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiRequestError } from "../../../api/client";
+import { ApiRequestError } from "@/api/client";
 import { useAvatar } from "./useAvatar";
 
 const mocks = vi.hoisted(() => ({
@@ -11,9 +11,9 @@ const mocks = vi.hoisted(() => ({
   toast: { success: vi.fn(), danger: vi.fn() },
 }));
 
-vi.mock("../../../contexts/authContext", () => ({ useAuth: () => ({ refresh: mocks.refresh }) }));
-vi.mock("../../../api/me", () => ({ uploadAvatar: mocks.uploadAvatar, removeAvatar: mocks.removeAvatar }));
-vi.mock("../../../utils/imageUtils/compressImage", () => ({ compressAvatar: mocks.compressAvatar }));
+vi.mock("@/contexts/authContext", () => ({ useAuth: () => ({ refresh: mocks.refresh }) }));
+vi.mock("@/api/me", () => ({ uploadAvatar: mocks.uploadAvatar, removeAvatar: mocks.removeAvatar }));
+vi.mock("@/utils/photos/compressImage", () => ({ compressAvatar: mocks.compressAvatar }));
 vi.mock("@heroui/react", () => ({ toast: mocks.toast }));
 
 describe("useAvatar", () => {

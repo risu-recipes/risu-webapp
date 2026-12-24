@@ -2,8 +2,8 @@ import type { LogEntry } from "@risu/shared/log";
 import type { FC } from "react";
 import { Accordion, Chip } from "@heroui/react";
 import { useTranslation } from "react-i18next";
-import { formatDateTime } from "../../../utils/admin/formatDate";
-import { formatLogTime, LOG_LEVEL_COLOR, logFieldText } from "../../../utils/admin/logEntries";
+import { formatDateTime } from "@/utils/dates/formatDate";
+import { formatLogTime, LOG_LEVEL_COLOR, logFieldText } from "./utils/logEntries";
 
 /** One entry: level, area, time and message; opening it shows the details. */
 export const LogRow: FC<{ entry: LogEntry }> = ({ entry }) => {

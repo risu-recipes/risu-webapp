@@ -1,19 +1,19 @@
 import type { FC } from "react";
-import type { Cooked } from "../../../hooks/useCooked";
-import type { Recipe } from "../../../models/recipe";
-import { CategoryBadge } from "../../../components/categoryBadge/categoryBadge";
-import { LabelBadge } from "../../../components/labelBadge/labelBadge";
-import { VisibilityBadge } from "../../../components/visibilityBadge/visibilityBadge";
-import { VisitorLoginTile } from "../../../components/visitorLoginTile/visitorLoginTile";
-import { useAuth } from "../../../contexts/authContext";
-import { useLabels } from "../../../hooks/useLabels";
-import { labelsOfRecipe } from "../../../utils/recipeUtils/recipeLabelList";
+import type { Cooked } from "@/hooks/useCooked";
+import type { Recipe } from "@/models/recipe";
+import { VisitorLoginTile } from "@/components/auth/visitorLoginTile/visitorLoginTile";
+import { LabelBadge } from "@/components/badges/labelBadge/labelBadge";
+import { VisibilityBadge } from "@/components/badges/visibilityBadge/visibilityBadge";
+import { useAuth } from "@/contexts/authContext";
+import { useLabels } from "@/hooks/useLabels";
+import { labelsOfRecipe } from "@/utils/recipeUtils/recipeLabelList";
 import { RatingRow } from "../community/ratingRow";
 import { RecipeOrigin } from "../community/recipeOrigin";
 import { CookedCount } from "../recipeFacts/cookedCount";
 import { RecipeFacts } from "../recipeFacts/recipeFacts";
 import { RecipeOwner } from "../recipeOwner/recipeOwner";
 import { RecipeSources } from "../recipeSources/recipeSources";
+import { CategoryBadge } from "./categoryBadge";
 
 interface RecipeInfoProps {
   recipe: Recipe;

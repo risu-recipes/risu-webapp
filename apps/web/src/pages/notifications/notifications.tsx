@@ -4,11 +4,11 @@ import { BellOff, Settings } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { AsyncButton } from "../../components/asyncButton/asyncButton";
-import { ErrorState } from "../../components/errorState/errorState";
-import { NotificationRowsLoading } from "../../components/loading/notificationRowsLoading";
-import { PageState } from "../../components/pageState/pageState";
-import { SubPage } from "../../components/subPage/subPage";
+import { AsyncButton } from "@/components/buttons/asyncButton/asyncButton";
+import { SubPage } from "@/components/layouts/subPage/subPage";
+import { NotificationRowsLoading } from "@/components/loading/notificationRowsLoading";
+import { ErrorState } from "@/components/states/errorState/errorState";
+import { PageState } from "@/components/states/pageState/pageState";
 import { NotificationRow } from "./notificationRow";
 import { useNotifications } from "./useNotifications";
 

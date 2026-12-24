@@ -1,9 +1,9 @@
-import type { SharedRecipe as SharedRecipeData } from "@risu/shared/share";
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiRequestError } from "../../api/client";
-import { renderWithProviders } from "../../test/renderWithProviders";
+import { ApiRequestError } from "@/api/client";
+import { renderWithProviders } from "@/test/renderWithProviders";
+import { makeSharedRecipe } from "@/test/shareFixtures";
 import { SharedCook } from "./sharedCook";
 
 const mocks = vi.hoisted(() => ({
@@ -12,40 +12,13 @@ const mocks = vi.hoisted(() => ({
   user: null as { id: string } | null,
 }));
 
-vi.mock("../../api/shareLinks", () => ({ getSharedRecipe: mocks.getSharedRecipe }));
-vi.mock("../../contexts/authContext", () => ({ useAuth: () => ({ user: mocks.user, isLoading: false }) }));
-vi.mock("../../hooks/useUnitSystem", () => ({ useUnitSystem: () => "original" }));
-vi.mock("../../hooks/useCooked", () => ({ useCooked: mocks.useCooked }));
-vi.mock("../../hooks/useWakeLock", () => ({ useWakeLock: () => ({ isSupported: false, isActive: false }) }));
+vi.mock("@/api/shareLinks", () => ({ getSharedRecipe: mocks.getSharedRecipe }));
+vi.mock("@/contexts/authContext", () => ({ useAuth: () => ({ user: mocks.user, isLoading: false }) }));
+vi.mock("@/hooks/useUnitSystem", () => ({ useUnitSystem: () => "original" }));
+vi.mock("@/hooks/useCooked", () => ({ useCooked: mocks.useCooked }));
+vi.mock("../cook/cookSession/useWakeLock", () => ({ useWakeLock: () => ({ isSupported: false, isActive: false }) }));
 
-const shared: SharedRecipeData = {
-  title: "Plum cake",
-  description: "",
-  language: "en",
-  difficulty: 2,
-  prepTime: 600,
-  cookingTime: 1800,
-  amountsTo: { amount: 8, unit: "slices" },
-  ingredientCategories: [{ name: "", ingredients: [{ id: "i1", name: "Plums", amount: 500, unit: "g" }] }],
-  stepCategories: [{
-    name: "",
-    steps: [
-      { id: "s1", text: "Stone the plums.", ingredientRefs: [] },
-      { id: "s2", text: "Bake it.", ingredientRefs: [] },
-    ],
-  }],
-  note: "",
-  sources: [],
-  owner: { displayName: "Jan" },
-  totalTime: 2400,
-  createdAt: "2026-12-01T00:00:00.000Z",
-  updatedAt: "2026-12-02T00:00:00.000Z",
-  coverUrl: "/api/v1/shared/tok/images/cover?v=1",
-  coverThumbUrl: "/api/v1/shared/tok/images/cover-thumb?v=1",
-  stepPictureUrls: { s2: "/api/v1/shared/tok/images/steps/s2?v=1" },
-  ingredientFoods: {},
-  nutrition: null,
-};
+const shared = makeSharedRecipe();
 
 const renderCook = () => renderWithProviders(<SharedCook />, { route: "/s/tok/cook", path: "/s/:token/cook", otherRoutes: { "/s/:token": "Shared page" } });
 

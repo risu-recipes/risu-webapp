@@ -5,11 +5,11 @@ import { maxPasswordLength, minPasswordLength } from "@risu/shared/user";
 import { and, asc, eq } from "drizzle-orm";
 import { createContext } from "../createContext";
 import { closeDatabase } from "../db/connection";
-import { DatabaseNewerError } from "../db/migrate";
+import { DatabaseRefusedError } from "../db/migrate";
 import { account, user as userTable } from "../db/schema";
-import { isRealUser } from "../lib/auth/deletedUser";
-import { clearPasswordFailures } from "../lib/auth/passwordLockout";
-import { disableTwoFactor } from "../lib/auth/twoFactor";
+import { isRealUser } from "../lib/auth/account/deletedUser";
+import { clearPasswordFailures } from "../lib/auth/password/passwordLockout";
+import { disableTwoFactor } from "../lib/auth/password/twoFactor";
 import { loadConfig } from "../lib/config/loadConfig";
 import { ConfigError } from "../lib/config/sources";
 import { revokeAllGrants } from "../lib/oauth/grants";
@@ -183,6 +183,8 @@ export async function runResetAdmin(argv: string[], ctx: AppContext, io: CliIo):
 }
 
 async function main(): Promise<number> {
+  // As in the server: files this makes (the database's journal) are for this account alone
+  process.umask(0o077);
   const io: CliIo = {
     out: (line) => process.stdout.write(`${line}\n`),
     err: (line) => console.error(line),
@@ -202,7 +204,7 @@ async function main(): Promise<number> {
   try {
     opened = createContext(config, { migrate: false });
   } catch (error) {
-    if (error instanceof DatabaseNewerError) {
+    if (error instanceof DatabaseRefusedError) {
       io.err(error.message);
       return 1;
     }

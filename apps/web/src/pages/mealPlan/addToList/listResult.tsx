@@ -1,7 +1,7 @@
 import type { PlanToListResult } from "@risu/shared/mealPlan";
 import type { FC } from "react";
 import { useTranslation } from "react-i18next";
-import { dayLabel } from "../utils/planDates";
+import { dayLabel } from "@/utils/dates/dayLabels";
 
 /** What adding the range did: the recipes now on the list and the entries left out, with why. */
 export const ListResult: FC<{ result: PlanToListResult }> = ({ result }) => {

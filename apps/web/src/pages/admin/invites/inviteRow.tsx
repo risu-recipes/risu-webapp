@@ -3,9 +3,9 @@ import type { FC } from "react";
 import { Chip } from "@heroui/react";
 import { Link } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { RevokeButton } from "../../../components/revokeButton/revokeButton";
-import { formatDate } from "../../../utils/admin/formatDate";
-import { inviteDate } from "../../../utils/admin/inviteStatus";
+import { RevokeButton } from "@/components/buttons/revokeButton/revokeButton";
+import { formatDate } from "@/utils/dates/formatDate";
+import { inviteDate } from "./utils/inviteStatus";
 
 interface InviteRowProps {
   invite: AdminInvite;

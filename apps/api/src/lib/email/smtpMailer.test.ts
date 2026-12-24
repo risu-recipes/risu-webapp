@@ -1,6 +1,6 @@
 import type { Socket } from "bun";
 import { afterEach, describe, expect, it } from "bun:test";
-import { createMemoryLogger } from "../logging/logger";
+import { createMemoryLogger } from "../../test/memoryLogger";
 import { createMailer, disabledMailer, MailError } from "./mailer";
 import { createSmtpMailer } from "./smtpMailer";
 

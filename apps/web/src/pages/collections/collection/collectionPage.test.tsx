@@ -4,11 +4,11 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiRequestError } from "../../../api/client";
-import { i18n } from "../../../i18n/i18n";
-import { makeCollection } from "../../../test/collectionFixtures";
-import { makeOverview } from "../../../test/recipeFixtures";
-import { dragWithKeyboard, stubSortableLayout } from "../../../test/sortableLayout";
+import { ApiRequestError } from "@/api/client";
+import { i18n } from "@/i18n/i18n";
+import { makeCollection } from "@/test/collectionFixtures";
+import { makeOverview } from "@/test/recipeFixtures";
+import { dragWithKeyboard, stubSortableLayout } from "@/test/sortableLayout";
 import { CollectionPage } from "./collectionPage";
 
 const mocks = vi.hoisted(() => ({
@@ -32,10 +32,10 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: mocks.toast }));
 
-vi.mock("../../../contexts/authContext", () => ({ useAuth: () => ({ user: mocks.user }) }));
-vi.mock("../../../hooks/useCategories", () => ({ useCategories: () => [] }));
-vi.mock("../../../api/reports", () => ({ createReport: mocks.createReport }));
-vi.mock("../../../api/collections", () => ({
+vi.mock("@/contexts/authContext", () => ({ useAuth: () => ({ user: mocks.user }) }));
+vi.mock("@/hooks/useCategories", () => ({ useCategories: () => [] }));
+vi.mock("@/api/reports", () => ({ createReport: mocks.createReport }));
+vi.mock("@/api/collections", () => ({
   getCollection: mocks.getCollection,
   listCollections: mocks.listCollections,
   updateCollection: mocks.updateCollection,
@@ -49,8 +49,8 @@ vi.mock("../../../api/collections", () => ({
   putCollectionCover: mocks.putCollectionCover,
   deleteCollectionCover: mocks.deleteCollectionCover,
 }));
-vi.mock("../../../utils/imageUtils/compressImage", () => ({ compressRecipePhoto: mocks.compressRecipePhoto }));
-vi.mock("../../../hooks/useLibrary", () => ({ useLibrary: () => ({ recipes: mocks.library, stubs: [], isLoading: false, isError: false, retry: vi.fn() }) }));
+vi.mock("@/utils/photos/compressImage", () => ({ compressRecipePhoto: mocks.compressRecipePhoto }));
+vi.mock("@/hooks/useLibrary", () => ({ useLibrary: () => ({ recipes: mocks.library, stubs: [], isLoading: false, isError: false, retry: vi.fn() }) }));
 
 const soup = makeOverview({ id: "r1", title: "Soup" });
 const stew = makeOverview({ id: "r2", title: "Stew", owner: { id: "u2", username: "leo", displayName: "Leo" }, community: { average: 4.8, count: 31, mine: null } });

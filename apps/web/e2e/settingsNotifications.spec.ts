@@ -15,9 +15,7 @@ async function report(api: APIRequestContext, recipeId: string): Promise<void> {
 }
 
 // Builds on the instance and the administrator the flow spec sets up
-test("a report notifies the admin: the badge counts it, live, and reading clears it", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile", "The accounts are made by the first project");
-
+test("a report notifies the admin: the badge counts it, live, and reading clears it", async ({ page }) => {
   const api = await adminApi();
   await createUser(api, reporter);
   const reporterApi = await signedInApi(reporter.email, reporter.password);

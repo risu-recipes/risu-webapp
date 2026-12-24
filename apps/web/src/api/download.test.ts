@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { onSessionRejected } from "./client";
 import { downloadFile } from "./download";
 
 describe("downloadFile", () => {
@@ -36,6 +37,15 @@ describe("downloadFile", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ error: "rate_limited" }), { status: 429 })));
     await expect(downloadFile("/me/export", "export.json")).rejects.toMatchObject({ status: 429, code: "rate_limited" });
     expect(saved).toEqual([]);
+  });
+
+  it("reports a refused download, so an ended session is noticed", async () => {
+    const rejected = vi.fn();
+    const unsubscribe = onSessionRejected(rejected);
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ error: "unauthorized" }), { status: 401 })));
+    await expect(downloadFile("/me/export", "export.json")).rejects.toMatchObject({ status: 401 });
+    expect(rejected).toHaveBeenCalledTimes(1);
+    unsubscribe();
   });
 
   it("rejects when the server cannot be reached", async () => {

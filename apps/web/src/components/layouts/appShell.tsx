@@ -2,21 +2,26 @@ import type { FC } from "react";
 import { RouterProvider } from "@heroui/react";
 import { Suspense, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { Navigate, Outlet, useHref, useLocation, useMatch, useNavigate } from "react-router";
-import { useAuth } from "../../contexts/authContext";
-import { useAppliedPreferences } from "../../hooks/useAppliedPreferences";
-import { usePageArrival } from "../../hooks/usePageArrival";
-import { useRouteAccess } from "../../hooks/useRouteAccess";
-import { useScrollRestoration } from "../../hooks/useScrollRestoration";
-import { useThemeColor } from "../../hooks/useThemeColor";
-import { isAuthPath, isConnectPath, isSharedPath } from "../../utils/auth/accessRules";
-import { ErrorState } from "../errorState/errorState";
+import { Navigate, Outlet, useHref, useLocation, useMatch, useMatches, useNavigate } from "react-router";
+import { useAuth } from "@/contexts/authContext";
+import { useInstance } from "@/hooks/useInstance";
+import { isAuthPath, isConnectPath, isSharedPath } from "@/utils/auth/accessRules";
 import { PageLoading } from "../loading/pageLoading";
 import { TabBar } from "../navigation/tabBar";
 import { TopNav } from "../navigation/topNav";
+import { ErrorState } from "../states/errorState/errorState";
+import { useAppliedPreferences } from "./useAppliedPreferences";
+import { useAppUpdate } from "./useAppUpdate";
+import { usePageArrival } from "./usePageArrival";
+import { useRouteAccess } from "./useRouteAccess";
+import { useScrollRestoration } from "./useScrollRestoration";
+import { useThemeColor } from "./useThemeColor";
 
-/** The pages of the main navigation (the routes under `TabLayout`), which get the mobile tab bar */
-const TAB_PATHS = new Set(["/", "/discover", "/meal-plan", "/shopping-list", "/settings", "/notifications"]);
+/** What a route says about the frame around its pages (its `handle` in the router) */
+export interface RouteFrame {
+  /** A page of the main navigation, which gets the mobile tab bar */
+  hasTabBar?: boolean;
+}
 
 /**
  * App frame: top navigation on desktop, centered page column, the tab bar on phones. Also the guard of every
@@ -26,16 +31,24 @@ export const AppShell: FC = () => {
   const { t } = useTranslation();
   const isCookMode = useMatch("/recipe/:id/cook");
   const { pathname } = useLocation();
+  const isTabPage = useMatches().some(({ handle }) => (handle as RouteFrame | undefined)?.hasTabBar);
   const navigate = useNavigate();
   const access = useRouteAccess();
-  const { retry } = useAuth();
+  const { retry: retrySession } = useAuth();
+  const { retry: retryInstance } = useInstance();
   const mainRef = useRef<HTMLElement>(null);
   useAppliedPreferences();
   useThemeColor();
   usePageArrival(mainRef);
+  useAppUpdate();
   useScrollRestoration();
+  // Both are asked again: what the instance shows to visitors decides where someone without a session goes
+  const retry = () => {
+    retryInstance();
+    void retrySession();
+  };
   if (access.kind === "redirect") return <Navigate to={access.to} replace />;
-  const hasTabBar = access.kind === "allow" && TAB_PATHS.has(pathname);
+  const hasTabBar = access.kind === "allow" && isTabPage;
   const hasNav = !isCookMode && !isAuthPath(pathname) && !isSharedPath(pathname) && !isConnectPath(pathname);
   return (
     // Lets HeroUI rows with an `href` (SettingsRow) navigate inside the app
@@ -59,7 +72,7 @@ export const AppShell: FC = () => {
           {access.kind === "wait" ? (
             <PageLoading />
           ) : access.kind === "failed" ? (
-            <ErrorState onRetry={() => void retry()} />
+            <ErrorState onRetry={retry} />
           ) : (
             <Suspense fallback={<PageLoading />}>
               <Outlet />
@@ -72,10 +85,3 @@ export const AppShell: FC = () => {
     </RouterProvider>
   );
 };
-
-/** Groups the pages reachable from the main navigation; `AppShell` adds their tab bar. */
-export const TabLayout: FC = () => (
-  <div className="flex flex-1 flex-col">
-    <Outlet />
-  </div>
-);

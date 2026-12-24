@@ -3,7 +3,7 @@ import type { FC } from "react";
 import { Card, toast } from "@heroui/react";
 import { Mail } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { AsyncButton } from "../../../components/asyncButton/asyncButton";
+import { AsyncButton } from "@/components/buttons/asyncButton/asyncButton";
 
 interface SmtpCardProps {
   smtp: SmtpStatus;

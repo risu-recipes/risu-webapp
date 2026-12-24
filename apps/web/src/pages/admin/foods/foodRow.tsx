@@ -6,7 +6,7 @@ import { fallbackFoodLanguage } from "@risu/shared/foods/foodLanguage";
 import { foodNameIn } from "@risu/shared/foods/search";
 import { ChevronRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { aisleIcons } from "../../../utils/foods/aisleIcons";
+import { aisleIcons } from "@/utils/foods/aisleIcons";
 
 interface FoodRowProps {
   food: AdminFoodSummary;

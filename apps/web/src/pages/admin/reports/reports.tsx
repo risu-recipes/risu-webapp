@@ -2,11 +2,11 @@ import type { FC } from "react";
 import type { ReportTab } from "./useAdminReports";
 import { Card, ListBox } from "@heroui/react";
 import { useTranslation } from "react-i18next";
-import { ErrorState } from "../../../components/errorState/errorState";
-import { RowsLoading } from "../../../components/loading/rowsLoading";
-import { Pager } from "../../../components/pager/pager";
-import { SegmentedControl } from "../../../components/segmentedControl/segmentedControl";
-import { SubPage } from "../../../components/subPage/subPage";
+import { SegmentedControl } from "@/components/fields/segmentedControl/segmentedControl";
+import { SubPage } from "@/components/layouts/subPage/subPage";
+import { RowsLoading } from "@/components/loading/rowsLoading";
+import { ErrorState } from "@/components/states/errorState/errorState";
+import { Pager } from "../pagedList/pager";
 import { ReportRow } from "./reportRow";
 import { useAdminReports } from "./useAdminReports";
 

@@ -3,8 +3,8 @@ import type { FC } from "react";
 import { Button, Chip } from "@heroui/react";
 import { Ellipsis } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { UserAvatar } from "../../../components/userAvatar/userAvatar";
-import { formatDate } from "../../../utils/admin/formatDate";
+import { UserAvatar } from "@/components/badges/userAvatar/userAvatar";
+import { formatDate } from "@/utils/dates/formatDate";
 
 interface MemberRowProps {
   member: HouseholdMember;

@@ -86,7 +86,7 @@ GET /api/v1/me/nutrition-profile -> profile:read
 GET /api/v1/me/share-links -> share_links:read
 GET /api/v1/meal-plan -> meal_plan:read
 GET /api/v1/meal-plan/calendar-feed -> closed
-GET /api/v1/meal-plan/matches -> meal_plan:read
+GET /api/v1/meal-plan/matches -> meal_plan:read and recipes:read
 GET /api/v1/meal-plan/rules -> meal_plan:read
 GET /api/v1/meal-plan/suggestions -> meal_plan:read
 GET /api/v1/notifications -> notifications:read
@@ -115,7 +115,7 @@ GET /api/v1/webhooks -> closed
 GET /api/v1/webhooks/:id -> closed
 PATCH /api/v1/admin/categories/:id -> admin:write
 PATCH /api/v1/admin/labels/:id -> admin:write
-PATCH /api/v1/admin/settings -> admin:write
+PATCH /api/v1/admin/settings -> closed
 PATCH /api/v1/collections/:id -> recipes:write
 PATCH /api/v1/household -> household:write
 PATCH /api/v1/me/preferences -> profile:write
@@ -167,7 +167,7 @@ POST /api/v1/meal-plan/entries/:id/reroll -> meal_plan:write
 POST /api/v1/meal-plan/fill -> meal_plan:write
 POST /api/v1/meal-plan/rules -> meal_plan:write
 POST /api/v1/meal-plan/rules/preview -> meal_plan:read
-POST /api/v1/meal-plan/shopping-list -> shopping_list:write
+POST /api/v1/meal-plan/shopping-list -> shopping_list:write and meal_plan:read
 POST /api/v1/notifications/:id/read -> notifications:write
 POST /api/v1/notifications/read-all -> notifications:write
 POST /api/v1/oauth/requests/:id/consent -> closed

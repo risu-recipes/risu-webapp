@@ -1,6 +1,7 @@
 import type { ApiKeyScope } from "./apiKey";
 import { z } from "zod";
 import { apiKeyScopeSchema, isAdminScope } from "./apiKey";
+import { daysFrom } from "./calendarDate";
 
 /**
  * What an AI connection may do, area by area, as the consent screen and the MCP page ask it. Each area maps to the
@@ -46,11 +47,9 @@ export const accessDurations = [30, 90, 365, 0] as const;
 export type AccessDays = (typeof accessDurations)[number];
 export const defaultAccessDays: AccessDays = 365;
 
-const dayMs = 24 * 60 * 60 * 1000;
-
 /** When access chosen now for `days` ends; null for never */
 export function accessEndsAt(days: AccessDays, now: Date = new Date()): Date | null {
-  return days === 0 ? null : new Date(now.getTime() + days * dayMs);
+  return days === 0 ? null : daysFrom(now, days);
 }
 
 const scopesSchema = z

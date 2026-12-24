@@ -1,10 +1,12 @@
 import type { UserProfile } from "@risu/shared/user";
+import type { TestUser } from "../test/authHelpers";
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { eq } from "drizzle-orm";
 import { createApp } from "../app";
 import { user as userTable } from "../db/schema";
-import { ensureDeletedUser } from "../lib/auth/deletedUser";
+import { ensureDeletedUser } from "../lib/auth/account/deletedUser";
 import { updateSettings } from "../lib/instance/settings";
+import { createRecipe } from "../test/apiHelpers";
 import { createTestUser, jsonOf, request } from "../test/authHelpers";
 import { createTestContext } from "../test/createTestContext";
 
@@ -20,18 +22,7 @@ afterEach(() => {
   test.cleanup();
 });
 
-type TestUser = Awaited<ReturnType<typeof createTestUser>>;
-
 const profile = (viewer: TestUser | undefined, userId: string, query = "") => request(app, `/api/v1/users/${userId}/profile${query}`, { cookie: viewer?.cookie });
-
-async function createRecipe(user: TestUser, title: string, visibility: string) {
-  const response = await request(app, "/api/v1/recipes", {
-    method: "POST",
-    cookie: user.cookie,
-    body: { title, language: "en", visibility, amountsTo: { amount: 2, unit: "servings" }, ingredientCategories: [] },
-  });
-  expect(response.status).toBe(201);
-}
 
 async function setup() {
   const admin = await createTestUser(test.ctx);
@@ -44,7 +35,7 @@ describe("GET /api/v1/users/:id/profile", () => {
   it("shows the public part of a profile to signed-in users", async () => {
     const { alice, bob } = await setup();
     test.ctx.db.update(userTable).set({ displayName: "Alice A.", bio: "Bakes bread", image: `/api/v1/images/avatars/${alice.id}?v=3` }).where(eq(userTable.id, alice.id)).run();
-    await createRecipe(alice, "Public one", "public");
+    await createRecipe(app, alice, { title: "Public one", visibility: "public" });
     const response = await profile(bob, alice.id);
     expect(response.status).toBe(200);
     const body = (await jsonOf(response)) as UserProfile;
@@ -72,10 +63,10 @@ describe("GET /api/v1/users/:id/profile", () => {
 
   it("lists public recipes only, never private or household ones, and only the person's own", async () => {
     const { alice, bob } = await setup();
-    await createRecipe(alice, "Public", "public");
-    await createRecipe(alice, "Private", "private");
-    await createRecipe(alice, "Household", "household");
-    await createRecipe(bob, "Bobs public", "public");
+    await createRecipe(app, alice, { title: "Public", visibility: "public" });
+    await createRecipe(app, alice, { title: "Private", visibility: "private" });
+    await createRecipe(app, alice, { title: "Household", visibility: "household" });
+    await createRecipe(app, bob, { title: "Bobs public", visibility: "public" });
     for (const viewer of [alice, bob]) {
       const body = (await jsonOf(await profile(viewer, alice.id))) as UserProfile;
       expect(body.recipes.items.map((recipe) => recipe.title)).toEqual(["Public"]);
@@ -86,7 +77,7 @@ describe("GET /api/v1/users/:id/profile", () => {
   it("pages the recipes while the count stays the total", async () => {
     const { alice, bob } = await setup();
     for (const title of ["A", "B", "C"]) {
-      await createRecipe(alice, title, "public");
+      await createRecipe(app, alice, { title, visibility: "public" });
     }
     const body = (await jsonOf(await profile(bob, alice.id, "?pageSize=2&page=2&sort=newest"))) as UserProfile;
     expect(body.recipes).toMatchObject({ total: 3, page: 2, pageSize: 2 });
@@ -97,12 +88,21 @@ describe("GET /api/v1/users/:id/profile", () => {
 
   it("is open to visitors only while public content is on", async () => {
     const { alice } = await setup();
-    await createRecipe(alice, "Public", "public");
+    await createRecipe(app, alice, { title: "Public", visibility: "public" });
     expect((await profile(undefined, alice.id)).status).toBe(401);
     updateSettings(test.ctx, { publicContent: true });
     const response = await profile(undefined, alice.id);
     expect(response.status).toBe(200);
     expect(((await jsonOf(response)) as UserProfile).recipes.items).toHaveLength(1);
+  });
+
+  it("tells visitors nothing about which users exist while public content is off", async () => {
+    const { alice } = await setup();
+    const banned = await createTestUser(test.ctx, { banned: true });
+    const byUsername = (username: string) => request(app, `/api/v1/users/by-username/${username}/profile`);
+    const responses = [await byUsername(alice.username), await byUsername("nobody123"), await byUsername(banned.username), await profile(undefined, "nobody")];
+    expect(responses.map((response) => response.status)).toEqual([401, 401, 401, 401]);
+    expect(await jsonOf(responses[1])).toEqual(await jsonOf(responses[0]));
   });
 
   it("is 404 for unknown ids, the deleted-user placeholder and banned users", async () => {

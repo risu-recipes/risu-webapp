@@ -1,24 +1,24 @@
 import type { ComponentProps } from "react";
-import type { RecipeDraft } from "../../../models/recipe";
+import type { RecipeDraft } from "@/models/recipe";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { getDefaultRecipe } from "../../../models/recipe";
-import { makeCategory } from "../../../test/recipeFixtures";
-import { renderWithProviders } from "../../../test/renderWithProviders";
+import { getDefaultRecipe } from "@/models/recipe";
+import { makeCategory } from "@/test/recipeFixtures";
+import { renderWithProviders } from "@/test/renderWithProviders";
 import { RecipeEditor } from "./recipeEditor";
 
 // Which rows rendered: every ingredient row formats its amount, every step row renders its timer chips
 const renders = vi.hoisted(() => ({ amounts: [] as number[], steps: [] as string[] }));
 
-vi.mock("../../../contexts/authContext", () => ({
+vi.mock("@/contexts/authContext", () => ({
   useAuth: () => ({ user: { id: "u1", units: "original" }, userLoggedIn: true, isLoading: false, isAdmin: false }),
 }));
-vi.mock("../../../hooks/useCategories", () => ({ useCategories: () => categories }));
+vi.mock("@/hooks/useCategories", () => ({ useCategories: () => categories }));
 // The food list never arrives: the names stay plain text, which is all these tests need
-vi.mock("../../../api/foods", () => ({ getFoodNames: () => new Promise(() => {}) }));
-vi.mock("../../../utils/numberUtils", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../../../utils/numberUtils")>();
+vi.mock("@/api/foods", () => ({ getFoodNames: () => new Promise(() => {}) }));
+vi.mock("@/utils/numberUtils", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/utils/numberUtils")>();
   return {
     ...actual,
     formatNumber: (amount: number) => {

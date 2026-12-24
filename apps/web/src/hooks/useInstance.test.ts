@@ -1,5 +1,5 @@
 import type { PublicInstance } from "@risu/shared/instance";
-import { renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ getInstance: vi.fn() }));
@@ -34,6 +34,16 @@ describe("useInstance", () => {
     expect(mocks.getInstance).toHaveBeenCalledTimes(1);
   });
 
+  it("knows the server's build from the start, so an update shows once a visitor signs in", async () => {
+    mocks.getInstance.mockResolvedValue({ ...instance, build: "1" });
+    const { useInstance } = await import("./useInstance");
+    const { isAppOutdated, noteServerVersion } = await import("../utils/serverVersion");
+    const { result } = renderHook(() => useInstance());
+    await waitFor(() => expect(result.current.instance).not.toBeNull());
+    noteServerVersion("2");
+    expect(isAppOutdated()).toBe(true);
+  });
+
   it("reports an error and asks again the next time", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     mocks.getInstance.mockRejectedValueOnce(new Error("offline")).mockResolvedValue(instance);
@@ -42,7 +52,19 @@ describe("useInstance", () => {
     await waitFor(() => expect(failed.result.current.isError).toBe(true));
     expect(failed.result.current.instance).toBeNull();
 
-    const retried = renderHook(() => useInstance());
-    await waitFor(() => expect(retried.result.current.instance).toEqual(instance));
+    const again = renderHook(() => useInstance());
+    await waitFor(() => expect(again.result.current.instance).toEqual(instance));
+  });
+
+  it("asks once more for every component on retry, loading meanwhile", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.getInstance.mockRejectedValueOnce(new Error("offline")).mockResolvedValue(instance);
+    const { useInstance } = await import("./useInstance");
+    const { result } = renderHook(() => [useInstance(), useInstance()]);
+    await waitFor(() => expect(result.current.map((used) => used.isError)).toEqual([true, true]));
+    act(() => result.current[0].retry());
+    expect(result.current.map((used) => used.isLoading)).toEqual([true, true]);
+    await waitFor(() => expect(result.current.map((used) => used.instance)).toEqual([instance, instance]));
+    expect(mocks.getInstance).toHaveBeenCalledTimes(2);
   });
 });

@@ -2,12 +2,15 @@ import type { WebhookDelivery } from "@risu/shared/webhook";
 import type { FC } from "react";
 import { Card, Chip } from "@heroui/react";
 import { useTranslation } from "react-i18next";
-import { formatRelativeTime } from "../../../utils/formatRelativeTime";
-import { deliveryTone, webhookEventKeys } from "../../../utils/integrations/webhookForm";
+import { formatRelativeTime } from "@/utils/dates/formatRelativeTime";
+import { deliveryTone, webhookEventKeys } from "./utils/webhookForm";
+
+const reasons = ["timeout", "network_error", "unresolvable", "blocked_target", "webhook_disabled"] as const;
 
 /** What a delivery came to, in a few words: the answer's status, or why there was none. */
 export const DeliveryResult: FC<{ delivery: WebhookDelivery }> = ({ delivery }) => {
   const { t } = useTranslation("integrations");
+  const reason = reasons.find((known) => known === delivery.error);
   const text =
     delivery.status === "pending"
       ? t("webhooks.deliveries.pending")
@@ -15,7 +18,7 @@ export const DeliveryResult: FC<{ delivery: WebhookDelivery }> = ({ delivery }) 
         ? t("webhooks.deliveries.ok", { status: delivery.httpStatus ?? "" })
         : delivery.httpStatus
           ? t("webhooks.deliveries.error", { status: delivery.httpStatus })
-          : t("webhooks.deliveries.failed", { error: delivery.error ?? "" });
+          : t("webhooks.deliveries.failed", { error: reason ? t(`webhooks.deliveries.reasons.${reason}`) : (delivery.error ?? "") });
   return (
     <Chip size="sm" color={deliveryTone(delivery)} variant="soft">
       {text}

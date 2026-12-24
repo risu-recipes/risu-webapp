@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { makeRecipe } from "../../test/recipeFixtures";
+import { makeRecipe } from "@/test/recipeFixtures";
 import { toRecipeInput } from "./recipeInput";
 
 describe("toRecipeInput", () => {

@@ -1,15 +1,15 @@
 import type { InstanceSettings } from "@risu/shared/instance";
 import type { AppContext, ServiceCtx } from "../../context";
+import type { Db } from "../../db/connection";
 import { instanceSettingsSchema } from "@risu/shared/instance";
-import { liveResources } from "@risu/shared/live";
 import { eq } from "drizzle-orm";
 import { instanceSettings } from "../../db/schema";
 import { translateDefaultCategories } from "../categories/defaultCategories";
-import { mailLocale } from "../email/templates";
 import { translateDefaultLabels } from "../labels/defaultLabels";
+import { appLocaleOf } from "./appLocale";
 import { publishInstanceChanged } from "./instanceEvents";
 
-type Source = { db: AppContext["db"]; config: Pick<AppContext["config"], "defaults"> };
+type Source = { db: Db; config: Pick<AppContext["config"], "defaults"> };
 
 function fromConfig(config: Source["config"]): InstanceSettings {
   const { defaults } = config;
@@ -44,8 +44,8 @@ export function readSettings({ db, config }: Source): InstanceSettings {
 export function updateSettings(source: Source & ServiceCtx, patch: Partial<InstanceSettings>, actorId?: string): InstanceSettings {
   const current = readSettings(source);
   const changes = Object.fromEntries(Object.entries(patch).filter(([key, value]) => current[key as keyof InstanceSettings] !== value));
-  const before = mailLocale(undefined, current.defaultLanguage);
-  const after = patch.defaultLanguage === undefined ? before : mailLocale(undefined, patch.defaultLanguage);
+  const before = appLocaleOf(undefined, current.defaultLanguage);
+  const after = patch.defaultLanguage === undefined ? before : appLocaleOf(undefined, patch.defaultLanguage);
   const translated = source.db.transaction((tx) => {
     for (const [key, value] of Object.entries(patch)) {
       tx.update(instanceSettings).set({ value: JSON.stringify(value) }).where(eq(instanceSettings.key, key)).run();
@@ -56,10 +56,10 @@ export function updateSettings(source: Source & ServiceCtx, patch: Partial<Insta
     source.log.info("admin", "Changed the instance settings", { ...(actorId ? { actorId } : {}), changes });
   }
   if (translated.categories) {
-    publishInstanceChanged(source, liveResources.categories);
+    publishInstanceChanged(source, "categories");
   }
   if (translated.labels) {
-    publishInstanceChanged(source, liveResources.labels);
+    publishInstanceChanged(source, "labels");
   }
   return readSettings(source);
 }

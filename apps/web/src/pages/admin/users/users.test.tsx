@@ -3,29 +3,13 @@ import type { FC } from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { makeAdminUser } from "@/test/adminFixtures";
 import { Users } from "./users";
 
 const mocks = vi.hoisted(() => ({ listUsers: vi.fn() }));
 
-vi.mock("../../../api/admin", () => ({ listUsers: mocks.listUsers }));
-vi.mock("../../../contexts/authContext", () => ({ useAuth: () => ({ user: { id: "admin-1" } }) }));
-
-const user = (overrides: Partial<AdminUser>): AdminUser => ({
-  id: "u1",
-  email: "leo@example.com",
-  name: "Leo",
-  username: "leo",
-  displayName: null,
-  emailVerified: true,
-  twoFactorEnabled: false,
-  role: "user",
-  banned: false,
-  banReason: null,
-  banExpires: null,
-  createdAt: new Date(2026, 2, 3, 12).toISOString(),
-  recipeCount: 31,
-  ...overrides,
-});
+vi.mock("@/api/admin", () => ({ listUsers: mocks.listUsers }));
+vi.mock("@/contexts/authContext", () => ({ useAuth: () => ({ user: { id: "admin-1" } }) }));
 
 const page = (items: AdminUser[], total = items.length) => ({ items, total, page: 1, pageSize: 25, counts: { all: 4, admins: 1, suspended: 1 } });
 
@@ -48,9 +32,9 @@ describe("users", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     mocks.listUsers.mockResolvedValue(
       page([
-        user({ id: "admin-1", name: "Ada", email: "ada@example.com", role: "admin" }),
-        user({}),
-        user({ id: "u2", name: "Mia", email: "mia@example.com", banned: true, banExpires: new Date(2027, 0, 12, 12).toISOString(), banReason: "spam" }),
+        makeAdminUser({ id: "admin-1", name: "Ada", email: "ada@example.com", role: "admin" }),
+        makeAdminUser({}),
+        makeAdminUser({ id: "u2", name: "Mia", email: "mia@example.com", banned: true, banExpires: new Date(2027, 0, 12, 12).toISOString(), banReason: "spam" }),
       ])
     );
   });
@@ -79,7 +63,7 @@ describe("users", () => {
   });
 
   it("pages through the list and keeps the page in the URL", async () => {
-    mocks.listUsers.mockResolvedValue(page([user({})], 60));
+    mocks.listUsers.mockResolvedValue(page([makeAdminUser({})], 60));
     renderUsers();
     expect(await screen.findByText("Page 1 of 3")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Next" }));

@@ -1,5 +1,5 @@
-import type { Translation } from "../../translation";
 import type en from "../en/auth";
+import type { Translation } from "@/i18n/translation";
 
 const auth: Translation<typeof en> = {
   backToLogin: "Zurück zur Anmeldung",

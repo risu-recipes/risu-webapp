@@ -2,8 +2,8 @@ import type { PublicUser } from "@risu/shared/user";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { makeRecipe } from "../../test/recipeFixtures";
-import { renderWithProviders } from "../../test/renderWithProviders";
+import { makeRecipe } from "@/test/recipeFixtures";
+import { renderWithProviders } from "@/test/renderWithProviders";
 import { Cook } from "./cook";
 
 const mocks = vi.hoisted(() => ({
@@ -14,8 +14,8 @@ const mocks = vi.hoisted(() => ({
   toast: { success: vi.fn(), danger: vi.fn() },
 }));
 
-vi.mock("../../contexts/authContext", () => ({ useAuth: () => ({ user: mocks.user, userLoggedIn: mocks.user !== null }) }));
-vi.mock("../../hooks/useRecipe", () => ({
+vi.mock("@/contexts/authContext", () => ({ useAuth: () => ({ user: mocks.user, userLoggedIn: mocks.user !== null }) }));
+vi.mock("@/hooks/useRecipe", () => ({
   useRecipe: () => ({
     recipe: makeRecipe({
       id: "r1",
@@ -36,8 +36,8 @@ vi.mock("../../hooks/useRecipe", () => ({
     retry: vi.fn(),
   }),
 }));
-vi.mock("../../hooks/useCooked", () => ({ useCooked: () => ({ events: mocks.events, cookedNow: mocks.cookedNow }) }));
-vi.mock("../../hooks/useWakeLock", () => ({ useWakeLock: () => ({ isSupported: mocks.isWakeLockSupported, isActive: true }) }));
+vi.mock("@/hooks/useCooked", () => ({ useCooked: () => ({ events: mocks.events, cookedNow: mocks.cookedNow }) }));
+vi.mock("./cookSession/useWakeLock", () => ({ useWakeLock: () => ({ isSupported: mocks.isWakeLockSupported, isActive: true }) }));
 vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: mocks.toast }));
 
 const renderCook = () => renderWithProviders(<Cook />, { route: "/recipe/r1/cook", path: "/recipe/:id/cook", otherRoutes: { "/recipe/:id": "Recipe page" } });
@@ -61,6 +61,20 @@ describe("cook mode", () => {
     expect(screen.getByRole("button", { name: "Previous step" }).hasAttribute("disabled")).toBe(true);
     expect(screen.getByRole("button", { name: "More" })).toBeTruthy();
     expect(screen.queryByTestId("page-footer")).toBeNull();
+  });
+
+  it("names the page after the recipe and tells a screen reader of each change of step", async () => {
+    renderCook();
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Curry");
+    const said = () => screen.getAllByRole("status")[0].textContent;
+    expect(said()).toBe("");
+    await next();
+    expect(said()).toMatch(/^Step 2 of 2: /);
+    await next();
+    expect(said()).toBe("Last step done");
+    await userEvent.click(screen.getByRole("button", { name: "Previous step" }));
+    await userEvent.click(screen.getByRole("button", { name: "Previous step" }));
+    expect(said()).toBe("Step 1 of 2: Fry the paste.");
   });
 
   it("shows the step's picture and the ingredients it needs in the unit system of the account", async () => {

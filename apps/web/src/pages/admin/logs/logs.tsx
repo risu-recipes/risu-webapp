@@ -1,13 +1,14 @@
 import type { FC } from "react";
-import { Accordion, Button, Card, Dropdown } from "@heroui/react";
-import { Download } from "lucide-react";
+import { Accordion, Button, Card } from "@heroui/react";
+import { Download, FileBraces, FileText } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { ErrorState } from "../../../components/errorState/errorState";
-import { RowsLoading } from "../../../components/loading/rowsLoading";
-import { LockNote } from "../../../components/lockNote/lockNote";
-import { Pager } from "../../../components/pager/pager";
-import { SubPage } from "../../../components/subPage/subPage";
-import { useToastAction } from "../../../hooks/useToastAction";
+import { MenuSheet } from "@/components/dialogs/menuSheet/menuSheet";
+import { SubPage } from "@/components/layouts/subPage/subPage";
+import { RowsLoading } from "@/components/loading/rowsLoading";
+import { ErrorState } from "@/components/states/errorState/errorState";
+import { useToastAction } from "@/hooks/useToastAction";
+import { Pager } from "../pagedList/pager";
+import { LockNote } from "./lockNote";
 import { LogFilters } from "./logFilters";
 import { LogRow } from "./logRow";
 import { useAdminLogs } from "./useAdminLogs";
@@ -30,22 +31,20 @@ export const Logs: FC = () => {
         <span className="hint" aria-live="polite">
           {data ? t("logs.count", { count: data.total }) : ""}
         </span>
-        <Dropdown>
-          <Button size="sm" variant="secondary" isPending={isPending}>
-            <Download />
-            {t("logs.download")}
-          </Button>
-          <Dropdown.Popover>
-            <Dropdown.Menu aria-label={t("logs.download")}>
-              <Dropdown.Item id="text" textValue={t("logs.downloadText")} onAction={() => save("text")}>
-                {t("logs.downloadText")}
-              </Dropdown.Item>
-              <Dropdown.Item id="ndjson" textValue={t("logs.downloadJson")} onAction={() => save("ndjson")}>
-                {t("logs.downloadJson")}
-              </Dropdown.Item>
-            </Dropdown.Menu>
-          </Dropdown.Popover>
-        </Dropdown>
+        <MenuSheet
+          label={t("logs.download")}
+          title={t("logs.download")}
+          trigger={(open) => (
+            <Button size="sm" variant="secondary" isPending={isPending} onPress={open}>
+              <Download />
+              {t("logs.download")}
+            </Button>
+          )}
+          items={[
+            { id: "text", title: t("logs.downloadText"), icon: <FileText />, onPress: () => save("text") },
+            { id: "ndjson", title: t("logs.downloadJson"), icon: <FileBraces />, onPress: () => save("ndjson") },
+          ]}
+        />
       </div>
 
       {!data ? (

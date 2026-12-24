@@ -1,10 +1,10 @@
-import type { AisleLines, MergedLine } from "@risu/shared/shopping";
+import type { AisleLines, MergedLine } from "@risu/shared/shoppingMerge";
 import type { UnitSystem } from "@risu/shared/units";
 import type { FC } from "react";
 import { Card } from "@heroui/react";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
-import { aisleIcons } from "../../../utils/foods/aisleIcons";
+import { aisleIcons } from "@/utils/foods/aisleIcons";
 import { ManualLineRow } from "../manualSection/manualLineRow";
 import { ShoppingRow } from "../shoppingRow/shoppingRow";
 import { lineAmountText } from "../utils/amountText";
@@ -59,7 +59,8 @@ const AisleSection: FC<AisleSectionProps> = ({ group: { aisle, lines }, system, 
               amount={lineAmountText(line, system)}
               note={titles.length > 0 ? t("merged.from", { titles: titles.join(", ") }) : undefined}
               isChecked={false}
-              onToggle={(checked) => onToggle(line.itemIds, checked)}
+              itemIds={line.itemIds}
+              onToggle={onToggle}
             />
           );
         })}

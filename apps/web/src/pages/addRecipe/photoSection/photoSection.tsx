@@ -1,12 +1,13 @@
-import type { RecipeCategory } from "../../../models/recipe";
-import type { PhotoChange } from "../utils/photoEditor";
-import { Button, Dropdown, Label } from "@heroui/react";
-import { Camera } from "lucide-react";
+import type { RecipeCategory } from "@/models/recipe";
+import type { PhotoChange } from "@/utils/photos/photoEditor";
+import { Button } from "@heroui/react";
+import { Camera, ImageUp, Trash2 } from "lucide-react";
 import { memo, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { RecipePhoto } from "../../../components/recipePhoto/recipePhoto";
+import { MenuSheet } from "@/components/dialogs/menuSheet/menuSheet";
+import { RecipePhoto } from "@/components/recipe/recipePhoto/recipePhoto";
+import { hasUpload, previewSrc } from "@/utils/photos/photoEditor";
 import { PictureInput } from "../pictureInput/pictureInput";
-import { hasUpload, previewSrc } from "../utils/photoEditor";
 
 interface PhotoSectionProps {
   /** The recipe as saved (a new recipe has no cover yet), and its title as typed. */
@@ -20,7 +21,7 @@ interface PhotoSectionProps {
   onRemove: () => void;
 }
 
-/** The cover with one button on it: "Add photo", or "Change" with a menu to choose another or remove it. */
+/** The cover with one button on it: "Add photo", or "Change" with a sheet to choose another or remove it. */
 export const PhotoSection = memo(({
   cover,
   title,
@@ -47,22 +48,20 @@ export const PhotoSection = memo(({
       <PictureInput ref={fileRef} onPick={onPick} />
       {hasUpload(cover.hasCover, photoChange)
         ? (
-            <Dropdown>
-              <Button className="photo-change" size="sm" variant="secondary" isPending={isCompressing} aria-label={t("photo.changeLabel")}>
-                <Camera />
-                {t("photo.change")}
-              </Button>
-              <Dropdown.Popover>
-                <Dropdown.Menu aria-label={t("photo.changeLabel")}>
-                  <Dropdown.Item id="choose" textValue={t("photo.choose")} onAction={choose}>
-                    {t("photo.choose")}
-                  </Dropdown.Item>
-                  <Dropdown.Item id="remove" textValue={t("photo.remove")} variant="danger" onAction={onRemove}>
-                    <Label>{t("photo.remove")}</Label>
-                  </Dropdown.Item>
-                </Dropdown.Menu>
-              </Dropdown.Popover>
-            </Dropdown>
+            <MenuSheet
+              label={t("photo.changeLabel")}
+              title={t("photo.changeLabel")}
+              trigger={(open) => (
+                <Button className="photo-change" size="sm" variant="secondary" isPending={isCompressing} aria-label={t("photo.changeLabel")} onPress={open}>
+                  <Camera />
+                  {t("photo.change")}
+                </Button>
+              )}
+              items={[
+                { id: "choose", title: t("photo.choose"), icon: <ImageUp />, onPress: choose },
+                { id: "remove", title: t("photo.remove"), icon: <Trash2 />, isDanger: true, onPress: onRemove },
+              ]}
+            />
           )
         : (
             <Button className="photo-change" size="sm" variant="secondary" isPending={isCompressing} onPress={choose}>

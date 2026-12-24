@@ -6,7 +6,7 @@ import { categories } from "../../db/schema";
 import { createTestContext } from "../../test/createTestContext";
 import { updateSettings } from "../instance/settings";
 import { listCategories } from "./categories";
-import { seedDefaultCategories } from "./defaultCategories";
+import { defaultSlotOf, seedDefaultCategories } from "./defaultCategories";
 
 let test: ReturnType<typeof createTestContext>;
 
@@ -64,5 +64,16 @@ describe("default categories", () => {
     const restarted = createContext(test.ctx.config);
     expect(listCategories(restarted.ctx.db)).toHaveLength(0);
     closeDatabase(restarted.ctx.db);
+  });
+});
+
+describe("defaultSlotOf", () => {
+  it("knows the default categories in every language, however they are typed", () => {
+    expect(["Dinner", " abendessen ", "BREAKFAST", "Mittagessen"].map(defaultSlotOf)).toEqual(["dinner", "dinner", "breakfast", "lunch"]);
+  });
+
+  it("is undefined for a category that belongs to no meal", () => {
+    expect(defaultSlotOf("Dessert")).toBeUndefined();
+    expect(defaultSlotOf("Dinner party")).toBeUndefined();
   });
 });

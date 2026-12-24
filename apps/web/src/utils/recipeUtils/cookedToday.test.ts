@@ -1,13 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { forgetLogged, localDay, rememberLogged, wasLoggedRecently, wasLoggedToday } from "./cookedToday";
+import { clearCookedToday, forgetLogged, rememberLogged, wasLoggedRecently, wasLoggedToday } from "./cookedToday";
 
 describe("cookedToday", () => {
   beforeEach(() => localStorage.clear());
-
-  it("names the local day, not the UTC day", () => {
-    expect(localDay(new Date(2026, 0, 5, 23, 59))).toBe("2026-01-05");
-    expect(localDay(new Date(2026, 11, 19, 0, 1))).toBe("2026-12-19");
-  });
 
   it("remembers it for the rest of the day, per recipe", () => {
     rememberLogged("r1", "e-r1", new Date(2026, 11, 19, 8));
@@ -31,7 +26,7 @@ describe("cookedToday", () => {
   it("drops entries of earlier days", () => {
     rememberLogged("old", "e-old", new Date(2026, 11, 1));
     rememberLogged("r1", "e-r1", new Date(2026, 11, 19));
-    expect(JSON.parse(localStorage.getItem("RecipeCookedToday") ?? "{}")).toEqual({ r1: { eventId: "e-r1", at: new Date(2026, 11, 19).toISOString() } });
+    expect(JSON.parse(localStorage.getItem("risu.cookedToday") ?? "{}")).toEqual({ r1: { eventId: "e-r1", at: new Date(2026, 11, 19).toISOString() } });
   });
 
   it("knows for an hour that the recipe was just cooked, until Undo", () => {
@@ -61,16 +56,16 @@ describe("cookedToday", () => {
     expect(wasLoggedRecently("r1", new Date(2026, 11, 19, 18))).toBe(false);
   });
 
-  it("ignores the plain dates of earlier versions", () => {
-    localStorage.setItem("RecipeCookedToday", JSON.stringify({ r1: "2026-12-19" }));
-    expect(wasLoggedToday("r1", new Date(2026, 11, 19, 18))).toBe(false);
-    expect(wasLoggedRecently("r1", new Date(2026, 11, 19, 18))).toBe(false);
-  });
-
   it("survives broken storage", () => {
-    localStorage.setItem("RecipeCookedToday", "{nope");
+    localStorage.setItem("risu.cookedToday", "{nope");
     expect(wasLoggedToday("r1")).toBe(false);
     rememberLogged("r1", "e-r1");
     expect(wasLoggedToday("r1")).toBe(true);
+  });
+
+  it("forgets every recipe at once", () => {
+    rememberLogged("r1", "e-r1");
+    clearCookedToday();
+    expect(wasLoggedToday("r1")).toBe(false);
   });
 });

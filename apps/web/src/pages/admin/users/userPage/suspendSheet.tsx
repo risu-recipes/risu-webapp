@@ -1,13 +1,16 @@
 import type { FC } from "react";
-import type { BanDuration } from "../../../../utils/admin/banDuration";
-import { Button, Input, Label, ListBox, Select, TextField } from "@heroui/react";
+import type { BanDuration } from "./banDuration";
+import { Button, Input, Label, TextField } from "@heroui/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ResponsiveDialog } from "../../../../components/responsiveDialog/responsiveDialog";
-import { banDurations } from "../../../../utils/admin/banDuration";
+import { ResponsiveDialog } from "@/components/dialogs/responsiveDialog/responsiveDialog";
+import { OptionSelect } from "@/components/fields/optionSelect/optionSelect";
+import { banDurations } from "./banDuration";
 
 interface SuspendSheetProps {
   name: string;
+  /** Admins may have made invites, which go with the suspension */
+  isAdmin: boolean;
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
   isPending: boolean;
@@ -16,7 +19,7 @@ interface SuspendSheetProps {
 }
 
 /** Suspends a user for a time with a reason they see; the sheet is the confirmation, with Cancel and a red Suspend. */
-export const SuspendSheet: FC<SuspendSheetProps> = ({ name, isOpen, onOpenChange, isPending, onSuspend }) => {
+export const SuspendSheet: FC<SuspendSheetProps> = ({ name, isAdmin, isOpen, onOpenChange, isPending, onSuspend }) => {
   const { t } = useTranslation("admin");
   const [duration, setDuration] = useState<BanDuration>("week");
   const [reason, setReason] = useState("");
@@ -32,23 +35,12 @@ export const SuspendSheet: FC<SuspendSheetProps> = ({ name, isOpen, onOpenChange
   return (
     <ResponsiveDialog isOpen={isOpen} onOpenChange={onOpenChange} title={t("userPage.suspend", { name })}>
       <ResponsiveDialog.Body className="flex flex-col gap-4">
-        <Select fullWidth value={duration} onChange={(key) => key && setDuration(String(key) as BanDuration)}>
-          <Label>{t("userPage.duration")}</Label>
-          <Select.Trigger>
-            <Select.Value />
-            <Select.Indicator />
-          </Select.Trigger>
-          <Select.Popover>
-            <ListBox>
-              {banDurations.map((id) => (
-                <ListBox.Item key={id} id={id} textValue={t(`userPage.durations.${id}`)}>
-                  {t(`userPage.durations.${id}`)}
-                  <ListBox.ItemIndicator />
-                </ListBox.Item>
-              ))}
-            </ListBox>
-          </Select.Popover>
-        </Select>
+        <OptionSelect
+          label={t("userPage.duration")}
+          options={banDurations.map((id) => ({ id, label: t(`userPage.durations.${id}`) }))}
+          value={duration}
+          onChange={setDuration}
+        />
         <div className="flex flex-col gap-1.5">
           <TextField fullWidth value={reason} onChange={setReason}>
             <Label>{t("userPage.reason")}</Label>
@@ -56,6 +48,7 @@ export const SuspendSheet: FC<SuspendSheetProps> = ({ name, isOpen, onOpenChange
           </TextField>
           <p className="hint">{t("userPage.suspendHint", { name })}</p>
         </div>
+        {isAdmin && <p>{t("userPage.suspendInvites", { name })}</p>}
       </ResponsiveDialog.Body>
       <ResponsiveDialog.Footer className="footer-split">
         <ResponsiveDialog.Cancel onPress={() => onOpenChange(false)} />

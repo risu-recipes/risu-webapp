@@ -1,8 +1,8 @@
 import type { ComponentProps, FC } from "react";
-import type { MenuSheetItem } from "../../../components/menuSheet/menuSheet";
+import type { MenuSheetItem } from "@/components/dialogs/menuSheet/menuSheet";
 import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { MenuSheet } from "../../../components/menuSheet/menuSheet";
+import { MenuSheet } from "@/components/dialogs/menuSheet/menuSheet";
 import { getDisabledMoves } from "../utils/editorInput";
 
 interface RowMenuProps {

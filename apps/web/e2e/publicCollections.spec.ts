@@ -8,7 +8,6 @@ const cleo = { name: "Cleo", email: "cleo.collections@example.com", password: "c
 
 // Builds on the instance and the administrator the flow spec sets up
 test("collect recipes, make the collection public with its own picture, and find and save it from Discover", async ({ page, browser }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile", "The instance is set up by the first project");
   test.setTimeout(150_000);
 
   const api = await adminApi();

@@ -1,18 +1,18 @@
 import type { FC, FormEvent } from "react";
-import type { useSignIn } from "../../login/useSignIn";
+import type { useSignIn } from "@/hooks/auth/useSignIn";
 import { Button, Form } from "@heroui/react";
 import { usernameFromName } from "@risu/shared/username";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { signUpWithEmail } from "../../../api/auth";
-import { DisplayNameField } from "../../../components/displayNameField/displayNameField";
-import { EmailField } from "../../../components/emailField/emailField";
-import { PasswordField } from "../../../components/passwordField/passwordField";
-import { UsernameField } from "../../../components/usernameField/usernameField";
-import { useAuth } from "../../../contexts/authContext";
-import { useUsernameInput } from "../../../hooks/useUsernameInput";
-import { hasErrors, validateSignUpForm } from "../../../utils/validation";
-import { assertSignedIn } from "../../login/authErrors";
+import { signUpWithEmail } from "@/api/auth";
+import { DisplayNameField } from "@/components/fields/displayNameField/displayNameField";
+import { EmailField } from "@/components/fields/emailField/emailField";
+import { NewPasswordFields } from "@/components/fields/newPasswordFields/newPasswordFields";
+import { UsernameField } from "@/components/fields/usernameField/usernameField";
+import { useAuth } from "@/contexts/authContext";
+import { useUsernameInput } from "@/hooks/useUsernameInput";
+import { assertSignedIn } from "@/utils/auth/authErrors";
+import { hasErrors, validateSignUpForm } from "@/utils/validation";
 
 interface RegisterFormProps {
   /** From the invite link; sent with the sign-up */
@@ -55,21 +55,12 @@ export const RegisterForm: FC<RegisterFormProps> = ({ inviteToken, lockedEmail, 
         isReadOnly={!!lockedEmail}
         description={lockedEmail ? t("register.emailLocked") : undefined}
       />
-      <PasswordField
-        label={t("fields.password")}
-        value={password}
-        onChange={setPassword}
-        error={errors.password}
-        autoComplete="new-password"
-        description={t("fields.passwordHint")}
-      />
-      <PasswordField
-        label={t("fields.confirmPassword")}
-        placeholder={t("fields.confirmPasswordPlaceholder")}
-        value={confirmPassword}
-        onChange={setConfirmPassword}
-        error={errors.confirmPassword}
-        autoComplete="new-password"
+      <NewPasswordFields
+        password={password}
+        onPasswordChange={setPassword}
+        confirmPassword={confirmPassword}
+        onConfirmPasswordChange={setConfirmPassword}
+        errors={errors}
       />
       <Button variant="primary" type="submit" fullWidth isPending={signIn.isLoading}>
         {t("registerForm.submit")}

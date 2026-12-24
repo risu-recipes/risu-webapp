@@ -1,8 +1,8 @@
-import type { LinkedAccount } from "../../../api/auth";
+import type { LinkedAccount } from "@/api/auth";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiRequestError } from "../../../api/client";
+import { ApiRequestError } from "@/api/client";
 import { Account } from "./account";
 
 const mocks = vi.hoisted(() => ({
@@ -19,16 +19,16 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: { danger: mocks.toastDanger, success: mocks.toastSuccess } }));
-vi.mock("../../../api/me", () => ({ setPassword: mocks.setPassword }));
-vi.mock("../../../api/auth", () => ({
+vi.mock("@/api/me", () => ({ setPassword: mocks.setPassword }));
+vi.mock("@/api/auth", () => ({
   listLinkedAccounts: mocks.listLinkedAccounts,
   listSessions: () => Promise.resolve({ sessions: [{ id: "s1" }, { id: "s2" }, { id: "s3" }], currentId: "s1" }),
   changeEmail: vi.fn(),
   changePassword: vi.fn(),
   sendVerificationEmail: mocks.sendVerificationEmail,
 }));
-vi.mock("../../../contexts/authContext", () => ({ useAuth: () => ({ user: { username: "ada", email: "ada@example.com", emailVerified: mocks.emailVerified, twoFactorEnabled: mocks.twoFactorEnabled }, refresh: vi.fn() }) }));
-vi.mock("../../../hooks/useInstance", () => ({ useInstance: () => ({ instance: { oidcProviders: mocks.oidcProviders, emailEnabled: mocks.emailEnabled, passwordLogin: mocks.passwordLogin } }) }));
+vi.mock("@/contexts/authContext", () => ({ useAuth: () => ({ user: { username: "ada", email: "ada@example.com", emailVerified: mocks.emailVerified, twoFactorEnabled: mocks.twoFactorEnabled }, refresh: vi.fn() }) }));
+vi.mock("@/hooks/useInstance", () => ({ useInstance: () => ({ instance: { oidcProviders: mocks.oidcProviders, emailEnabled: mocks.emailEnabled, passwordLogin: mocks.passwordLogin } }) }));
 
 const password: LinkedAccount = { id: "a1", providerId: "credential", accountId: "u1" };
 const Where = () => {
@@ -79,6 +79,14 @@ describe("account", () => {
     expect(screen.getByRole("option", { name: /^Devices/ }).getAttribute("href")).toBe("/settings/account/devices");
   });
 
+  it("says that a confirmed email cannot change on a server without mail", async () => {
+    mocks.listLinkedAccounts.mockResolvedValue([password]);
+    renderAccount();
+    const row = await screen.findByRole("option", { name: /^Email/ });
+    expect(row.getAttribute("aria-disabled")).toBe("true");
+    expect(row.textContent).toContain("Cannot be changed: your email is confirmed");
+  });
+
   it("ends with the red delete row in a card of its own, which opens the confirmation with what happens", async () => {
     mocks.listLinkedAccounts.mockResolvedValue([password]);
     renderAccount();
@@ -126,13 +134,11 @@ describe("account", () => {
     expect(screen.queryByText("Your email address is not verified yet.")).toBeNull();
   });
 
-  it("tells why linking a provider failed and drops the error from the address", async () => {
+  it("tells that the link to verify the address expired and drops the error from the address", async () => {
     mocks.listLinkedAccounts.mockResolvedValue([password]);
-    renderAccount("/settings/account?error=email_does_not_match");
+    renderAccount("/settings/account?error=TOKEN_EXPIRED");
     await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/settings/account"));
-    expect(mocks.toastDanger).toHaveBeenCalledExactlyOnceWith(
-      "The provider account has a different email address than yours, so it was not linked."
-    );
+    expect(mocks.toastDanger).toHaveBeenCalledExactlyOnceWith("The link to verify your email address has expired. Send a new one.");
   });
 
   it("leaves out the password change for an account without a password", async () => {

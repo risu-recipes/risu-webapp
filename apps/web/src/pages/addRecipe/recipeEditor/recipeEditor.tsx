@@ -1,14 +1,14 @@
 import type { FC } from "react";
-import type { RecipeDraft } from "../../../models/recipe";
 import type { SavedPictures } from "./useRecipeEditor";
+import type { RecipeDraft } from "@/models/recipe";
 import { Button, Form, TextArea, TextField } from "@heroui/react";
 import { ArrowLeft, Eye, X } from "lucide-react";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { ActionFooter } from "../../../components/actionFooter/actionFooter";
-import { Content } from "../../../components/layouts/content";
-import { PageHeader } from "../../../components/pageHeader/pageHeader";
-import { useBack } from "../../../hooks/useBack";
+import { ActionFooter } from "@/components/layouts/actionFooter/actionFooter";
+import { Content } from "@/components/layouts/content";
+import { PageHeader } from "@/components/navigation/pageHeader/pageHeader";
+import { useBack } from "@/hooks/useBack";
 import { BasicsSection } from "../basicsSection/basicsSection";
 import { ConflictDialog } from "../conflictDialog/conflictDialog";
 import { DetailsSection } from "../detailsSection/detailsSection";
@@ -23,6 +23,7 @@ import { ProblemsAlert } from "../problemsAlert/problemsAlert";
 import { useIngredientNames } from "../stepsSection/stepIngredientLinks";
 import { StepsSection } from "../stepsSection/stepsSection";
 import { ingredientProblems, titleProblem } from "../utils/validateRecipe";
+import { useFocusAfterSaving } from "./useFocusAfterSaving";
 import { noPictures, useRecipeEditor } from "./useRecipeEditor";
 
 const FORM_ID = "recipe-form";
@@ -32,18 +33,21 @@ interface RecipeEditorProps {
   recipeId?: string;
   /** Read once; the editor owns the state from then on. */
   initialRecipe: RecipeDraft;
+  /** A draft that was not saved, to go on with instead of `initialRecipe`. Read once. */
+  draft?: RecipeDraft;
   /** The saved recipe's cover and step pictures; a new recipe has none. */
-  saved?: SavedPictures;
+  savedPictures?: SavedPictures;
   /** The `updatedAt` of the recipe being edited, so saving cannot overwrite a newer version. */
   baseUpdatedAt?: string;
   /** Opens in the JSON view, to import a recipe. */
   startInJson?: boolean;
 }
 
-export const RecipeEditor: FC<RecipeEditorProps> = ({ recipeId, initialRecipe, saved = noPictures, baseUpdatedAt, startInJson }) => {
+export const RecipeEditor: FC<RecipeEditorProps> = ({ recipeId, initialRecipe, draft, savedPictures = noPictures, baseUpdatedAt, startInJson }) => {
   const { t } = useTranslation("editor");
-  const editor = useRecipeEditor({ recipeId, initialRecipe, saved, baseUpdatedAt, startInJson });
+  const editor = useRecipeEditor({ recipeId, initialRecipe, draft, savedPictures, baseUpdatedAt, startInJson });
   const { recipe, update, photo, json, problems } = editor;
+  const saveButtonRef = useFocusAfterSaving(editor.isSaving);
   const isJsonView = json !== null;
   const titleError = titleProblem(problems) ? t("problems.titleRequired") : undefined;
   // Each section gets only its fields and stable values, so a key press renders just the part that changed
@@ -66,12 +70,14 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({ recipeId, initialRecipe, s
         onBack={isJsonView ? leaveJson : close}
         end={(
           <EditorActions
-            setRecipe={editor.setRecipe}
+            onRestore={editor.restoreDraft}
             recipe={editor.draft}
             recipeId={recipeId}
+            createId={editor.createId}
             hasUnsavedChanges={editor.hasUnsavedChanges}
             onImport={editor.showJson}
             isHidden={isJsonView}
+            isDisabled={editor.isSaving}
           />
         )}
       />
@@ -92,14 +98,14 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({ recipeId, initialRecipe, s
           <JsonView value={json} onChange={editor.changeJson} error={editor.jsonError} onImportUrl={editor.importFromUrl} />
         </Content>
       )}
-      <Form id={FORM_ID} validationBehavior="aria" onSubmit={editor.save} className={isJsonView ? "hidden" : "contents"}>
+      <Form id={FORM_ID} validationBehavior="aria" onSubmit={editor.save} inert={editor.isSaving} className={isJsonView ? "hidden" : "contents"}>
         <Content narrow>
           {problems.length > 0 && <ProblemsAlert problems={problems} />}
           {editor.imported && (
             <ImportAlerts imported={editor.imported} recipe={recipe} allCategories={allCategories} />
           )}
           <PhotoSection
-            cover={saved}
+            cover={savedPictures}
             title={recipe.title}
             categories={coverCategories}
             photoChange={photo.photoChange}
@@ -164,7 +170,7 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({ recipeId, initialRecipe, s
               </>
             )
           : (
-              <Button key="save" type="submit" form={FORM_ID} variant="primary" fullWidth isPending={editor.isSaving} isDisabled={editor.isCompressing}>
+              <Button key="save" ref={saveButtonRef} type="submit" form={FORM_ID} variant="primary" fullWidth isPending={editor.isSaving} isDisabled={editor.isCompressing}>
                 {t("page.saveRecipe")}
               </Button>
             )}

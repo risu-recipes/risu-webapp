@@ -3,7 +3,7 @@ import { Button, Card } from "@heroui/react";
 import { Copy, Upload } from "lucide-react";
 import { FileTrigger } from "react-aria-components";
 import { useTranslation } from "react-i18next";
-import { copyAiInstructions } from "../../../utils/recipeUtils/aiInstructions";
+import { copyAiInstructions } from "@/utils/recipeUtils/aiInstructions";
 
 interface AiImportProps {
   /** Gets the text of a file the user loads. */

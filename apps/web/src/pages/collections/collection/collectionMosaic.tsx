@@ -1,9 +1,9 @@
 import type { RecipeSummary } from "@risu/shared/recipe";
 import type { FC } from "react";
-import type { RecipeCategory } from "../../../models/recipe";
+import type { RecipeCategory } from "@/models/recipe";
 import { Library } from "lucide-react";
-import { RecipePhoto } from "../../../components/recipePhoto/recipePhoto";
-import { withCategories } from "../../../utils/recipeUtils/recipeCategories";
+import { RecipePhoto } from "@/components/recipe/recipePhoto/recipePhoto";
+import { withCategories } from "@/utils/recipeUtils/recipeCategories";
 
 interface CollectionMosaicProps {
   recipes: RecipeSummary[];

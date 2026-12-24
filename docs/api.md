@@ -7,6 +7,7 @@ with `v1` kept running for a while.
 - **Spec:** `<public_url>/api/v1/openapi.json` (OpenAPI 3.1, public, cached for an hour, `ETag` supported)
 - **Docs page:** `<public_url>/api/docs`, a plain HTML list of every route with its parameters, bodies and the scope a key needs.
   It needs no JavaScript and loads nothing from other sites.
+- **Compression:** JSON comes as gzip when the request's `Accept-Encoding` takes it (with curl: `--compressed`).
 - **Switch off:** `api.docs_enabled: false` (`RISU_API_DOCS_ENABLED=false`) answers 404 on both. The API itself keeps working.
 
 Not in the spec: sign-in (`/api/auth/*`, Better Auth), the live update stream (`/api/v1/live`), the MCP endpoint and the
@@ -24,7 +25,8 @@ over OAuth (`risu_at_...`) work only at the MCP endpoint (see [MCP](mcp.md#conne
    can have up to 50 keys.
 2. Copy the secret (`risu_...`). It is shown once and cannot be read again; lose it and you create a new key.
    A key works until it expires or is revoked. "Log out everywhere else" on the account page (and "Log out
-   everywhere" by an admin) revokes all of a user's keys; changing or resetting the password does not.
+   everywhere" by an admin) revokes all of a user's keys; changing or resetting the password does not. Webhooks and the
+   calendar feed link stay in both cases, except that "Log out everywhere" by an admin turns the feed off as well.
    While `api.enabled` is off on the server every key gets `401` (the public instance info at `/api/v1/instance` says
    `apiEnabled`, `mcpEnabled` and `webhooksEnabled`, and the settings grey out what is off; `publicUrl` is the configured
    address; `version` is the release the server runs, the one the web app shows in its page footer).
@@ -48,10 +50,11 @@ curl -H "Authorization: Bearer risu_..." https://recipes.example.com/api/v1/reci
 | `notifications:read`, `notifications:write` | Your notifications and their settings |
 | `admin:read`, `admin:write` | The admin area. Only admins can create keys with these scopes, such keys must have an expiry, and the admin role is checked on every request |
 
-Every operation in the spec names what it needs in `x-required-scope`. Routes with `null` there are session only: sign-in,
+Every operation in the spec names what it needs in `x-required-scope`, and a second scope in `x-also-required-scope` where it takes one.
+Routes with `null` there are session only: sign-in,
 password and two-factor, account deletion, the data export and the import from a file, the calendar feed link, webhooks, the key management
-itself, and in the admin area changing a user's role, creating sign-up invites, password reset links, marking an email
-as verified, deleting users, backup files and the log download. A key is refused on them
+itself, and in the admin area changing a user's role, creating sign-up invites, changing the instance settings
+(reading them takes `admin:read`), password reset links, marking an email as verified, deleting users, backup files and the log download. A key is refused on them
 whatever its scopes (`403 forbidden`). A key without the needed scope gets `403 insufficient_scope`.
 Public read-only routes (health, instance, shared recipes, calendar feeds, the spec) need no scope, and `/api/v1/openapi.json`
 answers to any valid key; `GET /api/v1/me` needs `profile:read`. The table lives in `apps/api/src/lib/apiKeys/access.ts`, and new
@@ -75,12 +78,14 @@ name, an id or a version, never content). A key needs at least one read scope an
 can read: `recipe` (with the recipe `id`, so a client can reload just that recipe), `collection`, `categories` and `labels` with `recipes:read`, `shoppingList` with `shopping_list:read`,
 `mealPlan` with `meal_plan:read`, `household`, `householdMembership` and `householdInvites` with `household:read`, and `notifications` (with the
 unread count) with `notifications:read`. `household` goes to the whole household when its settings, roles or members, or the time zone of its manager change (reload the household and the plan); `householdMembership` goes only to the people who joined or left (reconnect and start the shopping list over). A key that can read none of these gets `403`. A session gets every event.
-The topics are chosen when the stream opens, so the server ends it when access changes: when its session signs out or is
-revoked, its key is revoked, or the user is banned, deleted, or leaves or is removed from their household. Clients reconnect
+The topics are chosen when the stream opens, so the server ends it when access changes: when its session or key ends (signed out,
+revoked, expired), or the user is banned, deleted, or leaves or is removed from their household. Clients reconnect
 and get the topics they may have now. One user (sessions and keys together) can have 20 streams open; opening a 21st ends their oldest. The server holds at most
-`server.max_live_connections` streams (default 1000) and answers `503` to a new one when it is full. Every stream starts with a `hello` event once it listens, and nothing sent before
+`server.max_live_connections` streams (default 1000) and answers `503 server_busy` to a new one when it is full. Every stream starts with a `hello` event once it listens (with its `topics` and the `version` of the running build, by which
+the web app notices an update and loads itself again with the next change of page), and nothing sent before
 that is replayed, so a client loads again whatever it loaded before the `hello`, on the first connection as after a
-reconnect. The web app does that.
+reconnect. The web app does that. A `ping` event comes every 25 seconds, so a client can tell a quiet stream from a dead
+one and open a new one.
 
 ### Logs
 
@@ -103,7 +108,8 @@ Admins read the server's recent log entries (see [configuration](configuration.m
   clients should too.
 - `GET /library` (needs `recipes:read`) returns `{ recipes, stubs }` in one response: your own recipes, the Household and
   Public recipes of your household and the ones you saved, as summaries (each once, newest first), and `stubs` for saved
-  recipes that are gone or no longer public. It is not paged or filtered; the web app filters and sorts it. Over MCP,
+  recipes that are gone or no longer public. It is not paged or filtered; the web app filters and sorts it. It sends an
+  `ETag`; ask again with `If-None-Match` for a `304`. Over MCP,
   `list_recipes` with `scope=all` (own and saved, with stubs) and `scope=household` cover the same.
 - `GET /discover` puts the best rated recipes first when no `sort` is sent (community rating, unrated ones last), and with `q`
   the best match (`relevance`). It leaves out the caller's own recipes (they are in the library) and also returns the household-visibility recipes of the other members of the caller's household (members only).
@@ -189,7 +195,7 @@ names its pictures by those paths (`coverFile`, `stepPictureFiles` by step id), 
 cooked history, saved recipes and collections, ratings, collections, meal plan and shopping list it now has your
 `notifications`, the `reports` you sent (without the moderators' notes), your `webhooks` (address, events and state,
 never the signing secret), your `shareLinks` (without the links themselves, so whoever holds the file cannot open
-your recipes with them) and your `nutritionProfile` (the daily needs below, or `null`). Version 1 was a JSON file whose pictures were links to the server.
+your recipes with them) and your `nutritionProfile` (the daily needs below, or `null`).
 
 The import from a file reads such an export, or recipes of other apps, into your account. It runs in three steps, all
 session only:
@@ -200,8 +206,8 @@ session only:
    `sizeBytes`, `format` (one of the ids below), `source` (`name`, `exportedAt` when the file says so), `counts`
    (`recipes`, `pictures`, `collections`, `cooked`, `ratings`, `planEntries`, `shoppingItems`), `duplicates` (titles one
    of your recipes already has, compared without case) and `duplicateCount`, `offers` (which of `collections`,
-   `history` and `planning` the file has) and `warnings` (`recipe_unreadable`, `picture_unreadable`,
-   `pictures_not_included`, each with a `count`). A preview you do not run is thrown away after an hour, or when you
+   `history` and `planning` the file has) and `warnings` (`recipe_unreadable` and `picture_unreadable`,
+   each with a `count`). A preview you do not run is thrown away after an hour, or when you
    upload the next file.
 2. `POST /api/v1/me/imports/<id>/run` with `{ "collections": true, "history": true, "planning": false, "duplicates": "skip" }`
    (those are the defaults; `duplicates` is `skip` or `copy`) starts it and answers `202` with the job. Only what the
@@ -227,8 +233,7 @@ picture, so importing a file again makes none twice, and only new collections co
 Saved references to other people's recipes and collections stay on the old server. Notifications, reports, webhooks and
 share links of a Risu export are not imported.
 
-Formats (`format`): `risu-export` (the zip above), `risu-export-v1` (the old JSON export; its pictures are links and are
-left out), `risu-recipes` (one recipe or a list in the editor's JSON format), `schema-org` (schema.org `Recipe` JSON-LD
+Formats (`format`): `risu-export` (the zip above), `risu-recipes` (one recipe or a list in the editor's JSON format), `schema-org` (schema.org `Recipe` JSON-LD
 in a `.json` file or a saved web page; pictures there are links and are not fetched), `nextcloud` (Nextcloud Cookbook
 folders downloaded as a zip), `mealie` (the zip of one recipe, the bulk recipe export or an admin backup), `tandoor`
 (the default export, a zip of recipe zips) and `paprika` (`.paprikarecipes`, or one `.paprikarecipe`).
@@ -236,7 +241,9 @@ folders downloaded as a zip), `mealie` (the zip of one recipe, the bulk recipe e
 Errors: `413 import_too_large` over `storage.max_import_mb` (the message says the limit), `415 unsupported_import` for a
 file of no known format, `422 import_unreadable` for a damaged zip, an entry name that leaves its folder, or a file that
 unpacks to more than the server reads (all zips of one upload together at most 50,000 entries and 4 times
-`storage.max_import_mb`, at least 2 GB; one document at most 64 MB). A reverse proxy has its own limit; see
+`storage.max_import_mb`, at least 2 GB; one document at most 64 MB; at most 20,000 recipes),
+`409 import_busy` while another upload of yours still arrives, `507 storage_full` while the disk of the server is nearly
+full. A reverse proxy has its own limit; see
 [configuration](configuration.md).
 
 `POST /api/v1/recipes/import-url` with `{ "url": "https://..." }` reads a recipe from a web page and returns it without
@@ -253,6 +260,12 @@ and, all 422, `site_not_found` (the host name does not resolve), `site_refused` 
 `site_error` (5xx), `site_timeout` (no answer within 10 seconds), `page_too_large` (more than 3 MB), `not_a_web_page`
 (not an HTML page), `unreachable` (anything else: the connection failed, more than 4 redirects, another status) and
 `no_recipe_found`. Every redirect is checked again.
+
+Creating a recipe (`POST /api/v1/recipes`, answers `201`) takes an optional `createId` beside the recipe's fields: an id
+you make up once per new recipe (letters, digits, `-` and `_`, at most 64) and send with every try. If an answer got lost
+and your earlier try did create the recipe, the answer is `200` with that recipe as it is now: nothing is created twice
+and nothing is changed. The id is yours alone (somebody else's recipe with the same one is never found) and no answer
+shows it.
 
 Replacing a recipe (`PUT /api/v1/recipes/<id>`) takes an optional `baseUpdatedAt` beside the recipe's fields: the
 `updatedAt` of the version you read. If the recipe changed since, the answer is `409 recipe_changed` and nothing is saved,
@@ -338,7 +351,7 @@ into a line, named in the app's language, and sorts the lines by the food's aisl
 where each language has `name`, `plural` and `spellings`, `hints` says what an ambiguous word means for a line measured
 without an amount or by the pinch or spoon (`spice`), by the bunch, sprig or handful (`fresh`) or counted (`count`), and `uses` counts the recipes linked to the food (public ones, and
 private ones once at least three people use the food). It sends an `ETag`; ask again with `If-None-Match` for a `304`.
-It is sent gzip-compressed (`Content-Encoding: gzip`, about 50 KB instead of 290 KB) when the request's `Accept-Encoding` takes gzip.
+As gzip it has about 50 KB instead of 290 KB.
 
 #### Food names
 
@@ -435,7 +448,7 @@ The score: each food of the recipe that shares a fresh food (the same food, or o
 onion does not score twice when red and white onion were bought. How many foods are shared weighs most, and the
 fraction only orders recipes that share as many: one food with a day left scores 2, two foods with ten days left 2.2.
 `toBuy` breaks ties. Recipes already planned in those days or on `date` itself are not suggested, nor ones sharing
-nothing. The rules (`packages/shared/src/foods/useUp.ts`) are the same for suggestions and filling.
+nothing. The rules (`apps/api/src/lib/mealPlan/useUpScore.ts`) are the same for suggestions and filling.
 
 ### What can I cook
 
@@ -510,13 +523,15 @@ Decide on `error`, not on `message` (which is English and for people). Codes: `n
 `conflict`, `validation_failed`, `rate_limited`, `internal`, `insufficient_scope`, and the specific causes the web app reacts
 to (`email_not_configured`, `email_failed`, `wrong_password`, `reauth_required`, `last_admin`, `already_in_household`,
 `manager_must_hand_over`, `own_account`, `recipe_not_shared`, `unsupported_image`, `image_too_large`, `share_link_limit`,
-`recipe_changed`, `plan_changed`, `email_not_verified`, `username_taken`, `registration_closed`, `mcp_disabled`, for the import from a file `unsupported_import`, `import_unreadable`, `import_too_large`, `import_busy`, and for the recipe import `invalid_url`, `blocked_target`, `site_not_found`, `site_refused`, `page_not_found`, `site_error`, `site_timeout`, `page_too_large`, `not_a_web_page`, `unreachable`, `no_recipe_found`). The status codes are the usual ones: 400 or 422 for a bad
+`recipe_changed`, `plan_changed`, `email_not_verified`, `username_taken`, `registration_closed`, `mcp_disabled`, for the import from a file `unsupported_import`, `import_unreadable`, `import_too_large`, `import_busy`, `storage_full` (`507`, also for a backup), for the live stream `server_busy` (`503`), and for the recipe import `invalid_url`, `blocked_target`, `site_not_found`, `site_refused`, `page_not_found`, `site_error`, `site_timeout`, `page_too_large`, `not_a_web_page`, `unreachable`, `no_recipe_found`). The status codes are the usual ones: 400 or 422 for a bad
 request, 401, 403, 404, 409, 429, 500.
 
 ## Rate limits
 
 Every API key (and every AI connection at the MCP endpoint) is limited to 120 requests per 60 seconds by default (`auth.rate_limit.api_key_per_minute`, when `auth.rate_limit.enabled` is on). Over the limit you get
-`429 rate_limited` and a `Retry-After` header (seconds). On top of that, limits apply per client address to the sensitive routes:
+`429 rate_limited` and a `Retry-After` header (seconds). On top of that, visitors get 120 requests per minute and address for all routes with public content together
+(Discover, recipes, collections, profiles, similar recipes, categories and labels; pictures are not counted, and requests
+with a session or an API key neither), and limits apply per client address to the sensitive routes:
 sign-in, sign-up, 2FA codes and password resets, the setup route, invite and username checks, the data export, account deletion, shared recipe
 pages and calendar feeds, the admin log download (10 a minute), to reports, "make public" requests, picture uploads (30 per 10 minutes by default, `auth.rate_limit.uploads_per_10_minutes`) the webhook test button
 (10 a minute), the recipe import from a link (10 a minute) and the import from a file (10 uploads per 15 minutes) per user, and to household invites (20 per day) per household. Invalid or expired API keys and OAuth access tokens together are limited

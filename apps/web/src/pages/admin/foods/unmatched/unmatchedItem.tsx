@@ -4,7 +4,7 @@ import { Accordion, Button, buttonVariants } from "@heroui/react";
 import { fitsAsFoodName, maxFoodNameLength } from "@risu/shared/foods/foodApi";
 import { Trans, useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { AsyncButton } from "../../../../components/asyncButton/asyncButton";
+import { AsyncButton } from "@/components/buttons/asyncButton/asyncButton";
 
 interface UnmatchedItemProps {
   item: UnmatchedFoodName;

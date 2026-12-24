@@ -1,9 +1,9 @@
 import type { FC } from "react";
-import type { WebhookDraft, WebhookFormError } from "../../../utils/integrations/webhookForm";
+import type { WebhookDraft, WebhookFormError } from "./utils/webhookForm";
 import { Checkbox, CheckboxGroup, FieldError, Input, Label, TextField } from "@heroui/react";
 import { webhookEvents } from "@risu/shared/webhook";
 import { useTranslation } from "react-i18next";
-import { webhookEventKeys } from "../../../utils/integrations/webhookForm";
+import { webhookEventKeys } from "./utils/webhookForm";
 
 interface WebhookFieldsProps {
   draft: WebhookDraft;

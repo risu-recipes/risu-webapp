@@ -3,7 +3,7 @@ import { Button, FieldError, Form, Input, Label, TextField } from "@heroui/react
 import { maxHouseholdNameLength } from "@risu/shared/household";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ResponsiveDialog } from "../../../components/responsiveDialog/responsiveDialog";
+import { ResponsiveDialog } from "@/components/dialogs/responsiveDialog/responsiveDialog";
 import { useHouseholdActions } from "./useHouseholdActions";
 
 interface RenameDialogProps {

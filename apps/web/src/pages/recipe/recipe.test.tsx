@@ -1,17 +1,17 @@
 import type { PublicUser } from "@risu/shared/user";
 import type { FC } from "react";
-import type { Recipe } from "../../models/recipe";
+import type { Recipe } from "@/models/recipe";
 import { deletedUserId } from "@risu/shared/user";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { i18n } from "../../i18n/i18n";
-import { kitchenFoodList } from "../../test/foodFixtures";
-import { makeOverview, makeRecipe } from "../../test/recipeFixtures";
-import { forgetLogged, rememberLogged } from "../../utils/recipeUtils/cookedToday";
+import { i18n } from "@/i18n/i18n";
+import { kitchenFoodList } from "@/test/foodFixtures";
+import { makeOverview, makeRecipe } from "@/test/recipeFixtures";
+import { forgetLogged, rememberLogged } from "@/utils/recipeUtils/cookedToday";
 import { PRINT_REQUEST_EVENT } from "./print/printRequest";
-import { RecipeView } from "./recipe";
+import { RecipeRoute } from "./recipe";
 
 const mocks = vi.hoisted(() => ({
   user: null as Partial<PublicUser> | null,
@@ -35,12 +35,12 @@ const mocks = vi.hoisted(() => ({
   getSimilarRecipes: vi.fn(),
 }));
 
-vi.mock("../../contexts/authContext", () => ({ useAuth: () => ({ user: mocks.user, userLoggedIn: mocks.user !== null }) }));
-vi.mock("../../contexts/shoppingListContext", () => ({
+vi.mock("@/contexts/authContext", () => ({ useAuth: () => ({ user: mocks.user, userLoggedIn: mocks.user !== null }) }));
+vi.mock("@/contexts/shoppingListContext", () => ({
   useShoppingList: () => ({ list: null, addRecipe: vi.fn() }),
 }));
-vi.mock("../../hooks/useRecipe", () => ({ useRecipe: mocks.useRecipe }));
-vi.mock("../../hooks/useLabels", () => ({
+vi.mock("@/hooks/useRecipe", () => ({ useRecipe: mocks.useRecipe }));
+vi.mock("@/hooks/useLabels", () => ({
   useLabels: () => ({
     labels: [
       { id: "l1", text: "To try", color: "mint", icon: "flag", position: 0 },
@@ -49,7 +49,7 @@ vi.mock("../../hooks/useLabels", () => ({
     isLoading: false,
   }),
 }));
-vi.mock("../../hooks/useCooked", () => ({
+vi.mock("@/hooks/useCooked", () => ({
   useCooked: () => ({
     events: [
       { id: "e1", cookedAt: new Date(2025, 10, 24, 12).toISOString() },
@@ -58,29 +58,29 @@ vi.mock("../../hooks/useCooked", () => ({
     cookedNow: mocks.cookedNow,
   }),
 }));
-vi.mock("../../api/recipes", () => ({
+vi.mock("@/api/recipes", () => ({
   deleteRecipe: mocks.deleteRecipe,
   updateRecipe: mocks.updateRecipe,
   setRecipeLabels: mocks.setRecipeLabels,
 }));
-vi.mock("../../api/saved", () => ({
+vi.mock("@/api/saved", () => ({
   listSaved: mocks.listSaved,
   saveRecipe: mocks.saveRecipe,
   unsaveRecipe: mocks.unsaveRecipe,
   copyRecipe: mocks.copyRecipe,
   requestPublic: vi.fn(),
 }));
-vi.mock("../../api/collections", () => ({
+vi.mock("@/api/collections", () => ({
   listRecipeCollections: mocks.listRecipeCollections,
   addCollectionRecipe: vi.fn(),
   removeCollectionRecipe: vi.fn(),
   createCollection: vi.fn(),
 }));
-vi.mock("../../api/ratings", () => ({ rateRecipe: mocks.rateRecipe, unrateRecipe: vi.fn() }));
-vi.mock("../../api/reports", () => ({ createReport: mocks.createReport }));
-vi.mock("../../api/foods", () => ({ getFoodNames: mocks.getFoodNames }));
-vi.mock("../../api/cook", () => ({ getStaples: mocks.getStaples, getSimilarRecipes: mocks.getSimilarRecipes }));
-vi.mock("../../api/shareLinks", () => ({
+vi.mock("@/api/ratings", () => ({ rateRecipe: mocks.rateRecipe, unrateRecipe: vi.fn() }));
+vi.mock("@/api/reports", () => ({ createReport: mocks.createReport }));
+vi.mock("@/api/foods", () => ({ getFoodNames: mocks.getFoodNames }));
+vi.mock("@/api/cook", () => ({ getStaples: mocks.getStaples, getSimilarRecipes: mocks.getSimilarRecipes }));
+vi.mock("@/api/shareLinks", () => ({
   listRecipeShareLinks: mocks.listRecipeShareLinks,
   createShareLink: vi.fn(),
   revokeShareLink: vi.fn(),
@@ -98,7 +98,7 @@ const renderPage = (before: string[] = [], at = "/recipe/r1") =>
       <Routes>
         <Route path="/" element={<SearchOf />} />
         <Route path="/discover" element={<p>Discover</p>} />
-        <Route path="/recipe/:id" element={<RecipeView />} />
+        <Route path="/recipe/:id" element={<RecipeRoute />} />
       </Routes>
     </MemoryRouter>
   );

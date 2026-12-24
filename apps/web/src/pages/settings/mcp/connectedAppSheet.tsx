@@ -3,9 +3,9 @@ import type { FC } from "react";
 import { Button } from "@heroui/react";
 import { accessOfScopes } from "@risu/shared/mcpAccess";
 import { useTranslation } from "react-i18next";
-import { AccessFields } from "../../../components/accessPicker/accessFields";
-import { useAccessChoice } from "../../../components/accessPicker/useAccessChoice";
-import { ResponsiveDialog } from "../../../components/responsiveDialog/responsiveDialog";
+import { ResponsiveDialog } from "@/components/dialogs/responsiveDialog/responsiveDialog";
+import { AccessFields } from "@/components/fields/accessPicker/accessFields";
+import { useAccessChoice } from "@/components/fields/accessPicker/useAccessChoice";
 
 interface ConnectedAppSheetProps {
   app: ConnectedApp;

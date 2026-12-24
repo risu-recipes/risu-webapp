@@ -93,11 +93,3 @@ export function createLogger(options: LoggerOptions = {}): Logger {
 
 /** For code that runs outside a server context (the config loader, tests of single functions): prints only */
 export const consoleLogger = createLogger();
-
-/** A logger that writes nowhere and keeps what it got, for tests */
-export function createMemoryLogger(level: LogLevel = "debug"): Logger & { records: LogRecord[] } {
-  const records: LogRecord[] = [];
-  const logger = createLogger({ level, print: () => {} });
-  logger.addSink((record) => records.push(record));
-  return Object.assign(logger, { records });
-}

@@ -2,9 +2,10 @@ import type { CookingHistoryEntry, CookingScope } from "@risu/shared/recipe";
 import type { FC } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { RecipePhoto } from "../../../components/recipePhoto/recipePhoto";
-import { useCategories } from "../../../hooks/useCategories";
-import { withCategories } from "../../../utils/recipeUtils/recipeCategories";
+import { RecipePhoto } from "@/components/recipe/recipePhoto/recipePhoto";
+import { useCategories } from "@/hooks/useCategories";
+import { ownerName } from "@/utils/ownerName";
+import { withCategories } from "@/utils/recipeUtils/recipeCategories";
 
 interface CookingRowProps {
   entry: CookingHistoryEntry;
@@ -23,7 +24,7 @@ export const CookingRow: FC<CookingRowProps> = ({ entry, scope }) => {
         : t("cookingHistory.cookedBy", { name: cook.name })
       : recipe.owner.id === cook.userId
         ? null
-        : t("cookingHistory.recipeBy", { name: recipe.owner.displayName });
+        : t("cookingHistory.recipeBy", { name: ownerName(recipe.owner.id, recipe.owner.displayName) });
   return (
     <li className="list-row">
       <Link to={`/recipe/${recipe.id}`} className="flex min-h-14 w-full items-center gap-3 px-3 py-2">

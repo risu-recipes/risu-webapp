@@ -1,5 +1,4 @@
-import type { Db } from "../../db/connection";
-import type { Tx } from "../instance/seedOnce";
+import type { Db, Tx } from "../../db/connection";
 import { asc, gt } from "drizzle-orm";
 import { recipes } from "../../db/schema";
 

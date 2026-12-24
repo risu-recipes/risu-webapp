@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { pageFields } from "./schemaParts";
 
 /** From least to most severe; a configured level lets through itself and everything after it */
 export const logLevels = ["debug", "info", "warn", "error"] as const;
@@ -49,8 +50,7 @@ export type LogFilter = z.output<typeof logFilterSchema>;
 
 /** Query of `GET /api/v1/admin/logs`, newest first */
 export const logListQuerySchema = logFilterSchema.extend({
-  page: z.coerce.number().int().min(1).default(1),
-  pageSize: z.coerce.number().int().min(1).max(maxLogPageSize).default(50),
+  ...pageFields({ size: 50, max: maxLogPageSize }),
 });
 export type LogListQuery = z.output<typeof logListQuerySchema>;
 

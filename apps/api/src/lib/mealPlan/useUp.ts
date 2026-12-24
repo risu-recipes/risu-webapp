@@ -3,17 +3,16 @@ import type { ServiceCtx } from "../../context";
 import type { MealPlanRow } from "../../db/schema";
 import type { FillUseUp } from "./planFill";
 import { dateInZone } from "@risu/shared/calendarDate";
-import { rankByUseUp } from "@risu/shared/foods/useUp";
 import { maxSuggestions } from "@risu/shared/mealPlan";
-import { and, eq, gte, isNotNull, lte } from "drizzle-orm";
-import { mealPlanEntries } from "../../db/schema";
 import { getCatalog } from "../foods/catalog";
 import { countedFoodsOf } from "../foods/recipeFoods";
 import { staplesOfOwner } from "../foods/staples";
-import { readerFor } from "../recipes/permissions";
-import { summariesFor } from "../recipes/recipes";
+import { readerFor } from "../permissions/reader";
+import { summariesFor } from "../recipes/recipeView";
+import { plannedRecipesOf } from "./plannedRecipes";
 import { planFor, timezoneOf } from "./plans";
 import { candidateIdsOf, readableIds } from "./pool";
+import { rankByUseUp } from "./useUpScore";
 
 /**
  * What using up needs for a plan: its today, the counted foods of the given recipes, and the foods' keeping and
@@ -42,12 +41,7 @@ export function suggestionsFor(ctx: ServiceCtx, viewer: { id: string }, date: st
   const plan = planFor(ctx, viewer.id);
   const today = dateInZone(now, timezoneOf(ctx, plan));
   if (date <= today) return { suggestions: [] };
-  const upToDate = ctx.db
-    .select({ date: mealPlanEntries.date, recipeId: mealPlanEntries.recipeId })
-    .from(mealPlanEntries)
-    .where(and(eq(mealPlanEntries.planId, plan.id), gte(mealPlanEntries.date, today), lte(mealPlanEntries.date, date), isNotNull(mealPlanEntries.recipeId)))
-    .all()
-    .flatMap((row) => (row.recipeId ? [{ date: row.date, recipeId: row.recipeId }] : []));
+  const upToDate = plannedRecipesOf(ctx.db, plan.id, { from: today, to: date });
   const window = upToDate.filter((entry) => entry.date < date);
   // The other slots of the day: a recipe planned there is not suggested again
   const sameDay = upToDate.filter((entry) => entry.date === date).map((entry) => entry.recipeId);

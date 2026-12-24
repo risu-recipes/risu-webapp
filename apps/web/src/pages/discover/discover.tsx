@@ -1,16 +1,16 @@
 import type { FC } from "react";
 import { useOverlayState } from "@heroui/react";
 import { useTranslation } from "react-i18next";
-import { Content } from "../../components/layouts/content";
-import { useAuth } from "../../contexts/authContext";
-import { useCategories } from "../../hooks/useCategories";
-import { useDiscoverFilter } from "../../hooks/useDiscoverFilter";
+import { Content } from "@/components/layouts/content";
+import { useAuth } from "@/contexts/authContext";
+import { useCategories } from "@/hooks/useCategories";
 import { DiscoverChips } from "./discoverChips";
 import { DiscoverCollections } from "./discoverCollections";
 import { DiscoverHeader } from "./discoverHeader";
 import { DiscoverRecipes } from "./discoverRecipes";
 import { DiscoverSearch } from "./discoverSearch";
 import { DiscoverSheet } from "./discoverSheet";
+import { useDiscoverFilter } from "./useDiscoverFilter";
 
 /** `/discover`: public recipes and collections of everyone. The start page of visitors when public content is on. */
 export const Discover: FC = () => {

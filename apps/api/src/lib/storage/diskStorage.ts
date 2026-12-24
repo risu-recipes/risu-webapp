@@ -1,6 +1,6 @@
 import type { Storage } from "./storage";
 import { randomUUID } from "node:crypto";
-import { mkdir, rename, rm, stat } from "node:fs/promises";
+import { mkdir, rename, rm } from "node:fs/promises";
 import { dirname, extname, resolve, sep } from "node:path";
 
 const contentTypes: Record<string, string> = {
@@ -53,10 +53,6 @@ export function createDiskStorage(root: string): Storage {
         size: file.size,
         contentType: contentTypes[extname(key).toLowerCase()] ?? "application/octet-stream",
       };
-    },
-    async exists(key) {
-      const info = await stat(resolveKey(root, key)).catch(() => null);
-      return info?.isFile() ?? false;
     },
     async delete(key) {
       await rm(resolveKey(root, key), { force: true });

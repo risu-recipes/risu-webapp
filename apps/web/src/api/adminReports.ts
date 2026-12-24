@@ -1,8 +1,6 @@
 import type { Page } from "@risu/shared/page";
-import type { AdminReportDetail, AdminReportGroup, ReportStatusFilter } from "@risu/shared/report";
+import type { AdminReportDetail, AdminReportGroup, ReportAction, ReportStatusFilter } from "@risu/shared/report";
 import { request } from "./client";
-
-export type ReportAction = "dismiss" | "resolve" | "make-private" | "suspend-owner";
 
 export function listReports(query: { status: ReportStatusFilter; page: number; pageSize: number }): Promise<Page<AdminReportGroup>> {
   return request("/admin/reports", { query });

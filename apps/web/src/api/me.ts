@@ -1,4 +1,5 @@
-import type { PublicUser } from "@risu/shared/user";
+import type { preferencesSchema, PublicUser } from "@risu/shared/user";
+import type { z } from "zod";
 import { isApiRequestError, request } from "./client";
 import { downloadFile } from "./download";
 
@@ -14,7 +15,7 @@ export async function getMe(): Promise<PublicUser | null> {
   }
 }
 
-export type Preferences = Partial<Pick<PublicUser, "units" | "theme" | "showNutrition" | "locale" | "timezone">>;
+export type Preferences = z.input<typeof preferencesSchema>;
 
 export async function updatePreferences(patch: Preferences): Promise<PublicUser> {
   return (await request<{ user: PublicUser }>("/me/preferences", { method: "PATCH", body: patch })).user;

@@ -2,13 +2,14 @@ import type { FC } from "react";
 import { Card, ListBox } from "@heroui/react";
 import { Carrot, DatabaseBackup, Flag, LayoutGrid, Mail, ScrollText, Settings, Tags, Users } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { getOverview } from "../../api/admin";
-import { ErrorState } from "../../components/errorState/errorState";
-import { StatTilesLoading } from "../../components/loading/statTilesLoading";
-import { SettingsRow } from "../../components/settingsRow/settingsRow";
-import { SubPage } from "../../components/subPage/subPage";
-import { useAsync } from "../../hooks/useAsync";
-import { formatBytes } from "../../utils/admin/formatBytes";
+import { getOverview } from "@/api/admin";
+import { Section } from "@/components/layouts/section/section";
+import { SubPage } from "@/components/layouts/subPage/subPage";
+import { SettingsRow } from "@/components/lists/settingsRow/settingsRow";
+import { StatTilesLoading } from "@/components/loading/statTilesLoading";
+import { ErrorState } from "@/components/states/errorState/errorState";
+import { useAsync } from "@/hooks/useAsync";
+import { formatBytes } from "@/utils/formatBytes";
 
 const Stat: FC<{ label: string; value: string }> = ({ label, value }) => (
   <Card className="gap-1">
@@ -37,8 +38,7 @@ export const Admin: FC = () => {
         <StatTilesLoading />
       )}
 
-      <section className="flex flex-col gap-2">
-        <p className="section-label px-1">{t("overview.general")}</p>
+      <Section label={t("overview.general")}>
         <Card className="list-card">
           <ListBox aria-label={t("overview.general")}>
             <SettingsRow id="settings" icon={<Settings />} title={t("overview.settingsLink")} description={t("overview.settingsText")} href="/admin/settings" />
@@ -47,10 +47,9 @@ export const Admin: FC = () => {
             <SettingsRow id="foods" icon={<Carrot />} title={t("foods:link.title")} description={t("foods:link.description")} href="/admin/foods" />
           </ListBox>
         </Card>
-      </section>
+      </Section>
 
-      <section className="flex flex-col gap-2">
-        <p className="section-label px-1">{t("overview.moderation")}</p>
+      <Section label={t("overview.moderation")}>
         <Card className="list-card">
           <ListBox aria-label={t("overview.moderation")}>
             <SettingsRow id="users" icon={<Users />} title={t("overview.usersLink")} description={t("overview.usersText")} href="/admin/users" />
@@ -70,17 +69,16 @@ export const Admin: FC = () => {
             />
           </ListBox>
         </Card>
-      </section>
+      </Section>
 
-      <section className="flex flex-col gap-2">
-        <p className="section-label px-1">{t("overview.system")}</p>
+      <Section label={t("overview.system")}>
         <Card className="list-card">
           <ListBox aria-label={t("overview.system")}>
             <SettingsRow id="backups" icon={<DatabaseBackup />} title={t("overview.backupsLink")} description={t("overview.backupsText")} href="/admin/backups" />
             <SettingsRow id="logs" icon={<ScrollText />} title={t("overview.logsLink")} description={t("overview.logsText")} href="/admin/logs" />
           </ListBox>
         </Card>
-      </section>
+      </Section>
     </SubPage>
   );
 };

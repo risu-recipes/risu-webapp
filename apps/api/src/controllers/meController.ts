@@ -2,21 +2,17 @@ import type { Context } from "hono";
 import type { AppContext } from "../context";
 import { branding } from "@risu/shared/branding";
 import { exportJsonName } from "@risu/shared/export";
-import { maxPasswordLength, passwordSchema, preferencesSchema, profileSchema } from "@risu/shared/user";
-import { z } from "zod";
+import { deleteAccountSchema, preferencesSchema, profileSchema, setPasswordSchema } from "@risu/shared/user";
+import { toPublicUser } from "../lib/auth/account/publicUser";
+import { deleteOwnAccount } from "../lib/auth/account/selfDelete";
+import { setOwnPassword } from "../lib/auth/password/setOwnPassword";
 import { currentUser } from "../lib/auth/permissions";
-import { toPublicUser } from "../lib/auth/publicUser";
-import { deleteOwnAccount } from "../lib/auth/selfDelete";
-import { setOwnPassword } from "../lib/auth/setOwnPassword";
 import { parseJsonBody } from "../lib/http/parseBody";
 import { removeAvatar, setAvatar } from "../lib/images/avatars";
 import { readUpload } from "../lib/images/readUpload";
 import { updatePreferences, updateProfile } from "../lib/me/profile";
 import { buildUserExport } from "../lib/me/userExport";
 import { zipStream } from "../lib/zip/zipWriter";
-
-const deleteBody = z.strictObject({ password: z.string().max(maxPasswordLength).optional() });
-const setPasswordBody = z.strictObject({ newPassword: passwordSchema });
 
 export function getMe() {
   return (c: Context) => c.json({ user: toPublicUser(currentUser(c)) });
@@ -32,7 +28,7 @@ export function patchProfile(ctx: AppContext) {
 
 export function postDeleteMe(ctx: AppContext) {
   return async (c: Context) => {
-    const { password } = deleteBody.parse((await parseJsonBody(c)) ?? {});
+    const { password } = deleteAccountSchema.parse((await parseJsonBody(c)) ?? {});
     await deleteOwnAccount(ctx, { user: currentUser(c), session: c.get("session"), password, ip: c.get("clientIp") });
     return c.body(null, 204);
   };
@@ -40,7 +36,7 @@ export function postDeleteMe(ctx: AppContext) {
 
 export function postPassword(ctx: AppContext) {
   return async (c: Context) => {
-    const { newPassword } = setPasswordBody.parse(await parseJsonBody(c));
+    const { newPassword } = setPasswordSchema.parse(await parseJsonBody(c));
     await setOwnPassword(ctx, { user: currentUser(c), session: c.get("session"), headers: c.req.raw.headers, newPassword });
     return c.body(null, 204);
   };

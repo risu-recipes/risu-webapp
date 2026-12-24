@@ -3,8 +3,10 @@ import type { AppContext } from "../context";
 import type { AppEnv } from "../lib/auth/types";
 import { consentInputSchema, grantUpdateSchema } from "@risu/shared/mcpAccess";
 import { currentUser } from "../lib/auth/permissions";
+import { appOrigin } from "../lib/config/appUrl";
 import { CodedHttpException } from "../lib/http/errors";
 import { parseJsonBody } from "../lib/http/parseBody";
+import { pathParam } from "../lib/http/pathParam";
 import { readSettings } from "../lib/instance/settings";
 import { registerClient } from "../lib/oauth/clients";
 import { disconnectGrant, listGrants, updateGrant } from "../lib/oauth/grants";
@@ -12,8 +14,6 @@ import { authorizationServerMetadata, isOAuthEnabled, oauthUrls, protectedResour
 import { OAuthError } from "../lib/oauth/oauthError";
 import { connectRequest, consent, deny, startAuthorization } from "../lib/oauth/requests";
 import { exchangeCode, refreshTokens, revokeToken } from "../lib/oauth/tokens";
-
-const param = (c: Context, name: string) => c.req.param(name) ?? "";
 
 /** Answers of the token endpoints must not be cached (RFC 6749 5.1) */
 function oauthJson(c: Context, body: unknown, status: 200 | 201 = 200) {
@@ -120,7 +120,7 @@ export function mcpAuthChallenge(ctx: AppContext): MiddlewareHandler<AppEnv> {
  * own pages: the browser always sends `Origin` with a POST, and another site's origin is refused.
  */
 export function requireSameOrigin(ctx: AppContext): MiddlewareHandler<AppEnv> {
-  const origin = new URL(ctx.config.server.public_url).origin;
+  const origin = appOrigin(ctx.config);
   return async (c, next) => {
     if (c.req.header("origin") !== origin) {
       throw new CodedHttpException(403, "forbidden", "This request must come from the app itself");
@@ -130,15 +130,15 @@ export function requireSameOrigin(ctx: AppContext): MiddlewareHandler<AppEnv> {
 }
 
 export function getConnectRequest(ctx: AppContext) {
-  return (c: Context) => c.json(connectRequest(ctx, param(c, "id")));
+  return (c: Context) => c.json(connectRequest(ctx, pathParam(c, "id")));
 }
 
 export function postConsent(ctx: AppContext) {
-  return async (c: Context) => c.json(consent(ctx, param(c, "id"), currentUser(c), consentInputSchema.parse(await parseJsonBody(c))));
+  return async (c: Context) => c.json(consent(ctx, pathParam(c, "id"), currentUser(c), consentInputSchema.parse(await parseJsonBody(c))));
 }
 
 export function postDeny(ctx: AppContext) {
-  return (c: Context) => c.json(deny(ctx, param(c, "id"), c.get("user")?.id));
+  return (c: Context) => c.json(deny(ctx, pathParam(c, "id"), c.get("user")?.id));
 }
 
 export function getGrants(ctx: AppContext) {
@@ -146,12 +146,12 @@ export function getGrants(ctx: AppContext) {
 }
 
 export function patchGrant(ctx: AppContext) {
-  return async (c: Context) => c.json({ app: updateGrant(ctx, currentUser(c), param(c, "id"), grantUpdateSchema.parse(await parseJsonBody(c))) });
+  return async (c: Context) => c.json({ app: updateGrant(ctx, currentUser(c), pathParam(c, "id"), grantUpdateSchema.parse(await parseJsonBody(c))) });
 }
 
 export function deleteGrant(ctx: AppContext) {
   return (c: Context) => {
-    disconnectGrant(ctx, currentUser(c).id, param(c, "id"));
+    disconnectGrant(ctx, currentUser(c).id, pathParam(c, "id"));
     return c.body(null, 204);
   };
 }

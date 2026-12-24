@@ -27,8 +27,7 @@ async function chooseInMenu(page: Page, row: string, entry: string) {
 }
 
 // Builds on the instance and the administrator the flow spec sets up
-test("write a recipe, edit it, change it as JSON and cook it", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile", "The instance is set up by the first project");
+test("write a recipe, edit it, change it as JSON and cook it", async ({ page }) => {
   test.setTimeout(120_000);
 
   const api = await adminApi();
@@ -184,15 +183,15 @@ test("write a recipe, edit it, change it as JSON and cook it", async ({ page }, 
     await expect(page.getByRole("button", { name: "Start cooking" })).toBeVisible();
     await expect(page.getByText(/^Cooked \d/)).toHaveCount(0);
     await page.getByRole("button", { name: "Start cooking" }).click();
-    await expect(page.getByText("Step 1 of 2")).toBeVisible();
+    await expect(page.getByText("Step 1 of 2", { exact: true })).toBeVisible();
     // The step count stays centred between the close button and the menu
     await expect(page.getByRole("button", { name: "More" })).toBeVisible();
     const header = (await page.locator("header").filter({ hasText: "Step 1 of 2" }).boundingBox())!;
-    const count = (await page.getByText("Step 1 of 2").boundingBox())!;
+    const count = (await page.getByText("Step 1 of 2", { exact: true }).boundingBox())!;
     expect(Math.abs(count.x + count.width / 2 - (header.x + header.width / 2))).toBeLessThanOrEqual(1);
     await expect(page.getByRole("heading", { name: "Cook the rice." })).toBeVisible();
     await page.getByRole("button", { name: "Next step" }).click();
-    await expect(page.getByText("Step 2 of 2")).toBeVisible();
+    await expect(page.getByText("Step 2 of 2", { exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Rinse the rice." })).toBeVisible();
     await expect(page.locator("img[src*='/steps/']")).toBeVisible();
     await page.getByRole("button", { name: "Finish" }).click();
@@ -200,7 +199,7 @@ test("write a recipe, edit it, change it as JSON and cook it", async ({ page }, 
     // The done page is one more page of the steps: Previous goes back to the last step
     await page.getByRole("button", { name: "Previous step" }).click();
     await expect(page.getByRole("heading", { name: "Rinse the rice." })).toBeVisible();
-    await expect(page.getByText("Step 2 of 2")).toBeVisible();
+    await expect(page.getByText("Step 2 of 2", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Finish" }).click();
     await expect(page.getByRole("heading", { name: "Last step done" })).toBeVisible();
     await page.getByRole("button", { name: "Cooked it" }).click();
@@ -216,8 +215,7 @@ test("write a recipe, edit it, change it as JSON and cook it", async ({ page }, 
 });
 
 /** Leaving the editor with changes asks first */
-test("closing the editor with unsaved changes asks before discarding them", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile", "The instance is set up by the first project");
+test("closing the editor with unsaved changes asks before discarding them", async ({ page }) => {
   await signInThroughUi(page, admin.email, admin.password);
   await openAdd(page);
   await page.getByLabel("Title").fill("Never saved");
@@ -233,13 +231,38 @@ test("closing the editor with unsaved changes asks before discarding them", asyn
   await expect(page).not.toHaveURL(/add-recipe/);
 });
 
+/** The server stores the recipe, but its answer never arrives */
+test("saving again after a lost answer makes one recipe, with what was typed last", async ({ page }) => {
+  const api = await adminApi();
+  const stored = async () => ((await (await api.get("/api/v1/recipes?q=lost")).json()) as { items: { id: string; title: string; hasCover: boolean }[] }).items;
+  await signInThroughUi(page, admin.email, admin.password);
+  await openAdd(page);
+  await page.getByLabel("Title").fill("Lost answer");
+  await page.locator("input[type=file]").first().setInputFiles(png);
+  await expect(page.getByRole("button", { name: "Change photo" })).toBeVisible();
+  await page.route("**/api/v1/recipes", async (route) => {
+    await route.fetch();
+    await route.abort();
+  }, { times: 1 });
+  await page.getByRole("button", { name: "Save recipe" }).click();
+  await expect.poll(async () => (await stored()).length).toBe(1);
+  await expect(page.getByRole("heading", { name: "New recipe" })).toBeVisible();
+
+  await page.getByLabel("Title").fill("Lost answer, second try");
+  await page.getByRole("button", { name: "Save recipe" }).click();
+  await expect(page.getByRole("heading", { name: "Lost answer, second try" })).toBeVisible();
+  const [recipe, ...others] = await stored();
+  expect(others).toEqual([]);
+  expect(recipe).toMatchObject({ title: "Lost answer, second try", hasCover: true });
+  await api.delete(`/api/v1/recipes/${recipe.id}`);
+});
+
 async function openAdd(page: Page) {
   await page.getByRole("link", { name: "Add recipe" }).click();
   await expect(page.getByRole("heading", { name: "New recipe" })).toBeVisible();
 }
 
-test("a whole recipe is typed without a sheet, line after line", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile", "The instance is set up by the first project");
+test("a whole recipe is typed without a sheet, line after line", async ({ page }) => {
   test.setTimeout(60_000);
   const api = await adminApi();
   await signInThroughUi(page, admin.email, admin.password);
@@ -405,8 +428,7 @@ test("a whole recipe is typed without a sheet, line after line", async ({ page }
   await api.dispose();
 });
 
-test("the unit field lists the units on focus, filters while typing and keeps free text", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile", "The instance is set up by the first project");
+test("the unit field lists the units on focus, filters while typing and keeps free text", async ({ page }) => {
   await signInThroughUi(page, admin.email, admin.password);
   await page.goto("/add-recipe");
   await expect(page.getByRole("heading", { name: "New recipe" })).toBeVisible();
@@ -437,8 +459,7 @@ test("the unit field lists the units on focus, filters while typing and keeps fr
   await expect(page.locator("[data-ingredient]")).toContainText("1 knob of");
 });
 
-test("the JSON import view has a way back to the form and out of the editor", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile", "The instance is set up by the first project");
+test("the JSON import view has a way back to the form and out of the editor", async ({ page }) => {
   await signInThroughUi(page, admin.email, admin.password);
   await page.goto("/add-recipe");
   await expect(page.getByRole("heading", { name: "New recipe" })).toBeVisible();
@@ -464,8 +485,7 @@ test("the JSON import view has a way back to the form and out of the editor", as
   await expect(page).not.toHaveURL(/add-recipe/);
 });
 
-test("an ingredient links to a food: a picked suggestion, its picture, and another food from the sheet", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile", "The instance is set up by the first project");
+test("an ingredient links to a food: a picked suggestion, its picture, and another food from the sheet", async ({ page }) => {
   const api = await adminApi();
   await signInThroughUi(page, admin.email, admin.password);
   await page.goto("/add-recipe");

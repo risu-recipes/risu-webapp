@@ -4,7 +4,6 @@ const shopping = {
   householdTitle: "{{name}} shopping list",
   clearChecked: "Clear",
   clearCheckedLabel: "Clear the cart",
-  logInHint: "Log in to see your shopping list.",
   empty: {
     title: "Your shopping list is empty",
     description: "Add ingredients from a recipe page, or type an item above.",
@@ -46,7 +45,6 @@ const shopping = {
     factor: "Amount",
   },
   addButton: {
-    logIn: "Log in to add to shopping list",
     update: "Update shopping list",
     added: "Added to shopping list",
     add: "Add to shopping list",

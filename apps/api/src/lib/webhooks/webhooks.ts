@@ -1,10 +1,11 @@
 import type { CreatedWebhook, Webhook, WebhookDelivery, WebhookDetail, WebhookInput, WebhookPatch } from "@risu/shared/webhook";
 import type { DbConfigCtx, ServiceCtx } from "../../context";
+import type { Db } from "../../db/connection";
 import type { WebhookDeliveryRow, WebhookRow } from "../../db/schema";
-import { randomBytes } from "node:crypto";
 import { maxWebhooksPerUser } from "@risu/shared/webhook";
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { webhookDeliveries, webhooks } from "../../db/schema";
+import { newToken } from "../crypto/tokens";
 import { CodedHttpException } from "../http/errors";
 import { checkTargetOffline, TargetError } from "../http/outbound/targets";
 
@@ -24,12 +25,12 @@ export function toDelivery(row: WebhookDeliveryRow): WebhookDelivery {
   };
 }
 
-function latestDeliveries(db: DbConfigCtx["db"], webhookId: string, limit: number): WebhookDeliveryRow[] {
+function latestDeliveries(db: Db, webhookId: string, limit: number): WebhookDeliveryRow[] {
   return db.select().from(webhookDeliveries).where(eq(webhookDeliveries.webhookId, webhookId)).orderBy(desc(webhookDeliveries.createdAt), desc(webhookDeliveries.id)).limit(limit).all();
 }
 
 /** The newest delivery of each of the webhooks, in one query */
-function lastDeliveries(db: DbConfigCtx["db"], webhookIds: string[]): Map<string, WebhookDeliveryRow> {
+function lastDeliveries(db: Db, webhookIds: string[]): Map<string, WebhookDeliveryRow> {
   if (webhookIds.length === 0) {
     return new Map();
   }
@@ -59,7 +60,7 @@ function toWebhook(row: WebhookRow, last: WebhookDeliveryRow | undefined): Webho
   };
 }
 
-export const newSecret = () => `whsec_${randomBytes(32).toString("base64url")}`;
+export const newSecret = () => `whsec_${newToken()}`;
 
 /** Turns a refused target into a 400 the form can show */
 function assertTargetAllowed(ctx: DbConfigCtx, url: string): void {

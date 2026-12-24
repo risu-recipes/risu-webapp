@@ -1,7 +1,7 @@
 import type { FC } from "react";
-import type { CookTimer } from "../../../utils/cookTimers/cookTimer";
 import type { CookTimers } from "./useCookTimers";
-import { remainingMs } from "../../../utils/cookTimers/cookTimer";
+import type { CookTimer } from "@/utils/cookTimers/cookTimer";
+import { remainingMs } from "@/utils/cookTimers/cookTimer";
 import { TimerDockRow } from "./timerDockRow";
 
 export interface DockTimer {

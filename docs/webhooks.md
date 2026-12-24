@@ -23,7 +23,7 @@ Body: `{ "event": "recipe.created", "occurredAt": "2026-12-16T12:00:00.000Z", "d
 Headers: `X-Webhook-Event`, `X-Webhook-Id` (delivery id, the same on every retry), `X-Webhook-Timestamp` (unix seconds) and
 `X-Webhook-Signature`: `sha256=` and the hex HMAC-SHA256 of `<timestamp>.<raw body>`, keyed with the webhook's secret
 (shown once when creating the webhook or regenerating it). Compare in constant time and refuse timestamps more than 5
-minutes old. Reference: `apps/api/src/lib/webhooks/signature.ts`.
+minutes old. Reference: `apps/api/src/test/verifySignature.ts`.
 
 ## Delivery
 
@@ -33,3 +33,22 @@ switches itself off (`active: false`, `disabledReason: "failures"`) and its owne
 deliveries per webhook (status, duration, error) are kept and returned with `GET /api/v1/webhooks/:id`. Webhooks of banned
 users are paused. `POST /api/v1/webhooks/:id/test` sends a ping once, without retries, and works 10 times a minute per user (`429` with `Retry-After` above that, while `auth.rate_limit.enabled` is on). When the server stops, deliveries
 in flight get up to 5 seconds to finish; whatever is not done by then stays queued and is sent after the restart.
+
+## Why was nothing sent?
+
+Look at the latest deliveries of the webhook in the settings first.
+
+**There is a delivery, and it failed:**
+
+| In the API | What happened |
+|---|---|
+| `timeout` | The receiver did not answer in time |
+| `network_error` | The connection was refused or broke off |
+| `unresolvable` | The host name was not found from the server |
+| `blocked_target` | The address is in a private network, as Home Assistant at home is. An admin allows it with `webhooks.allow_private_targets` (see [configuration](configuration.md)) |
+| `webhook_disabled` | The webhook was switched off, by hand or after 10 failures in a row, before this one was sent |
+| a status such as 404 | The receiver answered, but not with a 2xx |
+
+**There is no delivery:** the webhook is off or paused, the event is not ticked, its owner is suspended, or webhooks are off for
+the server (`webhooks.enabled`). With `server.log_level: debug` the log has a line "Webhook event" for every event, with how
+many webhooks took it.

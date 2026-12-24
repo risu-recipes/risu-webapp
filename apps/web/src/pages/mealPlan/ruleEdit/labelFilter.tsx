@@ -1,10 +1,10 @@
 import type { Label as RecipeLabel } from "@risu/shared/label";
 import type { RuleInput } from "@risu/shared/mealPlan";
-import type { FC, Key } from "react";
-import { Label, ListBox, Select } from "@heroui/react";
+import type { FC } from "react";
 import { useTranslation } from "react-i18next";
-import { SegmentedControl } from "../../../components/segmentedControl/segmentedControl";
-import { sortLabels } from "../../../utils/recipeUtils/sortLabels";
+import { OptionSelect } from "@/components/fields/optionSelect/optionSelect";
+import { SegmentedControl } from "@/components/fields/segmentedControl/segmentedControl";
+import { sortLabels } from "@/utils/recipeUtils/sortLabels";
 
 const ANY = "any";
 
@@ -24,27 +24,12 @@ export const LabelFilter: FC<LabelFilterProps> = ({ labels, labelId, labelScope,
   const { t } = useTranslation("mealPlan");
   return (
     <div className="flex flex-col gap-3">
-      <Select value={labelId ?? ANY} onChange={(key: Key | null) => key !== null && onChange({ labelId: key === ANY ? null : String(key) })}>
-        <Label>{t("rules.form.label")}</Label>
-        <Select.Trigger>
-          <Select.Value />
-          <Select.Indicator />
-        </Select.Trigger>
-        <Select.Popover>
-          <ListBox>
-            <ListBox.Item id={ANY} textValue={t("rules.form.anyLabel")}>
-              {t("rules.form.anyLabel")}
-              <ListBox.ItemIndicator />
-            </ListBox.Item>
-            {sortLabels(labels).map((label) => (
-              <ListBox.Item key={label.id} id={label.id} textValue={label.text}>
-                {label.text}
-                <ListBox.ItemIndicator />
-              </ListBox.Item>
-            ))}
-          </ListBox>
-        </Select.Popover>
-      </Select>
+      <OptionSelect
+        label={t("rules.form.label")}
+        options={[{ id: ANY, label: t("rules.form.anyLabel") }, ...sortLabels(labels).map(({ id, text }) => ({ id, label: text }))]}
+        value={labelId ?? ANY}
+        onChange={(id) => onChange({ labelId: id === ANY ? null : id })}
+      />
       {householdName !== null && (
         <div className="flex flex-col gap-2">
           <p className="section-label">{t("rules.form.whoseLabels")}</p>

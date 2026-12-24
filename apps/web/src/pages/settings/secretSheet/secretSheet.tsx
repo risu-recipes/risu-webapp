@@ -2,7 +2,7 @@ import type { FC, FormEvent, ReactNode } from "react";
 import { Button, Form } from "@heroui/react";
 import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ResponsiveDialog } from "../../../components/responsiveDialog/responsiveDialog";
+import { ResponsiveDialog } from "@/components/dialogs/responsiveDialog/responsiveDialog";
 
 interface SecretSheetProps {
   /** Title of the form step */

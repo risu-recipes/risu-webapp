@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { applyChange, withResyncs } from "./liveContext";
 
-const start = { recipes: 0, changedRecipes: {}, recipeResyncs: 0, categories: 0, labels: 0, household: 0, membership: 0, householdInvites: 0, collections: 0, mealPlan: 0, shoppingListVersion: 0, notifications: 0, unreadNotifications: null, deletedRecipeIds: null };
+const start = { recipes: 0, changedRecipes: {}, recipeResyncs: 0, categories: 0, labels: 0, household: 0, membership: 0, householdInvites: 0, collections: 0, mealPlan: 0, shoppingListVersion: 0, shoppingListResyncs: 0, notifications: 0, unreadNotifications: null, deletedRecipeIds: null };
 
 describe("applyChange", () => {
   it("counts changes of recipes, categories and labels", () => {
@@ -75,7 +75,7 @@ describe("withResyncs", () => {
     expect(withResyncs(start, 0)).toBe(start);
   });
 
-  it("raises every counter on the first connection but the membership", () => {
+  it("raises every counter on the first connection but the membership, and leaves the list's version as announced", () => {
     expect(withResyncs({ ...start, shoppingListVersion: 3, unreadNotifications: 2 }, 1)).toEqual({
       ...start,
       recipes: 1,
@@ -86,13 +86,14 @@ describe("withResyncs", () => {
       householdInvites: 1,
       collections: 1,
       mealPlan: 1,
-      shoppingListVersion: 4,
+      shoppingListVersion: 3,
+      shoppingListResyncs: 1,
       notifications: 1,
       unreadNotifications: 2,
     });
   });
 
-  it("raises the membership too after a reconnect", () => {
-    expect(withResyncs({ ...start, changedRecipes: { r1: 2 } }, 3)).toMatchObject({ recipes: 3, recipeResyncs: 3, changedRecipes: { r1: 2 }, household: 3, membership: 2, deletedRecipeIds: null });
+  it("leaves the membership alone after a reconnect, too", () => {
+    expect(withResyncs({ ...start, changedRecipes: { r1: 2 } }, 3)).toMatchObject({ recipes: 3, recipeResyncs: 3, changedRecipes: { r1: 2 }, household: 3, membership: 0, deletedRecipeIds: null });
   });
 });

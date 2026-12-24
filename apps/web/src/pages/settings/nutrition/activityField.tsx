@@ -4,8 +4,8 @@ import { Card, ListBox } from "@heroui/react";
 import { activityLevels } from "@risu/shared/nutrition/profile";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ChoiceSheet } from "../../../components/choiceSheet/choiceSheet";
-import { SettingsRow } from "../../../components/settingsRow/settingsRow";
+import { ChoiceSheet } from "@/components/dialogs/choiceSheet/choiceSheet";
+import { SettingsRow } from "@/components/lists/settingsRow/settingsRow";
 
 interface ActivityFieldProps {
   value: ActivityLevel | null;

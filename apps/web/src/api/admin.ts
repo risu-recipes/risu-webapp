@@ -1,6 +1,7 @@
-import type { AdminInvite, AdminOverview, AdminUser, AdminUserPage, CreatedInvite, InviteStatus, ResetLink, UserFilter } from "@risu/shared/admin";
+import type { AdminInvite, AdminOverview, AdminUser, AdminUserPage, CreatedInvite, inviteInputSchema, InviteStatus, ResetLink, UserFilter } from "@risu/shared/admin";
 import type { AdminSettings, InstanceSettings } from "@risu/shared/instance";
 import type { UserRole } from "@risu/shared/user";
+import type { z } from "zod";
 import { request } from "./client";
 
 const userPath = (id: string) => `/admin/users/${encodeURIComponent(id)}`;
@@ -67,7 +68,7 @@ export async function listInvites(status?: InviteStatus): Promise<AdminInvite[]>
   return (await request<{ items: AdminInvite[] }>("/admin/invites", { query: { status } })).items;
 }
 
-export function createInvite(invite: { email?: string; expiresInDays: number }): Promise<CreatedInvite> {
+export function createInvite(invite: z.input<typeof inviteInputSchema>): Promise<CreatedInvite> {
   return request("/admin/invites", { method: "POST", body: invite });
 }
 

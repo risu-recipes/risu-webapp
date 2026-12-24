@@ -1,27 +1,16 @@
-import type { AdminReportGroup } from "@risu/shared/report";
 import type { FC } from "react";
 import { deletedUserId } from "@risu/shared/user";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { i18n } from "../../../i18n/i18n";
+import { i18n } from "@/i18n/i18n";
+import { makeReportGroup } from "@/test/adminFixtures";
 import { Reports } from "./reports";
 
 const mocks = vi.hoisted(() => ({ listReports: vi.fn() }));
-vi.mock("../../../api/adminReports", () => mocks);
+vi.mock("@/api/adminReports", () => mocks);
 
-const group: AdminReportGroup = {
-  id: "rep2",
-  targetType: "recipe",
-  targetId: "recipe1",
-  title: "Plum cake",
-  owner: { id: "u1", username: "mia", displayName: "Mia" },
-  available: true,
-  status: "open",
-  count: 2,
-  reasons: ["copyright", "spam"],
-  latestAt: "2026-12-14T09:14:00.000Z",
-};
+const group = makeReportGroup();
 
 const Where: FC = () => {
   const { pathname, search } = useLocation();
@@ -62,13 +51,13 @@ describe("admin reports", () => {
     await screen.findByText("Plum cake");
     fireEvent.click(screen.getByRole("radio", { name: "Resolved" }));
     await waitFor(() => expect(mocks.listReports).toHaveBeenLastCalledWith({ status: "closed", page: 1, pageSize: 25 }));
-    expect(screen.getByTestId("where").textContent).toBe("/admin/reports?status=resolved");
+    expect(screen.getByTestId("where").textContent).toBe("/admin/reports?filter=closed");
     fireEvent.click(screen.getByRole("radio", { name: "Open" }));
     await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/admin/reports"));
   });
 
   it("opens on the resolved tab when the URL says so", async () => {
-    renderReports("/admin/reports?status=resolved");
+    renderReports("/admin/reports?filter=closed");
     await waitFor(() => expect(mocks.listReports).toHaveBeenCalledWith({ status: "closed", page: 1, pageSize: 25 }));
     expect(screen.getByRole("radio", { name: "Resolved" }).getAttribute("aria-checked")).toBe("true");
   });

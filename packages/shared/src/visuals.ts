@@ -55,7 +55,7 @@ export const labelIconIds = [
 ] as const;
 export type LabelIconId = (typeof labelIconIds)[number];
 
-/** Colours of a category and a label; the hex values live in the web app's global.css as `--tint-<id>` */
+/** Colours of a category and a label; the hex values live in the web app's theme.css as `--tint-<id>` */
 export const tintIds = [
   "breakfast",
   "sunflower",

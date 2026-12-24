@@ -32,7 +32,7 @@ export function loginView(instance: LoginInstance, hasInvite: boolean): LoginVie
   };
 }
 
-export type InviteCheck = "none" | "loading" | "valid" | "invalid";
+export type InviteState = "none" | "loading" | "valid" | "invalid";
 
 export type RegisterMode =
   /** An invite is being checked */
@@ -51,7 +51,7 @@ export type RegisterMode =
  * Which registration page to show: closed registration first (the server takes no invite then),
  * then an invite in the address, then the instance's mode.
  */
-export function registerMode(registration: PublicInstance["registration"], invite: InviteCheck): RegisterMode {
+export function registerMode(registration: PublicInstance["registration"], invite: InviteState): RegisterMode {
   if (registration === "closed") return "closed";
   if (invite === "loading") return "loading";
   if (invite === "valid") return "invite";

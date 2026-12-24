@@ -1,4 +1,3 @@
-import type { MiddlewareHandler } from "hono";
 import { createHash } from "node:crypto";
 
 /** The sha256 source of every inline script in the page, so the small theme script runs and nothing injected does */
@@ -14,7 +13,7 @@ export function inlineScriptHashes(html: string): string[] {
   return hashes;
 }
 
-/** Ingredient pictures come from TheMealDB (apps/web/src/pages/recipe/ingredientList/utils/getIngredientImage.ts) */
+/** Ingredient pictures come from TheMealDB (apps/web/src/utils/foods/getIngredientImage.ts) */
 const ingredientImageHost = "https://www.themealdb.com";
 
 /**
@@ -37,21 +36,4 @@ export function webContentSecurityPolicy(indexHtml: string): string {
     "form-action 'self'",
     "frame-ancestors 'none'",
   ].join("; ");
-}
-
-const hstsValue = "max-age=31536000";
-
-/**
- * HSTS makes browsers refuse plain http for this host from then on, so it is only sent when the instance is
- * known to be served over https: the public URL is https, or this very request came in over https. A
- * self-hosted instance on plain http never gets it.
- */
-export function strictTransportSecurity(publicUrl: string): MiddlewareHandler {
-  const publicIsHttps = new URL(publicUrl).protocol === "https:";
-  return async (c, next) => {
-    await next();
-    if (publicIsHttps || new URL(c.req.url).protocol === "https:") {
-      c.res.headers.set("Strict-Transport-Security", hstsValue);
-    }
-  };
 }

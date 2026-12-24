@@ -2,14 +2,15 @@ import type { ApiErrorIssue } from "@risu/shared/errors";
 import type { AdminFood, AdminFoodFilter, AdminFoodListQuery, AdminFoodPage, AdminFoodSummary, FoodInput } from "@risu/shared/foods/foodApi";
 import type { Food } from "@risu/shared/foods/foodData";
 import type { FoodLanguageCode } from "@risu/shared/foods/foodLanguage";
-import type { DbCtx } from "../../context";
+import type { DbCtx, NotifyCtx } from "../../context";
 import type { Catalog, CatalogFood } from "./catalog";
 import { adminFoodFilters } from "@risu/shared/foods/foodApi";
 import { namesOf } from "@risu/shared/foods/foodData";
 import { fallbackFoodLanguage, foodLanguages } from "@risu/shared/foods/foodLanguage";
-import { foldText, foodNameKey, sameFoodName } from "@risu/shared/foods/normalize";
+import { foodNameKey, sameFoodName } from "@risu/shared/foods/normalize";
 import { foodNameIn, mapNames, nameContaining, namesIn } from "@risu/shared/foods/search";
 import { noFood } from "@risu/shared/recipe";
+import { foldText } from "@risu/shared/text";
 import { eq } from "drizzle-orm";
 import { foods } from "../../db/schema";
 import { CodedHttpException } from "../http/errors";
@@ -129,7 +130,7 @@ export function newFoodId(name: string): string {
   return `${slug || "food"}-${randomSuffix()}`;
 }
 
-export function createFood(ctx: DbCtx, actorId: string, input: FoodInput): AdminFood {
+export function createFood(ctx: NotifyCtx, actorId: string, input: FoodInput): AdminFood {
   const catalog = getCatalog(ctx);
   const food = checked(catalog, { ...input, id: newFoodId(foodNameIn(input, fallbackFoodLanguage)) });
   ctx.db.insert(foods).values({ id: food.id, kind: "own", data: food, createdBy: actorId }).run();
@@ -138,7 +139,7 @@ export function createFood(ctx: DbCtx, actorId: string, input: FoodInput): Admin
 }
 
 /** Changes of a built-in food are kept as the admin's version, which "Reset to built-in" removes again */
-export function updateFood(ctx: DbCtx, actorId: string, id: string, input: FoodInput): AdminFood {
+export function updateFood(ctx: NotifyCtx, actorId: string, id: string, input: FoodInput): AdminFood {
   const catalog = getCatalog(ctx);
   const entry = entryOf(catalog, id);
   const food = checked(catalog, { ...input, id }, input.parent === entry.food.parent);
@@ -153,7 +154,7 @@ export function updateFood(ctx: DbCtx, actorId: string, id: string, input: FoodI
 }
 
 /** Adds one spelling (from "Not matched yet"); one the food already has changes nothing. In a language the food had no names in, it keeps the name it was shown by */
-export function addFoodSpelling(ctx: DbCtx, actorId: string, id: string, language: FoodLanguageCode, spelling: string): AdminFood {
+export function addFoodSpelling(ctx: NotifyCtx, actorId: string, id: string, language: FoodLanguageCode, spelling: string): AdminFood {
   const { food } = entryOf(getCatalog(ctx), id);
   if (allNames(food).some((name) => sameFoodName(name, spelling))) return getAdminFood(ctx, id);
   const { id: _id, ...rest } = food;
@@ -166,7 +167,7 @@ export function addFoodSpelling(ctx: DbCtx, actorId: string, id: string, languag
  * below them still below them. An own food cannot come back, so the foods below it lose it as their parent instead of
  * pointing to nothing. Recipes that chose the food go back to automatic matching.
  */
-export function deleteFood(ctx: DbCtx, actorId: string, id: string): void {
+export function deleteFood(ctx: NotifyCtx, actorId: string, id: string): void {
   const catalog = getCatalog(ctx);
   const entry = entryOf(catalog, id);
   if (entry.status === "own") {
@@ -190,7 +191,7 @@ export function deleteFood(ctx: DbCtx, actorId: string, id: string): void {
 }
 
 /** The food that comes back must not share a name with one added or changed since it was deleted */
-export function restoreFood(ctx: DbCtx, id: string): AdminFood {
+export function restoreFood(ctx: NotifyCtx, id: string): AdminFood {
   const catalog = getCatalog(ctx);
   const entry = entryOf(catalog, id);
   if (!entry.deleted) return getAdminFood(ctx, id);
@@ -202,7 +203,7 @@ export function restoreFood(ctx: DbCtx, id: string): AdminFood {
 }
 
 /** Drops the admin's version of a built-in food, deleted or changed, so the file's version applies again (unless another food has one of its names now) */
-export function resetFood(ctx: DbCtx, id: string): AdminFood {
+export function resetFood(ctx: NotifyCtx, id: string): AdminFood {
   const catalog = getCatalog(ctx);
   const entry = entryOf(catalog, id);
   const builtIn = catalog.builtIn.foods.find((food) => food.id === id);

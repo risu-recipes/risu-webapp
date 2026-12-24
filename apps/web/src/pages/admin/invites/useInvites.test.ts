@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
   toast: { success: vi.fn(), danger: vi.fn() },
 }));
 
-vi.mock("../../../api/admin", () => ({ listInvites: mocks.listInvites, createInvite: mocks.createInvite, revokeInvite: mocks.revokeInvite }));
+vi.mock("@/api/admin", () => ({ listInvites: mocks.listInvites, createInvite: mocks.createInvite, revokeInvite: mocks.revokeInvite }));
 vi.mock("@heroui/react", () => ({ toast: mocks.toast }));
 
 describe("useInvites", () => {

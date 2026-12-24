@@ -1,10 +1,11 @@
-import type { MergedAmount, ShoppingRecipeGroup } from "@risu/shared/shopping";
+import type { ShoppingRecipeGroup } from "@risu/shared/shopping";
+import type { MergedAmount } from "@risu/shared/shoppingMerge";
 import type { MeasureUnitId, UnitId, UnitSystem } from "@risu/shared/units";
 import { isMeasureUnit } from "@risu/shared/units";
-import { i18n } from "../../../i18n/i18n";
-import { formatNumber } from "../../../utils/numberUtils";
-import { multiplierToServings, scalingOf } from "../../../utils/recipeUtils/ingredientAmount";
-import { formatConverted, formatQuantity } from "../../../utils/units/formatQuantity";
+import { i18n } from "@/i18n/i18n";
+import { formatNumber } from "@/utils/numberUtils";
+import { multiplierToServings, scalingOf } from "@/utils/recipeUtils/ingredientAmount";
+import { formatConverted, formatQuantity } from "@/utils/units/formatQuantity";
 
 export interface AmountRow {
   amount: number | null;

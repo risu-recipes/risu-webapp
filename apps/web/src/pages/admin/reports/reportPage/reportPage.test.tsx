@@ -1,38 +1,15 @@
-import type { AdminReportDetail, AdminReportGroup } from "@risu/shared/report";
 import type { FC } from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiRequestError } from "../../../../api/client";
+import { ApiRequestError } from "@/api/client";
+import { makeReport } from "@/test/adminFixtures";
 import { ReportPage } from "./reportPage";
 
 const mocks = vi.hoisted(() => ({ getReport: vi.fn(), actOnReport: vi.fn() }));
-vi.mock("../../../../api/adminReports", () => mocks);
+vi.mock("@/api/adminReports", () => mocks);
 
-const group: AdminReportGroup = {
-  id: "rep2",
-  targetType: "recipe",
-  targetId: "recipe1",
-  title: "Plum cake",
-  owner: { id: "u1", username: "mia", displayName: "Mia" },
-  available: true,
-  status: "open",
-  count: 2,
-  reasons: ["copyright", "spam"],
-  latestAt: "2026-12-14T09:14:00.000Z",
-};
-
-const detail: AdminReportDetail = {
-  ...group,
-  reports: [
-    { id: "rep2", reporter: { id: "u2", username: "leo", displayName: "Leo" }, reason: "copyright", note: "Copied from a cookbook", status: "open", createdAt: "2026-12-14T09:14:00.000Z" },
-    { id: "rep1", reporter: null, reason: "spam", note: null, status: "open", createdAt: "2026-12-13T09:14:00.000Z" },
-  ],
-  resolution: null,
-  resolutionNote: null,
-  resolvedBy: null,
-  resolvedAt: null,
-};
+const detail = makeReport();
 
 const Where: FC = () => {
   const { pathname, search } = useLocation();

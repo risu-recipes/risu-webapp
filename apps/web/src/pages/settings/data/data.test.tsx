@@ -1,8 +1,8 @@
-import type { LinkedAccount } from "../../../api/auth";
+import type { LinkedAccount } from "@/api/auth";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiRequestError } from "../../../api/client";
+import { ApiRequestError } from "@/api/client";
 import { Data } from "./data";
 
 const mocks = vi.hoisted(() => ({
@@ -15,9 +15,9 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: mocks.toast }));
-vi.mock("../../../api/auth", () => ({ listLinkedAccounts: mocks.listLinkedAccounts, signOutOfSession: mocks.signOutOfSession }));
-vi.mock("../../../api/me", () => ({ deleteAccount: mocks.deleteAccount, exportMyData: mocks.exportMyData }));
-vi.mock("../../../contexts/authContext", () => ({ useAuth: () => ({ user: { username: "jan" } }) }));
+vi.mock("@/api/auth", () => ({ listLinkedAccounts: mocks.listLinkedAccounts, signOutOfSession: mocks.signOutOfSession }));
+vi.mock("@/api/me", () => ({ deleteAccount: mocks.deleteAccount, exportMyData: mocks.exportMyData }));
+vi.mock("@/contexts/authContext", () => ({ useAuth: () => ({ user: { username: "jan" } }) }));
 
 const password: LinkedAccount = { id: "a1", providerId: "credential", accountId: "u1" };
 

@@ -3,10 +3,10 @@ import type { FC } from "react";
 import { Card, ListBox } from "@heroui/react";
 import { Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { ResponsiveDialog } from "../../../components/responsiveDialog/responsiveDialog";
-import { ServingsField } from "../../../components/servingsField/servingsField";
-import { SettingsRow } from "../../../components/settingsRow/settingsRow";
-import { multiplierToServings, scalingOf, servingsToMultiplier } from "../../../utils/recipeUtils/ingredientAmount";
+import { ResponsiveDialog } from "@/components/dialogs/responsiveDialog/responsiveDialog";
+import { ServingsField } from "@/components/fields/servingsField/servingsField";
+import { SettingsRow } from "@/components/lists/settingsRow/settingsRow";
+import { multiplierToServings, scalingOf, servingsToMultiplier } from "@/utils/recipeUtils/ingredientAmount";
 
 interface GroupSheetProps {
   group: ShoppingRecipeGroup;

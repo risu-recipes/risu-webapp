@@ -1,10 +1,10 @@
 import type { FC } from "react";
-import type { RecipeDraft } from "../../../models/recipe";
 import type { RecipePatch } from "../recipeEditor/useRecipeEditor";
+import type { RecipeDraft } from "@/models/recipe";
 import { NumberField } from "@heroui/react";
 import { useTranslation } from "react-i18next";
-import { DecimalInput } from "../../../components/decimalInput/decimalInput";
-import { NUMBER_FIELD_FORMAT } from "../../../utils/numberUtils";
+import { DecimalInput } from "@/components/fields/decimalInput/decimalInput";
+import { NUMBER_FIELD_FORMAT } from "@/utils/numberUtils";
 import { numberOrZero } from "../utils/editorInput";
 import { UnitInput } from "./unitInput";
 

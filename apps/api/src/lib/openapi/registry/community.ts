@@ -1,11 +1,12 @@
+import type { CreatedHouseholdInvite, HouseholdInvite, HouseholdInvitee } from "@risu/shared/household";
 import { collectionListQuerySchema, collectionOrderSchema, createCollectionSchema, publicCollectionsQuerySchema, updateCollectionSchema } from "@risu/shared/collection";
-import { acceptHouseholdInviteSchema, acceptHouseholdLinkSchema, createHouseholdInviteSchema, createHouseholdSchema, handOverSchema, householdInviteeSearchSchema, updateHouseholdSchema } from "@risu/shared/household";
+import { acceptHouseholdInviteSchema, acceptHouseholdLinkSchema, createHouseholdInviteSchema, createHouseholdSchema, handOverSchema, householdInviteeSearchSchema, householdLinkSchema, updateHouseholdSchema } from "@risu/shared/household";
 import { createReportSchema } from "@risu/shared/report";
 import { profileQuerySchema } from "@risu/shared/user";
 import { usernameAvailabilityQuerySchema } from "@risu/shared/username";
 import { z } from "zod";
 import { tagged } from "../routeDoc";
-import { anyObject, itemsOf, named, usernameAvailabilitySchema, userProfileSchema } from "../schemas";
+import { answer, anyObject, itemsOf, named, usernameAvailabilitySchema, userProfileSchema } from "../schemas";
 
 const collections = tagged("Collections");
 const images = tagged("Images");
@@ -13,14 +14,13 @@ const household = tagged("Household");
 const community = tagged("Community");
 
 const householdAnswer = named("HouseholdAnswer", z.object({ household: anyObject.nullable() }));
-const lookupQuery = z.object({ token: z.string().min(1).max(200) });
 const inviteUser = {
   userId: z.string(),
   username: z.string().describe("The profile is at /u/:username in the web app"),
   displayName: z.string(),
   avatarUrl: z.string().nullable(),
 };
-const householdInvitees = named(
+const householdInvitees = answer<{ users: HouseholdInvitee[] }>()(
   "HouseholdInvitees",
   z.object({
     users: z.array(
@@ -40,8 +40,8 @@ const householdInvite = z.object({
   createdAt: z.iso.datetime(),
   expiresAt: z.iso.datetime(),
 });
-const householdInvites = named("HouseholdInvites", z.object({ invites: z.array(householdInvite) }));
-const createdHouseholdInvite = named(
+const householdInvites = answer<{ invites: HouseholdInvite[] }>()("HouseholdInvites", z.object({ invites: z.array(householdInvite) }));
+const createdHouseholdInvite = answer<{ invite: CreatedHouseholdInvite }>()(
   "CreatedHouseholdInvite",
   z.object({ invite: householdInvite.extend({ token: z.string().describe("Shown only once"), link: z.string().describe("<public_url>/household/join?token=...") }) })
 );
@@ -88,7 +88,7 @@ export const communityRoutes = [
     status: 201,
   }),
   household.get("/api/v1/household/invites/received", "Invites addressed to you", "session", { response: anyObject }),
-  household.get("/api/v1/household/invites/lookup", "Preview an invite by its link token", "session", { query: lookupQuery, response: anyObject }),
+  household.get("/api/v1/household/invites/lookup", "Preview an invite by its link token", "session", { query: householdLinkSchema, response: anyObject }),
   household.post("/api/v1/household/invites/accept", "Accept an invite by its link token", "session", { body: acceptHouseholdLinkSchema, response: householdAnswer }),
   household.delete("/api/v1/household/invites/:id", "Revoke an invite (manager)", "session", { status: 204 }),
   household.post("/api/v1/household/invites/:id/accept", "Accept an invite addressed to you", "session", { body: acceptHouseholdInviteSchema, response: householdAnswer }),

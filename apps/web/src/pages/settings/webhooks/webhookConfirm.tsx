@@ -1,6 +1,6 @@
 import type { FC } from "react";
 import { useTranslation } from "react-i18next";
-import { ConfirmDialog } from "../../../components/confirmDialog/confirmDialog";
+import { ConfirmDialog } from "@/components/dialogs/confirmDialog/confirmDialog";
 
 export type WebhookAction = "delete" | "regenerate";
 
@@ -9,7 +9,7 @@ interface WebhookConfirmProps {
   url: string;
   isPending: boolean;
   onClose: () => void;
-  onConfirm: (action: WebhookAction) => Promise<void>;
+  onConfirm: (action: WebhookAction) => Promise<unknown>;
 }
 
 /** Asks before deleting a webhook or replacing its secret, which both break the receiver. */

@@ -4,7 +4,7 @@ import { Card, ListBox } from "@heroui/react";
 import { Pencil } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { SettingsRow } from "../../../components/settingsRow/settingsRow";
+import { SettingsRow } from "@/components/lists/settingsRow/settingsRow";
 import { RenameDialog } from "./renameDialog";
 
 interface HouseholdSettingsProps {

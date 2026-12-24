@@ -4,7 +4,7 @@ import { LOGS_PAGE_SIZE, LOGS_REFRESH_MS, useAdminLogs } from "./useAdminLogs";
 
 const mocks = vi.hoisted(() => ({ listLogs: vi.fn(), downloadLogs: vi.fn() }));
 
-vi.mock("../../../api/logs", () => ({ listLogs: mocks.listLogs, downloadLogs: mocks.downloadLogs }));
+vi.mock("@/api/logs", () => ({ listLogs: mocks.listLogs, downloadLogs: mocks.downloadLogs }));
 
 describe("useAdminLogs", () => {
   beforeEach(() => {

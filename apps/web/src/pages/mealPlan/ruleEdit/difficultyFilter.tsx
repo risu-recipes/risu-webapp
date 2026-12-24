@@ -1,6 +1,6 @@
-import type { FC, Key } from "react";
-import { Label, ListBox, Select } from "@heroui/react";
+import type { FC } from "react";
 import { useTranslation } from "react-i18next";
+import { OptionSelect } from "@/components/fields/optionSelect/optionSelect";
 import { difficultyCapId, difficultyCapValue } from "../utils/ruleForm";
 
 interface DifficultyFilterProps {
@@ -14,25 +14,11 @@ const options = ["any", "easy", "medium"] as const;
 export const DifficultyFilter: FC<DifficultyFilterProps> = ({ value, onChange }) => {
   const { t } = useTranslation(["mealPlan", "common"]);
   return (
-    <Select value={difficultyCapId(value)} onChange={(key: Key | null) => key !== null && onChange(difficultyCapValue(String(key)))}>
-      <Label>{t("rules.form.maxDifficulty")}</Label>
-      <Select.Trigger>
-        <Select.Value />
-        <Select.Indicator />
-      </Select.Trigger>
-      <Select.Popover>
-        <ListBox>
-          {options.map((id) => {
-            const text = id === "any" ? t("rules.form.anyDifficulty") : t(`common:difficulty.${id}`);
-            return (
-              <ListBox.Item key={id} id={id} textValue={text}>
-                {text}
-                <ListBox.ItemIndicator />
-              </ListBox.Item>
-            );
-          })}
-        </ListBox>
-      </Select.Popover>
-    </Select>
+    <OptionSelect
+      label={t("rules.form.maxDifficulty")}
+      options={options.map((id) => ({ id, label: id === "any" ? t("rules.form.anyDifficulty") : t(`common:difficulty.${id}`) }))}
+      value={difficultyCapId(value)}
+      onChange={(id) => onChange(difficultyCapValue(id))}
+    />
   );
 };

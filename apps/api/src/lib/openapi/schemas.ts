@@ -1,8 +1,16 @@
+import type { ApiKey, CreatedApiKey } from "@risu/shared/apiKey";
+import type { ImportInfo, ImportJob, ImportPreview } from "@risu/shared/import";
+import type { PublicInstance } from "@risu/shared/instance";
+import type { CookedEvent, CookingHistory, LinkedFood, Recipe, RecipeNutrition, RecipeStub, RecipeSummary, SavedRecipe } from "@risu/shared/recipe";
+import type { CreatedShareLink, MyShareLink, ShareLink } from "@risu/shared/share";
+import type { PublicUser, UserProfile } from "@risu/shared/user";
+import type { UsernameAvailability } from "@risu/shared/username";
 import { apiKeyInputSchema, apiKeyScopeSchema } from "@risu/shared/apiKey";
 import { foodAisles, nutrientKeys } from "@risu/shared/foods/foodData";
 import { importStates, importWarningCodes } from "@risu/shared/import";
 import { nutritionBases, recipeFieldsSchema } from "@risu/shared/recipe";
-import { userRoles } from "@risu/shared/user";
+import { unitSystems } from "@risu/shared/units";
+import { themes, userRoles } from "@risu/shared/user";
 import { z } from "zod";
 
 const names = new Map<z.ZodType, string>();
@@ -15,6 +23,14 @@ export function named<T extends z.ZodType>(name: string, schema: T): T {
 
 export function schemaName(schema: z.ZodType): string | undefined {
   return names.get(schema);
+}
+
+/**
+ * `named` for an answer that has a type in `packages/shared`: the compiler refuses a schema that lacks a field of `T` or
+ * has another type for it, so the document cannot fall behind. Written `answer<ShareLink>()("ShareLink", z.object(...))`.
+ */
+export function answer<T>() {
+  return <S extends z.ZodType<T>>(name: string, schema: S): S => named(name, schema);
 }
 
 /** For answers whose shape is not spelled out in the document yet */
@@ -47,7 +63,7 @@ const recipeMeta = {
   community: z.object({ average: z.number().nullable(), count: z.number().int(), mine: z.number().int().nullable() }),
 };
 
-export const linkedFoodSchema = named(
+export const linkedFoodSchema = answer<LinkedFood>()(
   "LinkedFood",
   z.object({
     id: z.string(),
@@ -60,7 +76,7 @@ export const linkedFoodSchema = named(
 
 const ingredientFoods = z.record(z.string(), linkedFoodSchema).describe("The food each linked ingredient stands for, by ingredient id; unlinked ingredients are left out");
 
-export const recipeNutritionSchema = named(
+export const recipeNutritionSchema = answer<RecipeNutrition | null>()(
   "RecipeNutrition",
   z
     .object({
@@ -69,7 +85,7 @@ export const recipeNutritionSchema = named(
         .describe("serving: per serving (amountsTo is a number of servings, or a number without a unit). unit: per one of amountsTo (\"1 of 12 cookies\"). recipe: the whole recipe (amountsTo.amount is 0)"),
       values: z
         .object(Object.fromEntries(nutrientKeys.map((key) => [key, z.number()])) as Record<(typeof nutrientKeys)[number], z.ZodNumber>)
-        .describe("kcal rounded to tens; grams to one decimal under 10 g, else whole grams. A value a food does not have counts as 0"),
+        .describe("kcal rounded to tens from 100 up, to whole kcal below; grams to one decimal under 10 g, else whole grams. A value a food does not have counts as 0"),
       counted: z.number().int().describe("Ingredients with an amount whose food has nutrition and whose weight is known"),
       total: z.number().int().describe("Ingredients with an amount; ingredients without one (\"salt to taste\"), and small measures that cannot be counted (\"1 pinch\" of something unknown), count neither way"),
     })
@@ -77,7 +93,7 @@ export const recipeNutritionSchema = named(
     .describe("An estimate from the per-100 g values of the linked foods; null when less than 80% of the ingredients (or of their known weight) are counted")
 );
 
-export const cookedEventSchema = named(
+export const cookedEventSchema = answer<CookedEvent>()(
   "CookedEvent",
   z.object({
     id: z.string(),
@@ -90,14 +106,14 @@ export const cookedEventSchema = named(
   })
 );
 
-export const recipeSchema = named("Recipe", recipeFieldsSchema.extend({ ...recipeMeta, ingredientFoods, nutrition: recipeNutritionSchema }));
+export const recipeSchema = answer<Recipe>()("Recipe", recipeFieldsSchema.extend({ ...recipeMeta, ingredientFoods, nutrition: recipeNutritionSchema }));
 
-export const recipeSummarySchema = named(
+export const recipeSummarySchema = answer<RecipeSummary>()(
   "RecipeSummary",
   recipeFieldsSchema.omit({ ingredientCategories: true, stepCategories: true, note: true, sources: true }).extend(recipeMeta)
 );
 
-export const cookingHistorySchema = named(
+export const cookingHistorySchema = answer<CookingHistory>()(
   "CookingHistory",
   z.object({
     scope: z.enum(["me", "household"]),
@@ -113,7 +129,7 @@ export const cookingHistorySchema = named(
   })
 );
 
-export const recipeStubSchema = named(
+export const recipeStubSchema = answer<RecipeStub>()(
   "RecipeStub",
   z.object({
     id: z.string(),
@@ -125,7 +141,7 @@ export const recipeStubSchema = named(
   })
 );
 
-export const savedRecipeSchema = named(
+export const savedRecipeSchema = answer<SavedRecipe>()(
   "SavedRecipe",
   z.object({
     recipeId: z.string(),
@@ -151,7 +167,7 @@ export const libraryPageSchema = pageOf("LibraryPage", z.union([recipeSummarySch
 /** `GET /api/v1/library` */
 export const wholeLibrarySchema = named("Library", z.object({ recipes: z.array(recipeSummarySchema), stubs: z.array(recipeStubSchema) }));
 
-export const userProfileSchema = named(
+export const userProfileSchema = answer<UserProfile>()(
   "UserProfile",
   z.object({
     id: z.string(),
@@ -165,7 +181,7 @@ export const userProfileSchema = named(
   })
 );
 
-export const usernameAvailabilitySchema = named(
+export const usernameAvailabilitySchema = answer<UsernameAvailability>()(
   "UsernameAvailability",
   z.object({
     username: z.string().describe("As it would be stored: trimmed, lower case"),
@@ -174,7 +190,7 @@ export const usernameAvailabilitySchema = named(
   })
 );
 
-export const apiKeySchema = named(
+export const apiKeySchema = answer<ApiKey>()(
   "ApiKey",
   z.object({
     id: z.string(),
@@ -191,11 +207,11 @@ named("ApiKeyInput", apiKeyInputSchema);
 
 export const apiKeyListSchema = named("ApiKeyList", z.object({ keys: z.array(apiKeySchema) }));
 
-export const createdApiKeySchema = named("CreatedApiKey", z.object({ key: apiKeySchema, secret: z.string().describe("Shown only once") }));
+export const createdApiKeySchema = answer<CreatedApiKey>()("CreatedApiKey", z.object({ key: apiKeySchema, secret: z.string().describe("Shown only once") }));
 
 export const healthSchema = named("Health", z.object({ status: z.enum(["ok", "error"]), version: z.string(), database: z.string() }));
 
-export const publicUserSchema = named(
+export const publicUserSchema = answer<PublicUser>()(
   "PublicUser",
   z.object({
     id: z.string(),
@@ -206,8 +222,8 @@ export const publicUserSchema = named(
     bio: z.string().nullable(),
     locale: z.string().nullable(),
     timezone: z.string().nullable(),
-    units: z.string(),
-    theme: z.string(),
+    units: z.enum(unitSystems),
+    theme: z.enum(themes),
     showNutrition: z.boolean().describe("Whether the web app shows the nutrition estimate on recipe pages"),
     image: z.string().nullable(),
     role: z.enum(userRoles),
@@ -219,7 +235,7 @@ export const publicUserSchema = named(
 
 export const meSchema = named("Me", z.object({ user: publicUserSchema }));
 
-export const publicInstanceSchema = named(
+export const publicInstanceSchema = answer<PublicInstance>()(
   "PublicInstance",
   z.object({
     instanceName: z.string(),
@@ -235,36 +251,37 @@ export const publicInstanceSchema = named(
     publicUrl: z.string().describe("`server.public_url`, the address to give AI apps for MCP"),
     oidcProviders: z.array(z.object({ id: z.string(), name: z.string(), icon: z.string() })),
     version: z.string().describe("The release the server runs, e.g. `1.0.0`"),
+    build: z.string().describe("Tells one build of the web app from another"),
   })
 );
 
-export const shareLinkSchema = named(
+export const shareLinkSchema = answer<ShareLink>()(
   "ShareLink",
   z.object({
     id: z.string(),
     recipeId: z.string(),
-    url: z.string().nullable().describe("`<public_url>/s/<token>`, to copy the link again; only for the person who made it (null for anyone else, and for a link made before links were kept)"),
+    url: z.string().nullable().describe("`<public_url>/s/<token>`, to copy the link again; only for the person who made it, and with an API key only when it has `share_links:write` as well; null otherwise"),
     createdAt: z.iso.datetime(),
     expiresAt: z.iso.datetime().nullable(),
     expired: z.boolean().describe("Whether `expiresAt` has passed; such links stay listed until they are revoked"),
   })
 );
 
-export const createdShareLinkSchema = named("CreatedShareLink", z.object({ link: shareLinkSchema, token: z.string(), url: z.string().describe("`<public_url>/s/<token>`") }));
+export const createdShareLinkSchema = answer<CreatedShareLink>()("CreatedShareLink", z.object({ link: shareLinkSchema, token: z.string(), url: z.string().describe("`<public_url>/s/<token>`") }));
 
-export const myShareLinkSchema = named("MyShareLink", shareLinkSchema.extend({ recipe: z.object({ id: z.string(), title: z.string() }) }));
+export const myShareLinkSchema = answer<MyShareLink>()("MyShareLink", shareLinkSchema.extend({ recipe: z.object({ id: z.string(), title: z.string() }) }));
 
 export const itemsOf = (name: string, item: z.ZodType = anyObject) => named(name, z.object({ items: z.array(item) }));
 
 const importCounts = z.object({ recipes: z.number().int(), pictures: z.number().int(), collections: z.number().int(), cooked: z.number().int(), ratings: z.number().int(), planEntries: z.number().int(), shoppingItems: z.number().int() });
 
-export const importInfoSchema = named("ImportInfo", z.object({ maxSizeMb: z.number().describe("storage.max_import_mb"), formats: z.array(z.string()) }));
+export const importInfoSchema = answer<ImportInfo>()("ImportInfo", z.object({ maxSizeMb: z.number().describe("storage.max_import_mb"), formats: z.array(z.string()) }));
 
-export const importPreviewSchema = named("ImportPreview", z.object({
+export const importPreviewSchema = answer<ImportPreview>()("ImportPreview", z.object({
   id: z.string(),
   fileName: z.string(),
   sizeBytes: z.number().int(),
-  format: z.string().describe("risu-export, risu-export-v1, risu-recipes, schema-org, nextcloud, mealie, tandoor or paprika"),
+  format: z.string().describe("risu-export, risu-recipes, schema-org, nextcloud, mealie, tandoor or paprika"),
   source: z.object({ name: z.string().nullable(), exportedAt: z.string().nullable() }),
   counts: importCounts,
   duplicates: z.array(z.string()).describe("Titles one of your own recipes already has"),
@@ -275,7 +292,7 @@ export const importPreviewSchema = named("ImportPreview", z.object({
 
 const progressPart = z.object({ done: z.number().int(), total: z.number().int() });
 
-export const importJobSchema = named("ImportJob", z.object({
+export const importJobSchema = answer<ImportJob>()("ImportJob", z.object({
   id: z.string(),
   state: z.enum(importStates),
   preview: importPreviewSchema,

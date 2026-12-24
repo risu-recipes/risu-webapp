@@ -1,13 +1,14 @@
 import type { DbCtx, ServiceCtx } from "../../context";
 import type { OAuthClientRow } from "../../db/schema";
 import { randomBytes } from "node:crypto";
+import { dayMs } from "@risu/shared/calendarDate";
 import { and, eq, isNull, lt, notExists } from "drizzle-orm";
 import { z } from "zod";
 import { oauthClients, oauthGrants } from "../../db/schema";
 import { OAuthError } from "./oauthError";
 
 /** Clients that never got as far as a connection are deleted after this */
-export const unusedClientMs = 24 * 60 * 60 * 1000;
+export const unusedClientMs = dayMs;
 
 /** Longest redirect URI and `state` taken; real ones are far shorter */
 export const maxRedirectUriLength = 2000;

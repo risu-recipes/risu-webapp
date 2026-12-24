@@ -1,7 +1,7 @@
-import type { CookTimer } from "../../../utils/cookTimers/cookTimer";
+import type { CookTimer } from "@/utils/cookTimers/cookTimer";
 import { useTranslation } from "react-i18next";
-import { useTimerText } from "../../../hooks/useTimerText";
-import { endedAgoMs } from "../../../utils/cookTimers/cookTimer";
+import { useTimerText } from "@/hooks/useTimerText";
+import { endedAgoMs } from "@/utils/cookTimers/cookTimer";
 
 /** "ended 2 min ago" for a timer that ended while the page was gone, in whole minutes */
 export function useEndedText() {

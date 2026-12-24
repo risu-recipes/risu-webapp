@@ -3,9 +3,9 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiRequestError } from "../../api/client";
-import { testInstance } from "../../test/instanceFixtures";
-import { BannedUserError } from "../../utils/auth/banDetails";
+import { ApiRequestError } from "@/api/client";
+import { testInstance } from "@/test/instanceFixtures";
+import { BannedUserError } from "@/utils/auth/banDetails";
 import { Login } from "./login";
 
 const mocks = vi.hoisted(() => ({
@@ -21,10 +21,10 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: { danger: mocks.toastDanger } }));
 
-vi.mock("../../api/auth", () => ({ signInWithEmail: mocks.signInWithEmail, signInWithProvider: mocks.signInWithProvider }));
-vi.mock("../../api/oauth", () => ({ getConnectRequest: mocks.getConnectRequest, denyConnect: mocks.denyConnect }));
-vi.mock("../../hooks/useInstance", () => ({ useInstance: () => ({ instance: mocks.instance, isLoading: false, isError: false }) }));
-vi.mock("../../contexts/authContext", () => ({ useAuth: () => ({ refresh: mocks.refresh, isBanned: mocks.isSessionBanned }) }));
+vi.mock("@/api/auth", () => ({ signInWithEmail: mocks.signInWithEmail, signInWithProvider: mocks.signInWithProvider }));
+vi.mock("@/api/oauth", () => ({ getConnectRequest: mocks.getConnectRequest, denyConnect: mocks.denyConnect }));
+vi.mock("@/hooks/useInstance", () => ({ useInstance: () => ({ instance: mocks.instance, isLoading: false, isError: false }) }));
+vi.mock("@/contexts/authContext", () => ({ useAuth: () => ({ refresh: mocks.refresh, isBanned: mocks.isSessionBanned }) }));
 
 function Where() {
   const { pathname, search } = useLocation();

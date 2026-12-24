@@ -1,12 +1,12 @@
 import type { ReactNode } from "react";
-import type { Step, StepCategory } from "../../../models/recipe";
 import type { GroupEditing } from "../utils/useGroups";
 import type { ListChange } from "../utils/useListEditing";
 import type { StepPictureControls } from "./stepPicture";
+import type { Step, StepCategory } from "@/models/recipe";
 import { memo, useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { SortableList } from "../../../components/sortableList/sortableList";
-import { generateId } from "../../../utils/idUtils";
+import { SortableList } from "@/components/lists/sortableList/sortableList";
+import { generateId } from "@/utils/idUtils";
 import { EditorGroup } from "../editorGroup/editorGroup";
 import { hasNoSteps } from "../utils/editorRecipe";
 import { useFocusAfter } from "../utils/useFocusAfter";

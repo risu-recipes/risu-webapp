@@ -1,0 +1,83 @@
+/* ---------------------------------------------------------------------------
+ * Recipes: the start page's filter, cards and rows, and the recipe page.
+ * ------------------------------------------------------------------------ */
+@layer components {
+  /* Small dot on the corner of the filter button while a filter is active. */
+  .filter-active-dot {
+    @apply bg-accent absolute end-1 top-1 size-2 rounded-full;
+  }
+
+  /* Round button in the corner of a card photo (save). */
+  .photo-action {
+    @apply bg-surface/80 absolute top-2 right-2 backdrop-blur-sm;
+  }
+
+  /* Recipes as a list instead of cards: two columns on wide screens. */
+  .recipe-rows {
+    @apply grid grid-cols-1 content-start md:grid-cols-2 md:gap-x-8;
+  }
+
+  /* The facts of a recipe in such a row: one line, in which only the owner's name gets shorter. */
+  .recipe-row__facts {
+    @apply text-muted flex items-center gap-1 overflow-hidden text-sm;
+  }
+
+  .recipe-row__facts > * {
+    @apply shrink-0 whitespace-nowrap;
+  }
+
+  .recipe-row__facts > .truncate {
+    @apply min-w-8 shrink;
+  }
+
+  /* The bookmark of a card stands at the end of a row instead of on the photo. */
+  .list-row > .photo-action {
+    @apply static -me-2.5 size-10 bg-transparent backdrop-blur-none;
+  }
+
+  /* The line of facts under a recipe's title: "20 min · Easy · ★ 4.0 · Cooked 4×". A fact that opens something is a button set like the text. */
+  .recipe-facts {
+    @apply text-muted -my-1.5 flex min-h-8 flex-wrap items-center text-sm empty:hidden;
+  }
+
+  .recipe-facts > span:not(:first-child)::before {
+    @apply px-1.5;
+    content: "·";
+  }
+
+  .recipe-facts .button {
+    @apply h-8 min-w-0 gap-0.5 p-0 text-sm hover:bg-transparent data-[pressed=true]:bg-transparent md:h-8;
+  }
+
+  .recipe-facts .button > svg {
+    @apply mx-0 size-4;
+  }
+
+  /* A box on the recipe page with a line of text and a button (log in to do more). */
+  .stat-tile {
+    @apply rounded-card px-2.5 py-2;
+  }
+
+  /* Step marker on the recipe page: upcoming, current (data-state) and done. */
+  .step-dot {
+    @apply border-strong-border rounded-full border-2 text-xs font-bold;
+    --button-fg: var(--muted);
+
+    &[data-state="current"] {
+      @apply border-accent;
+      --button-fg: var(--accent-ink);
+    }
+
+    &[data-state="done"] {
+      @apply border-accent;
+      --button-bg: var(--accent);
+      --button-bg-hover: var(--accent-hover);
+      --button-fg: var(--accent-foreground);
+    }
+  }
+
+  /* "More like this" at the end of a recipe: cards in a row that scrolls sideways. */
+  .more-card {
+    @apply block w-37;
+  }
+}

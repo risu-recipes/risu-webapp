@@ -3,8 +3,7 @@ import type { AppContext } from "../context";
 import { instanceSettingsPatchSchema } from "@risu/shared/instance";
 import { adminOverview, adminSettings } from "../lib/admin/overview";
 import { currentUser } from "../lib/auth/permissions";
-import { MailError } from "../lib/email/mailer";
-import { sendTestMail } from "../lib/email/mails";
+import { mailFailure, sendTestMail } from "../lib/email/mails";
 import { CodedHttpException } from "../lib/http/errors";
 import { parseJsonBody } from "../lib/http/parseBody";
 import { updateSettings } from "../lib/instance/settings";
@@ -31,8 +30,7 @@ export function postTestEmail(ctx: AppContext) {
     try {
       await sendTestMail(ctx, { to: user.email, userLocale: user.locale });
     } catch (error) {
-      const reason = error instanceof MailError ? error.reason : "UNKNOWN";
-      throw new CodedHttpException(502, "email_failed", `The test email could not be sent (${reason})`);
+      throw mailFailure("The test email", error);
     }
     return c.json({ sentTo: user.email });
   };

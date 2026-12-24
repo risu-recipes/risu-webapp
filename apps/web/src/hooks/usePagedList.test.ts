@@ -1,5 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ApiRequestError } from "../api/client";
 import { usePagedList } from "./usePagedList";
 
 const mocks = vi.hoisted(() => ({ toast: { danger: vi.fn() } }));
@@ -33,7 +34,7 @@ describe("usePagedList", () => {
   it("says when the next page fails and keeps what was loaded", async () => {
     loadPage.mockImplementation(async (page: number) => {
       if (page === 1) return pageOf(["a", "b"], 1, 3);
-      throw new Error("down");
+      throw new ApiRequestError(500, "internal", "down");
     });
     const { result } = renderHook(() => usePagedList("q", loadPage));
     await waitFor(() => expect(result.current.isLoading).toBe(false));
@@ -45,7 +46,7 @@ describe("usePagedList", () => {
   });
 
   it("hands out why the first page failed", async () => {
-    const failure = new Error("down");
+    const failure = new ApiRequestError(500, "internal", "down");
     loadPage.mockRejectedValue(failure);
     const { result } = renderHook(() => usePagedList("q", loadPage));
     await waitFor(() => expect(result.current.isError).toBe(true));
@@ -87,7 +88,7 @@ describe("usePagedList", () => {
   });
 
   it("reports a failure and tries again", async () => {
-    loadPage.mockRejectedValueOnce(new Error("down")).mockResolvedValue(pageOf(["a"], 1, 1));
+    loadPage.mockRejectedValueOnce(new ApiRequestError(500, "internal", "down")).mockResolvedValue(pageOf(["a"], 1, 1));
     const { result } = renderHook(() => usePagedList("q", loadPage));
     await waitFor(() => expect(result.current.isError).toBe(true));
     act(() => result.current.retry());

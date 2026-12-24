@@ -2,7 +2,7 @@ import type { useFindParams } from "./useFindParams";
 import { toast } from "@heroui/react";
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { maxPicks } from "./findParams";
+import { maxPicks } from "@/utils/whatCanICook/findParams";
 
 type Pick = ReturnType<typeof useFindParams>["pick"];
 

@@ -3,9 +3,9 @@ import type { FC } from "react";
 import { Card, Chip } from "@heroui/react";
 import { PauseCircle } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { formatRelativeTime } from "../../../utils/formatRelativeTime";
-import { webhookEventKeys } from "../../../utils/integrations/webhookForm";
+import { formatRelativeTime } from "@/utils/dates/formatRelativeTime";
 import { DeliveryResult } from "./deliveryList";
+import { webhookEventKeys } from "./utils/webhookForm";
 
 interface WebhookCardProps {
   webhook: Webhook;

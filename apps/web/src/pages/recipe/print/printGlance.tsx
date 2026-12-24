@@ -1,7 +1,7 @@
 import type { FC } from "react";
 import { useTranslation } from "react-i18next";
-import { useRecipePage } from "../../../contexts/recipePageContext";
-import { formatRecipeMeta } from "../../../utils/recipeUtils/recipeLabels";
+import { useRecipePage } from "@/contexts/recipePageContext";
+import { formatRecipeMeta } from "@/utils/recipeUtils/recipeFacts";
 import { printMakes } from "./printLayout";
 
 const LEVELS = [1, 2, 3, 4, 5];

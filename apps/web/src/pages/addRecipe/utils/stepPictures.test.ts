@@ -3,7 +3,7 @@ import { saveStepPictures, stepPictureSource } from "./stepPictures";
 
 const mocks = vi.hoisted(() => ({ putStepPicture: vi.fn(), deleteStepPicture: vi.fn() }));
 
-vi.mock("../../../api/images", () => ({ putStepPicture: mocks.putStepPicture, deleteStepPicture: mocks.deleteStepPicture }));
+vi.mock("@/api/images", () => ({ putStepPicture: mocks.putStepPicture, deleteStepPicture: mocks.deleteStepPicture }));
 
 const blob = new Blob(["x"]);
 

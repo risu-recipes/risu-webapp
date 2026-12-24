@@ -2,9 +2,9 @@ import type { ImportInfo } from "@risu/shared/import";
 import type { FC } from "react";
 import { defaultMaxImportMb, importFormats } from "@risu/shared/import";
 import { useTranslation } from "react-i18next";
-import { isApiRequestError } from "../../../../api/client";
-import { Notice } from "../../../../components/notice/notice";
-import { apiErrorMessage } from "../../../../utils/apiErrorMessage";
+import { isApiRequestError } from "@/api/client";
+import { Notice } from "@/components/states/notice/notice";
+import { apiErrorMessage } from "@/utils/apiErrorMessage";
 import { formatList } from "./importTexts";
 
 interface ImportRefusedProps {

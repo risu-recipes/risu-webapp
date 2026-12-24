@@ -1,4 +1,4 @@
-import type { Ingredient, Recipe } from "../../models/recipe";
+import type { Ingredient, Recipe } from "@/models/recipe";
 
 /** Prep plus cooking time in seconds. */
 export function getTotalTime(recipe: Pick<Recipe, "prepTime" | "cookingTime">) {

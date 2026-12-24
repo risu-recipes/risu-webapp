@@ -4,11 +4,12 @@ import i18next from "i18next";
 import LanguageDetector from "i18next-browser-languagedetector";
 import { initReactI18next } from "react-i18next";
 import { z } from "zod";
+import { readText, writeText } from "../utils/deviceStorage";
 import { FALLBACK_LANGUAGE, LANGUAGE_IDS } from "./languages";
 import { en } from "./locales/en";
 
 /** Where the chosen language is kept on the device. */
-export const LANGUAGE_STORAGE_KEY = "language";
+export const LANGUAGE_STORAGE_KEY = "risu.language";
 
 const ZOD_LOCALES: Record<Language, () => Parameters<typeof z.config>[0]> = {
   en: z.locales.en,
@@ -88,13 +89,13 @@ export { i18next as i18n };
 
 /** Switches the app language and keeps it on this device, where it wins over the instance default */
 export function chooseLanguage(language: string): Promise<unknown> {
-  localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
+  writeText(LANGUAGE_STORAGE_KEY, language);
   return i18next.changeLanguage(language);
 }
 
 /** Whether someone picked the app language on this device */
 export function hasChosenLanguage(): boolean {
-  return localStorage.getItem(LANGUAGE_STORAGE_KEY) !== null;
+  return readText(LANGUAGE_STORAGE_KEY) !== null;
 }
 
 /** The supported language of an id, or null for one the app is not translated into */

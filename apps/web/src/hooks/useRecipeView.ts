@@ -1,17 +1,12 @@
 import { useState } from "react";
+import { readText, writeText } from "../utils/deviceStorage";
 
 /** How a list of recipes is drawn */
 export type RecipeView = "cards" | "list";
 
 const storageKey = "risu.recipeView";
 
-function readView(): RecipeView {
-  try {
-    return localStorage.getItem(storageKey) === "cards" ? "cards" : "list";
-  } catch {
-    return "list";
-  }
-}
+const readView = (): RecipeView => (readText(storageKey) === "cards" ? "cards" : "list");
 
 /**
  * A list, or cards when they were chosen: one choice for My recipes and Discover, remembered on the device. It is read
@@ -21,11 +16,7 @@ export function useRecipeView(): [RecipeView, (view: RecipeView) => void] {
   const [view, setView] = useState(readView);
   const change = (next: RecipeView) => {
     setView(next);
-    try {
-      localStorage.setItem(storageKey, next);
-    } catch {
-      // Without storage the choice lasts as long as the page
-    }
+    writeText(storageKey, next);
   };
   return [view, change];
 }

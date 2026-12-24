@@ -2,7 +2,7 @@ import type { HouseholdInvitee } from "@risu/shared/household";
 import type { FC } from "react";
 import { Button, Chip } from "@heroui/react";
 import { useTranslation } from "react-i18next";
-import { UserAvatar } from "../../../components/userAvatar/userAvatar";
+import { UserAvatar } from "@/components/badges/userAvatar/userAvatar";
 
 interface InviteeRowProps {
   invitee: HouseholdInvitee;

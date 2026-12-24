@@ -17,6 +17,6 @@ export function shownRating(
 
 /** The list entry of a recipe: the same without the parts only its page needs (as the API builds it) */
 export function summaryOf(recipe: Recipe): RecipeSummary {
-  const { ingredientCategories: _ingredients, stepCategories: _steps, note: _note, sources: _sources, ...summary } = recipe;
+  const { ingredientCategories: _ingredients, stepCategories: _steps, note: _note, sources: _sources, ingredientFoods: _foods, nutrition: _nutrition, ...summary } = recipe;
   return summary;
 }

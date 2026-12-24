@@ -2,7 +2,7 @@ import type { FC } from "react";
 import { Button } from "@heroui/react";
 import { Compass, Library, Search } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { PageState } from "../../components/pageState/pageState";
+import { PageState } from "@/components/states/pageState/pageState";
 
 interface DiscoverEmptyProps {
   kind: "none" | "search" | "collections";

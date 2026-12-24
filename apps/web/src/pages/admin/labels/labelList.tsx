@@ -1,8 +1,8 @@
 import type { Label } from "@risu/shared/label";
 import type { FC } from "react";
 import { useTranslation } from "react-i18next";
-import { EditList } from "../../../components/editList/editList";
-import { labelVisual } from "../../../utils/recipeUtils/labelVisual";
+import { EditList } from "@/components/lists/editList/editList";
+import { labelVisual } from "@/utils/recipeUtils/labelVisual";
 
 interface LabelListProps {
   labels: Label[];

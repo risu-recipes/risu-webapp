@@ -32,7 +32,7 @@ export interface Catalog extends FoodIndex<Food> {
   resolveId: (id: string) => string;
   /**
    * The broader food of a linkable food, by its id now: a deleted food in between is skipped, so dark brown sugar stays
-   * a kind of sugar when brown sugar is deleted. The one function to pass as `ParentOf` (see pantry.ts) (its families are remembered).
+   * a kind of sugar when brown sugar is deleted. Pass this one function as `ParentOf`, as pantry.ts remembers the families it worked out by it.
    */
   parentOf: (foodId: string) => string | null;
   /** Per language, which linkable food has a name (by `foodNameKey`), or is shown by it while it has none there; an ambiguous word belongs to "none" */

@@ -3,8 +3,6 @@ import { goalPercentRange } from "@risu/shared/nutrition/profile";
 
 /** The name of each step of the goal, for its translation */
 export type GoalStepKey = "loseMore" | "lose" | "keep" | "gain" | "gainMore";
-/** The steps that change the day */
-export type GoalChangeKey = Exclude<GoalStepKey, "keep">;
 
 const stepKeys: Record<GoalPercent, GoalStepKey> = { [-20]: "loseMore", [-10]: "lose", 0: "keep", 10: "gain", 20: "gainMore" };
 

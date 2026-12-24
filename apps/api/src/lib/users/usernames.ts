@@ -1,10 +1,8 @@
 import type { UsernameAvailability } from "@risu/shared/username";
-import type { AppContext } from "../../context";
+import type { Db } from "../../db/connection";
 import { maxUsernameLength, normalizeUsername, reservedUsernames, usernameFromName, usernameIssue } from "@risu/shared/username";
 import { and, eq, ne } from "drizzle-orm";
 import { user as userTable } from "../../db/schema";
-
-type Db = AppContext["db"];
 
 /** Whether someone other than `exceptUserId` has the (normalized) username */
 export function isUsernameTaken(db: Db, username: string, exceptUserId?: string): boolean {
@@ -39,9 +37,4 @@ export function generateUsername(db: Db, name: string, email: string): string {
       return candidate;
     }
   }
-}
-
-/** The user with this username (any case); undefined when there is none */
-export function findUserIdByUsername(db: Db, value: string): string | undefined {
-  return db.select({ id: userTable.id }).from(userTable).where(eq(userTable.username, normalizeUsername(value))).get()?.id;
 }

@@ -1,6 +1,6 @@
 import type { CollectionListItem } from "@risu/shared/collection";
 import { describe, expect, it } from "vitest";
-import { countHousehold, countSaved, filterCollections, isStub, orderAfterMove, orderAfterMoveTo } from "./collectionList";
+import { countHousehold, countSaved, emptyKind, filterCollections, isStub, orderAfterMove, orderAfterMoveTo } from "./collectionList";
 
 const owner = { id: "me", username: "me", displayName: "Me" };
 const leo = { id: "leo", username: "leo", displayName: "Leo" };
@@ -38,5 +38,23 @@ describe("collection list", () => {
     const collection = { recipes: [{ id: "a" }, { id: "b" }], unavailableRecipeIds: ["gone"] };
     expect(orderAfterMove(collection as never, "b", "up")).toEqual(["b", "a", "gone"]);
     expect(orderAfterMoveTo(collection as never, "a", 1)).toEqual(["b", "a", "gone"]);
+  });
+});
+
+describe("emptyKind", () => {
+  it("has no reason while something shows", () => {
+    expect(emptyKind(1, 1, "all", "")).toBeUndefined();
+  });
+
+  it("names the search before the source", () => {
+    expect(emptyKind(0, 3, "saved", " soup ")).toBe("search");
+    expect(emptyKind(0, 3, "saved", "  ")).toBe("saved");
+    expect(emptyKind(0, 3, "household", "")).toBe("household");
+  });
+
+  it("says that there is none at all, but not that none is one's own", () => {
+    expect(emptyKind(0, 0, "all", "")).toBe("none");
+    expect(emptyKind(0, 0, "mine", "")).toBe("none");
+    expect(emptyKind(0, 2, "mine", "")).toBeUndefined();
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { makeOverview } from "../../test/recipeFixtures";
-import { isStub, shownRating } from "./library";
+import { makeOverview, makeRecipe } from "@/test/recipeFixtures";
+import { isStub, shownRating, summaryOf } from "./library";
 
 const stub = { id: "s1", title: "Salad", owner: { id: "u2", username: "anna", displayName: "Anna" }, available: false as const, savedAt: "2026-01-01T00:00:00Z", deletedAt: null };
 
@@ -16,5 +16,14 @@ describe("library", () => {
     expect(shownRating(own, "u1")).toBe(5);
     expect(shownRating(other, "u1")).toBe(4.8);
     expect(shownRating(other, undefined)).toBe(4.8);
+  });
+
+  it("leaves out of a list entry what only the recipe's page shows", () => {
+    const { id, title } = makeRecipe();
+    const entry = summaryOf(makeRecipe());
+    expect(entry).toMatchObject({ id, title });
+    for (const field of ["ingredientCategories", "stepCategories", "note", "sources", "ingredientFoods", "nutrition"]) {
+      expect(entry).not.toHaveProperty(field);
+    }
   });
 });

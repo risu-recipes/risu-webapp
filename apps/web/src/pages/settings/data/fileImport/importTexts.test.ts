@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { i18n } from "../../../../i18n/i18n";
-import { previewOf } from "./fixtures";
+import { i18n } from "@/i18n/i18n";
+import { previewOf } from "@/test/importFixtures";
 import { formatList, formatName, sourceLine, titleList } from "./importTexts";
 
 const t = i18n.getFixedT("en", "settings");
@@ -9,7 +9,7 @@ describe("import texts", () => {
   it("name the formats, also one this app does not know yet", () => {
     expect(formatName(t, "mealie")).toBe("Mealie");
     expect(formatName(t, "cookmate")).toBe("Recipes");
-    expect(formatList(t, ["risu-export", "mealie", "paprika"])).toBe("Risu export (.zip), Mealie, and Paprika (.paprikarecipes)");
+    expect(formatList(t, ["risu-export", "mealie", "paprika"])).toBe("Risu export (.zip), Mealie and Paprika (.paprikarecipes)");
   });
 
   it("show the first titles and how many more", () => {

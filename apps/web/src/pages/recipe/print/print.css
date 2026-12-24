@@ -1,4 +1,4 @@
-/* The recipe on paper: its own light design (see the print mockups), independent of the app theme. */
+/* The recipe on paper: its own light design, independent of the app theme. */
 @page {
   margin: 15mm; /* PRINT_MARGIN_MM */
 }

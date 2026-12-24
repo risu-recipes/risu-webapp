@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { idSchema } from "../schemaParts";
 import { isSmallForMatching } from "./grams";
 
 /**
@@ -16,10 +17,8 @@ export const alwaysThere: readonly string[] = ["water"];
 export const maxStaples = 200;
 export const maxHaveFoods = 50;
 
-const foodId = z.string().min(1).max(64);
-
 /** Body of `PUT /api/v1/staples` */
-export const staplesInputSchema = z.strictObject({ foodIds: z.array(foodId).max(maxStaples) });
+export const staplesInputSchema = z.strictObject({ foodIds: z.array(idSchema).max(maxStaples) });
 
 /** `GET /api/v1/staples` */
 export interface Staples {

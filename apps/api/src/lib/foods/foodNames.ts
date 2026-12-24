@@ -1,5 +1,6 @@
 import type { FoodNamesList } from "@risu/shared/foods/foodApi";
 import type { DbCtx } from "../../context";
+import type { Db } from "../../db/connection";
 import type { CompressedJson } from "../http/compression";
 import { compressJson } from "../http/compression";
 import { getCatalog } from "./catalog";
@@ -22,7 +23,7 @@ export function foodNamesList(ctx: DbCtx): FoodNamesList {
 }
 
 /** The last list sent per database, as bytes: built and compressed once for each ETag, not on every request */
-const encodedLists = new WeakMap<DbCtx["db"], { etag: string; body: CompressedJson }>();
+const encodedLists = new WeakMap<Db, { etag: string; body: CompressedJson }>();
 
 /** The food names list encoded for sending (plain and gzip), with its ETag */
 export function encodedFoodNamesList(ctx: DbCtx): { body: CompressedJson; etag: string } {

@@ -1,12 +1,14 @@
 import type { AdminSettings } from "@risu/shared/instance";
 import type { FC } from "react";
-import { Button, Card, Description, FieldError, Input, Label, Switch, TextField } from "@heroui/react";
+import { Button, Card, FieldError, Input, Label, TextField } from "@heroui/react";
 import { maxInstanceNameLength, registrationModes } from "@risu/shared/instance";
 import { useTranslation } from "react-i18next";
-import { ActionFooter } from "../../../components/actionFooter/actionFooter";
-import { LanguageSelect } from "../../../components/languageSelect/languageSelect";
-import { SegmentedControl } from "../../../components/segmentedControl/segmentedControl";
-import { SubPage } from "../../../components/subPage/subPage";
+import { LanguageSelect } from "@/components/fields/languageSelect/languageSelect";
+import { SegmentedControl } from "@/components/fields/segmentedControl/segmentedControl";
+import { SwitchRow } from "@/components/fields/switchRow/switchRow";
+import { ActionFooter } from "@/components/layouts/actionFooter/actionFooter";
+import { Section } from "@/components/layouts/section/section";
+import { SubPage } from "@/components/layouts/subPage/subPage";
 import { SmtpCard } from "./smtpCard";
 import { useAdminSettings } from "./useAdminSettings";
 
@@ -60,22 +62,18 @@ export const SettingsForm: FC<SettingsFormProps> = ({ saved, onSaved }) => {
 
       <Card>
         <Card.Content>
-          <Switch className="switch--row" isSelected={draft.publicContent} onChange={(publicContent) => update({ publicContent })}>
-            <Switch.Content>
-              <Switch.Control>
-                <Switch.Thumb />
-              </Switch.Control>
-              <Label>{t("settings.publicContent")}</Label>
-            </Switch.Content>
-            <Description>{t("settings.publicContentText")}</Description>
-          </Switch>
+          <SwitchRow
+            label={t("settings.publicContent")}
+            description={t("settings.publicContentText")}
+            isSelected={draft.publicContent}
+            onChange={(publicContent) => update({ publicContent })}
+          />
         </Card.Content>
       </Card>
 
-      <section className="flex flex-col gap-2">
-        <p className="section-label px-1">{t("settings.smtp")}</p>
+      <Section label={t("settings.smtp")}>
         <SmtpCard smtp={saved.smtp} isPending={isPending} onSendTest={sendTest} />
-      </section>
+      </Section>
     </SubPage>
   );
 };

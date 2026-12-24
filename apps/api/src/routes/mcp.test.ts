@@ -2,29 +2,18 @@ import type { ApiKeyScope, CreatedApiKey } from "@risu/shared/apiKey";
 import type { MealPlanEntry, MealPlanFillResult, MealPlanView } from "@risu/shared/mealPlan";
 import type { Recipe } from "@risu/shared/recipe";
 import type { ShoppingList } from "@risu/shared/shopping";
+import type { TestUser } from "../test/authHelpers";
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { eq } from "drizzle-orm";
 import { createApp } from "../app";
 import { user as userTable } from "../db/schema";
 import { createTestUser, jsonOf, request } from "../test/authHelpers";
 import { createTestContext } from "../test/createTestContext";
-import { expiryFor } from "../test/mcpHelpers";
+import { mcpHeaders, mcpPath, mcpRequest, recipeBody, useMcpTestApp } from "../test/mcpHelpers";
 
-let test: ReturnType<typeof createTestContext>;
-let app: ReturnType<typeof createApp>;
+const mcp = useMcpTestApp();
+const { rpc, callTool, toolData } = mcp;
 
-beforeEach(() => {
-  test = createTestContext();
-  app = createApp(test.ctx);
-});
-
-afterEach(() => {
-  test.cleanup();
-});
-
-type TestUser = Awaited<ReturnType<typeof createTestUser>>;
-
-const path = "/api/v1/mcp";
 const range = { from: "2026-12-14", to: "2026-12-20" };
 const allScopes: ApiKeyScope[] = ["recipes:read", "recipes:write", "shopping_list:read", "shopping_list:write", "meal_plan:read", "meal_plan:write"];
 /** Every tool a key of a plain user sees */
@@ -171,56 +160,14 @@ const userDestructiveTools = [
 ];
 
 const adminDestructiveTools = ["make_reported_content_private"];
-const mcpHeaders = { accept: "application/json, text/event-stream" };
-
-async function createKey(user: TestUser, scopes: ApiKeyScope[] = allScopes): Promise<string> {
-  const response = await request(app, "/api/v1/api-keys", { body: { name: "MCP", scopes, expiresAt: expiryFor(scopes) }, cookie: user.cookie });
-  expect(response.status).toBe(201);
-  return ((await jsonOf(response)) as CreatedApiKey).secret;
-}
-
-let nextId = 1;
-const rpc = (secret: string | undefined, method: string, params?: unknown) =>
-  request(app, path, {
-    body: { jsonrpc: "2.0", id: nextId++, method, params },
-    headers: { ...mcpHeaders, ...(secret ? { authorization: `Bearer ${secret}` } : {}) },
-  });
-
-interface ToolResult {
-  isError?: boolean;
-  content: { type: string; text: string }[];
-  structuredContent?: any;
-}
-
-async function callTool(secret: string, name: string, args: Record<string, unknown> = {}): Promise<ToolResult> {
-  const response = await rpc(secret, "tools/call", { name, arguments: args });
-  expect(response.status).toBe(200);
-  const body = await jsonOf(response);
-  expect(body.error).toBeUndefined();
-  return body.result;
-}
-
-async function toolData<T = any>(secret: string, name: string, args: Record<string, unknown> = {}): Promise<T> {
-  const result = await callTool(secret, name, args);
-  expect(result.isError).toBeUndefined();
-  return result.structuredContent as T;
-}
+const createKey = (user: TestUser, scopes: ApiKeyScope[] = allScopes) => mcp.createKey(user, scopes);
 
 /** The first user of a fresh instance is the admin, so each test starts with one */
 async function setup() {
-  await createTestUser(test.ctx);
-  const alice = await createTestUser(test.ctx);
+  await createTestUser(mcp.test.ctx);
+  const alice = await createTestUser(mcp.test.ctx);
   return { alice, secret: await createKey(alice) };
 }
-
-const recipeBody = (overrides: Record<string, unknown> = {}) => ({
-  title: "Bread",
-  language: "en",
-  amountsTo: { amount: 4, unit: "servings" },
-  ingredientCategories: [{ name: "", ingredients: [{ id: "flour", name: "Flour", amount: 500, unit: "g" }] }],
-  stepCategories: [{ name: "", steps: [{ id: "bake", text: "Bake it" }] }],
-  ...overrides,
-});
 
 describe("the endpoint", () => {
   it("refuses a body over 1 MB with a JSON-RPC error and creates nothing", async () => {
@@ -229,7 +176,7 @@ describe("the endpoint", () => {
     const response = await rpc(secret, "tools/call", { name: "create_recipe", arguments: recipeBody({ stepCategories: [{ name: "", steps }] }) });
     expect(response.status).toBe(413);
     expect(await jsonOf(response)).toMatchObject({ jsonrpc: "2.0", id: null, error: { code: -32000 } });
-    const mine = await jsonOf(await request(app, "/api/v1/recipes?scope=mine", { cookie: alice.cookie }));
+    const mine = await jsonOf(await request(mcp.app, "/api/v1/recipes?scope=mine", { cookie: alice.cookie }));
     expect(mine.items).toHaveLength(0);
   });
 
@@ -255,7 +202,7 @@ describe("the endpoint", () => {
   });
 
   it("adds the admin tools for an admin's key only", async () => {
-    const admin = await createTestUser(test.ctx);
+    const admin = await createTestUser(mcp.test.ctx);
     const list = (await jsonOf(await rpc(await createKey(admin), "tools/list"))).result.tools as { name: string; annotations: { destructiveHint: boolean } }[];
     expect(list.map((tool) => tool.name).sort()).toEqual([...userTools, ...adminTools].sort());
     const destructive = list.filter((tool) => tool.annotations.destructiveHint).map((tool) => tool.name);
@@ -274,22 +221,22 @@ describe("the endpoint", () => {
     expect(missing.status).toBe(401);
     expect(missing.headers.get("www-authenticate")).toContain("Bearer");
     expect((await rpc("risu_nope", "tools/list")).status).toBe(401);
-    const session = await request(app, path, { body: { jsonrpc: "2.0", id: 1, method: "tools/list" }, cookie: alice.cookie, headers: mcpHeaders });
+    const session = await request(mcp.app, mcpPath, { body: { jsonrpc: "2.0", id: 1, method: "tools/list" }, cookie: alice.cookie, headers: mcpHeaders });
     expect(session.status).toBe(401);
   });
 
   it("answers 403 for a banned user", async () => {
-    await createTestUser(test.ctx);
-    const bob = await createTestUser(test.ctx);
+    await createTestUser(mcp.test.ctx);
+    const bob = await createTestUser(mcp.test.ctx);
     const secret = await createKey(bob);
-    test.ctx.db.update(userTable).set({ banned: true }).where(eq(userTable.id, bob.id)).run();
+    mcp.test.ctx.db.update(userTable).set({ banned: true }).where(eq(userTable.id, bob.id)).run();
     expect((await rpc(secret, "tools/list")).status).toBe(403);
   });
 
   it("refuses JSON-RPC batches, which would get past the per-key rate limit", async () => {
     const { secret } = await setup();
     const call = (id: number) => ({ jsonrpc: "2.0", id, method: "tools/call", params: { name: "add_shopping_items", arguments: { items: [{ name: "Milk" }] } } });
-    const response = await request(app, path, { body: [call(1), call(2)], headers: { ...mcpHeaders, authorization: `Bearer ${secret}` } });
+    const response = await request(mcp.app, mcpPath, { body: [call(1), call(2)], headers: { ...mcpHeaders, authorization: `Bearer ${secret}` } });
     expect(response.status).toBe(400);
     expect((await jsonOf(response)).error.code).toBe(-32600);
     expect((await toolData<ShoppingList>(secret, "get_shopping_list")).manual).toEqual([]);
@@ -297,14 +244,14 @@ describe("the endpoint", () => {
 
   it("answers invalid JSON with a parse error", async () => {
     const { secret } = await setup();
-    const response = await app.request(path, { method: "POST", body: "{", headers: { ...mcpHeaders, "content-type": "application/json", "authorization": `Bearer ${secret}` } });
+    const response = await mcp.app.request(mcpPath, { method: "POST", body: "{", headers: { ...mcpHeaders, "content-type": "application/json", "authorization": `Bearer ${secret}` } });
     expect(response.status).toBe(400);
     expect((await jsonOf(response)).error.code).toBe(-32700);
   });
 
   it("only takes POST", async () => {
     const { secret } = await setup();
-    const response = await request(app, path, { method: "GET", headers: { ...mcpHeaders, authorization: `Bearer ${secret}` } });
+    const response = await request(mcp.app, mcpPath, { method: "GET", headers: { ...mcpHeaders, authorization: `Bearer ${secret}` } });
     expect(response.status).toBe(405);
     expect(response.headers.get("allow")).toBe("POST");
   });
@@ -312,7 +259,7 @@ describe("the endpoint", () => {
   it("is not mounted when mcp.enabled is off", async () => {
     const off = createTestContext({ RISU_MCP_ENABLED: "false" });
     try {
-      const response = await request(createApp(off.ctx), path, { body: {}, headers: mcpHeaders });
+      const response = await request(createApp(off.ctx), mcpPath, { body: {}, headers: mcpHeaders });
       expect(response.status).toBe(404);
     } finally {
       off.cleanup();
@@ -327,7 +274,7 @@ describe("the endpoint", () => {
       await createTestUser(limited.ctx);
       const user = await createTestUser(limited.ctx);
       const created = (await jsonOf(await request(limitedApp, "/api/v1/api-keys", { body: { name: "MCP", scopes: ["recipes:read"] }, cookie: user.cookie }))) as CreatedApiKey;
-      const send = () => request(limitedApp, path, { body: { jsonrpc: "2.0", id: 1, method: "tools/list" }, headers: { ...mcpHeaders, authorization: `Bearer ${created.secret}` } });
+      const send = () => mcpRequest(limitedApp, created.secret, "tools/list");
       let last = 200;
       for (let i = 0; i <= perMinute; i++) {
         last = (await send()).status;
@@ -360,9 +307,7 @@ describe("import_recipe_from_url", () => {
   });
 
   it("returns the recipe without saving it, and without fetching the picture", async () => {
-    test.cleanup();
-    test = createTestContext({ RISU_RECIPES_IMPORT_ALLOW_PRIVATE_TARGETS: "true" });
-    app = createApp(test.ctx);
+    mcp.restart({ RISU_RECIPES_IMPORT_ALLOW_PRIVATE_TARGETS: "true" });
     const { secret } = await setup();
     const data = await toolData<{ recipe: { title: string; ingredientCategories: { ingredients: { amount: number; unit: string; name: string }[] }[] } }>(secret, "import_recipe_from_url", { url: `http://127.0.0.1:${server.port}/stew` });
     expect(data.recipe.title).toBe("Stew");
@@ -422,7 +367,7 @@ describe("recipe tools", () => {
 
     const bread = await toolData<{ id: string }>(secret, "create_recipe", recipeBody({ categoryIds: [categories.items[0].id] }));
     await toolData(secret, "create_recipe", recipeBody({ title: "Soup", description: "Warm and green" }));
-    await request(app, `/api/v1/recipes/${bread.id}/labels`, { method: "PUT", body: { labelIds: [labels.items[0].id] }, cookie: alice.cookie });
+    await request(mcp.app, `/api/v1/recipes/${bread.id}/labels`, { method: "PUT", body: { labelIds: [labels.items[0].id] }, cookie: alice.cookie });
 
     const byText = await toolData<{ items: { title: string }[]; total: number }>(secret, "list_recipes", { q: "GREEN" });
     expect(byText.items.map((item) => item.title)).toEqual(["Soup"]);
@@ -448,13 +393,13 @@ describe("recipe tools", () => {
     const { id } = await toolData<{ id: string }>(secret, "create_recipe", recipeBody());
     const event = await toolData<{ recipeId: string }>(secret, "mark_cooked", { id });
     expect(event.recipeId).toBe(id);
-    const recipe = (await jsonOf(await request(app, `/api/v1/recipes/${id}`, { cookie: alice.cookie }))) as Recipe;
+    const recipe = (await jsonOf(await request(mcp.app, `/api/v1/recipes/${id}`, { cookie: alice.cookie }))) as Recipe;
     expect(recipe.lastCookedAt).not.toBeNull();
   });
 
   it("does not show other people's private recipes and reports it as an error", async () => {
     const { secret } = await setup();
-    const bob = await createTestUser(test.ctx);
+    const bob = await createTestUser(mcp.test.ctx);
     const bobSecret = await createKey(bob);
     const { id } = await toolData<{ id: string }>(bobSecret, "create_recipe", recipeBody());
     const result = await callTool(secret, "get_recipe", { id });
@@ -553,12 +498,12 @@ describe("shopping list tools", () => {
   });
 
   it("uses the household list for members", async () => {
-    await createTestUser(test.ctx);
-    const alice = await createTestUser(test.ctx);
-    const bob = await createTestUser(test.ctx);
-    expect((await request(app, "/api/v1/household", { body: { name: "Home" }, cookie: alice.cookie })).status).toBe(201);
-    const invite = (await jsonOf(await request(app, "/api/v1/household/invites", { body: { userId: bob.id }, cookie: alice.cookie }))).invite;
-    expect((await request(app, `/api/v1/household/invites/${invite.id}/accept`, { body: { confirm: true }, cookie: bob.cookie })).status).toBe(200);
+    await createTestUser(mcp.test.ctx);
+    const alice = await createTestUser(mcp.test.ctx);
+    const bob = await createTestUser(mcp.test.ctx);
+    expect((await request(mcp.app, "/api/v1/household", { body: { name: "Home" }, cookie: alice.cookie })).status).toBe(201);
+    const invite = (await jsonOf(await request(mcp.app, "/api/v1/household/invites", { body: { userId: bob.id }, cookie: alice.cookie }))).invite;
+    expect((await request(mcp.app, `/api/v1/household/invites/${invite.id}/accept`, { body: { confirm: true }, cookie: bob.cookie })).status).toBe(200);
 
     const aliceSecret = await createKey(alice);
     const bobSecret = await createKey(bob);
@@ -624,7 +569,7 @@ describe("meal plan tools", () => {
   it("fills free slots from the plan's rules", async () => {
     const { secret, alice } = await setup();
     const { slots } = await planWithRecipe(secret);
-    const rule = await request(app, "/api/v1/meal-plan/rules", { body: { name: "Any", slotIds: [slots[0].id], weekdays: [1, 2, 3, 4, 5, 6, 7] }, cookie: alice.cookie });
+    const rule = await request(mcp.app, "/api/v1/meal-plan/rules", { body: { name: "Any", slotIds: [slots[0].id], weekdays: [1, 2, 3, 4, 5, 6, 7] }, cookie: alice.cookie });
     expect(rule.status).toBe(201);
     const result = await toolData<MealPlanFillResult>(secret, "fill_meal_plan", range);
     expect(result.filled).toBe(7);
@@ -658,12 +603,12 @@ describe("meal plan tools", () => {
   });
 
   it("uses the household plan for members and reports bad input as tool errors", async () => {
-    await createTestUser(test.ctx);
-    const alice = await createTestUser(test.ctx);
-    const bob = await createTestUser(test.ctx);
-    expect((await request(app, "/api/v1/household", { body: { name: "Home" }, cookie: alice.cookie })).status).toBe(201);
-    const invite = (await jsonOf(await request(app, "/api/v1/household/invites", { body: { userId: bob.id }, cookie: alice.cookie }))).invite;
-    expect((await request(app, `/api/v1/household/invites/${invite.id}/accept`, { body: { confirm: true }, cookie: bob.cookie })).status).toBe(200);
+    await createTestUser(mcp.test.ctx);
+    const alice = await createTestUser(mcp.test.ctx);
+    const bob = await createTestUser(mcp.test.ctx);
+    expect((await request(mcp.app, "/api/v1/household", { body: { name: "Home" }, cookie: alice.cookie })).status).toBe(201);
+    const invite = (await jsonOf(await request(mcp.app, "/api/v1/household/invites", { body: { userId: bob.id }, cookie: alice.cookie }))).invite;
+    expect((await request(mcp.app, `/api/v1/household/invites/${invite.id}/accept`, { body: { confirm: true }, cookie: bob.cookie })).status).toBe(200);
     const aliceSecret = await createKey(alice);
     const bobSecret = await createKey(bob);
 

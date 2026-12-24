@@ -1,8 +1,9 @@
-import type { MergedList, ShoppingList } from "@risu/shared/shopping";
-import { mergeItems } from "@risu/shared/shopping";
+import type { ShoppingList } from "@risu/shared/shopping";
+import type { MergedList } from "@risu/shared/shoppingMerge";
+import { mergeItems } from "@risu/shared/shoppingMerge";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { useUnitSystem } from "../../hooks/useUnitSystem";
+import { useUnitSystem } from "@/hooks/useUnitSystem";
 
 const emptyList: Pick<ShoppingList, "recipes" | "manual"> = { recipes: [], manual: [] };
 

@@ -4,8 +4,8 @@ import { shownName } from "@risu/shared/user";
 import { ChevronRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { UserAvatar } from "../../../components/userAvatar/userAvatar";
-import { useAuth } from "../../../contexts/authContext";
+import { UserAvatar } from "@/components/badges/userAvatar/userAvatar";
+import { useAuth } from "@/contexts/authContext";
 
 /** Who is signed in; the whole card leads to the profile. */
 export const ProfileCard: FC = () => {

@@ -2,6 +2,7 @@ import { utimesSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "bun:test";
 import { createTestContext } from "../../test/createTestContext";
+import { pretendFreeSpace } from "../../test/diskSpace";
 import { flush, waitFor } from "../../test/timing";
 import { backupDirOf, createBackup, listBackups, runDailyBackup, startDailyBackup } from "./backups";
 
@@ -66,6 +67,34 @@ describe("runDailyBackup", () => {
     const daily = listBackups(test.ctx).filter((backup) => backup.kind === "daily").map((backup) => backup.name);
     expect(daily).toEqual([fresh!.name, old[2]!]);
     expect(kinds().filter((kind) => kind === "manual")).toHaveLength(1);
+  });
+
+  it("is skipped with a warning while the disk is nearly full", async () => {
+    test = createTestContext();
+    const space = pretendFreeSpace(100);
+    try {
+      expect(await runDailyBackup(test.ctx)).toBeNull();
+      expect(test.logs.filter((entry) => entry.level === "warn").map((entry) => entry.message)).toEqual(["Daily backup skipped: not enough free space"]);
+    } finally {
+      space.mockRestore();
+    }
+    expect(kinds()).toEqual([]);
+  });
+
+  it("deletes the copies it replaces first when only that makes room", async () => {
+    test = createTestContext({ RISU_STORAGE_BACKUPS_DAILY_KEEP: "2" });
+    for (const daysAgo of [3, 2]) {
+      const at = new Date(Date.now() - daysAgo * day);
+      age((await createBackup(test.ctx, { now: at, prefix: "daily" })).name, at);
+    }
+    // One backup takes less than a megabyte here: there is room for it once one of the two old ones is gone
+    const space = pretendFreeSpace(() => 202.5 - kinds().length);
+    try {
+      expect(await runDailyBackup(test.ctx)).not.toBeNull();
+    } finally {
+      space.mockRestore();
+    }
+    expect(kinds()).toEqual(["daily", "daily"]);
   });
 });
 

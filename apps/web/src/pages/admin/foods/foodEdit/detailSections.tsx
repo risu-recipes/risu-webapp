@@ -2,7 +2,7 @@ import type { FC, ReactNode } from "react";
 import type { FoodForm } from "../utils/foodForm";
 import { Accordion, Card, Description, Input, Label, TextField } from "@heroui/react";
 import { useTranslation } from "react-i18next";
-import { formatNumber } from "../../../../utils/numberUtils";
+import { formatNumber } from "@/utils/numberUtils";
 import { usdaIdOf, weightsSummary } from "../utils/foodForm";
 import { NutritionFields } from "./nutritionFields";
 import { OptionalNumberField } from "./optionalNumberField";

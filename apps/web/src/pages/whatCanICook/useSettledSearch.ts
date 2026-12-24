@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { useAsync } from "../../hooks/useAsync";
-import { useDebouncedValue } from "../../hooks/useDebouncedValue";
+import { useAsync } from "@/hooks/useAsync";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 
 /** How long tapping has to pause before the server is asked: short, as the button counts along */
 const settleMs = 200;

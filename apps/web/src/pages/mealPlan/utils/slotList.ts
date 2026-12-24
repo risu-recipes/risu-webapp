@@ -1,6 +1,6 @@
 import type { MealPlanSlot } from "@risu/shared/mealPlan";
 import { maxSlotNameLength, maxSlots } from "@risu/shared/mealPlan";
-import { moveIdTo } from "../../../utils/listOps";
+import { moveIdTo } from "@/utils/listOps";
 
 /** What `PUT /meal-plan/slots` takes: the whole list, existing slots by id (with the name they have), new ones without */
 export type SlotsInput = { id?: string; name: string }[];

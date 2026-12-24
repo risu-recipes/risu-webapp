@@ -1,4 +1,4 @@
-import type { RecipeCategory } from "../../models/recipe";
+import type { RecipeCategory } from "@/models/recipe";
 
 /** What an imported recipe says about its categories */
 interface NamedCategories {

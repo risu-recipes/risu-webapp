@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { makeOverview } from "../../../test/recipeFixtures";
+import { makeOverview } from "@/test/recipeFixtures";
 import { recipesToPick } from "./recipesToPick";
 
 const recipe = (id: string, title: string, description = "") => makeOverview({ id, title, description });

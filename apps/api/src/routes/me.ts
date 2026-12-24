@@ -6,8 +6,8 @@ import { deleteAvatar, getExport, getMe, patchPreferences, patchProfile, postDel
 import { deleteMyNutritionProfile, getMyNutritionProfile, putMyNutritionProfile } from "../controllers/nutritionProfileController";
 import { getMyShareLinks } from "../controllers/shareLinksController";
 import { requireUser } from "../lib/auth/permissions";
-import { configuredRateLimits, rateLimits } from "../lib/auth/rateLimits";
 import { limitPerUser, limitRequests } from "../lib/http/rateLimit";
+import { configuredRateLimits, rateLimits } from "../lib/http/rateLimits";
 
 export function meRoutes(ctx: AppContext) {
   return new Hono<AppEnv>()

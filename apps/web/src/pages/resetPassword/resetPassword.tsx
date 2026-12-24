@@ -4,15 +4,15 @@ import { ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router";
-import { resetPassword } from "../../api/auth";
-import { AuthPage } from "../../components/authPage/authPage";
-import { LinkExpired } from "../../components/linkExpired/linkExpired";
-import { Notice } from "../../components/notice/notice";
-import { PasswordField } from "../../components/passwordField/passwordField";
-import { useAuth } from "../../contexts/authContext";
-import { useAuthAction } from "../../hooks/useAuthAction";
-import { hasErrors, validateResetForm } from "../../utils/validation";
-import { isLinkExpiredError } from "../login/authErrors";
+import { resetPassword } from "@/api/auth";
+import { AuthPage } from "@/components/auth/authPage/authPage";
+import { NewPasswordFields } from "@/components/fields/newPasswordFields/newPasswordFields";
+import { LinkExpired } from "@/components/states/linkExpired/linkExpired";
+import { Notice } from "@/components/states/notice/notice";
+import { useAuth } from "@/contexts/authContext";
+import { useAuthAction } from "@/hooks/auth/useAuthAction";
+import { isLinkExpiredError } from "@/utils/auth/authErrors";
+import { hasErrors, validateResetForm } from "@/utils/validation";
 
 /** `/reset-password/:token`: a new password from a link the mail (or the admin) gave. */
 export const ResetPassword: FC = () => {
@@ -45,20 +45,13 @@ export const ResetPassword: FC = () => {
     <AuthPage title={t("resetPassword.title")}>
       <Form className="flex flex-col gap-3.5" validationBehavior="aria" onSubmit={onSubmit}>
         {error && <Notice status="danger">{error}</Notice>}
-        <PasswordField
-          label={t("resetPassword.newPassword")}
-          value={password}
-          onChange={setPassword}
-          error={errors.password}
-          autoComplete="new-password"
-          description={t("fields.passwordHint")}
-        />
-        <PasswordField
-          label={t("resetPassword.confirmPassword")}
-          value={confirmPassword}
-          onChange={setConfirmPassword}
-          error={errors.confirmPassword}
-          autoComplete="new-password"
+        <NewPasswordFields
+          isReset
+          password={password}
+          onPasswordChange={setPassword}
+          confirmPassword={confirmPassword}
+          onConfirmPasswordChange={setConfirmPassword}
+          errors={errors}
         />
         <Button variant="primary" type="submit" fullWidth isPending={isPending}>
           {t("resetPassword.submit")}

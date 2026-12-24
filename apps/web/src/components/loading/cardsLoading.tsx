@@ -2,15 +2,9 @@ import type { FC } from "react";
 import { Card, Skeleton } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 import { placeholderIds } from "./placeholderIds";
+import { TextLine } from "./textLine";
 
 const WIDTHS = ["w-3/5", "w-1/2", "w-2/3", "w-2/5"];
-
-/** One line of text: a box as high as the real line, with a bar that is a little lower than the letters. */
-const Line: FC<{ height?: "h-6" | "h-5"; bar?: "h-4" | "h-3"; width: string }> = ({ height = "h-5", bar = "h-3", width }) => (
-  <div className={`flex items-center ${height}`}>
-    <Skeleton className={`${bar} rounded-control ${width}`} />
-  </div>
-);
 
 const Chips: FC = () => (
   <div className="flex gap-1.5">
@@ -24,11 +18,11 @@ const WebhookCard: FC<{ index: number }> = ({ index }) => (
   <Card>
     <div className="flex flex-col gap-2">
       <div>
-        <Line height="h-6" bar="h-4" width="w-full" />
-        <Line height="h-6" bar="h-4" width={WIDTHS[index % WIDTHS.length]!} />
+        <TextLine height="h-6" bar="h-4" width="w-full" />
+        <TextLine height="h-6" bar="h-4" width={WIDTHS[index % WIDTHS.length]!} />
       </div>
       <Chips />
-      <Line width="w-1/3" />
+      <TextLine width="w-1/3" />
     </div>
   </Card>
 );
@@ -37,11 +31,11 @@ const WebhookCard: FC<{ index: number }> = ({ index }) => (
 const RuleCard: FC<{ index: number }> = ({ index }) => (
   <Card>
     <div>
-      <Line height="h-6" bar="h-4" width={WIDTHS[index % WIDTHS.length]!} />
-      <Line width="w-1/2" />
+      <TextLine height="h-6" bar="h-4" width={WIDTHS[index % WIDTHS.length]!} />
+      <TextLine width="w-1/2" />
     </div>
     <Chips />
-    <Line width="w-1/4" />
+    <TextLine width="w-1/4" />
   </Card>
 );
 

@@ -1,19 +1,19 @@
 import type { FC, FormEvent } from "react";
-import { Button, FieldError, Form, Input, Label, TextArea, TextField, toast } from "@heroui/react";
+import { Button, FieldError, Form, Input, Label, TextArea, TextField } from "@heroui/react";
 import { maxBioLength, maxDisplayNameLength, shownName } from "@risu/shared/user";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
-import { updateProfile } from "../../../api/me";
-import { ActionFooter } from "../../../components/actionFooter/actionFooter";
-import { SubPage } from "../../../components/subPage/subPage";
-import { UsernameField } from "../../../components/usernameField/usernameField";
-import { useAuth } from "../../../contexts/authContext";
-import { useUsernameInput } from "../../../hooks/useUsernameInput";
-import { apiErrorMessage } from "../../../utils/apiErrorMessage";
-import { profilePatch, validateProfile } from "../../../utils/profileForm";
-import { hasErrors } from "../../../utils/validation";
+import { updateProfile } from "@/api/me";
+import { UsernameField } from "@/components/fields/usernameField/usernameField";
+import { ActionFooter } from "@/components/layouts/actionFooter/actionFooter";
+import { SubPage } from "@/components/layouts/subPage/subPage";
+import { useAuth } from "@/contexts/authContext";
+import { useToastAction } from "@/hooks/useToastAction";
+import { useUsernameInput } from "@/hooks/useUsernameInput";
+import { hasErrors } from "@/utils/validation";
 import { AvatarEditor } from "./avatarEditor";
+import { profilePatch, validateProfile } from "./profileForm";
 
 const NO_ERRORS = { displayName: "", bio: "" };
 
@@ -26,7 +26,7 @@ export const Profile: FC = () => {
   const [bio, setBio] = useState(user?.bio ?? "");
   const username = useUsernameInput({ own: user?.username });
   const [errors, setErrors] = useState(NO_ERRORS);
-  const [isPending, setIsPending] = useState(false);
+  const { isPending, run } = useToastAction();
 
   if (!user) return null;
 
@@ -44,18 +44,11 @@ export const Profile: FC = () => {
       navigate("/settings");
       return;
     }
-    setIsPending(true);
-    try {
+    const save = async () => {
       await updateProfile(patch);
       await refresh();
-      toast.success(t("profile.saved"));
-      navigate("/settings");
-    } catch (error) {
-      console.error(error);
-      toast.danger(apiErrorMessage(error, t("profile.saveFailed")));
-    } finally {
-      setIsPending(false);
-    }
+    };
+    if (await run(save, { success: t("profile.saved"), failure: t("profile.saveFailed") })) navigate("/settings");
   };
 
   return (

@@ -1,10 +1,10 @@
 import type { FC } from "react";
 import { Card } from "@heroui/react";
 import { useTranslation } from "react-i18next";
-import { ErrorState } from "../../../components/errorState/errorState";
-import { RowsLoading } from "../../../components/loading/rowsLoading";
-import { SubPage } from "../../../components/subPage/subPage";
-import { ShareLinkRow } from "../../sharing/shareLinkRow";
+import { SubPage } from "@/components/layouts/subPage/subPage";
+import { ShareLinkRow } from "@/components/links/shareLinks/shareLinkRow";
+import { RowsLoading } from "@/components/loading/rowsLoading";
+import { ErrorState } from "@/components/states/errorState/errorState";
 import { useMyShareLinks } from "./useMyShareLinks";
 
 /** `/settings/shared-links`: the secret links the user made, each with a revoke button. */

@@ -1,14 +1,14 @@
 import type { RecipeVisibility } from "@risu/shared/recipe";
-import type { Recipe } from "../../../models/recipe";
+import type { Recipe } from "@/models/recipe";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { isApiRequestError } from "../../../api/client";
-import { setRecipeLabels, updateRecipe } from "../../../api/recipes";
-import { useToastAction } from "../../../hooks/useToastAction";
-import { apiErrorMessage } from "../../../utils/apiErrorMessage";
-import { saveBlob } from "../../../utils/download/saveBlob";
-import { recipeFileName } from "../../../utils/recipeUtils/exportImportUtils";
-import { toRecipeInput } from "../../../utils/recipeUtils/recipeInput";
+import { isApiRequestError } from "@/api/client";
+import { setRecipeLabels, updateRecipe } from "@/api/recipes";
+import { useToastAction } from "@/hooks/useToastAction";
+import { apiErrorMessage } from "@/utils/apiErrorMessage";
+import { saveBlob } from "@/utils/download/saveBlob";
+import { recipeFileName } from "@/utils/recipeUtils/exportImportUtils";
+import { toRecipeInput } from "@/utils/recipeUtils/recipeInput";
 
 /** What the actions sheet does to a recipe; `onChanged` runs after the server took a change. */
 export function useRecipeActions(recipe: Recipe, onChanged: () => void) {

@@ -1,12 +1,11 @@
 import type { Notification, NotificationList } from "@risu/shared/notification";
-import type { ServiceCtx } from "../../context";
+import type { NotifyCtx, ServiceCtx } from "../../context";
+import type { Db } from "../../db/connection";
 import type { NotificationRow } from "../../db/schema";
-import { notificationsResource, userTopic } from "@risu/shared/live";
 import { and, count, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { notifications } from "../../db/schema";
 import { CodedHttpException } from "../http/errors";
-
-type Db = ServiceCtx["db"];
+import { tellDevices } from "../live/tellDevices";
 
 export function unreadCount(db: Db, userId: string): number {
   return db.select({ value: count() }).from(notifications).where(and(eq(notifications.userId, userId), isNull(notifications.readAt))).get()?.value ?? 0;
@@ -30,10 +29,10 @@ export function listNotifications(ctx: ServiceCtx, userId: string, options: { un
   return { items: rows.map(toNotification), total, page: options.page, pageSize: options.pageSize, unread: unreadCount(ctx.db, userId) };
 }
 
-/** The user's other devices update their badge */
-function publishUnread(ctx: ServiceCtx, userId: string): number {
+/** The user's devices update their badge; returns the count */
+export function publishUnread(ctx: NotifyCtx, userId: string): number {
   const unread = unreadCount(ctx.db, userId);
-  ctx.live.hub.publish(userTopic(userId), "changed", { resource: notificationsResource, unread });
+  tellDevices(ctx, { userIds: [userId] }, { resource: "notifications", unread });
   return unread;
 }
 

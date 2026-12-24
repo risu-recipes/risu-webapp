@@ -42,7 +42,3 @@ const ownAvatarPattern = /^\/api\/v1\/images\/avatars\/[\w-]+\?v=\d+$/;
 export function isOwnAvatarUrl(image: string | null | undefined): boolean {
   return Boolean(image && ownAvatarPattern.test(image));
 }
-
-export function avatarUrl(user: { image: string | null }): string | null {
-  return user.image;
-}

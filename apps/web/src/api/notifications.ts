@@ -1,8 +1,6 @@
-import type { NotificationKind, NotificationList, NotificationPreferences } from "@risu/shared/notification";
+import type { NotificationList, NotificationPreferences, notificationPreferencesPatchSchema } from "@risu/shared/notification";
+import type { z } from "zod";
 import { request } from "./client";
-
-/** The kinds and channels to change; the rest stays as it is */
-export type NotificationKindsPatch = Partial<Record<NotificationKind, { inApp?: boolean; email?: boolean }>>;
 
 const notificationPath = (id: string) => `/notifications/${encodeURIComponent(id)}`;
 
@@ -31,6 +29,7 @@ export function getNotificationPreferences(): Promise<NotificationPreferences> {
   return request("/notifications/preferences");
 }
 
-export function patchNotificationPreferences(kinds: NotificationKindsPatch): Promise<NotificationPreferences> {
+/** Changes the given kinds and channels; the rest stays as it is */
+export function patchNotificationPreferences(kinds: z.input<typeof notificationPreferencesPatchSchema>["kinds"]): Promise<NotificationPreferences> {
   return request("/notifications/preferences", { method: "PATCH", body: { kinds } });
 }

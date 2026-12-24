@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { signPayload, verifySignature } from "./signature";
+import { verifySignature } from "../../test/verifySignature";
+import { signPayload } from "./signature";
 
 const body = JSON.stringify({ event: "ping" });
 

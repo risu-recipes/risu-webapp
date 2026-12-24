@@ -1,14 +1,14 @@
 import type { DailyNeeds } from "@risu/shared/nutrition/dailyNeeds";
 import type { NutritionProfile, NutritionProfileInput } from "@risu/shared/nutrition/profile";
-import type { DraftErrors, DraftField, NutritionDraft } from "../../../utils/nutrition/nutritionForm";
+import type { DraftErrors, DraftField, NutritionDraft } from "./nutritionForm";
 import { dailyNeeds } from "@risu/shared/nutrition/dailyNeeds";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { removeNutritionProfile, saveNutritionProfile } from "../../../api/nutritionProfile";
-import { useAuth } from "../../../contexts/authContext";
-import { storeNutritionProfile } from "../../../hooks/useNutritionProfile";
-import { useToastAction } from "../../../hooks/useToastAction";
-import { checkDraft, draftOf } from "../../../utils/nutrition/nutritionForm";
+import { removeNutritionProfile, saveNutritionProfile } from "@/api/nutritionProfile";
+import { useAuth } from "@/contexts/authContext";
+import { storeNutritionProfile } from "@/hooks/useNutritionProfile";
+import { useToastAction } from "@/hooks/useToastAction";
+import { checkDraft, draftOf } from "./nutritionForm";
 
 /** Which error a change of a draft field clears */
 const fieldOf: Partial<Record<keyof NutritionDraft, DraftField>> = {

@@ -5,8 +5,7 @@ import { signInThroughUi } from "./support/ui";
 const lotte = { name: "Lotte", email: "lotte@example.com", password: "barley-soup-2027" };
 const otto = { name: "Otto", email: "otto@example.com", password: "barley-bread-2027" };
 
-test("recipes as a list from the start, on My recipes and Discover, back returns to the same place, and cards stay chosen", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile", "The accounts are made by the first project");
+test("recipes as a list from the start, on My recipes and Discover, back returns to the same place, and cards stay chosen", async ({ page }) => {
   test.setTimeout(90_000);
   const api = await adminApi();
   await createUser(api, lotte);

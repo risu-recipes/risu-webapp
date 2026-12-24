@@ -1,8 +1,8 @@
 import type { FoodNameEntry, UnmatchedFoodNames } from "@risu/shared/foods/foodApi";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { resetFoodIndexCache } from "../../../../hooks/useFoodIndex";
-import { renderWithProviders } from "../../../../test/renderWithProviders";
+import { resetFoodIndexCache } from "@/hooks/useFoodIndex";
+import { renderWithProviders } from "@/test/renderWithProviders";
 import { Unmatched } from "./unmatched";
 
 const mocks = vi.hoisted(() => ({
@@ -14,7 +14,7 @@ const mocks = vi.hoisted(() => ({
   toast: Object.assign(vi.fn(() => "t1"), { close: vi.fn(), success: vi.fn(), danger: vi.fn() }),
 }));
 
-vi.mock("../../../../api/foods", () => mocks);
+vi.mock("@/api/foods", () => mocks);
 vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: mocks.toast }));
 
 const unmatched = (): UnmatchedFoodNames => ({

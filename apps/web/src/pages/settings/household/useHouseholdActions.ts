@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
-import * as api from "../../../api/household";
-import { useToastAction } from "../../../hooks/useToastAction";
-import { householdErrorMessage } from "../../../utils/household/householdErrorMessage";
+import * as api from "@/api/household";
+import { useToastAction } from "@/hooks/useToastAction";
+import { householdErrorMessage } from "@/utils/householdErrorMessage";
 
 /**
  * Every change of the household as one call that tells the outcome in a toast and answers whether it worked.

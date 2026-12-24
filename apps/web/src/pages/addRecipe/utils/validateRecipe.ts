@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import type { RecipeDraft } from "../../../models/recipe";
+import type { RecipeDraft } from "@/models/recipe";
 import { recipeInputSchema } from "@risu/shared/recipe";
 import { isBlankIngredient } from "./editorRecipe";
 

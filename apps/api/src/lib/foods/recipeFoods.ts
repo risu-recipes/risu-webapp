@@ -1,7 +1,7 @@
 import type { Food } from "@risu/shared/foods/foodData";
 import type { Ingredient, LinkedFood, RecipeInput } from "@risu/shared/recipe";
 import type { DbCtx } from "../../context";
-import type { Tx } from "../instance/seedOnce";
+import type { Db, Tx } from "../../db/connection";
 import type { Catalog } from "./catalog";
 import { createHash } from "node:crypto";
 import { gramsOf } from "@risu/shared/foods/grams";
@@ -94,7 +94,7 @@ interface FoodUsage {
 }
 
 /** Worked out once per database and catalog, until a recipe changes */
-const usageCache = new WeakMap<DbCtx["db"], FoodUsage & { catalogVersion: string }>();
+const usageCache = new WeakMap<Db, FoodUsage & { catalogVersion: string }>();
 
 /** Call after a recipe changed (saved, deleted, made private): `foodUsage` counts again on its next read */
 export function foodUsesChanged({ db }: DbCtx): void {

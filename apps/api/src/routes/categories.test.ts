@@ -1,11 +1,13 @@
-import type { LiveEvent } from "@risu/shared/live";
+import type { TestUser } from "../test/authHelpers";
 import { instanceTopic } from "@risu/shared/live";
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { createApp } from "../app";
 import { categories } from "../db/schema";
 import { updateSettings } from "../lib/instance/settings";
+import { createRecipe } from "../test/apiHelpers";
 import { createTestUser, jsonOf, request } from "../test/authHelpers";
 import { createTestContext } from "../test/createTestContext";
+import { listen } from "../test/liveHelpers";
 
 let test: ReturnType<typeof createTestContext>;
 let app: ReturnType<typeof createApp>;
@@ -19,7 +21,6 @@ afterEach(() => {
   test.cleanup();
 });
 
-type TestUser = Awaited<ReturnType<typeof createTestUser>>;
 type Cat = { id: string; name: string; icon: string; tint: string | null; mealShare: number | null; recipeCount?: number };
 
 /** The first user of a fresh instance is the admin */
@@ -35,12 +36,6 @@ const create = (user: TestUser | undefined, payload: unknown) => request(app, ad
 const patch = (user: TestUser | undefined, id: string, payload: unknown) => request(app, `${adminPath}/${id}`, { method: "PATCH", body: payload, cookie: user?.cookie });
 const remove = (user: TestUser | undefined, id: string) => request(app, `${adminPath}/${id}`, { method: "DELETE", cookie: user?.cookie });
 const listPublic = (user?: TestUser) => request(app, "/api/v1/categories", { cookie: user?.cookie });
-
-async function createRecipe(user: TestUser, categoryIds: string[] = [], overrides: Record<string, unknown> = {}) {
-  const response = await request(app, "/api/v1/recipes", { method: "POST", body: { title: "Soup", language: "en", categoryIds, ...overrides }, cookie: user.cookie });
-  expect(response.status).toBe(201);
-  return (await jsonOf(response)) as { id: string; categoryIds: string[] };
-}
 
 async function newCategory(admin: TestUser, name: string): Promise<Cat> {
   return jsonOf(await create(admin, { name }));
@@ -176,7 +171,7 @@ describe("recipes and categories", () => {
     const { admin, alice } = await setup();
     const soups = await newCategory(admin, "Soups");
     const salads = await newCategory(admin, "Salads");
-    const recipe = await createRecipe(alice, [soups.id, soups.id]);
+    const recipe = await createRecipe(app, alice, { categoryIds: [soups.id, soups.id] });
     expect(recipe.categoryIds).toEqual([soups.id]);
     const updated = await jsonOf(await request(app, `/api/v1/recipes/${recipe.id}`, { method: "PUT", body: { title: "Soup", language: "en", categoryIds: [salads.id] }, cookie: alice.cookie }));
     expect(updated.categoryIds).toEqual([salads.id]);
@@ -189,7 +184,7 @@ describe("recipes and categories", () => {
     const response = await request(app, "/api/v1/recipes", { method: "POST", body: { title: "Soup", language: "en", categoryIds: ["nope"] }, cookie: alice.cookie });
     expect(response.status).toBe(400);
     expect(await jsonOf(response)).toMatchObject({ error: "validation_failed", issues: [{ path: ["categoryIds", 0] }] });
-    const { id } = await createRecipe(alice);
+    const { id } = await createRecipe(app, alice);
     const update = await request(app, `/api/v1/recipes/${id}`, { method: "PUT", body: { title: "Soup", language: "en", categoryIds: ["nope"] }, cookie: alice.cookie });
     expect(update.status).toBe(400);
   });
@@ -197,8 +192,8 @@ describe("recipes and categories", () => {
   it("returns categoryIds on list items and filters by category", async () => {
     const { admin, alice } = await setup();
     const soups = await newCategory(admin, "Soups");
-    const withCategory = await createRecipe(alice, [soups.id]);
-    await createRecipe(alice);
+    const withCategory = await createRecipe(app, alice, { categoryIds: [soups.id] });
+    await createRecipe(app, alice);
     const all = await jsonOf(await request(app, "/api/v1/recipes", { cookie: alice.cookie }));
     expect(all.items).toHaveLength(2);
     const filtered = await jsonOf(await request(app, `/api/v1/recipes?category=${soups.id}`, { cookie: alice.cookie }));
@@ -213,8 +208,8 @@ describe("admin list and delete", () => {
   it("counts every recipe using a category, other people's private ones too, and nothing more", async () => {
     const { admin, alice, bob } = await setup();
     const soups = await newCategory(admin, "Soups");
-    await createRecipe(alice, [soups.id]);
-    await createRecipe(bob, [soups.id], { visibility: "public" });
+    await createRecipe(app, alice, { categoryIds: [soups.id] });
+    await createRecipe(app, bob, { categoryIds: [soups.id], visibility: "public" });
     const list = (await jsonOf(await request(app, adminPath, { cookie: admin.cookie }))) as Cat[];
     expect(list.find((category) => category.id === soups.id)).toEqual({ ...soups, recipeCount: 2, createdAt: expect.any(String) } as Cat);
     expect(list.map((category) => category.name)).toEqual(["Breakfast", "Dessert", "Dinner", "Lunch", "Soups"]);
@@ -224,8 +219,8 @@ describe("admin list and delete", () => {
     const { admin, alice, bob } = await setup();
     const soups = await newCategory(admin, "Soups");
     const salads = await newCategory(admin, "Salads");
-    const mine = await createRecipe(alice, [soups.id, salads.id]);
-    await createRecipe(bob, [soups.id]);
+    const mine = await createRecipe(app, alice, { categoryIds: [soups.id, salads.id] });
+    await createRecipe(app, bob, { categoryIds: [soups.id] });
     const response = await remove(admin, soups.id);
     expect(response.status).toBe(200);
     expect(await jsonOf(response)).toEqual({ affectedRecipes: 2 });
@@ -243,7 +238,7 @@ describe("admin list and delete", () => {
   it("removes a deleted recipe from the counts", async () => {
     const { admin, alice } = await setup();
     const soups = await newCategory(admin, "Soups");
-    const { id } = await createRecipe(alice, [soups.id]);
+    const { id } = await createRecipe(app, alice, { categoryIds: [soups.id] });
     await request(app, `/api/v1/recipes/${id}`, { method: "DELETE", cookie: alice.cookie });
     const list = (await jsonOf(await request(app, adminPath, { cookie: admin.cookie }))) as Cat[];
     expect(list.find((category) => category.id === soups.id)?.recipeCount).toBe(0);
@@ -253,8 +248,7 @@ describe("admin list and delete", () => {
 describe("live updates", () => {
   it("tell every open app about category changes, and about nothing that failed", async () => {
     const { admin, alice } = await setup();
-    const events: LiveEvent[] = [];
-    test.ctx.live.hub.subscribe([instanceTopic], { onEvent: (event) => events.push(event), onClose: () => {} });
+    const events = listen(test.ctx, [instanceTopic]);
     const { id } = await newCategory(admin, "Soups");
     await patch(admin, id, { name: "Broths" });
     await remove(admin, id);

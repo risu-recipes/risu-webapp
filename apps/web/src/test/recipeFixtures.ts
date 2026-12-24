@@ -1,6 +1,7 @@
 import type { Category } from "@risu/shared/category";
 import type { Recipe, RecipeOverview } from "../models/recipe";
 import { getDefaultRecipe } from "../models/recipe";
+import { summaryOf } from "../utils/recipeUtils/library";
 
 /** A recipe as the API returns it, for tests; every field can be overridden */
 export function makeRecipe(patch: Partial<Recipe> = {}): Recipe {
@@ -29,8 +30,7 @@ export function makeRecipe(patch: Partial<Recipe> = {}): Recipe {
 
 /** An entry of a recipe list, for tests */
 export function makeOverview(patch: Partial<RecipeOverview> = {}): RecipeOverview {
-  const { ingredientCategories: _ingredients, stepCategories: _steps, note: _note, sources: _sources, ingredientFoods: _foods, nutrition: _nutrition, ...overview } = makeRecipe();
-  return { ...overview, ...patch };
+  return { ...summaryOf(makeRecipe()), categories: [], ...patch };
 }
 
 export function makeCategory(patch: Partial<Category> & Pick<Category, "id">): Category {

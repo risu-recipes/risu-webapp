@@ -16,6 +16,7 @@ export function testInstance(overrides: Partial<PublicInstance> = {}): PublicIns
     publicUrl: "https://recipes.example.com",
     oidcProviders: [],
     version: "1.0.0",
+    build: "1.0.0+0123456789ab",
     ...overrides,
   };
 }

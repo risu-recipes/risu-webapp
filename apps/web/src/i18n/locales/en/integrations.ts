@@ -91,6 +91,14 @@ const integrations = {
       ok: "{{status}} OK",
       error: "{{status}} Error",
       failed: "Failed: {{error}}",
+      /** Why nothing arrived, by the code the server keeps; an unknown code is shown as it is */
+      reasons: {
+        timeout: "no answer in time",
+        network_error: "no connection",
+        unresolvable: "host name not found",
+        blocked_target: "address not allowed by this server",
+        webhook_disabled: "webhook was off",
+      },
     },
   },
   mcp: {
@@ -201,9 +209,9 @@ const integrations = {
         write: "See, create and delete share links. Anyone with such a link can open the recipe.",
       },
       admin: {
-        off: "No access. With Read it could see users, reports and logs; with Read and write it could also change settings and suspend users. Only works while you are an admin.",
+        off: "No access. With Read it could see users, reports and logs; with Read and write it could also handle reports and suspend users. Only works while you are an admin.",
         read: "See users, reports, logs and the instance settings. Only works while you are an admin.",
-        write: "See and change the instance settings, users, reports, categories and labels, and suspend users. Only works while you are an admin.",
+        write: "See the instance settings, see and change users, reports, categories and labels, and suspend users. Only works while you are an admin.",
       },
     },
     adminLabel: "Admin",

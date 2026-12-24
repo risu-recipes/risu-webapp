@@ -1,12 +1,5 @@
-import type { Page } from "@risu/shared/page";
-import type { ImportedRecipeResult, Recipe, RecipeInput, RecipeListQuery, RecipeSummary } from "@risu/shared/recipe";
-import { request } from "./client";
-
-type ListQuery = Partial<Omit<RecipeListQuery, "page" | "pageSize">>;
-
-export function listRecipes(query: ListQuery & { page?: number; pageSize?: number } = {}, signal?: AbortSignal): Promise<Page<RecipeSummary>> {
-  return request("/recipes", { query, signal });
-}
+import type { ImportedRecipeResult, Recipe, RecipeInput } from "@risu/shared/recipe";
+import { request, requestWithStatus } from "./client";
 
 /** Reads a recipe from a web page: the recipe in the editor's JSON import format, and the page's picture; nothing is saved */
 export function importRecipeFromUrl(url: string): Promise<ImportedRecipeResult> {
@@ -17,8 +10,13 @@ export function getRecipe(id: string): Promise<Recipe> {
   return request(`/recipes/${encodeURIComponent(id)}`);
 }
 
-export function createRecipe(input: RecipeInput): Promise<Recipe> {
-  return request("/recipes", { method: "POST", body: input });
+/**
+ * `createId` marks every try of saving this recipe: when an earlier one got through and only its answer was lost, the server
+ * answers with the recipe it made then (`isNew` is false) and changes nothing
+ */
+export async function createRecipe(input: RecipeInput, createId: string): Promise<{ recipe: Recipe; isNew: boolean }> {
+  const { status, data } = await requestWithStatus<Recipe>("/recipes", { method: "POST", body: { ...input, createId } });
+  return { recipe: data, isNew: status === 201 };
 }
 
 /** `baseUpdatedAt`: the `updatedAt` the change started from; the server answers 409 `recipe_changed` if it is out of date */

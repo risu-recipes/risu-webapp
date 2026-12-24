@@ -1,15 +1,16 @@
-import { householdTopic, instanceTopic, notificationsResource, userTopic } from "@risu/shared/live";
-import { mealPlanResource } from "@risu/shared/mealPlan";
-import { shoppingListResource } from "@risu/shared/shopping";
+import { householdTopic, instanceTopic, userTopic } from "@risu/shared/live";
 import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
 import { HTTPException } from "hono/http-exception";
 import { createApp } from "../app";
-import { householdMembers, households, oauthClients, oauthGrants } from "../db/schema";
+import { oauthClients, oauthGrants } from "../db/schema";
 import { createApiKey } from "../lib/apiKeys/apiKeys";
-import { hashToken } from "../lib/invites/invites";
+import { hashToken } from "../lib/crypto/tokens";
 import { createLive } from "../lib/live/live";
+import { appVersion } from "../lib/version";
 import { cookieOf, createTestUser, jsonOf, request, testPassword } from "../test/authHelpers";
 import { createTestContext } from "../test/createTestContext";
+import { createHousehold } from "../test/householdHelpers";
+import { restoreClock, tick } from "../test/timing";
 
 let test: ReturnType<typeof createTestContext>;
 
@@ -61,6 +62,7 @@ describe("GET /api/v1/live", () => {
     expect(text).toContain("event: hello");
     expect(text).toContain("retry: 3000");
     expect(text).toContain("\"topics\":[\"public\"]");
+    expect(text).toContain(`"version":"${appVersion}"`);
     controller.abort();
   });
 
@@ -101,18 +103,18 @@ describe("GET /api/v1/live", () => {
     const reader = response.body!.getReader();
     await readUntil(reader, "event: hello");
 
-    live.hub.publish("household:1", "changed", { resource: "secret" });
-    const text = await readUntil(reader, "heartbeat");
+    live.hub.publish("household:1", "changed", { resource: "recipe", id: "secret" });
+    const text = await readUntil(reader, "event: ping");
     expect(text).not.toContain("secret");
     controller.abort();
   });
 
-  it("sends heartbeat comments", async () => {
+  it("sends heartbeats a browser can see", async () => {
     const { app } = appWith();
     const controller = new AbortController();
     const response = await app.request("/api/v1/live", { signal: controller.signal });
-    const text = await readUntil(response.body!.getReader(), ": heartbeat");
-    expect(text).toContain(": heartbeat");
+    const text = await readUntil(response.body!.getReader(), "\"type\":\"ping\"");
+    expect(text).toContain("event: ping");
     controller.abort();
   });
 
@@ -147,7 +149,7 @@ describe("GET /api/v1/live", () => {
   });
 
   it("answers 403 when the resolver returns no topics", async () => {
-    const { app } = appWith({ resolveTopics: () => [] });
+    const { app } = appWith({ resolveTopics: () => ({ topics: [] }) });
     expect((await app.request("/api/v1/live")).status).toBe(403);
   });
 
@@ -162,7 +164,7 @@ describe("GET /api/v1/live", () => {
 
   it("answers 400 for more topics than a connection may have", async () => {
     const topics = Array.from({ length: 21 }, (_, i) => `t${i}`);
-    const { app } = appWith({ resolveTopics: () => topics });
+    const { app } = appWith({ resolveTopics: () => ({ topics }) });
     expect((await app.request("/api/v1/live")).status).toBe(400);
   });
 
@@ -171,7 +173,9 @@ describe("GET /api/v1/live", () => {
     const full = createApp({ ...test.ctx, live: createLive({ heartbeatMs: 20 }, undefined, { total: 1 }) });
     const first = new AbortController();
     expect((await full.request("/api/v1/live", { signal: first.signal })).status).toBe(200);
-    expect((await full.request("/api/v1/live")).status).toBe(503);
+    const refused = await full.request("/api/v1/live");
+    expect(refused.status).toBe(503);
+    expect(await jsonOf(refused)).toEqual({ error: "server_busy", message: "Too many live connections right now, try again later" });
     first.abort();
     expect((await app.request("/api/v1/live")).status).toBe(200);
   });
@@ -182,7 +186,7 @@ describe("GET /api/v1/live", () => {
     const { app } = appWith({
       resolveTopics: (viewer) => {
         seen = viewer.user?.id;
-        return ["public"];
+        return { topics: ["public"] };
       },
     });
     const controller = new AbortController();
@@ -263,8 +267,7 @@ describe("GET /api/v1/live with the app's own topic resolver", () => {
     const manager = await createTestUser(test.ctx);
     const member = await createTestUser(test.ctx);
     const outsider = await createTestUser(test.ctx);
-    test.ctx.db.insert(households).values({ id: "h1", name: "Home", managerUserId: manager.id }).run();
-    test.ctx.db.insert(householdMembers).values({ householdId: "h1", userId: member.id }).run();
+    createHousehold(test.ctx, [manager, member], "h1");
 
     const memberStream = await connect(member.cookie);
     const text = await readUntil(memberStream.response.body!.getReader(), "\n\n");
@@ -283,8 +286,8 @@ describe("GET /api/v1/live with the app's own topic resolver", () => {
     const reader = response.body!.getReader();
     await readUntil(reader, "event: hello");
 
-    test.ctx.live.hub.publish("user:someone-else", "changed", { resource: "secret" });
-    test.ctx.live.hub.publish(userTopic(mine.id), "changed", { resource: "mine" });
+    test.ctx.live.hub.publish("user:someone-else", "changed", { resource: "recipe", id: "secret" });
+    test.ctx.live.hub.publish(userTopic(mine.id), "changed", { resource: "recipe", id: "mine" });
     const text = await readUntil(reader, "mine");
     expect(text).toContain("mine");
     expect(text).not.toContain("secret");
@@ -301,14 +304,14 @@ describe("GET /api/v1/live with the app's own topic resolver", () => {
     expect(hello).toContain(`"topics":["${userTopic(user.id)}"]`);
 
     test.ctx.live.hub.publish(userTopic(user.id), "changed", { resource: "recipe", id: "r1" });
-    test.ctx.live.hub.publish(userTopic(user.id), "changed", { resource: notificationsResource, unread: 4 });
-    test.ctx.live.hub.publish(userTopic(user.id), "changed", { resource: mealPlanResource, version: 2 });
-    test.ctx.live.hub.publish(userTopic(user.id), "changed", { resource: shoppingListResource, version: 7 });
-    const text = await readUntil(reader, shoppingListResource);
+    test.ctx.live.hub.publish(userTopic(user.id), "changed", { resource: "notifications", unread: 4 });
+    test.ctx.live.hub.publish(userTopic(user.id), "changed", { resource: "mealPlan", version: 2 });
+    test.ctx.live.hub.publish(userTopic(user.id), "changed", { resource: "shoppingList", version: 7 });
+    const text = await readUntil(reader, "shoppingList");
     expect(text).toContain("\"version\":7");
     expect(text).not.toContain("\"recipe\"");
     expect(text).not.toContain("unread");
-    expect(text).not.toContain(mealPlanResource);
+    expect(text).not.toContain("mealPlan");
     controller.abort();
   });
 
@@ -318,7 +321,7 @@ describe("GET /api/v1/live with the app's own topic resolver", () => {
     const { response, controller } = await connectWithKey(secret);
     const reader = response.body!.getReader();
     await readUntil(reader, "event: hello");
-    test.ctx.live.hub.publish(userTopic(user.id), "changed", { resource: notificationsResource, unread: 4 });
+    test.ctx.live.hub.publish(userTopic(user.id), "changed", { resource: "notifications", unread: 4 });
     expect(await readUntil(reader, "unread")).toContain("\"unread\":4");
     controller.abort();
   });
@@ -360,8 +363,7 @@ describe("GET /api/v1/live ends when access changes", () => {
   it("ends a member's streams when the manager removes them from the household", async () => {
     const manager = await createTestUser(test.ctx);
     const member = await createTestUser(test.ctx);
-    test.ctx.db.insert(households).values({ id: "h1", name: "Home", managerUserId: manager.id }).run();
-    test.ctx.db.insert(householdMembers).values([{ householdId: "h1", userId: manager.id }, { householdId: "h1", userId: member.id }]).run();
+    createHousehold(test.ctx, [manager, member], "h1");
     const app = appOf();
     const { secret } = createApiKey(test.ctx.db, member.id, { name: "Script", scopes: ["shopping_list:read"] });
     const memberPhone = await open(app, { cookie: member.cookie });
@@ -415,6 +417,24 @@ describe("GET /api/v1/live ends when access changes", () => {
     expect((await request(app, `/api/v1/api-keys/${created.key.id}`, { method: "DELETE", cookie: user.cookie })).status).toBe(204);
     expect(await ends(script)).toBe(true);
     expect(await ends(phone)).toBe(false);
+  });
+
+  it("ends the streams of a key and a session that expire", async () => {
+    const user = await createTestUser(test.ctx);
+    const app = appOf();
+    const { secret } = createApiKey(test.ctx.db, user.id, { name: "Script", scopes: ["recipes:read"], expiresAt: new Date(Date.now() + 60_000).toISOString() });
+    const script = await open(app, { authorization: `Bearer ${secret}` });
+    const phone = await open(app, { cookie: user.cookie });
+    try {
+      tick(61_000);
+      expect(await ends(script)).toBe(true);
+      expect(await ends(phone)).toBe(false);
+      const other = await open(app, { cookie: user.cookie });
+      tick(90 * 24 * 60 * 60 * 1000);
+      expect(await ends(other)).toBe(true);
+    } finally {
+      restoreClock();
+    }
   });
 
   it("is closed to the access token of a connected AI, which only works at the MCP endpoint", async () => {

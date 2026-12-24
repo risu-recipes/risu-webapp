@@ -3,8 +3,8 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { makeEntry, makePlan, makeView, planHousehold } from "../../test/mealPlanFixtures";
-import { makeOverview } from "../../test/recipeFixtures";
+import { makeEntry, makePlan, makeView, planHousehold } from "@/test/mealPlanFixtures";
+import { makeOverview } from "@/test/recipeFixtures";
 import { MealPlan } from "./mealPlan";
 
 const mocks = vi.hoisted(() => ({
@@ -22,9 +22,9 @@ vi.mock("./useMealPlan", () => ({
   },
 }));
 vi.mock("./useEntryActions", () => ({ useEntryActions: () => mocks.actions }));
-vi.mock("./utils/planRange", async (importOriginal) => ({ ...(await importOriginal<typeof import("./utils/planRange")>()), deviceToday: () => "2026-12-16" }));
-vi.mock("../../hooks/useLibrary", () => ({ useLibrary: () => mocks.library }));
-vi.mock("../../api/mealPlan", () => ({ getMealPlan: mocks.getMealPlan, addRangeToList: vi.fn(), listRules: vi.fn().mockResolvedValue([{ id: "x" }]), getMatches: vi.fn().mockResolvedValue({ matches: [], total: 0 }), getSuggestions: vi.fn().mockResolvedValue({ suggestions: [] }) }));
+vi.mock("@/utils/dates/localDay", () => ({ localDay: () => "2026-12-16" }));
+vi.mock("@/hooks/useLibrary", () => ({ useLibrary: () => mocks.library }));
+vi.mock("@/api/mealPlan", () => ({ getMealPlan: mocks.getMealPlan, addRangeToList: vi.fn(), listRules: vi.fn().mockResolvedValue([{ id: "x" }]), getMatches: vi.fn().mockResolvedValue({ matches: [], total: 0 }), getSuggestions: vi.fn().mockResolvedValue({ suggestions: [] }) }));
 
 const rule = makeEntry({ id: "e2", slotId: "lunch", title: "Lentil salad", source: { type: "rule", ruleId: "x", ruleName: "Light lunch" }, addedBy: null });
 const entries: MealPlanEntry[] = [makeEntry(), rule, makeEntry({ id: "e3", date: "2026-12-17", slotId: "dinner", title: "Leftovers", recipeId: null, recipe: null, note: "From Sunday" })];

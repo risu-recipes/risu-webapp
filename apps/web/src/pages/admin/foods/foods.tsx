@@ -1,17 +1,18 @@
 import type { FC } from "react";
-import { buttonVariants, Card, ListBox, SearchField } from "@heroui/react";
+import { buttonVariants, Card, ListBox } from "@heroui/react";
 import { adminFoodFilters } from "@risu/shared/foods/foodApi";
 import { Plus, SearchX } from "lucide-react";
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { ErrorState } from "../../../components/errorState/errorState";
-import { RowsLoading } from "../../../components/loading/rowsLoading";
-import { Pager } from "../../../components/pager/pager";
-import { SegmentedControl } from "../../../components/segmentedControl/segmentedControl";
-import { SettingsRow } from "../../../components/settingsRow/settingsRow";
-import { SubPage } from "../../../components/subPage/subPage";
-import { useBlurOnScroll } from "../../../hooks/useBlurOnScroll";
+import { SearchBox } from "@/components/fields/searchBox/searchBox";
+import { SegmentedControl } from "@/components/fields/segmentedControl/segmentedControl";
+import { SubPage } from "@/components/layouts/subPage/subPage";
+import { SettingsRow } from "@/components/lists/settingsRow/settingsRow";
+import { RowsLoading } from "@/components/loading/rowsLoading";
+import { ErrorState } from "@/components/states/errorState/errorState";
+import { useBlurOnScroll } from "@/hooks/useBlurOnScroll";
+import { Pager } from "../pagedList/pager";
 import { FoodRow } from "./foodRow";
 import { useAdminFoods } from "./useAdminFoods";
 
@@ -28,13 +29,7 @@ export const Foods: FC = () => {
     <SubPage title={t("list.title")} backTo="/admin">
       {/* `contents` keeps the layout as if the search field stood here alone */}
       <div ref={searchRef} className="contents">
-        <SearchField fullWidth aria-label={t("list.search")} value={search} onChange={setSearch}>
-          <SearchField.Group>
-            <SearchField.SearchIcon />
-            <SearchField.Input placeholder={t("list.search")} />
-            <SearchField.ClearButton />
-          </SearchField.Group>
-        </SearchField>
+        <SearchBox label={t("list.search")} value={search} onChange={setSearch} />
       </div>
 
       <SegmentedControl

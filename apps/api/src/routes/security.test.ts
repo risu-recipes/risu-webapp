@@ -3,10 +3,10 @@ import type { MockOidc } from "../test/mockOidc";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "bun:test";
 import { createApp } from "../app";
 import { createApiKey } from "../lib/apiKeys/apiKeys";
-import { passwordLockout } from "../lib/auth/passwordLockout";
-import { rateLimits } from "../lib/auth/rateLimits";
-import { setOwnPassword } from "../lib/auth/setOwnPassword";
-import { cookieOf, createTestUser, jsonOf, request, testPassword } from "../test/authHelpers";
+import { passwordLockout } from "../lib/auth/password/passwordLockout";
+import { setOwnPassword } from "../lib/auth/password/setOwnPassword";
+import { rateLimits } from "../lib/http/rateLimits";
+import { cookieOf, createTestUser, jsonOf, request, requestWithKey, testPassword } from "../test/authHelpers";
 import { createTestContext } from "../test/createTestContext";
 import { startMockOidc } from "../test/mockOidc";
 
@@ -100,15 +100,15 @@ describe("active sessions", () => {
     expect((await api("/revoke-other-sessions", { body: {}, cookie: ada.cookie })).status).toBe(200);
     expect((await request(app, "/api/v1/me", { cookie: other })).status).toBe(401);
     expect((await request(app, "/api/v1/me", { cookie: ada.cookie })).status).toBe(200);
-    expect((await request(app, "/api/v1/recipes", { headers: { authorization: `Bearer ${adaKey.secret}` } })).status).toBe(401);
-    expect((await request(app, "/api/v1/recipes", { headers: { authorization: `Bearer ${bobKey.secret}` } })).status).toBe(200);
+    expect((await requestWithKey(app, adaKey.secret, "/api/v1/recipes")).status).toBe(401);
+    expect((await requestWithKey(app, bobKey.secret, "/api/v1/recipes")).status).toBe(200);
   });
 
   it("keeps the API keys when a sign-out of other sessions fails", async () => {
     const ada = await createTestUser(test.ctx, { email: "ada@example.com" });
     const adaKey = createApiKey(test.ctx.db, ada.id, { name: "Script", scopes: ["recipes:read"] });
     expect((await api("/revoke-other-sessions", { body: {} })).status).toBe(401);
-    expect((await request(app, "/api/v1/recipes", { headers: { authorization: `Bearer ${adaKey.secret}` } })).status).toBe(200);
+    expect((await requestWithKey(app, adaKey.secret, "/api/v1/recipes")).status).toBe(200);
   });
 });
 
@@ -132,7 +132,7 @@ describe("changing the password", () => {
     expect((await request(app, "/api/v1/me", { cookie: cookieOf(changed) || ada.cookie })).status).toBe(200);
     expect((await api("/sign-in/email", { body: { email: "ada@example.com", password: testPassword } })).status).toBe(401);
     expect((await api("/sign-in/email", { body: { email: "ada@example.com", password: "a brand new password" } })).status).toBe(200);
-    expect((await request(app, "/api/v1/recipes", { headers: { authorization: `Bearer ${adaKey.secret}` } })).status).toBe(200);
+    expect((await requestWithKey(app, adaKey.secret, "/api/v1/recipes")).status).toBe(200);
   });
 });
 
@@ -149,6 +149,28 @@ describe("too many wrong passwords", () => {
     expect(locked.status).toBe(429);
     expect((await jsonOf(locked)).code).toBe("PASSWORD_LOCKED");
     expect((await signIn("bob@example.com", "wrong guess")).status).toBe(401);
+  });
+
+  it("are not let through when they arrive all at once", async () => {
+    await createTestUser(test.ctx, { email: "ada@example.com" });
+    const guesses = await Promise.all(Array.from({ length: 30 }, (_, index) => signIn("ada@example.com", "wrong guess", `198.51.100.${index}`)));
+    expect(guesses.filter((response) => response.status === 401)).toHaveLength(maxFailures);
+    expect(guesses.filter((response) => response.status === 429)).toHaveLength(30 - maxFailures);
+    expect(test.logs.filter((entry) => entry.message === "Password checks locked after too many wrong passwords")).toHaveLength(1);
+
+    const bob = await createTestUser(test.ctx);
+    const deletions = await Promise.all(Array.from({ length: 30 }, () => request(app, "/api/v1/me/delete", { body: { password: "wrong guess" }, cookie: bob.cookie })));
+    expect(deletions.filter((response) => response.status === 403)).toHaveLength(maxFailures);
+  });
+
+  it("are not counted when the password was not checked", async () => {
+    await createTestUser(test.ctx, { email: "ada@example.com" });
+    await createTestUser(test.ctx, { email: "banned@example.com", banned: true });
+    for (let index = 0; index <= maxFailures; index++) {
+      expect((await request(app, "/api/auth/sign-in/email", { body: { email: "ada@example.com" } })).status).toBe(400);
+      expect((await signIn("banned@example.com", testPassword)).status).toBe(403);
+    }
+    expect((await signIn("ada@example.com", testPassword)).status).toBe(200);
   });
 
   it("answer an address without an account the same way, so the lock tells nothing", async () => {
@@ -373,7 +395,7 @@ describe("linked accounts", () => {
       expect(has.status).toBe(409);
       expect((await setPassword({ newPassword: "a brand new password" })).status).toBe(401);
       const key = await jsonOf(await request(app, "/api/v1/api-keys", { body: { name: "k", scopes: ["profile:write"] }, cookie: ada.cookie }));
-      const withKey = await request(app, "/api/v1/me/password", { body: { newPassword: "a brand new password" }, headers: { authorization: `Bearer ${key.secret}` } });
+      const withKey = await requestWithKey(app, key.secret, "/api/v1/me/password", { body: { newPassword: "a brand new password" } });
       expect(withKey.status).toBe(403);
     });
   });

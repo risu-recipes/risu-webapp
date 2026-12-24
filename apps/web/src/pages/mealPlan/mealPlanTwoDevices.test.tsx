@@ -12,8 +12,8 @@ const mocks = vi.hoisted(() => ({
   toast: Object.assign(vi.fn(), { success: vi.fn(), danger: vi.fn() }),
 }));
 
-vi.mock("../../api/mealPlan", () => mocks.api);
-vi.mock("../../contexts/liveContext", () => ({ useLive: () => mocks.live }));
+vi.mock("@/api/mealPlan", () => mocks.api);
+vi.mock("@/contexts/liveContext", () => ({ useLive: () => mocks.live }));
 vi.mock("@heroui/react", () => ({ toast: mocks.toast }));
 vi.mock("react-router", () => ({ useNavigate: () => vi.fn() }));
 

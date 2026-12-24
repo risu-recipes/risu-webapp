@@ -1,17 +1,17 @@
 import type { FC, FormEvent } from "react";
-import type { LoginView } from "../../../utils/auth/authViews";
-import type { useSignIn } from "../useSignIn";
+import type { useSignIn } from "@/hooks/auth/useSignIn";
+import type { LoginView } from "@/utils/auth/authViews";
 import { Button, Form } from "@heroui/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router";
-import { signInWithEmail } from "../../../api/auth";
-import { EmailField } from "../../../components/emailField/emailField";
-import { PasswordField } from "../../../components/passwordField/passwordField";
-import { useAuth } from "../../../contexts/authContext";
-import { twoFactorPath } from "../../../utils/auth/accessRules";
-import { hasErrors, validateLoginForm } from "../../../utils/validation";
-import { assertSignedIn } from "../authErrors";
+import { signInWithEmail } from "@/api/auth";
+import { EmailField } from "@/components/fields/emailField/emailField";
+import { PasswordField } from "@/components/fields/passwordField/passwordField";
+import { useAuth } from "@/contexts/authContext";
+import { twoFactorPath } from "@/utils/auth/accessRules";
+import { assertSignedIn } from "@/utils/auth/authErrors";
+import { hasErrors, validateLoginForm } from "@/utils/validation";
 
 interface LoginFormProps {
   signIn: ReturnType<typeof useSignIn>;

@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { makeRecipe } from "../../../test/recipeFixtures";
+import { makeRecipe } from "@/test/recipeFixtures";
 import { RecipeFacts } from "./recipeFacts";
 
 const recipe = makeRecipe({ prepTime: 300, cookingTime: 900, difficulty: 1, rating: 4, visibility: "public", community: { average: 4.8, count: 5, mine: null } });

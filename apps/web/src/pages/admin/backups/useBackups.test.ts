@@ -1,10 +1,10 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiRequestError } from "../../../api/client";
+import { ApiRequestError } from "@/api/client";
 import { useBackups } from "./useBackups";
 
 const mocks = vi.hoisted(() => ({ listBackups: vi.fn(), createBackup: vi.fn(), deleteBackup: vi.fn(), success: vi.fn(), danger: vi.fn() }));
-vi.mock("../../../api/backups", () => ({ listBackups: mocks.listBackups, createBackup: mocks.createBackup, deleteBackup: mocks.deleteBackup }));
+vi.mock("@/api/backups", () => ({ listBackups: mocks.listBackups, createBackup: mocks.createBackup, deleteBackup: mocks.deleteBackup }));
 vi.mock("@heroui/react", () => ({ toast: { success: mocks.success, danger: mocks.danger } }));
 
 describe("useBackups", () => {

@@ -1,10 +1,10 @@
 import { useTranslation } from "react-i18next";
-import { removeAvatar, uploadAvatar } from "../../../api/me";
-import { useAuth } from "../../../contexts/authContext";
-import { useToastAction } from "../../../hooks/useToastAction";
-import { apiErrorMessage } from "../../../utils/apiErrorMessage";
-import { compressAvatar } from "../../../utils/imageUtils/compressImage";
-import { isRateLimited, retryWhen } from "../../../utils/retryWait/retryWait";
+import { removeAvatar, uploadAvatar } from "@/api/me";
+import { useAuth } from "@/contexts/authContext";
+import { useToastAction } from "@/hooks/useToastAction";
+import { apiErrorMessage } from "@/utils/apiErrorMessage";
+import { compressAvatar } from "@/utils/photos/compressImage";
+import { isRateLimited, retryWhen } from "@/utils/retryWait";
 
 /** Changes or removes the avatar of the signed-in user; the page shows the new one once the user is read again. */
 export function useAvatar() {

@@ -1,27 +1,28 @@
+import type { CookMatch, CookResults, CookSuggestions, SimilarRecipes } from "@risu/shared/cook";
 import { cookQuerySchema, similarQuerySchema } from "@risu/shared/cook";
 import { foodLanguages } from "@risu/shared/foods/foodLanguage";
 import { recipeLabelsSchema } from "@risu/shared/label";
-import { cookedInputSchema, cookingHistoryQuerySchema, discoverQuerySchema, importedRecipeSchema, importUrlInputSchema, ratingInputSchema, recipeBaseSchema, recipeInputSchema, recipeListQuerySchema } from "@risu/shared/recipe";
+import { cookedInputSchema, cookingHistoryQuerySchema, discoverQuerySchema, importedRecipeSchema, importUrlInputSchema, ratingInputSchema, recipeBaseSchema, recipeCreateSchema, recipeInputSchema, recipeListQuerySchema } from "@risu/shared/recipe";
 import { createShareLinkSchema } from "@risu/shared/share";
 import { z } from "zod";
 import { tagged } from "../routeDoc";
-import { anyObject, cookedEventSchema, cookingHistorySchema, createdShareLinkSchema, itemsOf, libraryPageSchema, named, recipePageSchema, recipeSchema, recipeSummarySchema, savedRecipeSchema, shareLinkSchema, wholeLibrarySchema } from "../schemas";
+import { answer, anyObject, cookedEventSchema, cookingHistorySchema, createdShareLinkSchema, itemsOf, libraryPageSchema, named, recipePageSchema, recipeSchema, recipeSummarySchema, savedRecipeSchema, shareLinkSchema, wholeLibrarySchema } from "../schemas";
 
 const recipes = tagged("Recipes");
 const library = tagged("Discover and library");
 const images = tagged("Images");
 
-const recipeInput = named("RecipeInput", recipeInputSchema);
+const recipeCreate = named("RecipeCreate", z.intersection(recipeInputSchema, recipeCreateSchema));
 const recipeUpdate = named("RecipeUpdate", z.intersection(recipeInputSchema, recipeBaseSchema));
 const upload = { body: "image", response: recipeSchema, rateLimited: true } as const;
 const cooked = itemsOf("CookedEvents", cookedEventSchema);
-const cookMatch = named("CookMatch", z.object({
+const cookMatch = answer<CookMatch>()("CookMatch", z.object({
   recipe: recipeSummarySchema,
   uses: z.array(z.string()).describe("The recipe's foods that the foods you have stand for"),
   missing: z.array(z.string()).describe("The recipe's foods that neither what you have nor the staples stand for"),
 }));
-const cookResults = named("CookResults", z.object({ ready: z.array(cookMatch), almost: z.array(cookMatch), twoMissing: z.array(cookMatch), closest: z.array(cookMatch).describe("Only when the other groups together hold fewer than 5: the other recipes missing the fewest foods, up to 10 in all") }));
-const similarRecipes = named("SimilarRecipes", z.object({
+const cookResults = answer<CookResults>()("CookResults", z.object({ ready: z.array(cookMatch), almost: z.array(cookMatch), twoMissing: z.array(cookMatch), closest: z.array(cookMatch).describe("Only when the other groups together hold fewer than 5: the other recipes missing the fewest foods, up to 10 in all") }));
+const similarRecipes = answer<SimilarRecipes>()("SimilarRecipes", z.object({
   picked: z.array(recipeSummarySchema).describe("The picked recipes you can read"),
   matches: z.array(z.object({
     recipe: recipeSummarySchema,
@@ -35,7 +36,13 @@ export const recipeRoutes = [
     query: recipeListQuerySchema,
     response: libraryPageSchema,
   }),
-  recipes.post("/api/v1/recipes", "Create a recipe", "session", { body: recipeInput, response: recipeSchema, status: 201 }),
+  recipes.post("/api/v1/recipes", "Create a recipe", "session", {
+    description:
+      "Send a `createId` (made up once per new recipe, letters, digits, - and _, at most 64) to try again safely when an answer got lost: if you already created a recipe with it, the answer is `200` with that recipe as it is now, and nothing is created or changed.",
+    body: recipeCreate,
+    response: recipeSchema,
+    status: 201,
+  }),
   recipes.post("/api/v1/recipes/import-url", "Read a recipe from a web page", "session", {
     description:
       "Fetches the page, reads its schema.org Recipe (JSON-LD) and returns it in the format of the editor's JSON import; nothing is saved (send `recipe` to `POST /recipes` to keep it). `cover` is the page's picture as base64, or null. Errors: `invalid_url`, `blocked_target` (addresses on this machine or the local network are refused unless `recipes.import_allow_private_targets` is on), `site_not_found`, `site_refused` (the site turns away automated requests), `page_not_found`, `site_error`, `site_timeout`, `page_too_large`, `not_a_web_page`, `unreachable` (anything else) and `no_recipe_found`. Limited per user.",
@@ -65,7 +72,7 @@ export const recipeRoutes = [
   }),
   library.get("/api/v1/cook/suggestions", "The foods recipes use most", "session", {
     description: "Food ids to offer for the search above, staples left out: what your library uses most first, then what public recipes use. At most 8 of each group (vegetables; eggs, meat and fish; dairy; cupboard).",
-    response: named("CookSuggestions", z.object({ foodIds: z.array(z.string()) })),
+    response: answer<CookSuggestions>()("CookSuggestions", z.object({ foodIds: z.array(z.string()) })),
   }),
   library.get("/api/v1/cook/similar", "Recipes like others", "optional", {
     description:
@@ -97,7 +104,7 @@ export const recipeRoutes = [
   }),
   library.get("/api/v1/library", "Your whole library in one response", "session", {
     description:
-      "Your own recipes, the Household and Public recipes of your household and the ones you saved, as summaries (each recipe once, newest first), plus `stubs` for saved recipes that are gone or no longer public. Nothing is paged or filtered: this is what the web app filters and sorts itself.",
+      "Your own recipes, the Household and Public recipes of your household and the ones you saved, as summaries (each recipe once, newest first), plus `stubs` for saved recipes that are gone or no longer public. Nothing is paged or filtered: this is what the web app filters and sorts itself. Answered with an ETag: send it back in `If-None-Match` for a 304 while nothing changed.",
     response: wholeLibrarySchema,
   }),
   library.get("/api/v1/saved", "List saved recipes", "session", { description: "Recipes you saved; ones that are gone or no longer public stay as stubs, and `deletedAt` tells the deleted ones apart.", response: itemsOf("SavedRecipes", savedRecipeSchema) }),

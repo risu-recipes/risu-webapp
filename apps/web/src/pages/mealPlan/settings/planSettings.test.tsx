@@ -3,9 +3,9 @@ import { cleanup, render, screen, waitFor, within } from "@testing-library/react
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiRequestError } from "../../../api/client";
-import { makePlan } from "../../../test/mealPlanFixtures";
-import { dragWithKeyboard, stubSortableLayout } from "../../../test/sortableLayout";
+import { ApiRequestError } from "@/api/client";
+import { makePlan } from "@/test/mealPlanFixtures";
+import { dragWithKeyboard, stubSortableLayout } from "@/test/sortableLayout";
 import { PlanSettings } from "./planSettings";
 
 const mocks = vi.hoisted(() => ({
@@ -17,12 +17,12 @@ const mocks = vi.hoisted(() => ({
   refresh: vi.fn(),
 }));
 
-vi.mock("../../../api/mealPlan", () => mocks.api);
-vi.mock("../../../api/me", () => ({ updatePreferences: mocks.updatePreferences }));
-vi.mock("../../../contexts/authContext", () => ({ useAuth: () => ({ user: { id: "u1" }, refresh: mocks.refresh }) }));
+vi.mock("@/api/mealPlan", () => mocks.api);
+vi.mock("@/api/me", () => ({ updatePreferences: mocks.updatePreferences }));
+vi.mock("@/contexts/authContext", () => ({ useAuth: () => ({ user: { id: "u1" }, refresh: mocks.refresh }) }));
 vi.mock("../usePlanInfo", () => ({ usePlanInfo: () => mocks.plan }));
 vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<typeof import("@heroui/react")>()), toast: mocks.toast }));
-vi.mock("../../../utils/clipboard", () => ({ copyText: mocks.copy }));
+vi.mock("@/utils/clipboard", () => ({ copyText: mocks.copy }));
 
 const renderPage = () =>
   render(

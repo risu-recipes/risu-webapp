@@ -1,22 +1,22 @@
-import type { RecipeDraft } from "../../../models/recipe";
-import type { BackupRecipe } from "../../../utils/recipeUtils/recoverRecipeUtil";
+import type { RecipeDraft } from "@/models/recipe";
+import type { BackupRecipe } from "@/utils/recipeUtils/recipeBackups";
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { getDefaultRecipe } from "../../../models/recipe";
+import { getDefaultRecipe } from "@/models/recipe";
 import { EditorActions } from "./editorActions";
 
-vi.mock("../../../contexts/authContext", () => ({ useAuth: () => ({ user: { id: "u1" } }) }));
+vi.mock("@/contexts/authContext", () => ({ useAuth: () => ({ user: { id: "u1" } }) }));
 
-const KEY = "RecentRecipe:u1";
+const KEY = "risu.recipeBackups:u1";
 const draft = (patch: Partial<RecipeDraft>): RecipeDraft => ({ ...getDefaultRecipe(), ...patch });
 const stored = (): BackupRecipe[] => JSON.parse(localStorage.getItem(KEY) ?? "[]");
 const store = (backups: BackupRecipe[]) => localStorage.setItem(KEY, JSON.stringify(backups));
 
 let unsaved = true;
 
-const editor = (recipe: RecipeDraft, setRecipe = vi.fn(), recipeId?: string, isHidden = false, onImport = vi.fn()) => (
-  <EditorActions recipe={recipe} recipeId={recipeId} hasUnsavedChanges={() => unsaved} setRecipe={setRecipe} isHidden={isHidden} onImport={onImport} />
+const editor = (recipe: RecipeDraft, onRestore = vi.fn(), recipeId?: string, isHidden = false, onImport = vi.fn()) => (
+  <EditorActions recipe={recipe} recipeId={recipeId} createId="try-1" hasUnsavedChanges={() => unsaved} onRestore={onRestore} isHidden={isHidden} onImport={onImport} />
 );
 
 /** There only while a backup would change the form */
@@ -32,7 +32,7 @@ describe("editor actions", () => {
   it("backs up a recipe with a title when the editor goes away", () => {
     const { unmount } = render(editor(draft({ title: "Pancakes" })));
     unmount();
-    expect(stored().map((backup) => backup.recipe.title)).toEqual(["Pancakes"]);
+    expect(stored()).toMatchObject([{ recipe: { title: "Pancakes" }, createId: "try-1" }]);
   });
 
   it("does not back up a draft without unsaved changes, such as one just saved", () => {
@@ -91,19 +91,6 @@ describe("editor actions", () => {
     expect(stored().map((backup) => backup.id)).toEqual(["other"]);
   });
 
-  it("restores a backup of an earlier version without its blank rows", async () => {
-    const flour = { id: "i1", name: "Flour", amount: 200, unit: "g" };
-    const blank = { id: "i2", name: "", amount: 1, unit: "" };
-    store([{ id: "old", recipeId: null, timestamp: Date.now(), recipe: draft({ title: "Bread", ingredientCategories: [{ name: "", ingredients: [flour, blank] }] }) }]);
-    const setRecipe = vi.fn();
-    render(editor(draft({ title: "" }), setRecipe));
-    await userEvent.click(restoreButton()!);
-    await userEvent.click(screen.getAllByRole("button", { name: /Select a recipe to restore/ })[0]);
-    await userEvent.click(within(await screen.findByRole("listbox")).getByRole("option"));
-    await userEvent.click(screen.getByRole("button", { name: "Restore" }));
-    expect((setRecipe.mock.lastCall![0] as RecipeDraft).ingredientCategories).toEqual([{ name: "", ingredients: [flour] }]);
-  });
-
   it("backs up the latest state when the page closes, not the first one", () => {
     const { rerender } = render(editor(draft({ title: "Pan" })));
     rerender(editor(draft({ title: "Pancakes", description: "Fluffy" })));
@@ -116,20 +103,20 @@ describe("editor actions", () => {
   it("lists the backups newest first and merges the chosen one into the form", async () => {
     const now = Date.now();
     store([
-      { id: "old", recipeId: null, timestamp: now - 3 * 86_400_000, recipe: draft({ title: "Soup", description: "Old soup" }) },
+      { id: "old", recipeId: null, timestamp: now - 3 * 86_400_000, createId: "earlier", recipe: draft({ title: "Soup", description: "Old soup" }) },
       { id: "new", recipeId: null, timestamp: now - 60_000, recipe: draft({ title: "Curry", description: "Hot" }) },
     ]);
-    const setRecipe = vi.fn();
-    render(editor(draft({ title: "", language: "de" }), setRecipe));
+    const onRestore = vi.fn();
+    render(editor(draft({ title: "", language: "de" }), onRestore));
 
     await userEvent.click(restoreButton()!);
     await userEvent.click(screen.getAllByRole("button", { name: /Select a recipe to restore/ })[0]);
     const options = within(await screen.findByRole("listbox")).getAllByRole("option");
-    expect(options.map((option) => option.textContent)).toEqual(["Curry - 1 min", "Soup - 3 days"]);
+    expect(options.map((option) => option.textContent)).toEqual(["Curry - 1 minute ago", "Soup - 3 days ago"]);
 
     await userEvent.click(options[1]);
     await userEvent.click(screen.getByRole("button", { name: "Restore" }));
-    expect(setRecipe).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ title: "Soup", description: "Old soup", language: "de" }));
+    expect(onRestore).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ title: "Soup", description: "Old soup", language: "de" }), "earlier");
   });
 
   it("offers only the import without backups", async () => {

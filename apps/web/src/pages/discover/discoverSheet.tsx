@@ -1,11 +1,11 @@
 import type { FC } from "react";
-import type { DiscoverFilter, DiscoverSort } from "../../utils/discover/discoverFilter";
+import type { DiscoverFilter, DiscoverSort } from "./discoverFilter";
 import { Button } from "@heroui/react";
 import { useTranslation } from "react-i18next";
-import { ChipGroup } from "../../components/chipGroup/chipGroup";
-import { ResponsiveDialog } from "../../components/responsiveDialog/responsiveDialog";
-import { LANGUAGES } from "../../i18n/languages";
-import { effectiveSort, sortOptions } from "../../utils/discover/discoverFilter";
+import { ResponsiveDialog } from "@/components/dialogs/responsiveDialog/responsiveDialog";
+import { ChipGroup } from "@/components/fields/chipGroup/chipGroup";
+import { LANGUAGES } from "@/i18n/languages";
+import { effectiveSort, sortOptions } from "./discoverFilter";
 
 const ANY = "any";
 

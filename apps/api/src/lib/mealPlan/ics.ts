@@ -1,3 +1,5 @@
+import { addDays } from "@risu/shared/calendarDate";
+
 const encoder = new TextEncoder();
 
 /** RFC 5545 TEXT: backslash, semicolon, comma and line breaks are escaped */
@@ -42,10 +44,6 @@ export interface IcsEvent {
 const compact = (date: string) => date.replaceAll("-", "");
 const utcStamp = (date: Date) => date.toISOString().replace(/[-:]|\.\d{3}/g, "");
 
-function nextDay(date: string): string {
-  return new Date(Date.parse(`${date}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
-}
-
 /** A VCALENDAR with one all-day VEVENT per event, CRLF line ends */
 export function buildCalendar(options: { name: string; timezone: string; productId: string; events: IcsEvent[] }): string {
   const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", `PRODID:${options.productId}`, "CALSCALE:GREGORIAN", "METHOD:PUBLISH", `X-WR-CALNAME:${escapeText(options.name)}`, `X-WR-TIMEZONE:${options.timezone}`];
@@ -57,7 +55,7 @@ export function buildCalendar(options: { name: string; timezone: string; product
       `LAST-MODIFIED:${utcStamp(event.stamp)}`,
       `SEQUENCE:${event.sequence}`,
       `DTSTART;VALUE=DATE:${compact(event.date)}`,
-      `DTEND;VALUE=DATE:${compact(nextDay(event.date))}`,
+      `DTEND;VALUE=DATE:${compact(addDays(event.date, 1))}`,
       `SUMMARY:${escapeText(event.summary)}`,
       ...(event.description ? [`DESCRIPTION:${escapeText(event.description)}`] : []),
       ...(event.url ? [`URL:${event.url}`] : []),

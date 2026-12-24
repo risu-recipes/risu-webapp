@@ -38,9 +38,7 @@ interface ApiRecipe {
 }
 
 // Builds on the instance and the administrator the flow spec sets up
-test("add a recipe from the link of a website, check the form and save it", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile", "The instance is set up by the first project");
-
+test("add a recipe from the link of a website, check the form and save it", async ({ page }) => {
   const fixtures = createServer((request, response) => {
     if (request.url === "/chili") {
       response.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(recipePage);

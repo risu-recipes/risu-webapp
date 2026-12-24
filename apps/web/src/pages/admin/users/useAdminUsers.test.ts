@@ -7,7 +7,7 @@ import { useAdminUsers } from "./useAdminUsers";
 
 const mocks = vi.hoisted(() => ({ listUsers: vi.fn() }));
 
-vi.mock("../../../api/admin", () => ({ listUsers: mocks.listUsers }));
+vi.mock("@/api/admin", () => ({ listUsers: mocks.listUsers }));
 
 let where = "";
 const Track: FC = () => {

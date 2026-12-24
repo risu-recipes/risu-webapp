@@ -2,13 +2,15 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { McpCaller } from "./defineTool";
 import { acceptHouseholdInviteSchema, createHouseholdInviteSchema, createHouseholdSchema, handOverSchema, householdInviteeSearchSchema, updateHouseholdSchema } from "@risu/shared/household";
 import { z } from "zod";
-import { acceptInviteById, createHouseholdInvite, declineInvite, listHouseholdInvites, listReceivedInvites, revokeHouseholdInvite, searchInvitees } from "../households/householdInvites";
+import { createHouseholdInvite, listHouseholdInvites, revokeHouseholdInvite } from "../households/householdInvites";
 import { createHousehold, getHousehold, handOverManager, leaveHousehold, removeMember, updateHousehold } from "../households/households";
-import { defineTool, toolResult } from "./defineTool";
+import { searchInvitees } from "../households/invitees";
+import { acceptInviteById, declineInvite, listReceivedInvites } from "../households/receivedInvites";
+import { defineTool, idInput, toolResult } from "./defineTool";
 
-const memberId = z.string().min(1).max(64).describe("The userId of a member, as listed by get_household");
-const sentInviteId = z.string().min(1).max(64).describe("The id of an invite, as listed by list_household_invites");
-const receivedInviteId = z.string().min(1).max(64).describe("The id of an invite you received, as listed by list_received_household_invites");
+const memberId = idInput("The userId of a member, as listed by get_household");
+const sentInviteId = idInput("The id of an invite, as listed by list_household_invites");
+const receivedInviteId = idInput("The id of an invite you received, as listed by list_received_household_invites");
 
 const createInput = createHouseholdSchema.extend({
   name: createHouseholdSchema.shape.name.describe("Name of the household, e.g. \"Home\""),

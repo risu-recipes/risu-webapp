@@ -3,7 +3,7 @@ import type { Auth } from "./lib/auth/createAuth";
 import type { loadConfig } from "./lib/config/loadConfig";
 import type { Mailer } from "./lib/email/mailer";
 import type { ImageService } from "./lib/images/imageService";
-import type { ImportJobs } from "./lib/imports/importJobs";
+import type { ImportJobs } from "./lib/imports/fromFile/importJobs";
 import type { Live } from "./lib/live/live";
 import type { Logger } from "./lib/logging/logger";
 import type { Storage } from "./lib/storage/storage";
@@ -40,3 +40,6 @@ export type NotifyCtx = Pick<AppContext, "db" | "config" | "live" | "mailer" | "
 
 /** Everything the domain services use; sign-in (`auth`) and raw `storage` stay with the code that needs them */
 export type ServiceCtx = Pick<AppContext, "db" | "config" | "images" | "live" | "mailer" | "webhooks" | "log">;
+
+/** The imports that wait or run, for the code that only looks after them */
+export type ImportsCtx = Pick<AppContext, "imports" | "log">;

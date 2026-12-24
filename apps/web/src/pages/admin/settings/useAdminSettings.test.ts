@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
   toast: { success: vi.fn(), danger: vi.fn() },
 }));
 
-vi.mock("../../../api/admin", () => ({ saveAdminSettings: mocks.saveAdminSettings, sendTestEmail: mocks.sendTestEmail }));
+vi.mock("@/api/admin", () => ({ saveAdminSettings: mocks.saveAdminSettings, sendTestEmail: mocks.sendTestEmail }));
 vi.mock("@heroui/react", () => ({ toast: mocks.toast }));
 
 const saved: AdminSettings = {
@@ -72,7 +72,7 @@ describe("useAdminSettings", () => {
   });
 
   it("explains a test email that could not be sent", async () => {
-    const { ApiRequestError } = await import("../../../api/client");
+    const { ApiRequestError } = await import("@/api/client");
     mocks.sendTestEmail.mockRejectedValue(new ApiRequestError(502, "email_failed", "No"));
     const { result } = renderHook(() => useAdminSettings(saved, onSaved));
     await act(() => result.current.sendTest());

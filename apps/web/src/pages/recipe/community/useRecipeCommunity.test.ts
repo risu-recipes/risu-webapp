@@ -2,8 +2,8 @@ import { act, renderHook } from "@testing-library/react";
 import { createElement } from "react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiRequestError } from "../../../api/client";
-import { makeRecipe } from "../../../test/recipeFixtures";
+import { ApiRequestError } from "@/api/client";
+import { makeRecipe } from "@/test/recipeFixtures";
 import { useRecipeCommunity } from "./useRecipeCommunity";
 
 const mocks = vi.hoisted(() => ({
@@ -13,8 +13,8 @@ const mocks = vi.hoisted(() => ({
   toast: { success: vi.fn(), danger: vi.fn() },
 }));
 
-vi.mock("../../../api/saved", () => ({ copyRecipe: mocks.copyRecipe }));
-vi.mock("../../../api/ratings", () => ({ rateRecipe: mocks.rateRecipe, unrateRecipe: mocks.unrateRecipe }));
+vi.mock("@/api/saved", () => ({ copyRecipe: mocks.copyRecipe }));
+vi.mock("@/api/ratings", () => ({ rateRecipe: mocks.rateRecipe, unrateRecipe: mocks.unrateRecipe }));
 vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: mocks.toast }));
 
 const render = (patch: Parameters<typeof makeRecipe>[0] = {}, onChanged = vi.fn()) => {

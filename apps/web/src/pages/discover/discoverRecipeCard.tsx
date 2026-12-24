@@ -1,17 +1,17 @@
 import type { RecipeSummary } from "@risu/shared/recipe";
 import type { FC } from "react";
-import type { RecipeView } from "../../hooks/useRecipeView";
-import type { RecipeCategory } from "../../models/recipe";
+import type { RecipeView } from "@/hooks/useRecipeView";
+import type { RecipeCategory } from "@/models/recipe";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { RecipeRow } from "../../components/recipeRow/recipeRow";
-import { RecipeTile } from "../../components/recipeTile/recipeTile";
-import { SaveToggle } from "../../components/saveToggle/saveToggle";
-import { VisibilityBadge } from "../../components/visibilityBadge/visibilityBadge";
-import { communityRating } from "../../utils/discover/communityRating";
-import { ownerName } from "../../utils/ownerName";
-import { formatDuration } from "../../utils/recipeUtils/recipeLabels";
-import { AddToCollectionSheet } from "../collections/addToCollection/addToCollectionSheet";
+import { VisibilityBadge } from "@/components/badges/visibilityBadge/visibilityBadge";
+import { SaveToggle } from "@/components/buttons/saveToggle/saveToggle";
+import { AddToCollectionSheet } from "@/components/collection/addToCollection/addToCollectionSheet";
+import { RecipeRow } from "@/components/recipe/recipeRow/recipeRow";
+import { RecipeTile } from "@/components/recipe/recipeTile/recipeTile";
+import { ownerName } from "@/utils/ownerName";
+import { communityRating } from "@/utils/recipeUtils/communityRating";
+import { formatDuration } from "@/utils/recipeUtils/recipeFacts";
 
 interface DiscoverRecipeCardProps {
   view: RecipeView;

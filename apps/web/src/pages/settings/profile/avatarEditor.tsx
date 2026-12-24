@@ -5,8 +5,8 @@ import { Camera, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { FileTrigger } from "react-aria-components";
 import { useTranslation } from "react-i18next";
-import { AsyncButton } from "../../../components/asyncButton/asyncButton";
-import { UserAvatar } from "../../../components/userAvatar/userAvatar";
+import { UserAvatar } from "@/components/badges/userAvatar/userAvatar";
+import { AsyncButton } from "@/components/buttons/asyncButton/asyncButton";
 import { useAvatar } from "./useAvatar";
 
 interface AvatarEditorProps {

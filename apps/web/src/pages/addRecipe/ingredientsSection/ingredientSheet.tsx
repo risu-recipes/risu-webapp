@@ -1,14 +1,15 @@
 import type { FC, FormEvent } from "react";
-import type { Ingredient } from "../../../models/recipe";
-import { Button, Card, Form, Input, Label, ListBox, NumberField, Separator, Switch, TextField } from "@heroui/react";
+import type { Ingredient } from "@/models/recipe";
+import { Button, Card, Form, Input, Label, ListBox, NumberField, Separator, TextField } from "@heroui/react";
 import { withFood } from "@risu/shared/foods/linkRules";
 import { useEffect, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
-import { DecimalInput } from "../../../components/decimalInput/decimalInput";
-import { ResponsiveDialog } from "../../../components/responsiveDialog/responsiveDialog";
-import { SettingsRow } from "../../../components/settingsRow/settingsRow";
-import { NUMBER_FIELD_FORMAT } from "../../../utils/numberUtils";
-import { ingredientScales } from "../../../utils/recipeUtils/ingredientAmount";
+import { ResponsiveDialog } from "@/components/dialogs/responsiveDialog/responsiveDialog";
+import { DecimalInput } from "@/components/fields/decimalInput/decimalInput";
+import { SwitchRow } from "@/components/fields/switchRow/switchRow";
+import { SettingsRow } from "@/components/lists/settingsRow/settingsRow";
+import { NUMBER_FIELD_FORMAT } from "@/utils/numberUtils";
+import { ingredientScales } from "@/utils/recipeUtils/ingredientAmount";
 import { DiscardDialog } from "../discardDialog/discardDialog";
 import { numberOrZero } from "../utils/editorInput";
 import { isSameIngredient, trimDescription } from "../utils/editorRecipe";
@@ -127,14 +128,12 @@ export const IngredientSheet: FC<IngredientSheetProps> = ({ isOpen, initial, onD
                 <SettingsRow id="food" title={t("ingredients.food")} end={<FoodValue link={link.shown} />} onPress={() => setIsFoodOpen(true)} />
               </ListBox>
               <Separator />
-              <Switch className="switch--row px-5 py-3" isSelected={ingredientScales(ingredient)} onChange={(scales) => change({ ...ingredient, scales })}>
-                <Switch.Content>
-                  <Switch.Control>
-                    <Switch.Thumb />
-                  </Switch.Control>
-                  <Label className="row-title">{t("ingredients.scales")}</Label>
-                </Switch.Content>
-              </Switch>
+              <SwitchRow
+                className="px-5 py-3"
+                label={t("ingredients.scales")}
+                isSelected={ingredientScales(ingredient)}
+                onChange={(scales) => change({ ...ingredient, scales })}
+              />
             </Card>
             <Card className="list-card">
               <ListBox aria-label={t("ingredients.delete")}>

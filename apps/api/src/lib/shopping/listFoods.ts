@@ -35,7 +35,7 @@ export function withFoods(ctx: DbCtx, userId: string, list: StoredShoppingList):
   const catalog = getCatalog(ctx);
   const userLanguage = ctx.db.select({ locale: userTable.locale }).from(userTable).where(eq(userTable.id, userId)).get()?.locale ?? undefined;
   const recipeIds = [...new Set(list.recipes.flatMap((group) => (group.recipeId ? [group.recipeId] : [])))];
-  const rows = recipeIds.length === 0 ? [] : ctx.db.select({ id: recipes.id, language: recipes.language, ingredientCategories: recipes.ingredientCategories }).from(recipes).where(inArray(recipes.id, recipeIds)).all();
+  const rows = ctx.db.select({ id: recipes.id, language: recipes.language, ingredientCategories: recipes.ingredientCategories }).from(recipes).where(inArray(recipes.id, recipeIds)).all();
   const recipesById = new Map(rows.map((row): [string, ItemRecipe] => [row.id, { language: row.language, ingredients: new Map(row.ingredientCategories.flatMap((category) => category.ingredients).map((ingredient) => [ingredient.id, ingredient])) }]));
   const shown = new Map<string, ShoppingFood>();
   const withFood = (item: StoredShoppingItem, recipe: ItemRecipe | undefined): ShoppingItem => {

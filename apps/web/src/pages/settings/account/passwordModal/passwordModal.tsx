@@ -2,10 +2,10 @@ import type { FC, FormEvent } from "react";
 import { toast } from "@heroui/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { changePassword } from "../../../../api/auth";
-import { setPassword } from "../../../../api/me";
-import { PasswordField } from "../../../../components/passwordField/passwordField";
-import { hasErrors, validatePasswordChange } from "../../../../utils/validation";
+import { changePassword } from "@/api/auth";
+import { setPassword } from "@/api/me";
+import { PasswordField } from "@/components/fields/passwordField/passwordField";
+import { hasErrors, validatePasswordChange } from "@/utils/validation";
 import { AccountDialog } from "../accountDialog/accountDialog";
 import { clearingError, useAccountUpdate, WEAK_PASSWORD_CODES, WRONG_PASSWORD_CODES } from "../accountDialog/useAccountUpdate";
 

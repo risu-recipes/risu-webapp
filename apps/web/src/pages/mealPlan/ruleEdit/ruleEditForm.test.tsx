@@ -3,8 +3,8 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { makePlan, planHousehold } from "../../../test/mealPlanFixtures";
-import { makeCategory } from "../../../test/recipeFixtures";
+import { makePlan, planHousehold } from "@/test/mealPlanFixtures";
+import { makeCategory } from "@/test/recipeFixtures";
 import { emptyRuleForm } from "../utils/ruleForm";
 import { RuleEditForm } from "./ruleEditForm";
 
@@ -14,7 +14,7 @@ const mocks = vi.hoisted(() => ({
   navigate: vi.fn(),
 }));
 
-vi.mock("../../../api/mealPlan", () => mocks.api);
+vi.mock("@/api/mealPlan", () => mocks.api);
 vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<typeof import("@heroui/react")>()), toast: mocks.toast }));
 vi.mock("react-router", async (importOriginal) => ({ ...(await importOriginal<typeof import("react-router")>()), useNavigate: () => mocks.navigate }));
 

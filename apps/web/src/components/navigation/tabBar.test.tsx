@@ -5,9 +5,9 @@ import { TabBar } from "./tabBar";
 
 const mocks = vi.hoisted(() => ({ auth: { userLoggedIn: false, isLoading: false }, unread: 0 }));
 
-vi.mock("../../contexts/authContext", () => ({ useAuth: () => mocks.auth }));
-vi.mock("../../hooks/useUnreadNotifications", () => ({ useUnreadNotifications: () => mocks.unread }));
-vi.mock("../../contexts/shoppingListContext", () => ({ useShoppingList: () => ({ list: null }) }));
+vi.mock("@/contexts/authContext", () => ({ useAuth: () => mocks.auth }));
+vi.mock("@/hooks/useUnreadNotifications", () => ({ useUnreadNotifications: () => mocks.unread }));
+vi.mock("@/contexts/shoppingListContext", () => ({ useShoppingList: () => ({ list: null }) }));
 
 const renderBar = (path = "/") =>
   render(

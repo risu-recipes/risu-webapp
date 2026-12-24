@@ -1,5 +1,5 @@
-import { signOutOfSession } from "../../api/auth";
-import { isApiRequestError } from "../../api/client";
+import { signOutOfSession } from "@/api/auth";
+import { isApiRequestError } from "@/api/client";
 import { loginPath } from "./accessRules";
 
 /** Codes (ours and Better Auth's) for a change that needs a recent login */

@@ -1,5 +1,5 @@
-import type { Translation } from "../../translation";
 import type en from "../en/household";
+import type { Translation } from "@/i18n/translation";
 
 /** Haushalte: die Einstellungsseiten und die Beitrittsseite. */
 const household: Translation<typeof en> = {

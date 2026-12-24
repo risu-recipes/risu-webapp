@@ -1,7 +1,7 @@
 import type { FC } from "react";
-import type { Recipe } from "../../../models/recipe";
+import type { Recipe } from "@/models/recipe";
 import { useTranslation } from "react-i18next";
-import { StarRating } from "../../../components/starRating/starRating";
+import { StarRating } from "@/components/recipe/starRating/starRating";
 import { useRecipeCommunity } from "./useRecipeCommunity";
 
 interface RatingRowProps {

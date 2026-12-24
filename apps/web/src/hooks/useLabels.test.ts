@@ -1,6 +1,6 @@
 import { renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { useLabels } from "./useLabels";
+import { refreshLabels, useLabels } from "./useLabels";
 
 const mocks = vi.hoisted(() => ({ listLabels: vi.fn(), live: { labels: 0 } }));
 
@@ -13,6 +13,7 @@ const newLabel = { id: "l2", text: "New", color: "sky", icon: "sparkles" };
 describe("useLabels", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    refreshLabels();
     mocks.live.labels = 0;
     mocks.listLabels.mockResolvedValue([toTry]);
   });
@@ -27,6 +28,12 @@ describe("useLabels", () => {
     mocks.listLabels.mockResolvedValue([toTry, newLabel]);
     const { result } = renderHook(() => useLabels());
     await waitFor(() => expect(result.current.labels.map((label) => label.text)).toEqual(["New", "To try"]));
+  });
+
+  it("makes one request for several components", async () => {
+    const { result } = renderHook(() => [useLabels(), useLabels()]);
+    await waitFor(() => expect(result.current.map(({ labels }) => labels)).toEqual([[toTry], [toTry]]));
+    expect(mocks.listLabels).toHaveBeenCalledTimes(1);
   });
 
   it("loads again when the admin changed the labels", async () => {

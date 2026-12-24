@@ -3,8 +3,8 @@ import type { FC } from "react";
 import { Button } from "@heroui/react";
 import { Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { fullDayLabel } from "@/utils/dates/dayLabels";
 import { EntryTile } from "../entryTile/entryTile";
-import { fullDayLabel } from "../utils/planDates";
 import { slotLabel } from "../utils/planEntries";
 
 interface SlotRowProps {

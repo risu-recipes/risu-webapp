@@ -1,12 +1,10 @@
 import type { Recipe } from "@risu/shared/recipe";
 import { describe, expect, it } from "bun:test";
-import { recipeBody, useMcpTestApp } from "../../test/mcpHelpers";
+import { useMcpTestApp } from "../../test/mcpHelpers";
 
 const mcp = useMcpTestApp();
 
 const ingredients = (...items: Record<string, unknown>[]) => ({ ingredientCategories: [{ name: "", ingredients: items }] });
-
-const create = (secret: string, overrides: Record<string, unknown> = {}) => mcp.toolData<{ recipe: Recipe }>(secret, "create_recipe", recipeBody(overrides)).then((data) => data.recipe);
 
 interface Unlinked {
   items: { recipeId: string; recipeTitle: string; ingredientId: string; name: string; amount: number; unit: string; candidates: { id: string }[] }[];
@@ -39,9 +37,9 @@ describe("search_foods", () => {
 describe("list_unlinked_ingredients", () => {
   it("lists the unlinked ingredients of your own recipes only, with candidates", async () => {
     const { secret, admin } = await mcp.setup();
-    const mine = await create(secret, ingredients({ id: "a", name: "Onions", amount: 2 }, { id: "b", name: "Zzyzx onion relish", amount: 1, unit: "tbsp" }, { id: "c", name: "Love", food: "none" }, { id: "d", name: "Zzyzx paste" }));
+    const mine = await mcp.createRecipe(secret, ingredients({ id: "a", name: "Onions", amount: 2 }, { id: "b", name: "Zzyzx onion relish", amount: 1, unit: "tbsp" }, { id: "c", name: "Love", food: "none" }, { id: "d", name: "Zzyzx paste" }));
     const other = await mcp.createKey(admin);
-    await create(other, { ...ingredients({ id: "x", name: "Zzyzx paste" }), visibility: "public" });
+    await mcp.createRecipe(other, { ...ingredients({ id: "x", name: "Zzyzx paste" }), visibility: "public" });
     const page = await mcp.toolData<Unlinked>(secret, "list_unlinked_ingredients");
     expect(page.total).toBe(2);
     expect(page.items.map((item) => [item.recipeId, item.ingredientId])).toEqual([[mine.id, "b"], [mine.id, "d"]]);
@@ -52,8 +50,8 @@ describe("list_unlinked_ingredients", () => {
 
   it("pages and narrows to one recipe", async () => {
     const { secret } = await mcp.setup();
-    const first = await create(secret, ingredients({ id: "a", name: "Zzyzx one" }, { id: "b", name: "Zzyzx two" }));
-    const second = await create(secret, ingredients({ id: "a", name: "Zzyzx three" }));
+    const first = await mcp.createRecipe(secret, ingredients({ id: "a", name: "Zzyzx one" }, { id: "b", name: "Zzyzx two" }));
+    const second = await mcp.createRecipe(secret, ingredients({ id: "a", name: "Zzyzx three" }));
     const page = await mcp.toolData<Unlinked>(secret, "list_unlinked_ingredients", { page: 2, pageSize: 2 });
     expect(page).toMatchObject({ total: 3, page: 2 });
     expect(page.items.map((item) => item.name)).toEqual(["Zzyzx three"]);
@@ -65,8 +63,8 @@ describe("list_unlinked_ingredients", () => {
   it("refuses someone else's recipe", async () => {
     const { secret, admin } = await mcp.setup();
     const other = await mcp.createKey(admin);
-    const hidden = await create(other);
-    const shown = await create(other, { visibility: "public" });
+    const hidden = await mcp.createRecipe(other);
+    const shown = await mcp.createRecipe(other, { visibility: "public" });
     expect(await mcp.toolError(secret, "list_unlinked_ingredients", { recipeId: hidden.id })).toBe("Recipe not found");
     expect(await mcp.toolError(secret, "list_unlinked_ingredients", { recipeId: shown.id })).toContain("own recipes");
   });
@@ -75,7 +73,7 @@ describe("list_unlinked_ingredients", () => {
 describe("link_ingredient_foods", () => {
   it("links, unlinks and sets no food, changing only the ingredients sent", async () => {
     const { secret } = await mcp.setup();
-    const recipe = await create(secret, ingredients({ id: "a", name: "Zzyzx paste" }, { id: "b", name: "Onions" }, { id: "c", name: "Garlic", food: "salt" }));
+    const recipe = await mcp.createRecipe(secret, ingredients({ id: "a", name: "Zzyzx paste" }, { id: "b", name: "Onions" }, { id: "c", name: "Garlic", food: "salt" }));
     const linked = await mcp.toolData<{ links: Record<string, { id: string; chosen: boolean } | null>; updatedAt: string }>(secret, "link_ingredient_foods", {
       recipeId: recipe.id,
       links: [{ ingredientId: "a", food: "garlic" }, { ingredientId: "c", food: "auto" }],
@@ -91,7 +89,7 @@ describe("link_ingredient_foods", () => {
 
   it("keeps a food the name matches anyway automatic", async () => {
     const { secret } = await mcp.setup();
-    const recipe = await create(secret, ingredients({ id: "a", name: "Onions", amount: 2 }));
+    const recipe = await mcp.createRecipe(secret, ingredients({ id: "a", name: "Onions", amount: 2 }));
     const { links } = await mcp.toolData<{ links: Record<string, { id: string; chosen: boolean }> }>(secret, "link_ingredient_foods", { recipeId: recipe.id, links: [{ ingredientId: "a", food: "onion" }] });
     expect(links.a).toMatchObject({ id: "onion", chosen: false });
     expect((await mcp.toolData<Recipe>(secret, "get_recipe", { id: recipe.id })).ingredientCategories[0].ingredients[0].food).toBeUndefined();
@@ -99,11 +97,11 @@ describe("link_ingredient_foods", () => {
 
   it("refuses unknown ingredients and foods, other people's recipes and stale versions", async () => {
     const { secret, admin } = await mcp.setup();
-    const recipe = await create(secret, ingredients({ id: "a", name: "Zzyzx paste" }));
+    const recipe = await mcp.createRecipe(secret, ingredients({ id: "a", name: "Zzyzx paste" }));
     expect(await mcp.toolError(secret, "link_ingredient_foods", { recipeId: recipe.id, links: [{ ingredientId: "nope", food: "garlic" }] })).toContain("no ingredient nope");
     expect(await mcp.toolError(secret, "link_ingredient_foods", { recipeId: recipe.id, links: [{ ingredientId: "a", food: "zzyzx" }] })).toContain("no food zzyzx");
     expect(await mcp.toolError(secret, "link_ingredient_foods", { recipeId: recipe.id, links: [{ ingredientId: "a", food: "garlic" }, { ingredientId: "a", food: "salt" }] })).toContain("only once");
-    const shown = await create(await mcp.createKey(admin), { visibility: "public" });
+    const shown = await mcp.createRecipe(await mcp.createKey(admin), { visibility: "public" });
     expect(await mcp.toolError(secret, "link_ingredient_foods", { recipeId: shown.id, links: [{ ingredientId: "flour", food: "garlic" }] })).toBe("Only the owner can change this recipe");
     await mcp.toolData(secret, "update_recipe", { id: recipe.id, changes: { title: "Newer" } });
     expect(await mcp.toolError(secret, "link_ingredient_foods", { recipeId: recipe.id, links: [{ ingredientId: "a", food: "garlic" }], baseUpdatedAt: recipe.updatedAt })).toContain("changed since");
@@ -111,7 +109,7 @@ describe("link_ingredient_foods", () => {
 
   it("needs the recipes:write scope", async () => {
     const { alice, secret } = await mcp.setup();
-    const recipe = await create(secret, ingredients({ id: "a", name: "Zzyzx paste" }));
+    const recipe = await mcp.createRecipe(secret, ingredients({ id: "a", name: "Zzyzx paste" }));
     const readOnly = await mcp.createKey(alice, ["recipes:read"]);
     expect(await mcp.toolError(readOnly, "link_ingredient_foods", { recipeId: recipe.id, links: [{ ingredientId: "a", food: "garlic" }] })).toContain("recipes:write");
   });
@@ -121,12 +119,12 @@ describe("the admin's food tools", () => {
   it("lists names no food matches, without private ones of fewer than 3 people", async () => {
     const { secret, alice } = await mcp.setupAdmin();
     const aliceKey = await mcp.createKey(alice);
-    await create(aliceKey, { ...ingredients({ id: "a", name: "Zzyzx paste" }), visibility: "public" });
-    await create(aliceKey, ingredients({ id: "a", name: "Secret sauce of mine" }));
+    await mcp.createRecipe(aliceKey, { ...ingredients({ id: "a", name: "Zzyzx paste" }), visibility: "public" });
+    await mcp.createRecipe(aliceKey, ingredients({ id: "a", name: "Secret sauce of mine" }));
     const { items, total } = await mcp.toolData<{ items: { name: string; recipes: number }[]; total: number }>(secret, "list_unmatched_food_names");
     expect(items.map((item) => item.name)).toEqual(["Zzyzx paste"]);
     expect(total).toBe(1);
-    await create(aliceKey, { ...ingredients({ id: "a", name: "Zzyzx paste" }, { id: "b", name: "Qwxyz blorp" }), visibility: "public" });
+    await mcp.createRecipe(aliceKey, { ...ingredients({ id: "a", name: "Zzyzx paste" }, { id: "b", name: "Qwxyz blorp" }), visibility: "public" });
     const limited = await mcp.toolData<{ items: { name: string; suggestion: unknown }[]; total: number }>(secret, "list_unmatched_food_names", { limit: 1 });
     expect(limited.items.map((item) => item.name)).toEqual(["Zzyzx paste"]);
     expect(limited.total).toBe(2);
@@ -135,7 +133,7 @@ describe("the admin's food tools", () => {
   it("adds a spelling, after which recipes link by it", async () => {
     const { secret, admin, alice } = await mcp.setupAdmin();
     const aliceKey = await mcp.createKey(alice);
-    const recipe = await create(aliceKey, ingredients({ id: "a", name: "Zzyzx paste" }));
+    const recipe = await mcp.createRecipe(aliceKey, ingredients({ id: "a", name: "Zzyzx paste" }));
     mcp.test.logs.length = 0;
     const food = await mcp.toolData<{ food: { names: { en: { spellings: string[] } } } }>(secret, "add_food_spelling", { id: "garlic", language: "en", spelling: "Zzyzx paste" });
     expect(food.food.names.en.spellings).toContain("Zzyzx paste");
@@ -148,7 +146,7 @@ describe("the admin's food tools", () => {
     const created = await mcp.toolData<{ food: { id: string; names: object; aisle: string } }>(secret, "create_food", { names: { en: { name: "Zzyzx paste" } }, aisle: "pantry", parent: "garlic" });
     expect(created.food).toMatchObject({ aisle: "pantry", parent: "garlic" });
     expect(created.food.names).toEqual({ en: { name: "Zzyzx paste", plural: "Zzyzx paste", spellings: [] } });
-    const recipe = await create(secret, ingredients({ id: "a", name: "2 tbsp zzyzx paste" }));
+    const recipe = await mcp.createRecipe(secret, ingredients({ id: "a", name: "2 tbsp zzyzx paste" }));
     expect(recipe.ingredientFoods.a).toMatchObject({ id: created.food.id });
     const { items } = await mcp.toolData<{ items: { id: string }[] }>(secret, "search_foods", { q: "zzyzx" });
     expect(items.map((item) => item.id)).toEqual([created.food.id]);

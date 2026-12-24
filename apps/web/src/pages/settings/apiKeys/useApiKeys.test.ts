@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
   toast: { success: vi.fn(), danger: vi.fn() },
 }));
 
-vi.mock("../../../api/apiKeys", () => ({ listApiKeys: mocks.listApiKeys, createApiKey: mocks.createApiKey, revokeApiKey: mocks.revokeApiKey }));
+vi.mock("@/api/apiKeys", () => ({ listApiKeys: mocks.listApiKeys, createApiKey: mocks.createApiKey, revokeApiKey: mocks.revokeApiKey }));
 vi.mock("@heroui/react", () => ({ toast: mocks.toast }));
 
 describe("useApiKeys", () => {

@@ -2,7 +2,7 @@ import type { Context } from "hono";
 import type { AppContext } from "../../context";
 import type { AppEnv } from "./types";
 import { clientIpHeader } from "../http/clientIpHeader";
-import { runInOidcScope } from "./oidcScope";
+import { runInOidcScope } from "./oidc/oidcScope";
 
 /**
  * Hands a request to Better Auth. The client address Better Auth sees is the one resolved by

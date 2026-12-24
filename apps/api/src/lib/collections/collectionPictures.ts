@@ -1,10 +1,10 @@
 import type { ServiceCtx } from "../../context";
 import { eq } from "drizzle-orm";
 import { collections } from "../../db/schema";
-import { CodedHttpException } from "../http/errors";
 import { processImage } from "../images/processImage";
+import { saveForOwner } from "../images/saveForOwner";
 import { findCollection, ownedCollection } from "./collectionAccess";
-import { touchAndPublish } from "./collections";
+import { touchAndPublish } from "./collectionEvents";
 
 /** The cover and its thumbnail, both made from the one upload */
 const processed = (upload: Uint8Array) => Promise.all([processImage(upload, "collection-cover"), processImage(upload, "collection-cover-thumb")]);
@@ -25,12 +25,11 @@ export async function setCollectionCover(ctx: ServiceCtx, viewer: { id: string }
   const pictures = await processed(upload);
   // The collection may have been deleted while the picture was being processed; saving then would leave orphans
   ownedCollection(ctx, viewer, id);
-  await store(ctx, id, pictures);
-  // Or while the files were being written: then the deletion may have missed them
-  if (!findCollection(ctx.db, id)) {
-    await ctx.images.removeCollectionImages(id);
-    throw new CodedHttpException(404, "not_found", "Collection not found");
-  }
+  await saveForOwner(() => store(ctx, id, pictures), {
+    name: "Collection",
+    exists: () => findCollection(ctx.db, id) !== undefined,
+    removeImages: () => ctx.images.removeCollectionImages(id),
+  });
   touchAndPublish(ctx, id);
 }
 

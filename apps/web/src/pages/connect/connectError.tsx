@@ -5,9 +5,9 @@ import { connectErrorReasons } from "@risu/shared/mcpAccess";
 import { CircleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router";
-import { AuthPage } from "../../components/authPage/authPage";
-import { useInstance } from "../../hooks/useInstance";
-import { mcpUrl } from "../../utils/integrations/mcpConfig";
+import { AuthPage } from "@/components/auth/authPage/authPage";
+import { useInstance } from "@/hooks/useInstance";
+import { mcpUrl } from "@/utils/integrations/mcpConfig";
 
 /** The reasons this page can show; cancelling is listed among the others so nobody worries after a Cancel */
 const listedReasons = ["expired", "mcp_disabled", "invalid_resource", "invalid_redirect", "cancelled"] as const;

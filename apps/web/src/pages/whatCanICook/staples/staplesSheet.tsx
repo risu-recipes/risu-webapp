@@ -8,9 +8,9 @@ import { foodNameIn } from "@risu/shared/foods/search";
 import { Plus, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { FoodAvatar } from "../../../components/foodAvatar/foodAvatar";
-import { ResponsiveDialog } from "../../../components/responsiveDialog/responsiveDialog";
-import { foodsOf } from "../../../utils/foods/foodText";
+import { ResponsiveDialog } from "@/components/dialogs/responsiveDialog/responsiveDialog";
+import { FoodAvatar } from "@/components/recipe/foodAvatar/foodAvatar";
+import { foodsOf } from "@/utils/foods/foodText";
 import { FoodCombo } from "../ingredientPicker/foodCombo";
 import { FoodAddChips } from "./foodAddChips";
 

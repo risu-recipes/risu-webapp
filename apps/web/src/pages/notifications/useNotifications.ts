@@ -1,23 +1,23 @@
 import type { Notification } from "@risu/shared/notification";
 import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { isApiRequestError } from "../../api/client";
-import { acceptInvite, declineInvite } from "../../api/household";
+import { isApiRequestError } from "@/api/client";
+import { acceptInvite, declineInvite } from "@/api/household";
 import {
   deleteNotification,
   listNotifications,
   markAllNotificationsRead,
   markNotificationRead,
-} from "../../api/notifications";
-import { getRecipe, updateRecipe } from "../../api/recipes";
-import { useAuth } from "../../contexts/authContext";
-import { useLive } from "../../contexts/liveContext";
-import { useAsync } from "../../hooks/useAsync";
-import { useToastAction } from "../../hooks/useToastAction";
-import { i18n } from "../../i18n/i18n";
-import { householdErrorMessage } from "../../utils/household/householdErrorMessage";
-import { mergeNotificationPages } from "../../utils/notifications/notificationPages";
-import { toRecipeInput } from "../../utils/recipeUtils/recipeInput";
+} from "@/api/notifications";
+import { getRecipe, updateRecipe } from "@/api/recipes";
+import { useAuth } from "@/contexts/authContext";
+import { useLive } from "@/contexts/liveContext";
+import { useAsync } from "@/hooks/useAsync";
+import { useToastAction } from "@/hooks/useToastAction";
+import { i18n } from "@/i18n/i18n";
+import { householdErrorMessage } from "@/utils/householdErrorMessage";
+import { toRecipeInput } from "@/utils/recipeUtils/recipeInput";
+import { mergeNotificationPages } from "./utils/notificationPages";
 
 export const PAGE_SIZE = 25;
 
@@ -39,18 +39,14 @@ export function useNotifications() {
   const { t } = useTranslation("notifications");
   const { refresh } = useAuth();
   const { notifications: liveVersion } = useLive();
-  const [pages, setPages] = useState(1);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   // Read by a load that keeps its identity, so the shown list stays on screen until the next page arrives
   const pagesRef = useRef(1);
-  const [version, setVersion] = useState(0);
   const general = useToastAction();
   const household = useToastAction(inviteErrorMessage);
   // A page that failed can be asked for again
   const load = useCallback(() => loadPages(pagesRef.current).finally(() => setIsLoadingMore(false)), []);
-  // Every part only grows, so the sum changes whenever one of them does
-  const { data, error, retry } = useAsync(load, liveVersion + version + pages);
-  const reload = () => setVersion((count) => count + 1);
+  const { data, error, retry, reload } = useAsync(load, liveVersion);
 
   /** Runs the action and loads the list again when it worked */
   const act = async (action: () => Promise<unknown>, success?: string, run = general.run): Promise<boolean> => {
@@ -70,7 +66,7 @@ export function useNotifications() {
     showMore: () => {
       setIsLoadingMore(true);
       pagesRef.current += 1;
-      setPages(pagesRef.current);
+      reload();
     },
     markRead: (id: string) => act(() => markNotificationRead(id)),
     markAllRead: () => act(markAllNotificationsRead),

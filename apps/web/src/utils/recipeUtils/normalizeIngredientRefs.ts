@@ -1,4 +1,4 @@
-import type { IngredientCategory, Step, StepCategory } from "../../models/recipe";
+import type { IngredientCategory, Step, StepCategory } from "@/models/recipe";
 import { itemIdPattern } from "@risu/shared/recipe";
 import { generateId } from "../idUtils";
 

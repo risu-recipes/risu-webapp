@@ -1,6 +1,6 @@
 import type { MealPlanRule, MealPlanSlot } from "@risu/shared/mealPlan";
 import { describe, expect, it } from "vitest";
-import { makeCategory } from "../../../test/recipeFixtures";
+import { makeCategory } from "@/test/recipeFixtures";
 import { filterChips, ruleProblem, slotsText, weekdaysText } from "./ruleSummary";
 
 const rule = (patch: Partial<MealPlanRule> = {}): MealPlanRule => ({

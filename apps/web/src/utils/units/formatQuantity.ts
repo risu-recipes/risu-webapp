@@ -1,6 +1,6 @@
 import type { ConvertedQuantity, UnitId, UnitSystem } from "@risu/shared/units";
 import { convertQuantity, formatFraction, MEASURE_UNITS, parseUnit } from "@risu/shared/units";
-import { i18n } from "../../i18n/i18n";
+import { i18n } from "@/i18n/i18n";
 import { formatNumber } from "../numberUtils";
 
 /** The unit's name in the app language, e.g. "cup" or "cups" in English. */

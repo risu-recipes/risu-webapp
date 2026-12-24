@@ -1,15 +1,15 @@
 import type { FC } from "react";
-import type { RecipeOverview } from "../../../models/recipe";
-import { SearchField } from "@heroui/react";
+import type { RecipeOverview } from "@/models/recipe";
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { PhotoTilesLoading } from "../../../components/loading/photoTilesLoading";
-import { SectionError } from "../../../components/sectionError/sectionError";
-import { useBlurOnScroll } from "../../../hooks/useBlurOnScroll";
-import { useLibrary } from "../../../hooks/useLibrary";
-import { useUrlSearchText } from "../../../hooks/useUrlSearchText";
-import { useProgressiveList } from "../../home/useProgressiveList";
-import { toggled } from "../findParams";
+import { SearchBox } from "@/components/fields/searchBox/searchBox";
+import { PhotoTilesLoading } from "@/components/loading/photoTilesLoading";
+import { SectionError } from "@/components/states/sectionError/sectionError";
+import { useBlurOnScroll } from "@/hooks/useBlurOnScroll";
+import { useLibrary } from "@/hooks/useLibrary";
+import { useProgressiveList } from "@/hooks/useProgressiveList";
+import { useUrlSearchText } from "@/hooks/useUrlSearchText";
+import { toggled } from "@/utils/whatCanICook/findParams";
 import { recipesToPick } from "./recipesToPick";
 import { RecipeToggle } from "./recipeToggle";
 
@@ -42,13 +42,7 @@ export const RecipePicker: FC<RecipePickerProps> = ({ picked, onPick, seen, firs
   return (
     <>
       <div ref={searchRef}>
-        <SearchField fullWidth aria-label={t("like.search")} value={searchText} onChange={setSearchText}>
-          <SearchField.Group>
-            <SearchField.SearchIcon />
-            <SearchField.Input placeholder={t("like.search")} />
-            <SearchField.ClearButton />
-          </SearchField.Group>
-        </SearchField>
+        <SearchBox label={t("like.search")} value={searchText} onChange={setSearchText} />
       </div>
       {isWaiting ? (
         <PhotoTilesLoading />

@@ -1,5 +1,6 @@
 import type { AppContext } from "../../context";
 import { apiKeyScopes } from "@risu/shared/apiKey";
+import { appOrigin } from "../config/appUrl";
 
 type Config = Pick<AppContext["config"], "server" | "mcp" | "api">;
 
@@ -10,7 +11,7 @@ export function isOAuthEnabled(config: Pick<Config, "mcp" | "api">): boolean {
 
 /** The addresses of the OAuth flow; the instance itself is the issuer (`public_url` has no path) */
 export function oauthUrls(config: Pick<Config, "server">) {
-  const issuer = new URL(config.server.public_url).origin;
+  const issuer = appOrigin(config);
   return {
     issuer,
     authorize: `${issuer}/oauth/authorize`,

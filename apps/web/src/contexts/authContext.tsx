@@ -1,15 +1,13 @@
 import type { PublicUser } from "@risu/shared/user";
 import { toast } from "@heroui/react";
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { isAdmin as hasAdminRole } from "@risu/shared/user";
+import { createContext, use, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { signOutOfSession } from "../api/auth";
 import { isApiRequestError, onSessionRejected } from "../api/client";
 import { getMe } from "../api/me";
 import { i18n } from "../i18n/i18n";
 import { loginPath } from "../utils/auth/accessRules";
-import { clearCookTimers } from "../utils/cookTimers/timerStorage";
-import { isAdmin as hasAdminRole } from "../utils/permissions";
-import { clearRecipeBackups } from "../utils/recipeUtils/recoverRecipeUtil";
-import { clearStepProgress } from "../utils/recipeUtils/storeStepProgression";
+import { clearDeviceData } from "../utils/clearDeviceData";
 
 interface AuthContextObject {
   user: PublicUser | null;
@@ -41,7 +39,7 @@ const AuthContext = createContext<AuthContextObject>({
 });
 
 export function useAuth() {
-  return useContext(AuthContext);
+  return use(AuthContext);
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -58,13 +56,31 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(next);
   }, []);
 
+  // Reads can overtake each other: an answer is dropped once the one of a later read is in
+  const startedReadsRef = useRef(0);
+  const shownReadRef = useRef(0);
+  const isOvertaken = useCallback((read: number) => {
+    if (read < shownReadRef.current) return true;
+    shownReadRef.current = read;
+    return false;
+  }, []);
+
   const refresh = useCallback(async () => {
+    const read = ++startedReadsRef.current;
     try {
-      keepUser(await getMe());
+      const next = await getMe();
+      if (isOvertaken(read)) return userRef.current;
+      if (next && userRef.current && next.id !== userRef.current.id) {
+        // Another tab signed in as someone else: nothing loaded for the first account may stay on screen
+        window.location.reload();
+        return userRef.current;
+      }
+      keepUser(next);
       setIsBanned(false);
       setLoadFailed(false);
     } catch (error) {
       console.error(error);
+      if (isOvertaken(read)) return userRef.current;
       // A banned account is told so by a 403; no other answer of /me is
       if (isApiRequestError(error) && error.status === 403) {
         keepUser(null);
@@ -77,7 +93,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     setIsLoading(false);
     return userRef.current;
-  }, [keepUser]);
+  }, [keepUser, isOvertaken]);
 
   const retry = useCallback(async () => {
     setIsLoading(true);
@@ -111,10 +127,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = useCallback(async () => {
     await signOutOfSession();
-    // Drafts, step progress and timers of this account must not be offered to the next one on the device
-    clearRecipeBackups();
-    clearStepProgress();
-    clearCookTimers();
+    clearDeviceData();
     // A full reload drops everything the previous user had loaded
     window.location.assign("/");
   }, []);
@@ -124,5 +137,5 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [user, isLoading, isBanned, loadFailed, refresh, retry, signOut]
   );
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return <AuthContext value={value}>{children}</AuthContext>;
 }

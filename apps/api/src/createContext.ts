@@ -1,5 +1,5 @@
 import type { AppContext } from "./context";
-import type { AuthHooks } from "./lib/auth/createAuth";
+import type { AuthHooks } from "./lib/auth/hooks/authDeps";
 import type { loadConfig } from "./lib/config/loadConfig";
 import type { Mailer } from "./lib/email/mailer";
 import type { Logger } from "./lib/logging/logger";
@@ -11,12 +11,11 @@ import { createAuth } from "./lib/auth/createAuth";
 import { resolveUserTopics } from "./lib/auth/liveTopics";
 import { backupDirOf } from "./lib/backups/backups";
 import { seedDefaultCategories } from "./lib/categories/defaultCategories";
-import { fillCategoryMealShares } from "./lib/categories/mealShareFill";
 import { createMailer } from "./lib/email/mailer";
-import { mailLocale } from "./lib/email/templates";
 import { refreshRecipeFoods } from "./lib/foods/recipeFoods";
 import { createImageService } from "./lib/images/imageService";
-import { createImportJobs } from "./lib/imports/importJobs";
+import { createImportJobs } from "./lib/imports/fromFile/importJobs";
+import { appLocaleOf } from "./lib/instance/appLocale";
 import { readSettings } from "./lib/instance/settings";
 import { notifyInstanceInviteAccepted } from "./lib/invites/inviteEvents";
 import { seedDefaultLabels } from "./lib/labels/defaultLabels";
@@ -40,7 +39,7 @@ interface ContextOverrides {
   passwordHasher?: AuthHooks["passwordHasher"];
 }
 
-/** Opens the database, applies pending migrations and wires storage and services; throws `DatabaseNewerError` for a newer database */
+/** Opens the database, applies pending migrations and wires storage and services; throws `DatabaseRefusedError` for a newer database */
 export function createContext(config: Config, overrides: ContextOverrides = {}): { ctx: AppContext; migration: ReturnType<typeof runMigrations> } {
   const log = overrides.log ?? createLogger({ level: config.server.log_level, format: config.server.log_format });
   const db = openDatabase(config.storage.database_file);
@@ -65,10 +64,8 @@ export function createContext(config: Config, overrides: ContextOverrides = {}):
     log.addSink(createLogStore(db, retention));
   }
   if (overrides.migrate !== false) {
-    const locale = mailLocale(undefined, readSettings({ db, config }).defaultLanguage);
+    const locale = appLocaleOf(undefined, readSettings({ db, config }).defaultLanguage);
     seedDefaultCategories(db, locale);
-    // After the defaults, so a fresh instance keeps their shares and has nothing left to fill
-    fillCategoryMealShares(db);
     seedDefaultLabels(db, locale);
     // After an update with a new food list (the first time: recipes from before foods existed), before requests come in
     const matched = refreshRecipeFoods({ db });
@@ -78,7 +75,7 @@ export function createContext(config: Config, overrides: ContextOverrides = {}):
   const mailer = overrides.mailer ?? createMailer(config.email, log);
   // The auth hooks need the finished context (live and mailer), which needs auth
   let ready: AppContext | undefined;
-  const auth = createAuth(config, db, mailer, log, {
+  const hooks: AuthHooks = {
     inviteAccepted: (inviteId, userId) => ready && notifyInstanceInviteAccepted(ready, inviteId, userId),
     sessionEnded: (session) => ready?.live.hub.closeSession(session.id),
     loggedOutEverywhere: (userId) => {
@@ -90,7 +87,8 @@ export function createContext(config: Config, overrides: ContextOverrides = {}):
     // A password that leaked may have been used to connect an AI; API keys stay as they are
     passwordHasher: overrides.passwordHasher,
     passwordChanged: (userId) => ready && revokeAllGrants(ready, userId, "password changed"),
-  });
+  };
+  const auth = createAuth({ config, db, mailer, log, hooks });
   const live = createLive({ resolveTopics: resolveUserTopics(db) }, log, { total: config.server.max_live_connections });
   const webhooks = createWebhookService({ db, config, live, mailer, log }, overrides.webhooks);
   const ctx: AppContext = { config, db, auth, storage, images: createImageService(db, storage), live, mailer, webhooks, log, imports: createImportJobs(config.storage.data_dir) };

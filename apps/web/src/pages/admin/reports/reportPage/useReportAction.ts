@@ -1,7 +1,7 @@
-import type { ReportAction } from "../../../../api/adminReports";
+import type { ReportAction } from "@risu/shared/report";
 import { useTranslation } from "react-i18next";
-import { actOnReport } from "../../../../api/adminReports";
-import { useToastAction } from "../../../../hooks/useToastAction";
+import { actOnReport } from "@/api/adminReports";
+import { useToastAction } from "@/hooks/useToastAction";
 
 /**
  * Acts on a report group; a toast tells the outcome, `onDone` runs after a success and `onFailed` after a

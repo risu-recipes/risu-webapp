@@ -1,11 +1,11 @@
 import type { RecipeCommunity } from "@risu/shared/recipe";
 import type { ServiceCtx } from "../../context";
 import type { Db } from "../../db/connection";
-import type { Viewer } from "./permissions";
-import { userTopic } from "@risu/shared/live";
+import type { Viewer } from "../auth/permissions";
 import { and, avg, count, eq, inArray } from "drizzle-orm";
 import { recipeRatings } from "../../db/schema";
 import { CodedHttpException } from "../http/errors";
+import { tellDevices } from "../live/tellDevices";
 import { publishRecipeChanged } from "./recipeEvents";
 import { readableRow } from "./recipeRows";
 
@@ -51,7 +51,7 @@ function ratableRow(ctx: ServiceCtx, viewer: { id: string }, recipeId: string) {
 function publishRatingChanged(ctx: ServiceCtx, viewer: { id: string }, row: { id: string; ownerId: string }): void {
   publishRecipeChanged(ctx, row, ["public"]);
   // The rater's other devices show their own stars
-  ctx.live.hub.publish(userTopic(viewer.id), "changed", { resource: "recipe", id: row.id });
+  tellDevices(ctx, { userIds: [viewer.id] }, { resource: "recipe", id: row.id });
 }
 
 /** Sets or replaces the viewer's rating */

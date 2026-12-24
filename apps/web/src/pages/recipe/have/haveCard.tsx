@@ -1,14 +1,12 @@
 import type { FC } from "react";
 import type { HaveState } from "./haveContext";
-import { Button, Card, toast } from "@heroui/react";
+import { Button, Card } from "@heroui/react";
 import { Refrigerator, ShoppingCartPlus } from "lucide-react";
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router";
-import { SectionError } from "../../../components/sectionError/sectionError";
-import { useRecipePage } from "../../../contexts/recipePageContext";
-import { useShoppingList } from "../../../contexts/shoppingListContext";
-import { andList } from "../../../utils/foods/foodText";
+import { SectionError } from "@/components/states/sectionError/sectionError";
+import { useRecipePage } from "@/contexts/recipePageContext";
+import { andList } from "@/utils/lists";
+import { useAddToList } from "../useAddToList";
 
 /**
  * "You have 7 of 9. Filo pastry and dill are missing." and a button that puts what is missing on the shopping list.
@@ -17,24 +15,13 @@ import { andList } from "../../../utils/foods/foodText";
 export const HaveCard: FC<{ state: HaveState }> = ({ state }) => {
   const { t } = useTranslation("recipe");
   const { recipe, progress } = useRecipePage();
-  const { addRecipe } = useShoppingList();
-  const navigate = useNavigate();
-  const [isSaving, setIsSaving] = useState(false);
+  const { add, isAdding } = useAddToList(recipe.id);
   if (!("check" in state)) return <SectionError message={t("have.failed")} onRetry={state.retry} />;
   const { foods } = state.check;
   const missing = foods.filter((food) => food.status === "missing");
   if (foods.length === 0) return null;
 
-  const addMissing = async () => {
-    setIsSaving(true);
-    const isSaved = await addRecipe(recipe.id, progress.amountMultiplier, missing.flatMap((food) => food.ingredients.map((ingredient) => ingredient.id)));
-    setIsSaving(false);
-    if (isSaved) {
-      toast.success(t("shoppingList.added"), {
-        actionProps: { children: t("shoppingList.viewList"), onPress: () => navigate("/shopping-list") },
-      });
-    }
-  };
+  const missingIds = missing.flatMap((food) => food.ingredients.map((ingredient) => ingredient.id));
 
   return (
     <Card className="have-card">
@@ -48,7 +35,7 @@ export const HaveCard: FC<{ state: HaveState }> = ({ state }) => {
         </p>
       </div>
       {missing.length > 0 && (
-        <Button variant="primary" isPending={isSaving} onPress={() => void addMissing()}>
+        <Button variant="primary" isPending={isAdding} onPress={() => void add(progress.amountMultiplier, missingIds)}>
           <ShoppingCartPlus />
           {t("have.addMissing", { count: missing.length })}
         </Button>

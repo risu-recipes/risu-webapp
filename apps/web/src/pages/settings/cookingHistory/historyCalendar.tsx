@@ -3,8 +3,8 @@ import type { FC } from "react";
 import type { DayGroup } from "./cookingDays";
 import { Button } from "@heroui/react";
 import { useTranslation } from "react-i18next";
-import { fullDayLabel, weekdayShort } from "../../mealPlan/utils/planDates";
-import { isInMonth, monthGrid, weekDays } from "../../mealPlan/utils/planRange";
+import { isInMonth, monthGrid, weekDays } from "@/utils/dates/calendar";
+import { fullDayLabel, weekdayShort } from "@/utils/dates/dayLabels";
 import { countsByDay, maxDots, monthAnchor, selectedDay } from "./cookingDays";
 import { EntriesCard } from "./dayList";
 

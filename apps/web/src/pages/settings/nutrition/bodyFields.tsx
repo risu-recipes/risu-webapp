@@ -1,9 +1,9 @@
 import type { FC } from "react";
-import type { DraftErrors, NutritionDraft } from "../../../utils/nutrition/nutritionForm";
+import type { DraftErrors, NutritionDraft } from "./nutritionForm";
 import { birthYearRange, heightRangeCm, weightRangeKg } from "@risu/shared/nutrition/profile";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { imperialRanges } from "../../../utils/nutrition/bodyUnits";
+import { imperialRanges } from "@/utils/nutrition/bodyUnits";
 import { UnitNumberField } from "./unitNumberField";
 
 interface BodyFieldsProps {

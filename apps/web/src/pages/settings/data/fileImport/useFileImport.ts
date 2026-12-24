@@ -1,7 +1,7 @@
 import type { ImportJob, ImportPreview, ImportRunInput } from "@risu/shared/import";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ApiRequestError } from "../../../../api/client";
-import { getImport, runImport, uploadImport } from "../../../../api/imports";
+import { ApiRequestError } from "@/api/client";
+import { getImport, runImport, uploadImport } from "@/api/imports";
 
 /** Where the import of a file stands: nothing chosen, reading it, its preview, importing, done, or why it failed */
 export type FileImportStep =

@@ -3,8 +3,8 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiRequestError } from "../../api/client";
-import { testInstance } from "../../test/instanceFixtures";
+import { ApiRequestError } from "@/api/client";
+import { testInstance } from "@/test/instanceFixtures";
 import { Register } from "./register";
 
 const mocks = vi.hoisted(() => ({
@@ -16,11 +16,11 @@ const mocks = vi.hoisted(() => ({
   checkUsername: vi.fn(),
 }));
 
-vi.mock("../../api/auth", () => ({ signUpWithEmail: mocks.signUpWithEmail, signInWithProvider: mocks.signInWithProvider }));
-vi.mock("../../api/invites", () => ({ checkInvite: mocks.checkInvite }));
-vi.mock("../../api/profile", () => ({ checkUsername: mocks.checkUsername }));
-vi.mock("../../hooks/useInstance", () => ({ useInstance: () => ({ instance: mocks.instance, isLoading: false, isError: false }) }));
-vi.mock("../../contexts/authContext", () => ({ useAuth: () => ({ refresh: mocks.refresh }) }));
+vi.mock("@/api/auth", () => ({ signUpWithEmail: mocks.signUpWithEmail, signInWithProvider: mocks.signInWithProvider }));
+vi.mock("@/api/invites", () => ({ checkInvite: mocks.checkInvite }));
+vi.mock("@/api/profile", () => ({ checkUsername: mocks.checkUsername }));
+vi.mock("@/hooks/useInstance", () => ({ useInstance: () => ({ instance: mocks.instance, isLoading: false, isError: false }) }));
+vi.mock("@/contexts/authContext", () => ({ useAuth: () => ({ refresh: mocks.refresh }) }));
 
 const renderRegister = (url = "/register") =>
   render(

@@ -3,11 +3,13 @@ import type { DbCtx, ServiceCtx } from "../../context";
 import type { OAuthClientRow, OAuthGrantRow } from "../../db/schema";
 import type { AuthUser } from "../auth/types";
 import { isAdminScope } from "@risu/shared/apiKey";
+import { dayMs, daysFrom } from "@risu/shared/calendarDate";
 import { accessEndsAt } from "@risu/shared/mcpAccess";
 import { and, asc, eq, isNotNull, lte, sql } from "drizzle-orm";
 import { oauthClients, oauthGrants } from "../../db/schema";
-import { isAdmin } from "../auth/permissions";
+import { assertMayGiveScopes } from "../apiKeys/apiKeys";
 import { CodedHttpException } from "../http/errors";
+import { every } from "../jobs/every";
 import { redirectTargetOf } from "./clients";
 
 /** Why a connection ended, for the log */
@@ -31,7 +33,7 @@ export const grantIdleDays = 180;
 
 /** Deletes the grants nobody used for `grantIdleDays` (never used: counted from when they were made); returns how many */
 export function deleteIdleGrants(ctx: ServiceCtx, now = new Date()): number {
-  const cutoff = now.getTime() - grantIdleDays * 24 * 60 * 60 * 1000;
+  const cutoff = daysFrom(now, -grantIdleDays).getTime();
   const idle = ctx.db
     .select()
     .from(oauthGrants)
@@ -45,17 +47,8 @@ export function deleteIdleGrants(ctx: ServiceCtx, now = new Date()): number {
 }
 
 /** Cleans up now and then daily; returns the function that stops it */
-export function startGrantCleanup(ctx: ServiceCtx, intervalMs = 24 * 60 * 60 * 1000): () => void {
-  const run = () => {
-    try {
-      deleteIdleGrants(ctx);
-    } catch (error) {
-      ctx.log.error("mcp", "Cleaning up unused MCP access failed", { error });
-    }
-  };
-  run();
-  const timer = setInterval(run, intervalMs);
-  return () => clearInterval(timer);
+export function startGrantCleanup(ctx: ServiceCtx, intervalMs = dayMs): () => void {
+  return every(ctx.log, { name: "Cleaning up unused MCP access", area: "mcp", intervalMs, run: () => deleteIdleGrants(ctx) });
 }
 
 function toConnectedApp(row: OAuthGrantRow, client: Pick<OAuthClientRow, "name">): ConnectedApp {
@@ -102,9 +95,7 @@ function findGrant(ctx: DbCtx, userId: string, id: string) {
 /** New permissions (and end, if given) without connecting again; tokens already out get them on their next request */
 export function updateGrant(ctx: ServiceCtx, user: AuthUser, id: string, input: GrantUpdate, now = new Date()): ConnectedApp {
   const { grant, client } = findGrant(ctx, user.id, id);
-  if (!isAdmin(user) && input.scopes.some(isAdminScope)) {
-    throw new CodedHttpException(403, "forbidden", "Only admins can allow admin scopes");
-  }
+  assertMayGiveScopes(user, input.scopes);
   const expiresAt = input.days === undefined ? grant.expiresAt : accessEndsAt(input.days, now);
   if (!expiresAt && input.scopes.some(isAdminScope)) {
     throw new CodedHttpException(400, "validation_failed", "Access with admin scopes needs an end");

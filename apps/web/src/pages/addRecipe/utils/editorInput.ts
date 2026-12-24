@@ -1,6 +1,6 @@
-import type { Ingredient, IngredientCategory } from "../../../models/recipe";
-import type { DifficultyLevel } from "../../../utils/recipeUtils/recipeLabels";
-import { i18n } from "../../../i18n/i18n";
+import type { Ingredient, IngredientCategory } from "@/models/recipe";
+import type { DifficultyLevel } from "@/utils/recipeUtils/recipeFacts";
+import { i18n } from "@/i18n/i18n";
 
 interface EnterKeyEvent {
   key: string;

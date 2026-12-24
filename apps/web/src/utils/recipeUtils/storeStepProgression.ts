@@ -1,3 +1,5 @@
+import { readRecord, removeStored, writeJson } from "../deviceStorage";
+
 export interface RecipeProgress {
   /** Flat index of the current step across all step groups. */
   current: number;
@@ -7,11 +9,8 @@ export interface RecipeProgress {
   amountMultiplier: number;
 }
 
-interface StoredProgress {
-  [recipeId: string]: RecipeProgress;
-}
-
-const StepProgressKey = "RecipeProgression";
+/** The progress by recipe id */
+const storageKey = "risu.stepProgress";
 
 export const defaultRecipeProgress: RecipeProgress = {
   current: 0,
@@ -19,30 +18,20 @@ export const defaultRecipeProgress: RecipeProgress = {
   amountMultiplier: 1,
 };
 
-function readStoredProgress(): StoredProgress {
-  try {
-    return JSON.parse(localStorage.getItem(StepProgressKey) ?? "{}");
-  } catch {
-    return {};
-  }
-}
-
 export function setRecipeStepProgress(
   recipeId: string,
   progress: RecipeProgress
 ) {
-  const stepProgress = readStoredProgress();
-  stepProgress[recipeId] = progress;
-  localStorage.setItem(StepProgressKey, JSON.stringify(stepProgress));
+  writeJson(storageKey, { ...readRecord(storageKey), [recipeId]: progress });
 }
 
 export function getRecipeStepProgress(recipeId: string): RecipeProgress {
-  const stored = readStoredProgress()[recipeId];
+  const stored = readRecord<RecipeProgress>(storageKey)[recipeId];
   if (!stored || !Array.isArray(stored.done)) return defaultRecipeProgress;
   return { ...defaultRecipeProgress, ...stored };
 }
 
 /** Forgets the progress of every recipe on this device; for sign-out */
 export function clearStepProgress() {
-  localStorage.removeItem(StepProgressKey);
+  removeStored(storageKey);
 }

@@ -1,12 +1,12 @@
 import type { FC } from "react";
-import type { CookTimer } from "../../../utils/cookTimers/cookTimer";
 import type { CookTimers } from "./useCookTimers";
+import type { CookTimer } from "@/utils/cookTimers/cookTimer";
 import { Button } from "@heroui/react";
 import { BellRing } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { useTimerText } from "../../../hooks/useTimerText";
-import { endedAgoMs, extensionSeconds } from "../../../utils/cookTimers/cookTimer";
-import { elapsedClockText } from "../../../utils/cookTimers/timerText";
+import { useTimerText } from "@/hooks/useTimerText";
+import { endedAgoMs, extensionSeconds } from "@/utils/cookTimers/cookTimer";
+import { elapsedClockText } from "@/utils/cookTimers/timerText";
 import { useEndedText } from "./useEndedText";
 
 /** A timer of the step shown that is up: more time (the rest of a range, or a minute) or stop */

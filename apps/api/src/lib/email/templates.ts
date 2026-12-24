@@ -1,8 +1,6 @@
 import type { ReportReason } from "@risu/shared/report";
+import type { AppLocale } from "@risu/shared/user";
 import { reportReasons } from "@risu/shared/report";
-
-export const mailLocales = ["en", "de"] as const;
-export type MailLocale = (typeof mailLocales)[number];
 
 export interface RenderedMail {
   subject: string;
@@ -21,7 +19,7 @@ interface Copy {
 type NotificationMailKind = "notifyPublicRequest" | "notifyHouseholdInvite" | "notifyInviteAccepted" | "notifyReportNew" | "notifyReportResolved" | "notifyReportTargetGone" | "notifyWebhookPaused";
 export type MailKind = "invite" | "resetPassword" | "verifyEmail" | "confirmEmailChange" | "test" | NotificationMailKind;
 
-const copy: Record<MailLocale, Record<MailKind, Copy> & { linkFallback: string; reportReasons: Record<ReportReason, string> }> = {
+const copy: Record<AppLocale, Record<MailKind, Copy> & { linkFallback: string; reportReasons: Record<ReportReason, string> }> = {
   en: {
     invite: {
       subject: "You are invited to {name}",
@@ -176,20 +174,9 @@ const copy: Record<MailLocale, Record<MailKind, Copy> & { linkFallback: string; 
   },
 };
 
-/** The language a mail is written in: the recipient's, else the instance default, else English */
-export function mailLocale(userLocale: string | null | undefined, defaultLanguage: string): MailLocale {
-  for (const candidate of [userLocale, defaultLanguage]) {
-    const language = candidate?.trim().slice(0, 2).toLowerCase();
-    const match = mailLocales.find((locale) => locale === language);
-    if (match) {
-      return match;
-    }
-  }
-  return "en";
-}
-
+/** A placeholder nobody has a value for stays as it is, so a typing mistake shows in the tests and is no gap in the mail */
 function fill(template: string, values: Record<string, string | number>): string {
-  return template.replaceAll(/\{(\w+)\}/g, (_, key: string) => String(values[key] ?? ""));
+  return template.replaceAll(/\{(\w+)\}/g, (placeholder, key: string) => String(values[key] ?? placeholder));
 }
 
 function escapeHtml(value: string): string {
@@ -197,7 +184,7 @@ function escapeHtml(value: string): string {
 }
 
 interface RenderInput {
-  locale: MailLocale;
+  locale: AppLocale;
   instanceName: string;
   /** Filled into the sentences, e.g. `days` or `newEmail` */
   values?: Record<string, string | number>;
@@ -232,7 +219,7 @@ function render(kind: MailKind, { locale, instanceName, values = {}, link }: Ren
 type Base = Pick<RenderInput, "locale" | "instanceName">;
 
 /** Report reasons travel as codes and are only turned into words here, once the mail's language is known */
-function withReasonLabel(locale: MailLocale, values: Record<string, string>): Record<string, string> {
+function withReasonLabel(locale: AppLocale, values: Record<string, string>): Record<string, string> {
   const reason = reportReasons.find((code) => code === values.reason);
   return reason ? { ...values, reason: copy[locale].reportReasons[reason] } : values;
 }

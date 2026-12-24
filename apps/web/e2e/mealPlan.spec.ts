@@ -22,8 +22,7 @@ const addDays = (date: string, days: number) => {
 const dayCard = (page: Page, weekday: string): Locator => page.getByRole("group", { name: new RegExp(`^${weekday} \\d+(, today)?$`) });
 
 // Builds on the instance and the administrator the flow spec sets up. The recipe titles avoid "e2e", which the recipe list spec counts.
-test("plan meals, move one, fill the week from a rule, shop for the week and subscribe to the calendar", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile", "The instance is set up by the first project");
+test("plan meals, move one, fill the week from a rule, shop for the week and subscribe to the calendar", async ({ page }) => {
   test.setTimeout(180_000);
 
   const api = await adminApi();
@@ -228,11 +227,10 @@ test("plan meals, move one, fill the week from a rule, shop for the week and sub
   await api.dispose();
 });
 
-test("the buttons above the plan fit on small phones, in German too", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile", "The instance is set up by the first project");
+test("the buttons above the plan fit on small phones, in German too", async ({ page }) => {
   await signInThroughUi(page, admin.email, admin.password);
   for (const [language, label] of [["de", "Auf die Einkaufsliste"], ["en", "Add to shopping list"]] as const) {
-    await page.evaluate((id) => localStorage.setItem("language", id), language);
+    await page.evaluate((id) => localStorage.setItem("risu.language", id), language);
     for (const width of [320, 360]) {
       await page.setViewportSize({ width, height: 740 });
       await page.goto("/meal-plan");

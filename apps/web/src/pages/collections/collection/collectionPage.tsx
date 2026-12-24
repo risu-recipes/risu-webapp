@@ -1,15 +1,15 @@
 import type { FC } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
-import { ErrorState } from "../../../components/errorState/errorState";
-import { Content } from "../../../components/layouts/content";
-import { HeaderGridLoading } from "../../../components/loading/headerGridLoading";
-import { PageHeader } from "../../../components/pageHeader/pageHeader";
-import { useAuth } from "../../../contexts/authContext";
-import { useCollection } from "../../../hooks/useCollection";
-import { useCollections } from "../../../hooks/useCollections";
+import { Content } from "@/components/layouts/content";
+import { HeaderGridLoading } from "@/components/loading/headerGridLoading";
+import { PageHeader } from "@/components/navigation/pageHeader/pageHeader";
+import { ErrorState } from "@/components/states/errorState/errorState";
+import { useAuth } from "@/contexts/authContext";
+import { useCollections } from "../collectionsHome/useCollections";
 import { CollectionBody } from "./collectionBody";
 import { CollectionMissing } from "./collectionMissing";
+import { useCollection } from "./useCollection";
 
 /** Whether the collection is one the viewer saved, which is the only way to still know of a private one */
 const MissingForUser: FC<{ id: string }> = ({ id }) => {

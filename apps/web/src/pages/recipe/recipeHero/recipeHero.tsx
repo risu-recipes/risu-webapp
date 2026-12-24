@@ -1,13 +1,13 @@
 import type { FC, ReactNode } from "react";
-import type { Recipe } from "../../../models/recipe";
+import type { Recipe } from "@/models/recipe";
 import { Button } from "@heroui/react";
 import { ChevronLeft, Ellipsis, Pencil } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
-import { RecipePhoto } from "../../../components/recipePhoto/recipePhoto";
-import { useAuth } from "../../../contexts/authContext";
-import { useBack } from "../../../hooks/useBack";
-import { canEditRecipe } from "../../../utils/permissions";
+import { RecipePhoto } from "@/components/recipe/recipePhoto/recipePhoto";
+import { useAuth } from "@/contexts/authContext";
+import { useBack } from "@/hooks/useBack";
+import { canEditRecipe } from "@/utils/permissions";
 import { PrintButton } from "../print/printButton";
 
 interface RecipeHeroProps {

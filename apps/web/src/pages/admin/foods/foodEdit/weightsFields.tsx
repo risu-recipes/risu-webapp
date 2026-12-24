@@ -1,11 +1,12 @@
 import type { CountUnitId } from "@risu/shared/units";
 import type { FC } from "react";
 import type { WeightRow } from "../utils/foodForm";
-import { Button, Label, ListBox, Select } from "@heroui/react";
+import { Button } from "@heroui/react";
 import { COUNT_UNIT_IDS } from "@risu/shared/units";
 import { Plus, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { removeAt, replaceAt } from "../../../../utils/listOps";
+import { OptionSelect } from "@/components/fields/optionSelect/optionSelect";
+import { removeAt, replaceAt } from "@/utils/listOps";
 import { nextWeightUnit } from "../utils/foodForm";
 import { OptionalNumberField } from "./optionalNumberField";
 
@@ -27,23 +28,13 @@ export const WeightsFields: FC<WeightsFieldsProps> = ({ weights, density, onChan
       <p className="hint">{t("edit.weights.hint")}</p>
       {weights.map((row, index) => (
         <div key={row.unit} className="flex items-end gap-2">
-          <Select className="flex-1" value={row.unit} onChange={(key) => key && replace(index, { ...row, unit: String(key) as CountUnitId })}>
-            <Label>{t("edit.weights.unit")}</Label>
-            <Select.Trigger>
-              <Select.Value />
-              <Select.Indicator />
-            </Select.Trigger>
-            <Select.Popover>
-              <ListBox>
-                {COUNT_UNIT_IDS.filter((unit) => unit === row.unit || !weights.some((other) => other.unit === unit)).map((unit) => (
-                  <ListBox.Item key={unit} id={unit} textValue={unitName(unit)}>
-                    {unitName(unit)}
-                    <ListBox.ItemIndicator />
-                  </ListBox.Item>
-                ))}
-              </ListBox>
-            </Select.Popover>
-          </Select>
+          <OptionSelect
+            className="flex-1"
+            label={t("edit.weights.unit")}
+            options={COUNT_UNIT_IDS.filter((unit) => unit === row.unit || !weights.some((other) => other.unit === unit)).map((unit) => ({ id: unit, label: unitName(unit) }))}
+            value={row.unit}
+            onChange={(unit) => replace(index, { ...row, unit })}
+          />
           <OptionalNumberField className="w-28" label={t("edit.weights.grams")} value={row.grams} onChange={(grams) => replace(index, { ...row, grams })} />
           <Button variant="tertiary" isIconOnly aria-label={t("edit.weights.remove", { unit: unitName(row.unit) })} onPress={() => onChange({ weights: removeAt(weights, index) })}>
             <Trash2 />

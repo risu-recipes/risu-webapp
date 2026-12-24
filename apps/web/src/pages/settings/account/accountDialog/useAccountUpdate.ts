@@ -2,9 +2,9 @@ import type { Dispatch, SetStateAction } from "react";
 import { toast } from "@heroui/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { isApiRequestError } from "../../../../api/client";
-import { apiErrorMessage } from "../../../../utils/apiErrorMessage";
-import { isReauthError, logInAgain } from "../../../../utils/auth/reauth";
+import { isApiRequestError } from "@/api/client";
+import { apiErrorMessage } from "@/utils/apiErrorMessage";
+import { isReauthError, logInAgain } from "@/utils/auth/reauth";
 
 /** How an update went: done, or failed with the field the error belongs to (none when it was told in a toast) */
 export type UpdateOutcome<F extends string> = { done: true } | { done: false; field?: F; message: string };

@@ -4,22 +4,24 @@ import { maxSimilarMatches, maxSimilarPicks, similarQuerySchema } from "@risu/sh
 import { recipeLabelsSchema } from "@risu/shared/label";
 import { cookedInputSchema, cookingHistoryQuerySchema, cookingScopes, importUrlInputSchema, maxRecipePageSize, recipeBaseSchema, recipeInputSchema, recipeListQuerySchema } from "@risu/shared/recipe";
 import { z } from "zod";
-import { rateLimits } from "../auth/rateLimits";
 import { listCategories } from "../categories/categories";
 import { collectionsForRecipe } from "../collections/collections";
 import { similarRecipes } from "../cook/similarRecipes";
 import { limitAction } from "../http/rateLimit";
+import { rateLimits } from "../http/rateLimits";
+import { createRecipeImporter } from "../imports/fromLink/createRecipeImporter";
 import { listLabels } from "../labels/labels";
 import { deleteCooked, listCooked, logCooked } from "../recipes/cooked";
 import { listCookingHistory } from "../recipes/cookingHistory";
 import { copyRecipe } from "../recipes/copy";
-import { createRecipeImporter } from "../recipes/import/createRecipeImporter";
 import { listLibrary } from "../recipes/library";
-import { createRecipe, deleteRecipe, getRecipe, listRecipes, setRecipeLabels, updateRecipe } from "../recipes/recipes";
-import { defineTool, toolResult } from "./defineTool";
-import { applyRecipePatch, recipePatchSchema } from "./recipePatch";
+import { listRecipes } from "../recipes/recipeList";
+import { applyRecipePatch, recipePatchSchema } from "../recipes/recipePatch";
+import { createRecipe, deleteRecipe, setRecipeLabels, updateRecipe } from "../recipes/recipes";
+import { getRecipe } from "../recipes/recipeView";
+import { defineTool, idInput, toolResult } from "./defineTool";
 
-export const recipeId = z.string().min(1).max(64).describe("The id of the recipe, as returned by list_recipes");
+export const recipeId = idInput("The id of the recipe, as returned by list_recipes");
 
 const listInput = recipeListQuerySchema.pick({ scope: true, sort: true, page: true, category: true, label: true, language: true }).extend({
   q: z.string().trim().min(1).max(100).optional().describe("Search text: matches title, description and ingredients; the last word also matches as a prefix"),
@@ -37,7 +39,7 @@ const updateInput = z.object({
   baseUpdatedAt: recipeBaseSchema.shape.baseUpdatedAt.describe("The updatedAt of the recipe as get_recipe returned it; the update is refused if the recipe changed since"),
 });
 const cookedInput = z.object({ id: recipeId, cookedAt: cookedInputSchema.shape.cookedAt.describe("When it was cooked, ISO 8601 with offset; now if left out") });
-const deleteCookedInput = z.object({ id: recipeId, eventId: z.string().min(1).max(64).describe("The id of the entry, as returned by list_cooked") });
+const deleteCookedInput = z.object({ id: recipeId, eventId: idInput("The id of the entry, as returned by list_cooked") });
 const cookingHistoryInput = z.object({
   from: z.string().describe("Start of the range, included: ISO 8601 time with offset, such as 2026-12-01T00:00:00+01:00"),
   to: z.string().describe("End of the range, not included: ISO 8601 time with offset"),
@@ -54,8 +56,13 @@ const labelsInput = z.object({
 });
 
 export function registerRecipeTools(server: McpServer, caller: McpCaller): void {
+  registerRecipeReads(server, caller);
+  registerRecipeChanges(server, caller);
+  registerCookingHistoryTools(server, caller);
+}
+
+function registerRecipeReads(server: McpServer, caller: McpCaller): void {
   const { ctx, user } = caller;
-  const importer = createRecipeImporter(ctx);
 
   defineTool(
     server,
@@ -104,6 +111,50 @@ export function registerRecipeTools(server: McpServer, caller: McpCaller): void 
       return toolResult(`${similar.matches.length} similar recipes`, { ...similar });
     }
   );
+
+  defineTool(
+    server,
+    caller,
+    "list_categories",
+    { title: "List categories", description: "Lists the recipe categories of this instance (ids for the category filter and the categoryIds of a recipe). mealShare is the whole percent of a person's day one meal of the category is, set by the admins (null: not a meal; a recipe in no category with a share counts as a main meal, 35%).", scope: "recipes:read", input: z.object({}), readOnly: true },
+    () => {
+      const items = listCategories(ctx.db);
+      return toolResult(`${items.length} categories`, { items });
+    }
+  );
+
+  defineTool(
+    server,
+    caller,
+    "list_labels",
+    { title: "List labels", description: "Lists the labels of this instance (ids for the label filter of list_recipes).", scope: "recipes:read", input: z.object({}), readOnly: true },
+    () => {
+      const items = listLabels(ctx.db);
+      return toolResult(`${items.length} labels`, { items });
+    }
+  );
+
+  defineTool(
+    server,
+    caller,
+    "list_recipe_collections",
+    {
+      title: "List your collections for a recipe",
+      description: "Lists all of your own collections and whether each contains the recipe (contains), for adding or removing it with add_recipe_to_collection and remove_recipe_from_collection.",
+      scope: "recipes:read",
+      input: z.object({ id: recipeId }),
+      readOnly: true,
+    },
+    ({ id }) => {
+      const items = collectionsForRecipe(ctx, user, id);
+      return toolResult(`${items.length} collections, ${items.filter((item) => item.contains).length} contain the recipe`, { items });
+    }
+  );
+}
+
+function registerRecipeChanges(server: McpServer, caller: McpCaller): void {
+  const { ctx, user } = caller;
+  const importer = createRecipeImporter(ctx);
 
   defineTool(
     server,
@@ -168,33 +219,35 @@ export function registerRecipeTools(server: McpServer, caller: McpCaller): void 
   defineTool(
     server,
     caller,
-    "list_categories",
-    { title: "List categories", description: "Lists the recipe categories of this instance (ids for the category filter and the categoryIds of a recipe). mealShare is the whole percent of a person's day one meal of the category is, set by the admins (null: not a meal; a recipe in no category with a share counts as a main meal, 35%).", scope: "recipes:read", input: z.object({}), readOnly: true },
-    () => {
-      const items = listCategories(ctx.db);
-      return toolResult(`${items.length} categories`, { items });
+    "copy_recipe",
+    {
+      title: "Copy a recipe",
+      description: "Makes a private copy of a recipe you can read (for example someone else's public one) that you own and can change. Returns the copy with its new id.",
+      scope: "recipes:write",
+      input: z.object({ id: recipeId }),
+      readOnly: false,
+    },
+    async ({ id }) => {
+      const recipe = await copyRecipe(ctx, user, id);
+      return toolResult(`Copied to recipe "${recipe.title}" with id ${recipe.id}`, { id: recipe.id, recipe });
     }
   );
 
   defineTool(
     server,
     caller,
-    "list_labels",
-    { title: "List labels", description: "Lists the labels of this instance (ids for the label filter of list_recipes).", scope: "recipes:read", input: z.object({}), readOnly: true },
-    () => {
-      const items = listLabels(ctx.db);
-      return toolResult(`${items.length} labels`, { items });
-    }
-  );
-
-  defineTool(
-    server,
-    caller,
-    "mark_cooked",
-    { title: "Mark a recipe as cooked", description: "Logs that you cooked a recipe, now or at the given time.", scope: "recipes:write", input: cookedInput, readOnly: false },
-    ({ id, cookedAt }) => {
-      const event = logCooked(ctx, user, id, cookedAt);
-      return toolResult(`Marked as cooked at ${event.cookedAt}`, { ...event });
+    "set_recipe_labels",
+    {
+      title: "Set your labels on a recipe",
+      description: "Replaces your personal labels on a recipe (your own or one you saved) with the given ones. Nobody else sees them. Returns the recipe.",
+      scope: "recipes:write",
+      input: labelsInput,
+      readOnly: false,
+      destructive: true,
+    },
+    ({ id, labelIds }) => {
+      const recipe = setRecipeLabels(ctx, user, id, labelIds);
+      return toolResult(`Set ${labelIds.length} labels on "${recipe.title}"`, { ...recipe });
     }
   );
 
@@ -206,6 +259,21 @@ export function registerRecipeTools(server: McpServer, caller: McpCaller): void 
     async ({ id }) => {
       await deleteRecipe(ctx, user, id);
       return toolResult(`Deleted recipe ${id}`, { id, deleted: true });
+    }
+  );
+}
+
+function registerCookingHistoryTools(server: McpServer, caller: McpCaller): void {
+  const { ctx, user } = caller;
+
+  defineTool(
+    server,
+    caller,
+    "mark_cooked",
+    { title: "Mark a recipe as cooked", description: "Logs that you cooked a recipe, now or at the given time.", scope: "recipes:write", input: cookedInput, readOnly: false },
+    ({ id, cookedAt }) => {
+      const event = logCooked(ctx, user, id, cookedAt);
+      return toolResult(`Marked as cooked at ${event.cookedAt}`, { ...event });
     }
   );
 
@@ -251,58 +319,6 @@ export function registerRecipeTools(server: McpServer, caller: McpCaller): void 
     ({ id, eventId }) => {
       deleteCooked(ctx, user, id, eventId);
       return toolResult(`Deleted cooked entry ${eventId}`, { id: eventId, deleted: true });
-    }
-  );
-
-  defineTool(
-    server,
-    caller,
-    "set_recipe_labels",
-    {
-      title: "Set your labels on a recipe",
-      description: "Replaces your personal labels on a recipe (your own or one you saved) with the given ones. Nobody else sees them. Returns the recipe.",
-      scope: "recipes:write",
-      input: labelsInput,
-      readOnly: false,
-      destructive: true,
-    },
-    ({ id, labelIds }) => {
-      const recipe = setRecipeLabels(ctx, user, id, labelIds);
-      return toolResult(`Set ${labelIds.length} labels on "${recipe.title}"`, { ...recipe });
-    }
-  );
-
-  defineTool(
-    server,
-    caller,
-    "copy_recipe",
-    {
-      title: "Copy a recipe",
-      description: "Makes a private copy of a recipe you can read (for example someone else's public one) that you own and can change. Returns the copy with its new id.",
-      scope: "recipes:write",
-      input: z.object({ id: recipeId }),
-      readOnly: false,
-    },
-    async ({ id }) => {
-      const recipe = await copyRecipe(ctx, user, id);
-      return toolResult(`Copied to recipe "${recipe.title}" with id ${recipe.id}`, { id: recipe.id, recipe });
-    }
-  );
-
-  defineTool(
-    server,
-    caller,
-    "list_recipe_collections",
-    {
-      title: "List your collections for a recipe",
-      description: "Lists all of your own collections and whether each contains the recipe (contains), for adding or removing it with add_recipe_to_collection and remove_recipe_from_collection.",
-      scope: "recipes:read",
-      input: z.object({ id: recipeId }),
-      readOnly: true,
-    },
-    ({ id }) => {
-      const items = collectionsForRecipe(ctx, user, id);
-      return toolResult(`${items.length} collections, ${items.filter((item) => item.contains).length} contain the recipe`, { items });
     }
   );
 }

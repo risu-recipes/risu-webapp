@@ -5,12 +5,12 @@ import { dailyNeeds } from "@risu/shared/nutrition/dailyNeeds";
 import { nutritionProfileSchema } from "@risu/shared/nutrition/profile";
 import { preferencesSchema, profileSchema, shownName } from "@risu/shared/user";
 import { z } from "zod";
-import { toPublicUser } from "../auth/publicUser";
+import { toPublicUser } from "../auth/account/publicUser";
 import { getNutritionProfile, removeNutritionProfile, setNutritionProfile } from "../me/nutritionProfile";
 import { updatePreferences, updateProfile } from "../me/profile";
 import { deleteNotification, listNotifications, markAllRead, markRead, unreadCount } from "../notifications/notifications";
 import { getPreferences as getNotificationPreferences, updatePreferences as updateNotificationPreferences } from "../notifications/preferences";
-import { defineTool, toolResult } from "./defineTool";
+import { defineTool, idInput, toolResult } from "./defineTool";
 
 // safeExtend keeps the shared "send at least one field" rule
 const preferencesInput = preferencesSchema.safeExtend({
@@ -44,7 +44,7 @@ const listInput = z.object({
   pageSize: notificationListQuerySchema.shape.pageSize.describe("Notifications per page (1 to 100)"),
 });
 
-const notificationId = z.object({ id: z.string().min(1).max(64).describe("The id of a notification, as returned by list_notifications") });
+const notificationId = z.object({ id: idInput("The id of a notification, as returned by list_notifications") });
 
 const notificationPreferencesInput = notificationPreferencesPatchSchema.extend({
   kinds: notificationPreferencesPatchSchema.shape.kinds.describe(

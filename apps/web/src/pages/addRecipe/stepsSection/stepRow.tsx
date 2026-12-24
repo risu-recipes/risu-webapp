@@ -1,14 +1,14 @@
 import type { ReactNode } from "react";
-import type { MenuSheetItem } from "../../../components/menuSheet/menuSheet";
-import type { Step } from "../../../models/recipe";
 import type { RowEditing } from "../utils/useListEditing";
 import type { StepPictureControls } from "./stepPicture";
+import type { MenuSheetItem } from "@/components/dialogs/menuSheet/menuSheet";
+import type { Step } from "@/models/recipe";
 import { TextArea, TextField } from "@heroui/react";
 import { stepTimers, timerOff } from "@risu/shared/stepTimer";
 import { ImageOff, ImagePlus, ListChecks, Timer } from "lucide-react";
 import { memo, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { StepNumber } from "../../../components/stepNumber/stepNumber";
+import { StepNumber } from "@/components/recipe/stepNumber/stepNumber";
 import { PictureInput } from "../pictureInput/pictureInput";
 import { RowMenu } from "../rowMenu/rowMenu";
 import { rowHandlersAt } from "../utils/useListEditing";

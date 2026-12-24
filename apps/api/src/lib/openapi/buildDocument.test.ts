@@ -60,6 +60,8 @@ describe("buildDocument", () => {
     expect(operation("post", "/api/v1/recipes")["x-required-scope"]).toBe("recipes:write");
     expect(operation("get", "/api/v1/shopping-list")["x-required-scope"]).toBe("shopping_list:read");
     expect(operation("post", "/api/v1/meal-plan/fill")["x-required-scope"]).toBe("meal_plan:write");
+    expect(operation("post", "/api/v1/meal-plan/shopping-list")).toMatchObject({ "x-required-scope": "shopping_list:write", "x-also-required-scope": "meal_plan:read" });
+    expect(operation("post", "/api/v1/meal-plan/shopping-list").description).toContain("`meal_plan:read` as well");
     expect(operation("post", "/api/v1/recipes").security).toEqual([{ sessionCookie: [] }, { bearerKey: [] }]);
     expect(operation("get", "/api/v1/recipes").security).toEqual([{}, { sessionCookie: [] }, { bearerKey: [] }]);
   });
@@ -97,7 +99,7 @@ describe("buildDocument", () => {
   });
 
   it("shows request defaults as optional and answers as complete", () => {
-    expect(document.components.schemas.RecipeInput.required).toEqual(["title", "language"]);
+    expect(document.components.schemas.RecipeCreate.required).toEqual(["title", "language"]);
     expect(document.components.schemas.Recipe.required).toContain("description");
     expect(JSON.stringify(document)).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/);
   });

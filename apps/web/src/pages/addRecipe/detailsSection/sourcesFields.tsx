@@ -1,9 +1,9 @@
 import type { FC } from "react";
-import type { RecipeSource } from "../../../models/recipe";
+import type { RecipeSource } from "@/models/recipe";
 import { Button, Input, Label, TextField } from "@heroui/react";
 import { Plus, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { removeAt, replaceAt } from "../../../utils/listOps";
+import { removeAt, replaceAt } from "@/utils/listOps";
 
 interface SourcesFieldsProps {
   sources: RecipeSource[];
@@ -20,6 +20,8 @@ export const SourcesFields: FC<SourcesFieldsProps> = ({ sources, onChange }) => 
     <div role="group" aria-label={t("sources.title")} className="flex flex-col gap-3">
       <span className="field-label">{t("sources.title")}</span>
       {sources.map((source, index) => (
+        // Sources have no id; the fields are controlled, so a removed row leaves nothing behind
+        // eslint-disable-next-line react/no-array-index-key
         <div key={index} className="flex items-end gap-2">
           <TextField className="min-w-0 flex-1" value={source.name} onChange={(name) => updateSource(index, { name })}>
             <Label>{t("sources.name")}</Label>

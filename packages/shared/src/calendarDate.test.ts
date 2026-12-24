@@ -1,6 +1,12 @@
-import { addDays, dateInZone, datesBetween, daysBetween, isCalendarDate, isoWeekday } from "./calendarDate";
+import { addDays, dateInZone, datesBetween, daysBetween, daysFrom, isCalendarDate, isoWeekday } from "./calendarDate";
 
 describe("calendar dates", () => {
+  it("counts days from a moment, also back", () => {
+    const now = new Date("2026-12-31T10:00:00Z");
+    expect(daysFrom(now, 7).toISOString()).toBe("2027-01-07T10:00:00.000Z");
+    expect(daysFrom(now, -1).toISOString()).toBe("2026-12-30T10:00:00.000Z");
+  });
+
   it("validates real dates only", () => {
     expect(isCalendarDate("2026-02-28")).toBe(true);
     expect(isCalendarDate("2026-02-30")).toBe(false);

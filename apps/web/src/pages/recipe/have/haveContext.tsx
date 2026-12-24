@@ -4,11 +4,11 @@ import type { FC, PropsWithChildren } from "react";
 import { haveStatusOf, parseHaveFoods } from "@risu/shared/foods/pantry";
 import { createContext, use, useMemo } from "react";
 import { useSearchParams } from "react-router";
-import { useAuth } from "../../../contexts/authContext";
-import { useRecipePage } from "../../../contexts/recipePageContext";
-import { useFoodIndex } from "../../../hooks/useFoodIndex";
-import { useStaples } from "../../../hooks/useStaples";
-import { getAllIngredients } from "../../../utils/recipeUtils/recipeHelpers";
+import { useAuth } from "@/contexts/authContext";
+import { useRecipePage } from "@/contexts/recipePageContext";
+import { useFoodIndex } from "@/hooks/useFoodIndex";
+import { useStaples } from "@/hooks/useStaples";
+import { getAllIngredients } from "@/utils/recipeUtils/recipeHelpers";
 
 /** A food the recipe counts, with how it stands and its lines */
 export interface CountedFood {

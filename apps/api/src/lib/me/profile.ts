@@ -4,7 +4,7 @@ import type { DbCtx, ServiceCtx } from "../../context";
 import type { AuthUser } from "../auth/types";
 import { eq } from "drizzle-orm";
 import { user as userTable } from "../../db/schema";
-import { toPublicUser } from "../auth/publicUser";
+import { toPublicUser } from "../auth/account/publicUser";
 import { publishTimezoneChanged } from "../households/households";
 import { CodedHttpException } from "../http/errors";
 import { isUsernameTaken } from "../users/usernames";

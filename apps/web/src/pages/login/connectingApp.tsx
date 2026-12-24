@@ -2,9 +2,9 @@ import type { ConnectRequest } from "@risu/shared/mcpAccess";
 import type { FC } from "react";
 import { useEffect, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
-import { denyConnect, getConnectRequest } from "../../api/oauth";
-import { ConnectHeader } from "../../components/connectHeader/connectHeader";
-import { useToastAction } from "../../hooks/useToastAction";
+import { denyConnect, getConnectRequest } from "@/api/oauth";
+import { ConnectHeader } from "@/components/auth/connectHeader/connectHeader";
+import { useToastAction } from "@/hooks/useToastAction";
 
 /** The app waiting at the consent page the login returns to; null without one, or when the request is gone (the consent page explains that) */
 export function useConnectingApp(requestId: string | null): ConnectRequest | null {

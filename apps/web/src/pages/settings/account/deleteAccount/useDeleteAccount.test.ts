@@ -1,14 +1,14 @@
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiRequestError } from "../../../../api/client";
+import { ApiRequestError } from "@/api/client";
 import { useDeleteAccount } from "./useDeleteAccount";
 
 const mocks = vi.hoisted(() => ({ deleteAccount: vi.fn(), signOutOfSession: vi.fn(), assign: vi.fn(), toast: { danger: vi.fn() } }));
 
 vi.mock("@heroui/react", () => ({ toast: mocks.toast }));
 
-vi.mock("../../../../api/me", () => ({ deleteAccount: mocks.deleteAccount }));
-vi.mock("../../../../api/auth", () => ({ signOutOfSession: mocks.signOutOfSession }));
+vi.mock("@/api/me", () => ({ deleteAccount: mocks.deleteAccount }));
+vi.mock("@/api/auth", () => ({ signOutOfSession: mocks.signOutOfSession }));
 
 describe("useDeleteAccount", () => {
   beforeEach(() => {

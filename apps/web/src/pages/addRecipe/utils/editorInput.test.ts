@@ -1,6 +1,6 @@
-import type { Ingredient } from "../../../models/recipe";
+import type { Ingredient } from "@/models/recipe";
 import { describe, expect, it, vi } from "vitest";
-import { difficultyLevel } from "../../../utils/recipeUtils/recipeLabels";
+import { difficultyLevel } from "@/utils/recipeUtils/recipeFacts";
 import {
   changedRefs,
   getDisabledMoves,

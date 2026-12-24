@@ -1,14 +1,16 @@
 import type { FC } from "react";
-import { Button, Checkbox, SearchField } from "@heroui/react";
+import { Button, Checkbox } from "@heroui/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { PhotoRowsLoading } from "../../../components/loading/photoRowsLoading";
-import { RecipePhoto } from "../../../components/recipePhoto/recipePhoto";
-import { ResponsiveDialog } from "../../../components/responsiveDialog/responsiveDialog";
-import { useLibrary } from "../../../hooks/useLibrary";
-import { getTotalTime } from "../../../utils/recipeUtils/recipeHelpers";
-import { formatSetDuration } from "../../../utils/recipeUtils/recipeLabels";
-import { searchRecipes } from "../../mealPlan/utils/searchRecipes";
+import { ResponsiveDialog } from "@/components/dialogs/responsiveDialog/responsiveDialog";
+import { SearchBox } from "@/components/fields/searchBox/searchBox";
+import { PhotoRowsLoading } from "@/components/loading/photoRowsLoading";
+import { RecipePhoto } from "@/components/recipe/recipePhoto/recipePhoto";
+import { SectionError } from "@/components/states/sectionError/sectionError";
+import { useLibrary } from "@/hooks/useLibrary";
+import { formatSetDuration } from "@/utils/recipeUtils/recipeFacts";
+import { getTotalTime } from "@/utils/recipeUtils/recipeHelpers";
+import { searchRecipes } from "@/utils/recipeUtils/searchRecipes";
 
 interface AddRecipesSheetProps {
   /** Recipe ids the collection holds already: ticked and not changeable here */
@@ -31,15 +33,9 @@ export const AddRecipesSheet: FC<AddRecipesSheetProps> = ({ presentIds, isPendin
   return (
     <ResponsiveDialog isOpen onOpenChange={(isOpen) => !isOpen && onClose()} title={t("addRecipes.title")}>
       <ResponsiveDialog.Body className="flex flex-col gap-3">
-        <SearchField fullWidth aria-label={t("addRecipes.search")} value={text} onChange={setText}>
-          <SearchField.Group>
-            <SearchField.SearchIcon />
-            <SearchField.Input placeholder={t("addRecipes.search")} />
-            <SearchField.ClearButton />
-          </SearchField.Group>
-        </SearchField>
+        <SearchBox label={t("addRecipes.search")} value={text} onChange={setText} />
         {isLoading && <PhotoRowsLoading count={4} bordered lead="checkbox" />}
-        {isError && <Button variant="secondary" onPress={retry}>{t("addToCollection.failed")}</Button>}
+        {isError && <SectionError variant="plain" onRetry={retry} />}
         {!isLoading && !isError && found.length === 0 && <p className="hint px-1">{t("addRecipes.none")}</p>}
         {!isLoading && !isError && found.length > 0 && (
           <ul className="border-border bg-surface rounded-card divide-border divide-y border" aria-label={t("addRecipes.results")}>

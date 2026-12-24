@@ -12,8 +12,7 @@ interface RecipeWithFoods {
 const runLetters = () => [...Date.now().toString(26)].map((digit) => String.fromCharCode(97 + Number.parseInt(digit, 26))).join("");
 
 // Builds on the instance and the administrator the setup project makes
-test("the admin links an ingredient name that matches no food", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile", "Runs on the phone only");
+test("the admin links an ingredient name that matches no food", async ({ page }) => {
   test.setTimeout(120_000);
 
   const name = `Zzyzx paste ${runLetters()}`;

@@ -20,7 +20,6 @@ export const ownKcalRange = { min: 800, max: 6000 } as const;
 
 /** The fields the calculation needs unless the person gives their own number */
 export const bodyFields = ["formula", "birthYear", "heightCm", "weightKg", "activity", "goalPercent"] as const;
-export type BodyField = (typeof bodyFields)[number];
 
 /** Birth years that give an adult age in `year`: the oldest first */
 export function birthYearRange(year: number): { min: number; max: number } {

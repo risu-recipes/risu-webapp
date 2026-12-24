@@ -1,7 +1,6 @@
 import type { AdminInvite, CreatedInvite, inviteInputSchema } from "@risu/shared/admin";
 import type { z } from "zod";
 import type { AppContext, DbCtx } from "../../context";
-import { HTTPException } from "hono/http-exception";
 import { MailError } from "../email/mailer";
 import { sendInviteMail } from "../email/mails";
 import { CodedHttpException } from "../http/errors";
@@ -41,7 +40,7 @@ export function revokeOpenInvite(ctx: DbCtx, id: string): AdminInvite {
   }
   const result = toAdminInvite(invite);
   if (!revoked) {
-    throw new HTTPException(409, { message: `This invite is already ${result.status}` });
+    throw new CodedHttpException(409, "conflict", `This invite is already ${result.status}`);
   }
   return result;
 }

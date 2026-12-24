@@ -1,9 +1,9 @@
-import type { AdminUser } from "@risu/shared/admin";
 import type { FC } from "react";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiRequestError } from "../../../../api/client";
+import { ApiRequestError } from "@/api/client";
+import { makeAdminUser } from "@/test/adminFixtures";
 import { UserPage } from "./userPage";
 
 const mocks = vi.hoisted(() => ({
@@ -21,7 +21,7 @@ const mocks = vi.hoisted(() => ({
   passwordLogin: true,
 }));
 
-vi.mock("../../../../api/admin", () => ({
+vi.mock("@/api/admin", () => ({
   getUser: mocks.getUser,
   setUserRole: mocks.setUserRole,
   banUser: mocks.banUser,
@@ -32,26 +32,9 @@ vi.mock("../../../../api/admin", () => ({
   markEmailVerified: mocks.markEmailVerified,
   turnOffUserTwoFactor: mocks.turnOffUserTwoFactor,
 }));
-vi.mock("../../../../contexts/authContext", () => ({ useAuth: () => ({ user: { id: "admin-1" } }) }));
-vi.mock("../../../../hooks/useInstance", () => ({ useInstance: () => ({ instance: { passwordLogin: mocks.passwordLogin, emailEnabled: mocks.emailEnabled } }) }));
+vi.mock("@/contexts/authContext", () => ({ useAuth: () => ({ user: { id: "admin-1" } }) }));
+vi.mock("@/hooks/useInstance", () => ({ useInstance: () => ({ instance: { passwordLogin: mocks.passwordLogin, emailEnabled: mocks.emailEnabled } }) }));
 vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: mocks.toast }));
-
-const user = (overrides: Partial<AdminUser> = {}): AdminUser => ({
-  id: "u1",
-  email: "leo@example.com",
-  name: "Leo",
-  username: "leo",
-  displayName: null,
-  emailVerified: true,
-  twoFactorEnabled: false,
-  role: "user",
-  banned: false,
-  banReason: null,
-  banExpires: null,
-  createdAt: new Date(2026, 2, 3, 12).toISOString(),
-  recipeCount: 31,
-  ...overrides,
-});
 
 const Where: FC = () => {
   const { pathname, search } = useLocation();
@@ -75,7 +58,7 @@ describe("admin user page", () => {
     mocks.emailEnabled = false;
     mocks.passwordLogin = true;
     vi.spyOn(console, "error").mockImplementation(() => {});
-    mocks.getUser.mockResolvedValue(user());
+    mocks.getUser.mockResolvedValue(makeAdminUser());
     for (const mock of [mocks.setUserRole, mocks.banUser, mocks.unbanUser, mocks.deleteUser, mocks.logOutUserEverywhere]) mock.mockResolvedValue({});
   });
 
@@ -116,11 +99,20 @@ describe("admin user page", () => {
     await waitFor(() => expect(mocks.toast.success).toHaveBeenCalledWith("Role changed"));
   });
 
+  it("says that the open invites of an admin go with the role or a suspension", async () => {
+    mocks.getUser.mockResolvedValue(makeAdminUser({ role: "admin" }));
+    renderPage();
+    expect(await screen.findByText("If Leo becomes a user, the open invites they made stop working.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("option", { name: "Suspend…" }));
+    expect(within(await screen.findByRole("dialog", { name: "Suspend Leo" })).getByText("The open invites Leo made stop working.")).toBeTruthy();
+  });
+
   it("suspends with a duration and a reason from the sheet, which is the confirmation", async () => {
     renderPage();
     fireEvent.click(await screen.findByRole("option", { name: "Suspend…" }));
     const dialog = await screen.findByRole("dialog", { name: "Suspend Leo" });
     expect(within(dialog).getByText("Shown to Leo. They are logged out at once.")).toBeTruthy();
+    expect(within(dialog).queryByText(/open invites/)).toBeNull();
     expect(within(dialog).getByRole("button", { name: /Duration/ }).textContent).toContain("7 days");
     fireEvent.change(within(dialog).getByLabelText("Reason"), { target: { value: "spam" } });
     expect(mocks.banUser).not.toHaveBeenCalled();
@@ -167,7 +159,7 @@ describe("admin user page", () => {
   });
 
   it("lifts the suspension of a suspended user and has no suspend form then", async () => {
-    mocks.getUser.mockResolvedValue(user({ banned: true, banReason: "spam", banExpires: new Date(2027, 0, 12, 12).toISOString() }));
+    mocks.getUser.mockResolvedValue(makeAdminUser({ banned: true, banReason: "spam", banExpires: new Date(2027, 0, 12, 12).toISOString() }));
     renderPage();
     const row = await screen.findByRole("option", { name: /^Lift suspension/ });
     expect(row.textContent).toContain("Suspended until 12 Jan 2027 · Reason: spam");
@@ -180,7 +172,7 @@ describe("admin user page", () => {
     renderPage();
     fireEvent.click(await screen.findByRole("option", { name: "Log out everywhere" }));
     const dialog = await screen.findByRole("alertdialog", { name: "Log out Leo everywhere?" });
-    expect(within(dialog).getByText(/and revokes their API keys/)).toBeTruthy();
+    expect(within(dialog).getByText(/revokes their API keys and turns off their calendar feed/)).toBeTruthy();
     expect(mocks.logOutUserEverywhere).not.toHaveBeenCalled();
     fireEvent.click(within(dialog).getByRole("button", { name: "Log out everywhere" }));
     await waitFor(() => expect(mocks.logOutUserEverywhere).toHaveBeenCalledWith("u1"));
@@ -198,8 +190,8 @@ describe("admin user page", () => {
   });
 
   it("turns off 2FA after a confirmation", async () => {
-    mocks.getUser.mockResolvedValue(user({ twoFactorEnabled: true }));
-    mocks.turnOffUserTwoFactor.mockResolvedValue(user());
+    mocks.getUser.mockResolvedValue(makeAdminUser({ twoFactorEnabled: true }));
+    mocks.turnOffUserTwoFactor.mockResolvedValue(makeAdminUser());
     renderPage();
     fireEvent.click(await screen.findByRole("option", { name: "Turn off 2FA" }));
     const dialog = await screen.findByRole("alertdialog", { name: "Turn off 2FA for Leo?" });
@@ -216,8 +208,8 @@ describe("admin user page", () => {
   });
 
   it("offers to mark an unconfirmed email as confirmed, and only then", async () => {
-    mocks.getUser.mockResolvedValue(user({ emailVerified: false }));
-    mocks.markEmailVerified.mockResolvedValue(user());
+    mocks.getUser.mockResolvedValue(makeAdminUser({ emailVerified: false }));
+    mocks.markEmailVerified.mockResolvedValue(makeAdminUser());
     renderPage();
     fireEvent.click(await screen.findByRole("option", { name: "Mark email as confirmed" }));
     const dialog = await screen.findByRole("alertdialog", { name: "Mark this email as confirmed?" });
@@ -295,7 +287,7 @@ describe("admin user page", () => {
   });
 
   it("gives the own account no suspend, delete, log out or role change", async () => {
-    mocks.getUser.mockResolvedValue(user({ id: "admin-1", name: "Ada", username: "ada", email: "ada@example.com", role: "admin", twoFactorEnabled: true }));
+    mocks.getUser.mockResolvedValue(makeAdminUser({ id: "admin-1", name: "Ada", username: "ada", email: "ada@example.com", role: "admin", twoFactorEnabled: true }));
     renderPage("admin-1");
     expect(await screen.findByText(/This is your own account/)).toBeTruthy();
     expect(screen.queryByRole("option", { name: /Suspend/ })).toBeNull();

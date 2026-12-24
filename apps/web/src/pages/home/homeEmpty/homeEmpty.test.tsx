@@ -6,9 +6,9 @@ import { HomeEmpty } from "./homeEmpty";
 
 const mocks = vi.hoisted(() => ({ isAdmin: false, listDiscover: vi.fn(), getOverview: vi.fn() }));
 
-vi.mock("../../../contexts/authContext", () => ({ useAuth: () => ({ isAdmin: mocks.isAdmin }) }));
-vi.mock("../../../api/discover", () => ({ listDiscover: mocks.listDiscover }));
-vi.mock("../../../api/admin", () => ({ getOverview: mocks.getOverview }));
+vi.mock("@/contexts/authContext", () => ({ useAuth: () => ({ isAdmin: mocks.isAdmin }) }));
+vi.mock("@/api/discover", () => ({ listDiscover: mocks.listDiscover }));
+vi.mock("@/api/admin", () => ({ getOverview: mocks.getOverview }));
 
 const renderEmpty = (props: Partial<Parameters<typeof HomeEmpty>[0]> = {}) => {
   const handlers = { onClearSearch: vi.fn(), onResetFilters: vi.fn() };

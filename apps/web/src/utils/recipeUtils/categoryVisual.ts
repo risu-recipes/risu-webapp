@@ -33,7 +33,7 @@ import {
   Wheat,
   Wine,
 } from "lucide-react";
-import { i18n } from "../../i18n/i18n";
+import { i18n } from "@/i18n/i18n";
 
 const ICON_COMPONENTS = {
   pot: CookingPot,
@@ -83,7 +83,7 @@ export const CATEGORY_ICON_KEYS = Object.keys(CATEGORY_ICONS) as CategoryIconKey
 
 /**
  * Colours a category can have: muted tones that fit the design. The hex values
- * mirror `--tint-*` in global.css (a test keeps them in step).
+ * mirror `--tint-*` in theme.css (a test keeps them in step).
  */
 const TINT_COLORS = {
   // Keys breakfast … snack are named after the categories they were first made for
@@ -109,7 +109,7 @@ const TINT_COLORS = {
 
 export type CategoryTint = keyof typeof TINT_COLORS;
 
-/** The grey of categories without a colour; mirrors `--tint-neutral` in global.css. */
+/** The grey of categories without a colour; mirrors `--tint-neutral` in theme.css. */
 export const NEUTRAL_TINT_COLOR = "#9a9a9a";
 
 export const CATEGORY_TINTS = Object.fromEntries(

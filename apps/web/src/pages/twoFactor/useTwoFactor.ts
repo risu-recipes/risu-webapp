@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { verifyTwoFactor } from "../../api/auth";
-import { useAuth } from "../../contexts/authContext";
-import { useAuthAction } from "../../hooks/useAuthAction";
-import { isCodeComplete } from "../../utils/auth/twoFactorCode";
-import { assertSignedIn } from "../login/authErrors";
+import { verifyTwoFactor } from "@/api/auth";
+import { useAuth } from "@/contexts/authContext";
+import { useAuthAction } from "@/hooks/auth/useAuthAction";
+import { assertSignedIn } from "@/utils/auth/authErrors";
+import { isCodeComplete } from "@/utils/auth/twoFactorCode";
 
 /** The second step of a sign-in: the code from the app, or a backup code, sent once it is complete. */
 export function useTwoFactor() {

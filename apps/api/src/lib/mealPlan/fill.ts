@@ -6,9 +6,11 @@ import { addDays, dateInZone, datesBetween } from "@risu/shared/calendarDate";
 import { and, between, eq, inArray, or } from "drizzle-orm";
 import { mealPlanEntries, mealPlans, recipes } from "../../db/schema";
 import { activeOwnerOf } from "../households/activeOwner";
+import { every } from "../jobs/every";
 import { getPlanView } from "./entries";
 import { markPlanChanged } from "./planEvents";
 import { planFill, takenKey } from "./planFill";
+import { plannedRecipesOf } from "./plannedRecipes";
 import { planFor, slotsOf, timezoneOf, toPlanInfo } from "./plans";
 import { fillRulesOf, loadCandidates } from "./pool";
 import { useUpFor } from "./useUp";
@@ -36,12 +38,7 @@ export function fillRange(ctx: ServiceCtx, plan: MealPlanRow, from: string, to: 
       freedCount = tx.delete(mealPlanEntries).where(and(inRange, or(eq(mealPlanEntries.cleared, true), untouchedPick))).returning({ id: mealPlanEntries.id }).all().length;
     }
     const taken = new Set(tx.select({ date: mealPlanEntries.date, slotId: mealPlanEntries.slotId }).from(mealPlanEntries).where(inRange).all().map((row) => takenKey(row.date, row.slotId)));
-    const planned = tx
-      .select({ date: mealPlanEntries.date, recipeId: mealPlanEntries.recipeId })
-      .from(mealPlanEntries)
-      .where(and(eq(mealPlanEntries.planId, plan.id), between(mealPlanEntries.date, addDays(from, -repeatWindowDays), addDays(to, repeatWindowDays))))
-      .all()
-      .flatMap((row) => (row.recipeId ? [{ date: row.date, recipeId: row.recipeId }] : []));
+    const planned = plannedRecipesOf(tx, plan.id, { from: addDays(from, -repeatWindowDays), to: addDays(to, repeatWindowDays) });
     const placements = planFill({ dates: datesBetween(from, to), slotIds, rules, taken, planned, candidates, random: options.random ?? Math.random, useUp });
     if (placements.length > 0) {
       const titles = new Map(tx.select({ id: recipes.id, title: recipes.title }).from(recipes).where(inArray(recipes.id, [...new Set(placements.map((placement) => placement.recipeId))])).all().map((row) => [row.id, row.title]));
@@ -60,13 +57,8 @@ export function fillRange(ctx: ServiceCtx, plan: MealPlanRow, from: string, to: 
 /** Using up for a fill up to `to`: the foods of the candidates and of what is planned from today on */
 function useUpForFill(ctx: ServiceCtx, plan: MealPlanRow, candidates: readonly Candidate[], to: string, now = new Date()): FillUseUp {
   const today = dateInZone(now, timezoneOf(ctx, plan));
-  const planned = ctx.db
-    .select({ recipeId: mealPlanEntries.recipeId })
-    .from(mealPlanEntries)
-    .where(and(eq(mealPlanEntries.planId, plan.id), between(mealPlanEntries.date, today, to)))
-    .all()
-    .flatMap((row) => (row.recipeId ? [row.recipeId] : []));
-  return useUpFor(ctx, plan, [...candidates.map((candidate) => candidate.id), ...planned], now);
+  const planned = plannedRecipesOf(ctx.db, plan.id, { from: today, to });
+  return useUpFor(ctx, plan, [...candidates.map((candidate) => candidate.id), ...planned.map((entry) => entry.recipeId)], now);
 }
 
 /** Today and the days after it, as many as the plan looks ahead */
@@ -105,17 +97,11 @@ export function runDailyFill(ctx: ServiceCtx, now = new Date(), random?: () => n
 export function startDailyFill(ctx: ServiceCtx, intervalMs = 60 * 60 * 1000): () => void {
   const run = () => {
     const started = Date.now();
-    try {
-      const filled = runDailyFill(ctx);
-      // It runs every hour and usually has nothing to do, which is only worth a line at debug
-      ctx.log.log(filled > 0 ? "info" : "debug", "meal_plan", "Daily meal plan fill done", { filled, durationMs: Date.now() - started });
-    } catch (error) {
-      ctx.log.error("meal_plan", "Daily meal plan fill failed", { error });
-    }
+    const filled = runDailyFill(ctx);
+    // It runs every hour and usually has nothing to do, which is only worth a line at debug
+    ctx.log.log(filled > 0 ? "info" : "debug", "meal_plan", "Daily meal plan fill done", { filled, durationMs: Date.now() - started });
   };
-  run();
-  const timer = setInterval(run, intervalMs);
-  return () => clearInterval(timer);
+  return every(ctx.log, { name: "Daily meal plan fill", area: "meal_plan", intervalMs, run });
 }
 
 /** What `POST /meal-plan/fill` and the MCP tool do: fill the given range (default: today and the next days) and return it with the plan */

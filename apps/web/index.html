@@ -25,6 +25,56 @@
         document.documentElement.setAttribute("data-theme", theme);
       })();
     </script>
+    <script>
+      // Says so when the app does not start (its code could not be loaded, or the browser is too old to read it), in
+      // place of a spinner that turns forever. The app's own texts are not there yet, so these are kept here.
+      // Written for browsers that cannot run the app itself; if it starts after all, it replaces the message.
+      (function () {
+        var texts = {
+          en: {
+            title: "%APP_NAME% could not start",
+            hint: "Check your connection or update your browser.",
+            reload: "Reload",
+          },
+          de: {
+            title: "%APP_NAME% konnte nicht starten",
+            hint: "Prüfe deine Verbindung oder aktualisiere deinen Browser.",
+            reload: "Neu laden",
+          },
+        };
+        var startLimitMs = 20000;
+
+        function add(parent, tag, text) {
+          var element = document.createElement(tag);
+          element.textContent = text;
+          parent.appendChild(element);
+          return element;
+        }
+        function showFailure() {
+          var screen = document.querySelector(".app-loading");
+          // Started, or said already
+          if (!screen || screen.className !== "app-loading") return;
+          var language = (navigator.language || "").slice(0, 2);
+          var text = texts[language] || texts.en;
+          screen.className = "app-loading app-loading--failed";
+          screen.lang = texts[language] ? language : "en";
+          screen.setAttribute("role", "alert");
+          screen.removeAttribute("aria-label");
+          screen.textContent = "";
+          add(screen, "h1", text.title);
+          add(screen, "p", text.hint);
+          add(screen, "button", text.reload).addEventListener("click", function () {
+            window.location.reload();
+          });
+        }
+        // Capturing, as the error of a script that could not be loaded does not bubble
+        window.addEventListener("error", function (event) {
+          var target = event.target;
+          if (target === window || (target && target.tagName === "SCRIPT")) showFailure();
+        }, true);
+        setTimeout(showFailure, startLimitMs);
+      })();
+    </script>
     <style>
       /* Shown until the app has loaded; React replaces it on its first render */
       html { background: #faf6f0; }
@@ -43,6 +93,27 @@
         border: 3px solid rgba(236, 155, 48, 0.25);
         border-top-color: #ec9b30;
         animation: app-loading-spin 0.8s linear infinite;
+      }
+      .app-loading--failed {
+        flex-direction: column;
+        gap: 0.75rem;
+        padding: 1.25rem;
+        text-align: center;
+        font-family: system-ui, sans-serif;
+        color: #1f1a15;
+      }
+      html.dark .app-loading--failed { color: #f4efe8; }
+      .app-loading--failed h1 { margin: 0; font-size: 1.25rem; }
+      .app-loading--failed p { margin: 0; }
+      .app-loading--failed button {
+        margin-top: 0.5rem;
+        padding: 0.75rem 1.5rem;
+        border: 0;
+        border-radius: 9999px;
+        background: #ec9b30;
+        color: #131210;
+        font: inherit;
+        font-weight: 600;
       }
       @keyframes app-loading-spin {
         to { transform: rotate(360deg); }

@@ -1,5 +1,5 @@
-import type { Translation } from "../../translation";
 import type en from "../en/common";
+import type { Translation } from "@/i18n/translation";
 import { branding } from "@risu/shared/branding";
 
 const common: Translation<typeof en> = {
@@ -57,6 +57,8 @@ const common: Translation<typeof en> = {
     description: "Das konnte nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.",
     updateTitle: "Es gibt eine neue Version",
     updateDescription: "Lade die Seite neu, um sie zu bekommen.",
+    unreachableTitle: "Die Seite konnte nicht geladen werden",
+    unreachableDescription: "Prüfe deine Verbindung und versuche es erneut.",
   },
   notFound: {
     title: "Nicht gefunden",
@@ -148,22 +150,6 @@ const common: Translation<typeof en> = {
     minutes: "{{minutes}} Min.",
     hours: "{{hours}} Std.",
     hoursMinutes: "{{hours}} Std. {{minutes}}",
-  },
-  elapsed: {
-    years_one: "{{count}} J.",
-    years_other: "{{count}} J.",
-    months_one: "{{count}} Mon.",
-    months_other: "{{count}} Mon.",
-    weeks_one: "{{count}} Wo.",
-    weeks_other: "{{count}} Wo.",
-    days_one: "{{count}} Tag",
-    days_other: "{{count}} Tage",
-    hours_one: "{{count}} Std.",
-    hours_other: "{{count}} Std.",
-    minutes_one: "{{count}} Min.",
-    minutes_other: "{{count}} Min.",
-    seconds_one: "{{count}} Sek.",
-    seconds_other: "{{count}} Sek.",
   },
   toTaste: "nach Geschmack",
   categoryIcons: {

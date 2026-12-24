@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiRequestError } from "../../../../api/client";
+import { ApiRequestError } from "@/api/client";
 import { useAccountUpdate, WEAK_PASSWORD_CODES, WRONG_PASSWORD_CODES } from "./useAccountUpdate";
 
 const mocks = vi.hoisted(() => ({
@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@heroui/react", () => ({ toast: { danger: mocks.danger } }));
-vi.mock("../../../../utils/auth/reauth", async (importOriginal) => ({ ...(await importOriginal<object>()), logInAgain: mocks.logInAgain }));
+vi.mock("@/utils/auth/reauth", async (importOriginal) => ({ ...(await importOriginal<object>()), logInAgain: mocks.logInAgain }));
 
 const fields = { current: WRONG_PASSWORD_CODES, new: WEAK_PASSWORD_CODES };
 

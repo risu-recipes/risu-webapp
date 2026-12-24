@@ -1,6 +1,6 @@
 import type { FC, FormEvent, PropsWithChildren } from "react";
 import { Button, Form } from "@heroui/react";
-import { ResponsiveDialog } from "../../../../components/responsiveDialog/responsiveDialog";
+import { ResponsiveDialog } from "@/components/dialogs/responsiveDialog/responsiveDialog";
 
 interface AccountDialogProps {
   isOpen: boolean;

@@ -37,7 +37,7 @@ interface Rule {
  * refused there whatever its scopes. A new route group is therefore closed to keys until it is added here.
  * Secrets that grant access on their own (the calendar feed, password reset links) are never handed to a key,
  * and neither are steps that cannot be undone (deleting a user, backup files) or that hand out the instance (role
- * changes, sign-up invites), and neither is the log download. Share links are such a secret too,
+ * changes, sign-up invites, the settings with the registration mode), and neither is the log download. Share links are such a secret too,
  * so they have scopes of their own that `recipes:*` does not include.
  */
 const rules: Rule[] = [
@@ -86,6 +86,8 @@ const rules: Rule[] = [
   // A key that could make admins or mint sign-up links could register its own admin account and take over the instance
   { prefix: "/api/v1/admin/users", pattern: /^\/api\/v1\/admin\/users\/[^/]+\/role\/?$/, requirement: "admin", closed: true },
   { prefix: "/api/v1/admin/invites", methods: ["POST"], requirement: "admin", exact: true, closed: true },
+  // The same by opening the registration
+  { prefix: "/api/v1/admin/settings", requirement: "admin", exact: true, readOnly: true },
   { prefix: "/api/v1/admin/users", pattern: /^\/api\/v1\/admin\/users\/[^/]+\/reset-link\/?$/, requirement: "admin", closed: true },
   // A confirmed email lets an OIDC login link to the account, so it opens the account like a reset link does
   { prefix: "/api/v1/admin/users", pattern: /^\/api\/v1\/admin\/users\/[^/]+\/verify-email\/?$/, requirement: "admin", closed: true },
@@ -118,60 +120,41 @@ function ruleFor(method: string, path: string): Rule | undefined {
   });
 }
 
-function insufficientScope(scope: string) {
-  return new CodedHttpException(403, "insufficient_scope", `This API key needs the ${scope} scope`);
-}
+export type KeyAccess = { allowed: false } | { allowed: true; scope: ApiKeyScope | "any_read" | "open"; alsoNeeds?: ApiKeyScope };
 
-export type KeyAccess = { allowed: false } | { allowed: true; scope: ApiKeyScope | "any_read" | "open" };
-
-/** What a key needs for a request, read from the same table the gate uses (for the API documentation) */
+/** What a key needs for a request: the gate below asks this, and so does the API documentation */
 export function keyAccessFor(method: string, path: string): KeyAccess {
   const rule = ruleFor(method, path);
   const isRead = readMethods.has(method) || rule?.asRead === true;
   if (!rule || rule.closed || (rule.readOnly && !isRead)) {
     return { allowed: false };
   }
-  if (rule.requirement === "any_read" || rule.requirement === "open") {
-    return { allowed: true, scope: rule.requirement };
+  const { requirement, alsoNeeds } = rule;
+  const scope = requirement === "any_read" || requirement === "open" ? requirement : (`${requirement}:${isRead ? "read" : "write"}` as const);
+  return { allowed: true, scope, alsoNeeds };
+}
+
+/** The scope a key with `scopes` lacks for what `access` asks, in the words of the error; undefined when it has enough */
+function missingScope(scopes: readonly ApiKeyScope[], { scope, alsoNeeds }: Extract<KeyAccess, { allowed: true }>): string | undefined {
+  if (scope === "any_read") {
+    return scopes.some((held) => held.endsWith(":read")) ? undefined : "a read";
   }
-  return { allowed: true, scope: `${rule.requirement}:${isRead ? "read" : "write"}` };
+  return [scope, alsoNeeds].find((needed) => needed !== undefined && needed !== "open" && !hasScope(scopes, needed));
 }
 
-/**
- * Scope check for API keys; sessions (and so people using the web app) have every scope. Mount it on a
- * route group to require a resource, e.g. `app.use(requireScope("recipes"))`.
- */
-export function requireScope(requirement: Requirement, asRead = false): MiddlewareHandler<AppEnv> {
-  return async (c, next) => {
-    const key = c.get("apiKey");
-    if (key && requirement !== "open") {
-      if (requirement === "any_read") {
-        if (!key.scopes.some((scope) => scope.endsWith(":read"))) {
-          throw insufficientScope("a read");
-        }
-      } else {
-        const action = asRead || readMethods.has(c.req.method) ? "read" : "write";
-        const scope: ApiKeyScope = `${requirement}:${action}`;
-        if (!hasScope(key.scopes, scope)) {
-          throw insufficientScope(scope);
-        }
-      }
-    }
-    await next();
-  };
-}
-
-/** Default-deny gate for key requests, in front of every /api/v1 route */
+/** Default-deny gate for key requests, in front of every /api/v1 route. Sessions, so people in the web app, may do everything */
 export const apiKeyAccess: MiddlewareHandler<AppEnv> = async (c, next) => {
-  if (!c.get("apiKey")) {
+  const key = c.get("apiKey");
+  if (!key) {
     return next();
   }
-  const rule = ruleFor(c.req.method, c.req.path);
-  if (!rule || rule.closed || (rule.readOnly && !readMethods.has(c.req.method))) {
+  const access = keyAccessFor(c.req.method, c.req.path);
+  if (!access.allowed) {
     throw new CodedHttpException(403, "forbidden", "API keys cannot use this route");
   }
-  if (rule.alsoNeeds && !hasScope(c.get("apiKey")!.scopes, rule.alsoNeeds)) {
-    throw insufficientScope(rule.alsoNeeds);
+  const missing = missingScope(key.scopes, access);
+  if (missing) {
+    throw new CodedHttpException(403, "insufficient_scope", `This API key needs the ${missing} scope`);
   }
-  return requireScope(rule.requirement, rule.asRead)(c, next);
+  await next();
 };

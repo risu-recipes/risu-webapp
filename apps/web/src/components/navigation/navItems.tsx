@@ -4,10 +4,10 @@ import type { FC } from "react";
 import { Badge } from "@heroui/react";
 import { CalendarDays, Compass, CookingPot, Settings, ShoppingCart } from "lucide-react";
 import { useLocation } from "react-router";
-import { useAuth } from "../../contexts/authContext";
-import { useShoppingList } from "../../contexts/shoppingListContext";
-import { useUnreadNotifications } from "../../hooks/useUnreadNotifications";
-import { countOpenItems } from "../../pages/shoppingList/utils/shoppingListUtils";
+import { useAuth } from "@/contexts/authContext";
+import { useShoppingList } from "@/contexts/shoppingListContext";
+import { useUnreadNotifications } from "@/hooks/useUnreadNotifications";
+import { countOpenItems } from "@/utils/shopping/shoppingListUtils";
 
 export interface NavItem {
   to: string;

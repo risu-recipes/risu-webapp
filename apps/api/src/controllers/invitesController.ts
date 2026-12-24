@@ -1,10 +1,13 @@
+import type { InviteCheck } from "@risu/shared/admin";
 import type { Context } from "hono";
 import type { AppContext } from "../context";
 import { inviteInputSchema, inviteListQuerySchema } from "@risu/shared/admin";
 import { currentUser } from "../lib/auth/permissions";
 import { parseJsonBody } from "../lib/http/parseBody";
+import { pathParam } from "../lib/http/pathParam";
 import { createInviteAndMail, revokeOpenInvite } from "../lib/invites/adminInvites";
-import { findOpenInvite, inviterName, listInvites } from "../lib/invites/invites";
+import { findOpenInvite, listInvites } from "../lib/invites/invites";
+import { shownNameOf } from "../lib/users/owners";
 
 export function postInvite(ctx: AppContext) {
   return async (c: Context) => {
@@ -21,13 +24,14 @@ export function getInvites(ctx: AppContext) {
 }
 
 export function deleteInvite(ctx: AppContext) {
-  return (c: Context) => c.json(revokeOpenInvite(ctx, c.req.param("id") ?? ""));
+  return (c: Context) => c.json(revokeOpenInvite(ctx, pathParam(c, "id")));
 }
 
 /** Public: lets the registration page tell whether a link still works, for which email, and who sent it */
 export function checkInvite(ctx: AppContext) {
   return (c: Context) => {
-    const invite = findOpenInvite(ctx.db, c.req.param("token") ?? "");
-    return c.json({ valid: Boolean(invite), email: invite?.email ?? null, invitedBy: invite ? inviterName(ctx.db, invite.createdBy) : null });
+    const invite = findOpenInvite(ctx.db, pathParam(c, "token"));
+    const check: InviteCheck = { valid: Boolean(invite), email: invite?.email ?? null, invitedBy: (invite && shownNameOf(ctx.db, invite.createdBy)) || null };
+    return c.json(check);
   };
 }

@@ -2,7 +2,7 @@ import { render } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { EntryPhoto } from "./entryPhoto";
 
-vi.mock("../../../hooks/useCategories", () => ({
+vi.mock("@/hooks/useCategories", () => ({
   useCategories: () => [
     { id: "c-soup", name: "Soup", icon: "soup", tint: null },
     { id: "c-fish", name: "Fish", icon: "fish", tint: null },

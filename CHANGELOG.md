@@ -18,15 +18,15 @@ A self-hosted recipe app that runs from one Docker image.
 - Recipes with public, household and private visibility, labels, admin-managed categories, one picture per step,
   "cooked it" history, saved recipes and editable copies, ratings, search and discovery (the best rated first, or the
   best match while searching), and adding a recipe from the link of a website (read from its schema.org data; also an
-  API route and an MCP tool). My recipes and Discover show a list, or cards when
+  API route and an MCP tool). Saving a new recipe again after its answer got lost does not make a second one. My recipes and Discover show a list, or cards when
   chosen above the recipes.
 - Step timers in cooking mode: the times a step names (English and German, ranges included) or a time set for the step
   in the editor, several at once, kept through a reload, with a sound when one is up.
 - Foods: ingredients link to a food from a built-in list of about 1000 foods (English and German names, aisles, weights
   and nutrition, plus a USDA reference list), matched by their names on their own or chosen in the editor, where the
   ingredient field suggests foods while typing and shows the food's picture; the recipe page takes ingredient pictures
-  from the linked food. Admins add, change, delete and restore foods, fill in nutrition from USDA and link names that
-  matched nothing yet (Admin › Foods). A food needs a name in one language only; the others are a row each on its page,
+  from the linked food, and TheMealDB, where they come from, is asked for nothing else. Admins add, change, delete and
+  restore foods, fill in nutrition from USDA and link names that matched nothing yet (Admin › Foods). A food needs a name in one language only; the others are a row each on its page,
   ready for more languages. The `food` of an ingredient goes through the API, export, import and MCP.
   Matching reads alternatives ("peanuts or walnuts"), slashes, commas, sizes and names without spaces, and the amount
   and unit decide what words like "pepper" or "Koriander" mean. MCP tools list the ingredients that link to no food,
@@ -48,8 +48,7 @@ A self-hosted recipe app that runs from one Docker image.
   (`/api/v1/me/nutrition-profile`, the goal as `goalPercent`), the data export and MCP.
 - A share of the day per category for the nutrition card, set by admins in the category sheet (Admin › Categories,
   "Share of the day", a whole percent or empty for categories that are not a meal) and shown in the category list. A new
-  server starts with Breakfast 25%, Lunch 35%, Dinner 35% and Dessert 10%; an existing one fills them in once from the
-  category names. "How these numbers work" lists the shares with each category as a chip in its colour. Also in the API
+  server starts with Breakfast 25%, Lunch 35%, Dinner 35% and Dessert 10%. "How these numbers work" lists the shares with each category as a chip in its colour. Also in the API
   (`mealShare`), the data export and MCP `list_categories`.
 - Shopping list with servings and undo, updated live on every open device; its merged view puts one food on one line
   ("2 onions" and "Zwiebel" together) and sorts the lines by aisle. Tapping an item ticks it; your own ones are
@@ -102,9 +101,21 @@ A self-hosted recipe app that runs from one Docker image.
   and the meal plan and shopping list, skips or copies recipes you already have, adds to a collection of the same name
   instead of making it twice, and says what was imported and what was left out. Imported recipes are private. Files up to `storage.max_import_mb` (500 MB by default).
 - Personal API keys with scopes for a REST API, webhooks, and a built-in MCP server that lets AI assistants do
-  almost everything the web app can, including the admin area for admins.
+  almost everything the web app can, including the admin area for admins. No key can change a role, make a sign-up invite
+  or change the instance settings.
+- Made for patchy connections: a drop leaves the open page alone, live updates come back by themselves, ticks on the
+  shopping list stay while they are saved, reads give up after 30 seconds with "Try again", the recipe list is there at
+  once when coming back to it, the app says so when it cannot start, and lists go over the line compressed. An app that
+  stays open loads the new version by itself with a change of page after the server was updated. It needs Chrome or Edge
+  111, Firefox 128, Safari 16.4 or newer.
 - Logging with levels (`server.log_level`) as text or JSON lines, and a Logs page in the admin area that filters,
   refreshes and downloads the kept entries (`server.log_keep_days`, `server.log_keep_entries`).
-- Rate limits on sign-in, sign-up and other sensitive routes, with the API key and photo upload limits configurable
+- The database, its backups and the pictures are readable only by the account the server runs as (files made by an
+  earlier build keep their mode: `chmod -R go-rwx` the data folder once). A backup tool on the host that runs as another
+  user needs root or that account.
+- Old rows clear away daily: expired sessions, and after a while used refresh tokens, closed household invites (90 days)
+  and read notifications (180 days).
+- Rate limits on sign-in, sign-up and other sensitive routes, and on public content for visitors (120 requests a minute
+  per address), with the API key and photo upload limits configurable
   (`auth.rate_limit.*`); every 429 answer says how long to wait (`Retry-After`), and the web app shows it.
 - Multi-arch (amd64 and arm64) images on GitHub Container Registry, one per release.

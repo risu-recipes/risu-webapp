@@ -2,7 +2,7 @@ import { deletedUserId } from "@risu/shared/user";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
-import { i18n } from "../../../i18n/i18n";
+import { i18n } from "@/i18n/i18n";
 import { RecipeOrigin } from "./recipeOrigin";
 
 const origin = { recipeId: "r9", ownerId: "u2", title: "Miso ramen", ownerName: "Leo", ownerUsername: "leo", available: true };

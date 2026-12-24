@@ -1,22 +1,22 @@
-import type { Recipe } from "../../../models/recipe";
 import type { DockTimer } from "../cookTimers/timerDock";
+import type { Recipe } from "@/models/recipe";
 import { useOverlayState } from "@heroui/react";
 import { stepTimers } from "@risu/shared/stepTimer";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
-import { useAuth } from "../../../contexts/authContext";
-import { useCooked } from "../../../hooks/useCooked";
-import { useStepProgress } from "../../../hooks/useStepProgress";
-import { useToastAction } from "../../../hooks/useToastAction";
-import { useWakeLock } from "../../../hooks/useWakeLock";
-import { hasRunningTimers } from "../../../utils/cookTimers/cookTimer";
-import { getCookTimers } from "../../../utils/cookTimers/timerStorage";
-import { cookedStats } from "../../../utils/recipeUtils/cooked";
-import { clampStepIndex, flattenSteps, getGroupStarts, isCookingFinished } from "../../../utils/recipeUtils/stepUtils";
+import { useAuth } from "@/contexts/authContext";
+import { useCooked } from "@/hooks/useCooked";
+import { useStepProgress } from "@/hooks/useStepProgress";
+import { useToastAction } from "@/hooks/useToastAction";
+import { hasRunningTimers } from "@/utils/cookTimers/cookTimer";
+import { getCookTimers } from "@/utils/cookTimers/timerStorage";
+import { clampStepIndex, flattenSteps, getGroupStarts, isCookingFinished } from "@/utils/recipeUtils/stepUtils";
+import { cookedStats } from "../cookDone/cooked";
 import { useCookTimers } from "../cookTimers/useCookTimers";
 import { useCookKeys } from "../useCookKeys";
 import { useCookLeave } from "./useCookLeave";
+import { useWakeLock } from "./useWakeLock";
 
 /** What differs when cook mode is not opened for a recipe read by its id (a shared one). */
 export interface CookOptions {

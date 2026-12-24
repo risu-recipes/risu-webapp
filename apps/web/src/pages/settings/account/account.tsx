@@ -2,22 +2,22 @@ import type { FC } from "react";
 import { Card, ListBox } from "@heroui/react";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { listSessions } from "../../../api/auth";
-import { ErrorState } from "../../../components/errorState/errorState";
-import { RowsLoading } from "../../../components/loading/rowsLoading";
-import { SettingsRow } from "../../../components/settingsRow/settingsRow";
-import { SubPage } from "../../../components/subPage/subPage";
-import { useAuth } from "../../../contexts/authContext";
-import { useAsync } from "../../../hooks/useAsync";
-import { useInstance } from "../../../hooks/useInstance";
-import { providerRows } from "../../../utils/auth/linkedAccounts";
-import { useOidcErrorToast } from "../../login/useOidcErrorToast";
+import { listSessions } from "@/api/auth";
+import { SubPage } from "@/components/layouts/subPage/subPage";
+import { SettingsRow } from "@/components/lists/settingsRow/settingsRow";
+import { RowsLoading } from "@/components/loading/rowsLoading";
+import { ErrorState } from "@/components/states/errorState/errorState";
+import { useAuth } from "@/contexts/authContext";
+import { useOidcErrorToast } from "@/hooks/auth/useOidcErrorToast";
+import { useAsync } from "@/hooks/useAsync";
+import { useInstance } from "@/hooks/useInstance";
 import { ChangeEmailModal } from "./changeEmailModal/changeEmailModal";
 import { DeleteAccountDialog } from "./deleteAccount/deleteAccountDialog";
 import { EmailVerification } from "./emailVerification/emailVerification";
-import { linkErrorMessage } from "./linkErrorKey";
+import { providerRows } from "./linkedSignIns/linkedProviders";
 import { PasswordModal } from "./passwordModal/passwordModal";
 import { useLinkedAccounts } from "./useLinkedAccounts";
+import { verificationErrorMessage } from "./verificationErrorMessage";
 
 type Sheet = "email" | "password" | "setPassword" | "delete";
 
@@ -33,14 +33,16 @@ export const Account: FC = () => {
   const loadSessions = useCallback(() => listSessions(), []);
   const { data: sessions } = useAsync(loadSessions);
   const [sheet, setSheet] = useState<Sheet | null>(null);
-  // An old provider link still comes back here with its error
-  useOidcErrorToast(linkErrorMessage);
+  // The link that verifies the email address comes back here, with an error when it did not work
+  useOidcErrorToast(verificationErrorMessage);
 
   if (error) return <ErrorState onRetry={retry} />;
 
   const sheetProps = (name: Sheet) => ({ isOpen: sheet === name, onOpenChange: (isOpen: boolean) => setSheet(isOpen ? name : null) });
   const providers = accounts ? providerRows(accounts, instance?.oidcProviders ?? []) : [];
   const linkedCount = providers.filter((row) => row.account !== null).length;
+  // A confirmed address changes only after a mail to it, so not on a server without mail
+  const canChangeEmail = !user?.emailVerified || instance === null || instance.emailEnabled;
   const value = (text: string | number | undefined) => text !== undefined && <span className="row-value">{text}</span>;
 
   return (
@@ -52,7 +54,14 @@ export const Account: FC = () => {
           <div className="flex flex-col gap-2">
             <Card className="list-card">
               <ListBox aria-label={t("account.title")}>
-                <SettingsRow id="email" title={t("security.email")} end={value(user?.email)} onPress={() => setSheet("email")} />
+                <SettingsRow
+                  id="email"
+                  title={t("security.email")}
+                  end={value(user?.email)}
+                  description={canChangeEmail ? undefined : t("changeEmail.notPossible")}
+                  isDisabled={!canChangeEmail}
+                  onPress={() => setSheet("email")}
+                />
                 {withPassword && <SettingsRow id="password" title={t("security.password")} onPress={() => setSheet("password")} />}
                 {!withPassword && instance?.passwordLogin && <SettingsRow id="set-password" title={t("security.setPassword")} onPress={() => setSheet("setPassword")} />}
                 <SettingsRow id="two-factor" title={t("security.twoFactor")} end={value(user?.twoFactorEnabled ? t("security.on") : t("security.off"))} href="/settings/account/two-factor" />

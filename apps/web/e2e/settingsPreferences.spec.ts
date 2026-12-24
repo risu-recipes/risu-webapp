@@ -4,9 +4,7 @@ import { signInThroughUi } from "./support/ui";
 
 const user = { name: "Theo", email: "theo@example.com", password: "tomato-soup-2027" };
 
-test("a user changes the theme and it stays after a reload, also on a device without local settings", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile", "The accounts are made by the first project");
-
+test("a user changes the theme and it stays after a reload, also on a device without local settings", async ({ page }) => {
   const api = await adminApi();
   await createUser(api, user);
   await api.dispose();

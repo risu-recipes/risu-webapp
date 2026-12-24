@@ -6,9 +6,7 @@ import { signInThroughUi } from "./support/ui";
 
 const user = { name: "Mia", email: "mia@example.com", password: "tomato-soup-2027" };
 
-test("signing in asks for the authenticator code", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile", "The accounts are made by the first project");
-
+test("signing in asks for the authenticator code", async ({ page }) => {
   const admin = await adminApi();
   await createUser(admin, user);
   await admin.dispose();
@@ -40,9 +38,7 @@ test("signing in asks for the authenticator code", async ({ page }, testInfo) =>
   });
 });
 
-test("an admin turns off the 2FA of someone who lost the authenticator", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile", "The accounts are made by the first project");
-
+test("an admin turns off the 2FA of someone who lost the authenticator", async ({ page }) => {
   const lost = { name: "Lena", email: "lena@example.com", password: "tomato-soup-2027" };
   const admin = await adminApi();
   await createUser(admin, lost);

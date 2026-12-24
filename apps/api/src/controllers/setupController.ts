@@ -1,19 +1,13 @@
 import type { Context } from "hono";
 import type { AppContext } from "../context";
-import type { createSetup } from "../lib/auth/setup";
-import { maxDisplayNameLength, passwordSchema } from "@risu/shared/user";
-import { usernameSchema } from "@risu/shared/username";
-import { z } from "zod";
-import { isReservedEmail } from "../lib/auth/deletedUser";
-import { toPublicUser } from "../lib/auth/publicUser";
+import type { createSetup } from "../lib/auth/setup/setup";
+import { setupSchema } from "@risu/shared/instance";
+import { isReservedEmail } from "../lib/auth/account/deletedUser";
+import { toPublicUser } from "../lib/auth/account/publicUser";
 import { parseJsonBody } from "../lib/http/parseBody";
 
-const setupBody = z.strictObject({
-  email: z.email().max(254).refine((email) => !isReservedEmail(email), "This email address cannot be used"),
-  password: passwordSchema,
-  displayName: z.string().trim().min(1).max(maxDisplayNameLength).optional(),
-  // Made from the name when left out
-  username: usernameSchema.optional(),
+const setupBody = setupSchema.extend({
+  email: setupSchema.shape.email.refine((email) => !isReservedEmail(email), "This email address cannot be used"),
 });
 
 type Setup = ReturnType<typeof createSetup>;

@@ -10,8 +10,7 @@ const dayFrom = (offset: number) => {
 };
 
 // Builds on the instance and the administrator the flow spec sets up
-test("plan a recipe from its own page", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile", "The instance is set up by the first project");
+test("plan a recipe from its own page", async ({ page }) => {
   test.setTimeout(90_000);
 
   const api = await adminApi();

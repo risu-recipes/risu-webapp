@@ -2,7 +2,7 @@ import type { ReceivedHouseholdInvite } from "@risu/shared/household";
 import type { FC } from "react";
 import { Button } from "@heroui/react";
 import { useTranslation } from "react-i18next";
-import { ResponsiveDialog } from "../../../components/responsiveDialog/responsiveDialog";
+import { ResponsiveDialog } from "@/components/dialogs/responsiveDialog/responsiveDialog";
 import { JoinExplanation } from "./joinExplanation";
 
 interface JoinDialogProps {

@@ -5,9 +5,10 @@ import { maxMissing } from "@risu/shared/cook";
 import { Check, Plus } from "lucide-react";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
-import { useCategories } from "../../../hooks/useCategories";
-import { commaList, foodInText, foodsOf } from "../../../utils/foods/foodText";
-import { haveRecipePath } from "../findParams";
+import { useCategories } from "@/hooks/useCategories";
+import { foodInText, foodsOf } from "@/utils/foods/foodText";
+import { commaList } from "@/utils/lists";
+import { haveRecipePath } from "@/utils/whatCanICook/findParams";
 import { ResultRow } from "./resultRow";
 
 interface CookMatchesProps {

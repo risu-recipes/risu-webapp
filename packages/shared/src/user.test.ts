@@ -1,4 +1,12 @@
-import { shownName } from "./user";
+import { isAdmin, shownName } from "./user";
+
+describe("isAdmin", () => {
+  it("is true only for the admin role", () => {
+    expect(isAdmin({ role: "admin" })).toBe(true);
+    expect(isAdmin({ role: "user" })).toBe(false);
+    expect(isAdmin(null)).toBe(false);
+  });
+});
 
 describe("shownName", () => {
   it("prefers the display name", () => {

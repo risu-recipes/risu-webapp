@@ -4,9 +4,9 @@ import { Button } from "@heroui/react";
 import { LogOut } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ConfirmDialog } from "../../../components/confirmDialog/confirmDialog";
-import { leaveOutcome } from "../../../utils/household/householdRules";
+import { ConfirmDialog } from "@/components/dialogs/confirmDialog/confirmDialog";
 import { useHouseholdActions } from "./useHouseholdActions";
+import { leaveOutcome } from "./utils/householdRules";
 
 interface LeaveSectionProps {
   household: Household;

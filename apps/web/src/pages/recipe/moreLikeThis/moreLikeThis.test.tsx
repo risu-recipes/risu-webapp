@@ -1,15 +1,15 @@
 import type { PublicUser } from "@risu/shared/user";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { makeOverview } from "../../../test/recipeFixtures";
-import { renderWithProviders } from "../../../test/renderWithProviders";
+import { makeOverview } from "@/test/recipeFixtures";
+import { renderWithProviders } from "@/test/renderWithProviders";
 import { MoreLikeThis } from "./moreLikeThis";
 
 const mocks = vi.hoisted(() => ({ user: null as Partial<PublicUser> | null, getSimilarRecipes: vi.fn() }));
 
-vi.mock("../../../contexts/authContext", () => ({ useAuth: () => ({ user: mocks.user }) }));
-vi.mock("../../../api/cook", () => ({ getSimilarRecipes: mocks.getSimilarRecipes }));
-vi.mock("../../../api/categories", () => ({ listCategories: () => Promise.resolve([]) }));
+vi.mock("@/contexts/authContext", () => ({ useAuth: () => ({ user: mocks.user }) }));
+vi.mock("@/api/cook", () => ({ getSimilarRecipes: mocks.getSimilarRecipes }));
+vi.mock("@/api/categories", () => ({ listCategories: () => Promise.resolve([]) }));
 
 const leo = { id: "u2", username: "leo", displayName: "Leo" };
 const matches = [

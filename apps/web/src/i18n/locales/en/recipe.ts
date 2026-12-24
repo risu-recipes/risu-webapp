@@ -42,7 +42,6 @@ const recipe = {
     sharedHint: "Everyone in your household sees it in the plan.",
     loadFailed: "The meal plan could not be loaded.",
     failed: "That did not work. Try again.",
-    notShared: "Only you can see this recipe. Set it to Household so everyone can see it.",
   },
   cooked: {
     count: "Cooked {{count}}×",
@@ -296,6 +295,7 @@ const recipe = {
     backToRecipe: "Back to recipe",
     leave: "Leave cooking mode",
     stepOf: "Step {{current}} of {{total}}",
+    stepAnnouncement: "Step {{current}} of {{total}}: {{text}}",
     keepScreenOn: "Keep screen on",
     swipeHint: "Swipe or use the arrow keys to change steps",
     previous: "Previous step",

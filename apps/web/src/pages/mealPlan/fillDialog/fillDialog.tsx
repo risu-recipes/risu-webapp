@@ -3,11 +3,11 @@ import type { DateRange } from "../utils/planRange";
 import { buttonVariants } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { listRules } from "../../../api/mealPlan";
-import { AsyncButton } from "../../../components/asyncButton/asyncButton";
-import { ResponsiveDialog } from "../../../components/responsiveDialog/responsiveDialog";
-import { useAsync } from "../../../hooks/useAsync";
-import { rangeLabel } from "../utils/planDates";
+import { listRules } from "@/api/mealPlan";
+import { AsyncButton } from "@/components/buttons/asyncButton/asyncButton";
+import { ResponsiveDialog } from "@/components/dialogs/responsiveDialog/responsiveDialog";
+import { useAsync } from "@/hooks/useAsync";
+import { rangeLabel } from "@/utils/dates/dayLabels";
 
 interface FillDialogProps {
   /** The days that can be filled: from today on; null when it is all in the past */

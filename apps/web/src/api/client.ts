@@ -84,11 +84,11 @@ function requestInit({ method = "GET", body, signal, headers: extra }: RequestOp
     headers["Content-Type"] = "application/json";
     payload = JSON.stringify(body);
   }
-  return { method, signal, headers, body: payload, credentials: "include" };
+  return { method, signal, headers, body: payload };
 }
 
 async function readBody(response: Response): Promise<unknown> {
-  const text = await response.text().catch(() => "");
+  const text = await response.text();
   if (!text) {
     return undefined;
   }
@@ -117,21 +117,69 @@ export function reportSessionRejected(): void {
   sessionRejected?.();
 }
 
-/** One call to `/api/v1`; resolves with the parsed JSON (undefined for an empty answer) or rejects with an `ApiRequestError` */
-export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  let response: Response;
+/** Whatever keeps an answer from arriving is one error, except that the caller gave up (`AbortError`) */
+async function orNetworkError<T>(answer: Promise<T>): Promise<T> {
   try {
-    response = await fetch(withQuery(path, options.query), requestInit(options));
+    return await answer;
   } catch (error) {
-    if (error instanceof DOMException && error.name === "AbortError") {
-      throw error;
-    }
+    if ((error as { name?: unknown } | null)?.name === "AbortError") throw error;
     throw new ApiRequestError(0, "network", "The server could not be reached");
   }
-  const body = await readBody(response);
-  if (!response.ok) {
+}
+
+let runningWrites = 0;
+
+/** Whether something is still being sent (an upload goes on after its page was left); loading the app again would end it */
+export const isWriting = (): boolean => runningWrites > 0;
+
+/** Fetches with the session's cookie and hands a good answer to `read`; any other one is thrown as an `ApiRequestError` */
+export async function send<T>(url: string, init: RequestInit, read: (response: Response) => Promise<T>): Promise<T> {
+  const isWrite = (init.method ?? "GET") !== "GET";
+  if (isWrite) runningWrites++;
+  try {
+    const response = await orNetworkError(fetch(url, { ...init, credentials: "include" }));
+    if (response.ok) return await orNetworkError(read(response));
     if (response.status === 401 || response.status === 403) reportSessionRejected();
-    throw toRequestError(response.status, body, undefined, response.headers);
+    throw toRequestError(response.status, await readBody(response).catch(() => undefined), undefined, response.headers);
+  } finally {
+    if (isWrite) runningWrites--;
   }
-  return body as T;
+}
+
+/** How long a read may take: a connection that died without an error would keep a page on its placeholders for minutes */
+export const readLimitMs = 30_000;
+
+/** A signal that ends with the caller's or after `readLimitMs`. Joined by hand, as `AbortSignal.any` needs Safari 17.4 */
+function limitedSignal(caller?: AbortSignal) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(new DOMException("No answer in time", "TimeoutError")), readLimitMs);
+  const follow = () => controller.abort(caller?.reason);
+  if (caller?.aborted) follow();
+  caller?.addEventListener("abort", follow);
+  const release = () => {
+    clearTimeout(timer);
+    caller?.removeEventListener("abort", follow);
+  };
+  return { signal: controller.signal, release };
+}
+
+/** Like `request`, for a write whose status says more than that it worked (200 or 201) */
+export function requestWithStatus<T>(path: string, options: RequestOptions): Promise<{ status: number; data: T }> {
+  return send(withQuery(path, options.query), requestInit(options), async (response) => ({ status: response.status, data: (await readBody(response)) as T }));
+}
+
+/**
+ * One call to `/api/v1`; resolves with the parsed JSON (undefined for an empty answer) or rejects with an
+ * `ApiRequestError`. Only reads have a time limit: a write that is given up may still have been saved.
+ */
+export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const url = withQuery(path, options.query);
+  const read = (response: Response) => readBody(response) as Promise<T>;
+  if (options.method && options.method !== "GET") return send(url, requestInit(options), read);
+  const { signal, release } = limitedSignal(options.signal);
+  try {
+    return await send(url, requestInit({ ...options, signal }), read);
+  } finally {
+    release();
+  }
 }

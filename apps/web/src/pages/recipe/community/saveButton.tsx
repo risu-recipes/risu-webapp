@@ -1,10 +1,10 @@
 import type { FC } from "react";
-import type { Recipe } from "../../../models/recipe";
+import type { Recipe } from "@/models/recipe";
 import { Button } from "@heroui/react";
 import { Bookmark } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AddToCollectionSheet } from "../../collections/addToCollection/addToCollectionSheet";
+import { AddToCollectionSheet } from "@/components/collection/addToCollection/addToCollectionSheet";
 
 interface SaveButtonProps {
   recipe: Recipe;

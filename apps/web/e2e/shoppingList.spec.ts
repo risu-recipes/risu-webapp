@@ -7,8 +7,7 @@ import { signInThroughUi, swipeSheetDown } from "./support/ui";
 const groupOf = (page: Page, title: string): Locator => page.locator("[data-slot=card]").filter({ has: page.getByRole("link", { name: title }) });
 
 // Builds on the instance and the administrator the flow spec sets up
-test("shop from the list: servings, merged view, checking, undo and your own items", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile", "The instance is set up by the first project");
+test("shop from the list: servings, merged view, checking, undo and your own items", async ({ page }) => {
   test.setTimeout(120_000);
 
   const api = await adminApi();
@@ -124,8 +123,7 @@ test("shop from the list: servings, merged view, checking, undo and your own ite
   });
 });
 
-test("on a small phone long names and units keep their place, and a sheet keeps what is typed", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile", "The instance is set up by the first project");
+test("on a small phone long names and units keep their place, and a sheet keeps what is typed", async ({ page }) => {
   const longName = "Lactose free organic whole milk from the farm shop next door";
   const api = await adminApi();
   await api.post("/api/v1/shopping-list/clear");

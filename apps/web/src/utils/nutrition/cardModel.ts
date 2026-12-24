@@ -2,7 +2,7 @@ import type { DailyNeeds, TargetKey } from "@risu/shared/nutrition/dailyNeeds";
 import type { NutritionHighlight } from "@risu/shared/nutrition/highlights";
 import type { MealShare } from "@risu/shared/nutrition/meals";
 import type { RecipeNutrition } from "@risu/shared/recipe";
-import type { Recipe } from "../../models/recipe";
+import type { Recipe } from "@/models/recipe";
 import { isSmallMeasure } from "@risu/shared/foods/grams";
 import { referenceNeeds } from "@risu/shared/nutrition/dailyNeeds";
 import { nutritionHighlights } from "@risu/shared/nutrition/highlights";
@@ -68,7 +68,8 @@ export interface NutritionComparison {
   rows: NutrientRow[];
 }
 
-const rowKeys: { key: TargetKey; isPart: boolean }[] = [
+/** The nutrients in the order of the card */
+export const nutrientRowKeys: { key: TargetKey; isPart: boolean }[] = [
   { key: "protein", isPart: false },
   { key: "carbs", isPart: false },
   { key: "sugar", isPart: true },
@@ -123,7 +124,7 @@ export function nutritionComparison(nutrition: RecipeNutrition, recipe: Pick<Rec
     meal,
     suggestion,
     highlights,
-    rows: rowKeys.map(({ key, isPart }) => ({ key, isPart, grams: values[key], percent: percentOf(values[key], day.targets[key]), kind: kindOf(key) })),
+    rows: nutrientRowKeys.map(({ key, isPart }) => ({ key, isPart, grams: values[key], percent: percentOf(values[key], day.targets[key]), kind: kindOf(key) })),
   };
 }
 

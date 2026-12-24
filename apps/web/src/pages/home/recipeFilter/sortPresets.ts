@@ -1,5 +1,5 @@
-import type { SortConfig } from "../../../utils/recipeUtils/sortUtils";
-import { i18n } from "../../../i18n/i18n";
+import type { SortConfig } from "./sortUtils";
+import { i18n } from "@/i18n/i18n";
 
 export type SortPresetId = "newest" | "rating" | "quickest" | "title";
 

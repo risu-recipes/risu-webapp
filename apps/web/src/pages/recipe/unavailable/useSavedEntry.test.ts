@@ -2,7 +2,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { createElement } from "react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiRequestError } from "../../../api/client";
+import { ApiRequestError } from "@/api/client";
 import { useSavedEntry } from "./useSavedEntry";
 
 const mocks = vi.hoisted(() => ({
@@ -13,8 +13,8 @@ const mocks = vi.hoisted(() => ({
   toast: { success: vi.fn(), danger: vi.fn() },
 }));
 
-vi.mock("../../../contexts/authContext", () => ({ useAuth: () => ({ user: mocks.user }) }));
-vi.mock("../../../api/saved", () => ({ listSaved: mocks.listSaved, requestPublic: mocks.requestPublic, unsaveRecipe: mocks.unsaveRecipe }));
+vi.mock("@/contexts/authContext", () => ({ useAuth: () => ({ user: mocks.user }) }));
+vi.mock("@/api/saved", () => ({ listSaved: mocks.listSaved, requestPublic: mocks.requestPublic, unsaveRecipe: mocks.unsaveRecipe }));
 vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: mocks.toast }));
 
 const saved = (patch = {}) => ({

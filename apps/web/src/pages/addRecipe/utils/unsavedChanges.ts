@@ -1,6 +1,6 @@
-import type { RecipeDraft } from "../../../models/recipe";
-import type { PhotoChange } from "./photoEditor";
 import type { StepPictureChanges } from "./stepPictures";
+import type { RecipeDraft } from "@/models/recipe";
+import type { PhotoChange } from "@/utils/photos/photoEditor";
 import { comparableRecipe } from "./editorRecipe";
 import { recipeToJson } from "./recipeJson";
 

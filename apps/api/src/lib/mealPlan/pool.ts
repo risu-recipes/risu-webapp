@@ -1,21 +1,24 @@
 import type { DbCtx, ServiceCtx } from "../../context";
+import type { Db } from "../../db/connection";
 import type { MealPlanRow, MealPlanRuleRow } from "../../db/schema";
-import type { readerFor } from "../recipes/permissions";
+import type { readerFor } from "../permissions/reader";
 import type { Candidate, FillRule } from "./planFill";
 import { dateInZone } from "@risu/shared/calendarDate";
-import { and, eq, inArray, max, ne } from "drizzle-orm";
+import { and, eq, inArray, max } from "drizzle-orm";
 import { categories, cookedEvents, labels, mealPlanRules, recipeCategories, recipes, userRecipeLabels } from "../../db/schema";
 import { recipeBatchSize } from "../foods/recipeBatches";
+import { memberIdsOfOwner } from "../households/activeOwner";
+import { sharedByMembers } from "../recipes/readerScopes";
 import { availableSavedIds } from "../recipes/saved";
-import { memberIdsOf, timezoneOf } from "./plans";
+import { timezoneOf } from "./plans";
 
 /**
- * The recipes a plan may pick: its members' own (for a household only those set to Household or Public, private
- * ones stay private) and the public recipes they saved, with the facts the rules look at.
+ * The recipes a plan may pick: its members' own (for a household only those they share, see `sharedByMembers`) and
+ * the public recipes they saved, with the facts the rules look at.
  */
 export function loadCandidates(ctx: ServiceCtx, plan: MealPlanRow): Candidate[] {
   const { db } = ctx;
-  const memberIds = memberIdsOf(db, plan);
+  const memberIds = memberIdsOfOwner(db, plan);
   const ids = candidateIdsOf(ctx, plan, memberIds);
   if (ids.length === 0) {
     return [];
@@ -56,11 +59,11 @@ export function loadCandidates(ctx: ServiceCtx, plan: MealPlanRow): Candidate[] 
 }
 
 /** The ids of the recipes a plan may pick (see `loadCandidates`), without what the rules look at */
-export function candidateIdsOf(ctx: ServiceCtx, plan: MealPlanRow, memberIds = memberIdsOf(ctx.db, plan)): string[] {
+export function candidateIdsOf(ctx: ServiceCtx, plan: MealPlanRow, memberIds = memberIdsOfOwner(ctx.db, plan)): string[] {
   const owned = ctx.db
     .select({ id: recipes.id })
     .from(recipes)
-    .where(plan.ownerType === "household" ? and(inArray(recipes.ownerId, memberIds), ne(recipes.visibility, "private")) : inArray(recipes.ownerId, memberIds))
+    .where(plan.ownerType === "household" ? sharedByMembers(ctx.db, memberIds) : inArray(recipes.ownerId, memberIds))
     .all()
     .map((row) => row.id);
   return [...new Set([...owned, ...memberIds.flatMap((id) => availableSavedIds(ctx, id))])];
@@ -79,7 +82,7 @@ export function readableIds(ctx: ServiceCtx, ids: readonly string[], readers: re
 }
 
 /** The ids of categories and labels that still exist */
-export function existingIds(db: ServiceCtx["db"]): { categories: Set<string>; labels: Set<string> } {
+export function existingIds(db: Db): { categories: Set<string>; labels: Set<string> } {
   return { categories: new Set(db.select({ id: categories.id }).from(categories).all().map((row) => row.id)), labels: new Set(db.select({ id: labels.id }).from(labels).all().map((row) => row.id)) };
 }
 

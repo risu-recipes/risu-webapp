@@ -1,14 +1,13 @@
 import type { Context } from "hono";
 import type { AppContext } from "../context";
-import { acceptHouseholdInviteSchema, acceptHouseholdLinkSchema, createHouseholdInviteSchema, createHouseholdSchema, handOverSchema, householdInviteeSearchSchema, updateHouseholdSchema } from "@risu/shared/household";
-import { z } from "zod";
+import { acceptHouseholdInviteSchema, acceptHouseholdLinkSchema, createHouseholdInviteSchema, createHouseholdSchema, handOverSchema, householdInviteeSearchSchema, householdLinkSchema, updateHouseholdSchema } from "@risu/shared/household";
 import { currentUser } from "../lib/auth/permissions";
-import { acceptInviteById, acceptInviteByToken, createHouseholdInvite, declineInvite, listHouseholdInvites, listReceivedInvites, previewInvite, revokeHouseholdInvite, searchInvitees } from "../lib/households/householdInvites";
+import { createHouseholdInvite, listHouseholdInvites, revokeHouseholdInvite } from "../lib/households/householdInvites";
 import { createHousehold, getHousehold, handOverManager, leaveHousehold, removeMember, updateHousehold } from "../lib/households/households";
+import { searchInvitees } from "../lib/households/invitees";
+import { acceptInviteById, acceptInviteByToken, declineInvite, listReceivedInvites, previewInvite } from "../lib/households/receivedInvites";
 import { parseJsonBody } from "../lib/http/parseBody";
-
-const lookupQuery = z.object({ token: z.string().min(1).max(200) });
-const param = (c: Context, name: string) => c.req.param(name) ?? "";
+import { pathParam } from "../lib/http/pathParam";
 
 export function getMine(ctx: AppContext) {
   return (c: Context) => c.json({ household: getHousehold(ctx, currentUser(c).id) });
@@ -30,7 +29,7 @@ export function postLeave(ctx: AppContext) {
 }
 
 export function deleteMember(ctx: AppContext) {
-  return (c: Context) => c.json({ household: removeMember(ctx, currentUser(c).id, param(c, "userId")) });
+  return (c: Context) => c.json({ household: removeMember(ctx, currentUser(c).id, pathParam(c, "userId")) });
 }
 
 export function postManager(ctx: AppContext) {
@@ -54,7 +53,7 @@ export function postInvite(ctx: AppContext) {
 
 export function deleteInvite(ctx: AppContext) {
   return (c: Context) => {
-    revokeHouseholdInvite(ctx, currentUser(c).id, param(c, "id"));
+    revokeHouseholdInvite(ctx, currentUser(c).id, pathParam(c, "id"));
     return c.body(null, 204);
   };
 }
@@ -64,7 +63,7 @@ export function getReceived(ctx: AppContext) {
 }
 
 export function getLookup(ctx: AppContext) {
-  return (c: Context) => c.json({ invite: previewInvite(ctx.db, currentUser(c), lookupQuery.parse(c.req.query()).token) });
+  return (c: Context) => c.json({ invite: previewInvite(ctx.db, currentUser(c), householdLinkSchema.parse(c.req.query()).token) });
 }
 
 export function postAcceptByToken(ctx: AppContext) {
@@ -74,13 +73,13 @@ export function postAcceptByToken(ctx: AppContext) {
 export function postAccept(ctx: AppContext) {
   return async (c: Context) => {
     acceptHouseholdInviteSchema.parse(await parseJsonBody(c));
-    return c.json({ household: acceptInviteById(ctx, currentUser(c), param(c, "id")) });
+    return c.json({ household: acceptInviteById(ctx, currentUser(c), pathParam(c, "id")) });
   };
 }
 
 export function postDecline(ctx: AppContext) {
   return (c: Context) => {
-    declineInvite(ctx, currentUser(c), param(c, "id"));
+    declineInvite(ctx, currentUser(c), pathParam(c, "id"));
     return c.body(null, 204);
   };
 }

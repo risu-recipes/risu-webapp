@@ -1,13 +1,13 @@
 import type { RecipeSummary } from "@risu/shared/recipe";
 import type { FC, ReactNode } from "react";
-import type { RecipeCategory } from "../../../models/recipe";
+import type { RecipeCategory } from "@/models/recipe";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { RecipePhoto } from "../../../components/recipePhoto/recipePhoto";
-import { VisibilityBadge } from "../../../components/visibilityBadge/visibilityBadge";
-import { communityRating } from "../../../utils/discover/communityRating";
-import { ownerName } from "../../../utils/ownerName";
-import { withCategories } from "../../../utils/recipeUtils/recipeCategories";
+import { VisibilityBadge } from "@/components/badges/visibilityBadge/visibilityBadge";
+import { RecipePhoto } from "@/components/recipe/recipePhoto/recipePhoto";
+import { ownerName } from "@/utils/ownerName";
+import { communityRating } from "@/utils/recipeUtils/communityRating";
+import { withCategories } from "@/utils/recipeUtils/recipeCategories";
 
 interface CollectionRecipeRowProps {
   recipe: RecipeSummary;

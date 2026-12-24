@@ -1,20 +1,11 @@
 import type { NutrientKey } from "@risu/shared/foods/foodData";
 import type { TargetKey } from "@risu/shared/nutrition/dailyNeeds";
 import type { FC } from "react";
-import type { NutrientRow } from "../../../utils/nutrition/cardModel";
+import type { NutrientRow } from "@/utils/nutrition/cardModel";
 import { Meter } from "@heroui/react";
 import { useTranslation } from "react-i18next";
-import { formatNumber, formatPercent } from "../../../utils/numberUtils";
-
-const plainRows: { key: TargetKey; isPart: boolean }[] = [
-  { key: "protein", isPart: false },
-  { key: "carbs", isPart: false },
-  { key: "sugar", isPart: true },
-  { key: "fat", isPart: false },
-  { key: "saturatedFat", isPart: true },
-  { key: "fibre", isPart: false },
-  { key: "salt", isPart: false },
-];
+import { formatNumber, formatPercent } from "@/utils/numberUtils";
+import { nutrientRowKeys } from "@/utils/nutrition/cardModel";
 
 /** The name, or on a very narrow card its short name where it has one (German ones are long); screen readers get the full name */
 const NutrientName: FC<{ nutrient: TargetKey }> = ({ nutrient }) => {
@@ -47,7 +38,7 @@ export const NutrientRows: FC<NutrientRowsProps> = ({ rows, values }) => {
   if (!rows) {
     return (
       <dl className="flex flex-col" aria-label={t("nutrition.values")}>
-        {plainRows.map(({ key, isPart }) => (
+        {nutrientRowKeys.map(({ key, isPart }) => (
           <div key={key} className={`nutrient-row nutrient-row--plain${isPart ? " nutrient-row--part" : ""}`}>
             <dt className="min-w-0"><NutrientName nutrient={key} /></dt>
             <dd className="text-end font-bold whitespace-nowrap">{grams(values[key])}</dd>

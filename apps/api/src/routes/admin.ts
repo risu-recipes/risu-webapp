@@ -11,8 +11,8 @@ import { patchLabel, postLabel, removeLabel } from "../controllers/labelsControl
 import { getLogDownload, getLogs } from "../controllers/logsController";
 import { getAdminReport, getAdminReports, postDismiss, postMakePrivate, postResolve, postSuspendOwner } from "../controllers/reportsController";
 import { requireAdmin } from "../lib/auth/permissions";
-import { rateLimits } from "../lib/auth/rateLimits";
 import { limitRequests } from "../lib/http/rateLimit";
+import { rateLimits } from "../lib/http/rateLimits";
 import { logAdminActions } from "../lib/logging/httpLog";
 
 export function adminRoutes(ctx: AppContext) {

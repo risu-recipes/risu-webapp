@@ -4,6 +4,10 @@
   "private": true,
   "license": "AGPL-3.0-only",
   "packageManager": "pnpm@9.15.0",
+  "engines": {
+    "node": ">=24",
+    "bun": ">=1.4"
+  },
   "scripts": {
     "dev": "turbo run dev",
     "dev:web": "turbo run dev --filter=@risu/web",
@@ -13,9 +17,11 @@
     "lint": "turbo run lint",
     "lint:fix": "turbo run lint:fix",
     "typecheck": "turbo run typecheck",
+    "unused": "knip",
     "e2e": "pnpm --filter @risu/web e2e"
   },
   "devDependencies": {
+    "knip": "^6.58.0",
     "turbo": "^2.5.4"
   },
   "pnpm": {

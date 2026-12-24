@@ -1,5 +1,5 @@
-import type { Translation } from "../../translation";
 import type en from "../en/categories";
+import type { Translation } from "@/i18n/translation";
 
 const categories: Translation<typeof en> = {
   title: "Kategorien",

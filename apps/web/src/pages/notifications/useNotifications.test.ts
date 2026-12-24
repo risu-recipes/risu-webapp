@@ -1,7 +1,7 @@
 import type { Notification } from "@risu/shared/notification";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiRequestError } from "../../api/client";
+import { ApiRequestError } from "@/api/client";
 import { useNotifications } from "./useNotifications";
 
 const mocks = vi.hoisted(() => ({
@@ -18,16 +18,16 @@ const mocks = vi.hoisted(() => ({
   toast: { success: vi.fn(), danger: vi.fn() },
 }));
 
-vi.mock("../../api/notifications", () => ({
+vi.mock("@/api/notifications", () => ({
   listNotifications: mocks.listNotifications,
   markNotificationRead: mocks.markNotificationRead,
   markAllNotificationsRead: mocks.markAllNotificationsRead,
   deleteNotification: mocks.deleteNotification,
 }));
-vi.mock("../../api/household", () => ({ acceptInvite: mocks.acceptInvite, declineInvite: mocks.declineInvite }));
-vi.mock("../../api/recipes", () => ({ getRecipe: mocks.getRecipe, updateRecipe: mocks.updateRecipe }));
-vi.mock("../../contexts/authContext", () => ({ useAuth: () => ({ refresh: mocks.refresh }) }));
-vi.mock("../../contexts/liveContext", () => ({ useLive: () => mocks.live }));
+vi.mock("@/api/household", () => ({ acceptInvite: mocks.acceptInvite, declineInvite: mocks.declineInvite }));
+vi.mock("@/api/recipes", () => ({ getRecipe: mocks.getRecipe, updateRecipe: mocks.updateRecipe }));
+vi.mock("@/contexts/authContext", () => ({ useAuth: () => ({ refresh: mocks.refresh }) }));
+vi.mock("@/contexts/liveContext", () => ({ useLive: () => mocks.live }));
 vi.mock("@heroui/react", () => ({ toast: mocks.toast }));
 
 const request = { id: "n1", kind: "public_request", data: { recipeId: "r1", title: "Plum cake", requesterName: "Mia" }, createdAt: "2026-12-16T10:00:00.000Z", readAt: null } as Notification & { kind: "public_request" };

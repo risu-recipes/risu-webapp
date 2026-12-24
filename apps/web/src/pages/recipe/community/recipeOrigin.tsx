@@ -2,9 +2,9 @@ import type { RecipeOrigin as Origin } from "@risu/shared/recipe";
 import type { FC } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { ProfileLink } from "../../../components/profileLink/profileLink";
-import { UserAvatar } from "../../../components/userAvatar/userAvatar";
-import { ownerName } from "../../../utils/ownerName";
+import { UserAvatar } from "@/components/badges/userAvatar/userAvatar";
+import { ProfileLink } from "@/components/navigation/profileLink/profileLink";
+import { ownerName } from "@/utils/ownerName";
 
 interface RecipeOriginProps {
   origin: Origin;

@@ -1,7 +1,7 @@
 import type { FC } from "react";
 import { useParams } from "react-router";
-import { ErrorState } from "../../components/errorState/errorState";
-import { PageLoading } from "../../components/loading/pageLoading";
+import { PageLoading } from "@/components/loading/pageLoading";
+import { ErrorState } from "@/components/states/errorState/errorState";
 import { CookSession } from "../cook/cookSession/cookSession";
 import { LinkGone } from "./linkGone";
 import { useSharedRecipe } from "./useSharedRecipe";

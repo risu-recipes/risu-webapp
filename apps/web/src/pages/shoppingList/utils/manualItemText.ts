@@ -1,4 +1,4 @@
-import type { ManualItemInput } from "../../../api/shoppingList";
+import type { ManualItemInput } from "@/api/shoppingList";
 import { amountText } from "./amountText";
 import { parseManualItem } from "./manualItem";
 

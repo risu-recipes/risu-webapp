@@ -5,7 +5,7 @@ import { useRangeToList } from "./useRangeToList";
 
 const mocks = vi.hoisted(() => ({ api: { getMealPlan: vi.fn(), addRangeToList: vi.fn() }, toast: { success: vi.fn(), danger: vi.fn() } }));
 
-vi.mock("../../../api/mealPlan", () => mocks.api);
+vi.mock("@/api/mealPlan", () => mocks.api);
 vi.mock("@heroui/react", () => ({ toast: mocks.toast }));
 
 const entry = (id: string, date: string, recipeId: string): MealPlanEntry => ({

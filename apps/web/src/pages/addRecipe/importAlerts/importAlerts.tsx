@@ -1,7 +1,7 @@
 import type { FC } from "react";
-import type { RecipeCategory, RecipeDraft } from "../../../models/recipe";
-import { Notice } from "../../../components/notice/notice";
-import { getAllIngredients, getStepCount } from "../../../utils/recipeUtils/recipeHelpers";
+import type { RecipeCategory, RecipeDraft } from "@/models/recipe";
+import { Notice } from "@/components/states/notice/notice";
+import { getAllIngredients, getStepCount } from "@/utils/recipeUtils/recipeHelpers";
 import {
   buildImportSummary,
   buildMissingAmountWarning,

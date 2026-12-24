@@ -2,7 +2,7 @@ import type { FC } from "react";
 import type { PrintLayout } from "./printLayout";
 import { branding } from "@risu/shared/branding";
 import { useTranslation } from "react-i18next";
-import { useRecipePage } from "../../../contexts/recipePageContext";
+import { useRecipePage } from "@/contexts/recipePageContext";
 import { PrintGlance, usePrintGlance } from "./printGlance";
 import { PrintIngredients } from "./printIngredients";
 import { printSourceText, runningHeadCss } from "./printLayout";
@@ -13,7 +13,7 @@ interface PrintSheetProps {
   layout: PrintLayout;
 }
 
-/** The printed recipe, from the print mockups: no photo and no rating; amounts as chosen on the recipe page. */
+/** The printed recipe: no photo and no rating; amounts as chosen on the recipe page. */
 export const PrintSheet: FC<PrintSheetProps> = ({ layout }) => {
   const { t } = useTranslation("recipe");
   const { recipe } = useRecipePage();

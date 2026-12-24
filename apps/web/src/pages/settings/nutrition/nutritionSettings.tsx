@@ -3,15 +3,16 @@ import type { FC, ReactNode } from "react";
 import { Button } from "@heroui/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActionFooter } from "../../../components/actionFooter/actionFooter";
-import { ConfirmDialog } from "../../../components/confirmDialog/confirmDialog";
-import { FormLoading } from "../../../components/loading/formLoading";
-import { NutritionSheet } from "../../../components/nutritionSheet/nutritionSheet";
-import { SectionError } from "../../../components/sectionError/sectionError";
-import { SubPage } from "../../../components/subPage/subPage";
-import { useAuth } from "../../../contexts/authContext";
-import { useBack } from "../../../hooks/useBack";
-import { useNutritionProfile } from "../../../hooks/useNutritionProfile";
+import { ConfirmDialog } from "@/components/dialogs/confirmDialog/confirmDialog";
+import { ActionFooter } from "@/components/layouts/actionFooter/actionFooter";
+import { Section } from "@/components/layouts/section/section";
+import { SubPage } from "@/components/layouts/subPage/subPage";
+import { FormLoading } from "@/components/loading/formLoading";
+import { NutritionSheet } from "@/components/recipe/nutritionSheet/nutritionSheet";
+import { SectionError } from "@/components/states/sectionError/sectionError";
+import { useAuth } from "@/contexts/authContext";
+import { useBack } from "@/hooks/useBack";
+import { useNutritionProfile } from "@/hooks/useNutritionProfile";
 import { DailyNeedsForm, dailyNeedsFormId } from "./dailyNeedsForm";
 import { ShowNutritionCard } from "./showNutritionCard";
 import { useDailyNeedsForm } from "./useDailyNeedsForm";
@@ -30,15 +31,13 @@ const NutritionLayout: FC<LayoutProps> = ({ footer, children }) => {
   const isShown = user?.showNutrition ?? true;
   return (
     <SubPage title={t("nutrition.title")} backTo="/settings" footer={isShown && footer}>
-      <section className="flex flex-col gap-2">
-        <h2 className="section-label px-1">{t("nutrition.onRecipes")}</h2>
+      <Section label={t("nutrition.onRecipes")}>
         <ShowNutritionCard />
-      </section>
+      </Section>
       {isShown && (
-        <section className="flex flex-col gap-2">
-          <h2 className="section-label px-1">{t("nutrition.dailyNeeds")}</h2>
+        <Section label={t("nutrition.dailyNeeds")}>
           {children}
-        </section>
+        </Section>
       )}
     </SubPage>
   );

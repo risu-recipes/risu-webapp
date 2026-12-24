@@ -2,14 +2,15 @@ import type { MealPlanMatch, MealPlanSuggestion } from "@risu/shared/mealPlan";
 import type { FC } from "react";
 import { Button, Chip } from "@heroui/react";
 import { useTranslation } from "react-i18next";
-import { RecipePhoto } from "../../../components/recipePhoto/recipePhoto";
-import { useCategories } from "../../../hooks/useCategories";
-import { useFoodIndex } from "../../../hooks/useFoodIndex";
-import { andList, foodInText, foodsOf } from "../../../utils/foods/foodText";
-import { withCategories } from "../../../utils/recipeUtils/recipeCategories";
-import { getTotalTime } from "../../../utils/recipeUtils/recipeHelpers";
-import { formatSetDuration } from "../../../utils/recipeUtils/recipeLabels";
-import { weekdayShort } from "../utils/planDates";
+import { RecipePhoto } from "@/components/recipe/recipePhoto/recipePhoto";
+import { useCategories } from "@/hooks/useCategories";
+import { useFoodIndex } from "@/hooks/useFoodIndex";
+import { weekdayShort } from "@/utils/dates/dayLabels";
+import { foodInText, foodsOf } from "@/utils/foods/foodText";
+import { andList } from "@/utils/lists";
+import { withCategories } from "@/utils/recipeUtils/recipeCategories";
+import { formatSetDuration } from "@/utils/recipeUtils/recipeFacts";
+import { getTotalTime } from "@/utils/recipeUtils/recipeHelpers";
 
 /** How many shared foods a row names */
 const foodsShown = 3;

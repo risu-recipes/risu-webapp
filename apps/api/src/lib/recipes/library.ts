@@ -6,7 +6,7 @@ import { and, eq, inArray, or } from "drizzle-orm";
 import { recipes } from "../../db/schema";
 import { CodedHttpException } from "../http/errors";
 import { libraryWhere } from "./readerScopes";
-import { narrowByQuery, pageOf } from "./recipes";
+import { narrowByQuery, pageOf } from "./recipeList";
 import { availableSavedIds, stubsFor } from "./saved";
 
 /**

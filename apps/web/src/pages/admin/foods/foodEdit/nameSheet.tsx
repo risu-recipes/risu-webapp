@@ -4,7 +4,7 @@ import type { NameError } from "../utils/foodNamesForm";
 import { Button, Form } from "@heroui/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ResponsiveDialog } from "../../../../components/responsiveDialog/responsiveDialog";
+import { ResponsiveDialog } from "@/components/dialogs/responsiveDialog/responsiveDialog";
 import { emptyNames, lacksName } from "../utils/foodNamesForm";
 import { NameFields } from "./nameFields";
 

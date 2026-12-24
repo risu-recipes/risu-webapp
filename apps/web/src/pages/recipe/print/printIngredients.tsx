@@ -1,8 +1,8 @@
 import type { FC } from "react";
 import { useTranslation } from "react-i18next";
-import { useRecipePage } from "../../../contexts/recipePageContext";
-import { useUnitSystem } from "../../../hooks/useUnitSystem";
-import { formatIngredientAmount } from "../../../utils/recipeUtils/ingredientAmount";
+import { useRecipePage } from "@/contexts/recipePageContext";
+import { useUnitSystem } from "@/hooks/useUnitSystem";
+import { formatIngredientAmount } from "@/utils/recipeUtils/ingredientAmount";
 
 /** Ingredient groups with the amounts scaled to the servings chosen on the recipe page; no amount, just the name. */
 export const PrintIngredients: FC = () => {

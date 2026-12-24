@@ -1,6 +1,6 @@
-import type { Recipe, StepCategory } from "../../models/recipe";
+import type { Recipe, StepCategory } from "@/models/recipe";
 import { describe, expect, it } from "vitest";
-import { makeRecipe } from "../../test/recipeFixtures";
+import { makeRecipe } from "@/test/recipeFixtures";
 import {
   clampStepIndex,
   flattenSteps,

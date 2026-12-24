@@ -3,7 +3,7 @@ import { buttonVariants } from "@heroui/react";
 import { Link2Off } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { PageState } from "../../components/pageState/pageState";
+import { PageState } from "@/components/states/pageState/pageState";
 
 /** A share link that was revoked, has expired or never existed; the server does not tell which. */
 export const LinkGone: FC = () => {

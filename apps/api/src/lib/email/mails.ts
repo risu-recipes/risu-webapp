@@ -1,8 +1,10 @@
 import type { AppContext } from "../../context";
 import type { Logger } from "../logging/logger";
+import { CodedHttpException } from "../http/errors";
+import { appLocaleOf } from "../instance/appLocale";
 import { readSettings } from "../instance/settings";
 import { MailError } from "./mailer";
-import { mailLocale, mailTemplates } from "./templates";
+import { mailTemplates } from "./templates";
 
 type MailEnv = Pick<AppContext, "db" | "mailer"> & { config: Pick<AppContext["config"], "defaults"> };
 
@@ -10,7 +12,7 @@ export const resetLinkMinutes = 60;
 
 function look(env: MailEnv, userLocale?: string | null) {
   const { instanceName, defaultLanguage } = readSettings(env);
-  return { instanceName, locale: mailLocale(userLocale, defaultLanguage) };
+  return { instanceName, locale: appLocaleOf(userLocale, defaultLanguage) };
 }
 
 /** Each function sends one kind of mail and throws a MailError when delivery fails */
@@ -39,10 +41,15 @@ export function sendTestMail(env: MailEnv, input: { to: string; userLocale?: str
   return env.mailer.sendMail({ to: input.to, ...mailTemplates.test(look(env, input.userLocale)) });
 }
 
-/** One mail for a notification the user turned email on for; `kind`, `values` and `link` come from `notificationMail` */
+/** One mail for a notification the user turned email on for; what is in it comes from `mailParts` (`notifications/notify.ts`) */
 export function sendNotificationMail(env: MailEnv, input: { to: string; userLocale?: string | null; mail: Omit<Parameters<typeof mailTemplates.notification>[0], "locale" | "instanceName"> }) {
   const mail = mailTemplates.notification({ ...look(env, input.userLocale), ...input.mail });
   return env.mailer.sendMail({ to: input.to, ...mail });
+}
+
+/** For mails someone waits on: 502 `email_failed`, with the reason the mailer gave; `what` is "The test email" and the like */
+export function mailFailure(what: string, error: unknown): CodedHttpException {
+  return new CodedHttpException(502, "email_failed", `${what} could not be sent (${error instanceof MailError ? error.reason : "UNKNOWN"})`);
 }
 
 /** For mails nobody waits on (Better Auth callbacks): a failure is logged, never thrown */

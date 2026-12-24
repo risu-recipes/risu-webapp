@@ -7,8 +7,7 @@ import { signInThroughUi } from "./support/ui";
 test.describe.configure({ retries: 0 });
 
 // The instance and its administrator come from the setup project (instance.setup.ts)
-test("cook up a recipe and shop for it", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile", "The recipe is made once");
+test("cook up a recipe and shop for it", async ({ page }) => {
   test.setTimeout(90_000);
 
   await signInThroughUi(page, admin.email, admin.password);

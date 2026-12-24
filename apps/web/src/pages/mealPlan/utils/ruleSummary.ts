@@ -1,19 +1,17 @@
 import type { Category } from "@risu/shared/category";
 import type { Label } from "@risu/shared/label";
 import type { MealPlanRule, MealPlanSlot } from "@risu/shared/mealPlan";
-import { i18n } from "../../../i18n/i18n";
-import { weekdayShort } from "./planDates";
+import { i18n } from "@/i18n/i18n";
+import { weekdayName } from "@/utils/dates/dayLabels";
 import { slotLabel } from "./planEntries";
 import { difficultyCapId } from "./ruleForm";
-
-const dayName = (weekday: number) => weekdayShort(`2026-12-${13 + weekday}`);
 
 /** "Mon–Thu" for a run of three or more days in a row, the names joined otherwise ("Sat, Sun"); "Every day" for all */
 export function weekdaysText(weekdays: number[]): string {
   const days = [...new Set(weekdays)].toSorted((a, b) => a - b);
   if (days.length === 7) return i18n.t("mealPlan:rules.everyDay");
   const isRun = days.length >= 3 && days.at(-1)! - days[0] === days.length - 1;
-  return isRun ? `${dayName(days[0])}–${dayName(days.at(-1)!)}` : days.map(dayName).join(", ");
+  return isRun ? `${weekdayName(days[0])}–${weekdayName(days.at(-1)!)}` : days.map(weekdayName).join(", ");
 }
 
 export function slotsText(slotIds: string[], slots: MealPlanSlot[]): string {

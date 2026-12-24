@@ -1,6 +1,6 @@
 import type { RecipeNutrition } from "@risu/shared/recipe";
 import type { FC } from "react";
-import type { NutritionComparison } from "../../../utils/nutrition/cardModel";
+import type { NutritionComparison } from "@/utils/nutrition/cardModel";
 import { Button } from "@heroui/react";
 import { ChevronRight } from "lucide-react";
 import { useTranslation } from "react-i18next";

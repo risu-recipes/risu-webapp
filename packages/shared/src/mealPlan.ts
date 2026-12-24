@@ -2,10 +2,8 @@ import type { MealSlot } from "./category";
 import type { RecipeSummary } from "./recipe";
 import type { ShoppingList } from "./shopping";
 import { z } from "zod";
-import { isCalendarDate } from "./calendarDate";
-
-/** Value of `changed.resource` on the plan's topic (the household's or the user's) */
-export const mealPlanResource = "mealPlan";
+import { daysBetween, isCalendarDate } from "./calendarDate";
+import { atLeastOneField, idSchema } from "./schemaParts";
 
 export const maxSlots = 8;
 export const maxSlotNameLength = 30;
@@ -24,15 +22,14 @@ export type RuleLabelScope = (typeof ruleLabelScopes)[number];
 export const entrySourceTypes = ["manual", "rule"] as const;
 export type EntrySourceType = (typeof entrySourceTypes)[number];
 
-const calendarDate = z.string().refine(isCalendarDate, "Use a date like 2026-12-16");
-const id = z.string().min(1).max(64);
+export const calendarDateSchema = z.string().refine(isCalendarDate, "Use a date like 2026-12-16");
 const note = z.string().trim().max(maxEntryNoteLength);
-const servings = z.number().positive().max(1000);
+export const servingsSchema = z.number().positive().max(1000);
 
-const rangeFields = { from: calendarDate, to: calendarDate };
+const rangeFields = { from: calendarDateSchema, to: calendarDateSchema };
 const rangeIsValid = (range: { from: string; to: string }) => range.from <= range.to;
 /** Whether a range of calendar dates spans at most `maxRangeDays` days, both ends included */
-export const rangeFits = (range: { from: string; to: string }) => (Date.parse(range.to) - Date.parse(range.from)) / 86_400_000 < maxRangeDays;
+export const rangeFits = (range: { from: string; to: string }) => daysBetween(range.from, range.to) < maxRangeDays;
 
 /** Query of `GET /api/v1/meal-plan`; both ends are included */
 export const rangeQuerySchema = z.object(rangeFields).refine(rangeIsValid, "from must not be after to").refine(rangeFits, `At most ${maxRangeDays} days`);
@@ -43,7 +40,7 @@ export const rangeQuerySchema = z.object(rangeFields).refine(rangeIsValid, "from
  */
 export const slotsSchema = z.strictObject({
   slots: z
-    .array(z.strictObject({ id: id.optional(), name: z.string().trim().min(1).max(maxSlotNameLength) }))
+    .array(z.strictObject({ id: idSchema.optional(), name: z.string().trim().min(1).max(maxSlotNameLength) }))
     .min(1)
     .max(maxSlots),
   baseVersion: z.number().int().min(0).optional(),
@@ -53,25 +50,25 @@ export const slotsSchema = z.strictObject({
 export const planSettingsSchema = z
   .strictObject({ fillDays: z.number().int().min(1).max(maxFillDays), showPastDays: z.boolean(), useUpIngredients: z.boolean() })
   .partial()
-  .refine((patch) => Object.keys(patch).length > 0, "Send at least one field");
+  .refine(...atLeastOneField);
 
 /** An entry holds a recipe or a manual text, never both */
 const entryContent = {
-  recipeId: id.optional(),
+  recipeId: idSchema.optional(),
   title: z.string().trim().min(1).max(maxEntryTitleLength).optional(),
 };
 const hasOneContent = (entry: { recipeId?: string; title?: string }) => (entry.recipeId === undefined) !== (entry.title === undefined);
 
 /** Body of `POST /api/v1/meal-plan/entries`; replaces whatever the slot holds */
 export const entryInputSchema = z
-  .strictObject({ date: calendarDate, slotId: id, ...entryContent, servings: servings.nullable().default(null), note: note.default("") })
+  .strictObject({ date: calendarDateSchema, slotId: idSchema, ...entryContent, servings: servingsSchema.nullable().default(null), note: note.default("") })
   .refine(hasOneContent, "Send a recipeId or a title");
 
 /** Body of `PATCH /api/v1/meal-plan/entries/:id`: swap the recipe or text, or move to another date or slot (swapping with what is there) */
 export const entryPatchSchema = z
-  .strictObject({ date: calendarDate, slotId: id, ...entryContent, servings: servings.nullable(), note })
+  .strictObject({ date: calendarDateSchema, slotId: idSchema, ...entryContent, servings: servingsSchema.nullable(), note })
   .partial()
-  .refine((patch) => Object.keys(patch).length > 0, "Send at least one field")
+  .refine(...atLeastOneField)
   .refine((patch) => patch.recipeId === undefined || patch.title === undefined, "Send a recipeId or a title, not both");
 
 const weekdays = z
@@ -83,7 +80,7 @@ const weekdays = z
 const ruleFields = {
   name: z.string().trim().min(1).max(maxRuleNameLength),
   slotIds: z
-    .array(id)
+    .array(idSchema)
     .min(1)
     .max(maxSlots)
     .transform((ids) => [...new Set(ids)]),
@@ -91,11 +88,11 @@ const ruleFields = {
   weekdays,
   /** Empty for any category */
   categoryIds: z
-    .array(id)
+    .array(idSchema)
     .max(50)
     .transform((ids) => [...new Set(ids)])
     .default([]),
-  labelId: id.nullable().default(null),
+  labelId: idSchema.nullable().default(null),
   labelScope: z.enum(ruleLabelScopes).default("household"),
   /** Prep plus cooking time, in minutes */
   maxTotalMinutes: z.number().int().min(1).max(10_000).nullable().default(null),
@@ -114,7 +111,7 @@ export const rulePreviewSchema = z.strictObject({
   ...ruleFields,
   name: ruleFields.name.optional().default(""),
   /** The rule being edited: its creator's labels count for the "mine" scope, not the viewer's */
-  ruleId: id.optional(),
+  ruleId: idSchema.optional(),
 });
 
 /** Body of `POST /api/v1/meal-plan/fill`. Without a range it fills today and the next `fillDays - 1` days */
@@ -129,12 +126,12 @@ export const fillSchema = z
  * (default: the sum of the entries' servings, each entry counting its own or the recipe's)
  */
 export const planToListSchema = z
-  .strictObject({ ...rangeFields, servings: z.array(z.strictObject({ recipeId: id, servings })).max(200).default([]) })
+  .strictObject({ ...rangeFields, servings: z.array(z.strictObject({ recipeId: idSchema, servings: servingsSchema })).max(200).default([]) })
   .refine(rangeIsValid, "from must not be after to")
   .refine(rangeFits, `At most ${maxRangeDays} days`);
 
 /** Query of `GET /api/v1/meal-plan/suggestions`: the day of the slot to suggest recipes for */
-export const suggestionsQuerySchema = z.object({ date: calendarDate });
+export const suggestionsQuerySchema = z.object({ date: calendarDateSchema });
 
 /** At most this many suggestions per slot */
 export const maxSuggestions = 3;
@@ -159,7 +156,7 @@ export interface MealPlanSuggestions {
 export const maxMatches = 500;
 
 /** Query of `GET /api/v1/meal-plan/matches`: the slot of a day, and how many matches to return */
-export const matchesQuerySchema = z.object({ date: calendarDate, slotId: id, limit: z.coerce.number().int().min(1).max(maxMatches).default(50) });
+export const matchesQuerySchema = z.object({ date: calendarDateSchema, slotId: idSchema, limit: z.coerce.number().int().min(1).max(maxMatches).default(50) });
 export type MatchesQuery = z.output<typeof matchesQuerySchema>;
 
 /** A recipe the plan's rules allow for a slot */

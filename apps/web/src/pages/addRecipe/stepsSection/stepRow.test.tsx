@@ -1,4 +1,4 @@
-import type { Step } from "../../../models/recipe";
+import type { Step } from "@/models/recipe";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";

@@ -3,13 +3,14 @@ import type { FC } from "react";
 import { useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { ConfirmDialog } from "../../../components/confirmDialog/confirmDialog";
-import { EditList } from "../../../components/editList/editList";
-import { EditListLoading } from "../../../components/loading/editListLoading";
-import { SectionError } from "../../../components/sectionError/sectionError";
-import { formatDate } from "../../../utils/admin/formatDate";
-import { formatRelativeTime } from "../../../utils/formatRelativeTime";
-import { grantedAreas, initialOf } from "../../../utils/integrations/accessText";
+import { ConfirmDialog } from "@/components/dialogs/confirmDialog/confirmDialog";
+import { Section } from "@/components/layouts/section/section";
+import { EditList } from "@/components/lists/editList/editList";
+import { EditListLoading } from "@/components/loading/editListLoading";
+import { SectionError } from "@/components/states/sectionError/sectionError";
+import { formatDate } from "@/utils/dates/formatDate";
+import { formatRelativeTime } from "@/utils/dates/formatRelativeTime";
+import { grantedAreas, initialOf } from "@/utils/integrations/accessText";
 import { ConnectedAppSheet } from "./connectedAppSheet";
 import { useConnectedApps } from "./useConnectedApps";
 
@@ -33,8 +34,7 @@ export const ConnectedApps: FC = () => {
   };
 
   return (
-    <section className="flex flex-col gap-2">
-      <p className="section-label px-1">{t("mcp.connected")}</p>
+    <Section label={t("mcp.connected")}>
       {error ? (
         <SectionError onRetry={retry} />
       ) : !apps ? (
@@ -90,6 +90,6 @@ export const ConnectedApps: FC = () => {
       >
         <p>{t("mcp.disconnectText", { name: disconnecting?.clientName })}</p>
       </ConfirmDialog>
-    </section>
+    </Section>
   );
 };

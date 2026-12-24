@@ -6,6 +6,15 @@ import * as schema from "./schema";
 
 export type Db = ReturnType<typeof openDatabase>;
 
+/** What `db.transaction` hands to its callback */
+export type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
+
+/** For functions that only read: takes the database as well as a transaction */
+export type Reader = Pick<Db, "select">;
+
+/** For functions that read and write in the database or in a transaction of the caller */
+export type Writer = Pick<Db, "select" | "insert" | "update" | "delete">;
+
 /** Opens (creating it and its folder if needed) the SQLite file with the pragmas the app relies on */
 export function openDatabase(file: string) {
   if (file !== ":memory:") {

@@ -1,6 +1,6 @@
 import type { UnitSystem } from "@risu/shared/units";
-import type { Ingredient } from "../../models/recipe";
-import { i18n } from "../../i18n/i18n";
+import type { Ingredient } from "@/models/recipe";
+import { i18n } from "@/i18n/i18n";
 import { formatQuantity } from "../units/formatQuantity";
 
 type Amount = Pick<Ingredient, "scales" | "unit"> & { amount: number | null };

@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
-import type { Ingredient, IngredientCategory } from "../../../models/recipe";
 import type { GroupEditing } from "../utils/useGroups";
 import type { ListChange } from "../utils/useListEditing";
 import type { RecipeProblem } from "../utils/validateRecipe";
+import type { Ingredient, IngredientCategory } from "@/models/recipe";
 import { memo, useCallback, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { SortableList } from "../../../components/sortableList/sortableList";
+import { SortableList } from "@/components/lists/sortableList/sortableList";
 import { EditorGroup } from "../editorGroup/editorGroup";
 import { isBlankIngredient } from "../utils/editorRecipe";
 import { newIngredient } from "../utils/newIngredient";

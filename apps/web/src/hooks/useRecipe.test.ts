@@ -1,7 +1,8 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiRequestError } from "../api/client";
-import { makeRecipe } from "../test/recipeFixtures";
+import { makeOverview, makeRecipe } from "../test/recipeFixtures";
+import { forgetLibrary, loadLibrary, rememberedLibrary } from "../utils/recipeUtils/rememberedLibrary";
 import { recipeErrorOf, useRecipe } from "./useRecipe";
 
 const mocks = vi.hoisted(() => ({
@@ -13,6 +14,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("../contexts/authContext", () => ({ useAuth: mocks.useAuth }));
 vi.mock("../contexts/liveContext", () => ({ useLive: () => mocks.live }));
 vi.mock("./useCategories", () => ({ useCategories: () => [] }));
+vi.mock("../api/library", () => ({ listLibrary: async () => ({ recipes: [makeOverview({ id: "r1", title: "Old title" })], stubs: [] }) }));
 vi.mock("../api/recipes", () => ({ getRecipe: mocks.getRecipe }));
 
 const auth = (patch: { id?: string; isLoading?: boolean } = {}) => ({
@@ -164,5 +166,15 @@ describe("useRecipe", () => {
     mocks.live.changedRecipes = { r1: 1 };
     rerender();
     await waitFor(() => expect(result.current.error).toBe("not-found"));
+  });
+
+  it("puts the recipe into the remembered list, so the list one goes back to is not out of date", async () => {
+    forgetLibrary();
+    await loadLibrary({ userId: "u1", membership: 0 });
+    mocks.useAuth.mockReturnValue(auth({ id: "u1" }));
+    mocks.getRecipe.mockResolvedValue(recipe);
+    const { result } = renderHook(() => useRecipe("r1"));
+    await waitFor(() => expect(result.current.recipe?.id).toBe("r1"));
+    expect(rememberedLibrary({ userId: "u1", membership: 0 })?.recipes[0]?.title).toBe("Soup");
   });
 });

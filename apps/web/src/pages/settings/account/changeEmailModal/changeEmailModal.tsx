@@ -2,13 +2,13 @@ import type { FC, FormEvent } from "react";
 import { toast } from "@heroui/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { changeEmail } from "../../../../api/auth";
-import { EmailField } from "../../../../components/emailField/emailField";
-import { PasswordField } from "../../../../components/passwordField/passwordField";
-import { useAuth } from "../../../../contexts/authContext";
-import { useInstance } from "../../../../hooks/useInstance";
-import { i18n } from "../../../../i18n/i18n";
-import { hasErrors, validateEmailChange } from "../../../../utils/validation";
+import { changeEmail } from "@/api/auth";
+import { EmailField } from "@/components/fields/emailField/emailField";
+import { PasswordField } from "@/components/fields/passwordField/passwordField";
+import { useAuth } from "@/contexts/authContext";
+import { useInstance } from "@/hooks/useInstance";
+import { i18n } from "@/i18n/i18n";
+import { hasErrors, validateEmailChange } from "@/utils/validation";
 import { AccountDialog } from "../accountDialog/accountDialog";
 import { clearingError, useAccountUpdate, WRONG_PASSWORD_CODES } from "../accountDialog/useAccountUpdate";
 
@@ -33,7 +33,7 @@ export const ChangeEmailModal: FC<ChangeEmailModalProps> = ({
   const [errors, setErrors] = useState(NO_ERRORS);
   const { isPending, run } = useAccountUpdate({ email: EMAIL_CODES, ...(hasPassword && { password: WRONG_PASSWORD_CODES }) });
   const { instance } = useInstance();
-  const { refresh } = useAuth();
+  const { user, refresh } = useAuth();
 
   const handleOpenChange = (open: boolean) => {
     if (!open) {
@@ -60,9 +60,13 @@ export const ChangeEmailModal: FC<ChangeEmailModalProps> = ({
     handleOpenChange(false);
     // Without mail the address changed already, so the screen shows it at once
     void refresh();
-    // With mail set up the new address is confirmed by a link first; without, it changes at once
-    toast.success(t(instance?.emailEnabled ? "changeEmail.sent" : "changeEmail.updated"), {
-      description: t(instance?.emailEnabled ? "changeEmail.sentDescription" : "changeEmail.updatedDescription"),
+    if (!instance?.emailEnabled) {
+      toast.success(t("changeEmail.updated"), { description: t("changeEmail.updatedDescription") });
+      return;
+    }
+    // A confirmed address is asked first, and its link then sends the one to the new address
+    toast.success(t("changeEmail.sent"), {
+      description: user?.emailVerified ? t("changeEmail.sentToOld", { email: user.email }) : t("changeEmail.sentDescription"),
     });
   };
 

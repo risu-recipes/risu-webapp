@@ -1,5 +1,5 @@
 import type { MealPlanEntry } from "@risu/shared/mealPlan";
-import { difficultyLabel, formatDuration } from "../../../utils/recipeUtils/recipeLabels";
+import { difficultyLabel, formatDuration } from "@/utils/recipeUtils/recipeFacts";
 
 /** "30 min · Easy" for an entry with a recipe; undefined for a text or a recipe that is gone */
 export function entryFacts(entry: Pick<MealPlanEntry, "recipe">): string | undefined {

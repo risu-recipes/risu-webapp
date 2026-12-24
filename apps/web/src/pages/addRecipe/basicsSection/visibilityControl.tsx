@@ -1,8 +1,8 @@
 import type { FC } from "react";
-import type { RecipeVisibility } from "../../../models/recipe";
+import type { RecipeVisibility } from "@/models/recipe";
 import { recipeVisibilities } from "@risu/shared/recipe";
 import { useTranslation } from "react-i18next";
-import { SegmentedControl } from "../../../components/segmentedControl/segmentedControl";
+import { SegmentedControl } from "@/components/fields/segmentedControl/segmentedControl";
 
 interface VisibilityControlProps {
   visibility: RecipeVisibility;

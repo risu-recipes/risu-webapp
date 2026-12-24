@@ -5,12 +5,14 @@ import { useAdminLabels } from "./useAdminLabels";
 
 const mocks = vi.hoisted(() => ({
   api: { listLabels: vi.fn(), createLabel: vi.fn(), updateLabel: vi.fn(), deleteLabel: vi.fn() },
+  refreshLabels: vi.fn(),
   live: { labels: 0 },
   toast: { success: vi.fn(), danger: vi.fn() },
 }));
 
-vi.mock("../../../api/labels", () => mocks.api);
-vi.mock("../../../contexts/liveContext", () => ({ useLive: () => mocks.live }));
+vi.mock("@/api/labels", () => mocks.api);
+vi.mock("@/hooks/useLabels", () => ({ refreshLabels: mocks.refreshLabels }));
+vi.mock("@/contexts/liveContext", () => ({ useLive: () => mocks.live }));
 vi.mock("@heroui/react", () => ({ toast: mocks.toast }));
 
 const label = (id: string, text = id.toUpperCase()): Label => ({ id, text, color: "sky", icon: "flag" });
@@ -32,6 +34,7 @@ describe("useAdminLabels", () => {
     await waitFor(() => expect(result.current.labels).toHaveLength(3));
     await act(async () => expect(await result.current.save(undefined, values)).toBe(true));
     expect(mocks.toast.success).toHaveBeenCalledWith("Label added");
+    expect(mocks.refreshLabels).toHaveBeenCalledTimes(1);
     await act(async () => expect(await result.current.save(result.current.labels[0], values)).toBe(true));
     expect(mocks.api.updateLabel).toHaveBeenCalledWith("a", values);
     expect(mocks.toast.success).toHaveBeenCalledWith("Label saved");

@@ -3,13 +3,13 @@ import type { FC } from "react";
 import { ListBox } from "@heroui/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { updatePreferences } from "../../../api/me";
-import { SettingsRow } from "../../../components/settingsRow/settingsRow";
-import { TimeZoneDialog } from "../../../components/timeZoneDialog/timeZoneDialog";
-import { useAuth } from "../../../contexts/authContext";
-import { useToastAction } from "../../../hooks/useToastAction";
-import { toLanguage } from "../../../i18n/i18n";
-import { timeZoneLabel } from "../../../utils/timeZones/timeZones";
+import { updatePreferences } from "@/api/me";
+import { SettingsRow } from "@/components/lists/settingsRow/settingsRow";
+import { useAuth } from "@/contexts/authContext";
+import { useToastAction } from "@/hooks/useToastAction";
+import { toLanguage } from "@/i18n/i18n";
+import { timeZoneLabel } from "@/utils/timeZones/timeZones";
+import { TimeZoneDialog } from "./timeZoneDialog/timeZoneDialog";
 
 interface TimeZoneRowProps {
   plan: Pick<MealPlanInfo, "household" | "timezone">;

@@ -1,7 +1,7 @@
 import type { FC, ReactNode } from "react";
-import type { NutritionComparison } from "../../../utils/nutrition/cardModel";
+import type { NutritionComparison } from "@/utils/nutrition/cardModel";
 import { useTranslation } from "react-i18next";
-import { formatNumber, formatPercent } from "../../../utils/numberUtils";
+import { formatNumber, formatPercent } from "@/utils/numberUtils";
 
 interface NutritionTotalProps {
   kcal: number;

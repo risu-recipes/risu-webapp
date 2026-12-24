@@ -8,6 +8,14 @@ services:
       - risu-data:/data
     environment:
       RISU_SERVER_PUBLIC_URL: https://recipes.example.com
+      # The proxy on the host arrives from the gateway of the network below; without this, rate limits count all visitors as one
+      RISU_SERVER_TRUSTED_PROXIES: 172.30.0.1
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24   # any free private range; the gateway is its first address
 
 volumes:
   risu-data:

@@ -7,7 +7,7 @@ import { FillDialog } from "./fillDialog";
 const onFill = vi.fn();
 const mocks = vi.hoisted(() => ({ listRules: vi.fn() }));
 
-vi.mock("../../../api/mealPlan", () => ({ listRules: mocks.listRules }));
+vi.mock("@/api/mealPlan", () => ({ listRules: mocks.listRules }));
 
 describe("fill dialog", () => {
   beforeEach(() => {

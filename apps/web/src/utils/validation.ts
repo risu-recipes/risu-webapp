@@ -1,4 +1,4 @@
-import { maxDisplayNameLength, minPasswordLength } from "@risu/shared/user";
+import { maxDisplayNameLength, maxPasswordLength, minPasswordLength } from "@risu/shared/user";
 import { i18n } from "../i18n/i18n";
 
 /** Each validator returns an error message, or "" when the value is valid. */
@@ -14,6 +14,7 @@ export function validatePassword(password: string): string {
   if (password.length < minPasswordLength) {
     return i18n.t("validation.passwordTooShort", { min: minPasswordLength });
   }
+  if (password.length > maxPasswordLength) return i18n.t("validation.tooLong", { max: maxPasswordLength });
   return "";
 }
 

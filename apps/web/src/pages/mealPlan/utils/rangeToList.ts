@@ -1,7 +1,7 @@
 import type { MealPlanEntry } from "@risu/shared/mealPlan";
 import { addDays, isCalendarDate } from "@risu/shared/calendarDate";
 import { rangeFits } from "@risu/shared/mealPlan";
-import { weekStart } from "./planRange";
+import { weekStart } from "@/utils/dates/calendar";
 
 export type RangePreset = "restOfWeek" | "next7Days";
 

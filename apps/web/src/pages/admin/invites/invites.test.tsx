@@ -13,8 +13,8 @@ const mocks = vi.hoisted(() => ({
   toast: { success: vi.fn(), danger: vi.fn() },
 }));
 
-vi.mock("../../../api/admin", () => ({ listInvites: mocks.listInvites, createInvite: mocks.createInvite, revokeInvite: mocks.revokeInvite }));
-vi.mock("../../../hooks/useInstance", () => ({ useInstance: () => ({ instance: { emailEnabled: mocks.emailEnabled, registration: mocks.registration } }) }));
+vi.mock("@/api/admin", () => ({ listInvites: mocks.listInvites, createInvite: mocks.createInvite, revokeInvite: mocks.revokeInvite }));
+vi.mock("@/hooks/useInstance", () => ({ useInstance: () => ({ instance: { emailEnabled: mocks.emailEnabled, registration: mocks.registration } }) }));
 vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: mocks.toast }));
 
 const invite = (overrides: Partial<AdminInvite> = {}): AdminInvite => ({

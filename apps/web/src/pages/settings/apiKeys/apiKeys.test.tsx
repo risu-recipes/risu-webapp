@@ -2,7 +2,7 @@ import type { PublicInstance } from "@risu/shared/instance";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { testInstance } from "../../../test/instanceFixtures";
+import { testInstance } from "@/test/instanceFixtures";
 import { ApiKeys } from "./apiKeys";
 
 const mocks = vi.hoisted(() => ({
@@ -14,9 +14,9 @@ const mocks = vi.hoisted(() => ({
   isAdmin: false,
 }));
 
-vi.mock("../../../api/apiKeys", () => ({ listApiKeys: mocks.listApiKeys, createApiKey: mocks.createApiKey, revokeApiKey: mocks.revokeApiKey }));
-vi.mock("../../../hooks/useInstance", () => ({ useInstance: () => ({ instance: mocks.instance, isLoading: false, isError: false }) }));
-vi.mock("../../../contexts/authContext", () => ({ useAuth: () => ({ isAdmin: mocks.isAdmin }) }));
+vi.mock("@/api/apiKeys", () => ({ listApiKeys: mocks.listApiKeys, createApiKey: mocks.createApiKey, revokeApiKey: mocks.revokeApiKey }));
+vi.mock("@/hooks/useInstance", () => ({ useInstance: () => ({ instance: mocks.instance, isLoading: false, isError: false }) }));
+vi.mock("@/contexts/authContext", () => ({ useAuth: () => ({ isAdmin: mocks.isAdmin }) }));
 vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: mocks.toast }));
 
 const key = (overrides = {}) => ({

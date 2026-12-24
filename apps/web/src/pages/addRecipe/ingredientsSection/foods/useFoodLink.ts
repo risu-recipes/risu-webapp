@@ -1,7 +1,7 @@
-import type { Ingredient } from "../../../../models/recipe";
 import type { FoodLink } from "./editorFoods";
+import type { Ingredient } from "@/models/recipe";
 import { useMemo, useState } from "react";
-import { useDebouncedValue } from "../../../../hooks/useDebouncedValue";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { linkOf } from "./editorFoods";
 import { useFoods } from "./foodsContext";
 

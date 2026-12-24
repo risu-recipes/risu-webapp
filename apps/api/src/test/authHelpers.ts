@@ -3,7 +3,7 @@ import type { AppContext } from "../context";
 import type { AppEnv } from "../lib/auth/types";
 import { eq } from "drizzle-orm";
 import { user as userTable } from "../db/schema";
-import { runInSetupScope } from "../lib/auth/setupScope";
+import { runInSetupScope } from "../lib/auth/setup/setupScope";
 
 export const testOrigin = "https://recipes.example.com";
 export const testPassword = "correct horse battery";
@@ -69,8 +69,12 @@ export function request(app: Hono<AppEnv>, path: string, options: RequestOptions
   }, { peerIp: options.peerIp });
 }
 
-/** The parsed JSON body of a response, loosely typed for assertions */
+/** Like `request`, as a program that sends an API key or access token instead of a session cookie */
+export function requestWithKey(app: Hono<AppEnv>, secret: string, path: string, options: Pick<RequestOptions, "method" | "body"> = {}) {
+  return request(app, path, { ...options, headers: { authorization: `Bearer ${secret}` } });
+}
 
+/** The parsed JSON body of a response, loosely typed for assertions */
 export async function jsonOf(response: Response): Promise<any> {
   return response.json();
 }

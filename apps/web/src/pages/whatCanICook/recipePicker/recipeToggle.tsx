@@ -1,8 +1,8 @@
 import type { FC } from "react";
-import type { RecipeOverview } from "../../../models/recipe";
+import type { RecipeOverview } from "@/models/recipe";
 import { ToggleButton } from "@heroui/react";
 import { Check } from "lucide-react";
-import { RecipePhoto } from "../../../components/recipePhoto/recipePhoto";
+import { RecipePhoto } from "@/components/recipe/recipePhoto/recipePhoto";
 
 interface RecipeToggleProps {
   recipe: RecipeOverview;

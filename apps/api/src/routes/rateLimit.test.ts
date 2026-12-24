@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "bun:test";
 import { createApp } from "../app";
-import { passwordLockout } from "../lib/auth/passwordLockout";
-import { configuredRateLimits, rateLimits } from "../lib/auth/rateLimits";
+import { passwordLockout } from "../lib/auth/password/passwordLockout";
+import { configuredRateLimits, rateLimits } from "../lib/http/rateLimits";
 import { createInvite } from "../lib/invites/invites";
 import { createTestUser, jsonOf, request, testPassword } from "../test/authHelpers";
 import { createTestContext } from "../test/createTestContext";
@@ -21,7 +21,7 @@ async function setup(env: Record<string, string> = {}) {
 
 type App = Awaited<ReturnType<typeof setup>>;
 
-// Wrong passwords go to a new address each time: one address takes 10 before its own lockout (lib/auth/passwordLockout.ts)
+// Wrong passwords go to a new address each time: one address takes 10 before its own lockout (lib/auth/password/passwordLockout.ts)
 function signIn(app: App, options: { peerIp?: string; forwardedFor?: string; password?: string } = {}) {
   const email = options.password ? "ada@example.com" : `guess-${crypto.randomUUID().slice(0, 8)}@example.com`;
   return request(app, "/api/auth/sign-in/email", {
@@ -275,5 +275,18 @@ describe("other routes", () => {
     const blocked = await invite(99);
     expect(await jsonOf(blocked)).toMatchObject({ error: "rate_limited" });
     expect(Number(blocked.headers.get("retry-after"))).toBeGreaterThan(23 * 60 * 60);
+  });
+
+  it("does not give a person new household invites with a new household", async () => {
+    const app = await setup();
+    const manager = await createTestUser(test.ctx);
+    const inviteFromNewHousehold = async () => {
+      await request(app, "/api/v1/household", { body: { name: "Home" }, cookie: manager.cookie });
+      const invited = await request(app, "/api/v1/household/invites", { body: {}, cookie: manager.cookie });
+      await request(app, "/api/v1/household/leave", { method: "POST", cookie: manager.cookie });
+      return invited;
+    };
+    const result = await statuses(rateLimits.householdInvite.max + 1, inviteFromNewHousehold);
+    expect(result).toEqual([...repeated(rateLimits.householdInvite.max, 201), 429]);
   });
 });

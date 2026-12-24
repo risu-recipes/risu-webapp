@@ -1,7 +1,7 @@
 import type { RecipeVisibility } from "@risu/shared/recipe";
-import type { RecipeSortType, SortConfig } from "../../../utils/recipeUtils/sortUtils";
+import type { RecipeSortType, SortConfig } from "./sortUtils";
 import { recipeVisibilities } from "@risu/shared/recipe";
-import { RECIPE_SORT_TYPES } from "../../../utils/recipeUtils/sortUtils";
+import { RECIPE_SORT_TYPES } from "./sortUtils";
 
 const SEARCH_PARAM_QUERY = "q";
 const SEARCH_PARAM_CATEGORIES = "categories";
@@ -130,14 +130,10 @@ export function filterAndSortToSearchParams(
   return params;
 }
 
-/** Whether anything but the search text narrows the list; the sort does not. */
+const filterKeys = Object.keys(DEFAULT_FILTER) as (keyof RecipeFilterData)[];
+
+/** Whether anything but the search text narrows the list; the sort does not. A new field of the filter counts by itself. */
 export function hasActiveFilters(filter: RecipeFilterData): boolean {
-  return (
-    filter.categories.length > 0 ||
-    filter.labels.length > 0 ||
-    filter.source !== "any" ||
-    filter.visibility !== "any" ||
-    filter.time !== "any" ||
-    filter.difficulty !== "any"
-  );
+  // As text, since some fields are lists
+  return filterKeys.some((key) => key !== "search" && JSON.stringify(filter[key]) !== JSON.stringify(DEFAULT_FILTER[key]));
 }

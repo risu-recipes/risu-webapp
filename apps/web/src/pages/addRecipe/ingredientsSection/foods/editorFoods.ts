@@ -2,7 +2,7 @@ import type { FoodNameEntry } from "@risu/shared/foods/foodApi";
 import type { FoodIndex, MatchedLine, FoodLink as SharedFoodLink } from "@risu/shared/foods/linkRules";
 import type { FoodSuggestion } from "@risu/shared/foods/search";
 import type { TFunction } from "i18next";
-import type { Ingredient } from "../../../../models/recipe";
+import type { Ingredient } from "@/models/recipe";
 import { foodLinkOf } from "@risu/shared/foods/linkRules";
 import { foodNameIn, searchFoods, searchNameAndWords } from "@risu/shared/foods/search";
 import { noFood } from "@risu/shared/recipe";

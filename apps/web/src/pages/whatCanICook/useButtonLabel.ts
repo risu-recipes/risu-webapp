@@ -1,5 +1,5 @@
-import type { FindStart } from "./findParams";
 import type { Offer } from "./offer";
+import type { FindStart } from "@/utils/whatCanICook/findParams";
 import { useTranslation } from "react-i18next";
 import { useOfferLabel } from "./useOfferLabel";
 

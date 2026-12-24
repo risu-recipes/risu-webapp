@@ -6,7 +6,8 @@ import * as shoppingApi from "../api/shoppingList";
 import { useAuth } from "../contexts/authContext";
 import { useLive } from "../contexts/liveContext";
 import { i18n } from "../i18n/i18n";
-import { newerList, withGroupMultiplier, withItemsChecked } from "../pages/shoppingList/utils/shoppingListUtils";
+import { apiErrorMessage } from "../utils/apiErrorMessage";
+import { newerList, withGroupMultiplier, withItemsChecked } from "../utils/shopping/shoppingListUtils";
 import { useAsync } from "./useAsync";
 import { waitForAuth } from "./waitForAuth";
 
@@ -32,14 +33,18 @@ export interface ShoppingListState {
   restore: (removed: ShoppingRemoved) => Promise<boolean>;
 }
 
+type ListChange = (list: ShoppingList) => ShoppingList;
+
 /**
- * The signed-in user's shopping list (their household's when they are in one). Changes show at once
- * and are saved through the API; the list with the highest version wins, so a late answer never
- * puts back an older state. It loads again when another device changed the list.
+ * The signed-in user's shopping list (their household's when they are in one). The list with the highest version
+ * wins, so a late answer never puts back an older state. A tick or new servings show at once: such a change stays on top
+ * of whatever list comes in until its own request is answered, as the answer to an earlier one does not know it yet.
+ * It loads again when another device changed the list, after a reconnect and after a failed change. The live event of a
+ * change of this device comes before its answer, so a new version is only looked at once no change is being saved.
  */
 export function useShoppingListState(): ShoppingListState {
   const { user, isLoading: isAuthLoading } = useAuth();
-  const { shoppingListVersion, membership } = useLive();
+  const { shoppingListVersion, shoppingListResyncs, membership } = useLive();
   const userId = user?.id;
   const load = useCallback(
     () => (isAuthLoading ? waitForAuth() : userId ? shoppingApi.getShoppingList() : Promise.resolve(null)),
@@ -47,40 +52,45 @@ export function useShoppingListState(): ShoppingListState {
     // eslint-disable-next-line react/exhaustive-deps
     [isAuthLoading, userId, membership]
   );
-  // Reloads after a failed save keep the last list on screen, which a retry would drop (offline in the shop)
-  const [reloads, setReloads] = useState(0);
-  const { data, error, isLoading, retry } = useAsync(load, shoppingListVersion + reloads);
-  // What this device changed itself, until the next load brings a list at least as new
-  const [local, setLocal] = useState<ShoppingList | null>(null);
+  const { data, error, isLoading, retry, reload } = useAsync(load, shoppingListResyncs);
+  // The newest answer to a change of this device, until the next load brings a list at least as new
+  const [answered, setAnswered] = useState<ShoppingList | null>(null);
+  /** The changes whose requests are still running, oldest first; `change` is what is shown of one already */
+  const [pending, setPending] = useState<{ change?: ListChange }[]>([]);
   // Another household has another list, whose versions are not comparable with the old one's
-  useEffect(() => setLocal(null), [membership]);
+  // eslint-disable-next-line react/set-state-in-effect
+  useEffect(() => setAnswered(null), [membership]);
   useEffect(() => {
-    const reload = () => setReloads((count) => count + 1);
+    // Not a retry, which would drop the list on screen (offline in the shop)
     window.addEventListener("online", reload);
     return () => window.removeEventListener("online", reload);
-  }, []);
-  const list = userId ? newerList(data ?? null, local) : null;
+  }, [reload]);
+  const newest = useMemo(() => (userId ? newerList(data ?? null, answered) : null), [userId, data, answered]);
+  const list = useMemo(() => newest && pending.reduce((current, { change }) => change?.(current) ?? current, newest), [newest, pending]);
 
-  const failed = useCallback(() => {
-    toast.danger(i18n.t("shopping:saveFailed"));
-    setLocal(null);
-    setReloads((count) => count + 1);
-  }, []);
+  const isSaving = pending.length > 0;
+  const isOutdated = newest !== null && shoppingListVersion > newest.version;
+  useEffect(() => {
+    if (isOutdated && !isSaving) reload();
+  }, [isOutdated, isSaving, shoppingListVersion, reload]);
 
-  const save = useCallback(
-    async (call: () => Promise<ShoppingList>) => {
-      try {
-        const next = await call();
-        setLocal((current) => newerList(next, current));
-        return true;
-      } catch (saveError) {
-        console.error(saveError);
-        failed();
-        return false;
-      }
-    },
-    [failed]
-  );
+  /** `change` is what the request does to the list, to show it before the answer; a failure takes back only this one */
+  const save = useCallback(async (call: () => Promise<ShoppingList>, change?: ListChange) => {
+    const running = { change };
+    setPending((current) => [...current, running]);
+    try {
+      const next = await call();
+      setAnswered((current) => newerList(next, current));
+      return true;
+    } catch (error) {
+      console.error(error);
+      toast.danger(apiErrorMessage(error, i18n.t("shopping:saveFailed")));
+      reload();
+      return false;
+    } finally {
+      setPending((current) => current.filter((entry) => entry !== running));
+    }
+  }, [reload]);
 
   const remove = useCallback(
     async (call: () => Promise<ShoppingRemoval>) => {
@@ -94,30 +104,15 @@ export function useShoppingListState(): ShoppingListState {
     [save]
   );
 
-  // Shows a change before the server has confirmed it
-  const showNow = useCallback(
-    (change: (current: ShoppingList) => ShoppingList) =>
-      setLocal((current) => {
-        const base = newerList(data ?? null, current);
-        return base ? change(base) : current;
-      }),
-    [data]
-  );
-
   const toggleItems = useCallback(
-    (ids: string[], checked: boolean) => {
-      showNow((current) => withItemsChecked(current, ids, checked));
-      return save(() => shoppingApi.checkItems(ids, checked));
-    },
-    [showNow, save]
+    (ids: string[], checked: boolean) => save(() => shoppingApi.checkItems(ids, checked), (current) => withItemsChecked(current, ids, checked)),
+    [save]
   );
 
   const setServings = useCallback(
-    (groupId: string, amountMultiplier: number) => {
-      showNow((current) => withGroupMultiplier(current, groupId, amountMultiplier));
-      return save(() => shoppingApi.setGroupServings(groupId, amountMultiplier));
-    },
-    [showNow, save]
+    (groupId: string, amountMultiplier: number) =>
+      save(() => shoppingApi.setGroupServings(groupId, amountMultiplier), (current) => withGroupMultiplier(current, groupId, amountMultiplier)),
+    [save]
   );
 
   const isError = error !== undefined;

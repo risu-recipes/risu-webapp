@@ -2,8 +2,8 @@ import type { FC } from "react";
 import { buttonVariants } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { AuthPage } from "../../../components/authPage/authPage";
-import { Notice } from "../../../components/notice/notice";
+import { AuthPage } from "@/components/auth/authPage/authPage";
+import { Notice } from "@/components/states/notice/notice";
 
 interface RegistrationClosedProps {
   /** Needs an invite, or accepts no one at all */

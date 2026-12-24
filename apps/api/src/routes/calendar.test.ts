@@ -1,12 +1,15 @@
+import type { TestUser } from "../test/authHelpers";
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { eq } from "drizzle-orm";
 import { createApp } from "../app";
-import { calendarFeeds, householdMembers, households, mealPlanEntries, user as userTable } from "../db/schema";
-import { deleteAccount } from "../lib/auth/accounts";
-import { hashToken } from "../lib/invites/invites";
+import { calendarFeeds, mealPlanEntries, user as userTable } from "../db/schema";
+import { deleteAccount } from "../lib/auth/account/accounts";
+import { hashToken } from "../lib/crypto/tokens";
 import { encryptToken } from "../lib/mealPlan/feedToken";
+import { call, createRecipe } from "../test/apiHelpers";
 import { createTestUser, jsonOf, request } from "../test/authHelpers";
 import { createTestContext } from "../test/createTestContext";
+import { createHousehold, leaveHousehold } from "../test/householdHelpers";
 
 let test: ReturnType<typeof createTestContext>;
 let app: ReturnType<typeof createApp>;
@@ -22,9 +25,7 @@ afterEach(() => {
   test.cleanup();
 });
 
-type TestUser = Awaited<ReturnType<typeof createTestUser>>;
-
-const plan = (user: TestUser, path: string, method = "GET", body?: unknown) => request(app, `/api/v1/meal-plan${path}`, { method, body, cookie: user.cookie });
+const plan = (user: TestUser, path: string, method?: string, body?: unknown) => call(app, user, `/meal-plan${path}`, { method, body });
 const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
 
 async function setup() {
@@ -48,12 +49,6 @@ async function slots(user: TestUser) {
 
 async function addEntry(user: TestUser, date: string, slotId: string, content: Record<string, unknown>) {
   const response = await plan(user, "/entries", "POST", { date, slotId, ...content });
-  expect(response.status).toBe(201);
-  return (await jsonOf(response)) as { id: string };
-}
-
-async function createRecipe(user: TestUser, overrides: Record<string, unknown> = {}) {
-  const response = await request(app, "/api/v1/recipes", { method: "POST", cookie: user.cookie, body: { title: "Soup", language: "en", ...overrides } });
   expect(response.status).toBe(201);
   return (await jsonOf(response)) as { id: string };
 }
@@ -114,6 +109,16 @@ describe("feed link lifecycle", () => {
     expect((await jsonOf(await plan(alice, "/calendar-feed"))).enabled).toBe(false);
   });
 
+  it("stays when its owner logs out everywhere else, and goes when an admin logs them out everywhere", async () => {
+    const admin = await createTestUser(test.ctx, { role: "admin" });
+    const alice = await createTestUser(test.ctx);
+    const { path } = await enableFeed(alice);
+    expect((await request(app, "/api/auth/revoke-other-sessions", { body: {}, cookie: alice.cookie })).status).toBe(200);
+    expect((await fetchFeed(path)).status).toBe(200);
+    expect((await request(app, `/api/v1/admin/users/${alice.id}/revoke-sessions`, { body: {}, cookie: admin.cookie })).status).toBe(204);
+    expect((await fetchFeed(path)).status).toBe(404);
+  });
+
   it("stores the token only hashed and encrypted, and the link still works after it was read again", async () => {
     const { alice } = await setup();
     const { url, path } = await enableFeed(alice);
@@ -159,7 +164,7 @@ describe("the feed", () => {
   it("is a valid calendar with one all-day event per entry in the window", async () => {
     const { alice } = await setup();
     const s = await slots(alice);
-    const recipe = await createRecipe(alice, { title: "Soup, with; commas" });
+    const recipe = await createRecipe(app, alice, { title: "Soup, with; commas" });
     const planned = await addEntry(alice, day(1), s.dinner, { recipeId: recipe.id, servings: 6, note: "line one\nline two" });
     const manual = await addEntry(alice, day(2), s.lunch, { title: "Leftovers; maybe" });
     await addEntry(alice, day(-8), s.lunch, { title: "Too old" });
@@ -221,8 +226,7 @@ describe("the feed", () => {
     const german = parseIcs(await (await fetchFeed((await enableFeed(alice)).path)).text());
     expect(german.calendar["X-WR-CALNAME"]).toBe("Essensplan");
     expect(german.events[0]).toMatchObject({ SUMMARY: "Abendessen: Suppe", DESCRIPTION: "Portionen: 2,5" });
-    test.ctx.db.insert(households).values({ id: "h", name: "Home", managerUserId: alice.id }).run();
-    test.ctx.db.insert(householdMembers).values([{ householdId: "h", userId: alice.id }, { householdId: "h", userId: bob.id }]).run();
+    createHousehold(test.ctx, [alice, bob]);
     const english = parseIcs(await (await fetchFeed((await enableFeed(bob)).path)).text());
     expect(english.calendar["X-WR-CALNAME"]).toBe("Home meal plan");
     expect(parseIcs(await (await fetchFeed((await enableFeed(alice)).path)).text()).calendar["X-WR-CALNAME"]).toBe("Essensplan von Home");
@@ -240,11 +244,10 @@ describe("the feed", () => {
 
   it("leaves out recipes the token owner cannot read and cleared slots", async () => {
     const { alice, bob } = await setup();
-    test.ctx.db.insert(households).values({ id: "h", name: "Home", managerUserId: alice.id }).run();
-    test.ctx.db.insert(householdMembers).values([{ householdId: "h", userId: alice.id }, { householdId: "h", userId: bob.id }]).run();
+    createHousehold(test.ctx, [alice, bob]);
     const s = await slots(alice);
-    const visible = await createRecipe(alice, { title: "Shared", visibility: "household" });
-    const hidden = await createRecipe(alice, { title: "Hidden", visibility: "household" });
+    const visible = await createRecipe(app, alice, { title: "Shared", visibility: "household" });
+    const hidden = await createRecipe(app, alice, { title: "Hidden", visibility: "household" });
     await addEntry(alice, day(1), s.dinner, { recipeId: visible.id });
     await addEntry(alice, day(2), s.dinner, { recipeId: hidden.id });
     const cleared = await addEntry(alice, day(3), s.dinner, { title: "Cleared" });
@@ -263,13 +266,12 @@ describe("the feed", () => {
     const own = await slots(alice);
     await addEntry(alice, day(1), own.dinner, { title: "Mine alone" });
     const { path } = await enableFeed(alice);
-    test.ctx.db.insert(households).values({ id: "h", name: "Home", managerUserId: bob.id }).run();
-    test.ctx.db.insert(householdMembers).values([{ householdId: "h", userId: alice.id }, { householdId: "h", userId: bob.id }]).run();
+    createHousehold(test.ctx, [bob, alice]);
     expect(parseIcs(await (await fetchFeed(path)).text()).events).toEqual([]);
     const shared = await slots(bob);
     await addEntry(bob, day(1), shared.dinner, { title: "Together" });
     expect(parseIcs(await (await fetchFeed(path)).text()).events.map((event) => event.SUMMARY)).toEqual(["Dinner: Together"]);
-    test.ctx.db.delete(householdMembers).where(eq(householdMembers.userId, alice.id)).run();
+    leaveHousehold(test.ctx, alice);
     expect(parseIcs(await (await fetchFeed(path)).text()).events.map((event) => event.SUMMARY)).toEqual(["Dinner: Mine alone"]);
   });
 
@@ -282,8 +284,7 @@ describe("the feed", () => {
 
   it("names the manager's time zone for a household's plan", async () => {
     const { alice, bob } = await setup();
-    test.ctx.db.insert(households).values({ id: "h", name: "Home", managerUserId: alice.id }).run();
-    test.ctx.db.insert(householdMembers).values([{ householdId: "h", userId: alice.id }, { householdId: "h", userId: bob.id }]).run();
+    createHousehold(test.ctx, [alice, bob]);
     test.ctx.db.update(userTable).set({ timezone: "Asia/Tokyo" }).where(eq(userTable.id, alice.id)).run();
     test.ctx.db.update(userTable).set({ timezone: "America/New_York" }).where(eq(userTable.id, bob.id)).run();
     const { path } = await enableFeed(bob);

@@ -1,7 +1,7 @@
 import type { AmbiguousWords, FoodHints, FoodNames, HintClass } from "./foodData";
 import type { ByFoodLanguage, FoodLanguage, FoodLanguageCode } from "./foodLanguage";
 import type { WordSets } from "./normalize";
-import { parseUnit } from "../units";
+import { FRACTION_CHARS, parseUnit } from "../units";
 import { namesOf } from "./foodData";
 import { foodLanguages } from "./foodLanguage";
 import { foodMatchLanguages } from "./languages";
@@ -9,7 +9,7 @@ import { coreWords, isIn, keyOf, nameWords, wordSetsOf } from "./normalize";
 import { foodLanguageOf, namesIn } from "./search";
 
 /** Goes up whenever the matching rules change, so saved recipes are matched again after an update */
-export const matcherVersion = 4;
+export const matcherVersion = 5;
 
 /** What the matcher needs of a food: its id and its names by language */
 export interface MatchableFood {
@@ -49,7 +49,7 @@ export interface FoodMatcher {
    * The food the name stands for, or null: careful rather than eager (see `matchIn`). `line` is the ingredient's
    * amount and unit, which decide what an ambiguous word with hints means ("pepper" by the teaspoon, "2 peppers").
    */
-  match: (name: string, recipeLanguage?: string, line?: IngredientLine) => FoodMatch | null;
+  match: (name: string, recipeLanguage?: string, line?: IngredientLine) => Readonly<FoodMatch> | null;
   /** Whether the name mentions one of the food's names or spellings anywhere ("Red onion, chopped" mentions red onion) */
   mentions: (name: string, foodId: string) => boolean;
 }
@@ -77,7 +77,7 @@ function buildIndex(language: FoodLanguage, names: Iterable<[foodId: string, nam
 
 const spiceUnits = new Set(["pinch", "dash", "splash", "knifeTip", "tsp", "tbsp"]);
 const freshUnits = new Set(["bunch", "sprig", "handful"]);
-const startsWithNumber = /^[\d½⅓⅔¼¾⅕⅛]/;
+const startsWithNumber = new RegExp(String.raw`^[\d${FRACTION_CHARS}]`);
 
 /**
  * How a line is measured: by the spoon or a pinch, or without an amount ("spice"); by the bunch, sprig or handful
@@ -251,6 +251,9 @@ function foodsNamedIn(indexes: LanguageIndex[], name: string): Set<string> {
   return found;
 }
 
+/** Far more names than a library has; a matcher that saw this many starts over */
+const maxRemembered = 20_000;
+
 /**
  * Matches ingredient names to foods. Looks in the recipe's language first and then in the others; a word in
  * `ambiguous` ("pepper") links to nothing, also when another language would know it, unless `hints` say what it
@@ -261,18 +264,30 @@ export function createFoodMatcher(foods: MatchableFood[], ambiguous: AmbiguousWo
   const indexFor = (code: FoodLanguageCode, names: [foodId: string, names: string[]][]) => buildIndex(foodMatchLanguages[code], names, ambiguous[code] ?? [], hints[code] ?? {});
   const indexes = foodLanguages.map((code) => indexFor(code, foods.map((food) => [food.id, namesOf(food.names[code])])));
   const shownIndexes = foodLanguages.map((code) => indexFor(code, foods.filter((food) => !food.names[code]).map((food) => [food.id, namesOf(namesIn(food.names, code))])));
+  const find = (name: string, preferred: FoodLanguageCode, hintClass: HintClass | undefined): FoodMatch | null => {
+    const ordered = [...indexes].sort((a, b) => Number(b.language.code === preferred) - Number(a.language.code === preferred));
+    ordered.push(...shownIndexes.filter((index) => index.language.code === preferred));
+    for (const index of ordered) {
+      const entry = matchIn(index, name, hintClass);
+      if (entry === null) return null;
+      if (entry) return { ...entry, language: index.language.code };
+    }
+    return null;
+  };
+  // Many recipes name the same few hundred ingredients, so what was found is remembered
+  const remembered = new Map<string, FoodMatch | null>();
   return {
     match(name, recipeLanguage, line) {
-      const hintClass = lineClass(name, line);
       const preferred = foodLanguageOf(recipeLanguage);
-      const ordered = [...indexes].sort((a, b) => Number(b.language.code === preferred) - Number(a.language.code === preferred));
-      ordered.push(...shownIndexes.filter((index) => index.language.code === preferred));
-      for (const index of ordered) {
-        const entry = matchIn(index, name, hintClass);
-        if (entry === null) return null;
-        if (entry) return { ...entry, language: index.language.code };
+      const hintClass = lineClass(name, line);
+      const key = `${preferred}|${hintClass ?? ""}|${name}`;
+      let match = remembered.get(key);
+      if (match === undefined) {
+        match = find(name, preferred, hintClass);
+        if (remembered.size >= maxRemembered) remembered.clear();
+        remembered.set(key, match);
       }
-      return null;
+      return match;
     },
     mentions: (name, foodId) => foodsNamedIn(indexes, name).has(foodId),
   };

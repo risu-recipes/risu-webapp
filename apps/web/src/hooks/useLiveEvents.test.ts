@@ -33,6 +33,8 @@ class FakeEventSource {
 
 const changed = (resource: string) => ({ id: "1", topic: "public", type: "changed", payload: { resource } });
 
+const ping = { id: "0", topic: "public", type: "ping", payload: {} };
+
 describe("useLiveEvents", () => {
   beforeEach(() => {
     FakeEventSource.instances = [];
@@ -131,6 +133,47 @@ describe("useLiveEvents", () => {
     FakeEventSource.instances[0].emit("error");
     vi.advanceTimersByTime(60_000);
     expect(FakeEventSource.instances).toHaveLength(1);
+  });
+
+  it("replaces a connection that went silent without an error", () => {
+    renderHook(() => useLiveEvents({}));
+    const [first] = FakeEventSource.instances;
+    vi.advanceTimersByTime(50_000);
+    first.emit("ping", ping);
+    vi.advanceTimersByTime(60_000);
+    expect(FakeEventSource.instances).toHaveLength(1);
+    vi.advanceTimersByTime(15_000);
+    expect(first.closed).toBe(true);
+    expect(FakeEventSource.instances).toHaveLength(2);
+    expect(FakeEventSource.instances[1].closed).toBe(false);
+  });
+
+  it.each([
+    ["the app is looked at again", () => document.dispatchEvent(new Event("visibilitychange"))],
+    ["the network is back", () => window.dispatchEvent(new Event("online"))],
+  ])("replaces a silent connection at once when %s", (_name, wake) => {
+    renderHook(() => useLiveEvents({}));
+    // Asleep: time goes by, but no timer runs
+    vi.setSystemTime(Date.now() + 29_000);
+    wake();
+    expect(FakeEventSource.instances).toHaveLength(1);
+    vi.setSystemTime(Date.now() + 2000);
+    wake();
+    expect(FakeEventSource.instances).toHaveLength(2);
+    wake();
+    expect(FakeEventSource.instances).toHaveLength(2);
+  });
+
+  it("does not wait for its own retry when the app is looked at again", () => {
+    renderHook(() => useLiveEvents({}));
+    const [first] = FakeEventSource.instances;
+    first.readyState = FakeEventSource.CLOSED;
+    first.emit("error");
+    vi.setSystemTime(Date.now() + 40_000);
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(FakeEventSource.instances).toHaveLength(2);
+    vi.advanceTimersByTime(10_000);
+    expect(FakeEventSource.instances).toHaveLength(2);
   });
 
   it("closes the connection on unmount and does not reconnect", () => {

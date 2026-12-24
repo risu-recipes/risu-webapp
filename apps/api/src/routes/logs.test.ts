@@ -1,11 +1,11 @@
 import type { LogEntry } from "@risu/shared/log";
-import type { createTestUser } from "../test/authHelpers";
+import type { TestUser } from "../test/authHelpers";
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { createApp } from "../app";
 import { logEntries } from "../db/schema";
 import { createApiKey } from "../lib/apiKeys/apiKeys";
-import { rateLimits } from "../lib/auth/rateLimits";
-import { jsonOf, createTestUser as makeUser, request } from "../test/authHelpers";
+import { rateLimits } from "../lib/http/rateLimits";
+import { createTestUser, jsonOf, request, requestWithKey } from "../test/authHelpers";
 import { createTestContext } from "../test/createTestContext";
 
 let test: ReturnType<typeof createTestContext>;
@@ -22,14 +22,12 @@ afterEach(() => {
   test.cleanup();
 });
 
-type TestUser = Awaited<ReturnType<typeof createTestUser>>;
-
 const base = "/api/v1/admin/logs";
 
 /** An admin and a user, then a clean table with known entries at known times */
 async function setup() {
-  const admin = await makeUser(test.ctx, { role: "admin" });
-  const user = await makeUser(test.ctx);
+  const admin = await createTestUser(test.ctx, { role: "admin" });
+  const user = await createTestUser(test.ctx);
   test.ctx.db.delete(logEntries).run();
   const at = (minute: number) => new Date(Date.UTC(2026, 11, 18, 9, minute));
   const rows = [
@@ -53,8 +51,8 @@ const messagesOf = (page: { items: LogEntry[] }) => page.items.map((entry) => en
 describe("access", () => {
   it("answers 401 to visitors and 403 to users and banned admins, for the list and the download", async () => {
     await setup();
-    const user = await makeUser(test.ctx);
-    const banned = await makeUser(test.ctx, { role: "admin", banned: true });
+    const user = await createTestUser(test.ctx);
+    const banned = await createTestUser(test.ctx, { role: "admin", banned: true });
     for (const [who, status] of [[undefined, 401], [user, 403], [banned, 403]] as const) {
       for (const path of [base, `${base}/download`]) {
         expect((await request(app, path, { cookie: who?.cookie })).status).toBe(status);
@@ -67,10 +65,9 @@ describe("access", () => {
     const expiresAt = new Date(Date.now() + 86_400_000).toISOString();
     const reader = createApiKey(test.ctx.db, admin.id, { name: "logs", scopes: ["admin:read"], expiresAt }).secret;
     const other = createApiKey(test.ctx.db, admin.id, { name: "recipes", scopes: ["recipes:read"] }).secret;
-    const withKey = (secret: string, path: string) => request(app, path, { headers: { authorization: `Bearer ${secret}` } });
-    expect((await withKey(reader, base)).status).toBe(200);
-    expect((await withKey(reader, `${base}/download`)).status).toBe(403);
-    const refused = await withKey(other, base);
+    expect((await requestWithKey(app, reader, base)).status).toBe(200);
+    expect((await requestWithKey(app, reader, `${base}/download`)).status).toBe(403);
+    const refused = await requestWithKey(app, other, base);
     expect(refused.status).toBe(403);
     expect((await jsonOf(refused)).error).toBe("insufficient_scope");
   });

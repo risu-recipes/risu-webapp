@@ -3,7 +3,7 @@ import type { PlanView } from "../utils/planRange";
 import { Button } from "@heroui/react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { monthLabel, rangeLabel } from "../utils/planDates";
+import { monthLabel, rangeLabel } from "@/utils/dates/dayLabels";
 import { viewRange } from "../utils/planRange";
 
 interface RangeNavProps {

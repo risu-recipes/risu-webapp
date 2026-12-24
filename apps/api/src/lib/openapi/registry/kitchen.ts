@@ -1,3 +1,5 @@
+import type { Staples } from "@risu/shared/foods/pantry";
+import type { MealPlanMatches, MealPlanSuggestions } from "@risu/shared/mealPlan";
 import { staplesInputSchema } from "@risu/shared/foods/pantry";
 import {
   entryInputSchema,
@@ -15,7 +17,7 @@ import {
 import { addRecipeSchema, checkItemsSchema, manualItemPatchSchema, manualItemSchema, recipeServingsSchema, restoreSchema } from "@risu/shared/shopping";
 import { z } from "zod";
 import { tagged } from "../routeDoc";
-import { anyObject, named, recipeSummarySchema } from "../schemas";
+import { answer, anyObject, named, recipeSummarySchema } from "../schemas";
 
 const shopping = tagged("Shopping list");
 const plan = tagged("Meal plan");
@@ -29,10 +31,10 @@ const shoppingList = named("ShoppingList", z.object({
 }));
 const removal = named("ShoppingRemoval", z.object({ list: shoppingList, removed: anyObject }));
 const rules = named("MealPlanRules", z.object({ rules: z.array(anyObject) }));
-const staples = named("Staples", z.object({ foodIds: z.array(z.string()), household: z.boolean().describe("The list belongs to your household") }));
+const staples = answer<Staples>()("Staples", z.object({ foodIds: z.array(z.string()), household: z.boolean().describe("The list belongs to your household") }));
 const useUpFields = { shared: z.array(z.string()), days: z.array(z.string()), toBuy: z.number().int() };
-const suggestions = named("MealPlanSuggestions", z.object({ suggestions: z.array(z.object({ recipe: recipeSummarySchema, ...useUpFields })) }));
-const matches = named("MealPlanMatches", z.object({
+const suggestions = answer<MealPlanSuggestions>()("MealPlanSuggestions", z.object({ suggestions: z.array(z.object({ recipe: recipeSummarySchema, ...useUpFields })) }));
+const matches = answer<MealPlanMatches>()("MealPlanMatches", z.object({
   matches: z.array(z.object({ recipe: recipeSummarySchema, useUp: z.object(useUpFields).nullable().describe("What it uses up of the days before; null when it shares nothing or the plan does not use up ingredients") })),
   total: z.number().int().describe("How many recipes match in all, also beyond `limit`"),
 }));

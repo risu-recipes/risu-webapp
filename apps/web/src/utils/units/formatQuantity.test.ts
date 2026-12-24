@@ -1,6 +1,6 @@
 import { parseUnit, UNIT_IDS } from "@risu/shared/units";
 import { afterEach, describe, expect, it } from "vitest";
-import { i18n } from "../../i18n/i18n";
+import { i18n } from "@/i18n/i18n";
 import { formatQuantity, unitLabel } from "./formatQuantity";
 
 describe("formatQuantity", () => {

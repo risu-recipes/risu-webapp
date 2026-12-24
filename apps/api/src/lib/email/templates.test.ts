@@ -1,16 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { mailLocale, mailTemplates } from "./templates";
-
-describe("mailLocale", () => {
-  it("prefers the recipient's language, then the instance default, then English", () => {
-    expect(mailLocale("de", "en")).toBe("de");
-    expect(mailLocale("de-AT", "en")).toBe("de");
-    expect(mailLocale(null, "de")).toBe("de");
-    expect(mailLocale("fr", "de")).toBe("de");
-    expect(mailLocale("fr", "es")).toBe("en");
-    expect(mailLocale(undefined, "EN")).toBe("en");
-  });
-});
+import { mailTemplates } from "./templates";
 
 describe("mail templates", () => {
   const base = { instanceName: "Grandma's <Kitchen>", link: "https://recipes.example.com/x?a=1&b=2" };
@@ -48,6 +37,16 @@ describe("mail templates", () => {
   });
 
   it("uses no em dashes and fills every placeholder", () => {
+    // What each notification of `notify` gives its mail; a kind that is missing here does not compile
+    const notifications: Record<Parameters<typeof mailTemplates.notification>[0]["kind"], Record<string, string>> = {
+      notifyPublicRequest: { who: "Mia", title: "Soup" },
+      notifyHouseholdInvite: { who: "Mia", household: "Home" },
+      notifyInviteAccepted: { who: "Mia" },
+      notifyReportNew: { title: "Soup", reason: "spam" },
+      notifyReportResolved: { title: "Soup" },
+      notifyReportTargetGone: { title: "Soup" },
+      notifyWebhookPaused: { host: "hooks.example.com" },
+    };
     for (const locale of ["en", "de"] as const) {
       const mails = [
         mailTemplates.invite({ ...base, locale, days: 3 }),
@@ -55,6 +54,7 @@ describe("mail templates", () => {
         mailTemplates.verifyEmail({ ...base, locale }),
         mailTemplates.confirmEmailChange({ ...base, locale, newEmail: "n@example.com" }),
         mailTemplates.test({ instanceName: "Recipes", locale }),
+        ...Object.entries(notifications).map(([kind, values]) => mailTemplates.notification({ ...base, locale, kind: kind as keyof typeof notifications, values })),
       ];
       for (const mail of mails) {
         expect(`${mail.subject}${mail.text}${mail.html}`).not.toMatch(/—|\{\w+\}/);

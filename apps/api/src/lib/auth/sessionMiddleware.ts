@@ -1,12 +1,12 @@
 import type { MiddlewareHandler } from "hono";
 import type { AppContext } from "../../context";
 import type { AppEnv } from "./types";
-import { HTTPException } from "hono/http-exception";
 import { bearerKeyOf } from "../apiKeys/apiKeys";
+import { CodedHttpException } from "../http/errors";
 import { clientSubject, limitAction } from "../http/rateLimit";
+import { configuredRateLimits, rateLimits } from "../http/rateLimits";
 import { looksLikeAccessToken } from "../oauth/tokens";
 import { authenticateBearer, isOAuthResourcePath } from "./bearer";
-import { configuredRateLimits, rateLimits } from "./rateLimits";
 
 /**
  * Puts the user of the request on it (null for visitors); the guards in permissions.ts decide what that allows.
@@ -19,12 +19,12 @@ export function loadSession(ctx: AppContext): MiddlewareHandler<AppEnv> {
     const secret = bearerKeyOf(c.req.raw.headers);
     if (secret) {
       if (!ctx.config.api.enabled) {
-        throw new HTTPException(401, { message: "API keys are turned off on this server" });
+        throw new CodedHttpException(401, "unauthorized", "API keys are turned off on this server");
       }
       const found = authenticateBearer(ctx, secret, c.req.path);
       if (!found) {
         if (looksLikeAccessToken(secret) && !isOAuthResourcePath(c.req.path)) {
-          throw new HTTPException(401, { message: "Access tokens of connected AIs only work at the MCP endpoint; use an API key here" });
+          throw new CodedHttpException(401, "unauthorized", "Access tokens of connected AIs only work at the MCP endpoint; use an API key here");
         }
         // Anyone can send made-up keys and tokens, and an app sends an expired access token once before it refreshes:
         // they are limited per address, and logged at debug only, so they cannot push the entries that matter out of
@@ -32,10 +32,10 @@ export function loadSession(ctx: AppContext): MiddlewareHandler<AppEnv> {
         limitAction(ctx, `bearer-refused:${clientSubject(c)}`, rateLimits.refusedBearer);
         if (looksLikeAccessToken(secret)) {
           ctx.log.debug("auth", "Refused an invalid or expired access token", { ip: c.get("clientIp") });
-          throw new HTTPException(401, { message: "Invalid or expired access token" });
+          throw new CodedHttpException(401, "unauthorized", "Invalid or expired access token");
         }
         ctx.log.debug("auth", "Refused an invalid or expired API key", { ip: c.get("clientIp") });
-        throw new HTTPException(401, { message: "Invalid or expired API key" });
+        throw new CodedHttpException(401, "unauthorized", "Invalid or expired API key");
       }
       limitAction(ctx, `api-key:${found.key.id}`, configuredRateLimits(ctx.config).apiKey);
       c.set("user", found.user);

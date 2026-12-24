@@ -10,9 +10,7 @@ import { unzipEntries } from "./support/zip";
 const imke = { name: "Imke", email: "imke-import@example.com", password: "lentil-soup-2027" };
 const jorik = { name: "Jorik", email: "jorik-import@example.com", password: "barley-bread-2027" };
 
-test("a user moves their recipes with pictures to another account through the export and the import", async ({ page, browser }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile", "The accounts are made by the first project");
-
+test("a user moves their recipes with pictures to another account through the export and the import", async ({ page, browser }) => {
   const adminSession = await adminApi();
   await createUser(adminSession, imke);
   await createUser(adminSession, jorik);

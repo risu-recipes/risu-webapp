@@ -10,7 +10,7 @@ import { createApp } from "../app";
 import { instanceSettings, recipeFoods } from "../db/schema";
 import { builtInFoods } from "../lib/foods/builtInFoods";
 import { getCatalog } from "../lib/foods/catalog";
-import { recipeFoodsRefreshTiming } from "../lib/foods/foodChanges";
+import { foodListChanged, recipeFoodsRefreshTiming } from "../lib/foods/foodChanges";
 import { foodsMatchedKey, matchedValueOf, refreshRecipeFoods } from "../lib/foods/recipeFoods";
 import { call, createRecipe } from "../test/apiHelpers";
 import { createTestUser, jsonOf } from "../test/authHelpers";
@@ -418,6 +418,20 @@ describe("admin foods", () => {
       expect(matchedVersion()).not.toBe(matchedValueOf(getCatalog(test.ctx)));
       await waitFor(() => matchedVersion() === matchedValueOf(getCatalog(test.ctx)), recipeFoodsRefreshTiming.quietMs * 10);
     } finally {
+      Object.assign(recipeFoodsRefreshTiming, timing);
+    }
+  });
+
+  it("log a match that fails instead of ending the server", async () => {
+    await createOwn({ en: { name: unknownName } });
+    const timing = { ...recipeFoodsRefreshTiming };
+    Object.assign(recipeFoodsRefreshTiming, { quietMs: 1, maxWaitMs: 1 });
+    test.ctx.db.$client.run("PRAGMA query_only = ON");
+    try {
+      foodListChanged(test.ctx);
+      await waitFor(() => test.logs.some((entry) => entry.message === "Matching recipes to the changed foods failed"));
+    } finally {
+      test.ctx.db.$client.run("PRAGMA query_only = OFF");
       Object.assign(recipeFoodsRefreshTiming, timing);
     }
   });

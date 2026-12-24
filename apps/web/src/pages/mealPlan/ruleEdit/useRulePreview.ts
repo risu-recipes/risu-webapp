@@ -1,7 +1,7 @@
 import type { PreviewFilters } from "../utils/ruleForm";
 import { useEffect, useState } from "react";
-import { previewRule } from "../../../api/mealPlan";
-import { useDebouncedValue } from "../../../hooks/useDebouncedValue";
+import { previewRule } from "@/api/mealPlan";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 
 /** How many recipes match the filters; follows the form once it has been still for a moment. Null until the first answer. */
 export function useRulePreview(filters: PreviewFilters): number | null {

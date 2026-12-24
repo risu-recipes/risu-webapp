@@ -2,15 +2,15 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiRequestError } from "../../api/client";
-import { testInstance } from "../../test/instanceFixtures";
+import { ApiRequestError } from "@/api/client";
+import { testInstance } from "@/test/instanceFixtures";
 import { TwoFactor } from "./twoFactor";
 
 const mocks = vi.hoisted(() => ({ verifyTwoFactor: vi.fn(), refresh: vi.fn() }));
 
-vi.mock("../../api/auth", () => ({ verifyTwoFactor: mocks.verifyTwoFactor }));
-vi.mock("../../hooks/useInstance", () => ({ useInstance: () => ({ instance: testInstance(), isLoading: false, isError: false }) }));
-vi.mock("../../contexts/authContext", () => ({ useAuth: () => ({ refresh: mocks.refresh }) }));
+vi.mock("@/api/auth", () => ({ verifyTwoFactor: mocks.verifyTwoFactor }));
+vi.mock("@/hooks/useInstance", () => ({ useInstance: () => ({ instance: testInstance(), isLoading: false, isError: false }) }));
+vi.mock("@/contexts/authContext", () => ({ useAuth: () => ({ refresh: mocks.refresh }) }));
 
 const renderPage = () =>
   render(

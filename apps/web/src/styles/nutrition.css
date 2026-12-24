@@ -1,0 +1,202 @@
+/* ---------------------------------------------------------------------------
+ * Nutrition: the card on the recipe page, "How these numbers work" and the daily needs in the settings.
+ * ------------------------------------------------------------------------ */
+@layer components {
+  /* The calories of the nutrition estimate on the recipe page. */
+  .nutrition-total {
+    @apply font-display text-xl font-bold tracking-tight;
+  }
+
+  /* The nutrition card's header row: the whole row opens and closes the details. */
+  .nutrition-toggle {
+    @apply flex w-full min-w-0 items-center gap-2 rounded-control text-start;
+  }
+
+  .nutrition-toggle__label {
+    @apply text-muted flex shrink-0 items-center gap-0.5 font-sans text-sm font-semibold tracking-normal normal-case;
+  }
+
+  /* Bars of the card: a quiet track one step above the card, kcal in the accent, nutrients coloured by their highlight. */
+  .nutrition-meter {
+    @apply gap-0;
+  }
+
+  .nutrition-meter .meter__track {
+    @apply bg-surface-tertiary;
+  }
+
+  .nutrition-meter--neutral {
+    --meter-fill: color-mix(in oklab, var(--muted) 65%, var(--surface));
+  }
+
+  .nutrition-meter--good {
+    --meter-fill: var(--nutrition-good);
+  }
+
+  .nutrition-meter--warn {
+    --meter-fill: var(--nutrition-warn);
+  }
+
+  /* The share of the day's energy: a thin bar with a mark where a meal of this recipe ends for the person. */
+  .nutrition-day .meter__track {
+    @apply h-1.5 overflow-visible;
+  }
+
+  .nutrition-day__mark {
+    @apply bg-foreground absolute -top-[3px] h-3 w-0.5 -translate-x-1/2 rounded-full;
+  }
+
+  /* The highlights as coloured words ("High protein · High salt"). */
+  .nutrition-highlight--good {
+    color: var(--nutrition-good);
+  }
+
+  .nutrition-highlight--warn {
+    color: var(--nutrition-warn);
+  }
+
+  .nutrition-highlight__dot {
+    @apply text-strong-border;
+  }
+
+  /* The opened values line up with the header: HeroUI pads a disclosure's body */
+  .nutrition-card .disclosure__body {
+    @apply p-0;
+  }
+
+  /* One nutrient of the opened card: name, bar and grams. Without comparisons only name and grams. */
+  .nutrient-row {
+    @apply border-separator grid min-h-[30px] grid-cols-[minmax(0,7rem)_minmax(0,1fr)_3.25rem] items-center gap-2.5 border-t text-sm first:border-t-0;
+  }
+
+  .nutrient-row--plain {
+    @apply grid-cols-[minmax(0,1fr)_auto];
+  }
+
+  .nutrient-row--part .nutrient-row__name {
+    @apply text-muted ps-3;
+  }
+
+  .nutrient-row__bar {
+    @apply min-w-0;
+  }
+
+  .nutrient-row__short {
+    @apply hidden;
+  }
+
+  /* On a very narrow card (German names are long) the short names show, which leaves room for the bars. */
+  @container (max-width: 17rem) {
+    .nutrient-row:not(.nutrient-row--plain) {
+      @apply grid-cols-[minmax(0,5.25rem)_minmax(0,1fr)_3.25rem];
+    }
+
+    .nutrient-row__full {
+      @apply sr-only;
+    }
+
+    .nutrient-row__short {
+      @apply inline;
+    }
+  }
+
+  /* How many ingredients the estimate is from; it opens the explanation. */
+  .nutrition-footnote {
+    @apply -mb-1 self-start gap-0.5 px-0 text-sm font-normal hover:bg-transparent;
+    --button-fg: var(--muted);
+  }
+
+  /* A highlighted box with the disclaimer in the explanation sheet. */
+  .nutrition-disclaimer {
+    @apply rounded-card flex gap-3 px-3.5 py-3;
+    background: color-mix(in oklab, var(--accent) 12%, var(--overlay));
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 35%, transparent);
+  }
+
+  /* A list of "How these numbers work" (your day, the shares per category, from when something is high): a soft box of rows,
+     a line between them, the value at the end. */
+  .nutrition-rows {
+    @apply bg-surface-secondary rounded-card flex flex-col px-3 py-1;
+  }
+
+  .nutrition-rows > li {
+    @apply border-separator flex min-h-10 items-center justify-between gap-3 border-t py-1.5 text-sm first:border-t-0;
+
+    &[data-total="true"] {
+      @apply text-foreground font-bold;
+    }
+  }
+
+  .nutrition-rows__value {
+    @apply text-foreground shrink-0 text-end font-semibold;
+  }
+
+  /* A soft box inside a card: the live result of the daily needs. */
+  .nutrition-box {
+    @apply bg-surface-secondary rounded-card flex items-center gap-3 px-4 py-2.5;
+  }
+
+  /* The goal of the daily needs: five steps, the fill runs from keeping the weight in the middle to the thumb. */
+  .goal-slider .slider__output {
+    @apply text-end text-foreground font-semibold;
+  }
+
+  .goal-slider__change {
+    @apply text-muted font-normal;
+  }
+
+  /* HeroUI fills from the start; this fill is drawn from the middle, so the track's ends stay plain */
+  .goal-slider[data-orientation] .slider__track[data-fill-start="true"],
+  .goal-slider[data-orientation] .slider__track[data-fill-end="true"] {
+    border-inline-color: transparent;
+  }
+
+  /* A thin line instead of HeroUI's thick bar; the track keeps its height so it is easy to tap */
+  .goal-slider[data-orientation] .slider__track {
+    @apply bg-transparent;
+
+    &::before {
+      @apply bg-default pointer-events-none absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 rounded-full;
+      content: "";
+    }
+  }
+
+  .goal-slider__fill {
+    @apply bg-accent pointer-events-none absolute top-1/2 h-1 -translate-y-1/2 rounded-full;
+  }
+
+  /* A round light thumb with a soft accent ring, the focus ring around it */
+  .goal-slider[data-orientation] .slider__thumb {
+    @apply size-[1.375rem] rounded-full bg-transparent;
+
+    &::after {
+      @apply size-[1.375rem] rounded-full bg-white;
+      box-shadow:
+        0 1px 3px rgb(0 0 0 / 0.4),
+        0 0 0 4px color-mix(in oklab, var(--accent) 25%, transparent);
+    }
+  }
+
+  .goal-slider__dot {
+    @apply bg-muted/50 pointer-events-none absolute top-1/2 size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full;
+
+    /* Light on the fill in both themes (the accent's own text colour is dark) */
+    &[data-filled] {
+      background-color: color-mix(in oklab, var(--accent) 30%, white);
+    }
+  }
+
+  .goal-slider .slider__mark,
+  .goal-slider .slider__mark[data-filled="true"] {
+    @apply text-muted;
+  }
+
+  /* The end labels line up with the ends of the slider instead of hanging over them */
+  .goal-slider .slider__marks .slider__mark:first-child {
+    translate: -0.75rem 0;
+  }
+
+  .goal-slider .slider__marks .slider__mark:last-child {
+    translate: calc(-100% + 0.75rem) 0;
+  }
+}

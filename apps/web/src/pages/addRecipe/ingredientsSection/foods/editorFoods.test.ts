@@ -2,7 +2,7 @@ import type { FoodNameEntry } from "@risu/shared/foods/foodApi";
 import { foodIndexOf } from "@risu/shared/foods/linkRules";
 import { testAmbiguous, testFoods, testHints } from "@risu/shared/foods/testFoods";
 import { describe, expect, it } from "vitest";
-import { i18n } from "../../../../i18n/i18n";
+import { i18n } from "@/i18n/i18n";
 import { foodLabel, linkOf, maxSuggestions, sheetOptionsFor, suggestionsFor } from "./editorFoods";
 
 const parents: Record<string, string> = { "red-onion": "onion", "spring-onion": "onion" };

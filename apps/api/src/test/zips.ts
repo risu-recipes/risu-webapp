@@ -1,15 +1,15 @@
 import type { Hono } from "hono";
 import type { AppEnv } from "../lib/auth/types";
-import type { ImportFormatModule } from "../lib/imports/formats/importFormat";
-import type { ImportLimits } from "../lib/imports/importFile";
+import type { ImportFormatModule } from "../lib/imports/fromFile/formats/importFormat";
+import type { ImportLimits } from "../lib/imports/fromFile/importFile";
 import type { TestUser } from "./authHelpers";
 import { Buffer } from "node:buffer";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import yazl from "yazl";
-import { importFormatModules } from "../lib/imports/formats/formats";
-import { openImportFile } from "../lib/imports/importFile";
+import { importFormatModules } from "../lib/imports/fromFile/formats/formats";
+import { openImportFile } from "../lib/imports/fromFile/importFile";
 import { openZip } from "../lib/zip/zipReader";
 import { testOrigin } from "./authHelpers";
 
@@ -44,7 +44,7 @@ export async function unzip(bytes: Uint8Array): Promise<Map<string, Uint8Array>>
 }
 
 /** Uploads a file to the import as the browser does: the bytes as the body, the name as a query parameter */
-export function uploadImport(app: Hono<AppEnv>, user: Pick<TestUser, "cookie"> | undefined, name: string, bytes: Uint8Array | string) {
+export function uploadImport(app: Hono<AppEnv>, user: Pick<TestUser, "cookie"> | undefined, name: string, bytes: Uint8Array | string | ReadableStream) {
   const headers: Record<string, string> = { "origin": testOrigin, "content-type": "application/octet-stream" };
   if (user) {
     headers.cookie = user.cookie;

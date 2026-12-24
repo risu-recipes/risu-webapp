@@ -4,18 +4,19 @@ import type { ServiceCtx } from "../../context";
 import type { AuthUser } from "../auth/types";
 import type { ImageRef } from "../storage/keys";
 import { exportFormatVersion } from "@risu/shared/export";
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { asc, eq, inArray, sql } from "drizzle-orm";
 import { cookedEvents, householdMembers, households, labels, shoppingLists, userRecipeLabels } from "../../db/schema";
-import { toPublicUser } from "../auth/publicUser";
+import { toPublicUser } from "../auth/account/publicUser";
 import { listCategories } from "../categories/categories";
 import { exportSavedCollections } from "../collections/savedCollections";
+import { ownedBy } from "../households/activeOwner";
 import { getPreferences } from "../notifications/preferences";
-import { getOwnRecipes } from "../recipes/recipes";
+import { getOwnRecipes } from "../recipes/recipeView";
 import { listSaved } from "../recipes/saved";
 import { readList } from "../shopping/shoppingList";
 import { imageKey } from "../storage/keys";
 import { exportNotifications, exportReports, exportShareLinks, exportWebhooks } from "./exportAccount";
-import { exportCollections, exportMealPlan, exportRatings } from "./exportPlanning";
+import { exportCollections, exportMealPlan, exportRatings } from "./exportContent";
 import { getNutritionProfile } from "./nutritionProfile";
 
 /** A picture of the export: where it goes in the zip and the storage key it is read from */
@@ -67,7 +68,7 @@ export function buildUserExport(ctx: ServiceCtx, user: AuthUser, now = new Date(
     .orderBy(asc(userRecipeLabels.recipeId), asc(userRecipeLabels.labelId))
     .all();
   const labelIds = [...new Set(assignments.map((row) => row.labelId))];
-  const usedLabels = labelIds.length === 0 ? [] : db.select().from(labels).where(inArray(labels.id, labelIds)).orderBy(asc(sql`lower(${labels.text})`), asc(labels.id)).all();
+  const usedLabels = db.select().from(labels).where(inArray(labels.id, labelIds)).orderBy(asc(sql`lower(${labels.text})`), asc(labels.id)).all();
 
   const categoryIds = new Set(exported.flatMap((recipe) => recipe.categoryIds));
 
@@ -82,7 +83,7 @@ export function buildUserExport(ctx: ServiceCtx, user: AuthUser, now = new Date(
   const personalList = db
     .select({ id: shoppingLists.id })
     .from(shoppingLists)
-    .where(and(eq(shoppingLists.ownerType, "user"), eq(shoppingLists.ownerId, user.id)))
+    .where(ownedBy(shoppingLists, { ownerType: "user", ownerId: user.id }))
     .get();
   const list = personalList ? readList(db, personalList.id) : null;
 

@@ -1,7 +1,7 @@
 import type { FC, ReactNode } from "react";
-import type { Recipe } from "../../../models/recipe";
+import type { Recipe } from "@/models/recipe";
 import { useTranslation } from "react-i18next";
-import { formatRating, formatRecipeMeta } from "../../../utils/recipeUtils/recipeLabels";
+import { formatRating, formatRecipeMeta } from "@/utils/recipeUtils/recipeFacts";
 import { TimeFact } from "./timeFact";
 
 interface RecipeFactsProps {

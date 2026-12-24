@@ -1,19 +1,17 @@
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { disableCalendarFeed, getCalendarFeed, renewCalendarFeed } from "../../../api/mealPlan";
-import { useAsync } from "../../../hooks/useAsync";
-import { useToastAction } from "../../../hooks/useToastAction";
+import { disableCalendarFeed, getCalendarFeed, renewCalendarFeed } from "@/api/mealPlan";
+import { useAsync } from "@/hooks/useAsync";
+import { useToastAction } from "@/hooks/useToastAction";
 
 /** The calendar feed link of the plan: its state, and turning it on, renewing it and turning it off */
 export function useCalendarFeed() {
   const { t } = useTranslation("mealPlan");
-  const [reloads, setReloads] = useState(0);
-  const { data: feed, error, isLoading, retry } = useAsync(getCalendarFeed, reloads);
+  const { data: feed, error, isLoading, retry, reload } = useAsync(getCalendarFeed);
   const { isPending, run } = useToastAction();
 
   const change = async (action: () => Promise<unknown>, success: string) => {
     const done = await run(action, { success, failure: t("settings.feed.toast.failed") });
-    if (done) setReloads((count) => count + 1);
+    if (done) reload();
   };
 
   return {

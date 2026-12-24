@@ -1,4 +1,5 @@
-import type { MergedLine, ShoppingList, ShoppingRecipeGroup } from "@risu/shared/shopping";
+import type { ShoppingList, ShoppingRecipeGroup } from "@risu/shared/shopping";
+import type { MergedLine } from "@risu/shared/shoppingMerge";
 import { useState } from "react";
 
 /**

@@ -1,17 +1,12 @@
 import type { RecipeVisibility } from "@risu/shared/recipe";
 import type { ServiceCtx } from "../../context";
+import type { RecipeRow } from "../../db/schema";
 import { CodedHttpException } from "../http/errors";
 import { processImage } from "../images/processImage";
+import { saveForOwner } from "../images/saveForOwner";
 import { emitRecipeEvent } from "../webhooks/events";
-import { assertCanEdit } from "./permissions";
 import { publishRecipeChanged } from "./recipeEvents";
-import { readableRow } from "./recipeRows";
-
-function editableRow(ctx: ServiceCtx, viewer: { id: string }, recipeId: string) {
-  const row = readableRow(ctx, viewer, recipeId);
-  assertCanEdit(viewer, row);
-  return row;
-}
+import { editableRow, findRecipeRow } from "./recipeRows";
 
 /** Open devices reload the recipe and the owner's webhooks get `recipe.updated`, as for a change of the text */
 function picturesChanged(ctx: ServiceCtx, row: Parameters<typeof emitRecipeEvent>[2] & { visibility: RecipeVisibility }): void {
@@ -19,14 +14,34 @@ function picturesChanged(ctx: ServiceCtx, row: Parameters<typeof emitRecipeEvent
   emitRecipeEvent(ctx, "recipe.updated", row);
 }
 
-/** Stores the cover and its thumbnail, both made from the one upload */
+/** The cover and its thumbnail, both made from the one upload */
+const processedCover = (upload: Uint8Array) => Promise.all([processImage(upload, "cover"), processImage(upload, "cover-thumb")]);
+
+async function storeCover(ctx: ServiceCtx, recipeId: string, [cover, thumb]: Uint8Array[]): Promise<void> {
+  await ctx.images.save({ kind: "cover", recipeId }, cover!, "image/webp");
+  await ctx.images.save({ kind: "cover-thumb", recipeId }, thumb!, "image/webp");
+}
+
+/** For the import: a recipe it just made gets the picture of the file */
+export async function saveRecipeCover(ctx: ServiceCtx, recipeId: string, picture: Uint8Array): Promise<void> {
+  await storeCover(ctx, recipeId, await processedCover(picture));
+}
+
+/** For the import, like `saveRecipeCover` */
+export async function saveRecipeStepPicture(ctx: ServiceCtx, recipeId: string, stepId: string, picture: Uint8Array): Promise<void> {
+  await ctx.images.save({ kind: "step", recipeId, stepId }, await processImage(picture, "step"), "image/webp");
+}
+
 export async function setCover(ctx: ServiceCtx, viewer: { id: string }, recipeId: string, upload: Uint8Array): Promise<void> {
   editableRow(ctx, viewer, recipeId);
-  const [cover, thumb] = await Promise.all([processImage(upload, "cover"), processImage(upload, "cover-thumb")]);
+  const pictures = await processedCover(upload);
   // The recipe may have been deleted while the image was being processed; saving then would leave orphans
   const row = editableRow(ctx, viewer, recipeId);
-  await ctx.images.save({ kind: "cover", recipeId }, cover, "image/webp");
-  await ctx.images.save({ kind: "cover-thumb", recipeId }, thumb, "image/webp");
+  await saveForOwner(() => storeCover(ctx, recipeId, pictures), {
+    name: "Recipe",
+    exists: () => findRecipeRow(ctx.db, recipeId) !== undefined,
+    removeImages: () => ctx.images.removeRecipeImages(recipeId),
+  });
   picturesChanged(ctx, row);
 }
 
@@ -37,8 +52,12 @@ export async function removeCover(ctx: ServiceCtx, viewer: { id: string }, recip
   picturesChanged(ctx, row);
 }
 
-function assertStepExists(row: { stepCategories: { steps: { id: string }[] }[] }, stepId: string): void {
-  if (!row.stepCategories.some((group) => group.steps.some((step) => step.id === stepId))) {
+type WithSteps = Pick<RecipeRow, "stepCategories">;
+
+const hasStep = (row: WithSteps, stepId: string) => row.stepCategories.some((group) => group.steps.some((step) => step.id === stepId));
+
+function assertStepExists(row: WithSteps, stepId: string): void {
+  if (!hasStep(row, stepId)) {
     throw new CodedHttpException(404, "not_found", "Step not found");
   }
 }
@@ -49,7 +68,18 @@ export async function setStepPicture(ctx: ServiceCtx, viewer: { id: string }, re
   // Checked again: the recipe or the step may be gone by the time the picture is ready
   const row = editableRow(ctx, viewer, recipeId);
   assertStepExists(row, stepId);
-  await ctx.images.save({ kind: "step", recipeId, stepId }, picture, "image/webp");
+  const ref = { kind: "step", recipeId, stepId } as const;
+  await saveForOwner(async () => {
+    await ctx.images.save(ref, picture, "image/webp");
+  }, {
+    name: "Step",
+    exists: () => {
+      const current = findRecipeRow(ctx.db, recipeId);
+      return current !== undefined && hasStep(current, stepId);
+    },
+    // The other pictures stay, unless the whole recipe is gone
+    removeImages: () => (findRecipeRow(ctx.db, recipeId) ? ctx.images.remove(ref) : ctx.images.removeRecipeImages(recipeId)),
+  });
   picturesChanged(ctx, row);
 }
 

@@ -2,8 +2,9 @@ import type { FC } from "react";
 import { buttonVariants, Card } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { Content } from "../../../components/layouts/content";
-import { useInstance } from "../../../hooks/useInstance";
+import { Content } from "@/components/layouts/content";
+import { Section } from "@/components/layouts/section/section";
+import { useInstance } from "@/hooks/useInstance";
 import { AppSettings } from "../appSettings/appSettings";
 
 /** Settings without an account: log in or register, and the same App card (language and theme) */
@@ -28,10 +29,9 @@ export const VisitorSettings: FC = () => {
         )}
       </Card>
 
-      <section className="flex flex-col gap-2">
-        <p className="section-label px-1">{t("sections.app")}</p>
+      <Section label={t("sections.app")}>
         <AppSettings />
-      </section>
+      </Section>
     </Content>
   );
 };

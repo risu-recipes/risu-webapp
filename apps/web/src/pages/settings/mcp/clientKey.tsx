@@ -3,7 +3,7 @@ import { Button } from "@heroui/react";
 import { KeyRound } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { jsonConfig, KEY_PLACEHOLDER } from "../../../utils/integrations/mcpConfig";
+import { jsonConfig, KEY_PLACEHOLDER } from "@/utils/integrations/mcpConfig";
 import { ClientKeySheet } from "./clientKeySheet";
 import { Snippet } from "./snippet";
 

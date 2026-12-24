@@ -1,4 +1,4 @@
-import type { Ingredient } from "../../../models/recipe";
+import type { Ingredient } from "@/models/recipe";
 import { describe, expect, it } from "vitest";
 import {
   buildImportSummary,
@@ -64,7 +64,7 @@ describe("buildMissingAmountWarning", () => {
 
   it("lists several ingredients", () => {
     expect(buildMissingAmountWarning(["Salt", "Pepper", "Oil"])).toBe(
-      "\"Salt\", \"Pepper\", and \"Oil\" have no amount. They will show as to taste."
+      "\"Salt\", \"Pepper\" and \"Oil\" have no amount. They will show as to taste."
     );
   });
 });

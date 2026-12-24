@@ -1,7 +1,7 @@
-import type { RecipeOverview } from "../../../models/recipe";
 import type { RecipeFilterData } from "./recipeFilterUrlUtils";
+import type { RecipeOverview } from "@/models/recipe";
 import { describe, expect, it } from "vitest";
-import { makeOverview } from "../../../test/recipeFixtures";
+import { makeOverview } from "@/test/recipeFixtures";
 import { applyRecipeFilter } from "./applyRecipeFilter";
 import { DEFAULT_FILTER } from "./recipeFilterUrlUtils";
 
@@ -36,6 +36,11 @@ describe("applyRecipeFilter", () => {
     it("matches title and description case-insensitively", () => {
       expect(ids(applyRecipeFilter(list, filter({ search: "tomato" })))).toEqual(["1", "2"]);
       expect(ids(applyRecipeFilter(list, filter({ search: "SOUP" })))).toEqual(["1"]);
+    });
+
+    it("ignores a space after the term and accents", () => {
+      expect(ids(applyRecipeFilter(list, filter({ search: "soup " })))).toEqual(["1"]);
+      expect(ids(applyRecipeFilter([recipe("1", { title: "Crème brûlée" })], filter({ search: "creme" })))).toEqual(["1"]);
     });
 
     it("finds nothing for an unknown term", () => {

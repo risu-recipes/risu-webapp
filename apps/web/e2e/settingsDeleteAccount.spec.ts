@@ -4,9 +4,7 @@ import { signInThroughUi } from "./support/ui";
 
 const user = { name: "Dora", email: "dora@example.com", password: "tomato-soup-2027" };
 
-test("a user deletes their account after typing the username and the password, and cannot sign in again", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile", "The accounts are made by the first project");
-
+test("a user deletes their account after typing the username and the password, and cannot sign in again", async ({ page }) => {
   const api = await adminApi();
   await createUser(api, user);
   await api.dispose();

@@ -4,11 +4,11 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "bun:test";
 import { createApp } from "../app";
-import { rateLimits } from "../lib/auth/rateLimits";
+import { rateLimits } from "../lib/http/rateLimits";
 import { createTestUser, jsonOf, request } from "../test/authHelpers";
 import { createTestContext } from "../test/createTestContext";
 
-const fixture = (name: string) => readFileSync(join(import.meta.dirname, "../lib/recipes/import/fixtures", name), "utf8");
+const fixture = (name: string) => readFileSync(join(import.meta.dirname, "../lib/imports/fromLink/fixtures", name), "utf8");
 const png = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
 
 let server: ReturnType<typeof Bun.serve>;

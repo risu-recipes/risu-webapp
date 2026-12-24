@@ -6,7 +6,7 @@ import { ComboBox, Input, ListBox } from "@heroui/react";
 import { foodNameIn, searchFoods } from "@risu/shared/foods/search";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { FoodAvatar } from "../../../components/foodAvatar/foodAvatar";
+import { FoodAvatar } from "@/components/recipe/foodAvatar/foodAvatar";
 
 const maxSuggestions = 6;
 

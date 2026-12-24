@@ -1,13 +1,13 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiRequestError } from "../../../../api/client";
+import { ApiRequestError } from "@/api/client";
 import { ChangeEmailModal } from "./changeEmailModal";
 
-const mocks = vi.hoisted(() => ({ changeEmail: vi.fn(), refresh: vi.fn(), instance: { emailEnabled: false }, toast: { success: vi.fn(), danger: vi.fn() } }));
+const mocks = vi.hoisted(() => ({ changeEmail: vi.fn(), refresh: vi.fn(), instance: { emailEnabled: false }, user: { email: "ada@example.com", emailVerified: false }, toast: { success: vi.fn(), danger: vi.fn() } }));
 
-vi.mock("../../../../api/auth", () => ({ changeEmail: mocks.changeEmail }));
-vi.mock("../../../../contexts/authContext", () => ({ useAuth: () => ({ refresh: mocks.refresh }) }));
-vi.mock("../../../../hooks/useInstance", () => ({ useInstance: () => ({ instance: mocks.instance }) }));
+vi.mock("@/api/auth", () => ({ changeEmail: mocks.changeEmail }));
+vi.mock("@/contexts/authContext", () => ({ useAuth: () => ({ user: mocks.user, refresh: mocks.refresh }) }));
+vi.mock("@/hooks/useInstance", () => ({ useInstance: () => ({ instance: mocks.instance }) }));
 vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: mocks.toast }));
 
 const open = (hasPassword: boolean) => render(<ChangeEmailModal hasPassword={hasPassword} isOpen onOpenChange={() => {}} />);
@@ -18,6 +18,8 @@ describe("changeEmailModal", () => {
     vi.clearAllMocks();
     vi.spyOn(console, "error").mockImplementation(() => {});
     mocks.changeEmail.mockResolvedValue(undefined);
+    mocks.instance.emailEnabled = false;
+    mocks.user.emailVerified = false;
   });
 
   it("asks for the current password and sends it with the new email", async () => {
@@ -34,6 +36,18 @@ describe("changeEmailModal", () => {
     submit();
     await waitFor(() => expect(mocks.refresh).toHaveBeenCalled());
     expect(mocks.toast.success).toHaveBeenCalledWith("Email updated", expect.anything());
+  });
+
+  it.each([
+    [false, "A verification link was sent to your new email. Confirm it to complete the change."],
+    [true, "A link was sent to ada@example.com first. Open it, and the next one goes to your new email."],
+  ])("says which address the link went to (address confirmed: %s)", async (emailVerified, description) => {
+    mocks.instance.emailEnabled = true;
+    mocks.user.emailVerified = emailVerified;
+    open(false);
+    fireEvent.change(screen.getByLabelText("New email"), { target: { value: "new@example.com" } });
+    submit();
+    await waitFor(() => expect(mocks.toast.success).toHaveBeenCalledWith("Email update sent", { description }));
   });
 
   it("does not send without the password", async () => {

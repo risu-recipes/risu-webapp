@@ -4,31 +4,30 @@ import { maxRules } from "@risu/shared/mealPlan";
 import { Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { ErrorState } from "../../../components/errorState/errorState";
-import { CardsLoading } from "../../../components/loading/cardsLoading";
-import { SubPage } from "../../../components/subPage/subPage";
-import { useAuth } from "../../../contexts/authContext";
-import { useCategories } from "../../../hooks/useCategories";
-import { useLabels } from "../../../hooks/useLabels";
-import { usePlanInfo } from "../usePlanInfo";
+import { ActionFooter } from "@/components/layouts/actionFooter/actionFooter";
+import { SubPage } from "@/components/layouts/subPage/subPage";
+import { CardsLoading } from "@/components/loading/cardsLoading";
+import { ErrorState } from "@/components/states/errorState/errorState";
+import { useAuth } from "@/contexts/authContext";
+import { useCategories } from "@/hooks/useCategories";
+import { useLabels } from "@/hooks/useLabels";
 import { RuleCard } from "./ruleCard";
-import { useRules } from "./useRules";
+import { useRulesWithPlan } from "./useRulesWithPlan";
 
 /** `/meal-plan/rules`: the rules that fill the plan, with how many recipes each one matches. */
 export const Rules: FC = () => {
   const { t } = useTranslation("mealPlan");
-  const { rules, error, retry } = useRules();
-  const { plan } = usePlanInfo();
+  const { rules, plan, isError, retry } = useRulesWithPlan();
   const categories = useCategories();
   const { labels } = useLabels();
   const { user } = useAuth();
 
-  if (error !== undefined && !rules) return <ErrorState onRetry={retry} />;
+  if (isError) return <ErrorState onRetry={retry} />;
 
   const context = { categories, labels, householdName: plan?.household?.name ?? null, viewerId: user?.id };
   const isFull = (rules?.length ?? 0) >= maxRules;
   const footer = (
-    <div className="action-footer">
+    <ActionFooter>
       {isFull ? (
         <Button variant="primary" fullWidth isDisabled>
           <Plus />
@@ -40,7 +39,7 @@ export const Rules: FC = () => {
           {t("rules.new")}
         </Link>
       )}
-    </div>
+    </ActionFooter>
   );
 
   return (

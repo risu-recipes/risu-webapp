@@ -1,10 +1,10 @@
 import type { Label } from "@risu/shared/label";
 import type { ReactNode } from "react";
-import type { RecipeCategory, RecipeOverview } from "../../../models/recipe";
+import type { RecipeCategory, RecipeOverview } from "@/models/recipe";
 import { act, renderHook } from "@testing-library/react";
 import { MemoryRouter, useLocation, useNavigate } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { makeCategory, makeOverview } from "../../../test/recipeFixtures";
+import { makeCategory, makeOverview } from "@/test/recipeFixtures";
 import { useRecipeFilter } from "./useRecipeFilter";
 
 const recipe = (id: string, patch: Partial<RecipeOverview> = {}): RecipeOverview => makeOverview({ id, title: id, ...patch });

@@ -2,10 +2,11 @@ import type { FC } from "react";
 import { Card } from "@heroui/react";
 import { CalendarDays, ShoppingCart, Users } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { SectionError } from "../../../components/sectionError/sectionError";
+import { Section } from "@/components/layouts/section/section";
+import { SectionError } from "@/components/states/sectionError/sectionError";
+import { useReceivedInvites } from "@/hooks/useHousehold";
 import { CreateHouseholdForm } from "./createHouseholdForm";
 import { ReceivedInviteCard } from "./receivedInviteCard";
-import { useReceivedInvites } from "./useHousehold";
 
 interface HouseholdNoneProps {
   onChanged: () => void;
@@ -28,16 +29,14 @@ export const HouseholdNone: FC<HouseholdNoneProps> = ({ onChanged }) => {
   return (
     <>
       {error ? <SectionError message={t("none.invitationsFailed")} onRetry={retry} /> : invites && invites.length > 0 && (
-        <section className="flex flex-col gap-2">
-          <p className="section-label px-1">{t("none.invitation")}</p>
+        <Section label={t("none.invitation")}>
           {invites.map((invite) => (
             <ReceivedInviteCard key={invite.id} invite={invite} onChanged={changed} />
           ))}
-        </section>
+        </Section>
       )}
 
-      <section className="flex flex-col gap-2">
-        <p className="section-label px-1">{t("none.sharesTitle")}</p>
+      <Section label={t("none.sharesTitle")}>
         <Card className="list-card">
           <ul>
             {shares.map(({ icon, text }) => (
@@ -49,13 +48,12 @@ export const HouseholdNone: FC<HouseholdNoneProps> = ({ onChanged }) => {
           </ul>
         </Card>
         <p className="hint px-1">{t("none.sharesHint")}</p>
-      </section>
+      </Section>
 
-      <section className="flex flex-col gap-2">
-        <p className="section-label px-1">{t("none.startTitle")}</p>
+      <Section label={t("none.startTitle")}>
         <CreateHouseholdForm onChanged={onChanged} />
         <p className="hint px-1">{t("none.createHint")}</p>
-      </section>
+      </Section>
     </>
   );
 };

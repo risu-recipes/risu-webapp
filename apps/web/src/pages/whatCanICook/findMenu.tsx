@@ -2,12 +2,13 @@ import type { CookScope } from "@risu/shared/cook";
 import type { FoodNameEntry } from "@risu/shared/foods/foodApi";
 import type { FoodIndex } from "@risu/shared/foods/linkRules";
 import type { FC } from "react";
-import type { useStaples } from "../../hooks/useStaples";
-import { Card, Description, Label, Switch, toast, useOverlayState } from "@heroui/react";
+import type { useStaples } from "@/hooks/useStaples";
+import { Card, toast, useOverlayState } from "@heroui/react";
 import { ListX } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { MenuSheet } from "../../components/menuSheet/menuSheet";
-import { aisleIcons } from "../../utils/foods/aisleIcons";
+import { MenuSheet } from "@/components/dialogs/menuSheet/menuSheet";
+import { SwitchRow } from "@/components/fields/switchRow/switchRow";
+import { aisleIcons } from "@/utils/foods/aisleIcons";
 import { StaplesSheet } from "./staples/staplesSheet";
 import { useStaplesSummary } from "./staples/useStaplesSummary";
 
@@ -46,15 +47,13 @@ export const FindMenu: FC<FindMenuProps> = ({ from, onFromChange, foods, staples
         ]}
       >
         <Card className="list-card">
-          <Switch className="switch--row px-4 py-3" isSelected={from === "everyone"} onChange={(isOn) => onFromChange(isOn ? "everyone" : "mine")}>
-            <Switch.Content>
-              <Switch.Control>
-                <Switch.Thumb />
-              </Switch.Control>
-              <Label className="row-title">{t("menu.everyone")}</Label>
-            </Switch.Content>
-            <Description>{t("menu.everyoneText")}</Description>
-          </Switch>
+          <SwitchRow
+            className="px-4 py-3"
+            label={t("menu.everyone")}
+            description={t("menu.everyoneText")}
+            isSelected={from === "everyone"}
+            onChange={(isOn) => onFromChange(isOn ? "everyone" : "mine")}
+          />
         </Card>
       </MenuSheet>
       {sheet.isOpen && foods && staples.staples && <StaplesSheet staples={staples.staples} foods={foods} onSave={staples.save} onClose={sheet.close} />}

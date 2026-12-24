@@ -1,14 +1,11 @@
 import type { FC } from "react";
-import type { Recipe } from "../../../models/recipe";
-import { Button, toast } from "@heroui/react";
+import type { Recipe } from "@/models/recipe";
+import { Button } from "@heroui/react";
 import { ShoppingCartPlus } from "lucide-react";
-import { useMemo, useState } from "react";
-import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router";
-import { useAuth } from "../../../contexts/authContext";
-import { useShoppingList } from "../../../contexts/shoppingListContext";
-import { useLoginPath } from "../../../hooks/useLoginPath";
-import { getAddButtonState } from "../../shoppingList/utils/shoppingListUtils";
+import { useMemo } from "react";
+import { useShoppingList } from "@/contexts/shoppingListContext";
+import { getAddButtonState } from "@/utils/shopping/shoppingListUtils";
+import { useAddToList } from "../useAddToList";
 
 interface AddToShoppingListProps {
   recipe: Recipe;
@@ -19,12 +16,8 @@ export const AddToShoppingList: FC<AddToShoppingListProps> = ({
   recipe,
   amountMultiplier,
 }) => {
-  const { t } = useTranslation("recipe");
-  const { user, userLoggedIn } = useAuth();
-  const { list, addRecipe } = useShoppingList();
-  const navigate = useNavigate();
-  const loginPath = useLoginPath();
-  const [isSaving, setIsSaving] = useState(false);
+  const { list } = useShoppingList();
+  const { add, isAdding } = useAddToList(recipe.id);
 
   const existing = useMemo(
     () => list?.recipes.find((group) => group.recipeId === recipe.id),
@@ -34,37 +27,17 @@ export const AddToShoppingList: FC<AddToShoppingListProps> = ({
   const { label, isDisabled } = getAddButtonState({
     existing,
     amountMultiplier,
-    userLoggedIn,
-    isSaving,
+    isSaving: isAdding,
   });
-
-  const handlePress = async () => {
-    if (!userLoggedIn || !user) {
-      navigate(loginPath);
-      return;
-    }
-
-    setIsSaving(true);
-    const isSaved = await addRecipe(recipe.id, amountMultiplier);
-    setIsSaving(false);
-    if (isSaved) {
-      toast.success(t("shoppingList.added"), {
-        actionProps: {
-          children: t("shoppingList.viewList"),
-          onPress: () => navigate("/shopping-list"),
-        },
-      });
-    }
-  };
 
   return (
     <Button
       isIconOnly
       variant="outline"
       aria-label={label}
-      onPress={handlePress}
+      onPress={() => void add(amountMultiplier)}
       isDisabled={isDisabled}
-      isPending={isSaving}
+      isPending={isAdding}
     >
       <ShoppingCartPlus />
     </Button>

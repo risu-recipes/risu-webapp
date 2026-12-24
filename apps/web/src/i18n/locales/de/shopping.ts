@@ -1,12 +1,11 @@
-import type { Translation } from "../../translation";
 import type en from "../en/shopping";
+import type { Translation } from "@/i18n/translation";
 
 const shopping: Translation<typeof en> = {
   title: "Einkaufsliste",
   householdTitle: "Einkaufsliste {{name}}",
   clearChecked: "Leeren",
   clearCheckedLabel: "Wagen leeren",
-  logInHint: "Melde dich an, um deine Einkaufsliste zu sehen.",
   empty: {
     title: "Deine Einkaufsliste ist leer",
     description: "Füge Zutaten auf einer Rezeptseite hinzu oder gib oben einen Artikel ein.",
@@ -48,7 +47,6 @@ const shopping: Translation<typeof en> = {
     factor: "Menge",
   },
   addButton: {
-    logIn: "Anmelden, um auf die Einkaufsliste zu setzen",
     update: "Einkaufsliste aktualisieren",
     added: "Auf der Einkaufsliste",
     add: "Auf die Einkaufsliste",

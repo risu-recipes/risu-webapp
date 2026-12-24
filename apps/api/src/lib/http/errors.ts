@@ -5,7 +5,6 @@ import type { Logger } from "../logging/logger";
 import { HTTPException } from "hono/http-exception";
 import { routePath } from "hono/route";
 import { ZodError } from "zod";
-import { consoleLogger } from "../logging/logger";
 
 const codeByStatus: Record<number, ErrorCode> = {
   400: "validation_failed",
@@ -57,8 +56,6 @@ export function notFoundHandler(c: Context) {
 export function createErrorHandler(log: Logger) {
   return (error: Error, c: Context) => handleError(error, c, log);
 }
-
-export const errorHandler = createErrorHandler(consoleLogger);
 
 function handleError(error: Error, c: Context, log: Logger) {
   if (error instanceof ZodError) {

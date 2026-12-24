@@ -13,8 +13,7 @@ async function makePrivate(api: APIRequestContext, id: string): Promise<void> {
 }
 
 // Builds on the instance and the administrator the flow spec sets up
-test("save, rate, copy and report recipes of others, ask for one that went private, and see one that was deleted", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile", "The accounts are made by the first project");
+test("save, rate, copy and report recipes of others, ask for one that went private, and see one that was deleted", async ({ page }) => {
   test.setTimeout(120_000);
 
   const api = await adminApi();

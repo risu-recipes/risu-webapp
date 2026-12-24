@@ -2,8 +2,8 @@ import type { MealPlanEntry, MealPlanSlot } from "@risu/shared/mealPlan";
 import type { FC } from "react";
 import type { EntryIndex } from "../utils/planEntries";
 import { useEffect, useRef } from "react";
+import { weekDays } from "@/utils/dates/calendar";
 import { DayCard } from "../dayCard/dayCard";
-import { weekDays } from "../utils/planRange";
 
 interface WeekViewProps {
   anchor: string;

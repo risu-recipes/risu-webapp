@@ -1,12 +1,12 @@
 import type { FC, KeyboardEvent, ReactNode } from "react";
-import type { Ingredient } from "../../../../models/recipe";
 import type { FoodLink } from "./editorFoods";
+import type { Ingredient } from "@/models/recipe";
 import { ComboBox, FieldError, Label, ListBox } from "@heroui/react";
 import { foodChoiceFor } from "@risu/shared/foods/linkRules";
 import { foodNameIn, textAfterPick } from "@risu/shared/foods/search";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { FoodAvatar } from "../../../../components/foodAvatar/foodAvatar";
+import { FoodAvatar } from "@/components/recipe/foodAvatar/foodAvatar";
 import { ComboInput } from "../comboInput";
 import { useAfterPick } from "../useAfterPick";
 import { foodLabel, linkedFoodOf, suggestionsFor } from "./editorFoods";

@@ -5,9 +5,9 @@ import { Trash2 } from "lucide-react";
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { ResponsiveDialog } from "../../../components/responsiveDialog/responsiveDialog";
-import { profilePath } from "../../../utils/profile/profilePath";
-import { formatCookedDateTime } from "../../../utils/recipeUtils/cooked";
+import { ResponsiveDialog } from "@/components/dialogs/responsiveDialog/responsiveDialog";
+import { formatDateTime } from "@/utils/dates/formatDate";
+import { profilePath } from "@/utils/profile/profilePath";
 
 interface CookedHistorySheetProps {
   /** Every entry, in any order */
@@ -44,7 +44,7 @@ export const CookedHistorySheet: FC<CookedHistorySheetProps> = ({ events, isOpen
         ) : (
           <ul ref={listRef} className="border-border bg-surface rounded-card divide-border divide-y border" aria-label={t("cooked.history.title")}>
             {sorted.map((event) => {
-              const date = formatCookedDateTime(event.cookedAt);
+              const date = formatDateTime(event.cookedAt);
               const path = event.username ? profilePath({ id: event.userId, username: event.username }) : null;
               return (
                 <li key={event.id} className="flex items-center gap-3 px-4 py-2">

@@ -1,4 +1,5 @@
-import type { CreatedHouseholdInvite, Household, HouseholdInvite, HouseholdInvitee, HouseholdResponse, ReceivedHouseholdInvite } from "@risu/shared/household";
+import type { CreatedHouseholdInvite, createHouseholdInviteSchema, createHouseholdSchema, Household, HouseholdInvite, HouseholdInvitee, HouseholdResponse, ReceivedHouseholdInvite, updateHouseholdSchema } from "@risu/shared/household";
+import type { z } from "zod";
 import { request } from "./client";
 
 /** The viewer's household, or null */
@@ -6,11 +7,11 @@ export async function getHousehold(): Promise<Household | null> {
   return (await request<HouseholdResponse>("/household")).household;
 }
 
-export async function createHousehold(body: { name: string }): Promise<Household> {
+export async function createHousehold(body: z.input<typeof createHouseholdSchema>): Promise<Household> {
   return (await request<{ household: Household }>("/household", { method: "POST", body })).household;
 }
 
-export async function updateHousehold(patch: { name: string }): Promise<Household> {
+export async function updateHousehold(patch: z.input<typeof updateHouseholdSchema>): Promise<Household> {
   return (await request<{ household: Household }>("/household", { method: "PATCH", body: patch })).household;
 }
 
@@ -37,7 +38,7 @@ export async function searchInvitees(query: string, signal?: AbortSignal): Promi
 }
 
 /** Without a target anyone with the link can join; with an email or a username, only that person */
-export async function createInvite(body: { email?: string; username?: string } = {}): Promise<CreatedHouseholdInvite> {
+export async function createInvite(body: z.input<typeof createHouseholdInviteSchema> = {}): Promise<CreatedHouseholdInvite> {
   return (await request<{ invite: CreatedHouseholdInvite }>("/household/invites", { method: "POST", body })).invite;
 }
 

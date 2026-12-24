@@ -1,12 +1,12 @@
 import type { PublicUser } from "@risu/shared/user";
-import type { RecipeOverview } from "../../models/recipe";
+import type { RecipeOverview } from "@/models/recipe";
 import { deletedUserId } from "@risu/shared/user";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { i18n } from "../../i18n/i18n";
-import { makeCategory, makeOverview } from "../../test/recipeFixtures";
+import { i18n } from "@/i18n/i18n";
+import { makeCategory, makeOverview } from "@/test/recipeFixtures";
 import { Home } from "./home";
 
 const mocks = vi.hoisted(() => ({
@@ -14,10 +14,10 @@ const mocks = vi.hoisted(() => ({
   useLibrary: vi.fn(),
 }));
 
-vi.mock("../../contexts/authContext", () => ({ useAuth: () => ({ user: mocks.user }) }));
-vi.mock("../../hooks/useLibrary", () => ({ useLibrary: mocks.useLibrary }));
-vi.mock("../../hooks/useCategories", () => ({ useCategories: () => [makeCategory({ id: "c1", name: "Dinner" })] }));
-vi.mock("../../hooks/useLabels", () => ({
+vi.mock("@/contexts/authContext", () => ({ useAuth: () => ({ user: mocks.user }) }));
+vi.mock("@/hooks/useLibrary", () => ({ useLibrary: mocks.useLibrary }));
+vi.mock("@/hooks/useCategories", () => ({ useCategories: () => [makeCategory({ id: "c1", name: "Dinner" })] }));
+vi.mock("@/hooks/useLabels", () => ({
   useLabels: () => ({
     labels: [
       { id: "l1", text: "To try", color: "mint", icon: "flag", position: 0 },

@@ -2,7 +2,7 @@ import type { Household, ReceivedHouseholdInvite } from "@risu/shared/household"
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiRequestError } from "../../api/client";
+import { ApiRequestError } from "@/api/client";
 import { HouseholdJoin } from "./householdJoin";
 
 const mocks = vi.hoisted(() => ({
@@ -12,7 +12,7 @@ const mocks = vi.hoisted(() => ({
   toast: { success: vi.fn(), danger: vi.fn() },
 }));
 
-vi.mock("../../api/household", () => ({ lookupInvite: mocks.lookupInvite, acceptInviteByToken: mocks.acceptInviteByToken, getHousehold: mocks.getHousehold, listReceivedInvites: vi.fn() }));
+vi.mock("@/api/household", () => ({ lookupInvite: mocks.lookupInvite, acceptInviteByToken: mocks.acceptInviteByToken, getHousehold: mocks.getHousehold, listReceivedInvites: vi.fn() }));
 vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: mocks.toast }));
 
 const invite: ReceivedHouseholdInvite = { id: "i1", householdName: "Home", invitedBy: "Leo", memberCount: 2, expiresAt: "2026-12-20T12:00:00.000Z" };

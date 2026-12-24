@@ -173,9 +173,40 @@ describe("authProvider", () => {
     await waitFor(() => expect(screen.getByText("in:u1")).toBeTruthy());
   });
 
-  it("ends the session, forgets the drafts and step progress on this device, and reloads the app at the start page", async () => {
-    localStorage.setItem("RecentRecipe:u1", "[]");
-    localStorage.setItem("RecipeProgression", "{}");
+  it("keeps the answer of the latest read when an older one arrives after it", async () => {
+    const answers: ((answer: unknown) => void)[] = [];
+    mocks.getMe.mockResolvedValueOnce(user).mockImplementation(() => new Promise((resolve) => answers.push(resolve)));
+    const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    let older: Promise<unknown> = Promise.resolve();
+    act(() => {
+      older = result.current.refresh();
+      void result.current.refresh();
+    });
+    await act(async () => answers[1]({ ...user, theme: "dark" }));
+    await act(async () => answers[0]({ ...user, theme: "light" }));
+    expect(result.current.user?.theme).toBe("dark");
+    expect(await older).toMatchObject({ theme: "dark" });
+  });
+
+  it("starts the page over when someone else signed in in another tab", async () => {
+    mocks.getMe.mockResolvedValueOnce(user).mockResolvedValue({ ...user, id: "u2" });
+    const reload = vi.fn();
+    vi.stubGlobal("location", { ...window.location, reload });
+    const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider });
+    await waitFor(() => expect(result.current.user?.id).toBe("u1"));
+    await act(() => result.current.refresh());
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(result.current.user?.id).toBe("u1");
+    vi.unstubAllGlobals();
+  });
+
+  it("ends the session, forgets what the account left on this device, and reloads the app at the start page", async () => {
+    localStorage.setItem("risu.recipeBackups:u1", "[]");
+    localStorage.setItem("risu.stepProgress", "{}");
+    localStorage.setItem("risu.cookedToday", "{}");
+    localStorage.setItem("risu.cookTimers", "{}");
+    localStorage.setItem("risu.recipeView", "cards");
     mocks.getMe.mockResolvedValue(user);
     mocks.signOutOfSession.mockResolvedValue(undefined);
     const assign = vi.fn();
@@ -184,8 +215,7 @@ describe("authProvider", () => {
     await waitFor(() => expect(screen.getByText("in:u1")).toBeTruthy());
     await act(async () => screen.getByText("sign out").click());
     expect(mocks.signOutOfSession).toHaveBeenCalled();
-    expect(localStorage.getItem("RecentRecipe:u1")).toBeNull();
-    expect(localStorage.getItem("RecipeProgression")).toBeNull();
+    expect(Object.keys(localStorage)).toEqual(["risu.recipeView"]);
     expect(assign).toHaveBeenCalledWith("/");
     vi.unstubAllGlobals();
   });

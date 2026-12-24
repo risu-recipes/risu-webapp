@@ -1,8 +1,8 @@
 import type { CookingScope } from "@risu/shared/recipe";
 import { useCallback, useMemo } from "react";
-import { getCookingHistory } from "../../../api/cooked";
-import { useLive } from "../../../contexts/liveContext";
-import { useAsync } from "../../../hooks/useAsync";
+import { getCookingHistory } from "@/api/cooked";
+import { useLive } from "@/contexts/liveContext";
+import { useAsync } from "@/hooks/useAsync";
 import { groupByDay, monthRange } from "./cookingDays";
 
 /** The meals of a month, by day; loads again when a recipe changes (a "cooked it" announces itself so) or the household does. */

@@ -1,11 +1,12 @@
 import type { FC, FormEvent } from "react";
-import { Button, Form, Input, InputOTP, Label, TextField } from "@heroui/react";
+import { Button, Form, Input, Label, TextField } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router";
-import { AuthPage } from "../../components/authPage/authPage";
-import { Notice } from "../../components/notice/notice";
-import { loginPath } from "../../utils/auth/accessRules";
-import { isCodeComplete, TOTP_LENGTH } from "../../utils/auth/twoFactorCode";
+import { AuthPage } from "@/components/auth/authPage/authPage";
+import { CodeInput } from "@/components/fields/codeInput/codeInput";
+import { Notice } from "@/components/states/notice/notice";
+import { loginPath } from "@/utils/auth/accessRules";
+import { isCodeComplete } from "@/utils/auth/twoFactorCode";
 import { useTwoFactor } from "./useTwoFactor";
 
 /** `/login/2fa`: the code of the authenticator app (sent as soon as it is complete) or a backup code. */
@@ -37,25 +38,15 @@ export const TwoFactor: FC = () => {
             <Input autoComplete="one-time-code" autoCapitalize="none" autoCorrect="off" spellCheck={false} />
           </TextField>
         ) : (
-          <InputOTP
-            maxLength={TOTP_LENGTH}
+          <CodeInput
+            label={t("twoFactor.code")}
             value={code}
             onChange={changeCode}
             onComplete={(value) => void verify(value)}
             isDisabled={isPending}
             isInvalid={!!error}
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            aria-label={t("twoFactor.code")}
             autoFocus
-            className="justify-center"
-          >
-            <InputOTP.Group>
-              {Array.from({ length: TOTP_LENGTH }, (_, index) => (
-                <InputOTP.Slot key={index} index={index} />
-              ))}
-            </InputOTP.Group>
-          </InputOTP>
+          />
         )}
         <Button variant="primary" type="submit" fullWidth isPending={isPending} isDisabled={!isCodeComplete(code, isBackup)}>
           {t("twoFactor.submit")}

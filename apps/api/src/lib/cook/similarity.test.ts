@@ -1,6 +1,6 @@
 import type { ComparedRecipe } from "./similarity";
 import { describe, expect, it } from "bun:test";
-import { createRandom } from "../mealPlan/random";
+import { createRandom } from "../../test/random";
 import { rankSimilar, similarThreshold } from "./similarity";
 
 const parents: Record<string, string> = { "red-onion": "onion", "white-onion": "onion", "egg-noodles": "noodles", "ramen-noodles": "noodles" };

@@ -1,15 +1,17 @@
 import type { Page } from "./page";
 import type { RecipeMeta, RecipeOwner, RecipeSummary } from "./recipe";
 import { z } from "zod";
+import { atLeastOneField, idSchema, pageFields } from "./schemaParts";
 
 export const collectionVisibilities = ["private", "household", "public"] as const;
 export type CollectionVisibility = (typeof collectionVisibilities)[number];
 
 export const maxCollectionRecipes = 500;
 export const maxCollectionNameLength = 80;
+export const maxCollectionDescriptionLength = 1000;
 
 const name = z.string().trim().min(1).max(maxCollectionNameLength);
-const description = z.string().trim().max(1000);
+const description = z.string().trim().max(maxCollectionDescriptionLength);
 
 /** Body of `POST /api/v1/collections`; collections are private unless said otherwise */
 export const createCollectionSchema = z.strictObject({
@@ -22,10 +24,10 @@ export const createCollectionSchema = z.strictObject({
 export const updateCollectionSchema = z
   .strictObject({ name, description, visibility: z.enum(collectionVisibilities) })
   .partial()
-  .refine((patch) => Object.keys(patch).length > 0, "Send at least one field");
+  .refine(...atLeastOneField);
 
 /** Body of `PUT /api/v1/collections/:id/order`: every recipe id of the collection, in the new order */
-export const collectionOrderSchema = z.strictObject({ recipeIds: z.array(z.string().min(1).max(64)).max(maxCollectionRecipes) });
+export const collectionOrderSchema = z.strictObject({ recipeIds: z.array(idSchema).max(maxCollectionRecipes) });
 
 /** Query of `GET /api/v1/collections`: `own` are the viewer's, `saved` the ones of others they saved, `household` the ones other members of their household share with it; without it all three */
 export const collectionSources = ["own", "saved", "household"] as const;
@@ -33,11 +35,10 @@ export const collectionListQuerySchema = z.object({ source: z.enum(collectionSou
 
 /** Query of `GET /api/v1/collections/public`; `ownerId` is for profile pages */
 export const publicCollectionsQuerySchema = z.object({
-  ownerId: z.string().min(1).max(64).optional(),
+  ownerId: idSchema.optional(),
   /** Part of the name, any case */
   q: z.string().trim().max(100).optional(),
-  page: z.coerce.number().int().min(1).default(1),
-  pageSize: z.coerce.number().int().min(1).max(100).default(24),
+  ...pageFields({ size: 24, max: 100 }),
 });
 
 export interface CollectionSummary {

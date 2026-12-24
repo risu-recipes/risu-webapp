@@ -5,9 +5,10 @@ import { Check } from "lucide-react";
 import { useEffect } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { AuthPage } from "../../components/authPage/authPage";
-import { formatDate } from "../../utils/admin/formatDate";
-import { areaIcons, grantedAreas } from "../../utils/integrations/accessText";
+import { AuthPage } from "@/components/auth/authPage/authPage";
+import { Section } from "@/components/layouts/section/section";
+import { formatDate } from "@/utils/dates/formatDate";
+import { areaIcons, grantedAreas } from "@/utils/integrations/accessText";
 
 /** Long enough to read the summary, short enough not to wonder whether anything happens */
 export const redirectDelayMs = 2500;
@@ -44,8 +45,7 @@ export const ConnectDone: FC<ConnectDoneProps> = ({ result }) => {
         </p>
       )}
     >
-      <section className="flex flex-col gap-2">
-        <h2 className="section-label px-1">{t("connect.doneMay", { name })}</h2>
+      <Section label={t("connect.doneMay", { name })}>
         <Card className="list-card">
           <ul>
             {grantedAreas(result.scopes).map(({ area, level }) => {
@@ -61,7 +61,7 @@ export const ConnectDone: FC<ConnectDoneProps> = ({ result }) => {
           </ul>
         </Card>
         <p className="hint px-1">{result.expiresAt ? t("connect.endsOn", { date: formatDate(result.expiresAt) }) : t("connect.endsNever")}</p>
-      </section>
+      </Section>
     </AuthPage>
   );
 };

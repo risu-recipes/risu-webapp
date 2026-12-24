@@ -2,9 +2,10 @@ import type { HouseholdInvite } from "@risu/shared/household";
 import type { FC } from "react";
 import { Card } from "@heroui/react";
 import { useTranslation } from "react-i18next";
-import { RevokeButton } from "../../../components/revokeButton/revokeButton";
-import { formatRelativeTime } from "../../../utils/formatRelativeTime";
-import { daysLeft } from "../../../utils/household/inviteExpiry";
+import { RevokeButton } from "@/components/buttons/revokeButton/revokeButton";
+import { Section } from "@/components/layouts/section/section";
+import { formatRelativeTime } from "@/utils/dates/formatRelativeTime";
+import { daysLeft } from "./utils/inviteExpiry";
 
 interface PendingInvitesProps {
   invites: HouseholdInvite[];
@@ -16,8 +17,7 @@ interface PendingInvitesProps {
 export const PendingInvites: FC<PendingInvitesProps> = ({ invites, isDisabled, onRevoke }) => {
   const { t } = useTranslation("household");
   return (
-    <section className="flex flex-col gap-2">
-      <p className="section-label px-1">{t("invite.pending")}</p>
+    <Section label={t("invite.pending")}>
       <Card className="list-card">
         <ul>
           {invites.map((invite) => (
@@ -31,6 +31,6 @@ export const PendingInvites: FC<PendingInvitesProps> = ({ invites, isDisabled, o
           ))}
         </ul>
       </Card>
-    </section>
+    </Section>
   );
 };

@@ -7,8 +7,7 @@ const hanna = { name: "Hanna", email: "hanna@example.com", password: "lemon-tart
 const ivo = { name: "Ivo", email: "ivo@example.com", password: "plum-cake-2027" };
 
 // Builds on the instance and the administrator the flow spec sets up
-test("two people share a household: create, invite by link, join with confirmation, share the list, leave, invite by searching a name; open a profile from a recipe", async ({ page, browser }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile", "The accounts are made by the first project");
+test("two people share a household: create, invite by link, join with confirmation, share the list, leave, invite by searching a name; open a profile from a recipe", async ({ page, browser }) => {
   test.setTimeout(150_000);
 
   const admin = await adminApi();

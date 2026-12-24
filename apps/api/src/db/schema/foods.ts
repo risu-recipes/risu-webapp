@@ -1,6 +1,7 @@
 import type { Food } from "@risu/shared/foods/foodData";
 import { index, integer, primaryKey, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import { user } from "./auth";
+import { ownerTypes } from "./households";
 import { recipes } from "./recipes";
 
 /**
@@ -55,8 +56,6 @@ export const ignoredFoodNames = sqliteTable("ignored_food_names", {
     .$defaultFn(() => new Date()),
 });
 
-export const staplesOwnerTypes = ["user", "household"] as const;
-
 /**
  * The pantry basics, the foods a household (or a user outside one) always has, for matching recipes against what is there.
  * Like shopping lists the owner is a user or a household without a foreign key: account deletion and household
@@ -68,7 +67,7 @@ export const staples = sqliteTable(
     id: text("id")
       .primaryKey()
       .$defaultFn(() => crypto.randomUUID()),
-    ownerType: text("owner_type", { enum: staplesOwnerTypes }).notNull(),
+    ownerType: text("owner_type", { enum: ownerTypes }).notNull(),
     ownerId: text("owner_id").notNull(),
     foodIds: text("food_ids", { mode: "json" }).$type<string[]>().notNull(),
     updatedAt: integer("updated_at", { mode: "timestamp_ms" })
@@ -77,5 +76,3 @@ export const staples = sqliteTable(
   },
   (table) => [uniqueIndex("staples_owner_unique").on(table.ownerType, table.ownerId)]
 );
-
-export type StaplesRow = typeof staples.$inferSelect;

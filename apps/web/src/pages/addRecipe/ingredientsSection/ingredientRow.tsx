@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
-import type { Ingredient } from "../../../models/recipe";
 import type { RecipeProblem } from "../utils/validateRecipe";
+import type { Ingredient } from "@/models/recipe";
 import { Button } from "@heroui/react";
 import { memo, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { formatNumber } from "../../../utils/numberUtils";
+import { formatNumber } from "@/utils/numberUtils";
 import { problemText } from "../utils/problemText";
 import { linkedFoodOf, linkOf } from "./foods/editorFoods";
 import { useFoods } from "./foods/foodsContext";

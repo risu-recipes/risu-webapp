@@ -2,6 +2,7 @@ import type { Page } from "@risu/shared/page";
 import { toast } from "@heroui/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { i18n } from "../i18n/i18n";
+import { apiErrorMessage } from "../utils/apiErrorMessage";
 import { appendNew } from "../utils/appendNew";
 
 interface Loaded<T> {
@@ -57,7 +58,7 @@ export function usePagedList<T extends { id: string }>(key: string, loadPage: (p
       );
     } catch (error) {
       console.error(error);
-      toast.danger(i18n.t("common:loadMoreFailed"));
+      toast.danger(apiErrorMessage(error, i18n.t("common:loadMoreFailed")));
     } finally {
       setLoadingMoreKey((pending) => (pending === state.key ? null : pending));
     }

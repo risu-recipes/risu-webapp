@@ -4,12 +4,12 @@ import { Card, ListBox } from "@heroui/react";
 import { Crown, UserMinus } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ConfirmDialog } from "../../../components/confirmDialog/confirmDialog";
-import { ResponsiveDialog } from "../../../components/responsiveDialog/responsiveDialog";
-import { SettingsRow } from "../../../components/settingsRow/settingsRow";
-import { canManageMember, sortMembers } from "../../../utils/household/householdRules";
+import { ConfirmDialog } from "@/components/dialogs/confirmDialog/confirmDialog";
+import { ResponsiveDialog } from "@/components/dialogs/responsiveDialog/responsiveDialog";
+import { SettingsRow } from "@/components/lists/settingsRow/settingsRow";
 import { MemberRow } from "./memberRow";
 import { useHouseholdActions } from "./useHouseholdActions";
+import { canManageMember, sortMembers } from "./utils/householdRules";
 
 type Step = "menu" | "handOver" | "remove";
 

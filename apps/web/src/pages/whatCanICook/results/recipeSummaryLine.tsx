@@ -1,9 +1,9 @@
 import type { RecipeSummary } from "@risu/shared/recipe";
 import type { FC } from "react";
 import { useTranslation } from "react-i18next";
-import { RecipePhoto } from "../../../components/recipePhoto/recipePhoto";
-import { useCategories } from "../../../hooks/useCategories";
-import { withCategories } from "../../../utils/recipeUtils/recipeCategories";
+import { RecipePhoto } from "@/components/recipe/recipePhoto/recipePhoto";
+import { useCategories } from "@/hooks/useCategories";
+import { withCategories } from "@/utils/recipeUtils/recipeCategories";
 
 /** How many of the picked recipes show their picture */
 const picturesShown = 2;

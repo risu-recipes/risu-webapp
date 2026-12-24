@@ -5,14 +5,14 @@ import { Button, Card } from "@heroui/react";
 import { ChevronRight, Ellipsis } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { formatIngredientAmount } from "../../../utils/recipeUtils/ingredientAmount";
+import { formatIngredientAmount } from "@/utils/recipeUtils/ingredientAmount";
 import { ShoppingRow } from "../shoppingRow/shoppingRow";
 import { groupServingsText } from "../utils/amountText";
 
 interface ShoppingGroupProps {
   group: ShoppingRecipeGroup;
   system: UnitSystem;
-  onToggle: (itemId: string, checked: boolean) => void;
+  onToggle: (itemIds: string[], checked: boolean) => void;
   /** Opens the sheet with the servings and "Remove from list" */
   onOptions: (group: ShoppingRecipeGroup) => void;
 }
@@ -45,7 +45,8 @@ export const ShoppingGroup: FC<ShoppingGroupProps> = ({ group, system, onToggle,
           name={item.name}
           amount={formatIngredientAmount(item, group.amountMultiplier, system)}
           isChecked={item.checked}
-          onToggle={(checked) => onToggle(item.id, checked)}
+          itemIds={[item.id]}
+          onToggle={onToggle}
         />
       ))}
     </Card>

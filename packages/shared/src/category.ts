@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { atLeastOneField } from "./schemaParts";
 import { categoryIconIds, tintIds } from "./visuals";
 
 export const categoryNameMaxLength = 40;
@@ -25,7 +26,7 @@ export const categoryInputSchema = z.object({ ...fields, icon: fields.icon.defau
 export const categoryPatchSchema = z
   .object(fields)
   .partial()
-  .refine((patch) => Object.keys(patch).length > 0, "Send at least one field");
+  .refine(...atLeastOneField);
 
 export type CategoryInput = z.output<typeof categoryInputSchema>;
 export type CategoryPatch = z.output<typeof categoryPatchSchema>;

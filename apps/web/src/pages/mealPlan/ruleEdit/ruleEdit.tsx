@@ -1,28 +1,26 @@
 import type { FC } from "react";
 import { useParams } from "react-router";
-import { ErrorState } from "../../../components/errorState/errorState";
-import { FormLoading } from "../../../components/loading/formLoading";
-import { NotFound } from "../../../components/notFound/notFound";
-import { SubPage } from "../../../components/subPage/subPage";
-import { useAuth } from "../../../contexts/authContext";
-import { useCategoryList } from "../../../hooks/useCategories";
-import { useLabels } from "../../../hooks/useLabels";
-import { useRules } from "../rules/useRules";
-import { usePlanInfo } from "../usePlanInfo";
+import { SubPage } from "@/components/layouts/subPage/subPage";
+import { FormLoading } from "@/components/loading/formLoading";
+import { ErrorState } from "@/components/states/errorState/errorState";
+import { NotFound } from "@/components/states/notFound/notFound";
+import { useAuth } from "@/contexts/authContext";
+import { useCategoryList } from "@/hooks/useCategories";
+import { useLabels } from "@/hooks/useLabels";
+import { useRulesWithPlan } from "../rules/useRulesWithPlan";
 import { emptyRuleForm, ruleToForm } from "../utils/ruleForm";
 import { RuleEditForm } from "./ruleEditForm";
 
 /** `/meal-plan/rules/new` and `/meal-plan/rules/:id`: create or edit a rule. */
 export const RuleEdit: FC = () => {
   const { id } = useParams();
-  const { rules, error, retry } = useRules();
-  const { plan } = usePlanInfo();
+  const { rules, plan, isError, retry } = useRulesWithPlan();
   const { user } = useAuth();
   const { categories, isLoading: categoriesLoading } = useCategoryList();
   const { labels, isLoading: labelsLoading } = useLabels();
   const rule = id ? rules?.find((candidate) => candidate.id === id) : undefined;
 
-  if (error !== undefined && !rules) return <ErrorState onRetry={retry} />;
+  if (isError) return <ErrorState onRetry={retry} />;
   if (!rules || !plan || categoriesLoading || labelsLoading) {
     return (
       <SubPage pageFooter={false} title="" backTo="/meal-plan/rules">

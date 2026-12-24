@@ -1,12 +1,12 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiRequestError } from "../../../../api/client";
-import { jobOf, previewOf } from "./fixtures";
+import { ApiRequestError } from "@/api/client";
+import { jobOf, previewOf } from "@/test/importFixtures";
 import { defaultChoices, isPollRetryable, pollIntervalMs, recipesToImport, useFileImport } from "./useFileImport";
 
 const mocks = vi.hoisted(() => ({ uploadImport: vi.fn(), runImport: vi.fn(), getImport: vi.fn() }));
 
-vi.mock("../../../../api/imports", () => mocks);
+vi.mock("@/api/imports", () => mocks);
 
 const file = new File(["{}"], "export.zip");
 

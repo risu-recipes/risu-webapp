@@ -7,7 +7,7 @@ import { recipeFoods, recipes } from "../../db/schema";
 import { getCatalog } from "../foods/catalog";
 import { countedFoodsOf, refreshRecipeFoods } from "../foods/recipeFoods";
 import { staplesOf } from "../foods/staples";
-import { summariesFor } from "../recipes/recipes";
+import { summariesFor } from "../recipes/recipeView";
 import { recipesInScope } from "./recipesInScope";
 
 interface Found {

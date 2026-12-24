@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { createMemoryLogger } from "./logger";
+import { createMemoryLogger } from "../../test/memoryLogger";
 import { isSecretField, redacted, redactFields } from "./redact";
 
 describe("isSecretField", () => {

@@ -3,6 +3,7 @@ import type { FoodNames } from "@risu/shared/foods/foodData";
 import type { ByFoodLanguage, FoodLanguageCode } from "@risu/shared/foods/foodLanguage";
 import { foodLanguages } from "@risu/shared/foods/foodLanguage";
 import { sameFoodName } from "@risu/shared/foods/normalize";
+import { compareNames } from "@/utils/compareNames";
 
 /** What is wrong with a food's names in one language, and at which field */
 export interface NameError {
@@ -37,7 +38,7 @@ export function withNames(names: ByFoodLanguage<FoodNames>, language: FoodLangua
 
 /** The app language, then the languages the food has a name in, then the others, both by what they are called */
 export function languageOrder(names: ByFoodLanguage<FoodNames>, language: FoodLanguageCode, nameOf: (code: string) => string): FoodLanguageCode[] {
-  const others = foodLanguages.filter((code) => code !== language).sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
+  const others = foodLanguages.filter((code) => code !== language).sort((a, b) => compareNames(nameOf(a), nameOf(b)));
   return [language, ...others.filter((code) => names[code]), ...others.filter((code) => !names[code])];
 }
 

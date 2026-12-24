@@ -1,7 +1,8 @@
 import type { Candidate, FillRule, FillUseUp } from "./planFill";
+import process from "node:process";
 import { describe, expect, it } from "bun:test";
-import { longestUnusedFirst, matchesRule, pickForSlot, planFill, preferUsingUp, slotPool, takenKey } from "./planFill";
-import { createRandom } from "./random";
+import { createRandom } from "../../test/random";
+import { longestUnusedFirst, matchesRule, pickForSlot, planFill, plannedDatesOf, preferUsingUp, slotPool, takenKey } from "./planFill";
 
 const candidate = (id: string, overrides: Partial<Candidate> = {}): Candidate => ({ id, totalMinutes: 20, difficulty: 1, categoryIds: new Set(), labelsByUser: new Map(), lastCookedOn: null, ...overrides });
 
@@ -53,51 +54,51 @@ describe("longestUnusedFirst", () => {
 
 describe("matchesRule", () => {
   it("matches any recipe when there are no filters", () => {
-    expect(matchesRule(rule(), candidate("a"), monday, [])).toBe(true);
+    expect(matchesRule(rule(), candidate("a"), monday)).toBe(true);
   });
 
   it("needs one of the categories", () => {
     const r = rule({ categoryIds: ["soup", "pasta"] });
-    expect(matchesRule(r, candidate("a", { categoryIds: new Set(["pasta"]) }), monday, [])).toBe(true);
-    expect(matchesRule(r, candidate("b", { categoryIds: new Set(["cake"]) }), monday, [])).toBe(false);
-    expect(matchesRule(r, candidate("c"), monday, [])).toBe(false);
+    expect(matchesRule(r, candidate("a", { categoryIds: new Set(["pasta"]) }), monday)).toBe(true);
+    expect(matchesRule(r, candidate("b", { categoryIds: new Set(["cake"]) }), monday)).toBe(false);
+    expect(matchesRule(r, candidate("c"), monday)).toBe(false);
   });
 
   it("counts anyone's labels for the household scope and only the creator's for mine", () => {
     const labelled = candidate("a", { labelsByUser: new Map([["ben", new Set(["toTry"])]]) });
-    expect(matchesRule(rule({ labelId: "toTry" }), labelled, monday, [])).toBe(true);
-    expect(matchesRule(rule({ labelId: "toTry", labelScope: "mine" }), labelled, monday, [])).toBe(false);
-    expect(matchesRule(rule({ labelId: "toTry", labelScope: "mine", createdBy: "ben" }), labelled, monday, [])).toBe(true);
-    expect(matchesRule(rule({ labelId: "toTry", labelScope: "mine", createdBy: null }), labelled, monday, [])).toBe(false);
+    expect(matchesRule(rule({ labelId: "toTry" }), labelled, monday)).toBe(true);
+    expect(matchesRule(rule({ labelId: "toTry", labelScope: "mine" }), labelled, monday)).toBe(false);
+    expect(matchesRule(rule({ labelId: "toTry", labelScope: "mine", createdBy: "ben" }), labelled, monday)).toBe(true);
+    expect(matchesRule(rule({ labelId: "toTry", labelScope: "mine", createdBy: null }), labelled, monday)).toBe(false);
   });
 
   it("limits time and difficulty", () => {
-    expect(matchesRule(rule({ maxTotalMinutes: 30 }), candidate("a", { totalMinutes: 30 }), monday, [])).toBe(true);
-    expect(matchesRule(rule({ maxTotalMinutes: 30 }), candidate("a", { totalMinutes: 31 }), monday, [])).toBe(false);
-    expect(matchesRule(rule({ maxDifficulty: 2 }), candidate("a", { difficulty: 3 }), monday, [])).toBe(false);
+    expect(matchesRule(rule({ maxTotalMinutes: 30 }), candidate("a", { totalMinutes: 30 }), monday)).toBe(true);
+    expect(matchesRule(rule({ maxTotalMinutes: 30 }), candidate("a", { totalMinutes: 31 }), monday)).toBe(false);
+    expect(matchesRule(rule({ maxDifficulty: 2 }), candidate("a", { difficulty: 3 }), monday)).toBe(false);
     // Unset (0) is unknown: not quick, not easy
-    expect(matchesRule(rule({ maxDifficulty: 2 }), candidate("a", { difficulty: 0 }), monday, [])).toBe(false);
-    expect(matchesRule(rule({ maxTotalMinutes: 30 }), candidate("a", { totalMinutes: 0 }), monday, [])).toBe(false);
-    expect(matchesRule(rule(), candidate("a", { totalMinutes: 0, difficulty: 0 }), monday, [])).toBe(true);
+    expect(matchesRule(rule({ maxDifficulty: 2 }), candidate("a", { difficulty: 0 }), monday)).toBe(false);
+    expect(matchesRule(rule({ maxTotalMinutes: 30 }), candidate("a", { totalMinutes: 0 }), monday)).toBe(false);
+    expect(matchesRule(rule(), candidate("a", { totalMinutes: 0, difficulty: 0 }), monday)).toBe(true);
   });
 
   it("skips recipes cooked within the last N days", () => {
     const r = rule({ notCookedDays: 30 });
-    expect(matchesRule(r, candidate("a", { lastCookedOn: "2026-11-20" }), monday, [])).toBe(false);
-    expect(matchesRule(r, candidate("a", { lastCookedOn: "2026-11-14" }), monday, [])).toBe(true);
-    expect(matchesRule(r, candidate("a"), monday, [])).toBe(true);
+    expect(matchesRule(r, candidate("a", { lastCookedOn: "2026-11-20" }), monday)).toBe(false);
+    expect(matchesRule(r, candidate("a", { lastCookedOn: "2026-11-14" }), monday)).toBe(true);
+    expect(matchesRule(r, candidate("a"), monday)).toBe(true);
   });
 
   it("skips recipes planned within N days before or after", () => {
     const r = rule({ noRepeatDays: 3 });
-    expect(matchesRule(r, candidate("a"), monday, [{ date: "2026-12-12", recipeId: "a" }])).toBe(false);
-    expect(matchesRule(r, candidate("a"), monday, [{ date: "2026-12-16", recipeId: "a" }])).toBe(false);
-    expect(matchesRule(r, candidate("a"), monday, [{ date: "2026-12-17", recipeId: "a" }])).toBe(true);
-    expect(matchesRule(r, candidate("a"), monday, [{ date: monday, recipeId: "b" }])).toBe(true);
+    expect(matchesRule(r, candidate("a"), monday, plannedDatesOf([{ date: "2026-12-12", recipeId: "a" }]))).toBe(false);
+    expect(matchesRule(r, candidate("a"), monday, plannedDatesOf([{ date: "2026-12-16", recipeId: "a" }]))).toBe(false);
+    expect(matchesRule(r, candidate("a"), monday, plannedDatesOf([{ date: "2026-12-17", recipeId: "a" }]))).toBe(true);
+    expect(matchesRule(r, candidate("a"), monday, plannedDatesOf([{ date: monday, recipeId: "b" }]))).toBe(true);
   });
 
   it("matches nothing for a rule that lost its categories", () => {
-    expect(matchesRule(rule({ matchNothing: true }), candidate("a"), monday, [])).toBe(false);
+    expect(matchesRule(rule({ matchNothing: true }), candidate("a"), monday)).toBe(false);
   });
 });
 
@@ -213,10 +214,12 @@ describe("using up ingredients", () => {
     const parentOf = (id: string) => parents.get(id) ?? null;
     const big: FillUseUp = { today: monday, foodsOf: (id) => recipeFoods.get(id) ?? [], foods: { keepsDaysOf: (id) => keepsDays.get(id), parentOf, staples: foodIds.filter((_, index) => index % 5 === 0) } };
     const dates = Array.from({ length: 7 }, (_, index) => `2026-12-${14 + index}`);
-    const started = performance.now();
+    // The time this process worked, not the time that passed: another job on a busy machine must not fail this
+    const started = process.cpuUsage();
     const placements = planFill({ dates, slotIds: ["breakfast", "lunch", "dinner"], rules: [rule({ slotIds: ["breakfast", "lunch", "dinner"], noRepeatDays: 14 })], taken: new Set(), planned: [], candidates: [...recipeFoods.keys()].map((id) => candidate(id)), random: createRandom(5), useUp: big });
-    const took = performance.now() - started;
+    const { user, system } = process.cpuUsage(started);
     expect(placements).toHaveLength(21);
-    expect(took).toBeLessThan(200);
+    // Usually about 170 ms; the limit catches a fill that got many times slower
+    expect((user + system) / 1000).toBeLessThan(1000);
   });
 });

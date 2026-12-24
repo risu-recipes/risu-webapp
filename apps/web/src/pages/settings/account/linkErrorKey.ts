@@ -1,4 +1,4 @@
-import { i18n } from "../../../i18n/i18n";
+import { i18n } from "@/i18n/i18n";
 
 /** Codes Better Auth puts in `?error=` when linking a provider to the signed-in account fails, by message key */
 const LINK_ERROR_KEYS = {

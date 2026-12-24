@@ -4,11 +4,11 @@ import { FieldError, Label as FieldLabel, Input, TextField } from "@heroui/react
 import { labelTextMaxLength } from "@risu/shared/label";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { IconPicker } from "../../../../components/iconPicker/iconPicker";
-import { LabelBadge } from "../../../../components/labelBadge/labelBadge";
-import { TintPicker } from "../../../../components/tintPicker/tintPicker";
-import { labelIconOptions } from "../../../../utils/recipeUtils/labelVisual";
-import { AdminEditSheet } from "../../editable/adminEditSheet";
+import { LabelBadge } from "@/components/badges/labelBadge/labelBadge";
+import { IconPicker } from "@/components/fields/iconPicker/iconPicker";
+import { TintPicker } from "@/components/fields/tintPicker/tintPicker";
+import { AdminEditSheet } from "@/pages/admin/editable/adminEditSheet";
+import { labelIconOptions } from "@/utils/recipeUtils/labelVisual";
 
 const FORM_ID = "label-form";
 

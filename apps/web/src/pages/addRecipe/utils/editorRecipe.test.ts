@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { getDefaultRecipe } from "../../../models/recipe";
-import { makeRecipe } from "../../../test/recipeFixtures";
+import { getDefaultRecipe } from "@/models/recipe";
+import { makeRecipe } from "@/test/recipeFixtures";
 import { buildEditRecipe, buildSavePayload, trimDescription, withoutBlankIngredients } from "./editorRecipe";
 
 describe("buildEditRecipe", () => {

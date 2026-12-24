@@ -1,6 +1,6 @@
-import type { Ingredient, IngredientCategory } from "../../../models/recipe";
 import type { RecipePatch } from "../recipeEditor/useRecipeEditor";
 import type { ListChange } from "../utils/useListEditing";
+import type { Ingredient, IngredientCategory } from "@/models/recipe";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { neighbourOfIngredient, placeOfIngredient, removeIngredient, saveIngredient } from "../utils/ingredientGroups";
 

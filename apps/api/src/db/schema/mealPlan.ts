@@ -4,9 +4,7 @@ import { defaultFillDays, entrySourceTypes, ruleLabelScopes } from "@risu/shared
 import { sql } from "drizzle-orm";
 import { index, integer, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import { user } from "./auth";
-
-export const mealPlanOwnerTypes = ["user", "household"] as const;
-export type MealPlanOwnerType = (typeof mealPlanOwnerTypes)[number];
+import { ownerTypes } from "./households";
 
 // Like shopping lists the owner is a user or a household, so ownerId has no foreign key: account deletion and
 // household removal delete the plan themselves. A user's own plan stays untouched while they are in a household.
@@ -16,7 +14,7 @@ export const mealPlans = sqliteTable(
     id: text("id")
       .primaryKey()
       .$defaultFn(() => crypto.randomUUID()),
-    ownerType: text("owner_type", { enum: mealPlanOwnerTypes }).notNull(),
+    ownerType: text("owner_type", { enum: ownerTypes }).notNull(),
     ownerId: text("owner_id").notNull(),
     fillDays: integer("fill_days").notNull().default(defaultFillDays),
     showPastDays: integer("show_past_days", { mode: "boolean" }).notNull().default(false),
@@ -143,5 +141,3 @@ export const calendarFeeds = sqliteTable(
   },
   (table) => [uniqueIndex("calendar_feeds_token_hash_unique").on(table.tokenHash)]
 );
-
-export type CalendarFeedRow = typeof calendarFeeds.$inferSelect;

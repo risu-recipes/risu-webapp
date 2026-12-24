@@ -1,7 +1,7 @@
 import type { AppContext } from "../context";
-import type { RecordingMailer } from "../lib/email/testMailer";
 import type { LogRecord } from "../lib/logging/format";
 import type { WebhookServiceDeps } from "../lib/webhooks/service";
+import type { RecordingMailer } from "./testMailer";
 import { copyFileSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -10,9 +10,9 @@ import { createContext } from "../createContext";
 import { closeDatabase, openDatabase } from "../db/connection";
 import { runMigrations } from "../db/migrate";
 import { loadConfig } from "../lib/config/loadConfig";
-import { createRecordingMailer } from "../lib/email/testMailer";
 import { cancelFoodRefresh } from "../lib/foods/foodChanges";
 import { createLogger } from "../lib/logging/logger";
+import { createRecordingMailer } from "./testMailer";
 
 export interface TestContext {
   ctx: AppContext;
@@ -53,8 +53,10 @@ function migratedTemplate(): string {
   return templateFile;
 }
 
-/** A migrated database and storage in a fresh temp folder; `env` overrides config values (rate limiting is off unless a test turns it on) */
-/** Webhooks only send when a test calls `ctx.webhooks.processDue()`, unless `webhooks` says otherwise */
+/**
+ * A migrated database and storage in a fresh temp folder; `env` overrides config values (rate limiting is off unless a
+ * test turns it on). Webhooks only send when a test calls `ctx.webhooks.processDue()`, unless `webhooks` says otherwise.
+ */
 export function createTestContext(env: Record<string, string> = {}, webhooks: WebhookServiceDeps = {}): TestContext {
   const dataDir = mkdtempSync(join(tmpdir(), "risu-test-"));
   const config = loadConfig({

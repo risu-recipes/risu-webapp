@@ -1,10 +1,10 @@
+import type { ReportAction } from "@risu/shared/report";
 import type { FC } from "react";
-import type { ReportAction } from "../../../../api/adminReports";
 import { Label, TextArea, TextField } from "@heroui/react";
 import { maxReportNoteLength } from "@risu/shared/report";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ConfirmDialog } from "../../../../components/confirmDialog/confirmDialog";
+import { ConfirmDialog } from "@/components/dialogs/confirmDialog/confirmDialog";
 
 interface ReportActionDialogProps {
   action: ReportAction;

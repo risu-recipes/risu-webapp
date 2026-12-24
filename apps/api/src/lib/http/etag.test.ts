@@ -1,5 +1,13 @@
 import { describe, expect, it } from "bun:test";
-import { etagMatches } from "./etag";
+import { contentEtag, etagMatches } from "./etag";
+
+describe("contentEtag", () => {
+  it("is quoted, and the same for the same body only", () => {
+    expect(contentEtag("a")).toMatch(/^"[0-9a-f]{32}"$/);
+    expect(contentEtag("a")).toBe(contentEtag("a"));
+    expect(contentEtag("a")).not.toBe(contentEtag("b"));
+  });
+});
 
 describe("etagMatches", () => {
   const etag = "\"abc\"";

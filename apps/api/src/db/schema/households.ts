@@ -1,6 +1,10 @@
 import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import { user } from "./auth";
 
+/** Who a meal plan, a shopping list or staples belong to (see lib/households/activeOwner.ts) */
+export const ownerTypes = ["user", "household"] as const;
+export type OwnerType = (typeof ownerTypes)[number];
+
 // Members share a meal plan and a shopping list
 export const households = sqliteTable("households", {
   id: text("id")
@@ -62,5 +66,4 @@ export const householdInvites = sqliteTable(
 );
 
 export type HouseholdRow = typeof households.$inferSelect;
-export type HouseholdMemberRow = typeof householdMembers.$inferSelect;
 export type HouseholdInviteRow = typeof householdInvites.$inferSelect;

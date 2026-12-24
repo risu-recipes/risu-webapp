@@ -1,7 +1,7 @@
-import type { FindParams } from "./findParams";
+import type { FindParams } from "@/utils/whatCanICook/findParams";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useNavigationType } from "react-router";
-import { findParamsOf, findPath, findResultsPath, findSearchOf, maxPicks } from "./findParams";
+import { findParamsOf, findPath, findResultsPath, findSearchOf, maxPicks } from "@/utils/whatCanICook/findParams";
 
 /** In the history state of results opened from the picker: "Change" can then go back to it instead of opening another */
 interface FromPicker {
@@ -16,7 +16,8 @@ export function useFindParams() {
   const isResults = pathname === findResultsPath;
   const address = useMemo(() => findParamsOf(new URLSearchParams(search)), [search]);
   // Whose recipes count is one setting for the picker and its results: going back or forward between them keeps it,
-  // and the entry arrived at, which was left before a change, takes it over below
+  // and the entry arrived at, which was left before a change, takes it over below. For example: open the results from the
+  // picker, switch them to everyone's recipes, go back: the picker's address still says "mine" and is rewritten
   const [from, setFrom] = useState(address.from);
   if (type !== "POP" && address.from !== from) setFrom(address.from);
   const params = useMemo(() => ({ ...address, from }), [address, from]);

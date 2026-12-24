@@ -1,5 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ApiRequestError } from "../api/client";
 import { rememberLogged, wasLoggedRecently, wasLoggedToday } from "../utils/recipeUtils/cookedToday";
 import { useCooked } from "./useCooked";
 
@@ -50,6 +51,16 @@ describe("useCooked", () => {
     await waitFor(() => expect(result.current.events).toHaveLength(2));
   });
 
+  it("counts as logged when the device cannot remember it (storage full or blocked)", async () => {
+    const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("full", "QuotaExceededError");
+    });
+    const { result } = renderHook(() => useCooked("r1", true));
+    await act(() => expect(result.current.cookedNow()).resolves.toBeUndefined());
+    expect(mocks.toast.success).toHaveBeenCalled();
+    setItem.mockRestore();
+  });
+
   it("removes another entry from the history and reloads, still knowing it was just cooked", async () => {
     const { result } = renderHook(() => useCooked("r1", true));
     await waitFor(() => expect(result.current.events).toHaveLength(1));
@@ -86,13 +97,13 @@ describe("useCooked", () => {
     const { result } = renderHook(() => useCooked("r1", true));
     await waitFor(() => expect(result.current.events).toHaveLength(1));
     vi.spyOn(console, "error").mockImplementation(() => {});
-    mocks.deleteCooked.mockRejectedValue(new Error("offline"));
+    mocks.deleteCooked.mockRejectedValue(new ApiRequestError(0, "network", "offline"));
     let done = true;
     await act(async () => {
       done = await result.current.remove(event("e1"));
     });
     expect(done).toBe(false);
-    expect(mocks.toast.danger).toHaveBeenCalledWith("Could not remove the entry.");
+    expect(mocks.toast.danger).toHaveBeenCalledWith("No connection. Check your internet and try again.");
     expect(result.current.events).toHaveLength(1);
   });
 
@@ -131,7 +142,7 @@ describe("useCooked", () => {
   });
 
   it("says so when taking it back failed", async () => {
-    mocks.deleteCooked.mockRejectedValue(new Error("offline"));
+    mocks.deleteCooked.mockRejectedValue(new ApiRequestError(500, "internal", "boom"));
     vi.spyOn(console, "error").mockImplementation(() => {});
     const { result } = renderHook(() => useCooked("r1", true));
     await act(() => result.current.cookedNow());

@@ -1,5 +1,7 @@
 import { z } from "zod";
-import { locales } from "./user";
+import { atLeastOneField } from "./schemaParts";
+import { locales, maxDisplayNameLength, passwordSchema } from "./user";
+import { usernameSchema } from "./username";
 
 export const registrationModes = ["open", "invite", "closed"] as const;
 export type RegistrationMode = (typeof registrationModes)[number];
@@ -20,7 +22,15 @@ export type InstanceSettings = z.infer<typeof instanceSettingsSchema>;
 /** PATCH body: any subset, at least one field */
 export const instanceSettingsPatchSchema = instanceSettingsSchema
   .partial()
-  .refine((patch) => Object.keys(patch).length > 0, "Send at least one setting");
+  .refine(...atLeastOneField);
+
+/** Body of `POST /api/v1/setup`: the first account, an admin */
+export const setupSchema = z.strictObject({
+  email: z.email().max(254),
+  password: passwordSchema,
+  displayName: z.string().trim().min(1).max(maxDisplayNameLength).optional(),
+  username: usernameSchema.optional().describe("Made from the name when left out"),
+});
 
 /** What `GET /api/v1/instance` tells every visitor */
 export interface PublicInstance extends InstanceSettings {
@@ -39,6 +49,8 @@ export interface PublicInstance extends InstanceSettings {
   oidcProviders: { id: string; name: string; icon: string }[];
   /** The release the server runs (`RISU_VERSION`, else the package version); the footer shows it */
   version: string;
+  /** Which build of the web app the server has; an open app compares it with the live channel's, to notice an update */
+  build: string;
 }
 
 /** What the admin settings page shows about SMTP; never the credentials */

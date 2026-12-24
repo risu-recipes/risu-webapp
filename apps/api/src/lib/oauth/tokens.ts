@@ -1,15 +1,16 @@
-import type { AppContext, DbCtx, ServiceCtx } from "../../context";
+import type { DbCtx, ServiceCtx } from "../../context";
+import type { Db } from "../../db/connection";
 import type { OAuthGrantRow } from "../../db/schema";
 import type { KeyAuth } from "../apiKeys/apiKeys";
 import type { AuthUser } from "../auth/types";
 import { Buffer } from "node:buffer";
-import { createHash, createHmac, hkdfSync, randomBytes } from "node:crypto";
+import { createHash, createHmac, hkdfSync } from "node:crypto";
 import { apiKeyScopeSchema } from "@risu/shared/apiKey";
 import { eq, or } from "drizzle-orm";
 import { oauthClients, oauthGrants, oauthRetiredRefreshTokens, user as userTable } from "../../db/schema";
 import { keyAuthOf, oauthTokenPrefixes } from "../apiKeys/apiKeys";
 import { isBanned } from "../auth/permissions";
-import { hashToken } from "../invites/invites";
+import { hashToken, newToken } from "../crypto/tokens";
 import { revokeGrant } from "./grants";
 import { OAuthError } from "./oauthError";
 import { noteCodeGrant, takeCode } from "./requests";
@@ -55,7 +56,7 @@ export function verifiesChallenge(verifier: string | undefined, challenge: strin
  */
 function pairSecrets(secret: string, previousRefreshToken?: string) {
   if (!previousRefreshToken) {
-    return { access: randomBytes(32).toString("base64url"), refresh: randomBytes(32).toString("base64url") };
+    return { access: newToken(), refresh: newToken() };
   }
   const key = Buffer.from(hkdfSync("sha256", secret, "", "oauth-refresh", 32));
   const derive = (label: string) => createHmac("sha256", key).update(`${label}:${previousRefreshToken}`).digest("base64url");
@@ -238,7 +239,7 @@ export function revokeToken(ctx: ServiceCtx, token: string | undefined, clientId
  * The user behind an access token, as for an API key: the connection's id stands in for the key id (rate limit)
  * and its scopes are read now, so a change in the settings applies to tokens already out.
  */
-export function authenticateAccessToken(db: AppContext["db"], secret: string, now = new Date()): KeyAuth | null {
+export function authenticateAccessToken(db: Db, secret: string, now = new Date()): KeyAuth | null {
   if (!looksLikeAccessToken(secret)) {
     return null;
   }

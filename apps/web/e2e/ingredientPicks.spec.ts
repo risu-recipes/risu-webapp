@@ -17,8 +17,7 @@ async function tapOption(page: Page, name: string | RegExp) {
   await page.touchscreen.tap(point.x, point.y);
 }
 
-test("typing ingredients on a phone: a tapped food leads to its amount, a tapped unit to the next line", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile", "Taps need the touch profile");
+test("typing ingredients on a phone: a tapped food leads to its amount, a tapped unit to the next line", async ({ page }) => {
   await signInThroughUi(page, admin.email, admin.password);
   await page.goto("/add-recipe");
   const line = page.getByRole("group", { name: "New ingredient" });

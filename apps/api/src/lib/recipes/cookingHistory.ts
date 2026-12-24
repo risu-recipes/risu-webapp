@@ -5,7 +5,7 @@ import { and, desc, eq, gte, inArray, lt } from "drizzle-orm";
 import { cookedEvents, user as userTable } from "../../db/schema";
 import { linkableUsername, ownerColumns } from "../users/owners";
 import { cookerIdsOf } from "./cooked";
-import { summariesFor } from "./recipes";
+import { summariesFor } from "./recipeView";
 
 /** Far more than a household cooks in the longest range; keeps one call bounded */
 const maxEntries = 2000;

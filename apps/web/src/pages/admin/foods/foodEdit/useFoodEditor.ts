@@ -1,13 +1,13 @@
 import type { ApiErrorIssue } from "@risu/shared/errors";
 import type { AdminFood, FoodInput } from "@risu/shared/foods/foodApi";
-import type { ApiRequestError } from "../../../../api/client";
 import type { FoodForm } from "../utils/foodForm";
+import type { ApiRequestError } from "@/api/client";
 import { useTranslation } from "react-i18next";
-import { isApiRequestError } from "../../../../api/client";
-import { createFood, deleteFood, resetFood, restoreFood, updateFood } from "../../../../api/foods";
-import { useBack } from "../../../../hooks/useBack";
-import { useToastAction } from "../../../../hooks/useToastAction";
-import { apiErrorMessage } from "../../../../utils/apiErrorMessage";
+import { isApiRequestError } from "@/api/client";
+import { createFood, deleteFood, resetFood, restoreFood, updateFood } from "@/api/foods";
+import { useBack } from "@/hooks/useBack";
+import { useToastAction } from "@/hooks/useToastAction";
+import { apiErrorMessage } from "@/utils/apiErrorMessage";
 import { toFoodInput } from "../utils/foodForm";
 
 const isNameTaken = (error: unknown): error is ApiRequestError => isApiRequestError(error) && error.code === "food_name_taken";

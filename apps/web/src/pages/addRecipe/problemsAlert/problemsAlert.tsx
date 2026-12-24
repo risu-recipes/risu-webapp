@@ -1,7 +1,7 @@
 import type { FC } from "react";
 import type { RecipeProblem } from "../utils/validateRecipe";
 import { useTranslation } from "react-i18next";
-import { Notice } from "../../../components/notice/notice";
+import { Notice } from "@/components/states/notice/notice";
 
 interface ProblemsAlertProps {
   problems: RecipeProblem[];

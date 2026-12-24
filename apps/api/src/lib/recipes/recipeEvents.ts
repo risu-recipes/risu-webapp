@@ -1,8 +1,8 @@
 import type { RecipeVisibility } from "@risu/shared/recipe";
 import type { ServiceCtx } from "../../context";
-import { householdTopic, userTopic } from "@risu/shared/live";
 import { foodUsesChanged } from "../foods/recipeFoods";
-import { householdIdOf } from "./permissions";
+import { householdIdOf } from "../households/membership";
+import { tellDevices } from "../live/tellDevices";
 import { saversOf } from "./saved";
 
 /**
@@ -14,18 +14,18 @@ import { saversOf } from "./saved";
 export function publishRecipeChanged(ctx: ServiceCtx, recipe: { id: string; ownerId: string }, visibilities: RecipeVisibility[], options: { deleted?: boolean } = {}): void {
   // Every change that devices hear of can change how often a food is used (saved, deleted, made private)
   foodUsesChanged(ctx);
-  // Only those who could see the recipe hear that it was deleted, so an open page can tell it from one made private
-  const payload = { resource: "recipe", id: recipe.id, ...(options.deleted ? { deleted: true } : {}) };
-  ctx.live.hub.publish(userTopic(recipe.ownerId), "changed", payload);
-  if (visibilities.includes("public")) {
-    for (const userId of saversOf(ctx.db, recipe.id)) {
-      ctx.live.hub.publish(userTopic(userId), "changed", payload);
-    }
-  }
-  if (visibilities.some((visibility) => visibility !== "private")) {
-    const household = householdIdOf(ctx.db, recipe.ownerId);
-    if (household) {
-      ctx.live.hub.publish(householdTopic(household), "changed", payload);
-    }
-  }
+  const savers = visibilities.includes("public") ? saversOf(ctx.db, recipe.id) : [];
+  const isShared = visibilities.some((visibility) => visibility !== "private");
+  tellDevices(
+    ctx,
+    { userIds: [recipe.ownerId, ...savers], householdId: isShared ? householdIdOf(ctx.db, recipe.ownerId) : null },
+    // Only those who could see the recipe hear that it was deleted, so an open page can tell it from one made private
+    { resource: "recipe", id: recipe.id, ...(options.deleted ? { deleted: true } : {}) }
+  );
+}
+
+/** Tells the owner's devices once that many of their recipes are new: without an id they load everything again */
+export function publishRecipesImported(ctx: ServiceCtx, ownerId: string): void {
+  foodUsesChanged(ctx);
+  tellDevices(ctx, { userIds: [ownerId] }, { resource: "recipe" });
 }

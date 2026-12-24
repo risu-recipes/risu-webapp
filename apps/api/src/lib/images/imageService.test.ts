@@ -23,7 +23,7 @@ describe("image service", () => {
     const { images: service, storage, db } = test.ctx;
     const row = await service.save({ kind: "cover", recipeId: "r1" }, bytes(5), "image/webp");
     expect(row).toMatchObject({ ownerType: "recipe", ownerId: "r1", kind: "cover", stepId: null, path: "recipes/r1/cover.webp", sizeBytes: 5 });
-    expect(await storage.exists("recipes/r1/cover.webp")).toBe(true);
+    expect(await storage.get("recipes/r1/cover.webp")).not.toBeNull();
     expect(db.select().from(images).all()).toHaveLength(1);
   });
 
@@ -58,7 +58,7 @@ describe("image service", () => {
     await service.save({ kind: "step", recipeId: "r1", stepId: "s1" }, bytes(1), "image/webp");
     await service.save({ kind: "cover", recipeId: "r1" }, bytes(1), "image/webp");
     await service.remove({ kind: "step", recipeId: "r1", stepId: "s1" });
-    expect(await storage.exists("recipes/r1/steps/s1.webp")).toBe(false);
+    expect(await storage.get("recipes/r1/steps/s1.webp")).toBeNull();
     expect(db.select().from(images).all().map((row) => row.kind)).toEqual(["cover"]);
   });
 
@@ -72,10 +72,10 @@ describe("image service", () => {
 
     await service.removeRecipeImages("r1");
 
-    expect(await storage.exists("recipes/r1/cover.webp")).toBe(false);
-    expect(await storage.exists("recipes/r1/steps/s1.webp")).toBe(false);
-    expect(await storage.exists("recipes/r2/cover.webp")).toBe(true);
-    expect(await storage.exists("avatars/r1.webp")).toBe(true);
+    expect(await storage.get("recipes/r1/cover.webp")).toBeNull();
+    expect(await storage.get("recipes/r1/steps/s1.webp")).toBeNull();
+    expect(await storage.get("recipes/r2/cover.webp")).not.toBeNull();
+    expect(await storage.get("avatars/r1.webp")).not.toBeNull();
     expect(db.select().from(images).where(eq(images.ownerId, "r1")).all().map((row) => row.ownerType)).toEqual(["user"]);
     expect(db.select().from(images).all()).toHaveLength(2);
   });

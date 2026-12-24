@@ -1,19 +1,20 @@
+import type { TestUser } from "../test/authHelpers";
 import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
 import { eq } from "drizzle-orm";
 import { createApp } from "../app";
-import { user as userTable } from "../db/schema";
+import { user as userTable, verification } from "../db/schema";
 import { banUser, changeRole, createResetLink } from "../lib/admin/users";
 import { createApiKey } from "../lib/apiKeys/apiKeys";
-import { passwordLockout, recordPasswordFailure } from "../lib/auth/passwordLockout";
+import { passwordLockout, takePasswordAttempt } from "../lib/auth/password/passwordLockout";
 import { createInvite } from "../lib/invites/invites";
 import { appVersion } from "../lib/version";
-import { cookieOf, createTestUser, jsonOf, request, testOrigin, testPassword } from "../test/authHelpers";
+import { cookieOf, createTestUser, jsonOf, request, requestWithKey, testOrigin, testPassword } from "../test/authHelpers";
 import { createTestContext } from "../test/createTestContext";
 import { secretOfUri, totpCode } from "../test/totp";
 
 let test: ReturnType<typeof createTestContext>;
 let app: ReturnType<typeof createApp>;
-let admin: Awaited<ReturnType<typeof createTestUser>>;
+let admin: TestUser;
 
 beforeEach(async () => {
   test = createTestContext();
@@ -98,6 +99,7 @@ describe("instance and settings", () => {
       publicUrl: testOrigin,
       oidcProviders: [],
       version: appVersion,
+      build: appVersion, // no built web app in tests
     });
   });
 
@@ -336,6 +338,24 @@ describe("roles", () => {
   });
 });
 
+describe("the invites an admin made", () => {
+  const isValid = async (token: string) => (await jsonOf(await request(app, `/api/v1/invites/${token}`))).valid;
+
+  it.each([
+    ["is suspended", (id: string) => as(admin.cookie)(`/api/v1/admin/users/${id}/ban`, "POST", {})],
+    ["loses the role", (id: string) => as(admin.cookie)(`/api/v1/admin/users/${id}/role`, "PUT", { role: "user" })],
+  ])("stop working when they %s, those of others go on", async (_, change) => {
+    const other = await createTestUser(test.ctx, { role: "admin" });
+    const tokenOf = async (cookie: string) => new URL((await jsonOf(await as(cookie)("/api/v1/admin/invites", "POST", {}))).link).searchParams.get("invite")!;
+    const [theirs, mine] = [await tokenOf(other.cookie), await tokenOf(admin.cookie)];
+    expect(await isValid(theirs)).toBe(true);
+    expect((await change(other.id)).status).toBe(200);
+    expect(await isValid(theirs)).toBe(false);
+    expect(await isValid(mine)).toBe(true);
+    expect(test.logs.find((entry) => entry.message === "Open invites of a user revoked")?.fields).toMatchObject({ userId: other.id, count: 1 });
+  });
+});
+
 describe("two admins acting on each other at once", () => {
   const activeAdmins = () => (test.ctx.db.$client.query("SELECT count(*) AS n FROM user WHERE role = 'admin' AND banned = 0").get() as { n: number }).n;
 
@@ -461,10 +481,12 @@ describe("reset links and sessions", () => {
 
     const key = createApiKey(test.ctx.db, user.id, { name: "Script", scopes: ["recipes:read"] });
     const token = link.split("/").pop()!;
+    // Not in the database, so not in its backups either
+    expect(JSON.stringify(test.ctx.db.select().from(verification).all())).not.toContain(token);
     const reset = await request(app, "/api/auth/reset-password", { body: { token, newPassword: "a brand new password" } });
     expect(reset.status).toBe(200);
     // A reset is about the password; API keys keep working
-    expect((await request(app, "/api/v1/recipes", { headers: { authorization: `Bearer ${key.secret}` } })).status).toBe(200);
+    expect((await requestWithKey(app, key.secret, "/api/v1/recipes")).status).toBe(200);
     // Old sessions are gone, the old password no longer works, the new one does
     expect((await as(user.cookie)("/api/v1/me")).status).toBe(401);
     expect((await request(app, "/api/auth/sign-in/email", { body: { email: "forgot@example.com", password: testPassword } })).status).toBe(401);
@@ -480,7 +502,7 @@ describe("reset links and sessions", () => {
     await createTestUser(test.ctx, { email: "locked@example.com" });
     const user = test.ctx.db.$client.query("SELECT id FROM user WHERE email = 'locked@example.com'").get() as { id: string };
     for (let i = 0; i < passwordLockout.maxFailures; i++) {
-      recordPasswordFailure(test.ctx.db, "locked@example.com");
+      takePasswordAttempt(test.ctx.db, "locked@example.com");
     }
     const { link } = await jsonOf(await as(admin.cookie)(`/api/v1/admin/users/${user.id}/reset-link`, "POST"));
     const token = link.split("/").pop()!;
@@ -607,7 +629,7 @@ describe("reset links and sessions", () => {
     expect((await as(user.cookie)("/api/v1/me")).status).toBe(401);
     expect((await as(cookieOf(second))("/api/v1/me")).status).toBe(401);
     expect((await as(admin.cookie)("/api/v1/me")).status).toBe(200);
-    expect((await request(app, "/api/v1/recipes", { headers: { authorization: `Bearer ${key.secret}` } })).status).toBe(401);
+    expect((await requestWithKey(app, key.secret, "/api/v1/recipes")).status).toBe(401);
     expect((await as(admin.cookie)("/api/v1/admin/users/missing/revoke-sessions", "POST")).status).toBe(404);
   });
 });

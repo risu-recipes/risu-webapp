@@ -2,7 +2,7 @@ import type { FC } from "react";
 import type { FoodLink } from "./editorFoods";
 import { Button } from "@heroui/react";
 import { Shapes } from "lucide-react";
-import { FoodAvatar } from "../../../../components/foodAvatar/foodAvatar";
+import { FoodAvatar } from "@/components/recipe/foodAvatar/foodAvatar";
 import { linkedFoodOf } from "./editorFoods";
 
 interface FoodPictureProps {

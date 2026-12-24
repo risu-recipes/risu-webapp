@@ -1,6 +1,6 @@
 import type { FC } from "react";
 import { useTranslation } from "react-i18next";
-import { ConfirmDialog } from "../../../components/confirmDialog/confirmDialog";
+import { ConfirmDialog } from "@/components/dialogs/confirmDialog/confirmDialog";
 
 interface DiscardDialogProps {
   isOpen: boolean;

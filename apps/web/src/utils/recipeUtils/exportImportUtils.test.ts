@@ -1,6 +1,6 @@
-import type { RecipeCategory } from "../../models/recipe";
+import type { RecipeCategory } from "@/models/recipe";
 import { describe, expect, it } from "vitest";
-import { makeCategory } from "../../test/recipeFixtures";
+import { makeCategory } from "@/test/recipeFixtures";
 import { matchCategories, recipeFileName, resolveCategoryIds } from "./exportImportUtils";
 
 const categories: RecipeCategory[] = [

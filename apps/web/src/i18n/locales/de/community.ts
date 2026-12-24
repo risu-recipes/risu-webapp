@@ -1,5 +1,5 @@
-import type { Translation } from "../../translation";
 import type en from "../en/community";
+import type { Translation } from "@/i18n/translation";
 
 const community: Translation<typeof en> = {
   discover: {

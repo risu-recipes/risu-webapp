@@ -2,7 +2,7 @@ import type { ErrorCode } from "@risu/shared/errors";
 import { isApiRequestError } from "../api/client";
 import { i18n } from "../i18n/i18n";
 import { errorMessage } from "./errorMessage";
-import { retryWhen } from "./retryWait/retryWait";
+import { retryWhen } from "./retryWait";
 
 /**
  * The one map from error codes (ours from `@risu/shared/errors` and Better Auth's) to message keys. A code that is
@@ -69,26 +69,28 @@ export const errorMessageKeys = {
   import_unreadable: "settings:fileImport.refusedTitle",
   import_too_large: "settings:fileImport.tooLargeTitle",
   import_busy: "settings:errors.importBusy",
+  storage_full: "settings:errors.storageFull",
   food_name_taken: "foods:errors.nameTaken",
+  recipe_not_shared: "mealPlan:toast.recipeNotShared",
 } as const;
 
 /**
  * Our codes that deliberately have no text here: a field shows its own error (`validation_failed`), the screen
  * reacts to the code itself (`unauthorized`, `recipe_changed`, `plan_changed`, `share_link_limit`, `email_not_verified`),
- * or nothing more useful can be said than the action's own failure text.
+ * the live connection tries again by itself (`server_busy`), or nothing more useful can be said than the action's own failure text.
  */
 export const genericErrorCodes: readonly ErrorCode[] = [
   "unauthorized",
   "validation_failed",
   "payload_too_large",
   "internal",
-  "recipe_not_shared",
   "insufficient_scope",
   "share_link_limit",
   "recipe_changed",
   "plan_changed",
   "email_not_verified",
   "mcp_disabled",
+  "server_busy",
 ];
 
 type MessageKey = (typeof errorMessageKeys)[keyof typeof errorMessageKeys];

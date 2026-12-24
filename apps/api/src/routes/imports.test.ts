@@ -1,21 +1,25 @@
 import type { ImportJob, ImportPreview } from "@risu/shared/import";
 import type { AuthUser } from "../lib/auth/types";
-import type { ImportFormatModule } from "../lib/imports/formats/importFormat";
+import type { ImportFormatModule } from "../lib/imports/fromFile/formats/importFormat";
+import type { TestUser } from "../test/authHelpers";
 import { Buffer } from "node:buffer";
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { userTopic } from "@risu/shared/live";
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { eq } from "drizzle-orm";
 import { createApp } from "../app";
-import { cookedEvents, recipes } from "../db/schema";
-import { emptyBundle } from "../lib/imports/bundle";
-import { importFormatModules } from "../lib/imports/formats/formats";
-import { runImport, uploadImport as uploadWith } from "../lib/imports/imports";
-import { addRecipe } from "../lib/imports/recipeDraft";
+import { cookedEvents, images, recipes } from "../db/schema";
+import { emptyBundle } from "../lib/imports/fromFile/bundle";
+import { importFormatModules } from "../lib/imports/fromFile/formats/formats";
+import { runImport, uploadImport as uploadWith } from "../lib/imports/fromFile/imports";
+import { addRecipe } from "../lib/imports/fromFile/recipeDraft";
 import { call, createRecipe } from "../test/apiHelpers";
-import { createTestUser, jsonOf, testOrigin } from "../test/authHelpers";
+import { createTestUser, jsonOf } from "../test/authHelpers";
 import { createTestContext } from "../test/createTestContext";
-import { photoWithGps } from "../test/images";
+import { pretendFreeSpace } from "../test/diskSpace";
+import { photoWithGps, uploadPicture } from "../test/images";
+import { listen } from "../test/liveHelpers";
 import { uploadImport, zipOf } from "../test/zips";
 
 let test: ReturnType<typeof createTestContext>;
@@ -29,8 +33,6 @@ beforeEach(() => {
 afterEach(() => {
   test.cleanup();
 });
-
-type TestUser = Awaited<ReturnType<typeof createTestUser>>;
 
 async function users() {
   const admin = await createTestUser(test.ctx, { role: "admin" });
@@ -62,7 +64,6 @@ async function run(user: TestUser, id: string, body: Record<string, unknown> = {
 
 type ListedRecipe = { id: string; title: string; visibility: string; hasCover: boolean; stepPictureIds: string[]; categoryIds: string[]; rating: number | null };
 const recipesOf = async (user: TestUser) => ((await jsonOf(await call(app, user, "/recipes?limit=100"))).items as ListedRecipe[]);
-const putPicture = (user: TestUser, path: string, bytes: Uint8Array) => app.request(`/api/v1${path}`, { method: "PUT", headers: { "origin": testOrigin, "content-type": "image/jpeg", "cookie": user.cookie }, body: bytes });
 const risuRecipe = (title: string, extra: Record<string, unknown> = {}) => ({ title, ingredientCategories: [{ ingredients: [{ name: "Flour", amount: 200, unit: "g" }] }], stepCategories: [{ steps: [{ text: "Mix" }] }], ...extra });
 const allChoices = { collections: true, history: true, planning: false, duplicates: "skip" } as const;
 
@@ -136,6 +137,19 @@ describe("POST /me/imports", () => {
     expect((await uploadImport(app, alice, "a.json", new Uint8Array())).status).toBe(400);
   });
 
+  it("refuses a file while the disk is nearly full, and leaves nothing behind", async () => {
+    const { alice } = await users();
+    const space = pretendFreeSpace(100);
+    try {
+      const response = await uploadImport(app, alice, "a.json", JSON.stringify([risuRecipe("Soup")]));
+      expect(response.status).toBe(507);
+      expect(await jsonOf(response)).toMatchObject({ error: "storage_full" });
+    } finally {
+      space.mockRestore();
+    }
+    expect(readdirSync(test.ctx.imports.root)).toEqual([]);
+  });
+
   it("refuses a file over the configured limit with 413 and the limit in the message", async () => {
     test.cleanup();
     test = createTestContext({ RISU_STORAGE_MAX_IMPORT_MB: "1" });
@@ -155,7 +169,7 @@ describe("POST /me/imports", () => {
     const { alice } = await users();
     const padding = " ".repeat(3 * 1024 * 1024);
     expect((await uploadImport(app, alice, "padded.json", `${JSON.stringify([risuRecipe("Big")])}${padding}`)).status).toBe(201);
-    const other = await app.request("/api/v1/me/avatar", { method: "PUT", headers: { "origin": testOrigin, "content-type": "image/jpeg", "cookie": alice.cookie }, body: Buffer.from(padding) });
+    const other = await uploadPicture(app, alice, "/me/avatar", Buffer.from(padding));
     expect(other.status).toBe(413);
   });
 
@@ -225,6 +239,14 @@ describe("GET /me/imports/:id and POST /me/imports/:id/run", () => {
     expect(mine.find((recipe) => recipe.title === "Pancakes")!.rating).toBe(5);
     expect((await call(app, alice, `/me/imports/${found.id}/run`, { body: {} })).status).toBe(409);
     expect(readdirSync(test.ctx.imports.root)).toEqual([]);
+  });
+
+  it("tells the open devices once, not for every recipe", async () => {
+    const { alice } = await users();
+    const found = await preview(alice, "recipes.json", JSON.stringify([risuRecipe("Pancakes"), risuRecipe("Waffles"), risuRecipe("Crepes")]));
+    const events = listen(test.ctx, [userTopic(alice.id)]);
+    await run(alice, found.id);
+    expect(events.filter((event) => event.type === "changed" && event.payload.resource === "recipe").map((event) => event.payload)).toEqual([{ resource: "recipe" }]);
   });
 
   it("refuses unknown choices", async () => {
@@ -304,6 +326,126 @@ describe("GET /me/imports/:id and POST /me/imports/:id/run", () => {
   });
 });
 
+describe("one user, several uploads", () => {
+  it("takes one upload at a time, so parallel ones do not pile up on the disk", async () => {
+    const { alice, bob } = await users();
+    const file = JSON.stringify([risuRecipe("Soup")]);
+    // The first upload stays open until the others are answered
+    let finish = () => {};
+    const started = Promise.withResolvers<void>();
+    const slowFile = new ReadableStream({
+      pull(controller) {
+        started.resolve();
+        return new Promise<void>((resolve) => {
+          finish = () => {
+            controller.enqueue(new TextEncoder().encode(file));
+            controller.close();
+            resolve();
+          };
+        });
+      },
+    }, { highWaterMark: 0 });
+    const first = uploadImport(app, alice, "a.json", slowFile);
+    await started.promise;
+    const second = await uploadImport(app, alice, "a.json", file);
+    expect(second.status).toBe(409);
+    expect(await jsonOf(second)).toMatchObject({ error: "import_busy" });
+    expect((await uploadImport(app, bob, "a.json", file)).status).toBe(201);
+    finish();
+    expect((await first).status).toBe(201);
+    expect(readdirSync(test.ctx.imports.root)).toHaveLength(2);
+    // The next one replaces the preview
+    expect((await uploadImport(app, alice, "b.json", file)).status).toBe(201);
+    expect(readdirSync(test.ctx.imports.root)).toHaveLength(2);
+  });
+
+  it("takes the next upload after one that was refused", async () => {
+    const { alice } = await users();
+    expect((await uploadImport(app, alice, "a.txt", "nothing")).status).toBe(415);
+    expect((await uploadImport(app, alice, "a.json", JSON.stringify([risuRecipe("Soup")]))).status).toBe(201);
+  });
+});
+
+describe("stopping the server during an import", () => {
+  it("finishes the recipe it is writing with its picture, stops there and says so in the log", async () => {
+    const { alice } = await users();
+    const user = await authUser(alice);
+    let stopped: Promise<void> | undefined;
+    const photo = await photoWithGps();
+    const pictures: ImportFormatModule = {
+      id: "pictures",
+      detect: async () => true,
+      read: async () => {
+        const bundle = emptyBundle();
+        const cover = async () => {
+          stopped ??= test.ctx.imports.stop();
+          return photo;
+        };
+        ["One", "Two", "Three"].forEach((title) => addRecipe(bundle, risuRecipe(title), { cover }));
+        return bundle;
+      },
+    };
+    const preview = await uploadWith(test.ctx, user, new Request("http://x/", { method: "POST", body: "x" }), "a", [pictures]);
+    runImport(test.ctx, user, preview.id, allChoices, [pictures]);
+    await test.ctx.imports.get(preview.id)!.finished;
+    await stopped;
+    const saved = await recipesOf(alice);
+    expect(saved.map((recipe) => recipe.title)).toEqual(["One"]);
+    expect(test.ctx.db.select().from(images).all().map((image) => image.kind).sort()).toEqual(["cover", "cover-thumb"]);
+    expect(test.logs.find((entry) => entry.message === "Import interrupted by a restart")?.fields).toMatchObject({ recipes: 1, of: 3 });
+  });
+
+  it("does not wait longer than the given time", async () => {
+    const { alice } = await users();
+    const user = await authUser(alice);
+    const endless: ImportFormatModule = {
+      id: "endless",
+      detect: async () => true,
+      read: (file) => (file.name === "read" ? Promise.resolve(emptyBundle()) : new Promise(() => {})),
+    };
+    const preview = await uploadWith(test.ctx, user, new Request("http://x/", { method: "POST", body: "x" }), "read", [endless]);
+    test.ctx.imports.get(preview.id)!.preview.fileName = "hangs";
+    runImport(test.ctx, user, preview.id, allChoices, [endless]);
+    await test.ctx.imports.stop(20);
+    expect(test.ctx.imports.get(preview.id)!.state).toBe("running");
+  });
+});
+
+describe("a disk that fills up during an import", () => {
+  it("ends the import instead of using up the space of the database, and tells the devices what was saved", async () => {
+    const { alice } = await users();
+    const user = await authUser(alice);
+    const photo = await photoWithGps();
+    let free = 5000;
+    const space = pretendFreeSpace(() => free);
+    const pictures: ImportFormatModule = {
+      id: "pictures",
+      detect: async () => true,
+      read: async () => {
+        const bundle = emptyBundle();
+        addRecipe(bundle, risuRecipe("One"), { cover: async () => photo });
+        addRecipe(bundle, risuRecipe("Two"), {
+          cover: async () => {
+            free = 0;
+            return photo;
+          },
+        });
+        addRecipe(bundle, risuRecipe("Three"));
+        return bundle;
+      },
+    };
+    const preview = await uploadWith(test.ctx, user, new Request("http://x/", { method: "POST", body: "x" }), "a", [pictures]);
+    const events = listen(test.ctx, [userTopic(user.id)]);
+    runImport(test.ctx, user, preview.id, allChoices, [pictures]);
+    await test.ctx.imports.get(preview.id)!.finished;
+    space.mockRestore();
+    expect(test.ctx.imports.get(preview.id)!.state).toBe("failed");
+    expect((await recipesOf(alice)).map((recipe) => recipe.title).sort()).toEqual(["One", "Two"]);
+    expect(test.ctx.db.select().from(images).all()).toHaveLength(2);
+    expect(events.map((event) => event.payload)).toContainEqual({ resource: "recipe" });
+  });
+});
+
 describe("adding a format", () => {
   it("takes one module in the list: preview, duplicates, writing and summary come for free", async () => {
     const { alice } = await users();
@@ -338,12 +480,12 @@ describe("round trip", () => {
     const pancakes = await createRecipe(app, alice, { title: "Pancakes", visibility: "public", rating: 4, categoryIds: [categories[0].id], stepCategories: [{ steps: [{ id: "s1", text: "Fry" }] }] });
     const soup = await createRecipe(app, alice, { title: "Soup" });
     const bobs = await createRecipe(app, bob, { title: "Bob's stew", visibility: "public" });
-    expect((await putPicture(alice, `/recipes/${pancakes.id}/cover`, await photoWithGps())).status).toBe(200);
-    expect((await putPicture(alice, `/recipes/${pancakes.id}/steps/s1/picture`, await photoWithGps())).status).toBe(200);
+    expect((await uploadPicture(app, alice, `/recipes/${pancakes.id}/cover`, await photoWithGps())).status).toBe(200);
+    expect((await uploadPicture(app, alice, `/recipes/${pancakes.id}/steps/s1/picture`, await photoWithGps())).status).toBe(200);
     const collection = (await jsonOf(await call(app, alice, "/collections", { body: { name: "Breakfast", visibility: "public" } }))) as { id: string };
     expect((await call(app, alice, `/collections/${collection.id}/recipes/${pancakes.id}`, { method: "PUT" })).status).toBeLessThan(300);
     expect((await call(app, alice, `/collections/${collection.id}/recipes/${bobs.id}`, { method: "PUT" })).status).toBeLessThan(300);
-    expect((await putPicture(alice, `/collections/${collection.id}/cover`, await photoWithGps())).status).toBe(200);
+    expect((await uploadPicture(app, alice, `/collections/${collection.id}/cover`, await photoWithGps())).status).toBe(200);
     expect((await call(app, alice, `/recipes/${pancakes.id}/cooked`, { body: {} })).status).toBeLessThan(300);
     expect((await call(app, alice, `/recipes/${bobs.id}/save`, { method: "PUT" })).status).toBeLessThan(300);
     expect((await call(app, alice, "/shopping-list/items", { body: { name: "Milk", amount: 2, unit: "l" } })).status).toBeLessThan(300);
@@ -449,21 +591,6 @@ describe("round trip", () => {
     const plan = (await jsonOf(await call(app, bob, "/meal-plan?from=2026-12-01&to=2026-12-31"))) as { plan: { fillDays: number; showPastDays: boolean; slots: { id: string; name: string }[] }; entries: { title: string; recipeId: string | null; note: string }[] };
     expect(plan.plan).toMatchObject({ fillDays: 3, showPastDays: true, slots: [{ name: "Supper" }] });
     expect(plan.entries.map((entry) => [entry.title, entry.recipeId, entry.note])).toEqual([["Risotto", mine[0].id, ""], ["Someone's stew", null, "At Carla's"]]);
-  });
-
-  it("imports an old JSON export without pictures and says so", async () => {
-    const { bob } = await users();
-    const old = {
-      formatVersion: 1,
-      exportedAt: "2026-01-01T00:00:00.000Z",
-      recipes: [{ id: "r1", title: "Old soup", language: "en", ingredientCategories: [], stepCategories: [{ steps: [{ id: "s1", text: "Boil" }] }], categoryIds: [], labelIds: [], coverUrl: "/api/v1/images/recipes/r1/cover?v=1", stepPictureUrls: {} }],
-      categories: [],
-      labels: [],
-    };
-    const found = await preview(bob, "recipes-export.json", JSON.stringify(old));
-    expect(found).toMatchObject({ format: "risu-export-v1", counts: { recipes: 1, pictures: 0 }, warnings: [{ code: "pictures_not_included", count: 1 }] });
-    const job = await run(bob, found.id);
-    expect(job.summary).toMatchObject({ imported: { recipes: 1 }, skipped: { pictures: 1 } });
   });
 
   it("cleans up uploads that were never run, and leftovers from before a restart", async () => {

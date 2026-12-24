@@ -3,10 +3,10 @@ import { Button, buttonVariants, toast } from "@heroui/react";
 import { MailCheck } from "lucide-react";
 import { Trans, useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { requestPasswordReset } from "../../../api/auth";
-import { AuthPage } from "../../../components/authPage/authPage";
-import { Notice } from "../../../components/notice/notice";
-import { useAuthAction } from "../../../hooks/useAuthAction";
+import { requestPasswordReset } from "@/api/auth";
+import { AuthPage } from "@/components/auth/authPage/authPage";
+import { Notice } from "@/components/states/notice/notice";
+import { useAuthAction } from "@/hooks/auth/useAuthAction";
 
 interface ForgotPasswordSentProps {
   email: string;

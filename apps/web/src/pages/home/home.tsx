@@ -1,23 +1,23 @@
 import type { Label } from "@risu/shared/label";
 import type { FC } from "react";
 import { useTranslation } from "react-i18next";
-import { ErrorState } from "../../components/errorState/errorState";
-import { Content } from "../../components/layouts/content";
-import { RecipeItems } from "../../components/recipeItems/recipeItems";
-import { RecipeItemsLoading } from "../../components/recipeItems/recipeItemsLoading";
-import { useAuth } from "../../contexts/authContext";
-import { useCategories } from "../../hooks/useCategories";
-import { useLabels } from "../../hooks/useLabels";
-import { useLibrary } from "../../hooks/useLibrary";
-import { useRecipeView } from "../../hooks/useRecipeView";
+import { Content } from "@/components/layouts/content";
+import { RecipeCard } from "@/components/recipe/recipeCard/recipeCard";
+import { RecipeItems } from "@/components/recipe/recipeItems/recipeItems";
+import { RecipeItemsLoading } from "@/components/recipe/recipeItems/recipeItemsLoading";
+import { ErrorState } from "@/components/states/errorState/errorState";
+import { useAuth } from "@/contexts/authContext";
+import { useCategories } from "@/hooks/useCategories";
+import { useLabels } from "@/hooks/useLabels";
+import { useLibrary } from "@/hooks/useLibrary";
+import { useProgressiveList } from "@/hooks/useProgressiveList";
+import { useRecipeView } from "@/hooks/useRecipeView";
 import { HomeEmpty } from "./homeEmpty/homeEmpty";
-import { RecipeCard } from "./recipeCard/recipeCard";
-import { StubCard } from "./recipeCard/stubCard";
 import { emptyKind, showsStubs } from "./recipeFilter/filterDisplay";
 import { RecipeFilter } from "./recipeFilter/recipeFilter";
 import { DEFAULT_FILTER } from "./recipeFilter/recipeFilterUrlUtils";
 import { useRecipeFilter } from "./recipeFilter/useRecipeFilter";
-import { useProgressiveList } from "./useProgressiveList";
+import { StubCard } from "./stubCard";
 
 const NO_LABELS: Label[] = [];
 

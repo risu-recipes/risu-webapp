@@ -1,0 +1,92 @@
+import type { DailyNeeds } from "@risu/shared/nutrition/dailyNeeds";
+import type { NutritionProfileInput } from "@risu/shared/nutrition/profile";
+import type { RecipeNutrition } from "@risu/shared/recipe";
+import type { FC } from "react";
+import type { NutritionComparison } from "@/utils/nutrition/cardModel";
+import { Button } from "@heroui/react";
+import { mainMealShare } from "@risu/shared/nutrition/meals";
+import { Info } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { ResponsiveDialog } from "@/components/dialogs/responsiveDialog/responsiveDialog";
+import { Section } from "@/components/layouts/section/section";
+import { useInstance } from "@/hooks/useInstance";
+import { andList } from "@/utils/lists";
+import { formatPercent } from "@/utils/numberUtils";
+import { DaySection } from "./daySection";
+import { HighLimits } from "./highLimits";
+import { MealSharesTable } from "./mealSharesTable";
+import { SuggestedMeal } from "./suggestedMeal";
+
+interface NutritionSheetProps {
+  isOpen: boolean;
+  onOpenChange: (isOpen: boolean) => void;
+  /** How the recipe on the page was added up; left out where there is no recipe (the settings) */
+  recipe?: { nutrition: RecipeNutrition; leftOut: string[]; comparison: NutritionComparison | null };
+  profile: NutritionProfileInput | null;
+  needs: DailyNeeds | null;
+  imperial: boolean;
+  /** Signed in: mentions that nutrition can be turned off */
+  isSignedIn: boolean;
+  /** Opens the daily needs; left out on the page that is that place, and for visitors */
+  onEdit?: () => void;
+}
+
+/** "How these numbers work": the recipe's estimate, the person's day, servings, from when a nutrient is high, and the disclaimer */
+export const NutritionSheet: FC<NutritionSheetProps> = ({ isOpen, onOpenChange, recipe, profile, needs, imperial, isSignedIn, onEdit }) => {
+  const { t } = useTranslation("recipe");
+  const { instance } = useInstance();
+  // The category list is open to signed-in people, and to visitors while the server shows public content
+  const canListCategories = isSignedIn || instance?.publicContent === true;
+  const close = () => onOpenChange(false);
+  const edit = onEdit && (() => {
+    close();
+    onEdit();
+  });
+  const leftOut = recipe?.leftOut ?? [];
+
+  return (
+    <ResponsiveDialog isOpen={isOpen} onOpenChange={onOpenChange} title={t("nutrition.about")}>
+      <ResponsiveDialog.Body className="flex flex-col gap-5">
+        {recipe && (
+          <Section level={3} isFlush label={t("nutrition.sheet.recipe")}>
+            <p className="text-sm">
+              {t(`nutrition.sheet.${recipe.nutrition.per === "serving" ? "howServing" : recipe.nutrition.per === "unit" ? "howUnit" : "howRecipe"}`)}
+              {" "}
+              {leftOut.length > 0
+                ? t(leftOut.length === 1 ? "nutrition.sheet.countedLeftOutOne" : "nutrition.sheet.countedLeftOut", { counted: recipe.nutrition.counted, total: recipe.nutrition.total, names: andList(leftOut) })
+                : t("nutrition.sheet.counted", { counted: recipe.nutrition.counted, total: recipe.nutrition.total })}
+            </p>
+            <p className="hint">{t("nutrition.sheet.accuracy")}</p>
+          </Section>
+        )}
+        <Section level={3} isFlush label={t("nutrition.sheet.day")}>
+          <DaySection profile={profile} needs={needs} imperial={imperial} onEdit={edit} />
+        </Section>
+        <Section level={3} isFlush label={t("nutrition.sheet.servings")}>
+          {recipe?.comparison && <SuggestedMeal comparison={recipe.comparison} />}
+          {canListCategories && <MealSharesTable />}
+          <p className="hint">
+            {t("nutrition.sheet.servingsText")}
+            {!canListCategories && ` ${t("nutrition.sheet.servingsMainText", { percent: formatPercent(mainMealShare) })}`}
+          </p>
+        </Section>
+        <Section level={3} isFlush label={t("nutrition.sheet.high")}>
+          <HighLimits />
+          <p className="hint">{t("nutrition.sheet.highText")}</p>
+        </Section>
+        <div className="nutrition-disclaimer">
+          <Info className="text-accent-ink mt-0.5 size-4.5 shrink-0" aria-hidden />
+          <p className="text-sm">
+            {t("nutrition.sheet.disclaimer")}
+            {isSignedIn && ` ${t("nutrition.sheet.turnOff")}`}
+          </p>
+        </div>
+      </ResponsiveDialog.Body>
+      <ResponsiveDialog.Footer>
+        <Button fullWidth variant="primary" onPress={close}>
+          {t("nutrition.sheet.done")}
+        </Button>
+      </ResponsiveDialog.Footer>
+    </ResponsiveDialog>
+  );
+};

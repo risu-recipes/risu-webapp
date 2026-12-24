@@ -2,9 +2,9 @@ import type { AdminSettings, InstanceSettings } from "@risu/shared/instance";
 import { maxInstanceNameLength } from "@risu/shared/instance";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { saveAdminSettings, sendTestEmail } from "../../../api/admin";
-import { useToastAction } from "../../../hooks/useToastAction";
-import { settingsPatch, validateInstanceName } from "../../../utils/admin/settingsForm";
+import { saveAdminSettings, sendTestEmail } from "@/api/admin";
+import { useToastAction } from "@/hooks/useToastAction";
+import { settingsPatch, validateInstanceName } from "./utils/settingsForm";
 
 /** The draft of the instance settings with saving, discarding and the test email. */
 export function useAdminSettings(saved: AdminSettings, onSaved: (settings: AdminSettings) => void) {
@@ -34,14 +34,11 @@ export function useAdminSettings(saved: AdminSettings, onSaved: (settings: Admin
       const found = validateInstanceName(draft.instanceName);
       setNameError(found && t(`settings.errors.${found}`, { max: maxInstanceNameLength }));
       if (found || !patch) return;
-      let result: AdminSettings | null = null;
-      const done = await run(async () => {
-        result = await saveAdminSettings(patch);
-      }, { success: t("settings.saved"), failure: t("settings.saveFailed") });
-      if (done && result) {
+      await run(async () => {
+        const result = await saveAdminSettings(patch);
         onSaved(result);
         setDraft(toInstance(result));
-      }
+      }, { success: t("settings.saved"), failure: t("settings.saveFailed") });
     },
     sendTest: async () => {
       let sentTo = "";

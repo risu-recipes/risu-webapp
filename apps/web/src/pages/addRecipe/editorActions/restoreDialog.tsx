@@ -1,10 +1,10 @@
 import type { FC } from "react";
-import type { BackupSummary } from "../../../utils/recipeUtils/recoverRecipeUtil";
+import type { BackupSummary } from "@/utils/recipeUtils/recipeBackups";
 import { Button, ListBox, Select } from "@heroui/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ResponsiveDialog } from "../../../components/responsiveDialog/responsiveDialog";
-import { formatBackupLabel } from "../../../utils/recipeUtils/recoverRecipeUtil";
+import { ResponsiveDialog } from "@/components/dialogs/responsiveDialog/responsiveDialog";
+import { formatBackupLabel } from "@/utils/recipeUtils/recipeBackups";
 
 interface RestoreDialogProps {
   isOpen: boolean;

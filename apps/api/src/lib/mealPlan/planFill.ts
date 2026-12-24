@@ -1,7 +1,7 @@
-import type { UseUpFoods } from "@risu/shared/foods/useUp";
+import type { UseUpFoods } from "./useUpScore";
 import { createHash } from "node:crypto";
 import { daysBetween, isoWeekday } from "@risu/shared/calendarDate";
-import { compareScores, plannedWindow, shareScore, slotUseUp, toBuyOf } from "@risu/shared/foods/useUp";
+import { compareScores, plannedWindow, shareScore, slotUseUp, toBuyOf } from "./useUpScore";
 
 /** A recipe the plan may pick, with what the rules look at */
 export interface Candidate {
@@ -46,8 +46,21 @@ export interface Placement {
   ruleName: string;
 }
 
+/** The dates each recipe is planned on, so that a no-repeat check does not walk the whole plan for every recipe */
+type PlannedDates = ReadonlyMap<string, readonly string[]>;
+
+export function plannedDatesOf(planned: readonly PlannedRecipe[]): PlannedDates {
+  const dates = new Map<string, string[]>();
+  for (const { recipeId, date } of planned) {
+    const known = dates.get(recipeId);
+    if (known) known.push(date);
+    else dates.set(recipeId, [date]);
+  }
+  return dates;
+}
+
 /** Whether a recipe passes the rule's filters for `date`; `planned` is what the plan holds around it (for no-repeat) */
-export function matchesRule(rule: FillRule, candidate: Candidate, date: string, planned: readonly PlannedRecipe[]): boolean {
+export function matchesRule(rule: FillRule, candidate: Candidate, date: string, planned: PlannedDates = new Map()): boolean {
   if (rule.matchNothing) {
     return false;
   }
@@ -72,7 +85,7 @@ export function matchesRule(rule: FillRule, candidate: Candidate, date: string, 
     return false;
   }
   const noRepeat = rule.noRepeatDays;
-  if (noRepeat !== null && planned.some((entry) => entry.recipeId === candidate.id && Math.abs(daysBetween(entry.date, date)) < noRepeat)) {
+  if (noRepeat !== null && planned.get(candidate.id)?.some((plannedOn) => Math.abs(daysBetween(plannedOn, date)) < noRepeat)) {
     return false;
   }
   return true;
@@ -122,8 +135,9 @@ interface SlotPoolArgs {
 /** The recipes the rules allow for a slot: all rules that apply to it and the weekday add their matches, each recipe once with the first rule it passes */
 export function slotPool(args: SlotPoolArgs): { recipeId: string; candidate: Candidate; rule: FillRule }[] {
   const applying = rulesFor(args.rules, args.slotId, args.date);
+  const planned = plannedDatesOf(args.planned);
   return args.candidates.flatMap((candidate) => {
-    const rule = candidate.id === args.exclude ? undefined : applying.find((entry) => matchesRule(entry, candidate, args.date, args.planned));
+    const rule = candidate.id === args.exclude ? undefined : applying.find((entry) => matchesRule(entry, candidate, args.date, planned));
     return rule ? [{ recipeId: candidate.id, candidate, rule }] : [];
   });
 }

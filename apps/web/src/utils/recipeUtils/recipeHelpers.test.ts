@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getDefaultRecipe } from "../../models/recipe";
+import { getDefaultRecipe } from "@/models/recipe";
 import { getAllIngredients, getStepCount, getTotalTime } from "./recipeHelpers";
 
 const ingredient = (id: string) => ({ id, name: id, amount: 1, unit: "" });

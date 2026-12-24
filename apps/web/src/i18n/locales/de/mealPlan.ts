@@ -1,5 +1,5 @@
-import type { Translation } from "../../translation";
 import type en from "../en/mealPlan";
+import type { Translation } from "@/i18n/translation";
 
 /** Essensplan: Wochen- und Monatsansicht, Einträge, Regeln, Plan-Einstellungen. */
 const mealPlan: Translation<typeof en> = {

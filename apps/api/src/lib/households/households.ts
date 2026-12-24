@@ -1,20 +1,21 @@
 import type { createHouseholdSchema, Household, HouseholdMember, updateHouseholdSchema } from "@risu/shared/household";
 import type { z } from "zod";
 import type { ServiceCtx } from "../../context";
+import type { Db, Reader, Writer } from "../../db/connection";
 import type { HouseholdRow } from "../../db/schema";
-import { isOwnAvatarUrl } from "@risu/shared/image";
 import { shownName } from "@risu/shared/user";
-import { and, asc, eq, gt, isNull, ne } from "drizzle-orm";
-import { householdInvites, householdMembers, households, shoppingLists, user as userTable } from "../../db/schema";
+import { and, asc, eq, ne } from "drizzle-orm";
+import { householdMembers, households, user as userTable } from "../../db/schema";
 import { deleteStaplesOf } from "../foods/staples";
 import { CodedHttpException } from "../http/errors";
 import { deleteMealPlansOf } from "../mealPlan/plans";
 import { releaseRulesOf } from "../mealPlan/rules";
 import { deleteHouseholdInviteNotifications } from "../notifications/notifications";
-import { householdIdOf } from "../recipes/permissions";
+import { deleteShoppingListsOf } from "../shopping/activeList";
+import { publicAvatarOf } from "../users/owners";
 import { publishHouseholdChanged } from "./householdEvents";
-
-type Db = ServiceCtx["db"];
+import { openInviteIdsBy, revokeOpenInvitesBy } from "./inviteRows";
+import { householdIdOf } from "./membership";
 
 function membersOf(db: Db, householdId: string, managerUserId: string): HouseholdMember[] {
   return db
@@ -28,7 +29,7 @@ function membersOf(db: Db, householdId: string, managerUserId: string): Househol
       userId: row.userId,
       username: row.username,
       displayName: shownName(row),
-      avatarUrl: isOwnAvatarUrl(row.image) ? row.image : null,
+      avatarUrl: publicAvatarOf(row.image),
       role: row.userId === managerUserId ? "manager" : "member",
       joinedAt: row.joinedAt.toISOString(),
     }));
@@ -73,29 +74,8 @@ export function requireManagedHousehold(db: Db, userId: string): HouseholdRow {
   return row;
 }
 
-/** An open invite stops working when its creator no longer manages the household; answers the ids of the revoked invites */
-export function revokeOpenInvitesBy(db: Pick<Db, "update">, householdId: string, userId: string, now = new Date()): string[] {
-  return db
-    .update(householdInvites)
-    .set({ revokedAt: now })
-    .where(and(eq(householdInvites.householdId, householdId), eq(householdInvites.createdBy, userId), isOpenInvite(now)))
-    .returning({ id: householdInvites.id })
-    .all()
-    .map((row) => row.id);
-}
-
-/** Ids of the open invites a user created, in any household, read before they go with the user or the household */
-export function openInviteIdsBy(db: Pick<Db, "select">, userId: string, now = new Date()): string[] {
-  return db
-    .select({ id: householdInvites.id })
-    .from(householdInvites)
-    .where(and(eq(householdInvites.createdBy, userId), isOpenInvite(now)))
-    .all()
-    .map((row) => row.id);
-}
-
 /** The longest-standing member other than `userId`, who takes over when `userId` goes; null when nobody else is left */
-export function successorOf(db: Pick<Db, "select">, householdId: string, userId: string): string | null {
+export function successorOf(db: Reader, householdId: string, userId: string): string | null {
   const row = db
     .select({ userId: householdMembers.userId })
     .from(householdMembers)
@@ -109,7 +89,7 @@ export function successorOf(db: Pick<Db, "select">, householdId: string, userId:
  * Who receives the household recipes of `userId` when the account goes: the household's manager, or the successor
  * when the user is the manager. Null without a household or without another member.
  */
-export function householdHeirOf(db: Pick<Db, "select">, userId: string): string | null {
+export function householdHeirOf(db: Reader, userId: string): string | null {
   const household = db
     .select({ id: households.id, managerUserId: households.managerUserId })
     .from(householdMembers)
@@ -123,18 +103,15 @@ export function householdHeirOf(db: Pick<Db, "select">, userId: string): string 
 }
 
 /** Deletes a household that has no members left, with its shopping list, meal plan and staples (invites and memberships cascade) */
-export function deleteEmptyHousehold(tx: Pick<Db, "delete">, householdId: string): void {
-  tx.delete(shoppingLists).where(and(eq(shoppingLists.ownerType, "household"), eq(shoppingLists.ownerId, householdId))).run();
-  deleteMealPlansOf(tx, "household", householdId);
-  deleteStaplesOf(tx, "household", householdId);
+export function deleteEmptyHousehold(tx: Writer, householdId: string): void {
+  const owner = { ownerType: "household", ownerId: householdId } as const;
+  deleteShoppingListsOf(tx, owner);
+  deleteMealPlansOf(tx, owner);
+  deleteStaplesOf(tx, owner);
   tx.delete(households).where(eq(households.id, householdId)).run();
 }
 
-export function isOpenInvite(now: Date) {
-  return and(isNull(householdInvites.usedAt), isNull(householdInvites.declinedAt), isNull(householdInvites.revokedAt), gt(householdInvites.expiresAt, now));
-}
-
-export function assertNotInHousehold(db: Pick<Db, "select">, userId: string): void {
+export function assertNotInHousehold(db: Reader, userId: string): void {
   if (householdIdOf(db, userId)) {
     throw new CodedHttpException(409, "already_in_household", "You are already in a household");
   }

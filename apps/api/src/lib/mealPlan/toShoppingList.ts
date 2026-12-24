@@ -2,9 +2,8 @@ import type { AddedRecipe, PlanToListInput, PlanToListResult } from "@risu/share
 import type { ServiceCtx } from "../../context";
 import type { RecipeRow } from "../../db/schema";
 import { maxMultiplier } from "@risu/shared/shopping";
-import { inArray } from "drizzle-orm";
-import { recipes } from "../../db/schema";
-import { readerFor } from "../recipes/permissions";
+import { readerFor } from "../permissions/reader";
+import { recipeRowsById } from "../recipes/recipeRows";
 import { addRecipes, buyableIngredients, countedEntryIds, getShoppingList } from "../shopping/shoppingList";
 import { entryRowsIn } from "./entries";
 import { planFor } from "./plans";
@@ -20,8 +19,7 @@ import { planFor } from "./plans";
 export function addRangeToShoppingList(ctx: ServiceCtx, userId: string, input: PlanToListInput): PlanToListResult {
   const plan = planFor(ctx, userId);
   const rows = entryRowsIn(ctx.db, plan, input.from, input.to);
-  const recipeIds = [...new Set(rows.flatMap((row) => (row.recipeId ? [row.recipeId] : [])))];
-  const found = new Map<string, RecipeRow>(recipeIds.length === 0 ? [] : ctx.db.select().from(recipes).where(inArray(recipes.id, recipeIds)).all().map((row) => [row.id, row]));
+  const found = recipeRowsById(ctx.db, rows.map((row) => row.recipeId));
   const overrides = new Map(input.servings.map((entry) => [entry.recipeId, entry.servings]));
 
   const skipped: PlanToListResult["skipped"] = [];

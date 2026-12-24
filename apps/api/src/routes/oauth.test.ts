@@ -1,17 +1,18 @@
 import type { ApiKeyScope } from "@risu/shared/apiKey";
-import type { TestUser } from "../test/mcpHelpers";
+import type { TestUser } from "../test/authHelpers";
 import { createHash } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { eq } from "drizzle-orm";
 import { createApp } from "../app";
 import { apiKeys, oauthClients, oauthGrants, oauthRequests, oauthRetiredRefreshTokens } from "../db/schema";
-import { isPasswordLocked, passwordLockout, recordPasswordFailure } from "../lib/auth/passwordLockout";
-import { rateLimits } from "../lib/auth/rateLimits";
-import { hashToken } from "../lib/invites/invites";
+import { passwordLockedFor, passwordLockout, takePasswordAttempt } from "../lib/auth/password/passwordLockout";
+import { hashToken } from "../lib/crypto/tokens";
+import { rateLimits } from "../lib/http/rateLimits";
 import { unusedClientMs } from "../lib/oauth/clients";
 import { refreshGraceMs } from "../lib/oauth/tokens";
-import { createTestUser, jsonOf, request, testOrigin, testPassword } from "../test/authHelpers";
+import { createTestUser, jsonOf, request, requestWithKey, testOrigin, testPassword } from "../test/authHelpers";
 import { createTestContext } from "../test/createTestContext";
+import { mcpHeaders, mcpRequest } from "../test/mcpHelpers";
 
 let test: ReturnType<typeof createTestContext>;
 let app: ReturnType<typeof createApp>;
@@ -31,7 +32,6 @@ afterEach(() => {
 const redirectUri = "http://127.0.0.1:33418/callback";
 const verifier = "a-very-long-code-verifier-that-is-at-least-43-characters-long";
 const challenge = createHash("sha256").update(verifier).digest("base64url");
-const mcpHeaders = { accept: "application/json, text/event-stream" };
 const defaultScopes: ApiKeyScope[] = ["recipes:read", "recipes:write", "meal_plan:read", "shopping_list:read", "shopping_list:write"];
 
 /** A form post, as OAuth clients send to the token endpoint */
@@ -98,17 +98,13 @@ async function connect(user: TestUser, scopes: ApiKeyScope[] = defaultScopes, da
   return { clientId, accessToken: tokens.access_token as string, refreshToken: tokens.refresh_token as string, tokens };
 }
 
-let nextId = 1;
-const mcp = (token: string | undefined, method: string, params?: unknown) =>
-  request(app, "/api/v1/mcp", { body: { jsonrpc: "2.0", id: nextId++, method, params }, headers: { ...mcpHeaders, ...(token ? { authorization: `Bearer ${token}` } : {}) } });
+const mcp = (token: string | undefined, method: string, params?: unknown) => mcpRequest(app, token, method, params);
 
 async function callTool(token: string, name: string, args: Record<string, unknown> = {}) {
   const response = await mcp(token, "tools/call", { name, arguments: args });
   expect(response.status).toBe(200);
   return (await jsonOf(response)).result as { isError?: boolean; content: { text: string }[] };
 }
-
-const bearer = (token: string, path: string, options: { method?: string; body?: unknown } = {}) => request(app, path, { ...options, headers: { authorization: `Bearer ${token}` } });
 
 /** Whether a token is taken at the MCP endpoint, the one place access tokens work */
 const works = async (token: string) => (await mcp(token, "tools/list")).status === 200;
@@ -335,14 +331,14 @@ describe("consent", () => {
     const alice = await createTestUser(test.ctx);
     const secret = `risu_at_${"k".repeat(43)}`;
     test.ctx.db.insert(apiKeys).values({ userId: alice.id, name: "Old", prefix: secret.slice(0, 13), keyHash: hashToken(secret), scopes: ["recipes:read"], expiresAt: null }).run();
-    expect((await bearer(secret, "/api/v1/recipes")).status).toBe(200);
+    expect((await requestWithKey(app, secret, "/api/v1/recipes")).status).toBe(200);
     expect(await works(secret)).toBe(true);
   });
 
   it("is refused to API keys", async () => {
     const alice = await createTestUser(test.ctx);
     const key = await jsonOf(await request(app, "/api/v1/api-keys", { body: { name: "k", scopes: ["recipes:read"] }, cookie: alice.cookie }));
-    expect((await bearer(key.secret, "/api/v1/oauth/grants")).status).toBe(403);
+    expect((await requestWithKey(app, key.secret, "/api/v1/oauth/grants")).status).toBe(403);
   });
 
   it("sends the code back with the state and the issuer, once", async () => {
@@ -399,10 +395,10 @@ describe("token endpoint", () => {
     const alice = await createTestUser(test.ctx);
     const { accessToken } = await connect(alice);
     for (const path of ["/api/v1/recipes", "/api/v1/api-keys", "/api/v1/live", "/api/v1/mcpx"]) {
-      const response = await bearer(accessToken, path);
+      const response = await requestWithKey(app, accessToken, path);
       expect(response.status, path).toBe(401);
     }
-    expect((await jsonOf(await bearer(accessToken, "/api/v1/recipes"))).message).toContain("MCP endpoint");
+    expect((await jsonOf(await requestWithKey(app, accessToken, "/api/v1/recipes"))).message).toContain("MCP endpoint");
   });
 
   it("refuses a wrong code verifier, and the code is gone afterwards", async () => {
@@ -620,7 +616,7 @@ describe("token endpoint", () => {
 describe("refused tokens", () => {
   it("do not fill the admin log with warnings", async () => {
     for (let i = 0; i < 3; i++) {
-      expect((await bearer(`risu_at_made_up_${i}`, "/api/v1/recipes")).status).toBe(401);
+      expect((await requestWithKey(app, `risu_at_made_up_${i}`, "/api/v1/recipes")).status).toBe(401);
       expect((await form("/oauth/token", { grant_type: "refresh_token", refresh_token: `risu_rt_made_up_${i}`, client_id: "x" })).status).toBe(400);
     }
     expect(test.logs.filter((entry) => entry.level === "warn" || entry.level === "error")).toEqual([]);
@@ -770,7 +766,7 @@ describe("revocation with the account", () => {
     const changed = await request(app, "/api/auth/change-password", { body: { currentPassword: testPassword, newPassword: "a brand new password" }, cookie: alice.cookie });
     expect(changed.status).toBe(200);
     expect(await works(accessToken)).toBe(false);
-    expect((await bearer(key.secret, "/api/v1/recipes")).status).toBe(200);
+    expect((await requestWithKey(app, key.secret, "/api/v1/recipes")).status).toBe(200);
     expect(test.logs.some((entry) => entry.message === "MCP access revoked" && entry.fields.reason === "password changed")).toBe(true);
   });
 
@@ -779,14 +775,14 @@ describe("revocation with the account", () => {
     const alice = await createTestUser(test.ctx);
     const { accessToken } = await connect(alice);
     for (let i = 0; i < passwordLockout.maxFailures; i++) {
-      recordPasswordFailure(test.ctx.db, alice.email);
+      takePasswordAttempt(test.ctx.db, alice.email);
     }
-    expect(isPasswordLocked(test.ctx.db, alice.email)).toBe(true);
+    expect(passwordLockedFor(test.ctx.db, alice.email)).toBeGreaterThan(0);
     const { link } = await jsonOf(await request(app, `/api/v1/admin/users/${alice.id}/reset-link`, { body: {}, cookie: admin.cookie }));
     const reset = await request(app, "/api/auth/reset-password", { body: { token: link.split("/").pop(), newPassword: "a brand new password" } });
     expect(reset.status).toBe(200);
     expect(await works(accessToken)).toBe(false);
-    expect(isPasswordLocked(test.ctx.db, alice.email)).toBe(false);
+    expect(passwordLockedFor(test.ctx.db, alice.email)).toBe(0);
   });
 
   it("refuses to hand out tokens to a banned user", async () => {

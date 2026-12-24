@@ -1,11 +1,11 @@
 import type { AdminCategory, CategoryInput } from "@risu/shared/category";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { createCategory, deleteCategory, listAdminCategories, updateCategory } from "../../../api/categories";
-import { useLive } from "../../../contexts/liveContext";
-import { refreshCategories } from "../../../hooks/useCategories";
-import { sortCategories } from "../../../utils/admin/categoryList";
+import { createCategory, deleteCategory, listAdminCategories, updateCategory } from "@/api/categories";
+import { useLive } from "@/contexts/liveContext";
+import { refreshCategories } from "@/hooks/useCategories";
 import { useAdminResource } from "../editable/useAdminResource";
+import { sortCategories } from "./utils/categoryList";
 
 /** The categories with their recipe counts, by name, and the admin's changes to them; each change answers whether it worked */
 export function useAdminCategories() {

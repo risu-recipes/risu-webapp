@@ -1,12 +1,12 @@
 import type { AdminUser, ResetLink } from "@risu/shared/admin";
 import type { UserRole } from "@risu/shared/user";
-import type { BanDuration } from "../../../../utils/admin/banDuration";
+import type { BanDuration } from "./banDuration";
 import { shownName } from "@risu/shared/user";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { banUser, createResetLink, deleteUser, logOutUserEverywhere, markEmailVerified, setUserRole, turnOffUserTwoFactor, unbanUser } from "../../../../api/admin";
-import { useToastAction } from "../../../../hooks/useToastAction";
-import { banExpiresAt } from "../../../../utils/admin/banDuration";
+import { banUser, createResetLink, deleteUser, logOutUserEverywhere, markEmailVerified, setUserRole, turnOffUserTwoFactor, unbanUser } from "@/api/admin";
+import { useToastAction } from "@/hooks/useToastAction";
+import { banExpiresAt } from "./banDuration";
 
 /**
  * What an admin can do to one user. Each action tells its outcome in a toast and resolves with whether it worked;
@@ -35,13 +35,7 @@ export function useUserActions(user: AdminUser, { onChanged, onDeleted }: { onCh
     markEmailVerified: () => change(() => markEmailVerified(user.id), t("userPage.emailMarkedVerified")),
     turnOffTwoFactor: () => change(() => turnOffUserTwoFactor(user.id), t("userPage.twoFactorTurnedOff")),
     logOutEverywhere: () => change(() => logOutUserEverywhere(user.id), t("userPage.loggedOutEverywhere", { name })),
-    makeResetLink: async () => {
-      let link: ResetLink | null = null;
-      await run(async () => {
-        link = await createResetLink(user.id);
-      }, { failure });
-      if (link) setResetLink(link);
-    },
+    makeResetLink: () => run(async () => setResetLink(await createResetLink(user.id)), { failure }),
     remove: async () => {
       const isDeleted = await run(() => deleteUser(user.id), { success: t("userPage.deleted"), failure });
       if (isDeleted) onDeleted();

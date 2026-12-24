@@ -5,8 +5,7 @@ import { z } from "zod";
  * recognizes the file and the preview says what it found. A format the web has no name for yet is shown as
  * "Recipes", so a new format on the server needs nothing else to work.
  */
-export const importFormats = ["risu-export", "risu-export-v1", "risu-recipes", "schema-org", "nextcloud", "mealie", "tandoor", "paprika"] as const;
-export type ImportFormat = (typeof importFormats)[number];
+export const importFormats = ["risu-export", "risu-recipes", "schema-org", "nextcloud", "mealie", "tandoor", "paprika"] as const;
 
 /** Default of `storage.max_import_mb` */
 export const defaultMaxImportMb = 500;
@@ -51,10 +50,9 @@ export interface ImportOffers {
 
 /**
  * Problems found while reading the file, each with how often it happened. `recipe_unreadable`: an entry that is not
- * a recipe that can be saved (no title, broken JSON); `picture_unreadable`: a picture that is not an image or too
- * large; `pictures_not_included`: the format links to its pictures instead of holding them (the old Risu export)
+ * a recipe that can be saved (no title, broken JSON); `picture_unreadable`: a picture that is not an image or too large
  */
-export const importWarningCodes = ["recipe_unreadable", "picture_unreadable", "pictures_not_included"] as const;
+export const importWarningCodes = ["recipe_unreadable", "picture_unreadable"] as const;
 export type ImportWarningCode = (typeof importWarningCodes)[number];
 
 export interface ImportWarning {
@@ -104,7 +102,7 @@ export interface ImportSummary {
     duplicates: string[];
     /** Entries of the file that are not a recipe that can be saved */
     recipes: number;
-    /** Pictures that are not images, too large, or (old Risu export) only links */
+    /** Pictures that are not images, too large, or named by the file but not in it */
     pictures: number;
     /** Category names this server does not have and the user may not create: those recipes are uncategorised there */
     categories: number;

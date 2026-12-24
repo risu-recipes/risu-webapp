@@ -1,11 +1,11 @@
 import type { FC, KeyboardEvent, RefObject } from "react";
-import type { Ingredient } from "../../../models/recipe";
+import type { Ingredient } from "@/models/recipe";
 import { NumberField } from "@heroui/react";
 import { withFood } from "@risu/shared/foods/linkRules";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { DecimalInput } from "../../../components/decimalInput/decimalInput";
-import { NUMBER_FIELD_FORMAT } from "../../../utils/numberUtils";
+import { DecimalInput } from "@/components/fields/decimalInput/decimalInput";
+import { NUMBER_FIELD_FORMAT } from "@/utils/numberUtils";
 import { isPlainEnter, numberOrZero } from "../utils/editorInput";
 import { focusField } from "../utils/focusField";
 import { useLeave } from "../utils/useLeave";

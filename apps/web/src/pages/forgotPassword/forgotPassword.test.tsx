@@ -3,8 +3,8 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiRequestError } from "../../api/client";
-import { testInstance } from "../../test/instanceFixtures";
+import { ApiRequestError } from "@/api/client";
+import { testInstance } from "@/test/instanceFixtures";
 import { ForgotPassword } from "./forgotPassword";
 
 const mocks = vi.hoisted(() => ({
@@ -13,8 +13,8 @@ const mocks = vi.hoisted(() => ({
   success: vi.fn(),
 }));
 
-vi.mock("../../api/auth", () => ({ requestPasswordReset: mocks.requestPasswordReset }));
-vi.mock("../../hooks/useInstance", () => ({ useInstance: () => ({ instance: mocks.instance, isLoading: false, isError: false }) }));
+vi.mock("@/api/auth", () => ({ requestPasswordReset: mocks.requestPasswordReset }));
+vi.mock("@/hooks/useInstance", () => ({ useInstance: () => ({ instance: mocks.instance, isLoading: false, isError: false }) }));
 vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: { success: mocks.success } }));
 
 const renderPage = () =>

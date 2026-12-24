@@ -1,7 +1,7 @@
 import type { FC } from "react";
 import { Pencil, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { MenuSheet } from "../../../components/menuSheet/menuSheet";
+import { MenuSheet } from "@/components/dialogs/menuSheet/menuSheet";
 
 interface CollectionMenuProps {
   /** Title of the sheet */

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { idSchema } from "./schemaParts";
 import { normalizeUsername } from "./username";
 
 export const householdRoles = ["manager", "member"] as const;
@@ -25,7 +26,7 @@ const typedUsername = z.string().trim().min(1).max(100).transform(normalizeUsern
  */
 export const createHouseholdInviteSchema = z
   .strictObject({
-    userId: z.string().min(1).max(64),
+    userId: idSchema,
     username: typedUsername,
     email: z.email().max(254),
     expiresInDays: z.number().int().min(1).max(maxHouseholdInviteDays),
@@ -49,11 +50,14 @@ export const householdInviteeSearchSchema = z.object({
 /** Body of the accept endpoints: joining must be confirmed explicitly, after the person has seen what is shared */
 export const acceptHouseholdInviteSchema = z.strictObject({ confirm: z.literal(true) });
 
+/** Query of `GET /api/v1/household/invites/lookup` (invite link) */
+export const householdLinkSchema = z.object({ token: z.string().min(1).max(200) });
+
 /** Body of `POST /api/v1/household/invites/accept` (invite link) */
 export const acceptHouseholdLinkSchema = z.strictObject({ token: z.string().min(1).max(200), confirm: z.literal(true) });
 
 /** Body of `POST /api/v1/household/manager` */
-export const handOverSchema = z.strictObject({ userId: z.string().min(1).max(64) });
+export const handOverSchema = z.strictObject({ userId: idSchema });
 
 export interface HouseholdMember {
   userId: string;

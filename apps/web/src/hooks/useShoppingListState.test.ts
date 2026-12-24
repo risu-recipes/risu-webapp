@@ -1,11 +1,12 @@
 import type { ShoppingItem, ShoppingList, ShoppingRecipeGroup } from "@risu/shared/shopping";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ApiRequestError } from "../api/client";
 import { useShoppingListState } from "./useShoppingListState";
 
 const mocks = vi.hoisted(() => ({
   auth: {} as { user: { id: string; units?: string } | null; isLoading: boolean },
-  live: { shoppingListVersion: 0, membership: 0 },
+  live: { shoppingListVersion: 0, shoppingListResyncs: 0, membership: 0 },
   api: {
     getShoppingList: vi.fn(),
     addRecipeToList: vi.fn(),
@@ -70,6 +71,7 @@ describe("useShoppingListState", () => {
     mocks.auth.user = { id: "u1" };
     mocks.auth.isLoading = false;
     mocks.live.shoppingListVersion = 0;
+    mocks.live.shoppingListResyncs = 0;
     mocks.live.membership = 0;
     mocks.api.getShoppingList.mockResolvedValue(list(1));
   });
@@ -137,7 +139,7 @@ describe("useShoppingListState", () => {
   });
 
   it("shows a toast, drops the change and loads again when saving fails", async () => {
-    mocks.api.checkItems.mockRejectedValue(new Error("offline"));
+    mocks.api.checkItems.mockRejectedValue(new ApiRequestError(0, "network", "offline"));
     const { result } = renderHook(() => useShoppingListState());
     await waitFor(() => expect(result.current.list).not.toBeNull());
     let saved = true;
@@ -145,16 +147,120 @@ describe("useShoppingListState", () => {
       saved = await result.current.toggleItems(["a"], true);
     });
     expect(saved).toBe(false);
-    expect(mocks.toast.danger).toHaveBeenCalledWith("Couldn't save your shopping list");
+    expect(mocks.toast.danger).toHaveBeenCalledWith("No connection. Check your internet and try again.");
     await waitFor(() => expect(mocks.api.getShoppingList).toHaveBeenCalledTimes(2));
     expect(checkedIds(result.current.list)).toEqual([]);
+  });
+
+  describe("with two ticks still being saved", () => {
+    type Answer = { resolve: (list: ShoppingList) => void; reject: (error: Error) => void };
+
+    /** Ticks a, then b; neither request is answered yet */
+    async function tickBoth() {
+      const answers: Answer[] = [];
+      mocks.api.checkItems.mockImplementation(() => new Promise((resolve, reject) => answers.push({ resolve, reject })));
+      const view = renderHook(() => useShoppingListState());
+      await waitFor(() => expect(view.result.current.list).not.toBeNull());
+      act(() => void view.result.current.toggleItems(["a"], true));
+      act(() => void view.result.current.toggleItems(["b"], true));
+      expect(checkedIds(view.result.current.list)).toEqual(["a", "b"]);
+      return { ...view, first: answers[0], second: answers[1], checked: () => checkedIds(view.result.current.list) };
+    }
+    const onlyA = list(2, [item("a", true), item("b")]);
+    const both = list(3, [item("a", true), item("b", true)]);
+
+    it("keeps the second one when the answer to the first does not know it yet", async () => {
+      const { result, first, second, checked } = await tickBoth();
+      await act(async () => first.resolve(onlyA));
+      expect(checked()).toEqual(["a", "b"]);
+      await act(async () => second.resolve(both));
+      expect(checked()).toEqual(["a", "b"]);
+      expect(result.current.list?.version).toBe(3);
+    });
+
+    it("keeps both when the answers come in the other order", async () => {
+      const { result, first, second, checked } = await tickBoth();
+      await act(async () => second.resolve(both));
+      expect(checked()).toEqual(["a", "b"]);
+      await act(async () => first.resolve(onlyA));
+      expect(checked()).toEqual(["a", "b"]);
+      expect(result.current.list?.version).toBe(3);
+    });
+
+    it("takes back only the one that failed", async () => {
+      const { first, second, checked } = await tickBoth();
+      await act(async () => first.reject(new ApiRequestError(0, "network", "offline")));
+      expect(checked()).toEqual(["b"]);
+      expect(mocks.toast.danger).toHaveBeenCalledTimes(1);
+      await act(async () => second.resolve(list(2, [item("a"), item("b", true)])));
+      expect(checked()).toEqual(["b"]);
+    });
+
+    it("keeps the first one when the second fails", async () => {
+      const { first, second, checked } = await tickBoth();
+      await act(async () => second.reject(new ApiRequestError(0, "network", "offline")));
+      expect(checked()).toEqual(["a"]);
+      await act(async () => first.resolve(onlyA));
+      expect(checked()).toEqual(["a"]);
+    });
+
+    it("does not load the list for its own changes, whose events come before the answers", async () => {
+      const { rerender, first, second, checked } = await tickBoth();
+      mocks.live.shoppingListVersion = 3;
+      rerender();
+      await act(async () => first.resolve(onlyA));
+      await act(async () => second.resolve(both));
+      expect(checked()).toEqual(["a", "b"]);
+      expect(mocks.api.getShoppingList).toHaveBeenCalledTimes(1);
+    });
+
+    it("shows what another device changed in between once both are saved, with both still ticked", async () => {
+      const { result, rerender, first, second, checked } = await tickBoth();
+      mocks.api.getShoppingList.mockResolvedValue(list(4, [item("a", true), item("b", true), item("c", true)]));
+      mocks.live.shoppingListVersion = 4;
+      rerender();
+      await act(async () => first.resolve(onlyA));
+      expect(mocks.api.getShoppingList).toHaveBeenCalledTimes(1);
+      await act(async () => second.resolve(both));
+      expect(mocks.api.getShoppingList).toHaveBeenCalledTimes(2);
+      expect(checked()).toEqual(["a", "b", "c"]);
+      expect(result.current.list?.version).toBe(4);
+    });
+
+    it("does not load what another device changed when the answers bring it", async () => {
+      const { rerender, first, second, checked } = await tickBoth();
+      mocks.live.shoppingListVersion = 4;
+      rerender();
+      await act(async () => first.resolve(onlyA));
+      await act(async () => second.resolve(list(4, [item("a", true), item("b", true), item("c", true)])));
+      expect(checked()).toEqual(["a", "b", "c"]);
+      expect(mocks.api.getShoppingList).toHaveBeenCalledTimes(1);
+    });
+
+    it("shows what another device changed when saving fails", async () => {
+      const { rerender, first, second, checked } = await tickBoth();
+      mocks.api.getShoppingList.mockResolvedValue(list(3, [item("a", true), item("b"), item("c", true)]));
+      mocks.live.shoppingListVersion = 3;
+      rerender();
+      await act(async () => first.resolve(onlyA));
+      await act(async () => second.reject(new ApiRequestError(0, "network", "offline")));
+      expect(checked()).toEqual(["a", "c"]);
+    });
+
+    it("shows an item as left when it was ticked and unticked again", async () => {
+      const { result, first, checked } = await tickBoth();
+      act(() => void result.current.toggleItems(["a"], false));
+      expect(checked()).toEqual(["b"]);
+      await act(async () => first.resolve(onlyA));
+      expect(checked()).toEqual(["b"]);
+    });
   });
 
   it("keeps the list on screen when a save and the reload after it both fail", async () => {
     const { result } = renderHook(() => useShoppingListState());
     await waitFor(() => expect(result.current.list?.version).toBe(1));
-    mocks.api.checkItems.mockRejectedValue(new Error("offline"));
-    mocks.api.getShoppingList.mockRejectedValue(new Error("offline"));
+    mocks.api.checkItems.mockRejectedValue(new ApiRequestError(0, "network", "offline"));
+    mocks.api.getShoppingList.mockRejectedValue(new ApiRequestError(0, "network", "offline"));
     await act(() => result.current.toggleItems(["a"], true));
     await waitFor(() => expect(mocks.api.getShoppingList).toHaveBeenCalledTimes(2));
     expect(result.current.list?.version).toBe(1);
@@ -181,6 +287,42 @@ describe("useShoppingListState", () => {
     await waitFor(() => expect(result.current.list?.version).toBe(4));
   });
 
+  it("loads again when a change was announced that the first load did not know yet", async () => {
+    let resolveFirst: (list: ShoppingList) => void = () => {};
+    mocks.api.getShoppingList.mockReturnValueOnce(new Promise((resolve) => (resolveFirst = resolve))).mockResolvedValue(list(3));
+    const { result, rerender } = renderHook(() => useShoppingListState());
+    mocks.live.shoppingListVersion = 3;
+    rerender();
+    expect(mocks.api.getShoppingList).toHaveBeenCalledTimes(1);
+    await act(async () => resolveFirst(list(2)));
+    expect(result.current.list?.version).toBe(3);
+    expect(mocks.api.getShoppingList).toHaveBeenCalledTimes(2);
+  });
+
+  it("asks once, not for ever, when the list cannot be loaded again", async () => {
+    const { result, rerender } = renderHook(() => useShoppingListState());
+    await waitFor(() => expect(result.current.list?.version).toBe(1));
+    mocks.api.getShoppingList.mockRejectedValue(new ApiRequestError(0, "network", "offline"));
+    mocks.live.shoppingListVersion = 4;
+    rerender();
+    await act(async () => {});
+    expect(result.current.list?.version).toBe(1);
+    expect(mocks.api.getShoppingList).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps the list on screen while it loads after a reconnect, and takes over one of another household", async () => {
+    const { result, rerender } = renderHook(() => useShoppingListState());
+    await waitFor(() => expect(result.current.list?.version).toBe(1));
+    mocks.api.checkItems.mockResolvedValue(list(5, [item("a", true), item("b")]));
+    await act(() => result.current.toggleItems(["a"], true));
+    mocks.api.getShoppingList.mockResolvedValue({ ...list(2), id: "l2" });
+    mocks.live.shoppingListResyncs = 1;
+    rerender();
+    expect(result.current.list?.version).toBe(5);
+    expect(result.current.isLoading).toBe(false);
+    await waitFor(() => expect(result.current.list?.id).toBe("l2"));
+  });
+
   it("shows the list of the new household even when its version is lower", async () => {
     mocks.api.addRecipeToList.mockResolvedValue(list(5));
     const { result, rerender } = renderHook(() => useShoppingListState());
@@ -195,7 +337,7 @@ describe("useShoppingListState", () => {
     await waitFor(() => expect(result.current.list?.version).toBe(2));
   });
 
-  it("loads the list of the new household even when the refresh key adds up to the same", async () => {
+  it("loads the list of the new household once, whose versions start over", async () => {
     mocks.live.shoppingListVersion = 1;
     const { result, rerender } = renderHook(() => useShoppingListState());
     await waitFor(() => expect(result.current.list?.version).toBe(1));
@@ -305,7 +447,7 @@ describe("useShoppingListState", () => {
   });
 
   it("answers null when a removal fails", async () => {
-    mocks.api.clearChecked.mockRejectedValue(new Error("offline"));
+    mocks.api.clearChecked.mockRejectedValue(new ApiRequestError(0, "network", "offline"));
     const { result } = renderHook(() => useShoppingListState());
     await waitFor(() => expect(result.current.list).not.toBeNull());
     let took: unknown = "unset";

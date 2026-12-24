@@ -6,9 +6,7 @@ import { signInThroughUi } from "./support/ui";
 const KEYBOARD_HEIGHT = 340;
 
 // Builds on the instance and the administrator the flow spec sets up
-test("a sheet stays inside the visible area when the phone keyboard opens", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile", "The instance is set up by the first project");
-
+test("a sheet stays inside the visible area when the phone keyboard opens", async ({ page }) => {
   const api = await adminApi();
   // Enough recipes that the picker is taller than the screen without the keyboard
   const ids: string[] = [];

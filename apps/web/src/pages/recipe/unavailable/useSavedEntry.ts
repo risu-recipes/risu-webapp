@@ -2,12 +2,13 @@ import { toast } from "@heroui/react";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
-import { isApiRequestError } from "../../../api/client";
-import { listSaved, requestPublic, unsaveRecipe } from "../../../api/saved";
-import { useAuth } from "../../../contexts/authContext";
-import { useAsync } from "../../../hooks/useAsync";
-import { useToastAction } from "../../../hooks/useToastAction";
-import { askedRecently } from "../../../utils/recipeUtils/savedRequest";
+import { isApiRequestError } from "@/api/client";
+import { listSaved, requestPublic, unsaveRecipe } from "@/api/saved";
+import { useAuth } from "@/contexts/authContext";
+import { useAsync } from "@/hooks/useAsync";
+import { useToastAction } from "@/hooks/useToastAction";
+import { apiErrorMessage } from "@/utils/apiErrorMessage";
+import { askedRecently } from "@/utils/recipeUtils/savedRequest";
 
 /**
  * The saved entry of a recipe that cannot be opened (gone, or no longer public), with the two things
@@ -32,7 +33,7 @@ export function useSavedEntry(recipeId: string) {
     } catch (error) {
       console.error(error);
       if (!(isApiRequestError(error) && error.status === 429)) {
-        toast.danger(t("unavailable.requestFailed"));
+        toast.danger(apiErrorMessage(error, t("unavailable.requestFailed")));
         return;
       }
     }

@@ -2,8 +2,8 @@ import type { AppContext } from "../context";
 import type { AppEnv } from "../lib/auth/types";
 import { Hono } from "hono";
 import { getSharedCover, getSharedCoverThumb, getSharedRecipe, getSharedStepPicture } from "../controllers/shareLinksController";
-import { rateLimits } from "../lib/auth/rateLimits";
 import { limitRequests } from "../lib/http/rateLimit";
+import { rateLimits } from "../lib/http/rateLimits";
 
 /** Open to everyone holding a token; no session is looked at */
 export function sharedRoutes(ctx: AppContext) {

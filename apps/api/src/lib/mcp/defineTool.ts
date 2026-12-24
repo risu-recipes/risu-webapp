@@ -6,9 +6,10 @@ import type { AppContext } from "../../context";
 import type { AuthUser } from "../auth/types";
 import type { Logger } from "../logging/logger";
 import { hasScope } from "@risu/shared/apiKey";
+import { idSchema } from "@risu/shared/schemaParts";
+import { isAdmin } from "@risu/shared/user";
 import { HTTPException } from "hono/http-exception";
 import { ZodError } from "zod";
-import { isAdmin } from "../auth/permissions";
 import { RateLimitedException } from "../http/errors";
 
 /** Who is calling: the user behind the API key and what that key may do */
@@ -54,11 +55,16 @@ function targetOf(args: unknown): { targetId?: string } {
   return typeof id === "string" ? { targetId: id } : {};
 }
 
+/** An id in the input of a tool; the description says which tool lists it */
+export const idInput = (description: string) => idSchema.describe(description);
+
 interface ToolConfig<S extends z.ZodObject> {
   title: string;
   description: string;
   /** The API key scope the tool needs */
   scope: ApiKeyScope;
+  /** A second scope, for a tool that reads or writes in two areas */
+  alsoNeeds?: ApiKeyScope;
   input: S;
   /** Whether the tool leaves everything as it is (a hint for clients that confirm writes) */
   readOnly: boolean;
@@ -76,13 +82,15 @@ export function defineTool<S extends z.ZodObject>(
   config: ToolConfig<S>,
   run: (args: z.output<S>) => CallToolResult | Promise<CallToolResult>
 ): void {
+  const scopes = [config.scope, ...(config.alsoNeeds ? [config.alsoNeeds] : [])];
   // The SDK has already validated the arguments against the schema
   const callback = async (args: z.output<S>): Promise<CallToolResult> => {
     if (config.admin && !isAdmin(caller.user)) {
       return toolError(`Only admins can use ${name}.`);
     }
-    if (!hasScope(caller.scopes, config.scope)) {
-      return toolError(`This API key needs the ${config.scope} scope to use ${name}. Create a key with that scope in the settings.`);
+    const missing = scopes.find((scope) => !hasScope(caller.scopes, scope));
+    if (missing) {
+      return toolError(`This API key needs the ${missing} scope to use ${name}. Create a key with that scope in the settings.`);
     }
     try {
       const result = await run(args);
@@ -98,7 +106,7 @@ export function defineTool<S extends z.ZodObject>(
     name,
     {
       title: config.title,
-      description: `${config.description} Needs the ${config.scope} scope.`,
+      description: `${config.description} Needs the ${scopes.join(" and ")} ${scopes.length > 1 ? "scopes" : "scope"}.`,
       inputSchema: config.input,
       annotations: { readOnlyHint: config.readOnly, destructiveHint: config.destructive ?? false, openWorldHint: false },
     },

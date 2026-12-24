@@ -5,10 +5,6 @@ import { routePath } from "hono/route";
 
 const readMethods = new Set(["GET", "HEAD", "OPTIONS"]);
 
-/**
- * The values of a route pattern's parameters in a path (`/users/:id/ban` and `/users/u1/ban` give `{ id: "u1" }`).
- * A middleware cannot ask Hono for the params of the handler that ran after it, so they are read from the path.
- */
 function safeDecode(value: string): string {
   try {
     return decodeURIComponent(value);
@@ -17,6 +13,10 @@ function safeDecode(value: string): string {
   }
 }
 
+/**
+ * The values of a route pattern's parameters in a path (`/users/:id/ban` and `/users/u1/ban` give `{ id: "u1" }`).
+ * A middleware cannot ask Hono for the params of the handler that ran after it, so they are read from the path.
+ */
 export function paramsOf(pattern: string, path: string): Record<string, string> {
   const names = pattern.split("/");
   const values = path.split("/");

@@ -1,7 +1,7 @@
 import type { FoodInput } from "./foodApi";
 import type { FoodLanguage } from "./foodLanguage";
 import { describe, expect, it, vi } from "vitest";
-import { linesByAisle, mergeItems } from "../shopping";
+import { linesByAisle, mergeItems } from "../shoppingMerge";
 import { foodInputSchema } from "./foodApi";
 import { foodListProblems, foodSchema } from "./foodData";
 import { gramsOf } from "./grams";

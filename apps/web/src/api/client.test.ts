@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiRequestError, isApiRequestError, onSessionRejected, request, toRequestError } from "./client";
+import { ApiRequestError, isApiRequestError, onSessionRejected, readLimitMs, request, toRequestError } from "./client";
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -131,6 +131,49 @@ describe("request", () => {
     const abort = new DOMException("aborted", "AbortError");
     fetchMock.mockRejectedValue(abort);
     await expect(request("/x")).rejects.toBe(abort);
+  });
+
+  it("rejects when the connection breaks while the answer is read", async () => {
+    fetchMock.mockResolvedValue({ ok: true, status: 200, headers: new Headers(), text: () => Promise.reject(new TypeError("network error")) });
+    await expect(request("/x")).rejects.toMatchObject({ status: 0, code: "network" });
+  });
+
+  describe("without an answer", () => {
+    /** Never answers, but ends with its signal, as the real one does */
+    const silentFetch = (_url: string, { signal }: RequestInit) =>
+      new Promise((_, reject) => signal?.addEventListener("abort", () => reject(signal.reason)));
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      fetchMock.mockImplementation(silentFetch);
+    });
+    afterEach(() => vi.useRealTimers());
+
+    it("gives up a read after the limit", async () => {
+      const failed = vi.fn();
+      request("/x").catch(failed);
+      await vi.advanceTimersByTimeAsync(readLimitMs - 1);
+      expect(failed).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(failed).toHaveBeenCalledWith(expect.objectContaining({ status: 0, code: "network" }));
+    });
+
+    it("leaves the time to a write, which may have been saved", async () => {
+      const failed = vi.fn();
+      request("/x", { method: "PUT", body: {} }).catch(failed);
+      await vi.advanceTimersByTimeAsync(readLimitMs * 2);
+      expect(failed).not.toHaveBeenCalled();
+    });
+
+    it("still ends a read when the caller gives up", async () => {
+      const controller = new AbortController();
+      const failed = vi.fn();
+      request("/x", { signal: controller.signal }).catch(failed);
+      controller.abort();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(failed).toHaveBeenCalledWith(expect.objectContaining({ name: "AbortError" }));
+      expect(vi.getTimerCount()).toBe(0);
+    });
   });
 
   it("copes with an error page that is no JSON", async () => {

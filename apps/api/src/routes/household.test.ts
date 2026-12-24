@@ -1,13 +1,15 @@
 import type { Household, ReceivedHouseholdInvite } from "@risu/shared/household";
 import type { LiveEvent } from "@risu/shared/live";
 import type { ShoppingList } from "@risu/shared/shopping";
+import type { TestUser } from "../test/authHelpers";
 import { householdTopic, userTopic } from "@risu/shared/live";
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { eq } from "drizzle-orm";
 import { createApp } from "../app";
 import { householdInvites, householdMembers, households, shoppingLists, user as userTable } from "../db/schema";
-import { deleteAccount } from "../lib/auth/accounts";
+import { deleteAccount } from "../lib/auth/account/accounts";
 import { activeListFor } from "../lib/shopping/activeList";
+import { call, createRecipe } from "../test/apiHelpers";
 import { createTestUser, jsonOf, request } from "../test/authHelpers";
 import { createTestContext } from "../test/createTestContext";
 
@@ -23,8 +25,6 @@ afterEach(() => {
   test.cleanup();
 });
 
-type TestUser = Awaited<ReturnType<typeof createTestUser>>;
-
 /** Starts over on an instance with email set up (invites by email need it) */
 function withMail() {
   test.cleanup();
@@ -32,9 +32,8 @@ function withMail() {
   app = createApp(test.ctx);
 }
 
-const base = "/api/v1/household";
-const call = (user: TestUser | undefined, path: string, method = "GET", body?: unknown) => request(app, `${base}${path}`, { method, body, cookie: user?.cookie });
-const mine = async (user: TestUser) => ((await jsonOf(await call(user, ""))) as { household: Household | null }).household;
+const callHousehold = (user: TestUser | undefined, path: string, method?: string, body?: unknown) => call(app, user, `/household${path}`, { method, body });
+const mine = async (user: TestUser) => ((await jsonOf(await callHousehold(user, ""))) as { household: Household | null }).household;
 
 /** The first user of a fresh instance is the admin; regular users come after */
 async function users(count: number): Promise<TestUser[]> {
@@ -46,20 +45,20 @@ async function users(count: number): Promise<TestUser[]> {
 }
 
 async function createHousehold(manager: TestUser, body: unknown = { name: "Home" }) {
-  const response = await call(manager, "", "POST", body);
+  const response = await callHousehold(manager, "", "POST", body);
   expect(response.status).toBe(201);
   return ((await jsonOf(response)) as { household: Household }).household;
 }
 
 async function invite(manager: TestUser, body: unknown = {}) {
-  const response = await call(manager, "/invites", "POST", body);
+  const response = await callHousehold(manager, "/invites", "POST", body);
   expect(response.status).toBe(201);
   return (await jsonOf(response)).invite as { id: string; token: string; link: string; status: string };
 }
 
 async function join(manager: TestUser, member: TestUser) {
   const sent = await invite(manager, { userId: member.id });
-  const response = await call(member, `/invites/${sent.id}/accept`, "POST", { confirm: true });
+  const response = await callHousehold(member, `/invites/${sent.id}/accept`, "POST", { confirm: true });
   expect(response.status).toBe(200);
   return sent;
 }
@@ -77,8 +76,8 @@ function listen(topics: string[]) {
 
 describe("household basics", () => {
   it("needs an account", async () => {
-    expect((await call(undefined, "")).status).toBe(401);
-    expect((await call(undefined, "", "POST", { name: "Home" })).status).toBe(401);
+    expect((await callHousehold(undefined, "")).status).toBe(401);
+    expect((await callHousehold(undefined, "", "POST", { name: "Home" })).status).toBe(401);
   });
 
   it("is null for someone without one", async () => {
@@ -96,14 +95,14 @@ describe("household basics", () => {
 
   it("needs a name and has no time zone of its own", async () => {
     const [, bob] = await users(2);
-    expect((await call(bob, "", "POST", { name: "Home", timezone: "Europe/Berlin" })).status).toBe(400);
-    expect((await call(bob, "", "POST", { name: " " })).status).toBe(400);
+    expect((await callHousehold(bob, "", "POST", { name: "Home", timezone: "Europe/Berlin" })).status).toBe(400);
+    expect((await callHousehold(bob, "", "POST", { name: " " })).status).toBe(400);
   });
 
   it("refuses a second household", async () => {
     const [, alice] = await users(2);
     await createHousehold(alice);
-    const response = await call(alice, "", "POST", { name: "Another" });
+    const response = await callHousehold(alice, "", "POST", { name: "Another" });
     expect(response.status).toBe(409);
     expect((await jsonOf(response)).error).toBe("already_in_household");
   });
@@ -112,13 +111,13 @@ describe("household basics", () => {
     const [, alice, bob, carol] = await users(4);
     await createHousehold(alice);
     await join(alice, bob);
-    const renamed = await call(alice, "", "PATCH", { name: "Our flat" });
+    const renamed = await callHousehold(alice, "", "PATCH", { name: "Our flat" });
     expect(renamed.status).toBe(200);
     expect((await jsonOf(renamed)).household).toMatchObject({ name: "Our flat" });
-    expect((await call(bob, "", "PATCH", { name: "Mine" })).status).toBe(403);
-    expect((await call(carol, "", "PATCH", { name: "Mine" })).status).toBe(404);
-    expect((await call(alice, "", "PATCH", { timezone: "UTC" })).status).toBe(400);
-    expect((await call(alice, "", "PATCH", {})).status).toBe(400);
+    expect((await callHousehold(bob, "", "PATCH", { name: "Mine" })).status).toBe(403);
+    expect((await callHousehold(carol, "", "PATCH", { name: "Mine" })).status).toBe(404);
+    expect((await callHousehold(alice, "", "PATCH", { timezone: "UTC" })).status).toBe(400);
+    expect((await callHousehold(alice, "", "PATCH", {})).status).toBe(400);
     expect((await mine(bob))?.name).toBe("Our flat");
   });
 });
@@ -162,7 +161,7 @@ describe("the time zone of the household's plan", () => {
     await setZone(bob, "Asia/Tokyo");
     await setZone(carol, "America/New_York");
     const { events, unsubscribe } = listen([householdTopic(id)]);
-    await call(alice, "/manager", "POST", { userId: bob.id });
+    await callHousehold(alice, "/manager", "POST", { userId: bob.id });
     expect(events.map((event) => event.payload)).toEqual([{ resource: "household" }]);
     expect(await planOf(carol)).toMatchObject({ timezone: "Asia/Tokyo", household: { manager: { userId: bob.id } } });
     await deleteAccount(test.ctx, bob.id);
@@ -177,10 +176,10 @@ describe("invites", () => {
     const [, alice, bob, carol] = await users(4);
     await createHousehold(alice);
     await join(alice, bob);
-    expect((await call(bob, "/invites", "POST", {})).status).toBe(403);
-    expect((await call(carol, "/invites", "POST", {})).status).toBe(404);
-    expect((await call(bob, "/invites")).status).toBe(403);
-    expect((await call(carol, "/invites")).status).toBe(404);
+    expect((await callHousehold(bob, "/invites", "POST", {})).status).toBe(403);
+    expect((await callHousehold(carol, "/invites", "POST", {})).status).toBe(404);
+    expect((await callHousehold(bob, "/invites")).status).toBe(403);
+    expect((await callHousehold(carol, "/invites")).status).toBe(404);
   });
 
   it("are stored hashed and returned once with a link", async () => {
@@ -190,7 +189,7 @@ describe("invites", () => {
     expect(sent.link).toBe(`https://recipes.example.com/household/join?token=${sent.token}`);
     const row = test.ctx.db.select().from(householdInvites).get()!;
     expect(row.tokenHash).not.toContain(sent.token);
-    const listed = (await jsonOf(await call(alice, "/invites"))).invites;
+    const listed = (await jsonOf(await callHousehold(alice, "/invites"))).invites;
     expect(listed).toHaveLength(1);
     expect(JSON.stringify(listed)).not.toContain(sent.token);
   });
@@ -199,20 +198,20 @@ describe("invites", () => {
     const [, alice, bob, carol] = await users(4);
     await createHousehold(alice, { name: "Home" });
     const sent = await invite(alice, { userId: bob.id });
-    const received = (await jsonOf(await call(bob, "/invites/received"))).invites as ReceivedHouseholdInvite[];
+    const received = (await jsonOf(await callHousehold(bob, "/invites/received"))).invites as ReceivedHouseholdInvite[];
     expect(received).toEqual([expect.objectContaining({ id: sent.id, householdName: "Home", memberCount: 1 })]);
     expect(received[0].invitedBy).toBeString();
-    expect((await jsonOf(await call(carol, "/invites/received"))).invites).toEqual([]);
+    expect((await jsonOf(await callHousehold(carol, "/invites/received"))).invites).toEqual([]);
   });
 
   it("are links or for a named account only while email is not set up", async () => {
     const [, alice, bob] = await users(3);
     await createHousehold(alice);
-    const byEmail = await call(alice, "/invites", "POST", { email: bob.email });
+    const byEmail = await callHousehold(alice, "/invites", "POST", { email: bob.email });
     expect(byEmail.status).toBe(409);
     expect((await jsonOf(byEmail)).error).toBe("email_not_configured");
-    expect((await call(alice, "/invites", "POST", {})).status).toBe(201);
-    expect((await call(alice, "/invites", "POST", { userId: bob.id })).status).toBe(201);
+    expect((await callHousehold(alice, "/invites", "POST", {})).status).toBe(201);
+    expect((await callHousehold(alice, "/invites", "POST", { userId: bob.id })).status).toBe(201);
   });
 
   it("can be aimed at an email address", async () => {
@@ -221,10 +220,10 @@ describe("invites", () => {
     const bob = await createTestUser(test.ctx, { emailVerified: true });
     await createHousehold(alice);
     const sent = await invite(alice, { email: bob.email.toUpperCase() });
-    expect((await jsonOf(await call(bob, "/invites/received"))).invites).toHaveLength(1);
-    expect((await jsonOf(await call(carol, "/invites/received"))).invites).toEqual([]);
-    expect((await call(carol, `/invites/${sent.id}/accept`, "POST", { confirm: true })).status).toBe(404);
-    expect((await call(bob, `/invites/${sent.id}/accept`, "POST", { confirm: true })).status).toBe(200);
+    expect((await jsonOf(await callHousehold(bob, "/invites/received"))).invites).toHaveLength(1);
+    expect((await jsonOf(await callHousehold(carol, "/invites/received"))).invites).toEqual([]);
+    expect((await callHousehold(carol, `/invites/${sent.id}/accept`, "POST", { confirm: true })).status).toBe(404);
+    expect((await callHousehold(bob, `/invites/${sent.id}/accept`, "POST", { confirm: true })).status).toBe(200);
   });
 
   it("aimed at an address without an account need that address verified by whoever signs up with it", async () => {
@@ -233,17 +232,17 @@ describe("invites", () => {
     await createHousehold(alice);
     const sent = await invite(alice, { email: "newcomer@example.com" });
     const mallory = await createTestUser(test.ctx, { email: "newcomer@example.com" });
-    expect((await jsonOf(await call(mallory, "/invites/received"))).invites).toEqual([]);
+    expect((await jsonOf(await callHousehold(mallory, "/invites/received"))).invites).toEqual([]);
     // The person whose address it is learns what is missing; anyone else just gets "not found"
-    for (const response of [await call(mallory, `/invites/${sent.id}/accept`, "POST", { confirm: true }), await call(mallory, "/invites/accept", "POST", { token: sent.token, confirm: true }), await call(mallory, `/invites/lookup?token=${sent.token}`)]) {
+    for (const response of [await callHousehold(mallory, `/invites/${sent.id}/accept`, "POST", { confirm: true }), await callHousehold(mallory, "/invites/accept", "POST", { token: sent.token, confirm: true }), await callHousehold(mallory, `/invites/lookup?token=${sent.token}`)]) {
       expect(response.status).toBe(403);
       expect((await jsonOf(response)).error).toBe("email_not_verified");
     }
     const carol = await createTestUser(test.ctx);
-    expect((await call(carol, "/invites/accept", "POST", { token: sent.token, confirm: true })).status).toBe(404);
+    expect((await callHousehold(carol, "/invites/accept", "POST", { token: sent.token, confirm: true })).status).toBe(404);
     test.ctx.db.update(userTable).set({ emailVerified: true }).where(eq(userTable.id, mallory.id)).run();
-    expect((await jsonOf(await call(mallory, "/invites/received"))).invites).toHaveLength(1);
-    expect((await call(mallory, `/invites/${sent.id}/accept`, "POST", { confirm: true })).status).toBe(200);
+    expect((await jsonOf(await callHousehold(mallory, "/invites/received"))).invites).toHaveLength(1);
+    expect((await callHousehold(mallory, `/invites/${sent.id}/accept`, "POST", { confirm: true })).status).toBe(200);
   });
 
   it("aimed at an address an unconfirmed account holds wait for whoever confirms it", async () => {
@@ -252,11 +251,11 @@ describe("invites", () => {
     const mallory = await createTestUser(test.ctx, { email: "victim@example.com" });
     await createHousehold(alice);
     const sent = await invite(alice, { email: "victim@example.com" });
-    expect((await jsonOf(await call(mallory, "/invites/received"))).invites).toEqual([]);
-    expect((await call(mallory, `/invites/${sent.id}/accept`, "POST", { confirm: true })).status).toBe(403);
+    expect((await jsonOf(await callHousehold(mallory, "/invites/received"))).invites).toEqual([]);
+    expect((await callHousehold(mallory, `/invites/${sent.id}/accept`, "POST", { confirm: true })).status).toBe(403);
     expect((await jsonOf(await request(app, "/api/v1/notifications", { cookie: mallory.cookie }))).items).toEqual([]);
     test.ctx.db.update(userTable).set({ emailVerified: true }).where(eq(userTable.id, mallory.id)).run();
-    expect((await call(mallory, `/invites/${sent.id}/accept`, "POST", { confirm: true })).status).toBe(200);
+    expect((await callHousehold(mallory, `/invites/${sent.id}/accept`, "POST", { confirm: true })).status).toBe(200);
   });
 
   it("by email answer the same whether the address has an account, an open invite or is a member's", async () => {
@@ -267,13 +266,13 @@ describe("invites", () => {
     await createHousehold(alice);
     await join(alice, carol);
     for (const email of ["nobody@example.com", bob.email, carol.email]) {
-      expect((await call(alice, "/invites", "POST", { email })).status).toBe(201);
-      expect((await call(alice, "/invites", "POST", { email })).status).toBe(201);
+      expect((await callHousehold(alice, "/invites", "POST", { email })).status).toBe(201);
+      expect((await callHousehold(alice, "/invites", "POST", { email })).status).toBe(201);
     }
     // Bob hears about it once; Carol is not offered an invite to the household she is in
     expect((await jsonOf(await request(app, "/api/v1/notifications", { cookie: bob.cookie }))).items).toHaveLength(1);
-    expect((await jsonOf(await call(bob, "/invites/received"))).invites).toHaveLength(2);
-    expect((await jsonOf(await call(carol, "/invites/received"))).invites).toEqual([]);
+    expect((await jsonOf(await callHousehold(bob, "/invites/received"))).invites).toHaveLength(2);
+    expect((await jsonOf(await callHousehold(carol, "/invites/received"))).invites).toEqual([]);
     expect((await jsonOf(await request(app, "/api/v1/notifications", { cookie: carol.cookie }))).items).toEqual([]);
   });
 
@@ -287,23 +286,23 @@ describe("invites", () => {
     expect(sent).toMatchObject({ targetUserId: null, targetEmail: bobEmail.toLowerCase() });
     test.ctx.db.update(userTable).set({ email: "bob-new@example.com" }).where(eq(userTable.id, bob.id)).run();
     test.ctx.db.update(userTable).set({ email: bobEmail }).where(eq(userTable.id, carol.id)).run();
-    expect((await jsonOf(await call(carol, "/invites/received"))).invites).toEqual([]);
-    expect((await call(carol, `/invites/${sent.id}/accept`, "POST", { confirm: true })).status).toBe(404);
-    expect((await call(carol, "/invites/accept", "POST", { token: sent.token, confirm: true })).status).toBe(404);
-    expect((await jsonOf(await call(bob, "/invites/received"))).invites).toHaveLength(1);
-    expect((await call(bob, `/invites/${sent.id}/accept`, "POST", { confirm: true })).status).toBe(200);
+    expect((await jsonOf(await callHousehold(carol, "/invites/received"))).invites).toEqual([]);
+    expect((await callHousehold(carol, `/invites/${sent.id}/accept`, "POST", { confirm: true })).status).toBe(404);
+    expect((await callHousehold(carol, "/invites/accept", "POST", { token: sent.token, confirm: true })).status).toBe(404);
+    expect((await jsonOf(await callHousehold(bob, "/invites/received"))).invites).toHaveLength(1);
+    expect((await callHousehold(bob, `/invites/${sent.id}/accept`, "POST", { confirm: true })).status).toBe(200);
   });
 
   it("needs a known user, or an email, not both, and not someone who is already a member", async () => {
     const [, alice, bob] = await users(3);
     await createHousehold(alice);
-    expect((await call(alice, "/invites", "POST", { userId: "nobody" })).status).toBe(404);
-    expect((await call(alice, "/invites", "POST", { userId: bob.id, email: bob.email })).status).toBe(400);
-    expect((await call(alice, "/invites", "POST", { email: "not-an-email" })).status).toBe(400);
-    expect((await call(alice, "/invites", "POST", { expiresInDays: 90 })).status).toBe(400);
+    expect((await callHousehold(alice, "/invites", "POST", { userId: "nobody" })).status).toBe(404);
+    expect((await callHousehold(alice, "/invites", "POST", { userId: bob.id, email: bob.email })).status).toBe(400);
+    expect((await callHousehold(alice, "/invites", "POST", { email: "not-an-email" })).status).toBe(400);
+    expect((await callHousehold(alice, "/invites", "POST", { expiresInDays: 90 })).status).toBe(400);
     await join(alice, bob);
-    expect((await call(alice, "/invites", "POST", { userId: bob.id })).status).toBe(409);
-    expect((await call(alice, "/invites", "POST", { userId: "deleted-user" })).status).toBe(404);
+    expect((await callHousehold(alice, "/invites", "POST", { userId: bob.id })).status).toBe(409);
+    expect((await callHousehold(alice, "/invites", "POST", { userId: "deleted-user" })).status).toBe(404);
   });
 
   it("can be aimed at a username, matched exactly in any case, and name the person in the list", async () => {
@@ -312,11 +311,11 @@ describe("invites", () => {
     test.ctx.db.update(userTable).set({ displayName: "Bob B." }).where(eq(userTable.id, bob.id)).run();
     const sent = await invite(alice, { username: ` ${bob.username.toUpperCase()} ` });
     expect(sent).toMatchObject({ targetUserId: bob.id, targetUser: { userId: bob.id, username: bob.username, displayName: "Bob B.", avatarUrl: null }, targetEmail: null });
-    expect((await jsonOf(await call(alice, "/invites"))).invites).toEqual([expect.objectContaining({ id: sent.id, targetUser: expect.objectContaining({ username: bob.username }) })]);
-    expect((await jsonOf(await call(bob, "/invites/received"))).invites).toEqual([expect.objectContaining({ id: sent.id })]);
-    expect((await call(alice, "/invites", "POST", { username: bob.username.slice(0, -1) })).status).toBe(404);
-    expect((await call(alice, "/invites", "POST", { username: bob.username, email: bob.email })).status).toBe(400);
-    expect((await call(alice, "/invites", "POST", { username: bob.username })).status).toBe(409);
+    expect((await jsonOf(await callHousehold(alice, "/invites"))).invites).toEqual([expect.objectContaining({ id: sent.id, targetUser: expect.objectContaining({ username: bob.username }) })]);
+    expect((await jsonOf(await callHousehold(bob, "/invites/received"))).invites).toEqual([expect.objectContaining({ id: sent.id })]);
+    expect((await callHousehold(alice, "/invites", "POST", { username: bob.username.slice(0, -1) })).status).toBe(404);
+    expect((await callHousehold(alice, "/invites", "POST", { username: bob.username, email: bob.email })).status).toBe(400);
+    expect((await callHousehold(alice, "/invites", "POST", { username: bob.username })).status).toBe(409);
   });
 
   it("notify the person invited by username", async () => {
@@ -333,7 +332,7 @@ describe("invites", () => {
     await createHousehold(alice);
     const sent = await invite(alice, { email: bob.email });
     expect(sent).toMatchObject({ targetUserId: null, targetUser: null });
-    expect((await jsonOf(await call(alice, "/invites"))).invites[0]).toMatchObject({ targetUserId: null, targetUser: null });
+    expect((await jsonOf(await callHousehold(alice, "/invites"))).invites[0]).toMatchObject({ targetUserId: null, targetUser: null });
   });
 
   it("are accepted only with an explicit confirmation", async () => {
@@ -341,11 +340,11 @@ describe("invites", () => {
     await createHousehold(alice);
     const sent = await invite(alice, { userId: bob.id });
     for (const body of [undefined, {}, { confirm: false }, { confirm: "true" }, { confirm: 1 }]) {
-      expect((await call(bob, `/invites/${sent.id}/accept`, "POST", body)).status).toBe(400);
+      expect((await callHousehold(bob, `/invites/${sent.id}/accept`, "POST", body)).status).toBe(400);
     }
-    expect((await call(bob, "/invites/accept", "POST", { token: sent.token })).status).toBe(400);
+    expect((await callHousehold(bob, "/invites/accept", "POST", { token: sent.token })).status).toBe(400);
     expect(await mine(bob)).toBeNull();
-    const accepted = await call(bob, `/invites/${sent.id}/accept`, "POST", { confirm: true });
+    const accepted = await callHousehold(bob, `/invites/${sent.id}/accept`, "POST", { confirm: true });
     expect(accepted.status).toBe(200);
     const { household } = await jsonOf(accepted);
     expect(household.role).toBe("member");
@@ -359,13 +358,13 @@ describe("invites", () => {
     const [, alice, bob] = await users(3);
     await createHousehold(alice, { name: "Home" });
     const sent = await invite(alice);
-    const preview = await call(bob, `/invites/lookup?token=${sent.token}`);
+    const preview = await callHousehold(bob, `/invites/lookup?token=${sent.token}`);
     expect((await jsonOf(preview)).invite).toMatchObject({ householdName: "Home", memberCount: 1 });
-    expect((await call(bob, "/invites/lookup?token=wrong")).status).toBe(404);
+    expect((await callHousehold(bob, "/invites/lookup?token=wrong")).status).toBe(404);
     // A link invite is not listed for anyone and has no id route
-    expect((await jsonOf(await call(bob, "/invites/received"))).invites).toEqual([]);
-    expect((await call(bob, `/invites/${sent.id}/accept`, "POST", { confirm: true })).status).toBe(404);
-    expect((await call(bob, "/invites/accept", "POST", { token: sent.token, confirm: true })).status).toBe(200);
+    expect((await jsonOf(await callHousehold(bob, "/invites/received"))).invites).toEqual([]);
+    expect((await callHousehold(bob, `/invites/${sent.id}/accept`, "POST", { confirm: true })).status).toBe(404);
+    expect((await callHousehold(bob, "/invites/accept", "POST", { token: sent.token, confirm: true })).status).toBe(200);
     expect((await mine(bob))?.name).toBe("Home");
   });
 
@@ -373,10 +372,10 @@ describe("invites", () => {
     const [, alice, bob, carol] = await users(4);
     await createHousehold(alice);
     const sent = await invite(alice);
-    expect((await call(bob, "/invites/accept", "POST", { token: sent.token, confirm: true })).status).toBe(200);
-    expect((await call(carol, "/invites/accept", "POST", { token: sent.token, confirm: true })).status).toBe(404);
+    expect((await callHousehold(bob, "/invites/accept", "POST", { token: sent.token, confirm: true })).status).toBe(200);
+    expect((await callHousehold(carol, "/invites/accept", "POST", { token: sent.token, confirm: true })).status).toBe(404);
     expect(await mine(carol)).toBeNull();
-    expect((await call(carol, `/invites/lookup?token=${sent.token}`)).status).toBe(404);
+    expect((await callHousehold(carol, `/invites/lookup?token=${sent.token}`)).status).toBe(404);
   });
 
   it("expire", async () => {
@@ -384,21 +383,21 @@ describe("invites", () => {
     await createHousehold(alice);
     const sent = await invite(alice, { userId: bob.id, expiresInDays: 1 });
     test.ctx.db.update(householdInvites).set({ expiresAt: new Date(Date.now() - 1000) }).where(eq(householdInvites.id, sent.id)).run();
-    expect((await jsonOf(await call(bob, "/invites/received"))).invites).toEqual([]);
-    expect((await call(bob, `/invites/${sent.id}/accept`, "POST", { confirm: true })).status).toBe(404);
-    expect((await jsonOf(await call(alice, "/invites"))).invites).toEqual([]);
+    expect((await jsonOf(await callHousehold(bob, "/invites/received"))).invites).toEqual([]);
+    expect((await callHousehold(bob, `/invites/${sent.id}/accept`, "POST", { confirm: true })).status).toBe(404);
+    expect((await jsonOf(await callHousehold(alice, "/invites"))).invites).toEqual([]);
   });
 
   it("cannot be used by the wrong user", async () => {
     const [, alice, bob, carol] = await users(4);
     await createHousehold(alice);
     const sent = await invite(alice, { userId: bob.id });
-    expect((await call(carol, `/invites/${sent.id}/accept`, "POST", { confirm: true })).status).toBe(404);
-    expect((await call(carol, "/invites/accept", "POST", { token: sent.token, confirm: true })).status).toBe(404);
-    expect((await call(carol, `/invites/${sent.id}/decline`, "POST")).status).toBe(404);
+    expect((await callHousehold(carol, `/invites/${sent.id}/accept`, "POST", { confirm: true })).status).toBe(404);
+    expect((await callHousehold(carol, "/invites/accept", "POST", { token: sent.token, confirm: true })).status).toBe(404);
+    expect((await callHousehold(carol, `/invites/${sent.id}/decline`, "POST")).status).toBe(404);
     expect(await mine(carol)).toBeNull();
     // The failed tries did not use it up
-    expect((await call(bob, `/invites/${sent.id}/accept`, "POST", { confirm: true })).status).toBe(200);
+    expect((await callHousehold(bob, `/invites/${sent.id}/accept`, "POST", { confirm: true })).status).toBe(200);
   });
 
   it("are refused for someone who is in a household, and stay usable", async () => {
@@ -406,28 +405,28 @@ describe("invites", () => {
     await createHousehold(alice);
     await createHousehold(bob, { name: "Bob's" });
     const sent = await invite(alice, { userId: bob.id });
-    const refused = await call(bob, `/invites/${sent.id}/accept`, "POST", { confirm: true });
+    const refused = await callHousehold(bob, `/invites/${sent.id}/accept`, "POST", { confirm: true });
     expect(refused.status).toBe(409);
     expect((await jsonOf(refused)).error).toBe("already_in_household");
     expect((await mine(bob))?.name).toBe("Bob's");
-    await call(bob, "/leave", "POST");
-    expect((await call(bob, `/invites/${sent.id}/accept`, "POST", { confirm: true })).status).toBe(200);
-    expect((await call(carol, "/invites/lookup?token=x")).status).toBe(404);
+    await callHousehold(bob, "/leave", "POST");
+    expect((await callHousehold(bob, `/invites/${sent.id}/accept`, "POST", { confirm: true })).status).toBe(200);
+    expect((await callHousehold(carol, "/invites/lookup?token=x")).status).toBe(404);
   });
 
   it("can be declined by the invitee and revoked by the manager", async () => {
     const [, alice, bob, carol] = await users(4);
     await createHousehold(alice);
     const declined = await invite(alice, { userId: bob.id });
-    expect((await call(bob, `/invites/${declined.id}/decline`, "POST")).status).toBe(204);
-    expect((await jsonOf(await call(bob, "/invites/received"))).invites).toEqual([]);
-    expect((await call(bob, `/invites/${declined.id}/accept`, "POST", { confirm: true })).status).toBe(404);
+    expect((await callHousehold(bob, `/invites/${declined.id}/decline`, "POST")).status).toBe(204);
+    expect((await jsonOf(await callHousehold(bob, "/invites/received"))).invites).toEqual([]);
+    expect((await callHousehold(bob, `/invites/${declined.id}/accept`, "POST", { confirm: true })).status).toBe(404);
 
     const revoked = await invite(alice, { userId: carol.id });
-    expect((await call(carol, `/invites/${revoked.id}`, "DELETE")).status).toBe(404);
-    expect((await call(alice, `/invites/${revoked.id}`, "DELETE")).status).toBe(204);
-    expect((await call(carol, `/invites/${revoked.id}/accept`, "POST", { confirm: true })).status).toBe(404);
-    expect((await call(alice, `/invites/${revoked.id}`, "DELETE")).status).toBe(404);
+    expect((await callHousehold(carol, `/invites/${revoked.id}`, "DELETE")).status).toBe(404);
+    expect((await callHousehold(alice, `/invites/${revoked.id}`, "DELETE")).status).toBe(204);
+    expect((await callHousehold(carol, `/invites/${revoked.id}/accept`, "POST", { confirm: true })).status).toBe(404);
+    expect((await callHousehold(alice, `/invites/${revoked.id}`, "DELETE")).status).toBe(404);
   });
 
   it("of another household cannot be revoked", async () => {
@@ -435,7 +434,7 @@ describe("invites", () => {
     await createHousehold(alice);
     await createHousehold(bob, { name: "Bob's" });
     const sent = await invite(alice);
-    expect((await call(bob, `/invites/${sent.id}`, "DELETE")).status).toBe(404);
+    expect((await callHousehold(bob, `/invites/${sent.id}`, "DELETE")).status).toBe(404);
   });
 
   it("stop working when their creator is no longer the manager", async () => {
@@ -443,13 +442,13 @@ describe("invites", () => {
     await createHousehold(alice);
     await join(alice, bob);
     const sent = await invite(alice);
-    await call(alice, "/manager", "POST", { userId: bob.id });
-    expect((await call(carol, "/invites/accept", "POST", { token: sent.token, confirm: true })).status).toBe(404);
+    await callHousehold(alice, "/manager", "POST", { userId: bob.id });
+    expect((await callHousehold(carol, "/invites/accept", "POST", { token: sent.token, confirm: true })).status).toBe(404);
   });
 });
 
 describe("searching people to invite", () => {
-  const search = (user: TestUser | undefined, query: string) => call(user, `/invitees?query=${encodeURIComponent(query)}`);
+  const search = (user: TestUser | undefined, query: string) => callHousehold(user, `/invitees?query=${encodeURIComponent(query)}`);
   const found = async (user: TestUser, query: string) => ((await jsonOf(await search(user, query))).users as { username: string; status: string }[]);
   const rename = (user: TestUser, username: string, displayName: string | null = null, name?: string) =>
     test.ctx.db.update(userTable).set({ username, displayName, ...(name ? { name } : {}) }).where(eq(userTable.id, user.id)).run();
@@ -566,7 +565,7 @@ describe("searching people to invite", () => {
       expect((await search(alice, `nobody-${i}`)).status).toBe(200);
     }
     expect((await search(alice, "bo")).status).toBe(429);
-    expect((await call(alice, "/invites", "POST", { username: bob.username })).status).toBe(201);
+    expect((await callHousehold(alice, "/invites", "POST", { username: bob.username })).status).toBe(201);
   });
 
   it("keeps invites by username exact and rate limited", async () => {
@@ -575,12 +574,12 @@ describe("searching people to invite", () => {
     app = createApp(test.ctx);
     const [, alice, bob] = await users(3);
     await createHousehold(alice);
-    expect((await call(alice, "/invites", "POST", { username: bob.username.slice(0, 4) })).status).toBe(404);
+    expect((await callHousehold(alice, "/invites", "POST", { username: bob.username.slice(0, 4) })).status).toBe(404);
     for (let i = 0; i < 29; i++) {
-      expect((await call(alice, "/invites", "POST", { username: `nobody-${i}` })).status).toBe(404);
+      expect((await callHousehold(alice, "/invites", "POST", { username: `nobody-${i}` })).status).toBe(404);
     }
-    expect((await call(alice, "/invites", "POST", { username: bob.username })).status).toBe(429);
-    expect((await call(alice, "/invites", "POST", { userId: bob.id })).status).toBe(201);
+    expect((await callHousehold(alice, "/invites", "POST", { username: bob.username })).status).toBe(429);
+    expect((await callHousehold(alice, "/invites", "POST", { userId: bob.id })).status).toBe(201);
   });
 });
 
@@ -590,11 +589,11 @@ describe("members", () => {
     await createHousehold(alice);
     await join(alice, bob);
     await join(alice, carol);
-    expect((await call(bob, `/members/${carol.id}`, "DELETE")).status).toBe(403);
-    expect((await call(dave, `/members/${carol.id}`, "DELETE")).status).toBe(404);
-    expect((await call(alice, `/members/${dave.id}`, "DELETE")).status).toBe(404);
-    expect((await call(alice, `/members/${alice.id}`, "DELETE")).status).toBe(409);
-    const removed = await call(alice, `/members/${carol.id}`, "DELETE");
+    expect((await callHousehold(bob, `/members/${carol.id}`, "DELETE")).status).toBe(403);
+    expect((await callHousehold(dave, `/members/${carol.id}`, "DELETE")).status).toBe(404);
+    expect((await callHousehold(alice, `/members/${dave.id}`, "DELETE")).status).toBe(404);
+    expect((await callHousehold(alice, `/members/${alice.id}`, "DELETE")).status).toBe(409);
+    const removed = await callHousehold(alice, `/members/${carol.id}`, "DELETE");
     expect(removed.status).toBe(200);
     expect((await jsonOf(removed)).household.members).toHaveLength(2);
     expect(await mine(carol)).toBeNull();
@@ -606,34 +605,34 @@ describe("members", () => {
     await join(alice, bob);
     await join(alice, carol);
 
-    const blocked = await call(alice, "/leave", "POST");
+    const blocked = await callHousehold(alice, "/leave", "POST");
     expect(blocked.status).toBe(409);
     expect((await jsonOf(blocked)).error).toBe("manager_must_hand_over");
 
-    expect((await call(carol, "/leave", "POST")).status).toBe(204);
+    expect((await callHousehold(carol, "/leave", "POST")).status).toBe(204);
     expect(await mine(carol)).toBeNull();
-    expect((await call(carol, "/leave", "POST")).status).toBe(404);
+    expect((await callHousehold(carol, "/leave", "POST")).status).toBe(404);
 
-    expect((await call(bob, "/manager", "POST", { userId: alice.id })).status).toBe(403);
-    expect((await call(alice, "/manager", "POST", { userId: carol.id })).status).toBe(404);
-    expect((await call(alice, "/manager", "POST", { userId: alice.id })).status).toBe(404);
-    const handed = await call(alice, "/manager", "POST", { userId: bob.id });
+    expect((await callHousehold(bob, "/manager", "POST", { userId: alice.id })).status).toBe(403);
+    expect((await callHousehold(alice, "/manager", "POST", { userId: carol.id })).status).toBe(404);
+    expect((await callHousehold(alice, "/manager", "POST", { userId: alice.id })).status).toBe(404);
+    const handed = await callHousehold(alice, "/manager", "POST", { userId: bob.id });
     expect(handed.status).toBe(200);
     expect((await mine(bob))?.role).toBe("manager");
     expect((await mine(alice))?.role).toBe("member");
-    expect((await call(alice, "/invites", "POST", {})).status).toBe(403);
+    expect((await callHousehold(alice, "/invites", "POST", {})).status).toBe(403);
 
-    expect((await call(alice, "/leave", "POST")).status).toBe(204);
+    expect((await callHousehold(alice, "/leave", "POST")).status).toBe(204);
     expect((await mine(bob))?.members).toHaveLength(1);
   });
 
   it("make the household go away when the last member leaves", async () => {
     const [, alice, bob] = await users(3);
     const household = await createHousehold(alice);
-    await call(alice, "/invites", "POST", {});
+    await callHousehold(alice, "/invites", "POST", {});
     const list = activeListFor(test.ctx, alice.id);
     expect(list.ownerType).toBe("household");
-    expect((await call(alice, "/leave", "POST")).status).toBe(204);
+    expect((await callHousehold(alice, "/leave", "POST")).status).toBe(204);
     expect(test.ctx.db.select().from(households).where(eq(households.id, household.id)).all()).toEqual([]);
     expect(test.ctx.db.select().from(householdMembers).all()).toEqual([]);
     expect(test.ctx.db.select().from(householdInvites).all()).toEqual([]);
@@ -682,40 +681,26 @@ describe("what membership changes elsewhere", () => {
     expect(inHousehold.id).not.toBe(own.id);
     const listBody = (await jsonOf(await request(app, "/api/v1/shopping-list", { cookie: bob.cookie }))) as ShoppingList;
     expect(listBody.id).toBe(shared.id);
-    await call(bob, "/leave", "POST");
+    await callHousehold(bob, "/leave", "POST");
     expect(activeListFor(test.ctx, bob.id).id).toBe(own.id);
     expect(activeListFor(test.ctx, alice.id).id).toBe(shared.id);
   });
 
   it("makes household recipes visible and invisible", async () => {
     const [, alice, bob] = await users(3);
-    const created = await request(app, "/api/v1/recipes", {
-      method: "POST",
-      cookie: alice.cookie,
-      body: { title: "Soup", language: "en", visibility: "household", amountsTo: { amount: 2, unit: "servings" }, ingredientCategories: [] },
-    });
-    expect(created.status).toBe(201);
-    const { id } = await jsonOf(created);
+    const { id } = await createRecipe(app, alice, { visibility: "household" });
     const readAs = async (user: TestUser) => (await request(app, `/api/v1/recipes/${id}`, { cookie: user.cookie })).status;
     await createHousehold(alice);
     expect(await readAs(bob)).toBe(404);
     await join(alice, bob);
     expect(await readAs(bob)).toBe(200);
-    await call(alice, `/members/${bob.id}`, "DELETE");
+    await callHousehold(alice, `/members/${bob.id}`, "DELETE");
     expect(await readAs(bob)).toBe(404);
   });
 });
 
 describe("household recipes when their owner deletes the account", () => {
-  const addRecipe = async (user: TestUser, visibility: string) => {
-    const created = await request(app, "/api/v1/recipes", {
-      method: "POST",
-      cookie: user.cookie,
-      body: { title: `A ${visibility} soup`, language: "en", visibility, amountsTo: { amount: 2, unit: "servings" }, ingredientCategories: [] },
-    });
-    expect(created.status).toBe(201);
-    return (await jsonOf(created)).id as string;
-  };
+  const addRecipe = async (user: TestUser, visibility: string) => (await createRecipe(app, user, { title: `A ${visibility} soup`, visibility })).id;
   const owner = (id: string) => (test.ctx.db.$client.query("SELECT owner_id, visibility FROM recipes WHERE id = ?").get(id) as { owner_id: string; visibility: string } | null);
   const readAs = async (user: TestUser, id: string) => (await request(app, `/api/v1/recipes/${id}`, { cookie: user.cookie })).status;
 
@@ -769,17 +754,17 @@ describe("live events", () => {
     const sent = await invite(alice, { userId: bob.id });
     expect(bobs.events.map((event) => event.payload)).toEqual([{ resource: "householdInvites" }]);
 
-    await call(bob, `/invites/${sent.id}/accept`, "POST", { confirm: true });
+    await callHousehold(bob, `/invites/${sent.id}/accept`, "POST", { confirm: true });
     expect(house.events.map((event) => [event.type, event.payload])).toEqual([["changed", { resource: "household" }]]);
     expect(bobs.events.at(-1)?.payload).toEqual({ resource: "householdMembership" });
     expect(alices.events).toEqual([]);
 
-    await call(alice, "", "PATCH", { name: "Renamed" });
+    await callHousehold(alice, "", "PATCH", { name: "Renamed" });
     expect(house.events).toHaveLength(2);
     // A rename reaches the household only: nobody has to reconnect
     expect(bobs.events).toHaveLength(2);
 
-    await call(alice, `/members/${bob.id}`, "DELETE");
+    await callHousehold(alice, `/members/${bob.id}`, "DELETE");
     expect(house.events).toHaveLength(3);
     expect(bobs.events.at(-1)).toMatchObject({ topic: userTopic(bob.id), payload: { resource: "householdMembership" } });
     house.unsubscribe();
@@ -808,7 +793,7 @@ describe("live events", () => {
     await join(alice, bob);
     const house = listen([householdTopic(household.id)]);
     const leaving = listen([userTopic(bob.id)]);
-    await call(bob, "/leave", "POST");
+    await callHousehold(bob, "/leave", "POST");
     expect(house.events).toHaveLength(1);
     expect(leaving.events.map((event) => event.payload)).toEqual([{ resource: "householdMembership" }]);
     for (const subscription of [creating, house, leaving]) {

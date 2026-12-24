@@ -1,15 +1,15 @@
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiRequestError } from "../../../../api/client";
-import { renderWithProviders } from "../../../../test/renderWithProviders";
+import { ApiRequestError } from "@/api/client";
+import { jobOf, previewOf, summaryOf } from "@/test/importFixtures";
+import { renderWithProviders } from "@/test/renderWithProviders";
 import { FileImport } from "./fileImport";
-import { jobOf, previewOf, summaryOf } from "./fixtures";
 
 const mocks = vi.hoisted(() => ({ getImportInfo: vi.fn(), uploadImport: vi.fn(), runImport: vi.fn(), getImport: vi.fn(), toast: { success: vi.fn(), danger: vi.fn() } }));
 
 vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: mocks.toast }));
-vi.mock("../../../../api/imports", () => ({ getImportInfo: mocks.getImportInfo, uploadImport: mocks.uploadImport, runImport: mocks.runImport, getImport: mocks.getImport }));
+vi.mock("@/api/imports", () => ({ getImportInfo: mocks.getImportInfo, uploadImport: mocks.uploadImport, runImport: mocks.runImport, getImport: mocks.getImport }));
 
 const file = new File(["zip"], "risu-export-mia-2026-12-21.zip");
 
@@ -28,7 +28,7 @@ describe("fileImport", () => {
 
   it("says which files it takes and how large they may be", async () => {
     renderPage();
-    expect(await screen.findByText("Files up to 50 MB. This reads: Risu export (.zip), Mealie, and Paprika (.paprikarecipes).")).toBeTruthy();
+    expect(await screen.findByText("Files up to 50 MB. This reads: Risu export (.zip), Mealie and Paprika (.paprikarecipes).")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Choose a file" })).toBeTruthy();
   });
 
@@ -43,7 +43,7 @@ describe("fileImport", () => {
     expect(screen.getByText("210 cooked, 37 ratings")).toBeTruthy();
     // The file has no plan or list, so there is no switch for them
     expect(screen.queryByText("Meal plan and shopping list")).toBeNull();
-    expect(screen.getByText("3 recipes have the same title as one of yours: Green Thai curry, Pancakes, and Mia's Secret Chili.")).toBeTruthy();
+    expect(screen.getByText("3 recipes have the same title as one of yours: Green Thai curry, Pancakes and Mia's Secret Chili.")).toBeTruthy();
     expect(screen.getByText("Imported recipes and collections are private. Share them again when you like.")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("radio", { name: "Import as copies" }));
@@ -57,7 +57,7 @@ describe("fileImport", () => {
     expect(screen.getByText("39 recipes with 124 pictures")).toBeTruthy();
     expect(screen.getByText("210 cooked entries and 37 ratings")).toBeTruthy();
     expect(screen.getByText("8 labels, 3 new categories")).toBeTruthy();
-    expect(screen.getByText("3 recipes already here: Green Thai curry, Pancakes, and Mia's Secret Chili")).toBeTruthy();
+    expect(screen.getByText("3 recipes already here: Green Thai curry, Pancakes and Mia's Secret Chili")).toBeTruthy();
     expect(screen.getByText("4 pictures could not be read")).toBeTruthy();
     expect(screen.getByText("6 saved recipes of other people: they stay on the old server")).toBeTruthy();
   });
@@ -69,7 +69,7 @@ describe("fileImport", () => {
     await chooseFile();
     fireEvent.click(await screen.findByRole("button", { name: "Import 39 recipes" }));
     expect(await screen.findByRole("heading", { name: "1 recipe imported" })).toBeTruthy();
-    expect(screen.queryByRole("region", { name: "Skipped" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Skipped" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Import another file" }));
     expect(screen.getByRole("button", { name: "Choose a file" })).toBeTruthy();
     await chooseFile();
@@ -84,7 +84,7 @@ describe("fileImport", () => {
     await screen.findByText(/Files up to 50 MB/);
     await chooseFile(new File(["%PDF"], "my-recipes.pdf"));
     expect(await screen.findByText("This file can't be imported")).toBeTruthy();
-    expect(screen.getByText("Choose one of these: Risu export (.zip), Mealie, and Paprika (.paprikarecipes). Files up to 50 MB.")).toBeTruthy();
+    expect(screen.getByText("Choose one of these: Risu export (.zip), Mealie and Paprika (.paprikarecipes). Files up to 50 MB.")).toBeTruthy();
     expect(screen.getByText("Recipes from a website: use Import a recipe with the link instead.")).toBeTruthy();
     expect(screen.getByText("my-recipes.pdf")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Choose another file" })).toBeTruthy();
@@ -100,10 +100,10 @@ describe("fileImport", () => {
   });
 
   it("shows the warnings of the file and the switch for the plan, off at first", async () => {
-    mocks.uploadImport.mockResolvedValue(previewOf({ duplicates: [], duplicateCount: 0, warnings: [{ code: "pictures_not_included", count: 2 }] }));
+    mocks.uploadImport.mockResolvedValue(previewOf({ duplicates: [], duplicateCount: 0, warnings: [{ code: "picture_unreadable", count: 2 }] }));
     renderPage();
     await chooseFile();
-    expect(await screen.findByText("This older export only links to its pictures, so 2 pictures stay on the old server.")).toBeTruthy();
+    expect(await screen.findByText("2 pictures are missing from the file.")).toBeTruthy();
     expect((screen.getByRole("switch", { name: /Meal plan and shopping list/ }) as HTMLInputElement).checked).toBe(false);
     expect(screen.queryByText("Already here")).toBeNull();
   });
@@ -114,6 +114,6 @@ describe("fileImport", () => {
     renderPage();
     await chooseFile();
     await act(async () => fireEvent.click(await screen.findByRole("button", { name: "Import 39 recipes" })));
-    await waitFor(() => expect(mocks.toast.danger).toHaveBeenCalledWith("Another import is still running. Wait until it is done."));
+    await waitFor(() => expect(mocks.toast.danger).toHaveBeenCalledWith("Another import is still running or ending. Try again in two minutes."));
   });
 });

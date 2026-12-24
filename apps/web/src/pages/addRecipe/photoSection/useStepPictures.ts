@@ -1,11 +1,11 @@
-import type { PhotoChange } from "../utils/photoEditor";
 import type { StepPictureChanges } from "../utils/stepPictures";
+import type { PhotoChange } from "@/utils/photos/photoEditor";
 import { toast } from "@heroui/react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { i18n } from "../../../i18n/i18n";
-import { errorMessage } from "../../../utils/errorMessage";
-import { compressRecipePhoto } from "../../../utils/imageUtils/compressImage";
-import { removalFor } from "../utils/photoEditor";
+import { i18n } from "@/i18n/i18n";
+import { errorMessage } from "@/utils/errorMessage";
+import { compressRecipePhoto } from "@/utils/photos/compressImage";
+import { removalFor } from "@/utils/photos/photoEditor";
 
 export interface StepPictureEditor {
   /** Pending changes by step id, applied on save. */

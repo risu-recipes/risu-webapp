@@ -1,6 +1,7 @@
 import type { Context } from "hono";
 import type { AppContext } from "../context";
 import { currentUser } from "../lib/auth/permissions";
+import { pathParam } from "../lib/http/pathParam";
 import { listSaved, requestPublic } from "../lib/recipes/saved";
 
 export function getSaved(ctx: AppContext) {
@@ -8,5 +9,5 @@ export function getSaved(ctx: AppContext) {
 }
 
 export function postRequestPublic(ctx: AppContext) {
-  return (c: Context) => c.json(requestPublic(ctx, currentUser(c), c.req.param("id") ?? ""), 201);
+  return (c: Context) => c.json(requestPublic(ctx, currentUser(c), pathParam(c, "id")), 201);
 }

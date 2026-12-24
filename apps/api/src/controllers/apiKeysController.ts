@@ -1,10 +1,11 @@
 import type { Context } from "hono";
 import type { AppContext } from "../context";
-import { apiKeyInputSchema, isAdminScope } from "@risu/shared/apiKey";
-import { assertApiKeysEnabled, createApiKey, listApiKeys, revokeApiKey } from "../lib/apiKeys/apiKeys";
-import { currentUser, isAdmin } from "../lib/auth/permissions";
+import { apiKeyInputSchema } from "@risu/shared/apiKey";
+import { assertApiKeysEnabled, assertMayGiveScopes, createApiKey, listApiKeys, revokeApiKey } from "../lib/apiKeys/apiKeys";
+import { currentUser } from "../lib/auth/permissions";
 import { CodedHttpException } from "../lib/http/errors";
 import { parseJsonBody } from "../lib/http/parseBody";
+import { pathParam } from "../lib/http/pathParam";
 
 export function requireApiKeysEnabled(ctx: AppContext) {
   return async (_c: Context, next: () => Promise<void>) => {
@@ -21,16 +22,14 @@ export function postApiKey(ctx: AppContext) {
   return async (c: Context) => {
     const input = apiKeyInputSchema.parse(await parseJsonBody(c));
     const user = currentUser(c);
-    if (!isAdmin(user) && input.scopes.some(isAdminScope)) {
-      throw new CodedHttpException(403, "forbidden", "Only admins can create keys with admin scopes");
-    }
+    assertMayGiveScopes(user, input.scopes);
     return c.json(createApiKey(ctx.db, user.id, input), 201);
   };
 }
 
 export function deleteApiKey(ctx: AppContext) {
   return (c: Context) => {
-    const id = c.req.param("id") ?? "";
+    const id = pathParam(c, "id");
     if (!revokeApiKey(ctx.db, currentUser(c).id, id)) {
       throw new CodedHttpException(404, "not_found", "No such API key");
     }

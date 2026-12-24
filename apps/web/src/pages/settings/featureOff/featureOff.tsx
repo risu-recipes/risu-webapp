@@ -1,7 +1,7 @@
 import type { FC } from "react";
 import { Card } from "@heroui/react";
 import { useTranslation } from "react-i18next";
-import { SubPage } from "../../../components/subPage/subPage";
+import { SubPage } from "@/components/layouts/subPage/subPage";
 
 interface FeatureOffProps {
   title: string;

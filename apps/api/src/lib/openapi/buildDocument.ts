@@ -139,10 +139,12 @@ function securityOf(route: RouteDoc, keyScope: string | null): Json[] {
   return route.auth === "optional" ? [{}, ...schemes] : schemes;
 }
 
+// eslint-disable-next-line complexity -- one short question after the other about the route, easier to read in one place
 function operationOf(route: RouteDoc, book: SchemaBook): Json {
   const id = operationIdOf(route);
   const access = keyAccessFor(route.method, route.path);
   const keyScope = access.allowed && route.auth !== "none" ? access.scope : null;
+  const alsoNeeds = access.allowed && keyScope ? access.alsoNeeds : undefined;
   const status = route.status ?? (route.method === "DELETE" && !route.response ? 204 : 200);
 
   const responses: Json = {};
@@ -180,6 +182,10 @@ function operationOf(route: RouteDoc, book: SchemaBook): Json {
     notes.push("Session only: API keys are refused here.");
   }
 
+  if (alsoNeeds) {
+    notes.push(`An API key needs the scope \`${alsoNeeds}\` as well.`);
+  }
+
   const operation: Json = {
     "operationId": id,
     "summary": route.summary,
@@ -187,6 +193,7 @@ function operationOf(route: RouteDoc, book: SchemaBook): Json {
     ...(notes.length > 0 ? { description: notes.join("\n\n") } : {}),
     "security": securityOf(route, keyScope),
     "x-required-scope": keyScope,
+    ...(alsoNeeds ? { "x-also-required-scope": alsoNeeds } : {}),
     responses,
   };
   const parameters = parametersOf(route);
@@ -204,7 +211,7 @@ function operationOf(route: RouteDoc, book: SchemaBook): Json {
 const intro = `The ${branding.name} API. Everything lives under \`/api/v1\`; errors always have the shape of \`ApiError\`.
 
 Sign in with the session cookie (the web app) or send a personal API key as \`Authorization: Bearer risu_...\`.
-A key only reaches the routes that list \`bearerKey\`, and needs the scope named in \`x-required-scope\`.
+A key only reaches the routes that list \`bearerKey\`, and needs the scope named in \`x-required-scope\`, and the one in \`x-also-required-scope\` where there is one.
 Sign-in itself (\`/api/auth/*\`, Better Auth), the live stream (\`/api/v1/live\`) and MCP (\`/api/v1/mcp\`) are described in the docs, not here.`;
 
 /** Better Auth prefixes its cookies with `__Secure-` when it runs on https (useSecureCookies in lib/auth/createAuth.ts) */

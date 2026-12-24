@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { de } from "../../i18n/locales/de";
-import { en } from "../../i18n/locales/en";
+import { de } from "@/i18n/locales/de";
+import { en } from "@/i18n/locales/en";
 import { PageLoading } from "./pageLoading";
 
 afterEach(() => {

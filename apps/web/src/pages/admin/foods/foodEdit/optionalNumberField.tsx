@@ -1,7 +1,7 @@
 import type { FC } from "react";
 import { Description, Label, NumberField } from "@heroui/react";
-import { DecimalInput } from "../../../../components/decimalInput/decimalInput";
-import { NUMBER_FIELD_FORMAT } from "../../../../utils/numberUtils";
+import { DecimalInput } from "@/components/fields/decimalInput/decimalInput";
+import { NUMBER_FIELD_FORMAT } from "@/utils/numberUtils";
 import { fieldNumber } from "../utils/foodForm";
 
 interface OptionalNumberFieldProps {

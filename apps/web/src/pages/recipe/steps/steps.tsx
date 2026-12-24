@@ -1,6 +1,6 @@
 import type { FC } from "react";
-import { useRecipePage } from "../../../contexts/recipePageContext";
-import { getGroupOffsets } from "../../../utils/recipeUtils/stepUtils";
+import { useRecipePage } from "@/contexts/recipePageContext";
+import { getGroupOffsets } from "@/utils/recipeUtils/stepUtils";
 import { StepGroup } from "./stepGroup";
 
 export const Steps: FC = () => {

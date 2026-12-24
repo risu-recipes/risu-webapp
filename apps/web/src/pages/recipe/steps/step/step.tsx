@@ -1,17 +1,17 @@
 import type { FC } from "react";
-import type { Step as StepType } from "../../../../models/recipe";
+import type { Step as StepType } from "@/models/recipe";
 import { Button, Chip } from "@heroui/react";
 import { stepPictureUrl } from "@risu/shared/image";
 import { Check, Undo2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { useRecipePage } from "../../../../contexts/recipePageContext";
-import { useUnitSystem } from "../../../../hooks/useUnitSystem";
-import { formatIngredientAmount } from "../../../../utils/recipeUtils/ingredientAmount";
-import { getStepCount } from "../../../../utils/recipeUtils/recipeHelpers";
+import { useRecipePage } from "@/contexts/recipePageContext";
+import { useUnitSystem } from "@/hooks/useUnitSystem";
+import { formatIngredientAmount } from "@/utils/recipeUtils/ingredientAmount";
+import { getStepCount } from "@/utils/recipeUtils/recipeHelpers";
 import {
   getStepIngredients,
   getStepState,
-} from "../../../../utils/recipeUtils/stepUtils";
+} from "@/utils/recipeUtils/stepUtils";
 
 interface StepProps {
   step: StepType;

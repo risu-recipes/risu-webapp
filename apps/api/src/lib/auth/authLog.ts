@@ -1,12 +1,10 @@
-import type { createAuthMiddleware } from "better-auth/api";
 import type { Db } from "../../db/connection";
 import type { Logger } from "../logging/logger";
+import type { HookContext } from "./types";
 import { isAPIError } from "better-auth/api";
 import { eq } from "drizzle-orm";
 import { user } from "../../db/schema";
 import { clientIpHeader } from "../http/clientIpHeader";
-
-type HookContext = Parameters<Parameters<typeof createAuthMiddleware>[0]>[0];
 
 /** Who an email address belongs to, as an id and a username: the address itself is never logged */
 export function accountOf(db: Db, email: unknown): { userId?: string; username?: string } {

@@ -5,9 +5,10 @@ import { Card, ListBox } from "@heroui/react";
 import { CircleAlert } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { SettingsRow } from "../../../../components/settingsRow/settingsRow";
-import { languageName } from "../../../../utils/languageName";
+import { Section } from "@/components/layouts/section/section";
+import { SettingsRow } from "@/components/lists/settingsRow/settingsRow";
 import { emptyNames, languageOrder, namesSummary } from "../utils/foodNamesForm";
+import { languageName } from "../utils/languageName";
 import { NameFields } from "./nameFields";
 import { NameSheet } from "./nameSheet";
 
@@ -36,8 +37,7 @@ export const NamesCard: FC<NamesCardProps> = ({ editor, language }) => {
   };
 
   return (
-    <section className="flex flex-col gap-2">
-      <p className="section-label px-1">{t("edit.names.title")}</p>
+    <Section label={t("edit.names.title")}>
       {inlineLanguage && (
         <Card>
           <Card.Content>
@@ -55,6 +55,6 @@ export const NamesCard: FC<NamesCardProps> = ({ editor, language }) => {
       {openLanguage && (
         <NameSheet key={openLanguage} languageName={languageName(openLanguage)} names={names[openLanguage]} error={errors[openLanguage]} onDone={(own) => editor.change(openLanguage, own)} onClose={editor.close} />
       )}
-    </section>
+    </Section>
   );
 };

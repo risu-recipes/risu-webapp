@@ -1,0 +1,58 @@
+/* ---------------------------------------------------------------------------
+ * Text: titles, labels, secondary text and links.
+ * ------------------------------------------------------------------------ */
+@layer components {
+  /* Titles: page (in the content), hero (recipe, login) and section (cards, lists, header). */
+  .page-title {
+    @apply text-2xl;
+  }
+
+  .hero-title {
+    @apply text-3xl leading-tight;
+  }
+
+  .section-title,
+  .card__title {
+    @apply font-display text-lg leading-snug font-bold tracking-tight;
+  }
+
+  /* Title of a row or tile in a list (recipe card, meal, account). */
+  .row-title {
+    @apply text-base font-semibold;
+  }
+
+  /* Small uppercase label above a group of content (CURRY, ACCOUNT, …). */
+  .section-label {
+    @apply font-sans text-xs font-bold tracking-wider text-muted uppercase;
+  }
+
+  /* Label of a form control that has no text field of its own (chips, ratings), set like a field label. */
+  .field-label {
+    @apply text-sm font-medium;
+  }
+
+  /* Secondary text: descriptions, captions, durations. */
+  .hint {
+    @apply text-muted text-sm;
+  }
+
+  /* The part of a secondary line that matters most ("25% of the day" in the admin's category rows). */
+  .hint-emphasis {
+    @apply text-foreground font-semibold;
+  }
+
+  /* A link inside running text. */
+  .text-link {
+    @apply text-accent-ink font-semibold hover:underline;
+  }
+
+  /* "or" with a line on each side, between a form and the provider buttons. */
+  .or-divider {
+    @apply flex items-center gap-3 font-sans text-xs font-bold tracking-wider text-muted uppercase;
+  }
+
+  .or-divider::before,
+  .or-divider::after {
+    @apply bg-separator h-px flex-1 content-[''];
+  }
+}

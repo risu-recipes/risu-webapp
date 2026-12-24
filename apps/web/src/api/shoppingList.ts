@@ -1,4 +1,5 @@
-import type { ShoppingList, ShoppingRemoval, ShoppingRemoved } from "@risu/shared/shopping";
+import type { manualItemSchema, ShoppingList, ShoppingRemoval, ShoppingRemoved } from "@risu/shared/shopping";
+import type { z } from "zod";
 import { request } from "./client";
 
 const base = "/shopping-list";
@@ -33,12 +34,8 @@ export function restoreRemoved(removed: ShoppingRemoved): Promise<ShoppingList> 
   return request(`${base}/restore`, { method: "POST", body: { removed } });
 }
 
-export interface ManualItemInput {
-  name: string;
-  /** Null for no amount */
-  amount: number | null;
-  unit: string;
-}
+/** An item typed in by hand; without an amount it is null */
+export type ManualItemInput = z.output<typeof manualItemSchema>;
 
 export function addManualItem(input: ManualItemInput): Promise<ShoppingList> {
   return request(`${base}/items`, { method: "POST", body: input });

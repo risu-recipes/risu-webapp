@@ -4,10 +4,10 @@ import { reportActionSchema, reportListQuerySchema } from "@risu/shared/report";
 import { z } from "zod";
 import { adminOverview } from "../admin/overview";
 import { dismissReport, getReport, listReports, makeReportedPrivate, resolveReport } from "../reports/adminReports";
-import { defineTool, toolResult } from "./defineTool";
+import { defineTool, idInput, toolResult } from "./defineTool";
 import { registerAdminFoodTools } from "./foodTools";
 
-const reportId = z.string().min(1).max(64).describe("The id of the report, as listed by list_reports");
+const reportId = idInput("The id of the report, as listed by list_reports");
 
 const listReportsInput = reportListQuerySchema.extend({
   status: reportListQuerySchema.shape.status.describe("open (default), resolved, dismissed, or closed for resolved and dismissed together"),

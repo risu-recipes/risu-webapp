@@ -1,38 +1,29 @@
-import { useCallback, useState } from "react";
-import { useSearchParams } from "react-router";
-import { listReports } from "../../../api/adminReports";
-import { useAsync } from "../../../hooks/useAsync";
-import { pageCount } from "../../../utils/admin/paging";
+import { useCallback } from "react";
+import { listReports } from "@/api/adminReports";
+import { useAsync } from "@/hooks/useAsync";
+import { useAdminListPaging, useAdminListParams } from "../pagedList/useAdminListParams";
 
 export const REPORTS_PAGE_SIZE = 25;
 export type ReportTab = "open" | "closed";
 
-/** The report groups of one tab, with paging and a reload that keeps the list on screen. */
+/** The report groups of one tab; tab and page live in the URL (`?filter=closed&page=2`), so going to a report and back keeps them. */
 export function useAdminReports() {
-  // The tab lives in the URL (`?status=resolved`), so going to a report and back keeps it
-  const [params, setParams] = useSearchParams();
-  const tab: ReportTab = params.get("status") === "resolved" ? "closed" : "open";
-  const [page, setPage] = useState(1);
-  const [version, setVersion] = useState(0);
+  // Open is what an address without a filter shows
+  const params = useAdminListParams(["closed"]);
+  const { filter, page, show } = params;
+  const tab: ReportTab = filter ?? "open";
   const load = useCallback(() => listReports({ status: tab, page, pageSize: REPORTS_PAGE_SIZE }), [tab, page]);
-  const { data, error, retry } = useAsync(load, version);
-  const pages = data ? pageCount(data.total, data.pageSize) : 1;
-
-  // Closing the last group of the last page would otherwise leave an empty page with no way back
-  if (data && page > pages) setPage(pages);
+  const { data, error, retry } = useAsync(load);
+  const { pages } = useAdminListPaging(data, params);
 
   return {
     tab,
-    setTab: (next: ReportTab) => {
-      setParams(next === "closed" ? { status: "resolved" } : {}, { replace: true });
-      setPage(1);
-    },
+    setTab: (next: ReportTab) => show("", next === "closed" ? next : undefined, 1),
     page,
-    setPage,
+    setPage: (next: number) => show("", filter, next),
     pages,
     data,
     error,
     retry,
-    reload: () => setVersion((count) => count + 1),
   };
 }

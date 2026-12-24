@@ -25,8 +25,9 @@ the administrator. The phone (`mobile`) and `desktop` projects depend on it, so 
 (`workers: 1`) on the same server and data.
 
 `flow.spec.ts` walks the real thing against the API: a recipe with a photo, the shopping list, signing out and in
-again. Most specs run in the phone project only; `desktop.spec.ts` runs a few key journeys on the desktop layout
-(top bar, modal dialogs) with an account of its own, and `smoke.spec.ts` and `manageLogs.spec.ts` run in both.
+again. Specs run in the phone project only, unless a test has the tag `@desktop`: then it runs on the desktop layout too.
+`desktop.spec.ts` is the exception and runs there alone: a few key journeys on the wide layout (top bar, modal dialogs) with
+an account of its own.
 
 The auth specs (`invite`, `twoFactor`, `resetPassword`, `visitor`) build on the administrator the setup project makes.
 They create accounts and invites through the API (`support/api.ts`; `support/totp.ts` computes authenticator codes) and

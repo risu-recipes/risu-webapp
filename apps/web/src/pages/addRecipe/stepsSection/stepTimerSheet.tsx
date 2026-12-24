@@ -4,10 +4,10 @@ import type { OwnTimerError, OwnTimerMinutes, TimerChoice } from "../utils/stepT
 import { Button, Description, Label, NumberField, Radio, RadioGroup } from "@heroui/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { DecimalInput } from "../../../components/decimalInput/decimalInput";
-import { ResponsiveDialog } from "../../../components/responsiveDialog/responsiveDialog";
-import { useTimerText } from "../../../hooks/useTimerText";
-import { NUMBER_FIELD_FORMAT } from "../../../utils/numberUtils";
+import { ResponsiveDialog } from "@/components/dialogs/responsiveDialog/responsiveDialog";
+import { DecimalInput } from "@/components/fields/decimalInput/decimalInput";
+import { useTimerText } from "@/hooks/useTimerText";
+import { NUMBER_FIELD_FORMAT } from "@/utils/numberUtils";
 import { choiceOf, ownMinutesOf, timerOfChoice } from "../utils/stepTimerChoice";
 
 interface StepTimerSheetProps {

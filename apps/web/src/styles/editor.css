@@ -1,0 +1,138 @@
+/* ---------------------------------------------------------------------------
+ * The recipe editor: its groups and quiet buttons, the ingredients and the steps.
+ * ------------------------------------------------------------------------ */
+@layer components {
+  /* The name of a group of ingredients or steps in the editor, set like a section label but in the text colour. */
+  .group-title {
+    @apply text-foreground min-w-0 flex-1 font-sans text-xs font-bold tracking-wider break-words uppercase;
+  }
+
+  /* The title opens the group's menu like the ⋯ beside it, over the whole width of its row. */
+  .group-title__button {
+    @apply -ms-2 h-auto min-h-10 w-full justify-start px-2 py-1 text-start text-xs font-bold tracking-wider whitespace-normal text-inherit uppercase;
+  }
+
+  .group-title[data-unnamed] {
+    @apply text-muted;
+  }
+
+  /* "Add ingredient", "Add step", "Add group", "Add source" in the editor: quiet, in line with the text above. */
+  .add-row {
+    @apply -ms-1.5 h-9 w-fit px-2 text-sm;
+  }
+
+  /* The row that opens "More details" in the editor. */
+  .details-toggle {
+    @apply rounded-card flex min-h-13 w-full items-center gap-3 px-4 py-3 text-start font-sans font-normal tracking-normal;
+  }
+
+  /* The button on the cover in the editor. */
+  .photo-change {
+    @apply absolute end-2.5 bottom-2.5 shadow-md;
+  }
+
+  /* An ingredient in the editor as plain text: the drag handle, then amount and name, which open its sheet. */
+  .ingredient-rows > * {
+    @apply border-separator border-b last:border-b-0;
+  }
+
+  .ingredient-row {
+    @apply -ms-4 flex items-stretch;
+  }
+
+  .ingredient-row .drag-handle {
+    @apply h-auto min-h-12;
+  }
+
+  .ingredient-row__press {
+    @apply h-auto min-h-12 min-w-0 flex-1 items-center justify-start gap-2 px-0 py-1.5 text-start text-base font-normal whitespace-normal;
+  }
+
+  /* Wide enough for "tablespoons" in one piece. */
+  .ingredient-row__amount {
+    @apply w-25 shrink-0 font-semibold break-words;
+  }
+
+  .ingredient-row__amount[data-empty] {
+    @apply text-muted text-sm font-normal;
+  }
+
+  .ingredient-row__name {
+    @apply break-words;
+  }
+
+  .ingredient-row__problem {
+    @apply text-danger text-sm;
+  }
+
+  /* The line an ingredient is typed in: amount and unit, with the name below them on a phone and beside them on a wider
+     screen. The scroll margin keeps it clear of the save bar when it takes the focus. */
+  .ingredient-line {
+    @apply grid grid-cols-[5rem_minmax(0,1fr)] gap-2 py-2;
+  }
+
+  .ingredient-line input {
+    scroll-margin-block: 5rem 8rem;
+  }
+
+  .ingredient-line__name {
+    @apply col-span-2;
+  }
+
+  @media (min-width: 30rem) {
+    .ingredient-line {
+      @apply grid-cols-[minmax(0,1fr)_5rem_9rem];
+    }
+
+    .ingredient-line__name {
+      @apply col-span-1;
+    }
+  }
+
+  /* A step in the editor: number and drag handle, the text, the menu. The handle's tap area reaches into the gaps. */
+  .step-row {
+    @apply flex items-start gap-3;
+  }
+
+  .step-row__start {
+    @apply flex w-6 shrink-0 flex-col items-center pt-2.5;
+  }
+
+  .step-row > .button {
+    @apply -ms-1.5 -me-2;
+  }
+
+  /* A text area as tall as its text, where the browser can; elsewhere it keeps its rows and scrolls. */
+  .text-area--grow {
+    @apply resize-none;
+
+    @supports (field-sizing: content) {
+      field-sizing: content;
+      min-height: 4rem;
+      max-height: 60vh;
+    }
+  }
+
+  /* Thumbnail of a step's picture in the editor. */
+  .step-picture-thumb {
+    @apply rounded-control h-16 w-24 shrink-0 object-cover;
+  }
+
+  /* What is set on a step in the editor (its timer, a linked ingredient): a small neutral chip that opens its sheet. */
+  .step-chip {
+    @apply rounded-control h-7 max-w-full min-w-0 gap-1.5 px-2.5 text-xs font-medium;
+    --button-bg: var(--chip-neutral);
+    --button-bg-hover: var(--default);
+    --button-bg-pressed: var(--default);
+    --button-fg: var(--foreground);
+  }
+
+  .step-chip svg {
+    @apply text-accent-ink size-3.5;
+  }
+
+  /* The own time in the step timer sheet: under its choice, in line with its label. */
+  .step-timer-own {
+    @apply flex flex-col gap-1.5 ps-7;
+  }
+}

@@ -10,8 +10,7 @@ const addDays = (date: string, days: number) => {
   return day.toISOString().slice(0, 10);
 };
 
-test("the add sheet offers recipes that fit the rules and that use up what the days before buy, and the setting lets filling prefer them", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile", "The accounts are made by the first project");
+test("the add sheet offers recipes that fit the rules and that use up what the days before buy, and the setting lets filling prefer them", async ({ page }) => {
   test.setTimeout(90_000);
 
   const api = await adminApi();

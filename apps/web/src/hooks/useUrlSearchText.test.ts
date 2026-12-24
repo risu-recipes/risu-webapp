@@ -54,6 +54,42 @@ describe("useUrlSearchText", () => {
     expect(write).not.toHaveBeenCalled();
   });
 
+  it("keeps a letter typed while the text before it is on its way to the URL", () => {
+    const write = vi.fn();
+    const { result, rerender } = renderHook(({ url }) => useUrlSearchText(url, write), { initialProps: { url: "" } });
+    act(() => result.current.setSearchText("to"));
+    act(() => void vi.advanceTimersByTime(searchDelayMs));
+    act(() => {
+      result.current.setSearchText("tom");
+      rerender({ url: "to" });
+    });
+    expect(result.current.searchText).toBe("tom");
+    act(() => void vi.advanceTimersByTime(searchDelayMs));
+    expect(write).toHaveBeenLastCalledWith("tom");
+    // Going back to a text that was typed before is a change of the URL like any other
+    rerender({ url: "tom" });
+    rerender({ url: "to" });
+    expect(result.current.searchText).toBe("to");
+  });
+
+  it("keeps a letter typed right after clearing, before the URL is empty", () => {
+    const { result, rerender } = renderHook(({ urlText }) => useUrlSearchText(urlText, vi.fn()), { initialProps: { urlText: "soup" } });
+    act(() => result.current.setSearchText(""));
+    act(() => {
+      result.current.setSearchText("c");
+      rerender({ urlText: "" });
+    });
+    expect(result.current.searchText).toBe("c");
+  });
+
+  it("keeps a typed space that the URL leaves out", () => {
+    const { result, rerender } = renderHook(({ url }) => useUrlSearchText(url, vi.fn()), { initialProps: { url: "" } });
+    act(() => result.current.setSearchText("tomato "));
+    act(() => void vi.advanceTimersByTime(searchDelayMs));
+    rerender({ url: "tomato" });
+    expect(result.current.searchText).toBe("tomato ");
+  });
+
   it("calls the latest write function", () => {
     const first = vi.fn();
     const second = vi.fn();

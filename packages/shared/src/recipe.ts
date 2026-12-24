@@ -1,11 +1,34 @@
 import type { FoodAisle, NutrientKey } from "./foods/foodData";
 import { z } from "zod";
+import { dayMs } from "./calendarDate";
 import { foodIdSchema } from "./foods/foodData";
+import { idSchema, pageFields } from "./schemaParts";
 import { stepTimerSchema } from "./stepTimer";
 import { isMeasureUnit, parseUnit } from "./units";
 
 export const recipeVisibilities = ["private", "household", "public"] as const;
 export type RecipeVisibility = (typeof recipeVisibilities)[number];
+
+/** The most a recipe takes: lengths of texts and lists. The imports cut what they read to these */
+export const recipeLimits = {
+  title: 200,
+  description: 5000,
+  note: 5000,
+  unit: 40,
+  /** Ingredient groups, and step groups */
+  groups: 50,
+  groupName: 100,
+  ingredientsPerGroup: 300,
+  ingredientName: 200,
+  ingredientInfo: 500,
+  stepsPerGroup: 300,
+  stepText: 5000,
+  ingredientsPerStep: 200,
+  sources: 20,
+  sourceName: 200,
+  sourceUrl: 2000,
+  categories: 20,
+} as const;
 
 const newId = () => crypto.randomUUID();
 /** Ingredient and step ids: a step id becomes the step picture's file name, so ids keep to characters that are safe in a path */
@@ -25,35 +48,35 @@ export const ingredientFoodSchema = z
 
 const ingredientSchema = z.object({
   id: itemIdSchema,
-  name: z.string().max(200),
+  name: z.string().max(recipeLimits.ingredientName),
   amount: z.number().min(0).default(0),
-  unit: z.string().max(40).default(""),
+  unit: z.string().max(recipeLimits.unit).default(""),
   scales: z.boolean().optional(),
-  info: z.string().max(500).optional(),
+  info: z.string().max(recipeLimits.ingredientInfo).optional(),
   food: ingredientFoodSchema.optional(),
 });
 
 /** The id is what a step picture hangs on, so it stays when steps are reordered */
 export const stepSchema = z.object({
   id: itemIdSchema,
-  text: z.string().max(5000),
-  ingredientRefs: z.array(z.string().max(64)).max(200).default([]),
+  text: z.string().max(recipeLimits.stepText),
+  ingredientRefs: z.array(z.string().max(64)).max(recipeLimits.ingredientsPerStep).default([]),
   timer: stepTimerSchema.optional(),
 });
 
 const ingredientGroupSchema = z.object({
-  name: z.string().max(100).default(""),
-  ingredients: z.array(ingredientSchema).max(300),
+  name: z.string().max(recipeLimits.groupName).default(""),
+  ingredients: z.array(ingredientSchema).max(recipeLimits.ingredientsPerGroup),
 });
 
 const stepGroupSchema = z.object({
-  name: z.string().max(100).default(""),
-  steps: z.array(stepSchema).max(300),
+  name: z.string().max(recipeLimits.groupName).default(""),
+  steps: z.array(stepSchema).max(recipeLimits.stepsPerGroup),
 });
 
 const sourceSchema = z.object({
-  name: z.string().max(200).default(""),
-  url: z.string().max(2000).default(""),
+  name: z.string().max(recipeLimits.sourceName).default(""),
+  url: z.string().max(recipeLimits.sourceUrl).default(""),
 });
 
 /** BCP-47 style short code such as `en`, `de` or `pt-BR` */
@@ -65,8 +88,8 @@ export const languageSchema = z.string().trim().regex(/^[a-z]{2,3}(-[A-Za-z0-9]{
  * The checks across fields follow in `recipeInputSchema`. Labels are personal and set on their own route.
  */
 export const recipeFieldsSchema = z.object({
-  title: z.string().trim().min(1).max(200),
-  description: z.string().max(5000).default(""),
+  title: z.string().trim().min(1).max(recipeLimits.title),
+  description: z.string().max(recipeLimits.description).default(""),
   language: languageSchema,
   visibility: z.enum(recipeVisibilities).default("private"),
   difficulty: z.number().int().min(0).max(5).default(0),
@@ -77,15 +100,15 @@ export const recipeFieldsSchema = z.object({
   /** Seconds */
   cookingTime: z.number().int().min(0).default(0),
   /** What the recipe makes, e.g. 4 servings */
-  amountsTo: z.object({ amount: z.number().min(0), unit: z.string().max(40).default("") }).default({ amount: 0, unit: "" }),
-  ingredientCategories: z.array(ingredientGroupSchema).max(50).default([]),
-  stepCategories: z.array(stepGroupSchema).max(50).default([]),
-  note: z.string().max(5000).default(""),
-  sources: z.array(sourceSchema).max(20).default([]),
+  amountsTo: z.object({ amount: z.number().min(0), unit: z.string().max(recipeLimits.unit).default("") }).default({ amount: 0, unit: "" }),
+  ingredientCategories: z.array(ingredientGroupSchema).max(recipeLimits.groups).default([]),
+  stepCategories: z.array(stepGroupSchema).max(recipeLimits.groups).default([]),
+  note: z.string().max(recipeLimits.note).default(""),
+  sources: z.array(sourceSchema).max(recipeLimits.sources).default([]),
   /** Ids of instance categories; unknown ids are rejected by the API */
   categoryIds: z
-    .array(z.string().min(1).max(64))
-    .max(20)
+    .array(idSchema)
+    .max(recipeLimits.categories)
     .default([])
     .transform((ids) => [...new Set(ids)]),
 });
@@ -110,6 +133,13 @@ export type RecipeInput = z.output<typeof recipeInputSchema>;
  * changed since, the update is refused with 409 `recipe_changed` instead of overwriting the newer version.
  */
 export const recipeBaseSchema = z.object({ baseUpdatedAt: z.iso.datetime().optional() });
+
+/**
+ * Optional beside the recipe in a create: an id the client makes up once per new recipe and sends with every try, in case
+ * an answer got lost. When a recipe of the same owner was created with it, the server answers with that recipe (200
+ * instead of 201) and changes nothing.
+ */
+export const recipeCreateSchema = z.object({ createId: z.string().regex(itemIdPattern, "Use letters, digits, - and _ only (at most 64)").optional() });
 export type Ingredient = RecipeInput["ingredientCategories"][number]["ingredients"][number];
 
 const servingsWords = new Set(["serving", "servings", "portion", "portions", "person", "persons", "people", "portionen", "personen"]);
@@ -239,6 +269,9 @@ export interface RecipeStub {
   deletedAt: string | null;
 }
 
+/** How long the owner is left alone after someone asked them to make a recipe public again, per person and recipe */
+export const publicRequestDays = 7;
+
 /** An entry of `GET /api/v1/saved` */
 export interface SavedRecipe {
   recipeId: string;
@@ -277,8 +310,7 @@ export const maxRecipePageSize = 200;
 export const recipeListQuerySchema = z.object({
   scope: z.enum(recipeScopes).default("mine"),
   sort: z.enum(recipeSorts).default("newest"),
-  page: z.coerce.number().int().min(1).default(1),
-  pageSize: z.coerce.number().int().min(1).max(maxRecipePageSize).default(50),
+  ...pageFields({ size: 50, max: maxRecipePageSize }),
   /** With scope `all`: only own or only saved recipes */
   source: z.enum(recipeSources).optional(),
   /** Only recipes in this category */
@@ -339,7 +371,7 @@ export const cookingHistoryQuerySchema = z
     scope: z.enum(cookingScopes).default("me"),
   })
   .refine((query) => Date.parse(query.from) < Date.parse(query.to), "from must be before to")
-  .refine((query) => (Date.parse(query.to) - Date.parse(query.from)) / 86_400_000 <= maxCookingHistoryDays, `At most ${maxCookingHistoryDays} days`);
+  .refine((query) => (Date.parse(query.to) - Date.parse(query.from)) / dayMs <= maxCookingHistoryDays, `At most ${maxCookingHistoryDays} days`);
 export type CookingHistoryQuery = z.infer<typeof cookingHistoryQuerySchema>;
 
 /** One entry of the cooking history: who cooked which readable recipe, and when */

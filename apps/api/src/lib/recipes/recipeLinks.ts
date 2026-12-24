@@ -1,12 +1,9 @@
 import type { RecipeMeta } from "@risu/shared/recipe";
-import type { Db } from "../../db/connection";
-import type { Viewer } from "./permissions";
+import type { Db, Writer } from "../../db/connection";
+import type { Viewer } from "../auth/permissions";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { ZodRealError } from "zod";
 import { categories, labels, recipeCategories, userRecipeLabels } from "../../db/schema";
-
-/** A database or a transaction of it */
-type Writer = Pick<Db, "select" | "insert" | "delete">;
 
 export type RecipeLinks = { categoryIds: string[] } & Pick<RecipeMeta, "labelIds">;
 

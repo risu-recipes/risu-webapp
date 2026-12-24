@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { atLeastOneField, idSchema } from "./schemaParts";
 import { labelIconIds, tintIds } from "./visuals";
 
 export const labelTextMaxLength = 30;
@@ -16,11 +17,11 @@ export const labelInputSchema = z.object({
 
 export const labelPatchSchema = labelInputSchema
   .partial()
-  .refine((patch) => Object.keys(patch).length > 0, "Send at least one field");
+  .refine(...atLeastOneField);
 
 /** Body of `PUT /api/v1/recipes/:id/labels` */
 export const recipeLabelsSchema = z.object({
-  labelIds: z.array(z.string().min(1).max(64)).max(100).transform((ids) => [...new Set(ids)]),
+  labelIds: z.array(idSchema).max(100).transform((ids) => [...new Set(ids)]),
 });
 
 export type LabelInput = z.output<typeof labelInputSchema>;

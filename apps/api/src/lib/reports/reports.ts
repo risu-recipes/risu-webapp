@@ -1,20 +1,19 @@
 import type { CreatedReport, CreateReportInput, ReportResolution, ReportTargetType } from "@risu/shared/report";
 import type { NotifyCtx } from "../../context";
+import type { Db } from "../../db/connection";
 import type { AuthUser } from "../auth/types";
-import { shownName } from "@risu/shared/user";
+import { deletedUserName, shownName } from "@risu/shared/user";
 import { and, eq, sql } from "drizzle-orm";
 import { reports, user as userTable } from "../../db/schema";
-import { deletedUserId } from "../auth/deletedUser";
+import { deletedUserId } from "../auth/account/deletedUser";
 import { isBanned } from "../auth/permissions";
-import { rateLimits } from "../auth/rateLimits";
 import { readableCollection } from "../collections/collectionAccess";
 import { CodedHttpException } from "../http/errors";
 import { limitAction } from "../http/rateLimit";
+import { rateLimits } from "../http/rateLimits";
 import { assertCanRead } from "../recipes/permissions";
 import { findRecipeRow } from "../recipes/recipeRows";
-import { notifyReport, notifyReportResolved } from "./reportHooks";
-
-type Db = NotifyCtx["db"];
+import { notifyReport, notifyReportResolved } from "./reportEvents";
 
 interface Target {
   title: string;
@@ -154,8 +153,8 @@ export function settleReportsOfUser(ctx: NotifyCtx, userId: string): void {
       closeReportsOfRecipe(ctx, id);
     }
   }
-  ctx.db.update(reports).set({ targetTitle: "Deleted user" }).where(and(eq(reports.targetType, "user"), eq(reports.targetId, userId))).run();
-  ctx.db.update(reports).set({ targetOwnerId: deletedUserId, targetOwnerName: "Deleted user" }).where(eq(reports.targetOwnerId, userId)).run();
+  ctx.db.update(reports).set({ targetTitle: deletedUserName }).where(and(eq(reports.targetType, "user"), eq(reports.targetId, userId))).run();
+  ctx.db.update(reports).set({ targetOwnerId: deletedUserId, targetOwnerName: deletedUserName }).where(eq(reports.targetOwnerId, userId)).run();
 }
 
 /**

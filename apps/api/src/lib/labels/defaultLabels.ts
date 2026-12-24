@@ -1,7 +1,6 @@
 import type { DefaultLabelKey, LabelInput } from "@risu/shared/label";
-import type { Db } from "../../db/connection";
-import type { MailLocale } from "../email/templates";
-import type { Tx } from "../instance/seedOnce";
+import type { AppLocale } from "@risu/shared/user";
+import type { Db, Tx } from "../../db/connection";
 import { and, count, eq } from "drizzle-orm";
 import { labels } from "../../db/schema";
 import { seedOnce } from "../instance/seedOnce";
@@ -16,13 +15,13 @@ const looks: (Omit<LabelInput, "text"> & { key: DefaultLabelKey })[] = [
   { key: "toTry", color: "lunch", icon: "flag" },
 ];
 
-const texts: Record<MailLocale, Record<DefaultLabelKey, string>> = {
+const texts: Record<AppLocale, Record<DefaultLabelKey, string>> = {
   en: { new: "New", verified: "Verified", needsWork: "Needs work", toTry: "To try" },
   de: { new: "Neu", verified: "Bewährt", needsWork: "Überarbeiten", toTry: "Ausprobieren" },
 };
 
 /** The four default labels in the instance language on a fresh instance; never again once they were created or removed */
-export function seedDefaultLabels(db: Db, locale: MailLocale): void {
+export function seedDefaultLabels(db: Db, locale: AppLocale): void {
   seedOnce(
     db,
     labelsSeededKey,
@@ -34,7 +33,7 @@ export function seedDefaultLabels(db: Db, locale: MailLocale): void {
 }
 
 /** Renames the default labels nobody renamed into another language. Returns whether any changed */
-export function translateDefaultLabels(db: Tx, from: MailLocale, to: MailLocale): boolean {
+export function translateDefaultLabels(db: Tx, from: AppLocale, to: AppLocale): boolean {
   let changed = false;
   for (const { key } of looks) {
     const updated = db.update(labels).set({ text: texts[to][key] }).where(and(eq(labels.key, key), eq(labels.text, texts[from][key]))).returning({ id: labels.id }).all();

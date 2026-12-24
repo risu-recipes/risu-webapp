@@ -2,7 +2,7 @@ import type { AdminReportEntry } from "@risu/shared/report";
 import type { FC } from "react";
 import { Card } from "@heroui/react";
 import { useTranslation } from "react-i18next";
-import { formatDate } from "../../../../utils/admin/formatDate";
+import { formatDate } from "@/utils/dates/formatDate";
 
 /** The individual reports in a card: the reason, who sent it and when, and their note. */
 export const ReportEntries: FC<{ entries: AdminReportEntry[] }> = ({ entries }) => {

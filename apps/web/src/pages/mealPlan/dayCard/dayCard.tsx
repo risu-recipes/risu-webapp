@@ -3,8 +3,8 @@ import type { FC } from "react";
 import type { EntryIndex } from "../utils/planEntries";
 import { Card } from "@heroui/react";
 import { useTranslation } from "react-i18next";
+import { dayLabel, fullDayLabel } from "@/utils/dates/dayLabels";
 import { SlotRow } from "../slotRow/slotRow";
-import { dayLabel, fullDayLabel } from "../utils/planDates";
 import { entryAt } from "../utils/planEntries";
 
 interface DayCardProps {

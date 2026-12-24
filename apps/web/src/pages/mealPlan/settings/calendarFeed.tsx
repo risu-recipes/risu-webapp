@@ -3,11 +3,11 @@ import { Button, Card, Switch, useOverlayState } from "@heroui/react";
 import { Copy, RefreshCw } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ConfirmDialog } from "../../../components/confirmDialog/confirmDialog";
-import { RowsLoading } from "../../../components/loading/rowsLoading";
-import { MenuSheet } from "../../../components/menuSheet/menuSheet";
-import { SectionError } from "../../../components/sectionError/sectionError";
-import { copyText } from "../../../utils/clipboard";
+import { ConfirmDialog } from "@/components/dialogs/confirmDialog/confirmDialog";
+import { MenuSheet } from "@/components/dialogs/menuSheet/menuSheet";
+import { RowsLoading } from "@/components/loading/rowsLoading";
+import { SectionError } from "@/components/states/sectionError/sectionError";
+import { copyText } from "@/utils/clipboard";
 import { useCalendarFeed } from "./useCalendarFeed";
 
 type Question = "confirmOff" | "confirmRenew";

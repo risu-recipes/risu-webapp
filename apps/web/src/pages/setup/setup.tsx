@@ -1,13 +1,13 @@
 import type { FC } from "react";
 import { useTranslation } from "react-i18next";
 import { Navigate } from "react-router";
-import { AuthPage } from "../../components/authPage/authPage";
-import { ErrorState } from "../../components/errorState/errorState";
-import { PageLoading } from "../../components/loading/pageLoading";
-import { Notice } from "../../components/notice/notice";
-import { ProviderButtons } from "../../components/providerButtons/providerButtons";
-import { useInstance } from "../../hooks/useInstance";
-import { useSignIn } from "../login/useSignIn";
+import { AuthPage } from "@/components/auth/authPage/authPage";
+import { ProviderButtons } from "@/components/auth/providerButtons/providerButtons";
+import { PageLoading } from "@/components/loading/pageLoading";
+import { ErrorState } from "@/components/states/errorState/errorState";
+import { Notice } from "@/components/states/notice/notice";
+import { useSignIn } from "@/hooks/auth/useSignIn";
+import { useInstance } from "@/hooks/useInstance";
 import { SetupForm } from "./setupForm/setupForm";
 
 /** First run: creates the administrator account (or, with password login off, the first provider sign-in becomes it) */

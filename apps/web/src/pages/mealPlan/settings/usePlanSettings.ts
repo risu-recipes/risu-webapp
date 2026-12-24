@@ -1,9 +1,9 @@
 import type { SlotsInput } from "../utils/slotList";
 import { useTranslation } from "react-i18next";
-import { isApiRequestError } from "../../../api/client";
-import { saveFillDays, saveShowPastDays, saveSlots, saveUseUpIngredients } from "../../../api/mealPlan";
-import { useToastAction } from "../../../hooks/useToastAction";
-import { apiErrorMessage } from "../../../utils/apiErrorMessage";
+import { isApiRequestError } from "@/api/client";
+import { saveFillDays, saveShowPastDays, saveSlots, saveUseUpIngredients } from "@/api/mealPlan";
+import { useToastAction } from "@/hooks/useToastAction";
+import { apiErrorMessage } from "@/utils/apiErrorMessage";
 
 const isPlanChanged = (error: unknown) => isApiRequestError(error) && error.code === "plan_changed";
 

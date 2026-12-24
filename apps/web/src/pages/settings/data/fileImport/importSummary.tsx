@@ -3,7 +3,9 @@ import type { FC, ReactNode } from "react";
 import { Card } from "@heroui/react";
 import { Check, CircleCheck, CircleMinus, TriangleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { listOf, titleList } from "./importTexts";
+import { Section } from "@/components/layouts/section/section";
+import { andList } from "@/utils/lists";
+import { titleList } from "./importTexts";
 
 interface SummaryLine {
   key: string;
@@ -32,7 +34,7 @@ export function useSummaryLines(summary: Summary): { imported: SummaryLine[]; sk
     imported: [
       ...line("recipes", done.recipes, t("fileImport.doneRecipes", { count: done.recipes, pictures: t("fileImport.pictures", { count: done.pictures }) }), imported),
       ...line("collections", done.collections, t("fileImport.doneCollections", { count: done.collections }), imported),
-      ...line("history", history.length, listOf(history), imported),
+      ...line("history", history.length, andList(history), imported),
       ...line("extras", extras.length, extras.join(", "), imported),
       ...line("plan", done.planEntries, t("fileImport.donePlan", { count: done.planEntries }), imported),
       ...line("shopping", done.shoppingItems, t("fileImport.doneShopping", { count: done.shoppingItems }), imported),
@@ -51,8 +53,7 @@ export function useSummaryLines(summary: Summary): { imported: SummaryLine[]; sk
 }
 
 const LineList: FC<{ title: string; lines: SummaryLine[] }> = ({ title, lines }) => (
-  <section className="flex flex-col gap-2" aria-label={title}>
-    <h2 className="section-label px-1">{title}</h2>
+  <Section label={title}>
     <Card className="list-card">
       <ul>
         {lines.map((entry) => (
@@ -63,7 +64,7 @@ const LineList: FC<{ title: string; lines: SummaryLine[] }> = ({ title, lines })
         ))}
       </ul>
     </Card>
-  </section>
+  </Section>
 );
 
 /** "39 recipes imported": what came in and what was left out, after the import is done. */

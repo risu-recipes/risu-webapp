@@ -1,0 +1,121 @@
+/* ---------------------------------------------------------------------------
+ * Lists: the card around them, their rows, reordering, and rows to check.
+ * ------------------------------------------------------------------------ */
+@layer components {
+  /* Card whose content is a list of full-width rows. */
+  .list-card {
+    @apply gap-0 p-0;
+  }
+
+  /* A row of a list card that leads somewhere (settings, admin, menus): a full tap target and a larger icon. */
+  .list-card .list-box-item {
+    @apply min-h-12 px-4 py-3;
+  }
+
+  .list-card .list-box-item > svg:not(.list-chevron) {
+    @apply size-5;
+  }
+
+  /* The chevron at the end of a row that leads somewhere. */
+  .list-chevron {
+    @apply ms-auto size-4 shrink-0 text-muted;
+  }
+
+  /* The value of a settings row before its chevron (English, System, 7 devices). */
+  .row-value {
+    @apply text-muted truncate text-sm;
+  }
+
+  /* A row inside a list (ingredients, shopping items, meals). */
+  .list-row {
+    @apply flex min-h-12 items-center gap-3 border-b border-separator last:border-b-0;
+  }
+
+  /* A row that explains one thing: a muted icon and a line of text (what a household shares). */
+  .info-row {
+    @apply flex min-h-12 items-center gap-3 border-b border-separator px-4 py-3 last:border-b-0;
+  }
+
+  .info-row > svg {
+    @apply text-muted size-5 shrink-0;
+  }
+
+  /* The last row of a list card that adds an entry: plus and text in the accent colour, the text in line with the names after a drag handle. */
+  .list-add {
+    @apply h-12 justify-start gap-4 rounded-none px-4 text-base;
+    --button-fg: var(--accent-ink);
+  }
+
+  /* Numbered circle of a step in a list or an explanation. */
+  .step-number {
+    @apply bg-accent text-accent-foreground flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold;
+  }
+
+  /* The grip of a reorderable row: only it starts a drag, so the rest of the row scrolls and taps as usual. */
+  .drag-handle {
+    @apply text-muted rounded-control flex size-11 shrink-0 cursor-grab touch-none items-center justify-center select-none;
+  }
+
+  .drag-handle:active {
+    @apply cursor-grabbing;
+  }
+
+  .drag-handle:focus-visible {
+    @apply status-focused;
+  }
+
+  .drag-handle > svg {
+    @apply size-5;
+  }
+
+  /* The row being dragged lifts off the list; the others make room through dnd-kit's transforms. */
+  .sortable-item[data-dragging] {
+    @apply bg-surface rounded-control relative z-10 shadow-md;
+  }
+
+  /* Row of the shopping list: a checkbox with name and amount, and the ⋯ of an item typed in by hand. */
+  .shopping-row {
+    @apply border-separator flex items-center border-t first:border-t-0;
+  }
+
+  .shopping-row__more {
+    @apply me-1.5 size-11;
+  }
+
+  /* A checkbox that is the whole row: an item to tick off (--row), a recipe or collection to choose (--option). */
+  .checkbox--row,
+  .checkbox--option {
+    @apply min-w-0 flex-1;
+  }
+
+  .checkbox--row .checkbox__content,
+  .checkbox--option .checkbox__content {
+    @apply min-h-14 w-full gap-3 px-4 text-base;
+  }
+
+  .checkbox--row .checkbox__content {
+    @apply py-2;
+  }
+
+  .checkbox--row:not(:last-child) .checkbox__content {
+    @apply pe-1.5;
+  }
+
+  /* Checked rows are struck through and dimmed. */
+  .checkbox--row[data-selected="true"] .checkbox__content {
+    @apply text-muted line-through;
+  }
+
+  /* "Save recipe" of the "Save to" sheet: the whole card is one toggle, its bookmark filled while saved. */
+  .toggle-button.save-row {
+    @apply h-auto min-h-14 w-full justify-start gap-3 rounded-[inherit] px-4 py-2 text-start whitespace-normal;
+    --toggle-button-bg-selected: transparent;
+    --toggle-button-bg-selected-hover: var(--default);
+    --toggle-button-bg-selected-pressed: var(--default);
+    --toggle-button-fg-selected: var(--default-foreground);
+
+    & > svg {
+      @apply text-accent-ink mx-0 my-0 size-5;
+    }
+  }
+}

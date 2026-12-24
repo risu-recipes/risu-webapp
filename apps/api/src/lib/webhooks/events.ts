@@ -1,6 +1,6 @@
 import type { ServiceCtx } from "../../context";
-import type { ShoppingListRow } from "../../db/schema";
-import { memberIdsOfHousehold } from "../households/memberIds";
+import type { ActiveOwner } from "../households/activeOwner";
+import { memberIdsOfOwner } from "../households/activeOwner";
 
 /** Recipe events go to the owner's webhooks only, with no content beyond the title and visibility */
 export function emitRecipeEvent(ctx: ServiceCtx, event: "recipe.created" | "recipe.updated" | "recipe.deleted", recipe: { id: string; ownerId: string; title: string; visibility: string }): void {
@@ -12,19 +12,11 @@ export function emitCooked(ctx: ServiceCtx, userId: string, recipe: { id: string
 }
 
 /** The list's users: every household member for a household list; the payload says which kind and nothing about its content */
-export function emitShoppingListChanged(ctx: ServiceCtx, list: Pick<ShoppingListRow, "id" | "ownerType" | "ownerId">, version: number): void {
-  const userIds =
-    list.ownerType === "household"
-      ? memberIdsOfHousehold(ctx.db, list.ownerId)
-      : [list.ownerId];
-  ctx.webhooks.emit({ event: "shopping_list.changed", userIds, data: { id: list.id, version, scope: list.ownerType } });
+export function emitShoppingListChanged(ctx: ServiceCtx, list: ActiveOwner & { id: string }, version: number): void {
+  ctx.webhooks.emit({ event: "shopping_list.changed", userIds: memberIdsOfOwner(ctx.db, list), data: { id: list.id, version, scope: list.ownerType } });
 }
 
-/** For the meal plan API: call it when a plan changes; `ownerType` follows the shopping list (a household plan reaches all members) */
-export function emitMealPlanChanged(ctx: ServiceCtx, plan: { id: string; ownerType: "user" | "household"; ownerId: string }): void {
-  const userIds =
-    plan.ownerType === "household"
-      ? memberIdsOfHousehold(ctx.db, plan.ownerId)
-      : [plan.ownerId];
-  ctx.webhooks.emit({ event: "meal_plan.changed", userIds, data: { id: plan.id, scope: plan.ownerType } });
+/** Like the shopping list: everyone who uses the plan */
+export function emitMealPlanChanged(ctx: ServiceCtx, plan: ActiveOwner & { id: string }): void {
+  ctx.webhooks.emit({ event: "meal_plan.changed", userIds: memberIdsOfOwner(ctx.db, plan), data: { id: plan.id, scope: plan.ownerType } });
 }

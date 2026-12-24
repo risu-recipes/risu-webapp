@@ -1,4 +1,5 @@
-import type { RecipeOverview } from "../../../models/recipe";
+import type { RecipeOverview } from "@/models/recipe";
+import { textSearch } from "@risu/shared/text";
 
 /** Three rows of tiles: what a small phone shows without scrolling */
 const inSight = 9;
@@ -16,6 +17,6 @@ export function recipesToPick(library: readonly RecipeOverview[], { seen, first 
   const all = [...seen.filter((recipe) => !known.has(recipe.id)), ...library];
   const isFirst = (recipe: RecipeOverview) => first.includes(recipe.id);
   const ordered = all.slice(inSight).some(isFirst) ? [...all.filter(isFirst), ...all.filter((recipe) => !isFirst(recipe))] : all;
-  const text = search.trim().toLowerCase();
-  return ordered.filter((recipe) => recipe.title.toLowerCase().includes(text) || recipe.description.toLowerCase().includes(text));
+  const hasSearched = textSearch(search);
+  return ordered.filter((recipe) => hasSearched(recipe.title, recipe.description));
 }

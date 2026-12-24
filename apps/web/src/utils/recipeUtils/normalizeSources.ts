@@ -1,4 +1,4 @@
-import type { RecipeSource } from "../../models/recipe";
+import type { RecipeSource } from "@/models/recipe";
 
 /** Coerces unknown input into a clean list of sources, dropping invalid entries. */
 export function normalizeSources(value: unknown): RecipeSource[] {

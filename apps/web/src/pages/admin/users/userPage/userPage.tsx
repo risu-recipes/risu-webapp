@@ -1,20 +1,20 @@
 import type { FC } from "react";
 import { buttonVariants } from "@heroui/react";
 import { SearchX } from "lucide-react";
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
-import { getUser } from "../../../../api/admin";
-import { isApiRequestError } from "../../../../api/client";
-import { PageState } from "../../../../components/pageState/pageState";
-import { SectionError } from "../../../../components/sectionError/sectionError";
-import { SubPage } from "../../../../components/subPage/subPage";
-import { useAuth } from "../../../../contexts/authContext";
-import { useAsync } from "../../../../hooks/useAsync";
-import { useBack } from "../../../../hooks/useBack";
-import { useInstance } from "../../../../hooks/useInstance";
+import { getUser } from "@/api/admin";
+import { isApiRequestError } from "@/api/client";
+import { SubPage } from "@/components/layouts/subPage/subPage";
+import { UserLoading } from "@/components/loading/userLoading";
+import { PageState } from "@/components/states/pageState/pageState";
+import { SectionError } from "@/components/states/sectionError/sectionError";
+import { useAuth } from "@/contexts/authContext";
+import { useAsync } from "@/hooks/useAsync";
+import { useBack } from "@/hooks/useBack";
+import { useInstance } from "@/hooks/useInstance";
 import { UserDetails } from "./userDetails";
-import { UserLoading } from "./userLoading";
 
 const LIST_PATH = "/admin/users";
 
@@ -26,9 +26,8 @@ export const UserPage: FC = () => {
   const { instance } = useInstance();
   // Back to the list entry the admin came from, so its search and page stay and no second list entry piles up
   const back = useBack(LIST_PATH);
-  const [version, setVersion] = useState(0);
   const load = useCallback(() => getUser(id), [id]);
-  const { data: user, error, retry } = useAsync(load, version);
+  const { data: user, error, retry, reload } = useAsync(load);
 
   if (error) {
     return (
@@ -60,7 +59,7 @@ export const UserPage: FC = () => {
           isSelf={user.id === me?.id}
           canResetPassword={instance?.passwordLogin !== false}
           emailEnabled={instance?.emailEnabled === true}
-          onChanged={() => setVersion((count) => count + 1)}
+          onChanged={reload}
           onDeleted={back}
         />
       )}

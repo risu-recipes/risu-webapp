@@ -1,5 +1,5 @@
 import type { FC } from "react";
-import { Description, Label, Switch } from "@heroui/react";
+import { SwitchRow } from "@/components/fields/switchRow/switchRow";
 
 interface PlanSwitchProps {
   label: string;
@@ -13,14 +13,12 @@ interface PlanSwitchProps {
 /** A plan setting that is on or off, as a row of the planning card. */
 export const PlanSwitch: FC<PlanSwitchProps> = ({ label, hint, isSelected, isDisabled, onChange }) => (
   <div className="list-row min-h-14 px-4 py-2.5">
-    <Switch className="switch--row" isSelected={isSelected} isDisabled={isDisabled} onChange={onChange}>
-      <Switch.Content>
-        <Switch.Control>
-          <Switch.Thumb />
-        </Switch.Control>
-        <Label className="row-title">{label}</Label>
-      </Switch.Content>
-      {hint && <Description className="hint">{hint}</Description>}
-    </Switch>
+    <SwitchRow
+      label={label}
+      description={hint && <span className="hint">{hint}</span>}
+      isSelected={isSelected}
+      isDisabled={isDisabled}
+      onChange={onChange}
+    />
   </div>
 );

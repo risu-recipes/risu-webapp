@@ -3,11 +3,12 @@ import { afterEach, describe, expect, it, spyOn } from "bun:test";
 import { eq } from "drizzle-orm";
 import { createApp } from "../app";
 import { user as userTable } from "../db/schema";
-import { ensureDeletedUser } from "../lib/auth/deletedUser";
-import { rateLimits } from "../lib/auth/rateLimits";
+import { ensureDeletedUser } from "../lib/auth/account/deletedUser";
+import { rateLimits } from "../lib/http/rateLimits";
 import { updateSettings } from "../lib/instance/settings";
 import { createInvite, findInviteByToken } from "../lib/invites/invites";
 import * as usernames from "../lib/users/usernames";
+import { createRecipe } from "../test/apiHelpers";
 import { createTestUser, jsonOf, request, testPassword } from "../test/authHelpers";
 import { createTestContext } from "../test/createTestContext";
 
@@ -242,11 +243,8 @@ describe("usernames in public user info", () => {
     const { app: created, admin } = await setup();
     current = created;
     setUsername(admin.id, "anna");
-    const recipe = await request(current, "/api/v1/recipes", {
-      cookie: admin.cookie,
-      body: { title: "Soup", language: "en", visibility: "public", amountsTo: { amount: 2, unit: "servings" }, ingredientCategories: [] },
-    });
-    expect((await jsonOf(recipe)).owner).toMatchObject({ id: admin.id, username: "anna" });
+    const recipe = await createRecipe(current, admin, { visibility: "public" });
+    expect(recipe.owner).toMatchObject({ id: admin.id, username: "anna" });
     await request(current, "/api/v1/household", { cookie: admin.cookie, body: { name: "Home" } });
     const household = await jsonOf(await request(current, "/api/v1/household", { cookie: admin.cookie }));
     expect(household.household.members[0]).toMatchObject({ userId: admin.id, username: "anna" });

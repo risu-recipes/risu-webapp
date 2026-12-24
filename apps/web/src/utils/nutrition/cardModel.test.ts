@@ -1,7 +1,7 @@
 import type { RecipeNutrition } from "@risu/shared/recipe";
 import { dailyNeeds } from "@risu/shared/nutrition/dailyNeeds";
 import { describe, expect, it } from "vitest";
-import { makeCategory } from "../../test/recipeFixtures";
+import { makeCategory } from "@/test/recipeFixtures";
 import { isComparable, leftOutIngredients, nutritionComparison, percentOf } from "./cardModel";
 
 const estimate = (patch: Partial<RecipeNutrition> = {}): RecipeNutrition => ({

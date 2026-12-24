@@ -1,7 +1,7 @@
-import type { Ingredient, Recipe, RecipeDraft, Step, StepCategory } from "../../../models/recipe";
+import type { Ingredient, Recipe, RecipeDraft, Step, StepCategory } from "@/models/recipe";
 import { recipeFieldsSchema } from "@risu/shared/recipe";
-import { normalizeIngredientRefs } from "../../../utils/recipeUtils/normalizeIngredientRefs";
-import { normalizeSources } from "../../../utils/recipeUtils/normalizeSources";
+import { normalizeIngredientRefs } from "@/utils/recipeUtils/normalizeIngredientRefs";
+import { normalizeSources } from "@/utils/recipeUtils/normalizeSources";
 
 const DRAFT_KEYS = Object.keys(recipeFieldsSchema.shape) as (keyof RecipeDraft)[];
 

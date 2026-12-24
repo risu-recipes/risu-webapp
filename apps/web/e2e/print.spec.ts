@@ -16,8 +16,7 @@ async function stubPrint(page: Page): Promise<void> {
 }
 
 // Builds on the instance and the administrator the flow spec sets up
-test("the Print entry prints the recipe in the print layout: side column when it fits a page, stacked when it does not", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile", "The layout is the same on every screen");
+test("the Print entry prints the recipe in the print layout: side column when it fits a page, stacked when it does not", async ({ page }) => {
   test.setTimeout(90_000);
 
   const api = await adminApi();

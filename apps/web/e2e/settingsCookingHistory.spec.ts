@@ -4,9 +4,7 @@ import { adminApi, createRecipe } from "./support/api";
 import { signInThroughUi } from "./support/ui";
 
 // Builds on the instance and the administrator the flow spec sets up
-test("the cooking history lists a cooked recipe and shows it in the calendar", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile", "The recipe is made once");
-
+test("the cooking history lists a cooked recipe and shows it in the calendar", async ({ page }) => {
   const api = await adminApi();
   const recipeId = await createRecipe(api, { title: "Cooking history stew" });
   expect((await api.post(`/api/v1/recipes/${recipeId}/cooked`, { data: {} })).status()).toBe(201);

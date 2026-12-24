@@ -1,15 +1,12 @@
 import type { Label } from "@risu/shared/label";
-import type { RecipeCategory, RecipeOverview } from "../../../models/recipe";
+import type { FilterOffer, RecipeFilterData } from "./recipeFilterUrlUtils";
 import type {
   SortConfig,
-} from "../../../utils/recipeUtils/sortUtils";
-import type { FilterOffer, RecipeFilterData } from "./recipeFilterUrlUtils";
+} from "./sortUtils";
+import type { RecipeCategory, RecipeOverview } from "@/models/recipe";
 import { useMemo } from "react";
 import { useSearchParams } from "react-router";
-import { useUrlSearchText } from "../../../hooks/useUrlSearchText";
-import {
-  sortRecipesByType,
-} from "../../../utils/recipeUtils/sortUtils";
+import { useUrlSearchText } from "@/hooks/useUrlSearchText";
 import { applyRecipeFilter } from "./applyRecipeFilter";
 import {
   ALL_FILTERS_OFFERED,
@@ -20,6 +17,9 @@ import {
   parseSortFromSearchParams,
 
 } from "./recipeFilterUrlUtils";
+import {
+  sortRecipesByType,
+} from "./sortUtils";
 
 export interface RecipeFilterState {
   filter: RecipeFilterData;

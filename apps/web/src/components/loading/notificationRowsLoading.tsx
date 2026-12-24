@@ -2,6 +2,7 @@ import type { FC } from "react";
 import { Card, Skeleton } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 import { placeholderIds } from "./placeholderIds";
+import { TextLine } from "./textLine";
 
 const TEXT_WIDTHS = ["w-4/5", "w-3/5", "w-2/3", "w-1/2"];
 
@@ -24,10 +25,10 @@ export const NotificationRowsLoading: FC<NotificationRowsLoadingProps> = ({ coun
             <Skeleton className="size-10 shrink-0 rounded-3xl" />
             <div className="flex min-w-0 flex-1 flex-col gap-1.5">
               <div>
-                <div className="flex h-6 items-center"><Skeleton className="h-4 w-full rounded-control" /></div>
-                <div className="flex h-6 items-center"><Skeleton className={`h-4 rounded-control ${TEXT_WIDTHS[index % TEXT_WIDTHS.length]}`} /></div>
+                <TextLine height="h-6" bar="h-4" width="w-full" />
+                <TextLine height="h-6" bar="h-4" width={TEXT_WIDTHS[index % TEXT_WIDTHS.length]!} />
               </div>
-              <div className="flex h-5 items-center"><Skeleton className="h-3 w-1/4 rounded-control" /></div>
+              <TextLine width="w-1/4" />
             </div>
             <Skeleton className="size-8 shrink-0 rounded-control" />
           </div>

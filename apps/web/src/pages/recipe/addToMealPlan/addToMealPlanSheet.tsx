@@ -1,10 +1,10 @@
 import type { FC } from "react";
 import { Button, Input, Label, TextField } from "@heroui/react";
 import { useTranslation } from "react-i18next";
-import { ChipGroup } from "../../../components/chipGroup/chipGroup";
-import { ResponsiveDialog } from "../../../components/responsiveDialog/responsiveDialog";
-import { SectionError } from "../../../components/sectionError/sectionError";
-import { slotLabel } from "../../mealPlan/utils/planEntries";
+import { ResponsiveDialog } from "@/components/dialogs/responsiveDialog/responsiveDialog";
+import { ChipGroup } from "@/components/fields/chipGroup/chipGroup";
+import { SectionError } from "@/components/states/sectionError/sectionError";
+import { slotLabel } from "@/pages/mealPlan/utils/planEntries";
 import { useAddToMealPlan } from "./useAddToMealPlan";
 
 interface AddToMealPlanSheetProps {

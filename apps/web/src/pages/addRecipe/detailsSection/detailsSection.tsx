@@ -1,10 +1,10 @@
-import type { RecipeDraft, RecipeSource } from "../../../models/recipe";
 import type { RecipePatch } from "../recipeEditor/useRecipeEditor";
+import type { RecipeDraft, RecipeSource } from "@/models/recipe";
 import { Card, Disclosure } from "@heroui/react";
 import { memo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LanguageSelect } from "../../../components/languageSelect/languageSelect";
-import { StarRating } from "../../../components/starRating/starRating";
+import { LanguageSelect } from "@/components/fields/languageSelect/languageSelect";
+import { StarRating } from "@/components/recipe/starRating/starRating";
 import { nextRating } from "../utils/editorInput";
 import { SourcesFields } from "./sourcesFields";
 

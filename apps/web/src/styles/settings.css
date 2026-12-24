@@ -1,0 +1,64 @@
+/* ---------------------------------------------------------------------------
+ * Settings and signing in: the notification switches, links and codes to copy, connecting an AI app.
+ * ------------------------------------------------------------------------ */
+@layer components {
+  /* A row of the notification settings: the event, then a compact switch under "App" and one under "Email". */
+  .channel-row {
+    @apply border-separator grid min-h-12 grid-cols-[minmax(0,1fr)_3rem_3rem] items-center gap-x-2 border-b px-4 py-3 last:border-b-0;
+  }
+
+  .channel-row > :not(:first-child) {
+    @apply justify-self-center;
+  }
+
+  /* The column headers above the switches, set like a section label. */
+  .channel-row--head {
+    @apply text-muted min-h-0 py-2.5 text-xs font-bold tracking-wider uppercase;
+  }
+
+  /* A link or code in one line with a copy button beside it. */
+  .copy-field {
+    @apply border-border bg-surface-secondary rounded-control flex items-center gap-2 border py-1 ps-3 pe-1;
+  }
+
+  .copy-field__value {
+    @apply block min-w-0 flex-1 font-mono text-sm break-all select-all;
+  }
+
+  /* White tile behind a QR code: scanners need dark on light, in the dark theme too. */
+  .qr-code {
+    @apply rounded-card mx-auto w-fit bg-white p-3;
+  }
+
+  /* One backup code. */
+  .code-tile {
+    @apply border-border bg-surface-secondary rounded-control border px-3 py-2 text-center font-mono text-sm;
+  }
+
+  /* A block of code or config to copy. */
+  .code-snippet {
+    @apply border-border bg-surface-secondary rounded-control border p-3 font-mono text-xs break-all whitespace-pre-wrap;
+  }
+
+  /* The two tiles of a connection: the app that asks (its initial, never a logo) and this instance (its logo). */
+  .connect-tile {
+    @apply rounded-card bg-default text-foreground flex size-12 shrink-0 items-center justify-center text-xl font-bold;
+
+    &[data-kind="instance"] {
+      @apply bg-surface border-border border;
+    }
+  }
+
+  /* The check or the warning at the top of the pages an AI app connects through (connected, can't connect). */
+  .status-icon {
+    @apply flex size-14 items-center justify-center rounded-full;
+
+    &[data-status="success"] {
+      @apply bg-success/15 text-success;
+    }
+
+    &[data-status="danger"] {
+      @apply bg-danger/15 text-danger;
+    }
+  }
+}

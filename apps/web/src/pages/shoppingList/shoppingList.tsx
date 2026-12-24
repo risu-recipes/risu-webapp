@@ -1,19 +1,17 @@
-import type { MergedLine } from "@risu/shared/shopping";
+import type { MergedLine } from "@risu/shared/shoppingMerge";
 import type { FC } from "react";
-import { buttonVariants } from "@heroui/react";
 import { ShoppingBasket } from "lucide-react";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
-import { ErrorState } from "../../components/errorState/errorState";
-import { Content } from "../../components/layouts/content";
-import { ShoppingLoading } from "../../components/loading/shoppingLoading";
-import { PageState } from "../../components/pageState/pageState";
-import { SegmentedControl } from "../../components/segmentedControl/segmentedControl";
-import { useAuth } from "../../contexts/authContext";
-import { useShoppingList } from "../../contexts/shoppingListContext";
-import { useUnitSystem } from "../../hooks/useUnitSystem";
-import { isValidMultiplier } from "../../utils/recipeUtils/ingredientAmount";
+import { SegmentedControl } from "@/components/fields/segmentedControl/segmentedControl";
+import { Content } from "@/components/layouts/content";
+import { ShoppingLoading } from "@/components/loading/shoppingLoading";
+import { ErrorState } from "@/components/states/errorState/errorState";
+import { PageState } from "@/components/states/pageState/pageState";
+import { useAuth } from "@/contexts/authContext";
+import { useShoppingList } from "@/contexts/shoppingListContext";
+import { useUnitSystem } from "@/hooks/useUnitSystem";
+import { isValidMultiplier } from "@/utils/recipeUtils/ingredientAmount";
 import { AddItemForm } from "./addItemForm/addItemForm";
 import { CheckedSection } from "./checkedSection/checkedSection";
 import { EditItemSheet } from "./editItemSheet/editItemSheet";
@@ -29,8 +27,8 @@ import { useUndoableRemoval } from "./useUndoableRemoval";
 import { shoppingSections } from "./utils/shoppingSections";
 
 export const ShoppingList: FC = () => {
-  const { t } = useTranslation(["shopping", "common"]);
-  const { user, isLoading: isAuthLoading } = useAuth();
+  const { t } = useTranslation("shopping");
+  const { isLoading: isAuthLoading } = useAuth();
   const state = useShoppingList();
   const { list, isError, retry } = state;
   const system = useUnitSystem();
@@ -55,18 +53,11 @@ export const ShoppingList: FC = () => {
     <Content pageFooter>
       <div className="flex items-center justify-between gap-3">
         <h1 className="page-title px-1">{list?.household ? t("householdTitle", { name: list.household.name }) : t("title")}</h1>
-        {user && !isLoading && !isEmpty && <ListMenu onClear={() => void undoable(state.clearAll(), t("clearedAll"))} />}
+        {!isLoading && !isEmpty && <ListMenu onClear={() => void undoable(state.clearAll(), t("clearedAll"))} />}
       </div>
 
       {isLoading ? (
         <ShoppingLoading />
-      ) : !user ? (
-        <div className="flex flex-col items-start gap-3">
-          <p className="hint">{t("logInHint")}</p>
-          <Link to="/login" className={buttonVariants({ variant: "primary" })}>
-            {t("common:actions.logIn")}
-          </Link>
-        </div>
       ) : (
         <>
           <AddItemForm onAdd={state.addItem} />
@@ -83,20 +74,16 @@ export const ShoppingList: FC = () => {
           )}
           {isEmpty && <PageState icon={ShoppingBasket} title={t("empty.title")}>{t("empty.description")}</PageState>}
           {sections.manual.length > 0 && (
-            <ManualSection
-              lines={sections.manual}
-              onToggle={(ids, checked) => void state.toggleItems(ids, checked)}
-              onEdit={sheets.openItem}
-            />
+            <ManualSection lines={sections.manual} onToggle={state.toggleItems} onEdit={sheets.openItem} />
           )}
-          {sections.aisles.length > 0 && <MergedSection aisles={sections.aisles} system={system} onToggle={(ids, checked) => void state.toggleItems(ids, checked)} onEdit={sheets.openItem} />}
+          {sections.aisles.length > 0 && <MergedSection aisles={sections.aisles} system={system} onToggle={state.toggleItems} onEdit={sheets.openItem} />}
           <div className="md:columns-2 md:gap-4">
             {sections.recipes.map((recipe) => (
               <ShoppingGroup
                 key={recipe.id}
                 group={recipe}
                 system={system}
-                onToggle={(itemId, checked) => void state.toggleItems([itemId], checked)}
+                onToggle={state.toggleItems}
                 onOptions={sheets.openGroup}
               />
             ))}
@@ -105,7 +92,7 @@ export const ShoppingList: FC = () => {
             <CheckedSection
               rows={sections.checked}
               system={system}
-              onToggle={(ids, checked) => void state.toggleItems(ids, checked)}
+              onToggle={state.toggleItems}
               onClear={() => void undoable(state.clearChecked(), t("cleared", { count: sections.checked.length }))}
             />
           )}

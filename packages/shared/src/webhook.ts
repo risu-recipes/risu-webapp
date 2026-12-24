@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { atLeastOneField } from "./schemaParts";
 
 /** What a webhook can subscribe to; `ping` is only ever sent by the test button */
 export const webhookEvents = ["recipe.created", "recipe.updated", "recipe.deleted", "recipe.cooked", "shopping_list.changed", "meal_plan.changed"] as const;
@@ -23,7 +24,7 @@ const webhookFieldsSchema = z.object({
 export const webhookInputSchema = webhookFieldsSchema.partial({ active: true });
 
 /** Body of `PATCH /api/v1/webhooks/:id`; turning `active` on again also clears an automatic pause */
-export const webhookPatchSchema = webhookFieldsSchema.partial().refine((patch) => Object.keys(patch).length > 0, "Send at least one field");
+export const webhookPatchSchema = webhookFieldsSchema.partial().refine(...atLeastOneField);
 
 export type WebhookInput = z.output<typeof webhookInputSchema>;
 export type WebhookPatch = z.output<typeof webhookPatchSchema>;

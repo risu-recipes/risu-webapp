@@ -1,11 +1,12 @@
 import type { NotificationChannels } from "@risu/shared/notification";
 import type { FC } from "react";
-import { Card, Label, Switch } from "@heroui/react";
+import { Card } from "@heroui/react";
 import { useTranslation } from "react-i18next";
-import { ErrorState } from "../../../components/errorState/errorState";
-import { SwitchRowsLoading } from "../../../components/loading/switchRowsLoading";
-import { Notice } from "../../../components/notice/notice";
-import { SubPage } from "../../../components/subPage/subPage";
+import { SwitchRow } from "@/components/fields/switchRow/switchRow";
+import { SubPage } from "@/components/layouts/subPage/subPage";
+import { SwitchRowsLoading } from "@/components/loading/switchRowsLoading";
+import { ErrorState } from "@/components/states/errorState/errorState";
+import { Notice } from "@/components/states/notice/notice";
 import { ChannelSwitch } from "./channelSwitch";
 import { applicableKinds, kindHasSubtitle, useNotificationPreferences } from "./useNotificationPreferences";
 
@@ -37,14 +38,13 @@ export const NotificationSettings: FC = () => {
             </Notice>
           )}
           <Card className="list-card">
-            <Switch className="switch--row px-4 py-3" isSelected={isAnyEmailOn} isDisabled={isPending || noEmail} onChange={(value) => void setAllEmail(value)}>
-              <Switch.Content>
-                <Switch.Control>
-                  <Switch.Thumb />
-                </Switch.Control>
-                <Label className="row-title">{t("settings.emails")}</Label>
-              </Switch.Content>
-            </Switch>
+            <SwitchRow
+              className="px-4 py-3"
+              label={t("settings.emails")}
+              isSelected={isAnyEmailOn}
+              isDisabled={isPending || noEmail}
+              onChange={(value) => void setAllEmail(value)}
+            />
           </Card>
           <Card className="list-card">
             <div className="channel-row channel-row--head" aria-hidden>

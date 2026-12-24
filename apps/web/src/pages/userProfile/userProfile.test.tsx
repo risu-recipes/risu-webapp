@@ -3,19 +3,22 @@ import type { UserProfile } from "@risu/shared/user";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiRequestError } from "../../api/client";
-import { makeCollectionSummary } from "../../test/collectionFixtures";
+import { ApiRequestError } from "@/api/client";
+import { makeCollectionSummary } from "@/test/collectionFixtures";
 import { UserProfilePage } from "./userProfile";
 
-const mocks = vi.hoisted(() => ({ findUserProfile: vi.fn(), getUserProfile: vi.fn(), listPublicCollections: vi.fn(), toast: { danger: vi.fn() } }));
+const mocks = vi.hoisted(() => ({ firstPage: vi.fn(), nextPage: vi.fn(), listPublicCollections: vi.fn(), toast: { danger: vi.fn() } }));
 
 vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: mocks.toast }));
 
-vi.mock("../../api/profile", () => ({ findUserProfile: mocks.findUserProfile, getUserProfile: mocks.getUserProfile, profilePageSize: 12 }));
-vi.mock("../../api/collections", () => ({ listPublicCollections: mocks.listPublicCollections }));
-vi.mock("../../contexts/authContext", () => ({ useAuth: () => ({ user: null }) }));
-vi.mock("../../hooks/useCategories", () => ({ useCategories: () => [] }));
-vi.mock("../../hooks/useLabels", () => ({ useLabels: () => ({ labels: [], isLoading: false }) }));
+vi.mock("@/api/profile", () => ({
+  getUserProfile: (username: string, page: number) => (page === 1 ? mocks.firstPage(username) : mocks.nextPage(username, page)),
+  profilePageSize: 12,
+}));
+vi.mock("@/api/collections", () => ({ listPublicCollections: mocks.listPublicCollections }));
+vi.mock("@/contexts/authContext", () => ({ useAuth: () => ({ user: null }) }));
+vi.mock("@/hooks/useCategories", () => ({ useCategories: () => [] }));
+vi.mock("@/hooks/useLabels", () => ({ useLabels: () => ({ labels: [], isLoading: false }) }));
 
 const recipe = (id: string, title: string) =>
   ({ id, title, owner: { id: "u2", username: "anna-weber", displayName: "Anna Weber" }, totalTime: 600, hasCover: false, categoryIds: [], labelIds: [], visibility: "public", difficulty: 0, imageVersion: 0, stepPictureIds: [], rating: null, community: { average: null, count: 0, mine: null } }) as unknown as RecipeSummary;
@@ -47,7 +50,7 @@ describe("user profile page", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.spyOn(console, "error").mockImplementation(() => {});
-    mocks.findUserProfile.mockResolvedValue(profile([recipe("r1", "Green curry")], 1));
+    mocks.firstPage.mockResolvedValue(profile([recipe("r1", "Green curry")], 1));
     mocks.listPublicCollections.mockResolvedValue({ items: [], total: 0, page: 1, pageSize: 24 });
   });
 
@@ -65,7 +68,7 @@ describe("user profile page", () => {
     expect(screen.getByText("Weeknight cooking for four.")).toBeTruthy();
     expect(screen.getByText("Member since 3 Mar 2026 · 1 public recipe")).toBeTruthy();
     expect(screen.getByRole("link", { name: /Green curry/ }).getAttribute("href")).toBe("/recipe/r1");
-    expect(mocks.findUserProfile).toHaveBeenCalledWith("anna", expect.anything());
+    expect(mocks.firstPage).toHaveBeenCalledWith("anna");
   });
 
   it("does not repeat the owner on every card", async () => {
@@ -75,41 +78,41 @@ describe("user profile page", () => {
   });
 
   it("shows the community rating on the cards", async () => {
-    mocks.findUserProfile.mockResolvedValue(profile([{ ...recipe("r1", "Green curry"), rating: null, community: { average: 4.5, count: 2, mine: null } } as RecipeSummary]));
+    mocks.firstPage.mockResolvedValue(profile([{ ...recipe("r1", "Green curry"), rating: null, community: { average: 4.5, count: 2, mine: null } } as RecipeSummary]));
     renderProfile();
     expect(await screen.findByText("★ 4.5")).toBeTruthy();
   });
 
   it("says when there are no public recipes", async () => {
-    mocks.findUserProfile.mockResolvedValue(profile([], 0));
+    mocks.firstPage.mockResolvedValue(profile([], 0));
     renderProfile();
     expect(await screen.findByText("No public recipes yet")).toBeTruthy();
   });
 
   it("loads the next page on request and hides the button when everything is shown", async () => {
-    mocks.findUserProfile.mockResolvedValue(profile([recipe("r1", "Green curry")], 2));
-    mocks.getUserProfile.mockResolvedValue(profile([recipe("r2", "Lentil salad")], 2));
+    mocks.firstPage.mockResolvedValue(profile([recipe("r1", "Green curry")], 2));
+    mocks.nextPage.mockResolvedValue(profile([recipe("r2", "Lentil salad")], 2));
     renderProfile();
     fireEvent.click(await screen.findByRole("button", { name: "Show more" }));
     expect(await screen.findByText("Lentil salad")).toBeTruthy();
     expect(screen.getByText("Green curry")).toBeTruthy();
-    expect(mocks.getUserProfile).toHaveBeenLastCalledWith("anna", 2, expect.anything());
+    expect(mocks.nextPage).toHaveBeenLastCalledWith("anna", 2);
     await waitFor(() => expect(screen.queryByRole("button", { name: "Show more" })).toBeNull());
   });
 
   it("asks later pages by the username when the first one was found by id", async () => {
-    mocks.findUserProfile.mockResolvedValue(profile([recipe("r1", "Green curry")], 2));
-    mocks.getUserProfile.mockResolvedValue(profile([recipe("r2", "Lentil salad")], 2));
+    mocks.firstPage.mockResolvedValue(profile([recipe("r1", "Green curry")], 2));
+    mocks.nextPage.mockResolvedValue(profile([recipe("r2", "Lentil salad")], 2));
     renderProfile("ANNA");
     await waitFor(() => expect(screen.getByTestId("location").textContent).toBe("/u/anna"));
     fireEvent.click(await screen.findByRole("button", { name: "Show more" }));
     await screen.findByText("Lentil salad");
-    expect(mocks.getUserProfile).toHaveBeenLastCalledWith("anna", 2, expect.anything());
+    expect(mocks.nextPage).toHaveBeenLastCalledWith("anna", 2);
   });
 
   it("hides the button when a page brings nothing new because the list shifted", async () => {
-    mocks.findUserProfile.mockResolvedValue(profile([recipe("r1", "Green curry")], 3, { recipes: { items: [recipe("r1", "Green curry")], total: 3, page: 1, pageSize: 1 } }));
-    mocks.getUserProfile.mockResolvedValue(profile([recipe("r1", "Green curry")], 2, { recipes: { items: [recipe("r1", "Green curry")], total: 2, page: 2, pageSize: 1 } }));
+    mocks.firstPage.mockResolvedValue(profile([recipe("r1", "Green curry")], 3, { recipes: { items: [recipe("r1", "Green curry")], total: 3, page: 1, pageSize: 1 } }));
+    mocks.nextPage.mockResolvedValue(profile([recipe("r1", "Green curry")], 2, { recipes: { items: [recipe("r1", "Green curry")], total: 2, page: 2, pageSize: 1 } }));
     renderProfile();
     fireEvent.click(await screen.findByRole("button", { name: "Show more" }));
     await waitFor(() => expect(screen.queryByRole("button", { name: "Show more" })).toBeNull());
@@ -117,8 +120,8 @@ describe("user profile page", () => {
   });
 
   it("keeps the recipes and says so in a toast when the next page fails", async () => {
-    mocks.findUserProfile.mockResolvedValue(profile([recipe("r1", "Green curry")], 2));
-    mocks.getUserProfile.mockRejectedValue(new Error("down"));
+    mocks.firstPage.mockResolvedValue(profile([recipe("r1", "Green curry")], 2));
+    mocks.nextPage.mockRejectedValue(new ApiRequestError(500, "internal", "down"));
     renderProfile();
     fireEvent.click(await screen.findByRole("button", { name: "Show more" }));
     await waitFor(() => expect(mocks.toast.danger).toHaveBeenCalledWith("More could not be loaded. Please try again."));
@@ -126,22 +129,22 @@ describe("user profile page", () => {
   });
 
   it("shows the not found page for an unknown or hidden user", async () => {
-    mocks.findUserProfile.mockRejectedValue(new ApiRequestError(404, "not_found", "x"));
+    mocks.firstPage.mockRejectedValue(new ApiRequestError(404, "not_found", "x"));
     renderProfile("nobody");
     expect(await screen.findByText("Not found")).toBeTruthy();
   });
 
   it("offers to retry on other errors", async () => {
-    mocks.findUserProfile.mockRejectedValue(new ApiRequestError(0, "network", "x"));
+    mocks.firstPage.mockRejectedValue(new ApiRequestError(0, "network", "x"));
     renderProfile();
     expect(await screen.findByRole("button", { name: "Try again" })).toBeTruthy();
   });
 
-  it("moves an old link by id, or another letter case, on to the username address", async () => {
-    renderProfile("u2");
+  it("moves another letter case on to the username address", async () => {
+    renderProfile("ANNA");
     await waitFor(() => expect(screen.getByTestId("location").textContent).toBe("/u/anna"));
     expect(await screen.findByRole("heading", { name: "Anna Weber" })).toBeTruthy();
-    expect(mocks.findUserProfile).toHaveBeenCalledWith("u2", expect.anything());
-    expect(mocks.findUserProfile).toHaveBeenLastCalledWith("anna", expect.anything());
+    expect(mocks.firstPage).toHaveBeenCalledWith("ANNA");
+    expect(mocks.firstPage).toHaveBeenLastCalledWith("anna");
   });
 });

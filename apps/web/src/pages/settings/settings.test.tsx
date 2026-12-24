@@ -4,8 +4,8 @@ import { RouterProvider } from "@heroui/react";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { i18n } from "../../i18n/i18n";
-import { testInstance } from "../../test/instanceFixtures";
+import { i18n } from "@/i18n/i18n";
+import { testInstance } from "@/test/instanceFixtures";
 import { Settings } from "./settings";
 
 const mocks = vi.hoisted(() => ({
@@ -19,12 +19,12 @@ const mocks = vi.hoisted(() => ({
   instance: null as PublicInstance | null,
 }));
 
-vi.mock("../../contexts/authContext", () => ({
+vi.mock("@/contexts/authContext", () => ({
   useAuth: () => ({ user: mocks.user, userLoggedIn: mocks.user !== null, isAdmin: mocks.isAdmin, signOut: mocks.signOut, refresh: mocks.refresh }),
 }));
-vi.mock("../../hooks/useUnreadNotifications", () => ({ useUnreadNotifications: () => mocks.unread }));
-vi.mock("../../api/me", () => ({ updatePreferences: mocks.updatePreferences }));
-vi.mock("../../hooks/useInstance", () => ({ useInstance: () => ({ instance: mocks.instance, isLoading: false, isError: false }) }));
+vi.mock("@/hooks/useUnreadNotifications", () => ({ useUnreadNotifications: () => mocks.unread }));
+vi.mock("@/api/me", () => ({ updatePreferences: mocks.updatePreferences }));
+vi.mock("@/hooks/useInstance", () => ({ useInstance: () => ({ instance: mocks.instance, isLoading: false, isError: false }) }));
 vi.mock("react-router", async (importOriginal) => ({ ...(await importOriginal<object>()), useNavigate: () => mocks.navigate }));
 
 // AppShell gives HeroUI's link rows the app's router

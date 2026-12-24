@@ -4,7 +4,8 @@ import { Hono } from "hono";
 import { createApp } from "../../app";
 import { createTestUser, jsonOf, request, testPassword } from "../../test/authHelpers";
 import { createTestContext } from "../../test/createTestContext";
-import { errorHandler } from "../http/errors";
+import { createErrorHandler } from "../http/errors";
+import { consoleLogger } from "../logging/logger";
 import { isBanned, requireAdmin, requireUser } from "./permissions";
 import { loadSession } from "./sessionMiddleware";
 
@@ -24,7 +25,7 @@ function guardedApp() {
   app.get("/open", (c) => c.json({ user: c.get("user")?.id ?? null }));
   app.get("/user", requireUser, (c) => c.json({ ok: true }));
   app.get("/admin", requireAdmin, (c) => c.json({ ok: true }));
-  app.onError(errorHandler);
+  app.onError(createErrorHandler(consoleLogger));
   return app;
 }
 

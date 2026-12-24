@@ -1,7 +1,7 @@
 import type { CookResults, CookScope, SimilarRecipes } from "@risu/shared/cook";
-import type { FindParams } from "./findParams";
 import type { FoundCounts } from "./offer";
-import { getCookResults, getSimilarRecipes } from "../../api/cook";
+import type { FindParams } from "@/utils/whatCanICook/findParams";
+import { getCookResults, getSimilarRecipes } from "@/api/cook";
 import { offerOf } from "./offer";
 import { useSettledSearch } from "./useSettledSearch";
 

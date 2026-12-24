@@ -1,4 +1,4 @@
-import type { Ingredient, Recipe, Step, StepCategory } from "../../models/recipe";
+import type { Ingredient, Recipe, Step, StepCategory } from "@/models/recipe";
 import { getAllIngredients } from "./recipeHelpers";
 
 export interface FlatStep {

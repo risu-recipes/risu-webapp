@@ -1,7 +1,7 @@
 import type { AppEnv } from "../auth/types";
 import { describe, expect, it } from "bun:test";
 import { Hono } from "hono";
-import { createMemoryLogger } from "../logging/logger";
+import { createMemoryLogger } from "../../test/memoryLogger";
 import { resolveClient } from "./clientIpMiddleware";
 
 function appWith(trustedProxies: string[]) {

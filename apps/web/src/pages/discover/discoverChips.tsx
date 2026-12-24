@@ -1,9 +1,9 @@
 import type { FC } from "react";
-import type { RecipeCategory } from "../../models/recipe";
+import type { RecipeCategory } from "@/models/recipe";
 import { useTranslation } from "react-i18next";
-import { ChipGroup } from "../../components/chipGroup/chipGroup";
-import { CollectionsChip } from "../collections/collectionsChip";
-import { CookLink } from "../whatCanICook/cookLink";
+import { ChipGroup } from "@/components/fields/chipGroup/chipGroup";
+import { CollectionsChip } from "@/components/lists/listLinks/collectionsChip";
+import { CookLink } from "@/components/lists/listLinks/cookLink";
 
 const ALL = "all";
 

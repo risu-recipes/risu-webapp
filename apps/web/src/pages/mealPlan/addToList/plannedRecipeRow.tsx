@@ -2,9 +2,9 @@ import type { MealPlanSlot } from "@risu/shared/mealPlan";
 import type { FC } from "react";
 import type { PlannedRecipe } from "../utils/rangeToList";
 import { useTranslation } from "react-i18next";
-import { ServingsField } from "../../../components/servingsField/servingsField";
+import { ServingsField } from "@/components/fields/servingsField/servingsField";
+import { dayLabel } from "@/utils/dates/dayLabels";
 import { EntryPhoto } from "../entryPhoto/entryPhoto";
-import { dayLabel } from "../utils/planDates";
 import { slotLabel } from "../utils/planEntries";
 
 interface PlannedRecipeRowProps {

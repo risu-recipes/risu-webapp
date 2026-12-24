@@ -12,7 +12,7 @@ const mocks = vi.hoisted(() => ({
   toast: { success: vi.fn(), danger: vi.fn() },
 }));
 
-vi.mock("../../../api/admin", () => ({
+vi.mock("@/api/admin", () => ({
   getAdminSettings: mocks.getAdminSettings,
   saveAdminSettings: mocks.saveAdminSettings,
   sendTestEmail: mocks.sendTestEmail,

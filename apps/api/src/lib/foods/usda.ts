@@ -1,5 +1,5 @@
 import type { UsdaFood } from "@risu/shared/foods/foodData";
-import { foldText } from "@risu/shared/foods/normalize";
+import { foldText } from "@risu/shared/text";
 import { usdaFoods } from "./builtInFoods";
 
 const maxResults = 25;

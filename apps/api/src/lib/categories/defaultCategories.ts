@@ -1,7 +1,6 @@
 import type { CategoryInput, MealSlot } from "@risu/shared/category";
-import type { Db } from "../../db/connection";
-import type { MailLocale } from "../email/templates";
-import type { Tx } from "../instance/seedOnce";
+import type { AppLocale } from "@risu/shared/user";
+import type { Db, Tx } from "../../db/connection";
 import { count, eq } from "drizzle-orm";
 import { categories } from "../../db/schema";
 import { seedOnce } from "../instance/seedOnce";
@@ -17,13 +16,13 @@ const looks: (Omit<CategoryInput, "name"> & { slot?: MealSlot })[] = [
 ];
 
 /** The names of the defaults per language, in the order of `looks` */
-const names: Record<MailLocale, string[]> = {
+const names: Record<AppLocale, string[]> = {
   en: ["Breakfast", "Lunch", "Dinner", "Dessert"],
   de: ["Frühstück", "Mittagessen", "Abendessen", "Nachtisch"],
 };
 
 /** Breakfast, Lunch, Dinner and Dessert in the instance language on a fresh instance; never again once they were created or removed */
-export function seedDefaultCategories(db: Db, locale: MailLocale): void {
+export function seedDefaultCategories(db: Db, locale: AppLocale): void {
   seedOnce(
     db,
     categoriesSeededKey,
@@ -47,7 +46,7 @@ export function defaultSlotOf(name: string): MealSlot | undefined {
 }
 
 /** Renames the defaults nobody renamed into another language (the setup picks the language after the first start). Returns whether any changed */
-export function translateDefaultCategories(db: Tx, from: MailLocale, to: MailLocale): boolean {
+export function translateDefaultCategories(db: Tx, from: AppLocale, to: AppLocale): boolean {
   const rows = db.select({ id: categories.id, name: categories.name }).from(categories).all();
   const taken = new Set(rows.map((row) => row.name.toLowerCase()));
   let changed = false;

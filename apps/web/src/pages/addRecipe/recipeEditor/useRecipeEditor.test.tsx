@@ -1,10 +1,11 @@
 import type { FormEvent } from "react";
-import type { RecipeDraft } from "../../../models/recipe";
+import type { RecipeDraft } from "@/models/recipe";
 import { act, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiRequestError } from "../../../api/client";
-import { getDefaultRecipe } from "../../../models/recipe";
-import { renderHookWithProviders } from "../../../test/renderWithProviders";
+import { ApiRequestError } from "@/api/client";
+import { getDefaultRecipe } from "@/models/recipe";
+import { renderHookWithProviders } from "@/test/renderWithProviders";
+import { backupRecipe, getBackupDrafts } from "@/utils/recipeUtils/recipeBackups";
 import { noPictures, useRecipeEditor } from "./useRecipeEditor";
 
 // The real editor hook with its real photo, validation and save steps; only the API, the image compression and the toast are faked
@@ -21,11 +22,11 @@ const mocks = vi.hoisted(() => ({
   user: { id: "u1" } as { id: string } | null,
 }));
 
-vi.mock("../../../contexts/authContext", () => ({ useAuth: () => ({ user: mocks.user }) }));
-vi.mock("../../../hooks/useCategories", () => ({ useCategories: () => [] }));
-vi.mock("../../../api/recipes", () => ({ createRecipe: mocks.createRecipe, updateRecipe: mocks.updateRecipe, getRecipe: mocks.getRecipe }));
-vi.mock("../../../api/images", () => ({ putCover: mocks.putCover, deleteCover: mocks.deleteCover, putStepPicture: mocks.putStepPicture, deleteStepPicture: mocks.deleteStepPicture }));
-vi.mock("../../../utils/imageUtils/compressImage", () => ({ compressRecipePhoto: mocks.compressRecipePhoto }));
+vi.mock("@/contexts/authContext", () => ({ useAuth: () => ({ user: mocks.user }) }));
+vi.mock("@/hooks/useCategories", () => ({ useCategories: () => [] }));
+vi.mock("@/api/recipes", () => ({ createRecipe: mocks.createRecipe, updateRecipe: mocks.updateRecipe, getRecipe: mocks.getRecipe }));
+vi.mock("@/api/images", () => ({ putCover: mocks.putCover, deleteCover: mocks.deleteCover, putStepPicture: mocks.putStepPicture, deleteStepPicture: mocks.deleteStepPicture }));
+vi.mock("@/utils/photos/compressImage", () => ({ compressRecipePhoto: mocks.compressRecipePhoto }));
 vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: mocks.toast }));
 
 const submitEvent = { preventDefault: vi.fn() } as unknown as FormEvent<HTMLFormElement>;
@@ -37,7 +38,7 @@ const filled = (patch: Partial<RecipeDraft> = {}): RecipeDraft => {
 };
 
 function renderEditor(initialRecipe: RecipeDraft, recipeId?: string) {
-  const view = renderHookWithProviders(() => useRecipeEditor({ recipeId, initialRecipe, saved: noPictures, baseUpdatedAt: recipeId ? "2026-01-01T00:00:00.000Z" : undefined }), {
+  const view = renderHookWithProviders(() => useRecipeEditor({ recipeId, initialRecipe, savedPictures: noPictures, baseUpdatedAt: recipeId ? "2026-01-01T00:00:00.000Z" : undefined }), {
     route: recipeId ? `/edit/${recipeId}` : "/add-recipe",
     otherRoutes: { "/": "Home", "/recipe/:id": "Recipe page" },
   });
@@ -51,9 +52,10 @@ const pickPhoto = (editor: ReturnType<typeof renderEditor>) => act(() => editor.
 describe("useRecipeEditor saving", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    localStorage.clear();
     vi.spyOn(console, "error").mockImplementation(() => {});
     mocks.user = { id: "u1" };
-    mocks.createRecipe.mockResolvedValue({ id: "new1" });
+    mocks.createRecipe.mockResolvedValue({ recipe: { id: "new1" }, isNew: true });
     mocks.updateRecipe.mockResolvedValue({ id: "r1" });
     mocks.compressRecipePhoto.mockResolvedValue(new Blob(["small"], { type: "image/webp" }));
     mocks.putCover.mockResolvedValue(undefined);
@@ -77,7 +79,7 @@ describe("useRecipeEditor saving", () => {
     await pickPhoto(editor);
     await waitFor(() => expect(editor.editor().photo.photoChange).toBeDefined());
     await editor.save();
-    expect(mocks.createRecipe).toHaveBeenCalledWith(expect.objectContaining({ title: "Curry" }));
+    expect(mocks.createRecipe).toHaveBeenCalledWith(expect.objectContaining({ title: "Curry" }), expect.any(String));
     expect(mocks.putCover).toHaveBeenCalledWith("new1", expect.any(Blob));
     expect(mocks.toast.danger).not.toHaveBeenCalled();
     await waitFor(() => expect(editor.router.state.location.pathname).toBe("/recipe/new1"));
@@ -121,12 +123,75 @@ describe("useRecipeEditor saving", () => {
     await waitFor(() => expect(editor.router.state.location.pathname).toBe("/recipe/r1"));
   });
 
-  it("does not save without a signed-in user", async () => {
-    mocks.user = null;
-    const editor = renderEditor(filled());
+  describe("trying again after the answer got lost", () => {
+    const first = { id: "first", createdAt: "2026-01-01T00:00:00.000Z", updatedAt: "2026-01-01T00:00:00.000Z" };
+    const lostAnswer = new ApiRequestError(0, "network", "gone");
+
+    it("sends the same id, saves what was typed since over the first try, and brings the photo", async () => {
+      mocks.createRecipe.mockRejectedValueOnce(lostAnswer).mockResolvedValueOnce({ recipe: first, isNew: false });
+      const editor = renderEditor(filled());
+      await pickPhoto(editor);
+      await waitFor(() => expect(editor.editor().photo.photoChange).toBeDefined());
+      await editor.save();
+      act(() => editor.editor().update({ title: "Green curry" }));
+      await editor.save();
+      const [[, firstId], [, secondId]] = mocks.createRecipe.mock.calls;
+      expect(secondId).toBe(firstId);
+      expect(mocks.updateRecipe).toHaveBeenCalledWith("first", expect.objectContaining({ title: "Green curry" }), first.createdAt);
+      expect(mocks.putCover).toHaveBeenCalledWith("first", expect.any(Blob));
+      await waitFor(() => expect(editor.router.state.location.pathname).toBe("/recipe/first"));
+    });
+
+    it("uses the id of a restored draft, so a try from before the app was closed counts too", async () => {
+      const editor = renderEditor(filled());
+      act(() => editor.editor().restoreDraft(filled({ title: "Stew" }), "before"));
+      await editor.save();
+      expect(mocks.createRecipe).toHaveBeenCalledWith(expect.objectContaining({ title: "Stew" }), "before");
+    });
+
+    it("takes a new id for a restored draft without one, so it does not go over what the first try stored", async () => {
+      mocks.createRecipe.mockRejectedValueOnce(lostAnswer);
+      const editor = renderEditor(filled());
+      await editor.save();
+      act(() => editor.editor().restoreDraft(filled({ title: "Stew" })));
+      await editor.save();
+      const [[, firstId], [, secondId]] = mocks.createRecipe.mock.calls;
+      expect(secondId).toEqual(expect.any(String));
+      expect(secondId).not.toBe(firstId);
+    });
+
+    it("asks when the first try was changed elsewhere meanwhile, and saves over it on request", async () => {
+      mocks.createRecipe.mockResolvedValue({ recipe: { ...first, updatedAt: "2026-02-02T00:00:00.000Z" }, isNew: false });
+      mocks.updateRecipe.mockRejectedValueOnce(new ApiRequestError(409, "recipe_changed", "changed"));
+      mocks.getRecipe.mockResolvedValue({ updatedAt: "2026-02-02T00:00:00.000Z" });
+      const editor = renderEditor(filled());
+      await editor.save();
+      expect(editor.editor().conflict.isOpen).toBe(true);
+      expect(editor.router.state.location.pathname).toBe("/add-recipe");
+      await act(() => editor.editor().conflict.overwrite());
+      expect(mocks.updateRecipe).toHaveBeenLastCalledWith("first", expect.anything(), "2026-02-02T00:00:00.000Z");
+      await waitFor(() => expect(editor.router.state.location.pathname).toBe("/recipe/first"));
+    });
+
+    it("lets go of the id once saved: the same draft restored again becomes a recipe of its own", async () => {
+      backupRecipe("u1", { recipeId: null, createId: "before", recipe: filled() });
+      const editor = renderEditor(filled());
+      act(() => editor.editor().restoreDraft(filled({ title: "Stew" }), "before"));
+      await editor.save();
+      expect(getBackupDrafts("u1", null)).toMatchObject([{ recipe: { title: "Curry" } }]);
+      expect(getBackupDrafts("u1", null)[0].createId).toBeUndefined();
+    });
+  });
+
+  it("gives the form back when saving over a newer version stops at a problem in the draft", async () => {
+    mocks.updateRecipe.mockRejectedValueOnce(new ApiRequestError(409, "recipe_changed", "changed"));
+    mocks.getRecipe.mockResolvedValue({ updatedAt: "2026-02-02T00:00:00.000Z" });
+    const editor = renderEditor(filled(), "r1");
     await editor.save();
-    expect(mocks.toast.danger).toHaveBeenCalledWith("You must be logged in to save a recipe.");
-    expect(mocks.createRecipe).not.toHaveBeenCalled();
+    act(() => editor.editor().update({ title: "" }));
+    await act(() => editor.editor().conflict.overwrite());
+    expect(mocks.updateRecipe).toHaveBeenCalledTimes(1);
+    expect(editor.editor().isSaving).toBe(false);
   });
 });
 

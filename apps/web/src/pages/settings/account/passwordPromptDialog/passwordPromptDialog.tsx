@@ -1,8 +1,8 @@
 import type { FC, FormEvent } from "react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { PasswordField } from "../../../../components/passwordField/passwordField";
-import { i18n } from "../../../../i18n/i18n";
+import { PasswordField } from "@/components/fields/passwordField/passwordField";
+import { i18n } from "@/i18n/i18n";
 import { AccountDialog } from "../accountDialog/accountDialog";
 import { useAccountUpdate, WRONG_PASSWORD_CODES } from "../accountDialog/useAccountUpdate";
 

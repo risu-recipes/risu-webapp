@@ -1,27 +1,29 @@
+import type { LiveEvent } from "@risu/shared/live";
 import type { Context } from "hono";
 import type { AppContext } from "../context";
 import type { AppEnv } from "../lib/auth/types";
-import { HTTPException } from "hono/http-exception";
 import { streamSSE } from "hono/streaming";
+import { CodedHttpException } from "../lib/http/errors";
 import { maxTopicsPerConnection } from "../lib/live/hub";
 import { reconnectHintMs } from "../lib/live/live";
+import { buildVersion } from "../lib/web/buildVersion";
 
 export function streamLive(ctx: AppContext) {
   const { hub, resolveTopics, heartbeatMs } = ctx.live;
+  const version = buildVersion(ctx.config.server.web_dir);
 
   return async (c: Context<AppEnv>) => {
     // loadSession already authenticated the request; asking Better Auth again would cost a second session lookup
-    const resolved = await resolveTopics({ user: c.get("user"), session: c.get("session"), apiKey: c.get("apiKey") });
-    const { topics, accepts, owner } = Array.isArray(resolved) ? { topics: resolved, accepts: undefined, owner: undefined } : resolved;
+    const { topics, accepts, owner, endsAt } = resolveTopics({ user: c.get("user"), session: c.get("session"), apiKey: c.get("apiKey") });
     if (topics.length === 0) {
-      throw new HTTPException(403, { message: "No topics to listen to" });
+      throw new CodedHttpException(403, "forbidden", "No topics to listen to");
     }
     if (new Set(topics).size > maxTopicsPerConnection) {
-      throw new HTTPException(400, { message: "Too many topics" });
+      throw new CodedHttpException(400, "validation_failed", "Too many topics");
     }
 
     if (hub.isFullFor(owner)) {
-      throw new HTTPException(503, { message: "Too many live connections right now, try again later" });
+      throw new CodedHttpException(503, "server_busy", "Too many live connections right now, try again later");
     }
 
     // Tell reverse proxies not to buffer the stream
@@ -37,12 +39,18 @@ export function streamLive(ctx: AppContext) {
       const ended = new Promise<void>((resolve) => {
         end = resolve;
       });
+      // Looked at with every event and heartbeat: a timer cannot wait longer than 24 days, and sessions last 30
+      const hasExpired = () => {
+        const isOver = endsAt instanceof Date && endsAt.getTime() <= Date.now();
+        if (isOver) end();
+        return isOver;
+      };
 
       // Ids count this connection's events only; the hub's instance-wide counter would show how busy other users are
       let sent = 0;
       const unsubscribe = hub.subscribe(topics, {
         onEvent: (event) => {
-          if (accepts && !accepts(event)) {
+          if (hasExpired() || (accepts && !accepts(event))) {
             return;
           }
           const id = String(++sent);
@@ -51,10 +59,13 @@ export function streamLive(ctx: AppContext) {
         onClose: end,
         owner,
       });
-      const heartbeat = setInterval(() => enqueue(() => stream.write(": heartbeat\n\n")), heartbeatMs);
+      const ping = JSON.stringify({ id: "0", topic: topics[0], type: "ping", payload: {} } satisfies LiveEvent);
+      const heartbeat = setInterval(() => {
+        if (!hasExpired()) enqueue(() => stream.writeSSE({ event: "ping", data: ping }));
+      }, heartbeatMs);
       stream.onAbort(end);
 
-      const hello = { id: "0", topic: topics[0], type: "hello", payload: { topics } };
+      const hello = { id: "0", topic: topics[0], type: "hello", payload: { topics, version } } satisfies LiveEvent;
       enqueue(() => stream.writeSSE({ event: "hello", data: JSON.stringify(hello), retry: reconnectHintMs }));
 
       await ended;

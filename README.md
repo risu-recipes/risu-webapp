@@ -5,27 +5,29 @@ A self-hosted recipe app for you, your household and your friends. It runs as on
 
 ## Features
 
-- Recipes with ingredients, steps, a cover picture and one picture per step, cook mode, unit conversion
+- Recipes with ingredients, steps, a cover picture and one picture per step, cook mode with step timers, unit conversion
   (original, metric, imperial), and public, household or private visibility
+- Import from a recipe website, from other apps (Mealie, Tandoor, Paprika, Nextcloud Cookbook) or a file, and an export of
+  everything you own
+- "What can I cook?": recipes for the foods you have at home, or like ones you know
+- About 1000 built-in foods that ingredients link to, with an estimate of the nutrition per serving
 - Households that share a shopping list, a meal plan and their "cooked it" history
 - Shopping list with merged ingredients, servings and undo, updated live on every open device
 - Meal plan with a calendar feed
 - Discover: search and browse public recipes, saved recipes and editable copies, ratings
 - Collections and share links for private recipes
 - Accounts with email and password, OIDC sign-in, two-factor codes, invites and registration modes, optional SMTP
-- Admin screens for users, invites, categories, labels, instance settings and backups
+- Admin screens for users, invites, reports, foods, categories, labels, instance settings, logs and backups
 - Personal API keys with a REST API (`/api/v1`), webhooks and an MCP server
 - English and German; installable as an app (PWA)
-- No tracking and no telemetry. In the app, admins see counts, not other people's private recipes (backups, which
-  admins can download, hold all data, see [SECURITY.md](SECURITY.md))
+- No tracking and no telemetry. The browser contacts one other site, TheMealDB, for the pictures of known ingredients
+  ([what it is asked](docs/configuration.md#requests-to-other-sites)). In the app, admins see counts, not other people's
+  private recipes (backups, which admins can download, hold all data, see [SECURITY.md](SECURITY.md))
 
-Some of these arrive with the releases of the self-hosting rewrite, see [CHANGELOG.md](CHANGELOG.md).
-Details: [docs/self-hosting-plan.md](docs/self-hosting-plan.md), [docs/screens.md](docs/screens.md),
-[docs/webhooks.md](docs/webhooks.md), [docs/mcp.md](docs/mcp.md), [docs/api.md](docs/api.md).
+The app needs Chrome or Edge 111, Firefox 128, Safari 16.4 (iOS 16.4) or a newer version of them.
 
-## Screenshots
-
-Screenshots will be added here.
+Details: [how it works](docs/how-it-works.md), [configuration](docs/configuration.md), [API](docs/api.md),
+[MCP server](docs/mcp.md), [webhooks](docs/webhooks.md), [data export and backups](docs/data-export.md).
 
 ## Quick start
 
@@ -45,8 +47,16 @@ of its own domain; sub-paths are not supported.
          - risu-data:/data
        environment:
          RISU_SERVER_PUBLIC_URL: https://recipes.example.com
+         # The proxy on the host arrives from the gateway of the network below; without this, rate limits count all visitors as one
+         RISU_SERVER_TRUSTED_PROXIES: 172.30.0.1
          # Secrets can come from files (Docker secrets): any variable also works as <NAME>_FILE
          # RISU_AUTH_SECRET_FILE: /run/secrets/auth_secret
+
+   networks:
+     default:
+       ipam:
+         config:
+           - subnet: 172.30.0.0/24   # any free private range; the gateway is its first address
 
    volumes:
      risu-data:
@@ -100,7 +110,9 @@ The command refuses to run while the database needs a migration: start the app o
 
 Terminate TLS in a reverse proxy and forward everything to port 3000. Set `RISU_SERVER_PUBLIC_URL` to the public
 `https://` URL and list the proxy's address in `RISU_SERVER_TRUSTED_PROXIES`. Live updates use server-sent events
-(`/api/v1/live`), so the proxy must not buffer that response and must allow long-lived requests.
+(`/api/v1/live`), so the proxy must not buffer that response and must allow long-lived requests. Every open tab keeps one
+such connection, and over plain HTTP a browser allows six per server, so a seventh tab does not load; with HTTPS and HTTP/2
+(the default of Caddy, `http2 on` in nginx) there is no such limit.
 
 The server sends a Content-Security-Policy with the web app and, when `RISU_SERVER_PUBLIC_URL` is `https://`, an HSTS header
 (see "Security headers" in [docs/configuration.md](docs/configuration.md)). It never sends HSTS on a plain-http instance.
@@ -112,19 +124,7 @@ around host firewalls such as ufw).
 Which address to trust: the app does not see `127.0.0.1` even when your proxy connects to `127.0.0.1:3000`. Docker
 forwards the connection, so it arrives from the gateway of the container's network (for example `172.18.0.1`). Trusting
 `127.0.0.1` does nothing, and rate limits then count all visitors as one. Give the network a fixed range so the gateway
-stays the same (any free private range works), and trust that gateway:
-
-```yaml
-services:
-  risu:
-    environment:
-      RISU_SERVER_TRUSTED_PROXIES: 172.30.0.1
-networks:
-  default:
-    ipam:
-      config:
-        - subnet: 172.30.0.0/24
-```
+stays the same (any free private range works), and trust that gateway, as the compose file above does.
 
 If the proxy runs as a container in the same compose project instead, do not publish port 3000 at all, point the proxy at
 `risu:3000` and trust the proxy container's address (give it a fixed `ipv4_address`).
@@ -144,6 +144,7 @@ nginx:
 ```nginx
 server {
     listen 443 ssl;
+    http2 on;                   # nginx 1.25.1 or newer; before that "listen 443 ssl http2;"
     server_name recipes.example.com;
     # ssl_certificate and ssl_certificate_key here
 
@@ -183,6 +184,7 @@ server {
   copy `backups/` to another machine.
 - **Before a migration:** before applying a database migration at startup, the app copies the database to
   `/data/backups/pre-migration-<time>-v<n>.db`. The newest `RISU_STORAGE_BACKUPS_KEEP` (5) are kept.
+  An update that fails leaves the copies of earlier updates alone.
 - **Pictures are not in the database copy.** For a full backup, copy the database backups (`backups/`) plus `images/`,
   for example with `rsync` or your volume snapshot tool. Store copies on another machine.
 - **Do not copy `risu.db` while the app runs.** SQLite keeps recent changes in `risu.db-wal` next to it, and a
@@ -193,7 +195,9 @@ server {
   `/var/lib/docker/volumes/<project>_risu-data/_data` on the host (`<project>` is the folder of your `compose.yaml`;
   `docker volume inspect <project>_risu-data` shows the path). It is only readable by root there. Without root,
   `docker compose cp risu:/data/backups ./backups` copies the backups out of the running container.
-- **Each person can export their own data** as JSON in Settings > Data.
+- **Only the app's account can read them:** the server makes its files with mode 0600, so a backup tool on the host
+  has to run as root or as uid 1000.
+- **Each person can export their own data** as a zip with their pictures in Settings > Export & import.
 
 ### Restore
 

@@ -1,12 +1,11 @@
 import type { Context } from "hono";
 import type { AppContext } from "../context";
 import { categoryInputSchema, categoryPatchSchema } from "@risu/shared/category";
+import { viewerOf } from "../lib/auth/permissions";
 import { createCategory, deleteCategory, listAdminCategories, listCategories, updateCategory } from "../lib/categories/categories";
 import { parseJsonBody } from "../lib/http/parseBody";
+import { pathParam } from "../lib/http/pathParam";
 import { assertCanBrowse } from "../lib/instance/access";
-import { viewerOf } from "../lib/recipes/permissions";
-
-const categoryId = (c: Context) => c.req.param("id") ?? "";
 
 /** Open to visitors while public content is on */
 export function getCategories(ctx: AppContext) {
@@ -25,9 +24,9 @@ export function postCategory(ctx: AppContext) {
 }
 
 export function patchCategory(ctx: AppContext) {
-  return async (c: Context) => c.json(updateCategory(ctx, categoryId(c), categoryPatchSchema.parse(await parseJsonBody(c))));
+  return async (c: Context) => c.json(updateCategory(ctx, pathParam(c, "id"), categoryPatchSchema.parse(await parseJsonBody(c))));
 }
 
 export function removeCategory(ctx: AppContext) {
-  return (c: Context) => c.json(deleteCategory(ctx, categoryId(c)));
+  return (c: Context) => c.json(deleteCategory(ctx, pathParam(c, "id")));
 }

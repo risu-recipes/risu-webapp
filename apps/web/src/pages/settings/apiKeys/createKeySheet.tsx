@@ -3,11 +3,11 @@ import type { FC } from "react";
 import { FieldError, Input, Label, TextField } from "@heroui/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AccessFields } from "../../../components/accessPicker/accessFields";
-import { useAccessChoice } from "../../../components/accessPicker/useAccessChoice";
-import { CopyField } from "../../../components/copyField/copyField";
-import { defaultKeyAccess, validateKeyName } from "../../../utils/integrations/apiKeyForm";
+import { AccessFields } from "@/components/fields/accessPicker/accessFields";
+import { useAccessChoice } from "@/components/fields/accessPicker/useAccessChoice";
+import { CopyField } from "@/components/links/copyField/copyField";
 import { SecretSheet } from "../secretSheet/secretSheet";
+import { defaultKeyAccess, validateKeyName } from "../utils/apiKeyForm";
 
 interface CreateKeySheetProps {
   isPending: boolean;

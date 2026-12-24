@@ -1,27 +1,17 @@
-import type { ImportedRecipeResult } from "@risu/shared/recipe";
-import type { FormEvent } from "react";
-import type { RecipeDraft } from "../../../models/recipe";
 import type { StepPictureControls } from "../stepsSection/stepPicture";
-import type { RecipeProblem } from "../utils/validateRecipe";
-import { toast } from "@heroui/react";
+import type { RecipeDraft } from "@/models/recipe";
 import { stepPictureUrl } from "@risu/shared/image";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
-import { useLocation, useNavigate } from "react-router";
-import { isApiRequestError } from "../../../api/client";
-import { getRecipe } from "../../../api/recipes";
-import { useAuth } from "../../../contexts/authContext";
-import { useCategories } from "../../../hooks/useCategories";
-import { usePhotoEditor } from "../photoSection/usePhotoEditor";
+import { useCategories } from "@/hooks/useCategories";
+import { usePhotoEditor } from "@/hooks/usePhotoEditor";
+import { generateId } from "@/utils/idUtils";
 import { useStepPictures } from "../photoSection/useStepPictures";
-import { buildSavePayload, comparableRecipe, withoutBlankIngredients } from "../utils/editorRecipe";
-import { photoFailureMessage } from "../utils/photoFailure";
-import { applyRecipeJson, recipeToJson } from "../utils/recipeJson";
-import { saveRecipe } from "../utils/saveRecipe";
+import { comparableRecipe, withoutBlankIngredients } from "../utils/editorRecipe";
 import { stepPictureSource } from "../utils/stepPictures";
 import { hasUnsavedChanges } from "../utils/unsavedChanges";
-import { validateRecipe } from "../utils/validateRecipe";
+import { useJsonView } from "./useJsonView";
 import { useLeaveGuard } from "./useLeaveGuard";
+import { useSaveRecipe } from "./useSaveRecipe";
 import { useUnsavedChanges } from "./useUnsavedChanges";
 
 /** A change of the draft: the fields to set, or a function of the current draft that returns them. */
@@ -44,227 +34,95 @@ interface RecipeEditorInput {
   recipeId?: string;
   /** Read once; the editor owns the state from then on. */
   initialRecipe: RecipeDraft;
-  saved: SavedPictures;
+  /** A draft that was not saved, to go on with instead; it counts as a change of `initialRecipe`. Read once */
+  draft?: RecipeDraft;
+  savedPictures: SavedPictures;
   /** The `updatedAt` of the recipe being edited; read once, like `initialRecipe`. */
   baseUpdatedAt?: string;
   /** Opens in the JSON view, to import a recipe (from "Export & import" in the settings); read once. */
   startInJson?: boolean;
 }
 
-/** The state of the recipe editor: the draft, its JSON view, pictures, validation, saving and what is unsaved. */
-export function useRecipeEditor({ recipeId, initialRecipe, saved, baseUpdatedAt, startInJson = false }: RecipeEditorInput) {
-  const { t } = useTranslation("editor");
-  const navigate = useNavigate();
-  const location = useLocation();
-  const { user } = useAuth();
+/**
+ * The state of the recipe editor: the draft, its pictures and what is unsaved. Its JSON view (`useJsonView`) and saving it
+ * (`useSaveRecipe`) have hooks of their own. The recipe is here three times:
+ * - `recipe` is what the form shows, with the blank ingredient line one is about to type in
+ * - `withoutBlanks`, without that line, is what is saved and what the JSON view shows
+ * - `draft`, with what an open sheet would change too, tells whether something is unsaved, and is what a backup keeps
+ */
+export function useRecipeEditor({ recipeId, initialRecipe, draft: givenDraft, savedPictures, baseUpdatedAt, startInJson = false }: RecipeEditorInput) {
   const allCategories = useCategories();
-  const [initial] = useState(() => comparableRecipe(initialRecipe));
-  // A live reload of the recipe must not move the base: the draft still starts from the old version, until the
-  // person chooses to save over a newer one
-  const [base, setBase] = useState(baseUpdatedAt);
-  /** A save was refused because the recipe changed elsewhere since the edit started */
-  const [hasConflict, setHasConflict] = useState(false);
-  const [recipe, setRecipe] = useState<RecipeDraft>(initialRecipe);
+  const [initialText] = useState(() => comparableRecipe(initialRecipe));
+  const [recipe, setRecipe] = useState<RecipeDraft>(givenDraft ?? initialRecipe);
+  /** Marks every try to save a new recipe, so one whose answer got lost is not saved twice */
+  const [createId, setCreateId] = useState(generateId);
   /** What an open sheet would change in the draft once it is saved; null while there is nothing */
   const [pending, setPending] = useState<{ patch: RecipePatch } | null>(null);
-  /** What an applied JSON brought in, for the summary of what to check. */
-  const [imported, setImported] = useState<RecipeDraft>();
-  /** The JSON being edited; null while the form is shown. */
-  const [json, setJson] = useState<string | null>(() => (startInJson ? recipeToJson(withoutBlankIngredients(initialRecipe)) : null));
-  const [jsonError, setJsonError] = useState("");
-  const [problems, setProblems] = useState<RecipeProblem[]>([]);
-  const [isSaving, setIsSaving] = useState(false);
-  const photo = usePhotoEditor(saved.hasCover);
+  const photo = usePhotoEditor(savedPictures.hasCover);
   const stepPictures = useStepPictures();
 
   // The line being typed in counts once something is in it, and text in an open sheet counts before it is saved there
-  const typed = useMemo(() => withoutBlankIngredients(recipe), [recipe]);
-  const draft = useMemo(() => (pending ? applyPatch(typed, pending.patch) : typed), [typed, pending]);
+  const withoutBlanks = useMemo(() => withoutBlankIngredients(recipe), [recipe]);
+  const draft = useMemo(() => (pending ? applyPatch(withoutBlanks, pending.patch) : withoutBlanks), [withoutBlanks, pending]);
 
-  const isDirty = hasUnsavedChanges(initial, draft, photo.photoChange, stepPictures.changes, json);
+  const jsonView = useJsonView({ recipe: withoutBlanks, allCategories, startInJson, onApply: setRecipe, onCover: (picture) => void photo.pick(picture) });
+
+  const isDirty = hasUnsavedChanges(initialText, draft, photo.photoChange, stepPictures.changes, jsonView.json);
   useUnsavedChanges(isDirty);
   const leaveGuard = useLeaveGuard(isDirty);
+
+  const { changes: stepPictureChanges, pick: pickStepPicture, remove: removeStepPicture } = stepPictures;
+  // Changes only with the pictures, so the step rows are not rendered again for every key press
+  const pictures = useMemo<StepPictureControls>(() => ({
+    srcFor: (stepId) => stepPictureSource(stepPictureChanges[stepId], stepPictureUrl(savedPictures, stepId)),
+    pick: (stepId, file) => void pickStepPicture(stepId, file),
+    remove: (stepId) => removeStepPicture(stepId, savedPictures.stepPictureIds.includes(stepId)),
+  }), [stepPictureChanges, pickStepPicture, removeStepPicture, savedPictures]);
+
+  const { problems, clearProblems, isCompressing, isSaving, isSavedRef, save, conflict } = useSaveRecipe({ recipeId, createId, recipe: withoutBlanks, baseUpdatedAt, photo, stepPictures, pictures, leaveGuard });
+
   // Read when the editor goes away, after the last render: a saved draft is not worth a backup
   const isDirtyRef = useRef(isDirty);
-  const isSavedRef = useRef(false);
   useEffect(() => {
     isDirtyRef.current = isDirty;
   }, [isDirty]);
 
   /** Changes the draft; a function gets the draft as it is then, so a section can change its part without the rest */
   const update = useCallback((patch: RecipePatch) => {
-    // The same empty list, so nothing that shows problems renders again for a key press
-    setProblems((current) => (current.length > 0 ? [] : current));
+    clearProblems();
     setRecipe((current) => applyPatch(current, patch));
-  }, []);
+  }, [clearProblems]);
 
   /** Drops the ingredient line that was left blank. Not an edit: the problems a save just found stay. */
   const dropBlankIngredients = useCallback(() => setRecipe(withoutBlankIngredients), []);
 
+  /**
+   * Goes on with a backed up draft; `backupCreateId` is what a new recipe was already tried to be saved with. A draft without
+   * one is another recipe than what this editor may have tried to save, so it must not go over that
+   */
+  const restoreDraft = (backup: RecipeDraft, backupCreateId?: string) => {
+    setRecipe(backup);
+    setCreateId(backupCreateId ?? generateId());
+  };
+
   /** Reports what an open sheet holds, for the unsaved changes and the backup; null once it is saved or cancelled */
   const setPendingPatch = useCallback((patch: RecipePatch | null) => setPending(patch && { patch }), []);
-
-  // The JSON view opened from the form has a history entry of its own (same route, a flag in the history state), so
-  // the browser's back button closes the view instead of leaving the editor. The editor stays mounted throughout.
-  const isJsonEntry = (location.state as { jsonView?: boolean } | null)?.jsonView === true;
-  const wasJsonEntryRef = useRef(false);
-
-  const dropJson = () => {
-    setJson(null);
-    setJsonError("");
-  };
-
-  // The entry went away (browser back, or hideJson below): the JSON edits go with it
-  useEffect(() => {
-    if (wasJsonEntryRef.current && !isJsonEntry) dropJson();
-    wasJsonEntryRef.current = isJsonEntry;
-  }, [isJsonEntry]);
-
-  const showJson = () => {
-    setJson(recipeToJson(typed));
-    setJsonError("");
-    navigate(`${location.pathname}${location.search}`, { state: { jsonView: true } });
-  };
-
-  /** Back to the form from the JSON view, dropping the JSON edits; the form keeps its state. */
-  const hideJson = () => {
-    // Going back through the history keeps the entries in step; the effect above drops the JSON
-    if (isJsonEntry) navigate(-1);
-    else dropJson();
-  };
-
-  const changeJson = (value: string) => {
-    setJson(value);
-    setJsonError("");
-  };
-
-  /** Puts JSON text into the form and closes the JSON view; false (and the view stays) when it is invalid. */
-  const applyJson = (text: string, summarize: boolean): boolean => {
-    const result = applyRecipeJson(typed, text, allCategories);
-    if (!result.success) {
-      setJsonError(result.error);
-      return false;
-    }
-    const applied = withoutBlankIngredients(result.recipe);
-    if (summarize) setImported(applied);
-    setRecipe(applied);
-    // Pop the JSON view's history entry, so a later back leaves the editor instead of reopening the view
-    if (isJsonEntry) navigate(-1);
-    dropJson();
-    return true;
-  };
-
-  /** Puts the JSON into the form; stays in the JSON view when it is invalid. */
-  const previewJson = () => {
-    applyJson(json ?? "", json !== recipeToJson(typed));
-  };
-
-  /** A recipe read from a web page goes the way of "Preview recipe", and its picture becomes the cover, as if it was picked. Nothing is saved. */
-  const importFromUrl = (result: ImportedRecipeResult): Promise<boolean> => {
-    if (!applyJson(JSON.stringify(result.recipe), true)) return Promise.resolve(false);
-    if (result.cover) {
-      const bytes = Uint8Array.from(atob(result.cover.data), (char) => char.charCodeAt(0));
-      void photo.pick(new File([bytes], "cover", { type: result.cover.contentType }));
-    }
-    return Promise.resolve(true);
-  };
-
-  const { changes: stepPictureChanges, pick: pickStepPicture, remove: removeStepPicture } = stepPictures;
-  // Changes only with the pictures, so the step rows are not rendered again for every key press
-  const pictures = useMemo<StepPictureControls>(() => ({
-    srcFor: (stepId) => stepPictureSource(stepPictureChanges[stepId], stepPictureUrl(saved, stepId)),
-    pick: (stepId, file) => void pickStepPicture(stepId, file),
-    remove: (stepId) => removeStepPicture(stepId, saved.stepPictureIds.includes(stepId)),
-  }), [stepPictureChanges, pickStepPicture, removeStepPicture, saved]);
-
-  /** Saves over `baseVersion`; a newer version on the server refuses it, which opens the conflict question */
-  const submit = async (baseVersion = base) => {
-    if (photo.isCompressing || stepPictures.isCompressing) return;
-    if (!user) {
-      toast.danger(t("page.mustLogIn"));
-      return;
-    }
-    const payload = buildSavePayload(typed, (stepId) => pictures.srcFor(stepId) !== null);
-    const found = validateRecipe(payload, typed);
-    if (found.length > 0) {
-      setProblems(found);
-      window.scrollTo({ top: 0 });
-      return;
-    }
-    try {
-      setIsSaving(true);
-      const result = await saveRecipe(recipeId, payload, photo.photoChange, stepPictures.changes, baseVersion);
-      if (result.photoError) toast.danger(photoFailureMessage(result.photoError));
-      leaveGuard.allowLeaving();
-      isSavedRef.current = true;
-      if (recipeId) {
-        // Replace edit page with home so back from recipe goes to home (avoids [recipe, recipe] in history)
-        navigate("/", { replace: true });
-        navigate(`/recipe/${result.id}`);
-      } else {
-        navigate(`/recipe/${result.id}`, { replace: true });
-      }
-    } catch (error) {
-      console.error(error);
-      // The draft stays as it is, so nothing typed is lost
-      if (isApiRequestError(error) && error.code === "recipe_changed") setHasConflict(true);
-      else toast.danger(t("page.saveFailed"));
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  const save = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    void submit();
-  };
-
-  const conflict = {
-    isOpen: hasConflict,
-    keepEditing: () => setHasConflict(false),
-    /** Saves this draft over the newer version */
-    overwrite: async () => {
-      setHasConflict(false);
-      if (!recipeId) return;
-      try {
-        const latest = (await getRecipe(recipeId)).updatedAt;
-        setBase(latest);
-        await submit(latest);
-      } catch (error) {
-        console.error(error);
-        toast.danger(t("page.saveFailed"));
-      }
-    },
-    /** Drops this draft (it stays in the backups) and shows the newer version */
-    discard: () => {
-      setHasConflict(false);
-      leaveGuard.allowLeaving();
-      navigate(`/recipe/${recipeId}`, { replace: true });
-    },
-  };
 
   return {
     recipe,
     /** The recipe with what is typed in an open sheet and without a blank line: what a backup keeps */
     draft,
-    setRecipe,
+    createId,
+    restoreDraft,
     update,
     dropBlankIngredients,
     setPendingPatch,
-    imported,
     allCategories,
-    json,
-    isJsonEntry,
-    jsonError,
-    showJson,
-    hideJson,
-    changeJson,
-    previewJson,
-    importFromUrl,
+    ...jsonView,
     problems,
     photo,
     pictures,
-    isCompressing: photo.isCompressing || stepPictures.isCompressing,
+    isCompressing,
     isDirty,
     hasUnsavedChanges: () => isDirtyRef.current && !isSavedRef.current,
     isSaving,

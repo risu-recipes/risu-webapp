@@ -2,7 +2,7 @@ import type { FC } from "react";
 import { buttonVariants } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { PageHeader } from "../../components/pageHeader/pageHeader";
+import { PageHeader } from "@/components/navigation/pageHeader/pageHeader";
 
 /** Visitors land here, so the header names the app and offers the login; signed-in users get a back button. */
 export const DiscoverHeader: FC<{ isVisitor: boolean }> = ({ isVisitor }) => {

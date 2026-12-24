@@ -1,18 +1,19 @@
 import type { MiddlewareHandler } from "hono";
-import type { AppContext, DbConfigCtx } from "../../context";
+import type { DbConfigCtx } from "../../context";
+import type { Db } from "../../db/connection";
 import type { AppEnv } from "../auth/types";
+import { dayMs } from "@risu/shared/calendarDate";
 import { eq, lt } from "drizzle-orm";
 import { rateLimit } from "../../db/schema";
 import { rateLimitSubject } from "./clientIp";
 import { RateLimitedException } from "./errors";
+import { rateLimits } from "./rateLimits";
 
 export interface RateRule {
   /** Seconds */
   window: number;
   max: number;
 }
-
-type Db = AppContext["db"];
 
 /**
  * Counts one request for `key` in the `rate_limit` table (the one Better Auth uses too, our keys start
@@ -28,7 +29,7 @@ export function consumeRateLimit(db: Db, key: string, rule: RateRule, now = Date
     if (!row) {
       tx.insert(rateLimit).values({ id: crypto.randomUUID(), key, count: 1, lastRequest: now }).run();
       // Old rows of other keys go away with the next new key; Better Auth prunes by its own windows
-      tx.delete(rateLimit).where(lt(rateLimit.lastRequest, now - 24 * 60 * 60 * 1000)).run();
+      tx.delete(rateLimit).where(lt(rateLimit.lastRequest, now - dayMs)).run();
       return { allowed: true } as const;
     }
     if (now - row.lastRequest >= windowMs) {
@@ -64,6 +65,16 @@ export function limitPerUser(ctx: DbConfigCtx, name: string, rule: RateRule): Mi
 export function limitRequests(ctx: DbConfigCtx, name: string, rule: RateRule): MiddlewareHandler<AppEnv> {
   return async (c, next) => {
     limitAction(ctx, `${name}:${clientSubject(c)}`, rule);
+    await next();
+  };
+}
+
+/** Limits visitors per client address over all routes that use this together; signed-in users and API keys pass */
+export function limitVisitors(ctx: DbConfigCtx): MiddlewareHandler<AppEnv> {
+  return async (c, next) => {
+    if (!c.get("user")) {
+      limitAction(ctx, `visitor:${clientSubject(c)}`, rateLimits.visitor);
+    }
     await next();
   };
 }

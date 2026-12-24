@@ -10,17 +10,14 @@ interface Named {
 }
 
 // Builds on the instance and the administrator the flow spec sets up
-test("the admin creates, edits and deletes a category", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile", "The instance is set up by the first project");
+test("the admin creates, edits and deletes a category", async ({ page }) => {
   test.setTimeout(120_000);
 
   await signInThroughUi(page, admin.email, admin.password);
 
-  await test.step("the admin overview leads to the categories, and the old address too", async () => {
+  await test.step("the admin overview leads to the categories", async () => {
     await page.goto("/admin");
     await page.getByRole("option", { name: /Categories/ }).click();
-    await expect(page).toHaveURL(/\/admin\/categories$/);
-    await page.goto("/categories");
     await expect(page).toHaveURL(/\/admin\/categories$/);
   });
 
@@ -71,8 +68,7 @@ test("the admin creates, edits and deletes a category", async ({ page }, testInf
   await api.dispose();
 });
 
-test("the admin creates, edits and deletes a label, listed alphabetically", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile", "The instance is set up by the first project");
+test("the admin creates, edits and deletes a label, listed alphabetically", async ({ page }) => {
   test.setTimeout(120_000);
 
   const api = await adminApi();

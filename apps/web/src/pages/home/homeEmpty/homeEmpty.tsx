@@ -4,8 +4,8 @@ import { Button, buttonVariants } from "@heroui/react";
 import { ChefHat, Search, SlidersHorizontal } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { PageState } from "../../../components/pageState/pageState";
-import { useAuth } from "../../../contexts/authContext";
+import { PageState } from "@/components/states/pageState/pageState";
+import { useAuth } from "@/contexts/authContext";
 import { useStartHints } from "./useStartHints";
 
 interface HomeEmptyProps {

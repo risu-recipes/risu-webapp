@@ -1,10 +1,8 @@
 import type { RecipeInput } from "@risu/shared/recipe";
 import { sql } from "drizzle-orm";
 import { index, integer, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { ownerTypes } from "./households";
 import { recipes } from "./recipes";
-
-export const shoppingListOwnerTypes = ["user", "household"] as const;
-export type ShoppingListOwnerType = (typeof shoppingListOwnerTypes)[number];
 
 // The owner is a user or a household, so ownerId has no foreign key: account deletion and household
 // removal delete the list themselves. A user's own list stays untouched while they are in a household.
@@ -14,7 +12,7 @@ export const shoppingLists = sqliteTable(
     id: text("id")
       .primaryKey()
       .$defaultFn(() => crypto.randomUUID()),
-    ownerType: text("owner_type", { enum: shoppingListOwnerTypes }).notNull(),
+    ownerType: text("owner_type", { enum: ownerTypes }).notNull(),
     ownerId: text("owner_id").notNull(),
     /** Counts up with every change, so clients can drop stale responses */
     version: integer("version").notNull().default(0),

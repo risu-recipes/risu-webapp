@@ -1,5 +1,5 @@
-import type { Translation } from "../../translation";
 import type { en } from "../en";
+import type { Translation } from "@/i18n/translation";
 import admin from "./admin";
 import auth from "./auth";
 import categories from "./categories";

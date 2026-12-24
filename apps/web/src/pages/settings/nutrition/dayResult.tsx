@@ -1,10 +1,10 @@
 import type { DailyNeeds } from "@risu/shared/nutrition/dailyNeeds";
 import type { FC } from "react";
-import type { NutritionMode } from "../../../utils/nutrition/nutritionForm";
+import type { NutritionMode } from "./nutritionForm";
 import { Button } from "@heroui/react";
 import { Info } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { formatWhole } from "../../../utils/numberUtils";
+import { formatWhole } from "@/utils/numberUtils";
 
 interface DayResultProps {
   /** Null while the form is not complete */

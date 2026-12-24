@@ -2,9 +2,9 @@ import type { PlanToListResult } from "@risu/shared/mealPlan";
 import type { DateRange } from "../utils/planRange";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { addRangeToList, getMealPlan } from "../../../api/mealPlan";
-import { useAsync } from "../../../hooks/useAsync";
-import { useToastAction } from "../../../hooks/useToastAction";
+import { addRangeToList, getMealPlan } from "@/api/mealPlan";
+import { useAsync } from "@/hooks/useAsync";
+import { useToastAction } from "@/hooks/useToastAction";
 import { isRangeValid, plannedRecipes, servingsOverrides } from "../utils/rangeToList";
 
 /** The dates to shop for, the recipes planned in them with the servings to shop for, and the call that puts them on the list */

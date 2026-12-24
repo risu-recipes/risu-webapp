@@ -4,8 +4,7 @@ import { adminApi, createRecipe, patchSettings } from "./support/api";
 import { expectFilterButtonInsideSearch, signInThroughUi } from "./support/ui";
 
 // Builds on the instance and the administrator the flow spec sets up
-test("find, open, cook, share and delete a recipe", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile", "The instance is set up by the first project");
+test("find, open, cook, share and delete a recipe", async ({ page }) => {
   test.setTimeout(120_000);
 
   const api = await adminApi();

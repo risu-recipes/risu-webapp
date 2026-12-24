@@ -2,20 +2,19 @@ import type { addRecipeSchema, manualItemPatchSchema, manualItemSchema, Shopping
 import type { SQL } from "drizzle-orm";
 import type { z } from "zod";
 import type { ServiceCtx } from "../../context";
-import type { Db } from "../../db/connection";
+import type { Reader, Tx } from "../../db/connection";
 import type { RecipeRow, ShoppingListItemRow, ShoppingListRecipeRow } from "../../db/schema";
 import type { StoredShoppingList } from "./listFoods";
 import { maxMultiplier } from "@risu/shared/shopping";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
-import { households, recipes, shoppingListItems, shoppingListRecipes, shoppingLists } from "../../db/schema";
+import { recipes, shoppingListItems, shoppingListRecipes, shoppingLists } from "../../db/schema";
+import { householdOfOwner } from "../households/activeOwner";
 import { CodedHttpException } from "../http/errors";
-import { readerFor } from "../recipes/permissions";
+import { readerFor } from "../permissions/reader";
 import { readableRow } from "../recipes/recipeRows";
 import { activeListFor } from "./activeList";
 import { withFoods } from "./listFoods";
 import { publishShoppingChanged } from "./shoppingEvents";
-
-type Tx = Pick<Db, "select" | "insert" | "update" | "delete">;
 
 const notFound = (what: string) => new CodedHttpException(404, "not_found", `${what} not found`);
 
@@ -30,15 +29,14 @@ function toGroup(row: ShoppingListRecipeRow, items: ShoppingListItemRow[]): Stor
 }
 
 /** The list as it is stored (the data export reads it so); answers add the foods with `withFoods` */
-export function readList(db: Tx, listId: string): StoredShoppingList {
+export function readList(db: Reader, listId: string): StoredShoppingList {
   const list = db.select().from(shoppingLists).where(eq(shoppingLists.id, listId)).get()!;
   const groups = db.select().from(shoppingListRecipes).where(eq(shoppingListRecipes.listId, listId)).orderBy(asc(shoppingListRecipes.position)).all();
   const items = db.select().from(shoppingListItems).where(eq(shoppingListItems.listId, listId)).orderBy(asc(shoppingListItems.position)).all();
-  const household = list.ownerType === "household" ? db.select({ id: households.id, name: households.name }).from(households).where(eq(households.id, list.ownerId)).get() : undefined;
   return {
     id: list.id,
     version: list.version,
-    household: household ?? null,
+    household: householdOfOwner(db, list) ?? null,
     recipes: groups.map((group) => toGroup(group, items)),
     manual: items.filter((item) => item.listRecipeId === null).map(toItem),
   };

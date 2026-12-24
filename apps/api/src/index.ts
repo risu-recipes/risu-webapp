@@ -2,13 +2,14 @@ import process from "node:process";
 import { createApp, maxBodyBytes } from "./app";
 import { createContext } from "./createContext";
 import { closeDatabase } from "./db/connection";
-import { DatabaseNewerError } from "./db/migrate";
-import { ensureInitialAdmin } from "./lib/auth/initialAdmin";
+import { DatabaseRefusedError } from "./db/migrate";
+import { ensureInitialAdmin } from "./lib/auth/setup/initialAdmin";
 import { startDailyBackup } from "./lib/backups/backups";
 import { loadConfig } from "./lib/config/loadConfig";
 import { ConfigError } from "./lib/config/sources";
 import { cancelFoodRefresh } from "./lib/foods/foodChanges";
-import { startImportCleanup } from "./lib/imports/imports";
+import { startImportCleanup } from "./lib/imports/fromFile/imports";
+import { startDailyCleanup } from "./lib/jobs/dailyCleanup";
 import { consoleLogger, createLogger } from "./lib/logging/logger";
 import { startDailyFill } from "./lib/mealPlan/fill";
 import { startGrantCleanup } from "./lib/oauth/grants";
@@ -16,6 +17,8 @@ import { appVersion } from "./lib/version";
 import { createShutdown } from "./shutdown";
 
 async function main() {
+  // The database, its backups and the pictures are for this account alone, also in a folder shared with the host
+  process.umask(0o077);
   let config;
   // The level is only known once the config is read, so its warnings wait for the real logger
   const configWarnings: string[] = [];
@@ -32,18 +35,27 @@ async function main() {
   for (const warning of configWarnings) {
     log.warn("config", warning);
   }
+
+  // Nothing should get here, but an error nobody caught ends the process: say so in the log and stop in order
+  let shutdown = async () => {};
+  const stopAfterError = (error: unknown) => {
+    log.error("startup", "Stopping after an unexpected error", { error });
+    void shutdown().finally(() => process.exit(1));
+  };
+  process.on("uncaughtException", stopAfterError);
+  process.on("unhandledRejection", stopAfterError);
   log.info("startup", "Starting", { version: appVersion, logLevel: config.server.log_level });
 
   let started;
   try {
     started = createContext(config, { log });
   } catch (error) {
-    if (error instanceof DatabaseNewerError) {
+    if (error instanceof DatabaseRefusedError) {
       log.error("startup", error.message);
-      process.exit(1);
+    } else {
+      log.error("startup", "Starting failed", { error });
     }
-    log.error("startup", "Starting failed", { error });
-    throw error;
+    process.exit(1);
   }
   const { ctx, migration } = started;
   if (migration.pending > 0) {
@@ -82,15 +94,17 @@ async function main() {
   const stopDailyBackup = startDailyBackup(ctx);
   const stopGrantCleanup = startGrantCleanup(ctx);
   const stopImportCleanup = startImportCleanup(ctx);
-  const shutdown = createShutdown({
+  const stopDailyCleanup = startDailyCleanup(ctx);
+  shutdown = createShutdown({
     stopJobs: () => {
       stopDailyFill();
       stopDailyBackup();
       stopGrantCleanup();
       stopImportCleanup();
+      stopDailyCleanup();
       cancelFoodRefresh(ctx);
     },
-    stopWorkers: () => ctx.webhooks.stop(),
+    stopWorkers: () => Promise.all([ctx.webhooks.stop(), ctx.imports.stop()]),
     closeStreams: () => ctx.live.hub.close(),
     stopServer: (force) => server.stop(force),
     closeDatabase: () => closeDatabase(ctx.db),

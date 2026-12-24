@@ -1,6 +1,7 @@
 import type { Db } from "../../db/connection";
 import type { LogSink } from "./logger";
 import process from "node:process";
+import { dayMs } from "@risu/shared/calendarDate";
 import { desc, lt } from "drizzle-orm";
 import { logEntries } from "../../db/schema";
 
@@ -14,7 +15,6 @@ export interface LogRetention {
 /** Pruning runs after this many writes or this long after the last run, whichever comes first, and on the first write */
 export const pruneEveryWrites = 100;
 export const pruneEveryMs = 10 * 60 * 1000;
-const dayMs = 24 * 60 * 60 * 1000;
 
 export function retentionOf(config: { server: { log_keep_days: number; log_keep_entries: number } }): LogRetention {
   return { keepDays: config.server.log_keep_days, keepEntries: config.server.log_keep_entries };

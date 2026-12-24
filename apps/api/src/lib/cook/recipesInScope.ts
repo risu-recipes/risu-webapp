@@ -1,10 +1,10 @@
 import type { CookScope } from "@risu/shared/cook";
 import type { SQL } from "drizzle-orm";
 import type { ServiceCtx } from "../../context";
-import type { Viewer } from "../recipes/permissions";
+import type { Viewer } from "../auth/permissions";
 import { and, or } from "drizzle-orm";
 import { recipes } from "../../db/schema";
-import { readerFor } from "../recipes/permissions";
+import { readerFor } from "../permissions/reader";
 import { libraryWhere, publicWhere } from "../recipes/readerScopes";
 
 /** The library, or with `everyone` every public recipe as well (owners that are banned left out, as on Discover); visitors have no library */

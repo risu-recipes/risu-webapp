@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { categoryIconIds } from "@risu/shared/visuals";
 import { CookingPot, Croissant, Fish } from "lucide-react";
 import { describe, expect, it } from "vitest";
-import { makeCategory } from "../../test/recipeFixtures";
+import { makeCategory } from "@/test/recipeFixtures";
 import {
   CATEGORY_ICON_KEYS,
   CATEGORY_ICONS,
@@ -45,8 +45,8 @@ describe("getCategoryVisual", () => {
 });
 
 describe("tints", () => {
-  it("match the --tint-* colours in global.css", () => {
-    const css = readFileSync("src/styles/global.css", "utf8");
+  it("match the --tint-* colours in theme.css", () => {
+    const css = readFileSync("src/styles/theme.css", "utf8");
     for (const key of CATEGORY_TINT_KEYS) {
       expect(css).toContain(`--tint-${key}: ${CATEGORY_TINTS[key].color};`);
     }

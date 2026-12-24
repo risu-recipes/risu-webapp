@@ -7,8 +7,8 @@ argument (`RISU_VERSION`), which the release workflow sets from the tag.
 ## Steps
 
 1. Set the new version in `package.json`, `apps/api/package.json` and `apps/web/package.json`.
-2. In `CHANGELOG.md`, rename `## [Unreleased]` to `## [x.y.z] - YYYY-MM-DD`, add a fresh empty `## [Unreleased]` above
-   it, and fix the compare links if you keep any. The section becomes the release notes.
+2. In `CHANGELOG.md`, cut the `Unreleased` section to about one line per feature, since it becomes the release notes. Rename `## [Unreleased]` to `## [x.y.z] - YYYY-MM-DD`, add a fresh empty `## [Unreleased]` above
+   it, and fix the compare links if you keep any.
 3. Merge to `main` once CI is green.
 4. Tag and push: `git tag vX.Y.Z && git push origin vX.Y.Z`.
 
@@ -26,6 +26,11 @@ The tag starts `.github/workflows/release.yml`:
 
 The first time, set the package to public (repository > Packages > the image > Package settings) so people can pull it.
 
+## Before the repository is public
+
+1. Delete the repository variable `CI_RUNS_ON` and remove the self-hosted runners, or a pull request from anyone would run its
+   code on that server. Public repositories get GitHub's own runners for free.
+
 ## Dry run
 
 CI builds both architectures without pushing on a manual run of the CI workflow (Actions > CI > Run workflow); do that as a dry run before tagging.
@@ -38,6 +43,9 @@ images in the `Dockerfile` by digest (`node:24-slim@sha256:...`). A moved tag up
 To update one, look up the new release's commit (`gh api repos/<owner>/<repo>/git/ref/tags/<tag>`, and for an
 annotated tag follow it with `gh api repos/<owner>/<repo>/git/tags/<sha>`) or the new image digest
 (`docker buildx imagetools inspect node:24-slim`), and change the SHA and the comment together. Images are not signed.
+
+CI and local installs read the Bun version from `.bun-version`. Dependabot updates only the image in the `Dockerfile`,
+so change `.bun-version` with it, and the tests run on the Bun the image ships.
 
 ## Architectures
 

@@ -1,7 +1,7 @@
-import type { AdminUser } from "@risu/shared/admin";
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiRequestError } from "../../../../api/client";
+import { ApiRequestError } from "@/api/client";
+import { makeAdminUser } from "@/test/adminFixtures";
 import { useUserActions } from "./useUserActions";
 
 const mocks = vi.hoisted(() => ({
@@ -16,7 +16,7 @@ const mocks = vi.hoisted(() => ({
   toast: { success: vi.fn(), danger: vi.fn() },
 }));
 
-vi.mock("../../../../api/admin", () => ({
+vi.mock("@/api/admin", () => ({
   setUserRole: mocks.setUserRole,
   banUser: mocks.banUser,
   unbanUser: mocks.unbanUser,
@@ -28,21 +28,7 @@ vi.mock("../../../../api/admin", () => ({
 }));
 vi.mock("@heroui/react", () => ({ toast: mocks.toast }));
 
-const user: AdminUser = {
-  id: "u1",
-  email: "leo@example.com",
-  name: "Leo",
-  username: "leo",
-  displayName: null,
-  emailVerified: true,
-  twoFactorEnabled: true,
-  role: "user",
-  banned: false,
-  banReason: null,
-  banExpires: null,
-  createdAt: "2026-01-01T00:00:00.000Z",
-  recipeCount: 3,
-};
+const user = makeAdminUser({ twoFactorEnabled: true });
 
 describe("useUserActions", () => {
   const onChanged = vi.fn();

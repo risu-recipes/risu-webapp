@@ -1,11 +1,11 @@
 import { render, screen } from "@testing-library/react";
 import { Bell } from "lucide-react";
 import { describe, expect, it, vi } from "vitest";
-import { testInstance } from "../../test/instanceFixtures";
-import { PageState } from "../pageState/pageState";
+import { testInstance } from "@/test/instanceFixtures";
+import { PageState } from "../states/pageState/pageState";
 import { Content } from "./content";
 
-vi.mock("../../hooks/useInstance", () => ({ useInstance: () => ({ instance: testInstance({ version: "1.0.0" }), isLoading: false, isError: false }) }));
+vi.mock("@/hooks/useInstance", () => ({ useInstance: () => ({ instance: testInstance({ version: "1.0.0" }), isLoading: false, isError: false }) }));
 
 describe("content", () => {
   it("ends with the page footer after the content when asked to", () => {

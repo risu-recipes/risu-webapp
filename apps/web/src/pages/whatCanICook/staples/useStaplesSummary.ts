@@ -3,7 +3,8 @@ import type { FoodIndex } from "@risu/shared/foods/linkRules";
 import type { Staples } from "@risu/shared/foods/pantry";
 import { foodNameIn } from "@risu/shared/foods/search";
 import { useTranslation } from "react-i18next";
-import { andList, commaList, foodInText, foodsOf } from "../../../utils/foods/foodText";
+import { foodInText, foodsOf } from "@/utils/foods/foodText";
+import { andList, commaList } from "@/utils/lists";
 
 /** How many foods are named before "and 3 more" */
 const named = 3;

@@ -2,7 +2,7 @@ import type { CollectionVisibility as Visibility } from "@risu/shared/collection
 import type { FC } from "react";
 import { collectionVisibilities } from "@risu/shared/collection";
 import { useTranslation } from "react-i18next";
-import { SegmentedControl } from "../../../components/segmentedControl/segmentedControl";
+import { SegmentedControl } from "@/components/fields/segmentedControl/segmentedControl";
 
 interface CollectionVisibilityProps {
   value: Visibility;

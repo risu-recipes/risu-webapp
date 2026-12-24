@@ -1,6 +1,6 @@
 import type { StepProgress } from "../hooks/useStepProgress";
 import type { Recipe } from "../models/recipe";
-import { createContext, useContext } from "react";
+import { createContext, use } from "react";
 
 interface RecipePageContextObject {
   recipe: Recipe;
@@ -16,7 +16,7 @@ export const RecipePageContext = createContext<RecipePageContextObject | null>(
 
 /** The recipe on the recipe page together with its progress. */
 export function useRecipePage() {
-  const context = useContext(RecipePageContext);
+  const context = use(RecipePageContext);
   if (!context) {
     throw new Error("useRecipePage must be used within a RecipePageContext");
   }

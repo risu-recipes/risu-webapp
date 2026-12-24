@@ -3,8 +3,8 @@ import type { AppEnv } from "../lib/auth/types";
 import { Hono } from "hono";
 import { getOneWebhook, getWebhooks, patchWebhook, postRegenerateSecret, postTestWebhook, postWebhook, removeWebhook, requireWebhooksEnabled } from "../controllers/webhooksController";
 import { requireUser } from "../lib/auth/permissions";
-import { rateLimits } from "../lib/auth/rateLimits";
 import { limitPerUser } from "../lib/http/rateLimit";
+import { rateLimits } from "../lib/http/rateLimits";
 
 /** Session only: the gate in lib/apiKeys/access.ts keeps API keys out of here */
 export function webhookRoutes(ctx: AppContext) {

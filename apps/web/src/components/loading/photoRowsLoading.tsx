@@ -2,6 +2,7 @@ import type { FC } from "react";
 import { Skeleton } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 import { placeholderIds } from "./placeholderIds";
+import { TextLine } from "./textLine";
 
 const TITLE_WIDTHS = ["w-3/5", "w-2/5", "w-1/2", "w-2/3"];
 
@@ -30,8 +31,8 @@ export const PhotoRowsLoading: FC<PhotoRowsLoadingProps> = ({ count = 5, bordere
         <div key={id} className={`list-row gap-3 ${isTick ? "min-h-[3.5625rem] px-4" : bordered ? "px-3 py-2" : "px-1 py-2"}`}>
           {isTick ? <Skeleton className="size-5 shrink-0 rounded-control" /> : <Skeleton className="size-10 shrink-0 rounded-control" />}
           <div className="flex min-w-0 flex-1 flex-col">
-            <div className={`flex items-center ${titleHeight}`}><Skeleton className={`h-4 rounded-control ${TITLE_WIDTHS[index % TITLE_WIDTHS.length]}`} /></div>
-            <div className="flex h-5 items-center"><Skeleton className="h-3 w-1/4 rounded-control" /></div>
+            <TextLine height={titleHeight} bar="h-4" width={TITLE_WIDTHS[index % TITLE_WIDTHS.length]!} />
+            <TextLine width="w-1/4" />
           </div>
           {hasStepper && <Skeleton className="h-9 w-36 shrink-0 rounded-control" />}
         </div>

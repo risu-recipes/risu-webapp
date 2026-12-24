@@ -2,13 +2,13 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { makeRecipe } from "../../../test/recipeFixtures";
+import { makeRecipe } from "@/test/recipeFixtures";
 import { SaveButton } from "./saveButton";
 
 const mocks = vi.hoisted(() => ({ saveRecipe: vi.fn(), unsaveRecipe: vi.fn(), listRecipeCollections: vi.fn() }));
 
-vi.mock("../../../api/saved", () => mocks);
-vi.mock("../../../api/collections", () => mocks);
+vi.mock("@/api/saved", () => mocks);
+vi.mock("@/api/collections", () => mocks);
 vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: { success: vi.fn(), danger: vi.fn() } }));
 
 const renderButton = (saved: boolean, onChanged = vi.fn()) => {

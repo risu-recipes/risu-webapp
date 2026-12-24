@@ -1,8 +1,8 @@
 import type { RuleForm } from "../utils/ruleForm";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
-import { createRule, deleteRule, replaceRule } from "../../../api/mealPlan";
-import { useToastAction } from "../../../hooks/useToastAction";
+import { createRule, deleteRule, replaceRule } from "@/api/mealPlan";
+import { useToastAction } from "@/hooks/useToastAction";
 import { toRuleInput } from "../utils/ruleForm";
 
 /** Saving and deleting a rule (`ruleId` unset for a new one); both lead back to the list when they worked */

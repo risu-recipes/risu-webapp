@@ -1,7 +1,7 @@
 import type { LogRecord } from "../lib/logging/format";
 import { afterEach, describe, expect, it } from "bun:test";
 import { createApp } from "../app";
-import { passwordLockout } from "../lib/auth/passwordLockout";
+import { passwordLockout } from "../lib/auth/password/passwordLockout";
 import { createTestUser, request, testPassword } from "../test/authHelpers";
 import { createTestContext } from "../test/createTestContext";
 

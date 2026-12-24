@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { oauthClients, oauthGrants } from "../../db/schema";
 import { createTestUser } from "../../test/authHelpers";
 import { createTestContext } from "../../test/createTestContext";
-import { hashToken } from "../invites/invites";
+import { hashToken } from "../crypto/tokens";
 import { deleteIdleGrants, grantIdleDays, listGrants } from "./grants";
 
 const day = 24 * 60 * 60 * 1000;

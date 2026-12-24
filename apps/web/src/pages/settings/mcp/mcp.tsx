@@ -2,13 +2,14 @@ import type { FC, PropsWithChildren } from "react";
 import { Accordion, Card } from "@heroui/react";
 import { Trans, useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { CopyField } from "../../../components/copyField/copyField";
-import { SubPage } from "../../../components/subPage/subPage";
-import { useAuth } from "../../../contexts/authContext";
-import { useInstance } from "../../../hooks/useInstance";
-import { integrationsOff } from "../../../utils/integrations/features";
-import { claudeCodeCommand, mcpUrl } from "../../../utils/integrations/mcpConfig";
+import { Section } from "@/components/layouts/section/section";
+import { SubPage } from "@/components/layouts/subPage/subPage";
+import { CopyField } from "@/components/links/copyField/copyField";
+import { useAuth } from "@/contexts/authContext";
+import { useInstance } from "@/hooks/useInstance";
+import { claudeCodeCommand, mcpUrl } from "@/utils/integrations/mcpConfig";
 import { FeatureOff } from "../featureOff/featureOff";
+import { integrationsOff } from "../utils/features";
 import { ClientKey } from "./clientKey";
 import { ConnectedApps } from "./connectedApps";
 import { Snippet } from "./snippet";
@@ -41,16 +42,14 @@ const McpPage: FC = () => {
 
   return (
     <SubPage title={t("mcp.title")} backTo="/settings/apps" intro={t("mcp.text")}>
-      <section className="flex flex-col gap-2">
-        <p className="section-label px-1">{t("mcp.url")}</p>
+      <Section label={t("mcp.url")}>
         <CopyField value={url} label={t("mcp.url")} copyLabel={t("copy")} messages={{ success: t("copied"), failure: t("copyFailed") }} />
         <p className="hint px-1">{t("mcp.urlText")}</p>
-      </section>
+      </Section>
 
       <ConnectedApps />
 
-      <section className="flex flex-col gap-2">
-        <p className="section-label px-1">{t("mcp.setup")}</p>
+      <Section label={t("mcp.setup")}>
         <Card className="list-card">
           <Accordion>
             <ClientItem id="claudeDesktop" title={t("mcp.clients.claudeDesktop")}>
@@ -68,10 +67,9 @@ const McpPage: FC = () => {
             </ClientItem>
           </Accordion>
         </Card>
-      </section>
+      </Section>
 
-      <section className="flex flex-col gap-2">
-        <p className="section-label px-1">{t("mcp.tools")}</p>
+      <Section label={t("mcp.tools")}>
         <Card className="list-card">
           <ul aria-label={t("mcp.tools")}>
             {[...TOOL_GROUPS, ...(isAdmin ? ADMIN_TOOL_GROUPS : [])].map((group) => (
@@ -84,7 +82,7 @@ const McpPage: FC = () => {
             ))}
           </ul>
         </Card>
-      </section>
+      </Section>
     </SubPage>
   );
 };

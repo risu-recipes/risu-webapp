@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiRequestError } from "../../../../api/client";
+import { ApiRequestError } from "@/api/client";
 import { PasswordPromptDialog } from "./passwordPromptDialog";
 
 const mocks = vi.hoisted(() => ({ toast: { success: vi.fn(), danger: vi.fn() } }));

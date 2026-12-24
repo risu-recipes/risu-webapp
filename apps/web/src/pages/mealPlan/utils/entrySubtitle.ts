@@ -1,5 +1,5 @@
 import type { MealPlanEntry } from "@risu/shared/mealPlan";
-import { i18n } from "../../../i18n/i18n";
+import { i18n } from "@/i18n/i18n";
 
 /** Who to name under an entry: the person who picked it, in a shared plan, when nothing else (rule, missing recipe) comes first */
 export function entryAddedBy(entry: MealPlanEntry, isShared: boolean): MealPlanEntry["addedBy"] {

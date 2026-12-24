@@ -1,14 +1,11 @@
 import { expect, test } from "@playwright/test";
-import { admin } from "./support/accounts";
 import { adminApi, createUser } from "./support/api";
 import { totpCode } from "./support/totp";
 import { signInThroughUi } from "./support/ui";
 
 const user = { name: "Tess", email: "tess@example.com", password: "tomato-soup-2027" };
 
-test("a user turns on two-factor on the account page and signs in with the code", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile", "The accounts are made by the first project");
-
+test("a user turns on two-factor on the account page and signs in with the code", async ({ page }) => {
   const api = await adminApi();
   await createUser(api, user);
   await api.dispose();
@@ -65,13 +62,4 @@ test("a user turns on two-factor on the account page and signs in with the code"
     await expect(page).toHaveURL(/\/settings\/account\/devices$/);
     await expect(page.getByText("Current")).toBeVisible();
   });
-});
-
-test("the old security address lands on the account page and keeps the query and the hash", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile", "The accounts are made by the first project");
-
-  await signInThroughUi(page, admin.email, admin.password);
-  await page.goto("/settings/security?from=email#sessions");
-  await expect(page).toHaveURL(/\/settings\/account\?from=email#sessions$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Account & security" })).toBeVisible();
 });

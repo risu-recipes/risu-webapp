@@ -2,9 +2,9 @@ import type { ApiKey } from "@risu/shared/apiKey";
 import type { FC } from "react";
 import { Button } from "@heroui/react";
 import { useTranslation } from "react-i18next";
-import { formatDate } from "../../../utils/admin/formatDate";
-import { formatRelativeTime } from "../../../utils/formatRelativeTime";
-import { grantedAreas } from "../../../utils/integrations/accessText";
+import { formatDate } from "@/utils/dates/formatDate";
+import { formatRelativeTime } from "@/utils/dates/formatRelativeTime";
+import { grantedAreas } from "@/utils/integrations/accessText";
 
 interface ApiKeyRowProps {
   apiKey: ApiKey;

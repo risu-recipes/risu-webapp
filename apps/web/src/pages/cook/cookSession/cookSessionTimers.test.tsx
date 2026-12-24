@@ -2,11 +2,11 @@ import type { PublicUser } from "@risu/shared/user";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { makeRecipe } from "../../../test/recipeFixtures";
-import { renderWithProviders } from "../../../test/renderWithProviders";
-import { newTimer } from "../../../utils/cookTimers/cookTimer";
-import { getCookTimers, setCookTimers } from "../../../utils/cookTimers/timerStorage";
-import { getRecipeStepProgress } from "../../../utils/recipeUtils/storeStepProgression";
+import { makeRecipe } from "@/test/recipeFixtures";
+import { renderWithProviders } from "@/test/renderWithProviders";
+import { newTimer } from "@/utils/cookTimers/cookTimer";
+import { getCookTimers, setCookTimers } from "@/utils/cookTimers/timerStorage";
+import { getRecipeStepProgress } from "@/utils/recipeUtils/storeStepProgression";
 import { Cook } from "../cook";
 
 const mocks = vi.hoisted(() => ({
@@ -14,8 +14,8 @@ const mocks = vi.hoisted(() => ({
   cookedNow: vi.fn(),
 }));
 
-vi.mock("../../../contexts/authContext", () => ({ useAuth: () => ({ user: mocks.user, userLoggedIn: mocks.user !== null }) }));
-vi.mock("../../../hooks/useRecipe", () => ({
+vi.mock("@/contexts/authContext", () => ({ useAuth: () => ({ user: mocks.user, userLoggedIn: mocks.user !== null }) }));
+vi.mock("@/hooks/useRecipe", () => ({
   useRecipe: () => ({
     recipe: makeRecipe({
       id: "r1",
@@ -36,9 +36,9 @@ vi.mock("../../../hooks/useRecipe", () => ({
     retry: vi.fn(),
   }),
 }));
-vi.mock("../../../hooks/useCooked", () => ({ useCooked: () => ({ events: [], cookedNow: mocks.cookedNow }) }));
-vi.mock("../../../hooks/useWakeLock", () => ({ useWakeLock: () => ({ isSupported: true, isActive: true }) }));
-vi.mock("../../../utils/cookTimers/alarm", () => ({ playAlarm: vi.fn(), unlockAlarm: vi.fn() }));
+vi.mock("@/hooks/useCooked", () => ({ useCooked: () => ({ events: [], cookedNow: mocks.cookedNow }) }));
+vi.mock("./useWakeLock", () => ({ useWakeLock: () => ({ isSupported: true, isActive: true }) }));
+vi.mock("@/utils/cookTimers/alarm", () => ({ playAlarm: vi.fn(), unlockAlarm: vi.fn() }));
 
 const renderCook = () => renderWithProviders(<Cook />, { route: "/recipe/r1/cook", path: "/recipe/:id/cook", otherRoutes: { "/recipe/:id": "Recipe page" } });
 const next = () => userEvent.click(screen.getByRole("button", { name: /^(Next step|Finish)$/ }));

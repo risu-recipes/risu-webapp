@@ -16,8 +16,8 @@ const onion: ShoppingFood = { id: "onion", aisle: "produce", names: { en: { name
 const redOnion: ShoppingFood = { id: "red-onion", aisle: "produce", names: { en: { name: "Red onion", plural: "Red onions" }, de: { name: "Rote Zwiebel", plural: "Rote Zwiebeln" } } };
 const milk: ShoppingFood = { id: "milk", aisle: "dairy", names: { en: { name: "Milk", plural: "Milk" }, de: { name: "Milch", plural: "Milch" } } };
 
-vi.mock("../../contexts/authContext", () => ({ useAuth: () => mocks.auth }));
-vi.mock("../../contexts/shoppingListContext", () => ({ useShoppingList: () => mocks.state }));
+vi.mock("@/contexts/authContext", () => ({ useAuth: () => mocks.auth }));
+vi.mock("@/contexts/shoppingListContext", () => ({ useShoppingList: () => mocks.state }));
 vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: mocks.toast }));
 
 const item = (id: string, name: string, patch: Partial<ShoppingItem> = {}): ShoppingItem => ({
@@ -97,13 +97,6 @@ describe("shopping list page", () => {
     mocks.state = { ...mocks.state, list: null, isLoading: true };
     renderPage();
     expect(screen.getByRole("status", { name: "Loading" })).toBeTruthy();
-    expect(screen.queryByRole("textbox")).toBeNull();
-  });
-
-  it("asks visitors to log in", () => {
-    mocks.auth = { user: null, isLoading: false };
-    renderPage();
-    expect(screen.getByRole("link", { name: "Log in" })).toBeTruthy();
     expect(screen.queryByRole("textbox")).toBeNull();
   });
 
@@ -230,7 +223,7 @@ describe("shopping list page", () => {
     expect(await screen.findByText("from Cake, Bread")).toBeTruthy();
     expect(screen.getByText("800 g")).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Cake" })).toBeNull();
-    expect(localStorage.getItem("shoppingMode")).toBe("merged");
+    expect(localStorage.getItem("risu.shoppingMode")).toBe("merged");
   });
 
   it("checks all items of a merged line at once", async () => {
@@ -251,7 +244,7 @@ describe("shopping list page", () => {
       });
 
     beforeEach(() => {
-      localStorage.setItem("shoppingMode", "merged");
+      localStorage.setItem("risu.shoppingMode", "merged");
       setState(list());
     });
 
@@ -314,8 +307,7 @@ describe("shopping list page", () => {
     it("keeps the manual items in their own group while there is no recipe to merge", () => {
       setState(makeList({ recipes: [] }));
       renderPage();
-      expect(screen.getByText("Other items")).toBeTruthy();
-      expect(screen.queryByRole("heading", { level: 2 })).toBeNull();
+      expect(screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent)).toEqual(["Other items"]);
     });
 
     it("merges items without a food by their name under Other", async () => {

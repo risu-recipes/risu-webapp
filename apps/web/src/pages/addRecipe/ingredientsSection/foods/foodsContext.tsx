@@ -2,8 +2,8 @@ import type { FoodNameEntry } from "@risu/shared/foods/foodApi";
 import type { FoodIndex } from "@risu/shared/foods/linkRules";
 import type { FC, PropsWithChildren } from "react";
 import { createContext, use, useMemo } from "react";
-import { useAuth } from "../../../../contexts/authContext";
-import { useFoodIndex } from "../../../../hooks/useFoodIndex";
+import { useAuth } from "@/contexts/authContext";
+import { useFoodIndex } from "@/hooks/useFoodIndex";
 
 interface FoodsContextValue {
   /** Null while the list loads, and when it could not be loaded: the names then stay plain text */

@@ -1,5 +1,5 @@
-import type { IngredientCategory } from "../../../models/recipe";
 import type { ListChange } from "../utils/useListEditing";
+import type { IngredientCategory } from "@/models/recipe";
 import { useCallback, useRef, useState } from "react";
 import { addIngredientLine, blankLineOf } from "../utils/ingredientGroups";
 import { newIngredient } from "../utils/newIngredient";

@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
   toast: { success: vi.fn(), danger: vi.fn() },
 }));
 
-vi.mock("../../../api/notifications", () => ({
+vi.mock("@/api/notifications", () => ({
   getNotificationPreferences: mocks.getNotificationPreferences,
   patchNotificationPreferences: mocks.patchNotificationPreferences,
 }));

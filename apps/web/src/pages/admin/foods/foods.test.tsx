@@ -1,13 +1,13 @@
 import type { AdminFoodPage, AdminFoodSummary } from "@risu/shared/foods/foodApi";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { i18n } from "../../../i18n/i18n";
-import { renderWithProviders } from "../../../test/renderWithProviders";
+import { i18n } from "@/i18n/i18n";
+import { renderWithProviders } from "@/test/renderWithProviders";
 import { Foods } from "./foods";
 
 const mocks = vi.hoisted(() => ({ listAdminFoods: vi.fn(), getUnmatchedFoodNameCount: vi.fn() }));
 
-vi.mock("../../../api/foods", () => ({ listAdminFoods: mocks.listAdminFoods, getUnmatchedFoodNameCount: mocks.getUnmatchedFoodNameCount }));
+vi.mock("@/api/foods", () => ({ listAdminFoods: mocks.listAdminFoods, getUnmatchedFoodNameCount: mocks.getUnmatchedFoodNameCount }));
 
 const food = (overrides: Partial<AdminFoodSummary>): AdminFoodSummary => ({
   id: "onion",
@@ -104,7 +104,7 @@ describe("foods", () => {
     await waitFor(() => expect(mocks.listAdminFoods).toHaveBeenLastCalledWith(expect.objectContaining({ q: "zwie" })));
     expect(router.state.location.search).toBe("?q=zwie");
     search.focus();
-    fireEvent.touchMove(screen.getByRole("option", { name: /onion/ }));
+    fireEvent.touchMove(await screen.findByRole("option", { name: /onion/ }));
     expect(document.activeElement).not.toBe(search);
   });
 

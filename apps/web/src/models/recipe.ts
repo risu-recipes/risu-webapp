@@ -2,7 +2,6 @@ import type { Category } from "@risu/shared/category";
 import type { Recipe as ApiRecipe, RecipeInput, RecipeSummary } from "@risu/shared/recipe";
 import { generateId } from "../utils/idUtils";
 
-export type { MealSlot } from "@risu/shared/category";
 export type { Ingredient, RecipeVisibility, Step } from "@risu/shared/recipe";
 
 export type RecipeCategory = Category;

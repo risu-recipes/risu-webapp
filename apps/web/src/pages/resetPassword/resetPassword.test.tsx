@@ -2,15 +2,15 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiRequestError } from "../../api/client";
-import { testInstance } from "../../test/instanceFixtures";
+import { ApiRequestError } from "@/api/client";
+import { testInstance } from "@/test/instanceFixtures";
 import { ResetPassword } from "./resetPassword";
 
 const mocks = vi.hoisted(() => ({ resetPassword: vi.fn(), success: vi.fn(), refresh: vi.fn(), userLoggedIn: false }));
 
-vi.mock("../../api/auth", () => ({ resetPassword: mocks.resetPassword }));
-vi.mock("../../contexts/authContext", () => ({ useAuth: () => ({ userLoggedIn: mocks.userLoggedIn, refresh: mocks.refresh }) }));
-vi.mock("../../hooks/useInstance", () => ({ useInstance: () => ({ instance: testInstance(), isLoading: false, isError: false }) }));
+vi.mock("@/api/auth", () => ({ resetPassword: mocks.resetPassword }));
+vi.mock("@/contexts/authContext", () => ({ useAuth: () => ({ userLoggedIn: mocks.userLoggedIn, refresh: mocks.refresh }) }));
+vi.mock("@/hooks/useInstance", () => ({ useInstance: () => ({ instance: testInstance(), isLoading: false, isError: false }) }));
 vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: { success: mocks.success } }));
 
 const renderPage = () =>

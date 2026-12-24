@@ -1,6 +1,6 @@
 import type { FoodNameEntry } from "@risu/shared/foods/foodApi";
 import type { FoodIndex } from "@risu/shared/foods/linkRules";
-import type { Ingredient } from "../../../../models/recipe";
+import type { Ingredient } from "@/models/recipe";
 import { foodAfterRename, withFood } from "@risu/shared/foods/linkRules";
 
 /** Without the food list nothing counts as mentioned: a choice then stays only while the name grows */

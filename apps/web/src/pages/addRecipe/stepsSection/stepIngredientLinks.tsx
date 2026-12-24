@@ -1,6 +1,6 @@
 import type { FC } from "react";
-import type { IngredientCategory } from "../../../models/recipe";
 import type { IngredientName } from "../utils/editorInput";
+import type { IngredientCategory } from "@/models/recipe";
 import { Button } from "@heroui/react";
 import { createContext, use, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";

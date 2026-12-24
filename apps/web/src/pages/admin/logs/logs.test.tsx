@@ -6,7 +6,7 @@ import { Logs } from "./logs";
 
 const mocks = vi.hoisted(() => ({ listLogs: vi.fn(), downloadLogs: vi.fn(), toast: { success: vi.fn(), danger: vi.fn() } }));
 
-vi.mock("../../../api/logs", () => ({ listLogs: mocks.listLogs, downloadLogs: mocks.downloadLogs }));
+vi.mock("@/api/logs", () => ({ listLogs: mocks.listLogs, downloadLogs: mocks.downloadLogs }));
 vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: mocks.toast }));
 
 const entry = (overrides: Partial<LogEntry>): LogEntry => ({
@@ -95,7 +95,7 @@ describe("logs", () => {
     renderLogs();
     await screen.findByRole("button", { name: /Signed in/ });
     fireEvent.click(screen.getByRole("button", { name: "Download" }));
-    fireEvent.click(await screen.findByRole("menuitem", { name: "As text (.log)" }));
+    fireEvent.click(await screen.findByRole("option", { name: "As text (.log)" }));
     await waitFor(() => expect(mocks.downloadLogs).toHaveBeenCalledWith(expect.objectContaining({ from: expect.any(String) as string }), "text"));
   });
 
@@ -104,7 +104,7 @@ describe("logs", () => {
     renderLogs();
     await screen.findByRole("button", { name: /Signed in/ });
     fireEvent.click(screen.getByRole("button", { name: "Download" }));
-    fireEvent.click(await screen.findByRole("menuitem", { name: "As JSON lines (.ndjson)" }));
+    fireEvent.click(await screen.findByRole("option", { name: "As JSON lines (.ndjson)" }));
     await waitFor(() => expect(mocks.toast.danger).toHaveBeenCalledWith("offline"));
   });
 

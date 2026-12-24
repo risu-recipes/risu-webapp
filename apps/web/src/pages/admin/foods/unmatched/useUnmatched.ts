@@ -1,9 +1,9 @@
 import type { UnmatchedFoodName, UnmatchedFoodNames } from "@risu/shared/foods/foodApi";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { addFoodSpelling, getUnmatchedFoodNames, ignoreFoodName, unignoreFoodName } from "../../../../api/foods";
-import { useAsync } from "../../../../hooks/useAsync";
-import { useToastAction } from "../../../../hooks/useToastAction";
+import { addFoodSpelling, getUnmatchedFoodNames, ignoreFoodName, unignoreFoodName } from "@/api/foods";
+import { useAsync } from "@/hooks/useAsync";
+import { useToastAction } from "@/hooks/useToastAction";
 
 /**
  * The names that match no food and what the admin does with them: make one a spelling of a food, ignore it, or

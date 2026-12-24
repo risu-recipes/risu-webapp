@@ -3,8 +3,8 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiRequestError } from "../../api/client";
-import { testInstance } from "../../test/instanceFixtures";
+import { ApiRequestError } from "@/api/client";
+import { testInstance } from "@/test/instanceFixtures";
 import { Connect } from "./connect";
 import { ConnectDone, redirectDelayMs } from "./connectDone";
 import { ConnectErrorPage } from "./connectError";
@@ -19,10 +19,10 @@ const mocks = vi.hoisted(() => ({
   toast: { success: vi.fn(), danger: vi.fn() },
 }));
 
-vi.mock("../../api/oauth", () => ({ getConnectRequest: mocks.getConnectRequest, allowConnect: mocks.allowConnect, denyConnect: mocks.denyConnect }));
-vi.mock("../../api/auth", () => ({ signOutOfSession: mocks.signOutOfSession }));
-vi.mock("../../hooks/useInstance", () => ({ useInstance: () => ({ instance: testInstance(), isLoading: false, isError: false }) }));
-vi.mock("../../contexts/authContext", () => ({
+vi.mock("@/api/oauth", () => ({ getConnectRequest: mocks.getConnectRequest, allowConnect: mocks.allowConnect, denyConnect: mocks.denyConnect }));
+vi.mock("@/api/auth", () => ({ signOutOfSession: mocks.signOutOfSession }));
+vi.mock("@/hooks/useInstance", () => ({ useInstance: () => ({ instance: testInstance(), isLoading: false, isError: false }) }));
+vi.mock("@/contexts/authContext", () => ({
   useAuth: () => ({ user: { id: "u1", name: "Ada Lovelace", username: "ada", image: null }, isAdmin: mocks.isAdmin }),
 }));
 vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: mocks.toast }));

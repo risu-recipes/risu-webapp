@@ -1,19 +1,19 @@
 import type { FC } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router";
-import { AuthPage } from "../../components/authPage/authPage";
-import { ErrorState } from "../../components/errorState/errorState";
-import { LinkExpired } from "../../components/linkExpired/linkExpired";
-import { PageLoading } from "../../components/loading/pageLoading";
-import { Notice } from "../../components/notice/notice";
-import { OrDivider } from "../../components/orDivider/orDivider";
-import { ProviderButtons } from "../../components/providerButtons/providerButtons";
-import { useInstance } from "../../hooks/useInstance";
-import { useInvite } from "../../hooks/useInvite";
-import { registerMode } from "../../utils/auth/authViews";
-import { useSignIn } from "../login/useSignIn";
+import { AuthPage } from "@/components/auth/authPage/authPage";
+import { OrDivider } from "@/components/auth/orDivider/orDivider";
+import { ProviderButtons } from "@/components/auth/providerButtons/providerButtons";
+import { PageLoading } from "@/components/loading/pageLoading";
+import { ErrorState } from "@/components/states/errorState/errorState";
+import { LinkExpired } from "@/components/states/linkExpired/linkExpired";
+import { Notice } from "@/components/states/notice/notice";
+import { useSignIn } from "@/hooks/auth/useSignIn";
+import { useInstance } from "@/hooks/useInstance";
+import { registerMode } from "@/utils/auth/authViews";
 import { RegisterForm } from "./registerForm/registerForm";
 import { RegistrationClosed } from "./registrationClosed/registrationClosed";
+import { useInvite } from "./useInvite";
 
 /** Create an account: open registration, or with an invite link (`?invite=`); closed otherwise. */
 export const Register: FC = () => {

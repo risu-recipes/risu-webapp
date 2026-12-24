@@ -2,6 +2,7 @@ import type { BackupSettings } from "@risu/shared/backup";
 import type { FC } from "react";
 import { Card } from "@heroui/react";
 import { useTranslation } from "react-i18next";
+import { Section } from "@/components/layouts/section/section";
 
 interface AutoBackupSettingsProps {
   settings: BackupSettings;
@@ -11,8 +12,7 @@ interface AutoBackupSettingsProps {
 export const AutoBackupSettings: FC<AutoBackupSettingsProps> = ({ settings }) => {
   const { t } = useTranslation("admin");
   return (
-    <section className="flex flex-col gap-2">
-      <p className="section-label px-1">{t("backups.automatic.title")}</p>
+    <Section label={t("backups.automatic.title")}>
       <Card>
         <Card.Content className="flex flex-col gap-1">
           <p>{settings.daily ? t("backups.automatic.dailyOn", { count: settings.dailyKeep }) : t("backups.automatic.dailyOff")}</p>
@@ -20,6 +20,6 @@ export const AutoBackupSettings: FC<AutoBackupSettingsProps> = ({ settings }) =>
         </Card.Content>
       </Card>
       <p className="hint px-1">{t("backups.automatic.hint")}</p>
-    </section>
+    </Section>
   );
 };

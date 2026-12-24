@@ -1,8 +1,8 @@
 import type { Collection } from "@risu/shared/collection";
 import type { FC } from "react";
-import type { PhotoChange } from "../../addRecipe/utils/photoEditor";
+import type { PhotoChange } from "@/utils/photos/photoEditor";
 import { useTranslation } from "react-i18next";
-import { usePhotoEditor } from "../../addRecipe/photoSection/usePhotoEditor";
+import { usePhotoEditor } from "@/hooks/usePhotoEditor";
 import { CollectionFormSheet } from "../collectionForm/collectionFormSheet";
 import { CollectionPictureField } from "./collectionPictureField";
 

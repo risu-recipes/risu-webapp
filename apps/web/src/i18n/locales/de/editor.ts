@@ -1,5 +1,5 @@
-import type { Translation } from "../../translation";
 import type en from "../en/editor";
+import type { Translation } from "@/i18n/translation";
 
 const editor: Translation<typeof en> = {
   page: {
@@ -11,7 +11,6 @@ const editor: Translation<typeof en> = {
     importTitle: "Rezept importieren",
     backToForm: "Zurück zum Formular",
     cancelImport: "Abbrechen",
-    mustLogIn: "Melde dich an, um ein Rezept zu speichern.",
     saveFailed: "Das Rezept konnte nicht gespeichert werden.",
     photoFailed: "Das Rezept wurde gespeichert, aber sein Foto konnte nicht hochgeladen werden.",
     photoRateLimited: "Das Rezept wurde gespeichert, aber du hast viele Fotos hochgeladen, deshalb konnten nicht alle hinzugefügt werden. Versuch es {{when}} noch einmal.",
@@ -30,10 +29,13 @@ const editor: Translation<typeof en> = {
     keep: "Weiter bearbeiten",
     confirm: "Verwerfen",
   },
+  deletedRecipe: {
+    description: "Deine Änderungen sind noch da. Du kannst sie als neues Rezept speichern.",
+    open: "Als neues Rezept öffnen",
+  },
   noAccess: {
     title: "Du kannst dieses Rezept nicht bearbeiten",
     description: "Nur die Person, der es gehört, kann es bearbeiten.",
-    descriptionLoggedOut: "Nur die Person, der es gehört, kann es bearbeiten. Wenn es deins ist, melde dich zuerst an.",
     backToRecipe: "Zurück zum Rezept",
   },
   basics: {
@@ -188,7 +190,7 @@ const editor: Translation<typeof en> = {
     hint: "Rezepte werden automatisch gesichert, wenn du die Seite ohne Speichern schließt.",
     select: "Rezept zum Wiederherstellen wählen",
     confirm: "Wiederherstellen",
-    backupLabel: "{{title}} – vor {{elapsed}}",
+    backupLabel: "{{title}} – {{when}}",
     untitled: "Ohne Titel",
   },
   importUrl: {

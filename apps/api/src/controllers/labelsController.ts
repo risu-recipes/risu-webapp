@@ -1,12 +1,11 @@
 import type { Context } from "hono";
 import type { AppContext } from "../context";
 import { labelInputSchema, labelPatchSchema } from "@risu/shared/label";
+import { viewerOf } from "../lib/auth/permissions";
 import { parseJsonBody } from "../lib/http/parseBody";
+import { pathParam } from "../lib/http/pathParam";
 import { assertCanBrowse } from "../lib/instance/access";
 import { createLabel, deleteLabel, listLabels, updateLabel } from "../lib/labels/labels";
-import { viewerOf } from "../lib/recipes/permissions";
-
-const labelId = (c: Context) => c.req.param("id") ?? "";
 
 /** Open to visitors while public content is on */
 export function getLabels(ctx: AppContext) {
@@ -21,12 +20,12 @@ export function postLabel(ctx: AppContext) {
 }
 
 export function patchLabel(ctx: AppContext) {
-  return async (c: Context) => c.json(updateLabel(ctx, labelId(c), labelPatchSchema.parse(await parseJsonBody(c))));
+  return async (c: Context) => c.json(updateLabel(ctx, pathParam(c, "id"), labelPatchSchema.parse(await parseJsonBody(c))));
 }
 
 export function removeLabel(ctx: AppContext) {
   return (c: Context) => {
-    deleteLabel(ctx, labelId(c));
+    deleteLabel(ctx, pathParam(c, "id"));
     return c.body(null, 204);
   };
 }

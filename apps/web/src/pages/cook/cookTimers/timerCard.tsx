@@ -1,12 +1,12 @@
 import type { FC } from "react";
-import type { CookTimer } from "../../../utils/cookTimers/cookTimer";
 import type { CookTimers } from "./useCookTimers";
+import type { CookTimer } from "@/utils/cookTimers/cookTimer";
 import { Button, ProgressBar } from "@heroui/react";
 import { Pause, Play, Timer, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { useTimerText } from "../../../hooks/useTimerText";
-import { remainingMs, timerProgress } from "../../../utils/cookTimers/cookTimer";
-import { countdownText } from "../../../utils/cookTimers/timerText";
+import { useTimerText } from "@/hooks/useTimerText";
+import { remainingMs, timerProgress } from "@/utils/cookTimers/cookTimer";
+import { countdownText } from "@/utils/cookTimers/timerText";
 import { TimerDoneCard } from "./timerDoneCard";
 
 /** A timer of the step shown: the time left, a minute more, pause and stop, and how far it is */

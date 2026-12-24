@@ -4,10 +4,33 @@ import { expect } from "@playwright/test";
 /** Signs in through the login page and waits for the start page */
 export async function signInThroughUi(page: Page, email: string, password: string): Promise<void> {
   await page.goto("/login");
+  await fillInLogin(page, email, password);
+}
+
+/** The same on a login page that is open already */
+async function fillInLogin(page: Page, email: string, password: string): Promise<void> {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Log in" }).click();
   await expect(page.getByRole("searchbox", { name: "Search recipes" })).toBeVisible();
+}
+
+/** Chooses a password on the page behind a reset link */
+async function setNewPassword(page: Page, link: string, password: string): Promise<void> {
+  await page.goto(link);
+  await page.getByLabel("New password", { exact: true }).fill(password);
+  await page.getByLabel("Repeat new password").fill(password);
+  await page.getByRole("button", { name: "Save password" }).click();
+}
+
+/** A reset link sets a new password, which works at the login the page leads to; and it does so only once */
+export async function expectResetLinkWorksOnce(page: Page, link: string, email: string, password: string): Promise<void> {
+  await setNewPassword(page, link, password);
+  await expect(page).toHaveURL(/\/login$/);
+  await fillInLogin(page, email, password);
+  await page.context().clearCookies();
+  await setNewPassword(page, link, password);
+  await expect(page.getByRole("heading", { name: "This link has expired or was already used" })).toBeVisible();
 }
 
 /** The filter button lies fully inside its search field (on a narrow phone it was once pushed out of it) */

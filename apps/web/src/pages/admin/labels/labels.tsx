@@ -1,10 +1,10 @@
 import type { Label } from "@risu/shared/label";
 import type { FC } from "react";
 import { useTranslation } from "react-i18next";
-import { DeleteDialog } from "../../../components/deleteDialog/deleteDialog";
-import { ErrorState } from "../../../components/errorState/errorState";
-import { EditListLoading } from "../../../components/loading/editListLoading";
-import { SubPage } from "../../../components/subPage/subPage";
+import { DeleteDialog } from "@/components/dialogs/deleteDialog/deleteDialog";
+import { SubPage } from "@/components/layouts/subPage/subPage";
+import { EditListLoading } from "@/components/loading/editListLoading";
+import { ErrorState } from "@/components/states/errorState/errorState";
 import { useEditAndDelete } from "../editable/useEditAndDelete";
 import { LabelList } from "./labelList";
 import { LabelSheet } from "./labelSheet/labelSheet";

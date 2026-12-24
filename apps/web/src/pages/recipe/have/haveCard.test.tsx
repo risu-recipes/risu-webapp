@@ -1,13 +1,13 @@
 import type { LinkedFood } from "@risu/shared/recipe";
-import type { Recipe } from "../../../models/recipe";
+import type { Recipe } from "@/models/recipe";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { RecipePageContext } from "../../../contexts/recipePageContext";
-import { resetFoodIndexCache } from "../../../hooks/useFoodIndex";
-import { kitchenFoodList } from "../../../test/foodFixtures";
-import { makeRecipe } from "../../../test/recipeFixtures";
-import { renderWithProviders } from "../../../test/renderWithProviders";
+import { RecipePageContext } from "@/contexts/recipePageContext";
+import { resetFoodIndexCache } from "@/hooks/useFoodIndex";
+import { kitchenFoodList } from "@/test/foodFixtures";
+import { makeRecipe } from "@/test/recipeFixtures";
+import { renderWithProviders } from "@/test/renderWithProviders";
 import { IngredientList } from "../ingredientList/ingredientList";
 import { HaveCard } from "./haveCard";
 import { HaveProvider, useHaveState } from "./haveContext";
@@ -19,11 +19,11 @@ const mocks = vi.hoisted(() => ({
   addRecipe: vi.fn(),
 }));
 
-vi.mock("../../../contexts/authContext", () => ({ useAuth: () => ({ user: mocks.user }) }));
-vi.mock("../../../api/foods", () => ({ getFoodNames: mocks.getFoodNames }));
-vi.mock("../../../api/cook", () => ({ getStaples: mocks.getStaples }));
-vi.mock("../../../contexts/shoppingListContext", () => ({ useShoppingList: () => ({ addRecipe: mocks.addRecipe }) }));
-vi.mock("../../../hooks/useUnitSystem", () => ({ useUnitSystem: () => "original" }));
+vi.mock("@/contexts/authContext", () => ({ useAuth: () => ({ user: mocks.user }) }));
+vi.mock("@/api/foods", () => ({ getFoodNames: mocks.getFoodNames }));
+vi.mock("@/api/cook", () => ({ getStaples: mocks.getStaples }));
+vi.mock("@/contexts/shoppingListContext", () => ({ useShoppingList: () => ({ addRecipe: mocks.addRecipe }) }));
+vi.mock("@/hooks/useUnitSystem", () => ({ useUnitSystem: () => "original" }));
 
 const linked = (id: string): LinkedFood => ({ id, name: id, image: null, aisle: "other", chosen: false });
 

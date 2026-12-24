@@ -1,9 +1,9 @@
 import type { MealPlanEntry, MealPlanFillResult, MealPlanInfo, MealPlanMatches, MealPlanRule, MealPlanView, PlanToListResult } from "@risu/shared/mealPlan";
 import type { ShoppingList } from "@risu/shared/shopping";
-import type { TestUser } from "../../test/mcpHelpers";
 import { describe, expect, it } from "bun:test";
-import { createTestUser, jsonOf, request } from "../../test/authHelpers";
-import { recipeBody, useMcpTestApp } from "../../test/mcpHelpers";
+import { createTestUser } from "../../test/authHelpers";
+import { createHousehold } from "../../test/householdHelpers";
+import { useMcpTestApp } from "../../test/mcpHelpers";
 
 const mcp = useMcpTestApp();
 const { toolData, toolError } = mcp;
@@ -16,26 +16,19 @@ async function slotsOf(secret: string) {
 }
 
 /** Takes an hour, so a rule with maxTotalMinutes 30 leaves it out */
-async function createRecipe(secret: string, title = "Bread"): Promise<string> {
-  return (await toolData<{ id: string }>(secret, "create_recipe", recipeBody({ title, cookingTime: 3600 }))).id;
+async function createHourLongRecipe(secret: string, title = "Bread"): Promise<string> {
+  return (await mcp.createRecipe(secret, { title, cookingTime: 3600 })).id;
 }
 
 async function createRule(secret: string, slotId: string, overrides: Record<string, unknown> = {}): Promise<MealPlanRule> {
   return toolData<MealPlanRule>(secret, "create_meal_plan_rule", { name: "Any", slotIds: [slotId], weekdays: everyDay, ...overrides });
 }
 
-/** bob joins alice's household, through the REST API so this file does not depend on the household tools */
-async function joinHousehold(alice: TestUser, bob: TestUser) {
-  expect((await request(mcp.app, "/api/v1/household", { body: { name: "Home" }, cookie: alice.cookie })).status).toBe(201);
-  const { invite } = await jsonOf(await request(mcp.app, "/api/v1/household/invites", { body: { userId: bob.id }, cookie: alice.cookie }));
-  expect((await request(mcp.app, `/api/v1/household/invites/${invite.id}/accept`, { body: { confirm: true }, cookie: bob.cookie })).status).toBe(200);
-}
-
 describe("meal plan rule tools", () => {
   it("creates, lists, replaces and deletes rules", async () => {
     const { secret } = await mcp.setup();
     const [slot] = await slotsOf(secret);
-    await createRecipe(secret);
+    await createHourLongRecipe(secret);
     const before = (await toolData<{ rules: MealPlanRule[] }>(secret, "list_meal_plan_rules")).rules.length;
 
     const created = await createRule(secret, slot.id, { weekdays: [3, 1, 1] });
@@ -62,7 +55,7 @@ describe("meal plan rule tools", () => {
   it("previews a rule with a read-only key without saving it", async () => {
     const { alice, secret } = await mcp.setup();
     const [slot] = await slotsOf(secret);
-    await createRecipe(secret);
+    await createHourLongRecipe(secret);
     const reader = await mcp.createKey(alice, ["meal_plan:read"]);
     const before = (await toolData<{ rules: MealPlanRule[] }>(reader, "list_meal_plan_rules")).rules.length;
 
@@ -76,7 +69,7 @@ describe("list_meal_plan_matches", () => {
   it("lists what the rules allow for a slot, with a read-only key", async () => {
     const { alice, secret } = await mcp.setup();
     const [slot, other] = await slotsOf(secret);
-    const recipeId = await createRecipe(secret);
+    const recipeId = await createHourLongRecipe(secret);
     await toolData(secret, "create_meal_plan_rule", { name: "Any", slotIds: [slot.id], weekdays: everyDay });
     const planOnly = await mcp.createKey(alice, ["meal_plan:read"]);
     expect(await toolError(planOnly, "list_meal_plan_matches", { date: "2026-12-16", slotId: slot.id })).toContain("recipes:read");
@@ -92,14 +85,14 @@ describe("meal plan tools", () => {
   it("picks another recipe for a filled entry", async () => {
     const { secret } = await mcp.setup();
     const [slot] = await slotsOf(secret);
-    await createRecipe(secret, "Bread");
+    await createHourLongRecipe(secret, "Bread");
     await createRule(secret, slot.id);
     const day = { from: "2026-12-14", to: "2026-12-14" };
     const filled = await toolData<MealPlanFillResult>(secret, "fill_meal_plan", day);
     const entry = filled.entries.find((item) => item.slotId === slot.id)!;
     expect(await toolError(secret, "reroll_meal_plan_entry", { id: entry.id })).toContain("No other recipe");
 
-    await createRecipe(secret, "Soup");
+    await createHourLongRecipe(secret, "Soup");
     const rerolled = await toolData<MealPlanEntry>(secret, "reroll_meal_plan_entry", { id: entry.id });
     expect(rerolled).toMatchObject({ id: entry.id, title: entry.title === "Bread" ? "Soup" : "Bread" });
   });
@@ -148,7 +141,7 @@ describe("meal plan tools", () => {
     const { alice, secret } = await mcp.setup();
     const bob = await createTestUser(mcp.test.ctx);
     const carol = await createTestUser(mcp.test.ctx);
-    await joinHousehold(alice, bob);
+    createHousehold(mcp.test.ctx, [alice, bob]);
     const rule = await createRule(secret, (await slotsOf(secret))[0].id);
 
     const carolKey = await mcp.createKey(carol);
@@ -164,7 +157,7 @@ describe("add_meal_plan_to_shopping_list", () => {
   it("puts the planned recipes on the shopping list", async () => {
     const { secret } = await mcp.setup();
     const [slot] = await slotsOf(secret);
-    const recipeId = await createRecipe(secret);
+    const recipeId = await createHourLongRecipe(secret);
     await toolData(secret, "add_meal_plan_entry", { date: "2026-12-15", slotId: slot.id, recipeId, servings: 8 });
     await toolData(secret, "add_meal_plan_entry", { date: "2026-12-16", slotId: slot.id, title: "Leftovers" });
 

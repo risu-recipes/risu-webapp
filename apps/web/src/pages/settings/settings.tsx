@@ -2,9 +2,10 @@ import type { FC, ReactNode } from "react";
 import { Card, ListBox } from "@heroui/react";
 import { Apple, ArrowDownUp, Blocks, CalendarCheck, House, Link2, LogOut, UserRound } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { Content } from "../../components/layouts/content";
-import { SettingsRow } from "../../components/settingsRow/settingsRow";
-import { useAuth } from "../../contexts/authContext";
+import { Content } from "@/components/layouts/content";
+import { Section } from "@/components/layouts/section/section";
+import { SettingsRow } from "@/components/lists/settingsRow/settingsRow";
+import { useAuth } from "@/contexts/authContext";
 import { AppSettings } from "./appSettings/appSettings";
 import { ProfileCard } from "./profileCard/profileCard";
 import { TopRows } from "./topRows/topRows";
@@ -12,12 +13,11 @@ import { VisitorSettings } from "./visitorSettings/visitorSettings";
 
 /** A group of rows under a caps label outside the card. */
 const Group: FC<{ label: string; children: ReactNode }> = ({ label, children }) => (
-  <section className="flex flex-col gap-2">
-    <p className="section-label px-1">{label}</p>
+  <Section label={label}>
     <Card className="list-card">
       <ListBox aria-label={label}>{children}</ListBox>
     </Card>
-  </section>
+  </Section>
 );
 
 /** `/settings`: the profile, notifications (with admin for admins), then You, App and Your data; apps and automations and log out last. */
@@ -42,10 +42,9 @@ export const Settings: FC = () => {
         <SettingsRow id="cooking-history" icon={<CalendarCheck />} title={t("index.cookingHistory")} href="/settings/cooking-history" />
       </Group>
 
-      <section className="flex flex-col gap-2">
-        <p className="section-label px-1">{t("sections.app")}</p>
+      <Section label={t("sections.app")}>
         <AppSettings />
-      </section>
+      </Section>
 
       <Group label={t("sections.data")}>
         <SettingsRow id="data" icon={<ArrowDownUp />} title={t("index.data")} href="/settings/data" />

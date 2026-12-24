@@ -5,7 +5,7 @@ import { Devices } from "./devices";
 
 const now = new Date().toISOString();
 
-vi.mock("../../../../api/auth", () => ({
+vi.mock("@/api/auth", () => ({
   listSessions: () =>
     Promise.resolve({
       currentId: "s1",
@@ -17,7 +17,7 @@ vi.mock("../../../../api/auth", () => ({
   revokeSession: vi.fn(),
   revokeOtherSessions: vi.fn(),
 }));
-vi.mock("../../../../hooks/useInstance", () => ({ useInstance: () => ({ instance: null, isLoading: true, isError: false }) }));
+vi.mock("@/hooks/useInstance", () => ({ useInstance: () => ({ instance: null, isLoading: true, isError: false }) }));
 
 describe("devices", () => {
   it("is its own page with the sessions, a log out on each other one and the red row with its hint", async () => {
@@ -30,7 +30,8 @@ describe("devices", () => {
     expect(await screen.findByText("Firefox on Linux")).toBeTruthy();
     expect(screen.getAllByRole("button", { name: "Log out" })).toHaveLength(1);
     const card = screen.getByRole("listbox", { name: "Log out everywhere else" });
-    expect(within(card).getByRole("option", { name: "Log out everywhere else" })).toBeTruthy();
+    // React Aria fills a list box one render after it shows it
+    expect(await within(card).findByRole("option", { name: "Log out everywhere else" })).toBeTruthy();
     expect(screen.getByText(/also revokes all your API keys/)).toBeTruthy();
   });
 });

@@ -3,12 +3,11 @@ import type { AppContext } from "../context";
 import { importRunSchema } from "@risu/shared/import";
 import { currentUser } from "../lib/auth/permissions";
 import { parseJsonBody } from "../lib/http/parseBody";
-import { getImport, importInfo, runImport, uploadImport } from "../lib/imports/imports";
-
-const importId = (c: Context) => c.req.param("id") ?? "";
+import { pathParam } from "../lib/http/pathParam";
+import { getImport, importInfo, runImport, uploadImport } from "../lib/imports/fromFile/imports";
 
 export function getImportInfo(ctx: AppContext) {
-  return (c: Context) => c.json(importInfo(ctx));
+  return (c: Context) => c.json(importInfo(ctx.config));
 }
 
 /** The file is the raw body (like image uploads), its name the `name` query parameter */
@@ -17,9 +16,9 @@ export function postImport(ctx: AppContext) {
 }
 
 export function getImportJob(ctx: AppContext) {
-  return (c: Context) => c.json(getImport(ctx, currentUser(c), importId(c)));
+  return (c: Context) => c.json(getImport(ctx, currentUser(c), pathParam(c, "id")));
 }
 
 export function postImportRun(ctx: AppContext) {
-  return async (c: Context) => c.json(runImport(ctx, currentUser(c), importId(c), importRunSchema.parse((await parseJsonBody(c)) ?? {})), 202);
+  return async (c: Context) => c.json(runImport(ctx, currentUser(c), pathParam(c, "id"), importRunSchema.parse((await parseJsonBody(c)) ?? {})), 202);
 }

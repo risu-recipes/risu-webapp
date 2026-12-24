@@ -2,15 +2,18 @@ import type { McpCaller } from "./defineTool";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { branding } from "@risu/shared/branding";
 import { recipeInputSchema } from "@risu/shared/recipe";
+import { isAdmin } from "@risu/shared/user";
 import { z } from "zod";
-import { isAdmin } from "../auth/permissions";
+import { appVersion } from "../version";
 import { registerAdminTools } from "./adminTools";
 import { registerCollectionTools } from "./collectionTools";
+import { registerCommunityTools } from "./communityTools";
 import { registerFoodTools } from "./foodTools";
 import { registerHouseholdTools } from "./householdTools";
 import { registerMealPlanTools } from "./mealPlanTools";
 import { registerProfileTools } from "./profileTools";
 import { registerRecipeTools } from "./recipeTools";
+import { registerSavedTools } from "./savedTools";
 import { registerShoppingTools } from "./shoppingTools";
 
 const instructions =
@@ -30,12 +33,14 @@ function recipeFormat(): string {
 
 /** A server for one request (stateless): it only knows the caller, so a tool can never act for someone else */
 export function createMcpServer(caller: McpCaller): McpServer {
-  const server = new McpServer({ name: branding.name.toLowerCase(), title: branding.name, version: "1.0.0" }, { instructions });
+  const server = new McpServer({ name: branding.name.toLowerCase(), title: branding.name, version: appVersion }, { instructions });
   registerRecipeTools(server, caller);
   registerFoodTools(server, caller);
   registerShoppingTools(server, caller);
   registerMealPlanTools(server, caller);
+  registerSavedTools(server, caller);
   registerCollectionTools(server, caller);
+  registerCommunityTools(server, caller);
   registerHouseholdTools(server, caller);
   registerProfileTools(server, caller);
   // Other people do not even see the admin tools

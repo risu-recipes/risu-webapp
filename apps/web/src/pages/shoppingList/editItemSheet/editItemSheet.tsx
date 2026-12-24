@@ -1,11 +1,12 @@
 import type { FC, FormEvent } from "react";
-import type { ManualItemInput } from "../../../api/shoppingList";
+import type { ManualItemInput } from "@/api/shoppingList";
 import { Button, Card, Form, Input, Label, ListBox, TextField } from "@heroui/react";
+import { recipeLimits } from "@risu/shared/recipe";
 import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ResponsiveDialog } from "../../../components/responsiveDialog/responsiveDialog";
-import { SettingsRow } from "../../../components/settingsRow/settingsRow";
+import { ResponsiveDialog } from "@/components/dialogs/responsiveDialog/responsiveDialog";
+import { SettingsRow } from "@/components/lists/settingsRow/settingsRow";
 import { manualItemChange, manualItemText } from "../utils/manualItemText";
 
 const FORM_ID = "edit-item-form";
@@ -43,7 +44,7 @@ export const EditItemSheet: FC<EditItemSheetProps> = ({ item, onSave, onRemove, 
         <Form id={FORM_ID} onSubmit={handleSubmit}>
           <TextField fullWidth autoFocus value={text} onChange={setText}>
             <Label>{t("manual.item")}</Label>
-            <Input maxLength={200} />
+            <Input maxLength={recipeLimits.ingredientName} />
           </TextField>
         </Form>
         <Card className="list-card">

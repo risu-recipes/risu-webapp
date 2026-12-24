@@ -1,8 +1,8 @@
 import type { FC } from "react";
-import type { DraftErrors, NutritionDraft } from "../../../utils/nutrition/nutritionForm";
+import type { DraftErrors, NutritionDraft } from "./nutritionForm";
 import { nutritionFormulas } from "@risu/shared/nutrition/profile";
 import { useTranslation } from "react-i18next";
-import { SegmentedControl } from "../../../components/segmentedControl/segmentedControl";
+import { SegmentedControl } from "@/components/fields/segmentedControl/segmentedControl";
 import { ActivityField } from "./activityField";
 import { BodyFields } from "./bodyFields";
 import { GoalSlider } from "./goalSlider";

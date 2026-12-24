@@ -1,8 +1,8 @@
 import type { ShoppingList, ShoppingRemoval } from "@risu/shared/shopping";
-import type { TestUser } from "../../test/mcpHelpers";
 import { describe, expect, it } from "bun:test";
-import { createTestUser, jsonOf, request } from "../../test/authHelpers";
-import { recipeBody, useMcpTestApp } from "../../test/mcpHelpers";
+import { createTestUser } from "../../test/authHelpers";
+import { createHousehold } from "../../test/householdHelpers";
+import { useMcpTestApp } from "../../test/mcpHelpers";
 
 const mcp = useMcpTestApp();
 const { toolData, toolError } = mcp;
@@ -11,15 +11,8 @@ const allItems = (list: ShoppingList) => [...list.recipes.flatMap((group) => gro
 
 async function listWithRecipe(secret: string) {
   await toolData(secret, "add_shopping_items", { items: [{ name: "Milk", amount: 1, unit: "l" }] });
-  const { id } = await toolData<{ id: string }>(secret, "create_recipe", recipeBody());
+  const { id } = await mcp.createRecipe(secret);
   return toolData<ShoppingList>(secret, "add_recipe_to_shopping_list", { recipeId: id });
-}
-
-/** bob joins alice's household, through the REST API so this file does not depend on the household tools */
-async function joinHousehold(alice: TestUser, bob: TestUser) {
-  expect((await request(mcp.app, "/api/v1/household", { body: { name: "Home" }, cookie: alice.cookie })).status).toBe(201);
-  const { invite } = await jsonOf(await request(mcp.app, "/api/v1/household/invites", { body: { userId: bob.id }, cookie: alice.cookie }));
-  expect((await request(mcp.app, `/api/v1/household/invites/${invite.id}/accept`, { body: { confirm: true }, cookie: bob.cookie })).status).toBe(200);
 }
 
 describe("shopping list tools", () => {
@@ -98,7 +91,7 @@ describe("shopping list tools", () => {
     const { alice, secret } = await mcp.setup();
     const bob = await createTestUser(mcp.test.ctx);
     const carol = await createTestUser(mcp.test.ctx);
-    await joinHousehold(alice, bob);
+    createHousehold(mcp.test.ctx, [alice, bob]);
     const list = await listWithRecipe(secret);
 
     const carolKey = await mcp.createKey(carol);

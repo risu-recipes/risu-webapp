@@ -1,39 +1,21 @@
-import type { SharedRecipe as SharedRecipeData } from "@risu/shared/share";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiRequestError } from "../../api/client";
+import { ApiRequestError } from "@/api/client";
+import { makeSharedRecipe } from "@/test/shareFixtures";
 import { PRINT_REQUEST_EVENT } from "../recipe/print/printRequest";
 import { SharedRecipe } from "./sharedRecipe";
 
 const mocks = vi.hoisted(() => ({ getSharedRecipe: vi.fn(), auth: { user: null as { id: string } | null, isLoading: false } }));
 
-vi.mock("../../api/shareLinks", () => ({ getSharedRecipe: mocks.getSharedRecipe }));
-vi.mock("../../contexts/authContext", () => ({ useAuth: () => mocks.auth }));
-vi.mock("../../hooks/useUnitSystem", () => ({ useUnitSystem: () => "original" }));
+vi.mock("@/api/shareLinks", () => ({ getSharedRecipe: mocks.getSharedRecipe }));
+vi.mock("@/contexts/authContext", () => ({ useAuth: () => mocks.auth }));
+vi.mock("@/hooks/useUnitSystem", () => ({ useUnitSystem: () => "original" }));
 
-const shared: SharedRecipeData = {
-  title: "Plum cake",
+const shared = makeSharedRecipe({
   description: "Sweet and juicy",
-  language: "en",
-  difficulty: 2,
-  prepTime: 600,
-  cookingTime: 1800,
-  amountsTo: { amount: 8, unit: "slices" },
-  ingredientCategories: [{ name: "", ingredients: [{ id: "i1", name: "Plums", amount: 500, unit: "g" }] }],
-  stepCategories: [{ name: "", steps: [{ id: "s1", text: "Bake it.", ingredientRefs: [] }] }],
-  note: "",
-  sources: [],
-  owner: { displayName: "Jan" },
-  totalTime: 2400,
-  createdAt: "2026-12-01T00:00:00.000Z",
-  updatedAt: "2026-12-02T00:00:00.000Z",
-  coverUrl: "/api/v1/shared/tok/images/cover?v=1",
-  coverThumbUrl: "/api/v1/shared/tok/images/cover-thumb?v=1",
-  stepPictureUrls: { s1: "/api/v1/shared/tok/images/steps/s1?v=1" },
-  ingredientFoods: {},
   nutrition: { per: "unit", values: { kcal: 30, protein: 0.4, fat: 0.2, saturatedFat: 0, carbs: 7, sugar: 6, fibre: 0.9, salt: 0 }, counted: 1, total: 1 },
-};
+});
 
 const renderPage = (path = "/s/tok") =>
   render(
@@ -98,7 +80,7 @@ describe("shared recipe page", () => {
     renderPage();
     const cover = await screen.findByRole("img", { name: "Plum cake" });
     expect(cover.getAttribute("src")).toBe("/api/v1/shared/tok/images/cover?v=1");
-    expect(document.querySelector("img[src=\"/api/v1/shared/tok/images/steps/s1?v=1\"]")).not.toBeNull();
+    expect(document.querySelector("img[src=\"/api/v1/shared/tok/images/steps/s2?v=1\"]")).not.toBeNull();
   });
 
   it("shows the single dead-link state for a link that does not work", async () => {

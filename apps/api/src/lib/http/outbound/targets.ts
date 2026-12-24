@@ -15,7 +15,7 @@ export type Lookup = (hostname: string) => Promise<string[]>;
 
 export const resolveHost: Lookup = async (hostname) => (await dnsLookup(hostname, { all: true })).map((entry) => entry.address);
 
-/** Addresses on the local network or this machine: allowed only with `webhooks.allow_private_targets` */
+/** Addresses on the local network or this machine: allowed only with the switch of the feature that calls (`allow_private_targets` of webhooks and of the recipe import) */
 const isPrivate = createIpMatcher(["10.0.0.0/8", "100.64.0.0/10", "127.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "198.18.0.0/15", "::1", "fc00::/7"]);
 
 /**

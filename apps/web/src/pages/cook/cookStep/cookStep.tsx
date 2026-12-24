@@ -1,10 +1,10 @@
 import type { EffectiveTimer } from "@risu/shared/stepTimer";
 import type { UnitSystem } from "@risu/shared/units";
 import type { FC, ReactNode } from "react";
-import type { Ingredient } from "../../../models/recipe";
+import type { Ingredient } from "@/models/recipe";
 import { Surface } from "@heroui/react";
 import { useTranslation } from "react-i18next";
-import { formatIngredientAmount } from "../../../utils/recipeUtils/ingredientAmount";
+import { formatIngredientAmount } from "@/utils/recipeUtils/ingredientAmount";
 import { StepText } from "./stepText";
 
 interface CookStepProps {
@@ -37,7 +37,7 @@ export const CookStep: FC<CookStepProps> = ({
   return (
     <div className="flex min-h-full flex-col gap-3.5 pt-10 pb-6 md:gap-5 md:pt-16">
       <p className="section-label text-accent-ink">{group}</p>
-      <h1 className="hero-title md:text-5xl"><StepText text={text} timers={offers} /></h1>
+      <h2 className="hero-title md:text-5xl"><StepText text={text} timers={offers} /></h2>
       {timers}
       {pictureUrl && (
         <img src={pictureUrl} alt="" decoding="async" className="cook-step-picture" />

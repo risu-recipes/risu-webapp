@@ -1,12 +1,12 @@
 import type { FC } from "react";
 import { useTranslation } from "react-i18next";
-import { ErrorState } from "../../../../components/errorState/errorState";
-import { RowsLoading } from "../../../../components/loading/rowsLoading";
-import { SubPage } from "../../../../components/subPage/subPage";
-import { useOidcErrorToast } from "../../../login/useOidcErrorToast";
-import { LinkedAccounts } from "../linkedAccounts/linkedAccounts";
+import { SubPage } from "@/components/layouts/subPage/subPage";
+import { RowsLoading } from "@/components/loading/rowsLoading";
+import { ErrorState } from "@/components/states/errorState/errorState";
+import { useOidcErrorToast } from "@/hooks/auth/useOidcErrorToast";
 import { linkErrorMessage } from "../linkErrorKey";
 import { useLinkedAccounts } from "../useLinkedAccounts";
+import { LinkedAccounts } from "./linkedAccounts";
 
 /** `/settings/account/linked`: the ways to log in, with a link or unlink for each provider. A provider sends the person back here. */
 export const LinkedSignIns: FC = () => {

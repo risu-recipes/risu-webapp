@@ -27,7 +27,7 @@ async function pickFood(page: Page, field: string, typed: string, name: string) 
 async function expectNoSidewaysScroll(page: Page, locator: Locator) {
   const { width, height } = page.viewportSize()!;
   for (const language of ["de", "en"]) {
-    await page.evaluate((id) => localStorage.setItem("language", id), language);
+    await page.evaluate((id) => localStorage.setItem("risu.language", id), language);
     await page.reload();
     for (const narrow of [320, 360]) {
       await page.setViewportSize({ width: narrow, height: 800 });
@@ -51,8 +51,7 @@ async function switchEveryone(page: Page, isOn: boolean) {
 
 const food = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
-test("what can I cook: tap the foods at home, see what is missing, and find recipes like others", async ({ page, browser }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile", "The accounts are made by the first project");
+test("what can I cook: tap the foods at home, see what is missing, and find recipes like others", async ({ page, browser }) => {
   test.setTimeout(120_000);
 
   const api = await adminApi();

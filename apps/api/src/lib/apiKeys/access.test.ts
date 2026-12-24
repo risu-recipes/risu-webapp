@@ -42,7 +42,8 @@ describe("keyAccessFor", () => {
     expect(keyAccessFor("GET", "/api/v1/staples")).toEqual({ allowed: true, scope: "shopping_list:read" });
     expect(keyAccessFor("PUT", "/api/v1/staples")).toEqual({ allowed: true, scope: "shopping_list:write" });
     expect(keyAccessFor("GET", "/api/v1/meal-plan/suggestions")).toEqual({ allowed: true, scope: "meal_plan:read" });
-    expect(keyAccessFor("GET", "/api/v1/meal-plan/matches")).toEqual({ allowed: true, scope: "meal_plan:read" });
+    expect(keyAccessFor("GET", "/api/v1/meal-plan/matches")).toEqual({ allowed: true, scope: "meal_plan:read", alsoNeeds: "recipes:read" });
+    expect(keyAccessFor("POST", "/api/v1/meal-plan/shopping-list")).toEqual({ allowed: true, scope: "shopping_list:write", alsoNeeds: "meal_plan:read" });
   });
 
   it("lets a key read the library with the recipe scope, but never write to it", () => {
@@ -77,6 +78,11 @@ describe("keyAccessFor", () => {
     expect(keyAccessFor("DELETE", "/api/v1/admin/invites/:id")).toEqual({ allowed: true, scope: "admin:write" });
   });
 
+  it("lets a key read the instance settings, never change them", () => {
+    expect(keyAccessFor("GET", "/api/v1/admin/settings")).toEqual({ allowed: true, scope: "admin:read" });
+    expect(keyAccessFor("PATCH", "/api/v1/admin/settings")).toEqual({ allowed: false });
+  });
+
   it("opens the backup list and creating a backup, never the backup files", () => {
     expect(keyAccessFor("GET", "/api/v1/admin/backups")).toEqual({ allowed: true, scope: "admin:read" });
     expect(keyAccessFor("POST", "/api/v1/admin/backups")).toEqual({ allowed: true, scope: "admin:write" });
@@ -93,7 +99,7 @@ describe("what API keys reach, route by route", () => {
       const lines = [...new Set(routes.map((route) => `${route.method} ${route.path}`))].map((key) => {
         const [method, path] = key.split(" ") as [string, string];
         const access = keyAccessFor(method, path.replaceAll(/:\w+/g, "x1"));
-        return `${key} -> ${access.allowed ? access.scope : "closed"}`;
+        return `${key} -> ${access.allowed ? [access.scope, access.alsoNeeds].filter(Boolean).join(" and ") : "closed"}`;
       });
       expect(lines.toSorted().join("\n")).toMatchSnapshot();
     } finally {

@@ -3,9 +3,9 @@ import type { FC } from "react";
 import { Button, buttonVariants, Chip } from "@heroui/react";
 import { Download, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { backupDownloadUrl } from "../../../api/backups";
-import { formatBytes } from "../../../utils/admin/formatBytes";
-import { formatDateTime } from "../../../utils/admin/formatDate";
+import { backupDownloadUrl } from "@/api/backups";
+import { formatDateTime } from "@/utils/dates/formatDate";
+import { formatBytes } from "@/utils/formatBytes";
 
 interface BackupRowProps {
   backup: Backup;

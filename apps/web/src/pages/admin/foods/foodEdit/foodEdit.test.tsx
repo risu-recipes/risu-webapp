@@ -2,10 +2,10 @@ import type { AdminFood, FoodNameEntry } from "@risu/shared/foods/foodApi";
 import type { Food } from "@risu/shared/foods/foodData";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiRequestError } from "../../../../api/client";
-import { resetFoodIndexCache } from "../../../../hooks/useFoodIndex";
-import { i18n } from "../../../../i18n/i18n";
-import { renderWithProviders } from "../../../../test/renderWithProviders";
+import { ApiRequestError } from "@/api/client";
+import { resetFoodIndexCache } from "@/hooks/useFoodIndex";
+import { i18n } from "@/i18n/i18n";
+import { renderWithProviders } from "@/test/renderWithProviders";
 import { FoodEdit } from "./foodEdit";
 
 const mocks = vi.hoisted(() => ({
@@ -20,7 +20,7 @@ const mocks = vi.hoisted(() => ({
   toast: Object.assign(vi.fn(() => "t1"), { close: vi.fn(), success: vi.fn(), danger: vi.fn() }),
 }));
 
-vi.mock("../../../../api/foods", () => mocks);
+vi.mock("@/api/foods", () => mocks);
 vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: mocks.toast }));
 
 const onion: Food = {

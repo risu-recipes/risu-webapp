@@ -1,5 +1,5 @@
 import type { FC } from "react";
-import type { Cooked } from "../../../hooks/useCooked";
+import type { Cooked } from "@/hooks/useCooked";
 import { Button, useOverlayState } from "@heroui/react";
 import { ChevronRight } from "lucide-react";
 import { useTranslation } from "react-i18next";

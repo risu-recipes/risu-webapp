@@ -1,124 +1,609 @@
-# Screens (draft)
+# Screens
 
-Started 2026-12-16 as part of the [self-hosting plan](self-hosting-plan.md). Status: **new** =
-doesn't exist yet, **change** = exists and needs changes, **same** = stays as it is.
+What each screen does that it does not show by itself: who sees it, when something is hidden, off or asked, what happens
+on failure, what is remembered and what is live. Texts and layout are in the app, the rules behind the data in
+[how-it-works.md](how-it-works.md). Change it here when a screen changes one of these rules.
 
-## Setup and login
+- [Everywhere](#everywhere)
+- [Recipes](#recipes): list, recipe page, editor, import
+- [Cooking](#cooking)
+- [What can I cook?](#what-can-i-cook)
+- [Discover, collections and people](#discover-collections-and-people)
+- [Meal plan](#meal-plan)
+- [Shopping list](#shopping-list)
+- [Settings](#settings)
+- [Admin](#admin)
+- [Sign-in](#sign-in)
+- [Shared pages and special states](#shared-pages-and-special-states)
 
-| Screen | Route (draft) | Status | Phase | Contents |
-|---|---|---|---|---|
-| First-run setup | `/setup` | new | 2 | Shown only while no user exists: instance name, first admin account (with a username suggested from the name, and the password asked twice), default language (which also switches the page, so there is no second language select). Skipped if the admin is created from config |
-| Login | `/login` | change | 2 | Email + password (show / hide toggle), a button per OIDC provider, link to "forgot password" (only with SMTP), "Just browsing?" link when visitors may see public content, language select. Hide password form if password login is off |
-| 2FA code | `/login/2fa` | new | 2 | Authenticator code, "use a backup code" |
-| Register | `/register` | change | 2 | Only when registration is open, or with an invite link. OIDC buttons, then name, username (suggested from the name, live "taken" check), email + password + repeat password (both with show / hide), language select. An OIDC sign-up gets a username made from the provider's name |
-| Accept invite | `/invite/:token` | new | 2 | Shows the instance name and inviter ("Anna invited you to Risu", named as others see them; `GET /api/v1/invites/:token` answers `invitedBy`); create account or log in via OIDC |
-| Forgot password | `/forgot-password` | change | 2 | Only with SMTP; otherwise text "ask your admin for a reset link". After sending: "check your inbox" with resend |
-| Login for an AI app | `/login?returnTo=/connect...` | new | 6 | The login page with the app's tile next to the instance logo, "Log in to connect <app>", and "Cancel and go back to <app>" at the bottom; returns to the consent page after password, 2FA or provider login |
-| Consent | `/connect?request=` | new | 6 | Standalone, no navigation. The app's tile with where the code goes under it (host or app scheme), "<app> wants access to your recipes", the signed-in account with "Not you?" (signs out, then the login comes back here), Off / Read / Read and write per area with a sentence each (recipes, meal plan, shopping list, household, notifications, profile, share links; instance settings only for admins, off by default), "Access ends" (30 days, 90 days, a year, never), a note that the app chose its own name and where the browser goes back to, Allow access and Cancel |
-| Connected | after Allow on `/connect` | new | 6 | "<app> is connected", what it may do per area and when access ends, a link to Settings, Connect an AI; goes back to the app after a moment |
-| Connect error | `/connect/error?reason=` | new | 6 | "The app can't connect" with the reason (request expired, MCP turned off, unknown app (remove and add the connector again), redirect address not registered, the app was given another address for the server (names the MCP URL from the settings), a request the server cannot take) and the other reasons the page shows, "Go to my recipes"; never sends the browser to the app |
-| Reset password | `/reset-password/:token` | new | 2 | Set a new password from a reset link (emailed or copied by the admin); opens for a signed-in user too |
+## Everywhere
 
-## Recipes (existing, adjusted)
+- While the server has no account, every address leads to `/setup`.
+- Visitors (no account) reach the login pages and share links. If the admin shows public content, also Discover, public
+  recipes, collections and profiles, and the settings for language and theme; `/` then leads to Discover. Anything else
+  leads to the login, which returns to the address afterwards.
+- `/admin` leads everybody but admins to the start page.
+- Search, filters, sort and tabs of the recipe list, Discover, the recipe page, "What can I cook?", the cooking history
+  and the admin lists of users and foods are in the address, so a reload and going back keep them.
+- A page opened by a link starts at the top; going back returns to where it was left.
+- What failed to load says so and offers to try again.
+- The picture of an ingredient is that of its food; a food without one shows the icon of its aisle, and an ingredient
+  without a food a neutral icon.
+- After an update of the server, the app of an account reloads by itself at the next change of page. It waits for a later
+  one when that is the editor, while a message is on screen, something is still being sent or somebody already types, and
+  when the server does not answer. For anybody, a page whose
+  old code is gone reloads the app once.
+- Number fields take "." and "," as the decimal separator.
+- An account's language, theme and units go with it to every device. Without a language of its own, or one chosen on the
+  device, the server's default applies, not the browser's.
+- Signing out deletes drafts, step progress, timers and "cooked today" marks from the device. The list or cards choice,
+  the shopping list's view and the language stay.
 
-| Screen | Route (draft) | Status | Phase | Contents |
-|---|---|---|---|---|
-| Home / my recipes | `/` | change | 3, 5 | Own and saved recipes (saved marked "by <name>"), filter own / saved, labels instead of status. Filter sheet as today (sort: newest, rating, quickest, A to Z; total time; difficulty) with labels instead of status. Cards show your own rating on your recipes and the community rating on others'. The button at the end of the line above the recipes ("51 recipes · newest first") switches between a list, which it starts with, and cards, and is named after what it switches to ("Show as cards", "Show as list"); the choice is kept on the device, for My recipes and Discover together. A list row has the picture (64 px), the title on up to two lines and one line with the time and the facts of the card, and opens the recipe as a whole; wide screens show two columns. The filter button in the search field shows a small dot (and is named "Filter and sort (active)") while a setting of the filter sheet is on; tapping it opens the sheet without focusing or emptying the search. Dragging the list while searching closes the keyboard (Discover too). The whole library comes in one request, `GET /library` (own, household and saved recipes plus the stubs; filtering is on the device); when a recipe in it changes on another device only that entry is read again, but only the first 30 cards are drawn, and 30 more each time the end of the list comes near (no button); a new search, filter or sort starts at 30 again, and going back from a recipe draws the same number of cards so the scroll position comes back. Saved recipes that are gone come after the last card. For someone signed in the chip row starts with the icon chip of the collections and an icon button with a magnifier and sparkles, "What can I cook?" (below) |
-| What can I cook? | `/what-can-i-cook?foods=egg,spinach` | new | 5 | Signed in only. A page of its own, opened by the icon button (a magnifier with sparkles) beside the collections chip on the recipe list, and on Discover, from where everyone's recipes are included. The ⋯ at the top, here and on the results, opens a sheet with the switch "Include recipes from Discover" ("Public recipes of other people"; off means your own, your household's and saved recipes, in both tabs), which applies at once and stays through Change, back and reload, and the row "Pantry basics" with what is in it ("Salt, black pepper, olive oil and 3 more"), which opens the sheet below in its place, and "Clear selection", which takes back every pick of the open tab (a toast can undo it; only on the picker). Two tabs, "With what I have" and "Something like…", and a bar at the bottom with one line about the picks and the main button. **With what I have**: the foods the recipes use most as chips with their picture (a check in its place while picked), at most eight each under Fruit and vegetables, Eggs meat and fish (tofu too), Dairy and Cupboard, empty groups left out; foods of your library first, then of public recipes, without the pantry basics. "Search ingredients" finds any other food as the editor does (Enter takes the first one); it appears picked at the end of its group and stays there when it is tapped away. The line says "5 picked." **Something like…**: the library as small pictures in three columns with a search, tap one or more (ring and check); a picked recipe from outside the library comes first, and so does everything picked when the page opens with a pick below the first three rows; nothing moves while tapping, and a recipe tapped away stays to be tapped again. **The button** counts along with every tap, with a spinner in place of its chevron while it counts ("Show 7 recipes", "Show 9 similar recipes"; ready, one and two missing together, whose recipes as the results will show), keeps the last count until the new one is there, and cannot be pressed without picks ("Pick an ingredient", "Pick a recipe") or matches ("No recipes yet, add more", "Nothing similar yet"). When only your library has none it offers the others ("Show 4 recipes from everyone") and opens the results with the switch turned on; when nobody's match it offers what comes nearest ("Show the 5 closest recipes"), so it stays off only when no recipe uses any of the foods; when counting failed it opens the results, which offer to try again. It counts again by itself once the device is back online. The count is announced to screen readers. At most 50 foods or 20 recipes can be picked; one more says so in a toast. Foods and recipes of the address that do not exist or cannot be read are not counted, and leave it with the next tap. The tab, the picks of both tabs, whose recipes and the search are in the URL (`&from=everyone` while the switch is on); a tap replaces the entry, so back leaves the page |
-| What can I cook? results | `/what-can-i-cook/results?foods=...`, `?start=recipes&recipes=...`, `&from=everyone` | new | 5 | A line with what was picked ("Eggs, spinach, feta", or two small pictures and "Like Miso ramen +1") and "Change", which goes back to the picker with the picks. The same ⋯ as on the picker says whose recipes count. Rows with picture, title and "15 min · Easy · by Leo" (whose, for others' recipes). For foods: "Ready to cook" ("You have everything" in green), then "Almost there", one food missing first, then two ("Missing: stock, cream"); with fewer than five matches, "Closest recipes" below them (or alone when nothing matches): others that use one of the foods and miss the fewest others ("Missing: rice, eggs, peas and 2 more"), up to ten recipes in all; with no match of your own, the button to everyone's matches comes first when there are some; a row opens the recipe with `?have=`. For recipes: the most similar first with "Shares miso, noodles, pork" (up to four foods, the most telling first) or "Same kind of dish"; how it is worked out is in docs/api.md. Loading rows, an empty state (with "Show 4 recipes from everyone", which turns the switch on, when only your library has none) and an error with "Try again"; the number of recipes is announced to screen readers; while a changed search loads the last results stay, a little faded. Back from a recipe returns to the same place. Without picks, or when none of them exists any more, the address leads to the picker |
-| Pantry basics (sheet) | ⋯ on "What can I cook?" | new | 5 | The foods that count as there in every search: a short line ("These count as available in every search.", in a household ", for everyone in your household"), "Add a food" with a "+" in front (suggests while typing, Enter adds the first suggestion), one row per food with an x, "Often in the pantry" chips (garlic, vinegar, soy sauce, baking powder and more, up to four at a time), Cancel (leaves the list as it was) and Done. Saves once when the sheet closes; when saving fails it says so, and closing it again leaves without saving; starts with salt, black pepper, olive oil, butter, flour and sugar |
-| Recipe view | `/recipe/:id` | change | 3, 5 | Under the photo: the title, the owner with a link to the profile (on others' recipes), one line of facts "20 min › · Easy · ★ 4.0 · Cooked 4× ›" (what is not filled in is left out; the chevron after the time says that tapping it tells Prep and Cook apart; the stars are the owner's own rating on their recipe and the community average on others' public ones; "Cooked 4×" shows from the first time on and opens the cooked history, newest first, where own entries can be deleted), the description, then categories and labels as icons with their names in their colours and the visibility (Private / Household), and the source. Others' household recipes can be labelled and copied, but not saved or reported. On others' public recipes a "Your rating" row with five stars to tap, the bookmark in the header (others' public recipes, and saved ones) opens the "Save to" sheet: a card of its own with "Save recipe" ("Shows in My recipes", then "Saved in My recipes"), one toggle whose bookmark is filled while saved, then a card with one tick row per collection of the viewer (count and visibility) and "New collection"; every tick applies at once, Done closes it, and the bookmark is filled while the recipe is saved (the "Add to collection" entry in ⋮ opens the same sheet, titled "Add to collection" for your own recipes), ⋮ opens a sheet without a title: the label chips as quick toggles at the top, then rows without subtitles (Mark as cooked, which says "Marked as cooked" and cannot be pressed for an hour after the recipe was marked on this device, Add to meal plan, Add to collection, Share link, Make a copy, Print, Export as JSON, "Visibility · Household" that opens a small sheet to choose), and a red "Delete recipe" (or "Report recipe" on others' public recipes) in its own card; only the rows the viewer may use. Make a copy (the owner can copy their own recipe too, for a variant), "based on …" link on copies, share link (own private recipes; a sheet that makes a link with a lifetime, shows the new link with a copy field and "You can copy it again later", and lists the recipe's links with Copy while they work and Revoke), "Mark as cooked" with an Undo toast (its row says "Today" for the rest of the local day once it was pressed), amounts converted to the unit preference from Settings (no switch on the page), add to the meal plan (⋮: pick a day and a meal; it says what the slot holds, as adding replaces it), add to collection, my labels, "no longer available" state with request button. The owner keeps the Edit button next to ⋮; delete asks to type the title, as today. Each ingredient's picture comes from its linked food (so German names get one too), else from its name as before; a linked food without a picture shows its aisle's icon instead of the neutral one. The steps tab shows each step's picture (if it has one). **Print**: a "Print" entry in ⋮ (and Ctrl+P / Cmd+P, which gives the same result) prints the recipe in its own light layout instead of the app: categories, title, description, an "at a glance" strip (Prep, Cook, Total, Difficulty as five bars, Makes), Ingredients (grouped; amount, name, info), Method (groups, numbered across them), Notes (only when there is a note) and a footer with the sources (name and link without protocol) and the Risu logo and name. No photo and no rating. A time or difficulty without a value is left out. The servings chosen on the page are used: amounts are scaled and Makes says "scaled from N" when it differs from the recipe's own. The layout is the side column one (ingredients next to the method) when all of it fits one page, else the stacked one (ingredients in two columns, then the method, over as many pages as needed; a group label stays with its first row, no row or step is split, page numbers "1 / 2" at the bottom and a running head with the title, servings and time on later pages, both in Chromium only). It is decided before every print (the Print entry draws the layout first and then opens the dialog; Ctrl+P decides at `beforeprint`) by drawing the side column version off screen at the printable width and comparing its height with one page: the width of A4 and the height of the paper the browser language suggests (Letter for the US, Canada, Mexico and the Philippines, A4 elsewhere), minus the 15 mm margins. The shared link page prints the same way. **Nutrition**: under the ingredients (in the Ingredients tab on a phone) a card "Nutrition per serving" ("Nutrition for 1 of 12 cookies" or "per loaf" when the recipe makes something else, "for the whole recipe" when it says nothing). It starts compact every time (never remembered as open): "About 520 kcal" (tens from 100 kcal up, whole kcal below: "About 5 kcal"), the share of a 2,000 kcal day ("26% of a 2,000 kcal day"; a share above 0 that would round to 0 reads "<1%", here and in the rows) with a thin bar, and what stands out as small coloured words (green "High protein", "High fibre"; orange "High salt", "High saturated fat", "High fat", "High sugar"). The whole header row opens it ("Details" / "Less" with a chevron). The top stays the same when it is open; below it come a row per nutrient (protein, carbs, of which sugar, fat, of which saturated fat, fibre, salt) with a bar and the grams (the share of the day is read out for the bar) and a last line "From 9 of 11 ingredients ›" that opens the explanation. An ⓘ button right after the calories does the same; it is there only while the card is open. On a very narrow card (a 320 px phone) long names are shortened; the bars stay. One serving and one of what the recipe makes ("per loaf", "1 of 12 cookies") are compared with a day; the whole recipe shows the grams only. With daily needs set (Settings › Nutrition) it compares with the person's own day ("22% of your day"), marks on the bar where their meal ends (a line without a label; the largest share of the day among the recipe's categories, as the admins set them in Admin › Categories; categories with the same largest share are all named, by name ("Dinner / Lunch"); a recipe in no category with a share is a main meal at 35%) and suggests an amount ("Suggested: 1½ servings", or in the recipe's own word as written when it makes something else: "Suggested: 2 Burritos"; rounded to halves, at most 20; a recipe that would need more than 20 says "A light dish: about 15 kcal a serving" instead, or "… kcal each" in the recipe's own word). "How these numbers work" explains: This recipe (how it was added up, which ingredients have no food linked, that tiny amounts are left out, how accurate food values are), Your day (a small calculation: resting energy with the formula, age, height and weight under it, activity factor, goal and the day, or the own number, then "Edit daily needs"; without daily needs one line about the 2,000 kcal reference and "Add your daily needs"; both only signed in), Servings for you (first the suggested amount as on the card and what it comes to, with the category's name: "Breakfast: about 660 kcal, 27% of your day", or "Main meal: about …"; then, signed in, or a visitor while the server shows public content: a soft box with a row per category of the server that has a share, the category as a chip in its colour with its icon and the share on the right, the largest first, then "Anything else (main meal)" 35%, which stays alone when no category has a share or the list cannot be loaded; other visitors get "A main meal counts as 35% of the day." as text; then a line on how the share is chosen and rounded), What counts as high (a row per highlight with its limit: "High salt, over 1.8 g"), and a box with a short disclaimer (estimates for an average adult, not medical advice; signed in, that nutrition can be turned off), and Done. The card shows only when the API gives an estimate (enough of the recipe linked, see docs/api.md), also on the shared link page, and not to someone who turned "Show nutrition" off. Changing the servings does not change it. **More like this**: the page ends with similar recipes, up to eight cards in a row that scrolls sideways (picture, title, "25 min · by Leo"), and "See all", which opens the results of "What can I cook?" for this recipe, everyone's included. It loads only when it comes near the screen, shows nothing when nothing is similar or loading fails, and is not printed. Visitors get public recipes and no "See all"; the shared link page does not have it. Opened from "What can I cook?" (`?have=egg,spinach`, signed in): a card with a fridge tile above the Ingredients and Steps tabs, "You have 4 of 5. Filo pastry is missing." (counting foods, not lines, as the search does) with "Add 1 missing to the shopping list" (every line of the missing foods, at the servings shown; when the recipe is already on the list they are added to its group), and each ingredient row starts with a circle instead of the picture: a green check for what you have (also a part of it, baby spinach for spinach), a quiet box (the icon of the pantry aisle) for the pantry basics, the warning tone with a "Missing" chip for what is missing; lines without a food or with a small measure (a teaspoon or less, "to taste") keep their picture. When the staples cannot be loaded the card says so with Try again. Switching tabs keeps the foods in the URL |
-| Cook mode | `/recipe/:id/cook` | change | 3 | The "finished" page after the last step is one more swipeable page (swipe or Previous goes back to the last step; the progress bar does not count it); "Cooked it" or "Close" at the end; amounts in the unit preference; shows the step's picture with its text; "keep screen on" toggle stays. The progress bar keeps a small dot between step groups; the dot takes the color of its group's first step: amber once that step is active or done, otherwise the color of a step not started yet. Step progress and chosen servings stay on the device, as today; opened again after the last step was finished, it starts over at the first step (and drops the timers of the last session), unless a timer of that session still runs or is paused: then it opens on the finished page with its timers. **Timers**: each time a step names ("simmer for 10–15 minutes", read in English and German, including number words, halves, ranges and "1 h 30 min"), or the step's own time from the editor, gets one button under the step's title, "Start 15 min timer" (a range is named whole, "Start 10–15 min timer", and starts at its shorter end); a time found in the text is underlined with amber dots, a step whose timer is off offers none. A running timer shows the time left, "+1 min", pause / resume, stop, a progress bar and "15 min · ready at 18:42" (the time in the language's format). Timers of other steps sit above the buttons: "Step 3 · Curry", the time left and their progress as the row's background; tapping one goes to its step. The progress bar has an amber dot above every step with a timer. When a timer is up it rings (three beeps, repeated for about a minute, and a vibration where the phone can) and turns amber: in its step "Time's up: 10 min" with "The recipe says 10–15 min" for a range, in the row "Step 3 is done · Curry · 0:12 ago"; it offers more time (a range first half of the rest, "+2½ min", then up to its longer end, then a minute) and Stop. Timers are kept on the device with the time they end, so a reload or a sleeping phone loses nothing; one that ended while the page was gone shows as an outlined row "ended 2 min ago" with a dismiss button (sound plays only after the next tap, as browsers ask). The ⋯ in the top right opens a sheet: an "Ingredients" row (the sheet with the whole list at the chosen servings), "Timer for step N" with minus / plus minutes, quick picks 1, 5, 10, 20 and 30 min and "Start N min timer", then the "Keep screen on" switch (left out where the browser cannot keep the screen on) and a line that steps change with a swipe or the arrow keys. Leaving cooking mode while a timer runs or rings (close, Escape, the back gesture, Close or "Cooked it" on the done page) asks "Stop cooking?" with "Keep cooking" and "Stop timers and leave"; with "Cooked it" the timers stop only once it is logged, so when logging fails they keep running. A timer of a step the recipe no longer has (it was edited meanwhile) is dropped |
-| Add / edit recipe | `/add-recipe`, `/edit/:id` | change | 3 | The photo on top with "Add photo", or "Change" (choose another, remove it) once there is one; upload only, no image URL. **Basics**: title (required), description, categories (chips with their icon and colour), prep and cook time ("min" inside the field), difficulty as Easy / Medium / Hard (stored as 1, 3 and 5; a 2 or 4 from before or from an import shows as Easy or Hard and stays until another level is picked; pressing the chosen level again clears it) and visibility for everyone (Private / Household / Public) with one line about the chosen one. **More details** (closed; opens by itself when a save finds a problem in it): language (prefilled from the app language), the owner's rating and the sources. Then Ingredients, Steps and Notes. The header has an icon button "Import recipe" and, while there is a backup, "Restore recipe" beside it. Each step can have one picture; it stays with its step when steps are reordered. "Import recipe" opens the JSON view as a history entry of its own on the same route: the browser or phone back button, the back arrow and Cancel all return to the form (the JSON edits are dropped, the form keeps its state, no unsaved-changes question), and "Preview recipe" pops that entry so a later back leaves the editor. When the editor starts in the JSON view (`/add-recipe?import`), back leaves the editor. With unsaved changes, leaving asks first, whichever way: close button, back gesture, top navigation, a link, or closing the tab. One save button, "Save recipe" in the sticky footer. **Groups** (of ingredients and of steps): the name is a small heading with a ⋯ (rename, move up, move down, delete, which asks first when the group has rows; the only group cannot be deleted), which its title opens as well; a recipe's only group shows no heading until it has a name. "Add group" stands beside the last group's add button and starts with the name field, from which Enter goes on to the first row. While the only group has no name it names that one: at once when it is empty, else a small sheet asks "Name this group" or "Add another group". A recipe saved without steps starts with an empty group, so "Add step" is always there; a step with only a timer or linked ingredients is asked for its text when saving. Ingredient and step rows are reordered by dragging a handle (mouse, touch, or Space and the arrow keys; a row stays in its group), or with "Move up" and "Move down" in the step's ⋯. **Ingredients** are plain rows: handle, amount (up to three decimals) and unit as typed ("to taste" without them), the name with the note under it. A name that links to no food is a little grey (and said so to screen readers); a problem a save found stands in red under the name, besides the list at the top. They are typed in a line at the end of their group (name, amount, unit; on a phone narrower than 480 px the name has a line of its own, so a unit like "tablespoon" fits): "Add ingredient" opens it, a new recipe starts with one. Enter goes from the name to the amount and the unit; from there it turns the line into a row and starts the next one in the same fields, so the phone keyboard stays open. Picking a food or a unit from its list (a tap, or the arrow keys and Enter) moves on the same way: to the amount, selected to be typed over, and to the next line. Without a name Enter and a picked unit go to the name field. Once the focus leaves the line, a filled one is a row and a blank one is gone. What is in the line belongs to the recipe right away (saving, unsaved changes, backup). Tapping a row opens the sheet **Edit ingredient**: name (required here), amount, unit, note, "Food" (opens the food sheet), "Scales with servings", "Delete ingredient", Cancel and Save. A picked food leads to the amount here too; a picked unit stays in its field. Nothing changes in the recipe before Save, but text in the open sheet counts as unsaved and goes into the backup. Swiping the sheet away, a tap beside it and Escape ask "Discard your changes?" when something was changed; Cancel drops it without asking. Closing it puts the focus back on the row, deleting on the next row. The unit field (and the "makes" unit) is a combo box without an arrow: it lists the known units when it gets focus, filters while typing (contains, ignoring case), picks with a tap or arrow keys and Enter, and keeps any other text as typed; Enter moves on. A step row has one narrow column at its start with the step number above the drag handle, so the text area gets most of the width and grows with its text; Enter in the last step adds the next one and goes there. Under the text stands only what is set: the picture, the timer chips and the linked ingredients. Setting them is in the step's ⋯: add, replace or remove the picture, "Add timer" / "Change timer", "Link ingredients" (a sheet that ticks the recipe's ingredients, with Cancel and Done; a chip opens it too), move up, move down, delete. **Step timers**: a chip per time the text names ("1 min", "10–15 min", following the text as it is typed), or one with the step's own time; none when the timer is off or there is no time. A chip or the ⋯ opens the sheet "Timer for step N" with three choices: "From the text: 10–15 min" ("Follows the text when you change it"; left out when the text names no time, so "Add timer" opens on the own time), "My own time" (from and to in minutes, "to" left empty for one time; "to" must be longer, 24 hours at most) and "No timer" ("Cooking mode offers no timer for this step"; for a text without a time it only takes the own time away), with Cancel and Done. **Foods**: the ingredient name is a combo box that suggests foods from the instance's food list once you type (not on focus): at most six, names starting with the text first, then containing it, then other spellings ("Nigella seeds" with "also black onion seeds" under it), foods recipes use often higher, each with its small picture and the typed part in bold. Nothing is highlighted on its own: Enter keeps the typed text, and a suggestion is picked only by tapping it or with the arrow keys and Enter. Picking never takes away text: it completes the words typed ("red oni" becomes "Red onion") or, when more was typed, only links the food. The name stays free text. The food list is loaded once when the editor opens. The linked food's picture sits inside the name field of the line on the left (24 px in a 40 px tap area that does not move the caret, not a Tab stop of its own); it follows the text after a short pause. A linked food without a picture (or whose picture does not load) shows its aisle's icon on the same tile (carrot, milk, beef, fish, croissant, package, amphora, snowflake, wine, shapes), and only a name that links nothing shows a faint Shapes icon. The suggestions, the sheet and the recipe page do the same. Tapping it, or "Food" in the ingredient's sheet (with the food's picture and name), opens the sheet "Food for this ingredient" with the ingredient line, "Search foods", the current food first with a check ("Chosen by you" or "Matched automatically"), the other foods of its family and what the name suggests (search shows up to 20), then "No food" ("This ingredient is not linked") and, only once a food or "No food" was chosen, "Match automatically" ("Would link: Red onion", or "Finds no food for this name yet"). Tapping an option chooses it and closes the sheet. When nothing fits it says "No food found", and admins get "Add as new food", which opens the new food form with the name filled in (in a new tab, so the editor keeps its state). A chosen food (or "No food") stays while the name grows ("Red onion, chopped") or still names the food; once the name no longer does, the ingredient goes back to automatic matching and suggestions show again. A food is stored with the ingredient only when it differs from what the name matches on its own. "Restore recipe" in the header's ⋯ (backups of unsaved drafts on this device, made when the editor or the page closes and when another app covers it, also without a title; one made while editing goes once the recipe is saved) shows only while a backup would change the form: backups that merge into exactly the current recipe are left out, following the form as it changes (restoring one hides it). The JSON view has no ⋯ |
-| Edit as JSON (and AI import) | "Import recipe" in the editor header | change | 3 | The editor's JSON view also holds the AI import: "copy AI instructions" (works over plain http too, and says when copying failed), "load file", and the recipe as JSON to edit or replace with an AI answer. The header shows "Import recipe" with a back arrow ("Back to the form"), and the footer has "Cancel" next to "Preview recipe". Opened from the form, back and Cancel return to the form and drop the JSON edits (the form keeps its state). Opened as the import page (`/add-recipe?import`), both leave the editor like the close button does, asking first (discard dialog) when JSON was pasted or changed. The page starts with "From a website": a hint, a link field ("Recipe link") and an "Import" button, then "Or from an AI chat" and "Or paste recipe JSON". While importing, the button shows its spinner and "Importing", the field is read-only and a status line says "Reading the recipe from <host>..."; on success the editor leaves the JSON view and shows the form filled in (the same code path as "Preview recipe", with the summary of what was read), with the page's picture as the cover when it has one, and nothing is saved until "Save recipe". On failure the field turns red and a message under it says why (no recipe found, page not reachable, link not allowed or not a link); the link stays to fix. "Preview recipe": valid JSON goes back to the form with the changes applied (saved from there as usual); invalid JSON stays in the JSON view with the error shown under the field. The add button opens the editor directly (no more choice dialog) |
-| Meal plan | `/meal-plan` | change | 5 | Redesign as a calendar: week view (default) and month view; tap a slot to pick, swap, re-roll or clear a recipe (the picker lists the library: own, saved and household recipes; in a household plan your private ones come last, disabled, with a hint). The gear next to the title opens the plan's settings. Above the days: a joined pair "Fill" and an icon button for the rules, and "Add to shopping list". Fill fills the empty slots of the shown days from today on, also cleared ones (the daily fill leaves a cleared slot empty); without rules its sheet says there are none yet and leads to a new one. An empty slot is a quiet "+ Add"; today's card has only its ring ("today" is in its name for screen readers), and who or which rule planned a meal is in the slot sheet. "Add to shopping list" opens a sheet with a date range, starting with the shown week from today on or in the month view the selected day, and servings per recipe (starting at each meal's servings); the slot sheet sets a meal's servings and a note, and the note shows under the meal; when shared with a household, the title names it ("Home plan"). Tapping a meal's picture opens the recipe, tapping the row opens the slot sheet; tapping the date range jumps to this week; the week view opens with today's card in view. With "Show past days" off (the default, a plan setting) the week view starts at today and the arrow back stops at the current week; the month view greys out past days and stops at the current month. Filling with nothing to fill points to the rules. The add sheet, also when it swaps a meal, starts above "All recipes" with "Fits your rules": the recipes the rules allow for that slot and weekday (what Fill picks from, without the recipe the slot holds), five at most and then "Show all 12". With "Use up ingredients" on, the ones that share fresh foods with what is planned from today up to the day before come first, each with "Shares mushrooms and parsley with Thu" and "+1 to buy" (green for the first); the others say their time and follow with the ones cooked or planned longest ago first. Without a rule for the slot, or when nothing fits, the group is left out. Then "Uses what you're buying" (an i button at the right end of its heading explains it in one line) for a day after today: up to three such recipes among all the plan may pick, without the ones above; only when "Use up ingredients" is on and something shares. Both groups load once when the sheet opens, with placeholder rows until everything is there, and step aside while searching |
-| Meal plan rules | `/meal-plan/rules` | new | 5 | List of rules; create / edit: slots, weekdays, category, label (any member's or only the creator's: "Only mine", or "Only <name>'s" on another member's rule, previewed with the creator's labels; a member who leaves hands their rules to anyone's labels), max time, max difficulty (recipes without times or a difficulty never match these, as on the recipe list), no repeats within N days; preview of how many recipes match |
-| Meal plan settings | `/meal-plan/settings` | new | 5 | "Meal slots": one card, reordered by dragging a handle; tapping a slot opens a sheet to rename it, with a red "Remove slot" row (asks first; not for the last slot), and the last row is "Add slot". "Planning": one card with "Plan ahead" (how many days the rules fill, with minus and plus), "Use up ingredients" (on by default: among the recipes a rule allows, filling prefers ones that use fresh ingredients from the days before), "Show past days" (off by default; for the whole plan, so a household shares it) and a "Time zone" row with its value, short and with the difference to GMT ("Berlin (GMT+1)"; it is the account's own, set from the browser at first sign-in, and the row opens a dialog to change it: a field that lists every zone by its difference to GMT and finds one by typing a city, a region or "GMT+1"; a household's plan runs on its manager's zone, so for the manager the row works the same and for the other members it only shows the zone, with the line "Follows Mona's time zone"). "Calendar feed": a switch, "Copy link" while it is on, and "Renew link" in its ⋯; turning it off and renewing ask first, as calendars that use the link stop updating; the address itself is not shown. |
-| Shopping list | `/shopping-list` | change | 3, 5 | Comes from the API, live updates; input for manual items shown in their own group ("Other items"): tapping one anywhere ticks it, like an ingredient of a recipe, the ⋯ at the end of its row opens the "Edit item" sheet to change it (the same "2 l Milk" text as when adding) or remove it (red row); a ⋯ next to the title with "Clear list" (not shown for an empty list); an empty list shows the empty page (icon, title, hint); merged ingredients: one line per food ("2 onions", "1 onion, diced" and "Zwiebel" make "Onions 3", red onions stay apart), named in the app language, amounts added up where the units allow and listed side by side ("2 + 200 g") where not, "from <recipes>" under each line, grouped by aisle (Produce, Dairy & eggs, Meat, Fish, Bakery, Pantry, Spices, Frozen, Drinks, Other) with the aisle icon and label, manual items in the aisle of their food (or Other) with their ⋯ there; each recipe is a card whose title links to the recipe, with the servings shopped for beside it ("4 servings") and a ⋯ that opens a sheet to change them (at once, also when it is swiped away while typing) or take the recipe off the list; an open sheet stays when somebody else ticks its item; ticked items go to "In the cart" at the bottom, folded away until opened, with "Clear"; no counts in the section labels; clearing or removing shows an undo toast; when shared with a household, the title names it ("Home shopping list"). |
+## Recipes
 
-## Community
+### Recipe list
 
-| Screen | Route (draft) | Status | Phase | Contents |
-|---|---|---|---|---|
-| Discover | `/discover` | new | 5 | Public recipes of all other users, plus the household recipes of the other members of your household (marked with a Household badge, no save button), never your own (they are in your library): search, category filter, sort by rating (the default, the best rated first and unrated ones last) or newest; a search sorts by the best match unless another sort is chosen. The address holds the sort only when it is not the default, and "Reset" goes back to it. The line above the recipes says how many there are and how they are sorted, with the button for a list or cards at its end (as on My recipes; a row has the bookmark at its end). A collections icon as the first chip switches between public recipes and public collections (same as on the recipe list); for someone signed in the icon button beside it opens "What can I cook?" with everyone's recipes included. The bookmark on a recipe card (someone else's public recipes only) opens the same "Save to" sheet as the recipe page and is filled while the recipe is saved, also after changes in the sheet; the bookmark on a collection card saves or unsaves the collection at once. Discover is the only list with recipe-card bookmarks. Opened from a compass button next to the search on the recipe list; sub-page with back button. Start page for logged-out visitors when the admin allows public browsing |
-| Profile | `/u/:username` | new | 5 | Unique, changeable username in the URL (any case leads to it). Avatar, name, @username, bio, public recipes, public collections. Old links by user id move on to the username; an old username after a change is not redirected |
-| Collections list | `/collections` | new | 5 | My collections, create new. Shown in the recipe list grid when the collections icon (first chip) is selected. Includes saved collections of others, marked "by <name>", and household collections of other members (Household badge, Household filter chip shown only when there are some) |
-| Collection | `/collections/:id` | new | 5 | Name, description, cover (the collection's own picture when the owner chose one, else a mosaic of the recipe pictures), visibility (private / household / public, a segmented control), an "Add recipes" picker (search the library, tick several, add), recipes (own and saved), reorder (the owner drags a handle at the start of a row; "Move up" and "Move down" stay in the row menu), remove. Someone else's public collection is read-only with a save / unsave button. The ⋮ of the owner opens a sheet (like the recipe page's) with "Edit details" and "Delete collection". "Edit details" has name, description and **Picture**: a preview, "Choose picture" (the same photo handling as recipe pictures) and, once it has one of its own, "Remove picture"; the hint says the first recipe's picture shows until one is chosen. The picture is uploaded on Save. Cards of the collection (lists, Discover, profiles) show the own picture before the first recipe's picture; visitors see it too |
-| Notifications | `/notifications`, opened from the top of Settings | new | 5 | A gear button in the top bar opens the notification settings. Notifications with unread state (an amber dot on the corner of the avatar, which is also the button that marks that one read; read rows are dimmed, all rows line up) and "mark all read", 25 at a time ("Show more" appends the next page, as far back as they go); actions like "make public again" right in the notification. No bell in the header: the unread count shows as a badge on the Settings tab and on the Notifications entry in Settings |
+`/`
 
-## Account and settings (user)
+- Shows the own recipes, those the household shares and the saved ones. Saved recipes that are gone come last, as
+  placeholders, unless a filter is on.
+- The whole library is loaded at once, and filtered and sorted on the device. When a recipe changes on another device,
+  only that one is loaded again.
+- 30 recipes are drawn at first, and 30 more near the end of the list.
+- The search covers title and description. Several categories narrow the list, several labels widen it. The time and
+  difficulty filters leave out recipes that do not say theirs.
+- List or cards is one choice for this list and Discover, kept on the device; a list at first.
+- With no recipes at all, Discover is offered only if it has something, and "Invite your family" only to an admin who is
+  the only user.
 
-| Screen | Route (draft) | Status | Phase | Contents |
-|---|---|---|---|---|
-| Settings | `/settings` | change | 2–6 | Entry point to the sections below, as rows with no intro text. At the top the profile card (the whole card opens the profile settings) and a card with Notifications (the unread count as a badge) and, for admins only, Admin. Then caps section labels outside the cards: "You" (Household, Account & security, Nutrition, Cooking history), "App" (Language, Theme and, with an account, Units as rows that show their value; each opens a small sheet to choose: system / light / dark, original / metric / imperial), "Your data" (Export & import, Shared links). Then one "Apps & automations" row that opens its own page (API keys, Webhooks, Connect an AI), and last a red Log out. Logged out: only a "log in / create account" card and the same App card without Units |
-| Nutrition | `/settings/nutrition` | new | 5 | Row of the "You" group in Settings (apple icon). "On recipes": the "Show nutrition" switch (on by default, saved with the account at once) hides the nutrition card on recipe pages for this person only. "Your daily needs" (optional, only for the person): the card starts with "Work out your day", a segmented control "From my details" / "My own number" (a saved own number opens on the second), and shows only the chosen way's fields; switching keeps the other way's values until saving, and only the chosen way is saved. From my details: formula (Female / Male / Average), Born in, Height and Weight (cm and kg, or ft, in and lb with imperial units; stored in cm and kg), "Activity" (a row with the chosen level that opens a small sheet "How active are you?" with the four levels and what each means), and the goal slider: "Goal" with the chosen step on the right ("Keep weight", or "Lose a little · 10% less" with the change muted), five steps from 20% less to 20% more than the day (Lose more, Lose a little, Keep weight in the middle where a new profile starts, Gain a little, Gain more), Lose, Keep and Gain under the track, the fill in the accent colour from the middle to the thumb with a dot at each step, keyboard accessible and read out by the step's name, and the hint "To lose even more, ask a doctor first."; then a box with the day worked out live ("About 2,390 kcal", ⓘ for the explanation sheet, which has the calculation). My own number: only a Daily calories field (800 to 6,000, "For example from your doctor or dietitian.") and the box with that number; it has no goal. Adults only (18 to 110 years). Under the card one line, "Only you can see them.". While "Show nutrition" is off the daily needs and the save bar are hidden; what was saved stays. Save and Cancel at the bottom; errors show at the fields. "Remove my details" (once saved) asks first; recipes then compare with a 2,000 kcal day again |
-| Profile settings | `/settings/profile` | new | 5 | Display name, username (unique, changeable; the page says that links to the old one stop working), avatar, bio |
-| Account & security | `/settings/account` (`/settings/security` redirects here, keeping the query and hash) | new | 2, 7 | Only rows: Email (shows the address; opens the change email sheet with a confirmation link to the new address; with mail set up and the address not verified, a note "Your email address is not verified yet" with "Send link again" under the card, at most 3 an hour per address), Password (opens the change sheet: current, new and confirm; only for accounts with a password), "Set a password" for accounts that sign in through a provider only (new and confirm; needs a sign-in within the last 10 minutes; hidden when password login is off), Two-factor · On / Off, Linked sign-ins · N (only when the server has providers), Devices · N. A red "Delete account" row in its own card opens the delete sheet: it explains that private recipes are deleted, household recipes go to the rest of the household (deleted when nobody else is in it) and public ones stay as "deleted user"; asks to type the username (any case) before Delete forever is enabled, and for the current password, or for accounts without one a sign-in within the last 10 minutes, else sends to the login page; the last admin cannot delete their account |
-| Two-factor | `/settings/account/two-factor` | new | 2 | Status card with "Set up" (opens `/settings/account/two-factor/setup`: QR code and first code; once it is on, the backup codes show in a step of their own with copy, download and "Done", shown once). Once on: a "New backup codes" row, and a red "Turn off" row in its own card |
-| Linked sign-ins | `/settings/account/linked` | new | 2 | Link and unlink the OIDC providers of the server; a provider returns here after linking |
-| Devices | `/settings/account/devices` | new | 2 | The sessions, each with "Log out", and a red "Log out everywhere else" row with its hint under it |
-| Notification settings | `/settings/notifications`, opened from the gear on the notifications page (back goes there) | new | 5 | A master "Emails" switch row (on while any email is on; turning it off turns every email off, on turns every one on), then one list of the notification kinds with two small switches each under "App" and "Email" column headers. A subtitle only where the title alone is unclear ("Requests to go public": for recipes others saved). Admin-only kinds (new reports) show only to admins, "Paused webhooks" only to someone with a webhook. Email is off by default; without SMTP the email switches are off and greyed out with a notice above |
-| Household | `/settings/household` | new | 5 | Create a household, invite members, remove members, hand over management (required before the manager leaves), leave. Above "Create a household" a plain note says what happens to the person's own plan and list: "While you're in the household, you share its meal plan and shopping list. Your own plan and list are hidden and come back when you leave." (the same note sits above the confirm button when joining); the leave confirmation says "Your own meal plan and shopping list come back.". Variants: no household yet (create, pending invite), member view (read-only, leave). Invite by searching a username or name (from 2 characters, up to 8 results with avatar, name, @username and Invite, or "Already a member" / "Already invited"; they are notified), by email (only when email is set up on the server, since addresses are not confirmed otherwise) or a one-time link; pending invites name the person and when they were invited, with revoke (asks first); a new invite link shows once in a card with a warning and a copy field |
-| Export & import | `/settings/data` | change | 2, 7 | "Download my data": a zip with the recipes and their pictures, collections, ratings, cooking history, meal plan, shopping list and settings, and a line that it moves to another Risu server with "Import from a file"; Import: "Import from a file" (opens the page below), "Import a recipe" opens the recipe editor straight in its JSON view (`/add-recipe?import`), and "Copy AI instructions" |
-| Import from a file | `/settings/data/import` | new | 7 | One page that walks through the import: choose a file (any file; the card says the size limit of the server and the formats it reads: Risu export, older Risu export, recipes as JSON, schema.org recipes, Nextcloud Cookbook, Mealie, Tandoor, Paprika), then the preview: the file card ("Risu export of Mia, 21 Dec 2026 · 18 MB", Change), warnings of the file, "What to import" (Recipes always, with an "Always" chip; switches for Collections and Cooking history and ratings, on, and Meal plan and shopping list, off, "Replaces your current plan and list"; only what the file has), "Already here" when titles match the user's own recipes (Skip them / Import as copies), a note that everything arrives private, and "Import N recipes" in the footer. While it runs: progress bars for recipes and pictures ("18 of 39") and "Keep this page open". Done: "39 recipes imported", lists of what was imported and what was skipped and why (already here, unreadable pictures, saved recipes of other people that stay on the old server), "Import another file" and "My recipes". A file of no known format: "This file can't be imported" with the formats and the size limit, and the hint to use "Import a recipe" for websites; too large: the server's limit |
-| Cooking history | `/settings/cooking-history` | new | 5 | Row of the "You" group in Settings. Month navigation (no future months; tapping the month title jumps to this month), a List / Calendar switch, and "Just me" / "Household" chips (only for people in a household; default Just me). A line "N meals · M recipes" sums up the month. List: entries grouped by day, newest first ("Today", "Yesterday", else weekday and date), each with the recipe picture and title, and "Cooked by <name>" in the household view or the recipe owner in Just me when it is someone else's. Calendar: month grid (week starts like the meal plan's month view), one dot per meal (up to three), today outlined, future days dimmed; tapping a day lists its recipes below. View, scope and month are in the URL (`?view=calendar&scope=household&month=2026-12`). Only recipes you can currently read show up |
-| Shared links | `/settings/shared-links` | new | 5 | My share links for recipes that aren't public, each with Copy (while it works; "Link copied") and revoke (asks first; no open counts); the calendar feed lives in Meal plan settings |
-| API keys | `/settings/api-keys` | new | 6 | "New key" opens a sheet with a name and the same Off / Read / Read and write fields and "Access ends" as a connected AI (admin area for admins in its own section); after creating, the same sheet shows the key once with a copy field and "Done". List: name, permissions per area, last used, revoke (asks first). On the "Apps & automations" page (`/settings/apps`, from Settings) with Webhooks and Connect an AI. When the server turns API keys, MCP or webhooks off, their rows there are greyed out with "Turned off on this server" and the pages show only a hint |
-| Webhooks | `/settings/webhooks` | new | 6 | "New webhook" opens a sheet with URL and events; after creating, the same sheet shows the signing secret once with a copy field and "Done". List rows show URL, events and the last delivery. A webhook in the list opens an edit sheet (same kind of sheet): URL, events, on/off switch, Save, test button, new secret (replaces the sheet's content with the copy field and "Done"), delete, and recent deliveries with status; asks before deleting or making a new secret |
-| Connect an AI (MCP) | `/settings/mcp` | new | 6 | MCP URL ("add this address as a connector in your AI app"), Connected AIs (tile with the app's initial, permissions summary, last used, access end, where it gets its codes and since when, and a note that an AI unused for 180 days is disconnected automatically; each opens a sheet to change permissions and end date or disconnect, which asks first), setup per client (Claude Desktop and Claude Code need only the URL; Other MCP clients say that this adds a new API key, link to the API keys page, and show an example JSON config and a "Create a key for this client" button that opens a sheet to pick areas and an end date; after creating, the same sheet shows the JSON config holding the key once, with a copy button and "Done"), a link to the API keys page where keys for other clients are managed, and what the assistant can do |
+### Recipe page
+
+`/recipe/:id`, with `?tab=steps` and `?have=` (see [What can I cook?](#what-can-i-cook))
+
+- The rating is the own one on own recipes and the average on others' public ones, here and in the lists.
+- "Cooked 4×" shows from the first time on and counts the household. Only own entries can be deleted.
+- The bookmark is there on others' public recipes, and on saved ones that are no longer public but still readable. It
+  opens the sheet that saves the recipe and puts it into collections; every tick applies at once.
+- Stars can be given to others' public recipes only; the same star again takes them back.
+- "Based on" shows to the owner of a copy only, and links to the original while that can be opened.
+- The ⋯ sheet lists only what the person may do:
+  - everyone signed in: mark as cooked, add to the meal plan, add to a collection, print
+  - the owner: share link, copy, export as JSON, visibility, delete (asks first)
+  - on others' recipes: a copy of public and Household ones, and "Report" on public ones
+  - labels: on own, saved and Household recipes
+- Visitors have a print button instead of the sheet, and a tile that leads to the login.
+- "Mark as cooked" can be undone from its message, and is off for an hour after it was used on this device.
+- "Add to the meal plan" says which meal it replaces. In a household a private recipe is refused.
+- The cart button is off while the list holds the recipe with the same servings; with other servings it updates the
+  list.
+- Servings and the steps that are done are kept on the device. Amounts follow the person's unit setting.
+
+**Nutrition** (under the ingredients):
+
+- It shows only when the server has an estimate ([when](api.md#foods)), and not to people who turned it off. It is
+  closed on every visit, and the servings chosen do not change it.
+- It compares one serving, or one piece of what the recipe makes, with 2,000 kcal, or with the person's own day once
+  their daily needs are set. Without a number of servings it is for the whole recipe and shows grams only.
+- "High" always means more than 30% of the reference day, also with daily needs of one's own; protein and fibre have
+  limits of their own.
+- With daily needs it suggests servings for the meal. The share of the day is the largest among the recipe's categories,
+  35% without one. Servings are rounded to halves. When it would take more than 20, it calls the dish light instead.
+- The explanation lists the share per category only to people who may read the categories: signed in, or visitors while
+  public content is on.
+
+**Print** (⋯, or Ctrl+P with the same result):
+
+- It has a light layout of its own, with the servings chosen on the page, without photo, rating and empty values.
+- Ingredients stand beside the method if all of it fits on one page, else above it. No row or step is split between
+  pages.
+- The paper is guessed from the browser's language: Letter for the US, Canada, Mexico and the Philippines, else A4. Page
+  numbers and the running head appear in Chromium only.
+
+**More like this:** up to 8 similar recipes at the end of the page. They load only when it comes near the screen, and
+the row stays away when there are none or loading fails. "See all" needs an account.
+
+### Recipe that cannot be opened
+
+`/recipe/:id`
+
+- A saved one can be removed. Unless it was deleted, its owner's account is gone or its owner is suspended, the person
+  can ask to make it public again.
+- One that was never saved says "not available", for deleted and not shared alike, or "deleted" when that happens while
+  the page is open. Visitors are offered the login.
+
+### Editor
+
+`/add-recipe`, `/edit/:id`
+
+- Only the owner can edit; others get a page that says so.
+- Leaving with unsaved changes asks first, whichever way: back, a link, or closing the tab. Text in an open sheet
+  counts.
+- **Saving** waits for pictures that are still being made smaller. Problems are listed at the top and marked in their
+  row; the closed "More details" opens when it has one.
+- When the recipe was changed elsewhere meanwhile, the person chooses to save over it, to drop their version, or to go
+  on editing.
+- When a picture cannot be uploaded, the recipe is saved all the same, and a message says so.
+- Saving a new recipe again after the answer got lost does not create it twice.
+- **Backups** of unsaved drafts are kept on the device, per account and recipe, the newest five: when the editor or the
+  page closes and when another app covers it. "Restore recipe" appears only while a backup would change the form.
+  Restoring keeps the current language and visibility. When the recipe was deleted meanwhile, its draft can go on as a
+  new recipe.
+- Difficulty is stored as 1, 3 or 5. A 2 or 4 from an import shows as Easy or Hard and stays until another level is
+  picked.
+
+**Groups:** the only group shows no heading until it has a name, and cannot be deleted. While it has none, "Add group"
+first offers to name it. Deleting a group with rows asks.
+
+**Ingredients:**
+
+- They are typed in a line at the end of their group. Enter goes on from name to amount to unit and then to a new line,
+  so the phone's keyboard stays open. Picking a food or a unit goes on the same way.
+- What stands in the line belongs to the recipe at once. When the focus leaves it, a filled line becomes a row and a
+  blank one goes.
+- Changes in the sheet of a row apply with Save. Swiping it away with changes asks; Cancel does not.
+- Rows are moved with a handle, by touch, mouse or keyboard, and stay in their group.
+- Any text is allowed as a unit; the list only suggests.
+
+**Food of an ingredient:**
+
+- Suggestions come only while typing. None is chosen by itself: Enter keeps the typed text. A name that links to no food
+  is a little grey.
+- Picking one completes the words typed; when more was typed it only links the food and keeps the text.
+- A food chosen by hand, or "No food", stays while the name still names it. Then the ingredient goes back to automatic
+  matching. "Match automatically" shows only after a choice by hand.
+- "Add as new food" shows to admins when nothing fits, and opens in a new tab.
+
+**Steps:**
+
+- Timers come from the times in the text and follow it while typing. A step can have its own time (24 hours at most) or
+  none.
+- Enter in the last step adds the next one.
+
+### Import a recipe
+
+"Import recipe" in the editor, or `/add-recipe?import`
+
+- Nothing is saved until "Save recipe": a web page, a file or pasted JSON only fills in the form.
+- From a web page, the picture becomes the cover. On failure the reason stands under the link, which stays.
+- Invalid JSON stays in the view with its error. Photo and visibility stay as they are.
+- Opened from the editor, going back returns to the form and drops the JSON. Opened as a page, it leaves the editor and
+  asks first when JSON was changed.
+
+## Cooking
+
+`/recipe/:id/cook`
+
+- It opens at the step where it was left. After the last step was finished, it starts over, unless a timer of that
+  session still runs: then it opens on the finished page.
+
+- The screen stays on, unless that is turned off in the ⋯ (on again at the next visit). The switch is missing where the
+  browser cannot do it.
+- "Cooked it" logs the recipe. Without an account, and on shared recipes, there is only "Close".
+
+**Timers:**
+
+- Each time a step names gets a button; a range starts at its shorter end. A step whose timer is off offers none. The ⋯
+  starts one of any length.
+- They are kept on the device with the time they end, so a reload or a sleeping phone loses nothing. One that ended
+  while the page was gone is shown, but does not ring.
+- One that is up rings for about a minute. A range then offers the rest of it.
+- Leaving while a timer runs, is paused or rings asks first, and stops them. When logging "Cooked it" fails, they go on.
+- A timer whose step was deleted meanwhile is dropped.
+
+## What can I cook?
+
+### Picker
+
+`/what-can-i-cook`
+
+- Signed in only. Opened from the recipe list it searches the own library, from Discover everyone's recipes. The switch
+  for that is in the ⋯ and applies to both tabs and to the results.
+- The tab, all picks, the switch and the search are in the address. Picking does not add to the history, so back leaves
+  the page.
+- The foods offered are the ones the recipes use most, without the pantry basics. The search finds every other food.
+- 50 foods or 20 recipes at most. Nothing moves while tapping, and what is tapped away stays to be tapped again.
+- The button counts along and keeps the last count until the new one is there. When the own library has no match, it
+  offers everyone's, and then the closest recipes; it is off only when there is nothing at all. When counting fails, it
+  opens the results, which offer to try again. It counts again once the device is online.
+- Foods and recipes in the address that do not exist or cannot be read are not counted.
+- "Clear selection" clears the open tab and can be undone.
+
+### Results
+
+`/what-can-i-cook/results`
+
+- Foods: first recipes that need nothing more, then those that miss one, then two. With fewer than five, the closest
+  others fill up to ten. How they and similar recipes are found is in [api.md](api.md#what-can-i-cook).
+- Without picks, or when none of them exists any more, the address leads to the picker.
+- While a changed search loads, the last results stay, faded.
+- A recipe opened from here (`?have=`) shows what is there and what is missing, counted as foods, not as lines. "Add
+  missing" puts all lines of the missing foods on the shopping list, into the group of the recipe if it is there
+  already. Lines without a food or with a small measure are not marked.
+
+### Pantry basics
+
+Sheet from the ⋯
+
+- They are saved once, when the sheet closes; Cancel drops the changes. When saving fails, closing again leaves without
+  saving.
+
+## Discover, collections and people
+
+### Discover
+
+`/discover`
+
+- Public recipes of all others, plus the Household recipes of the own household. Never the own ones.
+- Sorted by rating at first, unrated ones last, and by the best match while searching, unless another order is chosen.
+  It can be filtered by one category and by language.
+- The bookmark is only on others' public recipes and opens the same sheet as on the recipe page. On collections it saves
+  at once.
+
+### Collections
+
+`/?view=collections` (`/collections` leads there)
+
+- The own ones, the saved ones and those of the household. The Household filter shows only when somebody shares one. The
+  search and filter are not kept.
+
+### Collection
+
+`/collections/:id`
+
+- Everybody sees only the recipes in it they may open. The owner also sees that there are others, and can remove those.
+- The owner adds (own, household and saved recipes), orders and removes recipes, and changes details, picture and
+  visibility. Deleting it asks and leaves the recipes alone.
+- Others can save and report a public one. One that is gone can be removed from the saved ones here.
+- A new picture is uploaded with Save.
+
+### Profile
+
+`/u/:username`
+
+- Collections stay away when there are none or loading them failed. At most 24 show.
+- Upper and lower case do not matter in the address. An old username leads to "Not found".
+
+### Notifications
+
+`/notifications`
+
+- Accepting an invite explains first what is shared.
+
+## Meal plan
+
+### Plan
+
+`/meal-plan`
+
+- A week or a month of the household's plan, else the own one. It is live. Which day is today comes from the time zone
+  of the plan, not from the device.
+- While "Show past days" is off, the week starts today and there is no way back to earlier weeks; the month greys them
+  out.
+- The picture of a meal opens the recipe, the rest of the row a sheet with servings, note, swap, move, clear and, for
+  meals of a rule, "Re-roll". Servings that are not changed follow the recipe. Moving to a slot that is taken swaps the
+  two.
+- A recipe that is gone keeps its title in the plan.
+
+**Fill** fills the empty slots of the days shown, from today on, also cleared ones. "Regenerate" also replaces what
+rules filled, unless it was changed or moved. Without rules it leads to making one. When nothing was filled, the message
+leads to the rules.
+
+**Add a recipe:**
+
+- It lists the whole library, or takes a text. In a household, private recipes are listed last and cannot be picked.
+- Above, "Fits your rules": what the rules allow for this slot and day, without the recipe it holds. With "Use up
+  ingredients" on, those that share fresh foods with the days before come first, then the ones cooked or planned longest
+  ago.
+- Below, "Uses what you're buying": up to three more recipes that share fresh foods, for days after today and only with
+  "Use up ingredients" on.
+- Both stay away when empty and while searching.
+
+**Add to shopping list** starts with the shown week from today on, or with the selected day of the month, 62 days at
+most. The servings can be changed per recipe. Afterwards it says what was left out and why: texts, recipes that are not
+available, and meals that are on the list already.
+
+### Rules
+
+`/meal-plan/rules`, `/meal-plan/rules/new`, `/meal-plan/rules/:id`
+
+- A rule shows how many recipes match, without looking at repeats. One whose category or label was deleted is marked.
+- Whose labels count can be chosen in a household only. "Only mine" means the person who made the rule, whoever edits
+  it. When they leave, anybody's labels count.
+- Deleting a rule keeps the meals it filled. 30 rules at most.
+
+### Plan settings
+
+`/meal-plan/settings`
+
+- They belong to the plan, so a household shares them.
+- Removing a slot asks and removes its meals; the last slot stays. When the slots were changed on another device
+  meanwhile, a removal is refused.
+- The time zone is the account's. In a household it is the manager's: the others only see it.
+- The calendar feed is each person's own. Turning it off and renewing the link ask first, as calendars that use it stop
+  updating.
+
+## Shopping list
+
+`/shopping-list`
+
+- The household's list, else the own one. It is live; ticks and servings show at once and are taken back when saving
+  fails.
+- "By recipe" or "Merged" is kept on the device, and offered only while there are recipes on the list.
+- Merged: one line per food, in the app's language, by aisle, with the amounts side by side where the units do not add
+  up.
+- Items typed in ("2 l milk") can be changed and removed; the lines of recipes can only be ticked.
+- Ticked items move to "In the cart", which is closed at every visit. "Clear" also takes recipes off the list that have
+  nothing left open.
+- Clearing and removing can be undone from the message.
+
+## Settings
+
+### Settings
+
+`/settings`
+
+- Visitors see language and theme and the way to log in; "Create account" only while registration is open.
+
+### Profile settings
+
+`/settings/profile`
+
+- The username is checked while typing. Changing it breaks links to the profile. The photo is saved at once, the rest
+  with Save.
+
+### Account and security
+
+`/settings/account`
+
+- **Email:** needs the password, or a sign-in within the last 10 minutes for accounts without one. With mail set up, a
+  confirmed address gets a link first, and that one sends the link to the new address; an address that is not confirmed
+  only needs the link to the new one. Without mail an address that is not confirmed changes at once, and a confirmed one
+  cannot change, which the row says.
+- While the address is not confirmed and mail is set up, the link can be sent again, 3 times an hour.
+- **Password:** shows for accounts that have one. Others can set one, unless password login is off.
+- **Delete account:** asks for the username and for the password, or a sign-in within the last 10 minutes. The last
+  admin cannot do it.
+
+**Two-factor** (`/settings/account/two-factor`): needs a password. The backup codes show once, after setting up or
+making new ones.
+
+**Linked sign-ins** (`/settings/account/linked`): the row shows only when the server has providers. The only way to sign
+in cannot be unlinked. Unlinking asks for the password.
+
+**Devices** (`/settings/account/devices`): "Log out everywhere else" also revokes all API keys and disconnects connected
+AIs. The calendar feed and webhooks go on working.
+
+### Notification settings
+
+`/settings/notifications`
+
+- "Emails" switches all of them at once. Without mail on the server, they are off and cannot be switched.
+- New reports show to admins only, "Paused webhooks" only to people who have a webhook.
+
+### Nutrition settings
+
+`/settings/nutrition`
+
+- "Show nutrition" hides the card for this person only. While it is off the daily needs are hidden, but kept.
+- The daily needs are optional, private and for adults only (18 to 110). The day follows from the details, or is a
+  number of one's own; only the chosen way is saved.
+
+### Household
+
+`/settings/household`
+
+- Only the manager sees the ways to rename, invite and remove. They have to hand over before leaving, unless nobody else
+  is left.
+- People are found by the start of their username or a part of their name, from 2 characters on, never by email address.
+  Inviting by email needs mail on the server.
+- A new invite link shows once.
+
+### Cooking history
+
+`/settings/cooking-history`
+
+- One month at a time, for oneself or, in a household, for everybody in it. Recipes the person cannot open are left out.
+
+### Shared links
+
+`/settings/shared-links`
+
+- The links the person made. They can be copied while they work.
+
+### Export and import
+
+`/settings/data`, `/settings/data/import`
+
+- The export has everything the person owns ([what exactly](data-export.md)), not the household's plan and list.
+- Importing a file shows first what is in it, and saves nothing until "Import". Recipes are always taken, collections
+  and history unless switched off, the meal plan and shopping list only when switched on: they replace the own ones.
+- Recipes with a title that is there already are skipped, or imported as copies.
+- Everything arrives private. The page has to stay open meanwhile, and at the end lists what was left out and why.
+- When it stops halfway, what was saved stays, and the same file can be tried again.
+
+### Apps and automations
+
+`/settings/apps`
+
+- What the admin turned off on the server is greyed out, and its page only says so.
+
+**API keys** (`/settings/api-keys`): a key shows once, after it was made. Areas are Off, Read, or Read and write; the
+admin area is offered to admins only and needs an end date. Revoking asks first.
+
+**Webhooks** (`/settings/webhooks`): the signing secret shows once, after adding a webhook or making a new one. A new
+secret and deleting ask first. One that failed too often switches itself off and says so.
+
+**Connect an AI** (`/settings/mcp`):
+
+- The address shown is the configured one of the server, not the one of the browser, since other addresses do not work.
+- Permissions and the end of an AI can be changed without connecting again. One that is not used for 180 days is
+  disconnected.
+- A key for a client without sign-in shows once, inside its configuration, and is then listed under API keys.
 
 ## Admin
 
-| Screen | Route (draft) | Status | Phase | Contents |
-|---|---|---|---|---|
-| Admin overview | `/admin` | new | 2 | Counts (users, recipes, storage used), app version; update hint later. Links in three cards with section labels: General (instance settings, categories, labels), Moderation (users, invites, reports), System (backups, logs) |
-| Users | `/admin/users` | new | 2 | List with search and counts (no access to private recipes); the search and page are in the URL, so back from a user keeps them. A row opens the user's own page `/admin/users/:id` (a header with avatar, name, "@user · email" and "Joined Mar 2026 · 31 recipes", the role segmented control, then one card of rows: "Mark email as confirmed" (asks first), Send reset link, Log out everywhere, Turn off 2FA, Suspend… (a sheet with duration, reason, "Shown to <name>. They are logged out at once." and Cancel / a red Suspend) or Lift suspension, and a red "Delete account…" row in its own card; skeleton while loading, not-found state with "Back to users"; after a delete it goes back to the list). Per user: role, ban (with expiry), delete, reset link (mailed to the user with SMTP, shown to copy without), log out everywhere, "mark email as confirmed" for an unconfirmed address, and "Turn off 2FA" (with a confirmation, logged in the auth log) for someone who lost the authenticator and the backup codes; a "2FA" chip in the list shows who has it on. Not for the admin's own account, and not open to API keys |
-| Invites | `/admin/invites` | new | 2 | Create invite link (optional email, expiry; invited people always join as regular users), list open invites with expiry, revoke (asks first); the status filter (All, Open, Used, Expired, Revoked) is one row that scrolls sideways. The new link shows once in a card with a warning, a copy field and Close. Creating one is refused while registration is closed; while it is open, an invite is still used up (and its creator notified) when someone signs up with it at its address (an invite for anyone is used up by the first sign-up that brings it). A note above the form says an invite is not needed while registration is open, and that none works while it is closed |
-| Instance settings | `/admin/settings` | new | 2 | Instance name, default language (the app language of visitors and accounts that chose none, in place of the browser's), registration mode, logged-out visitors see public content, SMTP status (on/off, host, sender, no credentials) + "send test email" to the admin (disabled without SMTP) |
-| Categories | `/categories` → `/admin/categories` | change | 3 | Exists; moves under admin. Sorted by name; about 30 icons and 18 tints or no colour (shown grey); name required (max 40 characters); delete asks for confirmation naming how many recipes use it. Create and edit open in a sheet over the list (as today's dialog), not inline. Each row says how many recipes use the category and, when it has one, its share of the day ("18 recipes · 25% of the day", the share in the text colour and semibold); a hint under the list says the share decides the nutrition card's servings and that recipes in no category with a share count as a main meal, 35%. The sheet has a Nutrition section after Colour: "Share of the day", a whole percent from 1 to 100 with a "%" at the end, empty for categories that are not a meal (like Quick & Easy). A new server starts with Breakfast 25%, Lunch 35%, Dinner 35% and Dessert 10%; a server from before got the shares once from the words in the category names (breakfast 25%, lunch or dinner 35%, snack or dessert words 10%, other names none) |
-| Labels | `/admin/labels` | new | 3 | Create / edit / delete labels: text, color, icon. Labels have no order: they are listed alphabetically here and everywhere else. Create and edit open in a sheet over the list |
-| Foods | `/admin/foods`, `/admin/foods/new`, `/admin/foods/:id`, `/admin/foods/unmatched` | new | 3 | The foods ingredients link to (a built-in list shipped with the app, plus the admins' own foods and changes). The list shows names in the admin's language (sorted by them; a food without one shows its English name, else any), with search in every language and one more name muted below where it helps: the one the search found, else the English one in another language's UI, the filters All / Own / Changed / Deleted with counts (search, filter and page are in the URL), a "Not matched yet · N names" row, the number of foods and "Add food". The edit page (also for a new food; `?name=` fills in the name, for example from the editor's "Add as new food") has Names and Kind and aisle ("Part of" another food, aisle) open, and Weights, Nutrition per 100 g, Keeps for and Source collapsed with a one-line summary each ("piece 110 g", "40 kcal"). Names is a row per language ("Onion, Onions · 4 more names" or "Not translated"; the app language first, then the translated ones), and a row opens a sheet with name, plural and other spellings as tags, with Cancel and Done; emptying the fields takes the language away. A new food has the fields of one language open on the page. "Fill in from USDA" opens a sheet that searches the USDA list shipped with the app; picking a result fills in the nutrition and the source, with an Undo toast. A built-in food says so in a notice, and once changed offers "Reset to built-in" (asks first). "Delete food" asks first and says what happens: an own food is deleted, a built-in one is marked deleted and can be restored from the Deleted filter; linked recipes go back to automatic matching. A name or spelling another food has is refused: the sheet of its language opens with the reason at the field, and its row says it too. **Not matched yet**: ingredient names that matched no food, most common first, with the number of recipes (never recipe titles; a name from private recipes only once at least three people use it). A row opens to "Add spelling" to the suggested food, "New food" (name filled in), "Choose food…" (a search sheet; adds the name as a spelling of the chosen food) or "Ignore"; ignored names sit in a collapsed "Ignored (n)" section with "Bring back". Every change matches all recipes again |
-| Reports | `/admin/reports` | new | 5 | Open / resolved reports on public content: open, make private, mark as handled, dismiss, suspend owner |
-| Backups | `/admin/backups` | new | 7 | "Back up now", list of backups to download (manual, daily and pre-migration copies; the daily and pre-migration ones carry an AUTO badge) |
-| Logs | `/admin/logs` | new | 7 | Recent server log entries, newest first: search, minimum level, area, time range (last hour, 24 hours (default), 7 days, everything kept), auto-refresh every 10 seconds, download as text or JSON lines; an entry opens to show its details. Secrets are never logged |
+### Overview
 
-## Logged-out visitors
+`/admin`
 
-Without an account there is no meal plan, shopping list or add button. If the admin allows public
-browsing, the tab bar has only Discover and Settings (log in / create account, theme, language);
-otherwise visitors only see the login page and share links. A recipe page (public or shared) shows
-visitors a "log in" box where signed-in people see their rating row.
+- Counts only, nothing from private recipes.
 
-## Keep from today
+### Users
 
-Behavior the current app has that the new screens keep, even where the mockups don't draw it:
-- Loading skeletons wherever the content can be anticipated (recipe pages, lists, the meal plan week, the shopping list, profiles and collections, forms, admin tiles), error states with "try again", the loading screen messages (spinner screens remain for the app shell, login and sign-up, connect, household join, cooking mode)
-- Desktop layouts: top navigation with labelled links and badges, recipe ingredients and steps
-  side by side on wide screens, two-column shopping list, dialogs instead of bottom sheets
-- Search, filters and sort kept in the URL (reload and back keep them), search debounced (300 ms, a cleared field at once; `useUrlSearchText` for home and Discover)
-- Scrolling: a page opened by a link starts at the top (so a sub page's back button and title are in view), going back returns to where the page was left (`useScrollRestoration`)
-- Recipe editor: Enter goes on to the next ingredient or step; local backup with "restore" (only of unsaved changes, per account and per recipe, so an edit only offers that recipe's backup; cleared on sign-out);
-  number fields take "." and ","; save waits for photo compression; import result alerts
-- Steps tab: current step, ingredient chips with scaled amounts, done / undo, jump to a step,
-  reset progress
-- Cook mode: swipe and arrow keys, progress bar with gaps between step groups, "you need" box, an ingredients sheet with the whole list at the chosen servings,
-  reduced motion, larger text on desktop, wake lock re-acquired when the page is visible again
-- Field validation messages, password show / hide, export progress
-- Not found, private recipe (with log in) and no-permission pages
-- Icon buttons side by side (page headers, over a recipe's photo, the chips before the categories, a timer, backup rows) are 12 px apart
-- Accessibility labels on icon buttons, chosen colors named in text; the Settings tab reads
-  "Settings, N unread"
+`/admin/users`, `/admin/users/:id`
 
-## Other
+- The own account cannot be suspended, deleted, logged out or changed in its role here.
+- "Mark email as confirmed" is there while it is not. An account whose address is not confirmed cannot sign in through a
+  provider by its address.
+- The reset link is mailed to the person, and the admin does not see it. Without mail the admin gets it to pass on. The
+  row is missing when password login is off.
+- "Turn off 2FA" is for people who lost their codes. It is logged.
+- Suspending ends all sessions at once. The person reads the reason at the login. Open invites of an admin end with a
+  suspension, and when they become a user.
+- "Log out everywhere" also revokes the API keys, disconnects connected AIs and turns off the calendar feed.
+- Deleting asks to type the email address.
 
-| Screen | Route (draft) | Status | Phase | Contents |
-|---|---|---|---|---|
-| Not found | `*` | same | - | |
-| Shared recipe (via link) | `/s/:token` | new | 5 | Looks like the normal recipe page (servings adjustable, step pictures) for people without an account; no labels, no owner rating. Signed-in people get a back button into the app; visitors get a "log in" tile that brings them back to the link |
-| Recipe/collection no longer available | in recipe / collection view | new | 5 | Made private: request button + remove from saved. Deleted (or owner's account deleted): only remove from saved. Public but hidden because its owner is suspended: no request button either (a request would change nothing), only remove from saved; the API tells with `askable` on the saved entry. A recipe that was never saved says "not available: deleted or not shared with you" (the API answers 404 for both); it says "deleted" only after a live delete event for it |
-| Report | sheet from ⋮ on someone else's recipe, profile or collection | new | 5 | Reason + optional note; the owner doesn't see who reported |
-| Join household | sheet from the invite notification or an invitation in Settings › Household, and the page `/household/join?token=` an invite link opens | new | 5 | Names the members, explains what is shared, and a plain note just above the confirm button that the household's meal plan and shopping list are shared and the person's own are hidden until they leave; confirm / cancel |
-| Error and expired states | in login, invite, reset, share link | new | 2, 5 | Wrong password / lockout, expired or used link, password login off (OIDC only), registration closed, revoked share link |
-| Empty states | recipe list, search, Discover, notifications | new | 3, 5 | New user without recipes (actions: add recipe, import, browse Discover when it has content, and for a lone admin invite your family), search without results, nothing to discover yet, no notifications |
-| Banned / account disabled | in login | new | 2 | One notice with the reason (or "no reason given") and the end date (or "no end date"), which the server tells only after the right password was entered; a session that turns out banned shows "ask your admin" instead. No contact button |
-| API documentation | `/api/docs` | new | 6 | Generated from OpenAPI |
+### Invites
+
+`/admin/invites`
+
+- An invite can be for one email address or for anyone. With mail and an address it is also sent; if that fails, the
+  page says so. The link shows once.
+- A note says when invites are not needed (registration open) or do not work (closed). While registration is closed none
+  can be made.
+- An invite used while registration is open still counts as used, and its creator hears about it.
+
+### Instance settings
+
+`/admin/settings`
+
+- The default language is that of visitors and of accounts that chose none. Changing it renames the default categories
+  and labels nobody renamed.
+- The mail server is only shown, without its password, as it comes from the configuration. The test mail goes to the
+  admin.
+
+### Categories and labels
+
+`/admin/categories`, `/admin/labels`
+
+- Deleting asks, and says for a category how many recipes use it. The recipes stay.
+- Labels have no order: they are listed by name everywhere.
+- A category's share of the day (1 to 100%) decides the servings the nutrition card suggests. It is empty for categories
+  that are not a meal.
+
+### Foods
+
+`/admin/foods`, `/admin/foods/new`, `/admin/foods/:id`
+
+- Names show in the admin's language, else in English, else in any. The search covers all languages.
+- A food needs a name in at least one language. Emptying the fields of a language takes it away. A name another food has
+  is refused.
+- A built-in food that was changed can be reset. A deleted one can be restored; an own food is gone for good. Recipes
+  with a deleted food go back to automatic matching.
+- "Fill in from USDA" replaces nutrition and source, and can be undone.
+
+**Not matched yet** (`/admin/foods/unmatched`): names of ingredients that match no food, never with recipe titles. A
+name from private recipes only shows once three people use it. A name too long for a spelling can only become a new food
+or be ignored.
+
+### Reports
+
+`/admin/reports`, `/admin/reports/:id`
+
+- Reports about the same thing are one entry, and an action closes all of them.
+- What the owner made private meanwhile shows as not available: it can be handled, dismissed, or its owner suspended.
+- A note is for the admins only.
+
+### Backups
+
+`/admin/backups`
+
+- A backup has the database only, not the pictures. Manual ones stay until somebody deletes them. The automatic ones are
+  set up in the configuration and only shown here.
+
+### Logs
+
+`/admin/logs`
+
+- The last 24 hours at first. Auto-refresh loads every 10 seconds. The download has what the filters show.
+
+## Sign-in
+
+### Setup
+
+`/setup`
+
+- Only while there is no account. With password login off, it offers the sign-in through a provider instead of the form.
+  The default language chosen here also changes the page.
+
+### Login
+
+`/login`, `/login/2fa`
+
+- The password form is hidden when password login is off. "Forgot password" needs mail; without it the page says to ask
+  an admin. "Just browsing?" shows only while public content is on.
+- A suspended person reads the reason and the end, but only after the right password, so that nobody else learns them.
+  When a running session turns out to be suspended, the page says to ask an admin.
+- Too many wrong passwords pause the login of that address; the message says for how long.
+- When an AI app sends somebody here, the page names the app and offers to go back to it. After the login the consent
+  page follows.
+
+### Register
+
+`/register`
+
+- Open to everyone or with an invite link (`?invite=`), as the registration setting says. Closed registration refuses
+  invites, too.
+- An invite names who sent it. If it is for one email address, that cannot be changed.
+- The username is suggested from the name and checked while typing. Sign-ins through a provider get one from the
+  provider's name, with a number when it is taken.
+
+### Forgot and reset password
+
+`/forgot-password`, `/reset-password/:token`
+
+- The answer is the same whether or not the address has an account.
+- A reset link opens for somebody who is signed in, too. The new password ends all sessions of that account.
+
+### Connecting an AI
+
+`/connect?request=`, `/connect/error?reason=`
+
+- The app chose its own name, so the page also shows where the browser goes back to. "Not you?" signs out and comes back
+  here.
+- The admin area is offered to admins only, is off at first and needs an end date. At least one area has to be on.
+- After "Allow" the browser goes back to the app by itself. The error page never sends it there.
+- What each area allows and what is chosen at first is in [mcp.md](mcp.md#what-the-person-sees).
+
+## Shared pages and special states
+
+### Shared recipe
+
+`/s/:token`, `/s/:token/cook`
+
+- For everyone who has the link, also without an account and with public content off. Servings, steps, cooking mode,
+  print and nutrition work; labels, rating, cooked entries and similar recipes are left out.
+- Signed-in people get a way back into the app, visitors a tile that leads to the login and back here.
+- A link that was revoked, has expired or never existed gets the same page.
+
+### Join a household
+
+`/household/join?token=`, or the sheet behind an invite in the notifications and the household settings
+
+- It says before confirming that the plan and the list are shared, and that the own ones are hidden until the person
+  leaves.
+- Somebody who is in a household already has to leave it first. An invite for an email address needs that address
+  confirmed; the page says so to its owner only.
+
+### Report
+
+Sheet from others' public recipes and collections
+
+- The owner does not learn who reported. A second report is refused while the first is open. There is no button on
+  profiles.
+
+### API documentation
+
+`/api/docs`
+
+- Made from the OpenAPI document. It can be turned off in the configuration.

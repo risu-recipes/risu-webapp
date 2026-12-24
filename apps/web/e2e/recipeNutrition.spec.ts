@@ -12,8 +12,6 @@ const eggNoodles = [
 ];
 
 test("the recipe page estimates nutrition per serving, suggests servings from a user's daily needs, and a user can hide it", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile", "The accounts are made by the first project");
-
   const api = await adminApi();
   await createUser(api, user);
   await api.dispose();
@@ -51,7 +49,7 @@ test("the recipe page estimates nutrition per serving, suggests servings from a 
   await test.step("on small phones every nutrient has its name and a bar, in both languages", async () => {
     const proteinName = { en: "Protein", de: "Eiweiß" };
     for (const language of ["de", "en"] as const) {
-      await page.evaluate((id) => localStorage.setItem("language", id), language);
+      await page.evaluate((id) => localStorage.setItem("risu.language", id), language);
       for (const width of [320, 360, 390]) {
         await page.setViewportSize({ width, height: 800 });
         await page.goto(`/recipe/${recipeId}`);
@@ -127,8 +125,7 @@ test("the recipe page estimates nutrition per serving, suggests servings from a 
   });
 });
 
-test("an admin sets the share of the day on a category, and the card suggests servings from it with the category's name", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile", "The accounts are made by the first project");
+test("an admin sets the share of the day on a category, and the card suggests servings from it with the category's name", async ({ page }) => {
   const categoryName = "Spec mornings";
 
   await test.step("the admin gives a new category a share of 30% in its sheet", async () => {

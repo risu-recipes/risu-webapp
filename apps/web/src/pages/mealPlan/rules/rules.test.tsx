@@ -1,16 +1,16 @@
 import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { makePlan, makeRule, planHousehold } from "../../../test/mealPlanFixtures";
-import { makeCategory } from "../../../test/recipeFixtures";
+import { makePlan, makeRule, planHousehold } from "@/test/mealPlanFixtures";
+import { makeCategory } from "@/test/recipeFixtures";
 import { Rules } from "./rules";
 
 const mocks = vi.hoisted(() => ({ rules: { rules: undefined as unknown, error: undefined as unknown, retry: vi.fn() }, plan: undefined as unknown }));
 
 vi.mock("./useRules", () => ({ useRules: () => mocks.rules }));
 vi.mock("../usePlanInfo", () => ({ usePlanInfo: () => ({ plan: mocks.plan }) }));
-vi.mock("../../../hooks/useCategories", () => ({ useCategories: () => [makeCategory({ id: "c1", name: "Soup" })] }));
-vi.mock("../../../hooks/useLabels", () => ({ useLabels: () => ({ labels: [{ id: "l1", text: "Want to try", color: "sky", icon: "flag", position: 0 }] }) }));
+vi.mock("@/hooks/useCategories", () => ({ useCategories: () => [makeCategory({ id: "c1", name: "Soup" })] }));
+vi.mock("@/hooks/useLabels", () => ({ useLabels: () => ({ labels: [{ id: "l1", text: "Want to try", color: "sky", icon: "flag", position: 0 }] }) }));
 
 const renderPage = () =>
   render(

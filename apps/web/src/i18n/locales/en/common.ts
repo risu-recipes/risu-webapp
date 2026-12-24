@@ -61,6 +61,8 @@ const common = {
     description: "This could not be loaded. Check your connection and try again.",
     updateTitle: "There is a new version",
     updateDescription: "Reload the page to get the new version.",
+    unreachableTitle: "The page could not be loaded",
+    unreachableDescription: "Check your connection and try again.",
   },
   notFound: {
     title: "Not found",
@@ -153,23 +155,6 @@ const common = {
     minutes: "{{minutes}} min",
     hours: "{{hours}} h",
     hoursMinutes: "{{hours}} h {{minutes}}",
-  },
-  /** Short time since something happened, e.g. in backup names. */
-  elapsed: {
-    years_one: "{{count}} yr",
-    years_other: "{{count}} yrs",
-    months_one: "{{count}} mo",
-    months_other: "{{count}} mos",
-    weeks_one: "{{count}} wk",
-    weeks_other: "{{count}} wks",
-    days_one: "{{count}} day",
-    days_other: "{{count}} days",
-    hours_one: "{{count}} hr",
-    hours_other: "{{count}} hrs",
-    minutes_one: "{{count}} min",
-    minutes_other: "{{count}} mins",
-    seconds_one: "{{count}} sec",
-    seconds_other: "{{count}} secs",
   },
   toTaste: "to taste",
   categoryIcons: {

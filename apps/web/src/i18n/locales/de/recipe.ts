@@ -1,5 +1,5 @@
-import type { Translation } from "../../translation";
 import type en from "../en/recipe";
+import type { Translation } from "@/i18n/translation";
 
 const recipe: Translation<typeof en> = {
   startCooking: "Kochen starten",
@@ -43,7 +43,6 @@ const recipe: Translation<typeof en> = {
     sharedHint: "Alle in deinem Haushalt sehen es im Plan.",
     loadFailed: "Der Essensplan konnte nicht geladen werden.",
     failed: "Das hat nicht geklappt. Versuch es noch einmal.",
-    notShared: "Nur du kannst dieses Rezept sehen. Stell es auf Haushalt, damit es alle sehen können.",
   },
   cooked: {
     count: "{{count}}× gekocht",
@@ -279,6 +278,7 @@ const recipe: Translation<typeof en> = {
     backToRecipe: "Zurück zum Rezept",
     leave: "Kochmodus verlassen",
     stepOf: "Schritt {{current}} von {{total}}",
+    stepAnnouncement: "Schritt {{current}} von {{total}}: {{text}}",
     keepScreenOn: "Display anlassen",
     swipeHint: "Wischen oder Pfeiltasten nutzen, um den Schritt zu wechseln",
     previous: "Vorheriger Schritt",

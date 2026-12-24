@@ -9,9 +9,11 @@ The web app talks to the API (Better Auth for sign-in, `/api/v1` for data).
 - `apps/api`: Bun + Hono + Drizzle (SQLite) API; it serves the built web app when `RISU_SERVER_WEB_DIR` is set
 - `packages/shared`: code both apps use (`@risu/shared`, consumed as TypeScript source)
 - `packages/eslint-config`: the shared ESLint rules
-- `docs/self-hosting-plan.md`: the plan and its phases; `docs/screens.md`: the screens;
-  `docs/configuration.md`: every setting (`RISU_*` env vars, `config.yaml`)
-- `design/screens/*.dc.html`: the visual target for each screen (`Main.dc.html` documents the shared components)
+- `docs/how-it-works.md`: the rules of the app (who sees what, households, meal plan, data model)
+- `docs/screens.md`: what each screen does; with the app itself the reference for how it looks and works
+- `docs/configuration.md`: every setting (`RISU_*` env vars, `config.yaml`)
+- `docs/decisions.md`: what was decided on purpose, with the reason; do not raise these again
+- `docs/ui-components.md`: which component to use for what
 
 ## Commands
 
@@ -21,16 +23,17 @@ Run from the repository root with pnpm (Turbo runs them per package).
 - `pnpm typecheck`, `pnpm lint` (`pnpm lint:fix`), `pnpm test`, `pnpm build`
 - `pnpm e2e`: Playwright against the built web app served by the API; locally set
   `PLAYWRIGHT_CHROMIUM_PATH` to your system Chromium (for example `/usr/bin/chromium`) (see `apps/web/e2e/README.md`)
+- `pnpm unused`: knip, which lists exports, files and dependencies nobody uses
 - Web tests use Vitest, API tests use `bun test`
 
-Typecheck, lint and tests must pass before every commit; CI also runs the e2e tests and a Docker build.
+Typecheck, lint (no warnings) and tests must pass before every commit; CI also runs knip, the e2e tests and a Docker build.
 
 ## Rules
 
-The binding rules are in [docs/coding-guidelines.md](docs/coding-guidelines.md). Read it before changing code. In short:
+The binding rules are in [docs/coding-guidelines.md](docs/coding-guidelines.md), with a table of where to change what. Read it before changing code. In short:
 
-- HeroUI components first; looks are set globally in `apps/web/src/styles/global.css`, inline Tailwind only for layout
-- Small components, logic in tested `lib/` functions and hooks, no barrel files
+- HeroUI components first; looks are set globally in `apps/web/src/styles`, one file per topic, inline Tailwind only for layout
+- Small components, logic in tested functions (`utils/` in the web app, `lib/` in the API) and hooks, no barrel files
 - Shared code and types live once in `packages/shared`
 - Routes stay thin, domain logic in `lib/<domain>/`, bodies validated with zod, permission checks in one place per resource
 - Every feature and fix ships with tests (unit close to the logic, API integration tests on a temporary SQLite database including permission cases, e2e where pieces meet)

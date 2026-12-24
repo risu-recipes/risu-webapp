@@ -1,8 +1,9 @@
 import type { ByFoodLanguage, FoodLanguageCode } from "./foodLanguage";
 import type { MatchableFood } from "./matcher";
+import { foldText } from "../text";
 import { namesOf } from "./foodData";
 import { fallbackFoodLanguage, foodLanguages } from "./foodLanguage";
-import { foldText, nameWords } from "./normalize";
+import { nameWords } from "./normalize";
 
 /** The food language of a recipe or app language: itself when foods have names in it, else English */
 export function foodLanguageOf(language: string | undefined): FoodLanguageCode {

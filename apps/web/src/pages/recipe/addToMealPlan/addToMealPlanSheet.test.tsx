@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { makeEntry, makePlan, makeView, planHousehold } from "../../../test/mealPlanFixtures";
+import { makeEntry, makePlan, makeView, planHousehold } from "@/test/mealPlanFixtures";
 import { AddToMealPlanSheet } from "./addToMealPlanSheet";
 
 const mocks = vi.hoisted(() => ({
@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
   toast: { success: vi.fn(), danger: vi.fn() },
 }));
 
-vi.mock("../../../api/mealPlan", () => mocks.api);
+vi.mock("@/api/mealPlan", () => mocks.api);
 vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<typeof import("@heroui/react")>()), toast: mocks.toast }));
 
 const onOpenChange = vi.fn();

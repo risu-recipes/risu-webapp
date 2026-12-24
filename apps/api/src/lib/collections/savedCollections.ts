@@ -1,16 +1,18 @@
-import type { CollectionListItem } from "@risu/shared/collection";
+import type { CollectionStub, CollectionSummary } from "@risu/shared/collection";
 import type { ExportedSavedCollection } from "@risu/shared/export";
 import type { ServiceCtx } from "../../context";
-import type { SavedCollectionRow } from "../../db/schema";
-import { userTopic } from "@risu/shared/live";
-import { shownName } from "@risu/shared/user";
-import { and, desc, eq } from "drizzle-orm";
-import { savedCollections, user as userTable } from "../../db/schema";
-import { deletedUserId } from "../auth/deletedUser";
+import type { Db } from "../../db/connection";
+import type { CollectionRow, SavedCollectionRow } from "../../db/schema";
+import { deletedUserName } from "@risu/shared/user";
+import { and, desc, eq, inArray } from "drizzle-orm";
+import { collections, savedCollections } from "../../db/schema";
+import { deletedUserId } from "../auth/account/deletedUser";
 import { CodedHttpException } from "../http/errors";
-import { ownerOf } from "../users/owners";
-import { canReadCollection, findCollection, readableCollection } from "./collectionAccess";
-import { toCollectionStub, toCollectionSummary } from "./collectionView";
+import { tellDevices } from "../live/tellDevices";
+import { readerFor } from "../permissions/reader";
+import { ownerOf, ownerOrFallback, ownersById, shownNameOf } from "../users/owners";
+import { readableCollection } from "./collectionAccess";
+import { toCollectionSummaries } from "./collectionView";
 
 /** Only someone else's public collection can be saved: 404 when the viewer cannot open it, 400 otherwise */
 export function saveCollection(ctx: ServiceCtx, viewer: { id: string }, collectionId: string): void {
@@ -21,66 +23,74 @@ export function saveCollection(ctx: ServiceCtx, viewer: { id: string }, collecti
   if (row.visibility !== "public") {
     throw new CodedHttpException(400, "validation_failed", "Only public collections can be saved");
   }
-  const owner = ctx.db.select({ name: userTable.name, displayName: userTable.displayName }).from(userTable).where(eq(userTable.id, row.ownerId)).get()!;
-  const snapshot = { ownerId: row.ownerId, name: row.name, ownerName: shownName(owner) };
+  const snapshot = { ownerId: row.ownerId, name: row.name, ownerName: shownNameOf(ctx.db, row.ownerId) };
   ctx.db
     .insert(savedCollections)
     .values({ userId: viewer.id, collectionId, ...snapshot })
     .onConflictDoUpdate({ target: [savedCollections.userId, savedCollections.collectionId], set: snapshot })
     .run();
-  ctx.live.hub.publish(userTopic(viewer.id), "changed", { resource: "collection", id: collectionId });
+  tellDevices(ctx, { userIds: [viewer.id] }, { resource: "collection", id: collectionId });
 }
 
 /** Idempotent; also removes entries of collections that are gone */
 export function unsaveCollection(ctx: ServiceCtx, viewer: { id: string }, collectionId: string): void {
   ctx.db.delete(savedCollections).where(and(eq(savedCollections.userId, viewer.id), eq(savedCollections.collectionId, collectionId))).run();
-  ctx.live.hub.publish(userTopic(viewer.id), "changed", { resource: "collection", id: collectionId });
+  tellDevices(ctx, { userIds: [viewer.id] }, { resource: "collection", id: collectionId });
 }
 
 /** The user ids that saved the collection, so their devices reload when it changes */
-export function collectionSavers(db: ServiceCtx["db"], collectionId: string): string[] {
+export function collectionSavers(db: Db, collectionId: string): string[] {
   return db.select({ userId: savedCollections.userId }).from(savedCollections).where(eq(savedCollections.collectionId, collectionId)).all().map((row) => row.userId);
 }
 
 /** Keeps the name that saved entries show once the collection is gone or private */
-export function refreshSavedName(db: ServiceCtx["db"], collectionId: string, name: string): void {
+export function refreshSavedName(db: Db, collectionId: string, name: string): void {
   db.update(savedCollections).set({ name }).where(eq(savedCollections.collectionId, collectionId)).run();
 }
 
-function entriesOf(db: ServiceCtx["db"], userId: string): SavedCollectionRow[] {
+function savedEntriesOf(db: Db, userId: string): SavedCollectionRow[] {
   return db.select().from(savedCollections).where(eq(savedCollections.userId, userId)).orderBy(desc(savedCollections.savedAt)).all();
 }
 
+/** The collections that saved entries still lead to and the user can open, by id */
+function openRowsOf(ctx: ServiceCtx, userId: string, entries: SavedCollectionRow[]): Map<string, CollectionRow> {
+  const canRead = readerFor(ctx, { id: userId });
+  const rows = ctx.db.select().from(collections).where(inArray(collections.id, entries.map((entry) => entry.collectionId))).all();
+  return new Map(rows.filter((row) => row.ownerId !== userId && canRead(row)).map((row) => [row.id, row]));
+}
+
 /** The user's saved collections: the ones they can still open as summaries, the rest as stubs */
-export function savedCollectionItems(ctx: ServiceCtx, userId: string): { available: CollectionListItem[]; stubs: CollectionListItem[] } {
-  const available: CollectionListItem[] = [];
-  const stubs: CollectionListItem[] = [];
-  for (const entry of entriesOf(ctx.db, userId)) {
-    const row = findCollection(ctx.db, entry.collectionId);
-    if (row && row.ownerId !== userId && canReadCollection(ctx, { id: userId }, row)) {
-      available.push(toCollectionSummary(ctx, { id: userId }, row));
-    } else {
-      stubs.push(toCollectionStub(ctx.db, entry));
-    }
-  }
-  return { available, stubs };
+export function savedCollectionItems(ctx: ServiceCtx, userId: string): { available: CollectionSummary[]; stubs: CollectionStub[] } {
+  const entries = savedEntriesOf(ctx.db, userId);
+  const open = openRowsOf(ctx, userId, entries);
+  const gone = entries.filter((entry) => !open.has(entry.collectionId));
+  const owners = ownersById(ctx.db, gone.map((entry) => entry.ownerId));
+  return {
+    available: toCollectionSummaries(ctx, { id: userId }, entries.flatMap((entry) => open.get(entry.collectionId) ?? [])),
+    stubs: gone.map((entry) => ({
+      id: entry.collectionId,
+      name: entry.name,
+      owner: ownerOrFallback(owners.get(entry.ownerId), entry.ownerId, entry.ownerName),
+      available: false,
+      savedAt: entry.savedAt.toISOString(),
+    })),
+  };
 }
 
 /** The user's saved collections for the personal export: references with the stored name, never the recipes */
 export function exportSavedCollections(ctx: ServiceCtx, userId: string): ExportedSavedCollection[] {
-  return entriesOf(ctx.db, userId).map((entry) => {
-    const row = findCollection(ctx.db, entry.collectionId);
-    return {
-      collectionId: entry.collectionId,
-      name: entry.name,
-      owner: { ...ownerOf(ctx.db, entry.ownerId), displayName: entry.ownerName },
-      available: row !== undefined && row.ownerId !== userId && canReadCollection(ctx, { id: userId }, row),
-      savedAt: entry.savedAt.toISOString(),
-    };
-  });
+  const entries = savedEntriesOf(ctx.db, userId);
+  const open = openRowsOf(ctx, userId, entries);
+  return entries.map((entry) => ({
+    collectionId: entry.collectionId,
+    name: entry.name,
+    owner: { ...ownerOf(ctx.db, entry.ownerId), displayName: entry.ownerName },
+    available: open.has(entry.collectionId),
+    savedAt: entry.savedAt.toISOString(),
+  }));
 }
 
 /** Account deletion: saved entries of the user's collections show "Deleted user" from now on */
-export function anonymizeCollectionOwner(db: ServiceCtx["db"], userId: string): void {
-  db.update(savedCollections).set({ ownerId: deletedUserId, ownerName: "Deleted user" }).where(eq(savedCollections.ownerId, userId)).run();
+export function anonymizeCollectionOwner(db: Db, userId: string): void {
+  db.update(savedCollections).set({ ownerId: deletedUserId, ownerName: deletedUserName }).where(eq(savedCollections.ownerId, userId)).run();
 }

@@ -1,9 +1,12 @@
 import type { ServiceCtx } from "../../context";
 import { and, eq, inArray, ne } from "drizzle-orm";
 import { recipes } from "../../db/schema";
-import { ensureDeletedUser } from "../auth/deletedUser";
+import { ensureDeletedUser } from "../auth/account/deletedUser";
 import { householdHeirOf } from "../households/households";
 import { markSavedRecipesDeleted } from "./saved";
+
+/** The create id belongs to the owner it came from, and could be taken by a recipe of the new one */
+const movedTo = (ownerId: string) => ({ ownerId, createId: null });
 
 /**
  * Account deletion: private recipes go with their images, public ones stay as recipes of the "deleted user"
@@ -14,7 +17,7 @@ export async function removeRecipesOfUser(ctx: ServiceCtx, userId: string): Prom
   const { db } = ctx;
   const heir = householdHeirOf(db, userId);
   if (heir) {
-    db.update(recipes).set({ ownerId: heir }).where(and(eq(recipes.ownerId, userId), eq(recipes.visibility, "household"))).run();
+    db.update(recipes).set(movedTo(heir)).where(and(eq(recipes.ownerId, userId), eq(recipes.visibility, "household"))).run();
   }
   const doomed = db
     .select({ id: recipes.id })
@@ -28,6 +31,6 @@ export async function removeRecipesOfUser(ctx: ServiceCtx, userId: string): Prom
   markSavedRecipesDeleted(db, ids);
   db.delete(recipes).where(inArray(recipes.id, ids)).run();
   if (db.select({ id: recipes.id }).from(recipes).where(eq(recipes.ownerId, userId)).get()) {
-    db.update(recipes).set({ ownerId: ensureDeletedUser(db) }).where(eq(recipes.ownerId, userId)).run();
+    db.update(recipes).set(movedTo(ensureDeletedUser(db))).where(eq(recipes.ownerId, userId)).run();
   }
 }

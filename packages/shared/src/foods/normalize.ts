@@ -1,20 +1,6 @@
 import type { FoodLanguage } from "./foodLanguage";
-import { UNIT_ALIASES } from "../units";
-
-/**
- * Lower case, accents dropped except the German umlauts (ä, ö, ü change the word: "Kuchen" is not "Küchen") and
- * ß written ss, so "jalapeño", "Crème fraîche" and "Fuß"/"Fuss" meet their names however they are typed.
- */
-export function foldText(text: string): string {
-  return text
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/([aou])\u0308/g, "$1\uE000")
-    .replace(/\p{M}/gu, "")
-    .replaceAll("\uE000", "\u0308")
-    .normalize("NFC")
-    .replaceAll("ß", "ss");
-}
+import { foldText } from "../text";
+import { FRACTION_CHARS, UNIT_ALIASES } from "../units";
 
 /** What food names are compared by: folded (see `foldText`) and with single spaces, so "Crème  fraîche" is "creme fraiche" */
 export const foodNameKey = (text: string): string => foldText(text).trim().replace(/\s+/g, " ");
@@ -23,7 +9,7 @@ export const foodNameKey = (text: string): string => foldText(text).trim().repla
 export const sameFoodName = (a: string, b: string): boolean => foodNameKey(a) === foodNameKey(b);
 
 /** Numbers, fractions and ranges ("2", "1/2", "1,5", "½", "2-3") */
-const numberPattern = /\d+(?:[.,/]\d+)?|[½⅓⅔¼¾⅕⅛]/g;
+const numberPattern = new RegExp(String.raw`\d+(?:[.,/]\d+)?|[${FRACTION_CHARS}]`, "g");
 
 /** Words that join or stand between two foods; kept as tokens so the matcher can see them */
 const joinSymbols = /[&/+]/g;

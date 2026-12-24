@@ -3,7 +3,7 @@ import type { FC } from "react";
 import type { EntryIndex } from "../utils/planEntries";
 import { Button } from "@heroui/react";
 import { useTranslation } from "react-i18next";
-import { fullDayLabel } from "../utils/planDates";
+import { fullDayLabel } from "@/utils/dates/dayLabels";
 import { plannedSlots, slotTint } from "../utils/planEntries";
 
 interface MonthDayProps {

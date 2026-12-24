@@ -1,7 +1,7 @@
 import type { MealPlanEntry } from "@risu/shared/mealPlan";
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiRequestError } from "../../api/client";
+import { ApiRequestError } from "@/api/client";
 import { useEntryActions } from "./useEntryActions";
 
 const mocks = vi.hoisted(() => ({
@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
   navigate: vi.fn(),
 }));
 
-vi.mock("../../api/mealPlan", () => mocks.api);
+vi.mock("@/api/mealPlan", () => mocks.api);
 vi.mock("@heroui/react", () => ({ toast: mocks.toast }));
 vi.mock("react-router", () => ({ useNavigate: () => mocks.navigate }));
 

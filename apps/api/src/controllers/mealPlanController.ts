@@ -3,6 +3,7 @@ import type { AppContext } from "../context";
 import { entryInputSchema, entryPatchSchema, fillSchema, matchesQuerySchema, planSettingsSchema, planToListSchema, rangeQuerySchema, ruleInputSchema, rulePreviewSchema, slotsSchema, suggestionsQuerySchema } from "@risu/shared/mealPlan";
 import { currentUser } from "../lib/auth/permissions";
 import { parseJsonBody } from "../lib/http/parseBody";
+import { pathParam } from "../lib/http/pathParam";
 import { disableCalendarFeed, getCalendarFeed, renewCalendarFeed } from "../lib/mealPlan/calendarFeed";
 import { addEntry, clearEntry, getPlanView, patchEntry, rerollEntry } from "../lib/mealPlan/entries";
 import { fillPlan } from "../lib/mealPlan/fill";
@@ -11,8 +12,6 @@ import { updateSettings, updateSlots } from "../lib/mealPlan/plans";
 import { createRule, deleteRule, listRules, previewRule, replaceRule } from "../lib/mealPlan/rules";
 import { addRangeToShoppingList } from "../lib/mealPlan/toShoppingList";
 import { suggestionsFor } from "../lib/mealPlan/useUp";
-
-const id = (c: Context) => c.req.param("id") ?? "";
 
 export function getPlan(ctx: AppContext) {
   return (c: Context) => {
@@ -42,12 +41,12 @@ export function postRulePreview(ctx: AppContext) {
 }
 
 export function putRule(ctx: AppContext) {
-  return async (c: Context) => c.json(replaceRule(ctx, currentUser(c).id, id(c), ruleInputSchema.parse(await parseJsonBody(c))));
+  return async (c: Context) => c.json(replaceRule(ctx, currentUser(c).id, pathParam(c, "id"), ruleInputSchema.parse(await parseJsonBody(c))));
 }
 
 export function removeRule(ctx: AppContext) {
   return (c: Context) => {
-    deleteRule(ctx, currentUser(c).id, id(c));
+    deleteRule(ctx, currentUser(c).id, pathParam(c, "id"));
     return c.body(null, 204);
   };
 }
@@ -57,18 +56,18 @@ export function postEntry(ctx: AppContext) {
 }
 
 export function patchOneEntry(ctx: AppContext) {
-  return async (c: Context) => c.json(patchEntry(ctx, currentUser(c).id, id(c), entryPatchSchema.parse(await parseJsonBody(c))));
+  return async (c: Context) => c.json(patchEntry(ctx, currentUser(c).id, pathParam(c, "id"), entryPatchSchema.parse(await parseJsonBody(c))));
 }
 
 export function deleteEntry(ctx: AppContext) {
   return (c: Context) => {
-    clearEntry(ctx, currentUser(c).id, id(c));
+    clearEntry(ctx, currentUser(c).id, pathParam(c, "id"));
     return c.body(null, 204);
   };
 }
 
 export function postReroll(ctx: AppContext) {
-  return (c: Context) => c.json(rerollEntry(ctx, currentUser(c).id, id(c)));
+  return (c: Context) => c.json(rerollEntry(ctx, currentUser(c).id, pathParam(c, "id")));
 }
 
 export function postFill(ctx: AppContext) {

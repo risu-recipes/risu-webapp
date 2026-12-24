@@ -6,17 +6,17 @@ import { usernameFromName } from "@risu/shared/username";
 import { ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { saveFirstSettings, setupInstance } from "../../../api/instance";
-import { DisplayNameField } from "../../../components/displayNameField/displayNameField";
-import { EmailField } from "../../../components/emailField/emailField";
-import { LanguageSelect } from "../../../components/languageSelect/languageSelect";
-import { Notice } from "../../../components/notice/notice";
-import { PasswordField } from "../../../components/passwordField/passwordField";
-import { UsernameField } from "../../../components/usernameField/usernameField";
-import { useAuthAction } from "../../../hooks/useAuthAction";
-import { useUsernameInput } from "../../../hooks/useUsernameInput";
-import { currentLanguage, i18n } from "../../../i18n/i18n";
-import { hasErrors, validateMaxLength, validateRegisterForm } from "../../../utils/validation";
+import { saveFirstSettings, setupInstance } from "@/api/instance";
+import { DisplayNameField } from "@/components/fields/displayNameField/displayNameField";
+import { EmailField } from "@/components/fields/emailField/emailField";
+import { LanguageSelect } from "@/components/fields/languageSelect/languageSelect";
+import { NewPasswordFields } from "@/components/fields/newPasswordFields/newPasswordFields";
+import { UsernameField } from "@/components/fields/usernameField/usernameField";
+import { Notice } from "@/components/states/notice/notice";
+import { useAuthAction } from "@/hooks/auth/useAuthAction";
+import { useUsernameInput } from "@/hooks/useUsernameInput";
+import { currentLanguage, i18n } from "@/i18n/i18n";
+import { hasErrors, validateMaxLength, validateRegisterForm } from "@/utils/validation";
 
 interface SetupFormProps {
   /** The name the instance has until the admin changes it */
@@ -74,21 +74,12 @@ export const SetupForm: FC<SetupFormProps> = ({ defaultName }) => {
       <DisplayNameField value={displayName} onChange={setDisplayName} error={errors.displayName} />
       <UsernameField input={username} />
       <EmailField value={email} onChange={setEmail} error={errors.email} />
-      <PasswordField
-        label={t("fields.password")}
-        value={password}
-        onChange={setPassword}
-        error={errors.password}
-        autoComplete="new-password"
-        description={t("fields.passwordHint")}
-      />
-      <PasswordField
-        label={t("fields.confirmPassword")}
-        placeholder={t("fields.confirmPasswordPlaceholder")}
-        value={confirmPassword}
-        onChange={setConfirmPassword}
-        error={errors.confirmPassword}
-        autoComplete="new-password"
+      <NewPasswordFields
+        password={password}
+        onPasswordChange={setPassword}
+        confirmPassword={confirmPassword}
+        onConfirmPasswordChange={setConfirmPassword}
+        errors={errors}
       />
       <p className="hint flex items-center gap-2">
         <ShieldCheck className="size-4 shrink-0" />

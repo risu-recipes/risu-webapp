@@ -11,9 +11,7 @@ interface Received {
 }
 
 // Builds on the instance and the administrator the flow spec sets up
-test("add a webhook that points at a local receiver and send a test", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile", "The instance is set up by the first project");
-
+test("add a webhook that points at a local receiver and send a test", async ({ page }) => {
   const received: Received[] = [];
   const receiver = createServer((request, response) => {
     const chunks: Buffer[] = [];

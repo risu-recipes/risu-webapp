@@ -1,14 +1,16 @@
-import type { LiveEvent } from "@risu/shared/live";
+import type { TestUser } from "../test/authHelpers";
 import { instanceTopic, userTopic } from "@risu/shared/live";
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
-import { eq } from "drizzle-orm";
 import { createApp } from "../app";
-import { householdMembers, households, recipes, userRecipeLabels } from "../db/schema";
-import { deleteAccount } from "../lib/auth/accounts";
+import { recipes, userRecipeLabels } from "../db/schema";
+import { deleteAccount } from "../lib/auth/account/accounts";
 import { updateSettings } from "../lib/instance/settings";
 import { canLabel } from "../lib/recipes/permissions";
+import { createRecipe } from "../test/apiHelpers";
 import { createTestUser, jsonOf, request } from "../test/authHelpers";
 import { createTestContext } from "../test/createTestContext";
+import { createHousehold, leaveHousehold } from "../test/householdHelpers";
+import { listen } from "../test/liveHelpers";
 
 let test: ReturnType<typeof createTestContext>;
 let app: ReturnType<typeof createApp>;
@@ -22,7 +24,6 @@ afterEach(() => {
   test.cleanup();
 });
 
-type TestUser = Awaited<ReturnType<typeof createTestUser>>;
 type Lbl = { id: string; text: string; color: string; icon: string };
 
 /** The first user of a fresh instance is the admin */
@@ -40,20 +41,9 @@ const remove = (user: TestUser | undefined, id: string) => request(app, `${admin
 const listLabels = async (user?: TestUser) => (await jsonOf(await request(app, "/api/v1/labels", { cookie: user?.cookie }))) as Lbl[];
 const label = (text = "Favourite") => ({ text, color: "coral", icon: "heart" });
 
-async function createRecipe(user: TestUser, overrides: Record<string, unknown> = {}) {
-  const response = await request(app, "/api/v1/recipes", { method: "POST", body: { title: "Soup", language: "en", ...overrides }, cookie: user.cookie });
-  expect(response.status).toBe(201);
-  return (await jsonOf(response)) as { id: string };
-}
-
 const putLabels = (user: TestUser | undefined, recipeId: string, labelIds: string[]) =>
   request(app, `/api/v1/recipes/${recipeId}/labels`, { method: "PUT", body: { labelIds }, cookie: user?.cookie });
 const getRecipe = async (user: TestUser | undefined, id: string) => jsonOf(await request(app, `/api/v1/recipes/${id}`, { cookie: user?.cookie }));
-
-function household(members: TestUser[]) {
-  test.ctx.db.insert(households).values({ id: "h", name: "Home", managerUserId: members[0].id }).run();
-  test.ctx.db.insert(householdMembers).values(members.map((member) => ({ householdId: "h", userId: member.id }))).run();
-}
 
 describe("admin permissions", () => {
   it("answer 401 to visitors, 403 to users and banned admins, on every admin route", async () => {
@@ -140,8 +130,8 @@ describe("managing labels", () => {
   it("deletes a label and takes it off every recipe", async () => {
     const { admin, alice, bob } = await setup();
     const [first, second] = await listLabels(admin);
-    const mine = await createRecipe(alice);
-    const theirs = await createRecipe(bob);
+    const mine = await createRecipe(app, alice);
+    const theirs = await createRecipe(app, bob);
     await putLabels(alice, mine.id, [first.id, second.id]);
     await putLabels(bob, theirs.id, [first.id]);
     expect((await remove(admin, first.id)).status).toBe(204);
@@ -162,7 +152,7 @@ describe("labelling recipes", () => {
   it("replaces the viewer's labels on their own recipe and returns the recipe", async () => {
     const { alice } = await setup();
     const [first, second] = await listLabels(alice);
-    const { id } = await createRecipe(alice);
+    const { id } = await createRecipe(app, alice);
     const response = await putLabels(alice, id, [first.id, second.id]);
     expect(response.status).toBe(200);
     expect(((await jsonOf(response)).labelIds as string[]).sort()).toEqual([first.id, second.id].sort());
@@ -174,7 +164,7 @@ describe("labelling recipes", () => {
   it("rejects unknown label ids and keeps what was there", async () => {
     const { alice } = await setup();
     const [first] = await listLabels(alice);
-    const { id } = await createRecipe(alice);
+    const { id } = await createRecipe(app, alice);
     await putLabels(alice, id, [first.id]);
     const response = await putLabels(alice, id, ["nope"]);
     expect(response.status).toBe(400);
@@ -186,8 +176,8 @@ describe("labelling recipes", () => {
   it("is a recipe owner's right only: others get 403 on what they read, 404 on the rest", async () => {
     const { alice, bob } = await setup();
     const [first] = await listLabels(alice);
-    const publicRecipe = await createRecipe(alice, { visibility: "public" });
-    const privateRecipe = await createRecipe(alice);
+    const publicRecipe = await createRecipe(app, alice, { visibility: "public" });
+    const privateRecipe = await createRecipe(app, alice);
     expect((await putLabels(bob, publicRecipe.id, [first.id])).status).toBe(403);
     expect((await putLabels(bob, privateRecipe.id, [first.id])).status).toBe(404);
     expect((await putLabels(undefined, publicRecipe.id, [first.id])).status).toBe(401);
@@ -213,10 +203,10 @@ describe("labelling recipes", () => {
   it("lets household members label each other's household recipes, but nobody else", async () => {
     const { alice, bob } = await setup();
     const carol = await createTestUser(test.ctx);
-    household([alice, bob]);
+    createHousehold(test.ctx, [alice, bob]);
     const [first] = await listLabels(alice);
-    const shared = await createRecipe(alice, { visibility: "household" });
-    const secret = await createRecipe(alice, { visibility: "private" });
+    const shared = await createRecipe(app, alice, { visibility: "household" });
+    const secret = await createRecipe(app, alice, { visibility: "private" });
     expect((await putLabels(bob, shared.id, [first.id])).status).toBe(200);
     expect((await getRecipe(bob, shared.id)).labelIds).toEqual([first.id]);
     // Personal: the owner does not see Bob's label
@@ -229,7 +219,7 @@ describe("labelling recipes", () => {
     expect(await ids(bob)).toEqual([shared.id]);
     expect(await ids(alice)).toEqual([]);
     // Once Bob leaves the household the recipe is closed to him again
-    test.ctx.db.delete(householdMembers).where(eq(householdMembers.userId, bob.id)).run();
+    leaveHousehold(test.ctx, bob);
     expect((await putLabels(bob, shared.id, [])).status).toBe(404);
   });
 });
@@ -237,11 +227,11 @@ describe("labelling recipes", () => {
 describe("privacy of labels", () => {
   it("shows a user only their own labels, also on household and public recipes", async () => {
     const { alice, bob } = await setup();
-    household([alice, bob]);
+    createHousehold(test.ctx, [alice, bob]);
     updateSettings(test.ctx, { publicContent: true });
     const [first, second] = await listLabels(alice);
-    const shared = await createRecipe(alice, { visibility: "household" });
-    const pub = await createRecipe(alice, { visibility: "public" });
+    const shared = await createRecipe(app, alice, { visibility: "household" });
+    const pub = await createRecipe(app, alice, { visibility: "public" });
     for (const { id } of [shared, pub]) {
       await putLabels(alice, id, [first.id]);
     }
@@ -263,11 +253,11 @@ describe("privacy of labels", () => {
 
   it("filters the list by the viewer's own label", async () => {
     const { alice, bob } = await setup();
-    household([alice, bob]);
+    createHousehold(test.ctx, [alice, bob]);
     updateSettings(test.ctx, { publicContent: true });
     const [first, second] = await listLabels(alice);
-    const labelled = await createRecipe(alice, { visibility: "household" });
-    const other = await createRecipe(alice, { visibility: "household" });
+    const labelled = await createRecipe(app, alice, { visibility: "household" });
+    const other = await createRecipe(app, alice, { visibility: "household" });
     await putLabels(alice, labelled.id, [first.id]);
     await putLabels(alice, other.id, [second.id]);
     const ids = async (user: TestUser | undefined, query: string) => ((await jsonOf(await request(app, `/api/v1/recipes${query}`, { cookie: user?.cookie }))).items as { id: string }[]).map((item) => item.id);
@@ -281,7 +271,7 @@ describe("privacy of labels", () => {
   it("is not changed by the owner updating the recipe", async () => {
     const { alice } = await setup();
     const [first] = await listLabels(alice);
-    const { id } = await createRecipe(alice);
+    const { id } = await createRecipe(app, alice);
     await putLabels(alice, id, [first.id]);
     await request(app, `/api/v1/recipes/${id}`, { method: "PUT", body: { title: "Changed", language: "en" }, cookie: alice.cookie });
     expect((await getRecipe(alice, id)).labelIds).toEqual([first.id]);
@@ -292,8 +282,8 @@ describe("account deletion", () => {
   it("removes the user's label assignments and leaves other users' alone", async () => {
     const { alice, bob } = await setup();
     const [first] = await listLabels(alice);
-    const pub = await createRecipe(alice, { visibility: "public" });
-    const mine = await createRecipe(bob);
+    const pub = await createRecipe(app, alice, { visibility: "public" });
+    const mine = await createRecipe(app, bob);
     await putLabels(alice, pub.id, [first.id]);
     await putLabels(bob, mine.id, [first.id]);
     await deleteAccount(test.ctx, alice.id);
@@ -306,8 +296,7 @@ describe("account deletion", () => {
 describe("live updates", () => {
   it("tell every open app about label changes", async () => {
     const { admin } = await setup();
-    const events: LiveEvent[] = [];
-    test.ctx.live.hub.subscribe([instanceTopic], { onEvent: (event) => events.push(event), onClose: () => {} });
+    const events = listen(test.ctx, [instanceTopic]);
     const added = await jsonOf(await create(admin, label()));
     await patch(admin, added.id, { text: "Changed" });
     await remove(admin, added.id);
@@ -319,11 +308,9 @@ describe("live updates", () => {
   it("tell only the user's own devices about their labelling", async () => {
     const { alice, bob } = await setup();
     const [first] = await listLabels(alice);
-    const { id } = await createRecipe(alice);
-    const mine: LiveEvent[] = [];
-    const theirs: LiveEvent[] = [];
-    test.ctx.live.hub.subscribe([userTopic(alice.id)], { onEvent: (event) => mine.push(event), onClose: () => {} });
-    test.ctx.live.hub.subscribe([userTopic(bob.id), instanceTopic], { onEvent: (event) => theirs.push(event), onClose: () => {} });
+    const { id } = await createRecipe(app, alice);
+    const mine = listen(test.ctx, [userTopic(alice.id)]);
+    const theirs = listen(test.ctx, [userTopic(bob.id), instanceTopic]);
     await putLabels(alice, id, [first.id]);
     expect(mine.map((event) => event.payload)).toEqual([{ resource: "recipe", id }]);
     expect(theirs).toHaveLength(0);

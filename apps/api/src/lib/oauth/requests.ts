@@ -3,14 +3,12 @@ import type { ConnectErrorReason, ConnectRequest, ConsentInput, ConsentResult, D
 import type { DbConfigCtx, DbCtx, ServiceCtx } from "../../context";
 import type { OAuthRequestRow } from "../../db/schema";
 import type { AuthUser } from "../auth/types";
-import { randomBytes } from "node:crypto";
-import { isAdminScope } from "@risu/shared/apiKey";
 import { accessEndsAt } from "@risu/shared/mcpAccess";
 import { and, eq, gt, isNull, lt } from "drizzle-orm";
 import { oauthClients, oauthRequests } from "../../db/schema";
-import { isAdmin } from "../auth/permissions";
+import { assertMayGiveScopes } from "../apiKeys/apiKeys";
+import { hashToken, newToken } from "../crypto/tokens";
 import { CodedHttpException } from "../http/errors";
-import { hashToken } from "../invites/invites";
 import { findClient, maxRedirectUriLength, redirectMatches, redirectTargetOf } from "./clients";
 import { isOAuthEnabled, oauthUrls } from "./metadata";
 
@@ -77,7 +75,7 @@ export function startAuthorization(ctx: ServiceCtx, query: Record<string, string
     return { kind: "errorPage", reason: "invalid_request" };
   }
   ctx.db.delete(oauthRequests).where(lt(oauthRequests.expiresAt, now)).run();
-  const id = randomBytes(32).toString("base64url");
+  const id = newToken();
   ctx.db
     .insert(oauthRequests)
     .values({ id, clientId: client.id, redirectUri, codeChallenge: query.code_challenge!, state: query.state ?? null, expiresAt: new Date(now.getTime() + requestLifetimeMs) })
@@ -113,10 +111,8 @@ export function connectRequest(ctx: DbConfigCtx, id: string, now = new Date()): 
  */
 export function consent(ctx: ServiceCtx, id: string, user: AuthUser, input: ConsentInput, now = new Date()): ConsentResult {
   const { request, clientName } = openRequest(ctx, id, now);
-  if (!isAdmin(user) && input.scopes.some(isAdminScope)) {
-    throw new CodedHttpException(403, "forbidden", "Only admins can allow admin scopes");
-  }
-  const code = randomBytes(32).toString("base64url");
+  assertMayGiveScopes(user, input.scopes);
+  const code = newToken();
   const endsAt = accessEndsAt(input.days, now);
   const updated = ctx.db
     .update(oauthRequests)

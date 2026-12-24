@@ -10,8 +10,7 @@ import { searchUsda } from "../lib/foods/usda";
 import { negotiateJson } from "../lib/http/compression";
 import { etagMatches } from "../lib/http/etag";
 import { parseJsonBody } from "../lib/http/parseBody";
-
-const foodId = (c: Context) => c.req.param("id") ?? "";
+import { pathParam } from "../lib/http/pathParam";
 
 /**
  * The editor loads it once when it opens; the ETag spares the download while nothing changed, and gzip (about a
@@ -33,7 +32,7 @@ export function getAdminFoods(ctx: AppContext) {
 }
 
 export function getAdminFoodById(ctx: AppContext) {
-  return (c: Context) => c.json(getAdminFood(ctx, foodId(c)));
+  return (c: Context) => c.json(getAdminFood(ctx, pathParam(c, "id")));
 }
 
 export function postFood(ctx: AppContext) {
@@ -41,29 +40,29 @@ export function postFood(ctx: AppContext) {
 }
 
 export function putFood(ctx: AppContext) {
-  return async (c: Context) => c.json(updateFood(ctx, currentUser(c).id, foodId(c), foodInputSchema.parse(await parseJsonBody(c))));
+  return async (c: Context) => c.json(updateFood(ctx, currentUser(c).id, pathParam(c, "id"), foodInputSchema.parse(await parseJsonBody(c))));
 }
 
 export function postFoodSpelling(ctx: AppContext) {
   return async (c: Context) => {
     const { language, spelling } = foodSpellingInputSchema.parse(await parseJsonBody(c));
-    return c.json(addFoodSpelling(ctx, currentUser(c).id, foodId(c), language, spelling));
+    return c.json(addFoodSpelling(ctx, currentUser(c).id, pathParam(c, "id"), language, spelling));
   };
 }
 
 export function removeFood(ctx: AppContext) {
   return (c: Context) => {
-    deleteFood(ctx, currentUser(c).id, foodId(c));
+    deleteFood(ctx, currentUser(c).id, pathParam(c, "id"));
     return c.body(null, 204);
   };
 }
 
 export function postRestoreFood(ctx: AppContext) {
-  return (c: Context) => c.json(restoreFood(ctx, foodId(c)));
+  return (c: Context) => c.json(restoreFood(ctx, pathParam(c, "id")));
 }
 
 export function postResetFood(ctx: AppContext) {
-  return (c: Context) => c.json(resetFood(ctx, foodId(c)));
+  return (c: Context) => c.json(resetFood(ctx, pathParam(c, "id")));
 }
 
 export function getUnmatchedFoodNames(ctx: AppContext) {

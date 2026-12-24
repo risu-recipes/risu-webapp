@@ -1,10 +1,13 @@
+import type { LiveResource } from "@risu/shared/live";
 import type { LiveHandlers } from "../hooks/useLiveEvents";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { reportSessionRejected } from "../api/client";
+import { forgetServerVersion, isAppOutdated } from "../utils/serverVersion";
 import { LiveProvider, useLive } from "./liveContext";
 
 const mocks = vi.hoisted(() => ({
+  auth: { userLoggedIn: true, isLoading: false },
   refresh: vi.fn(),
   useLiveEvents: vi.fn(),
   handlers: undefined as LiveHandlers | undefined,
@@ -13,7 +16,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("../api/notifications", () => ({ getUnreadCount: mocks.getUnreadCount }));
 
-vi.mock("./authContext", () => ({ useAuth: () => ({ userLoggedIn: true, refresh: mocks.refresh }) }));
+vi.mock("./authContext", () => ({ useAuth: () => ({ ...mocks.auth, refresh: mocks.refresh }) }));
 vi.mock("../hooks/useLiveEvents", () => ({
   useLiveEvents: (handlers: LiveHandlers, options: unknown) => {
     mocks.handlers = handlers;
@@ -24,19 +27,20 @@ vi.mock("../hooks/useLiveEvents", () => ({
 const Probe = () => <p>{useLive().membership}</p>;
 
 const Counters = () => {
-  const { recipes, shoppingListVersion } = useLive();
-  return <p>{`${recipes}/${shoppingListVersion}`}</p>;
+  const { recipes, shoppingListResyncs, shoppingListVersion } = useLive();
+  return <p>{`${recipes}/${shoppingListResyncs}/${shoppingListVersion}`}</p>;
 };
 
 const Unread = () => <p>{String(useLive().unreadNotifications)}</p>;
 
-const send = (resource: string) => {
+const send = (resource: LiveResource) => {
   act(() => mocks.handlers?.changed?.({ id: "1", topic: "t", type: "changed", payload: { resource } }));
 };
 
 describe("liveProvider", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.auth = { userLoggedIn: true, isLoading: false };
     mocks.getUnreadCount.mockReturnValue(new Promise(() => {}));
   });
 
@@ -53,6 +57,16 @@ describe("liveProvider", () => {
     expect(mocks.refresh).toHaveBeenCalledTimes(1);
     expect(container.textContent).toBe("1");
     expect(mocks.useLiveEvents).toHaveBeenLastCalledWith(expect.objectContaining({ enabled: true, connection: 1 }));
+  });
+
+  it("connects while the session is still being read, and stops when it turns out to be a visitor", () => {
+    mocks.auth = { userLoggedIn: false, isLoading: true };
+    const { rerender } = render(<LiveProvider><Probe /></LiveProvider>);
+    expect(mocks.useLiveEvents).toHaveBeenLastCalledWith(expect.objectContaining({ enabled: true }));
+    expect(mocks.getUnreadCount).not.toHaveBeenCalled();
+    mocks.auth = { userLoggedIn: false, isLoading: false };
+    rerender(<LiveProvider><Probe /></LiveProvider>);
+    expect(mocks.useLiveEvents).toHaveBeenLastCalledWith(expect.objectContaining({ enabled: false }));
   });
 
   it("does not reload the user or reconnect when the household was only edited", () => {
@@ -79,29 +93,25 @@ describe("liveProvider", () => {
   });
 
   it("loads everything again when a connection starts, so changes sent before it listened are not lost", () => {
-    const hello = () => mocks.handlers?.hello?.({ id: "1", topic: "user:u1", type: "hello", payload: { topics: [] } });
+    const hello = () => mocks.handlers?.hello?.({ id: "1", topic: "user:u1", type: "hello", payload: { topics: [], version: "1" } });
     render(
       <LiveProvider>
         <Counters />
       </LiveProvider>
     );
-    expect(screen.getByText("0/0")).toBeTruthy();
+    expect(screen.getByText("0/0/0")).toBeTruthy();
     act(() => hello());
-    expect(screen.getByText("1/1")).toBeTruthy();
+    expect(screen.getByText("1/1/0")).toBeTruthy();
 
     act(() => mocks.handlers?.changed?.({ id: "2", topic: "user:u1", type: "changed", payload: { resource: "shoppingList", version: 4 } }));
-    expect(screen.getByText("1/5")).toBeTruthy();
+    expect(screen.getByText("1/1/4")).toBeTruthy();
 
     act(() => hello());
-    expect(screen.getByText("2/6")).toBeTruthy();
-
-    // A newer list announced after the reconnect still counts
-    act(() => mocks.handlers?.changed?.({ id: "3", topic: "user:u1", type: "changed", payload: { resource: "shoppingList", version: 5 } }));
-    expect(screen.getByText("2/7")).toBeTruthy();
+    expect(screen.getByText("2/2/0")).toBeTruthy();
   });
 
-  it("raises the membership only after a reconnect and keeps the connection", () => {
-    const hello = () => mocks.handlers?.hello?.({ id: "1", topic: "user:u1", type: "hello", payload: { topics: [] } });
+  it("keeps the membership and the connection after a reconnect", () => {
+    const hello = () => mocks.handlers?.hello?.({ id: "1", topic: "user:u1", type: "hello", payload: { topics: [], version: "1" } });
     render(
       <LiveProvider>
         <Probe />
@@ -110,12 +120,32 @@ describe("liveProvider", () => {
     act(() => hello());
     expect(screen.getByText("0")).toBeTruthy();
     act(() => hello());
-    expect(screen.getByText("1")).toBeTruthy();
+    expect(screen.getByText("0")).toBeTruthy();
     expect(mocks.useLiveEvents).toHaveBeenLastCalledWith(expect.objectContaining({ enabled: true, connection: 0 }));
   });
 
+  it("reads the account again after a reconnect only", () => {
+    const hello = () => mocks.handlers?.hello?.({ id: "1", topic: "user:u1", type: "hello", payload: { topics: [], version: "1" } });
+    render(<LiveProvider><Probe /></LiveProvider>);
+    act(() => hello());
+    expect(mocks.refresh).not.toHaveBeenCalled();
+    act(() => hello());
+    expect(mocks.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("notices when the server was updated while the connection was down", () => {
+    const hello = (version: string) => act(() => mocks.handlers?.hello?.({ id: "1", topic: "user:u1", type: "hello", payload: { topics: [], version } }));
+    forgetServerVersion();
+    render(<LiveProvider><Probe /></LiveProvider>);
+    hello("1");
+    hello("1");
+    expect(isAppOutdated()).toBe(false);
+    hello("2");
+    expect(isAppOutdated()).toBe(true);
+  });
+
   it("forgets the unread count after a reconnect, so it is loaded again", () => {
-    const hello = () => mocks.handlers?.hello?.({ id: "1", topic: "user:u1", type: "hello", payload: { topics: [] } });
+    const hello = () => mocks.handlers?.hello?.({ id: "1", topic: "user:u1", type: "hello", payload: { topics: [], version: "1" } });
     render(
       <LiveProvider>
         <Unread />
@@ -129,7 +159,7 @@ describe("liveProvider", () => {
   });
 
   it("loads the unread count once for every badge, takes later counts from the events, and loads it again after a reconnect", async () => {
-    const hello = () => mocks.handlers?.hello?.({ id: "1", topic: "user:u1", type: "hello", payload: { topics: [] } });
+    const hello = () => mocks.handlers?.hello?.({ id: "1", topic: "user:u1", type: "hello", payload: { topics: [], version: "1" } });
     mocks.getUnreadCount.mockResolvedValue(3);
     render(
       <LiveProvider>

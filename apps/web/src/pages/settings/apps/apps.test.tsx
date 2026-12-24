@@ -3,12 +3,12 @@ import { RouterProvider } from "@heroui/react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { testInstance } from "../../../test/instanceFixtures";
+import { testInstance } from "@/test/instanceFixtures";
 import { Apps } from "./apps";
 
 const mocks = vi.hoisted(() => ({ navigate: vi.fn(), instance: null as PublicInstance | null }));
 
-vi.mock("../../../hooks/useInstance", () => ({ useInstance: () => ({ instance: mocks.instance, isLoading: false, isError: false }) }));
+vi.mock("@/hooks/useInstance", () => ({ useInstance: () => ({ instance: mocks.instance, isLoading: false, isError: false }) }));
 
 const renderApps = () =>
   render(

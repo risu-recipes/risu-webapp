@@ -3,11 +3,11 @@ import { Button, buttonVariants, Form } from "@heroui/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { requestPasswordReset } from "../../../api/auth";
-import { EmailField } from "../../../components/emailField/emailField";
-import { Notice } from "../../../components/notice/notice";
-import { useAuthAction } from "../../../hooks/useAuthAction";
-import { validateEmail } from "../../../utils/validation";
+import { requestPasswordReset } from "@/api/auth";
+import { EmailField } from "@/components/fields/emailField/emailField";
+import { Notice } from "@/components/states/notice/notice";
+import { useAuthAction } from "@/hooks/auth/useAuthAction";
+import { validateEmail } from "@/utils/validation";
 
 interface ForgotPasswordFormProps {
   onSent: (email: string) => void;

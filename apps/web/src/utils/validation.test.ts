@@ -38,6 +38,11 @@ describe("validatePassword", () => {
     );
     expect(validatePassword("12345678")).toBe("");
   });
+
+  it("allows as many characters as the server", () => {
+    expect(validatePassword("x".repeat(128))).toBe("");
+    expect(validatePassword("x".repeat(129))).toBe("Use at most 128 characters");
+  });
 });
 
 describe("validatePasswordConfirmation", () => {

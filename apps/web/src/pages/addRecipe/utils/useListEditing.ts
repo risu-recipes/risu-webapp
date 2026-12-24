@@ -1,6 +1,6 @@
 import type { KeyboardEvent } from "react";
 import { useCallback, useMemo } from "react";
-import { moveAt, moveTo, removeAt, replaceAt, updateAt } from "../../../utils/listOps";
+import { moveAt, moveTo, removeAt, replaceAt, updateAt } from "@/utils/listOps";
 import { handleRowEnter } from "./editorInput";
 
 /** Changes a list from its value at the time the change applies */

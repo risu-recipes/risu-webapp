@@ -11,8 +11,7 @@ test.describe("visitors", () => {
     await api.dispose();
   });
 
-  test("see only Discover and Settings when the instance shows public content", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "mobile", "The instance is set up by the first project");
+  test("see only Discover and Settings when the instance shows public content", async ({ page }) => {
     const api = await adminApi();
     await patchSettings(api, { publicContent: true });
     await createRecipe(api, { title: "Visitor soup", visibility: "public" });
@@ -45,8 +44,7 @@ test.describe("visitors", () => {
     });
   });
 
-  test("only get the login when the instance keeps its content to itself", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "mobile", "The instance is set up by the first project");
+  test("only get the login when the instance keeps its content to itself", async ({ page }) => {
     const api = await adminApi();
     await patchSettings(api, { publicContent: false });
     await api.dispose();

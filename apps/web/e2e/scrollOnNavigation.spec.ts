@@ -3,9 +3,7 @@ import { admin } from "./support/accounts";
 import { signInThroughUi } from "./support/ui";
 
 // Builds on the administrator the flow spec sets up
-test("a settings page opened from a scrolled one starts at the top, and going back keeps the place", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile", "The instance is set up by the first project");
-
+test("a settings page opened from a scrolled one starts at the top, and going back keeps the place", async ({ page }) => {
   await signInThroughUi(page, admin.email, admin.password);
   // A short window, so the settings page scrolls far past the height of the pages under it
   await page.setViewportSize({ width: 412, height: 150 });

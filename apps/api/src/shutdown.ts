@@ -2,8 +2,8 @@ export interface ShutdownDeps {
   /** Stops background jobs, so none touches the database while it closes */
   stopJobs?: () => void;
   closeStreams: () => void;
-  /** Lets background work that writes to the database (webhook deliveries) finish; awaited before the database closes */
-  stopWorkers?: () => Promise<void>;
+  /** Lets background work that writes to the database (webhook deliveries, an import) finish; awaited before the database closes */
+  stopWorkers?: () => Promise<unknown>;
   stopServer: (force?: boolean) => Promise<unknown>;
   closeDatabase: () => void;
   /** How long to wait for open requests before cutting them off */

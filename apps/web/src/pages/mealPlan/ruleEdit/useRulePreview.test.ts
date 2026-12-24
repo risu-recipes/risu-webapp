@@ -5,7 +5,7 @@ import { useRulePreview } from "./useRulePreview";
 
 const mocks = vi.hoisted(() => ({ previewRule: vi.fn() }));
 
-vi.mock("../../../api/mealPlan", () => mocks);
+vi.mock("@/api/mealPlan", () => mocks);
 
 const filters = (patch: Partial<PreviewFilters> = {}): PreviewFilters => ({ slotIds: ["d"], weekdays: [1], categoryIds: [], labelId: null, labelScope: "household", maxTotalMinutes: null, maxDifficulty: null, noRepeatDays: null, notCookedDays: null, ...patch });
 

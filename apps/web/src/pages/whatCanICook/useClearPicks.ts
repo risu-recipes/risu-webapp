@@ -1,9 +1,9 @@
-import type { FindParams } from "./findParams";
 import type { useFindParams } from "./useFindParams";
+import type { FindParams } from "@/utils/whatCanICook/findParams";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { undoToast } from "../../utils/undoToast";
-import { maxPicks } from "./findParams";
+import { undoToast } from "@/utils/undoToast";
+import { maxPicks } from "@/utils/whatCanICook/findParams";
 
 /** Takes back every pick of the open tab, with a toast to undo it. What is picked since stays, as far as the limit allows */
 export function useClearPicks(params: FindParams, { set, pick }: Pick<ReturnType<typeof useFindParams>, "set" | "pick">) {

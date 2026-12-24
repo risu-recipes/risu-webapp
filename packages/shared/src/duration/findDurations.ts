@@ -1,4 +1,5 @@
 import type { DurationLanguage, DurationUnit } from "./durationLanguage";
+import { FRACTION_CHARS, FRACTION_GLYPHS } from "../units";
 import { durationUnits } from "./durationLanguage";
 import { durationLanguages } from "./languages";
 
@@ -17,8 +18,7 @@ interface Candidate extends DurationMatch {
   unit: number;
 }
 
-const FRACTION_CHARS: Record<string, number> = { "½": 0.5, "¼": 0.25, "¾": 0.75, "⅓": 1 / 3, "⅔": 2 / 3 };
-const fractionClass = `[${Object.keys(FRACTION_CHARS).join("")}]`;
+const fractionClass = `[${FRACTION_CHARS}]`;
 const DIGITS = String.raw`\d+(?:[.,]\d+)?(?:\s*${fractionClass}|\s+\d+\/\d+)?|\d+\/\d+|${fractionClass}`;
 const NUMERIC = new RegExp(String.raw`^(?:(\d+(?:[.,]\d+)?)(?:\s*(${fractionClass})|\s+(\d+)\/(\d+))?|(\d+)\/(\d+)|(${fractionClass}))$`, "u");
 const DASH = "[-\u2013\u2014]";
@@ -57,7 +57,7 @@ function compile(language: DurationLanguage): Compiled {
   const amount = String.raw`(?:${START}(?:${anyPhrase(language.fractions.map(({ phrase }) => phrase))})${WORD_END}|${count}|${START}(?:${anyOf(language.articles)})${WORD_END})`;
   const fillers = language.fillers.length > 0 ? String.raw`(?:\s+(?:${anyOf(language.fillers)}))?` : "";
   // A number may touch its unit ("10min"), a word may not ("a h")
-  const gap = String.raw`(?:\s*-\s*|${fillers}\s+|(?<=[\d${Object.keys(FRACTION_CHARS).join("")}]))`;
+  const gap = String.raw`(?:\s*-\s*|${fillers}\s+|(?<=[\d${FRACTION_CHARS}]))`;
   const unitTail = String.raw`(${unit})(?:\s+(?:${andAHalf}))?`;
   const rangeWords = language.rangeWords.length > 0 ? String.raw`|\s+(?:${anyOf(language.rangeWords)})\s+` : "";
   const flags = "dgiu";
@@ -98,12 +98,12 @@ function numericValue(text: string): number | null {
   let value: number;
   if (whole !== undefined) {
     value = Number(whole.replace(",", "."));
-    if (wholeFraction) value += FRACTION_CHARS[wholeFraction];
+    if (wholeFraction) value += FRACTION_GLYPHS[wholeFraction];
     if (numerator !== undefined) value += ratio(numerator, denominator);
   } else if (onlyNumerator !== undefined) {
     value = ratio(onlyNumerator, onlyDenominator);
   } else {
-    value = FRACTION_CHARS[onlyFraction];
+    value = FRACTION_GLYPHS[onlyFraction];
   }
   return Number.isFinite(value) ? value : null;
 }

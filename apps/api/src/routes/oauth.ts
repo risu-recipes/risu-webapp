@@ -19,8 +19,8 @@ import {
   requireSameOrigin,
 } from "../controllers/oauthController";
 import { requireUser } from "../lib/auth/permissions";
-import { rateLimits } from "../lib/auth/rateLimits";
 import { limitRequests } from "../lib/http/rateLimit";
+import { rateLimits } from "../lib/http/rateLimits";
 
 /** No registration or token request comes near this */
 const maxOAuthBodyBytes = 64 * 1024;

@@ -1,5 +1,5 @@
 import type { MealSlot } from "@risu/shared/category";
-import type { MailLocale } from "../email/templates";
+import type { AppLocale } from "@risu/shared/user";
 
 interface FeedText {
   calendar: string;
@@ -9,7 +9,7 @@ interface FeedText {
 }
 
 /** The words of the calendar feed in the feed owner's language */
-export const feedTexts: Record<MailLocale, FeedText> = {
+export const feedTexts: Record<AppLocale, FeedText> = {
   en: {
     calendar: "Meal plan",
     householdCalendar: (name) => `${name} meal plan`,

@@ -1,9 +1,9 @@
-import type { Recipe } from "../../../models/recipe";
+import type { Recipe } from "@/models/recipe";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
-import { rateRecipe, unrateRecipe } from "../../../api/ratings";
-import { copyRecipe } from "../../../api/saved";
-import { useToastAction } from "../../../hooks/useToastAction";
+import { rateRecipe, unrateRecipe } from "@/api/ratings";
+import { copyRecipe } from "@/api/saved";
+import { useToastAction } from "@/hooks/useToastAction";
 
 /** What a viewer does with someone else's public recipe: copy it (owners copy their own too), rate it. `onChanged` runs after the server took a change. */
 export function useRecipeCommunity(recipe: Recipe, onChanged: () => void) {

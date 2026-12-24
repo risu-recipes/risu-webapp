@@ -1,7 +1,7 @@
 import type { FC, ReactNode } from "react";
-import type { NutritionComparison } from "../../../utils/nutrition/cardModel";
+import type { NutritionComparison } from "@/utils/nutrition/cardModel";
 import { useTranslation } from "react-i18next";
-import { suggestionText } from "../../../utils/nutrition/servingsText";
+import { suggestionText } from "@/utils/nutrition/servingsText";
 import { DayBar } from "./dayBar";
 import { HighlightWords } from "./highlightWords";
 import { NutritionTotal } from "./nutritionTotal";

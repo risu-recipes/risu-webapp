@@ -1,5 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { makeWebhook } from "@/test/webhookFixtures";
 import { useWebhooks } from "./useWebhooks";
 
 const mocks = vi.hoisted(() => ({
@@ -13,7 +14,7 @@ const mocks = vi.hoisted(() => ({
   toast: { success: vi.fn(), danger: vi.fn() },
 }));
 
-vi.mock("../../../api/webhooks", () => ({
+vi.mock("@/api/webhooks", () => ({
   listWebhooks: mocks.listWebhooks,
   getWebhook: mocks.getWebhook,
   createWebhook: mocks.createWebhook,
@@ -24,7 +25,7 @@ vi.mock("../../../api/webhooks", () => ({
 }));
 vi.mock("@heroui/react", () => ({ toast: mocks.toast }));
 
-const hook = { id: "w1", url: "http://localhost/h", events: ["recipe.created"], active: true, disabledReason: null, consecutiveFailures: 0, lastDelivery: null, createdAt: "2026-12-16T10:00:00.000Z" };
+const hook = makeWebhook({ url: "http://localhost/h", events: ["recipe.created"], lastDelivery: null });
 const draft = { url: " http://localhost/h ", events: ["recipe.created" as const], active: true };
 
 describe("useWebhooks", () => {

@@ -1,19 +1,19 @@
 import type { RecipeNutrition as Nutrition } from "@risu/shared/recipe";
 import type { TFunction } from "i18next";
 import type { FC } from "react";
-import type { Recipe } from "../../../models/recipe";
+import type { Recipe } from "@/models/recipe";
 import { Button, Card, Disclosure } from "@heroui/react";
 import { referenceDay } from "@risu/shared/nutrition/dailyNeeds";
 import { ChevronDown, ChevronUp, Info } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
-import { NutritionSheet } from "../../../components/nutritionSheet/nutritionSheet";
-import { useAuth } from "../../../contexts/authContext";
-import { useRecipePage } from "../../../contexts/recipePageContext";
-import { useNutritionProfile } from "../../../hooks/useNutritionProfile";
-import { formatNumber } from "../../../utils/numberUtils";
-import { leftOutIngredients, nutritionComparison } from "../../../utils/nutrition/cardModel";
+import { NutritionSheet } from "@/components/recipe/nutritionSheet/nutritionSheet";
+import { useAuth } from "@/contexts/authContext";
+import { useRecipePage } from "@/contexts/recipePageContext";
+import { useNutritionProfile } from "@/hooks/useNutritionProfile";
+import { formatNumber } from "@/utils/numberUtils";
+import { leftOutIngredients, nutritionComparison } from "@/utils/nutrition/cardModel";
 import { NutritionDetails } from "./nutritionDetails";
 import { NutritionSummary } from "./nutritionSummary";
 

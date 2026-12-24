@@ -8,11 +8,13 @@ import { mcpAuthChallenge } from "./controllers/oauthController";
 import { apiKeyAccess } from "./lib/apiKeys/access";
 import { authHandler } from "./lib/auth/authHandler";
 import { loadSession } from "./lib/auth/sessionMiddleware";
+import { appOrigin } from "./lib/config/appUrl";
 import { resolveClient } from "./lib/http/clientIpMiddleware";
+import { compressJsonAnswers } from "./lib/http/compression";
 import { createErrorHandler, notFoundHandler } from "./lib/http/errors";
 import { jsonBodyLimit, limitJsonBodies, limitOtherBodies, maxAuthBodyBytes, maxJsonBodyBytes } from "./lib/http/jsonBodyLimit";
+import { strictTransportSecurity } from "./lib/http/strictTransportSecurity";
 import { logRequests } from "./lib/logging/httpLog";
-import { strictTransportSecurity } from "./lib/web/contentSecurityPolicy";
 import { serveWeb } from "./lib/web/serveWeb";
 import { adminRoutes } from "./routes/admin";
 import { apiKeyRoutes } from "./routes/apiKeys";
@@ -57,6 +59,10 @@ export function maxBodyBytes(config: AppContext["config"]): number {
 }
 
 export function createApp(ctx: AppContext): Hono<AppEnv> {
+  const { web_dir } = ctx.config.server;
+  if (web_dir && !existsSync(join(web_dir, "index.html"))) {
+    throw new Error(`server.web_dir (RISU_SERVER_WEB_DIR): no index.html in ${web_dir}`);
+  }
   const app = new Hono<AppEnv>();
   // Better Auth answers in its own format; everything else of ours uses the shared error shape
   app.use("*", strictTransportSecurity(ctx.config.server.public_url));
@@ -72,9 +78,10 @@ export function createApp(ctx: AppContext): Hono<AppEnv> {
   app.use("/api/auth/*", jsonBodyLimit(maxAuthBodyBytes));
   app.on(["GET", "POST"], "/api/auth/*", authHandler(ctx));
   app.route("/", oauthRoutes(ctx));
+  app.use("/api/v1/*", compressJsonAnswers);
   // Form-like bodies (urlencoded, multipart, text/plain) need no CORS preflight, so a page on a sibling
   // subdomain could post them with the session cookie; only the instance's own origin may send them
-  app.use("/api/v1/*", csrf({ origin: new URL(ctx.config.server.public_url).origin }));
+  app.use("/api/v1/*", csrf({ origin: appOrigin(ctx.config) }));
   // MCP reads its body with the same limit itself, so a client gets a JSON-RPC error (controllers/mcpController.ts)
   app.use("/api/v1/*", limitJsonBodies(maxJsonBodyBytes, ["/api/v1/mcp"], [importUploadPath]));
   app.use("/api/v1/mcp", mcpAuthChallenge(ctx));
@@ -117,11 +124,7 @@ export function createApp(ctx: AppContext): Hono<AppEnv> {
     app.route("/", openApiRoutes(ctx));
   }
 
-  const { web_dir } = ctx.config.server;
   if (web_dir) {
-    if (!existsSync(join(web_dir, "index.html"))) {
-      throw new Error(`server.web_dir (RISU_SERVER_WEB_DIR): no index.html in ${web_dir}`);
-    }
     app.on(["GET", "HEAD"], "*", serveWeb(web_dir));
   }
 

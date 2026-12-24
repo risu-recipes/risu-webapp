@@ -2,11 +2,11 @@ import type { AdminSettings as AdminSettingsData } from "@risu/shared/instance";
 import type { FC } from "react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { getAdminSettings } from "../../../api/admin";
-import { ErrorState } from "../../../components/errorState/errorState";
-import { FormLoading } from "../../../components/loading/formLoading";
-import { SubPage } from "../../../components/subPage/subPage";
-import { useAsync } from "../../../hooks/useAsync";
+import { getAdminSettings } from "@/api/admin";
+import { SubPage } from "@/components/layouts/subPage/subPage";
+import { FormLoading } from "@/components/loading/formLoading";
+import { ErrorState } from "@/components/states/errorState/errorState";
+import { useAsync } from "@/hooks/useAsync";
 import { SettingsForm } from "./settingsForm";
 
 /** `/admin/settings`: instance name, default language, registration, public content and the email status. */

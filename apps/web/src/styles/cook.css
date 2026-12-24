@@ -1,0 +1,119 @@
+/* ---------------------------------------------------------------------------
+ * Cooking mode: the progress bar, a step, its timers, the menu and the screen at the end.
+ * ------------------------------------------------------------------------ */
+@layer components {
+  /* Dot between two groups of steps in the cooking mode progress bar. */
+  .cook-progress__group-gap {
+    @apply bg-muted size-1 shrink-0 rounded-full;
+  }
+
+  /* A step's timer in the cooking mode progress bar: an amber dot above its segment. */
+  .cook-progress__timer-dot {
+    @apply bg-accent absolute -top-2 left-1/2 size-[5px] -translate-x-1/2 rounded-full;
+  }
+
+  /* A step's picture in the cooking mode: a wide crop, not the whole photo. */
+  .cook-step-picture {
+    @apply rounded-card h-56 w-full object-cover;
+  }
+
+  /* A time in a step's text that cooking mode offers a timer for. */
+  .timer-mention {
+    @apply decoration-accent underline decoration-dotted decoration-2 underline-offset-[0.3em];
+  }
+
+  /* "Start 15 min timer" under a step's title: a soft amber bar. */
+  .cook-timer-offer {
+    @apply rounded-card h-14 justify-start gap-2.5 px-4 text-base font-semibold;
+    --button-bg: color-mix(in oklab, var(--accent) 14%, transparent);
+    --button-bg-hover: color-mix(in oklab, var(--accent) 22%, transparent);
+    --button-bg-pressed: color-mix(in oklab, var(--accent) 22%, transparent);
+    --button-fg: var(--accent-ink);
+  }
+
+  /* A timer of the step shown: big time left, its buttons, a progress bar and when it is ready. */
+  .cook-timer-card {
+    @apply bg-surface rounded-card flex flex-col gap-2.5 px-4 pt-3.5 pb-4;
+  }
+
+  .cook-timer-card__icon {
+    @apply text-accent-ink size-5.5 shrink-0;
+  }
+
+  .cook-timer-card__time {
+    @apply font-display text-4xl font-bold tracking-tight tabular-nums;
+  }
+
+  .cook-timer-card[data-paused] .cook-timer-card__time {
+    @apply text-muted;
+  }
+
+  .cook-timer-card__title {
+    @apply font-display text-xl font-bold;
+  }
+
+  /* A timer that is up: amber, with more time and stop (in the step, and below in the row of another step). */
+  .cook-timer-card--done {
+    @apply bg-accent text-accent-foreground;
+  }
+
+  .cook-timer-done__more {
+    --button-bg: color-mix(in oklab, var(--accent-foreground) 14%, transparent);
+    --button-bg-hover: color-mix(in oklab, var(--accent-foreground) 22%, transparent);
+    --button-bg-pressed: color-mix(in oklab, var(--accent-foreground) 22%, transparent);
+    --button-fg: var(--accent-foreground);
+  }
+
+  .cook-timer-done__stop {
+    --button-bg: var(--accent-foreground);
+    --button-bg-hover: color-mix(in oklab, var(--accent-foreground) 85%, var(--accent));
+    --button-bg-pressed: color-mix(in oklab, var(--accent-foreground) 85%, var(--accent));
+    --button-fg: var(--accent);
+  }
+
+  /* A timer of another step above the cooking mode buttons; the fill behind it shows how far it is. */
+  .cook-timer-row {
+    @apply bg-surface rounded-control text-foreground relative flex min-h-11 items-center gap-2.5 overflow-hidden px-3 text-sm font-semibold;
+    --button-bg: var(--surface);
+    --button-bg-hover: var(--surface);
+    --button-bg-pressed: var(--surface);
+    --button-fg: var(--foreground);
+  }
+
+  .cook-timer-row > :not(.cook-timer-row__fill) {
+    @apply relative;
+  }
+
+  .cook-timer-row--done {
+    @apply bg-accent text-accent-foreground py-2;
+  }
+
+  .cook-timer-row--missed {
+    @apply border-accent border bg-transparent;
+  }
+
+  .cook-timer-row__fill {
+    @apply absolute inset-y-0 start-0;
+    background: color-mix(in oklab, var(--accent) 22%, transparent);
+  }
+
+  .cook-timer-row__time {
+    @apply text-base font-bold tabular-nums;
+  }
+
+  /* The minutes of a new timer in the cooking mode menu. Minus, the number, the "min" unit, plus: one column more than
+     HeroUI's grid has. */
+  .cook-menu__minutes .number-field__group {
+    @apply h-12;
+  }
+
+  /* As specific as HeroUI's own rule for both buttons, which this one follows. */
+  .cook-menu__minutes .number-field__group:has([slot="decrement"]):has([slot="increment"]) {
+    grid-template-columns: 48px 1fr auto 48px;
+  }
+
+  /* The check mark on the screen after the last step of the cooking mode. */
+  .cook-done-icon {
+    @apply bg-success/15 text-success flex size-18 items-center justify-center rounded-full;
+  }
+}

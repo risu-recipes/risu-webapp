@@ -1,13 +1,13 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiRequestError } from "../../../../api/client";
+import { ApiRequestError } from "@/api/client";
 import { PasswordModal } from "./passwordModal";
 
 const mocks = vi.hoisted(() => ({ changePassword: vi.fn(), setPassword: vi.fn(), onSet: vi.fn(), logInAgain: vi.fn(), onOpenChange: vi.fn(), toast: { success: vi.fn(), danger: vi.fn() } }));
 
-vi.mock("../../../../api/auth", () => ({ changePassword: mocks.changePassword }));
-vi.mock("../../../../api/me", () => ({ setPassword: mocks.setPassword }));
-vi.mock("../../../../utils/auth/reauth", async (importOriginal) => ({ ...(await importOriginal<object>()), logInAgain: mocks.logInAgain }));
+vi.mock("@/api/auth", () => ({ changePassword: mocks.changePassword }));
+vi.mock("@/api/me", () => ({ setPassword: mocks.setPassword }));
+vi.mock("@/utils/auth/reauth", async (importOriginal) => ({ ...(await importOriginal<object>()), logInAgain: mocks.logInAgain }));
 vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: mocks.toast }));
 
 const open = () => render(<PasswordModal isOpen askCurrent onOpenChange={mocks.onOpenChange} />);

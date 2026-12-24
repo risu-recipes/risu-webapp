@@ -1,5 +1,7 @@
+import type { Page } from "./page";
 import type { ReportReason, ReportResolution, ReportTargetType } from "./report";
 import { z } from "zod";
+import { pageFields } from "./schemaParts";
 
 export const notificationKinds = ["public_request", "household_invite", "invite_accepted", "report_new", "report_resolved", "webhook_paused"] as const;
 export type NotificationKind = (typeof notificationKinds)[number];
@@ -29,19 +31,14 @@ export type Notification = {
   [K in NotificationKind]: { id: string; kind: K; data: NotificationDataOf[K]; createdAt: string; readAt: string | null };
 }[NotificationKind];
 
-export interface NotificationList {
-  items: Notification[];
-  total: number;
-  page: number;
-  pageSize: number;
+export interface NotificationList extends Page<Notification> {
   /** Unread notifications overall, whatever the filter */
   unread: number;
 }
 
 export const notificationListQuerySchema = z.object({
   unread: z.enum(["true", "false"]).default("false").transform((value) => value === "true"),
-  page: z.coerce.number().int().min(1).default(1),
-  pageSize: z.coerce.number().int().min(1).max(100).default(25),
+  ...pageFields({ size: 25, max: 100 }),
 });
 
 export interface NotificationChannels {

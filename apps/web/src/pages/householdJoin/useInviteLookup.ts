@@ -1,8 +1,8 @@
 import type { ReceivedHouseholdInvite } from "@risu/shared/household";
 import { useCallback } from "react";
-import { isApiRequestError } from "../../api/client";
-import { lookupInvite } from "../../api/household";
-import { useAsync } from "../../hooks/useAsync";
+import { isApiRequestError } from "@/api/client";
+import { lookupInvite } from "@/api/household";
+import { useAsync } from "@/hooks/useAsync";
 
 export type InviteLookup =
   | { status: "loading" } |

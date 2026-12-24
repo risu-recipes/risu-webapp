@@ -3,13 +3,13 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { makeCollectionSummary } from "../../../test/collectionFixtures";
+import { makeCollectionSummary } from "@/test/collectionFixtures";
 import { CollectionsHome } from "./collectionsHome";
 
 const mocks = vi.hoisted(() => ({ user: { id: "u1" } as Partial<PublicUser>, listCollections: vi.fn(), createCollection: vi.fn() }));
 
-vi.mock("../../../contexts/authContext", () => ({ useAuth: () => ({ user: mocks.user }) }));
-vi.mock("../../../api/collections", () => ({ listCollections: mocks.listCollections, createCollection: mocks.createCollection }));
+vi.mock("@/contexts/authContext", () => ({ useAuth: () => ({ user: mocks.user }) }));
+vi.mock("@/api/collections", () => ({ listCollections: mocks.listCollections, createCollection: mocks.createCollection }));
 
 const items = [
   makeCollectionSummary({ id: "a", name: "Weeknight dinners", recipeCount: 12, visibility: "public" }),

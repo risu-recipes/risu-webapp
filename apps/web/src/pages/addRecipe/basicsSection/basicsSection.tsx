@@ -1,5 +1,5 @@
-import type { RecipeCategory, RecipeDraft } from "../../../models/recipe";
 import type { RecipePatch } from "../recipeEditor/useRecipeEditor";
+import type { RecipeCategory, RecipeDraft } from "@/models/recipe";
 import {
   Card,
   FieldError,
@@ -10,9 +10,9 @@ import {
 } from "@heroui/react";
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
-import { ChipGroup } from "../../../components/chipGroup/chipGroup";
-import { getCategoryVisual } from "../../../utils/recipeUtils/categoryVisual";
-import { tintChipProps } from "../../../utils/recipeUtils/tintChip";
+import { ChipGroup } from "@/components/fields/chipGroup/chipGroup";
+import { getCategoryVisual } from "@/utils/recipeUtils/categoryVisual";
+import { tintChipProps } from "@/utils/recipeUtils/tintChip";
 import { EditorSection } from "../editorSection/editorSection";
 import { TimesFields } from "./timesFields";
 import { VisibilityControl } from "./visibilityControl";

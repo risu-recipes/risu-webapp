@@ -28,7 +28,7 @@ Every setting the server reads, with its environment variable and default.
 | `server.host` | `RISU_SERVER_HOST` | `0.0.0.0` | Address to bind to |
 | `server.public_url` | `RISU_SERVER_PUBLIC_URL` | - **required** | Full URL users open, e.g. `https://recipes.example.com`. Used for login callbacks, links in emails, invite and reset links, cookies. The app runs at the root of its own (sub)domain; sub-paths are not supported |
 | `server.web_dir` | `RISU_SERVER_WEB_DIR` | empty | Folder with the built web app. When set, the server serves it (with `index.html` for app routes); the Docker image sets it to `/app/web`. Leave empty in development, where Vite serves the web app |
-| `server.trusted_proxies` | `RISU_SERVER_TRUSTED_PROXIES` | empty | IPs or CIDR ranges (IPv4 and IPv6) of reverse proxies whose `X-Forwarded-For` is trusted. Needed for correct rate limiting behind a proxy: the header is only believed when the direct connection comes from one of these, so list the addresses of your proxy, not a broad range that also covers clients. Without it the connection's own address is used, and the first request that comes with `X-Forwarded-For` logs a warning |
+| `server.trusted_proxies` | `RISU_SERVER_TRUSTED_PROXIES` | empty | IPs or CIDR ranges (IPv4 and IPv6) of reverse proxies whose `X-Forwarded-For` is trusted. Needed for correct rate limiting behind a proxy: the header is only believed when the direct connection comes from one of these, so list the addresses of your proxy, not a broad range that also covers clients. Without it the connection's own address is used, and the first request that comes with `X-Forwarded-For` logs a warning. All visitors then share one limit, so a busy server answers its public pages with `429` |
 | `server.timezone` | `TZ` | `UTC` | Time zone for dates, as an IANA name such as `Europe/Berlin` (standard Docker variable). A `TZ` that is not an IANA name, such as the POSIX rule `UTC0`, is ignored with a warning in the log, and the value from `config.yaml` or `UTC` is used |
 | `server.max_live_connections` | `RISU_SERVER_MAX_LIVE_CONNECTIONS` | `1000` | The most open live update streams (`/api/v1/live`) the server holds, all users together (1 to 100000). One user can have 20 open at a time whatever this says: a 21st ends their oldest. Over the limit a new stream gets `503` and the app retries |
 | `server.log_level` | `RISU_SERVER_LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error`. Entries below the level are neither printed nor kept for the admin logs page. `debug` adds one line per request (method, route pattern, status, duration), except the health check and the logs page refreshing itself |
@@ -70,9 +70,13 @@ removed while new ones are written (checked every 100 entries and at least every
 | `storage.images_dir` | `RISU_STORAGE_IMAGES_DIR` | `<data_dir>/images` | Uploaded photos and thumbnails |
 | `storage.max_upload_mb` | `RISU_STORAGE_MAX_UPLOAD_MB` | `10` | Largest accepted upload before compression |
 | `storage.max_import_mb` | `RISU_STORAGE_MAX_IMPORT_MB` | `500` | Largest file for Import from a file (Settings, Export & import): a whole export with its pictures. Only that route takes bodies this large; the file is streamed to a temporary file in `<data_dir>/imports` and deleted after the import (or an hour after it was uploaded). A reverse proxy has its own limit, which must be at least as high: nginx's `client_max_body_size` is 1 MB unless set, and Cloudflare refuses requests over 100 MB on its free and pro plans |
-| `storage.backups.keep` | `RISU_STORAGE_BACKUPS_KEEP` | `5` | How many automatic pre-migration database copies to keep. Manual backups (Admin > Backups, `POST /api/v1/admin/backups`) are never deleted automatically: remove them there |
+| `storage.backups.keep` | `RISU_STORAGE_BACKUPS_KEEP` | `5` | How many automatic pre-migration database copies to keep; older ones are deleted once an update worked. Manual backups (Admin > Backups, `POST /api/v1/admin/backups`) are never deleted automatically: remove them there |
 | `storage.backups.daily` | `RISU_STORAGE_BACKUPS_DAILY` | `true` | Make a database copy (`daily-<time>.db`) once a day. It is checked at startup and then every hour, and a copy is made when the newest daily one is older than 24 hours, so a restart never makes two in a day. Set `false` to switch it off |
 | `storage.backups.daily_keep` | `RISU_STORAGE_BACKUPS_DAILY_KEEP` | `7` | How many daily copies to keep; older ones are deleted after each new one. Manual and pre-migration copies are not counted and never touched by this |
+
+The last 200 MB of the disk (5% of a disk smaller than 4 GB) are kept free for the database, since nobody can sign in
+when nothing can be written: with less than that, the daily copy is skipped with a warning in the log, and manual
+backups and files to import are refused.
 
 Keep the data folder and every backup as private as the server itself: besides accounts and recipes, the database
 holds the address of every share link that still works (so its maker can copy it again), and such an address opens
@@ -98,8 +102,10 @@ Later (S3 option): `storage.driver` (`disk` / `s3`), `storage.s3.endpoint`, `buc
 
 With `auth.rate_limit.enabled` on, Risu limits per client address sign-in (10 per minute), sign-up (5 per minute),
 2FA codes (10 per minute), password reset requests (5 per 15 minutes, and 3 reset mails per email address per hour),
-the setup route, invite checks and API keys that do not exist (20 per minute); per user photo uploads (`auth.rate_limit.uploads_per_10_minutes`); per API key
-requests (`auth.rate_limit.api_key_per_minute`); per household 20 invites per day. Only those two can be changed,
+the setup route, invite checks and API keys that do not exist (20 per minute), and, for visitors only, public content
+(120 requests per minute over Discover, recipes, collections and profiles together, pictures not counted; a page takes
+about 4); per user photo uploads (`auth.rate_limit.uploads_per_10_minutes`); per API key
+requests (`auth.rate_limit.api_key_per_minute`); 20 household invites per day, for each household and each person who invites. Only those two can be changed,
 every other limit is fixed. Over a limit the answer is `429` with a `Retry-After` header (seconds until the limit's
 window ends). Counters live in the database.
 
@@ -125,6 +131,15 @@ the app. Inline styles stay allowed because the UI library sets them at run time
 is sent on every answer only when `server.public_url` is `https://` or the request itself came in over https, never on a
 plain-http instance, so a home server on `http://` is not locked out of its address. If you put the app behind another
 proxy that adds its own policy, the browser applies both and the stricter one wins.
+
+### Requests to other sites
+
+A browser that shows the app contacts one other site by itself: the small ingredient pictures come from
+`www.themealdb.com`. It is asked only for foods of the food list, by the food's picture name or else its English name (such
+as `onion`), never for what somebody typed: an ingredient without a food shows an icon. The request does not name the address of your
+server, but TheMealDB sees the network address of the browser, as every website does. The server neither fetches nor keeps
+these pictures. To stop the requests, block the host in your network or drop it from the policy with a stricter one in your
+proxy; the ingredients then show an icon.
 
 ### OIDC providers (list)
 

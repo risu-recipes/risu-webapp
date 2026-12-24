@@ -3,9 +3,9 @@ import { Button, buttonVariants } from "@heroui/react";
 import { Lock } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router";
-import { unsaveCollection } from "../../../api/collections";
-import { PageState } from "../../../components/pageState/pageState";
-import { useToastAction } from "../../../hooks/useToastAction";
+import { unsaveCollection } from "@/api/collections";
+import { PageState } from "@/components/states/pageState/pageState";
+import { useToastAction } from "@/hooks/useToastAction";
 
 interface CollectionMissingProps {
   id: string;

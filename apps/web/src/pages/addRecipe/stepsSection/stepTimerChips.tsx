@@ -1,11 +1,11 @@
 import type { EffectiveTimer } from "@risu/shared/stepTimer";
 import type { FC } from "react";
-import type { Step } from "../../../models/recipe";
+import type { Step } from "@/models/recipe";
 import { Button } from "@heroui/react";
 import { timerOff } from "@risu/shared/stepTimer";
 import { Timer } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { useTimerText } from "../../../hooks/useTimerText";
+import { useTimerText } from "@/hooks/useTimerText";
 
 interface StepTimerChipsProps {
   step: Step;

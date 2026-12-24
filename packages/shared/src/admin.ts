@@ -1,6 +1,7 @@
 import type { Page } from "./page";
 import type { UserRole } from "./user";
 import { z } from "zod";
+import { pageFields } from "./schemaParts";
 import { userRoles } from "./user";
 
 /** The sign-up invite token travels in this header (sign-up and OIDC sign-in) */
@@ -48,8 +49,7 @@ export interface AdminUserPage extends Page<AdminUser> {
 export const userListQuerySchema = z.object({
   q: z.string().max(100).optional(),
   filter: z.enum(userFilters).optional(),
-  page: z.coerce.number().int().min(1).default(1),
-  pageSize: z.coerce.number().int().min(1).max(maxAdminPageSize).default(25),
+  ...pageFields({ size: 25, max: maxAdminPageSize }),
 });
 
 /** Body of `PUT /api/v1/admin/users/:id/role` */
@@ -76,6 +76,15 @@ export interface AdminInvite {
   usedAt: string | null;
   usedBy: string | null;
   revokedAt: string | null;
+}
+
+/** Answer of `GET /api/v1/invites/:token`, for whoever has the link */
+export interface InviteCheck {
+  valid: boolean;
+  /** The address the invite was made for; the account must use it */
+  email: string | null;
+  /** Who made the invite, as others see them; null when they are gone */
+  invitedBy: string | null;
 }
 
 /** Creating an invite is the only time the link is visible */

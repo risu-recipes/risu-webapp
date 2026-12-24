@@ -1,10 +1,8 @@
-import type { createAuthMiddleware } from "better-auth/api";
 import type { Db } from "../../db/connection";
+import type { HookContext } from "./types";
 import { APIError, isAPIError } from "better-auth/api";
 import { eq } from "drizzle-orm";
 import { user } from "../../db/schema";
-
-type HookContext = Parameters<Parameters<typeof createAuthMiddleware>[0]>[0];
 
 /**
  * After hook of the password sign-in: Better Auth refuses a banned account with a fixed message, and only once the

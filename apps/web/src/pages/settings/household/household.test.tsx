@@ -2,7 +2,7 @@ import type { Household, HouseholdMember, ReceivedHouseholdInvite } from "@risu/
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiRequestError } from "../../../api/client";
+import { ApiRequestError } from "@/api/client";
 import { HouseholdPage } from "./household";
 
 const mocks = vi.hoisted(() => ({
@@ -25,9 +25,9 @@ const mocks = vi.hoisted(() => ({
   emailEnabled: true,
 }));
 
-vi.mock("../../../api/household", () => mocks.api);
-vi.mock("../../../contexts/authContext", () => ({ useAuth: () => ({ user: { id: "u1" } }) }));
-vi.mock("../../../hooks/useInstance", () => ({ useInstance: () => ({ instance: { emailEnabled: mocks.emailEnabled }, isLoading: false, isError: false }) }));
+vi.mock("@/api/household", () => mocks.api);
+vi.mock("@/contexts/authContext", () => ({ useAuth: () => ({ user: { id: "u1" } }) }));
+vi.mock("@/hooks/useInstance", () => ({ useInstance: () => ({ instance: { emailEnabled: mocks.emailEnabled }, isLoading: false, isError: false }) }));
 vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: mocks.toast }));
 
 const member = (userId: string, displayName: string, role: HouseholdMember["role"] = "member"): HouseholdMember => ({

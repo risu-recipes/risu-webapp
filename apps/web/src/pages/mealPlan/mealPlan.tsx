@@ -3,10 +3,11 @@ import type { FC } from "react";
 import type { PlanSheet } from "./utils/planSheet";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ErrorState } from "../../components/errorState/errorState";
-import { Content } from "../../components/layouts/content";
-import { PlanLoading } from "../../components/loading/planLoading";
-import { SegmentedControl } from "../../components/segmentedControl/segmentedControl";
+import { SegmentedControl } from "@/components/fields/segmentedControl/segmentedControl";
+import { Content } from "@/components/layouts/content";
+import { PlanLoading } from "@/components/loading/planLoading";
+import { ErrorState } from "@/components/states/errorState/errorState";
+import { localDay } from "@/utils/dates/localDay";
 import { MonthView } from "./monthView/monthView";
 import { PlanActions } from "./planActions/planActions";
 import { PlanHeader } from "./planHeader/planHeader";
@@ -16,7 +17,7 @@ import { useEntryActions } from "./useEntryActions";
 import { useMealPlan } from "./useMealPlan";
 import { usePlanNavigation } from "./usePlanNavigation";
 import { indexEntries } from "./utils/planEntries";
-import { canShiftBack, deviceToday, futureRange, isBeforeFloor, pickableDate, shoppingRange } from "./utils/planRange";
+import { canShiftBack, futureRange, isBeforeFloor, pickableDate, shoppingRange } from "./utils/planRange";
 import { WeekView } from "./weekView/weekView";
 
 /** `/meal-plan`: the stored plan as a week or a month, with its slots, rules and the range to the shopping list. */
@@ -25,14 +26,14 @@ export const MealPlan: FC = () => {
   // Kept while another week loads, so the title and the row above the days stay as they are
   const [plan, setPlan] = useState<MealPlanInfo>();
   // The plan's today decides which week opens, not the device's date (see usePlanNavigation)
-  const nav = usePlanNavigation(useMemo(deviceToday, []), plan?.today);
+  const nav = usePlanNavigation(useMemo(() => localDay(), []), plan?.today);
   const { view, error, isLoading, retry, reload } = useMealPlan(nav.range);
   if (view && view.plan !== plan) setPlan(view.plan);
   const actions = useEntryActions(reload);
   const [sheet, setSheet] = useState<PlanSheet>(null);
 
   const entries = useMemo(() => indexEntries(view?.entries ?? []), [view]);
-  const today = plan?.today ?? deviceToday();
+  const today = plan?.today ?? localDay();
   // While past days are hidden the plan starts at today: no way back from there, and a day before it cannot be picked
   const floor = plan && !plan.showPastDays ? plan.today : null;
   const selectedDate = pickableDate(nav.selectedDate, nav.anchor, floor);

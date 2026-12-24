@@ -5,8 +5,7 @@ import { solidPng } from "./support/png";
 import { signInThroughUi } from "./support/ui";
 
 // Builds on the instance and the administrator the flow spec sets up
-test("share a private recipe with a link, read it logged out with its step picture, copy it again, then revoke it", async ({ page, browser }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile", "The instance is set up by the first project");
+test("share a private recipe with a link, read it logged out with its step picture, copy it again, then revoke it", async ({ page, browser }) => {
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
 
   const api = await adminApi();
@@ -46,7 +45,7 @@ test("share a private recipe with a link, read it logged out with its step pictu
   await test.step("the same visitor cooks it step by step and closes back to the shared page", async () => {
     await visitorPage.getByRole("button", { name: "Continue in cooking mode" }).click();
     await expect(visitorPage).toHaveURL(/\/s\/[\w-]+\/cook$/);
-    await expect(visitorPage.getByText("Step 1 of 1")).toBeVisible();
+    await expect(visitorPage.getByText("Step 1 of 1", { exact: true })).toBeVisible();
     await expect(visitorPage.getByRole("heading", { name: "Mix everything." })).toBeVisible();
     const picture = visitorPage.locator("img[src*=\"/images/steps/\"]");
     await expect.poll(() => picture.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);

@@ -1,7 +1,7 @@
 import type { FC } from "react";
 import { Check } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { formatCookedDate } from "../../../utils/recipeUtils/cooked";
+import { formatCookedDate } from "./cooked";
 
 interface CookDoneProps {
   /** What the last step said. */
@@ -26,7 +26,7 @@ export const CookDone: FC<CookDoneProps> = ({
       <span className="cook-done-icon">
         <Check className="size-8" />
       </span>
-      <h1 className="hero-title">{t("cook.doneTitle")}</h1>
+      <h2 className="hero-title">{t("cook.doneTitle")}</h2>
       <p className="text-xl">{lastStepText}</p>
       {canLogCooked && (
         <p className="hint">

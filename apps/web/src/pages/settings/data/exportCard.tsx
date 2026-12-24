@@ -2,8 +2,8 @@ import type { FC } from "react";
 import { Button, Card } from "@heroui/react";
 import { Download } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { exportMyData } from "../../../api/me";
-import { useToastAction } from "../../../hooks/useToastAction";
+import { exportMyData } from "@/api/me";
+import { useToastAction } from "@/hooks/useToastAction";
 
 /** Downloads everything the signed-in user owns as one zip with the pictures, named by the server. */
 export const ExportCard: FC = () => {

@@ -1,5 +1,6 @@
 import type { Collection, CollectionListItem, CollectionStub } from "@risu/shared/collection";
 import type { MoveDirection } from "../listOps";
+import { textSearch } from "@risu/shared/text";
 import { moveId, moveIdTo } from "../listOps";
 
 export type CollectionsSource = "all" | "mine" | "household" | "saved";
@@ -28,8 +29,19 @@ const matchesSource = (item: CollectionListItem, source: CollectionsSource, view
 };
 
 export function filterCollections(items: CollectionListItem[], source: CollectionsSource, viewerId: string | undefined, search: string): CollectionListItem[] {
-  const needle = search.trim().toLocaleLowerCase();
-  return items.filter((item) => matchesSource(item, source, viewerId) && (!needle || item.name.toLocaleLowerCase().includes(needle)));
+  const hasSearched = textSearch(search);
+  return items.filter((item) => matchesSource(item, source, viewerId) && hasSearched(item.name));
+}
+
+export type EmptyKind = "search" | "household" | "saved" | "none";
+
+/** Why no collection shows: the search finds none, none is shared by the household or saved, or there is none at all */
+export function emptyKind(shownCount: number, totalCount: number, source: CollectionsSource, search: string): EmptyKind | undefined {
+  if (shownCount > 0) return undefined;
+  if (search.trim()) return "search";
+  if (source === "household" || source === "saved") return source;
+  // Someone with saved ones only sees the "New collection" tile under "Mine", which says enough
+  return totalCount === 0 ? "none" : undefined;
 }
 
 export function countSaved(items: CollectionListItem[], viewerId: string | undefined): number {

@@ -3,8 +3,8 @@ import type { FC } from "react";
 import { Button } from "@heroui/react";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { FoodAvatar } from "../../../components/foodAvatar/foodAvatar";
-import { foodChipName } from "../../../utils/foods/foodText";
+import { FoodAvatar } from "@/components/recipe/foodAvatar/foodAvatar";
+import { foodChipName } from "@/utils/foods/foodText";
 
 interface FoodAddChipsProps {
   label: string;

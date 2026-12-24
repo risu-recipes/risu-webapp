@@ -1,19 +1,17 @@
-import type { RecipeOverview } from "../../../models/recipe";
 import type { RecipeFilterData } from "./recipeFilterUrlUtils";
-import { getTotalTime } from "../../../utils/recipeUtils/recipeHelpers";
-import { difficultyLevel } from "../../../utils/recipeUtils/recipeLabels";
+import type { RecipeOverview } from "@/models/recipe";
+import { textSearch } from "@risu/shared/text";
+import { difficultyLevel } from "@/utils/recipeUtils/recipeFacts";
+import { getTotalTime } from "@/utils/recipeUtils/recipeHelpers";
 
 export function applyRecipeFilter(
   recipes: RecipeOverview[],
   filter: RecipeFilterData,
   viewerId?: string
 ): RecipeOverview[] {
-  const searchLower = filter.search.toLowerCase();
+  const hasSearched = textSearch(filter.search);
   return recipes.filter((recipe) => {
-    const matchesSearch =
-      filter.search === "" ||
-      recipe.title.toLowerCase().includes(searchLower) ||
-      recipe.description.toLowerCase().includes(searchLower);
+    const matchesSearch = hasSearched(recipe.title, recipe.description);
 
     const matchesCategories = filter.categories.every((categoryId) =>
       recipe.categoryIds.includes(categoryId)

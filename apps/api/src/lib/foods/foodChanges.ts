@@ -1,4 +1,6 @@
-import type { DbCtx } from "../../context";
+import type { DbCtx, NotifyCtx } from "../../context";
+import type { Db } from "../../db/connection";
+import { runLogged } from "../jobs/every";
 import { invalidateCatalog } from "./catalog";
 import { refreshRecipeFoods } from "./recipeFoods";
 
@@ -14,21 +16,21 @@ export function refreshDelay(firstChangeAt: number, now: number, timing = recipe
   return Math.max(0, Math.min(timing.quietMs, firstChangeAt + timing.maxWaitMs - now));
 }
 
-const pending = new WeakMap<DbCtx["db"], { timer: ReturnType<typeof setTimeout>; firstChangeAt: number }>();
+const pending = new WeakMap<Db, { timer: ReturnType<typeof setTimeout>; firstChangeAt: number }>();
 
 /**
  * After an admin changed the food list: the next read builds the catalog again, and recipes are matched against it a
  * little later (see `recipeFoodsRefreshTiming`). Whatever reads `recipe_foods` calls `refreshRecipeFoods` first, so it
  * never sees rows of the old list.
  */
-export function foodListChanged(ctx: DbCtx): void {
+export function foodListChanged(ctx: NotifyCtx): void {
   invalidateCatalog(ctx);
   const before = pending.get(ctx.db);
   if (before) clearTimeout(before.timer);
   const firstChangeAt = before?.firstChangeAt ?? Date.now();
   const timer = setTimeout(() => {
     pending.delete(ctx.db);
-    refreshRecipeFoods(ctx);
+    void runLogged(ctx.log, { name: "Matching recipes to the changed foods", area: "admin", run: () => refreshRecipeFoods(ctx) });
   }, refreshDelay(firstChangeAt, Date.now()));
   timer.unref();
   pending.set(ctx.db, { timer, firstChangeAt });

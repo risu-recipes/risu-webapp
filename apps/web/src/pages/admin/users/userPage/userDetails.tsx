@@ -1,21 +1,18 @@
 import type { AdminUser } from "@risu/shared/admin";
 import type { FC } from "react";
+import type { Confirming } from "./userDialogs";
 import { Card, ListBox } from "@heroui/react";
 import { shownName } from "@risu/shared/user";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ConfirmDialog } from "../../../../components/confirmDialog/confirmDialog";
-import { CreatedLinkCard } from "../../../../components/createdLinkCard/createdLinkCard";
-import { DeleteDialog } from "../../../../components/deleteDialog/deleteDialog";
-import { SegmentedControl } from "../../../../components/segmentedControl/segmentedControl";
-import { SettingsRow } from "../../../../components/settingsRow/settingsRow";
-import { formatDate, formatDateTime } from "../../../../utils/admin/formatDate";
-import { SuspendSheet } from "./suspendSheet";
+import { SegmentedControl } from "@/components/fields/segmentedControl/segmentedControl";
+import { Section } from "@/components/layouts/section/section";
+import { CreatedLinkCard } from "@/components/links/createdLinkCard/createdLinkCard";
+import { SettingsRow } from "@/components/lists/settingsRow/settingsRow";
+import { formatDate, formatDateTime } from "@/utils/dates/formatDate";
+import { UserDialogs } from "./userDialogs";
 import { UserHeader } from "./userHeader";
 import { useUserActions } from "./useUserActions";
-
-/** What opens over the page: the confirmations and the suspend sheet. */
-type Confirming = "verifyEmail" | "logOut" | "twoFactor" | "suspend" | "delete";
 
 interface UserDetailsProps {
   user: AdminUser;
@@ -34,13 +31,6 @@ export const UserDetails: FC<UserDetailsProps> = ({ user, isSelf, canResetPasswo
   const [confirming, setConfirming] = useState<Confirming | null>(null);
   const name = shownName(user);
   const link = actions.resetLink;
-  const close = () => setConfirming(null);
-
-  /** Runs the confirmed action and closes its dialog. */
-  const confirm = async (action: () => Promise<unknown>) => {
-    await action();
-    close();
-  };
 
   const suspension = user.banExpires ? t("users.suspendedUntil", { date: formatDate(user.banExpires) }) : t("users.suspended");
   const isPending = actions.isPending;
@@ -59,8 +49,7 @@ export const UserDetails: FC<UserDetailsProps> = ({ user, isSelf, canResetPasswo
     <>
       <UserHeader user={user} />
 
-      <section className="flex flex-col gap-2">
-        <h3 className="section-label px-1">{t("userPage.role")}</h3>
+      <Section label={t("userPage.role")} level={3}>
         <SegmentedControl
           label={t("userPage.role")}
           options={[{ id: "user", label: t("userPage.makeUser") }, { id: "admin", label: t("userPage.makeAdmin") }]}
@@ -69,17 +58,17 @@ export const UserDetails: FC<UserDetailsProps> = ({ user, isSelf, canResetPasswo
           onChange={(role) => void actions.changeRole(role)}
         />
         {isSelf && <p className="hint px-1">{t("userPage.ownAccount")}</p>}
-      </section>
+        {!isSelf && user.role === "admin" && <p className="hint px-1">{t("userPage.roleHint", { name })}</p>}
+      </Section>
 
       {rows.length > 0 && (
-        <section className="flex flex-col gap-2">
-          <h3 className="section-label px-1">{t("userPage.access")}</h3>
+        <Section label={t("userPage.access")} level={3}>
           <Card className="list-card">
             <ListBox aria-label={t("userPage.access")}>{rows}</ListBox>
           </Card>
           {link?.link && <CreatedLinkCard title={t("userPage.resetLink")} link={link.link} hint={t("userPage.resetHint", { date: formatDateTime(link.expiresAt), name })} />}
           {link && !link.link && <p className="hint px-1">{t("userPage.resetSent", { date: formatDateTime(link.expiresAt), name })}</p>}
-        </section>
+        </Section>
       )}
 
       {!isSelf && (
@@ -90,52 +79,7 @@ export const UserDetails: FC<UserDetailsProps> = ({ user, isSelf, canResetPasswo
         </Card>
       )}
 
-      <ConfirmDialog
-        isOpen={confirming === "verifyEmail"}
-        onClose={close}
-        status="accent"
-        title={t("userPage.emailConfirmTitle")}
-        confirmLabel={t("userPage.markEmailVerified")}
-        isPending={isPending}
-        onConfirm={() => confirm(actions.markEmailVerified)}
-      >
-        <p>{t("userPage.emailUnverified")}</p>
-      </ConfirmDialog>
-
-      <ConfirmDialog
-        isOpen={confirming === "logOut"}
-        onClose={close}
-        title={t("userPage.logOutConfirmTitle", { name })}
-        confirmLabel={t("userPage.logOutEverywhere")}
-        isPending={isPending}
-        onConfirm={() => confirm(actions.logOutEverywhere)}
-      >
-        <p>{t("userPage.logOutEverywhereText", { name })}</p>
-      </ConfirmDialog>
-
-      <ConfirmDialog
-        isOpen={confirming === "twoFactor"}
-        onClose={close}
-        title={t("userPage.twoFactorConfirmTitle", { name })}
-        confirmLabel={t("userPage.twoFactorTurnOff")}
-        isPending={isPending}
-        onConfirm={() => confirm(actions.turnOffTwoFactor)}
-      >
-        <p>{t("userPage.twoFactorConfirmText", { name })}</p>
-      </ConfirmDialog>
-
-      <SuspendSheet name={name} isOpen={confirming === "suspend"} onOpenChange={(isOpen) => !isOpen && close()} isPending={isPending} onSuspend={actions.ban} />
-
-      <DeleteDialog
-        isOpen={confirming === "delete"}
-        onClose={close}
-        onDelete={async () => {
-          await actions.remove();
-        }}
-        input={user.email}
-        title={t("userPage.deleteConfirm", { name })}
-        description={t("userPage.deleteText", { name })}
-      />
+      <UserDialogs user={user} confirming={confirming} onClose={() => setConfirming(null)} actions={actions} />
     </>
   );
 };

@@ -1,7 +1,7 @@
 import type { FoodGroup } from "@risu/shared/cook";
 import type { FoodNameEntry } from "@risu/shared/foods/foodApi";
 import { foodGroupOf, foodGroups } from "@risu/shared/cook";
-import { foodsOf } from "../../../utils/foods/foodText";
+import { foodsOf } from "@/utils/foods/foodText";
 
 export interface OfferedGroup {
   id: FoodGroup;

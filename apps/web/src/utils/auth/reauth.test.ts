@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiRequestError } from "../../api/client";
+import { ApiRequestError } from "@/api/client";
 import { isReauthError, logInAgain } from "./reauth";
 
 const mocks = vi.hoisted(() => ({ signOutOfSession: vi.fn(), assign: vi.fn() }));
 
-vi.mock("../../api/auth", () => ({ signOutOfSession: mocks.signOutOfSession }));
+vi.mock("@/api/auth", () => ({ signOutOfSession: mocks.signOutOfSession }));
 
 describe("reauth", () => {
   beforeEach(() => {

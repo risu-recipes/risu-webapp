@@ -1,5 +1,5 @@
 import type { Label } from "@risu/shared/label";
-import { intlLocale } from "../../i18n/i18n";
+import { intlLocale } from "@/i18n/i18n";
 
 /**
  * Labels have no order of their own: they are listed by text, alphabetically in the app language, so umlauts sort

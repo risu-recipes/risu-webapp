@@ -2,8 +2,9 @@ import type { SimilarMatch } from "@risu/shared/cook";
 import type { FoodNameEntry } from "@risu/shared/foods/foodApi";
 import type { FC } from "react";
 import { useTranslation } from "react-i18next";
-import { useCategories } from "../../../hooks/useCategories";
-import { commaList, foodInText, foodsOf } from "../../../utils/foods/foodText";
+import { useCategories } from "@/hooks/useCategories";
+import { foodInText, foodsOf } from "@/utils/foods/foodText";
+import { commaList } from "@/utils/lists";
 import { ResultRow } from "./resultRow";
 
 interface SimilarMatchesProps {

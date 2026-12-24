@@ -3,12 +3,12 @@ import type { McpCaller } from "./defineTool";
 import { addRecipeSchema, checkItemsSchema, manualItemPatchSchema, manualItemSchema, recipeServingsSchema, restoreSchema } from "@risu/shared/shopping";
 import { z } from "zod";
 import { addManualItems, addRecipe, checkItems, clearAll, clearChecked, deleteItem, editManualItem, getShoppingList, removeRecipe, restoreRemoved, setRecipeServings } from "../shopping/shoppingList";
-import { defineTool, toolResult } from "./defineTool";
+import { defineTool, idInput, toolResult } from "./defineTool";
 
 const addItemsInput = z.object({ items: z.array(manualItemSchema).min(1).max(50).describe("Items to add; amount and unit may be left out (\"milk\")") });
 
-const itemId = z.string().min(1).max(64).describe("The id of the item, as returned by get_shopping_list");
-const groupId = z.string().min(1).max(64).describe("The id of the recipe group on the list (recipes[].id from get_shopping_list), not the recipeId");
+const itemId = idInput("The id of the item, as returned by get_shopping_list");
+const groupId = idInput("The id of the recipe group on the list (recipes[].id from get_shopping_list), not the recipeId");
 const patchFields = manualItemPatchSchema.shape;
 
 const updateItemInput = z.object({

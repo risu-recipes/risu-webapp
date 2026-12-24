@@ -2,8 +2,8 @@ import type { MockOidc, MockProfile } from "../test/mockOidc";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "bun:test";
 import { createApp } from "../app";
 import { markEmailVerified } from "../lib/admin/users";
-import { deletedUserId, ensureDeletedUser } from "../lib/auth/deletedUser";
-import { createInvite, revokeInvite } from "../lib/invites/invites";
+import { deletedUserId, ensureDeletedUser } from "../lib/auth/account/deletedUser";
+import { createInvite, findOpenInvite, revokeInvite } from "../lib/invites/invites";
 import { cookieOf, createTestUser, jsonOf, request, testPassword } from "../test/authHelpers";
 import { createTestContext } from "../test/createTestContext";
 import { expectedRedirectUri, startMockOidc } from "../test/mockOidc";
@@ -387,9 +387,12 @@ describe("admin_group", () => {
     const first = await oidcLogin(app, { ...boss, groups: ["staff", "risu-admins"] });
     expect(await meRole(app, first.cookie)).toBe("admin");
 
+    const { link } = createInvite(test.ctx, { createdBy: userRow("boss@example.com")!.id });
     const later = await oidcLogin(app, { ...boss, groups: ["staff"] });
     expect(await meRole(app, later.cookie)).toBe("user");
     expect(userRow("boss@example.com")!.role).toBe("user");
+    // An invite is given on the word of an admin
+    expect(findOpenInvite(test.ctx.db, new URL(link).searchParams.get("invite")!)).toBeNull();
   });
 
   it("promotes an existing regular user who joins the group", async () => {

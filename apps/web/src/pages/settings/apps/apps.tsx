@@ -2,10 +2,10 @@ import type { FC } from "react";
 import { Card, ListBox } from "@heroui/react";
 import { KeyRound, Plug, Server } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { SettingsRow } from "../../../components/settingsRow/settingsRow";
-import { SubPage } from "../../../components/subPage/subPage";
-import { useInstance } from "../../../hooks/useInstance";
-import { integrationsOff } from "../../../utils/integrations/features";
+import { SubPage } from "@/components/layouts/subPage/subPage";
+import { SettingsRow } from "@/components/lists/settingsRow/settingsRow";
+import { useInstance } from "@/hooks/useInstance";
+import { integrationsOff } from "../utils/features";
 
 /** `/settings/apps`: the power tools in one place: API keys, webhooks and connecting an AI (greyed out where the server turned them off). */
 export const Apps: FC = () => {

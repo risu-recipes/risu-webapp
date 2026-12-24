@@ -1,5 +1,5 @@
-import type { Translation } from "../../translation";
 import type en from "../en/settings";
+import type { Translation } from "@/i18n/translation";
 
 const settings: Translation<typeof en> = {
   title: "Einstellungen",
@@ -181,7 +181,8 @@ const settings: Translation<typeof en> = {
     emailFailed: "Die E-Mail konnte nicht gesendet werden. Prüfe die SMTP-Einstellungen.",
     unsupportedImage: "Diese Datei ist kein unterstütztes Bild.",
     imageTooLarge: "Dieses Bild ist zu groß.",
-    importBusy: "Ein anderer Import läuft noch. Warte, bis er fertig ist.",
+    importBusy: "Ein anderer Import läuft noch oder endet gerade. Versuch es in zwei Minuten noch einmal.",
+    storageFull: "Auf dem Server ist nicht mehr genug Speicherplatz frei.",
   },
   accountDialog: {
     updateFailed: "Änderung fehlgeschlagen",
@@ -194,6 +195,8 @@ const settings: Translation<typeof en> = {
     newEmail: "Neue E-Mail",
     sent: "Bestätigungslink gesendet",
     sentDescription: "Wir haben dir einen Link an deine neue E-Mail geschickt. Bestätige ihn, um die Änderung abzuschließen.",
+    sentToOld: "Wir haben zuerst einen Link an {{email}} geschickt. Öffne ihn, dann geht der nächste an deine neue E-Mail.",
+    notPossible: "Lässt sich nicht ändern: Deine E-Mail ist bestätigt, und dieser Server verschickt keine Mails, um eine neue zu bestätigen.",
     updated: "E-Mail geändert",
     updatedDescription: "Ab jetzt meldest du dich mit deiner neuen E-Mail an.",
   },
@@ -240,6 +243,8 @@ const settings: Translation<typeof en> = {
     verificationSent: "Bestätigungslink gesendet",
     verificationSentDescription: "Schau in dein Postfach. Der Link gilt eine Stunde.",
     verificationFailed: "Der Link konnte nicht gesendet werden",
+    verificationExpired: "Der Link zum Bestätigen deiner E-Mail-Adresse ist abgelaufen. Sende einen neuen.",
+    verificationInvalid: "Der Link zum Bestätigen deiner E-Mail-Adresse funktioniert nicht (mehr). Sende einen neuen.",
     setPassword: "Passwort festlegen",
     twoFactor: "Zwei-Faktor",
     on: "An",
@@ -288,6 +293,7 @@ const settings: Translation<typeof en> = {
     enabled: "Zwei-Faktor eingeschaltet",
     done: "Fertig",
     startFailed: "Die Einrichtung konnte nicht gestartet werden",
+    confirmFailed: "Zwei-Faktor konnte nicht eingeschaltet werden",
   },
   linked: {
     password: "E-Mail und Passwort",
@@ -315,7 +321,7 @@ const settings: Translation<typeof en> = {
     current: "Aktuell",
     logOut: "Abmelden",
     logOutOthers: "Überall sonst abmelden",
-    logOutOthersText: "Damit widerrufst du auch alle deine API-Schlüssel, Apps und KI-Assistenten, die sie nutzen, funktionieren dann nicht mehr. Wenn du dein Passwort änderst oder zurücksetzt, bleiben sie erhalten.",
+    logOutOthersText: "Damit widerrufst du auch alle deine API-Schlüssel, Apps und KI-Assistenten, die sie nutzen, funktionieren dann nicht mehr. Wenn du dein Passwort änderst oder zurücksetzt, bleiben sie erhalten. Dein Kalender-Feed und deine Webhooks laufen weiter.",
     confirmTitle: "Überall sonst abmelden?",
     showAll_one: "{{count}} Sitzung anzeigen",
     showAll_other: "Alle {{count}} Sitzungen anzeigen",
@@ -329,7 +335,7 @@ const settings: Translation<typeof en> = {
     deviceOs: "{{os}}",
     deviceUnknown: "Unbekanntes Gerät",
     activeNow: "Gerade aktiv",
-    active: "Aktiv vor {{elapsed}}",
+    active: "Aktiv {{when}}",
   },
   data: {
     title: "Export & Import",
@@ -360,7 +366,6 @@ const settings: Translation<typeof en> = {
     chooseAnother: "Andere Datei auswählen",
     formats: {
       "risu-export": "Risu-Export",
-      "risu-export-v1": "Älterer Risu-Export",
       "risu-recipes": "Rezepte als JSON",
       "schema-org": "schema.org-Rezepte",
       "nextcloud": "Nextcloud Cookbook",
@@ -402,8 +407,6 @@ const settings: Translation<typeof en> = {
       recipe_unreadable_other: "{{count}} Rezepte in der Datei ließen sich nicht lesen und werden ausgelassen.",
       picture_unreadable_one: "{{count}} Bild fehlt in der Datei.",
       picture_unreadable_other: "{{count}} Bilder fehlen in der Datei.",
-      pictures_not_included_one: "Dieser ältere Export verlinkt seine Bilder nur, daher bleibt {{count}} Bild auf dem alten Server.",
-      pictures_not_included_other: "Dieser ältere Export verlinkt seine Bilder nur, daher bleiben {{count}} Bilder auf dem alten Server.",
     },
     start_one: "{{count}} Rezept importieren",
     start_other: "{{count}} Rezepte importieren",

@@ -1,7 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiRequestError } from "../../../api/client";
-import { makeRecipe } from "../../../test/recipeFixtures";
+import { ApiRequestError } from "@/api/client";
+import { makeRecipe } from "@/test/recipeFixtures";
 import { useRecipeActions } from "./useRecipeActions";
 
 const mocks = vi.hoisted(() => ({
@@ -11,8 +11,8 @@ const mocks = vi.hoisted(() => ({
   toast: { success: vi.fn(), danger: vi.fn() },
 }));
 
-vi.mock("../../../api/recipes", () => ({ updateRecipe: mocks.updateRecipe, setRecipeLabels: mocks.setRecipeLabels }));
-vi.mock("../../../utils/download/saveBlob", () => ({ saveBlob: mocks.saveBlob }));
+vi.mock("@/api/recipes", () => ({ updateRecipe: mocks.updateRecipe, setRecipeLabels: mocks.setRecipeLabels }));
+vi.mock("@/utils/download/saveBlob", () => ({ saveBlob: mocks.saveBlob }));
 vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: mocks.toast }));
 
 const recipe = makeRecipe({ id: "r1", title: "Soup", visibility: "private" });

@@ -1,20 +1,21 @@
 import type { FoodNameEntry } from "@risu/shared/foods/foodApi";
 import type { FoodSuggestion } from "@risu/shared/foods/search";
 import type { FC, ReactNode } from "react";
-import type { Ingredient } from "../../../../models/recipe";
 import type { FoodLink } from "./editorFoods";
-import { Button, ListBox, SearchField, Separator } from "@heroui/react";
+import type { Ingredient } from "@/models/recipe";
+import { Button, ListBox, Separator } from "@heroui/react";
 import { foodChoiceFor, matchedFoodOf } from "@risu/shared/foods/linkRules";
 import { foodNameIn } from "@risu/shared/foods/search";
 import { noFood } from "@risu/shared/recipe";
 import { Check, Plus, Shapes, WandSparkles } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { FoodAvatar } from "../../../../components/foodAvatar/foodAvatar";
-import { SectionLoading } from "../../../../components/loading/sectionLoading";
-import { ResponsiveDialog } from "../../../../components/responsiveDialog/responsiveDialog";
-import { SectionError } from "../../../../components/sectionError/sectionError";
-import { formatQuantity } from "../../../../utils/units/formatQuantity";
+import { ResponsiveDialog } from "@/components/dialogs/responsiveDialog/responsiveDialog";
+import { SearchBox } from "@/components/fields/searchBox/searchBox";
+import { SectionLoading } from "@/components/loading/sectionLoading";
+import { FoodAvatar } from "@/components/recipe/foodAvatar/foodAvatar";
+import { SectionError } from "@/components/states/sectionError/sectionError";
+import { formatQuantity } from "@/utils/units/formatQuantity";
 import { linkedFoodOf, sheetOptionsFor, sheetSearch } from "./editorFoods";
 import { useFoods } from "./foodsContext";
 
@@ -77,13 +78,7 @@ export const FoodSheet: FC<FoodSheetProps> = ({ ingredient, link, onChoose, onCl
     <ResponsiveDialog isOpen onOpenChange={(isOpen) => !isOpen && onClose()} title={t("food.sheetTitle")}>
       <ResponsiveDialog.Body className="flex flex-col gap-3">
         {line && <p className="hint -mt-2">{line}</p>}
-        <SearchField fullWidth aria-label={t("food.search")} value={search} onChange={setSearch}>
-          <SearchField.Group>
-            <SearchField.SearchIcon />
-            <SearchField.Input placeholder={t("food.search")} />
-            <SearchField.ClearButton />
-          </SearchField.Group>
-        </SearchField>
+        <SearchBox label={t("food.search")} value={search} onChange={setSearch} />
         {!foods && (error === undefined ? <SectionLoading /> : <SectionError variant="plain" message={t("food.loadFailed")} onRetry={retry} />)}
         {foods && options.length === 0 && newFoodName && (
           <div className="flex flex-col items-center gap-3 py-2">

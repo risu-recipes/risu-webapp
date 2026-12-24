@@ -4,8 +4,7 @@ import { adminApi } from "./support/api";
 import { signInThroughUi } from "./support/ui";
 
 // Builds on the instance and the administrator the setup project makes
-test("a cooking timer survives a reload, and leaving with it running asks first", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile", "The phone layout is enough");
+test("a cooking timer survives a reload, and leaving with it running asks first", async ({ page }) => {
   test.setTimeout(90_000);
 
   const api = await adminApi();
@@ -24,7 +23,7 @@ test("a cooking timer survives a reload, and leaving with it running asks first"
   await signInThroughUi(page, admin.email, admin.password);
   await page.goto(`/recipe/${id}`);
   await page.getByRole("button", { name: "Start cooking" }).click();
-  await expect(page.getByText("Step 1 of 2")).toBeVisible();
+  await expect(page.getByText("Step 1 of 2", { exact: true })).toBeVisible();
 
   await test.step("the time in the step starts a timer", async () => {
     await expect(page.locator(".timer-mention")).toHaveText("10 minutes");
@@ -35,7 +34,7 @@ test("a cooking timer survives a reload, and leaving with it running asks first"
   await test.step("after a reload it still runs, with the time that passed taken off", async () => {
     await page.clock.fastForward("02:00");
     await page.reload();
-    await expect(page.getByText("Step 1 of 2")).toBeVisible();
+    await expect(page.getByText("Step 1 of 2", { exact: true })).toBeVisible();
     await expect(page.getByRole("timer")).toContainText(/0[78]:\d\d/);
     await expect(page.getByRole("button", { name: "Pause timer" })).toBeVisible();
   });
@@ -62,7 +61,7 @@ test("a cooking timer survives a reload, and leaving with it running asks first"
 
   await test.step("the timer is gone when cooking mode opens again", async () => {
     await page.getByRole("button", { name: /^(Start cooking|Continue in cooking mode)$/ }).click();
-    await expect(page.getByText("Step 2 of 2")).toBeVisible();
+    await expect(page.getByText("Step 2 of 2", { exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: /Step 1 · Curry/ })).toHaveCount(0);
   });
 

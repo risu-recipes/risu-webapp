@@ -1,0 +1,180 @@
+/* ---------------------------------------------------------------------------
+ * HeroUI's own components as they look everywhere in the app: buttons, segments and chips, cards,
+ * tabs, fields, list boxes, and the sheets and dialogs. A look that belongs to one page is not here.
+ * ------------------------------------------------------------------------ */
+@layer components {
+  .button,
+  .toggle-button {
+    @apply font-semibold;
+  }
+
+  /* Icon-only buttons stay square next to a full-width button. */
+  .button--icon-only {
+    @apply shrink-0;
+  }
+
+  /* Icon-only buttons side by side (page headers, over a recipe's photo, rows) are 12px apart, so a thumb does not hit the
+     wrong one. It works in every flex row that sets no gap of its own; one that needs a gap for more takes at least gap-3. */
+  :has(> :is(.button--icon-only, .toggle-button--icon-only) + :is(.button--icon-only, .toggle-button--icon-only)):not(.toggle-button-group) {
+    column-gap: calc(var(--spacing) * 3);
+  }
+
+  /* Secondary buttons read in the neutral text colour, not the amber soft one. */
+  .button--secondary {
+    --button-fg: var(--default-foreground);
+  }
+
+  .button--outline {
+    @apply border-muted;
+  }
+
+  /* Segmented controls highlight the selection neutrally… */
+  .toggle-button-group:not(.toggle-button-group--detached) .toggle-button {
+    /* The segments share the width evenly; narrow sides keep long German labels inside on a small phone */
+    @apply px-2;
+    --toggle-button-bg-selected: var(--segment);
+    --toggle-button-bg-selected-hover: var(--segment);
+    --toggle-button-bg-selected-pressed: var(--segment);
+    --toggle-button-fg-selected: var(--segment-foreground);
+  }
+
+  /* Four German segments with counts still fit on the narrowest phones. */
+  @media (width < 22.5rem) {
+    .toggle-button-group:not(.toggle-button-group--detached) .toggle-button {
+      @apply px-1.5 text-xs;
+    }
+  }
+
+  .toggle-button-group:not(.toggle-button-group--detached) .toggle-button[data-selected="true"] {
+    box-shadow: inset 0 0 0 1px var(--strong-border);
+  }
+
+  /* …chip groups (detached toggle buttons, or a lone `chip-toggle`) fill it with the accent. */
+  .toggle-button-group--detached .toggle-button,
+  .toggle-button.chip-toggle {
+    --toggle-button-bg-selected: var(--accent);
+    --toggle-button-bg-selected-hover: var(--accent-hover);
+    --toggle-button-bg-selected-pressed: var(--accent-hover);
+    --toggle-button-fg-selected: var(--accent-foreground);
+  }
+
+  .chip {
+    @apply rounded-control;
+  }
+
+  /* Neutral chips stand out from the card or page they are on: HeroUI fills them with --default (half of it for soft),
+     which in the dark theme is barely lighter than our surface. Coloured soft chips keep their tint. */
+  .chip--default:is(.chip--secondary, .chip--soft) {
+    --chip-bg: var(--chip-neutral);
+  }
+
+  /* Cards are a bit rounder than controls. */
+  .card {
+    @apply rounded-card;
+  }
+
+  /* The tab track sits one step above the page, so the active tab stands out. */
+  .tabs__list-container {
+    @apply bg-default;
+  }
+
+  /* The "@" before a username shows no divider line against the text (HeroUI draws one). */
+  .input-group__prefix {
+    @apply border-e-0;
+  }
+
+  /* A number field without steppers is as high as the text field beside it. */
+  .number-field__group:not(:has([slot="decrement"], [slot="increment"])) {
+    @apply h-auto;
+  }
+
+  /* HeroUI draws search fields 36px tall everywhere but buttons 40px on phones (36px from md): follow the buttons, so
+     a search lines up with the button beside it. */
+  .search-field__group {
+    @apply h-10 md:h-9;
+  }
+
+  /* On a narrow phone the text gives way, not the buttons after it; clearing is 12px from the filter button. */
+  .search-field__input {
+    @apply min-w-0;
+  }
+
+  .search-field__clear-button {
+    @apply me-3;
+  }
+
+  /* A select shows the chosen option like the list does: icon inline before the text */
+  .select__value {
+    @apply flex items-center gap-2;
+  }
+
+  .select__value > svg {
+    @apply size-4 shrink-0 text-muted;
+  }
+
+  /* Radios are round, the control and its fill: with the app's small radius HeroUI's would look like a checkbox, and a square
+     fill would hide parts of the round ring. */
+  .radio__control,
+  .radio__indicator:empty::before {
+    @apply rounded-full;
+  }
+
+  /* Switch row: text on the left, switch on the right, description below. */
+  .switch--row {
+    @apply w-full;
+  }
+
+  .switch--row .switch__content {
+    @apply w-full flex-row-reverse justify-between;
+  }
+
+  .switch--row > [data-slot="description"] {
+    @apply ps-0;
+  }
+
+  /* Icons in list items: small and muted, as in the HeroUI examples. */
+  .list-box-item > svg {
+    @apply size-4 text-muted;
+  }
+
+  /* Icons in danger list items follow the text colour. */
+  .list-box-item--danger > svg {
+    @apply text-danger;
+  }
+
+  /* Fallback icon of an avatar (e.g. ingredients without a picture). */
+  .avatar__fallback > svg {
+    @apply size-4 text-muted;
+  }
+
+  /*
+   * A bottom sheet stays inside what is visible. HeroUI caps it at 85vh, but with the phone keyboard open the visual
+   * viewport is much shorter; the sheet then grew past the top of the screen and its title and first fields were out
+   * of sight. React Aria keeps --visual-viewport-height up to date; the body of the sheet scrolls.
+   */
+  .drawer__dialog[data-placement="bottom"] {
+    max-height: min(85vh, calc(var(--visual-viewport-height, 100vh) - 1rem));
+  }
+
+  /* Sheet and dialog titles use the display heading style. */
+  .drawer__heading,
+  .modal__heading,
+  .alert-dialog__heading {
+    @apply font-display text-xl font-bold tracking-tight;
+  }
+
+  /* Buttons in a page's action bar and in dialog and sheet footers: the large size, a full tap target. */
+  .action-footer .button,
+  .drawer__footer .button,
+  .modal__footer .button,
+  .alert-dialog__footer .button {
+    @apply h-11 text-base md:h-10;
+  }
+
+  .action-footer .button--icon-only,
+  .drawer__footer .button--icon-only,
+  .modal__footer .button--icon-only,
+  .alert-dialog__footer .button--icon-only {
+    @apply w-11 md:w-10;
+  }
+}

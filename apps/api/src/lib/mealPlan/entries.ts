@@ -1,37 +1,37 @@
 import type { EntryInput, EntryPatch, MealPlanEntry, MealPlanView } from "@risu/shared/mealPlan";
 import type { ServiceCtx } from "../../context";
-import type { Db } from "../../db/connection";
+import type { Reader, Tx } from "../../db/connection";
 import type { MealPlanEntryRow, MealPlanRow, RecipeRow } from "../../db/schema";
+import type { OwnerRow } from "../users/owners";
 import { shownName } from "@risu/shared/user";
-import { and, asc, between, eq, inArray } from "drizzle-orm";
-import { mealPlanEntries, recipes, user as userTable } from "../../db/schema";
+import { and, asc, between, eq } from "drizzle-orm";
+import { mealPlanEntries, recipes } from "../../db/schema";
+import { memberIdsOfOwner } from "../households/activeOwner";
 import { CodedHttpException } from "../http/errors";
-import { canRead, readerFor } from "../recipes/permissions";
+import { canRead, readerFor } from "../permissions/reader";
 import { imageInfoFor } from "../recipes/recipeImages";
 import { linksFor } from "../recipes/recipeLinks";
-import { readableRow } from "../recipes/recipeRows";
-import { linkableUsername, ownerColumns } from "../users/owners";
+import { readableRow, recipeRowsById } from "../recipes/recipeRows";
+import { linkableUsername, ownersById } from "../users/owners";
 import { markPlanChanged } from "./planEvents";
 import { pickForSlot } from "./planFill";
-import { assertSlot, memberIdsOf, planFor, slotsOf, toPlanInfo } from "./plans";
+import { plannedRecipesOf } from "./plannedRecipes";
+import { assertSlot, planFor, slotsOf, toPlanInfo } from "./plans";
 import { fillRulesOf, loadCandidates } from "./pool";
-
-type Tx = Pick<Db, "select" | "insert" | "update" | "delete">;
 
 const notFound = (what: string) => new CodedHttpException(404, "not_found", `${what} not found`);
 
-function addedByOf(person: { id: string; name: string; username: string; displayName: string | null } | undefined): MealPlanEntry["addedBy"] {
+function addedByOf(person: OwnerRow | undefined): MealPlanEntry["addedBy"] {
   return person ? { userId: person.id, displayName: shownName(person), username: linkableUsername(person) } : null;
 }
 
 /** Entries with the live facts of their recipes, as one viewer may see them */
 function toEntries(ctx: ServiceCtx, viewerId: string, rows: MealPlanEntryRow[]): MealPlanEntry[] {
-  const recipeIds = [...new Set(rows.flatMap((row) => (row.recipeId ? [row.recipeId] : [])))];
-  const found = new Map<string, RecipeRow>(recipeIds.length === 0 ? [] : ctx.db.select().from(recipes).where(inArray(recipes.id, recipeIds)).all().map((row) => [row.id, row]));
+  const found = recipeRowsById(ctx.db, rows.map((row) => row.recipeId));
+  const recipeIds = [...found.keys()];
   const images = imageInfoFor(ctx.db, recipeIds);
   const links = linksFor(ctx.db, { id: viewerId }, recipeIds);
-  const userIds = [...new Set(rows.flatMap((row) => (row.addedBy ? [row.addedBy] : [])))];
-  const people = new Map(userIds.length === 0 ? [] : ctx.db.select(ownerColumns).from(userTable).where(inArray(userTable.id, userIds)).all().map((row) => [row.id, row]));
+  const people = ownersById(ctx.db, rows.map((row) => row.addedBy));
   const canRead = readerFor(ctx, { id: viewerId });
   return rows.map((row) => {
     const recipe = row.recipeId ? found.get(row.recipeId) : undefined;
@@ -56,7 +56,7 @@ function toEntries(ctx: ServiceCtx, viewerId: string, rows: MealPlanEntryRow[]):
 }
 
 /** Rows in a range, cleared markers excluded, in date and slot order */
-export function entryRowsIn(db: Tx, plan: MealPlanRow, from: string, to: string): MealPlanEntryRow[] {
+export function entryRowsIn(db: Reader, plan: MealPlanRow, from: string, to: string): MealPlanEntryRow[] {
   const order = new Map(slotsOf(db, plan.id).map((slot) => [slot.id, slot.position]));
   return db
     .select()
@@ -79,13 +79,13 @@ export function getPlanView(ctx: ServiceCtx, userId: string, from: string, to: s
 /** A recipe in a shared plan must be readable by every member (404 for the adder, 400 for the others), not just the adder */
 function recipeForPlan(ctx: ServiceCtx, plan: MealPlanRow, userId: string, recipeId: string): RecipeRow {
   const row = readableRow(ctx, { id: userId }, recipeId);
-  if (memberIdsOf(ctx.db, plan).some((memberId) => !canRead(ctx, { id: memberId }, row))) {
+  if (memberIdsOfOwner(ctx.db, plan).some((memberId) => !canRead(ctx, { id: memberId }, row))) {
     throw new CodedHttpException(400, "recipe_not_shared", "Everyone in the household must be able to see this recipe");
   }
   return row;
 }
 
-function findEntry(db: Tx, plan: MealPlanRow, id: string): MealPlanEntryRow {
+function findEntry(db: Reader, plan: MealPlanRow, id: string): MealPlanEntryRow {
   const row = db.select().from(mealPlanEntries).where(and(eq(mealPlanEntries.id, id), eq(mealPlanEntries.planId, plan.id))).get();
   if (!row || row.cleared) {
     throw notFound("Entry");
@@ -179,12 +179,7 @@ export function clearEntry(ctx: ServiceCtx, userId: string, id: string): void {
 export function rerollEntry(ctx: ServiceCtx, userId: string, id: string, random: () => number = Math.random): MealPlanEntry {
   const plan = planFor(ctx, userId);
   const entry = findEntry(ctx.db, plan, id);
-  const planned = ctx.db
-    .select({ id: mealPlanEntries.id, date: mealPlanEntries.date, recipeId: mealPlanEntries.recipeId })
-    .from(mealPlanEntries)
-    .where(eq(mealPlanEntries.planId, plan.id))
-    .all()
-    .flatMap((row) => (row.recipeId && row.id !== entry.id ? [{ date: row.date, recipeId: row.recipeId }] : []));
+  const planned = plannedRecipesOf(ctx.db, plan.id).filter((row) => row.entryId !== entry.id);
   const pick = pickForSlot({ rules: fillRulesOf(ctx, plan.id), slotId: entry.slotId, date: entry.date, candidates: loadCandidates(ctx, plan), planned, random, exclude: entry.recipeId ?? undefined });
   if (!pick) {
     throw new CodedHttpException(409, "conflict", "No other recipe matches the rules for this slot");

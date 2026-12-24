@@ -3,10 +3,11 @@ import { Button, Card } from "@heroui/react";
 import { DatabaseBackup } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { DeleteDialog } from "../../../components/deleteDialog/deleteDialog";
-import { ErrorState } from "../../../components/errorState/errorState";
-import { RowsLoading } from "../../../components/loading/rowsLoading";
-import { SubPage } from "../../../components/subPage/subPage";
+import { DeleteDialog } from "@/components/dialogs/deleteDialog/deleteDialog";
+import { Section } from "@/components/layouts/section/section";
+import { SubPage } from "@/components/layouts/subPage/subPage";
+import { RowsLoading } from "@/components/loading/rowsLoading";
+import { ErrorState } from "@/components/states/errorState/errorState";
 import { AutoBackupSettings } from "./autoBackupSettings";
 import { BackupRow } from "./backupRow";
 import { useBackups } from "./useBackups";
@@ -26,8 +27,7 @@ export const Backups: FC = () => {
         {t("backups.create")}
       </Button>
 
-      <section className="flex flex-col gap-2">
-        <p className="section-label px-1">{t("backups.list")}</p>
+      <Section label={t("backups.list")}>
         {!backups ? (
           <RowsLoading trailing="icon-buttons" />
         ) : backups.length === 0 ? (
@@ -39,7 +39,7 @@ export const Backups: FC = () => {
             ))}
           </Card>
         )}
-      </section>
+      </Section>
 
       {settings && <AutoBackupSettings settings={settings} />}
 

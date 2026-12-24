@@ -1,5 +1,5 @@
-import type { PhotoChange } from "./photoEditor";
-import { deleteStepPicture, putStepPicture } from "../../../api/images";
+import type { PhotoChange } from "@/utils/photos/photoEditor";
+import { deleteStepPicture, putStepPicture } from "@/api/images";
 
 /** Pending changes of the step pictures by step id, applied on save. */
 export type StepPictureChanges = Record<string, PhotoChange>;

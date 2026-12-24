@@ -4,9 +4,9 @@ import { Button, Card, Form, Input, TextField } from "@heroui/react";
 import { Link2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { isApiRequestError } from "../../../api/client";
-import { importRecipeFromUrl } from "../../../api/recipes";
-import { apiErrorMessage } from "../../../utils/apiErrorMessage";
+import { isApiRequestError } from "@/api/client";
+import { importRecipeFromUrl } from "@/api/recipes";
+import { apiErrorMessage } from "@/utils/apiErrorMessage";
 
 interface UrlImportProps {
   /** Puts the imported recipe into the editor, as "Preview recipe" does; false when it could not be used. */

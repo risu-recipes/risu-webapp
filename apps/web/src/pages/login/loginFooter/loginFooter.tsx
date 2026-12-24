@@ -1,5 +1,5 @@
 import type { FC } from "react";
-import type { LoginView } from "../../../utils/auth/authViews";
+import type { LoginView } from "@/utils/auth/authViews";
 import { Trans, useTranslation } from "react-i18next";
 import { Link } from "react-router";
 

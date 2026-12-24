@@ -1,6 +1,6 @@
 import type { LiveEvent } from "@risu/shared/live";
 import { describe, expect, it } from "bun:test";
-import { createMemoryLogger } from "../logging/logger";
+import { createMemoryLogger } from "../../test/memoryLogger";
 import { createHub, LiveCapacityError, maxConnectionsPerUser, maxTopicsPerConnection } from "./hub";
 
 function listener() {
@@ -43,8 +43,8 @@ describe("hub", () => {
     const b = listener();
     hub.subscribe(["user:1", "household:1"], a.subscriber);
     hub.subscribe(["household:1"], b.subscriber);
-    hub.publish("household:1", "changed", { resource: "x" });
-    hub.publish("user:1", "changed", { resource: "y" });
+    hub.publish("household:1", "changed", { resource: "recipe" });
+    hub.publish("user:1", "changed", { resource: "labels" });
     expect(a.state.events).toHaveLength(2);
     expect(b.state.events).toHaveLength(1);
   });
@@ -55,15 +55,15 @@ describe("hub", () => {
     const unsubscribe = hub.subscribe(["t"], a.subscriber);
     expect(hub.connectionCount).toBe(1);
     unsubscribe();
-    hub.publish("t", "changed", { resource: "x" });
+    hub.publish("t", "changed", { resource: "recipe" });
     expect(a.state.events).toHaveLength(0);
     expect(hub.connectionCount).toBe(0);
   });
 
   it("gives every event a new id", () => {
     const hub = createHub();
-    const first = hub.publish("t", "changed", { resource: "x" });
-    const second = hub.publish("t", "changed", { resource: "x" });
+    const first = hub.publish("t", "changed", { resource: "recipe" });
+    const second = hub.publish("t", "changed", { resource: "recipe" });
     expect(first.id).not.toBe(second.id);
   });
 
@@ -78,7 +78,7 @@ describe("hub", () => {
       onClose: () => {},
     });
     hub.subscribe(["t"], b.subscriber);
-    hub.publish("t", "changed", { resource: "x" });
+    hub.publish("t", "changed", { resource: "recipe" });
     expect(b.state.events).toHaveLength(1);
     expect(log.records).toEqual([expect.objectContaining({ level: "error", area: "live", fields: expect.objectContaining({ topic: "t", error: expect.objectContaining({ message: "boom" }) }) })]);
   });

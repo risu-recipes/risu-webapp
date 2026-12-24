@@ -1,8 +1,8 @@
 import type { HouseholdInvitee } from "@risu/shared/household";
 import { inviteeSearchTerm, minInviteeSearchLength } from "@risu/shared/household";
 import { useEffect, useState } from "react";
-import { searchInvitees } from "../../../api/household";
-import { useDebouncedValue } from "../../../hooks/useDebouncedValue";
+import { searchInvitees } from "@/api/household";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 
 export type InviteeSearchState = "idle" | "searching" | "found" | "empty" | "failed";
 

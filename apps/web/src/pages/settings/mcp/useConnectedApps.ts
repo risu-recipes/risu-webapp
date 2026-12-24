@@ -1,17 +1,14 @@
 import type { ConnectedApp, GrantUpdate } from "@risu/shared/mcpAccess";
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { disconnectApp, listConnectedApps, updateConnectedApp } from "../../../api/oauth";
-import { useAsync } from "../../../hooks/useAsync";
-import { useToastAction } from "../../../hooks/useToastAction";
+import { disconnectApp, listConnectedApps, updateConnectedApp } from "@/api/oauth";
+import { useAsync } from "@/hooks/useAsync";
+import { useToastAction } from "@/hooks/useToastAction";
 
 /** The AIs connected over OAuth: the list, changing what one may do, disconnecting one. */
 export function useConnectedApps() {
   const { t } = useTranslation("integrations");
-  const [version, setVersion] = useState(0);
   const { isPending, run } = useToastAction();
-  const { data, error, retry } = useAsync<ConnectedApp[]>(listConnectedApps, version);
-  const reload = () => setVersion((count) => count + 1);
+  const { data, error, retry, reload } = useAsync<ConnectedApp[]>(listConnectedApps);
 
   return {
     apps: data,

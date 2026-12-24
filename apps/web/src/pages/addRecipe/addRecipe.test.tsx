@@ -1,11 +1,11 @@
-import type { Recipe } from "../../models/recipe";
+import type { Recipe } from "@/models/recipe";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, createRoutesFromElements, Link, Outlet, Route, RouterProvider } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiRequestError } from "../../api/client";
-import { makeCategory, makeRecipe } from "../../test/recipeFixtures";
-import { dragWithKeyboard, stubSortableLayout } from "../../test/sortableLayout";
+import { ApiRequestError } from "@/api/client";
+import { makeCategory, makeRecipe } from "@/test/recipeFixtures";
+import { dragWithKeyboard, stubSortableLayout } from "@/test/sortableLayout";
 import { AddRecipe } from "./addRecipe";
 
 const mocks = vi.hoisted(() => ({
@@ -23,22 +23,22 @@ const mocks = vi.hoisted(() => ({
   toast: { success: vi.fn(), danger: vi.fn() },
 }));
 
-vi.mock("../../contexts/authContext", () => ({
+vi.mock("@/contexts/authContext", () => ({
   useAuth: () => ({ user: { id: "u1", units: "original" }, userLoggedIn: true, isLoading: false }),
 }));
-vi.mock("../../hooks/useRecipe", () => ({ useRecipe: mocks.useRecipe }));
-vi.mock("../../hooks/useCategories", () => ({
+vi.mock("@/hooks/useRecipe", () => ({ useRecipe: mocks.useRecipe }));
+vi.mock("@/hooks/useCategories", () => ({
   useCategories: () => [makeCategory({ id: "c1", name: "Dinner" }), makeCategory({ id: "c2", name: "Lunch" })],
 }));
-vi.mock("../../api/recipes", () => ({ importRecipeFromUrl: mocks.importRecipeFromUrl, createRecipe: mocks.createRecipe, updateRecipe: mocks.updateRecipe, getRecipe: mocks.getRecipe }));
-vi.mock("../../api/images", () => ({
+vi.mock("@/api/recipes", () => ({ importRecipeFromUrl: mocks.importRecipeFromUrl, createRecipe: mocks.createRecipe, updateRecipe: mocks.updateRecipe, getRecipe: mocks.getRecipe }));
+vi.mock("@/api/images", () => ({
   putCover: mocks.putCover,
   deleteCover: mocks.deleteCover,
   putStepPicture: mocks.putStepPicture,
   deleteStepPicture: mocks.deleteStepPicture,
 }));
-vi.mock("../../utils/imageUtils/compressImage", () => ({ compressRecipePhoto: mocks.compressRecipePhoto }));
-vi.mock("../../utils/recipeUtils/aiInstructions", () => ({ copyAiInstructions: mocks.copyAiInstructions }));
+vi.mock("@/utils/photos/compressImage", () => ({ compressRecipePhoto: mocks.compressRecipePhoto }));
+vi.mock("@/utils/recipeUtils/aiInstructions", () => ({ copyAiInstructions: mocks.copyAiInstructions }));
 vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: mocks.toast }));
 
 const picture = new Blob(["picture"], { type: "image/webp" });
@@ -95,7 +95,7 @@ describe("recipe editor", () => {
     vi.clearAllMocks();
     localStorage.clear();
     mocks.useRecipe.mockReturnValue({ recipe: null, isLoading: false, error: null, retry: vi.fn() });
-    mocks.createRecipe.mockResolvedValue({ id: "new" });
+    mocks.createRecipe.mockResolvedValue({ recipe: { id: "new" }, isNew: true });
     mocks.updateRecipe.mockResolvedValue({ id: "r1" });
     mocks.compressRecipePhoto.mockResolvedValue(picture);
     URL.createObjectURL = vi.fn(() => "blob:preview");
@@ -121,8 +121,29 @@ describe("recipe editor", () => {
       language: "en",
       visibility: "public",
       categoryIds: [],
-    }));
+    }), expect.any(String));
     expect(await screen.findByText("Recipe page")).toBeTruthy();
+  });
+
+  it("locks the form while saving, and gives it back with the focus on the save button when that fails", async () => {
+    let fail: (error: Error) => void = () => {};
+    mocks.createRecipe.mockReturnValue(new Promise((_, reject) => {
+      fail = reject;
+    }));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    renderEditor("/add-recipe");
+    const title = screen.getByLabelText("Title");
+    await userEvent.type(title, "Soup");
+    await userEvent.click(screen.getByRole("button", { name: "Save recipe" }));
+    const form = title.closest("form")!;
+    expect(form.hasAttribute("inert")).toBe(true);
+    expect((screen.getByRole("button", { name: "Import recipe" }) as HTMLButtonElement).disabled).toBe(true);
+    // Where Enter in a field saved it: browsers take the focus out of an inert part
+    (document.activeElement as HTMLElement).blur();
+    await act(async () => fail(new Error("offline")));
+    expect(form.hasAttribute("inert")).toBe(false);
+    expect((title as HTMLInputElement).value).toBe("Soup");
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Save recipe" }));
   });
 
   it("saves the categories that were chosen", async () => {
@@ -130,7 +151,7 @@ describe("recipe editor", () => {
     await userEvent.type(screen.getByLabelText("Title"), "Soup");
     await userEvent.click(screen.getByRole("button", { name: "Dinner" }));
     await userEvent.click(screen.getByRole("button", { name: "Save recipe" }));
-    expect(mocks.createRecipe).toHaveBeenCalledWith(expect.objectContaining({ categoryIds: ["c1"] }));
+    expect(mocks.createRecipe).toHaveBeenCalledWith(expect.objectContaining({ categoryIds: ["c1"] }), expect.any(String));
   });
 
   it("starts an edit from the saved recipe and replaces it keeping the step ids", async () => {
@@ -152,6 +173,36 @@ describe("recipe editor", () => {
         ],
       }],
     }), curry.updatedAt);
+  });
+
+  describe("when the recipe was deleted somewhere else", () => {
+    /** The live reload finds it gone; a new query draws the page again, as that would */
+    const deleteElsewhere = async ({ router }: ReturnType<typeof renderEditor>) => {
+      mocks.useRecipe.mockReturnValue({ recipe: null, isLoading: false, error: "not-found", retry: vi.fn() });
+      await act(() => router.navigate("/edit/r1?again", { replace: true }));
+    };
+
+    it("offers to go on with what was typed, as a new recipe", async () => {
+      loaded(makeRecipe({ ...curry, language: "de", visibility: "public" }));
+      const view = renderEditor("/edit/r1");
+      await userEvent.clear(screen.getByLabelText("Title"));
+      await userEvent.type(screen.getByLabelText("Title"), "Green curry");
+      await deleteElsewhere(view);
+      expect(await screen.findByRole("heading", { name: "This recipe was deleted" })).toBeTruthy();
+      await userEvent.click(screen.getByRole("button", { name: "Open as a new recipe" }));
+      expect(screen.getByRole("heading", { name: "New recipe" })).toBeTruthy();
+      expect((screen.getByLabelText("Title") as HTMLInputElement).value).toBe("Green curry");
+      await userEvent.click(screen.getByRole("button", { name: "Save recipe" }));
+      expect(mocks.createRecipe).toHaveBeenCalledWith(expect.objectContaining({ title: "Green curry", language: "de", visibility: "public" }), expect.any(String));
+    });
+
+    it("only says that the page is not there when nothing was typed", async () => {
+      loaded(curry);
+      const view = renderEditor("/edit/r1");
+      await deleteElsewhere(view);
+      expect(await screen.findByRole("heading", { name: "Not found" })).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "Open as a new recipe" })).toBeNull();
+    });
   });
 
   describe("when the recipe changed somewhere else since it was opened", () => {
@@ -293,7 +344,7 @@ describe("recipe editor", () => {
     await userEvent.type(screen.getByLabelText("Title"), "Soup");
     await userEvent.click(screen.getByRole("radio", { name: "Hard" }));
     await userEvent.click(screen.getByRole("button", { name: "Save recipe" }));
-    expect(mocks.createRecipe).toHaveBeenLastCalledWith(expect.objectContaining({ difficulty: 5 }));
+    expect(mocks.createRecipe).toHaveBeenLastCalledWith(expect.objectContaining({ difficulty: 5 }), expect.any(String));
   });
 
   it("says who can see the recipe for the chosen visibility only", async () => {
@@ -332,9 +383,9 @@ describe("recipe editor", () => {
     renderEditor("/add-recipe");
     await userEvent.type(screen.getByLabelText("Title"), "Soup");
     await userEvent.upload(document.querySelector("input[type=file]") as HTMLInputElement, imageFile);
-    // With a photo the button opens a menu, to choose another or remove it
+    // With a photo the button opens a sheet, to choose another or remove it
     await userEvent.click(await screen.findByRole("button", { name: "Change photo" }));
-    expect(await screen.findByRole("menuitem", { name: "Remove photo" })).toBeTruthy();
+    expect(await screen.findByRole("option", { name: "Remove photo" })).toBeTruthy();
     await userEvent.keyboard("{Escape}");
     await userEvent.click(screen.getByRole("button", { name: "Save recipe" }));
     await waitFor(() => expect(mocks.putCover).toHaveBeenCalledWith("new", picture));
@@ -356,7 +407,7 @@ describe("recipe editor", () => {
     expect((screen.getByLabelText("Title") as HTMLInputElement).value).toBe("");
     await userEvent.type(screen.getByLabelText("Title"), "Soup");
     await userEvent.click(screen.getByRole("button", { name: "Save recipe" }));
-    expect(mocks.createRecipe).toHaveBeenCalledWith(expect.objectContaining({ title: "Soup" }));
+    expect(mocks.createRecipe).toHaveBeenCalledWith(expect.objectContaining({ title: "Soup" }), expect.any(String));
     expect(mocks.updateRecipe).not.toHaveBeenCalled();
   });
 
@@ -533,10 +584,10 @@ describe("recipe editor JSON view", () => {
       await waitFor(() => expect(mocks.compressRecipePhoto).toHaveBeenCalledTimes(1));
       expect(mocks.compressRecipePhoto.mock.calls[0]![0]).toMatchObject({ type: "image/jpeg" });
       expect(mocks.createRecipe).not.toHaveBeenCalled();
-      mocks.createRecipe.mockResolvedValue({ id: "new1" });
+      mocks.createRecipe.mockResolvedValue({ recipe: { id: "new1" }, isNew: true });
       mocks.putCover.mockResolvedValue({});
       await userEvent.click(screen.getByRole("button", { name: "Save recipe" }));
-      expect(mocks.createRecipe).toHaveBeenCalledWith(expect.objectContaining({ title: "Chili miso noodles", categoryIds: ["c1"] }));
+      expect(mocks.createRecipe).toHaveBeenCalledWith(expect.objectContaining({ title: "Chili miso noodles", categoryIds: ["c1"] }), expect.any(String));
       await waitFor(() => expect(mocks.putCover).toHaveBeenCalledWith("new1", picture));
     });
 

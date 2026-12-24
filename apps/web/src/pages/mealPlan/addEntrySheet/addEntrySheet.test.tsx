@@ -2,26 +2,26 @@ import type { MealPlanMatch, MealPlanSuggestion } from "@risu/shared/mealPlan";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { resetFoodIndexCache } from "../../../hooks/useFoodIndex";
-import { kitchenFoodList } from "../../../test/foodFixtures";
-import { makeOverview } from "../../../test/recipeFixtures";
-import { renderWithProviders } from "../../../test/renderWithProviders";
+import { resetFoodIndexCache } from "@/hooks/useFoodIndex";
+import { kitchenFoodList } from "@/test/foodFixtures";
+import { makeOverview } from "@/test/recipeFixtures";
+import { renderWithProviders } from "@/test/renderWithProviders";
 import { AddEntrySheet } from "./addEntrySheet";
 
-const mocks = vi.hoisted(() => ({ getMatches: vi.fn(), getSuggestions: vi.fn(), getFoodNames: vi.fn() }));
+const mocks = vi.hoisted(() => ({ getMatches: vi.fn(), getSuggestions: vi.fn(), getFoodNames: vi.fn(), libraryRetry: vi.fn(), libraryFails: false }));
 
-vi.mock("../../../hooks/useLibrary", () => ({
+vi.mock("@/hooks/useLibrary", () => ({
   useLibrary: () => ({
-    recipes: [makeOverview({ id: "r1", title: "Soup" }), makeOverview({ id: "r2", title: "Spinach pie" }), makeOverview({ id: "r3", title: "Feta salad" })],
+    recipes: mocks.libraryFails ? [] : [makeOverview({ id: "r1", title: "Soup" }), makeOverview({ id: "r2", title: "Spinach pie" }), makeOverview({ id: "r3", title: "Feta salad" })],
     stubs: [],
     isLoading: false,
-    isError: false,
-    retry: vi.fn(),
+    isError: mocks.libraryFails,
+    retry: mocks.libraryRetry,
   }),
 }));
-vi.mock("../../../api/mealPlan", () => ({ getMatches: mocks.getMatches, getSuggestions: mocks.getSuggestions }));
-vi.mock("../../../api/foods", () => ({ getFoodNames: mocks.getFoodNames }));
-vi.mock("../../../api/categories", () => ({ listCategories: () => Promise.resolve([]) }));
+vi.mock("@/api/mealPlan", () => ({ getMatches: mocks.getMatches, getSuggestions: mocks.getSuggestions }));
+vi.mock("@/api/foods", () => ({ getFoodNames: mocks.getFoodNames }));
+vi.mock("@/api/categories", () => ({ listCategories: () => Promise.resolve([]) }));
 
 const suggestion = (id: string, title: string, rest: Omit<MealPlanSuggestion, "recipe">): MealPlanSuggestion => ({ recipe: makeOverview({ id, title }), ...rest });
 
@@ -45,6 +45,7 @@ describe("the add sheet's recipe picker", () => {
   beforeEach(() => {
     resetFoodIndexCache();
     vi.clearAllMocks();
+    mocks.libraryFails = false;
     mocks.getFoodNames.mockResolvedValue(kitchenFoodList);
     mocks.getSuggestions.mockResolvedValue({ suggestions: [] });
     mocks.getMatches.mockResolvedValue({ matches: [], total: 0 });
@@ -68,6 +69,14 @@ describe("the add sheet's recipe picker", () => {
     expect(screen.queryByRole("button", { name: /Show all/ })).toBeNull();
     await userEvent.click(soup);
     expect(onPlace).toHaveBeenCalledWith({ recipeId: "r1" });
+  });
+
+  it("offers to try again when the recipes could not be loaded, instead of saying that none match", async () => {
+    mocks.libraryFails = true;
+    renderSheet();
+    await userEvent.click(await screen.findByRole("button", { name: "Try again" }));
+    expect(mocks.libraryRetry).toHaveBeenCalled();
+    expect(screen.queryByText("No recipe matches.")).toBeNull();
   });
 
   it("loads all recipes that fit on request and goes on at the first new one; hidden while searching", async () => {

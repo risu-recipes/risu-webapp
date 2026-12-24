@@ -1,11 +1,10 @@
 import type { Staples } from "@risu/shared/foods/pantry";
 import type { DbCtx } from "../../context";
-import type { Db } from "../../db/connection";
+import type { Writer } from "../../db/connection";
 import type { ActiveOwner } from "../households/activeOwner";
 import { defaultStaples } from "@risu/shared/foods/pantry";
-import { and, eq } from "drizzle-orm";
 import { staples } from "../../db/schema";
-import { activeOwnerOf } from "../households/activeOwner";
+import { activeOwnerOf, ownedBy } from "../households/activeOwner";
 import { getCatalog } from "./catalog";
 
 /** The staples a user works with: their household's while they are in one, else their own; the defaults until changed */
@@ -19,7 +18,7 @@ export function staplesOfOwner(ctx: DbCtx, owner: ActiveOwner): string[] {
   const row = ctx.db
     .select({ foodIds: staples.foodIds })
     .from(staples)
-    .where(and(eq(staples.ownerType, owner.ownerType), eq(staples.ownerId, owner.ownerId)))
+    .where(ownedBy(staples, owner))
     .get();
   const catalog = getCatalog(ctx);
   // A food deleted since (or merged into another) drops out, or answers with its new id
@@ -40,6 +39,6 @@ export function setStaples(ctx: DbCtx, userId: string, foodIds: readonly string[
 }
 
 /** Staples go with their owner; no foreign key points at the owner */
-export function deleteStaplesOf(db: Pick<Db, "delete">, ownerType: "user" | "household", ownerId: string): void {
-  db.delete(staples).where(and(eq(staples.ownerType, ownerType), eq(staples.ownerId, ownerId))).run();
+export function deleteStaplesOf(db: Writer, owner: ActiveOwner): void {
+  db.delete(staples).where(ownedBy(staples, owner)).run();
 }

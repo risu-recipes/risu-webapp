@@ -1,0 +1,61 @@
+/* ---------------------------------------------------------------------------
+ * The meal plan: the week, the month, the rules and the recipe picker.
+ * ------------------------------------------------------------------------ */
+@layer components {
+  /* A day is a card of slot rows; today is outlined in the accent colour, with a ring and not a thicker border, so its
+     content lines up with the other days. The week opens scrolled to it; the margin keeps it clear of the fixed tab bar. */
+  .plan-day[data-today="true"] {
+    @apply ring-accent ring-2 scroll-mt-4 scroll-mb-24 md:scroll-mb-4;
+  }
+
+  .plan-slot-label {
+    @apply text-muted w-20 shrink-0 text-xs font-bold;
+  }
+
+  /* Empty slot: a quiet button to add a recipe. */
+  .plan-add {
+    @apply font-medium;
+    --button-fg: var(--muted);
+  }
+
+  /* Day of the month view; the dots below the number show which slots are planned. */
+  .calendar-day {
+    @apply aspect-square h-auto w-full min-w-0 flex-col gap-0.5 p-0 text-sm font-semibold;
+  }
+
+  .calendar-day[data-outside="true"] {
+    @apply opacity-50;
+  }
+
+  .calendar-day[data-today="true"] {
+    @apply border-accent text-accent-ink border-2;
+  }
+
+  .calendar-day[data-selected="true"] {
+    @apply border-foreground border-2;
+  }
+
+  .slot-dot {
+    @apply size-1.5 rounded-full;
+  }
+
+  /* A rule that cannot do its job; the card says why. */
+  .rule-card[data-broken="true"] {
+    @apply border-danger border;
+  }
+
+  /* A row of the meal plan's recipe picker: picture, title and a line under it */
+  .picker-row {
+    @apply h-auto justify-start gap-3 px-1 py-2 text-start;
+  }
+
+  /* "Uses what you're buying": "+1 to buy" of the best suggestion in the good tone, the others quiet */
+  .use-up-to-buy.chip--success.chip--soft {
+    --chip-bg: color-mix(in oklab, var(--nutrition-good) 15%, transparent);
+    --chip-fg: var(--nutrition-good);
+  }
+
+  .use-up-shares {
+    @apply text-muted block text-sm font-normal whitespace-normal;
+  }
+}

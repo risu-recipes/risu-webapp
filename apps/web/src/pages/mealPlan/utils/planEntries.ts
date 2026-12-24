@@ -1,6 +1,6 @@
 import type { MealPlanEntry, MealPlanSlot } from "@risu/shared/mealPlan";
 import type { DateRange } from "./planRange";
-import { i18n } from "../../../i18n/i18n";
+import { i18n } from "@/i18n/i18n";
 
 export type EntryIndex = ReadonlyMap<string, MealPlanEntry>;
 

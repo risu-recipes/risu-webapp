@@ -6,7 +6,7 @@ import { z } from "zod";
 import { createApp } from "../../app";
 import { jsonOf } from "../../test/authHelpers";
 import { createTestContext } from "../../test/createTestContext";
-import { createMemoryLogger } from "../logging/logger";
+import { createMemoryLogger } from "../../test/memoryLogger";
 import { CodedHttpException, createErrorHandler, errorCodeForStatus, notFoundHandler, RateLimitedException } from "./errors";
 
 function appThatThrows(error: unknown, log = createMemoryLogger()) {

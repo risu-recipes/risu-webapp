@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { makeEntry, makePlan } from "../../../test/mealPlanFixtures";
+import { makeEntry, makePlan } from "@/test/mealPlanFixtures";
 import { indexEntries } from "../utils/planEntries";
 import { MoveSheet } from "./moveSheet";
 

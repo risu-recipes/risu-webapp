@@ -1,12 +1,10 @@
 import type { ServiceCtx } from "../../context";
-import type { ShoppingListRow } from "../../db/schema";
-import { householdTopic, userTopic } from "@risu/shared/live";
-import { shoppingListResource } from "@risu/shared/shopping";
+import type { ActiveOwner } from "../households/activeOwner";
+import { topicOfOwner } from "../households/activeOwner";
 import { emitShoppingListChanged } from "../webhooks/events";
 
 /** Tells the devices of everyone who uses the list (the household, or the one user) to reload it */
-export function publishShoppingChanged(ctx: ServiceCtx, list: Pick<ShoppingListRow, "id" | "ownerType" | "ownerId">, version: number): void {
-  const topic = list.ownerType === "household" ? householdTopic(list.ownerId) : userTopic(list.ownerId);
-  ctx.live.hub.publish(topic, "changed", { resource: shoppingListResource, version });
+export function publishShoppingChanged(ctx: ServiceCtx, list: ActiveOwner & { id: string }, version: number): void {
+  ctx.live.hub.publish(topicOfOwner(list), "changed", { resource: "shoppingList", version });
   emitShoppingListChanged(ctx, list, version);
 }

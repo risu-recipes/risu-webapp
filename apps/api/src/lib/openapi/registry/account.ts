@@ -1,14 +1,15 @@
+import type { NutritionProfile } from "@risu/shared/nutrition/profile";
 import { apiKeyInputSchema } from "@risu/shared/apiKey";
 import { importRunSchema } from "@risu/shared/import";
+import { setupSchema } from "@risu/shared/instance";
 import { consentInputSchema, grantUpdateSchema } from "@risu/shared/mcpAccess";
 import { notificationListQuerySchema, notificationPreferencesPatchSchema } from "@risu/shared/notification";
 import { activityLevels, nutritionFormulas, nutritionProfileSchema } from "@risu/shared/nutrition/profile";
-import { maxDisplayNameLength, maxPasswordLength, passwordSchema, preferencesSchema, profileSchema } from "@risu/shared/user";
-import { usernameSchema } from "@risu/shared/username";
+import { deleteAccountSchema, preferencesSchema, profileSchema, setPasswordSchema } from "@risu/shared/user";
 import { webhookInputSchema, webhookPatchSchema } from "@risu/shared/webhook";
 import { z } from "zod";
 import { tagged } from "../routeDoc";
-import { anyObject, apiKeyListSchema, createdApiKeySchema, healthSchema, importInfoSchema, importJobSchema, importPreviewSchema, itemsOf, meSchema, myShareLinkSchema, named, publicInstanceSchema, publicUserSchema } from "../schemas";
+import { answer, anyObject, apiKeyListSchema, createdApiKeySchema, healthSchema, importInfoSchema, importJobSchema, importPreviewSchema, itemsOf, meSchema, myShareLinkSchema, named, publicInstanceSchema, publicUserSchema } from "../schemas";
 
 const system = tagged("System");
 const account = tagged("Account");
@@ -17,18 +18,13 @@ const notifications = tagged("Notifications");
 const webhooks = tagged("Webhooks");
 const connect = tagged("Connected AIs");
 
-const setupBody = named("SetupInput", z.strictObject({
-  email: z.email().max(254),
-  password: passwordSchema,
-  displayName: z.string().trim().min(1).max(maxDisplayNameLength).optional(),
-  username: usernameSchema.optional().describe("Made from the name when left out"),
-}));
-const deleteBody = named("DeleteAccountInput", z.strictObject({ password: z.string().max(maxPasswordLength).optional() }));
-const setPasswordBody = named("SetPasswordInput", z.strictObject({ newPassword: passwordSchema }));
+const setupBody = named("SetupInput", setupSchema);
+const deleteBody = named("DeleteAccountInput", deleteAccountSchema);
+const setPasswordBody = named("SetPasswordInput", setPasswordSchema);
 const unread = named("UnreadCount", z.object({ unread: z.number().int() }));
 const webhookList = named("WebhookList", z.object({ webhooks: z.array(anyObject) }));
 const nutritionProfileBody = named("NutritionProfileInput", nutritionProfileSchema);
-const nutritionProfileAnswer = named(
+const nutritionProfileAnswer = answer<{ profile: NutritionProfile | null }>()(
   "NutritionProfileAnswer",
   z.object({
     profile: z
@@ -73,7 +69,7 @@ export const accountRoutes = [
   account.get("/api/v1/me/imports", "What an import from a file takes", "session", { description: "The largest file (`storage.max_import_mb`) and the formats the server reads.", response: importInfoSchema }),
   account.post("/api/v1/me/imports", "Upload a file to import", "session", {
     rateLimited: true,
-    description: "The file is the raw body, its name the `name` query parameter. The server recognizes the format and answers with what is in the file; nothing is saved yet. 413 `import_too_large` over `storage.max_import_mb`, 415 `unsupported_import` for a file of no known format, 422 `import_unreadable` for a damaged file or one that unpacks to too much. The preview is kept for an hour; a new upload replaces it.",
+    description: "The file is the raw body, its name the `name` query parameter. The server recognizes the format and answers with what is in the file; nothing is saved yet. 413 `import_too_large` over `storage.max_import_mb`, 415 `unsupported_import` for a file of no known format, 422 `import_unreadable` for a damaged file or one that unpacks to too much, 409 `import_busy` while another upload of the user still arrives, 507 `storage_full` while the disk is nearly full. The preview is kept for an hour; a new upload replaces it.",
     query: z.object({ name: z.string().optional().describe("The file's name") }),
     body: "file",
     response: importPreviewSchema,

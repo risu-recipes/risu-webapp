@@ -2,18 +2,19 @@ import type { AdminUser, AdminUserPage, ResetLink, UserFilter } from "@risu/shar
 import type { UserRole } from "@risu/shared/user";
 import type { SQL } from "drizzle-orm";
 import type { AppContext } from "../../context";
+import type { Reader } from "../../db/connection";
 import { and, count, desc, eq, not, or, sql } from "drizzle-orm";
-import { HTTPException } from "hono/http-exception";
 import { user as userTable } from "../../db/schema";
 import { revokeAllApiKeys } from "../apiKeys/apiKeys";
-import { assertNotLastAdmin, deleteAccount, oneAdminChangeAtATime } from "../auth/accounts";
-import { isRealUser } from "../auth/deletedUser";
+import { assertNotLastAdmin, deleteAccount, oneAdminChangeAtATime } from "../auth/account/accounts";
+import { isRealUser, realUserCount } from "../auth/account/deletedUser";
+import { captureResetLink } from "../auth/password/resetLinks";
+import { disableTwoFactor } from "../auth/password/twoFactor";
 import { isBanned, notBannedNow } from "../auth/permissions";
-import { captureResetLink } from "../auth/resetLinks";
-import { disableTwoFactor } from "../auth/twoFactor";
-import { MailError } from "../email/mailer";
-import { sendResetPasswordMail } from "../email/mails";
+import { mailFailure, sendResetPasswordMail } from "../email/mails";
 import { CodedHttpException } from "../http/errors";
+import { revokeInvitesOf } from "../invites/invites";
+import { disableCalendarFeed } from "../mealPlan/calendarFeed";
 import { revokeAllGrants } from "../oauth/grants";
 import { escapeLike } from "../search/escapeLike";
 import { recipeCountsByUser } from "./userCounts";
@@ -68,7 +69,7 @@ export function listUsers(ctx: AppContext, options: { q?: string; filter?: UserF
   return { items: rows.map((row) => toAdminUser(row, recipeCounts.get(row.id) ?? 0)), total, page: options.page, pageSize: options.pageSize, counts };
 }
 
-function findUser(ctx: { db: Pick<AppContext["db"], "select"> }, id: string): UserRow {
+function findUser(ctx: { db: Reader }, id: string): UserRow {
   const row = ctx.db.select().from(userTable).where(and(isRealUser, eq(userTable.id, id))).get();
   if (!row) {
     throw new CodedHttpException(404, "not_found", "User not found");
@@ -93,20 +94,29 @@ export function loadAdminUser(ctx: AppContext, id: string): AdminUser {
  * admin MCP tools), and the steps match what the endpoints do: update the user, end the sessions on a ban.
  */
 
+/** An invite lets a new person in on the word of an admin, so it does not outlast their being one */
+function logRevokedInvites(ctx: AppContext, userId: string, count: number, reason: "role changed" | "banned"): void {
+  if (count > 0) {
+    ctx.log.info("admin", "Open invites of a user revoked", { userId, count, reason });
+  }
+}
+
 // The last-admin check and the write run in one synchronous transaction, and one admin change at a time, so two
 // admins demoting or banning each other at once cannot both pass the check
 export function changeRole(ctx: AppContext, targetId: string, role: UserRole): Promise<AdminUser> {
   return oneAdminChangeAtATime(async () => {
-    ctx.db.transaction((tx) => {
+    const revokedInvites = ctx.db.transaction((tx) => {
       const target = findUser({ db: tx }, targetId);
       if (target.role === role) {
-        return;
+        return 0;
       }
       if (role === "user") {
         assertNotLastAdmin(tx, target, "demote");
       }
       tx.update(userTable).set({ role, updatedAt: new Date() }).where(eq(userTable.id, targetId)).run();
+      return role === "user" ? revokeInvitesOf(tx, targetId) : 0;
     });
+    logRevokedInvites(ctx, targetId, revokedInvites, "role changed");
     return loadAdminUser(ctx, targetId);
   });
 }
@@ -114,17 +124,19 @@ export function changeRole(ctx: AppContext, targetId: string, role: UserRole): P
 export function banUser(ctx: AppContext, actorId: string, targetId: string, options: { reason?: string; expiresAt?: Date }): Promise<AdminUser> {
   assertNotSelf(actorId, targetId, "ban");
   if (options.expiresAt && options.expiresAt.getTime() <= Date.now()) {
-    throw new HTTPException(400, { message: "The ban must end in the future" });
+    throw new CodedHttpException(400, "validation_failed", "The ban must end in the future");
   }
   return oneAdminChangeAtATime(async () => {
-    ctx.db.transaction((tx) => {
+    const revokedInvites = ctx.db.transaction((tx) => {
       const target = findUser({ db: tx }, targetId);
       assertNotLastAdmin(tx, target, "ban");
       tx.update(userTable)
         .set({ banned: true, banReason: options.reason?.trim() || null, banExpires: options.expiresAt ?? null, updatedAt: new Date() })
         .where(eq(userTable.id, targetId))
         .run();
+      return revokeInvitesOf(tx, targetId);
     });
+    logRevokedInvites(ctx, targetId, revokedInvites, "banned");
     const { internalAdapter } = await ctx.auth.$context;
     await internalAdapter.deleteUserSessions(targetId);
     // API keys stay (they work again when the ban ends), but their connections must not keep listening meanwhile.
@@ -174,19 +186,23 @@ export async function removeUser(ctx: AppContext, actorId: string, targetId: str
   await deleteAccount(ctx, targetId);
 }
 
-/** "Log out everywhere" for a user: their sessions, their API keys and their connected AIs */
+/**
+ * "Log out everywhere" for a user: their sessions, API keys, connected AIs and calendar feed link, which whoever had the
+ * account may have copied. Their webhooks stay
+ */
 export async function revokeSessions(ctx: AppContext, targetId: string): Promise<void> {
   findUser(ctx, targetId);
   const { internalAdapter } = await ctx.auth.$context;
   await internalAdapter.deleteUserSessions(targetId);
   revokeAllApiKeys(ctx, targetId);
   revokeAllGrants(ctx, targetId, "logged out everywhere");
+  disableCalendarFeed(ctx, targetId);
 }
 
 export async function createResetLink(ctx: AppContext, targetId: string): Promise<ResetLink> {
   const target = findUser(ctx, targetId);
   if (!ctx.config.auth.password_login) {
-    throw new HTTPException(409, { message: "Password login is turned off" });
+    throw new CodedHttpException(409, "conflict", "Password login is turned off");
   }
   const link = await captureResetLink(() => ctx.auth.api.requestPasswordReset({ body: { email: target.email } }));
   if (!link) {
@@ -197,8 +213,7 @@ export async function createResetLink(ctx: AppContext, targetId: string): Promis
     try {
       await sendResetPasswordMail(ctx, { to: target.email, userLocale: target.locale, link: link.url });
     } catch (error) {
-      const reason = error instanceof MailError ? error.reason : "UNKNOWN";
-      throw new CodedHttpException(502, "email_failed", `The reset email could not be sent (${reason})`);
+      throw mailFailure("The reset email", error);
     }
     return { link: null, expiresAt: link.expiresAt.toISOString() };
   }
@@ -206,7 +221,6 @@ export async function createResetLink(ctx: AppContext, targetId: string): Promis
 }
 
 export function countUsers(ctx: AppContext): { users: number; admins: number } {
-  const users = ctx.db.select({ value: count() }).from(userTable).where(isRealUser).get()?.value ?? 0;
   const admins = ctx.db.select({ value: count() }).from(userTable).where(and(isRealUser, eq(userTable.role, "admin"))).get()?.value ?? 0;
-  return { users, admins };
+  return { users: realUserCount(ctx.db), admins };
 }

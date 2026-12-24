@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { makeFood } from "../../../test/foodFixtures";
+import { makeFood } from "@/test/foodFixtures";
 import { offeredFoods } from "./offeredFoods";
 
 const foods = [

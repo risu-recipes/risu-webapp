@@ -3,15 +3,15 @@ import type { ServiceCtx } from "../../context";
 import type { MealPlanRow } from "../../db/schema";
 import type { Candidate, PlannedRecipe } from "./planFill";
 import { dateInZone } from "@risu/shared/calendarDate";
-import { plannedWindow, rankByUseUp } from "@risu/shared/foods/useUp";
-import { and, eq, isNotNull } from "drizzle-orm";
-import { mealPlanEntries } from "../../db/schema";
-import { readerFor } from "../recipes/permissions";
-import { summariesFor } from "../recipes/recipes";
+import { memberIdsOfOwner } from "../households/activeOwner";
+import { readerFor } from "../permissions/reader";
+import { summariesFor } from "../recipes/recipeView";
 import { longestUnusedFirst, slotPool } from "./planFill";
-import { assertSlot, memberIdsOf, planFor, timezoneOf } from "./plans";
+import { plannedRecipesOf } from "./plannedRecipes";
+import { assertSlot, planFor, timezoneOf } from "./plans";
 import { fillRulesOf, loadCandidates, readableIds } from "./pool";
 import { useUpFor } from "./useUp";
+import { plannedWindow, rankByUseUp } from "./useUpScore";
 
 type UseUpFacts = NonNullable<MealPlanMatches["matches"][number]["useUp"]>;
 
@@ -25,16 +25,11 @@ export function matchesFor(ctx: ServiceCtx, viewer: { id: string }, { date, slot
   const plan = planFor(ctx, viewer.id);
   assertSlot(ctx.db, plan.id, slotId);
   const rules = fillRulesOf(ctx, plan.id);
-  const entries = ctx.db
-    .select({ date: mealPlanEntries.date, slotId: mealPlanEntries.slotId, recipeId: mealPlanEntries.recipeId })
-    .from(mealPlanEntries)
-    .where(and(eq(mealPlanEntries.planId, plan.id), isNotNull(mealPlanEntries.recipeId)))
-    .all()
-    .map((row) => ({ ...row, recipeId: row.recipeId as string }));
+  const entries = plannedRecipesOf(ctx.db, plan.id);
   const isSlot = (entry: { date: string; slotId: string }) => entry.date === date && entry.slotId === slotId;
   const planned = entries.filter((entry) => !isSlot(entry));
   const allowed = slotPool({ rules, slotId, date, candidates: loadCandidates(ctx, plan), planned, exclude: entries.find(isSlot)?.recipeId }).map((entry) => entry.candidate);
-  const readable = new Set(readableIds(ctx, allowed.map((candidate) => candidate.id), memberIdsOf(ctx.db, plan).map((id) => readerFor(ctx, { id }))));
+  const readable = new Set(readableIds(ctx, allowed.map((candidate) => candidate.id), memberIdsOfOwner(ctx.db, plan).map((id) => readerFor(ctx, { id }))));
   const pool = allowed.filter((candidate) => readable.has(candidate.id));
   const useUp = plan.useUpIngredients ? useUpFactsOf(ctx, plan, pool, date, planned, now) : new Map<string, UseUpFacts>();
   const others = pool.filter((candidate) => !useUp.has(candidate.id));

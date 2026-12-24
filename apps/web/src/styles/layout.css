@@ -1,0 +1,123 @@
+/* ---------------------------------------------------------------------------
+ * The frame of a page: its column, the navigation, and the bars with the actions.
+ * ------------------------------------------------------------------------ */
+@layer components {
+  /* Centered page column: phone width on mobile, wider on desktop. */
+  .app-column {
+    @apply mx-auto flex min-h-dvh w-full max-w-screen-md flex-col md:min-h-[calc(100dvh-4rem)] md:max-w-6xl md:px-4;
+  }
+
+  /* "Skip to content": hidden until it gets keyboard focus, then above the top navigation. */
+  .skip-link {
+    @apply bg-surface text-foreground rounded-control fixed top-2 left-2 z-50 px-4 py-2 font-semibold shadow-md;
+    transform: translateY(-200%);
+  }
+
+  .skip-link:focus {
+    transform: none;
+  }
+
+  /*
+   * Main navigation at the bottom of the tab pages (mobile only). Fixed to the screen, not sticky inside a
+   * dvh-high column: with a retracting browser toolbar (Firefox on Android) dvh changes while scrolling, which
+   * made a sticky bar jump and leave a gap. The height is fixed, too, so the page can leave room for it.
+   */
+  .tab-bar {
+    @apply bg-surface-secondary border-border fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 items-center border-t px-2 pt-1.5 md:hidden;
+    box-sizing: border-box;
+    height: calc(var(--tab-bar-height) + env(safe-area-inset-bottom, 0px));
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  /* Room for the fixed tab bar under the content of the tab pages. */
+  .app-column--tab-bar {
+    padding-bottom: calc(var(--tab-bar-height) + env(safe-area-inset-bottom, 0px));
+  }
+
+  @media (min-width: 48rem) {
+    .app-column--tab-bar {
+      padding-bottom: 0;
+    }
+  }
+
+  /* Visitors only have two tabs. */
+  .tab-bar--visitor {
+    @apply grid-cols-2;
+  }
+
+  .tab-bar__item {
+    @apply text-muted flex flex-col items-center justify-center gap-1 text-[11px] font-medium;
+  }
+
+  .tab-bar__item.active {
+    @apply text-accent-ink font-semibold;
+  }
+
+  /* Main navigation at the top (desktop only). */
+  .top-nav {
+    @apply bg-surface-secondary border-border sticky top-0 z-30 hidden h-16 border-b md:block;
+  }
+
+  .top-nav__inner {
+    @apply mx-auto flex h-full max-w-6xl items-center gap-6 px-8;
+  }
+
+  .top-nav__item {
+    @apply text-muted hover:bg-default hover:text-foreground flex h-10 items-center gap-2 rounded-control px-4 text-sm font-semibold transition-colors;
+  }
+
+  .top-nav__item.active {
+    @apply bg-default text-foreground;
+  }
+
+  /* Text in the top nav is hidden below 1000px; only icons remain. */
+  .top-nav__label {
+    @apply hidden min-[1000px]:inline;
+  }
+
+  .top-nav__item svg {
+    @apply size-4.5;
+  }
+
+  /* Bottom bar with the page's main action(s). */
+  .action-footer {
+    @apply bg-surface-secondary border-border sticky bottom-0 z-10 flex gap-2.5 border-t px-4 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] md:bg-background md:border-transparent md:px-5;
+  }
+
+  /* On desktop the action bar of a sub-page has the width of the page's body. */
+  .sub-page .action-footer {
+    @apply md:mx-auto md:w-full md:max-w-2xl;
+  }
+
+  /* A sheet footer with two actions: both share the width (Cancel and Suspend). */
+  .footer-split .button {
+    @apply flex-1;
+  }
+
+  /* A sheet footer with three actions, too wide for one row on a phone: two share a row and the main one, last, has the
+     full width below them. A dialog on a wide screen has room for one row. */
+  @media (width < 48rem) {
+    .footer-main-below {
+      @apply grid grid-cols-2;
+    }
+
+    .footer-main-below .button {
+      @apply w-full;
+    }
+
+    .footer-main-below .button:last-child {
+      @apply col-span-2;
+    }
+  }
+
+  /* A row that scrolls sideways, like the chip filters. No scroll bar: Chrome shows its bar until the row is first
+     scrolled, and the chip cut off at the edge already shows there is more. */
+  .scroll-row {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .scroll-row::-webkit-scrollbar {
+    display: none;
+  }
+}

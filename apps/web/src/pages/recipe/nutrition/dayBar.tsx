@@ -1,8 +1,8 @@
 import type { FC } from "react";
-import type { NutritionComparison } from "../../../utils/nutrition/cardModel";
+import type { NutritionComparison } from "@/utils/nutrition/cardModel";
 import { Meter } from "@heroui/react";
 import { useTranslation } from "react-i18next";
-import { formatPercent, formatWhole } from "../../../utils/numberUtils";
+import { formatPercent, formatWhole } from "@/utils/numberUtils";
 
 interface DayBarProps {
   comparison: NutritionComparison;

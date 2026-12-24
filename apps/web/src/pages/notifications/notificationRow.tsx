@@ -1,17 +1,17 @@
 import type { Notification } from "@risu/shared/notification";
 import type { FC } from "react";
-import type { NotificationAction } from "../../utils/notifications/describeNotification";
 import type { useNotifications } from "./useNotifications";
+import type { NotificationAction } from "./utils/describeNotification";
 import { Button, buttonVariants } from "@heroui/react";
 import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { AsyncButton } from "../../components/asyncButton/asyncButton";
-import { formatRelativeTime } from "../../utils/formatRelativeTime";
-import { describeNotification, notificationLink } from "../../utils/notifications/describeNotification";
+import { AsyncButton } from "@/components/buttons/asyncButton/asyncButton";
+import { formatRelativeTime } from "@/utils/dates/formatRelativeTime";
 import { JoinDialog } from "../settings/household/joinDialog";
 import { NotificationAvatar } from "./notificationAvatar";
+import { describeNotification, notificationLink } from "./utils/describeNotification";
 
 type Actions = ReturnType<typeof useNotifications>;
 

@@ -8,10 +8,11 @@ import { maxRuleNameLength } from "@risu/shared/mealPlan";
 import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ChipGroup } from "../../../components/chipGroup/chipGroup";
-import { DeleteDialog } from "../../../components/deleteDialog/deleteDialog";
-import { SubPage } from "../../../components/subPage/subPage";
-import { weekdayShort } from "../utils/planDates";
+import { DeleteDialog } from "@/components/dialogs/deleteDialog/deleteDialog";
+import { ChipGroup } from "@/components/fields/chipGroup/chipGroup";
+import { ActionFooter } from "@/components/layouts/actionFooter/actionFooter";
+import { SubPage } from "@/components/layouts/subPage/subPage";
+import { weekdayName } from "@/utils/dates/dayLabels";
 import { slotLabel } from "../utils/planEntries";
 import { allWeekdays, filterDefaults, hasErrors, previewFilters, validateRuleForm } from "../utils/ruleForm";
 import { DaysFilter } from "./daysFilter";
@@ -54,7 +55,7 @@ export const RuleEditForm: FC<RuleEditFormProps> = ({ ruleId, initial, plan, cat
   };
 
   const footer = (
-    <div className="action-footer">
+    <ActionFooter>
       {ruleId && (
         <Button variant="danger-soft" onPress={() => setIsDeleteOpen(true)}>
           <Trash2 />
@@ -64,7 +65,7 @@ export const RuleEditForm: FC<RuleEditFormProps> = ({ ruleId, initial, plan, cat
       <Button type="submit" form={FORM_ID} variant="primary" className="flex-1" isPending={editor.isPending}>
         {t("rules.form.save")}
       </Button>
-    </div>
+    </ActionFooter>
   );
 
   return (
@@ -85,7 +86,7 @@ export const RuleEditForm: FC<RuleEditFormProps> = ({ ruleId, initial, plan, cat
         <ChipGroup
           layout="even"
           label={t("rules.form.weekdays")}
-          options={allWeekdays.map((day) => ({ id: String(day), label: weekdayShort(`2026-12-${13 + day}`) }))}
+          options={allWeekdays.map((day) => ({ id: String(day), label: weekdayName(day) }))}
           value={form.weekdays.map(String)}
           onChange={(ids) => update({ weekdays: toNumbers(ids) })}
           note={showErrors && errors.weekdays && <p className="text-danger text-sm">{t("rules.form.weekdaysError")}</p>}

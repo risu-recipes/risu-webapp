@@ -1,0 +1,168 @@
+/* ---------------------------------------------------------------------------
+ * Theme: "Night kitchen". Overrides the HeroUI v3 default theme variables.
+ * Light is the warm daytime variant, dark is the design's original palette.
+ * ------------------------------------------------------------------------ */
+@layer base {
+  :root,
+  :host {
+    /*
+     * HeroUI derives every radius from --radius (its buttons use radius * 3).
+     * Our own elements use the two semantic radii below, so everything matches:
+     *   rounded-control: buttons, chips, nav items, small tiles
+     *   rounded-card:    cards, photos, sheets
+     */
+    --radius: 0.1875rem;
+    --field-radius: calc(var(--radius) * 3);
+    --field-border-width: 1px;
+  }
+
+  :root,
+  .light,
+  [data-theme="light"] {
+    --background: #faf6f0;
+    --foreground: #1f1a15;
+
+    --surface: #ffffff;
+    --surface-secondary: #f2ebe1;
+    --surface-tertiary: #e6ddd0;
+    /* Fill of neutral chips: a soft step above the white card */
+    --chip-neutral: var(--surface-secondary);
+    --overlay: #ffffff;
+
+    --default: #ebe2d5;
+    --default-foreground: var(--foreground);
+    --muted: #6b6155;
+
+    /* Light amber fill; dark text on it reads at 9.9:1 (white would be 1.9:1). */
+    --accent: #f5b04a;
+    --accent-foreground: #1a1208;
+    /* Amber for text and icons on light surfaces: as light as it gets with at least 4.5:1 on the background, the surfaces and soft accent fills. */
+    --accent-ink: #ab5009;
+    --accent-soft-foreground: var(--accent-ink);
+    --link: var(--accent-ink);
+    /* Verified recipes (4.7:1 on the background). */
+    --verified: #2563eb;
+    /* How much of a tint stays in text and icons drawn in it (the rest is the text colour); the most
+       that still reads at 4.5:1 for every tint (see contrast.test.ts). */
+    --tint-text-share: 40%;
+    /* Status "needs work" and "to try" (at least 4.5:1 on the background). */
+    --needs-work: #be123c;
+    --to-try: #15803d;
+    /* Nutrition highlights: worth having (protein, fibre) and worth watching (salt, fat, sugar); at least 4.5:1 on the surfaces. */
+    --nutrition-good: #157238;
+    --nutrition-warn: #b23c0a;
+
+    --segment: #ffffff;
+    --segment-foreground: var(--foreground);
+
+    --field-background: #ffffff;
+    --field-foreground: var(--foreground);
+    --field-border: #d9cfc1;
+
+    --border: #ddd3c5;
+    --separator: #ebe3d8;
+    --strong-border: #b9ad9d;
+    --cook-background: var(--background);
+
+    --surface-shadow: 0 0 0 1px var(--border), 0 1px 2px 0 rgba(60, 40, 20, 0.06);
+  }
+
+  .dark,
+  [data-theme="dark"] {
+    --background: #131210;
+    --foreground: #f4efe8;
+
+    --surface: #211e1a;
+    --surface-secondary: #1a1815;
+    --surface-tertiary: #36312b;
+    /* Fill of neutral chips: here the secondary surface is darker than the card, so one step up */
+    --chip-neutral: var(--surface-tertiary);
+    --overlay: #24211d;
+
+    --default: #2d2925;
+    --default-foreground: var(--foreground);
+    --muted: #b5aca1;
+
+    --accent: #f0a53a;
+    --accent-foreground: #1a1208;
+    --accent-ink: var(--accent);
+    --link: var(--accent-ink);
+    --tint-text-share: 55%;
+    --verified: #60a5fa;
+    --needs-work: #fb7185;
+    --to-try: #4ade80;
+    --nutrition-good: #8fd4a4;
+    --nutrition-warn: #f2a272;
+
+    --segment: #48423b;
+    --segment-foreground: var(--foreground);
+
+    --field-background: #1c1a17;
+    --field-foreground: var(--foreground);
+    --field-border: #3a3530;
+
+    --border: #36312c;
+    --separator: #2a2622;
+    --strong-border: #5c554d;
+    --cook-background: #0e0d0b;
+
+    --surface-shadow: 0 0 0 1px var(--border);
+    --field-shadow: none;
+  }
+
+  /* Height of the mobile tab bar without the bottom safe area. */
+  :root {
+    --tab-bar-height: 4.3rem;
+  }
+
+  /* Tints for photo placeholders, one per recipe category type. */
+  :root {
+    --tint-breakfast: #e8b04a;
+    --tint-sunflower: #ecc94b;
+    --tint-apricot: #e08f56;
+    --tint-coral: #ec7f6d;
+    --tint-dinner: #d0684a;
+    --tint-rose: #d98c8c;
+    --tint-dessert: #c86b9e;
+    --tint-fuchsia: #d466c0;
+    --tint-lavender: #ab8ee6;
+    --tint-work: #8c7bd0;
+    --tint-indigo: #7b88e6;
+    --tint-snack: #5a9bd0;
+    --tint-sky: #4fb4e0;
+    --tint-turquoise: #3fbfb4;
+    --tint-teal: #4fa89c;
+    --tint-mint: #5fc795;
+    --tint-lunch: #7fae5a;
+    --tint-lime: #a8c94a;
+    --tint-neutral: #9a9a9a;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-display font-bold tracking-tight;
+  }
+
+  /* A heading or the page that gets focus from code (a new page, a just created secret, the skip link) is not something to press */
+  :is(h1, h2, main)[tabindex="-1"]:focus {
+    outline: none;
+  }
+}
+
+@theme inline {
+  --radius-control: calc(var(--radius) * 3);
+  --radius-card: calc(var(--radius) * 4);
+  --font-sans: "Inter Variable", system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque Variable", system-ui, sans-serif;
+  --color-accent-ink: var(--accent-ink);
+  --color-verified: var(--verified);
+  --color-needs-work: var(--needs-work);
+  --color-to-try: var(--to-try);
+  --color-strong-border: var(--strong-border);
+  --color-cook-background: var(--cook-background);
+}

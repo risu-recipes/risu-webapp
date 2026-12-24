@@ -2,7 +2,7 @@ import { branding } from "@risu/shared/branding";
 import { defaultMaxImportMb } from "@risu/shared/import";
 import { instanceSettingsSchema } from "@risu/shared/instance";
 import { logLevels } from "@risu/shared/log";
-import { passwordSchema } from "@risu/shared/user";
+import { isTimeZone, passwordSchema } from "@risu/shared/user";
 import { z } from "zod";
 import { isIpOrCidr } from "../http/clientIp";
 import { logFormats } from "../logging/format";
@@ -26,14 +26,6 @@ const oidcProvider = z.strictObject({
   admin_group: text,
   icon: text,
 });
-
-function isTimeZone(value: string): boolean {
-  try {
-    return new Intl.DateTimeFormat(undefined, { timeZone: value }).resolvedOptions().timeZone !== "";
-  } catch {
-    return false;
-  }
-}
 
 export const configSchema = z.strictObject({
   server: z.strictObject({
@@ -75,7 +67,7 @@ export const configSchema = z.strictObject({
     }).prefault({}),
     rate_limit: z.strictObject({
       enabled: z.boolean().default(true),
-      // Every other limit is fixed in code (lib/auth/rateLimits.ts); these two depend on how the instance is used
+      // Every other limit is fixed in code (lib/http/rateLimits.ts); these two depend on how the instance is used
       api_key_per_minute: z.number().int().min(1).max(10_000).default(120),
       uploads_per_10_minutes: z.number().int().min(1).max(1000).default(30),
     }).prefault({}),
@@ -116,5 +108,3 @@ export const configSchema = z.strictObject({
     ctx.addIssue({ code: "custom", path: ["email", "from"], message: "required when email.smtp.host is set" });
   }
 });
-
-export type RawConfig = z.infer<typeof configSchema>;

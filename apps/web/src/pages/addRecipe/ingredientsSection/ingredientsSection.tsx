@@ -1,7 +1,7 @@
-import type { IngredientCategory, RecipeDraft } from "../../../models/recipe";
 import type { RecipePatch } from "../recipeEditor/useRecipeEditor";
 import type { ListChange } from "../utils/useListEditing";
 import type { RecipeProblem } from "../utils/validateRecipe";
+import type { IngredientCategory, RecipeDraft } from "@/models/recipe";
 import { Card } from "@heroui/react";
 import { memo, useCallback, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
@@ -33,8 +33,11 @@ const newGroup = (): IngredientCategory => ({ name: "", ingredients: [] });
 const noGroups = [newGroup()];
 const hasNoRows = ({ ingredients }: IngredientCategory) => ingredients.every(isBlankIngredient);
 
-// The handlers change the groups as they are when the change applies, so they stay the same and an unchanged
-// group (and its rows) skips rendering
+/**
+ * The ingredients by group. The last row of a group may be a line to type in (`useIngredientLine`), every other row
+ * opens the sheet (`useIngredientSheet`), and both change the groups through `setGroups`. Its handlers work on the
+ * groups as they are when the change applies, so they stay the same and an unchanged group (and its rows) skips rendering.
+ */
 export const IngredientsSection = memo(({ ingredientCategories, amountsTo, language, problems, onChange, onDropBlank, onPending }: IngredientsSectionProps) => {
   const { t } = useTranslation("editor");
   const groups = atLeastOne(ingredientCategories, noGroups);

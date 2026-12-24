@@ -1,18 +1,18 @@
 import type { Label } from "@risu/shared/label";
 import type { FC } from "react";
-import type { SortConfig } from "../../../../utils/recipeUtils/sortUtils";
 import type {
   DifficultyFilter,
   RecipeFilterData,
   TimeFilter,
   VisibilityFilter,
 } from "../recipeFilterUrlUtils";
+import type { SortConfig } from "../sortUtils";
 import { Button } from "@heroui/react";
 import { useTranslation } from "react-i18next";
-import { ChipGroup } from "../../../../components/chipGroup/chipGroup";
-import { LabelOptions } from "../../../../components/labelOptions/labelOptions";
-import { ResponsiveDialog } from "../../../../components/responsiveDialog/responsiveDialog";
-import { DIFFICULTY_FILTERS, VISIBILITY_FILTERS } from "../recipeFilterUrlUtils";
+import { ResponsiveDialog } from "@/components/dialogs/responsiveDialog/responsiveDialog";
+import { ChipGroup } from "@/components/fields/chipGroup/chipGroup";
+import { LabelOptions } from "@/components/recipe/labelOptions/labelOptions";
+import { DIFFICULTY_FILTERS, TIME_FILTERS, VISIBILITY_FILTERS } from "../recipeFilterUrlUtils";
 import { findSortPreset, SORT_PRESETS } from "../sortPresets";
 
 interface FilterSheetProps {
@@ -30,12 +30,12 @@ interface FilterSheetProps {
   showVisibility: boolean;
 }
 
-/** The time options, maximum total time in minutes; labels are read when shown. */
-const TIME_OPTIONS = [
-  { id: "any", labelKey: "filterSheet.any" },
-  { id: "30", labelKey: "filterSheet.under30Min" },
-  { id: "60", labelKey: "filterSheet.under1Hour" },
-] as const satisfies { id: TimeFilter; labelKey: string }[];
+/** The texts of the time options (maximum total time in minutes) */
+const TIME_LABELS = {
+  any: "filterSheet.any",
+  30: "filterSheet.under30Min",
+  60: "filterSheet.under1Hour",
+} as const satisfies Record<TimeFilter, string>;
 
 export const FilterSheet: FC<FilterSheetProps> = ({
   isOpen,
@@ -51,7 +51,7 @@ export const FilterSheet: FC<FilterSheetProps> = ({
 }) => {
   const { t } = useTranslation(["home", "common"]);
   const any = t("filterSheet.any");
-  const timeOptions = TIME_OPTIONS.map(({ id, labelKey }) => ({ id, label: t(labelKey) }));
+  const timeOptions = TIME_FILTERS.map((id) => ({ id, label: t(TIME_LABELS[id]) }));
   const difficultyOptions = DIFFICULTY_FILTERS.map((id) => ({
     id,
     label: id === "any" ? any : t(`common:difficulty.${id}`),

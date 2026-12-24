@@ -3,6 +3,7 @@ import type { AmbiguousWords, Food, FoodAisle, FoodHints } from "./foodData";
 import type { ByFoodLanguage, FoodLanguageCode } from "./foodLanguage";
 import type { MatchableFood } from "./matcher";
 import { z } from "zod";
+import { pageFields } from "../schemaParts";
 import { foodAisles, foodSchema, foodUnitsSchema, nutritionSchema } from "./foodData";
 import { fallbackFoodLanguage, foodLanguages } from "./foodLanguage";
 import { sameFoodName } from "./normalize";
@@ -39,8 +40,7 @@ export const adminFoodListQuerySchema = z.object({
   q: z.string().trim().max(100).optional(),
   filter: z.enum(adminFoodFilters).default("all"),
   language: z.enum(foodLanguages).default(fallbackFoodLanguage),
-  page: z.coerce.number().int().min(1).default(1),
-  pageSize: z.coerce.number().int().min(1).max(maxAdminFoodPageSize).default(50),
+  ...pageFields({ size: 50, max: maxAdminFoodPageSize }),
 });
 export type AdminFoodListQuery = z.output<typeof adminFoodListQuerySchema>;
 

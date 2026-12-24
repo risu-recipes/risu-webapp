@@ -1,6 +1,7 @@
-import type { AisleLines, MergedAmount, MergedLine, MergedList, ShoppingList, ShoppingRecipeGroup } from "@risu/shared/shopping";
-import { isAdjusted, linesByAisle, scaledAmount } from "@risu/shared/shopping";
-import { splitGroups } from "./shoppingListUtils";
+import type { ShoppingList, ShoppingRecipeGroup } from "@risu/shared/shopping";
+import type { AisleLines, MergedAmount, MergedLine, MergedList } from "@risu/shared/shoppingMerge";
+import { isAdjusted, linesByAisle, scaledAmount } from "@risu/shared/shoppingMerge";
+import { splitGroups } from "@/utils/shopping/shoppingListUtils";
 
 export type ShoppingMode = "recipes" | "merged";
 

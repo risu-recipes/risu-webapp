@@ -1,5 +1,5 @@
-import type { Translation } from "../../translation";
 import type en from "../en/units";
+import type { Translation } from "@/i18n/translation";
 
 const units: Translation<typeof en> = {
   mg_one: "mg",

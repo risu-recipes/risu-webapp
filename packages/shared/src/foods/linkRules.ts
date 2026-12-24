@@ -1,8 +1,8 @@
 import type { FoodNameEntry, FoodNamesList } from "./foodApi";
 import type { FoodMatcher, MatchableFood } from "./matcher";
 import { noFood } from "../recipe";
+import { foldText } from "../text";
 import { createFoodMatcher } from "./matcher";
-import { foldText } from "./normalize";
 
 /** An ingredient's `food`: left out = matched automatically, a food id = chosen, "none" = no food */
 export type FoodChoice = string | undefined;

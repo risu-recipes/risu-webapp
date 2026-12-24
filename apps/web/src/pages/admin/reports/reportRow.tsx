@@ -3,8 +3,8 @@ import type { FC } from "react";
 import { Chip, ListBox } from "@heroui/react";
 import { ChevronRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { formatDate } from "../../../utils/admin/formatDate";
-import { reportOwnerName, reportTitle } from "../../../utils/admin/reportNames";
+import { formatDate } from "@/utils/dates/formatDate";
+import { reportOwnerName, reportTitle } from "./utils/reportNames";
 
 interface ReportRowProps {
   group: AdminReportGroup;

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { getOverview } from "../../../api/admin";
-import { listDiscover } from "../../../api/discover";
+import { getOverview } from "@/api/admin";
+import { listDiscover } from "@/api/discover";
 
 /** What a new user without recipes can be pointed to; each hint is false until it is known to apply. */
 export interface StartHints {

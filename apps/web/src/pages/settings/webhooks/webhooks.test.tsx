@@ -2,7 +2,8 @@ import type { PublicInstance } from "@risu/shared/instance";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { testInstance } from "../../../test/instanceFixtures";
+import { testInstance } from "@/test/instanceFixtures";
+import { makeDelivery, makeWebhook } from "@/test/webhookFixtures";
 import { Webhooks } from "./webhooks";
 
 const mocks = vi.hoisted(() => ({
@@ -17,7 +18,7 @@ const mocks = vi.hoisted(() => ({
   instance: null as PublicInstance | null,
 }));
 
-vi.mock("../../../api/webhooks", () => ({
+vi.mock("@/api/webhooks", () => ({
   listWebhooks: mocks.listWebhooks,
   getWebhook: mocks.getWebhook,
   createWebhook: mocks.createWebhook,
@@ -26,32 +27,8 @@ vi.mock("../../../api/webhooks", () => ({
   regenerateWebhookSecret: mocks.regenerateWebhookSecret,
   sendTestWebhook: mocks.sendTestWebhook,
 }));
-vi.mock("../../../hooks/useInstance", () => ({ useInstance: () => ({ instance: mocks.instance, isLoading: false, isError: false }) }));
+vi.mock("@/hooks/useInstance", () => ({ useInstance: () => ({ instance: mocks.instance, isLoading: false, isError: false }) }));
 vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: mocks.toast }));
-
-const delivery = (overrides = {}) => ({
-  id: "d1",
-  event: "shopping_list.changed",
-  status: "success",
-  attempts: 1,
-  httpStatus: 200,
-  durationMs: 40,
-  error: null,
-  createdAt: new Date().toISOString(),
-  finishedAt: new Date().toISOString(),
-  ...overrides,
-});
-const hook = (overrides = {}) => ({
-  id: "w1",
-  url: "http://homeassistant.local:8123/api/webhook/x",
-  events: ["shopping_list.changed"],
-  active: true,
-  disabledReason: null,
-  consecutiveFailures: 0,
-  lastDelivery: delivery(),
-  createdAt: "2026-12-01T10:00:00.000Z",
-  ...overrides,
-});
 
 const renderPage = () =>
   render(
@@ -64,8 +41,8 @@ describe("webhooks", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.spyOn(console, "error").mockImplementation(() => {});
-    mocks.listWebhooks.mockResolvedValue([hook()]);
-    mocks.getWebhook.mockResolvedValue({ webhook: hook(), deliveries: [delivery(), delivery({ id: "d2", status: "failed", httpStatus: 500 })] });
+    mocks.listWebhooks.mockResolvedValue([makeWebhook()]);
+    mocks.getWebhook.mockResolvedValue({ webhook: makeWebhook(), deliveries: [makeDelivery(), makeDelivery({ id: "d2", status: "failed", httpStatus: 500 })] });
     mocks.instance = testInstance();
   });
 
@@ -85,7 +62,7 @@ describe("webhooks", () => {
   });
 
   it("marks a webhook that was switched off after failures", async () => {
-    mocks.listWebhooks.mockResolvedValue([hook({ active: false, disabledReason: "failures" })]);
+    mocks.listWebhooks.mockResolvedValue([makeWebhook({ active: false, disabledReason: "failures" })]);
     renderPage();
     expect((await screen.findByRole("button", { name: /homeassistant/ })).textContent).toContain("Switched off after too many failed deliveries");
   });
@@ -101,8 +78,27 @@ describe("webhooks", () => {
     expect(deliveries.textContent).toContain("500 Error");
   });
 
+  it("says in words why a delivery did not arrive", async () => {
+    const failed = (id: string, error: string) => makeDelivery({ id, status: "failed", httpStatus: null, error });
+    mocks.getWebhook.mockResolvedValue({ webhook: makeWebhook(), deliveries: [failed("d1", "blocked_target"), failed("d2", "something_new")] });
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: /homeassistant/ }));
+    const deliveries = await screen.findByRole("list", { name: "Recent deliveries" });
+    expect(deliveries.textContent).toContain("Failed: address not allowed by this server");
+    expect(deliveries.textContent).toContain("Failed: something_new");
+  });
+
+  it("offers to try again when the deliveries could not be loaded", async () => {
+    mocks.getWebhook.mockRejectedValueOnce(new Error("offline"));
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: /homeassistant/ }));
+    const sheet = await screen.findByRole("dialog", { name: "Edit webhook" });
+    fireEvent.click(await within(sheet).findByRole("button", { name: "Try again" }));
+    expect(await within(sheet).findByRole("list", { name: "Recent deliveries" })).toBeTruthy();
+  });
+
   it("adds a webhook in a sheet and shows the signing secret once in the same sheet", async () => {
-    mocks.createWebhook.mockResolvedValue({ webhook: hook({ id: "w2" }), secret: "whsec_abc123" });
+    mocks.createWebhook.mockResolvedValue({ webhook: makeWebhook({ id: "w2" }), secret: "whsec_abc123" });
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "New webhook" }));
     const sheet = await screen.findByRole("dialog", { name: "New webhook" });
@@ -130,7 +126,7 @@ describe("webhooks", () => {
   });
 
   it("sends a test and reports that it arrived", async () => {
-    mocks.sendTestWebhook.mockResolvedValue(delivery({ event: "ping" }));
+    mocks.sendTestWebhook.mockResolvedValue(makeDelivery({ event: "ping" }));
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: /homeassistant/ }));
     const sheet = await screen.findByRole("dialog", { name: "Edit webhook" });
@@ -140,7 +136,7 @@ describe("webhooks", () => {
   });
 
   it("saves only a changed address and closes the sheet", async () => {
-    mocks.updateWebhook.mockResolvedValue(hook());
+    mocks.updateWebhook.mockResolvedValue(makeWebhook());
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: /homeassistant/ }));
     const sheet = await screen.findByRole("dialog", { name: "Edit webhook" });
@@ -170,7 +166,7 @@ describe("webhooks", () => {
   });
 
   it("regenerates the secret and shows it once", async () => {
-    mocks.regenerateWebhookSecret.mockResolvedValue({ webhook: hook(), secret: "whsec_new" });
+    mocks.regenerateWebhookSecret.mockResolvedValue({ webhook: makeWebhook(), secret: "whsec_new" });
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: /homeassistant/ }));
     const sheet = await screen.findByRole("dialog", { name: "Edit webhook" });

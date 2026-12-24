@@ -1,11 +1,11 @@
 import type { FoodNameEntry, FoodNamesList } from "@risu/shared/foods/foodApi";
-import type { Ingredient } from "../../../../models/recipe";
+import type { Ingredient } from "@/models/recipe";
 import { testAmbiguous, testFoods, testHints } from "@risu/shared/foods/testFoods";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useRef, useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { resetFoodIndexCache } from "../../../../hooks/useFoodIndex";
+import { resetFoodIndexCache } from "@/hooks/useFoodIndex";
 import { IngredientLine } from "../ingredientLine";
 import { sheetOptionsFor } from "./editorFoods";
 import { FoodsProvider } from "./foodsContext";
@@ -27,13 +27,13 @@ const foods: FoodNameEntry[] = [
 ];
 const list: FoodNamesList = { foods, ambiguous: testAmbiguous, hints: testHints };
 
-vi.mock("../../../../api/foods", () => ({ getFoodNames: mocks.getFoodNames }));
+vi.mock("@/api/foods", () => ({ getFoodNames: mocks.getFoodNames }));
 // Called through, so the tests can tell whether a closed sheet worked out its options
 vi.mock("./editorFoods", async (importOriginal) => {
   const original = await importOriginal<typeof import("./editorFoods")>();
   return { ...original, sheetOptionsFor: vi.fn(original.sheetOptionsFor) };
 });
-vi.mock("../../../../contexts/authContext", () => ({ useAuth: () => ({ isAdmin: mocks.isAdmin }) }));
+vi.mock("@/contexts/authContext", () => ({ useAuth: () => ({ isAdmin: mocks.isAdmin }) }));
 
 const Harness = ({ initial = {} }: { initial?: Partial<Ingredient> }) => {
   const [ingredient, setIngredient] = useState<Ingredient>({ id: "i1", name: "", amount: 2, unit: "", ...initial });

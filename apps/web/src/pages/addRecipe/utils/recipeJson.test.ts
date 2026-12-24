@@ -1,7 +1,7 @@
-import type { RecipeCategory, RecipeDraft } from "../../../models/recipe";
+import type { RecipeCategory, RecipeDraft } from "@/models/recipe";
 import { describe, expect, it } from "vitest";
-import { getDefaultRecipe } from "../../../models/recipe";
-import { makeCategory } from "../../../test/recipeFixtures";
+import { getDefaultRecipe } from "@/models/recipe";
+import { makeCategory } from "@/test/recipeFixtures";
 import { applyRecipeJson, recipeToJson } from "./recipeJson";
 
 const current = (patch: Partial<RecipeDraft> = {}): RecipeDraft => ({

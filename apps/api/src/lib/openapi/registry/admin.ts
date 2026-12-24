@@ -1,3 +1,6 @@
+import type { AdminFood, AdminFoodFilter, AdminFoodPage, AdminFoodSummary, UnmatchedFoodNameCount, UnmatchedFoodNames } from "@risu/shared/foods/foodApi";
+import type { LogEntry } from "@risu/shared/log";
+import type { Page } from "@risu/shared/page";
 import { banInputSchema, inviteInputSchema, inviteListQuerySchema, userListQuerySchema, userRoleInputSchema } from "@risu/shared/admin";
 import { categoryInputSchema, categoryPatchSchema } from "@risu/shared/category";
 import { adminFoodFilters, adminFoodListQuerySchema, foodInputSchema, foodSpellingInputSchema, foodStatuses, ignoredNameSchema, usdaSearchQuerySchema } from "@risu/shared/foods/foodApi";
@@ -9,7 +12,7 @@ import { logAreas, logDownloadQuerySchema, logLevels, logListQuerySchema } from 
 import { reportActionSchema, reportListQuerySchema } from "@risu/shared/report";
 import { z } from "zod";
 import { tagged } from "../routeDoc";
-import { anyObject, itemsOf, named } from "../schemas";
+import { answer, anyObject, itemsOf, named } from "../schemas";
 
 const admin = tagged("Admin");
 
@@ -17,7 +20,7 @@ const inviteBody = named("CreateInviteInput", inviteInputSchema);
 const roleBody = named("SetRoleInput", userRoleInputSchema);
 const banBody = named("BanInput", banInputSchema);
 
-const logEntry = named(
+const logEntry = answer<LogEntry>()(
   "LogEntry",
   z.object({
     id: z.number().int(),
@@ -28,17 +31,17 @@ const logEntry = named(
     fields: z.record(z.string(), z.unknown()).describe("Details; secrets are replaced with \"[redacted]\" before an entry is written"),
   })
 );
-const logPage = named("LogEntryPage", z.object({ items: z.array(logEntry), total: z.number().int(), page: z.number().int(), pageSize: z.number().int() }));
+const logPage = answer<Page<LogEntry>>()("LogEntryPage", z.object({ items: z.array(logEntry), total: z.number().int(), page: z.number().int(), pageSize: z.number().int() }));
 
 const foodBody = named("FoodInput", foodInputSchema);
 const food = named("Food", foodSchema);
 const foodStatus = z.enum(foodStatuses).describe("Built in, built in with an admin's changes, or added by an admin");
 const foodLanguage = z.enum(foodLanguages);
-const adminFoodSummary = named(
+const adminFoodSummary = answer<AdminFoodSummary>()(
   "AdminFoodSummary",
   z.object({ id: z.string(), names: z.partialRecord(foodLanguage, z.object({ name: z.string() })), alsoKnownAs: z.string().optional().describe("The name a search found it by, when it is not the one in `language`"), aisle: z.enum(foodAisles), status: foodStatus, deleted: z.boolean() })
 );
-const adminFood = named(
+const adminFood = answer<AdminFood>()(
   "AdminFood",
   z.object({
     food,
@@ -48,17 +51,17 @@ const adminFood = named(
     parent: adminFoodSummary.nullable().describe("The broader food, also when it is deleted"),
   })
 );
-const adminFoodPage = named(
+const adminFoodPage = answer<AdminFoodPage>()(
   "AdminFoodPage",
   z.object({
     items: z.array(adminFoodSummary),
     total: z.number().int(),
     page: z.number().int(),
     pageSize: z.number().int(),
-    counts: z.object(Object.fromEntries(adminFoodFilters.map((filter) => [filter, z.number().int()]))).describe("Foods per filter, without the search"),
+    counts: z.object(Object.fromEntries(adminFoodFilters.map((filter) => [filter, z.number().int()])) as Record<AdminFoodFilter, z.ZodInt>).describe("Foods per filter, without the search"),
   })
 );
-const unmatchedNames = named(
+const unmatchedNames = answer<UnmatchedFoodNames>()(
   "UnmatchedFoodNames",
   z.object({
     items: z.array(z.object({ name: z.string(), recipes: z.number().int(), language: foodLanguage, suggestion: z.object({ id: z.string(), name: z.string() }).nullable() })),
@@ -80,7 +83,7 @@ export const adminRoutes = [
   admin.post("/api/v1/admin/users/:id/ban", "Ban a user", "admin", { body: banBody, bodyOptional: true, response: anyObject }),
   admin.post("/api/v1/admin/users/:id/unban", "Lift a ban", "admin", { response: anyObject }),
   admin.post("/api/v1/admin/users/:id/reset-link", "Create a password reset link", "admin", { response: anyObject, status: 201 }),
-  admin.post("/api/v1/admin/users/:id/revoke-sessions", "Sign a user out everywhere", "admin", { status: 204 }),
+  admin.post("/api/v1/admin/users/:id/revoke-sessions", "Sign a user out everywhere", "admin", { description: "Ends their sessions, revokes their API keys, disconnects their AIs and turns off their calendar feed. Their webhooks stay.", status: 204 }),
   admin.post("/api/v1/admin/users/:id/verify-email", "Mark a user's email as verified", "admin", {
     description: "For instances without SMTP: an OIDC login only links to an account whose email is verified.",
     response: anyObject,
@@ -106,7 +109,7 @@ export const adminRoutes = [
   }),
   admin.get("/api/v1/admin/foods/unmatched/count", "How many names match no food", "admin", {
     description: "The number of names `GET /admin/foods/unmatched` lists, without working out their suggestions.",
-    response: named("UnmatchedFoodNameCount", z.object({ count: z.number().int() })),
+    response: answer<UnmatchedFoodNameCount>()("UnmatchedFoodNameCount", z.object({ count: z.number().int() })),
   }),
   admin.post("/api/v1/admin/foods/ignored", "Leave a name off the unmatched list", "admin", { body: ignoredNameSchema, status: 204 }),
   admin.delete("/api/v1/admin/foods/ignored", "Put an ignored name back on the unmatched list", "admin", { query: ignoredNameSchema }),
@@ -132,7 +135,7 @@ export const adminRoutes = [
   admin.delete("/api/v1/admin/labels/:id", "Delete a label", "admin"),
   admin.get("/api/v1/admin/backups", "List backups", "admin", { description: "The backups, and the automatic backup settings from config.yaml (`storage.backups.*`), which the app only shows.", response: z.object({ backups: z.array(anyObject), settings: z.object({ keep: z.number(), daily: z.boolean(), dailyKeep: z.number() }) }) }),
   admin.post("/api/v1/admin/backups", "Create a backup now", "admin", { rateLimited: true, response: z.object({ backup: anyObject }), status: 201 }),
-  admin.get("/api/v1/admin/backups/:name", "Download a backup", "admin", { rateLimited: true, contentType: "application/octet-stream" }),
+  admin.get("/api/v1/admin/backups/:name", "Download a backup", "admin", { rateLimited: true, contentType: "application/vnd.sqlite3" }),
   admin.delete("/api/v1/admin/backups/:name", "Delete a backup", "admin"),
   admin.get("/api/v1/admin/logs", "List recent log entries", "admin", {
     description: "Newest first. `level` keeps one level, `minLevel` that level and the more severe ones; `q` searches the message and the details.",

@@ -1,5 +1,5 @@
-import type { Translation } from "../../translation";
 import type en from "../en/find";
+import type { Translation } from "@/i18n/translation";
 
 const find: Translation<typeof en> = {
   title: "Was kann ich kochen?",

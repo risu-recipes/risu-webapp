@@ -5,7 +5,7 @@ import {
   setRecipeStepProgress,
 } from "./storeStepProgression";
 
-const KEY = "RecipeProgression";
+const KEY = "risu.stepProgress";
 
 describe("step progression storage", () => {
   beforeEach(() => localStorage.clear());

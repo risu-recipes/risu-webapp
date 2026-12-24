@@ -1,23 +1,23 @@
 import type { FC } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
-import { AuthPage } from "../../components/authPage/authPage";
-import { ErrorState } from "../../components/errorState/errorState";
-import { PageLoading } from "../../components/loading/pageLoading";
-import { Notice } from "../../components/notice/notice";
-import { OrDivider } from "../../components/orDivider/orDivider";
-import { ProviderButtons } from "../../components/providerButtons/providerButtons";
-import { useAuth } from "../../contexts/authContext";
-import { useInstance } from "../../hooks/useInstance";
-import { safeReturnPath } from "../../utils/auth/accessRules";
-import { loginView } from "../../utils/auth/authViews";
-import { connectRequestIdOf } from "../../utils/integrations/connect";
+import { AuthPage } from "@/components/auth/authPage/authPage";
+import { OrDivider } from "@/components/auth/orDivider/orDivider";
+import { ProviderButtons } from "@/components/auth/providerButtons/providerButtons";
+import { PageLoading } from "@/components/loading/pageLoading";
+import { ErrorState } from "@/components/states/errorState/errorState";
+import { Notice } from "@/components/states/notice/notice";
+import { useAuth } from "@/contexts/authContext";
+import { useOidcErrorToast } from "@/hooks/auth/useOidcErrorToast";
+import { useSignIn } from "@/hooks/auth/useSignIn";
+import { useInstance } from "@/hooks/useInstance";
+import { safeReturnPath } from "@/utils/auth/accessRules";
+import { loginView } from "@/utils/auth/authViews";
+import { connectRequestIdOf } from "@/utils/integrations/connect";
 import { BannedNotice } from "./bannedNotice/bannedNotice";
 import { ConnectCancel, ConnectLoginHeader, useConnectingApp } from "./connectingApp";
 import { LoginFooter } from "./loginFooter/loginFooter";
 import { LoginForm } from "./loginForm/loginForm";
-import { useOidcErrorToast } from "./useOidcErrorToast";
-import { useSignIn } from "./useSignIn";
 
 /** Log in with a password and/or a provider; also where a banned account is told so. */
 export const Login: FC = () => {

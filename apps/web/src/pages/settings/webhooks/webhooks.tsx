@@ -4,12 +4,12 @@ import { Button } from "@heroui/react";
 import { Plus } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ErrorState } from "../../../components/errorState/errorState";
-import { CardsLoading } from "../../../components/loading/cardsLoading";
-import { SubPage } from "../../../components/subPage/subPage";
-import { useInstance } from "../../../hooks/useInstance";
-import { integrationsOff } from "../../../utils/integrations/features";
+import { SubPage } from "@/components/layouts/subPage/subPage";
+import { CardsLoading } from "@/components/loading/cardsLoading";
+import { ErrorState } from "@/components/states/errorState/errorState";
+import { useInstance } from "@/hooks/useInstance";
 import { FeatureOff } from "../featureOff/featureOff";
+import { integrationsOff } from "../utils/features";
 import { useWebhooks } from "./useWebhooks";
 import { WebhookCard } from "./webhookCard";
 import { WebhookConfirm } from "./webhookConfirm";
@@ -54,6 +54,8 @@ const WebhooksPage: FC = () => {
           key={webhook?.id ?? "new"}
           webhook={webhook}
           deliveries={detail?.webhook.id === webhook?.id ? detail?.deliveries : undefined}
+          isDeliveriesError={hooks.isDetailError}
+          onRetryDeliveries={hooks.retryDetail}
           now={now}
           isPending={hooks.isPending}
           secret={hooks.secret}

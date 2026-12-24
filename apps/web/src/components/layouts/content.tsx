@@ -1,5 +1,5 @@
 import type { FC, PropsWithChildren } from "react";
-import { PageFooter } from "../pageFooter/pageFooter";
+import { PageFooter } from "../navigation/pageFooter/pageFooter";
 
 interface ContentProps {
   className?: string;

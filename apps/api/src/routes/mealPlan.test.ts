@@ -1,17 +1,20 @@
-import type { LiveEvent } from "@risu/shared/live";
 import type { MealPlanEntry, MealPlanFillResult, MealPlanInfo, MealPlanMatches, MealPlanRule, MealPlanSuggestions, MealPlanView, PlanToListResult } from "@risu/shared/mealPlan";
 import type { ShoppingList } from "@risu/shared/shopping";
+import type { TestUser } from "../test/authHelpers";
 import { householdTopic, userTopic } from "@risu/shared/live";
-import { mergeItems } from "@risu/shared/shopping";
+import { mergeItems } from "@risu/shared/shoppingMerge";
 import { afterEach, beforeEach, describe, expect, it, setSystemTime } from "bun:test";
 import { eq } from "drizzle-orm";
 import { createApp } from "../app";
-import { categories, householdMembers, households, mealPlanEntries, mealPlanRules, mealPlans, mealPlanSlots, user as userTable } from "../db/schema";
-import { deleteAccount } from "../lib/auth/accounts";
+import { categories, mealPlanEntries, mealPlanRules, mealPlans, mealPlanSlots, user as userTable } from "../db/schema";
+import { deleteAccount } from "../lib/auth/account/accounts";
 import { runDailyFill } from "../lib/mealPlan/fill";
-import { createRandom } from "../lib/mealPlan/random";
+import { call, createRecipe } from "../test/apiHelpers";
 import { createTestUser, jsonOf, request } from "../test/authHelpers";
 import { createTestContext } from "../test/createTestContext";
+import { createHousehold, leaveHousehold } from "../test/householdHelpers";
+import { listen } from "../test/liveHelpers";
+import { createRandom } from "../test/random";
 import { restoreClock } from "../test/timing";
 
 let test: ReturnType<typeof createTestContext>;
@@ -26,13 +29,10 @@ afterEach(() => {
   test.cleanup();
 });
 
-type TestUser = Awaited<ReturnType<typeof createTestUser>>;
-
-const base = "/api/v1/meal-plan";
-const call = (user: TestUser | undefined, path: string, method = "GET", body?: unknown) => request(app, `${base}${path}`, { method, body, cookie: user?.cookie });
+const callMealPlan = (user: TestUser | undefined, path: string, method?: string, body?: unknown) => call(app, user, `/meal-plan${path}`, { method, body });
 
 async function ok<T>(user: TestUser, path: string, method = "GET", body?: unknown): Promise<T> {
-  const response = await call(user, path, method, body);
+  const response = await callMealPlan(user, path, method, body);
   expect(response.status).toBeLessThan(300);
   return response.status === 204 ? (undefined as T) : ((await jsonOf(response)) as T);
 }
@@ -45,34 +45,19 @@ async function setup() {
   return { admin, alice: await createTestUser(test.ctx), bob: await createTestUser(test.ctx) };
 }
 
-async function createRecipe(user: TestUser, overrides: Record<string, unknown> = {}) {
-  const response = await request(app, "/api/v1/recipes", {
-    method: "POST",
-    cookie: user.cookie,
-    body: {
-      title: "Bread",
-      language: "en",
-      amountsTo: { amount: 4, unit: "servings" },
-      ingredientCategories: [{ name: "", ingredients: [{ id: "flour", name: "Flour", amount: 200, unit: "g" }] }],
-      ...overrides,
-    },
+const createRecipeForFour = (user: TestUser, overrides: Record<string, unknown> = {}) =>
+  createRecipe(app, user, {
+    title: "Bread",
+    amountsTo: { amount: 4, unit: "servings" },
+    ingredientCategories: [{ name: "", ingredients: [{ id: "flour", name: "Flour", amount: 200, unit: "g" }] }],
+    ...overrides,
   });
-  expect(response.status).toBe(201);
-  return (await jsonOf(response)) as { id: string; title: string };
-}
 
 async function newCategory(admin: TestUser, name: string) {
   const response = await request(app, "/api/v1/admin/categories", { method: "POST", body: { name }, cookie: admin.cookie });
   expect(response.status).toBe(201);
   return (await jsonOf(response)) as { id: string };
 }
-
-function household(members: TestUser[]) {
-  test.ctx.db.insert(households).values({ id: "h", name: "Home", managerUserId: members[0].id }).run();
-  test.ctx.db.insert(householdMembers).values(members.map((member) => ({ householdId: "h", userId: member.id }))).run();
-}
-
-const leaveHousehold = (user: TestUser) => test.ctx.db.delete(householdMembers).where(eq(householdMembers.userId, user.id)).run();
 
 const putEntry = (user: TestUser, date: string, slotId: string, content: Record<string, unknown>) => ok<MealPlanEntry>(user, "/entries", "POST", { date, slotId, ...content });
 const rule = (slotId: string, overrides: Record<string, unknown> = {}) => ({ name: "Any", slotIds: [slotId], weekdays: [1, 2, 3, 4, 5, 6, 7], ...overrides });
@@ -100,8 +85,8 @@ describe("access", () => {
       ["/suggestions?date=2026-12-02", "GET"],
     ];
     for (const [path, method, body] of routes) {
-      expect((await call(undefined, path, method, body)).status).toBe(401);
-      expect((await call(banned, path, method, body)).status).toBe(403);
+      expect((await callMealPlan(undefined, path, method, body)).status).toBe(401);
+      expect((await callMealPlan(banned, path, method, body)).status).toBe(403);
     }
   });
 
@@ -111,11 +96,11 @@ describe("access", () => {
     const entry = await putEntry(alice, "2026-12-01", aliceSlots.dinner, { title: "Soup" });
     const created = await newRule(alice, rule(aliceSlots.dinner));
     await view(bob);
-    expect((await call(bob, `/entries/${entry.id}`, "PATCH", { note: "x" })).status).toBe(404);
-    expect((await call(bob, `/entries/${entry.id}`, "DELETE")).status).toBe(404);
-    expect((await call(bob, `/entries/${entry.id}/reroll`, "POST")).status).toBe(404);
-    expect((await call(bob, `/rules/${created.id}`, "DELETE")).status).toBe(404);
-    expect((await call(bob, "/entries", "POST", { date: "2026-12-01", slotId: aliceSlots.dinner, title: "x" })).status).toBe(400);
+    expect((await callMealPlan(bob, `/entries/${entry.id}`, "PATCH", { note: "x" })).status).toBe(404);
+    expect((await callMealPlan(bob, `/entries/${entry.id}`, "DELETE")).status).toBe(404);
+    expect((await callMealPlan(bob, `/entries/${entry.id}/reroll`, "POST")).status).toBe(404);
+    expect((await callMealPlan(bob, `/rules/${created.id}`, "DELETE")).status).toBe(404);
+    expect((await callMealPlan(bob, "/entries", "POST", { date: "2026-12-01", slotId: aliceSlots.dinner, title: "x" })).status).toBe(400);
     expect(await entriesOf(bob, "2026-12-01", "2026-12-31")).toEqual([]);
   });
 });
@@ -193,7 +178,7 @@ describe("the plan and its slots", () => {
     const snack = added.slots.find((slot) => slot.name === "Snack")!;
     await putEntry(alice, "2026-12-01", snack.id, { title: "Apples" });
 
-    const response = await call(alice, "/slots", "PUT", { slots: stale, baseVersion: version });
+    const response = await callMealPlan(alice, "/slots", "PUT", { slots: stale, baseVersion: version });
     expect(response.status).toBe(409);
     expect(((await jsonOf(response)) as { error: string }).error).toBe("plan_changed");
     expect((await view(alice)).plan.slots.map((slot) => slot.name)).toEqual(["Breakfast", "Lunch", "Dinner", "Snack"]);
@@ -210,15 +195,15 @@ describe("the plan and its slots", () => {
     const { alice } = await setup();
     const slots = await slotIds(alice);
     for (const body of [{ slots: [{ id: "nope", name: "x" }] }, { slots: [{ id: slots.lunch, name: "a" }, { id: slots.lunch, name: "b" }] }, { slots: [] }, { slots: Array.from({ length: 9 }, (_, i) => ({ name: `s${i}` })) }]) {
-      expect((await call(alice, "/slots", "PUT", body)).status).toBe(400);
+      expect((await callMealPlan(alice, "/slots", "PUT", body)).status).toBe(400);
     }
   });
 
   it("changes the fill-ahead days", async () => {
     const { alice } = await setup();
     expect((await ok<MealPlanInfo>(alice, "/settings", "PATCH", { fillDays: 14 })).fillDays).toBe(14);
-    expect((await call(alice, "/settings", "PATCH", { fillDays: 0 })).status).toBe(400);
-    expect((await call(alice, "/settings", "PATCH", { fillDays: 29 })).status).toBe(400);
+    expect((await callMealPlan(alice, "/settings", "PATCH", { fillDays: 0 })).status).toBe(400);
+    expect((await callMealPlan(alice, "/settings", "PATCH", { fillDays: 29 })).status).toBe(400);
   });
 
   it("shows past days only when turned on, and keeps the other setting when one is changed", async () => {
@@ -228,13 +213,13 @@ describe("the plan and its slots", () => {
     expect(on).toMatchObject({ showPastDays: true, fillDays: 7 });
     expect((await ok<MealPlanInfo>(alice, "/settings", "PATCH", { fillDays: 5 }))).toMatchObject({ showPastDays: true, fillDays: 5 });
     expect((await ok<MealPlanInfo>(alice, "/settings", "PATCH", { showPastDays: false })).showPastDays).toBe(false);
-    expect((await call(alice, "/settings", "PATCH", { showPastDays: "yes" })).status).toBe(400);
+    expect((await callMealPlan(alice, "/settings", "PATCH", { showPastDays: "yes" })).status).toBe(400);
   });
 
   it("fills and plans entries as before whatever the past days setting is", async () => {
     const { alice } = await setup();
     const slots = await slotIds(alice);
-    await createRecipe(alice);
+    await createRecipeForFour(alice);
     await newRule(alice, rule(slots.dinner));
     await ok(alice, "/settings", "PATCH", { fillDays: 3, showPastDays: true });
     const filled = await ok<MealPlanFillResult>(alice, "/fill", "POST");
@@ -260,9 +245,9 @@ describe("using up ingredients", () => {
     const { alice, bob } = await setup();
     expect((await view(alice)).plan.useUpIngredients).toBe(true);
     expect(await ok<MealPlanInfo>(alice, "/settings", "PATCH", { useUpIngredients: false })).toMatchObject({ useUpIngredients: false, fillDays: 7, showPastDays: false });
-    expect((await call(alice, "/settings", "PATCH", { useUpIngredients: "yes" })).status).toBe(400);
+    expect((await callMealPlan(alice, "/settings", "PATCH", { useUpIngredients: "yes" })).status).toBe(400);
     // The household shares it
-    household([alice, bob]);
+    createHousehold(test.ctx, [alice, bob]);
     await ok(alice, "/settings", "PATCH", { useUpIngredients: false });
     expect((await view(bob)).plan.useUpIngredients).toBe(false);
   });
@@ -271,11 +256,11 @@ describe("using up ingredients", () => {
     const { alice } = await setup();
     at("2026-12-23T10:00:00Z");
     const slots = await slotIds(alice);
-    const soup = await createRecipe(alice, { title: "Leek soup", ingredientCategories: leekSoup });
-    const sauce = await createRecipe(alice, { title: "Cream sauce", ingredientCategories: creamSauce });
-    const pasta = await createRecipe(alice, { title: "Mushroom pasta", ingredientCategories: mushroomPasta });
-    const gratinRecipe = await createRecipe(alice, { title: "Gratin", ingredientCategories: gratin });
-    await createRecipe(alice, { title: "Salad", ingredientCategories: salad });
+    const soup = await createRecipeForFour(alice, { title: "Leek soup", ingredientCategories: leekSoup });
+    const sauce = await createRecipeForFour(alice, { title: "Cream sauce", ingredientCategories: creamSauce });
+    const pasta = await createRecipeForFour(alice, { title: "Mushroom pasta", ingredientCategories: mushroomPasta });
+    const gratinRecipe = await createRecipeForFour(alice, { title: "Gratin", ingredientCategories: gratin });
+    await createRecipeForFour(alice, { title: "Salad", ingredientCategories: salad });
     await putEntry(alice, "2026-12-23", slots.dinner, { recipeId: soup.id });
     await putEntry(alice, "2026-12-24", slots.dinner, { recipeId: sauce.id });
     const { suggestions: found } = await suggestions(alice, "2026-12-25");
@@ -290,9 +275,9 @@ describe("using up ingredients", () => {
     const { alice } = await setup();
     at("2026-12-23T10:00:00Z");
     const slots = await slotIds(alice);
-    const soup = await createRecipe(alice, { title: "Leek soup", ingredientCategories: leekSoup });
-    const pasta = await createRecipe(alice, { title: "Mushroom pasta", ingredientCategories: mushroomPasta });
-    const gratinRecipe = await createRecipe(alice, { title: "Gratin", ingredientCategories: gratin });
+    const soup = await createRecipeForFour(alice, { title: "Leek soup", ingredientCategories: leekSoup });
+    const pasta = await createRecipeForFour(alice, { title: "Mushroom pasta", ingredientCategories: mushroomPasta });
+    const gratinRecipe = await createRecipeForFour(alice, { title: "Gratin", ingredientCategories: gratin });
     await putEntry(alice, "2026-12-23", slots.dinner, { recipeId: soup.id });
     await putEntry(alice, "2026-12-24", slots.lunch, { recipeId: pasta.id });
     const { suggestions: found } = await suggestions(alice, "2026-12-24");
@@ -302,8 +287,8 @@ describe("using up ingredients", () => {
   it("looks only at the days from today up to the day before the slot", async () => {
     const { alice } = await setup();
     const slots = await slotIds(alice);
-    const soup = await createRecipe(alice, { title: "Leek soup", ingredientCategories: leekSoup });
-    await createRecipe(alice, { title: "Gratin", ingredientCategories: gratin });
+    const soup = await createRecipeForFour(alice, { title: "Leek soup", ingredientCategories: leekSoup });
+    await createRecipeForFour(alice, { title: "Gratin", ingredientCategories: gratin });
     at("2026-12-20T10:00:00Z");
     await putEntry(alice, "2026-12-22", slots.dinner, { recipeId: soup.id });
     at("2026-12-23T10:00:00Z");
@@ -314,17 +299,17 @@ describe("using up ingredients", () => {
     expect((await suggestions(alice, "2026-12-24")).suggestions).toEqual([]);
     expect((await suggestions(alice, "2026-12-23")).suggestions).toEqual([]);
     expect((await suggestions(alice, "2026-12-25")).suggestions).toHaveLength(1);
-    expect((await call(alice, "/suggestions?date=soon")).status).toBe(400);
+    expect((await callMealPlan(alice, "/suggestions?date=soon")).status).toBe(400);
   });
 
   it("suggests only what the plan may pick: in a household no member's private recipes", async () => {
     const { alice, bob } = await setup();
     at("2026-12-23T10:00:00Z");
-    household([alice, bob]);
+    createHousehold(test.ctx, [alice, bob]);
     const slots = await slotIds(alice);
-    const soup = await createRecipe(alice, { title: "Leek soup", visibility: "household", ingredientCategories: leekSoup });
-    await createRecipe(bob, { title: "Private gratin", ingredientCategories: gratin });
-    const shared = await createRecipe(bob, { title: "Household gratin", visibility: "household", ingredientCategories: gratin });
+    const soup = await createRecipeForFour(alice, { title: "Leek soup", visibility: "household", ingredientCategories: leekSoup });
+    await createRecipeForFour(bob, { title: "Private gratin", ingredientCategories: gratin });
+    const shared = await createRecipeForFour(bob, { title: "Household gratin", visibility: "household", ingredientCategories: gratin });
     await putEntry(alice, "2026-12-23", slots.dinner, { recipeId: soup.id });
     expect((await suggestions(bob, "2026-12-24")).suggestions.map((suggestion) => suggestion.recipe.id)).toEqual([shared.id]);
     // Someone outside the household gets nothing of it
@@ -335,11 +320,11 @@ describe("using up ingredients", () => {
   it("suggests a recipe another member saved while the viewer may read it, as a summary, and not once its owner is banned", async () => {
     const { alice, bob } = await setup();
     at("2026-12-23T10:00:00Z");
-    household([alice, bob]);
+    createHousehold(test.ctx, [alice, bob]);
     const carol = await createTestUser(test.ctx);
     const slots = await slotIds(alice);
-    const soup = await createRecipe(alice, { title: "Leek soup", visibility: "household", ingredientCategories: leekSoup });
-    const pie = await createRecipe(carol, { title: "Leek pie", visibility: "public", ingredientCategories: gratin });
+    const soup = await createRecipeForFour(alice, { title: "Leek soup", visibility: "household", ingredientCategories: leekSoup });
+    const pie = await createRecipeForFour(carol, { title: "Leek pie", visibility: "public", ingredientCategories: gratin });
     expect((await request(app, `/api/v1/recipes/${pie.id}/save`, { method: "PUT", cookie: bob.cookie })).status).toBeLessThan(300);
     await putEntry(alice, "2026-12-23", slots.dinner, { recipeId: soup.id });
     // Bob saved it, Alice never did: the answer carries the recipe, so her sheet needs nothing of her own library
@@ -355,16 +340,16 @@ describe("using up ingredients", () => {
     const slots = await slotIds(alice);
     const staples = (foodIds: string[]) => request(app, "/api/v1/staples", { method: "PUT", body: { foodIds }, cookie: alice.cookie });
     expect((await staples(["cherry-tomato"])).status).toBe(200);
-    const soup = await createRecipe(alice, { title: "Tomato soup", ingredientCategories: lines(["Tomatoes", 6, ""], ["Water", 1, "l"], ["Rice", 200, "g"], ["Ice cubes", 6, ""]) });
-    const tomatoSalad = await createRecipe(alice, { title: "Tomato salad", ingredientCategories: lines(["Tomatoes", 3, ""], ["Cucumber", 1, ""]) });
-    await createRecipe(alice, { title: "Rice bowl", ingredientCategories: lines(["Rice", 150, "g"], ["Water", 300, "ml"], ["Ice cubes", 4, ""]) });
+    const soup = await createRecipeForFour(alice, { title: "Tomato soup", ingredientCategories: lines(["Tomatoes", 6, ""], ["Water", 1, "l"], ["Rice", 200, "g"], ["Ice cubes", 6, ""]) });
+    const tomatoSalad = await createRecipeForFour(alice, { title: "Tomato salad", ingredientCategories: lines(["Tomatoes", 3, ""], ["Cucumber", 1, ""]) });
+    await createRecipeForFour(alice, { title: "Rice bowl", ingredientCategories: lines(["Rice", 150, "g"], ["Water", 300, "ml"], ["Ice cubes", 4, ""]) });
     await putEntry(alice, "2026-12-23", slots.dinner, { recipeId: soup.id });
     // Cherry tomatoes at home stand for tomatoes, water and rice are always there, ice cubes keep for no known time
     expect((await suggestions(alice, "2026-12-24")).suggestions).toEqual([]);
     // Tomatoes at home do not stand for cherry tomatoes: those still have to be used up, by a recipe with either
     expect((await staples(["tomato"])).status).toBe(200);
-    const pasta = await createRecipe(alice, { title: "Cherry tomato pasta", ingredientCategories: lines(["Cherry tomatoes", 250, "g"], ["Spaghetti", 200, "g"]) });
-    const bruschetta = await createRecipe(alice, { title: "Bruschetta", ingredientCategories: lines(["Cherry tomatoes", 200, "g"], ["Baguette", 1, ""]) });
+    const pasta = await createRecipeForFour(alice, { title: "Cherry tomato pasta", ingredientCategories: lines(["Cherry tomatoes", 250, "g"], ["Spaghetti", 200, "g"]) });
+    const bruschetta = await createRecipeForFour(alice, { title: "Bruschetta", ingredientCategories: lines(["Cherry tomatoes", 200, "g"], ["Baguette", 1, ""]) });
     await putEntry(alice, "2026-12-23", slots.lunch, { recipeId: pasta.id });
     const found = (await suggestions(alice, "2026-12-24")).suggestions;
     expect(found.map((suggestion) => suggestion.recipe.id).sort()).toEqual([bruschetta.id, tomatoSalad.id].sort());
@@ -378,11 +363,11 @@ describe("using up ingredients", () => {
     const noon = new Date("2026-12-23T12:00:00Z");
     setSystemTime(noon);
     const slots = await slotIds(alice);
-    const sauce = await createRecipe(alice, { title: "Cream sauce", ingredientCategories: creamSauce });
-    const pasta = await createRecipe(alice, { title: "Mushroom pasta", ingredientCategories: mushroomPasta });
-    await createRecipe(alice, { title: "Risotto", ingredientCategories: risotto });
-    await createRecipe(alice, { title: "Salad", ingredientCategories: salad });
-    await createRecipe(alice, { title: "Gratin", ingredientCategories: gratin });
+    const sauce = await createRecipeForFour(alice, { title: "Cream sauce", ingredientCategories: creamSauce });
+    const pasta = await createRecipeForFour(alice, { title: "Mushroom pasta", ingredientCategories: mushroomPasta });
+    await createRecipeForFour(alice, { title: "Risotto", ingredientCategories: risotto });
+    await createRecipeForFour(alice, { title: "Salad", ingredientCategories: salad });
+    await createRecipeForFour(alice, { title: "Gratin", ingredientCategories: gratin });
     await newRule(alice, rule(slots.dinner, { noRepeatDays: 7 }));
     await ok(alice, "/settings", "PATCH", { fillDays: 2 });
     await putEntry(alice, "2026-12-24", slots.dinner, { recipeId: sauce.id });
@@ -402,10 +387,10 @@ describe("using up ingredients", () => {
     const { alice } = await setup();
     at("2026-12-23T10:00:00Z");
     const slots = await slotIds(alice);
-    const sauce = await createRecipe(alice, { title: "Cream sauce", ingredientCategories: creamSauce });
-    const pasta = await createRecipe(alice, { title: "Mushroom pasta", ingredientCategories: mushroomPasta });
-    await createRecipe(alice, { title: "Parsley potatoes", ingredientCategories: lines(["Parsley", 1, "bunch"], ["Potatoes", 6, ""]) });
-    await createRecipe(alice, { title: "Salad", ingredientCategories: salad });
+    const sauce = await createRecipeForFour(alice, { title: "Cream sauce", ingredientCategories: creamSauce });
+    const pasta = await createRecipeForFour(alice, { title: "Mushroom pasta", ingredientCategories: mushroomPasta });
+    await createRecipeForFour(alice, { title: "Parsley potatoes", ingredientCategories: lines(["Parsley", 1, "bunch"], ["Potatoes", 6, ""]) });
+    await createRecipeForFour(alice, { title: "Salad", ingredientCategories: salad });
     await newRule(alice, rule(slots.dinner, { noRepeatDays: null }));
     await putEntry(alice, "2026-12-23", slots.dinner, { recipeId: sauce.id });
     await putEntry(alice, "2026-12-24", slots.lunch, { recipeId: pasta.id });
@@ -420,10 +405,10 @@ describe("using up ingredients", () => {
     const { alice } = await setup();
     at("2026-12-23T10:00:00Z");
     const slots = await slotIds(alice);
-    const sauce = await createRecipe(alice, { title: "Cream sauce", ingredientCategories: creamSauce });
-    await createRecipe(alice, { title: "Mushroom pasta", ingredientCategories: mushroomPasta });
-    await createRecipe(alice, { title: "Risotto", ingredientCategories: risotto });
-    await createRecipe(alice, { title: "Salad", ingredientCategories: salad });
+    const sauce = await createRecipeForFour(alice, { title: "Cream sauce", ingredientCategories: creamSauce });
+    await createRecipeForFour(alice, { title: "Mushroom pasta", ingredientCategories: mushroomPasta });
+    await createRecipeForFour(alice, { title: "Risotto", ingredientCategories: risotto });
+    await createRecipeForFour(alice, { title: "Salad", ingredientCategories: salad });
     await newRule(alice, rule(slots.dinner, { noRepeatDays: 7 }));
     await putEntry(alice, "2026-12-23", slots.dinner, { recipeId: sauce.id });
     // The fill picks at random among equals, so a few rounds show it is not luck
@@ -439,10 +424,10 @@ describe("using up ingredients", () => {
     const { alice } = await setup();
     at("2026-12-23T10:00:00Z");
     const slots = await slotIds(alice);
-    const sauce = await createRecipe(alice, { title: "Cream sauce", ingredientCategories: creamSauce });
-    await createRecipe(alice, { title: "Mushroom pasta", ingredientCategories: mushroomPasta });
-    await createRecipe(alice, { title: "Risotto", ingredientCategories: risotto });
-    await createRecipe(alice, { title: "Salad", ingredientCategories: salad });
+    const sauce = await createRecipeForFour(alice, { title: "Cream sauce", ingredientCategories: creamSauce });
+    await createRecipeForFour(alice, { title: "Mushroom pasta", ingredientCategories: mushroomPasta });
+    await createRecipeForFour(alice, { title: "Risotto", ingredientCategories: risotto });
+    await createRecipeForFour(alice, { title: "Salad", ingredientCategories: salad });
     await newRule(alice, rule(slots.dinner, { noRepeatDays: 7 }));
     await putEntry(alice, "2026-12-23", slots.dinner, { recipeId: sauce.id });
     await ok(alice, "/settings", "PATCH", { useUpIngredients: false });
@@ -475,23 +460,23 @@ describe("recipes that fit the rules of a slot", () => {
   it("needs a session, a date and a slot of the plan", async () => {
     const { alice, bob } = await setup();
     const slots = await planOf(alice);
-    expect((await call(undefined, `/matches?date=${friday}&slotId=${slots.dinner}`)).status).toBe(401);
-    expect((await call(alice, `/matches?date=soon&slotId=${slots.dinner}`)).status).toBe(400);
-    expect((await call(alice, `/matches?date=${friday}`)).status).toBe(400);
-    expect((await call(alice, `/matches?date=${friday}&slotId=${slots.dinner}&limit=0`)).status).toBe(400);
+    expect((await callMealPlan(undefined, `/matches?date=${friday}&slotId=${slots.dinner}`)).status).toBe(401);
+    expect((await callMealPlan(alice, `/matches?date=soon&slotId=${slots.dinner}`)).status).toBe(400);
+    expect((await callMealPlan(alice, `/matches?date=${friday}`)).status).toBe(400);
+    expect((await callMealPlan(alice, `/matches?date=${friday}&slotId=${slots.dinner}&limit=0`)).status).toBe(400);
     // Someone else's slot is not one of your plan
-    expect((await call(bob, `/matches?date=${friday}&slotId=${slots.dinner}`)).status).toBe(400);
+    expect((await callMealPlan(bob, `/matches?date=${friday}&slotId=${slots.dinner}`)).status).toBe(400);
   });
 
   it("lists what a rule of the slot and weekday allows: category, time, no repeats and not cooked recently", async () => {
     const { admin, alice } = await setup();
     const slots = await planOf(alice);
     const soup = await newCategory(admin, "Hot soups");
-    await createRecipe(alice, { title: "Leek soup", categoryIds: [soup.id], cookingTime: 1200 });
-    await createRecipe(alice, { title: "Slow soup", categoryIds: [soup.id], cookingTime: 7200 });
-    const planned = await createRecipe(alice, { title: "Planned soup", categoryIds: [soup.id], cookingTime: 1200 });
-    const cooked = await createRecipe(alice, { title: "Cooked soup", categoryIds: [soup.id], cookingTime: 1200 });
-    await createRecipe(alice, { title: "Cake", cookingTime: 1200 });
+    await createRecipeForFour(alice, { title: "Leek soup", categoryIds: [soup.id], cookingTime: 1200 });
+    await createRecipeForFour(alice, { title: "Slow soup", categoryIds: [soup.id], cookingTime: 7200 });
+    const planned = await createRecipeForFour(alice, { title: "Planned soup", categoryIds: [soup.id], cookingTime: 1200 });
+    const cooked = await createRecipeForFour(alice, { title: "Cooked soup", categoryIds: [soup.id], cookingTime: 1200 });
+    await createRecipeForFour(alice, { title: "Cake", cookingTime: 1200 });
     await request(app, `/api/v1/recipes/${cooked.id}/cooked`, { method: "POST", cookie: alice.cookie, body: {} });
     await putEntry(alice, "2026-12-27", slots.lunch, { recipeId: planned.id });
     // Without a rule for the slot nothing fits
@@ -506,8 +491,8 @@ describe("recipes that fit the rules of a slot", () => {
   it("leaves out the recipe the slot holds, which does not count as a repeat either", async () => {
     const { alice } = await setup();
     const slots = await planOf(alice);
-    const soup = await createRecipe(alice, { title: "Soup" });
-    await createRecipe(alice, { title: "Stew" });
+    const soup = await createRecipeForFour(alice, { title: "Soup" });
+    await createRecipeForFour(alice, { title: "Stew" });
     await newRule(alice, rule(slots.dinner, { noRepeatDays: 7 }));
     await putEntry(alice, friday, slots.dinner, { recipeId: soup.id });
     expect(titlesOf(await matches(alice, friday, slots.dinner))).toEqual(["Stew"]);
@@ -518,11 +503,11 @@ describe("recipes that fit the rules of a slot", () => {
   it("puts what uses up the days before first, then the longest unused, and counts all of them", async () => {
     const { alice } = await setup();
     const slots = await planOf(alice);
-    const cream = await createRecipe(alice, { title: "Cream sauce", ingredientCategories: lines("Heavy cream", "Parsley") });
-    await createRecipe(alice, { title: "Mushroom pasta", ingredientCategories: lines("Heavy cream", "Parsley", "Mushrooms") });
-    await createRecipe(alice, { title: "Parsley potatoes", ingredientCategories: lines("Parsley", "Potatoes") });
-    const salad = await createRecipe(alice, { title: "Salad", ingredientCategories: lines("Tomatoes") });
-    await createRecipe(alice, { title: "Porridge", ingredientCategories: lines("Oats") });
+    const cream = await createRecipeForFour(alice, { title: "Cream sauce", ingredientCategories: lines("Heavy cream", "Parsley") });
+    await createRecipeForFour(alice, { title: "Mushroom pasta", ingredientCategories: lines("Heavy cream", "Parsley", "Mushrooms") });
+    await createRecipeForFour(alice, { title: "Parsley potatoes", ingredientCategories: lines("Parsley", "Potatoes") });
+    const salad = await createRecipeForFour(alice, { title: "Salad", ingredientCategories: lines("Tomatoes") });
+    await createRecipeForFour(alice, { title: "Porridge", ingredientCategories: lines("Oats") });
     await request(app, `/api/v1/recipes/${salad.id}/cooked`, { method: "POST", cookie: alice.cookie, body: {} });
     await newRule(alice, rule(slots.dinner));
     await putEntry(alice, "2026-12-24", slots.dinner, { recipeId: cream.id });
@@ -547,12 +532,12 @@ describe("recipes that fit the rules of a slot", () => {
   it("offers in a household only recipes every member may read, saved ones of others included", async () => {
     const { alice, bob } = await setup();
     const carol = await createTestUser(test.ctx);
-    household([alice, bob]);
+    createHousehold(test.ctx, [alice, bob]);
     const slots = await planOf(alice);
-    await createRecipe(alice, { title: "Alice private" });
-    await createRecipe(bob, { title: "Bob household", visibility: "household" });
-    const pie = await createRecipe(carol, { title: "Carol public", visibility: "public" });
-    await createRecipe(carol, { title: "Carol not saved", visibility: "public" });
+    await createRecipeForFour(alice, { title: "Alice private" });
+    await createRecipeForFour(bob, { title: "Bob household", visibility: "household" });
+    const pie = await createRecipeForFour(carol, { title: "Carol public", visibility: "public" });
+    await createRecipeForFour(carol, { title: "Carol not saved", visibility: "public" });
     await request(app, `/api/v1/recipes/${pie.id}/save`, { method: "PUT", cookie: bob.cookie });
     await newRule(alice, rule(slots.dinner));
     for (const member of [alice, bob]) {
@@ -569,7 +554,7 @@ describe("recipes that fit the rules of a slot", () => {
   it("holds exactly what filling the slot picks from", async () => {
     const { alice } = await setup();
     const slots = await planOf(alice);
-    for (const title of ["A", "B", "C", "D"]) await createRecipe(alice, { title, cookingTime: title === "D" ? 7200 : 600 });
+    for (const title of ["A", "B", "C", "D"]) await createRecipeForFour(alice, { title, cookingTime: title === "D" ? 7200 : 600 });
     await newRule(alice, rule(slots.dinner, { maxTotalMinutes: 30 }));
     const picked = new Set<string>();
     for (let round = 0; round < 40; round += 1) {
@@ -585,7 +570,7 @@ describe("entries", () => {
   it("plans a recipe with servings and a note, and a manual text", async () => {
     const { alice } = await setup();
     const slots = await slotIds(alice);
-    const recipe = await createRecipe(alice, { title: "Lentil soup", prepTime: 600, cookingTime: 1200, difficulty: 2 });
+    const recipe = await createRecipeForFour(alice, { title: "Lentil soup", prepTime: 600, cookingTime: 1200, difficulty: 2 });
     const planned = await putEntry(alice, "2026-12-16", slots.dinner, { recipeId: recipe.id, servings: 6, note: "for guests" });
     const text = await putEntry(alice, "2026-12-16", slots.lunch, { title: "Leftovers" });
     expect(planned).toMatchObject({ title: "Lentil soup", recipeId: recipe.id, available: true, servings: 6, note: "for guests", source: { type: "manual", ruleId: null }, addedBy: { userId: alice.id } });
@@ -598,8 +583,8 @@ describe("entries", () => {
     const { admin, alice } = await setup();
     const slots = await slotIds(alice);
     const soup = await newCategory(admin, "Soup");
-    const recipe = await createRecipe(alice, { title: "Lentil soup", categoryIds: [soup.id] });
-    const plain = await createRecipe(alice, { title: "Toast" });
+    const recipe = await createRecipeForFour(alice, { title: "Lentil soup", categoryIds: [soup.id] });
+    const plain = await createRecipeForFour(alice, { title: "Toast" });
     const planned = await putEntry(alice, "2026-12-16", slots.dinner, { recipeId: recipe.id });
     const other = await putEntry(alice, "2026-12-16", slots.lunch, { recipeId: plain.id });
     expect(planned.recipe?.categoryIds).toEqual([soup.id]);
@@ -619,19 +604,19 @@ describe("entries", () => {
   it("answers 400 for bad bodies and 404 for unknown recipes", async () => {
     const { alice, bob } = await setup();
     const slots = await slotIds(alice);
-    const secret = await createRecipe(bob, { visibility: "private" });
+    const secret = await createRecipeForFour(bob, { visibility: "private" });
     for (const body of [{ date: "2026-12-16", slotId: slots.dinner }, { date: "2026-12-16", slotId: slots.dinner, title: "x", recipeId: "r" }, { date: "16.12.2026", slotId: slots.dinner, title: "x" }, { date: "2026-12-16", slotId: "nope", title: "x" }]) {
-      expect((await call(alice, "/entries", "POST", body)).status).toBe(400);
+      expect((await callMealPlan(alice, "/entries", "POST", body)).status).toBe(400);
     }
-    expect((await call(alice, "/entries", "POST", { date: "2026-12-16", slotId: slots.dinner, recipeId: secret.id })).status).toBe(404);
-    expect((await call(alice, "/entries", "POST", { date: "2026-12-16", slotId: slots.dinner, recipeId: "missing" })).status).toBe(404);
+    expect((await callMealPlan(alice, "/entries", "POST", { date: "2026-12-16", slotId: slots.dinner, recipeId: secret.id })).status).toBe(404);
+    expect((await callMealPlan(alice, "/entries", "POST", { date: "2026-12-16", slotId: slots.dinner, recipeId: "missing" })).status).toBe(404);
   });
 
   it("edits servings and note, and swaps the recipe", async () => {
     const { alice } = await setup();
     const slots = await slotIds(alice);
-    const soup = await createRecipe(alice, { title: "Soup" });
-    const bread = await createRecipe(alice, { title: "Bread" });
+    const soup = await createRecipeForFour(alice, { title: "Soup" });
+    const bread = await createRecipeForFour(alice, { title: "Bread" });
     const entry = await putEntry(alice, "2026-12-16", slots.dinner, { recipeId: soup.id });
     const edited = await ok<MealPlanEntry>(alice, `/entries/${entry.id}`, "PATCH", { servings: 3, note: "less salt", recipeId: bread.id });
     expect(edited).toMatchObject({ id: entry.id, title: "Bread", recipeId: bread.id, servings: 3, note: "less salt" });
@@ -663,10 +648,10 @@ describe("entries", () => {
     const { alice } = await setup();
     const slots = await slotIds(alice);
     const entry = await putEntry(alice, "2026-12-16", slots.dinner, { title: "Soup" });
-    expect((await call(alice, `/entries/${entry.id}`, "DELETE")).status).toBe(204);
-    expect((await call(alice, `/entries/${entry.id}`, "DELETE")).status).toBe(204);
+    expect((await callMealPlan(alice, `/entries/${entry.id}`, "DELETE")).status).toBe(204);
+    expect((await callMealPlan(alice, `/entries/${entry.id}`, "DELETE")).status).toBe(204);
     expect(await entriesOf(alice, "2026-12-16", "2026-12-16")).toEqual([]);
-    expect((await call(alice, `/entries/${entry.id}`, "PATCH", { note: "x" })).status).toBe(404);
+    expect((await callMealPlan(alice, `/entries/${entry.id}`, "PATCH", { note: "x" })).status).toBe(404);
     // a new entry can go there again
     await putEntry(alice, "2026-12-16", slots.dinner, { title: "Pizza" });
     expect(await entriesOf(alice, "2026-12-16", "2026-12-16")).toHaveLength(1);
@@ -689,7 +674,7 @@ describe("range queries", () => {
   it("rejects missing, reversed, invalid and oversized ranges", async () => {
     const { alice } = await setup();
     for (const query of ["", "?from=2026-12-01", "?from=2026-12-10&to=2026-12-01", "?from=2026-02-30&to=2026-03-02", "?from=2026-01-01&to=2026-12-31"]) {
-      expect((await call(alice, query)).status).toBe(400);
+      expect((await callMealPlan(alice, query)).status).toBe(400);
     }
   });
 });
@@ -703,20 +688,20 @@ describe("rules", () => {
     expect(created).toMatchObject({ name: "Soup night", weekdays: [1, 3], categoryIds: [soup.id], maxTotalMinutes: 30, noRepeatDays: 14, createdBy: alice.id, matchCount: 0, broken: false });
     const replaced = await ok<MealPlanRule>(alice, `/rules/${created.id}`, "PUT", rule(slots.lunch, { name: "Soup lunch" }));
     expect(replaced).toMatchObject({ id: created.id, name: "Soup lunch", slotIds: [slots.lunch], categoryIds: [], maxTotalMinutes: null });
-    expect((await call(alice, "/rules", "POST", rule("nope"))).status).toBe(400);
-    expect((await call(alice, "/rules", "POST", rule(slots.dinner, { categoryIds: ["nope"] }))).status).toBe(400);
-    expect((await call(alice, "/rules", "POST", rule(slots.dinner, { labelId: "nope" }))).status).toBe(400);
-    expect((await call(alice, `/rules/${created.id}`, "DELETE")).status).toBe(204);
-    expect((await call(alice, `/rules/${created.id}`, "DELETE")).status).toBe(404);
+    expect((await callMealPlan(alice, "/rules", "POST", rule("nope"))).status).toBe(400);
+    expect((await callMealPlan(alice, "/rules", "POST", rule(slots.dinner, { categoryIds: ["nope"] }))).status).toBe(400);
+    expect((await callMealPlan(alice, "/rules", "POST", rule(slots.dinner, { labelId: "nope" }))).status).toBe(400);
+    expect((await callMealPlan(alice, `/rules/${created.id}`, "DELETE")).status).toBe(204);
+    expect((await callMealPlan(alice, `/rules/${created.id}`, "DELETE")).status).toBe(404);
   });
 
   it("counts the matching recipes and previews filters", async () => {
     const { admin, alice } = await setup();
     const slots = await slotIds(alice);
     const soup = await newCategory(admin, "Soup");
-    await createRecipe(alice, { title: "Quick soup", categoryIds: [soup.id], cookingTime: 600 });
-    await createRecipe(alice, { title: "Slow soup", categoryIds: [soup.id], cookingTime: 7200 });
-    await createRecipe(alice, { title: "Cake" });
+    await createRecipeForFour(alice, { title: "Quick soup", categoryIds: [soup.id], cookingTime: 600 });
+    await createRecipeForFour(alice, { title: "Slow soup", categoryIds: [soup.id], cookingTime: 7200 });
+    await createRecipeForFour(alice, { title: "Cake" });
     const body = rule(slots.dinner, { categoryIds: [soup.id], maxTotalMinutes: 30 });
     expect(await ok(alice, "/rules/preview", "POST", body)).toEqual({ matchCount: 1 });
     expect(await ok(alice, "/rules/preview", "POST", { ...rule(slots.dinner), name: undefined })).toEqual({ matchCount: 3 });
@@ -725,10 +710,10 @@ describe("rules", () => {
 
   it("filters by the label of the household or only the rule creator's", async () => {
     const { admin, alice, bob } = await setup();
-    household([alice, bob]);
+    createHousehold(test.ctx, [alice, bob]);
     const slots = await slotIds(alice);
     const label = (await jsonOf(await request(app, "/api/v1/admin/labels", { method: "POST", body: { text: "Try", color: "coral", icon: "heart" }, cookie: admin.cookie }))) as { id: string };
-    const recipe = await createRecipe(bob, { visibility: "household" });
+    const recipe = await createRecipeForFour(bob, { visibility: "household" });
     await request(app, `/api/v1/recipes/${recipe.id}/labels`, { method: "PUT", body: { labelIds: [label.id] }, cookie: bob.cookie });
     const anyone = await newRule(alice, rule(slots.dinner, { labelId: label.id }));
     const mine = await newRule(alice, rule(slots.dinner, { labelId: label.id, labelScope: "mine" }));
@@ -738,10 +723,10 @@ describe("rules", () => {
 
   it("previews another member's \"only mine\" rule with its creator's labels and names the creator", async () => {
     const { admin, alice, bob } = await setup();
-    household([alice, bob]);
+    createHousehold(test.ctx, [alice, bob]);
     const slots = await slotIds(alice);
     const label = (await jsonOf(await request(app, "/api/v1/admin/labels", { method: "POST", body: { text: "Try", color: "coral", icon: "heart" }, cookie: admin.cookie }))) as { id: string };
-    const recipe = await createRecipe(bob, { visibility: "household" });
+    const recipe = await createRecipeForFour(bob, { visibility: "household" });
     await request(app, `/api/v1/recipes/${recipe.id}/labels`, { method: "PUT", body: { labelIds: [label.id] }, cookie: bob.cookie });
     const body = rule(slots.dinner, { labelId: label.id, labelScope: "mine" });
     const annas = await newRule(alice, body);
@@ -750,13 +735,13 @@ describe("rules", () => {
     // Without the rule id the preview counts the viewer's labels; with it, the creator's, as the fill does
     expect(await ok(bob, "/rules/preview", "POST", body)).toEqual({ matchCount: 1 });
     expect(await ok(bob, "/rules/preview", "POST", { ...body, ruleId: annas.id })).toEqual({ matchCount: 0 });
-    expect((await call(bob, "/rules/preview", "POST", { ...body, ruleId: "missing" })).status).toBe(404);
+    expect((await callMealPlan(bob, "/rules/preview", "POST", { ...body, ruleId: "missing" })).status).toBe(404);
   });
 
   describe("when a member goes", () => {
     async function twoRules() {
       const { admin, alice, bob } = await setup();
-      household([alice, bob]);
+      createHousehold(test.ctx, [alice, bob]);
       const slots = await slotIds(alice);
       const label = (await jsonOf(await request(app, "/api/v1/admin/labels", { method: "POST", body: { text: "Try", color: "coral", icon: "heart" }, cookie: admin.cookie }))) as { id: string };
       const bobs = await newRule(bob, rule(slots.dinner, { labelId: label.id, labelScope: "mine" }));
@@ -783,7 +768,7 @@ describe("rules", () => {
     const slots = await slotIds(alice);
     const soup = await newCategory(admin, "Soup");
     const pasta = await newCategory(admin, "Pasta");
-    await createRecipe(alice, { categoryIds: [soup.id] });
+    await createRecipeForFour(alice, { categoryIds: [soup.id] });
     const only = await newRule(alice, rule(slots.dinner, { categoryIds: [soup.id] }));
     const both = await newRule(alice, rule(slots.dinner, { categoryIds: [soup.id, pasta.id] }));
     await request(app, `/api/v1/admin/categories/${soup.id}`, { method: "DELETE", cookie: admin.cookie });
@@ -799,8 +784,8 @@ describe("filling", () => {
   it("fills a range from the rules, names the rule, and leaves manual entries alone", async () => {
     const { alice } = await setup();
     const slots = await slotIds(alice);
-    await createRecipe(alice, { title: "Soup" });
-    await createRecipe(alice, { title: "Pizza" });
+    await createRecipeForFour(alice, { title: "Soup" });
+    await createRecipeForFour(alice, { title: "Pizza" });
     await newRule(alice, rule(slots.dinner, { name: "Dinners" }));
     const manual = await putEntry(alice, "2026-12-15", slots.dinner, { title: "Restaurant" });
     const result = await ok<MealPlanFillResult>(alice, "/fill", "POST", { from: "2026-12-14", to: "2026-12-16" });
@@ -815,7 +800,7 @@ describe("filling", () => {
   it("is idempotent, and fills a cleared slot again", async () => {
     const { alice } = await setup();
     const slots = await slotIds(alice);
-    await createRecipe(alice);
+    await createRecipeForFour(alice);
     await newRule(alice, rule(slots.dinner));
     const first = await ok<MealPlanFillResult>(alice, "/fill", "POST", { from: "2026-12-14", to: "2026-12-16" });
     const again = await ok<MealPlanFillResult>(alice, "/fill", "POST", { from: "2026-12-14", to: "2026-12-16" });
@@ -830,7 +815,7 @@ describe("filling", () => {
   it("regenerates what rules filled and the emptied slots, but never manual entries", async () => {
     const { alice } = await setup();
     const slots = await slotIds(alice);
-    await createRecipe(alice);
+    await createRecipeForFour(alice);
     await newRule(alice, rule(slots.dinner));
     const manual = await putEntry(alice, "2026-12-14", slots.dinner, { title: "Restaurant" });
     const first = await ok<MealPlanFillResult>(alice, "/fill", "POST", { from: "2026-12-14", to: "2026-12-16" });
@@ -845,8 +830,8 @@ describe("filling", () => {
   it("keeps rule picks someone edited or moved when regenerating, and re-rolled ones count as untouched", async () => {
     const { alice } = await setup();
     const slots = await slotIds(alice);
-    await createRecipe(alice);
-    await createRecipe(alice, { title: "Soup" });
+    await createRecipeForFour(alice);
+    await createRecipeForFour(alice, { title: "Soup" });
     await newRule(alice, rule(slots.dinner));
     const first = await ok<MealPlanFillResult>(alice, "/fill", "POST", { from: "2026-12-14", to: "2026-12-17" });
     const [edited, moved, rerolled, untouched] = first.entries;
@@ -867,7 +852,7 @@ describe("filling", () => {
   it("fills today and the next days by default, as many as the plan looks ahead", async () => {
     const { alice } = await setup();
     const slots = await slotIds(alice);
-    await createRecipe(alice);
+    await createRecipeForFour(alice);
     await newRule(alice, rule(slots.dinner));
     await ok(alice, "/settings", "PATCH", { fillDays: 3 });
     const result = await ok<MealPlanFillResult>(alice, "/fill", "POST");
@@ -878,10 +863,10 @@ describe("filling", () => {
   it("only draws from recipes the plan may see: not other people's private or unsaved ones", async () => {
     const { alice, bob } = await setup();
     const slots = await slotIds(alice);
-    await createRecipe(bob, { title: "Bob's private", visibility: "private" });
-    await createRecipe(bob, { title: "Bob's household", visibility: "household" });
-    const pub = await createRecipe(bob, { title: "Bob's public", visibility: "public" });
-    await createRecipe(alice, { title: "Mine" });
+    await createRecipeForFour(bob, { title: "Bob's private", visibility: "private" });
+    await createRecipeForFour(bob, { title: "Bob's household", visibility: "household" });
+    const pub = await createRecipeForFour(bob, { title: "Bob's public", visibility: "public" });
+    await createRecipeForFour(alice, { title: "Mine" });
     await newRule(alice, rule(slots.dinner));
     expect((await ok<MealPlanFillResult>(alice, "/fill", "POST", { from: "2026-12-14", to: "2026-12-14" })).entries.map((entry) => entry.title)).toEqual(["Mine"]);
     // saving the public recipe adds it to the pool
@@ -892,11 +877,11 @@ describe("filling", () => {
   it("re-rolls an entry to another recipe of the rule's pool, or answers 409", async () => {
     const { alice } = await setup();
     const slots = await slotIds(alice);
-    const soup = await createRecipe(alice, { title: "Soup" });
+    const soup = await createRecipeForFour(alice, { title: "Soup" });
     await newRule(alice, rule(slots.dinner, { name: "Dinners" }));
     const entry = await putEntry(alice, "2026-12-14", slots.dinner, { recipeId: soup.id, servings: 2 });
-    expect((await call(alice, `/entries/${entry.id}/reroll`, "POST")).status).toBe(409);
-    await createRecipe(alice, { title: "Pizza" });
+    expect((await callMealPlan(alice, `/entries/${entry.id}/reroll`, "POST")).status).toBe(409);
+    await createRecipeForFour(alice, { title: "Pizza" });
     const rolled = await ok<MealPlanEntry>(alice, `/entries/${entry.id}/reroll`, "POST");
     expect(rolled).toMatchObject({ id: entry.id, title: "Pizza", servings: null, source: { type: "rule", ruleName: "Dinners" } });
   });
@@ -904,7 +889,7 @@ describe("filling", () => {
   it("rejects a bad range", async () => {
     const { alice } = await setup();
     for (const body of [{ from: "2026-12-14" }, { from: "2026-12-16", to: "2026-12-14" }, { from: "2026-01-01", to: "2026-12-31" }]) {
-      expect((await call(alice, "/fill", "POST", body)).status).toBe(400);
+      expect((await callMealPlan(alice, "/fill", "POST", body)).status).toBe(400);
     }
   });
 });
@@ -912,11 +897,22 @@ describe("filling", () => {
 describe("the daily fill", () => {
   async function planWithRule(user: TestUser) {
     const slots = await slotIds(user);
-    await createRecipe(user, { title: "Soup", visibility: "household" });
-    await createRecipe(user, { title: "Pizza", visibility: "household" });
+    await createRecipeForFour(user, { title: "Soup", visibility: "household" });
+    await createRecipeForFour(user, { title: "Pizza", visibility: "household" });
     await newRule(user, rule(slots.dinner));
     return slots;
   }
+
+  it("does not plan the public recipes of a banned household member, which nobody can open", async () => {
+    const { alice, bob } = await setup();
+    createHousehold(test.ctx, [alice, bob]);
+    const slots = await slotIds(alice);
+    await createRecipeForFour(bob, { title: "Bob public", visibility: "public" });
+    await newRule(alice, rule(slots.dinner));
+    test.ctx.db.update(userTable).set({ banned: true }).where(eq(userTable.id, bob.id)).run();
+    runDailyFill(test.ctx, new Date("2026-12-16T12:00:00Z"), createRandom(1));
+    expect(await entriesOf(alice, "2026-12-16", "2026-12-20")).toEqual([]);
+  });
 
   it("fills the next days once a day, without overwriting, and again on the next day", async () => {
     const { alice } = await setup();
@@ -966,7 +962,7 @@ describe("the daily fill", () => {
 
   it("uses the manager's time zone for a household's plan, not another member's", async () => {
     const { alice, bob } = await setup();
-    household([alice, bob]);
+    createHousehold(test.ctx, [alice, bob]);
     test.ctx.db.update(userTable).set({ timezone: "Pacific/Kiritimati" }).where(eq(userTable.id, alice.id)).run();
     test.ctx.db.update(userTable).set({ timezone: "Pacific/Pago_Pago" }).where(eq(userTable.id, bob.id)).run();
     await planWithRule(alice);
@@ -990,9 +986,9 @@ describe("the daily fill", () => {
   it("leaves a user's own plan alone while they are in a household", async () => {
     const { alice, bob } = await setup();
     await planWithRule(alice);
-    household([alice, bob]);
+    createHousehold(test.ctx, [alice, bob]);
     expect(runDailyFill(test.ctx, new Date("2026-12-16T12:00:00Z"), createRandom(1))).toBe(0);
-    leaveHousehold(alice);
+    leaveHousehold(test.ctx, alice);
     expect(runDailyFill(test.ctx, new Date("2026-12-16T12:00:00Z"), createRandom(1))).toBe(1);
   });
 
@@ -1054,8 +1050,8 @@ describe("adding a range to the shopping list", () => {
   it("adds each planned recipe scaled to its servings and merges equal ingredients", async () => {
     const { alice } = await setup();
     const slots = await slotIds(alice);
-    const bread = await createRecipe(alice, { title: "Bread" });
-    const cake = await createRecipe(alice, { title: "Cake", amountsTo: { amount: 2, unit: "servings" }, ingredientCategories: [{ name: "", ingredients: [{ id: "f", name: "flour", amount: 100, unit: "g" }, { id: "e", name: "Egg", amount: 2, unit: "" }, { id: "blank", name: " ", amount: 0, unit: "" }] }] });
+    const bread = await createRecipeForFour(alice, { title: "Bread" });
+    const cake = await createRecipeForFour(alice, { title: "Cake", amountsTo: { amount: 2, unit: "servings" }, ingredientCategories: [{ name: "", ingredients: [{ id: "f", name: "flour", amount: 100, unit: "g" }, { id: "e", name: "Egg", amount: 2, unit: "" }, { id: "blank", name: " ", amount: 0, unit: "" }] }] });
     await putEntry(alice, "2026-12-16", slots.dinner, { recipeId: bread.id, servings: 8 });
     await putEntry(alice, "2026-12-17", slots.dinner, { recipeId: cake.id });
     await putEntry(alice, "2026-12-18", slots.dinner, { recipeId: bread.id, servings: 2 });
@@ -1074,7 +1070,7 @@ describe("adding a range to the shopping list", () => {
   it("adds the servings of a second range to the recipe already on the list, unticking what scales", async () => {
     const { alice } = await setup();
     const slots = await slotIds(alice);
-    const bread = await createRecipe(alice, { ingredientCategories: [{ name: "", ingredients: [{ id: "flour", name: "Flour", amount: 200, unit: "g" }, { id: "pan", name: "Pan", amount: 1, unit: "", scales: false }] }] });
+    const bread = await createRecipeForFour(alice, { ingredientCategories: [{ name: "", ingredients: [{ id: "flour", name: "Flour", amount: 200, unit: "g" }, { id: "pan", name: "Pan", amount: 1, unit: "", scales: false }] }] });
     await putEntry(alice, "2026-12-16", slots.dinner, { recipeId: bread.id });
     await putEntry(alice, "2026-12-23", slots.dinner, { recipeId: bread.id, servings: 2 });
     await ok(alice, "/shopping-list", "POST", { from: "2026-12-14", to: "2026-12-20" });
@@ -1092,7 +1088,7 @@ describe("adding a range to the shopping list", () => {
   it("counts a meal once when the ranges overlap and keeps what was bought ticked", async () => {
     const { alice } = await setup();
     const slots = await slotIds(alice);
-    const bread = await createRecipe(alice, { ingredientCategories: [{ name: "", ingredients: [{ id: "flour", name: "Flour", amount: 200, unit: "g" }] }] });
+    const bread = await createRecipeForFour(alice, { ingredientCategories: [{ name: "", ingredients: [{ id: "flour", name: "Flour", amount: 200, unit: "g" }] }] });
     await putEntry(alice, "2026-12-16", slots.dinner, { recipeId: bread.id });
     await putEntry(alice, "2026-12-18", slots.dinner, { recipeId: bread.id });
     await ok(alice, "/shopping-list", "POST", { from: "2026-12-14", to: "2026-12-17" });
@@ -1115,7 +1111,7 @@ describe("adding a range to the shopping list", () => {
   it("adds a recipe written without servings as it is", async () => {
     const { alice } = await setup();
     const slots = await slotIds(alice);
-    const soup = await createRecipe(alice, { title: "Soup", amountsTo: { amount: 0, unit: "servings" } });
+    const soup = await createRecipeForFour(alice, { title: "Soup", amountsTo: { amount: 0, unit: "servings" } });
     await putEntry(alice, "2026-12-16", slots.dinner, { recipeId: soup.id });
     const result = await ok<PlanToListResult>(alice, "/shopping-list", "POST", { from: "2026-12-16", to: "2026-12-16" });
     expect(result.added).toEqual([expect.objectContaining({ recipeId: soup.id, amountMultiplier: 1 })]);
@@ -1125,7 +1121,7 @@ describe("adding a range to the shopping list", () => {
   it("takes servings per recipe from the request when given", async () => {
     const { alice } = await setup();
     const slots = await slotIds(alice);
-    const bread = await createRecipe(alice);
+    const bread = await createRecipeForFour(alice);
     await putEntry(alice, "2026-12-16", slots.dinner, { recipeId: bread.id });
     const result = await ok<PlanToListResult>(alice, "/shopping-list", "POST", { from: "2026-12-16", to: "2026-12-16", servings: [{ recipeId: bread.id, servings: 2 }] });
     expect(result.added[0]).toMatchObject({ servings: 2, amountMultiplier: 0.5 });
@@ -1133,9 +1129,9 @@ describe("adding a range to the shopping list", () => {
 
   it("skips manual texts and recipes that are gone or no longer readable, and changes nothing if none is left", async () => {
     const { alice, bob } = await setup();
-    household([alice, bob]);
+    createHousehold(test.ctx, [alice, bob]);
     const slots = await slotIds(alice);
-    const gone = await createRecipe(alice, { title: "Gone", visibility: "household" });
+    const gone = await createRecipeForFour(alice, { title: "Gone", visibility: "household" });
     await putEntry(alice, "2026-12-16", slots.dinner, { recipeId: gone.id });
     await putEntry(alice, "2026-12-16", slots.lunch, { title: "Leftovers" });
     await request(app, `/api/v1/recipes/${gone.id}`, { method: "DELETE", cookie: alice.cookie });
@@ -1147,13 +1143,13 @@ describe("adding a range to the shopping list", () => {
 
   it("goes to the household's list, and rejects a bad range", async () => {
     const { alice, bob } = await setup();
-    household([alice, bob]);
+    createHousehold(test.ctx, [alice, bob]);
     const slots = await slotIds(alice);
-    const bread = await createRecipe(alice, { visibility: "household" });
+    const bread = await createRecipeForFour(alice, { visibility: "household" });
     await putEntry(alice, "2026-12-16", slots.dinner, { recipeId: bread.id });
     await ok(bob, "/shopping-list", "POST", { from: "2026-12-16", to: "2026-12-16" });
     expect((await list(alice)).recipes).toHaveLength(1);
-    expect((await call(alice, "/shopping-list", "POST", { from: "2026-12-17", to: "2026-12-16" })).status).toBe(400);
+    expect((await callMealPlan(alice, "/shopping-list", "POST", { from: "2026-12-17", to: "2026-12-16" })).status).toBe(400);
   });
 });
 
@@ -1163,7 +1159,7 @@ describe("households", () => {
     const own = (await view(alice)).plan;
     const slots = await slotIds(alice);
     await putEntry(alice, "2026-12-16", slots.dinner, { title: "Mine alone" });
-    household([alice, bob]);
+    createHousehold(test.ctx, [alice, bob]);
     const shared = (await view(alice)).plan;
     expect(shared.id).not.toBe(own.id);
     expect(shared.household).toEqual({ id: "h", name: "Home", manager: { userId: alice.id, displayName: expect.any(String) } });
@@ -1172,7 +1168,7 @@ describe("households", () => {
     const sharedSlots = await slotIds(alice);
     await putEntry(bob, "2026-12-16", sharedSlots.dinner, { title: "Together" });
     expect((await entriesOf(alice, "2026-12-16", "2026-12-16")).map((entry) => [entry.title, entry.addedBy?.userId, entry.addedBy?.username])).toEqual([["Together", bob.id, bob.username]]);
-    leaveHousehold(alice);
+    leaveHousehold(test.ctx, alice);
     expect((await view(alice)).plan.id).toBe(own.id);
     expect((await entriesOf(alice, "2026-12-16", "2026-12-16")).map((entry) => entry.title)).toEqual(["Mine alone"]);
     expect((await entriesOf(bob, "2026-12-16", "2026-12-16")).map((entry) => entry.title)).toEqual(["Together"]);
@@ -1180,10 +1176,10 @@ describe("households", () => {
 
   it("names who picked the current recipe or text after a swap, but not after a servings change", async () => {
     const { alice, bob } = await setup();
-    household([alice, bob]);
+    createHousehold(test.ctx, [alice, bob]);
     const slots = await slotIds(alice);
-    const soup = await createRecipe(alice, { title: "Soup", visibility: "household" });
-    const pasta = await createRecipe(bob, { title: "Pasta", visibility: "household" });
+    const soup = await createRecipeForFour(alice, { title: "Soup", visibility: "household" });
+    const pasta = await createRecipeForFour(bob, { title: "Pasta", visibility: "household" });
     const entry = await putEntry(alice, "2026-12-14", slots.dinner, { recipeId: soup.id });
     expect((await ok<MealPlanEntry>(bob, `/entries/${entry.id}`, "PATCH", { servings: 3 })).addedBy?.userId).toBe(alice.id);
     expect((await ok<MealPlanEntry>(bob, `/entries/${entry.id}`, "PATCH", { recipeId: pasta.id })).addedBy?.userId).toBe(bob.id);
@@ -1197,22 +1193,22 @@ describe("households", () => {
 
   it("only takes recipes every member can read", async () => {
     const { alice, bob } = await setup();
-    household([alice, bob]);
+    createHousehold(test.ctx, [alice, bob]);
     const slots = await slotIds(alice);
-    const mine = await createRecipe(alice, { visibility: "private" });
-    const refused = await call(alice, "/entries", "POST", { date: "2026-12-16", slotId: slots.dinner, recipeId: mine.id });
+    const mine = await createRecipeForFour(alice, { visibility: "private" });
+    const refused = await callMealPlan(alice, "/entries", "POST", { date: "2026-12-16", slotId: slots.dinner, recipeId: mine.id });
     expect(refused.status).toBe(400);
     expect(((await jsonOf(refused)) as { error: string }).error).toBe("recipe_not_shared");
-    const shared = await createRecipe(alice, { visibility: "household" });
-    expect((await call(bob, "/entries", "POST", { date: "2026-12-16", slotId: slots.dinner, recipeId: shared.id })).status).toBe(201);
+    const shared = await createRecipeForFour(alice, { visibility: "household" });
+    expect((await callMealPlan(bob, "/entries", "POST", { date: "2026-12-16", slotId: slots.dinner, recipeId: shared.id })).status).toBe(201);
   });
 
   it("keeps a household plan's pool to what members share, and the members' cooked history counts", async () => {
     const { alice, bob } = await setup();
-    household([alice, bob]);
+    createHousehold(test.ctx, [alice, bob]);
     const slots = await slotIds(alice);
-    await createRecipe(alice, { title: "Private", visibility: "private" });
-    const shared = await createRecipe(bob, { title: "Shared", visibility: "household" });
+    await createRecipeForFour(alice, { title: "Private", visibility: "private" });
+    const shared = await createRecipeForFour(bob, { title: "Shared", visibility: "household" });
     await newRule(alice, rule(slots.dinner, { notCookedDays: 30 }));
     const first = await ok<MealPlanFillResult>(alice, "/fill", "POST", { from: "2026-12-14", to: "2026-12-14" });
     expect(first.entries.map((entry) => entry.title)).toEqual(["Shared"]);
@@ -1224,7 +1220,7 @@ describe("households", () => {
   it("removes the plan with the household and the own plan with the account", async () => {
     const { alice, bob } = await setup();
     await view(bob);
-    household([alice]);
+    createHousehold(test.ctx, [alice]);
     await view(alice);
     expect(test.ctx.db.select().from(mealPlans).all()).toHaveLength(2);
     await deleteAccount(test.ctx, alice.id);
@@ -1239,9 +1235,9 @@ describe("households", () => {
 describe("recipes that go away", () => {
   it("keeps the entry with its title, marked unavailable, and skips it when the recipe is no longer readable", async () => {
     const { alice, bob } = await setup();
-    household([alice, bob]);
+    createHousehold(test.ctx, [alice, bob]);
     const slots = await slotIds(alice);
-    const recipe = await createRecipe(alice, { title: "Soup", visibility: "household" });
+    const recipe = await createRecipeForFour(alice, { title: "Soup", visibility: "household" });
     await putEntry(alice, "2026-12-16", slots.dinner, { recipeId: recipe.id });
     await request(app, `/api/v1/recipes/${recipe.id}`, { method: "PUT", body: { title: "Soup", language: "en", visibility: "private", amountsTo: { amount: 4, unit: "servings" } }, cookie: alice.cookie });
     expect((await entriesOf(alice, "2026-12-16", "2026-12-16"))[0]).toMatchObject({ available: true });
@@ -1254,7 +1250,7 @@ describe("recipes that go away", () => {
   it("shows the recipe's current title while it exists", async () => {
     const { alice } = await setup();
     const slots = await slotIds(alice);
-    const recipe = await createRecipe(alice, { title: "Soup" });
+    const recipe = await createRecipeForFour(alice, { title: "Soup" });
     await putEntry(alice, "2026-12-16", slots.dinner, { recipeId: recipe.id });
     await request(app, `/api/v1/recipes/${recipe.id}`, { method: "PUT", body: { title: "Better soup", language: "en", amountsTo: { amount: 4, unit: "servings" } }, cookie: alice.cookie });
     expect((await entriesOf(alice, "2026-12-16", "2026-12-16"))[0].title).toBe("Better soup");
@@ -1262,17 +1258,11 @@ describe("recipes that go away", () => {
 });
 
 describe("live events", () => {
-  function listen(topics: string[]) {
-    const events: LiveEvent[] = [];
-    test.ctx.live.hub.subscribe(topics, { onEvent: (event) => events.push(event), onClose: () => {} });
-    return events;
-  }
-
   it("goes to the user's topic without a household, with the new version", async () => {
     const { alice, bob } = await setup();
     const slots = await slotIds(alice);
-    const mine = listen([userTopic(alice.id)]);
-    const theirs = listen([userTopic(bob.id)]);
+    const mine = listen(test.ctx, [userTopic(alice.id)]);
+    const theirs = listen(test.ctx, [userTopic(bob.id)]);
     const entry = await putEntry(alice, "2026-12-16", slots.dinner, { title: "Soup" });
     await ok(alice, `/entries/${entry.id}`, "DELETE");
     expect(theirs).toEqual([]);
@@ -1281,10 +1271,10 @@ describe("live events", () => {
 
   it("goes to the household topic for members, for every kind of change", async () => {
     const { alice, bob } = await setup();
-    household([alice, bob]);
+    createHousehold(test.ctx, [alice, bob]);
     const slots = await slotIds(bob);
-    const shared = listen([householdTopic("h")]);
-    const own = listen([userTopic(alice.id), userTopic(bob.id)]);
+    const shared = listen(test.ctx, [householdTopic("h")]);
+    const own = listen(test.ctx, [userTopic(alice.id), userTopic(bob.id)]);
     const entry = await putEntry(bob, "2026-12-16", slots.dinner, { title: "Soup" });
     await ok(alice, `/entries/${entry.id}`, "PATCH", { note: "x" });
     await ok(alice, "/slots", "PUT", { slots: [{ id: slots.dinner, name: "Supper" }] });
@@ -1299,9 +1289,9 @@ describe("live events", () => {
   it("announces a fill that created entries, and stays quiet when it did nothing", async () => {
     const { alice } = await setup();
     const slots = await slotIds(alice);
-    await createRecipe(alice);
+    await createRecipeForFour(alice);
     await newRule(alice, rule(slots.dinner));
-    const events = listen([userTopic(alice.id)]);
+    const events = listen(test.ctx, [userTopic(alice.id)]);
     await ok(alice, "/fill", "POST", { from: "2026-12-14", to: "2026-12-14" });
     await ok(alice, "/fill", "POST", { from: "2026-12-14", to: "2026-12-14" });
     expect(events).toHaveLength(1);

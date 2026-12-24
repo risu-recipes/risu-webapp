@@ -4,8 +4,8 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { i18n } from "../../i18n/i18n";
-import { testInstance } from "../../test/instanceFixtures";
+import { i18n } from "@/i18n/i18n";
+import { testInstance } from "@/test/instanceFixtures";
 import { Setup } from "./setup";
 
 const mocks = vi.hoisted(() => ({
@@ -17,10 +17,10 @@ const mocks = vi.hoisted(() => ({
   checkUsername: vi.fn(),
 }));
 
-vi.mock("../../api/instance", () => ({ setupInstance: mocks.setupInstance, saveFirstSettings: mocks.saveFirstSettings }));
-vi.mock("../../api/auth", () => ({ signInWithProvider: mocks.signInWithProvider }));
-vi.mock("../../api/profile", () => ({ checkUsername: mocks.checkUsername }));
-vi.mock("../../hooks/useInstance", () => ({ useInstance: () => ({ instance: mocks.instance, isLoading: false, isError: false }) }));
+vi.mock("@/api/instance", () => ({ setupInstance: mocks.setupInstance, saveFirstSettings: mocks.saveFirstSettings }));
+vi.mock("@/api/auth", () => ({ signInWithProvider: mocks.signInWithProvider }));
+vi.mock("@/api/profile", () => ({ checkUsername: mocks.checkUsername }));
+vi.mock("@/hooks/useInstance", () => ({ useInstance: () => ({ instance: mocks.instance, isLoading: false, isError: false }) }));
 
 const renderPage = () =>
   render(

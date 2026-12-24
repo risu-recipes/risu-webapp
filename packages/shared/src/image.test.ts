@@ -1,4 +1,4 @@
-import { avatarUrl, avatarUrlFor, isOwnAvatarUrl, recipeCoverUrl, stepPictureUrl } from "./image";
+import { avatarUrlFor, isOwnAvatarUrl, recipeCoverUrl, stepPictureUrl } from "./image";
 
 const recipe = { id: "r1", hasCover: true, stepPictureIds: ["s1"], imageVersion: 1234 };
 
@@ -20,7 +20,6 @@ describe("image urls", () => {
     expect(isOwnAvatarUrl(url)).toBe(true);
     expect(isOwnAvatarUrl("https://sso.example/me.png")).toBe(false);
     expect(isOwnAvatarUrl(null)).toBe(false);
-    expect(avatarUrl({ image: url })).toBe(url);
   });
 
   it("only takes the exact avatar url shape as an own avatar", () => {

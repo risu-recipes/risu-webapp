@@ -7,13 +7,10 @@ import { signInThroughUi } from "./support/ui";
 // run here (the rest of the specs are phone-first). They use an account of their own, so they do not touch the other specs' data.
 const person = { name: "Dora Desktop", email: "dora.desktop@example.com", password: "desktop-horse-battery" };
 
-test.describe("on a desktop screen", () => {
-  test.skip(({ isMobile }) => isMobile, "These journeys are about the wide layout");
-
+test.describe("on a desktop screen", { tag: "@desktop" }, () => {
   const topBar = (page: Page) => page.getByRole("navigation", { name: "Main" });
 
-  test.beforeAll(async ({ browserName: _ }, testInfo) => {
-    if (testInfo.project.name !== "desktop") return;
+  test.beforeAll(async () => {
     // A worker that restarts after a failed test runs this again, so the account may be there already
     const api = await adminApi();
     const known = await (await newApi()).post("/api/auth/sign-in/email", { data: person });

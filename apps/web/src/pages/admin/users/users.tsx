@@ -1,12 +1,13 @@
 import type { FC } from "react";
-import { Card, ListBox, SearchField } from "@heroui/react";
+import { Card, ListBox } from "@heroui/react";
 import { useTranslation } from "react-i18next";
-import { ErrorState } from "../../../components/errorState/errorState";
-import { RowsLoading } from "../../../components/loading/rowsLoading";
-import { Pager } from "../../../components/pager/pager";
-import { SegmentedControl } from "../../../components/segmentedControl/segmentedControl";
-import { SubPage } from "../../../components/subPage/subPage";
-import { useAuth } from "../../../contexts/authContext";
+import { SearchBox } from "@/components/fields/searchBox/searchBox";
+import { SegmentedControl } from "@/components/fields/segmentedControl/segmentedControl";
+import { SubPage } from "@/components/layouts/subPage/subPage";
+import { RowsLoading } from "@/components/loading/rowsLoading";
+import { ErrorState } from "@/components/states/errorState/errorState";
+import { useAuth } from "@/contexts/authContext";
+import { Pager } from "../pagedList/pager";
 import { useAdminUsers } from "./useAdminUsers";
 import { UserRow } from "./userRow";
 
@@ -22,13 +23,7 @@ export const Users: FC = () => {
 
   return (
     <SubPage title={t("users.title")} backTo="/admin">
-      <SearchField fullWidth aria-label={t("users.search")} value={search} onChange={setSearch}>
-        <SearchField.Group>
-          <SearchField.SearchIcon />
-          <SearchField.Input placeholder={t("users.search")} />
-          <SearchField.ClearButton />
-        </SearchField.Group>
-      </SearchField>
+      <SearchBox label={t("users.search")} value={search} onChange={setSearch} />
 
       <SegmentedControl
         label={t("users.filter.label")}

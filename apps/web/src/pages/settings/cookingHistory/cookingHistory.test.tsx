@@ -1,14 +1,16 @@
 import type { CookingHistory, CookingHistoryEntry } from "@risu/shared/recipe";
+import { deletedUserId } from "@risu/shared/user";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { i18n } from "@/i18n/i18n";
 import { CookingHistory as CookingHistoryPage } from "./cookingHistory";
 
 const mocks = vi.hoisted(() => ({ getCookingHistory: vi.fn(), household: null as object | null }));
 
-vi.mock("../../../api/cooked", () => ({ getCookingHistory: mocks.getCookingHistory }));
-vi.mock("../household/useHousehold", () => ({ useHousehold: () => ({ household: mocks.household }) }));
-vi.mock("../../../hooks/useCategories", () => ({ useCategories: () => [] }));
+vi.mock("@/api/cooked", () => ({ getCookingHistory: mocks.getCookingHistory }));
+vi.mock("@/hooks/useHousehold", () => ({ useHousehold: () => ({ household: mocks.household }) }));
+vi.mock("@/hooks/useCategories", () => ({ useCategories: () => [] }));
 
 const now = new Date();
 const thisMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
@@ -101,6 +103,18 @@ describe("cooking history page", () => {
     renderPage();
     expect(await screen.findByText("By Mia")).toBeTruthy();
     expect(screen.queryByText("By Ada")).toBeNull();
+  });
+
+  it("names the owner in the app language when their account was deleted", async () => {
+    const owner = { id: deletedUserId, username: "deleted-user", displayName: "Deleted user" };
+    mocks.getCookingHistory.mockResolvedValue(history([entry("a", "Cake", at(1, 8), { recipe: { id: "r-a", title: "Cake", hasCover: false, imageVersion: 0, categoryIds: [], owner } as unknown as CookingHistoryEntry["recipe"] })]));
+    await i18n.changeLanguage("de");
+    try {
+      renderPage();
+      expect(await screen.findByText(/Gelöschter Nutzer/)).toBeTruthy();
+    } finally {
+      await i18n.changeLanguage("en");
+    }
   });
 
   it("switches to the calendar with dots and lists the picked day", async () => {

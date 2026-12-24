@@ -1,12 +1,12 @@
 import type { FC } from "react";
-import type { CollectionsSource } from "../../../utils/collections/collectionList";
-import { SearchField } from "@heroui/react";
+import type { CollectionsSource } from "@/utils/collections/collectionList";
 import { useTranslation } from "react-i18next";
-import { ChipGroup } from "../../../components/chipGroup/chipGroup";
-import { COLLECTION_SOURCES } from "../../../utils/collections/collectionList";
-import { DiscoverLink } from "../../discover/discoverLink";
-import { CookLink } from "../../whatCanICook/cookLink";
-import { CollectionsChip } from "../collectionsChip";
+import { ChipGroup } from "@/components/fields/chipGroup/chipGroup";
+import { SearchBox } from "@/components/fields/searchBox/searchBox";
+import { CollectionsChip } from "@/components/lists/listLinks/collectionsChip";
+import { CookLink } from "@/components/lists/listLinks/cookLink";
+import { DiscoverLink } from "@/components/lists/listLinks/discoverLink";
+import { COLLECTION_SOURCES } from "@/utils/collections/collectionList";
 
 interface CollectionsToolbarProps {
   search: string;
@@ -23,13 +23,7 @@ export const CollectionsToolbar: FC<CollectionsToolbarProps> = ({ search, onSear
   return (
     <div className="flex flex-col gap-3">
       <div className="flex gap-2">
-        <SearchField fullWidth className="min-w-0 flex-1" aria-label={t("collections.search")} value={search} onChange={onSearchChange}>
-          <SearchField.Group>
-            <SearchField.SearchIcon />
-            <SearchField.Input placeholder={t("collections.search")} />
-            <SearchField.ClearButton />
-          </SearchField.Group>
-        </SearchField>
+        <SearchBox className="min-w-0 flex-1" label={t("collections.search")} value={search} onChange={onSearchChange} />
         <DiscoverLink />
       </div>
       <ChipGroup

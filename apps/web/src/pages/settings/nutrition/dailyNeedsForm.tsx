@@ -3,10 +3,10 @@ import type { useDailyNeedsForm } from "./useDailyNeedsForm";
 import { Card, Form } from "@heroui/react";
 import { ownKcalRange } from "@risu/shared/nutrition/profile";
 import { useTranslation } from "react-i18next";
-import { SegmentedControl } from "../../../components/segmentedControl/segmentedControl";
-import { nutritionModes } from "../../../utils/nutrition/nutritionForm";
+import { SegmentedControl } from "@/components/fields/segmentedControl/segmentedControl";
 import { DayResult } from "./dayResult";
 import { DetailsFields } from "./detailsFields";
+import { nutritionModes } from "./nutritionForm";
 import { UnitNumberField } from "./unitNumberField";
 
 export const dailyNeedsFormId = "daily-needs-form";

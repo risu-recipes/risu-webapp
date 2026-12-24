@@ -1,7 +1,7 @@
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { i18n } from "../../i18n/i18n";
-import { CardGridLoading } from "../cardGrid/cardGridLoading";
+import { i18n } from "@/i18n/i18n";
+import { CardGridLoading } from "../lists/cardGrid/cardGridLoading";
 import { CardsLoading } from "./cardsLoading";
 import { ChipsLoading } from "./chipsLoading";
 import { EditListLoading } from "./editListLoading";

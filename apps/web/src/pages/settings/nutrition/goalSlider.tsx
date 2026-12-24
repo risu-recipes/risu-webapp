@@ -3,7 +3,7 @@ import { Label, Slider } from "@heroui/react";
 import { goalPercentRange, goalPercentSteps } from "@risu/shared/nutrition/profile";
 import { useLayoutEffect, useRef } from "react";
 import { Trans, useTranslation } from "react-i18next";
-import { goalFill, goalPosition, goalStepKey, isOnGoalFill } from "../../../utils/nutrition/goalSteps";
+import { goalFill, goalPosition, goalStepKey, isOnGoalFill } from "@/utils/nutrition/goalSteps";
 
 interface GoalSliderProps {
   /** -20 to 20 in steps of 10 */

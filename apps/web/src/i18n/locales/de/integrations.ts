@@ -1,5 +1,5 @@
-import type { Translation } from "../../translation";
 import type en from "../en/integrations";
+import type { Translation } from "@/i18n/translation";
 
 const integrations: Translation<typeof en> = {
   copy: "Kopieren",
@@ -93,6 +93,13 @@ const integrations: Translation<typeof en> = {
       ok: "{{status}} OK",
       error: "{{status}} Fehler",
       failed: "Fehlgeschlagen: {{error}}",
+      reasons: {
+        timeout: "keine Antwort in der Zeit",
+        network_error: "keine Verbindung",
+        unresolvable: "Hostname nicht gefunden",
+        blocked_target: "Adresse auf diesem Server nicht erlaubt",
+        webhook_disabled: "Webhook war aus",
+      },
     },
   },
   mcp: {
@@ -202,9 +209,9 @@ const integrations: Translation<typeof en> = {
         write: "Geteilte Links sehen, erstellen und löschen. Wer so einen Link hat, kann das Rezept öffnen.",
       },
       admin: {
-        off: "Kein Zugriff. Mit Lesen könnte es Konten, Meldungen und Logs sehen, mit Lesen und schreiben auch Einstellungen ändern und Konten sperren. Funktioniert nur, solange du Admin bist.",
+        off: "Kein Zugriff. Mit Lesen könnte es Konten, Meldungen und Logs sehen, mit Lesen und schreiben auch Meldungen bearbeiten und Konten sperren. Funktioniert nur, solange du Admin bist.",
         read: "Konten, Meldungen, Logs und die Instanz-Einstellungen sehen. Funktioniert nur, solange du Admin bist.",
-        write: "Die Instanz-Einstellungen, Konten, Meldungen, Kategorien und Labels sehen und ändern und Konten sperren. Funktioniert nur, solange du Admin bist.",
+        write: "Die Instanz-Einstellungen sehen, Konten, Meldungen, Kategorien und Labels sehen und ändern und Konten sperren. Funktioniert nur, solange du Admin bist.",
       },
     },
     adminLabel: "Admin",

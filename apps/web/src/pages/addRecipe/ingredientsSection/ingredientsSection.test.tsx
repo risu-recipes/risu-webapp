@@ -1,22 +1,22 @@
 import type { FoodNameEntry } from "@risu/shared/foods/foodApi";
-import type { RecipeDraft } from "../../../models/recipe";
+import type { RecipeDraft } from "@/models/recipe";
 import { testAmbiguous, testFoods, testHints } from "@risu/shared/foods/testFoods";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { resetFoodIndexCache } from "../../../hooks/useFoodIndex";
-import { getDefaultRecipe } from "../../../models/recipe";
-import { renderWithProviders } from "../../../test/renderWithProviders";
-import { dragWithKeyboard, stubSortableLayout } from "../../../test/sortableLayout";
+import { resetFoodIndexCache } from "@/hooks/useFoodIndex";
+import { getDefaultRecipe } from "@/models/recipe";
+import { renderWithProviders } from "@/test/renderWithProviders";
+import { dragWithKeyboard, stubSortableLayout } from "@/test/sortableLayout";
 import { RecipeEditor } from "../recipeEditor/recipeEditor";
 
 // The ingredients inside the whole editor: what is typed has to reach saving, the unsaved changes and the backup
 const mocks = vi.hoisted(() => ({ createRecipe: vi.fn() }));
-vi.mock("../../../contexts/authContext", () => ({ useAuth: () => ({ user: { id: "u1", units: "original" }, userLoggedIn: true, isLoading: false, isAdmin: false }) }));
-vi.mock("../../../hooks/useCategories", () => ({ useCategories: () => [] }));
-vi.mock("../../../api/recipes", () => ({ createRecipe: mocks.createRecipe, updateRecipe: vi.fn(), getRecipe: vi.fn(), importRecipeFromUrl: vi.fn() }));
+vi.mock("@/contexts/authContext", () => ({ useAuth: () => ({ user: { id: "u1", units: "original" }, userLoggedIn: true, isLoading: false, isAdmin: false }) }));
+vi.mock("@/hooks/useCategories", () => ({ useCategories: () => [] }));
+vi.mock("@/api/recipes", () => ({ createRecipe: mocks.createRecipe, updateRecipe: vi.fn(), getRecipe: vi.fn(), importRecipeFromUrl: vi.fn() }));
 const foods: FoodNameEntry[] = testFoods.map((food) => ({ ...food, parent: null, image: null, aisle: "other", uses: 0 }));
-vi.mock("../../../api/foods", () => ({ getFoodNames: () => Promise.resolve({ foods, ambiguous: testAmbiguous, hints: testHints }) }));
+vi.mock("@/api/foods", () => ({ getFoodNames: () => Promise.resolve({ foods, ambiguous: testAmbiguous, hints: testHints }) }));
 
 const rice = { id: "i1", name: "Rice", amount: 200, unit: "g" };
 const onion = { id: "i2", name: "Red onion", amount: 1, unit: "", info: "chopped" };
@@ -47,7 +47,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   localStorage.clear();
   resetFoodIndexCache();
-  mocks.createRecipe.mockResolvedValue({ id: "new" });
+  mocks.createRecipe.mockResolvedValue({ recipe: { id: "new" }, isNew: true });
   window.scrollTo = vi.fn();
 });
 
@@ -268,7 +268,7 @@ describe("typing ingredients", () => {
     act(() => {
       window.dispatchEvent(new Event("beforeunload"));
     });
-    const [backup] = JSON.parse(localStorage.getItem("RecentRecipe:u1")!) as { recipe: RecipeDraft }[];
+    const [backup] = JSON.parse(localStorage.getItem("risu.recipeBackups:u1")!) as { recipe: RecipeDraft }[];
     expect(backup!.recipe.ingredientCategories[0]!.ingredients.at(-1)!.name).toBe("Half a wor");
   });
 });
@@ -384,7 +384,7 @@ describe("ingredient sheet", () => {
     act(() => {
       window.dispatchEvent(new Event("beforeunload"));
     });
-    const [backup] = JSON.parse(localStorage.getItem("RecentRecipe:u1")!) as { recipe: RecipeDraft }[];
+    const [backup] = JSON.parse(localStorage.getItem("risu.recipeBackups:u1")!) as { recipe: RecipeDraft }[];
     expect(backup!.recipe.ingredientCategories[0]!.ingredients[0]!.info).toBe("brown");
     // The back gesture of a phone
     await act(() => router.navigate("/"));

@@ -4,7 +4,7 @@ import { useMcpKey } from "./useMcpKey";
 
 const mocks = vi.hoisted(() => ({ createApiKey: vi.fn(), toast: { success: vi.fn(), danger: vi.fn() } }));
 
-vi.mock("../../../api/apiKeys", () => ({ createApiKey: mocks.createApiKey }));
+vi.mock("@/api/apiKeys", () => ({ createApiKey: mocks.createApiKey }));
 vi.mock("@heroui/react", () => ({ toast: mocks.toast }));
 
 describe("useMcpKey", () => {

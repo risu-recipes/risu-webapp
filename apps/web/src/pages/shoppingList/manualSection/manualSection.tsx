@@ -1,7 +1,8 @@
-import type { MergedLine } from "@risu/shared/shopping";
+import type { MergedLine } from "@risu/shared/shoppingMerge";
 import type { FC } from "react";
 import { Card } from "@heroui/react";
 import { useTranslation } from "react-i18next";
+import { Section } from "@/components/layouts/section/section";
 import { ManualLineRow } from "./manualLineRow";
 
 interface ManualSectionProps {
@@ -15,13 +16,12 @@ interface ManualSectionProps {
 export const ManualSection: FC<ManualSectionProps> = ({ lines, onToggle, onEdit }) => {
   const { t } = useTranslation("shopping");
   return (
-    <section className="flex flex-col gap-2">
-      <p className="section-label px-1">{t("manual.title")}</p>
+    <Section label={t("manual.title")}>
       <Card className="list-card">
         {lines.map((line) => (
           <ManualLineRow key={line.key} line={line} onToggle={onToggle} onEdit={onEdit} />
         ))}
       </Card>
-    </section>
+    </Section>
   );
 };

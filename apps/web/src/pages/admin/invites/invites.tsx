@@ -3,11 +3,12 @@ import type { InviteFilter } from "./useInvites";
 import { Card } from "@heroui/react";
 import { inviteStatuses } from "@risu/shared/admin";
 import { useTranslation } from "react-i18next";
-import { ChipGroup } from "../../../components/chipGroup/chipGroup";
-import { ErrorState } from "../../../components/errorState/errorState";
-import { RowsLoading } from "../../../components/loading/rowsLoading";
-import { SubPage } from "../../../components/subPage/subPage";
-import { useInstance } from "../../../hooks/useInstance";
+import { ChipGroup } from "@/components/fields/chipGroup/chipGroup";
+import { Section } from "@/components/layouts/section/section";
+import { SubPage } from "@/components/layouts/subPage/subPage";
+import { RowsLoading } from "@/components/loading/rowsLoading";
+import { ErrorState } from "@/components/states/errorState/errorState";
+import { useInstance } from "@/hooks/useInstance";
 import { CreatedInvite } from "./createdInvite";
 import { CreateInviteForm } from "./createInviteForm";
 import { InviteRow } from "./inviteRow";
@@ -25,18 +26,16 @@ export const Invites: FC = () => {
 
   return (
     <SubPage title={t("invites.title")} backTo="/admin">
-      <section className="flex flex-col gap-2">
-        <p className="section-label px-1">{t("invites.create")}</p>
+      <Section label={t("invites.create")}>
         {instance && instance.registration !== "invite" && (
           <p className="hint px-1">{t(instance.registration === "open" ? "invites.modeOpen" : "invites.modeClosed")}</p>
         )}
         <CreateInviteForm isPending={isPending} onCreate={create} />
-      </section>
+      </Section>
 
       {created && <CreatedInvite invite={created} onDismiss={dismissCreated} />}
 
-      <section className="flex flex-col gap-2">
-        <p className="section-label px-1">{t("invites.list")}</p>
+      <Section label={t("invites.list")}>
         <ChipGroup
           selectionMode="single"
           layout="scroll"
@@ -57,7 +56,7 @@ export const Invites: FC = () => {
             ))}
           </Card>
         )}
-      </section>
+      </Section>
     </SubPage>
   );
 };

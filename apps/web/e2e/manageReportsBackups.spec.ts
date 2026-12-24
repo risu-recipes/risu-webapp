@@ -9,9 +9,7 @@ const owner = { name: "Mia", email: "mia.reports@example.com", password: "plum-c
 const reporter = { name: "Leo", email: "leo.reports@example.com", password: "green-curry-2027" };
 const exporter = { name: "Ida", email: "ida.export@example.com", password: "barley-soup-2027" };
 
-test("a reported recipe is made private by the admin and the report moves to Resolved", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile", "The accounts are made by the first project");
-
+test("a reported recipe is made private by the admin and the report moves to Resolved", async ({ page }) => {
   const api = await adminApi();
   await createUser(api, owner);
   await createUser(api, reporter);
@@ -57,7 +55,7 @@ test("a reported recipe is made private by the admin and the report moves to Res
 
   await test.step("going back keeps the Resolved filter", async () => {
     await page.goBack();
-    await expect(page).toHaveURL(/status=resolved/);
+    await expect(page).toHaveURL(/filter=closed/);
     await expect(page.getByRole("radio", { name: "Resolved" })).toBeChecked();
   });
 
@@ -70,9 +68,7 @@ test("a reported recipe is made private by the admin and the report moves to Res
   await reporterApi.dispose();
 });
 
-test("an admin makes a backup, downloads it and deletes it", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile", "The accounts are made by the first project");
-
+test("an admin makes a backup, downloads it and deletes it", async ({ page }) => {
   await signInThroughUi(page, admin.email, admin.password);
   await page.goto("/admin");
   await page.getByRole("option", { name: /Backups/ }).click();
@@ -109,9 +105,7 @@ test("an admin makes a backup, downloads it and deletes it", async ({ page }, te
   });
 });
 
-test("a user downloads their data as a zip and it holds their recipe titles", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile", "The accounts are made by the first project");
-
+test("a user downloads their data as a zip and it holds their recipe titles", async ({ page }) => {
   const adminSession = await adminApi();
   await createUser(adminSession, exporter);
   await adminSession.dispose();

@@ -1,7 +1,7 @@
 import type { AdminCategory, Category, CategoryInput, CategoryPatch, DeletedCategory } from "@risu/shared/category";
 import type { ServiceCtx } from "../../context";
+import type { Db } from "../../db/connection";
 import type { CategoryRow } from "../../db/schema";
-import { liveResources } from "@risu/shared/live";
 import { count, eq } from "drizzle-orm";
 import { categories, recipeCategories } from "../../db/schema";
 import { CodedHttpException } from "../http/errors";
@@ -13,7 +13,7 @@ function toCategory(row: CategoryRow): Category {
   return { id: row.id, name: row.name, icon: row.icon, tint: row.tint, mealShare: row.mealShare };
 }
 
-function findRow(db: ServiceCtx["db"], id: string): CategoryRow {
+function findRow(db: Db, id: string): CategoryRow {
   const row = db.select().from(categories).where(eq(categories.id, id)).get();
   if (!row) {
     throw new CodedHttpException(404, "not_found", "Category not found");
@@ -22,7 +22,7 @@ function findRow(db: ServiceCtx["db"], id: string): CategoryRow {
 }
 
 /** Names are unique ignoring case; `exceptId` lets a category keep its own name */
-function assertNameFree(db: ServiceCtx["db"], name: string, exceptId?: string): void {
+function assertNameFree(db: Db, name: string, exceptId?: string): void {
   const taken = db
     .select({ id: categories.id, name: categories.name })
     .from(categories)
@@ -33,11 +33,11 @@ function assertNameFree(db: ServiceCtx["db"], name: string, exceptId?: string): 
   }
 }
 
-export function listCategories(db: ServiceCtx["db"]): Category[] {
+export function listCategories(db: Db): Category[] {
   return db.select().from(categories).all().map(toCategory).sort(byName);
 }
 
-export function listAdminCategories(db: ServiceCtx["db"]): AdminCategory[] {
+export function listAdminCategories(db: Db): AdminCategory[] {
   const counts = new Map(
     db
       .select({ categoryId: recipeCategories.categoryId, value: count() })
@@ -54,14 +54,14 @@ export function listAdminCategories(db: ServiceCtx["db"]): AdminCategory[] {
     .sort(byName);
 }
 
-function toAdminCategory(db: ServiceCtx["db"], id: string): AdminCategory {
+function toAdminCategory(db: Db, id: string): AdminCategory {
   return listAdminCategories(db).find((category) => category.id === id)!;
 }
 
 export function createCategory(ctx: ServiceCtx, input: CategoryInput): AdminCategory {
   assertNameFree(ctx.db, input.name);
   const row = ctx.db.insert(categories).values(input).returning().get();
-  publishInstanceChanged(ctx, liveResources.categories);
+  publishInstanceChanged(ctx, "categories");
   return toAdminCategory(ctx.db, row.id);
 }
 
@@ -71,7 +71,7 @@ export function updateCategory(ctx: ServiceCtx, id: string, patch: CategoryPatch
     assertNameFree(ctx.db, patch.name, id);
   }
   ctx.db.update(categories).set(patch).where(eq(categories.id, id)).run();
-  publishInstanceChanged(ctx, liveResources.categories);
+  publishInstanceChanged(ctx, "categories");
   return toAdminCategory(ctx.db, id);
 }
 
@@ -83,6 +83,6 @@ export function deleteCategory(ctx: ServiceCtx, id: string): DeletedCategory {
   findRow(ctx.db, id);
   const affectedRecipes = toAdminCategory(ctx.db, id).recipeCount;
   ctx.db.delete(categories).where(eq(categories.id, id)).run();
-  publishInstanceChanged(ctx, liveResources.categories);
+  publishInstanceChanged(ctx, "categories");
   return { affectedRecipes };
 }

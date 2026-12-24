@@ -3,10 +3,10 @@ import { adminFoodFilters } from "@risu/shared/foods/foodApi";
 import { foodLanguageOf } from "@risu/shared/foods/search";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { getUnmatchedFoodNameCount, listAdminFoods } from "../../../api/foods";
-import { useAdminListPaging, useAdminListParams } from "../../../hooks/useAdminListParams";
-import { useAsync } from "../../../hooks/useAsync";
-import { useUrlSearchText } from "../../../hooks/useUrlSearchText";
+import { getUnmatchedFoodNameCount, listAdminFoods } from "@/api/foods";
+import { useAsync } from "@/hooks/useAsync";
+import { useUrlSearchText } from "@/hooks/useUrlSearchText";
+import { useAdminListPaging, useAdminListParams } from "../pagedList/useAdminListParams";
 
 export const FOODS_PAGE_SIZE = 50;
 

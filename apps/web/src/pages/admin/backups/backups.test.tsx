@@ -2,11 +2,11 @@ import type { Backup } from "@risu/shared/backup";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiRequestError } from "../../../api/client";
+import { ApiRequestError } from "@/api/client";
 import { Backups } from "./backups";
 
 const mocks = vi.hoisted(() => ({ listBackups: vi.fn(), createBackup: vi.fn(), deleteBackup: vi.fn(), toast: { success: vi.fn(), danger: vi.fn() } }));
-vi.mock("../../../api/backups", async (importOriginal) => ({ ...(await importOriginal<object>()), ...mocks }));
+vi.mock("@/api/backups", async (importOriginal) => ({ ...(await importOriginal<object>()), ...mocks }));
 vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: mocks.toast }));
 
 const manual: Backup = { name: "backup-1.db", kind: "manual", sizeBytes: 212_000_000, createdAt: "2026-12-14T21:40:00.000Z" };

@@ -2,6 +2,7 @@ import type { FC, ReactNode } from "react";
 import { Card, Skeleton } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 import { placeholderIds } from "./placeholderIds";
+import { TextLine } from "./textLine";
 
 const TITLE_WIDTHS = ["w-2/5", "w-1/2", "w-1/3", "w-3/5"];
 const TEXT_WIDTHS = ["w-3/5", "w-2/5", "w-1/2", "w-1/3"];
@@ -43,13 +44,6 @@ const TRAILING: Record<RowTrailing, ReactNode> = {
 /** Row padding: `normal` is the usual row, `dense` fits an avatar and two lines, `tight` a row with a drag handle. */
 const PADDING = { normal: "px-4 py-3", dense: "px-4 py-2", tight: "px-1" } as const;
 
-/** One line of text: a box as high as the real line, with a bar that is a little lower than the letters. */
-const Line: FC<{ height: "h-6" | "h-5" | "h-4"; bar: "h-4" | "h-3" | "h-2.5"; width: string }> = ({ height, bar, width }) => (
-  <div className={`flex items-center ${height}`}>
-    <Skeleton className={`${bar} rounded-control ${width}`} />
-  </div>
-);
-
 interface RowsLoadingProps {
   /** How many placeholder rows */
   count?: number;
@@ -78,9 +72,9 @@ export const RowsLoading: FC<RowsLoadingProps> = ({ count = 4, variant = "separa
     <div key={id} className={`flex min-h-12 items-center gap-3 ${PADDING[padding]} ${isMenu ? "" : "list-row"}`}>
       {LEADS[lead]}
       <div className={`flex min-w-0 flex-1 flex-col ${isMenu ? "gap-0.5" : ""}`}>
-        {hasTitle && <Line height="h-6" bar="h-4" width={TITLE_WIDTHS[index % TITLE_WIDTHS.length]!} />}
+        {hasTitle && <TextLine height="h-6" bar="h-4" width={TITLE_WIDTHS[index % TITLE_WIDTHS.length]!} />}
         {Array.from({ length: lines }, (_, line) => (
-          <Line key={line} height="h-5" bar="h-3" width={TEXT_WIDTHS[(index + line) % TEXT_WIDTHS.length]!} />
+          <TextLine key={line} width={TEXT_WIDTHS[(index + line) % TEXT_WIDTHS.length]!} />
         ))}
       </div>
       {TRAILING[trailing]}

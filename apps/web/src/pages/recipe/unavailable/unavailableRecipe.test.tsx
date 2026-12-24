@@ -3,13 +3,13 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { i18n } from "../../../i18n/i18n";
+import { i18n } from "@/i18n/i18n";
 import { UnavailableRecipe } from "./unavailableRecipe";
 
 const mocks = vi.hoisted(() => ({ state: {} as Record<string, unknown>, ask: vi.fn(), remove: vi.fn(), deletedRecipeIds: null as string[] | null }));
 
 vi.mock("./useSavedEntry", () => ({ useSavedEntry: () => ({ ...mocks.state, ask: mocks.ask, remove: mocks.remove }) }));
-vi.mock("../../../contexts/liveContext", () => ({ useLive: () => ({ deletedRecipeIds: mocks.deletedRecipeIds }) }));
+vi.mock("@/contexts/liveContext", () => ({ useLive: () => ({ deletedRecipeIds: mocks.deletedRecipeIds }) }));
 
 const entry = { recipeId: "r1", title: "Lentil salad", owner: { id: "u2", displayName: "Anna" }, available: false, savedAt: "", requestedAt: null, deletedAt: null as string | null, askable: true };
 

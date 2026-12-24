@@ -2,9 +2,9 @@ import type { RecipeOwner as Owner } from "@risu/shared/recipe";
 import type { FC } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { UserAvatar } from "../../../components/userAvatar/userAvatar";
-import { ownerName } from "../../../utils/ownerName";
-import { profilePath } from "../../../utils/profile/profilePath";
+import { UserAvatar } from "@/components/badges/userAvatar/userAvatar";
+import { ownerName } from "@/utils/ownerName";
+import { profilePath } from "@/utils/profile/profilePath";
 
 interface RecipeOwnerProps {
   owner: Owner;

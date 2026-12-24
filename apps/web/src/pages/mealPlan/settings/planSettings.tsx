@@ -3,10 +3,11 @@ import type { FC } from "react";
 import { Card } from "@heroui/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { DeleteDialog } from "../../../components/deleteDialog/deleteDialog";
-import { ErrorState } from "../../../components/errorState/errorState";
-import { RowsLoading } from "../../../components/loading/rowsLoading";
-import { SubPage } from "../../../components/subPage/subPage";
+import { DeleteDialog } from "@/components/dialogs/deleteDialog/deleteDialog";
+import { Section } from "@/components/layouts/section/section";
+import { SubPage } from "@/components/layouts/subPage/subPage";
+import { RowsLoading } from "@/components/loading/rowsLoading";
+import { ErrorState } from "@/components/states/errorState/errorState";
 import { usePlanInfo } from "../usePlanInfo";
 import { slotLabel } from "../utils/planEntries";
 import { addSlot, canRemoveSlot, moveSlotTo, removeSlot, renameSlot } from "../utils/slotList";
@@ -46,8 +47,7 @@ export const PlanSettings: FC = () => {
 
   return (
     <SubPage title={t("settings.title")} backTo="/meal-plan">
-      <section className="flex flex-col gap-2">
-        <p className="section-label px-1">{t("settings.slots.title")}</p>
+      <Section label={t("settings.slots.title")}>
         {plan ? (
           <SlotList
             slots={plan.slots}
@@ -58,9 +58,8 @@ export const PlanSettings: FC = () => {
         ) : (
           <RowsLoading count={4} padding="tight" lead="handle" lines={0} />
         )}
-      </section>
-      <section className="flex flex-col gap-2">
-        <p className="section-label px-1">{t("settings.planning")}</p>
+      </Section>
+      <Section label={t("settings.planning")}>
         {plan ? (
           <Card className="list-card">
             <FillDaysRow fillDays={plan.fillDays} isDisabled={settings.isPending} onChange={(days) => void settings.changeFillDays(days)} />
@@ -71,11 +70,10 @@ export const PlanSettings: FC = () => {
         ) : (
           <RowsLoading count={4} trailing="button" padding="dense" />
         )}
-      </section>
-      <section className="flex flex-col gap-2">
-        <p className="section-label px-1">{t("settings.feed.title")}</p>
+      </Section>
+      <Section label={t("settings.feed.title")}>
         <CalendarFeed />
-      </section>
+      </Section>
 
       {naming !== undefined && (
         <SlotNameSheet

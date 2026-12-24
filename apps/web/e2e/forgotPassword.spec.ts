@@ -4,6 +4,7 @@ import { expect, test } from "@playwright/test";
 import { createUser, newApi, signedInApi } from "./support/api";
 import { startMailInstance } from "./support/mailInstance";
 import { startSmtpSink } from "./support/smtpSink";
+import { expectResetLinkWorksOnce } from "./support/ui";
 
 const owner = { name: "Admin Mailer", email: "mailer.admin@example.com", password: "admin-password-2027" };
 const user = { name: "Fay Forgetful", email: "fay@example.com", password: "old-password-2027" };
@@ -14,8 +15,7 @@ test.describe("forgot password by email", () => {
   let sink: SmtpSink;
   let instance: MailInstance;
 
-  test.beforeAll(async ({ browserName: _ }, testInfo) => {
-    if (testInfo.project.name !== "mobile") return;
+  test.beforeAll(async () => {
     sink = await startSmtpSink();
     instance = await startMailInstance(sink.port);
     const api = await newApi(instance.baseURL);
@@ -32,9 +32,7 @@ test.describe("forgot password by email", () => {
     await sink?.close();
   });
 
-  test("an email asks for a link, the mailed link sets a new password, and an unknown address gets nothing", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "mobile", "The mail server is started once");
-
+  test("an email asks for a link, the mailed link sets a new password, and an unknown address gets nothing", async ({ page }) => {
     await test.step("the login page leads to the form, and an unknown address looks the same as a known one", async () => {
       await page.goto(`${instance.baseURL}/login`);
       await page.getByRole("link", { name: "Forgot password?" }).click();
@@ -59,25 +57,6 @@ test.describe("forgot password by email", () => {
       expect(sink.mails.filter((item) => item.to.includes("nobody@example.com"))).toEqual([]);
     });
 
-    await test.step("the link sets a new password, which works at the login", async () => {
-      await page.goto(link);
-      await page.getByLabel("New password", { exact: true }).fill(newPassword);
-      await page.getByLabel("Repeat new password").fill(newPassword);
-      await page.getByRole("button", { name: "Save password" }).click();
-      await expect(page).toHaveURL(/\/login$/);
-      await page.getByLabel("Email").fill(user.email);
-      await page.getByLabel("Password", { exact: true }).fill(newPassword);
-      await page.getByRole("button", { name: "Log in" }).click();
-      await expect(page.getByRole("searchbox", { name: "Search recipes" })).toBeVisible();
-    });
-
-    await test.step("the link works once", async () => {
-      await page.context().clearCookies();
-      await page.goto(link);
-      await page.getByLabel("New password", { exact: true }).fill(newPassword);
-      await page.getByLabel("Repeat new password").fill(newPassword);
-      await page.getByRole("button", { name: "Save password" }).click();
-      await expect(page.getByRole("heading", { name: "This link has expired or was already used" })).toBeVisible();
-    });
+    await test.step("the link sets a new password, once", () => expectResetLinkWorksOnce(page, link, user.email, newPassword));
   });
 });

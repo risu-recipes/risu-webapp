@@ -1,12 +1,13 @@
 import type { ApiKey, ApiKeyScope, CreatedApiKey } from "@risu/shared/apiKey";
+import type { TestUser } from "../test/authHelpers";
 import { apiKeyScopes, isAdminScope, maxApiKeysPerUser } from "@risu/shared/apiKey";
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { eq } from "drizzle-orm";
 import { createApp } from "../app";
 import { apiKeys, user as userTable } from "../db/schema";
 import { createApiKey } from "../lib/apiKeys/apiKeys";
-import { deleteAccount } from "../lib/auth/accounts";
-import { createTestUser, jsonOf, request } from "../test/authHelpers";
+import { deleteAccount } from "../lib/auth/account/accounts";
+import { createTestUser, jsonOf, request, requestWithKey } from "../test/authHelpers";
 import { createTestContext } from "../test/createTestContext";
 import { expiryFor } from "../test/mcpHelpers";
 
@@ -22,8 +23,6 @@ afterEach(() => {
   test.cleanup();
 });
 
-type TestUser = Awaited<ReturnType<typeof createTestUser>>;
-
 const allScopes: ApiKeyScope[] = [...apiKeyScopes];
 /** Every scope a normal user may put on a key */
 const userScopes: ApiKeyScope[] = apiKeyScopes.filter((scope) => !isAdminScope(scope));
@@ -34,10 +33,6 @@ async function createKey(user: TestUser, body: Record<string, unknown> = {}): Pr
   expect(response.status).toBe(201);
   return jsonOf(response);
 }
-
-/** A request authenticated with a key secret */
-const withKey = (secret: string, path: string, method = "GET", body?: unknown) =>
-  request(app, path, { method, body, headers: { authorization: `Bearer ${secret}` } });
 
 /** The first user of a fresh instance is the admin, so each test starts with one */
 async function setup() {
@@ -106,10 +101,10 @@ describe("managing keys", () => {
   it("revokes a key; the key stops working and others' keys cannot be revoked", async () => {
     const { admin, alice } = await setup();
     const created = await createKey(alice);
-    expect((await withKey(created.secret, "/api/v1/recipes")).status).toBe(200);
+    expect((await requestWithKey(app, created.secret, "/api/v1/recipes")).status).toBe(200);
     expect((await request(app, `/api/v1/api-keys/${created.key.id}`, { method: "DELETE", cookie: admin.cookie })).status).toBe(404);
     expect((await request(app, `/api/v1/api-keys/${created.key.id}`, { method: "DELETE", cookie: alice.cookie })).status).toBe(204);
-    expect((await withKey(created.secret, "/api/v1/recipes")).status).toBe(401);
+    expect((await requestWithKey(app, created.secret, "/api/v1/recipes")).status).toBe(401);
     expect((await request(app, `/api/v1/api-keys/${created.key.id}`, { method: "DELETE", cookie: alice.cookie })).status).toBe(404);
   });
 
@@ -129,10 +124,10 @@ describe("authenticating with a key", () => {
   it("acts as the key's user and updates lastUsedAt", async () => {
     const { alice } = await setup();
     const created = await createKey(alice, { scopes: ["recipes:read", "recipes:write"] });
-    const recipe = await withKey(created.secret, "/api/v1/recipes", "POST", { title: "Soup", language: "en" });
+    const recipe = await requestWithKey(app, created.secret, "/api/v1/recipes", { body: { title: "Soup", language: "en" } });
     expect(recipe.status).toBe(201);
     expect(await jsonOf(recipe)).toMatchObject({ owner: { id: alice.id }, visibility: "private" });
-    const mine = await jsonOf(await withKey(created.secret, "/api/v1/recipes?scope=mine"));
+    const mine = await jsonOf(await requestWithKey(app, created.secret, "/api/v1/recipes?scope=mine"));
     expect(mine.items).toHaveLength(1);
 
     const { keys } = (await jsonOf(await request(app, "/api/v1/api-keys", { cookie: alice.cookie }))) as { keys: ApiKey[] };
@@ -142,31 +137,31 @@ describe("authenticating with a key", () => {
   it("works on the shopping list with the shopping scope", async () => {
     const { alice } = await setup();
     const created = await createKey(alice, { scopes: ["shopping_list:read", "shopping_list:write"] });
-    expect((await withKey(created.secret, "/api/v1/shopping-list/items", "POST", { name: "Milk" })).status).toBeLessThan(300);
-    expect((await withKey(created.secret, "/api/v1/shopping-list")).status).toBe(200);
+    expect((await requestWithKey(app, created.secret, "/api/v1/shopping-list/items", { body: { name: "Milk" } })).status).toBeLessThan(300);
+    expect((await requestWithKey(app, created.secret, "/api/v1/shopping-list")).status).toBe(200);
   });
 
   it("finds recipes for what you have with the recipes scope, and reads and changes the staples with the shopping scope", async () => {
     const { alice } = await setup();
     const recipesKey = await createKey(alice, { scopes: ["recipes:read"] });
-    expect((await withKey(recipesKey.secret, "/api/v1/cook?foods=egg")).status).toBe(200);
-    expect((await withKey(recipesKey.secret, "/api/v1/cook/suggestions")).status).toBe(200);
-    expect((await withKey(recipesKey.secret, "/api/v1/cook/similar?recipes=x")).status).toBe(200);
-    expect((await withKey(recipesKey.secret, "/api/v1/staples")).status).toBe(403);
+    expect((await requestWithKey(app, recipesKey.secret, "/api/v1/cook?foods=egg")).status).toBe(200);
+    expect((await requestWithKey(app, recipesKey.secret, "/api/v1/cook/suggestions")).status).toBe(200);
+    expect((await requestWithKey(app, recipesKey.secret, "/api/v1/cook/similar?recipes=x")).status).toBe(200);
+    expect((await requestWithKey(app, recipesKey.secret, "/api/v1/staples")).status).toBe(403);
     const shoppingRead = await createKey(alice, { scopes: ["shopping_list:read"] });
-    expect((await withKey(shoppingRead.secret, "/api/v1/cook?foods=egg")).status).toBe(403);
-    expect((await withKey(shoppingRead.secret, "/api/v1/cook/similar?recipes=x")).status).toBe(403);
-    expect((await withKey(shoppingRead.secret, "/api/v1/staples")).status).toBe(200);
-    expect((await withKey(shoppingRead.secret, "/api/v1/staples", "PUT", { foodIds: ["salt"] })).status).toBe(403);
+    expect((await requestWithKey(app, shoppingRead.secret, "/api/v1/cook?foods=egg")).status).toBe(403);
+    expect((await requestWithKey(app, shoppingRead.secret, "/api/v1/cook/similar?recipes=x")).status).toBe(403);
+    expect((await requestWithKey(app, shoppingRead.secret, "/api/v1/staples")).status).toBe(200);
+    expect((await requestWithKey(app, shoppingRead.secret, "/api/v1/staples", { method: "PUT", body: { foodIds: ["salt"] } })).status).toBe(403);
     const shoppingWrite = await createKey(alice, { scopes: ["shopping_list:read", "shopping_list:write"] });
-    const saved = await withKey(shoppingWrite.secret, "/api/v1/staples", "PUT", { foodIds: ["salt"] });
+    const saved = await requestWithKey(app, shoppingWrite.secret, "/api/v1/staples", { method: "PUT", body: { foodIds: ["salt"] } });
     expect(saved.status).toBe(200);
     expect(await jsonOf(saved)).toEqual({ foodIds: ["salt"], household: false });
   });
 
   it("answers 401 for unknown keys and does not fall back to the session cookie", async () => {
     const { alice } = await setup();
-    expect((await withKey("risu_nonsense", "/api/v1/recipes")).status).toBe(401);
+    expect((await requestWithKey(app, "risu_nonsense", "/api/v1/recipes")).status).toBe(401);
     const response = await request(app, "/api/v1/recipes", { cookie: alice.cookie, headers: { authorization: "Bearer risu_nonsense" } });
     expect(response.status).toBe(401);
   });
@@ -180,25 +175,25 @@ describe("authenticating with a key", () => {
   it("does not work on the Better Auth routes", async () => {
     const { alice } = await setup();
     const created = await createKey(alice, { scopes: userScopes });
-    const response = await withKey(created.secret, "/api/auth/get-session");
+    const response = await requestWithKey(app, created.secret, "/api/auth/get-session");
     expect(await response.json()).toBeNull();
-    expect((await withKey(created.secret, "/api/auth/change-password", "POST", { currentPassword: "a", newPassword: "bbbbbbbbbb" })).status).toBe(401);
+    expect((await requestWithKey(app, created.secret, "/api/auth/change-password", { body: { currentPassword: "a", newPassword: "bbbbbbbbbb" } })).status).toBe(401);
   });
 
   it("stops working after expiry", async () => {
     const { alice } = await setup();
     const created = await createKey(alice);
     test.ctx.db.update(apiKeys).set({ expiresAt: new Date(Date.now() - 1000) }).where(eq(apiKeys.id, created.key.id)).run();
-    expect((await withKey(created.secret, "/api/v1/recipes")).status).toBe(401);
+    expect((await requestWithKey(app, created.secret, "/api/v1/recipes")).status).toBe(401);
   });
 
   it("stops working for banned users and works again when the ban ends", async () => {
     const { alice } = await setup();
     const created = await createKey(alice);
     test.ctx.db.update(userTable).set({ banned: true }).where(eq(userTable.id, alice.id)).run();
-    expect((await withKey(created.secret, "/api/v1/recipes")).status).toBe(403);
+    expect((await requestWithKey(app, created.secret, "/api/v1/recipes")).status).toBe(403);
     test.ctx.db.update(userTable).set({ banned: true, banExpires: new Date(Date.now() - 1000) }).where(eq(userTable.id, alice.id)).run();
-    expect((await withKey(created.secret, "/api/v1/recipes")).status).toBe(200);
+    expect((await requestWithKey(app, created.secret, "/api/v1/recipes")).status).toBe(200);
   });
 
   it("is gone with the account", async () => {
@@ -206,7 +201,7 @@ describe("authenticating with a key", () => {
     const created = await createKey(alice);
     await deleteAccount(test.ctx, alice.id);
     expect(test.ctx.db.select().from(apiKeys).all()).toHaveLength(0);
-    expect((await withKey(created.secret, "/api/v1/recipes")).status).toBe(401);
+    expect((await requestWithKey(app, created.secret, "/api/v1/recipes")).status).toBe(401);
   });
 });
 
@@ -218,7 +213,7 @@ describe("api.enabled off", () => {
     const { alice } = await setup();
     // Made before the admin switched keys off
     const created = createApiKey(test.ctx.db, alice.id, { name: "Script", scopes: ["recipes:read"] });
-    const response = await withKey(created.secret, "/api/v1/recipes");
+    const response = await requestWithKey(app, created.secret, "/api/v1/recipes");
     expect(response.status).toBe(401);
     expect(await jsonOf(response)).toMatchObject({ error: "unauthorized", message: "API keys are turned off on this server" });
     expect((await request(app, "/api/v1/api-keys", { body: { name: "Script", scopes: ["recipes:read"] }, cookie: alice.cookie })).status).toBe(404);
@@ -242,7 +237,7 @@ describe("api.enabled off", () => {
     const { admin } = await setup();
     const created = createApiKey(test.ctx.db, admin.id, { name: "Script", scopes: [...allScopes] });
     for (const [method, path, body] of [["GET", "/api/v1/admin/users", undefined], ["GET", "/api/v1/household", undefined], ["POST", "/api/v1/mcp", { jsonrpc: "2.0", id: 1, method: "tools/list" }]] as const) {
-      const response = await withKey(created.secret, path, method, body);
+      const response = await requestWithKey(app, created.secret, path, { method, body });
       expect(response.status, `${method} ${path}`).toBe(401);
       expect(await jsonOf(response)).toMatchObject({ error: "unauthorized" });
     }
@@ -253,14 +248,14 @@ describe("scopes", () => {
   it("denies writes with a read-only key and reads with a key for another resource", async () => {
     const { alice } = await setup();
     const readOnly = await createKey(alice, { scopes: ["recipes:read"] });
-    const denied = await withKey(readOnly.secret, "/api/v1/recipes", "POST", { title: "Soup", language: "en" });
+    const denied = await requestWithKey(app, readOnly.secret, "/api/v1/recipes", { body: { title: "Soup", language: "en" } });
     expect(denied.status).toBe(403);
     expect(await jsonOf(denied)).toMatchObject({ error: "insufficient_scope" });
-    expect((await withKey(readOnly.secret, "/api/v1/shopping-list")).status).toBe(403);
+    expect((await requestWithKey(app, readOnly.secret, "/api/v1/shopping-list")).status).toBe(403);
 
     const writeOnly = await createKey(alice, { scopes: ["recipes:write"] });
-    expect((await withKey(writeOnly.secret, "/api/v1/recipes")).status).toBe(403);
-    expect((await withKey(writeOnly.secret, "/api/v1/recipes", "POST", { title: "Soup", language: "en" })).status).toBe(201);
+    expect((await requestWithKey(app, writeOnly.secret, "/api/v1/recipes")).status).toBe(403);
+    expect((await requestWithKey(app, writeOnly.secret, "/api/v1/recipes", { body: { title: "Soup", language: "en" } })).status).toBe(201);
   });
 
   it("gives sessions every scope", async () => {
@@ -303,7 +298,7 @@ describe("routes closed to keys", () => {
   it.each(closed)("%s %s is 403 even for an admin's key with every scope", async (method, path, body) => {
     const { admin } = await setup();
     const created = await createKey(admin, { scopes: [...allScopes] });
-    const response = await withKey(created.secret, path, method, body);
+    const response = await requestWithKey(app, created.secret, path, { method, body });
     expect(response.status).toBe(403);
     expect(await jsonOf(response)).toMatchObject({ error: "forbidden" });
   });
@@ -311,13 +306,13 @@ describe("routes closed to keys", () => {
   it("opens household, notifications, profile and reports to keys with the matching scope", async () => {
     const { alice } = await setup();
     const full = await createKey(alice, { scopes: userScopes });
-    expect((await withKey(full.secret, "/api/v1/household")).status).toBe(200);
-    expect((await withKey(full.secret, "/api/v1/notifications")).status).toBe(200);
-    expect((await withKey(full.secret, "/api/v1/me/preferences", "PATCH", { units: "metric" })).status).toBe(200);
+    expect((await requestWithKey(app, full.secret, "/api/v1/household")).status).toBe(200);
+    expect((await requestWithKey(app, full.secret, "/api/v1/notifications")).status).toBe(200);
+    expect((await requestWithKey(app, full.secret, "/api/v1/me/preferences", { method: "PATCH", body: { units: "metric" } })).status).toBe(200);
     const narrow = await createKey(alice, { scopes: ["household:read"] });
-    expect((await withKey(narrow.secret, "/api/v1/household")).status).toBe(200);
+    expect((await requestWithKey(app, narrow.secret, "/api/v1/household")).status).toBe(200);
     for (const [method, path, body] of [["POST", "/api/v1/household", { name: "Home" }], ["GET", "/api/v1/notifications", undefined], ["PATCH", "/api/v1/me/profile", { displayName: "x" }], ["POST", "/api/v1/reports", { targetType: "recipe", targetId: "r1", reason: "spam" }]] as const) {
-      const denied = await withKey(narrow.secret, path, method, body);
+      const denied = await requestWithKey(app, narrow.secret, path, { method, body });
       expect(denied.status, `${method} ${path}`).toBe(403);
       expect(await jsonOf(denied)).toMatchObject({ error: "insufficient_scope" });
     }
@@ -326,70 +321,70 @@ describe("routes closed to keys", () => {
   it("needs the share_links scopes for share links; the recipe scopes do not cover them", async () => {
     const { alice } = await setup();
     const recipes = await createKey(alice, { scopes: ["recipes:read", "recipes:write"] });
-    const made = (await jsonOf(await withKey(recipes.secret, "/api/v1/recipes", "POST", { title: "Soup", language: "en" }))) as { id: string };
+    const made = (await jsonOf(await requestWithKey(app, recipes.secret, "/api/v1/recipes", { body: { title: "Soup", language: "en" } }))) as { id: string };
     for (const [method, path] of [["POST", `/api/v1/recipes/${made.id}/share-links`], ["GET", `/api/v1/recipes/${made.id}/share-links`], ["GET", "/api/v1/me/share-links"]] as const) {
-      const denied = await withKey(recipes.secret, path, method, method === "POST" ? {} : undefined);
+      const denied = await requestWithKey(app, recipes.secret, path, { method, body: method === "POST" ? {} : undefined });
       expect(denied.status, `${method} ${path}`).toBe(403);
       expect(await jsonOf(denied)).toMatchObject({ error: "insufficient_scope" });
     }
 
     const reader = await createKey(alice, { scopes: ["share_links:read"] });
-    expect((await withKey(reader.secret, `/api/v1/recipes/${made.id}/share-links`, "POST", {})).status).toBe(403);
+    expect((await requestWithKey(app, reader.secret, `/api/v1/recipes/${made.id}/share-links`, { body: {} })).status).toBe(403);
     const writer = await createKey(alice, { scopes: ["share_links:write"] });
-    const created = await withKey(writer.secret, `/api/v1/recipes/${made.id}/share-links`, "POST", {});
+    const created = await requestWithKey(app, writer.secret, `/api/v1/recipes/${made.id}/share-links`, { body: {} });
     expect(created.status).toBe(201);
     const { link, url } = (await jsonOf(created)) as { link: { id: string }; url: string };
     // The address opens the recipe on its own, so a key that may only read share links does not get it
-    const readerMine = await withKey(reader.secret, "/api/v1/me/share-links");
+    const readerMine = await requestWithKey(app, reader.secret, "/api/v1/me/share-links");
     expect(readerMine.status).toBe(200);
     expect(((await jsonOf(readerMine)) as { items: { url: string | null }[] }).items).toMatchObject([{ id: link.id, url: null }]);
-    const readerList = await withKey(reader.secret, `/api/v1/recipes/${made.id}/share-links`);
+    const readerList = await requestWithKey(app, reader.secret, `/api/v1/recipes/${made.id}/share-links`);
     expect(readerList.status).toBe(200);
     expect(((await jsonOf(readerList)) as { items: { url: string | null }[] }).items).toMatchObject([{ id: link.id, url: null }]);
     const both = await createKey(alice, { scopes: ["share_links:read", "share_links:write"] });
-    expect(((await jsonOf(await withKey(both.secret, "/api/v1/me/share-links"))) as { items: { url: string | null }[] }).items).toMatchObject([{ id: link.id, url }]);
-    expect(((await jsonOf(await withKey(both.secret, `/api/v1/recipes/${made.id}/share-links`))) as { items: { url: string | null }[] }).items).toMatchObject([{ id: link.id, url }]);
-    expect((await withKey(writer.secret, `/api/v1/recipes/${made.id}/share-links/${link.id}`, "DELETE")).status).toBe(204);
+    expect(((await jsonOf(await requestWithKey(app, both.secret, "/api/v1/me/share-links"))) as { items: { url: string | null }[] }).items).toMatchObject([{ id: link.id, url }]);
+    expect(((await jsonOf(await requestWithKey(app, both.secret, `/api/v1/recipes/${made.id}/share-links`))) as { items: { url: string | null }[] }).items).toMatchObject([{ id: link.id, url }]);
+    expect((await requestWithKey(app, writer.secret, `/api/v1/recipes/${made.id}/share-links/${link.id}`, { method: "DELETE" })).status).toBe(204);
   });
 
   it("lets a key invite a named person to the household, but never makes an invite link", async () => {
     const { admin, alice } = await setup();
     const key = await createKey(alice, { scopes: ["household:write"] });
-    expect((await withKey(key.secret, "/api/v1/household", "POST", { name: "Home" })).status).toBe(201);
-    const link = await withKey(key.secret, "/api/v1/household/invites", "POST", {});
+    expect((await requestWithKey(app, key.secret, "/api/v1/household", { body: { name: "Home" } })).status).toBe(201);
+    const link = await requestWithKey(app, key.secret, "/api/v1/household/invites", { body: {} });
     expect(link.status).toBe(403);
     expect(await jsonOf(link)).toMatchObject({ error: "forbidden" });
-    expect((await withKey(key.secret, "/api/v1/household/invites", "POST", { userId: admin.id })).status).toBe(201);
+    expect((await requestWithKey(app, key.secret, "/api/v1/household/invites", { body: { userId: admin.id } })).status).toBe(201);
     expect((await request(app, "/api/v1/household/invites", { body: {}, cookie: alice.cookie })).status).toBe(201);
   });
 
   it("opens the admin area to an admin's key with the admin scopes, and to nobody else", async () => {
     const { admin, alice } = await setup();
     const adminKey = await createKey(admin, { scopes: ["admin:read", "admin:write"] });
-    expect((await withKey(adminKey.secret, "/api/v1/admin/users")).status).toBe(200);
-    expect((await withKey(adminKey.secret, "/api/v1/admin/backups")).status).toBe(200);
+    expect((await requestWithKey(app, adminKey.secret, "/api/v1/admin/users")).status).toBe(200);
+    expect((await requestWithKey(app, adminKey.secret, "/api/v1/admin/backups")).status).toBe(200);
     const withoutScope = await createKey(admin, { scopes: ["recipes:read"] });
-    expect(await jsonOf(await withKey(withoutScope.secret, "/api/v1/admin/users"))).toMatchObject({ error: "insufficient_scope" });
+    expect(await jsonOf(await requestWithKey(app, withoutScope.secret, "/api/v1/admin/users"))).toMatchObject({ error: "insufficient_scope" });
     const userKey = await createKey(alice, { scopes: ["recipes:read"] });
-    expect((await withKey(userKey.secret, "/api/v1/admin/users")).status).toBe(403);
+    expect((await requestWithKey(app, userKey.secret, "/api/v1/admin/users")).status).toBe(403);
   });
 
   it("stops an admin's key at the admin area once the admin is demoted", async () => {
     const { admin } = await setup();
     const adminKey = await createKey(admin, { scopes: ["admin:read", "admin:write", "recipes:read"] });
-    expect((await withKey(adminKey.secret, "/api/v1/admin/users")).status).toBe(200);
+    expect((await requestWithKey(app, adminKey.secret, "/api/v1/admin/users")).status).toBe(200);
     test.ctx.db.update(userTable).set({ role: "user" }).where(eq(userTable.id, admin.id)).run();
-    expect((await withKey(adminKey.secret, "/api/v1/admin/users")).status).toBe(403);
-    expect((await withKey(adminKey.secret, "/api/v1/admin/overview")).status).toBe(403);
+    expect((await requestWithKey(app, adminKey.secret, "/api/v1/admin/users")).status).toBe(403);
+    expect((await requestWithKey(app, adminKey.secret, "/api/v1/admin/overview")).status).toBe(403);
     // The rest of what the key allows keeps working
-    expect((await withKey(adminKey.secret, "/api/v1/recipes")).status).toBe(200);
+    expect((await requestWithKey(app, adminKey.secret, "/api/v1/recipes")).status).toBe(200);
   });
 
   it("refuses changes to a key with admin:read only", async () => {
     const { admin, alice } = await setup();
     const readOnly = await createKey(admin, { scopes: ["admin:read"] });
-    expect((await withKey(readOnly.secret, "/api/v1/admin/users")).status).toBe(200);
-    const denied = await withKey(readOnly.secret, `/api/v1/admin/users/${alice.id}/ban`, "POST", { reason: "Spam" });
+    expect((await requestWithKey(app, readOnly.secret, "/api/v1/admin/users")).status).toBe(200);
+    const denied = await requestWithKey(app, readOnly.secret, `/api/v1/admin/users/${alice.id}/ban`, { body: { reason: "Spam" } });
     expect(denied.status).toBe(403);
     expect(await jsonOf(denied)).toMatchObject({ error: "insufficient_scope" });
     expect(test.ctx.db.select().from(userTable).where(eq(userTable.id, alice.id)).get()?.banned).toBeFalsy();
@@ -398,17 +393,28 @@ describe("routes closed to keys", () => {
   it("never lets a key change a role or make a sign-up invite, so a leaked key cannot make itself an admin", async () => {
     const { admin, alice } = await setup();
     const adminKey = await createKey(admin, { scopes: ["admin:read", "admin:write"] });
-    const promoted = await withKey(adminKey.secret, `/api/v1/admin/users/${alice.id}/role`, "PUT", { role: "admin" });
+    const promoted = await requestWithKey(app, adminKey.secret, `/api/v1/admin/users/${alice.id}/role`, { method: "PUT", body: { role: "admin" } });
     expect(promoted.status).toBe(403);
     expect(await jsonOf(promoted)).toMatchObject({ error: "forbidden" });
     expect(test.ctx.db.select().from(userTable).where(eq(userTable.id, alice.id)).get()?.role).toBe("user");
-    const invite = await withKey(adminKey.secret, "/api/v1/admin/invites", "POST", {});
+    const invite = await requestWithKey(app, adminKey.secret, "/api/v1/admin/invites", { body: {} });
     expect(invite.status).toBe(403);
     expect(await jsonOf(invite)).toMatchObject({ error: "forbidden" });
-    expect((await withKey(adminKey.secret, "/api/v1/admin/invites")).status).toBe(200);
+    expect((await requestWithKey(app, adminKey.secret, "/api/v1/admin/invites")).status).toBe(200);
     // The web app keeps both
     expect((await request(app, `/api/v1/admin/users/${alice.id}/role`, { method: "PUT", body: { role: "admin" }, cookie: admin.cookie })).status).toBe(200);
     expect((await request(app, "/api/v1/admin/invites", { body: {}, cookie: admin.cookie })).status).toBe(201);
+  });
+
+  it("does not let a key open the registration, which would hand out accounts like an invite", async () => {
+    const { admin } = await setup();
+    const adminKey = await createKey(admin, { scopes: ["admin:read", "admin:write"] });
+    const refused = await requestWithKey(app, adminKey.secret, "/api/v1/admin/settings", { method: "PATCH", body: { registration: "open" } });
+    expect(refused.status).toBe(403);
+    expect(await jsonOf(refused)).toMatchObject({ error: "forbidden" });
+    const settings = await requestWithKey(app, adminKey.secret, "/api/v1/admin/settings");
+    expect(await jsonOf(settings)).not.toMatchObject({ registration: "open" });
+    expect((await request(app, "/api/v1/admin/settings", { method: "PATCH", body: { registration: "open" }, cookie: admin.cookie })).status).toBe(200);
   });
 
   it("needs an expiry on keys with admin scopes", async () => {
@@ -421,24 +427,24 @@ describe("routes closed to keys", () => {
   it("lets an admin's key ban and unban without a browser session", async () => {
     const { admin, alice } = await setup();
     const adminKey = await createKey(admin, { scopes: ["admin:read", "admin:write"] });
-    const banned = await withKey(adminKey.secret, `/api/v1/admin/users/${alice.id}/ban`, "POST", { reason: "Spam" });
+    const banned = await requestWithKey(app, adminKey.secret, `/api/v1/admin/users/${alice.id}/ban`, { body: { reason: "Spam" } });
     expect(banned.status).toBe(200);
     expect(await jsonOf(banned)).toMatchObject({ id: alice.id, banned: true });
     expect((await request(app, "/api/v1/me", { cookie: alice.cookie })).status).toBe(401);
-    const unbanned = await withKey(adminKey.secret, `/api/v1/admin/users/${alice.id}/unban`, "POST", {});
+    const unbanned = await requestWithKey(app, adminKey.secret, `/api/v1/admin/users/${alice.id}/unban`, { body: {} });
     expect(await jsonOf(unbanned)).toMatchObject({ id: alice.id, banned: false });
   });
 
   it("lets any key read the instance and health, and /me with profile:read", async () => {
     const { alice } = await setup();
     const created = await createKey(alice);
-    const refused = await withKey(created.secret, "/api/v1/me");
+    const refused = await requestWithKey(app, created.secret, "/api/v1/me");
     expect(refused.status).toBe(403);
     expect(await jsonOf(refused)).toMatchObject({ error: "insufficient_scope" });
-    expect((await withKey(created.secret, "/api/v1/instance")).status).toBe(200);
-    expect((await withKey(created.secret, "/api/v1/health")).status).toBe(200);
+    expect((await requestWithKey(app, created.secret, "/api/v1/instance")).status).toBe(200);
+    expect((await requestWithKey(app, created.secret, "/api/v1/health")).status).toBe(200);
     const profile = await createKey(alice, { scopes: ["profile:read"] });
-    const me = await withKey(profile.secret, "/api/v1/me");
+    const me = await requestWithKey(app, profile.secret, "/api/v1/me");
     expect(me.status).toBe(200);
     expect(await jsonOf(me)).toMatchObject({ user: { id: alice.id } });
   });
@@ -448,11 +454,11 @@ describe("discover, collections and the public pages", () => {
   it("lets a recipes key read Discover but not write to it, and refuses other scopes", async () => {
     const { alice } = await setup();
     const reader = await createKey(alice, { scopes: ["recipes:read"] });
-    expect((await withKey(reader.secret, "/api/v1/discover")).status).toBe(200);
+    expect((await requestWithKey(app, reader.secret, "/api/v1/discover")).status).toBe(200);
     const other = await createKey(alice, { scopes: ["shopping_list:read"] });
-    expect((await withKey(reader.secret, "/api/v1/library")).status).toBe(200);
-    expect((await withKey(other.secret, "/api/v1/library")).status).toBe(403);
-    const denied = await withKey(other.secret, "/api/v1/discover");
+    expect((await requestWithKey(app, reader.secret, "/api/v1/library")).status).toBe(200);
+    expect((await requestWithKey(app, other.secret, "/api/v1/library")).status).toBe(403);
+    const denied = await requestWithKey(app, other.secret, "/api/v1/discover");
     expect(denied.status).toBe(403);
     expect(await jsonOf(denied)).toMatchObject({ error: "insufficient_scope" });
   });
@@ -460,30 +466,30 @@ describe("discover, collections and the public pages", () => {
   it("covers collections with the recipes scopes, read and write apart", async () => {
     const { alice } = await setup();
     const reader = await createKey(alice, { scopes: ["recipes:read"] });
-    expect((await withKey(reader.secret, "/api/v1/collections")).status).toBe(200);
-    const denied = await withKey(reader.secret, "/api/v1/collections", "POST", { name: "Dinners" });
+    expect((await requestWithKey(app, reader.secret, "/api/v1/collections")).status).toBe(200);
+    const denied = await requestWithKey(app, reader.secret, "/api/v1/collections", { body: { name: "Dinners" } });
     expect(denied.status).toBe(403);
     expect(await jsonOf(denied)).toMatchObject({ error: "insufficient_scope" });
     const writer = await createKey(alice, { scopes: ["recipes:write"] });
-    expect((await withKey(writer.secret, "/api/v1/collections", "POST", { name: "Dinners" })).status).toBe(201);
-    expect((await withKey(writer.secret, "/api/v1/collections")).status).toBe(403);
+    expect((await requestWithKey(app, writer.secret, "/api/v1/collections", { body: { name: "Dinners" } })).status).toBe(201);
+    expect((await requestWithKey(app, writer.secret, "/api/v1/collections")).status).toBe(403);
     const other = await createKey(alice, { scopes: ["meal_plan:read"] });
-    expect((await withKey(other.secret, "/api/v1/collections")).status).toBe(403);
+    expect((await requestWithKey(app, other.secret, "/api/v1/collections")).status).toBe(403);
   });
 
   it("answers the public pages for any valid key, whatever its scopes", async () => {
     const { alice } = await setup();
     const key = await createKey(alice, { scopes: ["shopping_list:read"] });
-    expect((await withKey(key.secret, "/api/v1/shared/unknown-token")).status).toBe(404);
-    expect((await withKey(key.secret, "/api/v1/calendar/unknown-token.ics")).status).toBe(404);
+    expect((await requestWithKey(app, key.secret, "/api/v1/shared/unknown-token")).status).toBe(404);
+    expect((await requestWithKey(app, key.secret, "/api/v1/calendar/unknown-token.ics")).status).toBe(404);
   });
 
   it("covers the meal plan with its own scopes", async () => {
     const { alice } = await setup();
     const reader = await createKey(alice, { scopes: ["meal_plan:read"] });
-    expect((await withKey(reader.secret, "/api/v1/meal-plan?from=2026-12-14&to=2026-12-20")).status).toBe(200);
+    expect((await requestWithKey(app, reader.secret, "/api/v1/meal-plan?from=2026-12-14&to=2026-12-20")).status).toBe(200);
     const recipesOnly = await createKey(alice, { scopes: ["recipes:read"] });
-    expect((await withKey(recipesOnly.secret, "/api/v1/meal-plan?from=2026-12-14&to=2026-12-20")).status).toBe(403);
+    expect((await requestWithKey(app, recipesOnly.secret, "/api/v1/meal-plan?from=2026-12-14&to=2026-12-20")).status).toBe(403);
   });
 
   it("lists the recipes that fit a slot only for a key that may read recipes as well", async () => {
@@ -491,12 +497,12 @@ describe("discover, collections and the public pages", () => {
     const { plan } = (await jsonOf(await request(app, "/api/v1/meal-plan?from=2026-12-14&to=2026-12-14", { cookie: alice.cookie }))) as { plan: { slots: { id: string }[] } };
     const path = `/api/v1/meal-plan/matches?date=2026-12-25&slotId=${plan.slots[0].id}`;
     for (const scopes of [["meal_plan:read"], ["recipes:read"]]) {
-      const denied = await withKey((await createKey(alice, { scopes })).secret, path);
+      const denied = await requestWithKey(app, (await createKey(alice, { scopes })).secret, path);
       expect(denied.status, scopes.join()).toBe(403);
       expect(await jsonOf(denied)).toMatchObject({ error: "insufficient_scope" });
     }
     const allowed = await createKey(alice, { scopes: ["meal_plan:read", "recipes:read"] });
-    expect((await withKey(allowed.secret, path)).status).toBe(200);
+    expect((await requestWithKey(app, allowed.secret, path)).status).toBe(200);
   });
 
   it("needs the shopping list scope to put the meal plan on the shopping list", async () => {
@@ -504,12 +510,12 @@ describe("discover, collections and the public pages", () => {
     const range = { from: "2026-12-14", to: "2026-12-20" };
     for (const scopes of [["meal_plan:read", "meal_plan:write"], ["shopping_list:write"], ["meal_plan:write", "shopping_list:read"]]) {
       const key = await createKey(alice, { scopes });
-      const denied = await withKey(key.secret, "/api/v1/meal-plan/shopping-list", "POST", range);
+      const denied = await requestWithKey(app, key.secret, "/api/v1/meal-plan/shopping-list", { body: range });
       expect(denied.status).toBe(403);
       expect(await jsonOf(denied)).toMatchObject({ error: "insufficient_scope" });
     }
     const allowed = await createKey(alice, { scopes: ["meal_plan:read", "shopping_list:write"] });
-    expect((await withKey(allowed.secret, "/api/v1/meal-plan/shopping-list", "POST", range)).status).toBeLessThan(300);
+    expect((await requestWithKey(app, allowed.secret, "/api/v1/meal-plan/shopping-list", { body: range })).status).toBeLessThan(300);
   });
 });
 
@@ -517,7 +523,7 @@ describe("live updates", () => {
   it("allows the stream read-only for keys with a read scope", async () => {
     const { alice } = await setup();
     const created = await createKey(alice, { scopes: ["shopping_list:read"] });
-    const response = await withKey(created.secret, "/api/v1/live");
+    const response = await requestWithKey(app, created.secret, "/api/v1/live");
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toContain("text/event-stream");
     await response.body?.cancel();
@@ -526,7 +532,7 @@ describe("live updates", () => {
   it("refuses the stream to keys with write scopes only", async () => {
     const { alice } = await setup();
     const created = await createKey(alice, { scopes: ["recipes:write"] });
-    expect((await withKey(created.secret, "/api/v1/live")).status).toBe(403);
+    expect((await requestWithKey(app, created.secret, "/api/v1/live")).status).toBe(403);
   });
 });
 
@@ -541,12 +547,12 @@ describe("rate limit per key", () => {
     const second = await createKey(alice);
 
     for (let i = 0; i < perMinute; i++) {
-      expect((await withKey(first.secret, "/api/v1/recipes")).status).toBe(200);
+      expect((await requestWithKey(app, first.secret, "/api/v1/recipes")).status).toBe(200);
     }
-    const limited = await withKey(first.secret, "/api/v1/recipes");
+    const limited = await requestWithKey(app, first.secret, "/api/v1/recipes");
     expect(limited.status).toBe(429);
     expect(limited.headers.get("retry-after")).not.toBeNull();
-    expect((await withKey(second.secret, "/api/v1/recipes")).status).toBe(200);
+    expect((await requestWithKey(app, second.secret, "/api/v1/recipes")).status).toBe(200);
     // The user's session is not counted against the key
     expect((await request(app, "/api/v1/recipes", { cookie: alice.cookie })).status).toBe(200);
   });

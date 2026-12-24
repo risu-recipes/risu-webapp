@@ -1,7 +1,6 @@
 import type { RecipeRow } from "../../db/schema";
 import { itemIdPattern } from "@risu/shared/recipe";
-
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
+import { isObject } from "../json";
 
 /**
  * A client that rewrites the steps without their ids (a script, an AI shortening the steps) would otherwise get new
@@ -10,7 +9,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> => typeof va
  * fills in new ids; anything that is not a list of step groups is passed on for the schema to judge.
  */
 export function keepStepIds(body: unknown, current: Pick<RecipeRow, "stepCategories">): unknown {
-  if (!isRecord(body) || !Array.isArray(body.stepCategories)) {
+  if (!isObject(body) || !Array.isArray(body.stepCategories)) {
     return body;
   }
   return { ...body, stepCategories: withIds(body.stepCategories, current.stepCategories) };
@@ -18,10 +17,10 @@ export function keepStepIds(body: unknown, current: Pick<RecipeRow, "stepCategor
 
 function withIds(stepCategories: unknown[], current: RecipeRow["stepCategories"]): unknown[] {
   const before = current.flatMap((group) => group.steps.map((step) => step.id));
-  const sent = new Set(stepCategories.flatMap((group) => (isRecord(group) && Array.isArray(group.steps) ? group.steps : [])).flatMap((step) => (isRecord(step) && typeof step.id === "string" ? [step.id] : [])));
+  const sent = new Set(stepCategories.flatMap((group) => (isObject(group) && Array.isArray(group.steps) ? group.steps : [])).flatMap((step) => (isObject(step) && typeof step.id === "string" ? [step.id] : [])));
   let position = 0;
   return stepCategories.map((group) => {
-    if (!isRecord(group) || !Array.isArray(group.steps)) {
+    if (!isObject(group) || !Array.isArray(group.steps)) {
       return group;
     }
     return {
@@ -29,7 +28,7 @@ function withIds(stepCategories: unknown[], current: RecipeRow["stepCategories"]
       steps: group.steps.map((step) => {
         const old = before[position++];
         // An id from before ids were checked would make the recipe invalid; that step gets a new one
-        if (!isRecord(step) || step.id !== undefined || old === undefined || sent.has(old) || !itemIdPattern.test(old)) {
+        if (!isObject(step) || step.id !== undefined || old === undefined || sent.has(old) || !itemIdPattern.test(old)) {
           return step;
         }
         sent.add(old);

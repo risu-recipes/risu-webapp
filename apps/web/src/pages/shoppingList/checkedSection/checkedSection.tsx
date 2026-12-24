@@ -39,7 +39,8 @@ export const CheckedSection: FC<CheckedSectionProps> = ({ rows, system, onToggle
               name={row.name}
               amount={lineAmountText(row, system)}
               isChecked
-              onToggle={(checked) => onToggle(row.itemIds, checked)}
+              itemIds={row.itemIds}
+              onToggle={onToggle}
             />
           ))}
         </Card>

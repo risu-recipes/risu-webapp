@@ -4,8 +4,8 @@ import { maxSlotNameLength } from "@risu/shared/mealPlan";
 import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ResponsiveDialog } from "../../../components/responsiveDialog/responsiveDialog";
-import { SettingsRow } from "../../../components/settingsRow/settingsRow";
+import { ResponsiveDialog } from "@/components/dialogs/responsiveDialog/responsiveDialog";
+import { SettingsRow } from "@/components/lists/settingsRow/settingsRow";
 import { isSlotNameValid } from "../utils/slotList";
 
 const FORM_ID = "slot-name-form";

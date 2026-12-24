@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { useConnectingApp } from "./connectingApp";
 
 const mocks = vi.hoisted(() => ({ getConnectRequest: vi.fn() }));
-vi.mock("../../api/oauth", () => ({ getConnectRequest: mocks.getConnectRequest, denyConnect: vi.fn() }));
+vi.mock("@/api/oauth", () => ({ getConnectRequest: mocks.getConnectRequest, denyConnect: vi.fn() }));
 
 describe("useConnectingApp", () => {
   it("asks again when the request changes, and never shows the app of the old one", async () => {

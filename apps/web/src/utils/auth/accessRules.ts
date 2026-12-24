@@ -1,11 +1,15 @@
 import type { PublicInstance } from "@risu/shared/instance";
 import type { PublicUser } from "@risu/shared/user";
+import { isAdmin } from "@risu/shared/user";
 
 /** Pages for people who are not signed in; they stay reachable when everything else is closed. */
 const AUTH_PATHS = ["/login", "/register", "/forgot-password", "/setup"];
 
 /** Pages that need an account even when visitors may browse public content */
-const USER_ONLY_PATHS = ["/what-can-i-cook", "/meal-plan", "/shopping-list", "/add-recipe", "/edit", "/categories", "/settings/profile", "/settings/security", "/settings/data", "/settings/account", "/settings/cooking-history", "/settings/household", "/settings/notifications", "/settings/shared-links", "/settings/api-keys", "/settings/webhooks", "/settings/mcp", "/settings/apps", "/connect", "/household", "/notifications", "/admin"];
+const USER_ONLY_PATHS = ["/what-can-i-cook", "/meal-plan", "/shopping-list", "/add-recipe", "/edit", "/connect", "/household", "/notifications", "/admin"];
+
+/** The settings themselves are open to visitors (theme, language); every page below them is about an account */
+const SETTINGS_PAGE = /^\/settings\/./;
 
 /** Pages for admins only; anyone else signed in is sent to the start page */
 const ADMIN_PATHS = ["/admin"];
@@ -30,7 +34,7 @@ export function isAuthPath(pathname: string): boolean {
 }
 
 export function isUserOnlyPath(pathname: string): boolean {
-  return USER_ONLY_PATHS.some((base) => isUnder(pathname, base));
+  return SETTINGS_PAGE.test(pathname) || USER_ONLY_PATHS.some((base) => isUnder(pathname, base));
 }
 
 export function isAdminPath(pathname: string): boolean {
@@ -94,7 +98,7 @@ export function decideAccess({ pathname, fullPath, returnTo, isAuthLoading, user
     // Nothing to do at the login or registration pages once signed in; the setup keeps its own redirect.
     // A reset link works for the account it was made for, whoever is signed in on this device.
     if (isAuthPath(pathname) && pathname !== "/setup" && !isUnder(pathname, "/reset-password")) return { kind: "redirect", to: safeReturnPath(returnTo) ?? "/" };
-    if (isAdminPath(pathname) && user.role !== "admin") return { kind: "redirect", to: "/" };
+    if (isAdminPath(pathname) && !isAdmin(user)) return { kind: "redirect", to: "/" };
     return { kind: "allow" };
   }
 

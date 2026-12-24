@@ -1,5 +1,5 @@
-import type { Translation } from "../../translation";
 import type en from "../en/sharing";
+import type { Translation } from "@/i18n/translation";
 import { branding } from "@risu/shared/branding";
 
 const sharing: Translation<typeof en> = {

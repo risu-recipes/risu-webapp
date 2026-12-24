@@ -22,23 +22,16 @@ pnpm dev
 pnpm typecheck
 pnpm lint            # pnpm lint:fix fixes most findings
 pnpm test            # web: Vitest, API: bun test
-pnpm e2e             # Playwright; locally set PLAYWRIGHT_CHROMIUM_PATH=/usr/sbin/chromium (see apps/web/e2e/README.md)
+pnpm unused          # knip: exports, files and dependencies nobody uses
+pnpm e2e             # Playwright; locally set PLAYWRIGHT_CHROMIUM_PATH=/usr/bin/chromium (see apps/web/e2e/README.md)
 ```
 
 CI runs all of these plus a Docker build.
 
 ## Rules
 
-The binding rules are in [docs/coding-guidelines.md](docs/coding-guidelines.md) (also summarised in [CLAUDE.md](CLAUDE.md)):
-
-- HeroUI components first; looks are set globally in `apps/web/src/styles/global.css`, inline Tailwind only for layout.
-- Small components, logic in tested `lib/` functions and hooks, no barrel files.
-- Shared code and types live once in `packages/shared`.
-- API routes stay thin, domain logic lives in `apps/api/src/lib/<domain>/`, bodies are validated with zod, and each
-  resource has one place for its permission checks.
-- Every feature and fix ships with tests: unit tests next to the logic, API integration tests on a temporary SQLite
-  database (including permission cases), e2e tests where pieces meet.
-- Comment only a non-obvious why. No em dashes anywhere (code, comments, commits, docs, UI text).
+The binding rules are in [docs/coding-guidelines.md](docs/coding-guidelines.md); please read them before you change code.
+Decisions that were made on purpose, so nobody raises them again, are in [docs/decisions.md](docs/decisions.md).
 
 ## Translations
 

@@ -1,11 +1,11 @@
 import { screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { renderWithProviders } from "../../../../test/renderWithProviders";
+import { renderWithProviders } from "@/test/renderWithProviders";
 import { FoodEdit } from "./foodEdit";
 
 const mocks = vi.hoisted(() => ({ getAdminFood: vi.fn(), getFoodNames: vi.fn() }));
 
-vi.mock("../../../../api/foods", () => mocks);
+vi.mock("@/api/foods", () => mocks);
 // Languages the app does not have yet: each is one row, named without a text of its own
 vi.mock("@risu/shared/foods/foodLanguage", async (importOriginal) => ({ ...(await importOriginal<object>()), foodLanguages: ["en", "de", "es", "fr", "it", "pt"] }));
 

@@ -4,9 +4,9 @@ import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 import { TopNav } from "./topNav";
 
-vi.mock("../../contexts/authContext", () => ({ useAuth: () => ({ userLoggedIn: true, isLoading: false }) }));
-vi.mock("../../hooks/useUnreadNotifications", () => ({ useUnreadNotifications: () => 0 }));
-vi.mock("../../contexts/shoppingListContext", () => ({ useShoppingList: () => ({ list: null }) }));
+vi.mock("@/contexts/authContext", () => ({ useAuth: () => ({ userLoggedIn: true, isLoading: false }) }));
+vi.mock("@/hooks/useUnreadNotifications", () => ({ useUnreadNotifications: () => 0 }));
+vi.mock("@/contexts/shoppingListContext", () => ({ useShoppingList: () => ({ list: null }) }));
 
 describe("top nav", () => {
   it("names the home link after the app, also where its label is hidden, and keeps the logo decorative", () => {

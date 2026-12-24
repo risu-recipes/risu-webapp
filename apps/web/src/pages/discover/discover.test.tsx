@@ -4,9 +4,9 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { i18n } from "../../i18n/i18n";
-import { makeCollectionSummary } from "../../test/collectionFixtures";
-import { makeCategory, makeOverview } from "../../test/recipeFixtures";
+import { i18n } from "@/i18n/i18n";
+import { makeCollectionSummary } from "@/test/collectionFixtures";
+import { makeCategory, makeOverview } from "@/test/recipeFixtures";
 import { Discover } from "./discover";
 
 const mocks = vi.hoisted(() => ({
@@ -18,11 +18,11 @@ const mocks = vi.hoisted(() => ({
   unsaveRecipe: vi.fn(),
 }));
 
-vi.mock("../../contexts/authContext", () => ({ useAuth: () => ({ user: mocks.user }) }));
-vi.mock("../../hooks/useCategories", () => ({ useCategories: () => [makeCategory({ id: "c1", name: "Dinner" })] }));
-vi.mock("../../api/discover", () => ({ listDiscover: mocks.listDiscover }));
-vi.mock("../../api/collections", () => ({ listPublicCollections: mocks.listPublicCollections, listRecipeCollections: mocks.listRecipeCollections, saveCollection: vi.fn(), unsaveCollection: vi.fn() }));
-vi.mock("../../api/saved", () => ({ saveRecipe: mocks.saveRecipe, unsaveRecipe: mocks.unsaveRecipe }));
+vi.mock("@/contexts/authContext", () => ({ useAuth: () => ({ user: mocks.user }) }));
+vi.mock("@/hooks/useCategories", () => ({ useCategories: () => [makeCategory({ id: "c1", name: "Dinner" })] }));
+vi.mock("@/api/discover", () => ({ listDiscover: mocks.listDiscover }));
+vi.mock("@/api/collections", () => ({ listPublicCollections: mocks.listPublicCollections, listRecipeCollections: mocks.listRecipeCollections, saveCollection: vi.fn(), unsaveCollection: vi.fn() }));
+vi.mock("@/api/saved", () => ({ saveRecipe: mocks.saveRecipe, unsaveRecipe: mocks.unsaveRecipe }));
 
 const curry = makeOverview({ id: "r1", title: "Green curry", visibility: "public", owner: { id: "u2", username: "anna", displayName: "Anna" }, community: { average: 4.6, count: 23, mine: null } });
 const own = makeOverview({ id: "r2", title: "My soup", owner: { id: "u1", username: "jan", displayName: "Jan" } });

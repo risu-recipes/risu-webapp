@@ -1,5 +1,6 @@
-import type { Ingredient, RecipeCategory } from "../../../models/recipe";
-import { currentLanguage, i18n } from "../../../i18n/i18n";
+import type { Ingredient, RecipeCategory } from "@/models/recipe";
+import { currentLanguage, i18n } from "@/i18n/i18n";
+import { andList } from "@/utils/lists";
 
 /** An ingredient without amount shows as "to taste". */
 export function hasNoAmount(ingredient: Pick<Ingredient, "amount">): boolean {
@@ -31,9 +32,6 @@ export function buildImportSummary(
 
 /** e.g. `"Salt" and "Pepper" have no amount. They will show as to taste.` */
 export function buildMissingAmountWarning(names: string[]): string {
-  // The language, not the regional locale: British English drops the serial comma
-  const list = new Intl.ListFormat(currentLanguage(), { type: "conjunction" }).format(
-    names.map((name) => i18n.t("editor:import.quotedName", { name }))
-  );
+  const list = andList(names.map((name) => i18n.t("editor:import.quotedName", { name })));
   return i18n.t("editor:import.missingAmount", { count: names.length, names: list });
 }
