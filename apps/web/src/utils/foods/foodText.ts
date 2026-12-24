@@ -19,14 +19,8 @@ export function foodsOf<T>(byId: ReadonlyMap<string, T> | undefined, ids: readon
   return byId ? ids.flatMap((id) => (byId.has(id) ? [byId.get(id)!] : [])) : [];
 }
 
-/** "eggs, spinach, feta": names in a row, as a recipe row lists what it uses */
-export const commaList = (names: readonly string[]): string => new Intl.ListFormat(intlLocale(), { type: "unit", style: "short" }).format(names);
+/** "eggs, spinach, feta": names in a row, as a recipe row lists what it uses. Not `Intl.ListFormat`, which puts an "und" before the third in German */
+export const commaList = (names: readonly string[]): string => names.join(", ");
 
 /** "salt, pepper and oil" */
 export const andList = (names: readonly string[]): string => new Intl.ListFormat(intlLocale(), { type: "conjunction" }).format(names);
-
-/** The first `shown` names and how many more there are; all of them when only one more would be left */
-export function shortened(names: readonly string[], shown = 3): { names: string[]; more: number } {
-  if (names.length <= shown + 1) return { names: [...names], more: 0 };
-  return { names: names.slice(0, shown), more: names.length - shown };
-}

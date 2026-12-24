@@ -15,10 +15,9 @@ interface ApiRecipe {
   stepCategories: { steps: { id: string; text: string; timer?: unknown }[] }[];
 }
 
-/** The import opens from the ⋯ in the editor's header */
+/** The import opens from the editor's header */
 async function openImport(page: Page) {
-  await page.getByRole("button", { name: "More", exact: true }).click();
-  await page.getByRole("option", { name: "Import recipe" }).click();
+  await page.getByRole("button", { name: "Import recipe" }).click();
   await expect(page.getByRole("heading", { name: "Import recipe" })).toBeVisible();
 }
 
@@ -248,29 +247,34 @@ test("a whole recipe is typed without a sheet, line after line", async ({ page }
   await page.getByLabel("Title").fill("Typed e2e");
   const line = page.getByRole("group", { name: "New ingredient" });
   const amount = line.getByRole("textbox", { name: "Amount" });
+  const name = line.getByLabel("Ingredient");
   const rows = page.locator("[data-ingredient]");
 
-  await test.step("the unit has room for a whole word on small phones, above the name", async () => {
+  await test.step("the unit has room for a whole word on small phones, below the name", async () => {
     for (const width of [360, 430]) {
       await page.setViewportSize({ width, height: 800 });
       const [unitBox, nameBox] = [await line.getByLabel("Unit").boundingBox(), await line.getByLabel("Ingredient").boundingBox()];
       expect(unitBox!.width).toBeGreaterThanOrEqual(110);
-      expect(unitBox!.y + unitBox!.height).toBeLessThanOrEqual(nameBox!.y);
+      expect(nameBox!.y + nameBox!.height).toBeLessThanOrEqual(unitBox!.y);
     }
   });
 
-  await test.step("Enter goes on to the next line, whose amount is typed over", async () => {
-    await amount.tap();
-    await amount.selectText();
-    for (const [quantity, unit, name] of [["250", "ml", "Broth"], ["3", "", "Eggs"]] as const) {
-      await page.keyboard.type(quantity);
-      await page.keyboard.press("Tab");
-      await page.keyboard.type(unit);
-      await page.keyboard.press("Tab");
-      await page.keyboard.type(name);
+  await test.step("Enter goes from the name to the amount, the unit and on to the next line", async () => {
+    await name.tap();
+    for (const [what, quantity, unit] of [["Broth", "250", "ml"], ["Eggs", "3", ""]] as const) {
+      await page.keyboard.type(what);
       await page.keyboard.press("Enter");
       await expect(amount).toBeFocused();
+      await page.keyboard.type(quantity);
+      await page.keyboard.press("Enter");
+      await expect(line.getByLabel("Unit")).toBeFocused();
+      await page.keyboard.type(unit);
+      await page.keyboard.press("Enter");
+      await expect(name).toBeFocused();
+      await expect(name).toHaveValue("");
       await expect(amount).toHaveValue("1");
+      // The unit's list does not stay open behind the next line
+      await expect(page.getByRole("listbox")).toHaveCount(0);
     }
     await expect(rows).toHaveText([/250 ml\s*Broth/, /3\s*Eggs/]);
   });
@@ -281,7 +285,7 @@ test("a whole recipe is typed without a sheet, line after line", async ({ page }
     await page.keyboard.press("Escape");
     await page.getByRole("button", { name: "Add ingredient" }).tap();
     await expect(rows).toHaveCount(3);
-    await expect(amount).toBeFocused();
+    await expect(name).toBeFocused();
   });
 
   await test.step("a new group starts with its name", async () => {
@@ -295,8 +299,8 @@ test("a whole recipe is typed without a sheet, line after line", async ({ page }
     await expect(groupName).toBeFocused();
     await page.keyboard.type("Topping");
     await page.keyboard.press("Enter");
-    await expect(amount).toBeFocused();
-    await line.getByLabel("Ingredient").fill("Chives");
+    await expect(name).toBeFocused();
+    await name.fill("Chives");
   });
 
   await test.step("steps go on with Enter as well", async () => {
@@ -416,6 +420,8 @@ test("the unit field lists the units on focus, filters while typing and keeps fr
   expect(await page.getByRole("option").count()).toBeLessThan(all);
   // A tap: the list closes on scrolling, so the option is hit where it is instead of being scrolled to
   const box = (await page.getByRole("option").first().boundingBox())!;
+  // The list stays transparent and out of reach until the phone keyboard has settled
+  await expect(page.locator(".combo-box__popover")).toHaveCSS("opacity", "1");
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   await expect(page.getByRole("listbox")).toBeHidden();
   const picked = await unit.inputValue();

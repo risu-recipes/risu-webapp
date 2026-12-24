@@ -1,13 +1,13 @@
 import type { FC, KeyboardEvent, ReactNode } from "react";
 import type { Ingredient } from "../../../../models/recipe";
 import type { FoodLink } from "./editorFoods";
-import { ComboBox, FieldError, Input, Label, ListBox } from "@heroui/react";
+import { ComboBox, FieldError, Label, ListBox } from "@heroui/react";
 import { foodChoiceFor } from "@risu/shared/foods/linkRules";
 import { foodNameIn, textAfterPick } from "@risu/shared/foods/search";
-import { use, useMemo } from "react";
-import { ComboBoxStateContext } from "react-aria-components";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { FoodAvatar } from "../../../../components/foodAvatar/foodAvatar";
+import { ComboInput } from "../comboInput";
 import { foodLabel, linkedFoodOf, suggestionsFor } from "./editorFoods";
 import { FoodPicture } from "./foodPicture";
 import { useFoods } from "./foodsContext";
@@ -52,23 +52,6 @@ function highlighted(name: string, typed: string): ReactNode {
 /** The list is searched and ordered here, so the combo box shows it as it is */
 const showAll = () => true;
 
-/** The name input; Enter moves on unless an option of the open list was reached with the arrow keys */
-const NameInput: FC<Pick<FoodNameFieldProps, "placeholder" | "onEnter">> = ({ placeholder, onEnter }) => {
-  const state = use(ComboBoxStateContext);
-  // The state as last rendered: picking with Enter has already run when this handler is called
-  const hasFocusedOption = Boolean(state?.isOpen && state.selectionManager.focusedKey != null);
-  return (
-    <Input
-      placeholder={placeholder}
-      className="food-name-field__input"
-      onKeyDown={(e) => {
-        if (e.key === "Enter" && hasFocusedOption) return;
-        onEnter?.(e);
-      }}
-    />
-  );
-};
-
 /**
  * The ingredient name: free text that suggests foods after typing (at most six, none highlighted on its own), with
  * the linked food's picture inside on the left. Picking never takes away text: it completes the word being typed, or
@@ -102,7 +85,7 @@ export const FoodNameField: FC<FoodNameFieldProps> = ({ ingredient, link, picked
       >
         {isLabelShown && <Label>{label}</Label>}
         <ComboBox.InputGroup>
-          <NameInput placeholder={placeholder} onEnter={onEnter} />
+          <ComboInput className="food-name-field__input" placeholder={placeholder} onEnter={onEnter} />
         </ComboBox.InputGroup>
         <FieldError>{error}</FieldError>
         <ComboBox.Popover className="min-w-64">

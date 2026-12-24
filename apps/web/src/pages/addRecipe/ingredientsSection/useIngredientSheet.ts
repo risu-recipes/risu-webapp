@@ -1,6 +1,5 @@
 import type { Ingredient, IngredientCategory } from "../../../models/recipe";
 import type { RecipePatch } from "../recipeEditor/useRecipeEditor";
-import type { IngredientPlace } from "../utils/ingredientGroups";
 import type { ListChange } from "../utils/useListEditing";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { neighbourOfIngredient, placeOfIngredient, removeIngredient, saveIngredient } from "../utils/ingredientGroups";
@@ -9,7 +8,7 @@ interface OpenedIngredient {
   /** Counts the openings, so every one starts with fresh fields */
   key: number;
   ingredient: Ingredient;
-  place: IngredientPlace;
+  groupIndex: number;
 }
 
 /**
@@ -31,7 +30,7 @@ export function useIngredientSheet(groups: IngredientCategory[], setGroups: List
     const place = placeOfIngredient(groupsRef.current, id);
     const ingredient = place && groupsRef.current[place.groupIndex]?.ingredients[place.index];
     if (!ingredient) return;
-    setOpened((last) => ({ key: (last?.key ?? 0) + 1, ingredient, place }));
+    setOpened((last) => ({ key: (last?.key ?? 0) + 1, ingredient, groupIndex: place.groupIndex }));
     setIsOpen(true);
   }, []);
 
@@ -40,16 +39,16 @@ export function useIngredientSheet(groups: IngredientCategory[], setGroups: List
     onPending(null);
   };
 
-  const save = (ingredient: Ingredient, to: number) => {
-    setGroups((all) => saveIngredient(all, ingredient, to));
+  const save = (ingredient: Ingredient) => {
+    setGroups((all) => saveIngredient(all, ingredient));
     close();
   };
 
   const remove = () => {
     if (!opened) return;
-    const { ingredient, place } = opened;
+    const { ingredient, groupIndex } = opened;
     const neighbour = neighbourOfIngredient(groups, ingredient.id);
-    focusAfterRef.current = neighbour ? `[data-ingredient="${neighbour}"]` : `[data-add-row="${place.groupIndex}"]`;
+    focusAfterRef.current = neighbour ? `[data-ingredient="${neighbour}"]` : `[data-add-row="${groupIndex}"]`;
     setGroups((all) => removeIngredient(all, ingredient.id));
     close();
   };
@@ -69,6 +68,6 @@ export function useIngredientSheet(groups: IngredientCategory[], setGroups: List
     save,
     remove,
     takeFocusAfter,
-    draft: (ingredient: Ingredient, to: number) => onPending((recipe) => ({ ingredientCategories: saveIngredient(recipe.ingredientCategories, ingredient, to) })),
+    draft: (ingredient: Ingredient) => onPending((recipe) => ({ ingredientCategories: saveIngredient(recipe.ingredientCategories, ingredient) })),
   };
 }

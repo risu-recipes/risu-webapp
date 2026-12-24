@@ -59,6 +59,7 @@ const RecipeView = lazyPage(() => import("./recipe/recipe"), "RecipeView");
 const Register = lazyPage(() => import("./register/register"), "Register");
 const ResetPassword = lazyPage(() => import("./resetPassword/resetPassword"), "ResetPassword");
 const Setup = lazyPage(() => import("./setup/setup"), "Setup");
+const WhatCanICook = lazyPage(() => import("./whatCanICook/whatCanICook"), "WhatCanICook");
 const UserProfilePage = lazyPage(() => import("./userProfile/userProfile"), "UserProfilePage");
 const TwoFactorSetup = lazyPage(() => import("./settings/twoFactorSetup/twoFactorSetup"), "TwoFactorSetup");
 const Connect = lazyPage(() => import("./connect/connect"), "Connect");
@@ -77,6 +78,11 @@ const routes = createRoutesFromElements(
         <Route path="/shopping-list" element={<ShoppingList />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="/notifications" element={<Notifications />} />
+      </Route>
+      {/* One page for both, so the results show what the picker already loaded */}
+      <Route path="/what-can-i-cook" element={<WhatCanICook />}>
+        <Route index element={null} />
+        <Route path="results" element={null} />
       </Route>
       <Route path="/meal-plan/rules" element={<Rules />} />
       <Route path="/meal-plan/rules/new" element={<RuleEdit />} />

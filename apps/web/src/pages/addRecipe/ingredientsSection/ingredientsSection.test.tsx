@@ -62,24 +62,24 @@ describe("typing ingredients", () => {
     await waitFor(() => expect(router.state.location.pathname).toBe("/"));
   });
 
-  it("types one ingredient after the other: Enter leaves a plain row and goes on in the next line", async () => {
+  it("types one ingredient after the other: Enter goes from the name to the amount, the unit and the next line", async () => {
     renderEditor(recipeWith([{ name: "", ingredients: [] }]));
     await addIngredient();
-    expect(document.activeElement).toBe(amount());
-    await userEvent.keyboard("250");
-    await userEvent.type(unit(), "ml{Escape}");
-    await userEvent.type(name(), "Broth{Escape}");
-    const input = amount();
-    await userEvent.keyboard("{Enter}");
-    // The same field again, so the phone keyboard stays open; its number is selected to be typed over
-    expect(amount()).toBe(input);
+    const input = name();
     expect(document.activeElement).toBe(input);
-    expect([input.value, unit().value, name().value]).toEqual(["1", "", ""]);
+    await userEvent.keyboard("Broth{Enter}");
+    // The number is selected, to be typed over
+    expect(document.activeElement).toBe(amount());
+    await userEvent.keyboard("250{Enter}");
+    expect(document.activeElement).toBe(unit());
+    await userEvent.keyboard("ml{Enter}");
+    // The same field again, so the phone keyboard stays open
+    expect(document.activeElement).toBe(input);
+    await waitFor(() => expect(name()).toBe(input));
+    expect([input.value, amount().value, unit().value]).toEqual(["", "1", ""]);
     expect(rows().map((element) => element.textContent)).toEqual([expect.stringContaining("250 mlBroth")]);
-    await userEvent.keyboard("3");
-    expect(amount().value).toBe("3");
-    await userEvent.type(name(), "Eggs{Enter}");
-    await userEvent.type(name(), "Salt{Escape}");
+    await userEvent.keyboard("Eggs{Enter}3{Enter}{Enter}Salt");
+    await userEvent.keyboard("{Escape}");
     await saveRecipe();
     expect(savedGroups()[0]!.ingredients).toMatchObject([{ name: "Broth", amount: 250, unit: "ml" }, { name: "Eggs", amount: 3, unit: "" }, { name: "Salt", amount: 1, unit: "" }]);
   });
@@ -87,10 +87,12 @@ describe("typing ingredients", () => {
   it("goes to the name with Enter while there is none, and starts no next line", async () => {
     renderEditor();
     await addIngredient();
-    await userEvent.keyboard("4{Enter}");
+    await userEvent.keyboard("{Enter}");
+    expect(document.activeElement).toBe(name());
+    await userEvent.clear(amount());
+    await userEvent.type(amount(), "4{Enter}");
     expect(document.activeElement).toBe(name());
     expect(amount().value).toBe("4");
-    await userEvent.keyboard("{Enter}");
     expect(rows()).toHaveLength(3);
   });
 
@@ -140,7 +142,7 @@ describe("typing ingredients", () => {
     await userEvent.keyboard("Sauce{Enter}");
     expect(screen.getByRole("heading", { name: "Sauce" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Group 1" })).toBeTruthy();
-    expect(document.activeElement).toBe(amount());
+    expect(document.activeElement).toBe(name());
     await userEvent.type(name(), "Cream{Escape}");
     // Another line in the first group closes this one
     await userEvent.click(screen.getAllByRole("button", { name: "Add ingredient" })[0]!);
@@ -200,7 +202,7 @@ describe("typing ingredients", () => {
     await waitFor(() => expect(document.activeElement).toBe(field));
     await userEvent.type(field, " base{Enter}");
     expect(screen.queryByRole("textbox", { name: "Group name" })).toBeNull();
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Options for Curry base" }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Curry base" }));
     await menu("Curry base", "Move down");
     expect(screen.getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent)).toEqual(["Sauce", "Curry base"]);
     await menu("Sauce", "Delete group");
@@ -213,6 +215,20 @@ describe("typing ingredients", () => {
     // The only group stays, where it is
     await userEvent.click(screen.getByRole("button", { name: "Options for Curry base" }));
     expect(screen.getAllByRole("option").map((item) => item.textContent)).toEqual(["Rename group"]);
+  });
+
+  it("opens the same menu from the title of a group as from its ⋯", async () => {
+    renderEditor(recipeWith([{ name: "Curry", ingredients: [rice] }, { name: "Sauce", ingredients: [onion] }]));
+    const entries = async (button: string) => {
+      await userEvent.click(screen.getByRole("button", { name: button }));
+      const menu = within(await screen.findByRole("dialog", { name: "Curry" }));
+      const titles = menu.getAllByRole("option").map((entry) => entry.textContent);
+      await userEvent.keyboard("{Escape}");
+      await sheetClosed();
+      return titles;
+    };
+    expect(await entries("Curry")).toEqual(["Rename group", "Move up", "Move down", "Delete group"]);
+    expect(await entries("Curry")).toEqual(await entries("Options for Curry"));
   });
 
   it("backs up what is in an open line when the page goes away", async () => {
@@ -388,18 +404,11 @@ describe("ingredient sheet", () => {
     expect(await screen.findByText("Home")).toBeTruthy();
   });
 
-  it("moves the ingredient with the buttons beside the title, once it is saved", async () => {
+  it("asks for the name first, then the amount and the unit", async () => {
     renderEditor();
     const sheet = await openSheet("Rice");
-    expect((sheet.getByRole("button", { name: "Move up" }) as HTMLButtonElement).disabled).toBe(true);
-    await userEvent.click(sheet.getByRole("button", { name: "Move down" }));
-    await userEvent.click(sheet.getByRole("button", { name: "Move down" }));
-    expect(sheet.getByRole("status").textContent).toBe("Position 3 of 3");
-    expect((sheet.getByRole("button", { name: "Move down" }) as HTMLButtonElement).disabled).toBe(true);
-    expect(rows().map((element) => element.dataset.ingredient)).toEqual(["i1", "i2", "i3"]);
-    await userEvent.click(sheet.getByRole("button", { name: "Save" }));
-    await sheetClosed();
-    expect(rows().map((element) => element.dataset.ingredient)).toEqual(["i2", "i3", "i1"]);
+    const fields = [sheet.getByRole("combobox", { name: "Name" }), sheet.getByRole("textbox", { name: "Amount" }), sheet.getByRole("combobox", { name: "Unit" }), sheet.getByRole("textbox", { name: "Note (optional)" })];
+    fields.slice(1).forEach((field, index) => expect(fields[index]!.compareDocumentPosition(field) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy());
   });
 
   it("deletes the ingredient and puts the focus on its neighbour, at last on Add ingredient", async () => {
@@ -417,12 +426,5 @@ describe("ingredient sheet", () => {
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Add ingredient" })));
     await saveRecipe();
     expect(savedGroups()).toEqual([]);
-  });
-
-  it("opens for a row tapped while a blank line is open, which does not count as a place", async () => {
-    renderEditor(recipeWith([{ name: "", ingredients: [rice] }]));
-    await addIngredient();
-    const sheet = await openSheet("Rice");
-    expect(sheet.queryByRole("button", { name: "Move down" })).toBeNull();
   });
 });

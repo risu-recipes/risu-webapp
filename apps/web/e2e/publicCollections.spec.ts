@@ -114,7 +114,7 @@ test("collect recipes, make the collection public with its own picture, and find
     });
 
     await test.step("a public collection is saved from the Discover collections chip", async () => {
-      await cleoPage.getByRole("radio", { name: "Public collections" }).click();
+      await cleoPage.getByRole("button", { name: "Public collections" }).click();
       await expect(cleoPage.getByText("by Ada · 2 recipes")).toBeVisible();
       const cover = cleoPage.locator("img[src*=\"/images/collections/\"]");
       await expect(cover).toBeVisible();

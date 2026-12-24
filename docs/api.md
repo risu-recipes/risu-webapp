@@ -38,7 +38,7 @@ curl -H "Authorization: Bearer risu_..." https://recipes.example.com/api/v1/reci
 
 | Scope | Allows |
 |---|---|
-| `recipes:read` | Reading recipes, collections, saved recipes, the library, discover, "What I have", images, categories, labels and public profiles |
+| `recipes:read` | Reading recipes, collections, saved recipes, the library, discover, what you can cook, similar recipes, images, categories, labels and public profiles |
 | `recipes:write` | Creating, changing and deleting recipes and collections, uploads, ratings, cooked entries, saving, reporting a recipe or collection |
 | `share_links:read`, `share_links:write` | Listing your share links, and creating and revoking them. A share link is a public URL, so `recipes:write` does not include it, and a list shows each link's `url` (to copy it again) only to a key that has `share_links:write` as well; with `share_links:read` alone `url` is `null` |
 | `shopping_list:read`, `shopping_list:write` | The shopping list and the foods always at home (staples) |
@@ -389,7 +389,7 @@ recipes, and recipes another member saved too) that you may read, each as a reci
 use up what the days before buy. It looks at the recipes planned from today up to the day before `date` (not that day,
 and nothing for today or earlier; today is the plan's, in its time zone). A food of such a day counts while it is still
 fresh on `date`: the days between are fewer than its `keepsDays` minus one. Foods that keep longer than 30 days, foods
-without a keeping time, staples (and their broader foods, see What I have) and water do not count, nor small measures.
+without a keeping time, staples (and their broader foods, see What can I cook) and water do not count, nor small measures.
 `shared` lists the shared foods, the one that spoils first first; `days` the dates of the planned recipes they come
 from; `toBuy` how many foods of the recipe are not covered by the staples, by fresh foods of the days before or by their
 foods that keep long (more than 30 days, or no keeping time); a food of the days before that is no longer fresh on
@@ -402,13 +402,14 @@ fraction only orders recipes that share as many: one food with a day left scores
 `toBuy` breaks ties. Recipes already planned in those days or on `date` itself are not suggested, nor ones sharing
 nothing. The rules (`packages/shared/src/foods/useUp.ts`) are the same for suggestions and filling.
 
-### What I have
+### What can I cook
 
-`GET /api/v1/cook?foods=egg,spinach&scope=mine|everyone&category=<id>` (`recipes:read`) finds recipes for the foods you
-have (food ids, at most 50). It answers `{ "ready", "almost", "twoMissing" }`, each a list of
+`GET /api/v1/cook?foods=egg,spinach&scope=mine|everyone` (`recipes:read`) finds recipes for the foods you
+have (food ids, at most 50). It answers `{ "ready", "almost", "twoMissing", "closest" }`, each a list of
 `{ "recipe": <summary>, "uses": [foodIds], "missing": [foodIds] }`, most foods used first, at most 100 per group:
 `ready` misses nothing, `almost` one food, `twoMissing` two; recipes missing more, or using none of your foods, are
-left out. Only ingredients linked to a food count, and not lines of a teaspoon or less (a teaspoon, a pinch, a dash, a
+left out. Only when these three hold fewer than 5 together, `closest` adds the recipes that use at least one of your foods
+and miss the fewest others (then the most foods used, then by title), up to 10 recipes in all. Only ingredients linked to a food count, and not lines of a teaspoon or less (a teaspoon, a pinch, a dash, a
 splash, a knife tip, drops, "to taste", "some") or lines without an amount; tablespoons, sprigs and leaves count, as
 cream and fresh herbs are what gets used up. A food counts when one of its lines does. A food counts as there when you named it, when it belongs to one you named or the other way round
 (baby spinach and spinach), and when it is always at home: water, a staple that is that food, or a staple that is a
@@ -417,9 +418,34 @@ between is skipped (dark brown sugar stays a kind of sugar when brown sugar is d
 searches your library: your recipes, your household's and the ones you saved; `everyone` adds public recipes of active
 accounts. Admins see nothing more.
 
-`GET /api/v1/cook/suggestions` (`recipes:read`) answers `{ "foodIds" }`: the 20 foods your library uses most, most
-used first and without the staples, to offer for a search. The library follows the same reader rules as the search (for example no public
-recipes of a banned household member).
+`GET /api/v1/cook/suggestions` (`recipes:read`) answers `{ "foodIds" }`: the foods to offer for a search, without the
+staples: what your library uses most first, then what the public recipes use, at most 8 of each group (vegetables,
+frozen ones and fruit; eggs, meat, fish and tofu; dairy; everything else). Recipes follow the same reader rules as the
+search (for example no public recipes of a banned household member).
+
+### Similar recipes
+
+`GET /api/v1/cook/similar?recipes=<id>,<id>&scope=everyone|mine&limit=50` (`recipes:read`) finds the recipes most like
+one or more others (at most 20). It answers `{ "picked": [<summary>], "matches": [{ "recipe": <summary>, "shares":
+[foodIds] }] }`, most similar first, at most `limit` (1 to 50, 50 by default), without the picked ones. `shares` names up
+to 4 foods of the recipe that a picked one uses too, the most telling first, and of a food and its kind (onion, red
+onion) only one; it is empty when only the kind of dish and
+the time match. `scope=everyone` (the default) searches your library and the public recipes of active accounts, `mine`
+only your library. Ids of recipes you cannot read are ignored the same way as ids that do not exist: they are missing in
+`picked`, and with no readable one left the lists are empty. Visitors get it with public recipes only, while the instance
+shows public content (`401` otherwise, and for `scope=mine`).
+
+How similar two recipes are (`apps/api/src/lib/cook/similarity.ts`), from 0 to 1:
+
+- **Foods, up to 0.7:** the foods both use against all foods of both. Foods count as in the search above (linked, not a
+  small measure, no staples; a food matches its kinds and the food it is a kind of). Each has a weight by how many of the
+  recipes in reach use it (your library and the public ones, whatever the `scope`, so a recipe is as similar in one as in
+  the other), so miso says much more than onions or garlic.
+- **Category, up to 0.25:** the rarest category both are in. One that many recipes are in (dinner) adds little.
+- **Time, up to 0.05:** the same total time, falling to nothing at half or twice of it.
+
+A recipe needs 0.25 to be listed: a good part of its foods, or a rare category and about the same time. With several
+picked recipes the best comparison counts, plus a tenth of the others (0.1 at most).
 
 `GET /api/v1/staples` answers `{ "foodIds", "household" }`: the foods always at home, the household's while you are in
 one (`household: true`, shared by its members), otherwise your own. Until someone changes it the list is salt, black

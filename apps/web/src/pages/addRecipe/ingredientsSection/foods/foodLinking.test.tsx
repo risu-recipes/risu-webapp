@@ -35,12 +35,12 @@ vi.mock("./editorFoods", async (importOriginal) => {
 });
 vi.mock("../../../../contexts/authContext", () => ({ useAuth: () => ({ isAdmin: mocks.isAdmin }) }));
 
-const Harness = ({ initial = {}, onEnter = vi.fn() }: { initial?: Partial<Ingredient>; onEnter?: () => void }) => {
+const Harness = ({ initial = {} }: { initial?: Partial<Ingredient> }) => {
   const [ingredient, setIngredient] = useState<Ingredient>({ id: "i1", name: "", amount: 2, unit: "", ...initial });
   const lineRef = useRef<HTMLDivElement>(null);
   return (
     <FoodsProvider language="en">
-      <IngredientLine ref={lineRef} ingredient={ingredient} onChange={setIngredient} onNext={onEnter} onLeave={vi.fn()} />
+      <IngredientLine ref={lineRef} ingredient={ingredient} onChange={setIngredient} onNext={vi.fn()} onLeave={vi.fn()} />
       <output data-testid="ingredient">{JSON.stringify({ name: ingredient.name, food: ingredient.food ?? "auto" })}</output>
     </FoodsProvider>
   );
@@ -84,24 +84,22 @@ describe("food linking in the line of an ingredient", () => {
   });
 
   it("moves on with Enter and keeps the typed text when no option was reached with the arrows", async () => {
-    const onEnter = vi.fn();
-    render(<Harness onEnter={onEnter} />);
+    render(<Harness />);
     await act(loaded);
     await userEvent.type(field(), "oni");
     await screen.findAllByRole("option");
     await userEvent.keyboard("{Enter}");
-    expect(onEnter).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Amount" }));
     expect(stored()).toEqual({ name: "oni", food: "auto" });
   });
 
   it("picks with the arrow keys and Enter, completes the word and does not move on", async () => {
-    const onEnter = vi.fn();
-    render(<Harness onEnter={onEnter} />);
+    render(<Harness />);
     await act(loaded);
     await userEvent.type(field(), "oni");
     await screen.findAllByRole("option");
     await userEvent.keyboard("{ArrowDown}{Enter}");
-    expect(onEnter).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(field());
     // Onion is what the name matches anyway, so nothing is stored: the recipe follows changes to the food list
     expect(stored()).toEqual({ name: "Onion", food: "auto" });
     await waitFor(() => expect(screen.queryByRole("option")).toBeNull());

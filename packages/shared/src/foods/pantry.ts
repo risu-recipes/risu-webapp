@@ -107,8 +107,11 @@ export function haveStatusOf(line: { amount: number; unit: string }, foodId: str
   return "missing";
 }
 
-/** The foods of the `have` URL parameter (comma separated ids), each once, in order */
-export function parseHaveFoods(value: string | null | undefined): string[] {
+/** Comma separated ids, each once, in order, at most `max` */
+export function parseIdList(value: string | null | undefined, max: number): string[] {
   const ids = (value ?? "").split(",").map((id) => id.trim()).filter((id) => id && id.length <= 64);
-  return [...new Set(ids)].slice(0, maxHaveFoods);
+  return [...new Set(ids)].slice(0, max);
 }
+
+/** The foods of the `have` URL parameter (comma separated ids), each once, in order */
+export const parseHaveFoods = (value: string | null | undefined): string[] => parseIdList(value, maxHaveFoods);

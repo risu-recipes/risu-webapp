@@ -8,7 +8,7 @@ const Harness = ({ onEnter = vi.fn() }: { onEnter?: () => void }) => {
   const [unit, setUnit] = useState("");
   return (
     <>
-      <UnitInput label="Unit" placeholder="Unit" value={unit} onChange={setUnit} onKeyDown={(e) => e.key === "Enter" && onEnter()} />
+      <UnitInput label="Unit" placeholder="Unit" value={unit} onChange={setUnit} onEnter={(e) => e.key === "Enter" && onEnter()} />
       <output data-testid="value">{unit}</output>
     </>
   );
@@ -58,12 +58,12 @@ describe("unitInput", () => {
     expect(screen.getByTestId("value").textContent).toBe("knob of");
   });
 
-  it("passes Enter on only while the list is closed", async () => {
+  it("passes Enter on, unless a unit of the list was reached with the arrow keys", async () => {
     const onEnter = vi.fn();
     render(<Harness onEnter={onEnter} />);
-    await userEvent.type(field(), "knob");
-    await userEvent.keyboard("{Enter}");
+    await userEvent.type(field(), "ml{Enter}");
     expect(onEnter).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("value").textContent).toBe("ml");
     await userEvent.clear(field());
     await userEvent.keyboard("{ArrowDown}{Enter}");
     expect(onEnter).toHaveBeenCalledTimes(1);

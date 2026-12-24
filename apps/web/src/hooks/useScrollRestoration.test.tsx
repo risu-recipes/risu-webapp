@@ -70,6 +70,15 @@ describe("useScrollRestoration", () => {
     expect(offset).toBe(300);
   });
 
+  it("returns to the place from before the address was replaced, without a scroll in between", () => {
+    const { getByText } = renderAt("/settings");
+    scrollBy(300);
+    act(() => void go("/settings?q=1", { replace: true }));
+    act(() => getByText("Account").click());
+    act(() => void go(-1));
+    expect(offset).toBe(300);
+  });
+
   it("waits while the page it goes back to is still growing, then scrolls once", () => {
     vi.useFakeTimers();
     const height = vi.spyOn(document.documentElement, "scrollHeight", "get");
@@ -97,6 +106,26 @@ describe("useScrollRestoration", () => {
     scrollBy(900);
     act(() => void vi.advanceTimersByTime(500));
     expect(offset).toBe(900);
+  });
+
+  it("still gets there when the page replaces its address while it is growing", () => {
+    vi.useFakeTimers();
+    const height = vi.spyOn(document.documentElement, "scrollHeight", "get").mockReturnValue(500);
+    Object.defineProperty(window, "innerHeight", { configurable: true, value: 100 });
+    const { getByText } = renderAt("/settings");
+    scrollBy(640);
+    act(() => getByText("Account").click());
+    // The browser scrolls only as far as the page reaches so far
+    scrollTo.mockImplementation((options) => {
+      offset = Math.min(options.top ?? 0, height.getMockImplementation()!() - 100);
+      window.dispatchEvent(new Event("scroll"));
+    });
+    act(() => void go(-1));
+    act(() => void go("/settings?from=everyone", { replace: true }));
+    expect(offset).toBe(400);
+    height.mockReturnValue(1200);
+    act(() => void vi.advanceTimersByTime(100));
+    expect(offset).toBe(640);
   });
 
   it("stops waiting when the person scrolls on their own", () => {

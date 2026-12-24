@@ -1,40 +1,44 @@
 import type { FC } from "react";
 import type { RecipeCategory } from "../../models/recipe";
-import { Library } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { ChipGroup } from "../../components/chipGroup/chipGroup";
+import { CollectionsChip } from "../collections/collectionsChip";
+import { CookLink } from "../whatCanICook/cookLink";
 
 const ALL = "all";
-const COLLECTIONS = "collections";
 
 interface DiscoverChipsProps {
   view: "recipes" | "collections";
   category: string | undefined;
   categories: RecipeCategory[];
+  /** "What can I cook?" needs an account */
+  isSignedIn: boolean;
   /** One call per press, so view and category change together */
-  onChange: (patch: { view: "collections" } | { view: "recipes"; category: string | undefined }) => void;
+  onChange: (patch: { view: "collections" } | { view: "recipes"; category?: string }) => void;
 }
 
-/** The first chip switches to public collections; the others pick a category of public recipes. */
-export const DiscoverChips: FC<DiscoverChipsProps> = ({ view, category, categories, onChange }) => {
+/** First the chips that switch to public collections and open "What can I cook?"; the others pick a category of public recipes. */
+export const DiscoverChips: FC<DiscoverChipsProps> = ({ view, category, categories, isSignedIn, onChange }) => {
   const { t } = useTranslation("community");
-  const selected = view === "collections" ? COLLECTIONS : (category ?? ALL);
+  const isCollections = view === "collections";
   return (
     <ChipGroup
       selectionMode="single"
       layout="scroll"
       isLabelHidden
       label={t("discover.categories")}
+      leading={(
+        <>
+          <CollectionsChip isSelected={isCollections} label={t("discover.collectionsChip")} onToggle={() => onChange({ view: isCollections ? "recipes" : "collections" })} />
+          {isSignedIn && <CookLink from="everyone" />}
+        </>
+      )}
       options={[
-        { id: COLLECTIONS, label: t("discover.collectionsChip"), icon: <Library />, isIconOnly: true },
         { id: ALL, label: t("discover.all") },
-        ...(view === "recipes" ? categories.map((item) => ({ id: item.id, label: item.name })) : []),
+        ...(isCollections ? [] : categories.map((item) => ({ id: item.id, label: item.name }))),
       ]}
-      value={selected}
-      onChange={(id) => {
-        if (id === COLLECTIONS) onChange({ view: "collections" });
-        else onChange({ view: "recipes", category: id === ALL ? undefined : id });
-      }}
+      value={isCollections ? "" : (category ?? ALL)}
+      onChange={(id) => onChange({ view: "recipes", category: id === ALL ? undefined : id })}
     />
   );
 };

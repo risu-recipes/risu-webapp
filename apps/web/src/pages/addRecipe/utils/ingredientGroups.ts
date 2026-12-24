@@ -1,32 +1,30 @@
 import type { Ingredient, IngredientCategory } from "../../../models/recipe";
-import { moveTo, updateAt } from "../../../utils/listOps";
+import { updateAt } from "../../../utils/listOps";
 import { isBlankIngredient } from "./editorRecipe";
 
 type Groups = IngredientCategory[];
 
-export interface IngredientPlace {
+interface IngredientPlace {
   groupIndex: number;
   index: number;
-  /** How many ingredients its group has, a blank line not counted */
-  count: number;
 }
 
 /** Where an ingredient stands; undefined when it is gone */
 export function placeOfIngredient(groups: Groups, id: string): IngredientPlace | undefined {
   for (const [groupIndex, { ingredients }] of groups.entries()) {
     const index = ingredients.findIndex((ingredient) => ingredient.id === id);
-    if (index >= 0) return { groupIndex, index, count: ingredients.filter((ingredient) => !isBlankIngredient(ingredient)).length };
+    if (index >= 0) return { groupIndex, index };
   }
   return undefined;
 }
 
-/** The groups with the ingredient of the same id replaced and, with `to`, moved to that place in its group */
-export function saveIngredient(groups: Groups, ingredient: Ingredient, to?: number): Groups {
+/** The groups with the ingredient of the same id replaced */
+export function saveIngredient(groups: Groups, ingredient: Ingredient): Groups {
   const place = placeOfIngredient(groups, ingredient.id);
   if (!place) return groups;
   return updateAt(groups, place.groupIndex, (group) => ({
     ...group,
-    ingredients: moveTo(updateAt(group.ingredients, place.index, () => ingredient), place.index, to ?? place.index),
+    ingredients: updateAt(group.ingredients, place.index, () => ingredient),
   }));
 }
 

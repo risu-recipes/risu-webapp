@@ -29,6 +29,15 @@ describe("menu sheet", () => {
     expect(within(sheet.getByRole("listbox", { name: "Delete" })).getAllByRole("option")).toHaveLength(1);
   });
 
+  it("shows what else belongs to it above the rows and stays open while that is used", async () => {
+    render(<MenuSheet label="Options for Soup" items={[{ id: "rules", title: "Rules", icon: null, href: "/rules" }]}><button type="button">Toggle</button></MenuSheet>);
+    const sheet = await open();
+    const toggle = sheet.getByRole("button", { name: "Toggle" });
+    expect(toggle.compareDocumentPosition(sheet.getByRole("listbox")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await userEvent.click(toggle);
+    expect(screen.getByRole("dialog")).toBeTruthy();
+  });
+
   it("closes and then does what was chosen, and its heading is hidden without a title", async () => {
     const onPress = vi.fn();
     render(<MenuSheet label="Options for Soup" items={[{ id: "fill", title: "Fill now", icon: null, onPress }]} />);

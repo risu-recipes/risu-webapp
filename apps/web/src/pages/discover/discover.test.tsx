@@ -119,11 +119,24 @@ describe("discover", () => {
 
   it("switches to public collections with the first chip", async () => {
     renderDiscover();
-    await userEvent.click(await screen.findByRole("radio", { name: "Public collections" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Public collections" }));
     expect(await screen.findByText("Summer salads")).toBeTruthy();
     expect(screen.getByText("?view=collections")).toBeTruthy();
     expect(screen.getByText("by Leo · 7 recipes")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Save collection Summer salads" })).toBeTruthy();
+    // And back with the same chip, as on the recipe list
+    await userEvent.click(screen.getByRole("button", { name: "Public collections" }));
+    expect(await screen.findByText("Green curry")).toBeTruthy();
+  });
+
+  it("opens \"What can I cook?\" with everyone's recipes included, only for someone signed in", async () => {
+    const { unmount } = renderDiscover();
+    expect((await screen.findByRole("link", { name: "What can I cook?" })).getAttribute("href")).toBe("/what-can-i-cook?from=everyone");
+    unmount();
+    mocks.user = null;
+    renderDiscover();
+    expect(await screen.findByRole("button", { name: "Public collections" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "What can I cook?" })).toBeNull();
   });
 
   it("says so when the search finds nothing, and clears it", async () => {

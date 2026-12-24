@@ -1,3 +1,4 @@
+import type { SimilarRecipes } from "@risu/shared/cook";
 import type { CookedEvent, Recipe } from "@risu/shared/recipe";
 import { describe, expect, it } from "bun:test";
 import { recipeBody, useMcpTestApp } from "../../test/mcpHelpers";
@@ -75,6 +76,24 @@ describe("update_recipe", () => {
     expect(updated.amountsTo).toEqual({ amount: 4, unit: "servings" });
     expect(updated.ingredientCategories).toEqual(recipe.ingredientCategories);
     expect(updated.stepCategories).toEqual(recipe.stepCategories);
+  });
+
+  it("finds recipes like others, and nothing about ones the caller cannot read", async () => {
+    const { secret, admin } = await mcp.setup();
+    const ingredients = (...names: string[]) => ({ ingredientCategories: [{ name: "", ingredients: names.map((name) => ({ name, amount: 200, unit: "g" })) }] });
+    const pie = await create(secret, { title: "Pie", ...ingredients("Spinach", "Feta", "Filo pastry") });
+    await create(secret, { title: "Omelette", ...ingredients("Eggs", "Spinach", "Feta") });
+    const other = await mcp.createKey(admin);
+    await create(other, { title: "Spinach bake", visibility: "public", ...ingredients("Spinach", "Feta") });
+    const hidden = await create(other, { title: "Hidden pie", ...ingredients("Spinach", "Feta", "Filo pastry") });
+    const find = (args: Record<string, unknown>) => mcp.toolData<SimilarRecipes>(secret, "find_similar_recipes", args);
+    const { picked, matches } = await find({ recipeIds: [pie.id, hidden.id] });
+    expect(picked.map((recipe) => recipe.title)).toEqual(["Pie"]);
+    expect(matches.map((match) => match.recipe.title)).toEqual(["Spinach bake", "Omelette"]);
+    expect([...matches[0].shares].sort()).toEqual(["feta", "spinach"]);
+    expect((await find({ recipeIds: [pie.id], scope: "mine" })).matches.map((match) => match.recipe.title)).toEqual(["Omelette"]);
+    expect((await find({ recipeIds: [pie.id], limit: 1 })).matches).toHaveLength(1);
+    expect(await mcp.toolError(await mcp.createKey(admin, ["shopping_list:read"]), "find_similar_recipes", { recipeIds: [pie.id] })).toContain("recipes:read");
   });
 
   it("carries the ingredients' foods", async () => {

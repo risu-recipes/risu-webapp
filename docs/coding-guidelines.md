@@ -27,7 +27,7 @@ not covered here, for code as well as infrastructure.
   `href` (it is a link then: address on hover, new tab), one that acts here gets `onPress`. A row
   of another kind that also leads somewhere draws its chevron with the `.list-chevron` class.
 - A `⋯` button is a `MenuSheet` (`components/menuSheet`): it always opens a sheet of `SettingsRow`s, on every page and row, never a
-  dropdown. A button that has to ask which of two things is meant ("Add group") opens the same sheet through `trigger`. The recipe page and cooking mode have sheets of their own, as they hold more than rows.
+  dropdown. A button that has to ask which of two things is meant ("Add group") opens the same sheet through `trigger`. A switch goes above the rows as its children. The recipe page and cooking mode have sheets of their own, as they hold more than that.
 - A list whose order the user can change is a `SortableList` (`components/sortableList`) with a drag handle at the start of
   each row (the `renderItem` gets it): dnd-kit, so it works with a mouse, touch (Firefox on Android too) and the keyboard (Space,
   arrows, Space), with screen reader announcements in both languages. Don't build up and down buttons; where a row has a menu
@@ -143,6 +143,8 @@ Skeletons:
   notification settings, rule and recipe editing).
 - `StatTilesLoading`: the admin overview's number tiles.
 - `ChipsLoading`: a row of toggle-button chips (the category row under the search on home).
+- `FoodChipsLoading`, `PhotoTilesLoading` and `ResultRowsLoading`: "What can I cook?" (groups of food chips, recipes to
+  pick in three columns, and result rows with a larger photo and no card).
 - A button that is working gets `isPending`; a global rule in `global.css` shows the same
   small spinner before its label (in place of the icon on icon-only buttons), and React
   Aria tells screen readers. Do not put a spinner inside a button by hand.
@@ -163,7 +165,8 @@ Skeletons:
 
 - Loading has a matching error state: `ErrorState` for a whole page (with "Try again" and a way back), `SectionError`
   (`components/sectionError`, message and "Try again") for a list, card or sheet body that could not be loaded.
-  Never leave a section empty or without a retry when its request failed.
+  Never leave a section empty or without a retry when its request failed. The one exception is "More like this" on the
+  recipe page, which stays away: it is an extra at the end of the page that nobody misses or waits for.
 - A screen that needs one recipe (the recipe page, cook mode, the editor) is wrapped in `RecipeGate`
   (`components/recipeGate`): it covers loading, not found (the screen may pass its own element), private and
   failed, and hands the loaded recipe to its children.

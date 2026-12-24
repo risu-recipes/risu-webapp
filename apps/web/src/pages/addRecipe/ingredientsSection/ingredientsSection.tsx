@@ -77,7 +77,6 @@ export const IngredientsSection = memo(({ ingredientCategories, amountsTo, langu
           key={opened.key}
           isOpen={sheet.isOpen}
           initial={opened.ingredient}
-          place={opened.place}
           onDraft={sheet.draft}
           onSave={sheet.save}
           onDelete={sheet.remove}

@@ -1,7 +1,7 @@
 import type { FC, KeyboardEvent } from "react";
-import { ComboBox, Input, Label, ListBox, useFilter } from "@heroui/react";
-import { useRef } from "react";
+import { ComboBox, Label, ListBox, useFilter } from "@heroui/react";
 import { unitSuggestions } from "../../../utils/units/unitSuggestions";
+import { ComboInput } from "./comboInput";
 
 interface UnitInputProps {
   value: string;
@@ -11,8 +11,8 @@ interface UnitInputProps {
   isLabelShown?: boolean;
   placeholder: string;
   className?: string;
-  /** Called for keys pressed while the list is closed (an open list takes Enter to pick a unit) */
-  onKeyDown?: (e: KeyboardEvent) => void;
+  /** Enter, unless the user arrowed into the list to pick a unit */
+  onEnter?: (e: KeyboardEvent) => void;
 }
 
 type Match = (text: string, query: string) => boolean;
@@ -28,11 +28,9 @@ export function matchingUnits(units: string[], query: string, startsWith: Match,
 }
 
 /** A unit field that suggests the known units while it has focus; the units stay free text. */
-export const UnitInput: FC<UnitInputProps> = ({ value, onChange, label, isLabelShown, placeholder, className, onKeyDown }) => {
+export const UnitInput: FC<UnitInputProps> = ({ value, onChange, label, isLabelShown, placeholder, className, onEnter }) => {
   const { contains, startsWith } = useFilter({ sensitivity: "base" });
   const units = matchingUnits(unitSuggestions(), value.trim(), startsWith, contains);
-  // Enter picks a unit while the list is open; only with it closed does Enter move on to the next row
-  const isOpenRef = useRef(false);
   return (
     <ComboBox
       aria-label={isLabelShown ? undefined : label}
@@ -43,18 +41,10 @@ export const UnitInput: FC<UnitInputProps> = ({ value, onChange, label, isLabelS
       inputValue={value}
       onInputChange={onChange}
       defaultFilter={showAll}
-      onOpenChange={(open) => {
-        isOpenRef.current = open;
-      }}
     >
       {isLabelShown && <Label>{label}</Label>}
       <ComboBox.InputGroup>
-        <Input
-          placeholder={placeholder}
-          onKeyDown={(e) => {
-            if (!isOpenRef.current) onKeyDown?.(e);
-          }}
-        />
+        <ComboInput placeholder={placeholder} onEnter={onEnter} />
       </ComboBox.InputGroup>
       <ComboBox.Popover className="min-w-40">
         <ListBox>

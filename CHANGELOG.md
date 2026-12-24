@@ -57,10 +57,15 @@ A self-hosted recipe app that runs from one Docker image.
   what you're buying", with what they share and how much is left to buy), and the plan setting "Use up ingredients"
   lets filling prefer such recipes. "Fill" is above the days with the rules beside it, and
   a gear opens the plan's settings.
-- "What I have": a fridge chip on the recipe list finds recipes for the foods you have (yours and your household's, or
-  everyone's), grouped into ready to cook, one thing missing and two missing; the foods always at home (staples, per
-  household) count as there. A recipe opened from there marks what you have and what is missing, and puts only the
-  missing lines on the shopping list.
+- "What can I cook?": a page that finds recipes for the foods you have, by tapping them, or recipes like ones you
+  know. It opens from the recipe list, and from Discover with everyone's public recipes included; a switch behind the
+  ⋯ changes that at any time. Its button counts the recipes with every tap. The results show what is ready to cook
+  first, then what is missing one or two foods, from your own and your household's recipes or everyone's (offered on
+  the button when yours have none), and when few or none match the closest others with what they miss; the foods
+  always at home (staples, per household) count as there. A recipe opened from there marks what you have and what is
+  missing, and puts only the missing lines on the shopping list.
+- "More like this" at the end of every recipe: similar recipes by the ingredients they share (rare ones say more than
+  onions), their category and their time. Also as an API endpoint and an MCP tool.
 - Collections of recipes that others can save when they are public, with a picture of their own that the owner can
   upload (the first recipe's picture otherwise), and share links that open a recipe without an
   account; their owner can copy a link again later from Settings › Shared links or the recipe's share sheet.

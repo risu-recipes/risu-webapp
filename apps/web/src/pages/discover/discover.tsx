@@ -39,6 +39,7 @@ export const Discover: FC = () => {
           view={filter.view}
           category={filter.category}
           categories={categories}
+          isSignedIn={user !== null}
           onChange={update}
         />
         {isCollections ? <DiscoverCollections search={filter.search} onClear={clear} /> : <DiscoverRecipes filter={filter} onClear={clear} />}

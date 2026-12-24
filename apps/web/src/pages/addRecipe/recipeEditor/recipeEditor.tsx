@@ -13,7 +13,7 @@ import { BasicsSection } from "../basicsSection/basicsSection";
 import { ConflictDialog } from "../conflictDialog/conflictDialog";
 import { DetailsSection } from "../detailsSection/detailsSection";
 import { DiscardDialog } from "../discardDialog/discardDialog";
-import { EditorMenu } from "../editorMenu/editorMenu";
+import { EditorActions } from "../editorActions/editorActions";
 import { EditorSection } from "../editorSection/editorSection";
 import { ImportAlerts } from "../importAlerts/importAlerts";
 import { IngredientsSection } from "../ingredientsSection/ingredientsSection";
@@ -65,7 +65,7 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({ recipeId, initialRecipe, s
         backLabel={isJsonView ? t("page.backToForm") : t("page.close")}
         onBack={isJsonView ? leaveJson : close}
         end={(
-          <EditorMenu
+          <EditorActions
             setRecipe={editor.setRecipe}
             recipe={editor.draft}
             recipeId={recipeId}

@@ -33,4 +33,13 @@ describe("useBack", () => {
     // Replaced, so going back from the parent does not return to this page
     expect(router.state.historyAction).toBe("REPLACE");
   });
+
+  it("still goes to the parent page after the address of the first page was replaced, like by a tab", async () => {
+    window.history.replaceState({ key: "x", idx: 0 }, "");
+    const router = renderAt(["/list", "/page"]);
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(await screen.findByText("Parent")).toBeTruthy();
+    expect(router.state.historyAction).toBe("REPLACE");
+    window.history.replaceState(null, "");
+  });
 });

@@ -270,7 +270,7 @@ const recipe = {
     undo: "Undo",
     done: "Done",
   },
-  /** The recipe opened from "What I have": which ingredients you have */
+  /** The recipe opened from "What can I cook?": which ingredients you have */
   have: {
     summary: "You have {{have}} of {{total}}.",
     /** e.g. "Filo pastry and dill are missing." */
@@ -282,6 +282,11 @@ const recipe = {
     statusStaple: "Always at home",
     statusMissing: "Missing",
     failed: "What you have of this recipe could not be worked out.",
+  },
+  /** The row of similar recipes at the end of the page */
+  moreLikeThis: {
+    title: "More like this",
+    seeAll: "See all",
   },
   shoppingList: {
     added: "Added to shopping list",

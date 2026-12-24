@@ -1,4 +1,4 @@
-import type { FC } from "react";
+import type { ComponentProps, FC } from "react";
 import type { MenuSheetItem } from "../../../components/menuSheet/menuSheet";
 import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -16,10 +16,12 @@ interface RowMenuProps {
   onRemove?: () => void;
   /** What else can be done with the row, listed first */
   actions: MenuSheetItem[];
+  /** A title before the ⋯ that opens the menu as well */
+  beforeButton?: ComponentProps<typeof MenuSheet>["beforeButton"];
 }
 
 /** The ⋯ of a step or a group: its own actions, move up and down (when there are several), delete. */
-export const RowMenu: FC<RowMenuProps> = ({ name, index, count, onMove, removeLabel, onRemove, actions }) => {
+export const RowMenu: FC<RowMenuProps> = ({ name, index, count, onMove, removeLabel, onRemove, actions, beforeButton }) => {
   const { t } = useTranslation("editor");
   const disabled = getDisabledMoves(index, count);
   const moves: MenuSheetItem[] = [
@@ -35,6 +37,7 @@ export const RowMenu: FC<RowMenuProps> = ({ name, index, count, onMove, removeLa
         ...(count > 1 ? moves : []),
         ...(onRemove ? [{ id: "remove", title: removeLabel, icon: <Trash2 />, isDanger: true, onPress: onRemove }] : []),
       ]}
+      beforeButton={beforeButton}
     />
   );
 };

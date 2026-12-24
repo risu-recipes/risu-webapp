@@ -87,11 +87,8 @@ const chooseInRow = async (text: string, entry: string) => {
   await userEvent.click(within(stepRow(text)).getByRole("button", { name: /^Options for Step/ }));
   await userEvent.click(await screen.findByRole("option", { name: entry }));
 };
-/** Opens the import from the ⋯ in the header */
-const openImport = async () => {
-  await userEvent.click(screen.getByRole("button", { name: "More" }));
-  await userEvent.click(await screen.findByRole("option", { name: "Import recipe" }));
-};
+/** Opens the import from the header */
+const openImport = () => userEvent.click(screen.getByRole("button", { name: "Import recipe" }));
 
 describe("recipe editor", () => {
   beforeEach(() => {
@@ -425,8 +422,8 @@ describe("recipe editor JSON view", () => {
     expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
     await openImport();
     expect(screen.getByText("Or from an AI chat")).toBeTruthy();
-    // The footer's "Preview recipe" is the one way back to the form: the header's menu is gone
-    expect(screen.queryByRole("button", { name: "More" })).toBeNull();
+    // The footer's "Preview recipe" is the one way back to the form: the header's button is gone
+    expect(screen.queryByRole("button", { name: "Import recipe" })).toBeNull();
     expect(screen.getByRole("button", { name: "Preview recipe" })).toBeTruthy();
     const json = JSON.parse(jsonField().value);
     expect(json.title).toBe("Curry");

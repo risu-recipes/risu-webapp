@@ -18,7 +18,7 @@ export interface CountedFood {
   ingredients: Ingredient[];
 }
 
-/** How each ingredient stands against the foods you have (opened from "What I have") */
+/** How each ingredient stands against the foods you have (opened from "What can I cook?") */
 export interface HaveCheck {
   /** By ingredient id; ingredients without a food or with a small measure are "neutral" */
   statuses: ReadonlyMap<string, HaveStatus>;
@@ -31,7 +31,7 @@ export type HaveState = { check: HaveCheck } | { error: unknown; retry: () => vo
 
 const HaveContext = createContext<HaveState | null>(null);
 
-/** The check of the recipe page, null when it was not opened from "What I have" or is still loading */
+/** The check of the recipe page, null when it was not opened from "What can I cook?" or is still loading */
 export const useHaveState = (): HaveState | null => use(HaveContext);
 
 /** Just the check, for the parts that have nothing to show without it */

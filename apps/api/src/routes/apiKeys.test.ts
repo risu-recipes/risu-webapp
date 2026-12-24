@@ -151,9 +151,11 @@ describe("authenticating with a key", () => {
     const recipesKey = await createKey(alice, { scopes: ["recipes:read"] });
     expect((await withKey(recipesKey.secret, "/api/v1/cook?foods=egg")).status).toBe(200);
     expect((await withKey(recipesKey.secret, "/api/v1/cook/suggestions")).status).toBe(200);
+    expect((await withKey(recipesKey.secret, "/api/v1/cook/similar?recipes=x")).status).toBe(200);
     expect((await withKey(recipesKey.secret, "/api/v1/staples")).status).toBe(403);
     const shoppingRead = await createKey(alice, { scopes: ["shopping_list:read"] });
     expect((await withKey(shoppingRead.secret, "/api/v1/cook?foods=egg")).status).toBe(403);
+    expect((await withKey(shoppingRead.secret, "/api/v1/cook/similar?recipes=x")).status).toBe(403);
     expect((await withKey(shoppingRead.secret, "/api/v1/staples")).status).toBe(200);
     expect((await withKey(shoppingRead.secret, "/api/v1/staples", "PUT", { foodIds: ["salt"] })).status).toBe(403);
     const shoppingWrite = await createKey(alice, { scopes: ["shopping_list:read", "shopping_list:write"] });

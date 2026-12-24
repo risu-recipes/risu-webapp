@@ -1,15 +1,20 @@
-import type { CookResults, CookScope, CookSuggestions } from "@risu/shared/cook";
+import type { CookResults, CookScope, CookSuggestions, SimilarRecipes } from "@risu/shared/cook";
 import type { Staples } from "@risu/shared/foods/pantry";
 import { request } from "./client";
 
 /** Recipes for the foods you have, grouped by how many foods they miss */
-export function getCookResults(foodIds: readonly string[], scope: CookScope, category?: string): Promise<CookResults> {
-  return request("/cook", { query: { foods: foodIds.join(","), scope, ...(category ? { category } : {}) } });
+export function getCookResults(foodIds: readonly string[], scope: CookScope): Promise<CookResults> {
+  return request("/cook", { query: { foods: foodIds.join(","), scope } });
 }
 
-/** The foods your recipes use most, for starting a search */
+/** The foods recipes use most, for starting a search */
 export function getCookSuggestions(): Promise<CookSuggestions> {
   return request("/cook/suggestions");
+}
+
+/** The recipes most like the given ones; visitors get public ones, while they may see any */
+export function getSimilarRecipes(recipeIds: readonly string[], options: { scope?: CookScope; limit?: number } = {}): Promise<SimilarRecipes> {
+  return request("/cook/similar", { query: { recipes: recipeIds.join(","), ...options } });
 }
 
 /** What is always at home: the household's while you are in one */

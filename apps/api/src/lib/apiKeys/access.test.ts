@@ -37,6 +37,7 @@ describe("keyAccessFor", () => {
   it("reads recipes for what is at home with the recipe scope, and the staples with the shopping list's", () => {
     expect(keyAccessFor("GET", "/api/v1/cook")).toEqual({ allowed: true, scope: "recipes:read" });
     expect(keyAccessFor("GET", "/api/v1/cook/suggestions")).toEqual({ allowed: true, scope: "recipes:read" });
+    expect(keyAccessFor("GET", "/api/v1/cook/similar")).toEqual({ allowed: true, scope: "recipes:read" });
     expect(keyAccessFor("GET", "/api/v1/cooked")).toEqual({ allowed: true, scope: "recipes:read" });
     expect(keyAccessFor("GET", "/api/v1/staples")).toEqual({ allowed: true, scope: "shopping_list:read" });
     expect(keyAccessFor("PUT", "/api/v1/staples")).toEqual({ allowed: true, scope: "shopping_list:write" });

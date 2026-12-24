@@ -4,8 +4,6 @@ const editor = {
     newTitle: "New recipe",
     editTitle: "Edit recipe",
     close: "Close without saving",
-    /** The ⋯ in the header */
-    menu: "More",
     saveRecipe: "Save recipe",
     previewRecipe: "Preview recipe",
     importTitle: "Import recipe",
@@ -123,7 +121,6 @@ const editor = {
     /** For screen readers, in the row of a name that matches no food (shown grey) */
     notLinked: "not linked to a food",
     edit: "Edit ingredient",
-    position: "Position {{position}} of {{count}}",
     name: "Name",
     note: "Note",
     noteOptional: "Note <muted>(optional)</muted>",

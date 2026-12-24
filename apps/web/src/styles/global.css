@@ -1085,7 +1085,7 @@
 
   @media (min-width: 30rem) {
     .ingredient-line {
-      @apply grid-cols-[5rem_9rem_minmax(0,1fr)];
+      @apply grid-cols-[minmax(0,1fr)_5rem_9rem];
     }
 
     .ingredient-line__name {
@@ -1095,7 +1095,12 @@
 
   /* The name of a group of ingredients or steps in the editor, set like a section label but in the text colour. */
   .group-title {
-    @apply text-foreground min-w-0 font-sans text-xs font-bold tracking-wider break-words uppercase;
+    @apply text-foreground min-w-0 flex-1 font-sans text-xs font-bold tracking-wider break-words uppercase;
+  }
+
+  /* The title opens the group's menu like the ⋯ beside it, over the whole width of its row. */
+  .group-title__button {
+    @apply -ms-2 h-auto min-h-10 w-full justify-start px-2 py-1 text-start text-xs font-bold tracking-wider whitespace-normal text-inherit uppercase;
   }
 
   .group-title[data-unnamed] {
@@ -1423,48 +1428,7 @@
     @apply size-4.5;
   }
 
-  /* "What I have": the chosen foods as chips and the field to add more, together in one field-like box. */
-  .have-input {
-    @apply bg-field rounded-field flex min-h-10 flex-wrap items-center gap-1.5 px-1.5 py-1;
-    box-shadow: var(--field-shadow, none);
-    border: var(--field-border-width) solid var(--field-border);
-  }
-
-  .have-input:focus-within {
-    @apply status-focused-field;
-  }
-
-  .have-input__icon {
-    @apply text-muted ms-1.5 size-4 shrink-0;
-  }
-
-  /* The chips flow in one line with the field */
-  .have-input .tag-group,
-  .have-input .tag-group__list {
-    display: contents;
-  }
-
-  .have-input .tag {
-    @apply bg-default text-foreground gap-1.5 py-0.5 ps-0.5 text-sm;
-  }
-
-  .have-input .tag .food-avatar {
-    @apply size-6;
-  }
-
-  .have-input__field {
-    @apply min-w-32 flex-1;
-  }
-
-  /* The field draws no box of its own inside the box */
-  .have-input .have-input__field [data-slot="input"],
-  .have-input .have-input__field [data-slot="input"]:focus,
-  .have-input .have-input__field [data-slot="input"][data-focus] {
-    @apply h-8 border-0 bg-transparent px-1.5 shadow-none outline-none;
-    --input-bg: transparent;
-  }
-
-  /* A food to add with one tap (the ones your recipes use most, the ones often at home). */
+  /* A food to add with one tap (the ones often at home). */
   .food-add-chip {
     @apply ps-1;
   }
@@ -1473,61 +1437,52 @@
     @apply size-6;
   }
 
-  /* A food field with an icon before the text (the "+" of the staples sheet's "Add a food") */
+  /* A food field with an icon before the text (the "+" of the staples sheet's "Add a food", the magnifier of "What can I cook?") */
+  .food-combo {
+    @apply relative;
+  }
+
   .food-combo__icon {
-    @apply text-muted ms-3 size-4 shrink-0;
+    @apply text-muted pointer-events-none absolute start-3 top-1/2 z-10 size-4 -translate-y-1/2;
   }
 
-  /* The card before anything is chosen: an icon tile on the left and the text beside it. */
-  .have-start {
-    @apply flex-row items-start gap-4 p-5;
+  /* Like a search field, with room for the icon. HeroUI lets the field shrink, so its height is a minimum. */
+  .food-combo [data-slot="input"] {
+    @apply min-h-10 py-0 ps-9 md:min-h-9;
   }
 
-  .have-start__tile,
+  .food-combo [data-slot="input"]::placeholder {
+    color: color-mix(in oklab, currentcolor 50%, transparent);
+  }
+
   .have-card__tile {
     @apply text-accent-ink flex size-11 shrink-0 items-center justify-center rounded-control;
     background-color: color-mix(in oklab, var(--accent) 14%, transparent);
   }
 
-  .have-start__tile svg,
   .have-card__tile svg {
     @apply size-6;
-  }
-
-  /* "Always at home: salt, pepper ... count as there" above the results */
-  .staples-line__icon {
-    @apply text-muted size-4 shrink-0;
-  }
-
-  .staples-line__lead {
-    @apply text-foreground font-semibold;
   }
 
   .staples-sheet__name {
     @apply text-foreground;
   }
 
-  /* The recipe opened from "What I have": "You have 7 of 9." */
+  /* The recipe opened from "What can I cook?": "You have 7 of 9." */
   .have-card {
     @apply gap-3;
+  }
+
+  /* "Add 2 missing to the shopping list" is long: on a narrow phone it takes two lines instead of widening the page. */
+  .have-card .button {
+    @apply h-auto min-h-10 py-1.5 whitespace-normal md:min-h-9;
   }
 
   .have-card__summary {
     @apply font-semibold;
   }
 
-  /* The count after a group heading ("Ready to cook 2"), quieter than the heading. */
-  .have-count {
-    @apply font-medium tracking-normal normal-case;
-  }
-
-  /* What a recipe is missing, in the warning tone. */
-  .have-missing {
-    @apply text-sm font-medium;
-    color: var(--nutrition-warn);
-  }
-
-  /* The recipe opened from "What I have": a circle in place of the picture, green for what you have, the warning
+  /* The recipe opened from "What can I cook?": a circle in place of the picture, green for what you have, the warning
      tone for what is missing, quiet for what is always at home. Same size as the picture, so the rows line up. */
   .have-marker {
     @apply flex size-8 shrink-0 items-center justify-center rounded-full;
@@ -1551,7 +1506,7 @@
     @apply bg-default text-muted;
   }
 
-  /* "Missing" next to an ingredient of the recipe opened from "What I have", in the warning tone */
+  /* "Missing" next to an ingredient of the recipe opened from "What can I cook?", in the warning tone */
   .have-missing-chip.chip--warning.chip--soft {
     --chip-bg: color-mix(in oklab, var(--nutrition-warn) 15%, transparent);
     --chip-fg: var(--nutrition-warn);
@@ -1577,9 +1532,129 @@
     @apply flex h-[13.5rem] flex-col gap-2 overflow-hidden pt-1;
   }
 
+  /* "What can I cook?": a food to tap, with its picture or, while it is picked, a check in its place. */
+  .toggle-button.food-chip {
+    @apply rounded-control h-9 gap-1.5 ps-1.5 pe-2.5 font-semibold;
+  }
+
+  .toggle-button-group:has(.food-chip) {
+    @apply gap-2;
+  }
+
+  .food-chip .food-avatar,
+  .food-chip__check {
+    @apply size-6;
+  }
+
+  .food-chip__check {
+    @apply flex shrink-0 items-center justify-center rounded-md;
+    background-color: color-mix(in oklab, var(--accent-foreground) 16%, transparent);
+  }
+
+  .food-chip__check svg {
+    @apply size-4;
+    stroke-width: 2.5;
+  }
+
+  /* A recipe to tap: the picture gets a ring and a check while it is picked, the title stays as it is. */
+  .toggle-button.recipe-toggle {
+    @apply h-auto w-full min-w-0 flex-col items-stretch gap-1.5 rounded-control p-0 text-start;
+    --toggle-button-bg: transparent;
+    --toggle-button-bg-hover: transparent;
+    --toggle-button-bg-pressed: transparent;
+    --toggle-button-bg-selected: transparent;
+    --toggle-button-bg-selected-hover: transparent;
+    --toggle-button-bg-selected-pressed: transparent;
+    --toggle-button-fg-selected: var(--foreground);
+  }
+
+  .recipe-toggle__photo {
+    @apply relative block rounded-control;
+  }
+
+  .recipe-toggle__photo .photo {
+    @apply rounded-control;
+  }
+
+  .recipe-toggle[data-selected="true"] .recipe-toggle__photo {
+    @apply ring-accent ring-offset-background ring-2 ring-offset-2;
+  }
+
+  .recipe-toggle__check {
+    @apply bg-accent text-accent-foreground absolute end-1.5 top-1.5 flex size-5.5 items-center justify-center rounded-md;
+  }
+
+  .recipe-toggle__check svg {
+    @apply size-3.5;
+    stroke-width: 3;
+  }
+
+  .recipe-toggle__title {
+    @apply truncate text-xs font-semibold;
+  }
+
+  /* The picker's button while there is nothing to show: its text says what to do, so it is not faded like other disabled buttons. */
+  .button.find-button[data-disabled="true"] {
+    @apply opacity-100;
+    --button-fg: var(--muted);
+  }
+
+  /* What the results are for, in one line with "Change" at its end; the whole line is the button. */
+  .button.find-summary {
+    @apply bg-surface border-border h-12 justify-start gap-2.5 px-3 font-medium;
+  }
+
+  .find-summary__text {
+    @apply min-w-0 flex-1 truncate text-start;
+  }
+
+  .find-summary__change {
+    @apply text-accent-ink shrink-0 text-sm font-semibold;
+  }
+
+  .find-summary__photos {
+    @apply flex shrink-0;
+  }
+
+  .find-summary__photos .photo + .photo {
+    @apply ring-surface -ms-3 ring-2;
+  }
+
+  /* The last line of a result: what is there or missing, or what it shares with the picked recipes. */
+  .find-status {
+    @apply flex min-w-0 items-center gap-1.5 text-sm font-medium;
+  }
+
+  .find-status svg {
+    @apply size-3.5 shrink-0;
+    stroke-width: 2.5;
+  }
+
+  /* What a closest recipe misses can take a second line: the icon stays with the first. */
+  .find-status[data-wraps="true"] {
+    @apply items-start;
+  }
+
+  .find-status[data-wraps="true"] svg {
+    @apply mt-[3px];
+  }
+
+  .find-status[data-status="ready"] {
+    color: var(--nutrition-good);
+  }
+
+  .find-status[data-status="missing"] {
+    color: var(--nutrition-warn);
+  }
+
   /* The last results stay while a changed search loads. */
-  .have-results--loading {
+  .find-results--loading {
     @apply opacity-60 transition-opacity;
+  }
+
+  /* "More like this" at the end of a recipe: cards in a row that scrolls sideways. */
+  .more-card {
+    @apply block w-37;
   }
 }
 

@@ -1,4 +1,4 @@
-import { cookQuerySchema } from "@risu/shared/cook";
+import { cookQuerySchema, similarQuerySchema } from "@risu/shared/cook";
 import { recipeLabelsSchema } from "@risu/shared/label";
 import { cookedInputSchema, cookingHistoryQuerySchema, discoverQuerySchema, importedRecipeSchema, importUrlInputSchema, ratingInputSchema, recipeBaseSchema, recipeInputSchema, recipeListQuerySchema } from "@risu/shared/recipe";
 import { createShareLinkSchema } from "@risu/shared/share";
@@ -19,7 +19,14 @@ const cookMatch = named("CookMatch", z.object({
   uses: z.array(z.string()).describe("The recipe's foods that the foods you have stand for"),
   missing: z.array(z.string()).describe("The recipe's foods that neither what you have nor the staples stand for"),
 }));
-const cookResults = named("CookResults", z.object({ ready: z.array(cookMatch), almost: z.array(cookMatch), twoMissing: z.array(cookMatch) }));
+const cookResults = named("CookResults", z.object({ ready: z.array(cookMatch), almost: z.array(cookMatch), twoMissing: z.array(cookMatch), closest: z.array(cookMatch).describe("Only when the other groups together hold fewer than 5: the other recipes missing the fewest foods, up to 10 in all") }));
+const similarRecipes = named("SimilarRecipes", z.object({
+  picked: z.array(recipeSummarySchema).describe("The picked recipes you can read"),
+  matches: z.array(z.object({
+    recipe: recipeSummarySchema,
+    shares: z.array(z.string()).describe("Up to 4 of its foods that a picked recipe uses too, the most telling first; empty when only the category and the time match"),
+  })),
+}));
 
 export const recipeRoutes = [
   recipes.get("/api/v1/recipes", "List recipes", "optional", {
@@ -51,11 +58,20 @@ export const recipeRoutes = [
   }),
   library.get("/api/v1/cook", "Recipes for what you have at home", "session", {
     description:
-      "`foods` are food ids, comma separated (at most 50). Lists the recipes that use at least one of them and miss at most two of their counted foods (ingredients with an amount that is not a small measure), grouped into `ready`, `almost` (one missing) and `twoMissing`. A food you have stands for a needed one when it is the same food or one is a kind of the other; your staples count as there. `scope=mine` (default) is your own, household and saved recipes, `everyone` adds the public ones; `category` narrows to one category.",
+      "`foods` are food ids, comma separated (at most 50). Lists the recipes that use at least one of them and miss at most two of their counted foods (ingredients with an amount that is not a small measure), grouped into `ready`, `almost` (one missing) and `twoMissing`; when these hold fewer than 5 together, `closest` adds the recipes that use one of the foods and miss the fewest others, up to 10 in all. A food you have stands for a needed one when it is the same food or one is a kind of the other; your staples count as there. `scope=mine` (default) is your own, household and saved recipes, `everyone` adds the public ones.",
     query: cookQuerySchema,
     response: cookResults,
   }),
-  library.get("/api/v1/cook/suggestions", "The foods your recipes use most", "session", { description: "Up to 20 food ids, most used first, staples left out.", response: named("CookSuggestions", z.object({ foodIds: z.array(z.string()) })) }),
+  library.get("/api/v1/cook/suggestions", "The foods recipes use most", "session", {
+    description: "Food ids to offer for the search above, staples left out: what your library uses most first, then what public recipes use. At most 8 of each group (vegetables; eggs, meat and fish; dairy; cupboard).",
+    response: named("CookSuggestions", z.object({ foodIds: z.array(z.string()) })),
+  }),
+  library.get("/api/v1/cook/similar", "Recipes like others", "optional", {
+    description:
+      "`recipes` are recipe ids, comma separated (at most 20). Lists the recipes most like them, best first: by the foods they share (rare ones say more than onions; staples and small measures do not count), a shared category and a similar total time. Recipes you cannot read are ignored as if they did not exist. `scope=everyone` (default) is your library and the public recipes, `mine` your library only. Visitors get public recipes, and only when the instance shows public content.",
+    query: similarQuerySchema,
+    response: similarRecipes,
+  }),
   recipes.get("/api/v1/recipes/:id/cooked", "List the times a recipe was cooked", "session", { response: cooked }),
   recipes.post("/api/v1/recipes/:id/cooked", "Log that a recipe was cooked", "session", { body: cookedInputSchema, bodyOptional: true, response: cookedEventSchema, status: 201 }),
   recipes.delete("/api/v1/recipes/:id/cooked/:eventId", "Delete one of your cooked entries", "session"),

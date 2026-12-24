@@ -7,19 +7,23 @@ import { useNavigate } from "react-router";
 interface CollectionsChipProps {
   /** On: the list shows collections, and pressing it goes back to the recipes */
   isSelected: boolean;
+  /** "Collections" when left out */
+  label?: string;
+  /** Switches the recipe list (`/?view=collections`) when left out */
+  onToggle?: () => void;
 }
 
-/** The first chip of the recipe list: switches between recipes and collections (`/?view=collections`). */
-export const CollectionsChip: FC<CollectionsChipProps> = ({ isSelected }) => {
+/** The first chip of the recipe list and of Discover: switches between recipes and collections */
+export const CollectionsChip: FC<CollectionsChipProps> = ({ isSelected, label, onToggle }) => {
   const { t } = useTranslation("community");
   const navigate = useNavigate();
   return (
     <ToggleButton
       isIconOnly
       className="chip-toggle shrink-0"
-      aria-label={t("collections.collectionsChip")}
+      aria-label={label ?? t("collections.collectionsChip")}
       isSelected={isSelected}
-      onChange={() => navigate(isSelected ? "/" : "/?view=collections")}
+      onChange={onToggle ?? (() => navigate(isSelected ? "/" : "/?view=collections"))}
     >
       <Library />
     </ToggleButton>

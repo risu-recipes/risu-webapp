@@ -18,6 +18,7 @@ import { AddToShoppingList } from "./addToShoppingList/addToShoppingList";
 import { ReportSheet } from "./community/reportSheet";
 import { SaveButton } from "./community/saveButton";
 import { HaveProvider } from "./have/haveContext";
+import { MoreLikeThis } from "./moreLikeThis/moreLikeThis";
 import { PrintRecipe } from "./print/printRecipe";
 import { RecipeActions } from "./recipeActions/recipeActions";
 import { RecipeHero } from "./recipeHero/recipeHero";
@@ -75,6 +76,7 @@ export const RecipePage: FC<RecipePageProps> = ({ recipe, onReload: reload }) =>
           <HaveProvider>
             <RecipeSections />
           </HaveProvider>
+          <MoreLikeThis key={id} recipeId={id} />
         </div>
         <ActionFooter>
           {user && <AddToShoppingList recipe={recipe} amountMultiplier={amountMultiplier} />}

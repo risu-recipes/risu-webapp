@@ -8,7 +8,7 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { i18n } from "../../i18n/i18n";
 import { kitchenFoodList } from "../../test/foodFixtures";
-import { makeRecipe } from "../../test/recipeFixtures";
+import { makeOverview, makeRecipe } from "../../test/recipeFixtures";
 import { forgetLogged, rememberLogged } from "../../utils/recipeUtils/cookedToday";
 import { PRINT_REQUEST_EVENT } from "./print/printRequest";
 import { RecipeView } from "./recipe";
@@ -32,6 +32,7 @@ const mocks = vi.hoisted(() => ({
   toast: { success: vi.fn(), danger: vi.fn() },
   getFoodNames: vi.fn(),
   getStaples: vi.fn(),
+  getSimilarRecipes: vi.fn(),
 }));
 
 vi.mock("../../contexts/authContext", () => ({ useAuth: () => ({ user: mocks.user, userLoggedIn: mocks.user !== null }) }));
@@ -78,7 +79,7 @@ vi.mock("../../api/collections", () => ({
 vi.mock("../../api/ratings", () => ({ rateRecipe: mocks.rateRecipe, unrateRecipe: vi.fn() }));
 vi.mock("../../api/reports", () => ({ createReport: mocks.createReport }));
 vi.mock("../../api/foods", () => ({ getFoodNames: mocks.getFoodNames }));
-vi.mock("../../api/cook", () => ({ getStaples: mocks.getStaples }));
+vi.mock("../../api/cook", () => ({ getStaples: mocks.getStaples, getSimilarRecipes: mocks.getSimilarRecipes }));
 vi.mock("../../api/shareLinks", () => ({
   listRecipeShareLinks: mocks.listRecipeShareLinks,
   createShareLink: vi.fn(),
@@ -122,7 +123,16 @@ describe("recipeView", () => {
     localStorage.clear();
     mocks.user = { id: "u1", units: "original" };
     mocks.listSaved.mockResolvedValue([]);
+    mocks.getSimilarRecipes.mockResolvedValue({ picked: [], matches: [] });
     loaded(soup);
+  });
+
+  it("ends with recipes like it", async () => {
+    mocks.getSimilarRecipes.mockResolvedValue({ picked: [], matches: [{ recipe: makeOverview({ id: "r2", title: "Stew" }), shares: ["leek"] }] });
+    renderPage();
+    const more = await screen.findByRole("region", { name: "More like this" });
+    expect(within(more).getByRole("link", { name: /Stew/ }).getAttribute("href")).toBe("/recipe/r2");
+    expect(mocks.getSimilarRecipes).toHaveBeenCalledWith(["r1"], { limit: 8 });
   });
 
   it("shows the recipe's skeleton while it loads", () => {
@@ -132,7 +142,7 @@ describe("recipeView", () => {
     expect(screen.queryByRole("heading")).toBeNull();
   });
 
-  it("shows what you have above the ingredients and steps when opened from what I have, so the steps tab has it too", async () => {
+  it("shows what you have above the ingredients and steps when opened from the results, so the steps tab has it too", async () => {
     mocks.getFoodNames.mockResolvedValue(kitchenFoodList);
     mocks.getStaples.mockResolvedValue({ foodIds: [], household: false });
     loaded({ ...soup, ingredientFoods: { i1: { id: "flour", name: "Flour", image: null, aisle: "other", chosen: false } } });

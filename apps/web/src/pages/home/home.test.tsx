@@ -91,14 +91,16 @@ describe("home", () => {
     expect(screen.queryByRole("radio", { name: "Saved" })).toBeNull();
   });
 
-  it("offers Discover and the collections view to someone signed in, not to a visitor", () => {
+  it("offers Discover, the collections view and \"What can I cook?\" to someone signed in, not to a visitor", () => {
     renderHome();
     expect(screen.getByRole("link", { name: "Open Discover" }).getAttribute("href")).toBe("/discover");
     expect(screen.getByRole("button", { name: "Collections" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "What can I cook?" }).getAttribute("href")).toBe("/what-can-i-cook");
     cleanup();
     mocks.user = null;
     renderHome();
     expect(screen.queryByRole("link", { name: "Open Discover" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "What can I cook?" })).toBeNull();
   });
 
   it("does not narrow a visitor's list by labels and visibility from a shared address", () => {

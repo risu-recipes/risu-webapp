@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { getCookResults, getCookSuggestions, getStaples, saveStaples } from "./cook";
+import { getCookResults, getCookSuggestions, getSimilarRecipes, getStaples, saveStaples } from "./cook";
 
 const mocks = vi.hoisted(() => ({ request: vi.fn() }));
 
@@ -11,11 +11,16 @@ describe("cook api", () => {
     mocks.request.mockResolvedValue({});
   });
 
-  it("asks for recipes with the foods as one list, and the category only when one is chosen", async () => {
+  it("asks for recipes with the foods as one list", async () => {
     await getCookResults(["egg", "spinach"], "mine");
     expect(mocks.request).toHaveBeenLastCalledWith("/cook", { query: { foods: "egg,spinach", scope: "mine" } });
-    await getCookResults(["egg"], "everyone", "dinner");
-    expect(mocks.request).toHaveBeenLastCalledWith("/cook", { query: { foods: "egg", scope: "everyone", category: "dinner" } });
+  });
+
+  it("asks for recipes like others, with the scope and the limit only when given", async () => {
+    await getSimilarRecipes(["r1", "r2"]);
+    expect(mocks.request).toHaveBeenLastCalledWith("/cook/similar", { query: { recipes: "r1,r2" } });
+    await getSimilarRecipes(["r1"], { scope: "mine", limit: 8 });
+    expect(mocks.request).toHaveBeenLastCalledWith("/cook/similar", { query: { recipes: "r1", scope: "mine", limit: 8 } });
   });
 
   it("reads the foods the recipes use most", async () => {

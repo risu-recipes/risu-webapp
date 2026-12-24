@@ -79,7 +79,6 @@ export const EditorGroup: FC<PropsWithChildren<EditorGroupProps>> = ({
       )}
       {!isNaming && (count > 1 || name.trim()) && (
         <div className="-me-2 flex items-center justify-between gap-2">
-          <h3 className="group-title" data-unnamed={name.trim() ? undefined : ""}>{label}</h3>
           <RowMenu
             name={label}
             index={index}
@@ -88,6 +87,11 @@ export const EditorGroup: FC<PropsWithChildren<EditorGroupProps>> = ({
             removeLabel={t("groups.remove")}
             onRemove={count > 1 ? (isEmpty ? onRemove : deleting.open) : undefined}
             actions={[{ id: "rename", title: t("groups.rename"), icon: <Pencil />, onPress: () => onNamingChange(true) }]}
+            beforeButton={(open) => (
+              <h3 className="group-title" data-unnamed={name.trim() ? undefined : ""}>
+                <Button variant="ghost" className="group-title__button" aria-haspopup="dialog" onPress={open}>{label}</Button>
+              </h3>
+            )}
           />
         </div>
       )}

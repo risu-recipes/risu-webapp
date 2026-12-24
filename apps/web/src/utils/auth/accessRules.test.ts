@@ -161,6 +161,7 @@ describe("decideAccess", () => {
 
   it("sends visitors to the login from pages that need an account, with a way back", () => {
     expect(decide("/shopping-list")).toEqual({ kind: "redirect", to: "/login?returnTo=%2Fshopping-list" });
+    expect(decide("/what-can-i-cook/results")).toEqual({ kind: "redirect", to: "/login?returnTo=%2Fwhat-can-i-cook%2Fresults" });
   });
 
   it("leaves visitors only the auth pages when public content is off", () => {

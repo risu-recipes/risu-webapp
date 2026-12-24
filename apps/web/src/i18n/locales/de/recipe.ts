@@ -261,12 +261,16 @@ const recipe: Translation<typeof en> = {
     summary: "Du hast {{have}} von {{total}}.",
     missing_one: "{{names}} fehlt.",
     missing_other: "{{names}} fehlen.",
-    addMissing_one: "{{count}} fehlende Zutat zur Einkaufsliste hinzufügen",
-    addMissing_other: "{{count}} fehlende Zutaten zur Einkaufsliste hinzufügen",
+    addMissing_one: "{{count}} fehlende auf die Einkaufsliste",
+    addMissing_other: "{{count}} fehlende auf die Einkaufsliste",
     statusHave: "Hast du",
     statusStaple: "Immer zu Hause",
     statusMissing: "Fehlt",
     failed: "Was du von diesem Rezept hast, konnte nicht ermittelt werden.",
+  },
+  moreLikeThis: {
+    title: "Ähnliche Rezepte",
+    seeAll: "Alle ansehen",
   },
   shoppingList: {
     added: "Zur Einkaufsliste hinzugefügt",

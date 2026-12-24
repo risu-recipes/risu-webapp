@@ -1,11 +1,13 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { McpCaller } from "./defineTool";
+import { maxSimilarMatches, maxSimilarPicks, similarQuerySchema } from "@risu/shared/cook";
 import { recipeLabelsSchema } from "@risu/shared/label";
 import { cookedInputSchema, cookingHistoryQuerySchema, cookingScopes, importUrlInputSchema, maxRecipePageSize, recipeBaseSchema, recipeInputSchema, recipeListQuerySchema } from "@risu/shared/recipe";
 import { z } from "zod";
 import { rateLimits } from "../auth/rateLimits";
 import { listCategories } from "../categories/categories";
 import { collectionsForRecipe } from "../collections/collections";
+import { similarRecipes } from "../cook/similarRecipes";
 import { limitAction } from "../http/rateLimit";
 import { listLabels } from "../labels/labels";
 import { deleteCooked, listCooked, logCooked } from "../recipes/cooked";
@@ -40,6 +42,11 @@ const cookingHistoryInput = z.object({
   from: z.string().describe("Start of the range, included: ISO 8601 time with offset, such as 2026-12-01T00:00:00+01:00"),
   to: z.string().describe("End of the range, not included: ISO 8601 time with offset"),
   scope: z.enum(cookingScopes).optional().describe("me (default) or household"),
+});
+const similarInput = z.object({
+  recipeIds: z.array(recipeId).min(1).max(maxSimilarPicks).describe("One or more recipes you can read"),
+  scope: similarQuerySchema.shape.scope.describe("everyone (default): your library and public recipes. mine: your own, your household's and your saved recipes"),
+  limit: z.number().int().min(1).max(maxSimilarMatches).default(10).describe("At most this many recipes"),
 });
 const labelsInput = z.object({
   id: recipeId,
@@ -76,6 +83,25 @@ export function registerRecipeTools(server: McpServer, caller: McpCaller): void 
     ({ id }) => {
       const recipe = getRecipe(ctx, user, id);
       return toolResult(`Recipe "${recipe.title}"`, { ...recipe });
+    }
+  );
+
+  defineTool(
+    server,
+    caller,
+    "find_similar_recipes",
+    {
+      title: "Find similar recipes",
+      description:
+        "Lists the recipes most like the given ones, best first: by the ingredients they share (rare ones say more than onions; salt, oil and other basics do not count), a shared category and a similar total time. " +
+        "shares names up to 4 shared foods by id (as in ingredientFoods of get_recipe); it is empty when only the category and the time match. The given recipes are not listed, and ids you cannot read are left out of picked.",
+      scope: "recipes:read",
+      input: similarInput,
+      readOnly: true,
+    },
+    ({ recipeIds, scope, limit }) => {
+      const similar = similarRecipes(ctx, user, { recipes: recipeIds.join(","), scope, limit });
+      return toolResult(`${similar.matches.length} similar recipes`, { ...similar });
     }
   );
 

@@ -1,4 +1,4 @@
-import type { ComponentProps, FC, ReactNode } from "react";
+import type { ComponentProps, FC, PropsWithChildren, ReactNode } from "react";
 import { Button, Card, ListBox, useOverlayState } from "@heroui/react";
 import { Ellipsis } from "lucide-react";
 import { ResponsiveDialog } from "../responsiveDialog/responsiveDialog";
@@ -26,17 +26,20 @@ interface MenuSheetProps {
   /** Shown as the sheet's heading: what the menu belongs to, for the ⋯ of a row. A page's own menu needs none. */
   title?: string;
   items: MenuSheetItem[];
+  /** Before the ⋯, given what opens the sheet: a title that opens it as well */
+  beforeButton?: (open: () => void) => ReactNode;
   /** Another button than the ⋯ that opens the sheet, for an action that has to ask which one is meant */
   trigger?: (open: () => void) => ReactNode;
   size?: ComponentProps<typeof Button>["size"];
 }
 
-/** The ⋯ button of a page or a row, and the sheet of rows it opens. Every ⋯ opens a sheet, never a dropdown. */
-export const MenuSheet: FC<MenuSheetProps> = ({ label, title, items, trigger, size }) => {
+/** The ⋯ button of a page or a row, and the sheet of rows it opens. Every ⋯ opens a sheet, never a dropdown. Children (a switch) come above the rows and leave it open. */
+export const MenuSheet: FC<PropsWithChildren<MenuSheetProps>> = ({ label, title, items, beforeButton, trigger, size, children }) => {
   const sheet = useOverlayState();
   const groups = [items.filter((item) => !item.isDanger), items.filter((item) => item.isDanger)].filter((group) => group.length > 0);
   return (
     <>
+      {beforeButton?.(sheet.open)}
       {trigger ? trigger(sheet.open) : (
         <Button isIconOnly variant="ghost" size={size} aria-label={label} onPress={sheet.open}>
           <Ellipsis />
@@ -44,6 +47,7 @@ export const MenuSheet: FC<MenuSheetProps> = ({ label, title, items, trigger, si
       )}
       <ResponsiveDialog isOpen={sheet.isOpen} onOpenChange={sheet.setOpen} title={title ?? label} isTitleHidden={!title}>
         <ResponsiveDialog.Body className={title ? "flex flex-col gap-4" : "flex flex-col gap-4 pt-2"}>
+          {children}
           {groups.map((group) => (
             <Card key={group[0]!.id} className="list-card">
               <ListBox aria-label={group[0]!.isDanger ? group[0]!.title : label}>

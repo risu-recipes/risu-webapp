@@ -49,9 +49,7 @@ export const IngredientGroup = memo(({ group, index, count, isNaming, lineId, pr
   const rows = useMemo(() => (line ? ingredients.slice(0, -1) : ingredients), [line, ingredients]);
 
   const focusLine = useFocusAfter(() => {
-    const amount = lineRef.current?.querySelector("input");
-    amount?.focus();
-    amount?.select();
+    lineRef.current?.querySelector("input")?.focus();
   });
   const nextLine = () => {
     if (!line || !isBlankIngredient(line)) startLine(index);

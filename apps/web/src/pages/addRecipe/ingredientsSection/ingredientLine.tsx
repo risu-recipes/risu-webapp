@@ -20,15 +20,16 @@ interface IngredientLineProps {
   ref: RefObject<HTMLDivElement | null>;
   ingredient: Ingredient;
   onChange: (ingredient: Ingredient) => void;
-  /** Enter in a line that has a name: on to the next one */
+  /** Enter in the unit of a line that has a name: on to the next one */
   onNext: () => void;
   /** The focus went elsewhere */
   onLeave: () => void;
 }
 
 /**
- * The line an ingredient is typed in: amount, unit and name. It stays the same element from line to line, so the next
- * line keeps the phone keyboard open. Without a name Enter goes to the name field.
+ * The line an ingredient is typed in: name, amount and unit. Enter goes from field to field and from the unit on to the
+ * next line, so a phone without a Tab key types a whole recipe. Without a name it goes back to the name. The line stays
+ * the same element from line to line, so the next one keeps the phone keyboard open.
  */
 export const IngredientLine: FC<IngredientLineProps> = ({ ref, ingredient, onChange, onNext, onLeave }) => {
   const { t } = useTranslation("editor");
@@ -38,33 +39,21 @@ export const IngredientLine: FC<IngredientLineProps> = ({ ref, ingredient, onCha
   // The food sheet takes the focus for a moment; the line is still being typed
   const leaveIfClosed = useLeave(ref, () => !isSheetOpen && onLeave());
 
-  const onEnter = (e: KeyboardEvent) => {
+  const focusField = (field: "name" | "amount" | "unit") => {
+    const input = ref.current?.querySelector<HTMLInputElement>(`.ingredient-line__${field} input`);
+    input?.focus();
+    input?.select();
+  };
+  /** Enter does `next`, unless the name is still missing */
+  const onEnter = (next: () => void) => (e: KeyboardEvent) => {
     if (!isPlainEnter(e)) return;
     e.preventDefault();
-    if (ingredient.name.trim()) onNext();
-    else ref.current?.querySelector<HTMLInputElement>(".food-name-field__input")?.focus();
+    if (ingredient.name.trim()) next();
+    else focusField("name");
   };
 
   return (
     <div ref={ref} role="group" aria-label={t("ingredients.newLine")} className="ingredient-line" onBlur={leaveIfClosed}>
-      <NumberField
-        formatOptions={NUMBER_FIELD_FORMAT}
-        aria-label={t("ingredients.amount")}
-        minValue={0}
-        value={ingredient.amount}
-        onChange={(amount) => onChange({ ...ingredient, amount: numberOrZero(amount) })}
-      >
-        <NumberField.Group>
-          <DecimalInput onKeyDown={onEnter} />
-        </NumberField.Group>
-      </NumberField>
-      <UnitInput
-        label={t("ingredients.unit")}
-        value={ingredient.unit}
-        onChange={(unit) => onChange({ ...ingredient, unit })}
-        placeholder={t("ingredients.unitPlaceholder")}
-        onKeyDown={onEnter}
-      />
       <FoodNameField
         ingredient={ingredient}
         link={link.shown}
@@ -78,7 +67,31 @@ export const IngredientLine: FC<IngredientLineProps> = ({ ref, ingredient, onCha
           onChange(withFood({ ...ingredient, name }, food));
         }}
         onOpenSheet={() => setIsSheetOpen(true)}
-        onEnter={onEnter}
+        onEnter={onEnter(() => focusField("amount"))}
+      />
+      <NumberField
+        formatOptions={NUMBER_FIELD_FORMAT}
+        aria-label={t("ingredients.amount")}
+        className="ingredient-line__amount"
+        minValue={0}
+        value={ingredient.amount}
+        onChange={(amount) => onChange({ ...ingredient, amount: numberOrZero(amount) })}
+      >
+        <NumberField.Group>
+          <DecimalInput enterKeyHint="next" onKeyDown={onEnter(() => focusField("unit"))} />
+        </NumberField.Group>
+      </NumberField>
+      <UnitInput
+        label={t("ingredients.unit")}
+        value={ingredient.unit}
+        onChange={(unit) => onChange({ ...ingredient, unit })}
+        placeholder={t("ingredients.unitPlaceholder")}
+        className="ingredient-line__unit"
+        onEnter={onEnter(() => {
+          // Left before the line is blank again: a focused unit field that gets emptied opens its list
+          focusField("name");
+          onNext();
+        })}
       />
       {isSheetOpen && (
         <FoodSheet

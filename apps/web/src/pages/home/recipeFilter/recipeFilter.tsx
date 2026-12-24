@@ -12,7 +12,7 @@ import { SearchFieldButton } from "../../../components/searchFieldButton/searchF
 import { useBlurOnScroll } from "../../../hooks/useBlurOnScroll";
 import { CollectionsChip } from "../../collections/collectionsChip";
 import { DiscoverLink } from "../../discover/discoverLink";
-import { HaveChip } from "../../have/haveChip";
+import { CookLink } from "../../whatCanICook/cookLink";
 import { ALL_CATEGORIES, chipSelection, formatRecipeCount, hasSheetFilters, selectChip } from "./filterDisplay";
 import { FilterSheet } from "./filterSheet/filterSheet";
 import { findSortPreset } from "./sortPresets";
@@ -31,11 +31,11 @@ interface RecipeFilterProps {
   isEmpty: boolean;
 }
 
-/** The chips before the categories that switch to collections and to "What I have" */
+/** The chips before the categories that lead to the collections and to "What can I cook?" */
 const ViewChips: FC = () => (
   <>
     <CollectionsChip isSelected={false} />
-    <HaveChip isSelected={false} />
+    <CookLink from="mine" />
   </>
 );
 

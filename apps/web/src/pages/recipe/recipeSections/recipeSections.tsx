@@ -21,7 +21,7 @@ export const RecipeSections: FC = () => {
   const resetSteps = <ResetSteps />;
   const [searchParams, setSearchParams] = useSearchParams();
   const tab = parseRecipeTab(searchParams.get("tab"));
-  // Opened from "What I have": above the tabs, so it shows with the steps too
+  // Opened from "What can I cook?": above the tabs, so it shows with the steps too
   const have = useHaveState();
   const haveCard = have && <HaveCard state={have} />;
 
@@ -65,7 +65,7 @@ export const RecipeSections: FC = () => {
         selectedKey={tab}
         onSelectionChange={(key) =>
           setSearchParams((previous) => {
-            // Other parameters stay, like the foods of "What I have"
+            // Other parameters stay, like the foods of "What can I cook?"
             const next = new URLSearchParams(previous);
             next.set("tab", String(key));
             return next;

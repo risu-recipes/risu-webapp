@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { i18n } from "../../i18n/i18n";
-import { andList, commaList, foodChipName, foodInText, foodsOf, shortened } from "./foodText";
+import { andList, commaList, foodChipName, foodInText, foodsOf } from "./foodText";
 
 const food = (en: string, de: string) => ({ names: { en: { name: en, plural: `${en}s`, spellings: [] }, de: { name: de, plural: `${de}n`, spellings: [] } } });
 
@@ -26,8 +26,9 @@ describe("food names in text", () => {
     expect(andList(["salt", "pepper", "oil"])).toBe("salt, pepper and oil");
   });
 
-  it("shortens long lists, but never to one more", () => {
-    expect(shortened(["a", "b", "c", "d", "e", "f"])).toEqual({ names: ["a", "b", "c"], more: 3 });
-    expect(shortened(["a", "b", "c", "d"])).toEqual({ names: ["a", "b", "c", "d"], more: 0 });
+  it("lists names with commas only in German too, however many there are", async () => {
+    await i18n.changeLanguage("de");
+    expect(commaList(["Spinat", "Feta", "Tomaten"])).toBe("Spinat, Feta, Tomaten");
+    await i18n.changeLanguage("en");
   });
 });

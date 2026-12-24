@@ -52,6 +52,7 @@ const userTools = [
   "delete_shopping_item",
   "discover",
   "fill_meal_plan",
+  "find_similar_recipes",
   "get_collection",
   "get_household",
   "get_meal_plan",
