@@ -2,12 +2,11 @@ import type { FC } from "react";
 import { buttonVariants, Card } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { LanguageSelect } from "../../../components/languageSelect/languageSelect";
 import { Content } from "../../../components/layouts/content";
 import { useInstance } from "../../../hooks/useInstance";
-import { ThemeToggle } from "../themeToggle/themeToggle";
+import { AppSettings } from "../appSettings/appSettings";
 
-/** Settings without an account: log in or register, theme and language */
+/** Settings without an account: log in or register, and the same App card (language and theme) */
 export const VisitorSettings: FC = () => {
   const { t } = useTranslation(["settings", "common"]);
   const { instance } = useInstance();
@@ -30,13 +29,8 @@ export const VisitorSettings: FC = () => {
       </Card>
 
       <section className="flex flex-col gap-2">
-        <p className="section-label px-1">{t("sections.appearance")}</p>
-        <ThemeToggle />
-      </section>
-
-      <section className="flex flex-col gap-2">
-        <p className="section-label px-1">{t("common:language")}</p>
-        <LanguageSelect />
+        <p className="section-label px-1">{t("sections.app")}</p>
+        <AppSettings />
       </section>
     </Content>
   );

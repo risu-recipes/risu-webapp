@@ -21,12 +21,13 @@ const recipe = {
     visibilityChanged: "Visibility changed",
     saveFailed: "Could not save the change.",
     changedElsewhere: "This recipe was just changed somewhere else. Reload the page and try again.",
+    /** Names the label chips at the top of the actions sheet for screen readers */
     labels: "My labels",
+    markCooked: "Mark as cooked",
+    visibilityRow: "Visibility",
     more: "More actions",
     share: "Share link",
-    shareHint: "Anyone with the link can read it, no account needed.",
     duplicate: "Make a copy",
-    duplicateHint: "A private copy, for example for a variant",
     export: "Export as JSON",
     delete: "Delete recipe",
   },
@@ -46,16 +47,14 @@ const recipe = {
   cooked: {
     count: "Cooked {{count}}×",
     never: "Not cooked yet",
-    noDate: "–",
-    button: "Cooked it",
-    today: "Cooked today",
+    /** At the end of "Mark as cooked" once it was pressed today */
+    today: "Today",
     logged: "Marked as cooked",
     failed: "Could not mark it as cooked.",
     undo: "Undo",
     undoFailed: "Could not take it back.",
     removeFailed: "Could not remove the entry.",
     history: {
-      open: "Show cooking history",
       title: "Cooking history",
       you: "You",
       remove: "Remove the entry of {{date}}",
@@ -63,8 +62,6 @@ const recipe = {
   },
   by: "by {{name}}",
   community: {
-    copy: "Make an editable copy",
-    copyHint: "A private copy you can change",
     copied: "Copy created",
     copyFailed: "Could not make a copy.",
     report: "Report recipe",
@@ -124,9 +121,9 @@ const recipe = {
     label: "Source:",
   },
   stats: {
+    time: "Time",
     prep: "Prep",
     cook: "Cook",
-    level: "Level",
     rating: "Rating",
     community: "Community",
   },
@@ -190,11 +187,8 @@ const recipe = {
     /** name is the category the recipe's share of the day comes from, as written */
     barPersonal: "{{percent}} of your {{day}} kcal day. {{name}}: about {{mealPercent}}",
     barPersonalMain: "{{percent}} of your {{day}} kcal day. Main meal: about {{mealPercent}}",
-    /** Under the mark on the opened card's bar: "Breakfast · 25%" */
-    mealMark: "<name/> · {{percent}}",
-    mealMarkMain: "Main meal · {{percent}}",
     /** The serving suggestion from the daily needs; amount is servingsAmount, or unitAmount with the recipe's own word ("2 Burritos") */
-    suggestion: "For you: {{amount}}",
+    suggestion: "Suggested: {{amount}}",
     /** servings is "½", "1½", "2" */
     servingsAmount_one: "{{servings}} serving",
     servingsAmount_other: "{{servings}} servings",
@@ -202,10 +196,9 @@ const recipe = {
     /** Instead of the suggestion when it would be more than 20 servings; "each" with the recipe's own word */
     lightServing: "A light dish: about {{kcal}} kcal a serving",
     lightEach: "A light dish: about {{kcal}} kcal each",
-    /** Under the suggestion on the opened card, with the category's name as written */
+    /** In the info sheet: what the suggested amount comes to, with the category's name as written */
     suggestionMeal: "<name/>: about {{kcal}} kcal, {{percent}} of your day",
     suggestionMain: "Main meal: about {{kcal}} kcal, {{percent}} of your day",
-    highlights: "What stands out",
     highlight: {
       protein: "High protein",
       fibre: "High fibre",
@@ -215,14 +208,10 @@ const recipe = {
       sugar: "High sugar",
     },
     values: "Nutrients",
-    shareOfYourDay: "Share of your day",
-    shareOfReferenceDay: "Share of a 2,000 kcal day",
     /** Read out for a nutrient's bar */
     rowBar: "{{name}}: {{percent}} of the day",
-    basedOn: "Estimate from {{counted}} of {{total}} ingredients.",
+    basedOn: "From {{counted}} of {{total}} ingredients",
     editNeeds: "Edit daily needs",
-    tipTitle: "Make it about you",
-    tipText: "Add your daily needs to see how many servings suit you",
     sheet: {
       recipe: "This recipe",
       howServing: "We add up the nutrition of each ingredient linked to a food and divide it by the servings.",
@@ -328,7 +317,6 @@ const recipe = {
     hoursMinutes: "{{hours}} h {{minutes}} min",
     minuteRange: "{{from}}–{{to}} min",
     range: "{{from}} to {{to}}",
-    offer: "Start a {{duration}} timer",
     add: "+{{duration}}",
     addLabel: "Add {{duration}}",
     pause: "Pause timer",

@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { isCookedButtonHidden, localDay as localDayOf } from "../utils/recipeUtils/cookedHidden";
+import { rememberLogged, wasLoggedRecently, wasLoggedToday } from "../utils/recipeUtils/cookedToday";
 import { useCooked } from "./useCooked";
 
 const mocks = vi.hoisted(() => ({
@@ -50,10 +50,10 @@ describe("useCooked", () => {
     await waitFor(() => expect(result.current.events).toHaveLength(2));
   });
 
-  it("removes an older entry from the history and reloads, leaving the cooked button as it is", async () => {
+  it("removes another entry from the history and reloads, still knowing it was just cooked", async () => {
     const { result } = renderHook(() => useCooked("r1", true));
     await waitFor(() => expect(result.current.events).toHaveLength(1));
-    localStorage.setItem("RecipeCookedToday", JSON.stringify({ r1: localDayOf(new Date()) }));
+    rememberLogged("r1", "e2");
     mocks.deleteCooked.mockResolvedValue(undefined);
     mocks.listCooked.mockResolvedValue([]);
     let done = false;
@@ -63,16 +63,23 @@ describe("useCooked", () => {
     expect(done).toBe(true);
     expect(mocks.deleteCooked).toHaveBeenCalledWith("r1", "e1");
     await waitFor(() => expect(result.current.events).toEqual([]));
-    expect(isCookedButtonHidden("r1")).toBe(true);
+    expect(wasLoggedToday("r1")).toBe(true);
+    expect(wasLoggedRecently("r1")).toBe(true);
   });
 
-  it("brings the cooked button back when today's entry is removed", async () => {
+  it("forgets it was just cooked when that entry is removed, also after midnight", async () => {
     const { result } = renderHook(() => useCooked("r1", true));
     await waitFor(() => expect(result.current.events).toHaveLength(1));
-    localStorage.setItem("RecipeCookedToday", JSON.stringify({ r1: localDayOf(new Date()) }));
-    mocks.deleteCooked.mockResolvedValue(undefined);
-    await act(() => result.current.remove({ ...event("e1"), cookedAt: new Date().toISOString() }));
-    expect(isCookedButtonHidden("r1")).toBe(false);
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 11, 20, 0, 10) });
+    try {
+      rememberLogged("r1", "e1", new Date(2026, 11, 19, 23, 50));
+      expect(wasLoggedRecently("r1")).toBe(true);
+      mocks.deleteCooked.mockResolvedValue(undefined);
+      await act(() => result.current.remove(event("e1")));
+      expect(wasLoggedRecently("r1")).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("says so and keeps the entry when removing fails", async () => {
@@ -133,30 +140,16 @@ describe("useCooked", () => {
     await waitFor(() => expect(mocks.toast.danger).toHaveBeenCalledWith("Could not take it back."));
   });
 
-  it("keeps the button hidden for the rest of the day once logged, and shows it again after Undo", async () => {
+  it("remembers it was logged today until Undo", async () => {
     mocks.deleteCooked.mockResolvedValue(undefined);
     mocks.toast.success.mockReturnValue("toast-1");
     const { result } = renderHook(() => useCooked("r1", true));
-    expect(result.current.pressedToday).toBe(false);
+    expect(wasLoggedToday("r1")).toBe(false);
     await act(() => result.current.cookedNow());
-    expect(result.current.pressedToday).toBe(true);
-    expect(isCookedButtonHidden("r1")).toBe(true);
+    expect(wasLoggedToday("r1")).toBe(true);
+    expect(wasLoggedToday("r2")).toBe(false);
     const { actionProps } = mocks.toast.success.mock.calls[0][1] as { actionProps: { onPress: () => void } };
     await act(async () => actionProps.onPress());
-    await waitFor(() => expect(result.current.pressedToday).toBe(false));
-  });
-
-  it("stays hidden after a reload of the page", async () => {
-    localStorage.clear();
-    const first = renderHook(() => useCooked("r1", true));
-    await act(() => first.result.current.cookedNow());
-    first.unmount();
-    const again = renderHook(() => useCooked("r1", true));
-    const other = renderHook(() => useCooked("r2", true));
-    expect(again.result.current.pressedToday).toBe(true);
-    expect(other.result.current.pressedToday).toBe(false);
-    // Let their loads finish inside the test: a render React schedules after the last test ends finds no window
-    await waitFor(() => expect(again.result.current.events).toHaveLength(1));
-    await waitFor(() => expect(other.result.current.events).toHaveLength(1));
+    await waitFor(() => expect(wasLoggedToday("r1")).toBe(false));
   });
 });

@@ -86,7 +86,7 @@ test("save, rate, copy and report recipes of others, ask for one that went priva
   await test.step("a copy is private, editable and says what it is based on", async () => {
     await page.goto(`/recipe/${ramenId}`);
     await page.getByRole("button", { name: "More" }).click();
-    await page.getByRole("option", { name: /Make an editable copy/ }).click();
+    await page.getByRole("option", { name: "Make a copy" }).click();
     await expect(page).not.toHaveURL(new RegExp(`${ramenId}$`));
     await expect(page.getByText(`Based on Ramen saved e2e by ${admin.name}`)).toBeVisible();
     await expect(page.getByRole("link", { name: "Ramen saved e2e" })).toHaveAttribute("href", `/recipe/${ramenId}`);

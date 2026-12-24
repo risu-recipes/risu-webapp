@@ -70,7 +70,7 @@ export function formatBackupLabel(
   now: number = Date.now()
 ): string {
   const elapsed = elapsedTimeString(new Date(backup.timestamp), new Date(now));
-  return i18n.t("editor:restore.backupLabel", { title: backup.title, elapsed });
+  return i18n.t("editor:restore.backupLabel", { title: backup.title.trim() || i18n.t("editor:restore.untitled"), elapsed });
 }
 
 export function getBackupedRecipes(userId: string, recipeId: string | null): BackupSummary[] {
@@ -92,9 +92,16 @@ export function recoverRecipe(userId: string, id: string): RecipeDraft | undefin
   return readBackups(userId).find((b) => b.id === id)?.recipe;
 }
 
-export function backupRecipe(userId: string, recipeId: string | null, recipe: RecipeDraft) {
-  const backups = upsertBackup(readBackups(userId), recipe, recipeId, generateId(), Date.now());
+/** Stores a backup and returns its id; `replaces` is the one made earlier of the same draft, whose title may have changed since */
+export function backupRecipe(userId: string, recipeId: string | null, recipe: RecipeDraft, replaces?: string): string {
+  const id = generateId();
+  const backups = upsertBackup(readBackups(userId).filter((b) => b.id !== replaces), recipe, recipeId, id, Date.now());
   localStorage.setItem(backupKey(userId), JSON.stringify(backups));
+  return id;
+}
+
+export function removeBackup(userId: string, id: string) {
+  localStorage.setItem(backupKey(userId), JSON.stringify(readBackups(userId).filter((b) => b.id !== id)));
 }
 
 /** Drops every backup on this device, of every account (and the unscoped ones of older versions); for sign-out */

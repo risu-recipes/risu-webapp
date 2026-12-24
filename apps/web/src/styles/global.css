@@ -196,6 +196,11 @@
     @apply border-e-0;
   }
 
+  /* A number field without steppers is as high as the text field beside it. */
+  .number-field__group:not(:has([slot="decrement"], [slot="increment"])) {
+    @apply h-auto;
+  }
+
   /* Buttons in a page's action bar and in dialog and sheet footers: the large size, a full tap target. */
   .action-footer .button,
   .drawer__footer .button,
@@ -426,17 +431,13 @@
     @apply decoration-accent underline decoration-dotted decoration-2 underline-offset-[0.3em];
   }
 
-  /* "Start a 15 min timer" under a step's title: a soft amber bar with the time at the end. */
+  /* "Start 15 min timer" under a step's title: a soft amber bar. */
   .cook-timer-offer {
     @apply rounded-card h-14 justify-start gap-2.5 px-4 text-base font-semibold;
     --button-bg: color-mix(in oklab, var(--accent) 14%, transparent);
     --button-bg-hover: color-mix(in oklab, var(--accent) 22%, transparent);
     --button-bg-pressed: color-mix(in oklab, var(--accent) 22%, transparent);
     --button-fg: var(--accent-ink);
-  }
-
-  .cook-timer-offer__time {
-    @apply text-foreground text-lg font-bold tabular-nums;
   }
 
   /* A timer of the step shown: big time left, its buttons, a progress bar and when it is ready. */
@@ -510,45 +511,17 @@
     @apply text-base font-bold tabular-nums;
   }
 
-  /* A step's timer in the editor: dashed when it follows the text, amber for an own time, grey when off. */
-  .timer-chip {
-    @apply rounded-control h-7 gap-1.5 px-2.5 text-xs font-semibold;
-    --button-bg: transparent;
+  /* What is set on a step in the editor (its timer, a linked ingredient): a small neutral chip that opens its sheet. */
+  .step-chip {
+    @apply rounded-control h-7 max-w-full min-w-0 gap-1.5 px-2.5 text-xs font-medium;
+    --button-bg: var(--chip-neutral);
     --button-bg-hover: var(--default);
     --button-bg-pressed: var(--default);
     --button-fg: var(--foreground);
   }
 
-  .timer-chip svg {
-    @apply size-3.5;
-  }
-
-  .timer-chip--text {
-    @apply border-strong-border border border-dashed;
-  }
-
-  .timer-chip--text svg,
-  .timer-chip--own {
-    @apply text-accent-ink;
-  }
-
-  .timer-chip--own {
-    @apply inline-flex items-center pe-1;
-    background: color-mix(in oklab, var(--accent) 16%, transparent);
-  }
-
-  .timer-chip--own .timer-chip__press {
-    @apply h-7 gap-1.5 px-0 text-xs font-semibold;
-    --button-bg: transparent;
-    --button-bg-hover: transparent;
-    --button-bg-pressed: transparent;
-    --button-fg: var(--accent-ink);
-  }
-
-  .timer-chip--off {
-    @apply text-muted;
-    --button-bg: var(--chip-neutral);
-    --button-fg: var(--muted);
+  .step-chip svg {
+    @apply text-accent-ink size-3.5;
   }
 
   /* The own time in the step timer sheet: under its choice, in line with its label. */
@@ -594,7 +567,25 @@
     }
   }
 
-  /* Small stat (prep time, level, …) on the recipe page. */
+  /* The line of facts under a recipe's title: "20 min · Easy · ★ 4.0 · Cooked 4×". A fact that opens something is a button set like the text. */
+  .recipe-facts {
+    @apply text-muted -my-1.5 flex min-h-8 flex-wrap items-center text-sm empty:hidden;
+  }
+
+  .recipe-facts > span:not(:first-child)::before {
+    @apply px-1.5;
+    content: "·";
+  }
+
+  .recipe-facts .button {
+    @apply h-8 min-w-0 gap-0.5 p-0 text-sm hover:bg-transparent data-[pressed=true]:bg-transparent md:h-8;
+  }
+
+  .recipe-facts .button > svg {
+    @apply mx-0 size-4;
+  }
+
+  /* A box on the recipe page with a line of text and a button (log in to do more). */
   .stat-tile {
     @apply rounded-card px-2.5 py-2;
   }
@@ -614,6 +605,10 @@
   }
 
   /* Bars of the card: a quiet track one step above the card, kcal in the accent, nutrients coloured by their highlight. */
+  .nutrition-meter {
+    @apply gap-0;
+  }
+
   .nutrition-meter .meter__track {
     @apply bg-surface-tertiary;
   }
@@ -639,12 +634,7 @@
     @apply bg-foreground absolute -top-[3px] h-3 w-0.5 -translate-x-1/2 rounded-full;
   }
 
-  /* Moved left by as much of its width as the mark is along the bar (inline style), so a long category name near either end stays on the card */
-  .nutrition-day__mark-label {
-    @apply text-muted absolute max-w-full truncate text-[11px] leading-4;
-  }
-
-  /* The highlights as coloured words ("High protein · High salt") and as chips on the opened card. */
+  /* The highlights as coloured words ("High protein · High salt"). */
   .nutrition-highlight--good {
     color: var(--nutrition-good);
   }
@@ -662,17 +652,7 @@
     @apply p-0;
   }
 
-  .nutrition-card .chip--success.chip--soft {
-    --chip-bg: color-mix(in oklab, var(--nutrition-good) 15%, transparent);
-    --chip-fg: var(--nutrition-good);
-  }
-
-  .nutrition-card .chip--warning.chip--soft {
-    --chip-bg: color-mix(in oklab, var(--nutrition-warn) 15%, transparent);
-    --chip-fg: var(--nutrition-warn);
-  }
-
-  /* A soft box inside a card: the serving suggestion and the live result of the daily needs. */
+  /* A soft box inside a card: the live result of the daily needs. */
   .nutrition-box {
     @apply bg-surface-secondary rounded-card flex items-center gap-3 px-3 py-2.5;
   }
@@ -758,9 +738,9 @@
     @apply font-semibold;
   }
 
-  /* One nutrient of the opened card: name, bar, grams and share of the day. Without comparisons only name and grams. */
+  /* One nutrient of the opened card: name, bar and grams. Without comparisons only name and grams. */
   .nutrient-row {
-    @apply border-separator grid min-h-[30px] grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)_3.25rem_2.5rem] items-center gap-2.5 border-t text-sm;
+    @apply border-separator grid min-h-[30px] grid-cols-[minmax(0,7rem)_minmax(0,1fr)_3.25rem] items-center gap-2.5 border-t text-sm first:border-t-0;
   }
 
   .nutrient-row--plain {
@@ -779,14 +759,10 @@
     @apply hidden;
   }
 
-  /* On a very narrow card (German names are long) the short names show and the bars step aside. */
-  @container (max-width: 18rem) {
-    .nutrient-row {
-      @apply grid-cols-[minmax(0,1fr)_3.25rem_2.5rem];
-    }
-
-    .nutrient-row__bar {
-      @apply hidden;
+  /* On a very narrow card (German names are long) the short names show, which leaves room for the bars. */
+  @container (max-width: 17rem) {
+    .nutrient-row:not(.nutrient-row--plain) {
+      @apply grid-cols-[minmax(0,5.25rem)_minmax(0,1fr)_3.25rem];
     }
 
     .nutrient-row__full {
@@ -796,6 +772,12 @@
     .nutrient-row__short {
       @apply inline;
     }
+  }
+
+  /* How many ingredients the estimate is from; it opens the explanation. */
+  .nutrition-footnote {
+    @apply -mb-1 self-start gap-0.5 px-0 text-sm font-normal hover:bg-transparent;
+    --button-fg: var(--muted);
   }
 
   /* A highlighted box with the disclaimer in the explanation sheet. */
@@ -885,9 +867,52 @@
     @apply ps-0;
   }
 
-  /* Row of the shopping list: a checkbox with name and amount, optionally a button after it. */
+  /* A row of the notification settings: the event, then a compact switch under "App" and one under "Email". */
+  .channel-row {
+    @apply border-separator grid min-h-12 grid-cols-[minmax(0,1fr)_3rem_3rem] items-center gap-x-2 border-b px-4 py-3 last:border-b-0;
+  }
+
+  .channel-row > :not(:first-child) {
+    @apply justify-self-center;
+  }
+
+  /* The column headers above the switches, set like a section label. */
+  .channel-row--head {
+    @apply text-muted min-h-0 py-2.5 text-xs font-bold tracking-wider uppercase;
+  }
+
+  /* The value of a settings row before its chevron (English, System, 7 devices). */
+  .row-value {
+    @apply text-muted truncate text-sm;
+  }
+
+  /* A sheet footer with two actions: both share the width (Cancel and Suspend). */
+  .footer-split .button {
+    @apply flex-1;
+  }
+
+  /* A sheet footer with three actions, too wide for one row on a phone: two share a row and the main one, last, has the
+     full width below them. A dialog on a wide screen has room for one row. */
+  @media (width < 48rem) {
+    .footer-main-below {
+      @apply grid grid-cols-2;
+    }
+
+    .footer-main-below .button {
+      @apply w-full;
+    }
+
+    .footer-main-below .button:last-child {
+      @apply col-span-2;
+    }
+  }
+
+  /* Row of the shopping list: a checkbox with name and amount, and the ⋯ of an item typed in by hand. */
   .shopping-row {
     @apply border-separator flex items-center border-t first:border-t-0;
+  }
+  .shopping-row__more {
+    @apply me-1.5 size-11;
   }
   .checkbox--row,
   .checkbox--option {
@@ -896,6 +921,12 @@
   .checkbox--row .checkbox__content,
   .checkbox--option .checkbox__content {
     @apply min-h-14 w-full gap-3 px-4 text-base;
+  }
+  .checkbox--row .checkbox__content {
+    @apply py-2;
+  }
+  .checkbox--row:not(:last-child) .checkbox__content {
+    @apply pe-1.5;
   }
   /* Checked rows are struck through and dimmed. */
   .checkbox--row[data-selected="true"] .checkbox__content {
@@ -986,51 +1017,127 @@
     --toggle-button-fg-selected: #fff;
   }
 
+  /* Quick toggles (the labels in a recipe's actions sheet) keep the tinted icon, but selected is the one accent look. */
+  .tint-chip[data-accent] {
+    --toggle-button-bg-selected: var(--accent);
+    --toggle-button-bg-selected-hover: var(--accent-hover);
+    --toggle-button-bg-selected-pressed: var(--accent-hover);
+    --toggle-button-fg-selected: var(--accent-foreground);
+  }
+
   .tint-chip[data-tint]:not([data-selected="true"]) > svg {
     color: color-mix(in oklab, var(--tint) var(--tint-text-share), var(--foreground));
   }
 
-  /* An ingredient in the editor: amount, unit, name and menu in one row. On a small phone the
-     name and menu take the first row and amount and unit the second, so the name keeps room. */
+  /* An ingredient in the editor as plain text: the drag handle, then amount and name, which open its sheet. */
+  .ingredient-rows > * {
+    @apply border-separator border-b last:border-b-0;
+  }
+
   .ingredient-row {
-    @apply grid grid-cols-[4rem_9rem_minmax(0,1fr)_auto] items-center gap-1;
+    @apply -ms-4 flex items-stretch;
   }
 
-  .ingredient-row__menu {
-    @apply flex items-center;
+  .ingredient-row .drag-handle {
+    @apply h-auto min-h-12;
   }
 
-  @media (max-width: 30rem) {
-    .ingredient-row {
-      @apply grid-cols-[4rem_minmax(0,1fr)_auto];
+  .ingredient-row__press {
+    @apply h-auto min-h-12 min-w-0 flex-1 items-center justify-start gap-2 px-0 py-1.5 text-start text-base font-normal whitespace-normal;
+  }
+
+  /* Wide enough for "tablespoons" in one piece. */
+  .ingredient-row__amount {
+    @apply w-25 shrink-0 font-semibold break-words;
+  }
+
+  .ingredient-row__amount[data-empty] {
+    @apply text-muted text-sm font-normal;
+  }
+
+  .ingredient-row__name {
+    @apply break-words;
+  }
+
+  /* A name without a food is a little grey, between the text and the placeholder, so linked names stand out at a glance. */
+  .ingredient-row__name[data-unlinked],
+  .food-name-field:not([data-linked]) .food-name-field__input {
+    color: color-mix(in oklab, var(--foreground) 20%, var(--muted));
+  }
+
+  .ingredient-row__problem {
+    @apply text-danger text-sm;
+  }
+
+  /* The line an ingredient is typed in: amount and unit, with the name below them on a phone and beside them on a wider
+     screen. The scroll margin keeps it clear of the save bar when it takes the focus. */
+  .ingredient-line {
+    @apply grid grid-cols-[5rem_minmax(0,1fr)] gap-2 py-2;
+  }
+
+  .ingredient-line input {
+    scroll-margin-block: 5rem 8rem;
+  }
+
+  .ingredient-line__name {
+    @apply col-span-2;
+  }
+
+  @media (min-width: 30rem) {
+    .ingredient-line {
+      @apply grid-cols-[5rem_9rem_minmax(0,1fr)];
     }
 
-    .ingredient-row__name {
-      @apply col-span-2 col-start-1 row-start-1;
-    }
-
-    .ingredient-row__menu {
-      @apply col-start-3 row-start-1;
-    }
-
-    .ingredient-row__amount {
-      @apply col-start-1 row-start-2;
-    }
-
-    .ingredient-row__unit {
-      @apply col-start-2 row-start-2;
+    .ingredient-line__name {
+      @apply col-span-1;
     }
   }
 
-  /* Description field under an ingredient in the editor, aligned with its name
-     (after the amount and unit fields) and short of the row menu. */
-  .ingredient-description {
-    @apply ms-[10.25rem] me-10;
+  /* The name of a group of ingredients or steps in the editor, set like a section label but in the text colour. */
+  .group-title {
+    @apply text-foreground min-w-0 font-sans text-xs font-bold tracking-wider break-words uppercase;
   }
 
-  @media (max-width: 30rem) {
-    .ingredient-description {
-      @apply ms-0;
+  .group-title[data-unnamed] {
+    @apply text-muted;
+  }
+
+  /* "Add ingredient", "Add step", "Add group", "Add source" in the editor: quiet, in line with the text above. */
+  .add-row {
+    @apply -ms-1.5 h-9 w-fit px-2 text-sm;
+  }
+
+  /* The row that opens "More details" in the editor. */
+  .details-toggle {
+    @apply rounded-card flex min-h-13 w-full items-center gap-3 px-4 py-3 text-start font-sans font-normal tracking-normal;
+  }
+
+  /* The button on the cover in the editor. */
+  .photo-change {
+    @apply absolute end-2.5 bottom-2.5 shadow-md;
+  }
+
+  /* A step in the editor: number and drag handle, the text, the menu. The handle's tap area reaches into the gaps. */
+  .step-row {
+    @apply flex items-start gap-3;
+  }
+
+  .step-row__start {
+    @apply flex w-6 shrink-0 flex-col items-center pt-2.5;
+  }
+
+  .step-row > .button {
+    @apply -ms-1.5 -me-2;
+  }
+
+  /* A text area as tall as its text, where the browser can; elsewhere it keeps its rows and scrolls. */
+  .text-area--grow {
+    @apply resize-none;
+
+    @supports (field-sizing: content) {
+      field-sizing: content;
+      min-height: 4rem;
+      max-height: 60vh;
     }
   }
 
@@ -1040,13 +1147,8 @@
     @apply relative min-w-0;
   }
 
-  .food-name-field__input {
+  .food-name-field[data-picture] .food-name-field__input {
     @apply ps-10;
-  }
-
-  /* An unlinked name is a little grey, between the text and the placeholder, so linked names stand out at a glance. */
-  .food-name-field:not([data-linked]) .food-name-field__input {
-    color: color-mix(in oklab, var(--foreground) 20%, var(--muted));
   }
 
   .food-picture {
@@ -1090,7 +1192,7 @@
 
   /* Thumbnail of a step's picture in the editor. */
   .step-picture-thumb {
-    @apply rounded-control size-20 shrink-0 object-cover;
+    @apply rounded-control h-16 w-24 shrink-0 object-cover;
   }
 
   /* A link or code in one line with a copy button beside it. */
@@ -1139,11 +1241,6 @@
     @apply break-all whitespace-pre-wrap;
   }
 
-  /* Card for what cannot be undone. */
-  .danger-card {
-    @apply border-danger border;
-  }
-
   /* Card that confirms something just made, e.g. a secret that is shown once. */
   .success-card {
     @apply border-success border;
@@ -1181,6 +1278,12 @@
     @apply flex min-h-12 items-center gap-3 border-b border-separator last:border-b-0;
   }
 
+  /* The last row of a list card that adds an entry: plus and text in the accent colour, the text in line with the names after a drag handle. */
+  .list-add {
+    @apply h-12 justify-start gap-4 rounded-none px-4 text-base;
+    --button-fg: var(--accent-ink);
+  }
+
   /* A row that explains one thing: a muted icon and a line of text (what a household shares). */
   .info-row {
     @apply flex min-h-12 items-center gap-3 border-b border-separator px-4 py-3 last:border-b-0;
@@ -1201,14 +1304,15 @@
     @apply text-muted w-20 shrink-0 text-xs font-bold;
   }
 
-  /* Empty slot: a dashed button to add a recipe. */
+  /* Empty slot: a quiet button to add a recipe. */
   .plan-add {
-    @apply border-dashed font-medium;
+    @apply font-medium;
+    --button-fg: var(--muted);
   }
 
   /* Day of the month view; the dots below the number show which slots are planned. */
   .calendar-day {
-    @apply aspect-square h-auto min-w-0 flex-col gap-0.5 p-0 text-sm font-semibold;
+    @apply aspect-square h-auto w-full min-w-0 flex-col gap-0.5 p-0 text-sm font-semibold;
   }
 
   .calendar-day[data-outside="true"] {

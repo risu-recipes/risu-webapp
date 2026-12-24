@@ -1,5 +1,5 @@
 import type { FC, KeyboardEvent } from "react";
-import { ComboBox, Input, ListBox, useFilter } from "@heroui/react";
+import { ComboBox, Input, Label, ListBox, useFilter } from "@heroui/react";
 import { useRef } from "react";
 import { unitSuggestions } from "../../../utils/units/unitSuggestions";
 
@@ -7,6 +7,8 @@ interface UnitInputProps {
   value: string;
   onChange: (unit: string) => void;
   label: string;
+  /** Shows the label above the field instead of only naming it */
+  isLabelShown?: boolean;
   placeholder: string;
   className?: string;
   /** Called for keys pressed while the list is closed (an open list takes Enter to pick a unit) */
@@ -26,14 +28,14 @@ export function matchingUnits(units: string[], query: string, startsWith: Match,
 }
 
 /** A unit field that suggests the known units while it has focus; the units stay free text. */
-export const UnitInput: FC<UnitInputProps> = ({ value, onChange, label, placeholder, className, onKeyDown }) => {
+export const UnitInput: FC<UnitInputProps> = ({ value, onChange, label, isLabelShown, placeholder, className, onKeyDown }) => {
   const { contains, startsWith } = useFilter({ sensitivity: "base" });
   const units = matchingUnits(unitSuggestions(), value.trim(), startsWith, contains);
   // Enter picks a unit while the list is open; only with it closed does Enter move on to the next row
   const isOpenRef = useRef(false);
   return (
     <ComboBox
-      aria-label={label}
+      aria-label={isLabelShown ? undefined : label}
       allowsCustomValue
       menuTrigger="focus"
       allowsEmptyCollection={false}
@@ -45,6 +47,7 @@ export const UnitInput: FC<UnitInputProps> = ({ value, onChange, label, placehol
         isOpenRef.current = open;
       }}
     >
+      {isLabelShown && <Label>{label}</Label>}
       <ComboBox.InputGroup>
         <Input
           placeholder={placeholder}

@@ -33,6 +33,8 @@ describe("step timer choice", () => {
     const minutes = { from: 10, to: Number.NaN };
     expect(timerOfChoice("text", minutes)).toEqual({ timer: undefined });
     expect(timerOfChoice("off", minutes)).toEqual({ timer: "off" });
+    // Nothing in the text to turn off
+    expect(timerOfChoice("off", minutes, false)).toEqual({ timer: undefined });
     expect(timerOfChoice("own", minutes)).toEqual({ timer: { seconds: 600 } });
   });
 });

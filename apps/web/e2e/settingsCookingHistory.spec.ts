@@ -13,7 +13,7 @@ test("the cooking history lists a cooked recipe and shows it in the calendar", a
 
   await signInThroughUi(page, admin.email, admin.password);
 
-  await test.step("Settings leads to it from the Account group", async () => {
+  await test.step("Settings leads to it from the You group", async () => {
     await page.goto("/settings");
     await page.getByRole("option", { name: "Cooking history", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Cooking history", exact: true })).toBeVisible();

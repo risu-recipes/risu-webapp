@@ -16,15 +16,19 @@ const plainRows: { key: TargetKey; isPart: boolean }[] = [
   { key: "salt", isPart: false },
 ];
 
-/** The name, or on a very narrow card the short name (German ones are long); screen readers get the full name */
+/** The name, or on a very narrow card its short name where it has one (German ones are long); screen readers get the full name */
 const NutrientName: FC<{ nutrient: TargetKey }> = ({ nutrient }) => {
   const { t } = useTranslation("recipe");
   const name = t(`nutrition.${nutrient}`);
   const short = t(`nutrition.short.${nutrient}`);
   return (
     <span className="nutrient-row__name truncate" title={name}>
-      <span className="nutrient-row__full">{name}</span>
-      {short !== name && <span className="nutrient-row__short" aria-hidden>{short}</span>}
+      {short === name ? name : (
+        <>
+          <span className="nutrient-row__full">{name}</span>
+          <span className="nutrient-row__short" aria-hidden>{short}</span>
+        </>
+      )}
     </span>
   );
 };
@@ -33,11 +37,10 @@ interface NutrientRowsProps {
   /** The rows against a day; without them only the grams are shown */
   rows: NutrientRow[] | null;
   values: Record<NutrientKey, number>;
-  isPersonal: boolean;
 }
 
-/** One row per nutrient: name, a thin bar coloured by its highlight, the grams and the share of the day */
-export const NutrientRows: FC<NutrientRowsProps> = ({ rows, values, isPersonal }) => {
+/** One row per nutrient: name, a thin bar coloured by its highlight, and the grams; the share of the day is read out for the bar */
+export const NutrientRows: FC<NutrientRowsProps> = ({ rows, values }) => {
   const { t } = useTranslation("recipe");
   const grams = (value: number) => t("nutrition.grams", { value: formatNumber(value) });
 
@@ -55,32 +58,25 @@ export const NutrientRows: FC<NutrientRowsProps> = ({ rows, values, isPersonal }
   }
 
   return (
-    <div className="flex flex-col">
-      <p className="text-muted grid grid-cols-[minmax(0,7.5rem)_1fr] gap-2.5 pb-1 text-xs" aria-hidden>
-        <span />
-        <span>{t(isPersonal ? "nutrition.shareOfYourDay" : "nutrition.shareOfReferenceDay")}</span>
-      </p>
-      <dl className="flex flex-col" aria-label={t("nutrition.values")}>
-        {rows.map((row) => (
-          <div key={row.key} className={`nutrient-row${row.isPart ? " nutrient-row--part" : ""}`}>
-            <dt className="min-w-0"><NutrientName nutrient={row.key} /></dt>
-            <dd className="nutrient-row__bar">
-              <Meter
-                aria-label={t("nutrition.rowBar", { name: t(`nutrition.${row.key}`), percent: formatPercent(row.percent) })}
-                value={Math.min(row.percent, 100)}
-                size="sm"
-                className={`nutrition-meter nutrition-meter--${row.kind ?? "neutral"}`}
-              >
-                <Meter.Track>
-                  <Meter.Fill />
-                </Meter.Track>
-              </Meter>
-            </dd>
-            <dd className="text-end font-bold whitespace-nowrap">{grams(row.grams)}</dd>
-            <dd className="text-muted text-end text-xs whitespace-nowrap">{formatPercent(row.percent)}</dd>
-          </div>
-        ))}
-      </dl>
-    </div>
+    <dl className="flex flex-col" aria-label={t("nutrition.values")}>
+      {rows.map((row) => (
+        <div key={row.key} className={`nutrient-row${row.isPart ? " nutrient-row--part" : ""}`}>
+          <dt className="min-w-0"><NutrientName nutrient={row.key} /></dt>
+          <dd className="nutrient-row__bar">
+            <Meter
+              aria-label={t("nutrition.rowBar", { name: t(`nutrition.${row.key}`), percent: formatPercent(row.percent) })}
+              value={Math.min(row.percent, 100)}
+              size="sm"
+              className={`nutrition-meter nutrition-meter--${row.kind ?? "neutral"}`}
+            >
+              <Meter.Track>
+                <Meter.Fill />
+              </Meter.Track>
+            </Meter>
+          </dd>
+          <dd className="text-end font-bold whitespace-nowrap">{grams(row.grams)}</dd>
+        </div>
+      ))}
+    </dl>
   );
 };

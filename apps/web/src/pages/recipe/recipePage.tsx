@@ -11,6 +11,7 @@ import { DeleteDialog } from "../../components/deleteDialog/deleteDialog";
 import { useAuth } from "../../contexts/authContext";
 import { RecipePageContext } from "../../contexts/recipePageContext";
 import { useBack } from "../../hooks/useBack";
+import { useCooked } from "../../hooks/useCooked";
 import { useStepProgress } from "../../hooks/useStepProgress";
 import { ownerName } from "../../utils/ownerName";
 import { AddToShoppingList } from "./addToShoppingList/addToShoppingList";
@@ -37,6 +38,8 @@ export const RecipePage: FC<RecipePageProps> = ({ recipe, onReload: reload }) =>
   const [searchParams] = useSearchParams();
   const { user } = useAuth();
   const progress = useStepProgress(id);
+  // Here for both the count and "Mark as cooked", so marking it updates the count without the live channel
+  const cooked = useCooked(id, user !== null);
   const actionsSheet = useOverlayState();
   const reportSheet = useOverlayState();
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
@@ -68,7 +71,7 @@ export const RecipePage: FC<RecipePageProps> = ({ recipe, onReload: reload }) =>
           actions={canSave && <SaveButton recipe={recipe} onChanged={reload} />}
         />
         <div className="bg-background relative -mt-6 flex flex-1 flex-col gap-5 rounded-t-card px-5 pt-4 pb-6 lg:mt-0 lg:pt-6">
-          <RecipeInfo recipe={recipe} onChanged={reload} />
+          <RecipeInfo recipe={recipe} cooked={cooked} onChanged={reload} />
           <HaveProvider>
             <RecipeSections />
           </HaveProvider>
@@ -93,6 +96,7 @@ export const RecipePage: FC<RecipePageProps> = ({ recipe, onReload: reload }) =>
           isOpen={actionsSheet.isOpen}
           onOpenChange={actionsSheet.setOpen}
           onChanged={reload}
+          onCooked={cooked.cookedNow}
           onDelete={() => {
             actionsSheet.close();
             setIsDeleteDialogOpen(true);

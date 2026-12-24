@@ -249,7 +249,7 @@ describe("auth client", () => {
     it("links a provider and returns to the account page", async () => {
       mocks.linkSocial.mockResolvedValue(ok({ url: "https://idp" }));
       await linkProvider("authentik");
-      const callbackURL = `${window.location.origin}/settings/account`;
+      const callbackURL = `${window.location.origin}/settings/account/linked`;
       expect(mocks.linkSocial).toHaveBeenCalledWith({ provider: "authentik", callbackURL, errorCallbackURL: callbackURL });
     });
 

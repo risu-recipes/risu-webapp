@@ -28,7 +28,7 @@ test("a cooking timer survives a reload, and leaving with it running asks first"
 
   await test.step("the time in the step starts a timer", async () => {
     await expect(page.locator(".timer-mention")).toHaveText("10 minutes");
-    await page.getByRole("button", { name: /Start a 10 min timer/ }).click();
+    await page.getByRole("button", { name: "Start 10 min timer" }).click();
     await expect(page.getByRole("timer")).toContainText(/10:00|09:5\d/);
   });
 
@@ -43,7 +43,6 @@ test("a cooking timer survives a reload, and leaving with it running asks first"
   await test.step("on the next step it waits above the buttons", async () => {
     await page.getByRole("button", { name: "Next step" }).click();
     await expect(page.getByRole("button", { name: /Step 1 · Curry/ })).toBeVisible();
-    await expect(page.getByText("Swipe or use the arrow keys to change steps")).toHaveCount(0);
   });
 
   await test.step("leaving asks first; keeping cooking stays, and the back gesture asks too", async () => {

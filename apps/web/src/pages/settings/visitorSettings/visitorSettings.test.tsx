@@ -25,8 +25,11 @@ describe("visitor settings", () => {
     renderSettings();
     expect(screen.getByRole("link", { name: "Log in" }).getAttribute("href")).toBe("/login");
     expect(screen.getByRole("link", { name: "Create account" }).getAttribute("href")).toBe("/register");
-    expect(screen.getByLabelText("Theme")).toBeTruthy();
-    expect(screen.getByRole("button", { name: /Language/ })).toBeTruthy();
+    // The same App card as with an account, without the units (they are saved with an account)
+    expect(screen.getByText("App")).toBeTruthy();
+    expect(screen.getByRole("option", { name: /^Theme/ }).textContent).toContain("System");
+    expect(screen.getByRole("option", { name: /^Language/ }).textContent).toContain("English");
+    expect(screen.queryByRole("option", { name: /^Units/ })).toBeNull();
   });
 
   it("leaves out create account unless registration is open", () => {

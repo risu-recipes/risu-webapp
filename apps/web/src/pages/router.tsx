@@ -31,14 +31,18 @@ const AdminUserPage = lazyPage(() => import("./admin/users/userPage/userPage"), 
 const AddRecipe = lazyPage(() => import("./addRecipe/addRecipe"), "AddRecipe");
 const Cook = lazyPage(() => import("./cook/cook"), "Cook");
 const ForgotPassword = lazyPage(() => import("./forgotPassword/forgotPassword"), "ForgotPassword");
+const CookingHistory = lazyPage(() => import("./settings/cookingHistory/cookingHistory"), "CookingHistory");
 const PlanSettings = lazyPage(() => import("./mealPlan/settings/planSettings"), "PlanSettings");
 const RuleEdit = lazyPage(() => import("./mealPlan/ruleEdit/ruleEdit"), "RuleEdit");
 const Rules = lazyPage(() => import("./mealPlan/rules/rules"), "Rules");
 const Login = lazyPage(() => import("./login/login"), "Login");
 const Data = lazyPage(() => import("./settings/data/data"), "Data");
 const FileImport = lazyPage(() => import("./settings/data/fileImport/fileImport"), "FileImport");
-const CookingHistory = lazyPage(() => import("./settings/cookingHistory/cookingHistory"), "CookingHistory");
 const Account = lazyPage(() => import("./settings/account/account"), "Account");
+const Devices = lazyPage(() => import("./settings/account/devices/devices"), "Devices");
+const LinkedSignIns = lazyPage(() => import("./settings/account/linkedSignIns/linkedSignIns"), "LinkedSignIns");
+const TwoFactorSettings = lazyPage(() => import("./settings/account/twoFactor/twoFactor"), "TwoFactor");
+const Apps = lazyPage(() => import("./settings/apps/apps"), "Apps");
 const HouseholdJoin = lazyPage(() => import("./householdJoin/householdJoin"), "HouseholdJoin");
 const HouseholdPage = lazyPage(() => import("./settings/household/household"), "HouseholdPage");
 const ApiKeys = lazyPage(() => import("./settings/apiKeys/apiKeys"), "ApiKeys");
@@ -81,10 +85,14 @@ const routes = createRoutesFromElements(
       <Route path="/settings/profile" element={<Profile />} />
       <Route path="/settings/household" element={<HouseholdPage />} />
       <Route path="/settings/security/*" element={<SecurityRedirect />} />
-      <Route path="/settings/account/two-factor" element={<TwoFactorSetup />} />
+      <Route path="/settings/account/two-factor" element={<TwoFactorSettings />} />
+      <Route path="/settings/account/two-factor/setup" element={<TwoFactorSetup />} />
+      <Route path="/settings/account/linked" element={<LinkedSignIns />} />
+      <Route path="/settings/account/devices" element={<Devices />} />
       <Route path="/settings/data" element={<Data />} />
       <Route path="/settings/data/import" element={<FileImport />} />
       <Route path="/settings/account" element={<Account />} />
+      {/* Where it was before it moved to the meal plan's menu */}
       <Route path="/settings/cooking-history" element={<CookingHistory />} />
       <Route path="/settings/notifications" element={<NotificationSettings />} />
       <Route path="/settings/nutrition" element={<NutritionSettings />} />
@@ -92,6 +100,7 @@ const routes = createRoutesFromElements(
       <Route path="/settings/api-keys" element={<ApiKeys />} />
       <Route path="/settings/webhooks" element={<Webhooks />} />
       <Route path="/settings/mcp" element={<Mcp />} />
+      <Route path="/settings/apps" element={<Apps />} />
       <Route path="/s/:token" element={<SharedRecipe />} />
       <Route path="/s/:token/cook" element={<SharedCook />} />
       <Route path="/admin" element={<Admin />} />

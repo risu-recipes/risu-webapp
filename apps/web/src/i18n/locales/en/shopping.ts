@@ -2,13 +2,14 @@
 const shopping = {
   title: "Shopping list",
   householdTitle: "{{name}} shopping list",
-  clearChecked: "Clear checked ({{count}})",
+  clearChecked: "Clear",
+  clearCheckedLabel: "Clear the cart",
   logInHint: "Log in to see your shopping list.",
   empty: {
     title: "Your shopping list is empty",
     description: "Add ingredients from a recipe page, or type an item above.",
   },
-  checked: "In the cart ({{count}})",
+  checked: "In the cart",
   saveFailed: "Couldn't save your shopping list",
   undo: "Undo",
   removed: "Removed “{{title}}”",
@@ -27,10 +28,10 @@ const shopping = {
   },
   manual: {
     title: "Other items",
-    delete: "Delete {{name}}",
-    edit: "Edit {{name}}",
-    editLabel: "Change {{name}}",
-    save: "Save item",
+    options: "Options for {{name}}",
+    editTitle: "Edit item",
+    item: "Item",
+    remove: "Remove from list",
   },
   menu: {
     label: "List options",
@@ -40,9 +41,10 @@ const shopping = {
     from: "from {{titles}}",
   },
   group: {
-    remove: "Remove {{title}} from the list",
-    servingsOf: "Servings of {{title}}",
-    factorOf: "Amount of {{title}}",
+    options: "{{title}} options",
+    remove: "Remove from list",
+    servings: "Servings",
+    factor: "Amount",
   },
   addButton: {
     logIn: "Log in to add to shopping list",

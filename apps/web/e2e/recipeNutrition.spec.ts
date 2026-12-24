@@ -41,11 +41,37 @@ test("the recipe page estimates nutrition per serving, suggests servings from a 
     await expect(card.getByText("22% of a 2,000 kcal day")).toBeVisible();
     await toggle.click();
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
-    await expect(card.getByText("Estimate from 2 of 2 ingredients.")).toBeVisible();
-    await expect(card.getByText("Make it about you")).toBeVisible();
+    await expect(card.getByRole("button", { name: "From 2 of 2 ingredients" })).toBeVisible();
     await page.getByRole("button", { name: "How these numbers work" }).click();
     await expect(page.getByRole("dialog")).toContainText("2 of 2 ingredients count here.");
+    await expect(page.getByRole("dialog").getByRole("button", { name: "Add your daily needs" })).toBeVisible();
     await page.keyboard.press("Escape");
+  });
+
+  await test.step("on small phones every nutrient has its name and a bar, in both languages", async () => {
+    const proteinName = { en: "Protein", de: "Eiweiß" };
+    for (const language of ["de", "en"] as const) {
+      await page.evaluate((id) => localStorage.setItem("language", id), language);
+      for (const width of [320, 360, 390]) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto(`/recipe/${recipeId}`);
+        await card.getByRole("button", { expanded: false }).first().click();
+        const rows = card.locator(".nutrient-row");
+        await expect(rows).toHaveCount(7);
+        await expect(rows.first()).toContainText(proteinName[language]);
+        await expect(rows.last()).toBeVisible();
+        const problems = await rows.evaluateAll((elements) => elements.flatMap((row) => {
+          const name = row.querySelector<HTMLElement>(".nutrient-row__name")!;
+          const range = document.createRange();
+          range.selectNodeContents(name);
+          const isDrawn = [...range.getClientRects()].some(({ width: drawn, height }) => drawn > 15 && height > 10);
+          const barWidth = row.querySelector(".meter__track")?.getBoundingClientRect().width ?? 0;
+          return isDrawn && name.scrollWidth <= name.clientWidth && barWidth >= 40 ? [] : [`${name.textContent}: bar ${barWidth}`];
+        }));
+        expect(problems, `${language} at ${width}`).toEqual([]);
+      }
+    }
+    await page.setViewportSize(testInfo.project.use.viewport!);
   });
 
   await test.step("the daily needs are set in Settings > Nutrition", async () => {
@@ -75,13 +101,14 @@ test("the recipe page estimates nutrition per serving, suggests servings from a 
     await expect(page.getByRole("textbox", { name: "Born in" })).toHaveValue("1992");
     await page.getByRole("button", { name: "Save" }).click();
     await expect(page).toHaveURL(/\/settings$/);
-    await expect(page.getByRole("option", { name: /Nutrition/ })).toContainText("About 2,390 kcal a day");
+    await page.getByRole("option", { name: "Nutrition" }).click();
+    await expect(page.getByText("About 2,390 kcal", { exact: true })).toBeVisible();
   });
 
   await test.step("the recipe compares with the user's own day and suggests servings", async () => {
     await page.goto(`/recipe/${recipeId}`);
     await expect(card.getByText("18% of your day")).toBeVisible();
-    await expect(card.getByText("For you: 2 servings")).toBeVisible();
+    await expect(card.getByText("Suggested: 2 servings")).toBeVisible();
   });
 
   await test.step("turned off in the settings, it is gone", async () => {
@@ -127,16 +154,16 @@ test("an admin sets the share of the day on a category, and the card suggests se
   await own.dispose();
 
   try {
-    await test.step("the opened card names the category and its share", async () => {
+    await test.step("the card's bar and its explanation name the category and its share", async () => {
       await signInThroughUi(page, cook.email, cook.password);
       await page.goto(`/recipe/${recipeId}`);
       const card = page.locator(".nutrition-card");
       // 2,000 × 30% = 600 kcal: 1½ servings of about 440
-      await expect(card.getByText("For you: 1½ servings")).toBeVisible();
+      await expect(card.getByText("Suggested: 1½ servings")).toBeVisible();
       await page.getByRole("button", { name: "Nutrition per serving" }).click();
-      await expect(card.locator(".nutrition-box")).toContainText(/Spec mornings: about [\d,]+ kcal, \d+% of your day/);
-      await expect(card.getByText(`${categoryName} · 30%`)).toBeVisible();
+      await expect(card.getByRole("meter", { name: /Spec mornings: about 30%/ })).toBeVisible();
       await page.getByRole("button", { name: "How these numbers work" }).click();
+      await expect(page.getByRole("dialog")).toContainText(/Spec mornings: about [\d,]+ kcal, \d+% of your day/);
       const shares = page.getByRole("dialog").getByRole("list", { name: "Share of the day per category" });
       await expect(shares).toContainText(`${categoryName}30%`);
       await expect(shares.getByRole("listitem").last()).toHaveText("Anything else (main meal)35%");

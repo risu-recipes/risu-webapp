@@ -24,6 +24,8 @@ describe("path kinds", () => {
     expect(isUserOnlyPath("/settings/account")).toBe(true);
     expect(isUserOnlyPath("/settings/security")).toBe(true);
     expect(isUserOnlyPath("/settings/account")).toBe(true);
+    expect(isUserOnlyPath("/settings/apps")).toBe(true);
+    expect(isUserOnlyPath("/settings/account/devices")).toBe(true);
     expect(isUserOnlyPath("/admin/users")).toBe(true);
     expect(isUserOnlyPath("/settings/household")).toBe(true);
     expect(isUserOnlyPath("/household/join")).toBe(true);

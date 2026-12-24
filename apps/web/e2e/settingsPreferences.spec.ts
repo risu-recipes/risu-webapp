@@ -13,7 +13,8 @@ test("a user changes the theme and it stays after a reload, also on a device wit
 
   await signInThroughUi(page, user.email, user.password);
   await page.goto("/settings");
-  await page.getByRole("radio", { name: "Dark" }).click();
+  await page.getByRole("option", { name: /^Theme/ }).click();
+  await page.getByRole("listbox", { name: "Theme" }).getByRole("option", { name: "Dark" }).click();
   await expect(page.locator("html")).toHaveClass(/dark/);
 
   await test.step("saved with the account", async () => {
@@ -23,7 +24,7 @@ test("a user changes the theme and it stays after a reload, also on a device wit
   await test.step("still dark after a reload", async () => {
     await page.reload();
     await expect(page.locator("html")).toHaveClass(/dark/);
-    await expect(page.getByRole("radio", { name: "Dark" })).toBeChecked();
+    await expect(page.getByRole("option", { name: /^Theme/ })).toContainText("Dark");
   });
 
   await test.step("dark on a device that has forgotten its local setting", async () => {
@@ -33,7 +34,9 @@ test("a user changes the theme and it stays after a reload, also on a device wit
   });
 
   await test.step("units are saved too", async () => {
-    await page.getByRole("radio", { name: "Metric" }).click();
+    await page.getByRole("option", { name: /^Units/ }).click();
+    await page.getByRole("listbox", { name: "Units" }).getByRole("option", { name: "Metric" }).click();
+    await expect(page.getByRole("option", { name: /^Units/ })).toContainText("Metric");
     await expect.poll(async () => (await (await page.request.get("/api/v1/me")).json()).user.units).toBe("metric");
   });
 });

@@ -52,7 +52,7 @@ export const CookSession: FC<{ recipe: Recipe; options?: CookOptions }> = ({ rec
   }
 
   const { group, step } = steps[current];
-  const hasMenu = !isDone || session.canKeepScreenOn;
+  const hasMenu = !isDone || hasIngredients || session.canKeepScreenOn;
 
   return (
     <div className="bg-cook-background fixed inset-0 z-40 overflow-hidden">
@@ -60,7 +60,6 @@ export const CookSession: FC<{ recipe: Recipe; options?: CookOptions }> = ({ rec
         <CookHeader
           current={current + 1}
           total={steps.length}
-          onIngredients={hasIngredients ? session.ingredientsSheet.open : undefined}
           onMenu={hasMenu ? session.menu.open : undefined}
           onClose={session.handleClose}
         />
@@ -117,7 +116,6 @@ export const CookSession: FC<{ recipe: Recipe; options?: CookOptions }> = ({ rec
               <CookControls
                 isFirst={current === 0}
                 isLast={session.isLast}
-                showHint={session.dockTimers.length === 0}
                 onPrevious={session.handlePrevious}
                 onNext={session.handleNext}
               />
@@ -129,6 +127,7 @@ export const CookSession: FC<{ recipe: Recipe; options?: CookOptions }> = ({ rec
       <CookMenu
         isOpen={session.menu.isOpen}
         onOpenChange={session.menu.setOpen}
+        onIngredients={hasIngredients ? session.ingredientsSheet.open : undefined}
         stepNumber={isDone ? null : current + 1}
         onStartTimer={session.startTimer}
         canKeepScreenOn={session.canKeepScreenOn}

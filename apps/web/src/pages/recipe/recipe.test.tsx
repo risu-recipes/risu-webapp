@@ -2,13 +2,14 @@ import type { PublicUser } from "@risu/shared/user";
 import type { FC } from "react";
 import type { Recipe } from "../../models/recipe";
 import { deletedUserId } from "@risu/shared/user";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { i18n } from "../../i18n/i18n";
 import { kitchenFoodList } from "../../test/foodFixtures";
 import { makeRecipe } from "../../test/recipeFixtures";
+import { forgetLogged, rememberLogged } from "../../utils/recipeUtils/cookedToday";
 import { PRINT_REQUEST_EVENT } from "./print/printRequest";
 import { RecipeView } from "./recipe";
 
@@ -27,6 +28,7 @@ const mocks = vi.hoisted(() => ({
   copyRecipe: vi.fn(),
   createReport: vi.fn(),
   rateRecipe: vi.fn(),
+  cookedNow: vi.fn(),
   toast: { success: vi.fn(), danger: vi.fn() },
   getFoodNames: vi.fn(),
   getStaples: vi.fn(),
@@ -52,7 +54,7 @@ vi.mock("../../hooks/useCooked", () => ({
       { id: "e1", cookedAt: new Date(2025, 10, 24, 12).toISOString() },
       { id: "e2", cookedAt: new Date(2025, 11, 1, 12).toISOString() },
     ],
-    cookedNow: vi.fn(),
+    cookedNow: mocks.cookedNow,
   }),
 }));
 vi.mock("../../api/recipes", () => ({
@@ -146,7 +148,6 @@ describe("recipeView", () => {
     expect(screen.getByText("Private")).toBeTruthy();
     expect(screen.getByText("★ 4.0")).toBeTruthy();
     expect(screen.getByText("Cooked 2×")).toBeTruthy();
-    expect(screen.getByText("1 Dec 2025")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Edit recipe" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Add to shopping list" })).toBeTruthy();
     // The sticky "Start cooking" bar ends this page
@@ -245,7 +246,7 @@ describe("recipeView", () => {
     expect(screen.getByRole("heading", { name: "Soup" })).toBeTruthy();
     expect(screen.getByText("by Jan")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "More" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Cooked it" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Cooked/ })).toBeNull();
     expect(screen.queryByRole("button", { name: "Add to shopping list" })).toBeNull();
     expect(screen.getByText("Log in to collect recipes, plan your meals and keep a shopping list.")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Log in" }).getAttribute("href")).toMatch(/^\/login\?returnTo=/);
@@ -335,7 +336,7 @@ describe("recipeView", () => {
       mocks.copyRecipe.mockResolvedValue({ id: "copy1" });
       renderPage();
       await userEvent.click(screen.getByRole("button", { name: "More" }));
-      await userEvent.click(await screen.findByRole("option", { name: /Make an editable copy/ }));
+      await userEvent.click(await screen.findByRole("option", { name: /Make a copy/ }));
       expect(mocks.copyRecipe).toHaveBeenCalledWith("r1");
     });
 
@@ -401,15 +402,69 @@ describe("recipeView", () => {
     mocks.updateRecipe.mockResolvedValue(soup);
     renderPage();
     await userEvent.click(screen.getByRole("button", { name: "More" }));
-    await userEvent.click(await screen.findByRole("radio", { name: "Household" }));
+    const row = await screen.findByRole("option", { name: /^Visibility/ });
+    expect(row.textContent).toContain("Private");
+    await userEvent.click(row);
+    const sheet = await screen.findByRole("listbox", { name: "Who can see it" });
+    expect(within(sheet).getByRole("option", { name: /^Household/ }).textContent).toContain("Only people in your household can see it.");
+    await userEvent.click(within(sheet).getByRole("option", { name: /^Household/ }));
     expect(mocks.updateRecipe).toHaveBeenCalledWith("r1", expect.objectContaining({ visibility: "household" }), soup.updatedAt);
+  });
+
+  it("opens the actions without a title, labels as quick toggles first and the red delete in a card of its own", async () => {
+    renderPage();
+    await userEvent.click(screen.getByRole("button", { name: "More" }));
+    const dialog = await screen.findByRole("dialog", { name: "Soup" });
+    expect(within(dialog).getByRole("heading", { name: "Soup" }).className).toContain("sr-only");
+    const chip = within(dialog).getByRole("button", { name: "To try" });
+    expect(chip.hasAttribute("data-accent")).toBe(true);
+    const rows = within(within(dialog).getByRole("listbox", { name: "More actions" })).getAllByRole("option").map((row) => row.getAttribute("data-key"));
+    expect(rows).toEqual(["cooked", "mealPlan", "collections", "share", "copy", "print", "export", "visibility"]);
+    // No subtitles under the rows
+    expect(within(dialog).getByRole("option", { name: "Share link" }).textContent).toBe("Share link");
+    const remove = within(dialog).getByRole("listbox", { name: "Delete recipe" });
+    expect(within(remove).getAllByRole("option")).toHaveLength(1);
+  });
+
+  it("says on that row when it was already marked earlier today", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 11, 19, 18) });
+    try {
+      rememberLogged("r1", "e9", new Date(2026, 11, 19, 10));
+      renderPage();
+      await userEvent.click(screen.getByRole("button", { name: "More" }));
+      expect((await screen.findByRole("option", { name: /^Mark as cooked/ })).textContent).toContain("Today");
+    } finally {
+      vi.useRealTimers();
+      forgetLogged("r1", "e9");
+    }
+  });
+
+  it("marks the recipe as cooked from the actions sheet and closes it", async () => {
+    mocks.cookedNow.mockResolvedValue(undefined);
+    renderPage();
+    await userEvent.click(screen.getByRole("button", { name: "More" }));
+    const row = await screen.findByRole("option", { name: "Mark as cooked" });
+    expect(row.textContent).not.toContain("Today");
+    await userEvent.click(row);
+    expect(mocks.cookedNow).toHaveBeenCalledOnce();
+    await waitFor(() => expect(screen.queryByRole("option", { name: "Mark as cooked" })).toBeNull());
+  });
+
+  it("cannot mark the recipe as cooked again within the hour", async () => {
+    rememberLogged("r1", "e9");
+    renderPage();
+    await userEvent.click(screen.getByRole("button", { name: "More" }));
+    const row = await screen.findByRole("option", { name: "Marked as cooked" });
+    expect(row.getAttribute("aria-disabled")).toBe("true");
+    await userEvent.click(row);
+    expect(mocks.cookedNow).not.toHaveBeenCalled();
+    forgetLogged("r1", "e9");
   });
 
   it("lets the owner make a copy of their own recipe, for a variant", async () => {
     mocks.copyRecipe.mockResolvedValue({ id: "copy1" });
     renderPage();
     await userEvent.click(screen.getByRole("button", { name: "More" }));
-    expect(screen.queryByRole("option", { name: /Make an editable copy/ })).toBeNull();
     await userEvent.click(await screen.findByRole("option", { name: /Make a copy/ }));
     expect(mocks.copyRecipe).toHaveBeenCalledWith("r1");
   });
@@ -454,8 +509,9 @@ describe("recipeView", () => {
       await userEvent.click(screen.getByRole("button", { name: "More" }));
       expect(await screen.findByRole("button", { name: "To try" })).toBeTruthy();
       expect(screen.queryByRole("option", { name: "Report recipe" })).toBeNull();
-      expect(screen.queryByRole("radio", { name: "Household" })).toBeNull();
-      await userEvent.click(await screen.findByRole("option", { name: /Make an editable copy/ }));
+      expect(screen.queryByRole("option", { name: /^Visibility/ })).toBeNull();
+      expect(screen.queryByRole("option", { name: "Delete recipe" })).toBeNull();
+      await userEvent.click(await screen.findByRole("option", { name: /Make a copy/ }));
       expect(mocks.copyRecipe).toHaveBeenCalledWith("r1");
     });
 

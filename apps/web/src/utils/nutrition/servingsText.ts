@@ -10,7 +10,7 @@ export function formatServings(servings: number): string {
 }
 
 /**
- * "For you: 1½ servings", or with the recipe's own word as written: "For you: 2 Burritos". For a light dish: "A light
+ * "Suggested: 1½ servings", or with the recipe's own word as written: "Suggested: 2 Burritos". For a light dish: "A light
  * dish: about 15 kcal a serving" ("each" with the recipe's own word).
  */
 export function suggestionText(t: TFunction<"recipe">, suggestion: ServingSuggestion): string {

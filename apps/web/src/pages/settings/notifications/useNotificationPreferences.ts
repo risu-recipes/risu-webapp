@@ -11,6 +11,13 @@ export function applicableKinds(preferences: NotificationPreferences): Notificat
   return notificationKinds.filter((kind) => preferences.kinds[kind] !== undefined);
 }
 
+/** Only these titles need a second line to say what they mean */
+const KINDS_WITH_SUBTITLE = ["public_request"] as const;
+
+export function kindHasSubtitle(kind: NotificationKind): kind is (typeof KINDS_WITH_SUBTITLE)[number] {
+  return (KINDS_WITH_SUBTITLE as readonly NotificationKind[]).includes(kind);
+}
+
 /** The notification channels per kind, saved with each switch. */
 export function useNotificationPreferences() {
   const { t } = useTranslation("notifications");
@@ -27,10 +34,10 @@ export function useNotificationPreferences() {
     toggle: async (kind: NotificationKind, channel: keyof NotificationChannels, value: boolean) => {
       await run(async () => setSaved(await patchNotificationPreferences({ [kind]: { [channel]: value } })), { failure: t("settings.saveFailed") });
     },
-    /** One request that turns the email off for every kind that applies */
-    turnOffAllEmail: async () => {
+    /** The "Emails" switch: one request that turns the email on or off for every kind that applies */
+    setAllEmail: async (email: boolean) => {
       if (!preferences) return;
-      const patch = Object.fromEntries(applicableKinds(preferences).map((kind) => [kind, { email: false }]));
+      const patch = Object.fromEntries(applicableKinds(preferences).map((kind) => [kind, { email }]));
       await run(async () => setSaved(await patchNotificationPreferences(patch)), { failure: t("settings.saveFailed") });
     },
   };

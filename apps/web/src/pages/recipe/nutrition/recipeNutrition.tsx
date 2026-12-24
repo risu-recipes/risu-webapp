@@ -14,8 +14,10 @@ import { useRecipePage } from "../../../contexts/recipePageContext";
 import { useNutritionProfile } from "../../../hooks/useNutritionProfile";
 import { formatNumber } from "../../../utils/numberUtils";
 import { leftOutIngredients, nutritionComparison } from "../../../utils/nutrition/cardModel";
-import { NutritionCompact } from "./nutritionCompact";
-import { NutritionDetails, nutritionSettingsPath } from "./nutritionDetails";
+import { NutritionDetails } from "./nutritionDetails";
+import { NutritionSummary } from "./nutritionSummary";
+
+const nutritionSettingsPath = "/settings/nutrition";
 
 /** "Nutrition per serving", or what else the values are for */
 export function nutritionTitle(t: TFunction<"recipe">, per: Nutrition["per"], amountsTo: Recipe["amountsTo"]): string {
@@ -46,43 +48,37 @@ export const RecipeNutrition: FC = () => {
   const title = nutritionTitle(t, nutrition.per, recipe.amountsTo);
   const dayKcal = needs?.kcal ?? referenceDay.kcal;
 
+  const openSheet = () => setIsSheetOpen(true);
+  const infoButton = (
+    <Button isIconOnly size="sm" variant="ghost" aria-label={t("nutrition.about")} className="text-muted -mx-2 -my-2" onPress={openSheet}>
+      <Info />
+    </Button>
+  );
+
   return (
-    <Card className="nutrition-card @container gap-3">
+    <Card className="nutrition-card @container gap-3 max-lg:-mx-2">
       <Disclosure isExpanded={isOpen} onExpandedChange={setIsOpen} className="flex flex-col gap-2.5">
-        <div className="flex items-center gap-2">
-          <Disclosure.Heading level={2} className="min-w-0 flex-1">
-            <Disclosure.Trigger className="nutrition-toggle">
-              <span className="section-label min-w-0 flex-1 truncate">{title}</span>
-              <span className="nutrition-toggle__label" aria-hidden>
-                {isOpen ? t("nutrition.less") : t("nutrition.details")}
-                {isOpen ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
-              </span>
-            </Disclosure.Trigger>
-          </Disclosure.Heading>
-          <Button isIconOnly size="sm" variant="ghost" aria-label={t("nutrition.about")} className="-my-1 -me-2" onPress={() => setIsSheetOpen(true)}>
-            <Info />
-          </Button>
-        </div>
-        {!isOpen && <NutritionCompact kcal={nutrition.values.kcal} comparison={comparison} dayKcal={dayKcal} />}
+        <Disclosure.Heading level={2}>
+          <Disclosure.Trigger className="nutrition-toggle">
+            <span className="section-label min-w-0 flex-1 truncate">{title}</span>
+            <span className="nutrition-toggle__label" aria-hidden>
+              {isOpen ? t("nutrition.less") : t("nutrition.details")}
+              {isOpen ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
+            </span>
+          </Disclosure.Trigger>
+        </Disclosure.Heading>
+        <NutritionSummary kcal={nutrition.values.kcal} comparison={comparison} dayKcal={dayKcal} info={isOpen && infoButton} />
         <Disclosure.Content>
           <Disclosure.Body className="p-0">
-            {/* Only while open, so the closed card does not hold every value twice */}
-            {isOpen && (
-              <NutritionDetails
-                nutrition={nutrition}
-                comparison={comparison}
-                dayKcal={dayKcal}
-                offerSetUp={user !== null && !isWaiting && !profile && comparison !== null}
-                offerEdit={profile !== null}
-              />
-            )}
+            {/* Only while open, so the closed card holds nothing it does not show */}
+            {isOpen && <NutritionDetails nutrition={nutrition} comparison={comparison} onAbout={openSheet} />}
           </Disclosure.Body>
         </Disclosure.Content>
       </Disclosure>
       <NutritionSheet
         isOpen={isSheetOpen}
         onOpenChange={setIsSheetOpen}
-        recipe={{ nutrition, leftOut: leftOutIngredients(recipe, nutrition) }}
+        recipe={{ nutrition, leftOut: leftOutIngredients(recipe, nutrition), comparison }}
         profile={profile}
         needs={needs}
         imperial={user?.units === "imperial"}

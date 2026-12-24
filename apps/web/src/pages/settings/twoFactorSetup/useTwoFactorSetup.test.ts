@@ -8,15 +8,17 @@ const mocks = vi.hoisted(() => ({
   confirmTwoFactor: vi.fn(),
   refresh: vi.fn(),
   navigate: vi.fn(),
+  locationKey: "default",
 }));
 
 vi.mock("../../../api/auth", () => ({ startTwoFactor: mocks.startTwoFactor, confirmTwoFactor: mocks.confirmTwoFactor }));
 vi.mock("../../../contexts/authContext", () => ({ useAuth: () => ({ refresh: mocks.refresh }) }));
-vi.mock("react-router", () => ({ useNavigate: () => mocks.navigate }));
+vi.mock("react-router", () => ({ useNavigate: () => mocks.navigate, useLocation: () => ({ key: mocks.locationKey }) }));
 
 describe("useTwoFactorSetup", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.locationKey = "default";
     vi.spyOn(console, "error").mockImplementation(() => {});
   });
 
@@ -47,10 +49,18 @@ describe("useTwoFactorSetup", () => {
     expect(mocks.navigate).not.toHaveBeenCalled();
   });
 
-  it("leaves for the account page when finished", () => {
+  it("takes the place of the setup when the page was opened directly", () => {
     const { result } = renderHook(() => useTwoFactorSetup());
     act(() => result.current.finish());
-    expect(mocks.navigate).toHaveBeenCalledWith("/settings/account");
+    expect(mocks.navigate).toHaveBeenCalledWith("/settings/account/two-factor", { replace: true });
+  });
+
+  it("goes back when finished or cancelled, so Back does not open the setup again", () => {
+    mocks.locationKey = "k1";
+    const { result } = renderHook(() => useTwoFactorSetup());
+    act(() => result.current.finish());
+    act(() => result.current.cancel());
+    expect(mocks.navigate.mock.calls).toEqual([[-1], [-1]]);
   });
 
   it("names a wrong code and keeps the page", async () => {

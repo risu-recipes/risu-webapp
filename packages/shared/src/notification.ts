@@ -55,7 +55,7 @@ export const defaultNotificationChannels: NotificationChannels = { inApp: true, 
 export interface NotificationPreferences {
   /** False when no SMTP is set up: the screen shows a notice instead of the email switches */
   emailAvailable: boolean;
-  /** Only the kinds that apply to the user (admin kinds for admins) */
+  /** Only the kinds that apply to the user (admin kinds for admins, paused webhooks for someone with a webhook) */
   kinds: Partial<Record<NotificationKind, NotificationChannels>>;
 }
 

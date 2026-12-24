@@ -26,6 +26,30 @@ async function boxOf(locator: Locator) {
   return box!;
 }
 
+/** Drags with a finger from the middle of an element (or from `from`, counted from its top left corner), slowly enough not to be a flick */
+async function touchDrag(page: Page, target: Locator, by: { x?: number; y?: number }, from?: { x: number; y: number }): Promise<void> {
+  const box = await boxOf(target);
+  const start = from ? { x: box.x + from.x, y: box.y + from.y } : { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  const touch = await page.context().newCDPSession(page);
+  const steps = 8;
+  await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [start] });
+  for (let step = 1; step <= steps; step++) {
+    const point = { x: start.x + ((by.x ?? 0) * step) / steps, y: start.y + ((by.y ?? 0) * step) / steps };
+    await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [point] });
+    await page.waitForTimeout(20);
+  }
+  await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await touch.detach();
+}
+
+/** Swipes a bottom sheet down by its handle, far enough to close it */
+export async function swipeSheetDown(page: Page, sheet: Locator): Promise<void> {
+  const handle = sheet.locator("[data-slot=drawer-handle]");
+  // Waits until the sheet has stopped sliding in
+  await handle.click({ trial: true });
+  await touchDrag(page, handle, { y: (await boxOf(sheet)).height * 0.6 });
+}
+
 /** Drags a row by its handle onto another row with the mouse, in steps like a finger or a hand would */
 export async function dragHandleTo(page: Page, handle: Locator, target: Locator): Promise<void> {
   await handle.evaluate((element) => element.scrollIntoView({ block: "center" }));

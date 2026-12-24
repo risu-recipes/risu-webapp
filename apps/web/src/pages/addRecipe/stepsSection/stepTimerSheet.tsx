@@ -45,7 +45,7 @@ export const StepTimerSheet: FC<StepTimerSheetProps> = ({ isOpen, onOpenChange, 
     setError(null);
   };
   const apply = () => {
-    const result = timerOfChoice(choice, minutes);
+    const result = timerOfChoice(choice, minutes, found.length > 0);
     if ("error" in result) {
       setError(result.error);
       return;
@@ -111,7 +111,7 @@ export const StepTimerSheet: FC<StepTimerSheetProps> = ({ isOpen, onOpenChange, 
           </Radio>
         </RadioGroup>
       </ResponsiveDialog.Body>
-      <ResponsiveDialog.Footer>
+      <ResponsiveDialog.Footer className="footer-split">
         <ResponsiveDialog.Cancel onPress={() => onOpenChange(false)} />
         <Button variant="primary" onPress={apply}>
           {t("stepTimer.done")}

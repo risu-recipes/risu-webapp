@@ -1,8 +1,8 @@
 import type { FC } from "react";
 import type { RecipeDraft } from "../../../models/recipe";
 import type { SavedPictures } from "./useRecipeEditor";
-import { Button, Card, Form, Label, TextArea, TextField } from "@heroui/react";
-import { ArrowLeft, Eye, Import, X } from "lucide-react";
+import { Button, Form, TextArea, TextField } from "@heroui/react";
+import { ArrowLeft, Eye, X } from "lucide-react";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { ActionFooter } from "../../../components/actionFooter/actionFooter";
@@ -11,18 +11,18 @@ import { PageHeader } from "../../../components/pageHeader/pageHeader";
 import { useBack } from "../../../hooks/useBack";
 import { BasicsSection } from "../basicsSection/basicsSection";
 import { ConflictDialog } from "../conflictDialog/conflictDialog";
+import { DetailsSection } from "../detailsSection/detailsSection";
 import { DiscardDialog } from "../discardDialog/discardDialog";
+import { EditorMenu } from "../editorMenu/editorMenu";
+import { EditorSection } from "../editorSection/editorSection";
 import { ImportAlerts } from "../importAlerts/importAlerts";
 import { IngredientsSection } from "../ingredientsSection/ingredientsSection";
 import { JsonView } from "../jsonView/jsonView";
 import { PhotoSection } from "../photoSection/photoSection";
 import { ProblemsAlert } from "../problemsAlert/problemsAlert";
-import { RestoreRecipe } from "../restoreRecipe/restoreRecipe";
-import { SourcesSection } from "../sourcesSection/sourcesSection";
 import { useIngredientNames } from "../stepsSection/stepIngredientLinks";
 import { StepsSection } from "../stepsSection/stepsSection";
-import { TimesSection } from "../timesSection/timesSection";
-import { titleProblem } from "../utils/validateRecipe";
+import { ingredientProblems, titleProblem } from "../utils/validateRecipe";
 import { noPictures, useRecipeEditor } from "./useRecipeEditor";
 
 const FORM_ID = "recipe-form";
@@ -49,6 +49,7 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({ recipeId, initialRecipe, s
   // Each section gets only its fields and stable values, so a key press renders just the part that changed
   const { allCategories } = editor;
   const coverCategories = useMemo(() => allCategories.filter((c) => recipe.categoryIds.includes(c.id)), [allCategories, recipe.categoryIds]);
+  const rowProblems = useMemo(() => ingredientProblems(problems), [problems]);
   const ingredientNames = useIngredientNames(recipe.ingredientCategories);
 
   // With unsaved changes the leave guard holds this and asks first, as for any other way out
@@ -64,20 +65,14 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({ recipeId, initialRecipe, s
         backLabel={isJsonView ? t("page.backToForm") : t("page.close")}
         onBack={isJsonView ? leaveJson : close}
         end={(
-          <>
-            <RestoreRecipe
-              setRecipe={editor.setRecipe}
-              recipe={recipe}
-              recipeId={recipeId}
-              hasUnsavedChanges={editor.hasUnsavedChanges}
-              isDisabled={isJsonView}
-            />
-            {!isJsonView && (
-              <Button isIconOnly variant="ghost" aria-label={t("page.import")} onPress={editor.showJson}>
-                <Import />
-              </Button>
-            )}
-          </>
+          <EditorMenu
+            setRecipe={editor.setRecipe}
+            recipe={editor.draft}
+            recipeId={recipeId}
+            hasUnsavedChanges={editor.hasUnsavedChanges}
+            onImport={editor.showJson}
+            isHidden={isJsonView}
+          />
         )}
       />
       <ConflictDialog
@@ -115,26 +110,30 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({ recipeId, initialRecipe, s
           <BasicsSection
             title={recipe.title}
             description={recipe.description}
-            language={recipe.language}
             categoryIds={recipe.categoryIds}
+            prepTime={recipe.prepTime}
+            cookingTime={recipe.cookingTime}
+            difficulty={recipe.difficulty}
             visibility={recipe.visibility}
             allCategories={allCategories}
             titleError={titleError}
             onChange={update}
           />
-          <SourcesSection sources={recipe.sources} onChange={update} />
-          <TimesSection
-            prepTime={recipe.prepTime}
-            cookingTime={recipe.cookingTime}
-            difficulty={recipe.difficulty}
+          <DetailsSection
+            language={recipe.language}
             rating={recipe.rating}
+            sources={recipe.sources}
+            hasProblem={problems.some(({ field }) => field === "language" || field === "sources")}
             onChange={update}
           />
           <IngredientsSection
             ingredientCategories={recipe.ingredientCategories}
             amountsTo={recipe.amountsTo}
             language={recipe.language}
+            problems={rowProblems}
             onChange={update}
+            onDropBlank={editor.dropBlankIngredients}
+            onPending={editor.setPendingPatch}
           />
           <StepsSection
             stepCategories={recipe.stepCategories}
@@ -143,14 +142,11 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({ recipeId, initialRecipe, s
             pictures={editor.pictures}
             onChange={update}
           />
-          <Card>
-            <Card.Content>
-              <TextField value={recipe.note} onChange={(note) => update({ note })}>
-                <Label>{t("notes.label")}</Label>
-                <TextArea rows={3} placeholder={t("notes.placeholder")} />
-              </TextField>
-            </Card.Content>
-          </Card>
+          <EditorSection title={t("notes.label")}>
+            <TextField aria-label={t("notes.label")} value={recipe.note} onChange={(note) => update({ note })}>
+              <TextArea rows={3} className="text-area--grow" placeholder={t("notes.placeholder")} />
+            </TextField>
+          </EditorSection>
         </Content>
       </Form>
       <ActionFooter>

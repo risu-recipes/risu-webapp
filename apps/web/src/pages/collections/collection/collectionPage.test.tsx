@@ -158,7 +158,7 @@ describe("collection page", () => {
   it("moves a recipe down, sending every entry including the ones the owner cannot open", async () => {
     renderPage();
     await userEvent.click(await screen.findByRole("button", { name: "Options for Soup" }));
-    await userEvent.click(await screen.findByRole("menuitem", { name: "Move down" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Move down" }));
     expect(mocks.reorderCollection).toHaveBeenCalledWith("c1", ["r2", "r1", "gone"]);
   });
 
@@ -179,7 +179,7 @@ describe("collection page", () => {
     renderPage();
     await userEvent.click(await screen.findByRole("button", { name: "Options for Soup" }));
     const loads = mocks.getCollection.mock.calls.length;
-    await userEvent.click(await screen.findByRole("menuitem", { name: "Move down" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Move down" }));
     await waitFor(() => expect(mocks.toast.danger).toHaveBeenCalledWith("The collection changed somewhere else. It is up to date now, try again."));
     await waitFor(() => expect(mocks.getCollection.mock.calls.length).toBeGreaterThan(loads));
   });
@@ -187,7 +187,7 @@ describe("collection page", () => {
   it("removes a recipe, and an entry that is no longer available", async () => {
     renderPage();
     await userEvent.click(await screen.findByRole("button", { name: "Options for Stew" }));
-    await userEvent.click(await screen.findByRole("menuitem", { name: "Remove from collection" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Remove from collection" }));
     expect(mocks.removeCollectionRecipe).toHaveBeenCalledWith("c1", "r2");
     await userEvent.click(screen.getAllByRole("button", { name: "Remove from collection" }).at(-1)!);
     expect(mocks.removeCollectionRecipe).toHaveBeenCalledWith("c1", "gone");

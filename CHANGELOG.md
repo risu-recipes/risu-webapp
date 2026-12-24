@@ -34,7 +34,7 @@ A self-hosted recipe app that runs from one Docker image.
   (USDA, or typical label values where USDA has nothing close), pinches, splashes and heaped spoons are weighed, and a
   little seasoning that cannot be counted does not hold the estimate back. The card starts compact (calories,
   the share of a 2,000 kcal day and what stands out, such as "High protein" or "High salt") and opens to a row per
-  nutrient with its share of the day; an info sheet explains how the numbers work. Also in the API, share links and MCP
+  nutrient with a bar and the grams; an info sheet explains how the numbers work. Also in the API, share links and MCP
   `get_recipe`.
 - Settings › Nutrition: the "Show nutrition" switch, and optional daily needs, worked out from your details (year of
   birth, height, weight and activity with the Mifflin-St Jeor formula, and a goal slider from 20% less to 20% more than
@@ -49,11 +49,14 @@ A self-hosted recipe app that runs from one Docker image.
   category names. "How these numbers work" lists the shares with each category as a chip in its colour. Also in the API
   (`mealShare`), the data export and MCP `list_categories`.
 - Shopping list with servings and undo, updated live on every open device; its merged view puts one food on one line
-  ("2 onions" and "Zwiebel" together) and sorts the lines by aisle.
+  ("2 onions" and "Zwiebel" together) and sorts the lines by aisle. Tapping an item ticks it; your own ones are
+  changed or removed behind their ⋯, the servings of a recipe are behind its ⋯, and what is in the cart is
+  folded away.
 - A meal plan, shared in a household, that rules can fill on their own, with a private calendar feed (iCal) for
   calendar apps. The add sheet suggests up to three recipes that use up fresh ingredients of the days before ("Uses
   what you're buying", with what they share and how much is left to buy), and the plan setting "Use up ingredients"
-  lets filling prefer such recipes.
+  lets filling prefer such recipes. "Fill" is above the days with the rules beside it, and
+  a gear opens the plan's settings.
 - "What I have": a fridge chip on the recipe list finds recipes for the foods you have (yours and your household's, or
   everyone's), grouped into ready to cook, one thing missing and two missing; the foods always at home (staples, per
   household) count as there. A recipe opened from there marks what you have and what is missing, and puts only the
@@ -64,8 +67,22 @@ A self-hosted recipe app that runs from one Docker image.
 - Reports about recipes, profiles and collections, with a list for admins to act on (dismiss, make private,
   suspend the owner).
 - Notifications in the app and, if you turn it on, by email.
+- A calm recipe page: time, level, rating and how often it was cooked in one line under the title (tapping the time
+  tells preparing and cooking apart), and in cooking mode one button per timer, with the ingredients in the ⋯ menu.
 - An installable app (PWA) for the home screen.
 - Unit conversion (original, metric, imperial) from the account settings.
+- Settings as plain rows: You, App (language, theme and units, each chosen in a small sheet) and Your data, an
+  "Apps & automations" page for API keys, webhooks and connecting an AI, and Admin and Log out at the end.
+  Account & security has a row each for email, password, two-factor, linked sign-ins and devices, with the last three
+  on pages of their own. Notification settings open from the gear on the notifications page: an "Emails" switch and
+  one list of events with an App and an Email switch each (paused webhooks only show for someone with a webhook).
+  The recipe's ⋮ sheet starts with the label chips and lists only the actions you may use, and an admin suspends a
+  user from one sheet with the duration and the reason.
+- A recipe editor that stays out of the way: ingredients are typed line after line with Enter and then stand there as
+  plain rows, each with a sheet for its amount, name, note, food and scaling; a step shows only what is set, with
+  picture, timer and linked ingredients in its ⋯ menu; language, rating and sources are under "More details". Changes in
+  an ingredient's sheet are not lost to a swipe or a tap beside it, deleting a group with rows asks first, and unsaved
+  drafts are also backed up when another app covers the page.
 - Admin screens for users, invites and instance settings; backups with a "Back up now" button and downloads.
 - A data export of everything a user owns as one zip with the pictures (recipes, collections, ratings, cooking history,
   meal plan, shopping list, settings, notifications, reports sent, webhooks without their secrets and share links).

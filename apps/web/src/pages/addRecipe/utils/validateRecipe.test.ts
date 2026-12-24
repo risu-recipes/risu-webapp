@@ -1,6 +1,7 @@
+import type { Step } from "../../../models/recipe";
 import { describe, expect, it } from "vitest";
 import { getDefaultRecipe } from "../../../models/recipe";
-import { titleProblem, validateRecipe } from "./validateRecipe";
+import { ingredientProblems, titleProblem, validateRecipe } from "./validateRecipe";
 
 const valid = { ...getDefaultRecipe(), title: "Soup" };
 
@@ -24,7 +25,7 @@ describe("validateRecipe", () => {
       ...valid,
       ingredientCategories: [{ name: "", ingredients: [{ id: "i", name: "x".repeat(201), amount: 1, unit: "" }] }],
     };
-    expect(validateRecipe(recipe)[0]).toMatchObject({ path: "ingredientCategories.0.ingredients.0.name", field: "ingredientCategories", key: "tooLong", max: 200 });
+    expect(validateRecipe(recipe)[0]).toMatchObject({ path: "ingredientCategories.0.ingredients.0.name", field: "ingredientCategories", key: "tooLong", max: 200, ingredientId: "i" });
   });
 
   it("counts too many entries", () => {
@@ -41,7 +42,7 @@ describe("validateRecipe", () => {
       ],
     };
     expect(validateRecipe(recipe)).toEqual([
-      { path: "ingredientCategories.1.ingredients.1.name", field: "ingredientCategories", key: "ingredientNameRequired", position: 3 },
+      { path: "ingredientCategories.1.ingredients.1.name", field: "ingredientCategories", key: "ingredientNameRequired", position: 3, ingredientId: "c" },
     ]);
   });
 
@@ -55,6 +56,22 @@ describe("validateRecipe", () => {
     };
     expect(validateRecipe(valid, draft)).toMatchObject([{ key: "ingredientNameRequired", position: 2 }]);
   });
+
+  it("asks for the text of a step that has only a timer or linked ingredients, by its place in the whole recipe", () => {
+    const step = (id: string, patch: Partial<Step> = {}): Step => ({ id, text: "", ingredientRefs: [], ...patch });
+    const draft = {
+      ...valid,
+      stepCategories: [
+        { name: "", steps: [step("a", { text: "Boil." }), step("b", { timer: { seconds: 60 } })] },
+        // The blank one is left out when saving
+        { name: "Sauce", steps: [step("c"), step("d", { ingredientRefs: ["i1"] })] },
+      ],
+    };
+    expect(validateRecipe(valid, draft)).toMatchObject([
+      { path: "stepCategories.0.steps.1.text", key: "stepTextRequired", position: 2 },
+      { path: "stepCategories.1.steps.1.text", key: "stepTextRequired", position: 4 },
+    ]);
+  });
 });
 
 describe("titleProblem", () => {
@@ -62,5 +79,22 @@ describe("titleProblem", () => {
     const problems = validateRecipe({ ...valid, title: "", description: "x".repeat(5001) });
     expect(titleProblem(problems)?.key).toBe("titleRequired");
     expect(titleProblem([])).toBeUndefined();
+  });
+});
+
+describe("ingredientProblems", () => {
+  it("finds the ingredient of a problem also when a blank row before it is not sent", () => {
+    const long = { id: "long", name: "x".repeat(201), amount: 1, unit: "y".repeat(101) };
+    const payload = { ...valid, ingredientCategories: [{ name: "", ingredients: [long] }] };
+    const draft = { ...valid, ingredientCategories: [{ name: "", ingredients: [{ id: "a", name: "", amount: 1, unit: "" }, long, { id: "b", name: "", amount: 3, unit: "" }] }] };
+    const byId = ingredientProblems(validateRecipe(payload, draft));
+    expect([...byId.keys()]).toEqual(["long", "b"]);
+    // Only the first problem of an ingredient
+    expect(byId.get("long")).toMatchObject({ key: "tooLong", max: 200 });
+    expect(byId.get("b")?.key).toBe("ingredientNameRequired");
+  });
+
+  it("leaves out problems of the rest of the recipe", () => {
+    expect(ingredientProblems(validateRecipe({ ...valid, title: "" })).size).toBe(0);
   });
 });

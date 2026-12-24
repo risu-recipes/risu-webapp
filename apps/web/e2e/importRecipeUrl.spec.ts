@@ -81,6 +81,7 @@ test("add a recipe from the link of a website, check the form and save it", asyn
       await expect(page.getByRole("heading", { name: "New recipe" })).toBeVisible();
       await expect(page.getByLabel("Title")).toHaveValue("Chili miso noodles");
       await expect(page.getByText(/Read 3 ingredients and 2 steps/)).toBeVisible();
+      await page.getByRole("button", { name: "More details" }).click();
       await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Fixture Kitchen");
       await expect(page.getByLabel("URL", { exact: true })).toHaveValue(`${origin}/chili`);
       await expect(page.getByRole("button", { name: "Save recipe" })).toBeEnabled();

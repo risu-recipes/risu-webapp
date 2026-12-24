@@ -9,7 +9,7 @@ import { useFoods } from "./foodsContext";
 export const liveMatchDelayMs = 300;
 
 interface FoodLinkState {
-  /** The link right now, for the sheet and the row menu */
+  /** The link right now, for the food sheet and the ingredient's sheet */
   now: FoodLink;
   /** The link the picture shows: it follows typing after a short pause (a picked suggestion or a choice shows at once) */
   shown: FoodLink;

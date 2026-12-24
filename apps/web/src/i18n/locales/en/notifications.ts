@@ -8,7 +8,6 @@ const notifications = {
   markReadUnread: "Unread. Mark as read",
   delete: "Delete notification",
   showMore: "Show more",
-  emailHint: "Email notifications can be turned on in the notification settings.",
   actionFailed: "That did not work. Please try again.",
   madePublic: "{{title}} is public again",
   joined: "You joined {{household}}",
@@ -52,28 +51,31 @@ const notifications = {
     title: "Notification settings",
     noEmailTitle: "Email is not set up on this server",
     noEmailText: "Ask an admin to add an SMTP server. Until then you only get notifications in the app.",
-    switchesDisabled: "Switches are disabled while email is off.",
-    turnOffAllEmail: "Turn off all emails",
+    /** The one switch for every email */
+    emails: "Emails",
+    events: "Events",
     saveFailed: "Could not save this setting",
-    channel: {
-      inApp: "In the app",
-      email: "By email",
+    /** Headers above the two columns of switches */
+    column: {
+      inApp: "App",
+      email: "Email",
+    },
+    /** What screen readers call each switch */
+    switchLabel: {
+      inApp: "{{kind}} in the app",
+      email: "{{kind}} by email",
     },
     kind: {
-      public_request: "Requests to make a recipe public",
+      public_request: "Requests to go public",
       household_invite: "Household invites",
       invite_accepted: "Invite accepted",
       report_new: "New reports",
       report_resolved: "Outcome of your reports",
       webhook_paused: "Paused webhooks",
     },
+    /** Only where the title alone is unclear */
     kindText: {
-      public_request: "When someone who saved your recipe asks you to make it public again",
-      household_invite: "When someone invites you to a household",
-      invite_accepted: "When someone you invited joins",
-      report_new: "When someone reports a recipe, a collection or a person",
-      report_resolved: "When an admin has dealt with a report you sent",
-      webhook_paused: "When one of your webhooks switched itself off after failed deliveries",
+      public_request: "For recipes others saved",
     },
   },
 };

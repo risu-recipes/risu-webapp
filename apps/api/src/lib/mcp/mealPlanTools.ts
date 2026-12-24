@@ -133,7 +133,7 @@ export function registerMealPlanTools(server: McpServer, caller: McpCaller): voi
     "delete_meal_plan_entry",
     {
       title: "Remove a meal plan entry",
-      description: "Empties the slot of an entry. The daily fill will not put something there again.",
+      description: "Empties the slot of an entry. The daily fill leaves it empty; fill_meal_plan fills it again.",
       scope: "meal_plan:write",
       input: z.object({ id: entryId }),
       readOnly: false,
@@ -151,7 +151,7 @@ export function registerMealPlanTools(server: McpServer, caller: McpCaller): voi
     "fill_meal_plan",
     {
       title: "Fill the meal plan",
-      description: "Fills the free slots of a range from the plan's rules. Without from and to it fills today and the next days. Entries you or someone else put there are never touched (regenerate only frees the ones the rules filled and nobody edited or moved since).",
+      description: "Fills the empty slots of a range from the plan's rules, also ones that were cleared. Without from and to it fills today and the next days. Entries you or someone else put there are never touched (regenerate only frees the ones the rules filled and nobody edited or moved since).",
       scope: "meal_plan:write",
       input: fillSchema,
       readOnly: false,

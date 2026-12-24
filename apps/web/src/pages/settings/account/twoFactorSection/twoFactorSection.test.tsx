@@ -37,7 +37,7 @@ describe("twoFactorSection", () => {
     renderSection();
     expect(screen.getByText("Two-factor is off")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Set up" }));
-    expect(mocks.navigate).toHaveBeenCalledWith("/settings/account/two-factor");
+    expect(mocks.navigate).toHaveBeenCalledWith("/settings/account/two-factor/setup");
   });
 
   it("explains that an account without a password cannot set it up", () => {
@@ -50,7 +50,7 @@ describe("twoFactorSection", () => {
     mocks.user = { twoFactorEnabled: true };
     renderSection();
     expect(screen.getByText("Two-factor is on")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Turn off" }));
+    fireEvent.click(screen.getByRole("option", { name: "Turn off" }));
     fireEvent.change(await screen.findByLabelText("Current password"), { target: { value: "secret-pass" } });
     fireEvent.click(screen.getAllByRole("button", { name: "Turn off" }).at(-1) as HTMLElement);
     await waitFor(() => expect(mocks.turnOffTwoFactor).toHaveBeenCalledWith("secret-pass"));
@@ -61,7 +61,7 @@ describe("twoFactorSection", () => {
     mocks.user = { twoFactorEnabled: true };
     mocks.newBackupCodes.mockResolvedValue(["aaaaa-bbbbb", "ccccc-ddddd"]);
     renderSection();
-    fireEvent.click(screen.getByRole("button", { name: "New backup codes" }));
+    fireEvent.click(screen.getByRole("option", { name: "New backup codes" }));
     fireEvent.change(await screen.findByLabelText("Current password"), { target: { value: "secret-pass" } });
     fireEvent.click(screen.getByRole("button", { name: "Create codes" }));
     expect(await screen.findByText("aaaaa-bbbbb")).toBeTruthy();

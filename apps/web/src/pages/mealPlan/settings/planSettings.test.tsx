@@ -1,3 +1,4 @@
+import { maxSlots } from "@risu/shared/mealPlan";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
@@ -47,6 +48,10 @@ describe("meal plan settings", () => {
 
   describe("slots", () => {
     const slotsList = () => screen.getByRole("list", { name: "Meal slots" });
+    const removeRow = async (name: string) => {
+      await userEvent.click(screen.getByRole("button", { name: `Rename ${name}` }));
+      return within(await screen.findByRole("dialog")).findByRole("option", { name: "Remove slot" });
+    };
 
     it("lists the slots by their translated names", () => {
       renderPage();
@@ -101,7 +106,7 @@ describe("meal plan settings", () => {
 
     it("warns before removing a slot with its meals", async () => {
       renderPage();
-      await userEvent.click(screen.getByRole("button", { name: "Remove Lunch" }));
+      await userEvent.click(await removeRow("Lunch"));
       const dialog = await screen.findByRole("alertdialog");
       expect(within(dialog).getByText(/removed with it/)).toBeTruthy();
       await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
@@ -111,16 +116,28 @@ describe("meal plan settings", () => {
     it("loads the plan again when the slots changed on another device", async () => {
       mocks.api.saveSlots.mockRejectedValue(new ApiRequestError(409, "plan_changed", "changed"));
       renderPage();
-      await userEvent.click(screen.getByRole("button", { name: "Remove Lunch" }));
+      await userEvent.click(await removeRow("Lunch"));
       await userEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Delete" }));
       await waitFor(() => expect(mocks.toast.danger).toHaveBeenCalledWith("The slots were changed on another device. Check them and try again."));
       expect(mocks.plan.reload).toHaveBeenCalled();
     });
 
-    it("keeps the last slot", () => {
+    it("has no remove row for a new slot", async () => {
+      renderPage();
+      await userEvent.click(screen.getByRole("button", { name: "Add slot" }));
+      expect(within(await screen.findByRole("dialog")).queryByRole("option")).toBeNull();
+    });
+
+    it("offers no more slots than a plan can have", () => {
+      mocks.plan.plan = makePlan({ slots: Array.from({ length: maxSlots }, (_, position) => ({ id: `s${position}`, name: `Slot ${position}`, key: null, position })) });
+      renderPage();
+      expect((screen.getByRole("button", { name: "Add slot" }) as HTMLButtonElement).disabled).toBe(true);
+    });
+
+    it("keeps the last slot", async () => {
       mocks.plan.plan = makePlan({ slots: [{ id: "breakfast", name: "Breakfast", key: "breakfast", position: 0 }] });
       renderPage();
-      expect((screen.getByRole("button", { name: "Remove Breakfast" }) as HTMLButtonElement).disabled).toBe(true);
+      expect((await removeRow("Breakfast")).getAttribute("aria-disabled")).toBe("true");
     });
   });
 
@@ -139,11 +156,11 @@ describe("meal plan settings", () => {
     expect(mocks.plan.reload).toHaveBeenCalled();
   });
 
-  it("shows using up ingredients under filling, on for a new plan, and turns it off", async () => {
+  it("shows using up ingredients in the planning card, on for a new plan, and turns it off", async () => {
     renderPage();
     const toggle = screen.getByRole("switch", { name: "Use up ingredients" }) as HTMLInputElement;
     expect(toggle.checked).toBe(true);
-    expect(screen.getByText("Among the recipes a rule allows, prefer ones that use fresh ingredients from the days before.")).toBeTruthy();
+    expect(screen.getByText("Prefers recipes that share fresh ingredients")).toBeTruthy();
     await userEvent.click(toggle);
     await waitFor(() => expect(mocks.api.saveUseUpIngredients).toHaveBeenCalledWith(false));
     expect(mocks.plan.reload).toHaveBeenCalled();
@@ -160,17 +177,17 @@ describe("meal plan settings", () => {
   });
 
   describe("time zone", () => {
-    it("shows the zone of a household plan as text, to change in the household settings", () => {
+    it("shows the zone of a household plan as a row that leads to the household settings", () => {
       mocks.plan.plan = makePlan({ household: { id: "h1", name: "Home" } });
       renderPage();
-      expect(screen.getByText("Europe/Berlin")).toBeTruthy();
-      expect(screen.queryByRole("option", { name: /Time zone/ })).toBeNull();
-      expect(screen.getByText(/Your household sets it in the household settings/)).toBeTruthy();
+      const row = screen.getByRole("option", { name: /Time zone/ });
+      expect(row.textContent).toContain("Europe/Berlin");
+      expect(row.getAttribute("href")).toBe("/settings/household");
     });
 
     it("lets the user of a personal plan change it, and reloads the plan", async () => {
       renderPage();
-      await userEvent.click(screen.getByRole("option", { name: /Time zone.*Europe\/Berlin/ }));
+      await userEvent.click(screen.getByRole("option", { name: /Time zone/ }));
       const dialog = await screen.findByRole("dialog");
       await userEvent.click(within(dialog).getByRole("button", { name: /Time zone/ }));
       await userEvent.click(await screen.findByRole("option", { name: "Europe/London" }));
@@ -197,23 +214,44 @@ describe("meal plan settings", () => {
   });
 
   describe("calendar feed", () => {
-    it("turns the feed on and shows the link with copy and renew", async () => {
-      mocks.api.getCalendarFeed.mockResolvedValueOnce({ enabled: false, url: null, createdAt: null }).mockResolvedValue({ enabled: true, url: "https://recipes.example.org/calendar/abc.ics", createdAt: null });
+    const url = "https://recipes.example.org/calendar/abc.ics";
+    const feedSwitch = async () => (await screen.findByRole("switch", { name: "Calendar feed" })) as HTMLInputElement;
+
+    it("is turned on by its switch and then offers to copy the link", async () => {
+      mocks.api.getCalendarFeed.mockResolvedValueOnce({ enabled: false, url: null, createdAt: null }).mockResolvedValue({ enabled: true, url, createdAt: null });
       renderPage();
-      await userEvent.click(await screen.findByRole("button", { name: "Turn on" }));
-      const link = await screen.findByText("https://recipes.example.org/calendar/abc.ics");
-      expect(link).toBeTruthy();
-      await userEvent.click(screen.getByRole("button", { name: "Copy link" }));
-      expect(mocks.copy).toHaveBeenCalledWith("https://recipes.example.org/calendar/abc.ics", expect.anything());
-      expect(screen.getByRole("button", { name: /Renew link/ })).toBeTruthy();
+      const toggle = await feedSwitch();
+      expect(toggle.checked).toBe(false);
+      expect(screen.queryByRole("button", { name: "Copy link" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Calendar feed options" })).toBeNull();
+      await userEvent.click(toggle);
+      await userEvent.click(await screen.findByRole("button", { name: "Copy link" }));
+      expect(mocks.api.renewCalendarFeed).toHaveBeenCalledTimes(1);
+      expect(mocks.copy).toHaveBeenCalledWith(url, expect.anything());
+      expect((await feedSwitch()).checked).toBe(true);
     });
 
-    it("renews and turns off", async () => {
-      mocks.api.getCalendarFeed.mockResolvedValue({ enabled: true, url: "https://recipes.example.org/calendar/old.ics", createdAt: null });
+    const confirm = async (title: string, button: string) =>
+      userEvent.click(within(await screen.findByRole("alertdialog", { name: title })).getByRole("button", { name: button }));
+
+    it("renews the link from its menu and is turned off by its switch, asking first", async () => {
+      mocks.api.getCalendarFeed.mockResolvedValue({ enabled: true, url, createdAt: null });
       renderPage();
-      await userEvent.click(await screen.findByRole("button", { name: /Renew link/ }));
-      await waitFor(() => expect(mocks.api.renewCalendarFeed).toHaveBeenCalled());
-      await userEvent.click(await screen.findByRole("button", { name: "Turn off" }));
+      await userEvent.click(await screen.findByRole("button", { name: "Calendar feed options" }));
+      await userEvent.click(await screen.findByRole("option", { name: "Renew link" }));
+      await confirm("Renew the link?", "Cancel");
+      expect(mocks.api.renewCalendarFeed).not.toHaveBeenCalled();
+      await userEvent.click(await screen.findByRole("button", { name: "Calendar feed options" }));
+      await userEvent.click(await screen.findByRole("option", { name: "Renew link" }));
+      await confirm("Renew the link?", "Renew link");
+      await waitFor(() => expect(mocks.api.renewCalendarFeed).toHaveBeenCalledTimes(1));
+      expect(mocks.api.disableCalendarFeed).not.toHaveBeenCalled();
+      await userEvent.click(await feedSwitch());
+      await confirm("Turn off the calendar feed?", "Cancel");
+      expect(mocks.api.disableCalendarFeed).not.toHaveBeenCalled();
+      expect((await feedSwitch()).checked).toBe(true);
+      await userEvent.click(await feedSwitch());
+      await confirm("Turn off the calendar feed?", "Turn off");
       await waitFor(() => expect(mocks.api.disableCalendarFeed).toHaveBeenCalled());
     });
 
@@ -221,7 +259,9 @@ describe("meal plan settings", () => {
       mocks.api.getCalendarFeed.mockResolvedValue({ enabled: true, url: null, createdAt: "2026-12-16T10:00:00.000Z" });
       renderPage();
       expect(await screen.findByText(/cannot be shown any more/)).toBeTruthy();
-      expect(screen.getByRole("button", { name: "Renew link" })).toBeTruthy();
+      await userEvent.click(screen.getByRole("button", { name: "Renew link" }));
+      await confirm("Renew the link?", "Renew link");
+      expect(mocks.api.renewCalendarFeed).toHaveBeenCalled();
     });
   });
 });

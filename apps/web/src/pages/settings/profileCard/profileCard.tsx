@@ -7,7 +7,7 @@ import { Link } from "react-router";
 import { UserAvatar } from "../../../components/userAvatar/userAvatar";
 import { useAuth } from "../../../contexts/authContext";
 
-/** Who is signed in, with the way to the profile. */
+/** Who is signed in; the whole card leads to the profile. */
 export const ProfileCard: FC = () => {
   const { t } = useTranslation(["settings", "common"]);
   const { user } = useAuth();
@@ -21,10 +21,8 @@ export const ProfileCard: FC = () => {
           <span className="row-title truncate">{name}</span>
           <span className="hint truncate">{t("common:handle", { username: user.username })}</span>
         </span>
-        <span className="text-accent-ink flex items-center gap-1 text-sm font-semibold">
-          {t("index.editProfile")}
-          <ChevronRight className="size-4 shrink-0" aria-hidden />
-        </span>
+        <span className="sr-only">{t("index.editProfile")}</span>
+        <ChevronRight className="list-chevron" aria-hidden />
       </Link>
     </Card>
   );

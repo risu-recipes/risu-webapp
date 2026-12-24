@@ -112,7 +112,7 @@ export function buildUserExport(ctx: ServiceCtx, user: AuthUser, now = new Date(
     }),
     savedCollections: exportSavedCollections(ctx, user.id),
     ratings: exportRatings(db, user.id),
-    notificationPreferences: getPreferences(ctx, user).kinds,
+    notificationPreferences: getPreferences(ctx, user, { allKinds: true }).kinds,
     nutritionProfile: getNutritionProfile(ctx, user.id),
     mealPlan: exportMealPlan(db, user.id),
     notifications: exportNotifications(ctx, user.id),

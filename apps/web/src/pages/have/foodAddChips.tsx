@@ -19,13 +19,13 @@ export const FoodAddChips: FC<FoodAddChipsProps> = ({ label, foods, onAdd, isRow
   const { i18n } = useTranslation();
   const listRef = useRef<HTMLUListElement>(null);
   // An added food leaves the list, and the focus would go with its chip: the one that takes its place gets it
-  const addedAt = useRef<number | null>(null);
+  const addedAtRef = useRef<number | null>(null);
   const shown = foods.map((food) => food.id).join(",");
   useEffect(() => {
-    if (addedAt.current === null) return;
+    if (addedAtRef.current === null) return;
     const chips = listRef.current?.querySelectorAll("button") ?? [];
-    chips[Math.min(addedAt.current, chips.length - 1)]?.focus({ preventScroll: true });
-    addedAt.current = null;
+    chips[Math.min(addedAtRef.current, chips.length - 1)]?.focus({ preventScroll: true });
+    addedAtRef.current = null;
   }, [shown]);
 
   if (foods.length === 0) return null;
@@ -40,7 +40,7 @@ export const FoodAddChips: FC<FoodAddChipsProps> = ({ label, foods, onAdd, isRow
               variant="secondary"
               className="food-add-chip"
               onPress={() => {
-                addedAt.current = index;
+                addedAtRef.current = index;
                 onAdd(food.id);
               }}
             >

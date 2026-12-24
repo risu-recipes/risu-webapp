@@ -1,21 +1,23 @@
 import type { RecipeDraft } from "../../../models/recipe";
 import type { PhotoChange } from "./photoEditor";
 import type { StepPictureChanges } from "./stepPictures";
+import { comparableRecipe } from "./editorRecipe";
 import { recipeToJson } from "./recipeJson";
 
 /**
  * Whether the editor holds anything that would be lost on leaving: edited fields, a picked or removed
  * picture, or text in the JSON view (null while the form is shown) that was not put into the form yet.
+ * `initial` is the `comparableRecipe` of the recipe as it started.
  */
 export function hasUnsavedChanges(
-  initialJson: string,
+  initial: string,
   recipe: RecipeDraft,
   photoChange: PhotoChange | undefined,
   stepPictures: StepPictureChanges,
   editedJson: string | null = null
 ): boolean {
   return (
-    JSON.stringify(recipe) !== initialJson ||
+    comparableRecipe(recipe) !== initial ||
     photoChange !== undefined ||
     Object.keys(stepPictures).length > 0 ||
     (editedJson !== null && editedJson !== recipeToJson(recipe))

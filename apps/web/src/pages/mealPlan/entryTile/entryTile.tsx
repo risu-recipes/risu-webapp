@@ -5,21 +5,20 @@ import { NotebookPen, TriangleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { EntryPhoto } from "../entryPhoto/entryPhoto";
-import { entrySubtitle } from "../utils/entrySubtitle";
 
 interface EntryTileProps {
   entry: MealPlanEntry;
-  /** Whether the plan is shared; then manual entries say who added them */
-  isShared: boolean;
   onOpen: () => void;
 }
 
-/** What a slot holds: the recipe's cover (a link to the recipe) and a button with its title (and note) that opens the entry's menu. */
-export const EntryTile: FC<EntryTileProps> = ({ entry, isShared, onOpen }) => {
+/**
+ * What a slot holds: the recipe's cover (a link to the recipe) and a button with its title (and note) that opens the
+ * entry's sheet, which also says who or which rule planned it.
+ */
+export const EntryTile: FC<EntryTileProps> = ({ entry, onOpen }) => {
   const { t } = useTranslation("mealPlan");
-  const subtitle = entrySubtitle(entry, isShared);
   return (
-    <div className="flex min-w-0 flex-1 items-center gap-3">
+    <div className="flex min-w-0 flex-1 items-center gap-1">
       {entry.recipe && entry.recipeId ? (
         <Link to={`/recipe/${entry.recipeId}`} aria-label={t("entry.openRecipe", { title: entry.title })} className="shrink-0">
           <EntryPhoto recipe={{ ...entry.recipe, id: entry.recipeId, title: entry.title }} className="rounded-control size-10" />
@@ -32,8 +31,8 @@ export const EntryTile: FC<EntryTileProps> = ({ entry, isShared, onOpen }) => {
       <Button variant="ghost" className="h-auto min-w-0 flex-1 justify-start px-2 py-1 text-start" onPress={onOpen}>
         <span className="min-w-0">
           <span className="row-title block truncate">{entry.title}</span>
-          {subtitle && <span className="hint block truncate">{subtitle}</span>}
-          {entry.note && <span className="hint block truncate italic">{entry.note}</span>}
+          {entry.recipeId && !entry.available && <span className="hint block truncate">{t("entry.unavailable")}</span>}
+          {entry.note && <span className="hint block truncate">{entry.note}</span>}
         </span>
       </Button>
     </div>

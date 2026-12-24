@@ -1,6 +1,6 @@
 import type { CookingHistoryEntry } from "@risu/shared/recipe";
 import { addDays } from "@risu/shared/calendarDate";
-import { localDay } from "../../../utils/recipeUtils/cookedHidden";
+import { localDay } from "../../../utils/recipeUtils/cookedToday";
 import { firstOfMonth, shiftMonth } from "../../mealPlan/utils/planRange";
 
 export const historyViews = ["list", "calendar"] as const;

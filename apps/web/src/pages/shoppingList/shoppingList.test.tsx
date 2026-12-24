@@ -115,46 +115,91 @@ describe("shopping list page", () => {
     expect(screen.getByRole("link", { name: "Bread" })).toBeTruthy();
     expect(screen.getByText("200 g")).toBeTruthy();
     expect(screen.getByText("600 g")).toBeTruthy();
-    expect(screen.getByText("In the cart (1)")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "In the cart" }).getAttribute("aria-expanded")).toBe("false");
+    expect(within(screen.getByRole("link", { name: "Cake" }).parentElement as HTMLElement).getByText("4 servings")).toBeTruthy();
   });
 
-  it("edits a manual item in place with the text it was added with", async () => {
+  const openItem = async (name: string) => {
+    await userEvent.click(screen.getByRole("button", { name: `Options for ${name}` }));
+    return within(await screen.findByRole("dialog", { name: "Edit item" }));
+  };
+
+  const openGroup = async (title: string) => {
+    await userEvent.click(screen.getByRole("button", { name: `${title} options` }));
+    return within(await screen.findByRole("dialog", { name: title }));
+  };
+
+  it("edits a manual item in a sheet with the text it was added with", async () => {
     renderPage();
-    await userEvent.click(screen.getByRole("button", { name: "Edit Milk" }));
-    const field = screen.getByRole("textbox", { name: "Change Milk" });
+    const sheet = await openItem("Milk");
+    const field = sheet.getByRole("textbox", { name: "Item" });
     expect((field as HTMLInputElement).value).toBe("2 l Milk");
     await userEvent.clear(field);
     await userEvent.type(field, "3 l oat milk");
-    await userEvent.click(screen.getByRole("button", { name: "Save item" }));
+    await userEvent.click(sheet.getByRole("button", { name: "Save" }));
     expect(mocks.state.editItem).toHaveBeenCalledWith("m1", { name: "oat milk", amount: 3, unit: "l" });
-    expect(screen.queryByRole("textbox", { name: "Change Milk" })).toBeNull();
+    await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
-  it("closes the edit without saving when nothing changed or it is cancelled", async () => {
+  it("closes the sheet without saving when nothing changed or it is cancelled", async () => {
     renderPage();
-    await userEvent.click(screen.getByRole("button", { name: "Edit Milk" }));
-    await userEvent.click(screen.getByRole("button", { name: "Save item" }));
+    await userEvent.click((await openItem("Milk")).getByRole("button", { name: "Save" }));
+    await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    const sheet = await openItem("Milk");
+    await userEvent.type(sheet.getByRole("textbox", { name: "Item" }), "x");
+    await userEvent.click(sheet.getByRole("button", { name: "Cancel" }));
+    await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(mocks.state.editItem).not.toHaveBeenCalled();
-    await userEvent.click(screen.getByRole("button", { name: "Edit Milk" }));
-    await userEvent.type(screen.getByRole("textbox", { name: "Change Milk" }), "x");
-    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(mocks.state.editItem).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "Edit Milk" })).toBeTruthy();
   });
 
-  it("keeps the edit open when saving failed", async () => {
+  it("keeps the sheet open when saving failed", async () => {
     (mocks.state.editItem as ReturnType<typeof vi.fn>).mockResolvedValue(false);
     renderPage();
-    await userEvent.click(screen.getByRole("button", { name: "Edit Milk" }));
-    await userEvent.type(screen.getByRole("textbox", { name: "Change Milk" }), "x");
-    await userEvent.click(screen.getByRole("button", { name: "Save item" }));
-    expect(screen.getByRole("textbox", { name: "Change Milk" })).toBeTruthy();
+    const sheet = await openItem("Milk");
+    await userEvent.type(sheet.getByRole("textbox", { name: "Item" }), "x");
+    await userEvent.click(sheet.getByRole("button", { name: "Save" }));
+    expect(mocks.state.editItem).toHaveBeenCalled();
+    expect(sheet.getByRole("textbox", { name: "Item" })).toBeTruthy();
+  });
+
+  it("ticks an own item by tapping it anywhere, and opens its sheet only from the ⋯", async () => {
+    renderPage();
+    await userEvent.click(screen.getByText("Milk"));
+    expect(mocks.state.toggleItems).toHaveBeenCalledWith(["m1"], true);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    // Two stops for the keyboard: the box, then the ⋯
+    screen.getByRole("checkbox", { name: "Milk 2 l" }).focus();
+    await userEvent.tab();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Options for Milk" }));
+  });
+
+  it("keeps the sheet of an item and what is typed in it when somebody else ticks the item", async () => {
+    const { rerender } = renderPage();
+    const sheet = await openItem("Milk");
+    await userEvent.type(sheet.getByRole("textbox", { name: "Item" }), "!");
+    const { editItem } = mocks.state;
+    setState(makeList({ manual: [item("m1", "Milk", { listRecipeId: null, amount: 2, unit: "l", checked: true })] }));
+    mocks.state.editItem = editItem;
+    rerender(<MemoryRouter><ShoppingList /></MemoryRouter>);
+    expect(screen.queryByText("Other items")).toBeNull();
+    expect((sheet.getByRole("textbox", { name: "Item" }) as HTMLInputElement).value).toBe("2 l Milk!");
+    await userEvent.click(sheet.getByRole("button", { name: "Save" }));
+    expect(editItem).toHaveBeenCalledWith("m1", { name: "Milk!", amount: 2, unit: "l" });
+  });
+
+  it("keeps the sheet of a recipe when its last open item is ticked elsewhere", async () => {
+    const { rerender } = renderPage();
+    await openGroup("Bread");
+    setState(makeList({ recipes: [group("g1", "Cake", [item("a", "Flour")]), group("g2", "Bread", [item("c", "Flour", { listRecipeId: "g2", checked: true })])] }));
+    rerender(<MemoryRouter><ShoppingList /></MemoryRouter>);
+    expect(screen.queryByRole("button", { name: "Bread options" })).toBeNull();
+    expect(screen.getByRole("dialog", { name: "Bread" })).toBeTruthy();
   });
 
   it("clears the whole list from the menu and offers to undo it", async () => {
     renderPage();
     await userEvent.click(screen.getByRole("button", { name: "List options" }));
-    await userEvent.click(await screen.findByRole("menuitem", { name: "Clear list" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Clear list" }));
     expect(mocks.state.clearAll).toHaveBeenCalled();
     await vi.waitFor(() => expect(mocks.toast).toHaveBeenCalledWith("Cleared the shopping list", expect.anything()));
   });
@@ -212,14 +257,13 @@ describe("shopping list page", () => {
 
     const sectionOf = (name: string) => screen.getByRole("region", { name });
 
-    it("groups the lines by aisle in the order of the shop, with a count each", async () => {
+    it("groups the lines by aisle in the order of the shop", async () => {
       renderPage();
       await screen.findByRole("heading", { name: "Produce" });
       expect(screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent)).toEqual(["Produce", "Dairy & eggs", "Other"]);
       expect(within(sectionOf("Produce")).getAllByRole("checkbox")).toHaveLength(2);
-      const countOf = (name: string) => screen.getByRole("heading", { name }).nextElementSibling?.textContent;
-      expect([countOf("Produce"), countOf("Dairy & eggs"), countOf("Other")]).toEqual(["2", "2", "2"]);
-      expect(within(sectionOf("Other")).getAllByRole("checkbox").map((box) => box.closest("label")?.textContent)).toEqual([expect.stringContaining("Ras el hanout"), expect.stringContaining("Toilet paper")]);
+      expect(within(sectionOf("Other")).getByRole("checkbox", { name: /^Ras el hanout/ })).toBeTruthy();
+      expect(within(sectionOf("Other")).getByRole("checkbox", { name: "Toilet paper 1 pack" })).toBeTruthy();
       expect(screen.queryByText("Other items")).toBeNull();
     });
 
@@ -243,9 +287,10 @@ describe("shopping list page", () => {
     it("keeps the checked items in the cart, by food", async () => {
       renderPage();
       await screen.findByRole("heading", { name: "Produce" });
-      expect(screen.getByRole("button", { name: "In the cart (1)" })).toBeTruthy();
+      const fold = screen.getByRole("button", { name: "In the cart" });
+      await userEvent.click(fold);
       // Zwiebel, once, twice the servings
-      const cart = screen.getByRole("button", { name: "In the cart (1)" }).closest("section") as HTMLElement;
+      const cart = fold.closest("section") as HTMLElement;
       await userEvent.click(within(cart).getByText("Onions"));
       expect(mocks.state.toggleItems).toHaveBeenCalledWith(["f"], false);
     });
@@ -254,13 +299,15 @@ describe("shopping list page", () => {
       renderPage();
       const dairy = await screen.findByRole("region", { name: "Dairy & eggs" });
       expect(within(dairy).getByText("2 l")).toBeTruthy();
-      await userEvent.click(within(dairy).getByRole("button", { name: "Edit Milk" }));
-      const field = screen.getByRole("textbox", { name: "Change Milk" });
+      await userEvent.click(within(dairy).getByRole("button", { name: "Options for Milk" }));
+      const field = await screen.findByRole("textbox", { name: "Item" });
       await userEvent.clear(field);
       await userEvent.type(field, "3 l Milk");
-      await userEvent.click(screen.getByRole("button", { name: "Save item" }));
+      await userEvent.click(screen.getByRole("button", { name: "Save" }));
       expect(mocks.state.editItem).toHaveBeenCalledWith("m2", { name: "Milk", amount: 3, unit: "l" });
-      await userEvent.click(within(sectionOf("Other")).getByRole("button", { name: "Delete Toilet paper" }));
+      await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      await userEvent.click(within(sectionOf("Other")).getByRole("button", { name: "Options for Toilet paper" }));
+      await userEvent.click(await screen.findByRole("option", { name: "Remove from list" }));
       expect(mocks.state.removeItem).toHaveBeenCalledWith("m1");
     });
 
@@ -280,17 +327,21 @@ describe("shopping list page", () => {
     });
   });
 
-  it("changes the servings of a recipe through the multiplier", async () => {
+  it("changes the servings of a recipe through the multiplier, in the sheet of the recipe", async () => {
     renderPage();
-    const cake = screen.getByRole("link", { name: "Cake" }).closest(".list-card") as HTMLElement;
-    await userEvent.click(within(cake).getByRole("button", { name: /Increase/ }));
+    const sheet = await openGroup("Cake");
+    expect(sheet.queryByText("servings")).toBeNull();
+    await userEvent.click(sheet.getByRole("button", { name: /Increase/ }));
     expect(mocks.state.setServings).toHaveBeenCalledWith("g1", 2.5);
   });
 
-  it("names what the servings count next to the field", () => {
+  it("names what a recipe makes when it is not servings", async () => {
+    const list = makeList();
+    list.recipes[0] = { ...list.recipes[0]!, amountsTo: { amount: 6, unit: "cookies" } };
+    setState(list);
     renderPage();
-    const cake = screen.getByRole("link", { name: "Cake" }).closest(".list-card") as HTMLElement;
-    expect(within(cake).getByText("servings")).toBeTruthy();
+    expect(screen.getByText("12 cookies")).toBeTruthy();
+    expect((await openGroup("Cake")).getByText("cookies")).toBeTruthy();
   });
 
   it("shows a factor (x1, x2) for a recipe that does not say what it makes", async () => {
@@ -298,35 +349,27 @@ describe("shopping list page", () => {
     list.recipes[0] = { ...list.recipes[0]!, amountMultiplier: 1, amountsTo: { amount: 0, unit: "" } };
     setState(list);
     renderPage();
-    const cake = screen.getByRole("link", { name: "Cake" }).closest(".list-card") as HTMLElement;
-    expect(within(cake).getByText("×")).toBeTruthy();
-    expect((within(cake).getByRole("textbox", { name: "Amount of Cake" }) as HTMLInputElement).value).toBe("1");
-    await userEvent.click(within(cake).getByRole("button", { name: /Increase/ }));
+    expect(screen.getByText("×1")).toBeTruthy();
+    const sheet = await openGroup("Cake");
+    expect((sheet.getByRole("textbox", { name: "Amount" }) as HTMLInputElement).value).toBe("1");
+    await userEvent.click(sheet.getByRole("button", { name: /Increase/ }));
     expect(mocks.state.setServings).toHaveBeenCalledWith("g1", 1.5);
-    await userEvent.click(within(cake).getByRole("button", { name: /Decrease/ }));
+    await userEvent.click(sheet.getByRole("button", { name: /Decrease/ }));
     expect(mocks.state.setServings).toHaveBeenCalledWith("g1", 0.5);
-  });
-
-  it("puts the servings on a line of their own under the recipe title", () => {
-    renderPage();
-    const titleRow = screen.getByRole("link", { name: "Cake" }).parentElement as HTMLElement;
-    expect(within(titleRow).queryByText("servings")).toBeNull();
-    expect(within(titleRow).getByRole("button", { name: /Remove/ })).toBeTruthy();
-    const header = titleRow.parentElement as HTMLElement;
-    expect(within(header).getByText("servings")).toBeTruthy();
   });
 
   it("checks and unchecks an item", async () => {
     renderPage();
+    await userEvent.click(screen.getByRole("button", { name: "In the cart" }));
     await userEvent.click(screen.getByText("Sugar"));
     expect(mocks.state.toggleItems).toHaveBeenCalledWith(["b"], false);
-    await userEvent.click(screen.getByText("Milk"));
+    await userEvent.click(screen.getByRole("checkbox", { name: "Milk 2 l" }));
     expect(mocks.state.toggleItems).toHaveBeenCalledWith(["m1"], true);
   });
 
   it("removes a recipe and offers to undo it", async () => {
     renderPage();
-    await userEvent.click(screen.getByRole("button", { name: "Remove Cake from the list" }));
+    await userEvent.click((await openGroup("Cake")).getByRole("option", { name: "Remove from list" }));
     expect(mocks.state.removeRecipe).toHaveBeenCalledWith("g1");
     await vi.waitFor(() => expect(mocks.toast).toHaveBeenCalledWith("Removed “Cake”", expect.anything()));
     const [, options] = mocks.toast.mock.calls[0] as unknown as [string, { actionProps: { onPress: () => void } }];
@@ -336,21 +379,24 @@ describe("shopping list page", () => {
 
   it("deletes a manual item with an undo", async () => {
     renderPage();
-    await userEvent.click(screen.getByRole("button", { name: "Delete Milk" }));
+    await userEvent.click((await openItem("Milk")).getByRole("option", { name: "Remove from list" }));
     expect(mocks.state.removeItem).toHaveBeenCalledWith("m1");
     await vi.waitFor(() => expect(mocks.toast).toHaveBeenCalledWith("Removed “Milk”", expect.anything()));
   });
 
   it("clears the checked items with an undo", async () => {
     renderPage();
-    await userEvent.click(screen.getByRole("button", { name: "Clear checked (1)" }));
+    await userEvent.click(screen.getByRole("button", { name: "Clear the cart" }));
     expect(mocks.state.clearChecked).toHaveBeenCalled();
     await vi.waitFor(() => expect(mocks.toast).toHaveBeenCalledWith("Cleared 1 checked item", expect.anything()));
   });
 
-  it("folds the cart away", async () => {
+  it("keeps the cart folded away until it is opened", async () => {
     renderPage();
-    await userEvent.click(screen.getByRole("button", { name: "In the cart (1)" }));
+    expect(screen.queryByText("Sugar")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "In the cart" }));
+    expect(screen.getByText("Sugar")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "In the cart" }));
     expect(screen.queryByText("Sugar")).toBeNull();
   });
 

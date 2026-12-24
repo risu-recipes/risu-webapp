@@ -17,12 +17,12 @@ import { useUpFor } from "./useUp";
 const repeatWindowDays = 366;
 
 /**
- * Fills the free slots of `from` to `to` (both included) from the plan's rules. Free means no entry at all:
- * manual entries, earlier fills and slots someone emptied are left alone, so running it again changes nothing.
- * `regenerate` first frees the slots rules filled and the emptied ones; manual entries and rule picks someone
- * edited or moved stay. Returns how many entries were created.
+ * Fills the free slots of `from` to `to` (both included) from the plan's rules. Manual entries and earlier fills are
+ * left alone, so running it again changes nothing. A slot someone emptied stays empty in the daily fill, and is free
+ * again when a person asks for the fill (`isAskedFor`). `regenerate` also frees the slots rules filled; manual
+ * entries and rule picks someone edited or moved stay. Returns how many entries were created.
  */
-export function fillRange(ctx: ServiceCtx, plan: MealPlanRow, from: string, to: string, options: { regenerate?: boolean; random?: () => number; now?: Date } = {}): number {
+export function fillRange(ctx: ServiceCtx, plan: MealPlanRow, from: string, to: string, options: { isAskedFor?: boolean; regenerate?: boolean; random?: () => number; now?: Date } = {}): number {
   const { db } = ctx;
   const slotIds = slotsOf(db, plan.id).map((slot) => slot.id);
   const rules = fillRulesOf(ctx, plan.id);
@@ -31,8 +31,8 @@ export function fillRange(ctx: ServiceCtx, plan: MealPlanRow, from: string, to: 
   const inRange = and(eq(mealPlanEntries.planId, plan.id), between(mealPlanEntries.date, from, to));
   const { created, freed } = db.transaction((tx) => {
     let freedCount = 0;
-    if (options.regenerate) {
-      const untouchedPick = and(eq(mealPlanEntries.sourceType, "rule"), eq(mealPlanEntries.touched, false));
+    if (options.isAskedFor) {
+      const untouchedPick = options.regenerate ? and(eq(mealPlanEntries.sourceType, "rule"), eq(mealPlanEntries.touched, false)) : undefined;
       freedCount = tx.delete(mealPlanEntries).where(and(inRange, or(eq(mealPlanEntries.cleared, true), untouchedPick))).returning({ id: mealPlanEntries.id }).all().length;
     }
     const taken = new Set(tx.select({ date: mealPlanEntries.date, slotId: mealPlanEntries.slotId }).from(mealPlanEntries).where(inRange).all().map((row) => takenKey(row.date, row.slotId)));
@@ -122,6 +122,6 @@ export function startDailyFill(ctx: ServiceCtx, intervalMs = 60 * 60 * 1000): ()
 export function fillPlan(ctx: ServiceCtx, userId: string, input: FillInput): MealPlanFillResult {
   const plan = planFor(ctx, userId);
   const { from, to } = input.from !== undefined && input.to !== undefined ? { from: input.from, to: input.to } : defaultFillRange(ctx, plan);
-  const filled = fillRange(ctx, plan, from, to, { regenerate: input.regenerate });
+  const filled = fillRange(ctx, plan, from, to, { isAskedFor: true, regenerate: input.regenerate });
   return { ...getPlanView(ctx, userId, from, to), plan: toPlanInfo(ctx, planFor(ctx, userId)), filled };
 }

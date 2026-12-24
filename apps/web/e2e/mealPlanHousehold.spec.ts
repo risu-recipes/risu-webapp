@@ -68,7 +68,7 @@ test("two household members share one meal plan in the household's time zone, an
     const parts = new Intl.DateTimeFormat("en-US", { timeZone: householdZone, weekday: "short", day: "numeric" }).formatToParts(new Date());
     const weekday = parts.find((part) => part.type === "weekday")!.value;
     const day = parts.find((part) => part.type === "day")!.value;
-    const expected = new RegExp(`^${weekday} ${day}$`);
+    const expected = new RegExp(`^${weekday} ${day}, today$`);
     await expect(todayCard(page)).toHaveAccessibleName(expected);
     await expect(todayCard(nilsPage)).toHaveAccessibleName(expected);
   });

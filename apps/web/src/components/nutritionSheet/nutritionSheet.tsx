@@ -2,6 +2,7 @@ import type { DailyNeeds } from "@risu/shared/nutrition/dailyNeeds";
 import type { NutritionProfileInput } from "@risu/shared/nutrition/profile";
 import type { RecipeNutrition } from "@risu/shared/recipe";
 import type { FC, PropsWithChildren } from "react";
+import type { NutritionComparison } from "../../utils/nutrition/cardModel";
 import { Button } from "@heroui/react";
 import { mainMealShare } from "@risu/shared/nutrition/meals";
 import { Info } from "lucide-react";
@@ -12,6 +13,7 @@ import { formatPercent } from "../../utils/numberUtils";
 import { ResponsiveDialog } from "../responsiveDialog/responsiveDialog";
 import { DaySection } from "./daySection";
 import { MealSharesTable } from "./mealSharesTable";
+import { SuggestedMeal } from "./suggestedMeal";
 
 const Section: FC<PropsWithChildren<{ title: string }>> = ({ title, children }) => (
   <section className="flex flex-col gap-2">
@@ -24,7 +26,7 @@ interface NutritionSheetProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
   /** How the recipe on the page was added up; left out where there is no recipe (the settings) */
-  recipe?: { nutrition: RecipeNutrition; leftOut: string[] };
+  recipe?: { nutrition: RecipeNutrition; leftOut: string[]; comparison: NutritionComparison | null };
   profile: NutritionProfileInput | null;
   needs: DailyNeeds | null;
   imperial: boolean;
@@ -68,6 +70,7 @@ export const NutritionSheet: FC<NutritionSheetProps> = ({ isOpen, onOpenChange, 
           <DaySection profile={profile} needs={needs} imperial={imperial} onSetUp={edit} />
         </Section>
         <Section title={t("nutrition.sheet.servings")}>
+          {recipe?.comparison && <SuggestedMeal comparison={recipe.comparison} />}
           {canListCategories && <MealSharesTable />}
           <p className="text-sm">
             {t("nutrition.sheet.servingsText")}

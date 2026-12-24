@@ -1,6 +1,6 @@
 import type { CookingHistory, CookingHistoryEntry } from "@risu/shared/recipe";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter, useLocation } from "react-router";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CookingHistory as CookingHistoryPage } from "./cookingHistory";
 
@@ -55,6 +55,20 @@ describe("cooking history page", () => {
     expect(new Date(from).getTime()).toBe(new Date(now.getFullYear(), now.getMonth(), 1).getTime());
     expect(new Date(to).getTime()).toBe(new Date(now.getFullYear(), now.getMonth() + 1, 1).getTime());
     expect(scope).toBe("me");
+  });
+
+  it("goes back to the settings when it was opened from a link", async () => {
+    mocks.getCookingHistory.mockResolvedValue(history([]));
+    render(
+      <MemoryRouter initialEntries={["/settings/cooking-history"]}>
+        <Routes>
+          <Route path="/settings/cooking-history" element={<CookingHistoryPage />} />
+          <Route path="/settings" element={<p>The settings</p>} />
+        </Routes>
+      </MemoryRouter>
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Back" }));
+    expect(await screen.findByText("The settings")).toBeTruthy();
   });
 
   it("says so when the month is empty, and offers no month ahead", async () => {

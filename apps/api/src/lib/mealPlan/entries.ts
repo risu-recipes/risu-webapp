@@ -167,7 +167,7 @@ export function patchEntry(ctx: ServiceCtx, userId: string, id: string, patch: E
   return toEntries(ctx, userId, [findEntry(ctx.db, plan, id)])[0];
 }
 
-/** Empties the slot; the mark stays so rules do not refill it. Idempotent */
+/** Empties the slot; the mark stays so the daily fill does not refill it the next night. Idempotent */
 export function clearEntry(ctx: ServiceCtx, userId: string, id: string): void {
   const plan = planFor(ctx, userId);
   const row = ctx.db.select().from(mealPlanEntries).where(and(eq(mealPlanEntries.id, id), eq(mealPlanEntries.planId, plan.id))).get();

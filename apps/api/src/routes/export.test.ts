@@ -87,6 +87,8 @@ describe("GET /me/export content", () => {
     expect(data).toMatchObject({ formatVersion: exportFormatVersion, recipes: [], categories: [], labels: [], labelAssignments: [], cooked: [], saved: [], shoppingList: null, household: null, collections: [], savedCollections: [], ratings: [], mealPlan: null, avatarFile: null, notifications: [], reports: [], webhooks: [], shareLinks: [], nutritionProfile: null });
     expect(data.notificationPreferences).toMatchObject({ household_invite: { inApp: true, email: false } });
     expect(data.notificationPreferences).not.toHaveProperty("report_new");
+    // The settings screen hides paused webhooks without a webhook, the export still carries the choice
+    expect(data.notificationPreferences).toMatchObject({ webhook_paused: { inApp: true, email: false } });
     expect(new Date(data.exportedAt).getTime()).toBeGreaterThan(Date.now() - 60_000);
     expect(data.profile).toMatchObject({ id: alice.id, email: alice.email, units: "original", theme: "system" });
   });

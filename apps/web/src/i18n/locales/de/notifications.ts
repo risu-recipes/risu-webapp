@@ -10,7 +10,6 @@ const notifications: Translation<typeof en> = {
   markReadUnread: "Ungelesen. Als gelesen markieren",
   delete: "Benachrichtigung löschen",
   showMore: "Mehr anzeigen",
-  emailHint: "E-Mail-Benachrichtigungen kannst du in den Benachrichtigungseinstellungen einschalten.",
   actionFailed: "Das hat nicht geklappt. Bitte versuche es noch einmal.",
   madePublic: "{{title}} ist wieder öffentlich",
   joined: "Du bist {{household}} beigetreten",
@@ -54,15 +53,19 @@ const notifications: Translation<typeof en> = {
     title: "Benachrichtigungseinstellungen",
     noEmailTitle: "E-Mail ist auf diesem Server nicht eingerichtet",
     noEmailText: "Bitte einen Admin, einen SMTP-Server hinzuzufügen. Bis dahin bekommst du Benachrichtigungen nur in der App.",
-    switchesDisabled: "Die Schalter sind aus, solange E-Mail nicht eingerichtet ist.",
-    turnOffAllEmail: "Alle E-Mails ausschalten",
+    emails: "E-Mails",
+    events: "Ereignisse",
     saveFailed: "Diese Einstellung konnte nicht gespeichert werden",
-    channel: {
-      inApp: "In der App",
-      email: "Per E-Mail",
+    column: {
+      inApp: "App",
+      email: "E-Mail",
+    },
+    switchLabel: {
+      inApp: "{{kind}} in der App",
+      email: "{{kind}} per E-Mail",
     },
     kind: {
-      public_request: "Bitten, ein Rezept öffentlich zu machen",
+      public_request: "Bitten um Veröffentlichung",
       household_invite: "Haushaltseinladungen",
       invite_accepted: "Einladung angenommen",
       report_new: "Neue Meldungen",
@@ -70,12 +73,7 @@ const notifications: Translation<typeof en> = {
       webhook_paused: "Pausierte Webhooks",
     },
     kindText: {
-      public_request: "Wenn jemand, der dein Rezept gespeichert hat, dich bittet, es wieder öffentlich zu machen",
-      household_invite: "Wenn dich jemand in einen Haushalt einlädt",
-      invite_accepted: "Wenn jemand beitritt, den du eingeladen hast",
-      report_new: "Wenn jemand ein Rezept, eine Sammlung oder eine Person meldet",
-      report_resolved: "Wenn ein Admin eine Meldung von dir bearbeitet hat",
-      webhook_paused: "Wenn sich einer deiner Webhooks nach fehlgeschlagenen Zustellungen selbst ausgeschaltet hat",
+      public_request: "Für Rezepte, die andere gespeichert haben",
     },
   },
 };

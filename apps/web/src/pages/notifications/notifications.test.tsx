@@ -161,6 +161,13 @@ describe("notifications page", () => {
     expect(screen.getByText(/hooks\.example\.com/)).toBeTruthy();
   });
 
+  it("opens the notification settings from the gear in the header", async () => {
+    renderPage();
+    const gear = screen.getByRole("link", { name: "Notification settings" });
+    expect(gear.getAttribute("href")).toBe("/settings/notifications");
+    expect(gear.closest("header")).toBeTruthy();
+  });
+
   it("shows an empty state without notifications", async () => {
     mocks.listNotifications.mockResolvedValue({ items: [], total: 0, page: 1, pageSize: 25, unread: 0 });
     renderPage();

@@ -18,15 +18,15 @@ describe("suggestionText", () => {
 
   it("says servings, or the recipe's own word as written", async () => {
     const t = i18n.getFixedT(null, "recipe");
-    expect(suggestionText(t, { kind: "servings", kcal: 0, percent: 0, servings: 0.5, unit: null })).toBe("For you: ½ serving");
-    expect(suggestionText(t, { kind: "servings", kcal: 0, percent: 0, servings: 1, unit: null })).toBe("For you: 1 serving");
-    expect(suggestionText(t, { kind: "servings", kcal: 0, percent: 0, servings: 1.5, unit: null })).toBe("For you: 1½ servings");
-    expect(suggestionText(t, { kind: "servings", kcal: 0, percent: 0, servings: 2, unit: "Burritos" })).toBe("For you: 2 Burritos");
+    expect(suggestionText(t, { kind: "servings", kcal: 0, percent: 0, servings: 0.5, unit: null })).toBe("Suggested: ½ serving");
+    expect(suggestionText(t, { kind: "servings", kcal: 0, percent: 0, servings: 1, unit: null })).toBe("Suggested: 1 serving");
+    expect(suggestionText(t, { kind: "servings", kcal: 0, percent: 0, servings: 1.5, unit: null })).toBe("Suggested: 1½ servings");
+    expect(suggestionText(t, { kind: "servings", kcal: 0, percent: 0, servings: 2, unit: "Burritos" })).toBe("Suggested: 2 Burritos");
     await i18n.changeLanguage("de");
     const de = i18n.getFixedT(null, "recipe");
-    expect(suggestionText(de, { kind: "servings", kcal: 0, percent: 0, servings: 1, unit: null })).toBe("Für dich: 1 Portion");
-    expect(suggestionText(de, { kind: "servings", kcal: 0, percent: 0, servings: 20, unit: null })).toBe("Für dich: 20 Portionen");
-    expect(suggestionText(de, { kind: "servings", kcal: 0, percent: 0, servings: 1.5, unit: "Baguettes" })).toBe("Für dich: 1½ Baguettes");
+    expect(suggestionText(de, { kind: "servings", kcal: 0, percent: 0, servings: 1, unit: null })).toBe("Vorschlag: 1 Portion");
+    expect(suggestionText(de, { kind: "servings", kcal: 0, percent: 0, servings: 20, unit: null })).toBe("Vorschlag: 20 Portionen");
+    expect(suggestionText(de, { kind: "servings", kcal: 0, percent: 0, servings: 1.5, unit: "Baguettes" })).toBe("Vorschlag: 1½ Baguettes");
   });
 
   it("calls a recipe too light to suggest servings for a light dish, with the energy of one", async () => {

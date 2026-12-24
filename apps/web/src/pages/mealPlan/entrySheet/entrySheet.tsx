@@ -2,7 +2,7 @@ import type { MealPlanEntry, MealPlanSlot } from "@risu/shared/mealPlan";
 import type { FC } from "react";
 import { Button, Card, Label, ListBox, TextArea, TextField } from "@heroui/react";
 import { maxEntryNoteLength } from "@risu/shared/mealPlan";
-import { ArrowRight, ExternalLink, RefreshCw, Search, Trash2 } from "lucide-react";
+import { ArrowRight, Dices, ExternalLink, Search, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
@@ -90,10 +90,10 @@ export const EntrySheet: FC<EntrySheetProps> = ({ entry, slot, isShared, onRerol
         <Card className="list-card">
           <ListBox aria-label={title}>
             {entry.available && entry.recipeId && <SettingsRow id="open" icon={<ExternalLink />} title={t("entrySheet.open")} onPress={() => void navigate(`/recipe/${entry.recipeId}`)} />}
-            {entry.source.type === "rule" && <SettingsRow id="reroll" icon={<RefreshCw />} title={t("entrySheet.reroll")} description={t("entrySheet.rerollHint")} onPress={onReroll} />}
+            {entry.source.type === "rule" && <SettingsRow id="reroll" icon={<Dices />} title={t("entrySheet.reroll")} description={t("entrySheet.rerollHint")} onPress={onReroll} />}
             <SettingsRow id="swap" icon={<Search />} title={t("entrySheet.swap")} description={t("entrySheet.swapHint")} onPress={onSwap} />
             <SettingsRow id="move" icon={<ArrowRight />} title={t("entrySheet.move")} onPress={onMove} />
-            <SettingsRow id="clear" variant="danger" icon={<Trash2 />} title={t("entrySheet.clear")} description={t("entrySheet.clearHint")} onPress={onClear} />
+            <SettingsRow id="clear" variant="danger" icon={<Trash2 />} title={t("entrySheet.clear")} onPress={onClear} />
           </ListBox>
         </Card>
       </ResponsiveDialog.Body>

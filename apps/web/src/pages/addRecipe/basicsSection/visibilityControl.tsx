@@ -9,9 +9,9 @@ interface VisibilityControlProps {
   onChange: (visibility: RecipeVisibility) => void;
 }
 
-/** Who can see the recipe: only the owner, their household, or everyone. */
+/** Who can see the recipe: only the owner, their household, or everyone, with a line about the chosen one. */
 export const VisibilityControl: FC<VisibilityControlProps> = ({ visibility, onChange }) => {
-  const { t } = useTranslation(["editor", "common"]);
+  const { t } = useTranslation(["editor", "common", "recipe"]);
   return (
     <div className="flex flex-col gap-2">
       <span className="field-label">{t("basics.visibility")}</span>
@@ -21,7 +21,7 @@ export const VisibilityControl: FC<VisibilityControlProps> = ({ visibility, onCh
         onChange={onChange}
         options={recipeVisibilities.map((id) => ({ id, label: t(`common:visibility.${id}`) }))}
       />
-      <p className="hint">{t("basics.visibilityHint")}</p>
+      <p className="hint">{t(`recipe:actions.visibilityHint.${visibility}`)}</p>
     </div>
   );
 };

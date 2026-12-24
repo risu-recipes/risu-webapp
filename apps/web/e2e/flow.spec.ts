@@ -21,7 +21,7 @@ test("cook up a recipe and shop for it", async ({ page }, testInfo) => {
     await page.getByRole("button", { name: "Add step", exact: true }).click();
     await page.getByPlaceholder("Describe this step").first().fill("Simmer everything.");
     await page.locator("input[type=file]").first().setInputFiles({ name: "soup.png", mimeType: "image/png", buffer: solidPng() });
-    await expect(page.getByRole("button", { name: "Remove photo" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Change photo" })).toBeVisible();
     await page.getByRole("button", { name: "Save recipe" }).click();
     await expect(page).toHaveURL(/\/recipe\/[\w-]+$/);
     await expect(page.getByRole("heading", { name: "Tomato soup" })).toBeVisible();
@@ -39,8 +39,8 @@ test("cook up a recipe and shop for it", async ({ page }, testInfo) => {
     await page.goto("/shopping-list");
     await expect(page.getByText("Tomatoes")).toBeVisible();
     await page.getByText("Tomatoes").click();
+    await page.getByRole("button", { name: "In the cart" }).click();
     await expect(page.getByRole("checkbox", { name: /Tomatoes/ })).toBeChecked();
-    await expect(page.getByRole("button", { name: /In the cart/ })).toBeVisible();
   });
 
   await test.step("signing out leads to the login, and signing in brings everything back", async () => {

@@ -30,10 +30,12 @@ test("an admin suspends a user, who cannot sign in, and lifts it again", async (
   await expect(page.getByText("@ben · ben@example.com")).toBeVisible();
 
   await test.step("suspend with a reason", async () => {
-    await page.getByLabel("Reason (shown to Ben)").fill("Left a spam comment");
-    await page.getByRole("button", { name: "Suspend Ben" }).click();
-    await page.getByRole("alertdialog", { name: "Suspend Ben?" }).getByRole("button", { name: "Suspend", exact: true }).click();
-    await expect(page.getByText(/Reason: Left a spam comment/)).toBeVisible();
+    await page.getByRole("option", { name: "Suspend…" }).click();
+    const sheet = page.getByRole("dialog", { name: "Suspend Ben" });
+    await expect(sheet.getByText("Shown to Ben. They are logged out at once.")).toBeVisible();
+    await sheet.getByLabel("Reason").fill("Left a spam comment");
+    await sheet.getByRole("button", { name: "Suspend", exact: true }).click();
+    await expect(page.getByRole("option", { name: /^Lift suspension/ })).toContainText("Reason: Left a spam comment");
     expect(await canSignIn()).toBe(false);
   });
 
@@ -43,7 +45,7 @@ test("an admin suspends a user, who cannot sign in, and lifts it again", async (
     await page.getByRole("radio", { name: /^Suspended/ }).click();
     await expect(page).toHaveURL(/filter=suspended/);
     await page.getByRole("option", { name: /Ben/ }).click();
-    await expect(page.getByRole("button", { name: "Lift suspension" })).toBeVisible();
+    await expect(page.getByRole("option", { name: /^Lift suspension/ })).toBeVisible();
     await page.goBack();
     await expect(page).toHaveURL(/filter=suspended/);
     await expect(page.getByRole("radio", { name: /^Suspended/ })).toBeChecked();
@@ -53,8 +55,8 @@ test("an admin suspends a user, who cannot sign in, and lifts it again", async (
   });
 
   await test.step("lift the suspension", async () => {
-    await page.getByRole("button", { name: "Lift suspension" }).click();
-    await expect(page.getByRole("button", { name: "Suspend Ben" })).toBeVisible();
+    await page.getByRole("option", { name: /^Lift suspension/ }).click();
+    await expect(page.getByRole("option", { name: "Suspend…" })).toBeVisible();
     expect(await canSignIn()).toBe(true);
   });
 
@@ -71,7 +73,8 @@ test("an admin suspends a user, who cannot sign in, and lifts it again", async (
     await page.getByRole("option", { name: /Ada/ }).click();
     await expect(page.getByRole("heading", { name: "Ada" })).toBeVisible();
     await expect(page.getByText(/This is your own account/)).toBeVisible();
-    await expect(page.getByRole("button", { name: /Suspend/ })).toHaveCount(0);
+    await expect(page.getByRole("option", { name: /Suspend/ })).toHaveCount(0);
+    await expect(page.getByRole("option", { name: "Delete account…" })).toHaveCount(0);
   });
 });
 
@@ -138,7 +141,7 @@ test("an admin deletes a user: the account is gone, the private recipe with it a
   await page.getByRole("option", { name: /Sam/ }).click();
 
   await test.step("the delete button waits for the typed email address", async () => {
-    await page.getByRole("button", { name: "Delete Sam" }).click();
+    await page.getByRole("option", { name: "Delete account…" }).click();
     const dialog = page.getByRole("alertdialog", { name: "Delete Sam?" });
     const confirm = dialog.getByRole("button", { name: "Delete", exact: true });
     await expect(confirm).toBeDisabled();

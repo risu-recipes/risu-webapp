@@ -16,14 +16,13 @@ interface MonthViewProps {
   floor: string | null;
   slots: MealPlanSlot[];
   entries: EntryIndex;
-  isShared: boolean;
   onSelect: (date: string) => void;
   onAdd: (date: string, slot: MealPlanSlot) => void;
   onOpen: (entry: MealPlanEntry) => void;
 }
 
 /** The month as a grid of days with a dot per planned slot, and the picked day's slots below. */
-export const MonthView: FC<MonthViewProps> = ({ anchor, today, selectedDate, floor, slots, entries, isShared, onSelect, onAdd, onOpen }) => {
+export const MonthView: FC<MonthViewProps> = ({ anchor, today, selectedDate, floor, slots, entries, onSelect, onAdd, onOpen }) => {
   const { t } = useTranslation("mealPlan");
   return (
     <div className="flex flex-col gap-3">
@@ -46,7 +45,7 @@ export const MonthView: FC<MonthViewProps> = ({ anchor, today, selectedDate, flo
         ))}
       </ul>
       <p className="section-label px-1">{fullDayLabel(selectedDate)}</p>
-      <DayCard date={selectedDate} hideHeader isToday={selectedDate === today} slots={slots} entries={entries} isShared={isShared} onAdd={onAdd} onOpen={onOpen} />
+      <DayCard date={selectedDate} hideHeader isToday={selectedDate === today} slots={slots} entries={entries} onAdd={onAdd} onOpen={onOpen} />
     </div>
   );
 };

@@ -37,9 +37,12 @@ export function ownTimerOf({ from, to }: OwnTimerMinutes): { timer: OwnTimer } |
   return { timer: { seconds, maxSeconds } };
 }
 
-/** The step's `timer` for a choice: left out to follow the text, "off", or the own time */
-export function timerOfChoice(choice: TimerChoice, minutes: OwnTimerMinutes): { timer: StepTimer | undefined } | { error: OwnTimerError } {
+/**
+ * The step's `timer` for a choice: left out to follow the text, "off", or the own time. "No timer" for a text without a
+ * time (`textHasTimes`) just takes the own time away, so a time typed later becomes a timer again.
+ */
+export function timerOfChoice(choice: TimerChoice, minutes: OwnTimerMinutes, textHasTimes = true): { timer: StepTimer | undefined } | { error: OwnTimerError } {
   if (choice === "text") return { timer: undefined };
-  if (choice === "off") return { timer: timerOff };
+  if (choice === "off") return { timer: textHasTimes ? timerOff : undefined };
   return ownTimerOf(minutes);
 }

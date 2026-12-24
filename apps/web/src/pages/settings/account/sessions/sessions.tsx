@@ -1,5 +1,5 @@
 import type { FC } from "react";
-import { Button, Card } from "@heroui/react";
+import { Button, Card, ListBox } from "@heroui/react";
 import { LogOut } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -7,6 +7,7 @@ import { listSessions, revokeOtherSessions, revokeSession } from "../../../../ap
 import { ConfirmDialog } from "../../../../components/confirmDialog/confirmDialog";
 import { RowsLoading } from "../../../../components/loading/rowsLoading";
 import { SectionError } from "../../../../components/sectionError/sectionError";
+import { SettingsRow } from "../../../../components/settingsRow/settingsRow";
 import { useAsync } from "../../../../hooks/useAsync";
 import { useToastAction } from "../../../../hooks/useToastAction";
 import { sessionViews } from "../../../../utils/auth/sessions";
@@ -15,7 +16,7 @@ import { SessionRow } from "./sessionRow";
 // The current session comes first in the list, so it is always among these
 const COLLAPSED_COUNT = 5;
 
-/** The sessions of the account with the one of this browser marked, and buttons to end them. */
+/** The sessions of the account with the one of this browser marked, a log out on each, and the red row that ends all others. */
 export const Sessions: FC = () => {
   const { t } = useTranslation(["settings", "common"]);
   const [version, setVersion] = useState(0);
@@ -44,7 +45,7 @@ export const Sessions: FC = () => {
   };
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-6">
       <Card className="list-card">
         {shown.map((session) => (
           <SessionRow key={session.id} session={session} now={now} isDisabled={isPending} onLogOut={() => void logOut(session.token)} />
@@ -56,13 +57,14 @@ export const Sessions: FC = () => {
         </Button>
       )}
       {views.length > 1 && (
-        <>
-          <Button variant="danger-soft" fullWidth isDisabled={isPending} onPress={() => setConfirming(true)}>
-            <LogOut />
-            {t("sessions.logOutOthers")}
-          </Button>
+        <div className="flex flex-col gap-2">
+          <Card className="list-card">
+            <ListBox aria-label={t("sessions.logOutOthers")}>
+              <SettingsRow id="log-out-others" variant="danger" icon={<LogOut />} title={t("sessions.logOutOthers")} isDisabled={isPending} onPress={() => setConfirming(true)} />
+            </ListBox>
+          </Card>
           <p className="hint px-1">{t("sessions.logOutOthersText")}</p>
-        </>
+        </div>
       )}
       <ConfirmDialog
         isOpen={confirming}

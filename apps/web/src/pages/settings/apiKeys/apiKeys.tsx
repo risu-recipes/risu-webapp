@@ -25,7 +25,7 @@ const ApiKeysPage: FC = () => {
   if (error) return <ErrorState onRetry={retry} />;
 
   return (
-    <SubPage title={t("apiKeys.title")} backTo="/settings" intro={t("apiKeys.text")}>
+    <SubPage title={t("apiKeys.title")} backTo="/settings/apps" intro={t("apiKeys.text")}>
       <section className="flex flex-col gap-2">
         <p className="section-label px-1">{t("apiKeys.yourKeys")}</p>
         {!keys ? (

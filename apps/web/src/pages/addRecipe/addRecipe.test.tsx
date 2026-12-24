@@ -81,8 +81,17 @@ const renderEditor = (path: string) => {
 
 const loaded = (recipe: Recipe) => mocks.useRecipe.mockReturnValue({ recipe, isLoading: false, error: null, retry: vi.fn() });
 
-/** The step's row: the text field's ancestor that also holds its picture buttons */
-const stepRow = (text: string) => screen.getByDisplayValue(text).closest("div.flex.flex-col.gap-2") as HTMLElement;
+/** The step's row: its text, picture and chips, and its menu */
+const stepRow = (text: string) => screen.getByDisplayValue(text).closest(".step-row") as HTMLElement;
+const chooseInRow = async (text: string, entry: string) => {
+  await userEvent.click(within(stepRow(text)).getByRole("button", { name: /^Options for Step/ }));
+  await userEvent.click(await screen.findByRole("option", { name: entry }));
+};
+/** Opens the import from the ⋯ in the header */
+const openImport = async () => {
+  await userEvent.click(screen.getByRole("button", { name: "More" }));
+  await userEvent.click(await screen.findByRole("option", { name: "Import recipe" }));
+};
 
 describe("recipe editor", () => {
   beforeEach(() => {
@@ -199,8 +208,7 @@ describe("recipe editor", () => {
     loaded(curry);
     renderEditor("/edit/r1");
     expect(within(stepRow("Fry the paste.")).getByRole("img", { name: "Picture of step 1" })).toBeTruthy();
-    await userEvent.click(within(stepRow("Fry the paste.")).getByRole("button", { name: "Row options" }));
-    await userEvent.click(await screen.findByRole("menuitem", { name: "Move down" }));
+    await chooseInRow("Fry the paste.", "Move down");
     const moved = within(stepRow("Fry the paste."));
     expect(moved.getByRole("img", { name: "Picture of step 2" }).getAttribute("src")).toContain("/steps/s1");
     await userEvent.click(screen.getByRole("button", { name: "Save recipe" }));
@@ -223,19 +231,80 @@ describe("recipe editor", () => {
     }
   });
 
-  it("moves an ingredient and a group by their handles", async () => {
-    const restore = stubSortableLayout();
-    try {
-      loaded({ ...curry, ingredientCategories: [...curry.ingredientCategories, { name: "Sauce", ingredients: [{ id: "i9", name: "Cream", amount: 1, unit: "cup" }] }] });
-      renderEditor("/edit/r1");
-      await dragWithKeyboard(screen.getByRole("button", { name: "Drag to reorder Sauce" }), -1);
-      await waitFor(() => expect((screen.getAllByRole("textbox", { name: "Group name" })[0] as HTMLInputElement).value).toBe("Sauce"));
-      await userEvent.click(screen.getByRole("button", { name: "Save recipe" }));
-      const [, payload] = mocks.updateRecipe.mock.calls[0];
-      expect(payload.ingredientCategories.map((group: { name: string }) => group.name)).toEqual(["Sauce", curry.ingredientCategories[0].name]);
-    } finally {
-      restore();
-    }
+  it("moves a group from its menu", async () => {
+    loaded({ ...curry, ingredientCategories: [...curry.ingredientCategories, { name: "Sauce", ingredients: [{ id: "i9", name: "Cream", amount: 1, unit: "cup" }] }] });
+    renderEditor("/edit/r1");
+    await userEvent.click(screen.getByRole("button", { name: "Options for Sauce" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Move up" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save recipe" }));
+    const [, payload] = mocks.updateRecipe.mock.calls[0];
+    expect(payload.ingredientCategories.map((group: { name: string }) => group.name)).toEqual(["Sauce", curry.ingredientCategories[0].name]);
+  });
+
+  it("offers the first step of a recipe that was saved without any", async () => {
+    loaded({ ...curry, stepCategories: [], stepPictureIds: [] });
+    renderEditor("/edit/r1");
+    await userEvent.click(screen.getByRole("button", { name: "Add step" }));
+    expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Step 1" }));
+    await userEvent.keyboard("Fry it.");
+    await userEvent.click(screen.getByRole("button", { name: "Save recipe" }));
+    expect(mocks.updateRecipe.mock.lastCall![1]).toMatchObject({ stepCategories: [{ name: "", steps: [{ text: "Fry it." }] }] });
+  });
+
+  it("names the only group of steps, also of a recipe without any", async () => {
+    loaded({ ...curry, stepCategories: [], stepPictureIds: [] });
+    renderEditor("/edit/r1");
+    const steps = screen.getByRole("button", { name: "Add step" }).parentElement!;
+    await userEvent.click(within(steps).getByRole("button", { name: "Add group" }));
+    await userEvent.keyboard("Curry{Enter}");
+    expect(screen.getByRole("heading", { name: "Curry" })).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Step 1" }));
+  });
+
+  it("keeps the ticked ingredients of a step when Escape closes the list", async () => {
+    loaded(curry);
+    renderEditor("/edit/r1");
+    await chooseInRow("Add the milk.", "Link ingredients");
+    const rice = within(await screen.findByRole("dialog")).getByRole("option", { name: "Rice" });
+    expect(rice.getAttribute("aria-selected")).toBe("true");
+    act(() => rice.focus());
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(within(stepRow("Add the milk.")).getByText("Rice")).toBeTruthy();
+  });
+
+  it("puts the focus in a step just added, also with Enter in the last one", async () => {
+    renderEditor("/add-recipe");
+    await userEvent.click(screen.getByRole("button", { name: "Add step" }));
+    expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Step 1" }));
+    await userEvent.keyboard("Boil.{Enter}Serve.");
+    expect(screen.getByRole("textbox", { name: "Step 2" })).toHaveProperty("value", "Serve.");
+  });
+
+  it("sets the difficulty in three levels, keeps a number between them, and clears it again", async () => {
+    loaded({ ...curry, difficulty: 2 });
+    renderEditor("/edit/r1");
+    const level = (name: string) => screen.getByRole("radio", { name });
+    expect(level("Easy").getAttribute("aria-checked")).toBe("true");
+    await userEvent.type(screen.getByLabelText("Title"), "!");
+    await userEvent.click(screen.getByRole("button", { name: "Save recipe" }));
+    expect(mocks.updateRecipe).toHaveBeenLastCalledWith("r1", expect.objectContaining({ difficulty: 2 }), curry.updatedAt);
+  });
+
+  it("clears the difficulty when the chosen level is pressed again", async () => {
+    renderEditor("/add-recipe");
+    await userEvent.type(screen.getByLabelText("Title"), "Soup");
+    await userEvent.click(screen.getByRole("radio", { name: "Hard" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save recipe" }));
+    expect(mocks.createRecipe).toHaveBeenLastCalledWith(expect.objectContaining({ difficulty: 5 }));
+  });
+
+  it("says who can see the recipe for the chosen visibility only", async () => {
+    renderEditor("/add-recipe");
+    expect(screen.getByText("Only you can see it.")).toBeTruthy();
+    await userEvent.click(screen.getByRole("radio", { name: "Household" }));
+    expect(screen.getByText("Only people in your household can see it.")).toBeTruthy();
+    expect(screen.queryByText("Only you can see it.")).toBeNull();
   });
 
   it("shows what is wrong instead of saving", async () => {
@@ -251,7 +320,7 @@ describe("recipe editor", () => {
   it("uploads the pictures of new steps after saving, and deletes a removed one", async () => {
     loaded(curry);
     renderEditor("/edit/r1");
-    await userEvent.click(within(stepRow("Fry the paste.")).getByRole("button", { name: "Remove" }));
+    await chooseInRow("Fry the paste.", "Remove picture");
     expect(within(stepRow("Fry the paste.")).queryByRole("img")).toBeNull();
     const second = stepRow("Add the milk.");
     await userEvent.upload(second.querySelector("input[type=file]") as HTMLInputElement, imageFile);
@@ -266,7 +335,10 @@ describe("recipe editor", () => {
     renderEditor("/add-recipe");
     await userEvent.type(screen.getByLabelText("Title"), "Soup");
     await userEvent.upload(document.querySelector("input[type=file]") as HTMLInputElement, imageFile);
-    await screen.findByRole("button", { name: "Remove photo" });
+    // With a photo the button opens a menu, to choose another or remove it
+    await userEvent.click(await screen.findByRole("button", { name: "Change photo" }));
+    expect(await screen.findByRole("menuitem", { name: "Remove photo" })).toBeTruthy();
+    await userEvent.keyboard("{Escape}");
     await userEvent.click(screen.getByRole("button", { name: "Save recipe" }));
     await waitFor(() => expect(mocks.putCover).toHaveBeenCalledWith("new", picture));
   });
@@ -351,12 +423,10 @@ describe("recipe editor JSON view", () => {
   it("shows the recipe as JSON with the AI import, and comes back to the form with the change applied", async () => {
     renderEditor("/edit/r1");
     expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
-    // An icon button like the history one beside it, named by its label
-    expect(screen.getByRole("button", { name: "Import" }).textContent).toBe("");
-    await userEvent.click(screen.getByRole("button", { name: "Import" }));
+    await openImport();
     expect(screen.getByText("Or from an AI chat")).toBeTruthy();
-    // The footer's "Preview recipe" is the one way back to the form: the header's Import button is gone
-    expect(screen.getAllByRole("button", { name: "Import" })).toHaveLength(1);
+    // The footer's "Preview recipe" is the one way back to the form: the header's menu is gone
+    expect(screen.queryByRole("button", { name: "More" })).toBeNull();
     expect(screen.getByRole("button", { name: "Preview recipe" })).toBeTruthy();
     const json = JSON.parse(jsonField().value);
     expect(json.title).toBe("Curry");
@@ -374,7 +444,7 @@ describe("recipe editor JSON view", () => {
   it("goes back to the form from the JSON view, dropping the JSON edits and keeping the form", async () => {
     renderEditor("/edit/r1");
     await userEvent.type(screen.getByLabelText("Title"), " bowl");
-    await userEvent.click(screen.getByRole("button", { name: "Import" }));
+    await openImport();
     expect(screen.getByRole("heading", { name: "Import recipe" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Close without saving" })).toBeNull();
     await replaceJson(JSON.stringify({ title: "Green curry" }));
@@ -382,7 +452,7 @@ describe("recipe editor JSON view", () => {
     expect(screen.queryByText("Discard your changes?")).toBeNull();
     expect((screen.getByLabelText("Title") as HTMLInputElement).value).toBe("Curry bowl");
 
-    await userEvent.click(screen.getByRole("button", { name: "Import" }));
+    await openImport();
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect((screen.getByLabelText("Title") as HTMLInputElement).value).toBe("Curry bowl");
     expect(screen.queryByLabelText("Or paste recipe JSON")).toBeNull();
@@ -518,7 +588,7 @@ describe("recipe editor JSON view", () => {
 
   it("takes the language of an imported recipe", async () => {
     renderEditor("/edit/r1");
-    await userEvent.click(screen.getByRole("button", { name: "Import" }));
+    await openImport();
     await replaceJson(JSON.stringify({ ...JSON.parse(jsonField().value), language: "de" }));
     await userEvent.click(screen.getByRole("button", { name: "Preview recipe" }));
     await userEvent.click(screen.getByRole("button", { name: "Save recipe" }));
@@ -527,7 +597,7 @@ describe("recipe editor JSON view", () => {
 
   it("names an ingredient that has an amount but no name instead of dropping it", async () => {
     renderEditor("/edit/r1");
-    await userEvent.click(screen.getByRole("button", { name: "Import" }));
+    await openImport();
     const json = JSON.parse(jsonField().value);
     const rice = json.ingredientCategories[0].ingredients[0];
     json.ingredientCategories[0].ingredients.push({ ...rice, id: "i2", name: "", amount: 500 });
@@ -535,12 +605,12 @@ describe("recipe editor JSON view", () => {
     await userEvent.click(screen.getByRole("button", { name: "Preview recipe" }));
     await userEvent.click(screen.getByRole("button", { name: "Save recipe" }));
     expect(mocks.updateRecipe).not.toHaveBeenCalled();
-    expect(screen.getByText("Ingredient 2 has no name. Give it one or clear the row.")).toBeTruthy();
+    expect(screen.getByText("Ingredient 2 has no name. Give it one or delete it.")).toBeTruthy();
   });
 
   it("stays in the JSON view and names the line of a mistake", async () => {
     renderEditor("/edit/r1");
-    await userEvent.click(screen.getByRole("button", { name: "Import" }));
+    await openImport();
     await replaceJson("{\n  \"title\": \"Curry\"\n  \"prepTime\": 15\n}");
     await userEvent.click(screen.getByRole("button", { name: "Preview recipe" }));
     expect(screen.getByText(/^Line 3: this is not valid JSON/)).toBeTruthy();
@@ -552,7 +622,7 @@ describe("recipe editor JSON view", () => {
 
   it("names a field of the recipe that is not valid", async () => {
     renderEditor("/edit/r1");
-    await userEvent.click(screen.getByRole("button", { name: "Import" }));
+    await openImport();
     await replaceJson(JSON.stringify({ title: "" }));
     await userEvent.click(screen.getByRole("button", { name: "Preview recipe" }));
     expect(screen.getByText("title: Title is required")).toBeTruthy();
@@ -560,14 +630,14 @@ describe("recipe editor JSON view", () => {
 
   it("copies the AI instructions", async () => {
     renderEditor("/edit/r1");
-    await userEvent.click(screen.getByRole("button", { name: "Import" }));
+    await openImport();
     await userEvent.click(screen.getByRole("button", { name: "Copy AI instructions" }));
     expect(mocks.copyAiInstructions).toHaveBeenCalledWith({ success: "AI instructions copied", failure: "Could not copy to the clipboard" });
   });
 
   it("loads a file over the JSON", async () => {
     renderEditor("/edit/r1");
-    await userEvent.click(screen.getByRole("button", { name: "Import" }));
+    await openImport();
     const file = new File([JSON.stringify({ title: "From file" })], "recipe.json", { type: "application/json" });
     await userEvent.upload(document.querySelector("input[type=file]") as HTMLInputElement, file);
     await waitFor(() => expect(JSON.parse(jsonField().value).title).toBe("From file"));

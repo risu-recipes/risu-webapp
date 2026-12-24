@@ -1,26 +1,47 @@
 import type { FC } from "react";
 import type { DateRange } from "../utils/planRange";
-import { Button } from "@heroui/react";
+import { Button, buttonVariants } from "@heroui/react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
+import { listRules } from "../../../api/mealPlan";
 import { ResponsiveDialog } from "../../../components/responsiveDialog/responsiveDialog";
+import { useAsync } from "../../../hooks/useAsync";
 import { rangeLabel } from "../utils/planDates";
 
 interface FillDialogProps {
-  /** The days that can be filled: the view from today on; null when it is all in the past */
+  /** The days that can be filled: from today on; null when it is all in the past */
   range: DateRange | null;
   isPending: boolean;
   /** Answers whether it worked; the dialog closes then */
-  onFill: (regenerate: boolean) => Promise<boolean>;
+  onFill: (range: DateRange, regenerate: boolean) => Promise<boolean>;
   onClose: () => void;
 }
 
-/** Fills the empty slots of the shown days from the rules, or starts over with the slots the rules filled. */
+/** Fills the empty slots of the days from the rules, or starts over with the slots the rules filled. Without rules it leads to making one. */
 export const FillDialog: FC<FillDialogProps> = ({ range, isPending, onFill, onClose }) => {
   const { t } = useTranslation(["mealPlan", "common"]);
+  // Without rules nothing can fill the plan; until they are known (or when they cannot be loaded) filling is offered
+  const { data: rules } = useAsync(listRules);
 
   const fill = async (regenerate: boolean) => {
-    if (await onFill(regenerate)) onClose();
+    if (range && (await onFill(range, regenerate))) onClose();
   };
+
+  if (rules?.length === 0) {
+    return (
+      <ResponsiveDialog isOpen onOpenChange={(isOpen) => !isOpen && onClose()} title={t("fill.title")}>
+        <ResponsiveDialog.Body>
+          <p>{t("rules.empty")}</p>
+        </ResponsiveDialog.Body>
+        <ResponsiveDialog.Footer className="footer-split">
+          <ResponsiveDialog.Cancel onPress={onClose} />
+          <Link to="/meal-plan/rules/new" className={buttonVariants({ variant: "primary" })}>
+            {t("rules.new")}
+          </Link>
+        </ResponsiveDialog.Footer>
+      </ResponsiveDialog>
+    );
+  }
 
   return (
     <ResponsiveDialog isOpen onOpenChange={(isOpen) => !isOpen && onClose()} title={t("fill.title")}>
@@ -28,7 +49,7 @@ export const FillDialog: FC<FillDialogProps> = ({ range, isPending, onFill, onCl
         <p>{range ? t("fill.range", { range: rangeLabel(range.from, range.to) }) : t("fill.past")}</p>
         <p className="hint">{t("fill.hint")}</p>
       </ResponsiveDialog.Body>
-      <ResponsiveDialog.Footer>
+      <ResponsiveDialog.Footer className="footer-main-below">
         <ResponsiveDialog.Cancel onPress={onClose} />
         <Button variant="secondary" isDisabled={!range || isPending} onPress={() => void fill(true)}>
           {t("fill.regenerate")}

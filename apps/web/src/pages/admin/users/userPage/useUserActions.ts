@@ -9,8 +9,8 @@ import { useToastAction } from "../../../../hooks/useToastAction";
 import { banExpiresAt } from "../../../../utils/admin/banDuration";
 
 /**
- * What an admin can do to one user. Each action tells its outcome in a toast; `onChanged` runs after one that
- * succeeded (the user loads again), `onDeleted` after the user is gone.
+ * What an admin can do to one user. Each action tells its outcome in a toast and resolves with whether it worked;
+ * `onChanged` runs after one that succeeded (the user loads again), `onDeleted` after the user is gone.
  */
 export function useUserActions(user: AdminUser, { onChanged, onDeleted }: { onChanged: () => void; onDeleted: () => void }) {
   const { t } = useTranslation("admin");
@@ -19,8 +19,10 @@ export function useUserActions(user: AdminUser, { onChanged, onDeleted }: { onCh
   const name = shownName(user);
   const failure = t("userPage.actionFailed");
 
-  const change = async (action: () => Promise<unknown>, success?: string) => {
-    if (await run(action, { success, failure })) onChanged();
+  const change = async (action: () => Promise<unknown>, success?: string): Promise<boolean> => {
+    const isDone = await run(action, { success, failure });
+    if (isDone) onChanged();
+    return isDone;
   };
 
   return {

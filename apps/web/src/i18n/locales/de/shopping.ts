@@ -4,13 +4,14 @@ import type en from "../en/shopping";
 const shopping: Translation<typeof en> = {
   title: "Einkaufsliste",
   householdTitle: "Einkaufsliste {{name}}",
-  clearChecked: "Abgehakte entfernen ({{count}})",
+  clearChecked: "Leeren",
+  clearCheckedLabel: "Wagen leeren",
   logInHint: "Melde dich an, um deine Einkaufsliste zu sehen.",
   empty: {
     title: "Deine Einkaufsliste ist leer",
     description: "Füge Zutaten auf einer Rezeptseite hinzu oder gib oben einen Artikel ein.",
   },
-  checked: "Im Wagen ({{count}})",
+  checked: "Im Wagen",
   saveFailed: "Deine Einkaufsliste konnte nicht gespeichert werden",
   undo: "Rückgängig",
   removed: "„{{title}}“ entfernt",
@@ -29,10 +30,10 @@ const shopping: Translation<typeof en> = {
   },
   manual: {
     title: "Weitere Artikel",
-    delete: "{{name}} löschen",
-    edit: "{{name}} bearbeiten",
-    editLabel: "{{name}} ändern",
-    save: "Artikel speichern",
+    options: "Optionen für {{name}}",
+    editTitle: "Artikel bearbeiten",
+    item: "Artikel",
+    remove: "Von der Liste entfernen",
   },
   menu: {
     label: "Listenoptionen",
@@ -42,9 +43,10 @@ const shopping: Translation<typeof en> = {
     from: "aus {{titles}}",
   },
   group: {
-    remove: "{{title}} von der Liste entfernen",
-    servingsOf: "Portionen von {{title}}",
-    factorOf: "Menge von {{title}}",
+    options: "Optionen für {{title}}",
+    remove: "Von der Liste entfernen",
+    servings: "Portionen",
+    factor: "Menge",
   },
   addButton: {
     logIn: "Anmelden, um auf die Einkaufsliste zu setzen",

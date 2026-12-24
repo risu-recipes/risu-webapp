@@ -19,7 +19,7 @@ export function linkOf(foods: FoodIndex<FoodNameEntry> | null, ingredient: Match
 /** The food the ingredient is linked to, chosen or matched */
 export const linkedFoodOf = (link: FoodLink): FoodNameEntry | null => (link.kind === "chosen" || link.kind === "matched" ? link.food : null);
 
-/** "Food: Red onion", "Food: none" or "Choose food": the picture's label, and the row menu entry's with "…" */
+/** "Food: Red onion", "Food: none" or "Choose food": the label of the picture and of the row in the ingredient's sheet */
 export function foodLabel(link: FoodLink, language: string, t: TFunction<"editor">): string {
   const food = linkedFoodOf(link);
   if (food) return t("food.of", { name: foodNameIn(food, language) });

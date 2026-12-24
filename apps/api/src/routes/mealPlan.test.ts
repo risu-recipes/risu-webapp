@@ -686,7 +686,7 @@ describe("filling", () => {
     expect(result.plan.version).toBeGreaterThan(0);
   });
 
-  it("is idempotent and does not refill a cleared slot", async () => {
+  it("is idempotent, and fills a cleared slot again", async () => {
     const { alice } = await setup();
     const slots = await slotIds(alice);
     await createRecipe(alice);
@@ -696,7 +696,9 @@ describe("filling", () => {
     expect([first.filled, again.filled]).toEqual([3, 0]);
     expect(again.entries.map((entry) => entry.id)).toEqual(first.entries.map((entry) => entry.id));
     await ok(alice, `/entries/${first.entries[1].id}`, "DELETE");
-    expect((await ok<MealPlanFillResult>(alice, "/fill", "POST", { from: "2026-12-14", to: "2026-12-16" })).entries).toHaveLength(2);
+    const refilled = await ok<MealPlanFillResult>(alice, "/fill", "POST", { from: "2026-12-14", to: "2026-12-16" });
+    expect(refilled.filled).toBe(1);
+    expect(refilled.entries).toHaveLength(3);
   });
 
   it("regenerates what rules filled and the emptied slots, but never manual entries", async () => {
@@ -807,6 +809,17 @@ describe("the daily fill", () => {
     expect(runDailyFill(test.ctx, new Date("2026-12-17T01:00:00Z"), createRandom(3))).toBe(1);
     expect((await entriesOf(alice, "2026-12-17", "2026-12-20")).map((entry) => entry.date)).toEqual(["2026-12-17", "2026-12-18", "2026-12-19"]);
     expect((await entriesOf(alice, "2026-12-17", "2026-12-17"))[0].id).toBe(manual.id);
+  });
+
+  it("leaves a slot someone cleared empty the next night", async () => {
+    const { alice } = await setup();
+    await planWithRule(alice);
+    await ok(alice, "/settings", "PATCH", { fillDays: 2 });
+    runDailyFill(test.ctx, new Date("2026-12-16T12:00:00Z"), createRandom(1));
+    const [, tomorrow] = await entriesOf(alice, "2026-12-16", "2026-12-18");
+    await ok(alice, `/entries/${tomorrow.id}`, "DELETE");
+    runDailyFill(test.ctx, new Date("2026-12-17T12:00:00Z"), createRandom(2));
+    expect((await entriesOf(alice, "2026-12-16", "2026-12-18")).map((entry) => entry.date)).toEqual(["2026-12-16", "2026-12-18"]);
   });
 
   it("uses the plan's time zone to decide what today is", async () => {

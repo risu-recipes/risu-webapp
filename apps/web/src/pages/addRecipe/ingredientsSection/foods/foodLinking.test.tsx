@@ -3,10 +3,10 @@ import type { Ingredient } from "../../../../models/recipe";
 import { testAmbiguous, testFoods, testHints } from "@risu/shared/foods/testFoods";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { resetFoodIndexCache } from "../../../../hooks/useFoodIndex";
-import { IngredientRow } from "../ingredientRow";
+import { IngredientLine } from "../ingredientLine";
 import { sheetOptionsFor } from "./editorFoods";
 import { FoodsProvider } from "./foodsContext";
 import { liveMatchDelayMs } from "./useFoodLink";
@@ -37,15 +37,10 @@ vi.mock("../../../../contexts/authContext", () => ({ useAuth: () => ({ isAdmin: 
 
 const Harness = ({ initial = {}, onEnter = vi.fn() }: { initial?: Partial<Ingredient>; onEnter?: () => void }) => {
   const [ingredient, setIngredient] = useState<Ingredient>({ id: "i1", name: "", amount: 2, unit: "", ...initial });
+  const lineRef = useRef<HTMLDivElement>(null);
   return (
     <FoodsProvider language="en">
-      <IngredientRow
-        ingredient={ingredient}
-        handle={null}
-        index={0}
-        count={1}
-        handlers={{ change: (_index, next) => setIngredient(next), move: vi.fn(), remove: vi.fn(), enter: (_index, e) => e.key === "Enter" && onEnter() }}
-      />
+      <IngredientLine ref={lineRef} ingredient={ingredient} onChange={setIngredient} onNext={onEnter} onLeave={vi.fn()} />
       <output data-testid="ingredient">{JSON.stringify({ name: ingredient.name, food: ingredient.food ?? "auto" })}</output>
     </FoodsProvider>
   );
@@ -62,7 +57,7 @@ async function openSheet() {
   return screen.findByRole("dialog");
 }
 
-describe("food linking in the ingredient row", () => {
+describe("food linking in the line of an ingredient", () => {
   beforeEach(() => {
     resetFoodIndexCache();
     mocks.isAdmin = false;
@@ -301,20 +296,5 @@ describe("food linking in the ingredient row", () => {
     render(<Harness initial={{ name: "Red onion" }} />);
     const sheet = await openSheet();
     expect(within(sheet).getByRole("status", { name: "Loading" })).toBeTruthy();
-  });
-
-  it("opens the sheet from the row menu", async () => {
-    render(<Harness initial={{ name: "Red onion" }} />);
-    await act(loaded);
-    await userEvent.click(screen.getByRole("button", { name: "Row options" }));
-    await userEvent.click(await screen.findByRole("menuitem", { name: "Food: Red onion…" }));
-    expect((await screen.findByRole("dialog")).textContent).toContain("Food for this ingredient");
-  });
-
-  it("names the row menu entry for an unlinked name", async () => {
-    render(<Harness initial={{ name: "A splash of love" }} />);
-    await act(loaded);
-    await userEvent.click(screen.getByRole("button", { name: "Row options" }));
-    expect(await screen.findByRole("menuitem", { name: "Choose food…" })).toBeTruthy();
   });
 });

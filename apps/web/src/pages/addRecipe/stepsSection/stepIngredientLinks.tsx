@@ -1,11 +1,10 @@
 import type { FC } from "react";
 import type { IngredientCategory } from "../../../models/recipe";
 import type { IngredientName } from "../utils/editorInput";
-import { Button, Chip, CloseButton, Dropdown } from "@heroui/react";
-import { Link2 } from "lucide-react";
+import { Button } from "@heroui/react";
 import { createContext, use, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { getLinkableIngredients, ingredientLabel, ingredientNamesOf, sameIngredientNames } from "../utils/editorInput";
+import { ingredientLabel, ingredientNamesOf, sameIngredientNames } from "../utils/editorInput";
 
 /**
  * The recipe's ingredients for the links of the steps. Only the links read them, so a step row does not render again
@@ -24,45 +23,20 @@ export function useIngredientNames(groups: IngredientCategory[]): IngredientName
 
 interface StepIngredientLinksProps {
   refs: string[];
-  onChange: (refs: string[]) => void;
+  /** Opens the sheet that links and unlinks ingredients */
+  onOpen: () => void;
 }
 
-/** The step's linked ingredients as chips, and the menu that links one more. */
-export const StepIngredientLinks: FC<StepIngredientLinksProps> = ({ refs, onChange }) => {
+/** The step's linked ingredients as chips; one that was deleted from the recipe is left out, as on saving. */
+export const StepIngredientLinks: FC<StepIngredientLinksProps> = ({ refs, onOpen }) => {
   const { t } = useTranslation("editor");
   const ingredients = use(StepIngredientsContext);
-  const linkable = getLinkableIngredients(ingredients, refs);
-  return (
-    <>
-      {refs.map((ref) => (
-        <Chip key={ref}>
-          <Chip.Label>
-            {ingredientLabel(ingredients, ref)}
-          </Chip.Label>
-          <CloseButton
-            aria-label={t("steps.unlinkIngredient")}
-            onPress={() => onChange(refs.filter((r) => r !== ref))}
-          />
-        </Chip>
-      ))}
-      <Dropdown>
-        <Button variant="ghost" size="sm" isDisabled={linkable.length === 0}>
-          <Link2 />
-          {t("steps.linkIngredient")}
-        </Button>
-        <Dropdown.Popover>
-          <Dropdown.Menu
-            aria-label={t("steps.linkIngredient")}
-            onAction={(key) => onChange([...refs, String(key)])}
-          >
-            {linkable.map((i) => (
-              <Dropdown.Item key={i.id} id={i.id} textValue={i.name}>
-                {i.name}
-              </Dropdown.Item>
-            ))}
-          </Dropdown.Menu>
-        </Dropdown.Popover>
-      </Dropdown>
-    </>
-  );
+  return refs.filter((ref) => ingredients.some(({ id }) => id === ref)).map((ref) => {
+    const name = ingredientLabel(ingredients, ref);
+    return (
+      <Button key={ref} size="sm" className="step-chip" aria-label={t("steps.linkedIngredient", { name })} onPress={onOpen}>
+        <span className="truncate">{name}</span>
+      </Button>
+    );
+  });
 };

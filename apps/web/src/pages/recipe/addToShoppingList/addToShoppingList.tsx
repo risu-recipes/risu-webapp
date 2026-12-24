@@ -1,7 +1,7 @@
 import type { FC } from "react";
 import type { Recipe } from "../../../models/recipe";
 import { Button, toast } from "@heroui/react";
-import { ShoppingCart } from "lucide-react";
+import { ShoppingCartPlus } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
@@ -66,7 +66,7 @@ export const AddToShoppingList: FC<AddToShoppingListProps> = ({
       isDisabled={isDisabled}
       isPending={isSaving}
     >
-      <ShoppingCart />
+      <ShoppingCartPlus />
     </Button>
   );
 };

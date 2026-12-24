@@ -1,10 +1,7 @@
 import type { FC } from "react";
-import { Button, Card, ListBox } from "@heroui/react";
-import { MoreVertical, Pencil, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { Pencil, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { ResponsiveDialog } from "../../../components/responsiveDialog/responsiveDialog";
-import { SettingsRow } from "../../../components/settingsRow/settingsRow";
+import { MenuSheet } from "../../../components/menuSheet/menuSheet";
 
 interface CollectionMenuProps {
   /** Title of the sheet */
@@ -13,29 +10,17 @@ interface CollectionMenuProps {
   onDelete: () => void;
 }
 
-/** The ⋮ next to the owner's collection title; it opens a sheet like the recipe page's. */
+/** The ⋯ next to the owner's collection title */
 export const CollectionMenu: FC<CollectionMenuProps> = ({ name, onEdit, onDelete }) => {
   const { t } = useTranslation("community");
-  const [isOpen, setIsOpen] = useState(false);
-  const choose = (action: () => void) => () => {
-    setIsOpen(false);
-    action();
-  };
   return (
-    <>
-      <Button isIconOnly variant="secondary" aria-label={t("collection.options")} onPress={() => setIsOpen(true)}>
-        <MoreVertical />
-      </Button>
-      <ResponsiveDialog isOpen={isOpen} onOpenChange={setIsOpen} title={name}>
-        <ResponsiveDialog.Body>
-          <Card className="list-card">
-            <ListBox aria-label={t("collection.options")}>
-              <SettingsRow id="edit" icon={<Pencil />} title={t("collection.edit")} onPress={choose(onEdit)} />
-              <SettingsRow id="delete" variant="danger" icon={<Trash2 />} title={t("collection.delete")} onPress={choose(onDelete)} />
-            </ListBox>
-          </Card>
-        </ResponsiveDialog.Body>
-      </ResponsiveDialog>
-    </>
+    <MenuSheet
+      label={t("collection.options")}
+      title={name}
+      items={[
+        { id: "edit", title: t("collection.edit"), icon: <Pencil />, opensMore: true, onPress: onEdit },
+        { id: "delete", title: t("collection.delete"), icon: <Trash2 />, isDanger: true, onPress: onDelete },
+      ]}
+    />
   );
 };

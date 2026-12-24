@@ -1,9 +1,9 @@
 import type { TwoFactorSetup } from "../../../api/auth";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router";
 import { confirmTwoFactor, startTwoFactor } from "../../../api/auth";
 import { useAuth } from "../../../contexts/authContext";
+import { useBack } from "../../../hooks/useBack";
 import { apiErrorMessage } from "../../../utils/apiErrorMessage";
 
 /**
@@ -12,7 +12,8 @@ import { apiErrorMessage } from "../../../utils/apiErrorMessage";
  */
 export function useTwoFactorSetup() {
   const { t } = useTranslation("settings");
-  const navigate = useNavigate();
+  // Going back instead of on to the page it came from: Back there must not open the setup again
+  const leave = useBack("/settings/account/two-factor");
   const { refresh } = useAuth();
   const [setup, setSetup] = useState<TwoFactorSetup | null>(null);
   const [isPending, setIsPending] = useState(false);
@@ -46,7 +47,7 @@ export function useTwoFactorSetup() {
         await refresh();
         setIsOn(true);
       }, t("twoFactorSetup.startFailed")),
-    cancel: () => navigate("/settings/account"),
-    finish: () => navigate("/settings/account"),
+    cancel: leave,
+    finish: leave,
   };
 }

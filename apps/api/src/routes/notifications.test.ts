@@ -5,7 +5,7 @@ import { notificationKinds } from "@risu/shared/notification";
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { eq } from "drizzle-orm";
 import { createApp } from "../app";
-import { notificationPreferences, notifications, user as userTable } from "../db/schema";
+import { notificationPreferences, notifications, user as userTable, webhooks } from "../db/schema";
 import { deleteAccount } from "../lib/auth/accounts";
 import { createInvite } from "../lib/invites/invites";
 import { notify } from "../lib/notifications/notify";
@@ -241,6 +241,18 @@ describe("preferences", () => {
     expect(forOwner.kinds.report_new).toBeUndefined();
     const forAdmin: NotificationPreferences = await jsonOf(await call(admin, "/notifications/preferences"));
     expect(forAdmin.kinds.report_new).toEqual({ inApp: true, email: false });
+  });
+
+  it("lists paused webhooks only for someone with a webhook, and keeps a choice made before the first one", async () => {
+    const { owner } = await people();
+    const before: NotificationPreferences = await jsonOf(await call(owner, "/notifications/preferences"));
+    expect(before.kinds.webhook_paused).toBeUndefined();
+    // A choice made before the first webhook is kept and shows once there is one
+    const saved = await setPreferences(owner, { webhook_paused: { email: true } });
+    expect(saved.kinds.webhook_paused).toBeUndefined();
+    test.ctx.db.insert(webhooks).values({ userId: owner.id, url: "https://hooks.example.com/risu", events: ["recipe.created"], secret: "s" }).run();
+    const after: NotificationPreferences = await jsonOf(await call(owner, "/notifications/preferences"));
+    expect(after.kinds.webhook_paused).toEqual({ inApp: true, email: true });
   });
 
   it("keeps what was not changed and rejects unknown kinds", async () => {

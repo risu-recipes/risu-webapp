@@ -48,7 +48,7 @@ const finish = async () => {
   await next();
   await screen.findByRole("button", { name: "Cooked it" });
 };
-const startOffer = () => userEvent.click(screen.getByRole("button", { name: /Start a 10 min timer/ }));
+const startOffer = () => userEvent.click(screen.getByRole("button", { name: "Start 10–15 min timer" }));
 
 describe("timers in cook mode", () => {
   beforeEach(() => {
@@ -61,19 +61,17 @@ describe("timers in cook mode", () => {
   it("offers the time of the text, underlined, starting a range at its shorter end", async () => {
     renderCook();
     expect(screen.getByText("10–15 minutes").classList.contains("timer-mention")).toBe(true);
-    const offer = screen.getByRole("button", { name: /Start a 10 min timer/ });
-    expect(offer.textContent).toMatch("10–15 min");
     await startOffer();
     expect(screen.getByRole("timer").textContent).toMatch(/10:00|09:5\d/);
     expect(screen.getByText(/10 min · ready at/)).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /Start a 10 min timer/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Start 10–15 min timer" })).toBeNull();
     expect(getCookTimers("r1")).toMatchObject([{ stepId: "s1", seconds: 600, maxSeconds: 900, offer: 0 }]);
   });
 
   it("offers a step's own time without underlining the text, and none when its timer is off", async () => {
     renderCook();
     await next();
-    expect(screen.getByRole("button", { name: /Start a 25 min timer/ }).textContent).toMatch("25:00");
+    expect(screen.getByRole("button", { name: "Start 25 min timer" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Bake for 15 minutes." }).querySelector(".timer-mention")).toBeNull();
     await next();
     expect(screen.getByRole("heading", { name: "Rest for 1 hour." })).toBeTruthy();
@@ -91,7 +89,7 @@ describe("timers in cook mode", () => {
     expect(getCookTimers("r1")[0].pausedLeft).toBeGreaterThan(600_000);
     await userEvent.click(screen.getByRole("button", { name: "Resume timer" }));
     await userEvent.click(screen.getByRole("button", { name: "Stop timer" }));
-    expect(screen.getByRole("button", { name: /Start a 10 min timer/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Start 10–15 min timer" })).toBeTruthy();
     expect(getCookTimers("r1")).toEqual([]);
   });
 
@@ -101,23 +99,22 @@ describe("timers in cook mode", () => {
     await userEvent.click(screen.getByRole("button", { name: "More" }));
     const sheet = await screen.findByRole("dialog");
     expect(within(sheet).getByRole("heading", { name: "Timer for step 2" })).toBeTruthy();
+    expect(within(sheet).getByText("Swipe or use the arrow keys to change steps")).toBeTruthy();
     await userEvent.click(within(sheet).getByRole("radio", { name: "20 min" }));
     await userEvent.click(within(sheet).getByRole("button", { name: "Start 20 min timer" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(screen.getByRole("timer").textContent).toMatch(/20:00|19:5\d/);
     // The step's own offer stays beside it
-    expect(screen.getByRole("button", { name: /Start a 25 min timer/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Start 25 min timer" })).toBeTruthy();
   });
 
-  it("shows the timers of other steps above the buttons, instead of the swipe hint, and goes to their step", async () => {
+  it("shows the timers of other steps above the buttons and goes to their step", async () => {
     renderCook();
-    expect(screen.getByText("Swipe or use the arrow keys to change steps")).toBeTruthy();
     await startOffer();
     expect(screen.getAllByTestId("timer-dot")).toHaveLength(1);
     await next();
     const row = screen.getByRole("button", { name: /Step 1 · Curry/ });
     expect(row.textContent).toMatch(/10:00|09:5\d/);
-    expect(screen.queryByText("Swipe or use the arrow keys to change steps")).toBeNull();
     await userEvent.click(row);
     expect(await screen.findByText("Step 1 of 3")).toBeTruthy();
     expect(screen.getByRole("timer")).toBeTruthy();
@@ -149,7 +146,7 @@ describe("timers in cook mode", () => {
   it("asks before logging Cooked it while a timer runs", async () => {
     renderCook();
     await next();
-    await userEvent.click(screen.getByRole("button", { name: /Start a 25 min timer/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Start 25 min timer" }));
     await next();
     await next();
     await userEvent.click(screen.getByRole("button", { name: "Cooked it" }));
@@ -223,7 +220,6 @@ describe("timers in cook mode", () => {
     renderCook();
     await next();
     expect(screen.queryByRole("button", { name: /Step \d · / })).toBeNull();
-    expect(screen.getByText("Swipe or use the arrow keys to change steps")).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Leave cooking mode" }));
     expect(await screen.findByText("Recipe page")).toBeTruthy();
   });

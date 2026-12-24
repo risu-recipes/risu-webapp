@@ -57,6 +57,8 @@ interface RecipeSeed {
   categoryIds?: string[];
   ingredients?: { name: string; amount: number; unit: string }[];
   servings?: number;
+  /** What `servings` counts; "servings" when left out */
+  makes?: string;
 }
 
 /** Makes a recipe with one ingredient group and one step; returns its id */
@@ -67,7 +69,7 @@ export async function createRecipe(api: APIRequestContext, seed: RecipeSeed): Pr
       language: seed.language ?? "en",
       visibility: seed.visibility ?? "private",
       categoryIds: seed.categoryIds ?? [],
-      amountsTo: { amount: seed.servings ?? 2, unit: "servings" },
+      amountsTo: { amount: seed.servings ?? 2, unit: seed.makes ?? "servings" },
       ingredientCategories: [{ name: "", ingredients: seed.ingredients ?? [{ name: "Flour", amount: 200, unit: "g" }] }],
       stepCategories: [{ name: "", steps: [{ text: "Mix everything." }] }],
     },

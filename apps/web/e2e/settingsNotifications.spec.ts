@@ -69,11 +69,13 @@ test("a report notifies the admin: the badge counts it, live, and reading clears
   await test.step("the settings page of the notification kinds shows the admin's kinds and the missing email", async () => {
     await page.goto("/settings/notifications");
     await expect(page.getByText("Email is not set up on this server")).toBeVisible();
-    const inApp = page.getByRole("region", { name: "In the app" });
-    await expect(inApp.getByRole("switch", { name: "New reports" })).toBeChecked();
-    await inApp.getByText("New reports", { exact: true }).click();
-    await expect(inApp.getByRole("switch", { name: "New reports" })).not.toBeChecked();
+    const inApp = () => page.getByRole("switch", { name: "New reports in the app" });
+    await expect(inApp()).toBeChecked();
+    await expect(page.getByRole("switch", { name: "Emails" })).toBeDisabled();
+    // The input is visually hidden; the switch around it is what a finger taps
+    await page.locator("label").filter({ has: inApp() }).click();
+    await expect(inApp()).not.toBeChecked();
     await page.reload();
-    await expect(page.getByRole("region", { name: "In the app" }).getByRole("switch", { name: "New reports" })).not.toBeChecked();
+    await expect(inApp()).not.toBeChecked();
   });
 });

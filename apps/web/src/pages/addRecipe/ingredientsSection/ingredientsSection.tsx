@@ -1,102 +1,90 @@
 import type { IngredientCategory, RecipeDraft } from "../../../models/recipe";
 import type { RecipePatch } from "../recipeEditor/useRecipeEditor";
 import type { ListChange } from "../utils/useListEditing";
-import { Button, Card, NumberField } from "@heroui/react";
-import { Plus } from "lucide-react";
-import { memo, useCallback } from "react";
+import type { RecipeProblem } from "../utils/validateRecipe";
+import { Card } from "@heroui/react";
+import { memo, useCallback, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { DecimalInput } from "../../../components/decimalInput/decimalInput";
-import { SortableList } from "../../../components/sortableList/sortableList";
-import { NUMBER_FIELD_FORMAT } from "../../../utils/numberUtils";
-import { numberOrZero } from "../utils/editorInput";
-import { useListEditing } from "../utils/useListEditing";
+import { AddGroupButton } from "../editorGroup/editorGroup";
+import { EditorSection } from "../editorSection/editorSection";
+import { isBlankIngredient } from "../utils/editorRecipe";
+import { atLeastOne, groupKey, useGroups } from "../utils/useGroups";
 import { FoodsProvider } from "./foods/foodsContext";
-import { IngredientGroup, newIngredient } from "./ingredientGroup";
-import { UnitInput } from "./unitInput";
+import { IngredientGroup } from "./ingredientGroup";
+import { IngredientSheet } from "./ingredientSheet";
+import { MakesFields } from "./makesFields";
+import { useIngredientLine } from "./useIngredientLine";
+import { useIngredientSheet } from "./useIngredientSheet";
 
 interface IngredientsSectionProps {
   ingredientCategories: IngredientCategory[];
   amountsTo: RecipeDraft["amountsTo"];
   language: string;
+  /** What a refused save found, by ingredient id */
+  problems: Map<string, RecipeProblem>;
   onChange: (patch: RecipePatch) => void;
+  /** Drops the line that was left blank */
+  onDropBlank: () => void;
+  /** What the open sheet would change; null once it is saved or cancelled */
+  onPending: (patch: RecipePatch | null) => void;
 }
 
-const newGroup = (): IngredientCategory => ({ name: "", ingredients: [newIngredient()] });
+const newGroup = (): IngredientCategory => ({ name: "", ingredients: [] });
+const noGroups = [newGroup()];
+const hasNoRows = ({ ingredients }: IngredientCategory) => ingredients.every(isBlankIngredient);
 
 // The handlers change the groups as they are when the change applies, so they stay the same and an unchanged
 // group (and its rows) skips rendering
-export const IngredientsSection = memo(({
-  ingredientCategories: groups,
-  amountsTo,
-  language,
-  onChange,
-}: IngredientsSectionProps) => {
+export const IngredientsSection = memo(({ ingredientCategories, amountsTo, language, problems, onChange, onDropBlank, onPending }: IngredientsSectionProps) => {
   const { t } = useTranslation("editor");
-  const setGroups: ListChange<IngredientCategory> = useCallback((change) => onChange((recipe) => ({ ingredientCategories: change(recipe.ingredientCategories) })), [onChange]);
-  const groupEditing = useListEditing(setGroups, newGroup);
+  const groups = atLeastOne(ingredientCategories, noGroups);
+  const setGroups: ListChange<IngredientCategory> = useCallback((change) => onChange((recipe) => ({ ingredientCategories: change(atLeastOne(recipe.ingredientCategories, noGroups)) })), [onChange]);
+  const { editing, naming, adding } = useGroups(groups, setGroups, newGroup, hasNoRows);
+  const { lineId, startLine, leaveLine } = useIngredientLine(groups, setGroups, onDropBlank);
+  const sheet = useIngredientSheet(groups, setGroups, onPending);
+  const { open: openSheet, opened } = sheet;
+  const handlers = useMemo(() => ({ startLine, leaveLine, openSheet }), [startLine, leaveLine, openSheet]);
+  const cardRef = useRef<HTMLDivElement>(null);
+
+  const focusAfterSheet = () => {
+    const selector = sheet.takeFocusAfter();
+    if (selector) cardRef.current?.querySelector<HTMLElement>(selector)?.focus();
+  };
 
   return (
     <FoodsProvider language={language}>
-      <Card>
-        <Card.Header className="gap-2">
-          <Card.Title>{t("ingredients.title")}</Card.Title>
-          <div className="hint flex flex-wrap items-center gap-2">
-            {t("ingredients.makes")}
-            <NumberField
-              formatOptions={NUMBER_FIELD_FORMAT}
-              aria-label={t("ingredients.amountMade")}
-              minValue={0}
-              className="w-20"
-              value={amountsTo.amount}
-              onChange={(amount) =>
-                onChange((recipe) => ({
-                  amountsTo: {
-                    ...recipe.amountsTo,
-                    amount: numberOrZero(amount),
-                  },
-                }))}
-            >
-              <NumberField.Group>
-                <DecimalInput />
-              </NumberField.Group>
-            </NumberField>
-            <UnitInput
-              label={t("ingredients.unitMade")}
-              className="w-44"
-              value={amountsTo.unit}
-              onChange={(unit) =>
-                onChange((recipe) => ({ amountsTo: { ...recipe.amountsTo, unit } }))}
-              placeholder={t("ingredients.unitMadePlaceholder")}
+      <EditorSection title={t("ingredients.title")}>
+        <Card ref={cardRef} className="gap-2">
+          <MakesFields amountsTo={amountsTo} onChange={onChange} />
+          {groups.map((group, index) => (
+            <IngredientGroup
+              key={groupKey(index)}
+              group={group}
+              index={index}
+              count={groups.length}
+              isNaming={naming === index}
+              lineId={group.ingredients.at(-1)?.id === lineId ? lineId : null}
+              problems={problems}
+              editing={editing}
+              handlers={handlers}
+              end={index === groups.length - 1 ? <AddGroupButton adding={adding} /> : undefined}
             />
-          </div>
-        </Card.Header>
-        <Card.Content className="flex flex-col gap-3">
-          {/* Groups have no id of their own, so the position is the id: the rows keep their place while the data moves */}
-          <SortableList
-            items={groups}
-            getId={(_group, index) => `group-${index}`}
-            getName={(group, index) => group.name || t("groups.unnamed", { number: index + 1 })}
-            onReorder={groupEditing.reorder}
-            className="flex flex-col gap-3"
-            renderItem={(group, index, handle) => (
-              <IngredientGroup
-                group={group}
-                handle={handle}
-                index={index}
-                count={groups.length}
-                handlers={groupEditing}
-              />
-            )}
-          />
-          <Button
-            variant="outline"
-            onPress={groupEditing.add}
-          >
-            <Plus />
-            {t("ingredients.addGroup")}
-          </Button>
-        </Card.Content>
-      </Card>
+          ))}
+        </Card>
+      </EditorSection>
+      {opened && (
+        <IngredientSheet
+          key={opened.key}
+          isOpen={sheet.isOpen}
+          initial={opened.ingredient}
+          place={opened.place}
+          onDraft={sheet.draft}
+          onSave={sheet.save}
+          onDelete={sheet.remove}
+          onClose={sheet.close}
+          onClosed={focusAfterSheet}
+        />
+      )}
     </FoodsProvider>
   );
 });

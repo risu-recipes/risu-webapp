@@ -40,7 +40,7 @@ const McpPage: FC = () => {
   const url = mcpUrl(instance?.publicUrl ?? window.location.origin);
 
   return (
-    <SubPage title={t("mcp.title")} backTo="/settings" intro={t("mcp.text")}>
+    <SubPage title={t("mcp.title")} backTo="/settings/apps" intro={t("mcp.text")}>
       <section className="flex flex-col gap-2">
         <p className="section-label px-1">{t("mcp.url")}</p>
         <CopyField value={url} label={t("mcp.url")} copyLabel={t("copy")} messages={{ success: t("copied"), failure: t("copyFailed") }} />

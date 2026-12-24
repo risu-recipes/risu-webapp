@@ -19,7 +19,7 @@ interface ServingsFieldProps {
 
 /** Number of servings of a recipe on the list, with minus and plus. */
 export const ServingsField: FC<ServingsFieldProps> = ({ label, servings, onChange, unit, prefix, minValue = 1, step = 1 }) => (
-  <span className="flex items-center gap-2">
+  <span className="flex min-w-0 items-center gap-2">
     {prefix && <span className="hint" aria-hidden="true">{prefix}</span>}
     <NumberField formatOptions={NUMBER_FIELD_FORMAT} minValue={minValue} step={step} value={servings} onChange={onChange}>
       <Label className="sr-only">{label}</Label>

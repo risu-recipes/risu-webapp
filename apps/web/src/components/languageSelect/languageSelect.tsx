@@ -9,12 +9,10 @@ interface LanguageSelectProps {
   className?: string;
   /** A language other than the app's (the instance default), with the change handler; shown with this visible label */
   choice?: { value: string; onChange: (language: string) => void; label: string };
-  /** Called after the app language changed (to save it with the account) */
-  onChanged?: (language: Language) => void;
 }
 
 /** The app language by default; kept on this device and used instead of the browser's. */
-export const LanguageSelect: FC<LanguageSelectProps> = ({ className, choice, onChanged }) => {
+export const LanguageSelect: FC<LanguageSelectProps> = ({ className, choice }) => {
   const { t } = useTranslation();
   return (
     <Select
@@ -27,7 +25,6 @@ export const LanguageSelect: FC<LanguageSelectProps> = ({ className, choice, onC
           choice.onChange(String(key));
         } else {
           void chooseLanguage(String(key));
-          onChanged?.(String(key) as Language);
         }
       }}
     >

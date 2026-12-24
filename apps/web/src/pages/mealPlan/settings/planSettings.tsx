@@ -1,28 +1,27 @@
 import type { MealPlanSlot } from "@risu/shared/mealPlan";
 import type { FC } from "react";
+import { Card } from "@heroui/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { DeleteDialog } from "../../../components/deleteDialog/deleteDialog";
 import { ErrorState } from "../../../components/errorState/errorState";
 import { RowsLoading } from "../../../components/loading/rowsLoading";
-import { SettingCardLoading } from "../../../components/loading/settingCardLoading";
 import { SubPage } from "../../../components/subPage/subPage";
 import { usePlanInfo } from "../usePlanInfo";
 import { slotLabel } from "../utils/planEntries";
-import { addSlot, moveSlotTo, removeSlot, renameSlot } from "../utils/slotList";
-import { CalendarFeedCard } from "./calendarFeedCard";
-import { FillDaysCard } from "./fillDaysCard";
-import { ShowPastDaysCard } from "./showPastDaysCard";
+import { addSlot, canRemoveSlot, moveSlotTo, removeSlot, renameSlot } from "../utils/slotList";
+import { CalendarFeed } from "./calendarFeed";
+import { FillDaysRow } from "./fillDaysRow";
+import { PlanSwitch } from "./planSwitch";
 import { SlotList } from "./slotList";
 import { SlotNameSheet } from "./slotNameSheet";
-import { TimeZoneCard } from "./timeZoneCard";
+import { TimeZoneRow } from "./timeZoneRow";
 import { usePlanSettings } from "./usePlanSettings";
-import { UseUpSwitch } from "./useUpSwitch";
 
 /** The sheet's subject: a slot to rename, or `null` for a new one; unset while it is closed */
 type NameSheet = MealPlanSlot | null | undefined;
 
-/** `/meal-plan/settings`: the meal slots, how far ahead the rules fill, whether past days show, and the calendar feed. */
+/** `/meal-plan/settings`: the meal slots, the planning card (how far ahead, using up ingredients, past days, time zone) and the calendar feed. */
 export const PlanSettings: FC = () => {
   const { t } = useTranslation("mealPlan");
   const { plan, error, retry, reload } = usePlanInfo();
@@ -39,6 +38,12 @@ export const PlanSettings: FC = () => {
     return settings.changeSlots(addSlot(plan.slots, name));
   };
 
+  const startRemoving = (slot: MealPlanSlot) => {
+    setNaming(undefined);
+    setRemoving(slot);
+    setIsRemoveOpen(true);
+  };
+
   return (
     <SubPage title={t("settings.title")} backTo="/meal-plan">
       <section className="flex flex-col gap-2">
@@ -46,42 +51,43 @@ export const PlanSettings: FC = () => {
         {plan ? (
           <SlotList
             slots={plan.slots}
-            onRename={setNaming}
-            onRemove={(slot) => {
-              setRemoving(slot);
-              setIsRemoveOpen(true);
-            }}
+            onEdit={setNaming}
             onReorder={(slot, toIndex) => settings.changeSlots(moveSlotTo(plan.slots, slot.id, toIndex))}
             onAdd={() => setNaming(null)}
           />
         ) : (
-          <RowsLoading count={3} padding="tight" lead="handle" lines={0} trailing="icon-buttons" hasButton />
+          <RowsLoading count={4} padding="tight" lead="handle" lines={0} />
         )}
       </section>
       <section className="flex flex-col gap-2">
-        <p className="section-label px-1">{t("settings.fill.title")}</p>
+        <p className="section-label px-1">{t("settings.planning")}</p>
         {plan ? (
-          <FillDaysCard fillDays={plan.fillDays} isDisabled={settings.isPending} onChange={(days) => void settings.changeFillDays(days)}>
-            <UseUpSwitch useUpIngredients={plan.useUpIngredients} isDisabled={settings.isPending} onChange={(useUp) => void settings.changeUseUp(useUp)} />
-          </FillDaysCard>
+          <Card className="list-card">
+            <FillDaysRow fillDays={plan.fillDays} isDisabled={settings.isPending} onChange={(days) => void settings.changeFillDays(days)} />
+            <PlanSwitch label={t("settings.useUp.label")} hint={t("settings.useUp.hint")} isSelected={plan.useUpIngredients} isDisabled={settings.isPending} onChange={(useUp) => void settings.changeUseUp(useUp)} />
+            <PlanSwitch label={t("settings.showPastDays")} isSelected={plan.showPastDays} isDisabled={settings.isPending} onChange={(show) => void settings.changeShowPastDays(show)} />
+            <TimeZoneRow timeZone={plan.timezone} isHousehold={plan.household !== null} onChanged={reload} />
+          </Card>
         ) : (
-          <SettingCardLoading variant="stepper" />
+          <RowsLoading count={4} trailing="button" padding="dense" />
         )}
       </section>
       <section className="flex flex-col gap-2">
-        <p className="section-label px-1">{t("settings.past.title")}</p>
-        {plan ? <ShowPastDaysCard showPastDays={plan.showPastDays} isDisabled={settings.isPending} onChange={(show) => void settings.changeShowPastDays(show)} /> : <SettingCardLoading variant="switch" />}
-      </section>
-      <section className="flex flex-col gap-2">
-        <p className="section-label px-1">{t("settings.timezone.title")}</p>
-        {plan ? <TimeZoneCard timeZone={plan.timezone} isHousehold={plan.household !== null} onChanged={reload} /> : <SettingCardLoading variant="text" />}
-      </section>
-      <section className="flex flex-col gap-2">
-        <p className="section-label px-1">{t("settings.feed.section")}</p>
-        <CalendarFeedCard />
+        <p className="section-label px-1">{t("settings.feed.title")}</p>
+        <CalendarFeed />
       </section>
 
-      {naming !== undefined && <SlotNameSheet key={naming?.id ?? "new"} name={naming ? slotLabel(naming) : undefined} isPending={settings.isPending} onSave={saveName} onClose={() => setNaming(undefined)} />}
+      {naming !== undefined && (
+        <SlotNameSheet
+          key={naming?.id ?? "new"}
+          name={naming ? slotLabel(naming) : undefined}
+          isPending={settings.isPending}
+          onRemove={naming ? () => startRemoving(naming) : undefined}
+          canRemove={plan && canRemoveSlot(plan.slots)}
+          onSave={saveName}
+          onClose={() => setNaming(undefined)}
+        />
+      )}
       <DeleteDialog
         isOpen={isRemoveOpen}
         onClose={() => setIsRemoveOpen(false)}

@@ -25,13 +25,15 @@ export interface ListEditing<T> {
 
 /**
  * Handlers for editing a list through `setList`, which must keep its identity. They stay the same while `setList`
- * does; only `enter` changes with `count`, the number of items.
+ * does; only `enter` changes with `count`, the number of items. `onAdded` runs right after an item was added, to
+ * move the focus there (see `useFocusAfter`).
  */
-export function useListEditing<T>(setList: ListChange<T>, newItem: () => T, count = 0): ListEditing<T> {
+export function useListEditing<T>(setList: ListChange<T>, newItem: () => T, count = 0, onAdded?: () => void): ListEditing<T> {
   const add = useCallback(() => {
     const added = newItem();
     setList((list) => [...list, added]);
-  }, [setList, newItem]);
+    onAdded?.();
+  }, [setList, newItem, onAdded]);
   const enter = useCallback((index: number, e: KeyboardEvent) => handleRowEnter(e, index === count - 1, add), [count, add]);
   const edits = useMemo((): Omit<ListEditing<T>, "add" | "enter"> => ({
     change: (index, item) => setList((list) => replaceAt(list, index, item)),

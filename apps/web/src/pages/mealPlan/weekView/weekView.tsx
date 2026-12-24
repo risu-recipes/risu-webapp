@@ -12,7 +12,6 @@ interface WeekViewProps {
   floor: string | null;
   slots: MealPlanSlot[];
   entries: EntryIndex;
-  isShared: boolean;
   onAdd: (date: string, slot: MealPlanSlot) => void;
   onOpen: (entry: MealPlanEntry) => void;
 }

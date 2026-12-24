@@ -1,6 +1,6 @@
 import type { ComponentProps } from "react";
 import type { RecipeDraft } from "../../../models/recipe";
-import { act, screen } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDefaultRecipe } from "../../../models/recipe";
@@ -8,8 +8,8 @@ import { makeCategory } from "../../../test/recipeFixtures";
 import { renderWithProviders } from "../../../test/renderWithProviders";
 import { RecipeEditor } from "./recipeEditor";
 
-// Which rows rendered: every ingredient row renders its name field, every step row its timer chips
-const renders = vi.hoisted(() => ({ ingredients: [] as string[], steps: [] as string[] }));
+// Which rows rendered: every ingredient row formats its amount, every step row renders its timer chips
+const renders = vi.hoisted(() => ({ amounts: [] as number[], steps: [] as string[] }));
 
 vi.mock("../../../contexts/authContext", () => ({
   useAuth: () => ({ user: { id: "u1", units: "original" }, userLoggedIn: true, isLoading: false, isAdmin: false }),
@@ -17,13 +17,13 @@ vi.mock("../../../contexts/authContext", () => ({
 vi.mock("../../../hooks/useCategories", () => ({ useCategories: () => categories }));
 // The food list never arrives: the names stay plain text, which is all these tests need
 vi.mock("../../../api/foods", () => ({ getFoodNames: () => new Promise(() => {}) }));
-vi.mock("../ingredientsSection/foods/foodNameField", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../ingredientsSection/foods/foodNameField")>();
+vi.mock("../../../utils/numberUtils", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../../utils/numberUtils")>();
   return {
     ...actual,
-    FoodNameField: (props: ComponentProps<typeof actual.FoodNameField>) => {
-      renders.ingredients.push(props.ingredient.id);
-      return <actual.FoodNameField {...props} />;
+    formatNumber: (amount: number) => {
+      renders.amounts.push(amount);
+      return actual.formatNumber(amount);
     },
   };
 });
@@ -48,7 +48,7 @@ const recipe: RecipeDraft = {
       name: "",
       ingredients: [
         { id: "i1", name: "Rice", amount: 200, unit: "g" },
-        { id: "i2", name: "Onion", amount: 1, unit: "" },
+        { id: "i2", name: "Onion", amount: 2, unit: "" },
         { id: "i3", name: "Milk", amount: 400, unit: "ml" },
       ],
     },
@@ -69,8 +69,13 @@ const recipe: RecipeDraft = {
 async function startEditor() {
   renderWithProviders(<RecipeEditor initialRecipe={recipe} />);
   await screen.findByRole("textbox", { name: "Step 3" });
-  renders.ingredients = [];
+  renders.amounts = [];
   renders.steps = [];
+}
+
+async function openSheet(name: string) {
+  await userEvent.click(screen.getByRole("button", { name: new RegExp(`\\d ?\\w* ?${name}$`) }));
+  return within(await screen.findByRole("dialog", { name: "Edit ingredient" }));
 }
 
 /** Lets the debounced food match of the typed name run, so it is counted with the key presses */
@@ -82,16 +87,27 @@ describe("recipe editor renders", () => {
   it("renders no ingredient or step row while the title is typed", async () => {
     await userEvent.type(screen.getByLabelText("Title"), " red");
     await settle();
-    expect(renders.ingredients).toEqual([]);
+    expect(renders.amounts).toEqual([]);
     expect(renders.steps).toEqual([]);
   });
 
-  it("renders only the ingredient row that is typed in", async () => {
-    await userEvent.type(screen.getAllByRole("combobox", { name: "Ingredient" })[1], "s");
+  it("renders no row while the next ingredient is typed, and only the changed one after its sheet", async () => {
+    await userEvent.click(screen.getAllByRole("button", { name: "Add ingredient" })[0]!);
+    renders.amounts = [];
+    await userEvent.type(screen.getByRole("combobox", { name: "Ingredient" }), "Salt");
     await settle();
-    expect(renders.ingredients.length).toBeGreaterThan(0);
-    expect(new Set(renders.ingredients)).toEqual(new Set(["i2"]));
+    expect(renders.amounts).toEqual([]);
     // The steps show the linked names in their own small part; the rows themselves stay
+    expect(renders.steps).toEqual([]);
+
+    const sheet = await openSheet("Onion");
+    renders.amounts = [];
+    await userEvent.type(sheet.getByRole("combobox", { name: "Name" }), "s");
+    await userEvent.type(sheet.getByRole("textbox", { name: "Note (optional)" }), "diced");
+    expect(renders.amounts).toEqual([]);
+    await userEvent.click(sheet.getByRole("button", { name: "Save" }));
+    await settle();
+    expect(new Set(renders.amounts)).toEqual(new Set([2]));
     expect(renders.steps).toEqual([]);
   });
 
@@ -100,21 +116,17 @@ describe("recipe editor renders", () => {
     await settle();
     expect(renders.steps.length).toBeGreaterThan(0);
     expect(new Set(renders.steps)).toEqual(new Set(["s2"]));
-    expect(renders.ingredients).toEqual([]);
+    expect(renders.amounts).toEqual([]);
   });
 
   it("still shows the step's linked ingredient under its new name", async () => {
-    const name = screen.getAllByRole("combobox", { name: "Ingredient" })[1];
+    const sheet = await openSheet("Onion");
+    const name = sheet.getByRole("combobox", { name: "Name" });
     await userEvent.clear(name);
     await userEvent.type(name, "Shallot");
-    expect(screen.getByText("Shallot", { selector: "[data-slot=chip-label]" })).toBeTruthy();
-    expect(screen.queryByText("Onion", { selector: "[data-slot=chip-label]" })).toBeNull();
-  });
-
-  it("adds a row with Enter in the last ingredient and keeps what each row typed", async () => {
-    const names = () => screen.getAllByRole("combobox", { name: "Ingredient" }) as HTMLInputElement[];
-    await userEvent.type(names()[2], "s{Enter}");
-    await userEvent.type(names()[0], " flour");
-    expect(names().map((field) => field.value)).toEqual(["Rice flour", "Onion", "Milks", "", "Cress"]);
+    await userEvent.click(sheet.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getByRole("button", { name: "Linked ingredient Shallot, change" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Linked ingredient Onion, change" })).toBeNull();
   });
 });

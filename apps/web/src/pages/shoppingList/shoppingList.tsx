@@ -1,6 +1,5 @@
 import type { MergedLine } from "@risu/shared/shopping";
 import type { FC } from "react";
-import type { ManualItemInput } from "../../api/shoppingList";
 import { buttonVariants } from "@heroui/react";
 import { ShoppingBasket } from "lucide-react";
 import { useMemo } from "react";
@@ -17,10 +16,13 @@ import { useUnitSystem } from "../../hooks/useUnitSystem";
 import { isValidMultiplier } from "../../utils/recipeUtils/ingredientAmount";
 import { AddItemForm } from "./addItemForm/addItemForm";
 import { CheckedSection } from "./checkedSection/checkedSection";
+import { EditItemSheet } from "./editItemSheet/editItemSheet";
+import { GroupSheet } from "./groupSheet/groupSheet";
 import { ListMenu } from "./listMenu/listMenu";
 import { ManualSection } from "./manualSection/manualSection";
 import { MergedSection } from "./mergedSection/mergedSection";
 import { ShoppingGroup } from "./shoppingGroup/shoppingGroup";
+import { useListSheets } from "./useListSheets";
 import { useMergedList } from "./useMergedList";
 import { useShoppingMode } from "./useShoppingMode";
 import { useUndoableRemoval } from "./useUndoableRemoval";
@@ -37,18 +39,15 @@ export const ShoppingList: FC = () => {
   const hasRecipes = Boolean(list && list.recipes.length > 0);
   const mode = hasRecipes ? chosenMode : "recipes";
   const merged = useMergedList(list);
+  const sheets = useListSheets(list);
+  const { item, group } = sheets;
   const undoable = useUndoableRemoval(state.restore);
   const isLoading = isAuthLoading || state.isLoading;
 
   const sections = useMemo(() => shoppingSections(list, merged, mode), [list, merged, mode]);
   const isEmpty = !list || (list.recipes.length === 0 && list.manual.length === 0);
 
-  const editItem = (line: MergedLine, item: ManualItemInput) => state.editItem(line.itemIds[0], item);
   const deleteItem = (line: MergedLine) => void undoable(state.removeItem(line.itemIds[0]), t("removed", { title: line.name }));
-
-  const handleMultiplierChange = (groupId: string, multiplier: number) => {
-    if (isValidMultiplier(multiplier)) void state.setServings(groupId, multiplier);
-  };
 
   if (isError && !list) return <ErrorState onRetry={retry} />;
 
@@ -87,20 +86,18 @@ export const ShoppingList: FC = () => {
             <ManualSection
               lines={sections.manual}
               onToggle={(ids, checked) => void state.toggleItems(ids, checked)}
-              onEdit={editItem}
-              onDelete={deleteItem}
+              onEdit={sheets.openItem}
             />
           )}
-          {sections.aisles.length > 0 && <MergedSection aisles={sections.aisles} system={system} onToggle={(ids, checked) => void state.toggleItems(ids, checked)} onEdit={editItem} onDelete={deleteItem} />}
+          {sections.aisles.length > 0 && <MergedSection aisles={sections.aisles} system={system} onToggle={(ids, checked) => void state.toggleItems(ids, checked)} onEdit={sheets.openItem} />}
           <div className="md:columns-2 md:gap-4">
-            {sections.recipes.map((group) => (
+            {sections.recipes.map((recipe) => (
               <ShoppingGroup
-                key={group.id}
-                group={group}
+                key={recipe.id}
+                group={recipe}
                 system={system}
                 onToggle={(itemId, checked) => void state.toggleItems([itemId], checked)}
-                onRemove={(removing) => void undoable(state.removeRecipe(removing.id), t("removed", { title: removing.recipeTitle }))}
-                onMultiplierChange={handleMultiplierChange}
+                onOptions={sheets.openGroup}
               />
             ))}
           </div>
@@ -110,6 +107,25 @@ export const ShoppingList: FC = () => {
               system={system}
               onToggle={(ids, checked) => void state.toggleItems(ids, checked)}
               onClear={() => void undoable(state.clearChecked(), t("cleared", { count: sections.checked.length }))}
+            />
+          )}
+          {item && (
+            <EditItemSheet
+              item={{ name: item.name, amount: item.amount, unit: item.unit }}
+              onSave={(change) => state.editItem(item.itemIds[0], change)}
+              onRemove={() => deleteItem(item)}
+              onClose={sheets.closeItem}
+            />
+          )}
+          {group && (
+            <GroupSheet
+              group={group}
+              isOpen={sheets.isGroupOpen}
+              onOpenChange={sheets.setIsGroupOpen}
+              onRemove={() => void undoable(state.removeRecipe(group.id), t("removed", { title: group.recipeTitle }))}
+              onMultiplierChange={(multiplier) => {
+                if (isValidMultiplier(multiplier)) void state.setServings(group.id, multiplier);
+              }}
             />
           )}
         </>

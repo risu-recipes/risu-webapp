@@ -1,4 +1,4 @@
-import type { Ingredient, Recipe, RecipeDraft, Step } from "../../../models/recipe";
+import type { Ingredient, Recipe, RecipeDraft, Step, StepCategory } from "../../../models/recipe";
 import { recipeFieldsSchema } from "@risu/shared/recipe";
 import { normalizeIngredientRefs } from "../../../utils/recipeUtils/normalizeIngredientRefs";
 import { normalizeSources } from "../../../utils/recipeUtils/normalizeSources";
@@ -11,12 +11,38 @@ export const NEW_INGREDIENT_AMOUNT = 1;
 /** The recipe an edit starts from: the editable fields of the loaded recipe. */
 export function buildEditRecipe(loaded: Recipe): RecipeDraft {
   const fields = Object.fromEntries(DRAFT_KEYS.map((key) => [key, loaded[key]])) as unknown as RecipeDraft;
-  return normalizeIngredientRefs(fields);
+  return withoutBlankIngredients(normalizeIngredientRefs(fields));
+}
+
+/**
+ * The draft without its blank ingredients: only the line being typed in may be blank, and it counts as nothing until
+ * something is typed. The same recipe when there is none.
+ */
+export function withoutBlankIngredients(recipe: RecipeDraft): RecipeDraft {
+  const { ingredientCategories: groups } = recipe;
+  if (!groups.some((group) => group.ingredients.some(isBlankIngredient))) return recipe;
+  return { ...recipe, ingredientCategories: groups.map((group) => ({ ...group, ingredients: group.ingredients.filter((i) => !isBlankIngredient(i)) })) };
+}
+
+/** JSON with the fields in a fixed order, as a sheet may put back the same ones in another */
+const comparable = (value: unknown): string =>
+  JSON.stringify(value, (_key, part: unknown) =>
+    part !== null && typeof part === "object" && !Array.isArray(part)
+      ? Object.fromEntries(Object.entries(part).sort(([a], [b]) => (a < b ? -1 : 1)))
+      : part);
+
+/** Whether an ingredient is the same as before, however its fields are ordered */
+export const isSameIngredient = (one: Ingredient, other: Ingredient): boolean => comparable(trimDescription(one)) === comparable(trimDescription(other));
+
+/** What unsaved changes are measured on: a blank ingredient and an empty group without a name are nothing to lose */
+export function comparableRecipe(recipe: RecipeDraft): string {
+  const { ingredientCategories } = withoutBlankIngredients(recipe);
+  return comparable({ ...recipe, ingredientCategories: ingredientCategories.filter(keepsGroup), stepCategories: recipe.stepCategories.filter(keepsGroup) });
 }
 
 /**
  * What the editor saves: blank ingredient and step rows left out (a new recipe starts with an empty
- * ingredient row), sources and ingredient descriptions cleaned up, and step ids made unique again.
+ * ingredient line), sources and ingredient descriptions cleaned up, and step ids made unique again.
  * An ingredient without a name but with an amount, unit or description stays, for `validateRecipe` to report.
  */
 export function buildSavePayload(recipe: RecipeDraft, hasPicture: (stepId: string) => boolean = () => false): RecipeDraft {
@@ -45,9 +71,14 @@ export function isBlankIngredient(ingredient: Ingredient): boolean {
   );
 }
 
-/** A step with only a timer is not blank: the required text field then asks for its text. */
+/** A step with only a timer or linked ingredients is not blank: `validateRecipe` asks for its text. */
 function isBlankStep(step: Step, hasPicture: (stepId: string) => boolean): boolean {
   return !step.text.trim() && step.ingredientRefs.length === 0 && step.timer === undefined && !hasPicture(step.id);
+}
+
+/** Whether nothing was put into any step of the group */
+export function hasNoSteps({ steps }: StepCategory, hasPicture: (stepId: string) => boolean): boolean {
+  return steps.every((step) => isBlankStep(step, hasPicture));
 }
 
 /** A group that lost all its rows goes too, unless it has a name. */

@@ -90,10 +90,7 @@ describe("loading indicators", () => {
     ["rule cards", () => <CardsLoading variant="rule" />],
     ["notification rows", () => <NotificationRowsLoading />],
     ["switch rows", () => <SwitchRowsLoading />],
-    ["a stepper setting", () => <SettingCardLoading variant="stepper" />],
-    ["a switch setting", () => <SettingCardLoading variant="switch" />],
-    ["a text setting", () => <SettingCardLoading variant="text" />],
-    ["an action setting", () => <SettingCardLoading variant="action" />],
+    ["a setting with a button", () => <SettingCardLoading />],
   ])("shows skeletons for %s, named for screen readers and shown right away", (_name, element) => {
     render(element());
     const status = screen.getByRole("status", { name: "Loading" });
@@ -110,13 +107,12 @@ describe("loading indicators", () => {
     expect(row!.querySelector(".size-10")).not.toBeNull();
     unmount();
 
-    const { container } = render(<RowsLoading count={3} variant="menu" lines={0} hasTitle={false} trailing="chevron" hasButton />);
+    const { container } = render(<RowsLoading count={3} variant="menu" lines={0} hasTitle={false} trailing="chevron" />);
     const menu = screen.getByRole("status", { name: "Loading" });
-    // Menu rows are set in the card with a gap and have no separators; the button sits below the card
+    // Menu rows are set in the card with a gap and have no separators
     expect(menu.querySelectorAll(".list-row")).toHaveLength(0);
     expect(menu.querySelector(".card > .flex-col.gap-1.p-1")!.children).toHaveLength(3);
-    expect(menu.lastElementChild!.className).toContain("h-10");
-    expect(container.querySelectorAll(".skeleton")).toHaveLength(3 + 1);
+    expect(container.querySelectorAll(".skeleton")).toHaveLength(3);
   });
 
   it("shows one card per count in the shape of the entry", () => {

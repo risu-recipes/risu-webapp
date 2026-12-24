@@ -1,6 +1,6 @@
 import type { FC } from "react";
-import { Button, Card } from "@heroui/react";
-import { BellOff } from "lucide-react";
+import { Button, buttonVariants, Card } from "@heroui/react";
+import { BellOff, Settings } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -21,7 +21,15 @@ export const Notifications: FC = () => {
   if (error) return <ErrorState onRetry={retry} />;
 
   return (
-    <SubPage title={t("title")} backTo="/settings">
+    <SubPage
+      title={t("title")}
+      backTo="/settings"
+      headerEnd={(
+        <Link to="/settings/notifications" aria-label={t("settings.title")} className={buttonVariants({ isIconOnly: true, variant: "ghost" })}>
+          <Settings />
+        </Link>
+      )}
+    >
       {!items ? (
         <NotificationRowsLoading />
       ) : items.length === 0 ? (
@@ -52,9 +60,6 @@ export const Notifications: FC = () => {
           )}
         </>
       )}
-      <p className="hint px-1 text-center">
-        <Link to="/settings/notifications" className="text-link">{t("emailHint")}</Link>
-      </p>
     </SubPage>
   );
 };

@@ -1,10 +1,11 @@
 import type { FC } from "react";
-import { Button, Card, toast } from "@heroui/react";
-import { ShieldCheck, ShieldOff } from "lucide-react";
+import { Button, Card, ListBox, toast } from "@heroui/react";
+import { KeyRound, ShieldCheck, ShieldOff, ShieldX } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { newBackupCodes, turnOffTwoFactor } from "../../../../api/auth";
+import { SettingsRow } from "../../../../components/settingsRow/settingsRow";
 import { useAuth } from "../../../../contexts/authContext";
 import { PasswordPromptDialog } from "../passwordPromptDialog/passwordPromptDialog";
 import { BackupCodesDialog } from "./backupCodesDialog";
@@ -16,7 +17,7 @@ interface TwoFactorSectionProps {
 
 type Prompt = "turnOff" | "newCodes" | null;
 
-/** Whether two-factor is on, with the way to set it up, renew the backup codes or turn it off. */
+/** Whether two-factor is on, with the way to set it up, or rows to renew the backup codes and (in red) turn it off. */
 export const TwoFactorSection: FC<TwoFactorSectionProps> = ({ hasPassword }) => {
   const { t } = useTranslation("settings");
   const navigate = useNavigate();
@@ -45,23 +46,27 @@ export const TwoFactorSection: FC<TwoFactorSectionProps> = ({ hasPassword }) => 
             <p className="hint">{isOn ? t("twoFactor.onText") : hasPassword ? t("twoFactor.offText") : t("twoFactor.needsPassword")}</p>
           </div>
         </div>
-        {isOn ? (
-          <div className="grid grid-cols-2 gap-2">
-            <Button variant="secondary" onPress={() => setPrompt("newCodes")}>
-              {t("twoFactor.newCodes")}
-            </Button>
-            <Button variant="danger-soft" onPress={() => setPrompt("turnOff")}>
-              {t("twoFactor.turnOff")}
-            </Button>
-          </div>
-        ) : (
-          hasPassword && (
-            <Button variant="primary" onPress={() => navigate("/settings/account/two-factor")}>
-              {t("twoFactor.turnOn")}
-            </Button>
-          )
+        {!isOn && hasPassword && (
+          <Button variant="primary" onPress={() => navigate("/settings/account/two-factor/setup")}>
+            {t("twoFactor.turnOn")}
+          </Button>
         )}
       </Card>
+
+      {isOn && (
+        <>
+          <Card className="list-card">
+            <ListBox aria-label={t("twoFactor.newCodes")}>
+              <SettingsRow id="new-codes" icon={<KeyRound />} title={t("twoFactor.newCodes")} onPress={() => setPrompt("newCodes")} />
+            </ListBox>
+          </Card>
+          <Card className="list-card">
+            <ListBox aria-label={t("twoFactor.turnOff")}>
+              <SettingsRow id="turn-off" variant="danger" icon={<ShieldX />} title={t("twoFactor.turnOff")} onPress={() => setPrompt("turnOff")} />
+            </ListBox>
+          </Card>
+        </>
+      )}
 
       <PasswordPromptDialog
         isOpen={prompt === "turnOff"}

@@ -63,7 +63,7 @@ test("a user changes name, username and bio, the photo and the language, and eac
 
   await test.step("the language switches the app, is saved with the account and stays after a reload", async () => {
     await page.goto("/settings");
-    await page.getByRole("button", { name: "Language" }).click();
+    await page.getByRole("option", { name: /^Language/ }).click();
     await page.getByRole("option", { name: "Deutsch" }).click();
     await expect(page.getByRole("heading", { name: "Einstellungen" })).toBeVisible();
     await expect.poll(async () => (await me()).locale).toBe("de");
@@ -76,7 +76,7 @@ test("a user changes name, username and bio, the photo and the language, and eac
   });
 
   await test.step("and back to English", async () => {
-    await page.getByRole("button", { name: "Sprache" }).click();
+    await page.getByRole("option", { name: /^Sprache/ }).click();
     await page.getByRole("option", { name: "English" }).click();
     await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
     await expect.poll(async () => (await me()).locale).toBe("en");

@@ -138,7 +138,7 @@ export async function listLinkedAccounts(): Promise<LinkedAccount[]> {
 
 /** Leaves for the provider's page to link it to the signed-in account */
 export async function linkProvider(providerId: string): Promise<void> {
-  const callbackURL = `${window.location.origin}/settings/account`;
+  const callbackURL = `${window.location.origin}/settings/account/linked`;
   unwrap(await authClient.linkSocial({ provider: providerId, callbackURL, errorCallbackURL: callbackURL }));
 }
 

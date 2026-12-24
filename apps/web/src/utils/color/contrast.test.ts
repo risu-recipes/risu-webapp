@@ -54,7 +54,7 @@ describe("contrast", () => {
       for (const surface of ["--background", "--surface", "--surface-secondary"].map((surface) => themeVar(theme, surface))) {
         expect(contrastRatio(color, surface)).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
       }
-      // .nutrition-card .chip--soft: color-mix(in oklab, var(--nutrition-*) 15%, transparent) on the card
+      // .have-missing-chip and .use-up-to-buy: color-mix(in oklab, var(--nutrition-*) 15%, transparent) on the card
       expect(contrastRatio(color, mixOklab(color, themeVar(theme, "--surface"), 0.15))).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
     });
 

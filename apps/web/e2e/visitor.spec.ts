@@ -39,8 +39,9 @@ test.describe("visitors", () => {
     await test.step("settings offer log in, theme and language", async () => {
       await page.goto("/settings");
       await expect(page.getByRole("link", { name: "Log in" })).toBeVisible();
-      await expect(page.getByLabel("Theme")).toBeVisible();
-      await expect(page.getByRole("button", { name: /Language/ })).toBeVisible();
+      await expect(page.getByRole("option", { name: /^Theme/ })).toBeVisible();
+      await expect(page.getByRole("option", { name: /^Language/ })).toBeVisible();
+      await expect(page.getByRole("option", { name: /^Units/ })).toHaveCount(0);
     });
   });
 

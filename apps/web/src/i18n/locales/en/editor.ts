@@ -4,8 +4,8 @@ const editor = {
     newTitle: "New recipe",
     editTitle: "Edit recipe",
     close: "Close without saving",
-    restore: "Restore recipe",
-    import: "Import",
+    /** The ⋯ in the header */
+    menu: "More",
     saveRecipe: "Save recipe",
     previewRecipe: "Preview recipe",
     importTitle: "Import recipe",
@@ -26,6 +26,8 @@ const editor = {
   discard: {
     title: "Discard your changes?",
     description: "The changes you made to this recipe are not saved.",
+    /** For the sheet of one ingredient */
+    ingredient: "The changes you made to this ingredient are not saved.",
     keep: "Keep editing",
     confirm: "Discard",
   },
@@ -36,18 +38,27 @@ const editor = {
     backToRecipe: "Back to the recipe",
   },
   basics: {
+    section: "Basics",
     title: "Title",
     description: "Description",
     categories: "Categories",
     visibility: "Visibility",
     language: "Language",
-    visibilityHint: "Household: members of your household can see it, also in their Discover. Public: everyone, shown in Discover.",
+  },
+  details: {
+    title: "More details",
+    /** What is inside, while it is closed */
+    summary: "Language, sources, rating",
   },
   notes: {
     label: "Notes",
     placeholder: "Tips, swaps, what to serve it with",
   },
   photo: {
+    add: "Add photo",
+    /** The button on the photo; `changeLabel` names it and its menu for screen readers */
+    change: "Change",
+    changeLabel: "Change photo",
     choose: "Choose photo",
     remove: "Remove photo",
     errors: {
@@ -67,16 +78,27 @@ const editor = {
     add: "Add source",
   },
   times: {
-    prepTime: "Prep time (min)",
-    cookTime: "Cook time (min)",
+    prepTime: "Prep time",
+    cookTime: "Cook time",
+    /** Unit inside the time fields */
+    minutes: "min",
     difficulty: "Difficulty",
     rating: "Rating",
   },
   groups: {
+    add: "Add group",
     name: "Group name",
-    namePlaceholder: "Group name (optional)",
-    /** Name of a group without one, for its drag handle */
+    /** Heading of a group without a name, when there are several */
     unnamed: "Group {{number}}",
+    rename: "Rename group",
+    remove: "Delete group",
+    /** Behind "Add group" while the only group has no name */
+    nameThis: "Name this group",
+    addAnother: "Add another group",
+    confirmRemove: {
+      title: "Delete “{{name}}”?",
+      text: "Everything in this group is deleted with it.",
+    },
   },
   ingredients: {
     title: "Ingredients",
@@ -84,19 +106,31 @@ const editor = {
     amountMade: "Amount made",
     unitMade: "Unit made",
     unitMadePlaceholder: "servings",
-    addGroup: "Add ingredient group",
     /** Name of an ingredient without one, for its drag handle */
     rowUnnamed: "Ingredient {{number}}",
     add: "Add ingredient",
+    /** Names the line an ingredient is typed in */
+    newLine: "New ingredient",
     amount: "Amount",
     unit: "Unit",
     unitPlaceholder: "unit",
     ingredient: "Ingredient",
     /** Shown for a linked ingredient without a name. */
     unnamed: "Ingredient",
-    descriptionOf: "Description of {{name}}",
-    descriptionOfUnnamed: "Description of the ingredient",
-    descriptionPlaceholder: "e.g. finely chopped",
+    /** In the row of an ingredient without a name */
+    noName: "No name",
+    nameMissing: "This ingredient needs a name.",
+    /** For screen readers, in the row of a name that matches no food (shown grey) */
+    notLinked: "not linked to a food",
+    edit: "Edit ingredient",
+    position: "Position {{position}} of {{count}}",
+    name: "Name",
+    note: "Note",
+    noteOptional: "Note <muted>(optional)</muted>",
+    notePlaceholder: "e.g. finely chopped",
+    food: "Food",
+    scales: "Scales with servings",
+    delete: "Delete ingredient",
   },
   food: {
     /** Label of the picture in the name field of an ingredient without a food */
@@ -104,8 +138,6 @@ const editor = {
     /** Label of the picture in the name field */
     of: "Food: {{name}}",
     none: "Food: none",
-    /** The row menu entry that opens the food sheet: the picture's label ("Food: Red onion") with an ellipsis */
-    menuItem: "{{label}}…",
     suggestions: "Foods",
     /** Shown under a suggestion found by another name or spelling */
     alsoKnownAs: "also {{name}}",
@@ -124,26 +156,26 @@ const editor = {
   },
   steps: {
     title: "Steps",
-    addGroup: "Add step group",
     add: "Add step",
     stepNumber: "Step {{number}}",
     placeholder: "Describe this step",
-    unlinkIngredient: "Unlink ingredient",
-    linkIngredient: "Link ingredient",
+    linkIngredients: "Link ingredients",
+    /** Title of the sheet that ticks the ingredients of a step */
+    linksTitle: "Ingredients for step {{number}}",
+    noIngredients: "Add ingredients to the recipe first.",
+    /** The chip of a linked ingredient opens that sheet */
+    linkedIngredient: "Linked ingredient {{name}}, change",
     addPicture: "Add picture",
-    replacePicture: "Replace",
-    removePicture: "Remove",
+    replacePicture: "Replace picture",
+    removePicture: "Remove picture",
     pictureOf: "Picture of step {{number}}",
-    timerHint: "Times in a step become a timer in cooking mode. Tap one to change it.",
+    delete: "Delete step",
   },
   stepTimer: {
-    fromText: "{{time}} · from text",
     fromTextLabel: "Timer {{time}} from the text, change",
     ownLabel: "Own timer {{time}}, change",
-    removeOwn: "Remove own time",
-    noTimer: "No timer",
-    noTimerLabel: "No timer, change",
     add: "Add timer",
+    change: "Change timer",
     title: "Timer for step {{number}}",
     choice: "Timer",
     textChoice: "From the text: {{times}}",
@@ -164,17 +196,10 @@ const editor = {
     },
   },
   rowMenu: {
-    options: "Row options",
-    scaling: "Scaling",
-    food: "Food",
-    scales: "Scales with servings",
-    description: "Description",
-    addDescription: "Add description",
-    removeDescription: "Remove description",
-    actions: "Actions",
+    /** The ⋯ of a step or a group: "Options for Step 2" */
+    options: "Options for {{name}}",
     moveUp: "Move up",
     moveDown: "Move down",
-    remove: "Remove",
   },
   restore: {
     title: "Restore recipe",
@@ -183,6 +208,8 @@ const editor = {
     confirm: "Restore",
     /** A backup in the list, e.g. "Pancakes - 5 mins". */
     backupLabel: "{{title}} - {{elapsed}}",
+    /** The title of a backup without one */
+    untitled: "No title",
   },
   importUrl: {
     title: "From a website",
@@ -243,7 +270,8 @@ const editor = {
     titleRequired: "Give the recipe a title.",
     tooLong: "{{field}} is too long (at most {{max}} characters).",
     tooMany: "{{field}} has too many entries (at most {{max}}).",
-    ingredientNameRequired: "Ingredient {{position}} has no name. Give it one or clear the row.",
+    ingredientNameRequired: "Ingredient {{position}} has no name. Give it one or delete it.",
+    stepTextRequired: "Step {{position}} has no text. Write what to do or delete it.",
     invalid: "{{field}} is not valid.",
     fields: {
       title: "Title",

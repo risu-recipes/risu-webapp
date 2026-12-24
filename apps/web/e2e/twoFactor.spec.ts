@@ -59,10 +59,10 @@ test("an admin turns off the 2FA of someone who lost the authenticator", async (
   const row = page.getByRole("option", { name: /Lena/ });
   await expect(row.getByText("2FA", { exact: true })).toBeVisible();
   await row.click();
-  await page.getByRole("button", { name: "Turn off 2FA" }).click();
+  await page.getByRole("option", { name: "Turn off 2FA" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Turn off 2FA" }).click();
   await expect(page.getByText("Two-factor authentication turned off")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Turn off 2FA" })).toHaveCount(0);
+  await expect(page.getByRole("option", { name: "Turn off 2FA" })).toHaveCount(0);
 
   await test.step("the password alone signs in now", async () => {
     await page.context().clearCookies();

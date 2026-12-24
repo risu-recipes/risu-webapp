@@ -1,11 +1,11 @@
 import type { RecipeCategory } from "../../../models/recipe";
 import type { PhotoChange } from "../utils/photoEditor";
-import { Button, Card } from "@heroui/react";
-import { ImagePlus, Trash2 } from "lucide-react";
-import { memo } from "react";
-import { FileTrigger } from "react-aria-components";
+import { Button, Dropdown, Label } from "@heroui/react";
+import { Camera } from "lucide-react";
+import { memo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { RecipePhoto } from "../../../components/recipePhoto/recipePhoto";
+import { PictureInput } from "../pictureInput/pictureInput";
 import { hasUpload, previewSrc } from "../utils/photoEditor";
 
 interface PhotoSectionProps {
@@ -20,6 +20,7 @@ interface PhotoSectionProps {
   onRemove: () => void;
 }
 
+/** The cover with one button on it: "Add photo", or "Change" with a menu to choose another or remove it. */
 export const PhotoSection = memo(({
   cover,
   title,
@@ -30,39 +31,45 @@ export const PhotoSection = memo(({
   onRemove,
 }: PhotoSectionProps) => {
   const { t } = useTranslation("editor");
+  const fileRef = useRef<HTMLInputElement>(null);
+  const choose = () => fileRef.current?.click();
 
   return (
-    <Card>
-      <Card.Content className="flex flex-col gap-3">
-        <RecipePhoto
-          recipe={{ ...cover, title }}
-          src={previewSrc(photoChange)}
-          size="full"
-          categories={categories}
-          className="h-44 w-full"
-          iconClassName="size-10"
-        />
-        <div className="flex gap-2">
-          <FileTrigger
-            acceptedFileTypes={["image/*"]}
-            onSelect={(files) => {
-              const file = files?.[0];
-              if (file) onPick(file);
-            }}
-          >
-            <Button variant="secondary" isPending={isCompressing}>
-              <ImagePlus />
-              {t("photo.choose")}
-            </Button>
-          </FileTrigger>
-          {hasUpload(cover.hasCover, photoChange) && (
-            <Button variant="ghost" onPress={onRemove}>
-              <Trash2 />
-              {t("photo.remove")}
+    <div className="relative">
+      <RecipePhoto
+        recipe={{ ...cover, title }}
+        src={previewSrc(photoChange)}
+        size="full"
+        categories={categories}
+        className="rounded-card h-44 w-full"
+        iconClassName="size-10"
+      />
+      <PictureInput ref={fileRef} onPick={onPick} />
+      {hasUpload(cover.hasCover, photoChange)
+        ? (
+            <Dropdown>
+              <Button className="photo-change" size="sm" variant="secondary" isPending={isCompressing} aria-label={t("photo.changeLabel")}>
+                <Camera />
+                {t("photo.change")}
+              </Button>
+              <Dropdown.Popover>
+                <Dropdown.Menu aria-label={t("photo.changeLabel")}>
+                  <Dropdown.Item id="choose" textValue={t("photo.choose")} onAction={choose}>
+                    {t("photo.choose")}
+                  </Dropdown.Item>
+                  <Dropdown.Item id="remove" textValue={t("photo.remove")} variant="danger" onAction={onRemove}>
+                    <Label>{t("photo.remove")}</Label>
+                  </Dropdown.Item>
+                </Dropdown.Menu>
+              </Dropdown.Popover>
+            </Dropdown>
+          )
+        : (
+            <Button className="photo-change" size="sm" variant="secondary" isPending={isCompressing} onPress={choose}>
+              <Camera />
+              {t("photo.add")}
             </Button>
           )}
-        </div>
-      </Card.Content>
-    </Card>
+    </div>
   );
 });

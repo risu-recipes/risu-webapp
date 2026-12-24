@@ -12,7 +12,7 @@ const Lines: FC = () => (
   </div>
 );
 
-/** Placeholder for the recipe page: photo, title, stats, tabs and lines of text. */
+/** Placeholder for the recipe page: photo, title, facts, tabs and lines of text. */
 export const RecipeLoading: FC = () => {
   const { t } = useTranslation();
   return (
@@ -21,17 +21,11 @@ export const RecipeLoading: FC = () => {
         <Skeleton className="h-64 w-full rounded-none lg:h-80 lg:rounded-card" />
       </div>
       <div className="bg-background relative -mt-6 flex flex-1 flex-col gap-5 rounded-t-card px-5 pt-4 pb-6 lg:mt-0 lg:pt-6">
-        <div className="flex flex-col gap-3.5">
-          <div className="flex flex-col gap-2">
-            <Skeleton className="h-6 w-24 rounded-full" />
-            <Skeleton className="h-9 w-4/5 rounded-control" />
-          </div>
-          <div className="grid auto-cols-fr grid-flow-col gap-2">
-            {["prep", "cook", "level", "rating"].map((stat) => (
-              <Skeleton key={stat} className="h-14 rounded-card" />
-            ))}
-          </div>
-          <Skeleton className="h-16 rounded-card" />
+        <div className="flex flex-col gap-3">
+          <Skeleton className="h-9 w-4/5 rounded-control" />
+          <Skeleton className="h-5 w-3/5 rounded-control" />
+          <Skeleton className="h-10 w-full rounded-control" />
+          <Skeleton className="h-4 w-1/2 rounded-control" />
         </div>
         <div className="flex flex-col gap-3.5 lg:hidden">
           <Skeleton className="h-11 w-full rounded-control" />

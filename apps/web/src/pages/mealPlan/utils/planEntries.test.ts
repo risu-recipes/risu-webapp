@@ -1,7 +1,7 @@
 import type { MealPlanEntry, MealPlanSlot } from "@risu/shared/mealPlan";
 import { maxSlots } from "@risu/shared/mealPlan";
 import { describe, expect, it } from "vitest";
-import { entryAt, indexEntries, moveOutcome, plannedCount, plannedSlots, slotLabel, slotTint } from "./planEntries";
+import { entryAt, indexEntries, moveOutcome, plannedSlots, slotLabel, slotTint } from "./planEntries";
 
 const slots: MealPlanSlot[] = [
   { id: "b", name: "Breakfast", key: "breakfast", position: 0 },
@@ -32,10 +32,9 @@ describe("entry index", () => {
     expect(entryAt(index, "2026-12-16", "l")).toBeUndefined();
   });
 
-  it("counts and lists the planned slots of a day in slot order", () => {
-    expect(plannedCount(index, "2026-12-16", slots)).toBe(2);
+  it("lists the planned slots of a day in slot order", () => {
     expect(plannedSlots(index, "2026-12-16", slots).map((slot) => slot.id)).toEqual(["b", "s"]);
-    expect(plannedCount(index, "2026-12-18", slots)).toBe(0);
+    expect(plannedSlots(index, "2026-12-18", slots)).toEqual([]);
   });
 });
 

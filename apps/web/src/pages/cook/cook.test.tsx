@@ -76,8 +76,9 @@ describe("cook mode", () => {
   it("lists all ingredients at the chosen servings on a step that does not name them", async () => {
     renderCook();
     expect(screen.queryByText("Flour")).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: "Ingredients" }));
-    const sheet = await screen.findByRole("dialog");
+    await userEvent.click(screen.getByRole("button", { name: "More" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Ingredients" }));
+    const sheet = await screen.findByRole("dialog", { name: "Ingredients" });
     expect(within(sheet).getByText("Flour")).toBeTruthy();
     expect(within(sheet).getByText("1 lb")).toBeTruthy();
     await userEvent.keyboard("{ArrowRight}");
@@ -203,11 +204,14 @@ describe("cook mode", () => {
     expect(within(sheet).getByRole("button", { name: "Start 5 min timer" })).toBeTruthy();
   });
 
-  it("has no menu on the done screen where the browser cannot keep the screen on", async () => {
+  it("still lists the ingredients from the menu on the done screen", async () => {
     mocks.isWakeLockSupported = false;
     renderCook();
     await next();
     await next();
-    expect(screen.queryByRole("button", { name: "More" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "More" }));
+    const menu = within(await screen.findByRole("dialog"));
+    expect(menu.getAllByRole("option").map((row) => row.textContent)).toEqual(["Ingredients"]);
+    expect(menu.queryByRole("heading", { name: /Timer/ })).toBeNull();
   });
 });

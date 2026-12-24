@@ -1,11 +1,13 @@
 import type { Ingredient } from "../../../models/recipe";
 import { describe, expect, it, vi } from "vitest";
+import { difficultyLevel } from "../../../utils/recipeUtils/recipeLabels";
 import {
-  getDisabledRowActions,
-  getLinkableIngredients,
+  changedRefs,
+  getDisabledMoves,
   handleRowEnter,
   ingredientLabel,
   ingredientNamesOf,
+  levelDifficulty,
   minutesToSeconds,
   nextRating,
   numberOrZero,
@@ -63,19 +65,11 @@ describe("handleRowEnter", () => {
   });
 });
 
-describe("getLinkableIngredients", () => {
-  const all = [ingredient("a", "Flour"), ingredient("b", ""), ingredient("c", "Milk")];
-
-  it("skips unnamed and already linked ingredients", () => {
-    expect(getLinkableIngredients(all, ["a"]).map((i) => i.id)).toEqual(["c"]);
-  });
-
-  it("returns every named ingredient without links", () => {
-    expect(getLinkableIngredients(all, []).map((i) => i.id)).toEqual(["a", "c"]);
-  });
-
-  it("is empty without ingredients", () => {
-    expect(getLinkableIngredients([], [])).toEqual([]);
+describe("changedRefs", () => {
+  it("keeps the order of the links that stay and puts new ones last", () => {
+    expect(changedRefs(["c", "a"], ["a", "b", "c"])).toEqual(["c", "a", "b"]);
+    expect(changedRefs(["c", "a"], ["a"])).toEqual(["a"]);
+    expect(changedRefs([], [])).toEqual([]);
   });
 });
 
@@ -116,21 +110,18 @@ describe("ingredientLabel", () => {
   });
 });
 
-describe("getDisabledRowActions", () => {
-  it("disables moving up on the first row", () => {
-    expect(getDisabledRowActions(0, 3)).toEqual(["up"]);
+describe("getDisabledMoves", () => {
+  it("disables the moves past the ends", () => {
+    expect(getDisabledMoves(0, 3)).toEqual(["up"]);
+    expect(getDisabledMoves(1, 3)).toEqual([]);
+    expect(getDisabledMoves(2, 3)).toEqual(["down"]);
+    expect(getDisabledMoves(0, 1)).toEqual(["up", "down"]);
   });
+});
 
-  it("disables moving down on the last row", () => {
-    expect(getDisabledRowActions(2, 3)).toEqual(["down"]);
-  });
-
-  it("allows everything in the middle", () => {
-    expect(getDisabledRowActions(1, 3)).toEqual([]);
-  });
-
-  it("allows only editing the single row", () => {
-    expect(getDisabledRowActions(0, 1)).toEqual(["up", "down", "remove"]);
+describe("levelDifficulty", () => {
+  it("stores a number that shows as the level it was picked for", () => {
+    for (const [level, difficulty] of Object.entries(levelDifficulty)) expect(difficultyLevel(difficulty)).toBe(level);
   });
 });
 

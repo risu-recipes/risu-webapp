@@ -19,7 +19,7 @@ const addDays = (date: string, days: number) => {
   return day.toISOString().slice(0, 10);
 };
 
-const dayCard = (page: Page, weekday: string): Locator => page.getByRole("group", { name: new RegExp(`^${weekday} \\d+$`) });
+const dayCard = (page: Page, weekday: string): Locator => page.getByRole("group", { name: new RegExp(`^${weekday} \\d+(, today)?$`) });
 
 // Builds on the instance and the administrator the flow spec sets up. The recipe titles avoid "e2e", which the recipe list spec counts.
 test("plan meals, move one, fill the week from a rule, shop for the week and subscribe to the calendar", async ({ page }, testInfo) => {
@@ -74,8 +74,14 @@ test("plan meals, move one, fill the week from a rule, shop for the week and sub
     await expect(dayCard(page, "Tue").getByRole("button", { name: /Leftover pizza/ })).toBeVisible();
   });
 
-  await test.step("a rule fills the empty dinners of the week", async () => {
-    await page.getByRole("link", { name: "Rules" }).click();
+  await test.step("a rule fills the empty dinners of the shown days", async () => {
+    const fillGroup = page.getByRole("group", { name: "Fill the plan" });
+    // Without rules there is nothing to fill with, so the sheet leads to them
+    await fillGroup.getByRole("button", { name: "Fill" }).click();
+    await expect(page.getByRole("dialog").getByRole("link", { name: "New rule" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await fillGroup.getByRole("link", { name: "Rules" }).click();
     await expect(page).toHaveURL(/\/meal-plan\/rules$/);
     await page.getByRole("link", { name: "New rule" }).click();
     await page.getByRole("textbox", { name: "Name" }).fill("All dinners");
@@ -86,13 +92,34 @@ test("plan meals, move one, fill the week from a rule, shop for the week and sub
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByRole("link", { name: "Edit rule All dinners" })).toBeVisible();
     await page.goto("/meal-plan");
-    await page.getByRole("button", { name: "Fill now" }).click();
+    await expect(fillGroup.getByRole("link", { name: "Rules" })).toBeVisible();
+    await fillGroup.getByRole("button", { name: "Fill" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Fill empty slots" }).click();
-    await expect(page.getByText("by rule: All dinners").first()).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    // Sunday is always among the shown days from today on; its dinner says in its sheet which rule picked it
+    await dayCard(page, "Sun").getByRole("button").last().click();
+    await expect(page.getByRole("dialog").getByText("by rule: All dinners")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  });
+
+  await test.step("a cleared dinner is empty until the plan is filled again", async () => {
+    const empty = dayCard(page, "Sun").getByRole("button", { name: /Add recipe for Dinner/ });
+    const clear = async () => {
+      await dayCard(page, "Sun").getByRole("button").last().click();
+      await page.getByRole("option", { name: "Clear slot" }).click();
+      await expect(empty).toBeVisible();
+    };
+    await clear();
+    await page.getByRole("group", { name: "Fill the plan" }).getByRole("button", { name: "Fill" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Fill empty slots" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(empty).toHaveCount(0);
+    await clear();
   });
 
   await test.step("the week goes on the shopping list with the added and the left out", async () => {
-    await page.getByRole("button", { name: "Add to list" }).click();
+    await page.getByRole("button", { name: "Add to shopping list" }).click();
     const dialog = page.getByRole("dialog");
     // It starts with the shown week from today on; the soup was planned on Monday, so the range goes back to it
     await expect(dialog.getByLabel("From", { exact: true })).toHaveValue(localToday());
@@ -127,8 +154,10 @@ test("plan meals, move one, fill the week from a rule, shop for the week and sub
 
   await test.step("the calendar feed is turned on and its link serves the plan", async () => {
     await page.goto("/meal-plan/settings");
-    await page.getByRole("button", { name: "Turn on" }).click();
-    const link = (await page.getByRole("group", { name: "Calendar feed link" }).locator("output").textContent()) ?? "";
+    const toggle = page.getByRole("switch", { name: "Calendar feed" });
+    await toggle.click({ force: true });
+    await expect(page.getByRole("button", { name: "Copy link" })).toBeVisible();
+    const link = ((await (await page.request.get("/api/v1/meal-plan/calendar-feed")).json()) as { url: string }).url;
     const path = new URL(link).pathname;
     const feed = await page.request.get(path);
     expect(feed.ok()).toBe(true);
@@ -137,8 +166,16 @@ test("plan meals, move one, fill the week from a rule, shop for the week and sub
     expect(body).toContain("BEGIN:VCALENDAR");
     expect(body).toContain("Mealplan Soup");
 
-    await page.getByRole("button", { name: "Turn off" }).click();
-    await expect(page.getByRole("button", { name: "Turn on" })).toBeVisible();
+    // Off for good: calendars with this link stop, so it asks
+    await toggle.click({ force: true });
+    const question = page.getByRole("alertdialog", { name: "Turn off the calendar feed?" });
+    await question.getByRole("button", { name: "Cancel" }).click();
+    await expect(question).toHaveCount(0);
+    await expect(toggle).toBeChecked();
+    expect((await page.request.get(path)).ok()).toBe(true);
+    await toggle.click({ force: true });
+    await question.getByRole("button", { name: "Turn off" }).click();
+    await expect(page.getByRole("button", { name: "Copy link" })).toHaveCount(0);
     expect((await page.request.get(path)).status()).toBe(404);
   });
 
@@ -172,7 +209,7 @@ test("plan meals, move one, fill the week from a rule, shop for the week and sub
     await dialog.getByRole("button", { name: /Time zone/ }).click();
     await page.getByRole("option", { name: "Asia/Tokyo", exact: true }).click();
     await dialog.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(page.getByRole("option", { name: /Time zone.*Asia\/Tokyo/ })).toBeVisible();
+    await expect(page.getByRole("option", { name: /Time zone/ })).toContainText("Asia/Tokyo");
     expect((await me()).timezone).toBe("Asia/Tokyo");
     // Back to the machine's own, so the other specs keep their "today"
     expect((await api.patch("/api/v1/me/preferences", { data: { timezone: browserZone } })).ok()).toBe(true);
@@ -181,4 +218,26 @@ test("plan meals, move one, fill the week from a rule, shop for the week and sub
   for (const id of [soupId, stewId]) await api.delete(`/api/v1/recipes/${id}`);
   expect((await api.patch("/api/v1/meal-plan/settings", { data: { showPastDays: false } })).ok()).toBe(true);
   await api.dispose();
+});
+
+test("the buttons above the plan fit on small phones, in German too", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "mobile", "The instance is set up by the first project");
+  await signInThroughUi(page, admin.email, admin.password);
+  for (const [language, label] of [["de", "Auf die Einkaufsliste"], ["en", "Add to shopping list"]] as const) {
+    await page.evaluate((id) => localStorage.setItem("language", id), language);
+    for (const width of [320, 360]) {
+      await page.setViewportSize({ width, height: 740 });
+      await page.goto("/meal-plan");
+      const button = page.getByRole("button", { name: label });
+      await expect(button).toBeEnabled();
+      const room = await button.evaluate((element) => {
+        const content = document.createRange();
+        content.selectNodeContents(element);
+        const [inner, outer] = [content.getBoundingClientRect(), element.getBoundingClientRect()];
+        return { start: inner.left - outer.left, end: outer.right - inner.right, screen: window.innerWidth - outer.right };
+      });
+      expect(Math.min(room.start, room.end), `${language} at ${width}`).toBeGreaterThanOrEqual(4);
+      expect(room.screen).toBeGreaterThanOrEqual(12);
+    }
+  }
 });

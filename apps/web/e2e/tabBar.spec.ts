@@ -56,8 +56,9 @@ test("a short page keeps the footer out of sight until scrolling down, and what 
   await signInThroughUi(page, person.email, person.password);
   await page.goto("/notifications");
   await expect(page.getByRole("heading", { name: "No notifications" })).toBeVisible();
-  // The link under the empty state is not pushed below the first screen
-  await expect(page.getByRole("link", { name: /notification settings/ })).toBeInViewport();
+  // The text of the empty state is not pushed below the first screen, and the settings sit in the top bar
+  await expect(page.getByText("When something needs your attention, it shows up here.")).toBeInViewport();
+  await expect(page.getByRole("link", { name: "Notification settings" })).toBeInViewport();
   const footer = page.getByTestId("page-footer");
   await expect(footer).toBeAttached();
   await expect(footer).not.toBeInViewport();

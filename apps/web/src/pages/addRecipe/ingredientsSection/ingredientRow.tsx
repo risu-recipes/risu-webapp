@@ -1,132 +1,51 @@
 import type { ReactNode } from "react";
 import type { Ingredient } from "../../../models/recipe";
-import type { RowEditing } from "../utils/useListEditing";
-import { Input, NumberField, TextField } from "@heroui/react";
-import { foodAfterRename, withFood } from "@risu/shared/foods/linkRules";
-import { memo, useState } from "react";
+import type { RecipeProblem } from "../utils/validateRecipe";
+import { Button } from "@heroui/react";
+import { memo, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { DecimalInput } from "../../../components/decimalInput/decimalInput";
-import { NUMBER_FIELD_FORMAT } from "../../../utils/numberUtils";
-import { ingredientScales } from "../../../utils/recipeUtils/ingredientAmount";
-import { RowMenu } from "../rowMenu/rowMenu";
-import { numberOrZero } from "../utils/editorInput";
-import { rowHandlersAt } from "../utils/useListEditing";
-import { foodLabel } from "./foods/editorFoods";
-import { FoodNameField } from "./foods/foodNameField";
+import { formatNumber } from "../../../utils/numberUtils";
+import { problemText } from "../utils/problemText";
+import { linkedFoodOf, linkOf } from "./foods/editorFoods";
 import { useFoods } from "./foods/foodsContext";
-import { FoodSheet } from "./foods/foodSheet";
-import { useFoodLink } from "./foods/useFoodLink";
-import { UnitInput } from "./unitInput";
 
 interface IngredientRowProps {
   ingredient: Ingredient;
   /** The drag handle that moves the row */
   handle: ReactNode;
-  index: number;
-  count: number;
-  /** The list's handlers, the same for every row, so the other rows skip rendering */
-  handlers: RowEditing<Ingredient>;
+  /** What a refused save found wrong with this ingredient */
+  problem?: RecipeProblem;
+  /** The same function for every row, so the other rows skip rendering */
+  onOpen: (id: string) => void;
 }
 
-export const IngredientRow = memo(({ ingredient, handle, index, count, handlers }: IngredientRowProps) => {
-  const { t } = useTranslation("editor");
-  const { onChange, onMove, onRemove, onEnter } = rowHandlersAt(index, handlers);
-  const scales = ingredientScales(ingredient);
-  // The field shows once the ingredient has a description, even an empty one just added
-  const hasDescription = ingredient.info !== undefined;
-  const toggleDescription = () => {
-    if (hasDescription) onChange(withoutDescription(ingredient));
-    else onChange({ ...ingredient, info: "" });
-  };
+/**
+ * An ingredient as plain text: amount and unit as they were typed, the name (grey while it links to no food) and the
+ * note under it. Tapping it opens the ingredient's sheet.
+ */
+export const IngredientRow = memo(({ ingredient, handle, problem, onOpen }: IngredientRowProps) => {
+  const { t } = useTranslation(["editor", "common"]);
   const { foods, language } = useFoods();
-  const link = useFoodLink(ingredient);
-  const [isSheetOpen, setIsSheetOpen] = useState(false);
+  const { id, name, amount, unit, info, food } = ingredient;
+  // Matched only when the line or the list changes; until the list is there every name counts as linked
+  const isUnlinked = useMemo(() => foods !== null && linkedFoodOf(linkOf(foods, { name, amount, unit, food }, language)) === null, [foods, name, amount, unit, food, language]);
+  // As many decimals as the amount's field takes
+  const quantity = [amount > 0 && formatNumber(amount, 3), unit.trim()].filter(Boolean).join(" ");
+
   return (
-    <div className="flex items-start gap-1">
+    <div className="ingredient-row">
       {handle}
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <div className="ingredient-row">
-          <NumberField
-            formatOptions={NUMBER_FIELD_FORMAT}
-            aria-label={t("ingredients.amount")}
-            minValue={0}
-            className="ingredient-row__amount"
-            value={ingredient.amount}
-            onChange={(amount) =>
-              onChange({ ...ingredient, amount: numberOrZero(amount) })}
-          >
-            <NumberField.Group>
-              <DecimalInput onKeyDown={onEnter} />
-            </NumberField.Group>
-          </NumberField>
-          <UnitInput
-            label={t("ingredients.unit")}
-            className="ingredient-row__unit"
-            value={ingredient.unit}
-            onChange={(unit) => onChange({ ...ingredient, unit })}
-            placeholder={t("ingredients.unitPlaceholder")}
-            onKeyDown={onEnter}
-          />
-          <FoodNameField
-            ingredient={ingredient}
-            link={link.shown}
-            pickedName={link.pickedName}
-            label={t("ingredients.ingredient")}
-            placeholder={t("ingredients.ingredient")}
-            className="ingredient-row__name"
-            onNameChange={(name) =>
-              onChange(withFood({ ...ingredient, name }, foodAfterRename(ingredient.food, ingredient.name, name, foods?.matcher ?? noMentions)))}
-            onPick={(name, food) => {
-              link.setPickedName(name);
-              onChange(withFood({ ...ingredient, name }, food));
-            }}
-            onOpenSheet={() => setIsSheetOpen(true)}
-            onEnter={onEnter}
-          />
-          <div className="ingredient-row__menu">
-            <RowMenu
-              index={index}
-              count={count}
-              onMove={onMove}
-              onRemove={onRemove}
-              scales={{
-                isOn: scales,
-                onToggle: () => onChange({ ...ingredient, scales: !scales }),
-              }}
-              description={{ hasOne: hasDescription, onToggle: toggleDescription }}
-              food={{ label: t("food.menuItem", { label: foodLabel(link.now, language, t) }), onOpen: () => setIsSheetOpen(true) }}
-            />
-          </div>
-        </div>
-        {hasDescription && (
-          <TextField
-            aria-label={ingredient.name
-              ? t("ingredients.descriptionOf", { name: ingredient.name })
-              : t("ingredients.descriptionOfUnnamed")}
-            className="ingredient-description"
-            value={ingredient.info}
-            onChange={(info) => onChange({ ...ingredient, info })}
-          >
-            <Input placeholder={t("ingredients.descriptionPlaceholder")} onKeyDown={onEnter} />
-          </TextField>
-        )}
-      </div>
-      {isSheetOpen && (
-        <FoodSheet
-          ingredient={ingredient}
-          link={link.now}
-          onChoose={(food) => onChange(withFood(ingredient, food))}
-          onClose={() => setIsSheetOpen(false)}
-        />
-      )}
+      <Button variant="ghost" className="ingredient-row__press" aria-haspopup="dialog" data-ingredient={id} onPress={() => onOpen(id)}>
+        <span className="ingredient-row__amount" data-empty={quantity ? undefined : ""}>{quantity || t("common:toTaste")}</span>
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="ingredient-row__name" data-unlinked={isUnlinked || !name.trim() ? "" : undefined}>
+            {name.trim() || t("ingredients.noName")}
+            {isUnlinked && name.trim() && <span className="sr-only">{` (${t("ingredients.notLinked")})`}</span>}
+          </span>
+          {info?.trim() && <span className="hint">{info}</span>}
+          {problem && <span className="ingredient-row__problem">{problemText(problem, t)}</span>}
+        </span>
+      </Button>
     </div>
   );
 });
-
-/** Without the food list nothing counts as mentioned: a choice then stays only while the name grows */
-const noMentions = { mentions: () => false };
-
-/** The ingredient without its `info` field. */
-function withoutDescription({ info: _info, ...rest }: Ingredient): Ingredient {
-  return rest;
-}

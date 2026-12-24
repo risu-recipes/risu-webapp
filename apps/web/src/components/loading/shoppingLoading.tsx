@@ -14,11 +14,12 @@ export const ShoppingLoading: FC = () => {
       <Skeleton className="h-10 w-full rounded-control" />
       {GROUPS.map(({ id, rows }, group) => (
         <Card key={id} className="list-card">
-          <div className="border-separator flex items-center border-b py-3 pr-2 pl-4">
+          <div className="flex min-h-13 items-center justify-between px-4">
             <Skeleton className="h-5 w-1/2 rounded-control" />
+            <Skeleton className="h-3 w-16 rounded-control" />
           </div>
           {placeholderIds(rows).map((rowId, row) => (
-            <div key={rowId} className="shopping-row min-h-12 gap-3 px-4 py-3">
+            <div key={rowId} className="shopping-row min-h-14 gap-3 px-4">
               <Skeleton className="size-5 shrink-0 rounded-control" />
               <Skeleton className={`h-4 rounded-control ${NAME_WIDTHS[(row + group) % NAME_WIDTHS.length]}`} />
               <Skeleton className="ms-auto h-3 w-12 rounded-control" />

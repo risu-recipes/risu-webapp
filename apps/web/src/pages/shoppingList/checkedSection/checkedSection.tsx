@@ -2,7 +2,7 @@ import type { UnitSystem } from "@risu/shared/units";
 import type { FC } from "react";
 import type { CheckedRow } from "../utils/shoppingSections";
 import { Button, Card } from "@heroui/react";
-import { ChevronDown, ChevronRight, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ShoppingRow } from "../shoppingRow/shoppingRow";
@@ -15,21 +15,20 @@ interface CheckedSectionProps {
   onClear: () => void;
 }
 
-/** What is in the cart: struck through at the bottom of the list, can be folded away and cleared. */
+/** What is in the cart: folded away at the bottom of the list until opened, struck through, and cleared from there. */
 export const CheckedSection: FC<CheckedSectionProps> = ({ rows, system, onToggle, onClear }) => {
   const { t } = useTranslation("shopping");
-  const [isOpen, setIsOpen] = useState(true);
+  const [isOpen, setIsOpen] = useState(false);
   const Chevron = isOpen ? ChevronDown : ChevronRight;
   return (
     <section className="flex flex-col gap-2">
-      <div className="flex items-center gap-2">
-        <Button variant="ghost" className="section-label flex-1 justify-start px-1" aria-expanded={isOpen} onPress={() => setIsOpen(!isOpen)}>
-          {t("checked", { count: rows.length })}
+      <div className="flex items-center justify-between gap-2">
+        <Button variant="ghost" className="section-label -ms-1 justify-start px-2" aria-expanded={isOpen} onPress={() => setIsOpen(!isOpen)}>
+          {t("checked")}
           <Chevron />
         </Button>
-        <Button variant="outline" onPress={onClear}>
-          <Trash2 />
-          {t("clearChecked", { count: rows.length })}
+        <Button variant="ghost" aria-label={t("clearCheckedLabel")} onPress={onClear}>
+          {t("clearChecked")}
         </Button>
       </div>
       {isOpen && (

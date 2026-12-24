@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { getDefaultRecipe } from "../../../models/recipe";
 import { makeRecipe } from "../../../test/recipeFixtures";
-import { buildEditRecipe, buildSavePayload, trimDescription } from "./editorRecipe";
+import { buildEditRecipe, buildSavePayload, trimDescription, withoutBlankIngredients } from "./editorRecipe";
 
 describe("buildEditRecipe", () => {
   it("keeps only the editable fields of the loaded recipe", () => {
@@ -24,6 +24,19 @@ describe("buildEditRecipe", () => {
       stepCategories: [{ name: "", steps: [{ id: "keep", text: "Stir", ingredientRefs: [] }] }],
     });
     expect(buildEditRecipe(loaded).stepCategories[0].steps[0].id).toBe("keep");
+  });
+});
+
+describe("withoutBlankIngredients", () => {
+  it("drops the blank ingredients and keeps their groups", () => {
+    const salt = { id: "a", name: "Salt", amount: 1, unit: "" };
+    const recipe = { ...getDefaultRecipe(), ingredientCategories: [{ name: "", ingredients: [salt, { id: "b", name: " ", amount: 1, unit: "" }] }, { name: "", ingredients: [{ id: "c", name: "", amount: 0, unit: "" }] }] };
+    expect(withoutBlankIngredients(recipe).ingredientCategories).toEqual([{ name: "", ingredients: [salt] }, { name: "", ingredients: [] }]);
+  });
+
+  it("gives the same recipe when there is nothing to drop", () => {
+    const recipe = { ...getDefaultRecipe(), ingredientCategories: [{ name: "", ingredients: [{ id: "a", name: "", amount: 2, unit: "" }] }] };
+    expect(withoutBlankIngredients(recipe)).toBe(recipe);
   });
 });
 

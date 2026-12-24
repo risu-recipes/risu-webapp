@@ -49,7 +49,7 @@ test("collect recipes, make the collection public with its own picture, and find
       await expect(titles).toHaveText(["Kuerbis Cream Soup", "Pumpkin Bread"]);
 
       await page.getByRole("button", { name: "Options for Pumpkin Bread" }).click();
-      await page.getByRole("menuitem", { name: "Move up" }).click();
+      await page.getByRole("option", { name: "Move up" }).click();
       await expect(titles).toHaveText(["Pumpkin Bread", "Kuerbis Cream Soup"]);
       await page.reload();
       await expect(titles).toHaveText(["Pumpkin Bread", "Kuerbis Cream Soup"]);

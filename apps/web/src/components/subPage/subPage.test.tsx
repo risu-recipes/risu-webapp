@@ -27,6 +27,12 @@ describe("subPage", () => {
     expect(screen.queryByTestId("page-footer")).toBeNull();
   });
 
+  it("puts the header buttons at the end of the top bar", () => {
+    render(<MemoryRouter><SubPage title="Inbox" headerEnd={<button type="button">Settings</button>}>Body</SubPage></MemoryRouter>);
+    const header = screen.getByRole("banner");
+    expect(header.lastElementChild?.textContent).toBe("Settings");
+  });
+
   it("goes back to the page it was opened from", async () => {
     renderAt(["/notifications", "/settings/household"]);
     fireEvent.click(screen.getByRole("button", { name: "Back" }));

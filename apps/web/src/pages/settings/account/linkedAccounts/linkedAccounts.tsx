@@ -55,8 +55,7 @@ export const LinkedAccounts: FC<LinkedAccountsProps> = ({
   };
 
   return (
-    <section className="flex flex-col gap-2">
-      <p className="section-label px-1">{t("security.linked")}</p>
+    <div className="flex flex-col gap-2">
       <Card className="list-card">
         {withPassword && (
           <div className="list-row px-4 py-3">
@@ -119,6 +118,6 @@ export const LinkedAccounts: FC<LinkedAccountsProps> = ({
         formId="unlink-provider"
         onConfirm={unlinkWithPassword}
       />
-    </section>
+    </div>
   );
 };

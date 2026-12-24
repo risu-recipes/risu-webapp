@@ -76,42 +76,81 @@ test("find, open, cook, share and delete a recipe", async ({ page }, testInfo) =
     await expect(page.getByText("1 ½ lb")).toBeVisible();
 
     await page.goto("/settings");
-    await page.getByRole("radio", { name: "Metric" }).click();
+    await page.getByRole("option", { name: /^Units/ }).click();
+    await page.getByRole("listbox", { name: "Units" }).getByRole("option", { name: "Metric" }).click();
     await expect.poll(async () => (await (await page.request.get("/api/v1/me")).json()).user.units).toBe("metric");
     await page.goto(`/recipe/${pastaId}`);
     await expect(page.getByText("680 g")).toBeVisible();
   });
 
   await test.step("cooked it counts, and a wrong tap can be taken back", async () => {
-    await expect(page.getByText("Not cooked yet")).toBeVisible();
-    await page.getByRole("button", { name: "Cooked it" }).click();
+    const markCooked = async () => {
+      await page.getByRole("button", { name: "More" }).click();
+      await page.getByRole("option", { name: "Mark as cooked" }).click();
+    };
+    await expect(page.getByText(/^Cooked \d/)).toHaveCount(0);
+    await markCooked();
     await expect(page.getByText("Cooked 1×")).toBeVisible();
     await page.getByRole("button", { name: "Undo" }).click();
-    await expect(page.getByText("Not cooked yet")).toBeVisible();
-    await page.getByRole("button", { name: "Cooked it" }).click();
+    await expect(page.getByText(/^Cooked \d/)).toHaveCount(0);
+    await markCooked();
     await expect(page.getByText("Cooked 1×")).toBeVisible();
+    // The ⋯ sheet does not count it a second time
+    await page.getByRole("button", { name: "More" }).click();
+    await expect(page.getByRole("option", { name: "Marked as cooked" })).toBeDisabled();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
   });
 
   await test.step("the cooked history lists the entry and can delete it", async () => {
-    await page.getByRole("button", { name: "Show cooking history", exact: true }).click();
+    await page.getByRole("button", { name: "Cooked 1×" }).click();
     const dialog = page.getByRole("dialog", { name: "Cooking history" });
     await expect(dialog.getByRole("listitem")).toHaveCount(1);
     await dialog.getByRole("button", { name: /^Remove the entry of/ }).click();
     await expect(dialog.getByText("Not cooked yet")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
-    await expect(page.getByText("Not cooked yet")).toBeVisible();
-    await page.getByRole("button", { name: "Cooked it" }).click();
+    await expect(page.getByText(/^Cooked \d/)).toHaveCount(0);
+    await page.getByRole("button", { name: "More" }).click();
+    await page.getByRole("option", { name: "Mark as cooked" }).click();
     await expect(page.getByText("Cooked 1×")).toBeVisible();
+  });
+
+  await test.step("the count follows without the live channel too", async () => {
+    const offlineId = await createRecipe(api, { title: "Offline count" });
+    await page.route("**/api/v1/live", (route) => route.abort());
+    await page.goto(`/recipe/${offlineId}`);
+    await page.getByRole("button", { name: "More" }).click();
+    await page.getByRole("option", { name: "Mark as cooked" }).click();
+    await expect(page.getByText("Cooked 1×")).toBeVisible();
+    await page.getByRole("button", { name: "Undo" }).last().click();
+    await expect(page.getByText(/^Cooked \d/)).toHaveCount(0);
+    await page.unroute("**/api/v1/live");
+    expect((await api.delete(`/api/v1/recipes/${offlineId}`)).ok()).toBe(true);
+    await page.goto(`/recipe/${pastaId}`);
   });
 
   await test.step("the owner changes who can see the recipe", async () => {
     await page.getByRole("button", { name: "More" }).click();
-    await page.getByRole("radio", { name: "Household" }).click();
+    await page.getByRole("option", { name: /^Visibility/ }).click();
+    await page.getByRole("listbox", { name: "Who can see it" }).getByRole("option", { name: /^Household/ }).click();
     await expect.poll(async () => (await (await api.get(`/api/v1/recipes/${pastaId}`)).json()).visibility).toBe("household");
-    // A tap on the page behind the sheet closes it
-    await page.mouse.click(195, 120);
     await expect(page.getByRole("dialog")).toHaveCount(0);
+    // A tap on the page behind the sheet closes it
+    await page.getByRole("button", { name: "More" }).click();
+    await expect(page.getByRole("option", { name: /^Visibility/ })).toContainText("Household");
+    await page.mouse.click(195, 60);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  });
+
+  await test.step("a double tap on the button opens the sheet and closes it again, and it never gets stuck", async () => {
+    // The second tap lands on the backdrop while the sheet still slides in; React Aria once left it stuck in its exit
+    for (let round = 0; round < 5; round++) {
+      await page.getByRole("button", { name: "More" }).click();
+      await page.getByRole("dialog").waitFor({ state: "attached" });
+      await page.mouse.click(195, 30);
+      await expect(page.locator(".drawer__backdrop")).toHaveCount(0);
+    }
   });
 
   await test.step("deleting takes one confirm, without typing the title", async () => {

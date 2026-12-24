@@ -33,6 +33,8 @@ const renderPage = () =>
     </MemoryRouter>
   );
 
+const isOn = (name: string) => (screen.getByRole("switch", { name }) as HTMLInputElement).checked;
+
 describe("notification settings", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -40,36 +42,54 @@ describe("notification settings", () => {
     mocks.getNotificationPreferences.mockResolvedValue(preferences(true));
   });
 
-  it("lists the kinds that apply with their channels", async () => {
+  it("lists each event that applies with a switch for the app and one for email", async () => {
     renderPage();
-    const email = await screen.findByRole("region", { name: "By email" });
-    expect((within(email).getByRole("switch", { name: "Requests to make a recipe public" }) as HTMLInputElement).checked).toBe(true);
-    expect((within(email).getByRole("switch", { name: "Household invites" }) as HTMLInputElement).checked).toBe(false);
-    expect(screen.queryByRole("switch", { name: "New reports" })).toBeNull();
+    const events = await screen.findByRole("list", { name: "Events" });
+    expect(within(events).getAllByRole("listitem")).toHaveLength(4);
+    expect(isOn("Requests to go public in the app")).toBe(true);
+    expect(isOn("Requests to go public by email")).toBe(true);
+    expect(isOn("Household invites by email")).toBe(false);
+    expect(screen.queryByRole("switch", { name: "New reports in the app" })).toBeNull();
+    expect(screen.queryByRole("switch", { name: "Paused webhooks in the app" })).toBeNull();
     expect(screen.queryByText("Email is not set up on this server")).toBeNull();
   });
 
-  it("shows the reports to admins", async () => {
-    mocks.getNotificationPreferences.mockResolvedValue({ emailAvailable: true, kinds: { ...preferences(true).kinds, report_new: channels(true, false) } });
+  it("shows a subtitle only where the title is unclear", async () => {
     renderPage();
-    expect(await screen.findAllByRole("switch", { name: "New reports" })).toHaveLength(2);
+    expect(await screen.findByText("For recipes others saved")).toBeTruthy();
+    const invites = screen.getByRole("switch", { name: "Household invites in the app" }).closest("li")!;
+    expect(invites.querySelector(".hint")).toBeNull();
+  });
+
+  it("shows the reports to admins and paused webhooks to someone with a webhook", async () => {
+    mocks.getNotificationPreferences.mockResolvedValue({ emailAvailable: true, kinds: { ...preferences(true).kinds, report_new: channels(true, false), webhook_paused: channels(true, true) } });
+    renderPage();
+    expect(await screen.findByRole("switch", { name: "New reports in the app" })).toBeTruthy();
+    expect(screen.getByRole("switch", { name: "Paused webhooks by email" })).toBeTruthy();
   });
 
   it("saves a switch and shows what the server answers", async () => {
     mocks.patchNotificationPreferences.mockResolvedValue({ ...preferences(true), kinds: { ...preferences(true).kinds, household_invite: channels(true, true) } });
     renderPage();
-    const email = await screen.findByRole("region", { name: "By email" });
-    fireEvent.click(within(email).getByRole("switch", { name: "Household invites" }));
+    fireEvent.click(await screen.findByRole("switch", { name: "Household invites by email" }));
     await waitFor(() => expect(mocks.patchNotificationPreferences).toHaveBeenCalledWith({ household_invite: { email: true } }));
-    await waitFor(() => expect((within(email).getByRole("switch", { name: "Household invites" }) as HTMLInputElement).checked).toBe(true));
+    await waitFor(() => expect(isOn("Household invites by email")).toBe(true));
   });
 
-  it("turns off the email of every kind with one request, and then has nothing left to turn off", async () => {
+  it("can turn off the in-app notifications of an event", async () => {
+    mocks.patchNotificationPreferences.mockResolvedValue(preferences(true));
+    renderPage();
+    fireEvent.click(await screen.findByRole("switch", { name: "Invite accepted in the app" }));
+    await waitFor(() => expect(mocks.patchNotificationPreferences).toHaveBeenCalledWith({ invite_accepted: { inApp: false } }));
+  });
+
+  it("turns off the email of every event with the one Emails switch", async () => {
     const off = { ...preferences(true), kinds: Object.fromEntries(Object.keys(preferences(true).kinds).map((kind) => [kind, channels(true, false)])) };
     mocks.patchNotificationPreferences.mockResolvedValue(off);
     renderPage();
-    const email = await screen.findByRole("region", { name: "By email" });
-    fireEvent.click(within(email).getByRole("button", { name: "Turn off all emails" }));
+    const emails = await screen.findByRole("switch", { name: "Emails" });
+    expect((emails as HTMLInputElement).checked).toBe(true);
+    fireEvent.click(emails);
     await waitFor(() =>
       expect(mocks.patchNotificationPreferences).toHaveBeenCalledWith({
         public_request: { email: false },
@@ -79,34 +99,27 @@ describe("notification settings", () => {
       })
     );
     expect(mocks.patchNotificationPreferences).toHaveBeenCalledTimes(1);
-    await waitFor(() => expect((within(email).getByRole("switch", { name: "Requests to make a recipe public" }) as HTMLInputElement).checked).toBe(false));
-    expect(within(email).getByRole("button", { name: "Turn off all emails" }).hasAttribute("disabled")).toBe(true);
+    await waitFor(() => expect(isOn("Emails")).toBe(false));
+    expect(isOn("Requests to go public by email")).toBe(false);
   });
 
-  it("disables turning off all emails while email is unavailable", async () => {
-    mocks.getNotificationPreferences.mockResolvedValue(preferences(false));
-    renderPage();
-    const email = await screen.findByRole("region", { name: "By email" });
-    expect(within(email).getByRole("button", { name: "Turn off all emails" }).hasAttribute("disabled")).toBe(true);
-  });
-
-  it("can turn off the in-app notifications of a kind", async () => {
+  it("turns the email of every event on again with the Emails switch", async () => {
+    const off = { ...preferences(true), kinds: Object.fromEntries(Object.keys(preferences(true).kinds).map((kind) => [kind, channels(true, false)])) };
+    mocks.getNotificationPreferences.mockResolvedValue(off);
     mocks.patchNotificationPreferences.mockResolvedValue(preferences(true));
     renderPage();
-    const inApp = await screen.findByRole("region", { name: "In the app" });
-    fireEvent.click(within(inApp).getByRole("switch", { name: "Invite accepted" }));
-    await waitFor(() => expect(mocks.patchNotificationPreferences).toHaveBeenCalledWith({ invite_accepted: { inApp: false } }));
+    const emails = await screen.findByRole("switch", { name: "Emails" });
+    expect((emails as HTMLInputElement).checked).toBe(false);
+    fireEvent.click(emails);
+    await waitFor(() => expect(mocks.patchNotificationPreferences).toHaveBeenCalledWith(expect.objectContaining({ public_request: { email: true }, household_invite: { email: true } })));
   });
 
-  it("explains that email is off and disables its switches", async () => {
+  it("explains that email is off and disables every email switch", async () => {
     mocks.getNotificationPreferences.mockResolvedValue(preferences(false));
     renderPage();
     expect(await screen.findByText("Email is not set up on this server")).toBeTruthy();
-    const email = screen.getByRole("region", { name: "By email" });
-    for (const input of within(email).getAllByRole("switch")) {
-      expect((input as HTMLInputElement).disabled).toBe(true);
-    }
-    const inApp = screen.getByRole("region", { name: "In the app" });
-    expect((within(inApp).getAllByRole("switch")[0] as HTMLInputElement).disabled).toBe(false);
+    expect((screen.getByRole("switch", { name: "Emails" }) as HTMLInputElement).disabled).toBe(true);
+    expect((screen.getByRole("switch", { name: "Household invites by email" }) as HTMLInputElement).disabled).toBe(true);
+    expect((screen.getByRole("switch", { name: "Household invites in the app" }) as HTMLInputElement).disabled).toBe(false);
   });
 });

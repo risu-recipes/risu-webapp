@@ -4,25 +4,21 @@ import { i18n } from "../../../i18n/i18n";
 
 export type EntryIndex = ReadonlyMap<string, MealPlanEntry>;
 
-const keyOf = (date: string, slotId: string) => `${date}|${slotId}`;
+/** One slot of one day as a key */
+export const placeKey = (date: string, slotId: string) => `${date}|${slotId}`;
 
 /** The entries by place: a slot of a day holds at most one */
 export function indexEntries(entries: MealPlanEntry[]): EntryIndex {
-  return new Map(entries.map((entry) => [keyOf(entry.date, entry.slotId), entry]));
+  return new Map(entries.map((entry) => [placeKey(entry.date, entry.slotId), entry]));
 }
 
 export function entryAt(index: EntryIndex, date: string, slotId: string): MealPlanEntry | undefined {
-  return index.get(keyOf(date, slotId));
-}
-
-/** How many of the slots have an entry on the day */
-export function plannedCount(index: EntryIndex, date: string, slots: MealPlanSlot[]): number {
-  return slots.filter((slot) => index.has(keyOf(date, slot.id))).length;
+  return index.get(placeKey(date, slotId));
 }
 
 /** The slots that have an entry on the day, in slot order (the dots of the month view) */
 export function plannedSlots(index: EntryIndex, date: string, slots: MealPlanSlot[]): MealPlanSlot[] {
-  return slots.filter((slot) => index.has(keyOf(date, slot.id)));
+  return slots.filter((slot) => index.has(placeKey(date, slot.id)));
 }
 
 /**

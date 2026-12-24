@@ -40,8 +40,8 @@ const TRAILING: Record<RowTrailing, ReactNode> = {
   ),
 };
 
-/** Row padding: `normal` is the usual row, `dense` fits an avatar and two lines, `tight` a row of buttons. */
-const PADDING = { normal: "px-4 py-3", dense: "px-4 py-2", tight: "py-1 pr-2 pl-1" } as const;
+/** Row padding: `normal` is the usual row, `dense` fits an avatar and two lines, `tight` a row with a drag handle. */
+const PADDING = { normal: "px-4 py-3", dense: "px-4 py-2", tight: "px-1" } as const;
 
 /** One line of text: a box as high as the real line, with a bar that is a little lower than the letters. */
 const Line: FC<{ height: "h-6" | "h-5" | "h-4"; bar: "h-4" | "h-3" | "h-2.5"; width: string }> = ({ height, bar, width }) => (
@@ -61,30 +61,26 @@ interface RowsLoadingProps {
   hasTitle?: boolean;
   /** How many small lines follow the title line */
   lines?: number;
-  /** Whether those lines are the extra small text of a settings row (a description) and not a normal hint */
-  isSmallText?: boolean;
   /** What stands after the text */
   trailing?: RowTrailing;
   /** The row's padding, for lists whose rows are tighter than usual */
   padding?: keyof typeof PADDING;
-  /** A button below the card, as under the list of meal slots */
-  hasButton?: boolean;
 }
 
 /**
  * Placeholder rows in a list card while the list loads. The props describe the real row (what stands before and after
  * the text, how many lines it has) so that the card has the height of the real one; match the most common row.
  */
-export const RowsLoading: FC<RowsLoadingProps> = ({ count = 4, variant = "separated", lead = "none", hasTitle = true, lines = 1, isSmallText = false, trailing = "none", padding = "normal", hasButton = false }) => {
+export const RowsLoading: FC<RowsLoadingProps> = ({ count = 4, variant = "separated", lead = "none", hasTitle = true, lines = 1, trailing = "none", padding = "normal" }) => {
   const { t } = useTranslation();
   const isMenu = variant === "menu";
   const rows = placeholderIds(count).map((id, index) => (
     <div key={id} className={`flex min-h-12 items-center gap-3 ${PADDING[padding]} ${isMenu ? "" : "list-row"}`}>
       {LEADS[lead]}
-      <div className={`flex min-w-0 flex-1 flex-col ${isMenu && !isSmallText ? "gap-0.5" : ""}`}>
+      <div className={`flex min-w-0 flex-1 flex-col ${isMenu ? "gap-0.5" : ""}`}>
         {hasTitle && <Line height="h-6" bar="h-4" width={TITLE_WIDTHS[index % TITLE_WIDTHS.length]!} />}
         {Array.from({ length: lines }, (_, line) => (
-          <Line key={line} height={isSmallText ? "h-4" : "h-5"} bar={isSmallText ? "h-2.5" : "h-3"} width={TEXT_WIDTHS[(index + line) % TEXT_WIDTHS.length]!} />
+          <Line key={line} height="h-5" bar="h-3" width={TEXT_WIDTHS[(index + line) % TEXT_WIDTHS.length]!} />
         ))}
       </div>
       {TRAILING[trailing]}
@@ -92,9 +88,8 @@ export const RowsLoading: FC<RowsLoadingProps> = ({ count = 4, variant = "separa
   ));
   const card = <Card className="list-card">{isMenu ? <div className="flex flex-col gap-1 p-1">{rows}</div> : rows}</Card>;
   return (
-    <div role="status" aria-label={t("loading")} className={hasButton ? "flex flex-col gap-3" : undefined}>
+    <div role="status" aria-label={t("loading")}>
       {card}
-      {hasButton && <Skeleton className="h-10 w-full rounded-control" />}
     </div>
   );
 };

@@ -9,7 +9,6 @@ import { AddToListSheet } from "../addToList/addToListSheet";
 import { EntrySheet } from "../entrySheet/entrySheet";
 import { FillDialog } from "../fillDialog/fillDialog";
 import { MoveSheet } from "../moveSheet/moveSheet";
-import { futureRange } from "../utils/planRange";
 
 interface PlanSheetsProps {
   sheet: PlanSheet;
@@ -52,7 +51,7 @@ export const PlanSheets: FC<PlanSheetsProps> = ({ sheet, plan, entries, range, l
     case "move":
       return <MoveSheet entry={sheet.entry} slots={plan.slots} entries={entries} range={range} isPending={actions.isPending} onMove={(place) => actions.move(sheet.entry, place)} onClose={close} />;
     case "fill":
-      return <FillDialog range={futureRange(range, plan.today)} isPending={actions.isPending} onFill={(regenerate) => actions.fill(futureRange(range, plan.today) ?? range, regenerate)} onClose={close} />;
+      return <FillDialog range={sheet.range} isPending={actions.isPending} onFill={(range, regenerate) => actions.fill(range, regenerate)} onClose={close} />;
     case "list":
       return <AddToListSheet initialRange={listRange} today={plan.today} slots={plan.slots} onClose={close} />;
     default:

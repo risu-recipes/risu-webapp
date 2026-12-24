@@ -13,6 +13,8 @@ type SettingsRowProps = {
   /** When the row says more than its title, e.g. "Notifications, 3 new" */
   "aria-label"?: string;
   "variant"?: "default" | "danger";
+  /** A row that does its thing at once (print, mark as cooked) shows no chevron */
+  "hideChevron"?: boolean;
   "isDisabled"?: boolean;
 } & ({
   /** A row that opens a page is a link, so it shows its address and opens in a new tab like one */
@@ -36,6 +38,7 @@ export const SettingsRow: FC<SettingsRowProps> = ({
   end,
   "aria-label": ariaLabel,
   variant,
+  hideChevron,
   isDisabled,
   href,
   onPress,
@@ -55,6 +58,6 @@ export const SettingsRow: FC<SettingsRowProps> = ({
       {description && <Description>{description}</Description>}
     </div>
     {end}
-    {variant !== "danger" && <ChevronRight className="list-chevron" aria-hidden />}
+    {variant !== "danger" && !hideChevron && <ChevronRight className="list-chevron" aria-hidden />}
   </ListBox.Item>
 );

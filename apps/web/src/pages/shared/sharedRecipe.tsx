@@ -14,9 +14,9 @@ import { useBack } from "../../hooks/useBack";
 import { useStepProgress } from "../../hooks/useStepProgress";
 import { PrintButton } from "../recipe/print/printButton";
 import { PrintRecipe } from "../recipe/print/printRecipe";
+import { RecipeFacts } from "../recipe/recipeFacts/recipeFacts";
 import { RecipeSections } from "../recipe/recipeSections/recipeSections";
 import { RecipeSources } from "../recipe/recipeSources/recipeSources";
-import { RecipeStats } from "../recipe/recipeStats/recipeStats";
 import { parseRecipeTab } from "../recipe/recipeTab";
 import { LinkGone } from "./linkGone";
 import { useSharedRecipe } from "./useSharedRecipe";
@@ -55,11 +55,11 @@ export const SharedRecipe: FC = () => {
           </div>
         </div>
         <div className="bg-background relative -mt-6 flex flex-1 flex-col gap-5 rounded-t-card px-5 pt-4 pb-6 lg:mt-0 lg:pt-6">
-          <div className="flex flex-col gap-3.5">
+          <div className="flex flex-col gap-3">
             <h1 className="hero-title">{recipe.title}</h1>
+            <RecipeFacts recipe={recipe} isOwner={false} />
             {recipe.description && <p className="hint">{recipe.description}</p>}
             <RecipeSources sources={recipe.sources} />
-            <RecipeStats recipe={recipe} isOwner={false} />
             {!user && !isAuthLoading && <VisitorLoginTile />}
           </div>
           <RecipeSections />

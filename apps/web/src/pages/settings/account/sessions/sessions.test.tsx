@@ -54,7 +54,7 @@ describe("sessions", () => {
   it("ends all the other sessions after saying that the API keys go too", async () => {
     render(<Sessions />);
     expect(await screen.findByText(/also revokes all your API keys/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Log out everywhere else" }));
+    fireEvent.click(screen.getByRole("option", { name: "Log out everywhere else" }));
     const dialog = await screen.findByRole("alertdialog");
     expect(dialog.textContent).toContain("Your other device is logged out, and all your API keys are revoked.");
     expect(mocks.revokeOtherSessions).not.toHaveBeenCalled();
@@ -65,7 +65,7 @@ describe("sessions", () => {
 
   it("keeps the other sessions when the question is cancelled", async () => {
     render(<Sessions />);
-    fireEvent.click(await screen.findByRole("button", { name: "Log out everywhere else" }));
+    fireEvent.click(await screen.findByRole("option", { name: "Log out everywhere else" }));
     fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
     expect(mocks.revokeOtherSessions).not.toHaveBeenCalled();
@@ -75,7 +75,7 @@ describe("sessions", () => {
     mocks.listSessions.mockResolvedValue({ currentId: "s1", sessions: [twoSessions.sessions[0]] });
     render(<Sessions />);
     expect(await screen.findByText("Firefox on Linux")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Log out everywhere else" })).toBeNull();
+    expect(screen.queryByRole("option", { name: "Log out everywhere else" })).toBeNull();
   });
 
   it("offers to try again when loading failed", async () => {

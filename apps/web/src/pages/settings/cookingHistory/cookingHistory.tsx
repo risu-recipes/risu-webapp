@@ -11,7 +11,7 @@ import { PhotoRowsLoading } from "../../../components/loading/photoRowsLoading";
 import { SectionError } from "../../../components/sectionError/sectionError";
 import { SegmentedControl } from "../../../components/segmentedControl/segmentedControl";
 import { SubPage } from "../../../components/subPage/subPage";
-import { localDay } from "../../../utils/recipeUtils/cookedHidden";
+import { localDay } from "../../../utils/recipeUtils/cookedToday";
 import { monthLabel } from "../../mealPlan/utils/planDates";
 import { useHousehold } from "../household/useHousehold";
 import { historyViews, monthAnchor, monthFromParam, shiftMonthKey } from "./cookingDays";

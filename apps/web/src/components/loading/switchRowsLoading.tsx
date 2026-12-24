@@ -10,21 +10,31 @@ interface SwitchRowsLoadingProps {
   count?: number;
 }
 
-/** Placeholder rows of switches with a label and a one line description, in a list card (the notification settings). */
-export const SwitchRowsLoading: FC<SwitchRowsLoadingProps> = ({ count = 5 }) => {
+/**
+ * The notification settings while they load: a card with the one "Emails" switch, then a card of rows with a label
+ * and two switches under the column headers.
+ */
+export const SwitchRowsLoading: FC<SwitchRowsLoadingProps> = ({ count = 4 }) => {
   const { t } = useTranslation();
   return (
-    <div role="status" aria-label={t("loading")}>
+    <div role="status" aria-label={t("loading")} className="flex flex-col gap-6">
       <Card className="list-card">
+        <div className="list-row justify-between px-4 py-3">
+          <Skeleton className="h-3.5 w-1/4 rounded-control" />
+          <Skeleton className="h-5 w-10 rounded-control" />
+        </div>
+      </Card>
+      <Card className="list-card">
+        <div className="channel-row channel-row--head">
+          <span />
+          <Skeleton className="h-2.5 w-8 rounded-control" />
+          <Skeleton className="h-2.5 w-8 rounded-control" />
+        </div>
         {placeholderIds(count).map((id, index) => (
-          <div key={id} className="list-row flex-col items-stretch gap-1 px-4 py-3">
-            <div className="flex h-5 items-center justify-between gap-3">
-              <Skeleton className={`h-3.5 rounded-control ${LABEL_WIDTHS[index % LABEL_WIDTHS.length]}`} />
-              <Skeleton className="h-5 w-8 rounded-full" />
-            </div>
-            <div className="flex h-4 items-center">
-              <Skeleton className="h-2.5 w-3/5 rounded-control" />
-            </div>
+          <div key={id} className="channel-row">
+            <Skeleton className={`h-3.5 rounded-control ${LABEL_WIDTHS[index % LABEL_WIDTHS.length]}`} />
+            <Skeleton className="h-5 w-10 rounded-control" />
+            <Skeleton className="h-5 w-10 rounded-control" />
           </div>
         ))}
       </Card>

@@ -1,11 +1,12 @@
 import type { FC } from "react";
-import { Button, Description, Label, NumberField, Separator, Switch } from "@heroui/react";
-import { Timer } from "lucide-react";
+import { Button, Card, Description, Label, ListBox, NumberField, Separator, Switch } from "@heroui/react";
+import { ListChecks, Timer } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChipGroup } from "../../../components/chipGroup/chipGroup";
 import { DecimalInput } from "../../../components/decimalInput/decimalInput";
 import { ResponsiveDialog } from "../../../components/responsiveDialog/responsiveDialog";
+import { SettingsRow } from "../../../components/settingsRow/settingsRow";
 import { useTimerText } from "../../../hooks/useTimerText";
 import { NUMBER_FIELD_FORMAT } from "../../../utils/numberUtils";
 
@@ -17,6 +18,8 @@ const MAX_MINUTES = 24 * 60;
 interface CookMenuProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
+  /** Opens the list of all ingredients; recipes without ingredients have none. */
+  onIngredients?: () => void;
   /** 1-based number of the step shown; null on the finished page, which has no step to time */
   stepNumber: number | null;
   onStartTimer: (seconds: number) => void;
@@ -26,8 +29,8 @@ interface CookMenuProps {
   onKeepScreenOnChange: (keepScreenOn: boolean) => void;
 }
 
-/** The ⋯ of cooking mode: a timer of any length for the step shown, and whether the screen stays on */
-export const CookMenu: FC<CookMenuProps> = ({ isOpen, onOpenChange, stepNumber, onStartTimer, canKeepScreenOn, keepScreenOn, onKeepScreenOnChange }) => {
+/** The ⋯ of cooking mode: all ingredients, a timer of any length for the step shown, and whether the screen stays on */
+export const CookMenu: FC<CookMenuProps> = ({ isOpen, onOpenChange, onIngredients, stepNumber, onStartTimer, canKeepScreenOn, keepScreenOn, onKeepScreenOnChange }) => {
   const { t } = useTranslation("recipe");
   const text = useTimerText();
   const [minutes, setMinutes] = useState(DEFAULT_MINUTES);
@@ -39,10 +42,26 @@ export const CookMenu: FC<CookMenuProps> = ({ isOpen, onOpenChange, stepNumber, 
   };
 
   return (
-    <ResponsiveDialog isOpen={isOpen} onOpenChange={onOpenChange} title={stepNumber === null ? t("cook.more") : t("timer.menuTitle", { number: stepNumber })}>
-      <ResponsiveDialog.Body className="flex flex-col gap-3 pb-6">
+    <ResponsiveDialog isOpen={isOpen} onOpenChange={onOpenChange} title={t("cook.more")} isTitleHidden>
+      <ResponsiveDialog.Body className="flex flex-col gap-3 pt-2 pb-6">
+        {onIngredients && (
+          <Card className="list-card">
+            <ListBox aria-label={t("sections.ingredients")}>
+              <SettingsRow
+                id="ingredients"
+                icon={<ListChecks />}
+                title={t("sections.ingredients")}
+                onPress={() => {
+                  onOpenChange(false);
+                  onIngredients();
+                }}
+              />
+            </ListBox>
+          </Card>
+        )}
         {stepNumber !== null && (
           <>
+            <h2 className="section-label mt-1">{t("timer.menuTitle", { number: stepNumber })}</h2>
             <NumberField formatOptions={NUMBER_FIELD_FORMAT} minValue={1} maxValue={MAX_MINUTES} value={minutes} onChange={setMinutes} className="cook-menu__minutes">
               <Label className="sr-only">{t("timer.minutesField")}</Label>
               <NumberField.Group>
@@ -79,6 +98,7 @@ export const CookMenu: FC<CookMenuProps> = ({ isOpen, onOpenChange, stepNumber, 
             <Description>{t("timer.keepScreenOnText")}</Description>
           </Switch>
         )}
+        {stepNumber !== null && <p className="hint">{t("cook.swipeHint")}</p>}
       </ResponsiveDialog.Body>
     </ResponsiveDialog>
   );

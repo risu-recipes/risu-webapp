@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { i18n } from "../../../i18n/i18n";
-import { amountText } from "./amountText";
+import { amountText, groupServingsText } from "./amountText";
 
 describe("amountText", () => {
   afterEach(async () => {
@@ -31,5 +31,13 @@ describe("amountText", () => {
   it("uses the app language", async () => {
     await i18n.changeLanguage("de");
     expect(amountText({ amount: 1.5, unit: "", manual: false }, "original")).toBe("1,5");
+  });
+});
+
+describe("groupServingsText", () => {
+  it("says the servings, in the recipe's own word, or a factor when it does not say what it makes", () => {
+    expect(groupServingsText({ amountsTo: { amount: 4, unit: "servings" }, amountMultiplier: 1.5 })).toBe("6 servings");
+    expect(groupServingsText({ amountsTo: { amount: 2, unit: "" }, amountMultiplier: 1 })).toBe("2");
+    expect(groupServingsText({ amountsTo: { amount: 0, unit: "" }, amountMultiplier: 1.5 })).toBe("×1.5");
   });
 });

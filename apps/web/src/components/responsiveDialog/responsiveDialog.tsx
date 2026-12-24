@@ -1,8 +1,10 @@
 import type { FC, PropsWithChildren, ReactNode } from "react";
 import { Button, Drawer, Modal } from "@heroui/react";
-import { createContext, useContext } from "react";
+import { createContext, useContext, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useIsDesktop } from "../../hooks/useIsDesktop";
+import { commitFocusedField, resetDrag } from "./dismiss";
+import { closeAfterEnter } from "./enterAnimations";
 
 const IsDesktopContext = createContext(false);
 
@@ -10,6 +12,8 @@ interface ResponsiveDialogProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
   title: ReactNode;
+  /** The title only names the dialog for screen readers; nothing is drawn above the body (a sheet of actions) */
+  isTitleHidden?: boolean;
   /** Content next to the title, e.g. a reset button. */
   headerEnd?: ReactNode;
   size?: "sm" | "md" | "lg";
@@ -28,34 +32,59 @@ const ResponsiveDialogRoot: FC<ResponsiveDialogProps> = ({
   isOpen,
   onOpenChange,
   title,
+  isTitleHidden,
   headerEnd,
   size = "md",
   children,
 }) => {
   const isDesktop = useIsDesktop();
   const headerClass = headerEnd ? "flex-row items-center justify-between" : "";
+  const backdropRef = useRef<HTMLDivElement>(null);
+  const isOpenRef = useRef(isOpen);
+  useEffect(() => {
+    isOpenRef.current = isOpen;
+  }, [isOpen]);
+
+  /** A swipe down, Escape or a tap behind the dialog; its own buttons close it without coming here */
+  const dismiss = () => {
+    const backdrop = backdropRef.current;
+    commitFocusedField(backdrop);
+    onOpenChange(false);
+    // It may stay open (to ask first): then it goes back up from where the finger left it
+    requestAnimationFrame(() => isOpenRef.current && resetDrag(backdrop));
+  };
+  // While it still opens (a double tap on its button) this waits until it is open
+  const handleOpenChange = (open: boolean) => (open ? onOpenChange(true) : closeAfterEnter(backdropRef.current, dismiss));
 
   const content = isDesktop ? (
-    <Modal.Backdrop isOpen={isOpen} onOpenChange={onOpenChange}>
+    <Modal.Backdrop ref={backdropRef} isOpen={isOpen} onOpenChange={handleOpenChange}>
       <Modal.Container size={size}>
         <Modal.Dialog>
-          <Modal.Header className={headerClass}>
-            <Modal.Heading>{title}</Modal.Heading>
-            {headerEnd}
-          </Modal.Header>
+          {isTitleHidden ? (
+            <Modal.Heading className="sr-only">{title}</Modal.Heading>
+          ) : (
+            <Modal.Header className={headerClass}>
+              <Modal.Heading>{title}</Modal.Heading>
+              {headerEnd}
+            </Modal.Header>
+          )}
           {children}
         </Modal.Dialog>
       </Modal.Container>
     </Modal.Backdrop>
   ) : (
-    <Drawer.Backdrop isOpen={isOpen} onOpenChange={onOpenChange}>
+    <Drawer.Backdrop ref={backdropRef} isOpen={isOpen} onOpenChange={handleOpenChange}>
       <Drawer.Content placement="bottom">
         <Drawer.Dialog>
           <Drawer.Handle />
-          <Drawer.Header className={headerClass}>
-            <Drawer.Heading>{title}</Drawer.Heading>
-            {headerEnd}
-          </Drawer.Header>
+          {isTitleHidden ? (
+            <Drawer.Heading className="sr-only">{title}</Drawer.Heading>
+          ) : (
+            <Drawer.Header className={headerClass}>
+              <Drawer.Heading>{title}</Drawer.Heading>
+              {headerEnd}
+            </Drawer.Header>
+          )}
           {children}
         </Drawer.Dialog>
       </Drawer.Content>

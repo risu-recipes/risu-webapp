@@ -28,17 +28,13 @@ describe("shoppingRow", () => {
     expect(screen.queryByText("2 cloves")).toBeNull();
   });
 
-  it("deletes without toggling", async () => {
+  it("does not tick when what stands at its end is pressed", async () => {
     const onToggle = vi.fn();
-    const onDelete = vi.fn();
-    render(<ShoppingRow {...props} onToggle={onToggle} onDelete={onDelete} deleteLabel="Delete Garlic" />);
-    await userEvent.click(screen.getByRole("button", { name: "Delete Garlic" }));
-    expect(onDelete).toHaveBeenCalledTimes(1);
+    const onPress = vi.fn();
+    render(<ShoppingRow {...props} onToggle={onToggle} end={<button type="button" onClick={onPress}>More</button>} />);
+    await userEvent.click(screen.getByRole("button", { name: "More" }));
+    expect(onPress).toHaveBeenCalledTimes(1);
     expect(onToggle).not.toHaveBeenCalled();
-  });
-
-  it("has no delete button by default", () => {
-    render(<ShoppingRow {...props} />);
-    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.getByRole("checkbox", { name: "Garlic 2 cloves" })).toBeTruthy();
   });
 });

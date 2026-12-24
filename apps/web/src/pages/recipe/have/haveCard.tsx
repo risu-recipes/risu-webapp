@@ -1,7 +1,7 @@
 import type { FC } from "react";
 import type { HaveState } from "./haveContext";
 import { Button, Card, toast } from "@heroui/react";
-import { Refrigerator, ShoppingCart } from "lucide-react";
+import { Refrigerator, ShoppingCartPlus } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
@@ -49,7 +49,7 @@ export const HaveCard: FC<{ state: HaveState }> = ({ state }) => {
       </div>
       {missing.length > 0 && (
         <Button variant="primary" isPending={isSaving} onPress={() => void addMissing()}>
-          <ShoppingCart />
+          <ShoppingCartPlus />
           {t("have.addMissing", { count: missing.length })}
         </Button>
       )}
