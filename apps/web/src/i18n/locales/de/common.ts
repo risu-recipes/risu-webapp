@@ -11,6 +11,13 @@ const common: Translation<typeof en> = {
   loadMore: "Mehr anzeigen",
   loadMoreFailed: "Mehr konnte nicht geladen werden. Bitte versuch es noch einmal.",
   loading: "Wird geladen",
+  timeZone: {
+    none: "Keine Zeitzone gefunden",
+  },
+  recipeView: {
+    showList: "Als Liste anzeigen",
+    showCards: "Als Karten anzeigen",
+  },
   actions: {
     back: "Zurück",
     backToRecipes: "Zurück zu den Rezepten",

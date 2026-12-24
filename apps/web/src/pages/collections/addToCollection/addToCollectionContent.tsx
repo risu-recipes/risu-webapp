@@ -16,9 +16,9 @@ export const AddToCollectionContent: FC<{ recipeId: string; save?: SaveState; on
   return (
     <>
       <ResponsiveDialog.Body className="flex flex-col gap-3">
+        {save && <SaveRow recipeId={recipeId} {...save} />}
         <Card className="list-card">
           <div className="divide-border divide-y">
-            {save && <SaveRow recipeId={recipeId} {...save} />}
             {isLoading && <PhotoRowsLoading count={3} lead="checkbox" hasNewButton />}
             {isError && (
               <Button variant="secondary" className="m-3" onPress={retry}>

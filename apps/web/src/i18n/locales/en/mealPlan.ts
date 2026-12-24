@@ -55,6 +55,9 @@ const mealPlan = {
   picker: {
     search: "Search recipes",
     results: "Recipes",
+    /** Recipes the rules allow for the slot */
+    fits: "Fits your rules",
+    showAll: "Show all {{count}}",
     /** Recipes that share fresh ingredients with the days before the slot */
     suggestions: "Uses what you're buying",
     suggestionsHelp: "How suggestions work",

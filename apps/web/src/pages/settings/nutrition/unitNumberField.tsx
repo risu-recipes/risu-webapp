@@ -24,7 +24,7 @@ export const UnitNumberField: FC<UnitNumberFieldProps> = ({ label, value, onChan
   <NumberField fullWidth formatOptions={NUMBER_FIELD_FORMAT} minValue={0} value={value} onChange={onChange} isInvalid={!!error || isInvalid} className="min-w-0">
     <Label className={isLabelHidden ? "sr-only" : undefined}>{label}</Label>
     <NumberField.Group className={unit ? "grid-cols-[minmax(0,1fr)_auto]" : undefined}>
-      <DecimalInput className="min-w-0" />
+      <DecimalInput className={unit ? "min-w-0 pe-0" : "min-w-0"} />
       {unit && <span className="hint shrink-0 pe-3 text-sm" aria-hidden>{unit}</span>}
     </NumberField.Group>
     {error ? <FieldError>{error}</FieldError> : hint && <Description>{hint}</Description>}

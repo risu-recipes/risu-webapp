@@ -166,7 +166,7 @@ describe("household page", () => {
     it("shows the name and the time zone as rows to change", async () => {
       renderPage();
       expect(await screen.findByRole("option", { name: /Name.*Home/ })).toBeTruthy();
-      expect(screen.getByRole("option", { name: /Time zone.*Europe\/Berlin/ })).toBeTruthy();
+      expect(screen.getByRole("option", { name: /Time zone.*Berlin \(GMT\+[12]\)/ })).toBeTruthy();
     });
 
     it("renames the household", async () => {

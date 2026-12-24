@@ -8,6 +8,7 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { FoodAvatar } from "../../../../components/foodAvatar/foodAvatar";
 import { ComboInput } from "../comboInput";
+import { useAfterPick } from "../useAfterPick";
 import { foodLabel, linkedFoodOf, suggestionsFor } from "./editorFoods";
 import { FoodPicture } from "./foodPicture";
 import { useFoods } from "./foodsContext";
@@ -29,6 +30,8 @@ interface FoodNameFieldProps {
   onNameChange: (name: string) => void;
   /** A picked suggestion: the completed name and the food to store with it */
   onPick: (name: string, food: string | undefined) => void;
+  /** After a pick by tap or Enter: the caller moves the focus on */
+  onPicked: () => void;
   /** Opens the food sheet from the picture in the field; without it there is no picture */
   onOpenSheet?: () => void;
   /** Enter, unless the user arrowed into the suggestions to pick one */
@@ -55,11 +58,12 @@ const showAll = () => true;
 /**
  * The ingredient name: free text that suggests foods after typing (at most six, none highlighted on its own), with
  * the linked food's picture inside on the left. Picking never takes away text: it completes the word being typed, or
- * only links the food when more was typed.
+ * only links the food when more was typed. A pick then moves on, see `onPicked`.
  */
-export const FoodNameField: FC<FoodNameFieldProps> = ({ ingredient, link, pickedName, label, isLabelShown, placeholder, className, error, onNameChange, onPick, onOpenSheet, onEnter }) => {
+export const FoodNameField: FC<FoodNameFieldProps> = ({ ingredient, link, pickedName, label, isLabelShown, placeholder, className, error, onNameChange, onPick, onPicked, onOpenSheet, onEnter }) => {
   const { t } = useTranslation("editor");
   const { foods, language } = useFoods();
+  const { picked, inputProps } = useAfterPick(onPicked);
   // Searched only when the name, its food or the list changes, not when another row is typed in
   const { name, food } = ingredient;
   const suggestions = useMemo(() => (pickedName === name ? [] : suggestionsFor(foods, { name, food }, language)), [foods, name, food, language, pickedName]);
@@ -81,11 +85,12 @@ export const FoodNameField: FC<FoodNameFieldProps> = ({ ingredient, link, picked
           if (!food || !foods) return;
           const name = textAfterPick(ingredient.name, foodNameIn(food, language));
           onPick(name, foodChoiceFor(foods, { ...ingredient, name }, language, food.id));
+          picked();
         }}
       >
         {isLabelShown && <Label>{label}</Label>}
         <ComboBox.InputGroup>
-          <ComboInput className="food-name-field__input" placeholder={placeholder} onEnter={onEnter} />
+          <ComboInput {...inputProps} className="food-name-field__input" placeholder={placeholder} onEnter={onEnter} />
         </ComboBox.InputGroup>
         <FieldError>{error}</FieldError>
         <ComboBox.Popover className="min-w-64">

@@ -24,6 +24,11 @@ const community: Translation<typeof en> = {
       newest: "Neueste",
       rating: "Beste Bewertung",
     },
+    sorted: {
+      relevance: "beste Treffer zuerst",
+      rating: "bestbewertete zuerst",
+      newest: "neueste zuerst",
+    },
     empty: {
       none: {
         title: "Noch nichts zu entdecken",
@@ -152,6 +157,7 @@ const community: Translation<typeof en> = {
     saveTitle: "Speichern in",
     saveRecipe: "Rezept speichern",
     saveHint: "Erscheint in Meine Rezepte",
+    savedHint: "In Meine Rezepte gespeichert",
     menuRow: "Zur Sammlung hinzufügen",
     title: "Zur Sammlung hinzufügen",
     done: "Fertig",

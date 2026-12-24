@@ -1,6 +1,7 @@
 import type { DiscoverQuery } from "@risu/shared/recipe";
+import { discoverSortOf } from "@risu/shared/recipe";
 
-export const DISCOVER_SORTS = ["relevance", "newest", "rating"] as const;
+export const DISCOVER_SORTS = ["relevance", "rating", "newest"] as const;
 export type DiscoverSort = (typeof DISCOVER_SORTS)[number];
 
 export type DiscoverView = "recipes" | "collections";
@@ -11,19 +12,29 @@ export interface DiscoverFilter {
   search: string;
   language: string | undefined;
   category: string | undefined;
-  /** Only the choices the person made; relevance is the default while searching, newest otherwise */
-  sort: Exclude<DiscoverSort, "relevance"> | undefined;
+  /** Only a choice that differs from the default: the best match while searching, the best rated otherwise */
+  sort: DiscoverSort | undefined;
+}
+
+const isSort = (value: string | null): value is DiscoverSort => (DISCOVER_SORTS as readonly (string | null)[]).includes(value);
+
+/** The chosen sort, or undefined when it is what the list does anyway (then the address does not hold it) */
+function chosenSort(search: string, sort: DiscoverSort | undefined): DiscoverSort | undefined {
+  // Relevance only means something with a search
+  if (sort === "relevance" && !search.trim()) return undefined;
+  return sort === discoverSortOf({ q: search }) ? undefined : sort;
 }
 
 export function parseDiscoverFilter(params: URLSearchParams): DiscoverFilter {
   const sort = params.get("sort");
+  const search = params.get("q") ?? "";
   const language = params.get("language");
   return {
     view: params.get("view") === "collections" ? "collections" : "recipes",
-    search: params.get("q") ?? "",
+    search,
     language: language && /^[a-z]{2,3}$/.test(language) ? language : undefined,
     category: params.get("category") || undefined,
-    sort: sort === "newest" || sort === "rating" ? sort : undefined,
+    sort: chosenSort(search, isSort(sort) ? sort : undefined),
   };
 }
 
@@ -33,13 +44,14 @@ export function discoverFilterToParams(filter: DiscoverFilter): URLSearchParams 
   if (filter.search) params.set("q", filter.search);
   if (filter.language) params.set("language", filter.language);
   if (filter.category) params.set("category", filter.category);
-  if (filter.sort) params.set("sort", filter.sort);
+  const sort = chosenSort(filter.search, filter.sort);
+  if (sort) params.set("sort", sort);
   return params;
 }
 
-/** The sort the API gets: relevance only means something with a search */
-export function effectiveSort(filter: Pick<DiscoverFilter, "search" | "sort">): DiscoverSort {
-  return filter.sort ?? (filter.search.trim() ? "relevance" : "newest");
+/** The sort the list has right now */
+export function effectiveSort({ search, sort }: Pick<DiscoverFilter, "search" | "sort">): DiscoverSort {
+  return discoverSortOf({ q: search, sort });
 }
 
 /** The query of `GET /discover` for a filter whose search text may still be settling */
@@ -55,5 +67,5 @@ export function toDiscoverQuery(filter: DiscoverFilter): Partial<DiscoverQuery> 
 
 /** The sort options to offer: relevance needs a search */
 export function sortOptions(hasSearch: boolean): DiscoverSort[] {
-  return hasSearch ? ["relevance", "newest", "rating"] : ["newest", "rating"];
+  return DISCOVER_SORTS.filter((sort) => hasSearch || sort !== "relevance");
 }

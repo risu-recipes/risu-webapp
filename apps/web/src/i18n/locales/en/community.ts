@@ -22,6 +22,12 @@ const community = {
       newest: "Newest",
       rating: "Top rated",
     },
+    /** In the line above the list, e.g. "24 recipes · best rated first" */
+    sorted: {
+      relevance: "best match first",
+      rating: "best rated first",
+      newest: "newest first",
+    },
     empty: {
       none: {
         title: "Nothing to discover yet",
@@ -150,6 +156,7 @@ const community = {
     saveTitle: "Save to",
     saveRecipe: "Save recipe",
     saveHint: "Shows in My recipes",
+    savedHint: "Saved in My recipes",
     menuRow: "Add to collection",
     title: "Add to collection",
     done: "Done",

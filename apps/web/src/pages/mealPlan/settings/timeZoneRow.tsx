@@ -7,6 +7,8 @@ import { SettingsRow } from "../../../components/settingsRow/settingsRow";
 import { TimeZoneDialog } from "../../../components/timeZoneDialog/timeZoneDialog";
 import { useAuth } from "../../../contexts/authContext";
 import { useToastAction } from "../../../hooks/useToastAction";
+import { toLanguage } from "../../../i18n/i18n";
+import { timeZoneLabel } from "../../../utils/timeZones/timeZones";
 
 interface TimeZoneRowProps {
   timeZone: string;
@@ -17,7 +19,7 @@ interface TimeZoneRowProps {
 
 /** The time zone the plan runs on: the user's own for a personal plan (a dialog changes it), else the household's, whose settings the row opens. */
 export const TimeZoneRow: FC<TimeZoneRowProps> = ({ timeZone, isHousehold, onChanged }) => {
-  const { t } = useTranslation("mealPlan");
+  const { t, i18n } = useTranslation("mealPlan");
   const { refresh } = useAuth();
   const { isPending, run } = useToastAction();
   const [isOpen, setIsOpen] = useState(false);
@@ -31,7 +33,7 @@ export const TimeZoneRow: FC<TimeZoneRowProps> = ({ timeZone, isHousehold, onCha
     return done;
   };
 
-  const row = { id: "time-zone", title: t("settings.timezone.title"), end: <span className="row-value">{timeZone}</span> };
+  const row = { id: "time-zone", title: t("settings.timezone.title"), end: <span className="row-value">{timeZoneLabel(timeZone, toLanguage(i18n.language))}</span> };
   return (
     <>
       <ListBox className="p-0" aria-label={t("settings.timezone.title")}>

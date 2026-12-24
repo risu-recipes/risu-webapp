@@ -56,6 +56,8 @@ const mealPlan: Translation<typeof en> = {
   picker: {
     search: "Rezepte suchen",
     results: "Rezepte",
+    fits: "Passt zu deinen Regeln",
+    showAll: "Alle {{count}} anzeigen",
     suggestions: "Nutzt, was du kaufst",
     suggestionsHelp: "So funktionieren Vorschläge",
     suggestionsHint: "Rezepte, die frische Zutaten mit dem teilen, was für die Tage davor geplant ist, damit weniger weggeworfen wird.",

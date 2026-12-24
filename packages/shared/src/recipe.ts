@@ -291,9 +291,14 @@ export const recipeListQuerySchema = z.object({
   language: languageSchema.optional(),
 });
 
-/** Query of `GET /api/v1/discover`: public recipes, no scope or source */
-export const discoverQuerySchema = recipeListQuerySchema.omit({ scope: true, source: true });
+/** Query of `GET /api/v1/discover`: public recipes, no scope or source; without a `sort` see `discoverSortOf` */
+export const discoverQuerySchema = recipeListQuerySchema.omit({ scope: true, source: true }).extend({ sort: z.enum(recipeSorts).optional() });
 export type DiscoverQuery = z.output<typeof discoverQuerySchema>;
+
+/** How Discover is sorted: as asked, else the best match first while searching and the best rated first otherwise */
+export function discoverSortOf<T extends RecipeSort>({ q, sort }: { q?: string; sort?: T }): T | "relevance" | "rating" {
+  return sort ?? (q?.trim() ? "relevance" : "rating");
+}
 
 export type RecipeListQuery = z.output<typeof recipeListQuerySchema>;
 

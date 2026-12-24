@@ -9,9 +9,12 @@ const mocks = vi.hoisted(() => ({
   addCollectionRecipe: vi.fn(),
   removeCollectionRecipe: vi.fn(),
   createCollection: vi.fn(),
+  saveRecipe: vi.fn(),
+  unsaveRecipe: vi.fn(),
 }));
 
 vi.mock("../../../api/collections", () => mocks);
+vi.mock("../../../api/saved", () => mocks);
 vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<typeof import("@heroui/react")>()), toast: { danger: mocks.toastDanger, success: vi.fn() } }));
 
 const membership = (id: string, name: string, contains: boolean) => ({ id, name, visibility: "public", recipeCount: 8, contains });
@@ -117,16 +120,32 @@ describe("add to collection sheet", () => {
     renderSheet();
     await screen.findByRole("checkbox", { name: /Baking day/ });
     expect(screen.getByRole("dialog", { name: "Add to collection" })).toBeTruthy();
-    expect(screen.queryByRole("checkbox", { name: /Save recipe/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Save recipe" })).toBeNull();
   });
 
-  it("with the save prop it is the Save to sheet with a Save recipe row before the collections", async () => {
+  it("with the save prop it is the Save to sheet with a Save recipe toggle of its own above the collections", async () => {
     render(<AddToCollectionSheet recipeId="r1" save={{ saved: true, onChanged: vi.fn() }} isOpen onOpenChange={vi.fn()} />);
     await screen.findByRole("checkbox", { name: /Baking day/ });
     expect(screen.getByRole("dialog", { name: "Save to" })).toBeTruthy();
-    const boxes = screen.getAllByRole("checkbox");
-    expect(boxes[0].closest("label")?.textContent).toContain("Shows in My recipes");
-    expect((boxes[0] as HTMLInputElement).checked).toBe(true);
+    const saveRow = screen.getByRole("button", { name: "Save recipe", description: "Saved in My recipes" });
+    expect(saveRow.getAttribute("aria-pressed")).toBe("true");
+    expect(saveRow.querySelector("svg")?.getAttribute("fill")).toBe("currentColor");
+    // Only the collections are ticked
+    expect(screen.getAllByRole("checkbox")).toHaveLength(2);
+  });
+
+  it("saves with a tap on the row and fills the bookmark at once", async () => {
+    const onChanged = vi.fn();
+    mocks.saveRecipe.mockResolvedValue(undefined);
+    render(<AddToCollectionSheet recipeId="r1" save={{ saved: false, onChanged }} isOpen onOpenChange={vi.fn()} />);
+    const saveRow = await screen.findByRole("button", { name: "Save recipe", description: "Shows in My recipes" });
+    expect(saveRow.getAttribute("aria-pressed")).toBe("false");
+    expect(saveRow.querySelector("svg")?.getAttribute("fill")).toBe("none");
+    await userEvent.click(screen.getByText("Shows in My recipes"));
+    expect(mocks.saveRecipe).toHaveBeenCalledWith("r1");
+    expect(saveRow.getAttribute("aria-pressed")).toBe("true");
+    expect(saveRow.querySelector("svg")?.getAttribute("fill")).toBe("currentColor");
+    await waitFor(() => expect(onChanged).toHaveBeenCalledWith(true));
   });
 
   it("does not load anything while closed", () => {

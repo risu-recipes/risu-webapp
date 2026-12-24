@@ -2,9 +2,11 @@ import type {
   CalendarFeed,
   EntryInput,
   EntryPatch,
+  MatchesQuery,
   MealPlanEntry,
   MealPlanFillResult,
   MealPlanInfo,
+  MealPlanMatches,
   MealPlanRule,
   MealPlanSuggestions,
   MealPlanView,
@@ -38,6 +40,11 @@ export function saveShowPastDays(showPastDays: boolean): Promise<MealPlanInfo> {
 
 export function saveUseUpIngredients(useUpIngredients: boolean): Promise<MealPlanInfo> {
   return request(`${base}/settings`, { method: "PATCH", body: { useUpIngredients } });
+}
+
+/** The recipes the rules allow for a slot of a day, the first `limit` or all of them */
+export function getMatches(query: MatchesQuery): Promise<MealPlanMatches> {
+  return request(`${base}/matches`, { query });
 }
 
 /** Recipes for a slot on `date` that use what is bought for the days before */

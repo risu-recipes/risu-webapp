@@ -32,34 +32,34 @@ describe("saveButton", () => {
     renderButton(false);
     await userEvent.click(screen.getByRole("button", { name: "Save to" }));
     expect(await screen.findByRole("checkbox", { name: /Soups/ })).toBeTruthy();
-    expect((screen.getByRole("checkbox", { name: /Save recipe/ }) as HTMLInputElement).checked).toBe(false);
+    expect(screen.getByRole("button", { name: "Save recipe" }).getAttribute("aria-pressed")).toBe("false");
     expect(mocks.saveRecipe).not.toHaveBeenCalled();
   });
 
-  it("saves the recipe from the first row of the sheet", async () => {
+  it("saves the recipe from the top of the sheet", async () => {
     const onChanged = renderButton(false);
     await userEvent.click(screen.getByRole("button", { name: "Save to" }));
-    await userEvent.click(await screen.findByRole("checkbox", { name: /Save recipe/ }));
+    await userEvent.click(await screen.findByRole("button", { name: "Save recipe" }));
     expect(mocks.saveRecipe).toHaveBeenCalledWith("r1");
     await waitFor(() => expect(onChanged).toHaveBeenCalled());
   });
 
-  it("shows a saved recipe ticked and unsaves it", async () => {
+  it("shows a saved recipe as pressed and unsaves it", async () => {
     renderButton(true);
     await userEvent.click(screen.getByRole("button", { name: "Save to" }));
-    const row = (await screen.findByRole("checkbox", { name: /Save recipe/ })) as HTMLInputElement;
-    expect(row.checked).toBe(true);
+    const row = await screen.findByRole("button", { name: "Save recipe" });
+    expect(row.getAttribute("aria-pressed")).toBe("true");
     await userEvent.click(row);
     expect(mocks.unsaveRecipe).toHaveBeenCalledWith("r1");
   });
 
-  it("puts the tick back when saving failed", async () => {
+  it("goes back to unsaved when saving failed", async () => {
     mocks.saveRecipe.mockRejectedValueOnce(new Error("offline"));
     vi.spyOn(console, "error").mockImplementation(() => {});
     renderButton(false);
     await userEvent.click(screen.getByRole("button", { name: "Save to" }));
-    const row = (await screen.findByRole("checkbox", { name: /Save recipe/ })) as HTMLInputElement;
+    const row = await screen.findByRole("button", { name: "Save recipe" });
     await userEvent.click(row);
-    await waitFor(() => expect(row.checked).toBe(false));
+    await waitFor(() => expect(row.getAttribute("aria-pressed")).toBe("false"));
   });
 });

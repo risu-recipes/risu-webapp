@@ -26,6 +26,12 @@ async function boxOf(locator: Locator) {
   return box!;
 }
 
+/** Two icon buttons side by side leave room for a thumb */
+export async function expectApart(first: Locator, second: Locator): Promise<void> {
+  const [left, right] = [await boxOf(first), await boxOf(second)];
+  expect(Math.round(right.x - left.x - left.width)).toBeGreaterThanOrEqual(12);
+}
+
 /** Drags with a finger from the middle of an element (or from `from`, counted from its top left corner), slowly enough not to be a flick */
 async function touchDrag(page: Page, target: Locator, by: { x?: number; y?: number }, from?: { x: number; y: number }): Promise<void> {
   const box = await boxOf(target);

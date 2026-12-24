@@ -1,14 +1,15 @@
 import type { Label } from "@risu/shared/label";
 import type { FC } from "react";
 import { useTranslation } from "react-i18next";
-import { CardGrid } from "../../components/cardGrid/cardGrid";
-import { CardGridLoading } from "../../components/cardGrid/cardGridLoading";
 import { ErrorState } from "../../components/errorState/errorState";
 import { Content } from "../../components/layouts/content";
+import { RecipeItems } from "../../components/recipeItems/recipeItems";
+import { RecipeItemsLoading } from "../../components/recipeItems/recipeItemsLoading";
 import { useAuth } from "../../contexts/authContext";
 import { useCategories } from "../../hooks/useCategories";
 import { useLabels } from "../../hooks/useLabels";
 import { useLibrary } from "../../hooks/useLibrary";
+import { useRecipeView } from "../../hooks/useRecipeView";
 import { HomeEmpty } from "./homeEmpty/homeEmpty";
 import { RecipeCard } from "./recipeCard/recipeCard";
 import { StubCard } from "./recipeCard/stubCard";
@@ -33,6 +34,7 @@ export const Home: FC = () => {
     source: user !== null,
   });
   const { t } = useTranslation("home");
+  const [view, setView] = useRecipeView();
   const list = useProgressiveList(filterState.result.length, JSON.stringify(filterState.filter));
   const shownStubs = showsStubs(filterState.filter) ? stubs : [];
   const empty = isLoading
@@ -53,6 +55,8 @@ export const Home: FC = () => {
         isSignedIn={user !== null}
         stubCount={shownStubs.length}
         isEmpty={empty === "none"}
+        view={view}
+        onViewChange={setView}
       />
       {empty ? (
         <HomeEmpty
@@ -63,16 +67,16 @@ export const Home: FC = () => {
           onResetFilters={() => filterState.setFilter({ ...DEFAULT_FILTER })}
         />
       ) : isLoading ? (
-        <CardGridLoading count={12} />
+        <RecipeItemsLoading view={view} />
       ) : (
         <>
-          <CardGrid>
+          <RecipeItems view={view}>
             {filterState.result.slice(0, list.count).map((recipe) => (
-              <RecipeCard key={recipe.id} recipe={recipe} labels={labels} viewerId={user?.id} />
+              <RecipeCard key={recipe.id} recipe={recipe} labels={labels} viewerId={user?.id} view={view} />
             ))}
             {/* Saved recipes that are gone come after the last recipe */}
-            {!list.hasMore && shownStubs.map((stub) => <StubCard key={stub.id} stub={stub} />)}
-          </CardGrid>
+            {!list.hasMore && shownStubs.map((stub) => <StubCard key={stub.id} stub={stub} view={view} />)}
+          </RecipeItems>
           {list.hasMore && (
             <>
               <div ref={list.sentinelRef} aria-hidden="true" />

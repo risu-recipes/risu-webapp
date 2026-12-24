@@ -4,10 +4,13 @@ import type { FoodIndex } from "@risu/shared/foods/linkRules";
 import type { FC } from "react";
 import type { useStaples } from "../../hooks/useStaples";
 import { Card, Description, Label, Switch, toast, useOverlayState } from "@heroui/react";
-import { House } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { MenuSheet } from "../../components/menuSheet/menuSheet";
+import { aisleIcons } from "../../utils/foods/aisleIcons";
 import { StaplesSheet } from "./staples/staplesSheet";
+import { useStaplesSummary } from "./staples/useStaplesSummary";
+
+const PantryIcon = aisleIcons.pantry;
 
 interface FindMenuProps {
   from: CookScope;
@@ -16,10 +19,11 @@ interface FindMenuProps {
   staples: ReturnType<typeof useStaples>;
 }
 
-/** The ⋯ of "What can I cook?": whether public recipes count too, and the foods that are always at home */
+/** The ⋯ of "What can I cook?": whether public recipes count too, and the pantry basics with what is in them */
 export const FindMenu: FC<FindMenuProps> = ({ from, onFromChange, foods, staples }) => {
   const { t } = useTranslation(["find", "home"]);
   const sheet = useOverlayState();
+  const summary = useStaplesSummary(foods, staples.staples);
   const hasFailed = staples.error !== undefined;
   const openStaples = () => {
     if (hasFailed) {
@@ -33,7 +37,7 @@ export const FindMenu: FC<FindMenuProps> = ({ from, onFromChange, foods, staples
     <>
       <MenuSheet
         label={t("menu.label")}
-        items={[{ id: "staples", title: t("home:staples.title"), icon: <House />, opensMore: true, isDisabled: !foods || (!staples.staples && !hasFailed), onPress: openStaples }]}
+        items={[{ id: "staples", title: t("home:staples.title"), description: summary, icon: <PantryIcon />, opensMore: true, isDisabled: !foods || (!staples.staples && !hasFailed), onPress: openStaples }]}
       >
         <Card className="list-card">
           <Switch className="switch--row px-4 py-3" isSelected={from === "everyone"} onChange={(isOn) => onFromChange(isOn ? "everyone" : "mine")}>

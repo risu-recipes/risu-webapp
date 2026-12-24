@@ -76,7 +76,7 @@ describe("the recipe opened from what I have", () => {
     expect(await screen.findByText("You have 3 of 4.")).toBeTruthy();
     expect(screen.getByText(/Filo pastry is missing\./)).toBeTruthy();
     expect(screen.getAllByRole("img", { name: "You have it" })).toHaveLength(2);
-    expect(screen.getAllByRole("img", { name: "Always at home" })).toHaveLength(1);
+    expect(screen.getAllByRole("img", { name: "Pantry basics" })).toHaveLength(1);
     // "Missing" is read once per row: the chip next to it is hidden from screen readers
     expect(screen.getAllByText("Missing").filter((chip) => chip.closest("[aria-hidden=true]")).length).toBe(2);
     // A pinch of garlic and a line without a food keep their picture and count for nothing
@@ -97,7 +97,7 @@ describe("the recipe opened from what I have", () => {
     expect(mocks.addRecipe).toHaveBeenCalledWith("pie", 2, ["i3", "i8"]);
   });
 
-  it("says when the foods always at home could not be loaded, and tries again", async () => {
+  it("says when the pantry basics could not be loaded, and tries again", async () => {
     mocks.getStaples.mockRejectedValueOnce(new Error("offline"));
     vi.spyOn(console, "error").mockImplementation(() => {});
     renderAt("/recipe/pie?have=spinach,feta");

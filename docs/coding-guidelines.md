@@ -26,6 +26,8 @@ not covered here, for code as well as infrastructure.
   description, an optional `end` (a count, a chip) and the chevron. A row that opens a page gets
   `href` (it is a link then: address on hover, new tab), one that acts here gets `onPress`. A row
   of another kind that also leads somewhere draws its chevron with the `.list-chevron` class.
+- Icon buttons side by side are 12 px apart through one rule in `global.css`: put them in a `flex` row without a gap of its own
+  (a row that holds more takes `gap-3` or more). Only controls that are one thing (the stars, a joined group) are closer.
 - A `⋯` button is a `MenuSheet` (`components/menuSheet`): it always opens a sheet of `SettingsRow`s, on every page and row, never a
   dropdown. A button that has to ask which of two things is meant ("Add group") opens the same sheet through `trigger`. A switch goes above the rows as its children. The recipe page and cooking mode have sheets of their own, as they hold more than that.
 - A list whose order the user can change is a `SortableList` (`components/sortableList`) with a drag handle at the start of

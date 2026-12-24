@@ -1,5 +1,5 @@
 import type { FC } from "react";
-import type { DiscoverFilter } from "../../utils/discover/discoverFilter";
+import type { DiscoverFilter, DiscoverSort } from "../../utils/discover/discoverFilter";
 import { Button } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 import { ChipGroup } from "../../components/chipGroup/chipGroup";
@@ -37,7 +37,7 @@ export const DiscoverSheet: FC<DiscoverSheetProps> = ({ isOpen, onOpenChange, fi
           label={t("discover.sheet.sortBy")}
           options={sorts}
           value={effectiveSort(filter)}
-          onChange={(id) => onChange({ sort: id === "relevance" ? undefined : (id as DiscoverFilter["sort"]) })}
+          onChange={(id) => onChange({ sort: id as DiscoverSort })}
         />
         <ChipGroup
           heading="section"

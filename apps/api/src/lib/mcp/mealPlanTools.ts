@@ -1,10 +1,11 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { McpCaller } from "./defineTool";
 import { hasScope } from "@risu/shared/apiKey";
-import { entryInputSchema, entryPatchSchema, fillSchema, planSettingsSchema, planToListSchema, rangeQuerySchema, ruleInputSchema, rulePreviewSchema, slotsSchema } from "@risu/shared/mealPlan";
+import { entryInputSchema, entryPatchSchema, fillSchema, matchesQuerySchema, planSettingsSchema, planToListSchema, rangeQuerySchema, ruleInputSchema, rulePreviewSchema, slotsSchema } from "@risu/shared/mealPlan";
 import { z } from "zod";
 import { addEntry, clearEntry, getPlanView, patchEntry, rerollEntry } from "../mealPlan/entries";
 import { fillPlan } from "../mealPlan/fill";
+import { matchesFor } from "../mealPlan/matches";
 import { updateSettings, updateSlots } from "../mealPlan/plans";
 import { createRule, deleteRule, listRules, previewRule, replaceRule } from "../mealPlan/rules";
 import { addRangeToShoppingList } from "../mealPlan/toShoppingList";
@@ -70,6 +71,31 @@ export function registerMealPlanTools(server: McpServer, caller: McpCaller): voi
     ({ from, to }) => {
       const view = getPlanView(ctx, user.id, from, to);
       return toolResult(`${view.entries.length} entries from ${from} to ${to}`, { ...view });
+    }
+  );
+
+  defineTool(
+    server,
+    caller,
+    "list_meal_plan_matches",
+    {
+      title: "List the recipes that fit a meal plan slot",
+      description:
+        "Lists the recipes the plan's rules allow for one slot of a day, the ones fill_meal_plan would pick from, without the recipe already there. Recipes that use up fresh ingredients of the days before come first (useUp says which, with food ids, and how many foods are left to buy), then the ones cooked or planned longest ago. total is how many fit in all; none do without a rule for the slot. Also needs the recipes:read scope.",
+      scope: "meal_plan:read",
+      input: z.object({
+        date: matchesQuerySchema.shape.date.describe("The day, like 2026-12-16"),
+        slotId: matchesQuerySchema.shape.slotId.describe("The slot; ids are in the plan of get_meal_plan"),
+        limit: z.number().int().min(1).max(100).default(20).describe("How many to return"),
+      }),
+      readOnly: true,
+    },
+    (input) => {
+      if (!hasScope(caller.scopes, "recipes:read")) {
+        return toolError("This API key needs the recipes:read scope as well to use list_meal_plan_matches. Create a key with that scope in the settings.");
+      }
+      const result = matchesFor(ctx, user, input);
+      return toolResult(`${result.total} recipes fit, ${result.matches.length} returned`, { ...result });
     }
   );
 

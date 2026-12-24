@@ -41,8 +41,8 @@ curl -H "Authorization: Bearer risu_..." https://recipes.example.com/api/v1/reci
 | `recipes:read` | Reading recipes, collections, saved recipes, the library, discover, what you can cook, similar recipes, images, categories, labels and public profiles |
 | `recipes:write` | Creating, changing and deleting recipes and collections, uploads, ratings, cooked entries, saving, reporting a recipe or collection |
 | `share_links:read`, `share_links:write` | Listing your share links, and creating and revoking them. A share link is a public URL, so `recipes:write` does not include it, and a list shows each link's `url` (to copy it again) only to a key that has `share_links:write` as well; with `share_links:read` alone `url` is `null` |
-| `shopping_list:read`, `shopping_list:write` | The shopping list and the foods always at home (staples) |
-| `meal_plan:read`, `meal_plan:write` | The meal plan (not the calendar feed link, which is a secret) |
+| `shopping_list:read`, `shopping_list:write` | The shopping list and the pantry basics (staples) |
+| `meal_plan:read`, `meal_plan:write` | The meal plan (not the calendar feed link, which is a secret). The recipes that fit a slot need `recipes:read` as well |
 | `household:read`, `household:write` | Your household, its members and invites (joining by an invite link stays in the browser) |
 | `profile:read`, `profile:write` | Your profile (with your username), avatar, preferences (time zone included: the web app sets it from the browser at first sign-in) and daily needs for nutrition, and checking whether a username is free |
 | `notifications:read`, `notifications:write` | Your notifications and their settings |
@@ -105,7 +105,8 @@ Admins read the server's recent log entries (see [configuration](configuration.m
   Public recipes of your household and the ones you saved, as summaries (each once, newest first), and `stubs` for saved
   recipes that are gone or no longer public. It is not paged or filtered; the web app filters and sorts it. Over MCP,
   `list_recipes` with `scope=all` (own and saved, with stubs) and `scope=household` cover the same.
-- `GET /discover` leaves out the caller's own recipes (they are in the library) and also returns the household-visibility recipes of the other members of the caller's household (members only).
+- `GET /discover` puts the best rated recipes first when no `sort` is sent (community rating, unrated ones last), and with `q`
+  the best match (`relevance`). It leaves out the caller's own recipes (they are in the library) and also returns the household-visibility recipes of the other members of the caller's household (members only).
 - `GET /collections?source=own|saved|household` (default: all three merged). Household collections of other members
   are listed even when empty.
 - Labels and copies work on household recipes of other members. Saving a recipe or a collection, reporting and
@@ -115,8 +116,8 @@ Admins read the server's recent log entries (see [configuration](configuration.m
 ## Examples
 
 ```sh
-# Search public recipes
-curl "https://recipes.example.com/api/v1/discover?q=lasagne&sort=relevance"
+# Search public recipes, the best match first
+curl "https://recipes.example.com/api/v1/discover?q=lasagne"
 
 # Your own recipes, newest first, 20 per page (needs recipes:read)
 curl -H "Authorization: Bearer risu_..." \
@@ -383,6 +384,15 @@ planned from today up to the slot's day, including what this fill put there, get
 anything the rule picks as before. Re-rolling one entry stays random. All
 three are returned with the plan as `fillDays`, `showPastDays` and `useUpIngredients`, and go through export and import (an export without `useUpIngredients` imports it as on).
 
+`GET /api/v1/meal-plan/matches?date=2026-12-25&slotId=...&limit=5` (`meal_plan:read` and `recipes:read`) answers `{ "matches": [{ "recipe",
+"useUp" }], "total" }`: the recipes the plan's rules allow for that slot and day, exactly what the fill picks from
+(categories, label, time, difficulty, no repeats, not cooked recently), as recipe summaries. The recipe the slot holds is
+left out, and so are recipes a member of the household may not read. While the plan uses up ingredients, the ones that share
+fresh foods with the days before come first, scored as below, with `useUp` as `{ "shared", "days", "toBuy" }`; the others have
+`null` and follow, never cooked nor planned first, then the ones that were longest ago (ties are mixed, differently for
+every slot and day). `total` counts all of them, also beyond `limit`; `limit` is 50 unless given, at most 500. Without a rule for
+the slot the list is empty; a slot the plan does not have answers 400.
+
 `GET /api/v1/meal-plan/suggestions?date=2026-12-25` (`meal_plan:read`) answers `{ "suggestions": [{ "recipe", "shared",
 "days", "toBuy" }] }`, at most three recipes the plan may pick (own, saved, household; in a household plan no private
 recipes, and recipes another member saved too) that you may read, each as a recipe summary like the lists have, that
@@ -412,7 +422,7 @@ left out. Only when these three hold fewer than 5 together, `closest` adds the r
 and miss the fewest others (then the most foods used, then by title), up to 10 recipes in all. Only ingredients linked to a food count, and not lines of a teaspoon or less (a teaspoon, a pinch, a dash, a
 splash, a knife tip, drops, "to taste", "some") or lines without an amount; tablespoons, sprigs and leaves count, as
 cream and fresh herbs are what gets used up. A food counts when one of its lines does. A food counts as there when you named it, when it belongs to one you named or the other way round
-(baby spinach and spinach), and when it is always at home: water, a staple that is that food, or a staple that is a
+(baby spinach and spinach), and when it is one of the pantry basics: water, a staple that is that food, or a staple that is a
 kind of it (sea salt stands for salt, never salt for sea salt). Families reach over every level, and a deleted food in
 between is skipped (dark brown sugar stays a kind of sugar when brown sugar is deleted). `scope=mine` (the default)
 searches your library: your recipes, your household's and the ones you saved; `everyone` adds public recipes of active
@@ -447,7 +457,7 @@ How similar two recipes are (`apps/api/src/lib/cook/similarity.ts`), from 0 to 1
 A recipe needs 0.25 to be listed: a good part of its foods, or a rare category and about the same time. With several
 picked recipes the best comparison counts, plus a tenth of the others (0.1 at most).
 
-`GET /api/v1/staples` answers `{ "foodIds", "household" }`: the foods always at home, the household's while you are in
+`GET /api/v1/staples` answers `{ "foodIds", "household" }`: the pantry basics (foods that count as available in every search), the household's while you are in
 one (`household: true`, shared by its members), otherwise your own. Until someone changes it the list is salt, black
 pepper, olive oil, butter, flour and sugar. `PUT /api/v1/staples` with `{ "foodIds" }` (at most 200) replaces it and
 answers the same; ids the food list does not have are dropped. Keys need `shopping_list:read` and `shopping_list:write`.

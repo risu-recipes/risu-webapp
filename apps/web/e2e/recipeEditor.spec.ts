@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { admin } from "./support/accounts";
 import { adminApi } from "./support/api";
 import { solidPng } from "./support/png";
-import { dragHandleTo, signInThroughUi, swipeSheetDown } from "./support/ui";
+import { dragHandleTo, expectApart, signInThroughUi, swipeSheetDown } from "./support/ui";
 
 const png = { name: "picture.png", mimeType: "image/png", buffer: solidPng() };
 
@@ -134,6 +134,7 @@ test("write a recipe, edit it, change it as JSON and cook it", async ({ page }, 
     await page.goBack();
     await expect(page).toHaveURL(new RegExp(`/recipe/${recipeIds[0]}$`));
     await expect(page.getByRole("button", { name: "Edit recipe" })).toBeVisible();
+    await expectApart(page.getByRole("button", { name: "Edit recipe" }), page.getByRole("button", { name: "More", exact: true }));
   });
 
   await test.step("a mistake in the JSON stays in the JSON view with its line", async () => {
@@ -426,11 +427,12 @@ test("the unit field lists the units on focus, filters while typing and keeps fr
   await expect(page.getByRole("listbox")).toBeHidden();
   const picked = await unit.inputValue();
   expect(picked.toLowerCase()).toContain("g");
+  // The line has no name yet, so the pick leads there
+  await expect(page.getByLabel("Ingredient", { exact: true })).toBeFocused();
   await unit.fill("knob of");
-  await page.keyboard.press("Tab");
   await expect(unit).toHaveValue("knob of");
-  // Left, the line is a plain row
-  await page.getByLabel("Title").click();
+  // Tab leaves the line, which is a plain row then
+  await page.keyboard.press("Tab");
   await expect(unit).toHaveCount(0);
   await expect(page.locator("[data-ingredient]")).toContainText("1 knob of");
 });

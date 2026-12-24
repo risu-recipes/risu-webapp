@@ -45,7 +45,7 @@ export const RecipeHero: FC<RecipeHeroProps> = ({ recipe, onMore, actions }) => 
         >
           <ChevronLeft />
         </Button>
-        <div className="flex gap-2">
+        <div className="flex">
           {actions}
           {canEdit && (
             <Button

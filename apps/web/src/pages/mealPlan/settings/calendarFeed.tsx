@@ -32,7 +32,7 @@ export const CalendarFeed: FC = () => {
   };
   return (
     <Card>
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
           <p className="row-title text-foreground">{t("settings.feed.title")}</p>
           <p className="hint">{t("settings.feed.hint")}</p>

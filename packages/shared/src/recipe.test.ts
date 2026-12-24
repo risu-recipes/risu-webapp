@@ -1,4 +1,4 @@
-import { isServingsUnit, nutritionPer, ratingInputSchema, recipeInputSchema, recipeListQuerySchema, roundKcal } from "./recipe";
+import { discoverQuerySchema, discoverSortOf, isServingsUnit, nutritionPer, ratingInputSchema, recipeInputSchema, recipeListQuerySchema, roundKcal } from "./recipe";
 
 const minimal = { title: "Soup", language: "en" };
 
@@ -111,6 +111,14 @@ describe("recipeInputSchema", () => {
 describe("recipeListQuerySchema", () => {
   it("defaults to my newest recipes", () => {
     expect(recipeListQuerySchema.parse({})).toEqual({ scope: "mine", sort: "newest", page: 1, pageSize: 50 });
+  });
+
+  it("sorts Discover by rating, by the best match while searching, or as asked", () => {
+    expect(discoverQuerySchema.parse({})).toEqual({ page: 1, pageSize: 50 });
+    expect(discoverSortOf({})).toBe("rating");
+    expect(discoverSortOf({ q: " " })).toBe("rating");
+    expect(discoverSortOf({ q: "soup" })).toBe("relevance");
+    expect(discoverSortOf({ q: "soup", sort: "newest" })).toBe("newest");
   });
 
   it("rejects unknown scopes and sorts", () => {

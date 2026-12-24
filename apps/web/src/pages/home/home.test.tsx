@@ -1,7 +1,7 @@
 import type { PublicUser } from "@risu/shared/user";
 import type { RecipeOverview } from "../../models/recipe";
 import { deletedUserId } from "@risu/shared/user";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -53,6 +53,7 @@ const renderHome = (url = "/") => {
 describe("home", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    localStorage.clear();
     mocks.user = { id: "u1" };
   });
 
@@ -60,7 +61,7 @@ describe("home", () => {
     renderHome();
     expect(recipeLinks().map((link) => link.getAttribute("href"))).toEqual(["/recipe/Soup", "/recipe/Stew", "/recipe/Cake", "/recipe/Salad"]);
     expect(screen.getAllByRole("img", { name: "To try" })).toHaveLength(1);
-    expect(screen.getByRole("link", { name: "by Leo" }).getAttribute("href")).toBe("/u/leo");
+    expect(screen.getByText("by Leo")).toBeTruthy();
     expect(screen.getByText("4 recipes · newest first")).toBeTruthy();
   });
 
@@ -69,6 +70,25 @@ describe("home", () => {
     expect(screen.getByText("★ 4.8")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Lentil salad" })).toBeTruthy();
     expect(screen.getByText("No longer available")).toBeTruthy();
+  });
+
+  it("starts as a list, a row being one link, and shows the same recipes and facts as cards", async () => {
+    renderHome();
+    expect(recipeLinks().map((link) => link.getAttribute("href"))).toEqual(["/recipe/Soup", "/recipe/Stew", "/recipe/Cake", "/recipe/Salad"]);
+    const [soup, , cake, stub] = recipeLinks();
+    expect(within(soup).getByRole("img", { name: "To try" })).toBeTruthy();
+    expect(within(soup).getByRole("img", { name: "Private" })).toBeTruthy();
+    expect(cake.textContent).toContain("by Leo");
+    expect(cake.textContent).toContain("★ 4.8");
+    expect(screen.queryByRole("link", { name: "by Leo" })).toBeNull();
+    expect(stub.textContent).toContain("Lentil salad");
+    expect(stub.textContent).toContain("No longer available");
+    await userEvent.click(screen.getByRole("button", { name: "Show as cards" }));
+    expect(screen.getByRole("link", { name: "by Leo" }).getAttribute("href")).toBe("/u/leo");
+    cleanup();
+    renderHome();
+    expect(screen.getByRole("button", { name: "Show as list" })).toBeTruthy();
+    expect(recipeLinks().map((link) => link.getAttribute("href"))).toEqual(["/recipe/Soup", "/recipe/Stew", "/recipe/Cake", "/recipe/Salad"]);
   });
 
   it("filters by the Saved and Mine chips", async () => {

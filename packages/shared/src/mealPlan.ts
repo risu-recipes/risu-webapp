@@ -155,6 +155,27 @@ export interface MealPlanSuggestions {
   suggestions: MealPlanSuggestion[];
 }
 
+/** The most matches one answer holds */
+export const maxMatches = 500;
+
+/** Query of `GET /api/v1/meal-plan/matches`: the slot of a day, and how many matches to return */
+export const matchesQuerySchema = z.object({ date: calendarDate, slotId: id, limit: z.coerce.number().int().min(1).max(maxMatches).default(50) });
+export type MatchesQuery = z.output<typeof matchesQuerySchema>;
+
+/** A recipe the plan's rules allow for a slot */
+export interface MealPlanMatch {
+  recipe: RecipeSummary;
+  /** What it uses up of the days before (see `MealPlanSuggestion`); null when it shares nothing or the plan does not use up ingredients */
+  useUp: Omit<MealPlanSuggestion, "recipe"> | null;
+}
+
+/** `GET /api/v1/meal-plan/matches` */
+export interface MealPlanMatches {
+  matches: MealPlanMatch[];
+  /** How many there are in all */
+  total: number;
+}
+
 export type EntryInput = z.output<typeof entryInputSchema>;
 export type EntryPatch = z.output<typeof entryPatchSchema>;
 export type RuleInput = z.output<typeof ruleInputSchema>;

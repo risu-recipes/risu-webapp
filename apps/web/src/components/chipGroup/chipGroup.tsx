@@ -121,7 +121,7 @@ export function ChipGroup(props: ChipGroupProps) {
   const body = layout === "scroll"
     ? (
         <div className="scroll-row -mx-5 flex gap-2 px-5 pb-1">
-          {leading}
+          {leading && <div className="flex shrink-0">{leading}</div>}
           {group}
         </div>
       )

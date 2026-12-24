@@ -1,5 +1,6 @@
 import type { Label } from "@risu/shared/label";
 import type { FC } from "react";
+import type { RecipeView } from "../../../hooks/useRecipeView";
 import type { RecipeCategory } from "../../../models/recipe";
 import type { RecipeFilterState } from "./useRecipeFilter";
 import { SearchField, useOverlayState } from "@heroui/react";
@@ -8,6 +9,7 @@ import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { ChipGroup } from "../../../components/chipGroup/chipGroup";
 import { ChipsLoading } from "../../../components/loading/chipsLoading";
+import { RecipeListLine } from "../../../components/recipeItems/recipeListLine";
 import { SearchFieldButton } from "../../../components/searchFieldButton/searchFieldButton";
 import { useBlurOnScroll } from "../../../hooks/useBlurOnScroll";
 import { CollectionsChip } from "../../collections/collectionsChip";
@@ -29,6 +31,8 @@ interface RecipeFilterProps {
   stubCount: number;
   /** There are no recipes at all: only the search is shown. */
   isEmpty: boolean;
+  view: RecipeView;
+  onViewChange: (view: RecipeView) => void;
 }
 
 /** The chips before the categories that lead to the collections and to "What can I cook?" */
@@ -47,6 +51,8 @@ export const RecipeFilter: FC<RecipeFilterProps> = ({
   isSignedIn,
   stubCount,
   isEmpty,
+  view,
+  onViewChange,
 }) => {
   const { t } = useTranslation("home");
   const { filter, sort, result } = state;
@@ -87,7 +93,7 @@ export const RecipeFilter: FC<RecipeFilterProps> = ({
       {(!isEmpty || isSignedIn) && (isEmpty || isLoading
         ? (
             <div className="scroll-row -mx-5 flex gap-2 px-5 pb-1">
-              {isSignedIn && <ViewChips />}
+              {isSignedIn && <div className="flex shrink-0"><ViewChips /></div>}
               {isEmpty ? null : <ChipsLoading />}
             </div>
           )
@@ -110,10 +116,10 @@ export const RecipeFilter: FC<RecipeFilterProps> = ({
             />
           ))}
       {!isEmpty && (
-        <p className="text-muted text-xs">
+        <RecipeListLine view={view} onViewChange={onViewChange}>
           {formatRecipeCount(result.length + stubCount)} ·{" "}
           {findSortPreset(sort)?.summary ?? t("sort.custom")}
-        </p>
+        </RecipeListLine>
       )}
       <FilterSheet
         isOpen={sheet.isOpen}

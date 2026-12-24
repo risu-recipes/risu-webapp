@@ -195,6 +195,20 @@ describe("GET /discover", () => {
     expect(second.total).toBe(3);
   });
 
+  it("puts the best rated first and unrated ones last, or with a search the best match, unless a sort is asked for", async () => {
+    const { admin, anna, leo } = await setup();
+    const good = await createRecipe(anna, "Good soup");
+    await createRecipe(anna, "Bread", "public", { ingredients: ["Soup powder"] });
+    const best = await createRecipe(anna, "Best cake");
+    await createRecipe(anna, "Newest cake");
+    await call(leo, `/recipes/${good.id}/rating`, "PUT", { stars: 3 });
+    await call(leo, `/recipes/${best.id}/rating`, "PUT", { stars: 5 });
+    expect(titles(await discover(admin)).slice(0, 2)).toEqual(["Best cake", "Good soup"]);
+    expect(titles(await discover(admin, "?sort=newest"))).not.toEqual(titles(await discover(admin)));
+    expect(titles(await discover(admin, "?q=soup"))).toEqual(titles(await discover(admin, "?q=soup&sort=relevance")));
+    expect(titles(await discover(admin, "?q=cake&sort=rating"))).toEqual(["Best cake", "Newest cake"]);
+  });
+
   it("filters by language and category", async () => {
     const { admin, anna, leo: viewer } = await setup();
     await createRecipe(anna, "Soup");

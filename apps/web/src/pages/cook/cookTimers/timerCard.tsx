@@ -21,26 +21,31 @@ export const TimerCard: FC<{ timer: CookTimer; timers: CookTimers }> = ({ timer,
   const left = remainingMs(timer, timers.now);
   return (
     <div role="timer" className="cook-timer-card" data-paused={isPaused || undefined}>
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <Timer className="cook-timer-card__icon" aria-hidden="true" />
         <span className="cook-timer-card__time me-auto">{countdownText(left)}</span>
-        <Button variant="tertiary" aria-label={t("timer.addLabel", { duration: text.duration(60) })} onPress={() => timers.addMinute(timer.id)}>
-          {t("timer.add", { duration: text.duration(60) })}
-        </Button>
-        {isPaused
-          ? (
-              <Button isIconOnly variant="tertiary" aria-label={t("timer.resume")} onPress={() => timers.resume(timer.id)}>
-                <Play />
-              </Button>
-            )
-          : (
-              <Button isIconOnly variant="tertiary" aria-label={t("timer.pause")} onPress={() => timers.pause(timer.id)}>
-                <Pause />
-              </Button>
-            )}
-        <Button isIconOnly variant="tertiary" aria-label={t("timer.stop")} onPress={() => timers.stop(timer.id)}>
-          <X />
-        </Button>
+        {/* Stays together: with an hour or more on the clock it goes below the time on a phone */}
+        <div className="ms-auto flex items-center gap-2">
+          <Button variant="tertiary" aria-label={t("timer.addLabel", { duration: text.duration(60) })} onPress={() => timers.addMinute(timer.id)}>
+            {t("timer.add", { duration: text.duration(60) })}
+          </Button>
+          <div className="flex">
+            {isPaused
+              ? (
+                  <Button isIconOnly variant="tertiary" aria-label={t("timer.resume")} onPress={() => timers.resume(timer.id)}>
+                    <Play />
+                  </Button>
+                )
+              : (
+                  <Button isIconOnly variant="tertiary" aria-label={t("timer.pause")} onPress={() => timers.pause(timer.id)}>
+                    <Pause />
+                  </Button>
+                )}
+            <Button isIconOnly variant="tertiary" aria-label={t("timer.stop")} onPress={() => timers.stop(timer.id)}>
+              <X />
+            </Button>
+          </div>
+        </div>
       </div>
       <ProgressBar aria-label={total} value={timerProgress(timer, timers.now) * 100} size="sm">
         <ProgressBar.Track>

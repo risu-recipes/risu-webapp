@@ -1,10 +1,11 @@
 import type { ActivityLevel } from "@risu/shared/nutrition/profile";
 import type { FC } from "react";
-import { Description, FieldError, Label, Radio, RadioGroup } from "@heroui/react";
-import { activityFactors } from "@risu/shared/nutrition/dailyNeeds";
+import { Card, ListBox } from "@heroui/react";
 import { activityLevels } from "@risu/shared/nutrition/profile";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { formatFactor } from "../../../utils/numberUtils";
+import { ChoiceSheet } from "../../../components/choiceSheet/choiceSheet";
+import { SettingsRow } from "../../../components/settingsRow/settingsRow";
 
 interface ActivityFieldProps {
   value: ActivityLevel | null;
@@ -12,27 +13,31 @@ interface ActivityFieldProps {
   error?: string;
 }
 
-/** "How active are you?": four levels with what they mean and their factor */
+/** "Activity": the chosen level as a row; its sheet asks "How active are you?" and says what each level means */
 export const ActivityField: FC<ActivityFieldProps> = ({ value, onChange, error }) => {
   const { t } = useTranslation("settings");
+  const [isOpen, setIsOpen] = useState(false);
   return (
-    <RadioGroup value={value} onChange={(next) => onChange(next as ActivityLevel)} isInvalid={!!error} className="flex flex-col gap-1.5">
-      <Label className="field-label">{t("nutrition.activity")}</Label>
-      <div className="activity-list">
-        {activityLevels.map((level) => (
-          <Radio key={level} value={level}>
-            <Radio.Content>
-              <Radio.Control>
-                <Radio.Indicator />
-              </Radio.Control>
-              <Label className="flex-1">{t(`nutrition.activities.${level}`)}</Label>
-              <span className="hint text-sm" aria-hidden>{t("nutrition.factor", { factor: formatFactor(activityFactors[level]) })}</span>
-            </Radio.Content>
-            <Description>{t(`nutrition.activityHints.${level}`)}</Description>
-          </Radio>
-        ))}
-      </div>
-      {error && <FieldError>{error}</FieldError>}
-    </RadioGroup>
+    <div className="flex flex-col gap-1.5">
+      <Card variant="secondary" className="list-card">
+        <ListBox aria-label={t("nutrition.activity")}>
+          <SettingsRow
+            id="activity"
+            title={t("nutrition.activity")}
+            end={<span className="row-value">{value ? t(`nutrition.activities.${value}`) : t("nutrition.activityChoose")}</span>}
+            onPress={() => setIsOpen(true)}
+          />
+        </ListBox>
+      </Card>
+      {error && <p role="alert" className="text-danger text-xs">{error}</p>}
+      <ChoiceSheet
+        isOpen={isOpen}
+        onOpenChange={setIsOpen}
+        title={t("nutrition.activityTitle")}
+        options={activityLevels.map((id) => ({ id, label: t(`nutrition.activities.${id}`), description: t(`nutrition.activityHints.${id}`) }))}
+        value={value}
+        onChange={onChange}
+      />
+    </div>
   );
 };

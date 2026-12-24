@@ -23,6 +23,12 @@ describe("choice sheet", () => {
     expect(screen.getByRole("option", { name: /^Dark/ }).textContent).toContain("Easy on the eyes");
   });
 
+  it("marks nothing while nothing is chosen yet", async () => {
+    render(<ChoiceSheet isOpen onOpenChange={vi.fn()} title="Theme" options={[...options]} value={null} onChange={vi.fn()} />);
+    await screen.findByRole("listbox", { name: "Theme" });
+    expect(screen.queryByRole("option", { selected: true })).toBeNull();
+  });
+
   it("chooses with one tap and closes", async () => {
     const { onChange, onOpenChange } = renderSheet();
     await userEvent.click(await screen.findByRole("option", { name: /^Dark/ }));

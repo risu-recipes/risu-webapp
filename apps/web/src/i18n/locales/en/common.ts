@@ -13,6 +13,14 @@ const common = {
   loadMoreFailed: "More could not be loaded. Please try again.",
   /** Accessible name of every loading spinner */
   loading: "Loading",
+  timeZone: {
+    none: "No time zone found",
+  },
+  /** The button at the end of the line above a list of recipes, named after what it switches to */
+  recipeView: {
+    showList: "Show as list",
+    showCards: "Show as cards",
+  },
   actions: {
     back: "Back",
     backToRecipes: "Back to recipes",

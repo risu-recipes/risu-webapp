@@ -43,7 +43,7 @@ test("the recipe page estimates nutrition per serving, suggests servings from a 
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
     await expect(card.getByRole("button", { name: "From 2 of 2 ingredients" })).toBeVisible();
     await page.getByRole("button", { name: "How these numbers work" }).click();
-    await expect(page.getByRole("dialog")).toContainText("2 of 2 ingredients count here.");
+    await expect(page.getByRole("dialog")).toContainText("2 of 2 ingredients count.");
     await expect(page.getByRole("dialog").getByRole("button", { name: "Add your daily needs" })).toBeVisible();
     await page.keyboard.press("Escape");
   });
@@ -82,7 +82,8 @@ test("the recipe page estimates nutrition per serving, suggests servings from a 
     await page.getByRole("textbox", { name: "Born in" }).fill("1992");
     await page.getByRole("textbox", { name: "Height" }).fill("180");
     await page.getByRole("textbox", { name: "Weight" }).fill("78");
-    await page.getByText("A bit active", { exact: true }).click();
+    await page.getByRole("option", { name: /^Activity/ }).click();
+    await page.getByRole("dialog", { name: "How active are you?" }).getByRole("option", { name: /^A bit active/ }).click();
     await expect(page.getByText("About 2,390 kcal", { exact: true })).toBeVisible();
     // The goal slider moves in steps of 10% with the keyboard, keeping the weight in the middle
     const goal = page.getByRole("slider", { name: "Goal" });
@@ -117,6 +118,8 @@ test("the recipe page estimates nutrition per serving, suggests servings from a 
     await expect(toggle).toBeChecked();
     await page.getByText("Show nutrition", { exact: true }).click();
     await expect(toggle).not.toBeChecked();
+    await expect(page.getByText("Your daily needs")).toBeHidden();
+    await expect(page.getByRole("button", { name: "Save" })).toBeHidden();
     await expect.poll(async () => (await (await page.request.get("/api/v1/me")).json()).user.showNutrition).toBe(false);
     await page.goto(`/recipe/${recipeId}`);
     await expect(page.getByRole("heading", { name: "Egg noodles" })).toBeVisible();

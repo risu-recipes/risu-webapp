@@ -181,7 +181,7 @@ describe("meal plan settings", () => {
       mocks.plan.plan = makePlan({ household: { id: "h1", name: "Home" } });
       renderPage();
       const row = screen.getByRole("option", { name: /Time zone/ });
-      expect(row.textContent).toContain("Europe/Berlin");
+      expect(row.textContent).toMatch(/Berlin \(GMT\+[12]\)/);
       expect(row.getAttribute("href")).toBe("/settings/household");
     });
 
@@ -190,7 +190,7 @@ describe("meal plan settings", () => {
       await userEvent.click(screen.getByRole("option", { name: /Time zone/ }));
       const dialog = await screen.findByRole("dialog");
       await userEvent.click(within(dialog).getByRole("button", { name: /Time zone/ }));
-      await userEvent.click(await screen.findByRole("option", { name: "Europe/London" }));
+      await userEvent.click(await screen.findByRole("option", { name: /^London \(GMT/ }));
       await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
       await waitFor(() => expect(mocks.updatePreferences).toHaveBeenCalledWith({ timezone: "Europe/London" }));
       await waitFor(() => expect(mocks.plan.reload).toHaveBeenCalled());
@@ -205,7 +205,7 @@ describe("meal plan settings", () => {
       await userEvent.click(screen.getByRole("option", { name: /Time zone/ }));
       const dialog = await screen.findByRole("dialog");
       await userEvent.click(within(dialog).getByRole("button", { name: /Time zone/ }));
-      await userEvent.click(await screen.findByRole("option", { name: "Europe/London" }));
+      await userEvent.click(await screen.findByRole("option", { name: /^London \(GMT/ }));
       await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
       await waitFor(() => expect(mocks.toast.danger).toHaveBeenCalled());
       expect(screen.getByRole("dialog")).toBeTruthy();

@@ -73,6 +73,7 @@ const userTools = [
   "list_cooking_history",
   "list_household_invites",
   "list_labels",
+  "list_meal_plan_matches",
   "list_meal_plan_rules",
   "list_notifications",
   "list_public_collections",

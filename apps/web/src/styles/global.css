@@ -186,6 +186,12 @@
     @apply shrink-0;
   }
 
+  /* Icon-only buttons side by side (page headers, over a recipe's photo, rows) are 12px apart, so a thumb does not hit the
+     wrong one. It works in every flex row that sets no gap of its own; one that needs a gap for more takes at least gap-3. */
+  :has(> :is(.button--icon-only, .toggle-button--icon-only) + :is(.button--icon-only, .toggle-button--icon-only)):not(.toggle-button-group) {
+    column-gap: calc(var(--spacing) * 3);
+  }
+
   /* Small dot on the corner of the filter button while a filter is active. */
   .filter-active-dot {
     @apply bg-accent absolute end-1 top-1 size-2 rounded-full;
@@ -231,6 +237,15 @@
     @apply h-10 md:h-9;
   }
 
+  /* On a narrow phone the text gives way, not the buttons after it; clearing is 12px from the filter button. */
+  .search-field__input {
+    @apply min-w-0;
+  }
+
+  .search-field__clear-button {
+    @apply me-3;
+  }
+
   /* A row that scrolls sideways, like the chip filters. No scroll bar: Chrome shows its bar until the row is first
      scrolled, and the chip cut off at the edge already shows there is more. */
   .scroll-row {
@@ -264,6 +279,8 @@
 
   /* Segmented controls highlight the selection neutrally… */
   .toggle-button-group:not(.toggle-button-group--detached) .toggle-button {
+    /* The segments share the width evenly; narrow sides keep long German labels inside on a small phone */
+    @apply px-2;
     --toggle-button-bg-selected: var(--segment);
     --toggle-button-bg-selected-hover: var(--segment);
     --toggle-button-bg-selected-pressed: var(--segment);
@@ -654,12 +671,12 @@
 
   /* A soft box inside a card: the live result of the daily needs. */
   .nutrition-box {
-    @apply bg-surface-secondary rounded-card flex items-center gap-3 px-3 py-2.5;
+    @apply bg-surface-secondary rounded-card flex items-center gap-3 px-4 py-2.5;
   }
 
   /* The goal of the daily needs: five steps, the fill runs from keeping the weight in the middle to the thumb. */
   .goal-slider .slider__output {
-    @apply text-foreground font-semibold;
+    @apply text-end text-foreground font-semibold;
   }
 
   .goal-slider__change {
@@ -721,21 +738,22 @@
     translate: calc(-100% + 0.75rem) 0;
   }
 
-  /* The shares of the day per category in "How these numbers work": a soft box of rows, a line between them. */
-  .nutrition-shares {
+  /* A list of "How these numbers work" (your day, the shares per category, from when something is high): a soft box of rows,
+     a line between them, the value at the end. */
+  .nutrition-rows {
     @apply bg-surface-secondary rounded-card flex flex-col px-3 py-1;
   }
 
-  .nutrition-shares > li {
+  .nutrition-rows > li {
     @apply border-separator flex min-h-10 items-center justify-between gap-3 border-t py-1.5 text-sm first:border-t-0;
+
+    &[data-total="true"] {
+      @apply text-foreground font-bold;
+    }
   }
 
-  .nutrition-shares__other {
-    @apply text-muted;
-  }
-
-  .nutrition-shares__value {
-    @apply font-semibold;
+  .nutrition-rows__value {
+    @apply text-foreground shrink-0 text-end font-semibold;
   }
 
   /* One nutrient of the opened card: name, bar and grams. Without comparisons only name and grams. */
@@ -785,28 +803,6 @@
     @apply rounded-card flex gap-3 px-3.5 py-3;
     background: color-mix(in oklab, var(--accent) 12%, var(--overlay));
     box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 35%, transparent);
-  }
-
-  /* The activity levels in Settings > Nutrition: one bordered list, a row per level with its factor at the end. */
-  .activity-list {
-    @apply border-separator rounded-control flex flex-col overflow-hidden border;
-  }
-
-  .activity-list .radio {
-    @apply border-separator w-full border-t px-3 py-2.5 first:border-t-0;
-  }
-
-  /* The field border is too faint on a card: an unselected level gets a ring in the muted colour (3:1, see contrast.test.ts) */
-  .activity-list .radio:not(:has([data-slot="radio-content"][aria-checked="true"])) .radio__control {
-    @apply border-muted;
-  }
-
-  .activity-list .radio__content {
-    @apply w-full;
-  }
-
-  .activity-list .radio [data-slot="description"] {
-    @apply ps-7;
   }
 
   /* Radios are round, the control and its fill: with the app's small radius HeroUI's would look like a checkbox, and a square
@@ -917,6 +913,18 @@
   .checkbox--row,
   .checkbox--option {
     @apply min-w-0 flex-1;
+  }
+  /* "Save recipe" of the "Save to" sheet: the whole card is one toggle, its bookmark filled while saved. */
+  .toggle-button.save-row {
+    @apply h-auto min-h-14 w-full justify-start gap-3 rounded-[inherit] px-4 py-2 text-start whitespace-normal;
+    --toggle-button-bg-selected: transparent;
+    --toggle-button-bg-selected-hover: var(--default);
+    --toggle-button-bg-selected-pressed: var(--default);
+    --toggle-button-fg-selected: var(--default-foreground);
+
+    & > svg {
+      @apply text-accent-ink mx-0 my-0 size-5;
+    }
   }
   .checkbox--row .checkbox__content,
   .checkbox--option .checkbox__content {
@@ -1283,6 +1291,29 @@
     @apply flex min-h-12 items-center gap-3 border-b border-separator last:border-b-0;
   }
 
+  /* Recipes as a list instead of cards: two columns on wide screens. */
+  .recipe-rows {
+    @apply grid grid-cols-1 content-start md:grid-cols-2 md:gap-x-8;
+  }
+
+  /* The facts of a recipe in such a row: one line, in which only the owner's name gets shorter. */
+  .recipe-row__facts {
+    @apply text-muted flex items-center gap-1 overflow-hidden text-sm;
+  }
+
+  .recipe-row__facts > * {
+    @apply shrink-0 whitespace-nowrap;
+  }
+
+  .recipe-row__facts > .truncate {
+    @apply min-w-8 shrink;
+  }
+
+  /* The bookmark of a card stands at the end of a row instead of on the photo. */
+  .list-row > .photo-action {
+    @apply static -me-2.5 size-10 bg-transparent backdrop-blur-none;
+  }
+
   /* The last row of a list card that adds an entry: plus and text in the accent colour, the text in line with the names after a drag handle. */
   .list-add {
     @apply h-12 justify-start gap-4 rounded-none px-4 text-base;
@@ -1428,7 +1459,7 @@
     @apply size-4.5;
   }
 
-  /* A food to add with one tap (the ones often at home). */
+  /* A food to add with one tap (the ones often in a pantry). */
   .food-add-chip {
     @apply ps-1;
   }
@@ -1483,7 +1514,7 @@
   }
 
   /* The recipe opened from "What can I cook?": a circle in place of the picture, green for what you have, the warning
-     tone for what is missing, quiet for what is always at home. Same size as the picture, so the rows line up. */
+     tone for what is missing, quiet for the pantry basics. Same size as the picture, so the rows line up. */
   .have-marker {
     @apply flex size-8 shrink-0 items-center justify-center rounded-full;
   }
@@ -1525,11 +1556,6 @@
 
   .use-up-shares {
     @apply text-muted block text-sm font-normal whitespace-normal;
-  }
-
-  /* Holds the place of the suggestions while they load: the heading and three rows */
-  .use-up-loading {
-    @apply flex h-[13.5rem] flex-col gap-2 overflow-hidden pt-1;
   }
 
   /* "What can I cook?": a food to tap, with its picture or, while it is picked, a check in its place. */

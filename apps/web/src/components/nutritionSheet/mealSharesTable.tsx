@@ -5,6 +5,7 @@ import { useCategoryList } from "../../hooks/useCategories";
 import { formatPercent } from "../../utils/numberUtils";
 import { shareRows } from "../../utils/nutrition/shareRows";
 import { categoryVisualOf } from "../../utils/recipeUtils/categoryVisual";
+import { NutritionRow } from "./nutritionRow";
 
 /**
  * The server's categories with a share of the day, each as a pill in its colour, then everything else as a main meal;
@@ -17,23 +18,23 @@ export const MealSharesTable: FC = () => {
   if (isLoading) return null;
   const rows = shareRows(categories);
   return (
-    <ul className="nutrition-shares" aria-label={t("nutrition.sheet.servingsShares")}>
+    <ul className="nutrition-rows" aria-label={t("nutrition.sheet.servingsShares")}>
       {rows.map((category) => {
         const visual = categoryVisualOf(category);
         return (
-          <li key={category.id}>
-            <span className="category-pill" data-tint={category.tint ?? "neutral"}>
-              <visual.icon aria-hidden />
-              <bdi className="truncate">{category.name}</bdi>
-            </span>
-            <span className="nutrition-shares__value">{formatPercent(category.mealShare)}</span>
-          </li>
+          <NutritionRow
+            key={category.id}
+            label={(
+              <span className="category-pill" data-tint={category.tint ?? "neutral"}>
+                <visual.icon aria-hidden />
+                <bdi className="truncate">{category.name}</bdi>
+              </span>
+            )}
+            value={formatPercent(category.mealShare)}
+          />
         );
       })}
-      <li>
-        <span className="nutrition-shares__other">{t("nutrition.sheet.servingsMain")}</span>
-        <span className="nutrition-shares__value">{formatPercent(mainMealShare)}</span>
-      </li>
+      <NutritionRow label={t("nutrition.sheet.servingsMain")} value={formatPercent(mainMealShare)} />
     </ul>
   );
 };

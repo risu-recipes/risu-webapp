@@ -247,21 +247,34 @@ describe("the nutrition card", () => {
       ingredientCategories: [{ name: "", ingredients: [{ id: "i1", name: "Flour", amount: 200, unit: "g" }, { id: "i2", name: "Mystery spice", amount: 1, unit: "jar" }, { id: "i3", name: "Salt", amount: 0, unit: "" }, { id: "i4", name: "Spice mix", amount: 1, unit: "pinch" }] }] as never,
     });
     const dialog = await openAbout();
-    expect(dialog.textContent).toContain("We add up the nutrition of each ingredient linked to a food and divide it by the servings.");
-    expect(dialog.textContent).toContain("9 of 11 ingredients count here: Flour and Mystery spice have no food linked.");
-    expect(dialog.textContent).toContain("Small amounts we can't weigh, like a pinch or a teaspoon of something unknown, are left out of the count.");
-    expect(dialog.textContent).toContain("Without your details, the numbers compare with the EU reference intake of an adult: 2,000 kcal a day.");
-    expect(dialog.textContent).toContain("Estimates, not medical advice");
+    expect(dialog.textContent).toContain("The foods of the ingredients, added up and divided by the servings.");
+    expect(dialog.textContent).toContain("9 of 11 ingredients count: Flour and Mystery spice have no food linked.");
+    expect(dialog.textContent).toContain("Tiny amounts like a pinch are left out.");
+    expect(dialog.textContent).toContain("Without your details, recipes compare with 2,000 kcal, the EU reference for an adult's day.");
+    expect(dialog.textContent).toContain("not medical advice");
     expect(dialog.textContent).not.toContain("turn nutrition off");
-    expect(dialog.textContent).toContain("A meal gets a share of your day from the recipe's categories, as set on this server. A recipe in several takes the largest.");
+    expect(dialog.textContent).toContain("The recipe's category decides its share of your day, the largest if it has several.");
     // A visitor on a server that keeps its content to itself (also on a shared link) gets the main meal share as text
     expect(within(dialog).queryByRole("list", { name: "Share of the day per category" })).toBeNull();
     expect(mocks.listCategories).not.toHaveBeenCalled();
-    expect(dialog.textContent?.replaceAll("\u00A0", " ")).toContain("A recipe in no category with a share counts as a main meal, 35%.");
+    expect(dialog.textContent?.replaceAll("\u00A0", " ")).toContain("A main meal counts as 35% of the day.");
     expect(within(dialog).queryByRole("button", { name: "Edit daily needs" })).toBeNull();
     expect(within(dialog).queryByRole("button", { name: "Add your daily needs" })).toBeNull();
     await userEvent.click(within(dialog).getByRole("button", { name: "Done" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("lists from when a nutrient is called high", async () => {
+    renderCard({ nutrition: estimate() });
+    const limits = within(await openAbout()).getByRole("list", { name: "What counts as high" });
+    expect(within(limits).getAllByRole("listitem").map((row) => row.textContent?.replaceAll("\u00A0", " "))).toEqual([
+      "High proteinfrom 20% of the energy",
+      "High fibrefrom 3 g per 100 kcal",
+      "High saltover 1.8 g",
+      "High saturated fatover 6 g",
+      "High fatover 21 g",
+      "High sugarover 27 g",
+    ]);
   });
 
   it("opens the explanation from the number of ingredients too", async () => {
@@ -286,7 +299,7 @@ describe("the nutrition card", () => {
     renderCard({ nutrition: estimate(), categories: dinner });
     await screen.findByText("22% of your day");
     const dialog = await openAbout();
-    expect(dialog.textContent).toContain("Male formula, 34 years, 180 cm, 78 kg");
+    expect(dialog.textContent).toContain("Mifflin-St Jeor (male), 34 years, 180 cm, 78 kg");
     expect(dialog.textContent).toContain("1,740 kcal");
     expect(dialog.textContent).toContain("about 2,390 kcal");
     expect(dialog.textContent).toContain("turn nutrition off in Settings");
@@ -327,7 +340,7 @@ describe("the nutrition card", () => {
     const dialog = await openAbout();
     table = await within(dialog).findByRole("list", { name: "Share of the day per category" });
     expect(within(table).getAllByRole("listitem").map((row) => row.textContent)).toEqual(["Anything else (main meal)35%"]);
-    expect(dialog.textContent).toContain("The recommended amount is rounded to the nearest half.");
+    expect(dialog.textContent).toContain("Servings are rounded to halves.");
   });
 
   it("lists the shares for a visitor while the server shows public content", async () => {
@@ -338,7 +351,7 @@ describe("the nutrition card", () => {
     const dialog = await openAbout();
     const table = await within(dialog).findByRole("list", { name: "Share of the day per category" });
     expect(within(table).getAllByRole("listitem").map((row) => row.textContent)).toEqual(["Breakfast25%", "Anything else (main meal)35%"]);
-    expect(dialog.textContent).not.toContain("counts as a main meal, 35%.");
+    expect(dialog.textContent).not.toContain("A main meal counts as");
   });
 
   it("shows a category name with angle brackets as written, never as markup", async () => {

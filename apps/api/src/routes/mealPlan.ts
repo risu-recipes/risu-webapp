@@ -1,7 +1,7 @@
 import type { AppContext } from "../context";
 import type { AppEnv } from "../lib/auth/types";
 import { Hono } from "hono";
-import { deleteEntry, deleteFeed, getFeed, getPlan, getRules, getSuggestions, patchOneEntry, patchSettings, postEntry, postFeed, postFill, postReroll, postRule, postRulePreview, postToShoppingList, putRule, putSlots, removeRule } from "../controllers/mealPlanController";
+import { deleteEntry, deleteFeed, getFeed, getMatches, getPlan, getRules, getSuggestions, patchOneEntry, patchSettings, postEntry, postFeed, postFill, postReroll, postRule, postRulePreview, postToShoppingList, putRule, putSlots, removeRule } from "../controllers/mealPlanController";
 import { requireUser } from "../lib/auth/permissions";
 
 export function mealPlanRoutes(ctx: AppContext) {
@@ -11,6 +11,7 @@ export function mealPlanRoutes(ctx: AppContext) {
     .put("/slots", putSlots(ctx))
     .patch("/settings", patchSettings(ctx))
     .get("/suggestions", getSuggestions(ctx))
+    .get("/matches", getMatches(ctx))
     .get("/rules", getRules(ctx))
     .post("/rules", postRule(ctx))
     .post("/rules/preview", postRulePreview(ctx))

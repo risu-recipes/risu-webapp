@@ -17,7 +17,7 @@ export function getSimilarRecipes(recipeIds: readonly string[], options: { scope
   return request("/cook/similar", { query: { recipes: recipeIds.join(","), ...options } });
 }
 
-/** What is always at home: the household's while you are in one */
+/** The pantry basics: the household's while you are in one */
 export function getStaples(): Promise<Staples> {
   return request("/staples");
 }

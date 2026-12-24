@@ -7,7 +7,7 @@ import { useAsync } from "./useAsync";
 import { useToastAction } from "./useToastAction";
 
 /**
- * What is always at home (the household's while the user is in one), and a save that shows the result at once. Joining
+ * The pantry basics, which count as there in every search (the household's while the user is in one), and a save that shows the result at once. Joining
  * or leaving a household changes whose list it is, so it loads again then.
  */
 export function useStaples() {

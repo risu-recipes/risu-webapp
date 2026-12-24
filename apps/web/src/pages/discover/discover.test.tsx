@@ -44,6 +44,7 @@ const renderDiscover = (url = "/discover") =>
 describe("discover", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    localStorage.clear();
     vi.spyOn(console, "error").mockImplementation(() => {});
     mocks.user = { id: "u1" };
     mocks.listDiscover.mockResolvedValue(page([curry, own]));
@@ -51,13 +52,14 @@ describe("discover", () => {
     mocks.saveRecipe.mockResolvedValue(undefined);
   });
 
-  it("lists public recipes with owner and community rating, newest first", async () => {
+  it("lists public recipes with owner and community rating, best rated first", async () => {
     renderDiscover();
     expect(await screen.findByText("Green curry")).toBeTruthy();
     expect(screen.getByText("by Anna")).toBeTruthy();
     expect(screen.getByText("★ 4.6")).toBeTruthy();
     expect(screen.getByText("(23)")).toBeTruthy();
-    expect(mocks.listDiscover).toHaveBeenCalledWith(expect.objectContaining({ sort: "newest", page: 1 }), expect.anything());
+    expect(mocks.listDiscover).toHaveBeenCalledWith(expect.objectContaining({ sort: "rating", page: 1 }), expect.anything());
+    expect(screen.getByText("2 recipes · best rated first")).toBeTruthy();
   });
 
   it("names an owner whose account is gone in the app language", async () => {
@@ -77,6 +79,37 @@ describe("discover", () => {
     await userEvent.type(screen.getByRole("searchbox", { name: "Search" }), "curry");
     await waitFor(() => expect(mocks.listDiscover).toHaveBeenLastCalledWith(expect.objectContaining({ q: "curry", sort: "relevance" }), expect.anything()));
     await waitFor(() => expect(screen.getByText("?q=curry")).toBeTruthy());
+    expect(await screen.findByText("2 recipes · best match first")).toBeTruthy();
+  });
+
+  it("keeps another sort in the address, and Reset goes back to the rating", async () => {
+    renderDiscover();
+    await screen.findByText("Green curry");
+    await userEvent.click(screen.getByRole("button", { name: "Filter and sort" }));
+    const sheet = within(await screen.findByRole("dialog"));
+    expect((sheet.getByRole("radio", { name: "Top rated" })).getAttribute("aria-checked")).toBe("true");
+    await userEvent.click(sheet.getByRole("radio", { name: "Newest" }));
+    await waitFor(() => expect(mocks.listDiscover).toHaveBeenLastCalledWith(expect.objectContaining({ sort: "newest" }), expect.anything()));
+    const address = () => document.querySelector("output")?.textContent;
+    expect(address()).toBe("?sort=newest");
+    await userEvent.click(sheet.getByRole("button", { name: "Reset" }));
+    await waitFor(() => expect(mocks.listDiscover).toHaveBeenLastCalledWith(expect.objectContaining({ sort: "rating" }), expect.anything()));
+    expect(address()).toBe("");
+  });
+
+  it("shows the recipes as a list with the facts and the bookmark, and remembers the change to cards", async () => {
+    const { unmount } = renderDiscover();
+    await screen.findByText("Green curry");
+    const row = screen.getByRole("link", { name: /Green curry/ });
+    expect(row.getAttribute("href")).toBe("/recipe/r1");
+    expect(row.textContent).toContain("by Anna");
+    expect(row.textContent).toContain("★ 4.6");
+    expect(screen.getByRole("button", { name: "Save Green curry to" })).toBeTruthy();
+    expect(mocks.listDiscover).toHaveBeenCalledTimes(1);
+    await userEvent.click(screen.getByRole("button", { name: "Show as cards" }));
+    unmount();
+    renderDiscover();
+    expect(await screen.findByRole("button", { name: "Show as list" })).toBeTruthy();
   });
 
   it("filters by a category chip and by language in the sheet", async () => {
@@ -99,7 +132,7 @@ describe("discover", () => {
     await userEvent.click(bookmark);
     const sheet = await screen.findByRole("dialog", { name: "Save to" });
     expect(mocks.saveRecipe).not.toHaveBeenCalled();
-    await userEvent.click(within(sheet).getByRole("checkbox", { name: /Save recipe/ }));
+    await userEvent.click(within(sheet).getByRole("button", { name: "Save recipe" }));
     expect(mocks.saveRecipe).toHaveBeenCalledWith("r1");
     await userEvent.click(within(sheet).getByRole("button", { name: "Done" }));
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Save to" })).toBeNull());

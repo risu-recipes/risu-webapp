@@ -160,7 +160,7 @@ test("what can I cook: tap the foods at home, see what is missing, and find reci
     await page.getByRole("link", { name: /Spinach pie/ }).click();
     await expect(page).toHaveURL(new RegExp(`/recipe/${pieId}\\?have=`));
     await expect(page.getByText("You have 4 of 5. Filo pastry is missing.")).toBeVisible();
-    await expect(page.getByRole("img", { name: "Always at home" })).toHaveCount(1);
+    await expect(page.getByRole("img", { name: "Pantry basics" })).toHaveCount(1);
     await page.getByRole("button", { name: "Add 1 missing to the shopping list" }).click();
     await expect(page.getByText("Added to shopping list")).toBeVisible();
     await page.goto("/shopping-list");
@@ -186,12 +186,12 @@ test("what can I cook: tap the foods at home, see what is missing, and find reci
     await expect(page.getByText("You have 1 of 6.")).toBeVisible();
   });
 
-  await test.step("a food added to Always at home no longer counts as missing", async () => {
+  await test.step("a food added to Pantry basics no longer counts as missing", async () => {
     await page.goto("/what-can-i-cook?foods=feta,spinach,egg");
     await page.getByRole("button", { name: "More options" }).click();
-    await page.getByRole("option", { name: "Always at home" }).click();
-    const dialog = page.getByRole("dialog", { name: "Always at home" });
-    await expect(dialog.getByRole("heading", { name: "Always at home" })).toBeVisible();
+    await page.getByRole("option", { name: /^Pantry basics/ }).click();
+    const dialog = page.getByRole("dialog", { name: "Pantry basics" });
+    await expect(dialog.getByRole("heading", { name: "Pantry basics" })).toBeVisible();
     await pickFood(page, "Add a food", "filo", "Filo pastry");
     await expect(dialog.getByRole("button", { name: "Remove Filo pastry" })).toBeVisible();
     await dialog.getByRole("button", { name: "Done" }).click();

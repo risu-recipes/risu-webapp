@@ -12,6 +12,7 @@ import { ingredientScales } from "../../../utils/recipeUtils/ingredientAmount";
 import { DiscardDialog } from "../discardDialog/discardDialog";
 import { numberOrZero } from "../utils/editorInput";
 import { isSameIngredient, trimDescription } from "../utils/editorRecipe";
+import { focusField } from "../utils/focusField";
 import { FoodNameField } from "./foods/foodNameField";
 import { useFoods } from "./foods/foodsContext";
 import { FoodSheet } from "./foods/foodSheet";
@@ -106,9 +107,10 @@ export const IngredientSheet: FC<IngredientSheetProps> = ({ isOpen, initial, onD
                 link.setPickedName(name);
                 change(withFood({ ...ingredient, name }, food));
               }}
+              onPicked={() => focusField(formRef.current, ".ingredient-sheet__amount input")}
             />
             <div className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-3">
-              <NumberField formatOptions={NUMBER_FIELD_FORMAT} minValue={0} value={ingredient.amount} onChange={(amount) => change({ ...ingredient, amount: numberOrZero(amount) })}>
+              <NumberField className="ingredient-sheet__amount" formatOptions={NUMBER_FIELD_FORMAT} minValue={0} value={ingredient.amount} onChange={(amount) => change({ ...ingredient, amount: numberOrZero(amount) })}>
                 <Label>{t("ingredients.amount")}</Label>
                 <NumberField.Group>
                   <DecimalInput />

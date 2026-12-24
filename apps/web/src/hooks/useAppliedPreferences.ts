@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 import { updatePreferences } from "../api/me";
 import { useAuth } from "../contexts/authContext";
 import { currentLanguage, hasChosenLanguage, i18n, supportedLanguage, toLanguage } from "../i18n/i18n";
-import { browserTimeZone } from "../utils/household/timeZones";
+import { browserTimeZone } from "../utils/timeZones/timeZones";
 import { useInstance } from "./useInstance";
 
 /**

@@ -10,11 +10,11 @@ export function listDiscover(query: DiscoverParams = {}, signal?: AbortSignal): 
   return request("/discover", { query, signal });
 }
 
-/** Every page of Discover, for the visitor home page */
+/** Every page of Discover, for the visitor home page. By date, as a rating given between two pages would shift the others */
 export async function listAllDiscover(): Promise<RecipeSummary[]> {
   const recipes: RecipeSummary[] = [];
   for (let page = 1; ; page++) {
-    const result = await listDiscover({ page, pageSize: maxRecipePageSize });
+    const result = await listDiscover({ sort: "newest", page, pageSize: maxRecipePageSize });
     recipes.push(...result.items);
     if (page * result.pageSize >= result.total) {
       return recipes;

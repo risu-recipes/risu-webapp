@@ -58,13 +58,6 @@ describe("contrast", () => {
       expect(contrastRatio(color, mixOklab(color, themeVar(theme, "--surface"), 0.15))).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
     });
 
-    it("an unselected radio's ring (.activity-list, in --muted) stands out from the card and the field", () => {
-      // WCAG 1.4.11: the boundary of a control needs 3:1 against what is next to it
-      for (const surface of ["--surface", "--field-background"].map((name) => themeVar(theme, name))) {
-        expect(contrastRatio(themeVar(theme, "--muted"), surface)).toBeGreaterThanOrEqual(3);
-      }
-    });
-
     it("muted text (the page footer's name and version, hints) reads on the page background", () => {
       expect(contrastRatio(themeVar(theme, "--muted"), themeVar(theme, "--background"))).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
     });

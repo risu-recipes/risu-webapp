@@ -84,6 +84,36 @@ describe("typing ingredients", () => {
     expect(savedGroups()[0]!.ingredients).toMatchObject([{ name: "Broth", amount: 250, unit: "ml" }, { name: "Eggs", amount: 3, unit: "" }, { name: "Salt", amount: 1, unit: "" }]);
   });
 
+  it("picks foods and units by tap: a food leads to its amount, a unit to the next line", async () => {
+    renderEditor(recipeWith([{ name: "", ingredients: [] }]));
+    await addIngredient();
+    const input = name();
+    await userEvent.keyboard("red oni");
+    await userEvent.click(await screen.findByRole("option", { name: /Red onion/ }));
+    expect(document.activeElement).toBe(amount());
+    await userEvent.keyboard("250{Enter}");
+    await userEvent.click(await screen.findByRole("option", { name: "g" }));
+    // The next line, blank, with the focus in the same field, so the phone keyboard stays open
+    expect(document.activeElement).toBe(input);
+    await waitFor(() => expect([input.value, amount().value, unit().value]).toEqual(["", "1", ""]));
+    expect(screen.queryByRole("option")).toBeNull();
+    expect(rows().map((element) => element.textContent)).toEqual([expect.stringContaining("250 gRed onion")]);
+    // Again with the keyboard, and the same unit
+    await userEvent.keyboard("Broth{Enter}3{Enter}g{ArrowDown}{Enter}Salt{Escape}");
+    await saveRecipe();
+    expect(savedGroups()[0]!.ingredients).toMatchObject([{ name: "Red onion", amount: 250, unit: "g" }, { name: "Broth", amount: 3, unit: "g" }, { name: "Salt", amount: 1, unit: "" }]);
+  });
+
+  it("goes to the name after a unit was picked before there is one, and keeps the unit", async () => {
+    renderEditor(recipeWith([{ name: "", ingredients: [] }]));
+    await addIngredient();
+    await userEvent.click(unit());
+    await userEvent.click(await screen.findByRole("option", { name: "ml" }));
+    expect(document.activeElement).toBe(name());
+    expect(unit().value).toBe("ml");
+    expect(rows()).toHaveLength(0);
+  });
+
   it("goes to the name with Enter while there is none, and starts no next line", async () => {
     renderEditor();
     await addIngredient();
@@ -402,6 +432,28 @@ describe("ingredient sheet", () => {
     await sheetClosed();
     await act(() => router.navigate("/"));
     expect(await screen.findByText("Home")).toBeTruthy();
+  });
+
+  it("moves from a picked food to the amount, and stays open", async () => {
+    renderEditor();
+    const sheet = await openSheet("Rice");
+    const field = sheet.getByRole("combobox", { name: "Name" });
+    await userEvent.clear(field);
+    await userEvent.type(field, "red oni");
+    await userEvent.click(await screen.findByRole("option", { name: /Red onion/ }));
+    const sheetAmount = sheet.getByRole<HTMLInputElement>("textbox", { name: "Amount" });
+    expect(document.activeElement).toBe(sheetAmount);
+    await userEvent.keyboard("3");
+    expect(sheetAmount.value).toBe("3");
+    // A unit is picked without going anywhere, and its list closes
+    await userEvent.clear(sheet.getByRole("combobox", { name: "Unit" }));
+    await userEvent.click(await screen.findByRole("option", { name: "kg" }));
+    await waitFor(() => expect(screen.queryByRole("option", { name: "kg" })).toBeNull());
+    expect(document.activeElement).toBe(sheet.getByRole("combobox", { name: "Unit" }));
+    expect(row("Rice").textContent).toContain("200 g");
+    await userEvent.click(sheet.getByRole("button", { name: "Save" }));
+    await sheetClosed();
+    expect(row("Red onion").textContent).toContain("3 kg");
   });
 
   it("asks for the name first, then the amount and the unit", async () => {

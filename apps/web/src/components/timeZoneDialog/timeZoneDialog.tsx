@@ -1,9 +1,9 @@
-import type { FC, Key } from "react";
-import { Button, Label, ListBox, Select } from "@heroui/react";
-import { useMemo, useState } from "react";
+import type { FC } from "react";
+import { Button } from "@heroui/react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { timeZoneOptions } from "../../utils/household/timeZones";
 import { ResponsiveDialog } from "../responsiveDialog/responsiveDialog";
+import { TimeZoneField } from "./timeZoneField";
 
 interface TimeZoneDialogProps {
   timeZone: string;
@@ -17,11 +17,10 @@ interface TimeZoneDialogProps {
   onSave: (timeZone: string) => Promise<boolean>;
 }
 
-/** A dialog to pick a time zone from the ones the browser knows (the household's and the personal meal plan's). */
+/** A dialog to pick a time zone (the household's and the personal meal plan's). */
 export const TimeZoneDialog: FC<TimeZoneDialogProps> = ({ timeZone, isOpen, onOpenChange, title, label, hint, isPending, onSave }) => {
   const { t } = useTranslation("common");
   const [value, setValue] = useState(timeZone);
-  const zones = useMemo(() => timeZoneOptions(timeZone), [timeZone]);
 
   const save = async () => {
     if (value === timeZone || (await onSave(value))) onOpenChange(false);
@@ -30,23 +29,7 @@ export const TimeZoneDialog: FC<TimeZoneDialogProps> = ({ timeZone, isOpen, onOp
   return (
     <ResponsiveDialog isOpen={isOpen} onOpenChange={onOpenChange} title={title}>
       <ResponsiveDialog.Body className="flex flex-col gap-2">
-        <Select fullWidth value={value} onChange={(key: Key | null) => key !== null && setValue(String(key))}>
-          <Label>{label}</Label>
-          <Select.Trigger>
-            <Select.Value />
-            <Select.Indicator />
-          </Select.Trigger>
-          <Select.Popover>
-            <ListBox>
-              {zones.map((zone) => (
-                <ListBox.Item key={zone} id={zone} textValue={zone}>
-                  {zone}
-                  <ListBox.ItemIndicator />
-                </ListBox.Item>
-              ))}
-            </ListBox>
-          </Select.Popover>
-        </Select>
+        <TimeZoneField label={label} current={timeZone} value={value} onChange={setValue} />
         <p className="hint">{hint}</p>
       </ResponsiveDialog.Body>
       <ResponsiveDialog.Footer>

@@ -1,23 +1,22 @@
 import type { MealPlanSlot } from "@risu/shared/mealPlan";
 import type { FC } from "react";
 import type { EntryContent, Place } from "../useEntryActions";
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { getSuggestions } from "../../../api/mealPlan";
 import { ResponsiveDialog } from "../../../components/responsiveDialog/responsiveDialog";
 import { SegmentedControl } from "../../../components/segmentedControl/segmentedControl";
-import { useAsync } from "../../../hooks/useAsync";
 import { fullDayLabel } from "../utils/planDates";
 import { slotLabel } from "../utils/planEntries";
 import { RecipePicker } from "./recipePicker";
 import { TextEntryForm } from "./textEntryForm";
+import { useSlotIdeas } from "./useSlotIdeas";
 
 interface AddEntrySheetProps {
   place: Place;
   slot: MealPlanSlot | undefined;
   /** A household plan */
   isShared: boolean;
-  /** The plan uses up ingredients: recipes that use up what the days before buy come first */
+  /** The plan uses up ingredients: recipes that use up what the days before buy are offered */
   suggestsUseUp: boolean;
   /** The slot already holds something; the pick replaces it */
   isSwap: boolean;
@@ -33,9 +32,7 @@ type Source = "recipe" | "text";
 export const AddEntrySheet: FC<AddEntrySheetProps> = ({ place, slot, isShared, suggestsUseUp, isSwap, isPending, onPlace, onClose }) => {
   const { t } = useTranslation("mealPlan");
   const [source, setSource] = useState<Source>("recipe");
-  // Loaded once while the sheet is open, whatever the picker shows
-  const loadSuggestions = useCallback(() => (suggestsUseUp ? getSuggestions(place.date) : Promise.resolve({ suggestions: [] })), [suggestsUseUp, place.date]);
-  const suggestions = useAsync(loadSuggestions);
+  const slotIdeas = useSlotIdeas(place, suggestsUseUp);
 
   const choose = async (content: EntryContent) => {
     if (await onPlace(content)) onClose();
@@ -53,7 +50,7 @@ export const AddEntrySheet: FC<AddEntrySheetProps> = ({ place, slot, isShared, s
             { id: "text", label: t("addSheet.text") },
           ]}
         />
-        {source === "recipe" ? <RecipePicker suggestions={suggestsUseUp ? { list: suggestions.error === undefined ? suggestions.data?.suggestions : [] } : undefined} isShared={isShared} isPending={isPending} onPick={(recipeId) => void choose({ recipeId })} /> : <TextEntryForm isPending={isPending} onSubmit={(title) => void choose({ title })} />}
+        {source === "recipe" ? <RecipePicker slotIdeas={slotIdeas} isShared={isShared} isPending={isPending} onPick={(recipeId) => void choose({ recipeId })} /> : <TextEntryForm isPending={isPending} onSubmit={(title) => void choose({ title })} />}
       </ResponsiveDialog.Body>
     </ResponsiveDialog>
   );

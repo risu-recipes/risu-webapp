@@ -93,25 +93,40 @@ describe("food linking in the line of an ingredient", () => {
     expect(stored()).toEqual({ name: "oni", food: "auto" });
   });
 
-  it("picks with the arrow keys and Enter, completes the word and does not move on", async () => {
+  it("picks with the arrow keys and Enter, completes the word and moves on to the amount", async () => {
     render(<Harness />);
     await act(loaded);
     await userEvent.type(field(), "oni");
     await screen.findAllByRole("option");
     await userEvent.keyboard("{ArrowDown}{Enter}");
-    expect(document.activeElement).toBe(field());
+    // The number is selected, to be typed over
+    const amount = screen.getByRole<HTMLInputElement>("textbox", { name: "Amount" });
+    expect(document.activeElement).toBe(amount);
+    expect([amount.selectionStart, amount.selectionEnd]).toEqual([0, amount.value.length]);
     // Onion is what the name matches anyway, so nothing is stored: the recipe follows changes to the food list
     expect(stored()).toEqual({ name: "Onion", food: "auto" });
     await waitFor(() => expect(screen.queryByRole("option")).toBeNull());
     expect(picture().getAttribute("data-link")).toBe("matched");
   });
 
-  it("completes the words typed when a suggestion is tapped", async () => {
+  it("completes the words typed when a suggestion is tapped, and moves on to the amount", async () => {
     render(<Harness />);
     await act(loaded);
     await userEvent.type(field(), "red oni");
     await userEvent.click(await screen.findByRole("option", { name: /Red onion/ }));
     expect(stored()).toEqual({ name: "Red onion", food: "auto" });
+    expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Amount" }));
+    await waitFor(() => expect(screen.queryByRole("option")).toBeNull());
+  });
+
+  it("goes only one field on when Tab picks a suggestion", async () => {
+    render(<Harness />);
+    await act(loaded);
+    await userEvent.type(field(), "oni");
+    await screen.findAllByRole("option");
+    await userEvent.keyboard("{ArrowDown}{Tab}");
+    expect(stored()).toEqual({ name: "Onion", food: "auto" });
+    expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Amount" }));
   });
 
   it("keeps text that is not the start of the food's name and only links it", async () => {

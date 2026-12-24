@@ -62,10 +62,12 @@ const rules: Rule[] = [
   // The names list the editor links ingredients with; foods are changed by admins under /admin
   { prefix: "/api/v1/foods", requirement: "recipes", readOnly: true },
   { prefix: "/api/v1/shopping-list", requirement: "shopping_list" },
-  // What is always at home goes with the shopping list: both belong to the household
+  // The pantry basics go with the shopping list: both belong to the household
   { prefix: "/api/v1/staples", requirement: "shopping_list" },
   // Writes the shopping list from what the plan holds, so it needs both
   { prefix: "/api/v1/meal-plan/shopping-list", requirement: "shopping_list", alsoNeeds: "meal_plan:read" },
+  // Lists recipes, up to all the plan may pick, so reading the plan alone is not enough
+  { prefix: "/api/v1/meal-plan/matches", requirement: "meal_plan", readOnly: true, alsoNeeds: "recipes:read" },
   { prefix: "/api/v1/meal-plan/rules/preview", requirement: "meal_plan", exact: true, asRead: true },
   { prefix: "/api/v1/meal-plan", requirement: "meal_plan" },
   // Your own household; joining by an invite link stays in the browser

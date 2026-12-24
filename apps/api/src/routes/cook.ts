@@ -9,7 +9,7 @@ export function cookRoutes(ctx: AppContext) {
   return new Hono<AppEnv>().get("/similar", getSimilarRecipes(ctx)).use(requireUser).get("/", getCookResults(ctx)).get("/suggestions", getCookSuggestions(ctx));
 }
 
-/** What is always at home (the household's while you are in one) */
+/** The pantry basics (the household's while you are in one) */
 export function staplesRoutes(ctx: AppContext) {
   return new Hono<AppEnv>().use(requireUser).get("/", getStaples(ctx)).put("/", putStaples(ctx));
 }

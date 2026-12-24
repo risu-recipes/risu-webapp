@@ -58,7 +58,7 @@ export const ignoredFoodNames = sqliteTable("ignored_food_names", {
 export const staplesOwnerTypes = ["user", "household"] as const;
 
 /**
- * The foods a household (or a user outside one) always has at home, for matching recipes against what is there.
+ * The pantry basics, the foods a household (or a user outside one) always has, for matching recipes against what is there.
  * Like shopping lists the owner is a user or a household without a foreign key: account deletion and household
  * removal delete the row themselves. No row means the default staples.
  */

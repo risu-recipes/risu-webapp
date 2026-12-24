@@ -486,6 +486,19 @@ describe("discover, collections and the public pages", () => {
     expect((await withKey(recipesOnly.secret, "/api/v1/meal-plan?from=2026-12-14&to=2026-12-20")).status).toBe(403);
   });
 
+  it("lists the recipes that fit a slot only for a key that may read recipes as well", async () => {
+    const { alice } = await setup();
+    const { plan } = (await jsonOf(await request(app, "/api/v1/meal-plan?from=2026-12-14&to=2026-12-14", { cookie: alice.cookie }))) as { plan: { slots: { id: string }[] } };
+    const path = `/api/v1/meal-plan/matches?date=2026-12-25&slotId=${plan.slots[0].id}`;
+    for (const scopes of [["meal_plan:read"], ["recipes:read"]]) {
+      const denied = await withKey((await createKey(alice, { scopes })).secret, path);
+      expect(denied.status, scopes.join()).toBe(403);
+      expect(await jsonOf(denied)).toMatchObject({ error: "insufficient_scope" });
+    }
+    const allowed = await createKey(alice, { scopes: ["meal_plan:read", "recipes:read"] });
+    expect((await withKey(allowed.secret, path)).status).toBe(200);
+  });
+
   it("needs the shopping list scope to put the meal plan on the shopping list", async () => {
     const { alice } = await setup();
     const range = { from: "2026-12-14", to: "2026-12-20" };

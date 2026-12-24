@@ -8,6 +8,7 @@ import {
   disableCalendarFeed,
   fillPlan,
   getCalendarFeed,
+  getMatches,
   getMealPlan,
   getSuggestions,
   listRules,
@@ -54,6 +55,11 @@ describe("meal plan api", () => {
   it("reads the recipes that use up what the days before a date buy", async () => {
     await getSuggestions("2026-12-25");
     expect(mocks.request).toHaveBeenCalledWith("/meal-plan/suggestions", { query: { date: "2026-12-25" } });
+  });
+
+  it("reads the recipes that fit a slot", async () => {
+    await getMatches({ date: "2026-12-25", slotId: "s1", limit: 5 });
+    expect(mocks.request).toHaveBeenCalledWith("/meal-plan/matches", { query: { date: "2026-12-25", slotId: "s1", limit: 5 } });
   });
 
   it("lists, creates, replaces, deletes and previews rules", async () => {

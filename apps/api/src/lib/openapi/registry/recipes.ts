@@ -90,7 +90,7 @@ export const recipeRoutes = [
   recipes.put("/api/v1/recipes/:id/steps/:stepId/picture", "Upload a step picture", "session", upload),
   recipes.delete("/api/v1/recipes/:id/steps/:stepId/picture", "Remove a step picture", "session", { response: recipeSchema }),
   library.get("/api/v1/discover", "Search public recipes", "optional", {
-    description: "Public recipes of active members; `q` is a full-text search and `sort=relevance` ranks by it.",
+    description: "Public recipes of active members; `q` is a full-text search. Without `sort` the best rated come first (unrated last), or with `q` the best match.",
     query: discoverQuerySchema,
     response: recipePageSchema,
   }),

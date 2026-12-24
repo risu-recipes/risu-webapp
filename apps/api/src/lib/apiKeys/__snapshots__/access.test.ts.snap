@@ -86,6 +86,7 @@ GET /api/v1/me/nutrition-profile -> profile:read
 GET /api/v1/me/share-links -> share_links:read
 GET /api/v1/meal-plan -> meal_plan:read
 GET /api/v1/meal-plan/calendar-feed -> closed
+GET /api/v1/meal-plan/matches -> meal_plan:read
 GET /api/v1/meal-plan/rules -> meal_plan:read
 GET /api/v1/meal-plan/suggestions -> meal_plan:read
 GET /api/v1/notifications -> notifications:read

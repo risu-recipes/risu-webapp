@@ -89,7 +89,7 @@ describe("counted lines", () => {
 describe("the status of an ingredient", () => {
   const status = (foodId: string | undefined, line = { amount: 1, unit: "" }) => haveStatusOf(line, foodId, ["egg", "onion"], ["salt", "extra-virgin-olive-oil", "sugar"], parentOf);
 
-  it("is have for a food you have or a kind of it, staple for one always at home", () => {
+  it("is have for a food you have or a kind of it, staple for one of the pantry basics", () => {
     expect(status("egg")).toBe("have");
     expect(status("red-onion")).toBe("have");
     expect(status("olive-oil", { amount: 100, unit: "ml" })).toBe("staple");

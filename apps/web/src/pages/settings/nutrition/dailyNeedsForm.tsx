@@ -54,7 +54,7 @@ export const DailyNeedsForm: FC<DailyNeedsFormProps> = ({ form, imperial, onSubm
                 error={errors.ownKcal && t(`nutrition.errors.ownKcal.${errors.ownKcal}`, ownKcalRange)}
               />
             )}
-        <DayResult needs={live?.needs ?? null} mode={draft.mode} goalPercent={draft.goalPercent} onExplain={onExplain} />
+        <DayResult needs={live?.needs ?? null} mode={draft.mode} onExplain={onExplain} />
       </Card>
     </Form>
   );

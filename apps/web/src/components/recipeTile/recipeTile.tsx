@@ -6,7 +6,7 @@ import { Fragment } from "react";
 import { Link } from "react-router";
 import { RecipePhoto } from "../recipePhoto/recipePhoto";
 
-interface RecipeTileProps {
+export interface RecipeTileProps {
   recipe: Pick<RecipeMeta, "id" | "hasCover" | "imageVersion"> & { title: string };
   categories: RecipeCategory[];
   /** The time chip on the photo; none when it is unset */

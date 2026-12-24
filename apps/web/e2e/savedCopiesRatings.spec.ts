@@ -33,7 +33,7 @@ test("save, rate, copy and report recipes of others, ask for one that went priva
     await bookmark.click();
     const sheet = page.getByRole("dialog", { name: "Save to" });
     await sheet.getByText("Save recipe", { exact: true }).click();
-    await expect(sheet.getByRole("checkbox", { name: /Save recipe/ })).toBeChecked();
+    await expect(sheet.getByRole("button", { name: "Save recipe" })).toHaveAttribute("aria-pressed", "true");
     await sheet.getByRole("button", { name: "Done" }).click();
     await expect(sheet).toBeHidden();
     await expect(bookmark.locator("svg")).toHaveClass(/fill-current/);
@@ -48,10 +48,10 @@ test("save, rate, copy and report recipes of others, ask for one that went priva
     const bookmark = page.getByRole("button", { name: "Save to", exact: true });
     await bookmark.click();
     const sheet = page.getByRole("dialog", { name: "Save to" });
-    const saveRow = sheet.getByRole("checkbox", { name: /Save recipe/ });
-    await expect(saveRow).not.toBeChecked();
+    const saveRow = sheet.getByRole("button", { name: "Save recipe" });
+    await expect(saveRow).toHaveAttribute("aria-pressed", "false");
     await sheet.getByText("Save recipe", { exact: true }).click();
-    await expect(saveRow).toBeChecked();
+    await expect(saveRow).toHaveAttribute("aria-pressed", "true");
     await sheet.getByRole("button", { name: "New collection" }).click();
     await sheet.getByLabel("Name of the new collection").fill("Ramen nights e2e");
     await sheet.getByRole("button", { name: "Create and add" }).click();
@@ -135,7 +135,7 @@ test("save, rate, copy and report recipes of others, ask for one that went priva
     await page.getByRole("button", { name: "Save to", exact: true }).click();
     const sheet = page.getByRole("dialog", { name: "Save to" });
     await sheet.getByText("Save recipe", { exact: true }).click();
-    await expect(sheet.getByRole("checkbox", { name: /Save recipe/ })).toBeChecked();
+    await expect(sheet.getByRole("button", { name: "Save recipe" })).toHaveAttribute("aria-pressed", "true");
     await sheet.getByRole("button", { name: "Done", exact: true }).click();
     expect((await api.delete(`/api/v1/recipes/${stewId}`)).ok(), "delete the recipe").toBe(true);
 

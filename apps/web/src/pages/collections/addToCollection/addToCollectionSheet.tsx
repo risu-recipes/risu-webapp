@@ -6,7 +6,7 @@ import { AddToCollectionContent } from "./addToCollectionContent";
 
 interface AddToCollectionSheetProps {
   recipeId: string;
-  /** Given for someone else's recipe the viewer can save: the sheet is then "Save to" with a first row for My recipes. */
+  /** Given for someone else's recipe the viewer can save: the sheet is then "Save to" with a card for My recipes on top. */
   save?: SaveState;
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;

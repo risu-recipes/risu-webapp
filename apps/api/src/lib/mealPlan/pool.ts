@@ -1,9 +1,11 @@
 import type { DbCtx, ServiceCtx } from "../../context";
 import type { MealPlanRow, MealPlanRuleRow } from "../../db/schema";
+import type { readerFor } from "../recipes/permissions";
 import type { Candidate, FillRule } from "./planFill";
 import { dateInZone } from "@risu/shared/calendarDate";
 import { and, eq, inArray, max, ne } from "drizzle-orm";
 import { categories, cookedEvents, labels, mealPlanRules, recipeCategories, recipes, userRecipeLabels } from "../../db/schema";
+import { recipeBatchSize } from "../foods/recipeBatches";
 import { availableSavedIds } from "../recipes/saved";
 import { memberIdsOf, timezoneOf } from "./plans";
 
@@ -62,6 +64,18 @@ export function candidateIdsOf(ctx: ServiceCtx, plan: MealPlanRow, memberIds = m
     .all()
     .map((row) => row.id);
   return [...new Set([...owned, ...memberIds.flatMap((id) => availableSavedIds(ctx, id))])];
+}
+
+/** The ids all the readers may read, in their order */
+export function readableIds(ctx: ServiceCtx, ids: readonly string[], readers: readonly ReturnType<typeof readerFor>[]): string[] {
+  const readable = new Set<string>();
+  for (let start = 0; start < ids.length; start += recipeBatchSize) {
+    const rows = ctx.db.select({ id: recipes.id, ownerId: recipes.ownerId, visibility: recipes.visibility }).from(recipes).where(inArray(recipes.id, ids.slice(start, start + recipeBatchSize))).all();
+    for (const row of rows) {
+      if (readers.every((canRead) => canRead(row))) readable.add(row.id);
+    }
+  }
+  return ids.filter((id) => readable.has(id));
 }
 
 /** The ids of categories and labels that still exist */

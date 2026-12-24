@@ -5,16 +5,15 @@ import type { FillUseUp } from "./planFill";
 import { dateInZone } from "@risu/shared/calendarDate";
 import { rankByUseUp } from "@risu/shared/foods/useUp";
 import { maxSuggestions } from "@risu/shared/mealPlan";
-import { and, eq, gte, inArray, isNotNull, lte } from "drizzle-orm";
-import { mealPlanEntries, recipes } from "../../db/schema";
+import { and, eq, gte, isNotNull, lte } from "drizzle-orm";
+import { mealPlanEntries } from "../../db/schema";
 import { getCatalog } from "../foods/catalog";
-import { recipeBatchSize } from "../foods/recipeBatches";
 import { countedFoodsOf } from "../foods/recipeFoods";
 import { staplesOfOwner } from "../foods/staples";
 import { readerFor } from "../recipes/permissions";
 import { summariesFor } from "../recipes/recipes";
 import { planFor, timezoneOf } from "./plans";
-import { candidateIdsOf } from "./pool";
+import { candidateIdsOf, readableIds } from "./pool";
 
 /**
  * What using up needs for a plan: its today, the counted foods of the given recipes, and the foods' keeping and
@@ -54,8 +53,7 @@ export function suggestionsFor(ctx: ServiceCtx, viewer: { id: string }, date: st
   const sameDay = upToDate.filter((entry) => entry.date === date).map((entry) => entry.recipeId);
   if (window.length === 0) return { suggestions: [] };
   // A household plan may pick recipes another member saved; only the ones the viewer may read are suggested
-  const canRead = readerFor(ctx, viewer);
-  const candidates = readableIds(ctx, candidateIdsOf(ctx, plan), canRead);
+  const candidates = readableIds(ctx, candidateIdsOf(ctx, plan), [readerFor(ctx, viewer)]);
   const useUp = useUpFor(ctx, plan, [...candidates, ...window.map((entry) => entry.recipeId)], now);
   const ranked = rankByUseUp(
     candidates.map((id) => ({ id, foodIds: useUp.foodsOf(id) })),
@@ -71,16 +69,4 @@ export function suggestionsFor(ctx: ServiceCtx, viewer: { id: string }, date: st
       return recipe ? [{ recipe, shared, days, toBuy }] : [];
     }),
   };
-}
-
-/** The ids the viewer may read, in their order */
-function readableIds(ctx: ServiceCtx, ids: readonly string[], canRead: ReturnType<typeof readerFor>): string[] {
-  const readable = new Set<string>();
-  for (let start = 0; start < ids.length; start += recipeBatchSize) {
-    const rows = ctx.db.select({ id: recipes.id, ownerId: recipes.ownerId, visibility: recipes.visibility }).from(recipes).where(inArray(recipes.id, ids.slice(start, start + recipeBatchSize))).all();
-    for (const row of rows) {
-      if (canRead(row)) readable.add(row.id);
-    }
-  }
-  return ids.filter((id) => readable.has(id));
 }

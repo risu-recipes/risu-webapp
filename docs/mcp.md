@@ -167,7 +167,7 @@ Tools that delete or overwrite carry the `destructiveHint` annotation, so a clie
 | `mark_cooked`, `list_cooked`, `list_cooking_history`, `delete_cooked_entry` | The cooking log; `list_cooking_history` lists a time range (up to 62 days) for you or your household |
 | `list_saved_recipes`, `save_recipe`, `unsave_recipe`, `request_public_recipe` | Saved recipes of other people |
 | `rate_recipe`, `remove_rating` | Ratings |
-| `discover`, `get_user_profile` | Public recipes of everyone else (not your own) and public profiles |
+| `discover`, `get_user_profile` | Public recipes of everyone else (not your own; the best rated first, or the best match with a search text) and public profiles |
 | `report_content` | Reports a recipe, collection or profile to the admins |
 
 ### Foods (`recipes:read`, `recipes:write`)
@@ -214,6 +214,7 @@ The plan is the household's while you are in one.
 | Tool | What it does |
 |---|---|
 | `get_meal_plan` | Slots and entries for a range of dates |
+| `list_meal_plan_matches` | The recipes the rules allow for a slot of a day, the best to use up what was bought first. Needs `recipes:read` as well |
 | `add_meal_plan_entry`, `move_meal_plan_entry`, `update_meal_plan_entry`, `delete_meal_plan_entry`, `reroll_meal_plan_entry` | Entries: a recipe or a free text in a slot, with optional servings (what the shopping list starts at) and a note; `update_meal_plan_entry` changes those two |
 | `fill_meal_plan` | Fills the free slots of a range from the plan's rules |
 | `set_meal_plan_slots`, `update_meal_plan_settings` | Slots and settings |

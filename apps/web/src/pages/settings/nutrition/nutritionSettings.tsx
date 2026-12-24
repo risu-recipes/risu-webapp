@@ -17,25 +17,29 @@ import { ShowNutritionCard } from "./showNutritionCard";
 import { useDailyNeedsForm } from "./useDailyNeedsForm";
 
 interface LayoutProps {
+  /** The save bar, for the daily needs */
   footer: ReactNode;
   /** The daily needs section's content */
   children: ReactNode;
 }
 
-/** The page around the daily needs: the switch on top, the section, and the save bar */
+/** The page around the daily needs: the switch on top, then the section and its save bar while nutrition is shown at all */
 const NutritionLayout: FC<LayoutProps> = ({ footer, children }) => {
   const { t } = useTranslation("settings");
+  const { user } = useAuth();
+  const isShown = user?.showNutrition ?? true;
   return (
-    <SubPage title={t("nutrition.title")} backTo="/settings" footer={footer}>
+    <SubPage title={t("nutrition.title")} backTo="/settings" footer={isShown && footer}>
       <section className="flex flex-col gap-2">
         <h2 className="section-label px-1">{t("nutrition.onRecipes")}</h2>
         <ShowNutritionCard />
       </section>
-      <section className="flex flex-col gap-2">
-        <h2 className="section-label px-1">{t("nutrition.dailyNeeds")}</h2>
-        <p className="hint px-1">{t("nutrition.dailyNeedsHint")}</p>
-        {children}
-      </section>
+      {isShown && (
+        <section className="flex flex-col gap-2">
+          <h2 className="section-label px-1">{t("nutrition.dailyNeeds")}</h2>
+          {children}
+        </section>
+      )}
     </SubPage>
   );
 };
@@ -66,11 +70,7 @@ const DailyNeedsPage: FC<{ profile: NutritionProfile | null; imperial: boolean }
   return (
     <NutritionLayout footer={<Footer isPending={form.isPending} />}>
       <DailyNeedsForm form={form} imperial={imperial} onSubmit={async () => void ((await form.save()) && back())} onExplain={() => setIsSheetOpen(true)} />
-      <p className="hint px-1 text-sm">
-        {t("nutrition.note")}
-        {" "}
-        <button type="button" className="text-link font-semibold" onClick={() => setIsSheetOpen(true)}>{t("nutrition.howItWorks")}</button>
-      </p>
+      <p className="hint px-1 text-sm">{t("nutrition.dailyNeedsHint")}</p>
       {profile && (
         <Button variant="danger-soft" size="sm" className="self-start" onPress={() => setIsRemoveOpen(true)}>
           {t("nutrition.remove")}

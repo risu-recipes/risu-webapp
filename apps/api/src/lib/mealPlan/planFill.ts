@@ -1,4 +1,5 @@
 import type { UseUpFoods } from "@risu/shared/foods/useUp";
+import { createHash } from "node:crypto";
 import { daysBetween, isoWeekday } from "@risu/shared/calendarDate";
 import { compareScores, plannedWindow, shareScore, slotUseUp, toBuyOf } from "@risu/shared/foods/useUp";
 
@@ -108,23 +109,50 @@ export function preferUsingUp<T extends { recipeId: string }>(pool: readonly T[]
 
 export const rulesFor = (rules: readonly FillRule[], slotId: string, date: string): FillRule[] => rules.filter((rule) => rule.slotIds.includes(slotId) && rule.weekdays.includes(isoWeekday(date)));
 
-/**
- * One random recipe for a slot: all rules that apply to the slot and weekday add their matches to one pool (with
- * `useUp`, narrowed to the recipes that best use up fresh foods, see `preferUsingUp`). Null when no rule applies or
- * nothing matches.
- */
-export function pickForSlot(args: { rules: readonly FillRule[]; slotId: string; date: string; candidates: readonly Candidate[]; planned: readonly PlannedRecipe[]; random: () => number; exclude?: string; useUp?: FillUseUp }): { recipeId: string; rule: FillRule } | null {
+interface SlotPoolArgs {
+  rules: readonly FillRule[];
+  slotId: string;
+  date: string;
+  candidates: readonly Candidate[];
+  planned: readonly PlannedRecipe[];
+  /** A recipe to leave out: the one the slot holds */
+  exclude?: string;
+}
+
+/** The recipes the rules allow for a slot: all rules that apply to it and the weekday add their matches, each recipe once with the first rule it passes */
+export function slotPool(args: SlotPoolArgs): { recipeId: string; candidate: Candidate; rule: FillRule }[] {
   const applying = rulesFor(args.rules, args.slotId, args.date);
-  const pool: { recipeId: string; rule: FillRule }[] = [];
-  for (const candidate of args.candidates) {
-    if (candidate.id === args.exclude) {
-      continue;
-    }
-    const rule = applying.find((entry) => matchesRule(entry, candidate, args.date, args.planned));
-    if (rule) {
-      pool.push({ recipeId: candidate.id, rule });
-    }
+  return args.candidates.flatMap((candidate) => {
+    const rule = candidate.id === args.exclude ? undefined : applying.find((entry) => matchesRule(entry, candidate, args.date, args.planned));
+    return rule ? [{ recipeId: candidate.id, candidate, rule }] : [];
+  });
+}
+
+/**
+ * Candidates in a fair order: never cooked nor planned first, then the ones that were longest ago (what is planned
+ * ahead comes last). `seed` (the slot) mixes the ones that tie, so a slot always shows the same order and another
+ * slot another one.
+ */
+export function longestUnusedFirst(candidates: readonly Candidate[], planned: readonly PlannedRecipe[], seed: string): Candidate[] {
+  const lastPlanned = new Map<string, string>();
+  for (const { recipeId, date } of planned) {
+    if (date > (lastPlanned.get(recipeId) ?? "")) lastPlanned.set(recipeId, date);
   }
+  const keyed = candidates.map((candidate) => {
+    const [cooked, plannedOn] = [candidate.lastCookedOn ?? "", lastPlanned.get(candidate.id) ?? ""];
+    return { candidate, lastUsed: cooked > plannedOn ? cooked : plannedOn, mixed: createHash("sha1").update(`${seed}|${candidate.id}`).digest("hex") };
+  });
+  // Plain comparisons: dates and hashes, and there may be thousands
+  const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+  return keyed.sort((a, b) => compare(a.lastUsed, b.lastUsed) || compare(a.mixed, b.mixed)).map((entry) => entry.candidate);
+}
+
+/**
+ * One random recipe for a slot from its pool (see `slotPool`; with `useUp`, narrowed to the recipes that best use up
+ * fresh foods, see `preferUsingUp`). Null when no rule applies or nothing matches.
+ */
+export function pickForSlot(args: SlotPoolArgs & { random: () => number; useUp?: FillUseUp }): { recipeId: string; rule: FillRule } | null {
+  const pool = slotPool(args);
   const preferred = args.useUp ? preferUsingUp(pool, args.date, args.planned, args.useUp) : pool;
   return preferred.length === 0 ? null : preferred[Math.floor(args.random() * preferred.length)];
 }

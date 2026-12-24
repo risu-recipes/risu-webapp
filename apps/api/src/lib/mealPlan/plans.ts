@@ -75,6 +75,13 @@ export function slotsOf(db: Pick<Db, "select">, planId: string): MealPlanSlotRow
   return db.select().from(mealPlanSlots).where(eq(mealPlanSlots.planId, planId)).orderBy(asc(mealPlanSlots.position)).all();
 }
 
+/** 400 for a slot the plan does not have */
+export function assertSlot(db: Pick<Db, "select">, planId: string, slotId: string): void {
+  if (!slotsOf(db, planId).some((slot) => slot.id === slotId)) {
+    throw new CodedHttpException(400, "validation_failed", "Unknown slot");
+  }
+}
+
 const toSlot = ({ id, name, key, position }: MealPlanSlotRow): MealPlanSlot => ({ id, name, key, position });
 
 export function toPlanInfo(ctx: DbConfigCtx, plan: MealPlanRow, now = new Date()): MealPlanInfo {

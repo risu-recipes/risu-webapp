@@ -206,10 +206,18 @@ test("plan meals, move one, fill the week from a rule, shop for the week and sub
     await page.goto("/meal-plan/settings");
     await page.getByRole("option", { name: /Time zone/ }).click();
     const dialog = page.getByRole("dialog");
-    await dialog.getByRole("button", { name: /Time zone/ }).click();
-    await page.getByRole("option", { name: "Asia/Tokyo", exact: true }).click();
+    const field = dialog.getByRole("combobox", { name: "Time zone" });
+    // The whole list opens with the zone set so far chosen; typing replaces its name and narrows the list
+    await field.click();
+    await expect(page.getByRole("option", { name: "New York (GMT-", exact: false })).toHaveCount(1);
+    await page.keyboard.type("GMT+9");
+    await expect(page.getByRole("option", { name: "Seoul (GMT+9)", exact: true })).toBeVisible();
+    await expect(page.getByRole("option", { name: /^New York/ })).toHaveCount(0);
+    await field.fill("tokyo");
+    await page.keyboard.press("Enter");
+    await expect(field).toHaveValue("Tokyo (GMT+9)");
     await dialog.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(page.getByRole("option", { name: /Time zone/ })).toContainText("Asia/Tokyo");
+    await expect(page.getByRole("option", { name: /Time zone/ })).toContainText("Tokyo (GMT+9)");
     expect((await me()).timezone).toBe("Asia/Tokyo");
     // Back to the machine's own, so the other specs keep their "today"
     expect((await api.patch("/api/v1/me/preferences", { data: { timezone: browserZone } })).ok()).toBe(true);

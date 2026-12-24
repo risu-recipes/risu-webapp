@@ -2,13 +2,13 @@ import { z } from "zod";
 import { isSmallForMatching } from "./grams";
 
 /**
- * What a household always has (salt, oil, flour): these count as there when recipes are matched against what is at
+ * The "Pantry basics", what a household always has (salt, oil, flour): these count as there when recipes are matched against what is at
  * home, and the meal plan's suggestions leave them out of what is bought. Stored per household, else per user.
  */
 export const defaultStaples = ["salt", "black-pepper", "olive-oil", "butter", "flour", "sugar"] as const;
 
-/** Offered under "Often at home" in the staples sheet, the first few that are not staples yet */
-export const oftenAtHome = ["garlic", "vinegar", "soy-sauce", "baking-powder", "vegetable-oil", "honey", "mustard", "rice"] as const;
+/** Offered under "Often in the pantry" in the "Pantry basics" sheet, the first few that are not staples yet */
+export const oftenInPantry = ["garlic", "vinegar", "soy-sauce", "baking-powder", "vegetable-oil", "honey", "mustard", "rice"] as const;
 
 /** Nobody lists tap water, so it is always there without being a staple */
 export const alwaysThere: readonly string[] = ["water"];
@@ -92,7 +92,7 @@ export function isCountedLine(line: { amount: number; unit: string }): boolean {
   return line.amount > 0 && !isSmallForMatching(line.unit);
 }
 
-/** How an ingredient stands against what is at home: you have it, it is always at home, it is missing, or it does not count */
+/** How an ingredient stands against what is at home: you have it, it is a staple, it is missing, or it does not count */
 export type HaveStatus = "have" | "staple" | "missing" | "neutral";
 
 /**

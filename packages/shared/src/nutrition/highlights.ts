@@ -19,6 +19,20 @@ const highFibrePer100Kcal = 3;
 /** In the order they are shown, after the good ones */
 const warnKeys = ["salt", "saturatedFat", "fat", "sugar"] as const;
 
+export interface HighlightRule extends NutritionHighlight {
+  /** In `unit`: a good one is high from here on, one to keep an eye on above it */
+  limit: number;
+  /** The share of the energy, grams per 100 kcal, or grams in what the values are for */
+  unit: "energyPercent" | "gramsPer100Kcal" | "grams";
+}
+
+/** The rules of `nutritionHighlights` to show them, in the same order */
+export const highlightRules: HighlightRule[] = [
+  { key: "protein", kind: "good", limit: highProteinEnergy * 100, unit: "energyPercent" },
+  { key: "fibre", kind: "good", limit: highFibrePer100Kcal, unit: "gramsPer100Kcal" },
+  ...warnKeys.map((key) => ({ key, kind: "warn", limit: (highPercent * referenceDay[key]) / 100, unit: "grams" }) as const),
+];
+
 /**
  * What stands out in one serving: high protein or fibre (good), and salt, saturated fat, fat or sugar above 30% of the
  * EU reference day (warn). Always against the reference, not a person's own day, so the words mean the same for everyone.

@@ -1,9 +1,11 @@
 import type { Label } from "@risu/shared/label";
 import type { FC } from "react";
+import type { RecipeView } from "../../../hooks/useRecipeView";
 import type { RecipeOverview } from "../../../models/recipe";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { LabelBadge } from "../../../components/labelBadge/labelBadge";
+import { RecipeRow } from "../../../components/recipeRow/recipeRow";
 import { RecipeTile } from "../../../components/recipeTile/recipeTile";
 import { VisibilityBadge } from "../../../components/visibilityBadge/visibilityBadge";
 import { ownerName } from "../../../utils/ownerName";
@@ -20,9 +22,10 @@ interface RecipeCardProps {
   viewerId?: string;
   /** Leaves out "by <name>", e.g. on a profile where everything is by the same person. */
   hideOwner?: boolean;
+  view?: RecipeView;
 }
 
-export const RecipeCard: FC<RecipeCardProps> = ({ recipe, labels, viewerId, hideOwner }) => {
+export const RecipeCard: FC<RecipeCardProps> = ({ recipe, labels, viewerId, hideOwner, view = "cards" }) => {
   const { t } = useTranslation(["home", "common"]);
   const meta = formatRecipeMeta(recipe);
   const ownerPath = profilePath(recipe.owner);
@@ -34,8 +37,8 @@ export const RecipeCard: FC<RecipeCardProps> = ({ recipe, labels, viewerId, hide
     meta.level && { key: "level", node: <span>{meta.level}</span> },
     recipe.owner.id !== viewerId && !hideOwner && {
       key: "owner",
-      // Beside the card's link, not inside it: a link cannot hold another link
-      node: ownerPath ? <Link to={ownerPath} className="truncate">{byOwner}</Link> : <span className="truncate">{byOwner}</span>,
+      // Beside the card's link, not inside it: a link cannot hold another link. A row is one link as a whole
+      node: ownerPath && view === "cards" ? <Link to={ownerPath} className="truncate">{byOwner}</Link> : <span className="truncate">{byOwner}</span>,
     },
     ...labelsOfRecipe(recipe, labels).map((label) => ({
       key: label.id,
@@ -48,5 +51,6 @@ export const RecipeCard: FC<RecipeCardProps> = ({ recipe, labels, viewerId, hide
       node: <VisibilityBadge iconOnly visibility={recipe.visibility} />,
     },
   ].filter((part) => !!part);
-  return <RecipeTile recipe={recipe} categories={recipe.categories} time={meta.total || undefined} meta={metaParts} />;
+  const Item = view === "cards" ? RecipeTile : RecipeRow;
+  return <Item recipe={recipe} categories={recipe.categories} time={meta.total || undefined} meta={metaParts} />;
 };

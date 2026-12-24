@@ -16,8 +16,10 @@ A self-hosted recipe app that runs from one Docker image.
   your own plan and list are hidden while you are in it and come back when you leave); public profiles at a unique,
   changeable username (`/u/<username>`).
 - Recipes with public, household and private visibility, labels, admin-managed categories, one picture per step,
-  "cooked it" history, saved recipes and editable copies, ratings, search and discovery, and adding a recipe from the
-  link of a website (read from its schema.org data; also an API route and an MCP tool).
+  "cooked it" history, saved recipes and editable copies, ratings, search and discovery (the best rated first, or the
+  best match while searching), and adding a recipe from the link of a website (read from its schema.org data; also an
+  API route and an MCP tool). My recipes and Discover show a list, or cards when
+  chosen above the recipes.
 - Step timers in cooking mode: the times a step names (English and German, ranges included) or a time set for the step
   in the editor, several at once, kept through a reload, with a sound when one is up.
 - Foods: ingredients link to a food from a built-in list of about 1000 foods (English and German names, aisles, weights
@@ -38,7 +40,7 @@ A self-hosted recipe app that runs from one Docker image.
   `get_recipe`.
 - Settings › Nutrition: the "Show nutrition" switch, and optional daily needs, worked out from your details (year of
   birth, height, weight and activity with the Mifflin-St Jeor formula, and a goal slider from 20% less to 20% more than
-  the day in steps of 10%) or your own number, chosen at the top of the card. With them, recipes compare with your own
+  the day in steps of 10%) or your own number, chosen at the top of the card. They hide with the switch off. With them, recipes compare with your own
   day and suggest how many servings suit you for the recipe's meal: the largest share of the day among its categories
   ("Breakfast: about 660 kcal, 27% of your day"), or a main meal at 35%; above 20 servings the card says "A light
   dish: about 15 kcal a serving" instead. Only you see them; they are in the API
@@ -53,16 +55,18 @@ A self-hosted recipe app that runs from one Docker image.
   changed or removed behind their ⋯, the servings of a recipe are behind its ⋯, and what is in the cart is
   folded away.
 - A meal plan, shared in a household, that rules can fill on their own, with a private calendar feed (iCal) for
-  calendar apps. The add sheet suggests up to three recipes that use up fresh ingredients of the days before ("Uses
-  what you're buying", with what they share and how much is left to buy), and the plan setting "Use up ingredients"
-  lets filling prefer such recipes. "Fill" is above the days with the rules beside it, and
-  a gear opens the plan's settings.
+  calendar apps. The add sheet starts with the recipes that fit the rules of the slot ("Fits your rules", also in the
+  API and MCP `list_meal_plan_matches`), then suggests up to three that use up fresh ingredients of the days before
+  ("Uses what you're buying", with what they share and how much is left to buy); the plan setting "Use up ingredients"
+  puts such recipes first and lets filling prefer them. "Fill" is above the days with the rules beside it, and
+  a gear opens the plan's settings. Time zones show short with their difference to GMT ("Berlin (GMT+1)") and are found
+  by typing a city, a region or "GMT+1".
 - "What can I cook?": a page that finds recipes for the foods you have, by tapping them, or recipes like ones you
   know. It opens from the recipe list, and from Discover with everyone's public recipes included; a switch behind the
   ⋯ changes that at any time. Its button counts the recipes with every tap. The results show what is ready to cook
   first, then what is missing one or two foods, from your own and your household's recipes or everyone's (offered on
-  the button when yours have none), and when few or none match the closest others with what they miss; the foods
-  always at home (staples, per household) count as there. A recipe opened from there marks what you have and what is
+  the button when yours have none), and when few or none match the closest others with what they miss; the
+  "Pantry basics" (staples such as salt and oil, per household) count as there. A recipe opened from there marks what you have and what is
   missing, and puts only the missing lines on the shopping list.
 - "More like this" at the end of every recipe: similar recipes by the ingredients they share (rare ones say more than
   onions), their category and their time. Also as an API endpoint and an MCP tool.
@@ -83,11 +87,12 @@ A self-hosted recipe app that runs from one Docker image.
   one list of events with an App and an Email switch each (paused webhooks only show for someone with a webhook).
   The recipe's ⋮ sheet starts with the label chips and lists only the actions you may use, and an admin suspends a
   user from one sheet with the duration and the reason.
-- A recipe editor that stays out of the way: ingredients are typed line after line with Enter and then stand there as
-  plain rows, each with a sheet for its amount, name, note, food and scaling; a step shows only what is set, with
+- A recipe editor that stays out of the way: ingredients are typed line after line with Enter, or by picking a food and
+  a unit from the suggestions, and then stand there as plain rows, each with a sheet for its amount, name, note, food
+  and scaling; a step shows only what is set, with
   picture, timer and linked ingredients in its ⋯ menu; language, rating and sources are under "More details". Changes in
   an ingredient's sheet are not lost to a swipe or a tap beside it, deleting a group with rows asks first, and unsaved
-  drafts are also backed up when another app covers the page.
+  drafts are also backed up when another app covers the page. Icon buttons side by side keep 12 px apart everywhere.
 - Admin screens for users, invites and instance settings; backups with a "Back up now" button and downloads.
 - A data export of everything a user owns as one zip with the pictures (recipes, collections, ratings, cooking history,
   meal plan, shopping list, settings, notifications, reports sent, webhooks without their secrets and share links).

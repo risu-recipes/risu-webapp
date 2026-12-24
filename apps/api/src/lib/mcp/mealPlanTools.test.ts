@@ -1,4 +1,4 @@
-import type { MealPlanEntry, MealPlanFillResult, MealPlanInfo, MealPlanRule, MealPlanView, PlanToListResult } from "@risu/shared/mealPlan";
+import type { MealPlanEntry, MealPlanFillResult, MealPlanInfo, MealPlanMatches, MealPlanRule, MealPlanView, PlanToListResult } from "@risu/shared/mealPlan";
 import type { ShoppingList } from "@risu/shared/shopping";
 import type { TestUser } from "../../test/mcpHelpers";
 import { describe, expect, it } from "bun:test";
@@ -69,6 +69,22 @@ describe("meal plan rule tools", () => {
     expect(await toolData(reader, "preview_meal_plan_rule", { slotIds: [slot.id], weekdays: everyDay })).toEqual({ matchCount: 1 });
     expect(await toolData(reader, "preview_meal_plan_rule", { slotIds: [slot.id], weekdays: everyDay, maxTotalMinutes: 30 })).toEqual({ matchCount: 0 });
     expect((await toolData<{ rules: MealPlanRule[] }>(reader, "list_meal_plan_rules")).rules).toHaveLength(before);
+  });
+});
+
+describe("list_meal_plan_matches", () => {
+  it("lists what the rules allow for a slot, with a read-only key", async () => {
+    const { alice, secret } = await mcp.setup();
+    const [slot, other] = await slotsOf(secret);
+    const recipeId = await createRecipe(secret);
+    await toolData(secret, "create_meal_plan_rule", { name: "Any", slotIds: [slot.id], weekdays: everyDay });
+    const planOnly = await mcp.createKey(alice, ["meal_plan:read"]);
+    expect(await toolError(planOnly, "list_meal_plan_matches", { date: "2026-12-16", slotId: slot.id })).toContain("recipes:read");
+    const reader = await mcp.createKey(alice, ["meal_plan:read", "recipes:read"]);
+    const found = await toolData<MealPlanMatches>(reader, "list_meal_plan_matches", { date: "2026-12-16", slotId: slot.id });
+    expect(found).toMatchObject({ total: 1, matches: [{ recipe: { id: recipeId }, useUp: null }] });
+    expect(await toolData<MealPlanMatches>(reader, "list_meal_plan_matches", { date: "2026-12-16", slotId: other.id })).toEqual({ total: 0, matches: [] });
+    expect(await toolError(reader, "list_meal_plan_matches", { date: "2026-12-16", slotId: "missing" })).toContain("Unknown slot");
   });
 });
 

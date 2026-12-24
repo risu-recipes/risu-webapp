@@ -1,8 +1,10 @@
 import type { RecipeSummary } from "@risu/shared/recipe";
 import type { FC } from "react";
+import type { RecipeView } from "../../hooks/useRecipeView";
 import type { RecipeCategory } from "../../models/recipe";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { RecipeRow } from "../../components/recipeRow/recipeRow";
 import { RecipeTile } from "../../components/recipeTile/recipeTile";
 import { SaveToggle } from "../../components/saveToggle/saveToggle";
 import { VisibilityBadge } from "../../components/visibilityBadge/visibilityBadge";
@@ -12,6 +14,7 @@ import { formatDuration } from "../../utils/recipeUtils/recipeLabels";
 import { AddToCollectionSheet } from "../collections/addToCollection/addToCollectionSheet";
 
 interface DiscoverRecipeCardProps {
+  view: RecipeView;
   recipe: RecipeSummary;
   categories: RecipeCategory[];
   isSaved: boolean;
@@ -19,8 +22,8 @@ interface DiscoverRecipeCardProps {
   onSavedChange?: (saved: boolean) => void;
 }
 
-/** A public (or household) recipe: photo, time, owner, a house for household ones and the community rating, with a bookmark that opens the "Save to" sheet. */
-export const DiscoverRecipeCard: FC<DiscoverRecipeCardProps> = ({ recipe, categories, isSaved, onSavedChange }) => {
+/** A public (or household) recipe as a card or a row: photo, time, owner, a house for household ones and the community rating, with a bookmark that opens the "Save to" sheet. */
+export const DiscoverRecipeCard: FC<DiscoverRecipeCardProps> = ({ view, recipe, categories, isSaved, onSavedChange }) => {
   const { t } = useTranslation("community");
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const rating = communityRating(recipe.community);
@@ -31,15 +34,16 @@ export const DiscoverRecipeCard: FC<DiscoverRecipeCardProps> = ({ recipe, catego
       key: "rating",
       node: (
         <>
-          <span className="text-accent-ink">{rating.stars}</span>
+          <span className="text-accent-ink shrink-0 whitespace-nowrap">{rating.stars}</span>
           <span>({rating.count})</span>
         </>
       ),
     },
   ].filter((part) => !!part);
+  const Item = view === "cards" ? RecipeTile : RecipeRow;
   return (
     <>
-      <RecipeTile
+      <Item
         recipe={recipe}
         categories={categories}
         time={recipe.totalTime > 0 ? formatDuration(recipe.totalTime) : undefined}

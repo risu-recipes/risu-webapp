@@ -63,16 +63,19 @@ const home = {
   },
   /** The sheet of foods that count as there in every search */
   staples: {
-    title: "Always at home",
-    intro: "These count as there in every search, so recipes are not missing them. Only you see this list.",
-    introHousehold: "These count as there in every search, so recipes are not missing them. Everyone in your household shares this list.",
+    title: "Pantry basics",
+    /** The row that opens the list: "Salt, black pepper, olive oil and 3 more" */
+    summaryMore_one: "{{foods}} and {{count}} more",
+    summaryMore_other: "{{foods}} and {{count}} more",
+    intro: "These count as available in every search.",
+    introHousehold: "These count as available in every search, for everyone in your household.",
     add: "Add a food",
     remove: "Remove {{name}}",
-    often: "Often at home",
+    often: "Often in the pantry",
     done: "Done",
     empty: "No foods yet.",
-    failed: "The foods that are always at home could not be loaded.",
-    saveFailed: "Could not save the foods that are always at home.",
+    failed: "Your pantry basics could not be loaded.",
+    saveFailed: "Could not save your pantry basics.",
   },
   filterSheet: {
     title: "Filter & sort",

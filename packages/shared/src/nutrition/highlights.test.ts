@@ -1,5 +1,5 @@
 import type { NutrientKey } from "../foods/foodData";
-import { nutritionHighlights } from "./highlights";
+import { highlightRules, nutritionHighlights } from "./highlights";
 
 const values = (patch: Partial<Record<NutrientKey, number>> = {}): Record<NutrientKey, number> => ({
   kcal: 500,
@@ -51,5 +51,18 @@ describe("nutritionHighlights", () => {
 
   it("finds no good ones without energy", () => {
     expect(nutritionHighlights(values({ kcal: 0, protein: 5, fibre: 5 }))).toEqual([]);
+  });
+});
+
+describe("highlightRules", () => {
+  it("lists the limits nutritionHighlights goes by, the good ones first", () => {
+    expect(highlightRules.map(({ key, kind, limit, unit }) => [key, kind, limit, unit])).toEqual([
+      ["protein", "good", 20, "energyPercent"],
+      ["fibre", "good", 3, "gramsPer100Kcal"],
+      ["salt", "warn", 1.8, "grams"],
+      ["saturatedFat", "warn", 6, "grams"],
+      ["fat", "warn", 21, "grams"],
+      ["sugar", "warn", 27, "grams"],
+    ]);
   });
 });

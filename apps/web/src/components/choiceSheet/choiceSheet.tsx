@@ -17,7 +17,8 @@ interface ChoiceSheetProps<Id extends string> {
   /** The sheet's title, also the name of the list */
   title: string;
   options: Choice<Id>[];
-  value: Id;
+  /** Null while nothing is chosen yet */
+  value: Id | null;
   /** Called with the new choice; the sheet closes right after */
   onChange: (id: Id) => void;
 }
@@ -33,7 +34,7 @@ export function ChoiceSheet<Id extends string>({ isOpen, onOpenChange, title, op
     <ResponsiveDialog isOpen={isOpen} onOpenChange={onOpenChange} title={title} size="sm">
       <ResponsiveDialog.Body>
         <Card className="list-card">
-          <ListBox aria-label={title} selectionMode="single" selectedKeys={new Set([value])} onSelectionChange={choose}>
+          <ListBox aria-label={title} selectionMode="single" selectedKeys={new Set(value === null ? [] : [value])} onSelectionChange={choose}>
             {options.map((option) => (
               <ListBox.Item key={option.id} id={option.id} textValue={option.label} lang={option.lang}>
                 <div className="flex min-w-0 flex-1 flex-col">

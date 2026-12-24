@@ -20,7 +20,7 @@ export interface UseUpFoods {
   /** How many days a food keeps at home; null when unknown (then it never counts as shared) */
   keepsDaysOf: (foodId: string) => number | null | undefined;
   parentOf: ParentOf;
-  /** Always at home; never shared and never to buy */
+  /** The pantry basics; never shared and never to buy */
   staples: readonly string[];
 }
 

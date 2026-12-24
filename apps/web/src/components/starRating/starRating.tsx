@@ -16,7 +16,8 @@ interface StarRatingProps {
 export const StarRating: FC<StarRatingProps> = ({ value, onChange, isDisabled }) => {
   const { t } = useTranslation("common");
   return (
-    <div role="group" aria-label={t("starRating.label")} className="flex">
+    // One control: the stars stay together, unlike other icon buttons
+    <div role="group" aria-label={t("starRating.label")} className="flex gap-0">
       {STARS.map((stars) => (
         <Button
           key={stars}

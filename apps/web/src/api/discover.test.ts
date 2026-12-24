@@ -15,7 +15,7 @@ describe("listAllDiscover", () => {
     const recipes = await listAllDiscover();
     expect(recipes.map((recipe) => recipe.id)).toEqual(["a", "b", "c"]);
     expect(mocks.request.mock.calls.map(([path]) => path)).toEqual(["/discover", "/discover"]);
-    expect(mocks.request.mock.calls[1][1].query).toMatchObject({ page: 2, pageSize: 200 });
+    expect(mocks.request.mock.calls[1][1].query).toMatchObject({ sort: "newest", page: 2, pageSize: 200 });
   });
 
   it("stops after one page when there is nothing", async () => {

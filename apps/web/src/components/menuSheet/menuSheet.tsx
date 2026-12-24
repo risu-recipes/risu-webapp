@@ -7,6 +7,8 @@ import { SettingsRow } from "../settingsRow/settingsRow";
 interface MenuItemBase {
   id: string;
   title: string;
+  /** A short line under the title, e.g. what a setting holds now */
+  description?: string;
   icon: ReactNode;
   isDisabled?: boolean;
   /** Red, in a card of its own at the end */
@@ -51,8 +53,8 @@ export const MenuSheet: FC<PropsWithChildren<MenuSheetProps>> = ({ label, title,
           {groups.map((group) => (
             <Card key={group[0]!.id} className="list-card">
               <ListBox aria-label={group[0]!.isDanger ? group[0]!.title : label}>
-                {group.map(({ id, title: rowTitle, icon, isDisabled, isDanger, href, onPress, opensMore }) => {
-                  const row = { id, icon, isDisabled, title: rowTitle, variant: isDanger ? "danger" as const : undefined };
+                {group.map(({ id, title: rowTitle, description, icon, isDisabled, isDanger, href, onPress, opensMore }) => {
+                  const row = { id, icon, isDisabled, title: rowTitle, description, variant: isDanger ? "danger" as const : undefined };
                   return href !== undefined
                     ? <SettingsRow key={id} {...row} href={href} />
                     : (

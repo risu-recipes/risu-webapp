@@ -1,6 +1,6 @@
 import type { Candidate, FillRule, FillUseUp } from "./planFill";
 import { describe, expect, it } from "bun:test";
-import { matchesRule, pickForSlot, planFill, preferUsingUp, takenKey } from "./planFill";
+import { longestUnusedFirst, matchesRule, pickForSlot, planFill, preferUsingUp, slotPool, takenKey } from "./planFill";
 import { createRandom } from "./random";
 
 const candidate = (id: string, overrides: Partial<Candidate> = {}): Candidate => ({ id, totalMinutes: 20, difficulty: 1, categoryIds: new Set(), labelsByUser: new Map(), lastCookedOn: null, ...overrides });
@@ -24,6 +24,32 @@ const rule = (overrides: Partial<FillRule> = {}): FillRule => ({
 
 // 2026-12-14 is a Monday
 const monday = "2026-12-14";
+
+describe("slotPool", () => {
+  it("holds what any rule of the slot and weekday allows, each recipe once, without the excluded one", () => {
+    const rules = [rule({ id: "soup", categoryIds: ["soup"] }), rule({ id: "quick", maxTotalMinutes: 30 }), rule({ id: "lunch", slotIds: ["lunch"] }), rule({ id: "sunday", weekdays: [7] })];
+    const candidates = [candidate("a", { categoryIds: new Set(["soup"]) }), candidate("b"), candidate("c", { totalMinutes: 90 }), candidate("d")];
+    const pool = slotPool({ rules, slotId: "dinner", date: monday, candidates, planned: [], exclude: "d" });
+    expect(pool.map((entry) => [entry.recipeId, entry.rule.id])).toEqual([["a", "soup"], ["b", "quick"]]);
+    expect(slotPool({ rules: rules.slice(2), slotId: "dinner", date: monday, candidates, planned: [] })).toEqual([]);
+  });
+});
+
+describe("longestUnusedFirst", () => {
+  it("puts unused recipes first, then the ones cooked or planned longest ago, and what is planned ahead last", () => {
+    const candidates = [candidate("ahead"), candidate("cooked", { lastCookedOn: "2026-12-01" }), candidate("long ago", { lastCookedOn: "2026-06-01" }), candidate("never"), candidate("both", { lastCookedOn: "2026-06-02" })];
+    const planned = [{ recipeId: "ahead", date: "2026-12-20" }, { recipeId: "both", date: "2026-12-10" }, { recipeId: "both", date: "2026-11-01" }];
+    expect(longestUnusedFirst(candidates, planned, "x").map((entry) => entry.id)).toEqual(["never", "long ago", "cooked", "both", "ahead"]);
+  });
+
+  it("mixes ties the same way for a slot and differently for others", () => {
+    const candidates = Array.from({ length: 30 }, (_, index) => candidate(`r${index}`));
+    const order = (seed: string) => longestUnusedFirst(candidates, [], seed).map((entry) => entry.id);
+    expect(order("mon")).toEqual(order("mon"));
+    const firsts = new Set(["mon", "tue", "wed", "thu"].flatMap((seed) => order(seed).slice(0, 5)));
+    expect(firsts.size).toBeGreaterThan(8);
+  });
+});
 
 describe("matchesRule", () => {
   it("matches any recipe when there are no filters", () => {

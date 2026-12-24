@@ -332,12 +332,12 @@ describe("recipeView", () => {
       expect(mocks.reload).toHaveBeenCalled();
     });
 
-    it("opens the Save to sheet with the bookmark and saves from its first row", async () => {
+    it("opens the Save to sheet with the bookmark and saves from its top", async () => {
       mocks.saveRecipe.mockResolvedValue({});
       renderPage();
       await userEvent.click(screen.getByRole("button", { name: "Save to" }));
       expect(mocks.saveRecipe).not.toHaveBeenCalled();
-      await userEvent.click(await screen.findByRole("checkbox", { name: /Save recipe/ }));
+      await userEvent.click(await screen.findByRole("button", { name: "Save recipe" }));
       expect(mocks.saveRecipe).toHaveBeenCalledWith("r1");
       expect(mocks.reload).toHaveBeenCalled();
     });
@@ -393,7 +393,7 @@ describe("recipeView", () => {
       loaded({ ...others(), visibility: "household", saved: true });
       renderPage();
       await userEvent.click(screen.getByRole("button", { name: "Save to" }));
-      await userEvent.click(await screen.findByRole("checkbox", { name: /Save recipe/ }));
+      await userEvent.click(await screen.findByRole("button", { name: "Save recipe" }));
       expect(mocks.unsaveRecipe).toHaveBeenCalledWith("r1");
       await userEvent.click(screen.getByRole("button", { name: "Done" }));
       await userEvent.click(screen.getByRole("button", { name: "More" }));

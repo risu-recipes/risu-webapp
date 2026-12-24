@@ -28,7 +28,7 @@ describe("cook api", () => {
     expect(mocks.request).toHaveBeenCalledWith("/cook/suggestions");
   });
 
-  it("reads and saves the foods always at home", async () => {
+  it("reads and saves the pantry basics", async () => {
     await getStaples();
     expect(mocks.request).toHaveBeenLastCalledWith("/staples");
     await saveStaples(["salt"]);

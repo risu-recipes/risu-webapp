@@ -10,7 +10,7 @@ const addDays = (date: string, days: number) => {
   return day.toISOString().slice(0, 10);
 };
 
-test("the add sheet suggests recipes that use up what the days before buy, and the setting lets filling prefer them", async ({ page }, testInfo) => {
+test("the add sheet offers recipes that fit the rules and that use up what the days before buy, and the setting lets filling prefer them", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "mobile", "The accounts are made by the first project");
   test.setTimeout(90_000);
 
@@ -41,18 +41,22 @@ test("the add sheet suggests recipes that use up what the days before buy, and t
   const today = plan.today;
   const placed = await own.post("/api/v1/meal-plan/entries", { data: { date: today, slotId: dinner.id, recipeId: risottoId } });
   expect(placed.status()).toBe(201);
-  await own.dispose();
 
   await signInThroughUi(page, planner.email, planner.password);
 
-  await test.step("tomorrow's add sheet puts the recipe that shares mushrooms and parsley first", async () => {
+  /** Tomorrow's card, named like "Thu 24"; on a Sunday tomorrow is in the next week */
+  const openTomorrow = async () => {
     await page.goto("/meal-plan");
     const tomorrow = addDays(today, 1);
-    // The day card is named like "Thu 24"; on a Sunday tomorrow is in the next week
     const weekday = new Date(`${tomorrow}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" });
-    const day = page.getByRole("group", { name: `${weekday} ${Number(tomorrow.slice(8))}`, exact: true });
+    const card = page.getByRole("group", { name: `${weekday} ${Number(tomorrow.slice(8))}`, exact: true });
     await expect(page.locator(".plan-day[data-today=true]")).toBeVisible();
-    if ((await day.count()) === 0) await page.getByRole("button", { name: "Next week" }).click();
+    if ((await card.count()) === 0) await page.getByRole("button", { name: "Next week" }).click();
+    return card;
+  };
+
+  await test.step("tomorrow's add sheet puts the recipe that shares mushrooms and parsley first", async () => {
+    const day = await openTomorrow();
     await day.getByRole("button", { name: /Add recipe for Dinner/ }).click();
     const dialog = page.getByRole("dialog");
     const suggestions = dialog.getByRole("list", { name: "Uses what you're buying" });
@@ -63,6 +67,26 @@ test("the add sheet suggests recipes that use up what the days before buy, and t
     await expect(dialog.getByText("so less goes to waste")).toBeVisible();
     await dialog.getByRole("searchbox", { name: "Search recipes" }).fill("Tomato");
     await expect(suggestions).toHaveCount(0);
+    await page.keyboard.press("Escape");
+  });
+
+  await test.step("with a rule for the slot, the recipes that fit it come first, when picking and when swapping", async () => {
+    const response = await own.post("/api/v1/meal-plan/rules", { data: { name: "Anything", slotIds: [dinner.id], weekdays: [1, 2, 3, 4, 5, 6, 7], noRepeatDays: 7 } });
+    expect(response.status()).toBe(201);
+    await own.dispose();
+    const day = await openTomorrow();
+    await day.getByRole("button", { name: /Add recipe for Dinner/ }).click();
+    const dialog = page.getByRole("dialog");
+    const fits = dialog.getByRole("list", { name: "Fits your rules" });
+    // The toast uses up mushrooms and parsley; the risotto is planned within the week
+    await expect(fits.getByRole("button")).toHaveText([/Mushroom toast.*Shares mushrooms and parsley with/, /Tomato salad/]);
+    await expect(dialog.getByRole("list", { name: "Uses what you're buying" })).toHaveCount(0);
+    await expect(dialog.getByRole("list", { name: "Recipes" }).getByRole("button")).toHaveCount(3);
+    await fits.getByRole("button", { name: /Mushroom toast/ }).click();
+    await expect(dialog).toBeHidden();
+    await day.getByRole("button", { name: /Mushroom toast/ }).click();
+    await page.getByRole("option", { name: "Swap recipe" }).click();
+    await expect(fits.getByRole("button")).toHaveText([/Tomato salad/]);
     await page.keyboard.press("Escape");
   });
 

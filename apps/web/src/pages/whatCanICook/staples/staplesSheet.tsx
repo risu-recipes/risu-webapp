@@ -3,7 +3,7 @@ import type { FoodIndex } from "@risu/shared/foods/linkRules";
 import type { Staples } from "@risu/shared/foods/pantry";
 import type { FC } from "react";
 import { Button, Card } from "@heroui/react";
-import { oftenAtHome } from "@risu/shared/foods/pantry";
+import { oftenInPantry } from "@risu/shared/foods/pantry";
 import { foodNameIn } from "@risu/shared/foods/search";
 import { Plus, X } from "lucide-react";
 import { useRef, useState } from "react";
@@ -14,7 +14,7 @@ import { foodsOf } from "../../../utils/foods/foodText";
 import { FoodCombo } from "../ingredientPicker/foodCombo";
 import { FoodAddChips } from "./foodAddChips";
 
-/** How many of the foods often at home are offered at a time */
+/** How many of the foods often in a pantry are offered at a time */
 const oftenShown = 4;
 
 interface StaplesSheetProps {
@@ -26,7 +26,7 @@ interface StaplesSheetProps {
 }
 
 /**
- * "Always at home": the foods that count as there in every search, changed here and saved with Done or when the sheet
+ * "Pantry basics": the foods that count as there in every search, changed here and saved with Done or when the sheet
  * is dismissed; Cancel leaves them as they were
  */
 export const StaplesSheet: FC<StaplesSheetProps> = ({ staples, foods, onSave, onClose }) => {
@@ -34,7 +34,7 @@ export const StaplesSheet: FC<StaplesSheetProps> = ({ staples, foods, onSave, on
   const [foodIds, setFoodIds] = useState(staples.foodIds);
   const [isSaving, setIsSaving] = useState(false);
   const chosen = foodsOf(foods.byId, foodIds);
-  const often = foodsOf(foods.byId, oftenAtHome.filter((id) => !foodIds.includes(id))).slice(0, oftenShown);
+  const often = foodsOf(foods.byId, oftenInPantry.filter((id) => !foodIds.includes(id))).slice(0, oftenShown);
   const add = (foodId: string) => setFoodIds((ids) => (ids.includes(foodId) ? ids : [...ids, foodId]));
 
   // A save that failed lets the sheet close without saving, so nobody is kept in it

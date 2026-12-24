@@ -1,7 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { McpCaller } from "./defineTool";
 import { collectionListQuerySchema, collectionOrderSchema, createCollectionSchema, publicCollectionsQuerySchema, updateCollectionSchema } from "@risu/shared/collection";
-import { discoverQuerySchema, maxRecipePageSize, ratingInputSchema } from "@risu/shared/recipe";
+import { discoverQuerySchema, discoverSortOf, maxRecipePageSize, ratingInputSchema } from "@risu/shared/recipe";
 import { createReportSchema } from "@risu/shared/report";
 import { profileQuerySchema } from "@risu/shared/user";
 import { z } from "zod";
@@ -333,13 +333,14 @@ function registerCommunityTools(server: McpServer, caller: McpCaller): void {
     "discover",
     {
       title: "Discover public recipes",
-      description: "Lists the public recipes of everyone else on this instance (your own are in list_recipes), as the Discover screen does, newest first. Filter by search text, language, category or label. Public collections come from list_public_collections.",
+      description: "Lists the public recipes of everyone else on this instance (your own are in list_recipes), as the Discover screen does: the best rated first, or the best match first with a search text, unless you choose a sort. Filter by search text, language, category or label. Public collections come from list_public_collections.",
       scope: "recipes:read",
       input: discoverInput,
       readOnly: true,
     },
-    (query) => {
-      const page = listRecipes(ctx, user, { ...discoverQuerySchema.parse(query), scope: "public" }, { othersOnly: true });
+    (input) => {
+      const query = discoverQuerySchema.parse(input);
+      const page = listRecipes(ctx, user, { ...query, sort: discoverSortOf(query), scope: "public" }, { othersOnly: true });
       return toolResult(`${page.total} public recipes, page ${page.page}`, { ...page });
     }
   );

@@ -4,7 +4,7 @@ import { maxHouseholdNameLength } from "@risu/shared/household";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Notice } from "../../../components/notice/notice";
-import { browserTimeZone } from "../../../utils/household/timeZones";
+import { browserTimeZone } from "../../../utils/timeZones/timeZones";
 import { useHouseholdActions } from "./useHouseholdActions";
 
 interface CreateHouseholdFormProps {

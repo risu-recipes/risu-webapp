@@ -13,7 +13,7 @@ import { readableRow } from "../recipes/recipeRows";
 import { linkableUsername, ownerColumns } from "../users/owners";
 import { markPlanChanged } from "./planEvents";
 import { pickForSlot } from "./planFill";
-import { memberIdsOf, planFor, slotsOf, toPlanInfo } from "./plans";
+import { assertSlot, memberIdsOf, planFor, slotsOf, toPlanInfo } from "./plans";
 import { fillRulesOf, loadCandidates } from "./pool";
 
 type Tx = Pick<Db, "select" | "insert" | "update" | "delete">;
@@ -76,12 +76,6 @@ export function getPlanView(ctx: ServiceCtx, userId: string, from: string, to: s
   return { plan: toPlanInfo(ctx, plan), from, to, entries: entriesIn(ctx, userId, plan, from, to) };
 }
 
-function assertSlot(db: Tx, plan: MealPlanRow, slotId: string): void {
-  if (!slotsOf(db, plan.id).some((slot) => slot.id === slotId)) {
-    throw new CodedHttpException(400, "validation_failed", "Unknown slot");
-  }
-}
-
 /** A recipe in a shared plan must be readable by every member (404 for the adder, 400 for the others), not just the adder */
 function recipeForPlan(ctx: ServiceCtx, plan: MealPlanRow, userId: string, recipeId: string): RecipeRow {
   const row = readableRow(ctx, { id: userId }, recipeId);
@@ -113,7 +107,7 @@ const emptied = { cleared: true, recipeId: null, title: "", servings: null, note
 /** Puts a recipe or text into a slot, replacing what is there (a recipe, a text, or the mark of an emptied slot) */
 export function addEntry(ctx: ServiceCtx, userId: string, input: EntryInput): MealPlanEntry {
   const plan = planFor(ctx, userId);
-  assertSlot(ctx.db, plan, input.slotId);
+  assertSlot(ctx.db, plan.id, input.slotId);
   const content = contentOf(ctx, plan, userId, input);
   const row = ctx.db.transaction((tx) => {
     tx.delete(mealPlanEntries).where(and(eq(mealPlanEntries.planId, plan.id), eq(mealPlanEntries.date, input.date), eq(mealPlanEntries.slotId, input.slotId))).run();
@@ -149,7 +143,7 @@ export function patchEntry(ctx: ServiceCtx, userId: string, id: string, patch: E
   const plan = planFor(ctx, userId);
   const entry = findEntry(ctx.db, plan, id);
   if (patch.slotId !== undefined) {
-    assertSlot(ctx.db, plan, patch.slotId);
+    assertSlot(ctx.db, plan.id, patch.slotId);
   }
   const content = patch.recipeId !== undefined || patch.title !== undefined ? { ...contentOf(ctx, plan, userId, patch), sourceType: "manual" as const, ruleId: null, ruleName: null, addedBy: userId } : {};
   ctx.db.transaction((tx) => {

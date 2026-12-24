@@ -221,12 +221,12 @@ describe("picking what you have", () => {
   });
 });
 
-describe("the foods always at home", () => {
+describe("the pantry basics", () => {
   const openBasics = async () => {
     await screen.findAllByRole("toolbar");
     await userEvent.click(screen.getByRole("button", { name: "More options" }));
-    await userEvent.click(await screen.findByRole("option", { name: "Always at home" }));
-    return screen.findByRole("dialog", { name: "Always at home" });
+    await userEvent.click(await screen.findByRole("option", { name: /^Pantry basics/ }));
+    return screen.findByRole("dialog", { name: "Pantry basics" });
   };
 
   it("open from the ⋯ in place of its sheet; a change counts the recipes again", async () => {
@@ -234,7 +234,7 @@ describe("the foods always at home", () => {
     renderAt(`${picker}?foods=egg`);
     await mainButton("Show 3 recipes");
     const dialog = await openBasics();
-    expect(within(dialog).getByText(/Only you see this list/)).toBeTruthy();
+    expect(within(dialog).getByText("These count as available in every search.")).toBeTruthy();
     await userEvent.click(within(dialog).getByRole("button", { name: "Remove Olive oil" }));
     await userEvent.click(within(dialog).getByRole("button", { name: "Garlic" }));
     await userEvent.click(within(dialog).getByRole("button", { name: "Done" }));
@@ -243,6 +243,28 @@ describe("the foods always at home", () => {
     // The foods offered leave them out, and the recipes count them as there
     await waitFor(() => expect(mocks.getCookSuggestions).toHaveBeenCalledTimes(2));
     expect(mocks.getCookResults).toHaveBeenCalledTimes(2);
+  });
+
+  it("say in the menu what is in them", async () => {
+    mocks.getStaples.mockResolvedValue({ foodIds: ["salt", "black-pepper", "olive-oil", "butter", "flour", "sugar"], household: false });
+    renderAt(picker);
+    await screen.findAllByRole("toolbar");
+    await userEvent.click(screen.getByRole("button", { name: "More options" }));
+    const row = await screen.findByRole("option", { name: /^Pantry basics/ });
+    expect(within(row).getByText("Salt, black pepper, olive oil and 3 more")).toBeTruthy();
+  });
+
+  it("name them all in the menu while they are few, and say when there are none", async () => {
+    const view = renderAt(picker);
+    await screen.findAllByRole("toolbar");
+    await userEvent.click(screen.getByRole("button", { name: "More options" }));
+    expect(await screen.findByText("Salt, black pepper and olive oil")).toBeTruthy();
+    view.unmount();
+    mocks.getStaples.mockResolvedValue({ foodIds: [], household: false });
+    renderAt(picker);
+    await screen.findAllByRole("toolbar");
+    await userEvent.click(screen.getByRole("button", { name: "More options" }));
+    expect(await screen.findByText("No foods yet.")).toBeTruthy();
   });
 
   it("stay as they were with Cancel", async () => {
@@ -276,7 +298,7 @@ describe("the foods always at home", () => {
     mocks.getStaples.mockResolvedValue({ ...staples, household: true });
     renderAt(`${picker}?foods=egg`);
     const dialog = await openBasics();
-    expect(within(dialog).getByText(/Everyone in your household shares this list/)).toBeTruthy();
+    expect(within(dialog).getByText("These count as available in every search, for everyone in your household.")).toBeTruthy();
     await userEvent.click(within(dialog).getByRole("button", { name: "Done" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(mocks.saveStaples).not.toHaveBeenCalled();
@@ -288,8 +310,8 @@ describe("the foods always at home", () => {
     renderAt(picker);
     await screen.findAllByRole("toolbar");
     await userEvent.click(screen.getByRole("button", { name: "More options" }));
-    await userEvent.click(await screen.findByRole("option", { name: "Always at home" }));
-    expect(mocks.toast.danger).toHaveBeenCalledWith("The foods that are always at home could not be loaded.");
+    await userEvent.click(await screen.findByRole("option", { name: /^Pantry basics/ }));
+    expect(mocks.toast.danger).toHaveBeenCalledWith("Your pantry basics could not be loaded.");
     expect(mocks.getStaples).toHaveBeenCalledTimes(2);
   });
 });
