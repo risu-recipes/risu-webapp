@@ -5,7 +5,8 @@ import { useTranslation } from "react-i18next";
 import { useBack } from "@/hooks/useBack";
 
 interface PageHeaderProps {
-  title: ReactNode;
+  /** Left out when the page shows its name as the main heading itself (a collection, below its picture) */
+  title?: ReactNode;
   /** Icon for the leading button, defaults to a back arrow. */
   backIcon?: ReactNode;
   /** Defaults to "Back" in the app language. */
@@ -18,7 +19,7 @@ interface PageHeaderProps {
   end?: ReactNode;
 }
 
-/** Top bar for full-screen pages: back button, title, optional actions. */
+/** Top bar for full-screen pages: back button, title if any, optional actions. */
 export const PageHeader: FC<PageHeaderProps> = ({
   title,
   backIcon = <ArrowLeft />,
@@ -39,7 +40,7 @@ export const PageHeader: FC<PageHeaderProps> = ({
       >
         {backIcon}
       </Button>
-      <h1 className="section-title flex-1 truncate">{title}</h1>
+      {title === undefined ? <span className="flex-1" /> : <h1 className="section-title flex-1 truncate">{title}</h1>}
       {end}
     </header>
   );

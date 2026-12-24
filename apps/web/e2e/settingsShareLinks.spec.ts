@@ -17,7 +17,7 @@ test("share a private recipe with a link, read it logged out with its step pictu
 
   const url = await test.step("create a link from the actions sheet and copy it", async () => {
     await page.getByRole("button", { name: "More" }).click();
-    await page.getByRole("option", { name: /Share link/ }).click();
+    await page.getByRole("button", { name: "Share", exact: true }).click();
     await page.getByRole("button", { name: "Create link" }).click();
     const created = page.getByRole("region", { name: "Your new link" });
     const shown = (await created.locator("output").textContent()) ?? "";
@@ -77,7 +77,7 @@ test("share a private recipe with a link, read it logged out with its step pictu
   await test.step("a link revoked from the recipe's sheet works the same", async () => {
     await page.goto(`/recipe/${recipeId}`);
     await page.getByRole("button", { name: "More" }).click();
-    await page.getByRole("option", { name: /Share link/ }).click();
+    await page.getByRole("button", { name: "Share", exact: true }).click();
     await page.getByRole("button", { name: "Create link" }).click();
     const second = (await page.getByRole("region", { name: "Your new link" }).locator("output").textContent()) ?? "";
     await visitorPage.goto(second);

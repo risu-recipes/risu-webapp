@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { copyText } from "./clipboard";
+import { copyText, readClipboard } from "./clipboard";
 
 const mocks = vi.hoisted(() => ({ toast: { success: vi.fn(), danger: vi.fn() } }));
 
@@ -71,5 +71,20 @@ describe("copyText", () => {
       });
       expect(await copyText("abc", messages)).toBe(false);
     });
+  });
+});
+
+describe("readClipboard", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("gives the text, and null when there is none or it cannot be read", async () => {
+    const readText = vi.fn().mockResolvedValueOnce(" abc\n").mockResolvedValueOnce(" ").mockRejectedValueOnce(new Error("denied"));
+    vi.stubGlobal("navigator", { clipboard: { readText } });
+    expect(await readClipboard()).toBe("abc");
+    expect(await readClipboard()).toBeNull();
+    expect(await readClipboard()).toBeNull();
+    // Over plain http there is no clipboard at all
+    vi.stubGlobal("navigator", {});
+    expect(await readClipboard()).toBeNull();
   });
 });

@@ -7,14 +7,8 @@ import { renderHookWithProviders } from "@/test/renderWithProviders";
 import { useCollectionActions } from "./useCollectionActions";
 
 const mocks = vi.hoisted(() => ({
-  addCollectionRecipe: vi.fn(),
   deleteCollection: vi.fn(),
-  deleteCollectionCover: vi.fn(),
-  putCollectionCover: vi.fn(),
-  removeCollectionRecipe: vi.fn(),
-  reorderCollection: vi.fn(),
   saveCollection: vi.fn(),
-  setCollectionVisibility: vi.fn(),
   unsaveCollection: vi.fn(),
   updateCollection: vi.fn(),
   toast: { success: vi.fn(), danger: vi.fn() },
@@ -36,40 +30,22 @@ describe("useCollectionActions", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
   });
 
-  it("sends the whole order after a move, the recipes that cannot be opened last", async () => {
+  it("adds recipes in one request, in the order they were picked, and loads the collection again also when it fails", async () => {
     const { result, onChanged } = render();
-    await act(() => result.current.move("r2", "up"));
-    expect(mocks.reorderCollection).toHaveBeenCalledWith("c1", ["r2", "r1", "gone"]);
-    expect(onChanged).toHaveBeenCalledOnce();
+    await act(() => result.current.addRecipes(["r4", "r3"]));
+    expect(mocks.updateCollection).toHaveBeenCalledWith("c1", { recipes: { add: ["r4", "r3"] } });
+    expect(mocks.toast.success).toHaveBeenCalledWith("2 recipes added");
+    mocks.updateCollection.mockRejectedValueOnce(new ApiRequestError(404, "recipes_gone", "x"));
+    await act(() => result.current.addRecipes(["r5"]));
+    expect(mocks.toast.danger).toHaveBeenCalledWith("One of these recipes is gone. Nothing was changed.");
+    expect(onChanged).toHaveBeenCalledTimes(2);
   });
 
-  it("says that the collection changed when the server refuses the order, and loads it again", async () => {
-    mocks.reorderCollection.mockRejectedValue(new ApiRequestError(400, "validation_failed", "x"));
+  it("takes out what the owner cannot open anymore", async () => {
     const { result, onChanged } = render();
-    await act(() => result.current.moveTo("r2", 0));
-    expect(mocks.toast.danger).toHaveBeenCalledWith("The collection changed somewhere else. It is up to date now, try again.");
+    await act(() => result.current.removeUnavailable());
+    expect(mocks.updateCollection).toHaveBeenCalledWith("c1", { recipes: { remove: ["gone"] } });
     expect(onChanged).toHaveBeenCalledOnce();
-  });
-
-  it("adds recipes one after the other, and loads the collection again also when one fails", async () => {
-    mocks.addCollectionRecipe.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error("Offline"));
-    const { result, onChanged } = render();
-    await act(() => result.current.addRecipes(["r3", "r4", "r5"]));
-    expect(mocks.addCollectionRecipe.mock.calls).toEqual([["c1", "r3"], ["c1", "r4"]]);
-    expect(mocks.toast.danger).toHaveBeenCalledWith("Offline");
-    expect(onChanged).toHaveBeenCalledOnce();
-  });
-
-  it("changes the picture only when a new one was picked or the own one removed", async () => {
-    const { result } = render();
-    await act(() => result.current.edit("Winter", ""));
-    expect(mocks.putCollectionCover).not.toHaveBeenCalled();
-    expect(mocks.deleteCollectionCover).not.toHaveBeenCalled();
-    const picture = new Blob(["x"]);
-    await act(() => result.current.edit("Winter", "", { set: picture, previewUrl: "blob:x" }));
-    expect(mocks.putCollectionCover).toHaveBeenCalledWith("c1", picture);
-    await act(() => result.current.edit("Winter", "", "remove"));
-    expect(mocks.deleteCollectionCover).toHaveBeenCalledWith("c1");
   });
 
   it("leaves for the list of collections once it is deleted, and stays when that fails", async () => {

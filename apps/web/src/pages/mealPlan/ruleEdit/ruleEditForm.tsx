@@ -13,6 +13,7 @@ import { ChipGroup } from "@/components/fields/chipGroup/chipGroup";
 import { ActionFooter } from "@/components/layouts/actionFooter/actionFooter";
 import { SubPage } from "@/components/layouts/subPage/subPage";
 import { weekdayName } from "@/utils/dates/dayLabels";
+import { categoryOption } from "@/utils/recipeUtils/categoryOption";
 import { slotLabel } from "../utils/planEntries";
 import { allWeekdays, filterDefaults, hasErrors, previewFilters, validateRuleForm } from "../utils/ruleForm";
 import { DaysFilter } from "./daysFilter";
@@ -98,7 +99,7 @@ export const RuleEditForm: FC<RuleEditFormProps> = ({ ruleId, initial, plan, cat
           </div>
           <ChipGroup
             label={t("rules.form.categories")}
-            options={categories.map((category) => ({ id: category.id, label: category.name }))}
+            options={categories.map(categoryOption)}
             value={form.categoryIds}
             onChange={(categoryIds) => update({ categoryIds })}
             note={form.categoryIds.length === 0 && <p className="hint">{t("rules.form.allCategories")}</p>}

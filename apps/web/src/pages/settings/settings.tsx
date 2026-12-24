@@ -1,14 +1,16 @@
 import type { FC, ReactNode } from "react";
 import { Card, ListBox } from "@heroui/react";
-import { Apple, ArrowDownUp, Blocks, CalendarCheck, House, Link2, LogOut, UserRound } from "lucide-react";
+import { Apple, ArrowDownUp, House, KeyRound, Link2, LogOut, Plug, Server, UserRound } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Content } from "@/components/layouts/content";
 import { Section } from "@/components/layouts/section/section";
 import { SettingsRow } from "@/components/lists/settingsRow/settingsRow";
 import { useAuth } from "@/contexts/authContext";
+import { useInstance } from "@/hooks/useInstance";
 import { AppSettings } from "./appSettings/appSettings";
 import { ProfileCard } from "./profileCard/profileCard";
 import { TopRows } from "./topRows/topRows";
+import { integrationsOff } from "./utils/features";
 import { VisitorSettings } from "./visitorSettings/visitorSettings";
 
 /** A group of rows under a caps label outside the card. */
@@ -20,10 +22,13 @@ const Group: FC<{ label: string; children: ReactNode }> = ({ label, children }) 
   </Section>
 );
 
-/** `/settings`: the profile, notifications (with admin for admins), then You, App and Your data; apps and automations and log out last. */
+/** `/settings`: the profile, notifications and cooking history (with admin for admins), then Account, App and Data & connections; log out last. */
 export const Settings: FC = () => {
   const { t } = useTranslation("settings");
   const { isAdmin, userLoggedIn, signOut } = useAuth();
+  const { instance } = useInstance();
+  const off = integrationsOff(instance);
+  const turnedOff = (isOff: boolean) => (isOff ? t("index.turnedOff") : undefined);
 
   if (!userLoggedIn) return <VisitorSettings />;
 
@@ -35,11 +40,10 @@ export const Settings: FC = () => {
 
       <TopRows isAdmin={isAdmin} />
 
-      <Group label={t("sections.you")}>
+      <Group label={t("sections.account")}>
         <SettingsRow id="household" icon={<House />} title={t("index.household")} href="/settings/household" />
         <SettingsRow id="account" icon={<UserRound />} title={t("index.account")} href="/settings/account" />
         <SettingsRow id="nutrition" icon={<Apple />} title={t("index.nutrition")} href="/settings/nutrition" />
-        <SettingsRow id="cooking-history" icon={<CalendarCheck />} title={t("index.cookingHistory")} href="/settings/cooking-history" />
       </Group>
 
       <Section label={t("sections.app")}>
@@ -49,13 +53,10 @@ export const Settings: FC = () => {
       <Group label={t("sections.data")}>
         <SettingsRow id="data" icon={<ArrowDownUp />} title={t("index.data")} href="/settings/data" />
         <SettingsRow id="shared-links" icon={<Link2 />} title={t("index.sharedLinks")} href="/settings/shared-links" />
+        <SettingsRow id="mcp" icon={<Server />} title={t("index.mcp")} isDisabled={off.mcp} description={turnedOff(off.mcp)} href="/settings/mcp" />
+        <SettingsRow id="api-keys" icon={<KeyRound />} title={t("index.apiKeys")} isDisabled={off.apiKeys} description={turnedOff(off.apiKeys)} href="/settings/api-keys" />
+        <SettingsRow id="webhooks" icon={<Plug />} title={t("index.webhooks")} isDisabled={off.webhooks} description={turnedOff(off.webhooks)} href="/settings/webhooks" />
       </Group>
-
-      <Card className="list-card">
-        <ListBox aria-label={t("index.apps")}>
-          <SettingsRow id="apps" icon={<Blocks />} title={t("index.apps")} href="/settings/apps" />
-        </ListBox>
-      </Card>
 
       <Card className="list-card">
         <ListBox aria-label={t("index.logOut")}>

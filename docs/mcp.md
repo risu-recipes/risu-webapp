@@ -37,13 +37,15 @@ then `/mcp` and Authenticate. A login page opens in the browser either way.
 1. The client opens `/oauth/authorize`. A signed-out person lands on the login page, which names the app ("Log in to connect
    Claude") and offers to cancel. Password, 2FA and provider logins all come back to the consent page.
 2. The consent page (`/connect?request=...`) shows the app as a tile with its initial (never a logo: the app chose its own
-   name) and, under it, where the code goes (the host, or the app's own scheme), the one thing the app cannot make up; the signed-in account with "Not you?", and a choice per area: Off, Read or Read and write.
+   name) and, under the heading, where the code goes (the host, or the app's own scheme), the one thing the app cannot make
+   up, and the signed-in account with "Not you?". Below is a choice per area: Off, Read or Edit (reading and writing).
+   "Read only" and "Everything" set all areas at once, except the admin area.
 
    | Area | Default | Scopes |
    |---|---|---|
-   | Recipes | Read and write | `recipes:read`, `recipes:write` |
-   | Meal plan | Read and write | `meal_plan:*` |
-   | Shopping list | Read and write | `shopping_list:*` |
+   | Recipes | Edit | `recipes:read`, `recipes:write` |
+   | Meal plan | Edit | `meal_plan:*` |
+   | Shopping list | Edit | `shopping_list:*` |
    | Household | Read | `household:*` |
    | Notifications | Read | `notifications:*` |
    | Profile | Read | `profile:*` |
@@ -60,11 +62,10 @@ then `/mcp` and Authenticate. A login page opens in the browser either way.
    client with any https address, so an automatic redirect would make the server an open redirector (RFC 9700 4.11.2).
    Only Allow and Cancel, which the person presses, send the browser to the app.
 
-Settings, Connect an AI lists the connected AIs with what each may do, when it was last used, when its access ends, and
-where it gets its codes (the host of the redirect URI its code went to) and since when (apps name themselves, so two
-"Claude Code" rows differ there).
-Opening one changes its permissions or end date without connecting again (tokens already out follow at once), or
-disconnects it.
+Settings, Connect an AI lists the connected AIs with when each was last used and when its access ends. Opening
+one shows since when it is connected and where it gets its codes (the host of the redirect URI its code went to; apps name
+themselves, so two "Claude Code" rows differ there), and what it may do. There you change its permissions or end
+date without connecting again (tokens already out follow at once), or disconnect it.
 
 ### Clients without OAuth
 

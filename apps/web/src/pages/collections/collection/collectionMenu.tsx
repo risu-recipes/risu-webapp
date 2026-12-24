@@ -1,26 +1,26 @@
-import type { FC } from "react";
-import { Pencil, Trash2 } from "lucide-react";
+import type { FC, RefObject } from "react";
+import { Flag, ListChecks, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { MenuSheet } from "@/components/dialogs/menuSheet/menuSheet";
 
 interface CollectionMenuProps {
   /** Title of the sheet */
   name: string;
-  onEdit: () => void;
-  onDelete: () => void;
+  buttonRef: RefObject<HTMLButtonElement | null>;
+  /** Each row shows only when it can be done: nothing to select in an empty collection, only the owner deletes */
+  onSelect?: () => void;
+  onReport?: () => void;
+  onDelete?: () => void;
 }
 
-/** The ⋯ next to the owner's collection title */
-export const CollectionMenu: FC<CollectionMenuProps> = ({ name, onEdit, onDelete }) => {
-  const { t } = useTranslation("community");
-  return (
-    <MenuSheet
-      label={t("collection.options")}
-      title={name}
-      items={[
-        { id: "edit", title: t("collection.edit"), icon: <Pencil />, opensMore: true, onPress: onEdit },
-        { id: "delete", title: t("collection.delete"), icon: <Trash2 />, isDanger: true, onPress: onDelete },
-      ]}
-    />
-  );
+/** The ⋯ in the top bar of a collection */
+export const CollectionMenu: FC<CollectionMenuProps> = ({ name, buttonRef, onSelect, onReport, onDelete }) => {
+  const { t } = useTranslation(["community", "selection"]);
+  const items = [
+    ...(onSelect ? [{ id: "select", title: t("selection:start"), icon: <ListChecks />, onPress: onSelect }] : []),
+    ...(onReport ? [{ id: "report", title: t("community:collection.report"), icon: <Flag />, opensMore: true, onPress: onReport }] : []),
+    ...(onDelete ? [{ id: "delete", title: t("community:collection.delete"), icon: <Trash2 />, isDanger: true, onPress: onDelete }] : []),
+  ];
+  if (items.length === 0) return null;
+  return <MenuSheet label={t("community:collection.options")} title={name} buttonRef={buttonRef} items={items} />;
 };

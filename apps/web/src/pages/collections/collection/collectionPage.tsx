@@ -27,7 +27,7 @@ export const CollectionPage: FC = () => {
   if (isLoading) {
     return (
       <div className="flex flex-1 flex-col">
-        <PageHeader title={t("collection.title")} />
+        <PageHeader />
         <Content narrow className="gap-4">
           <HeaderGridLoading variant="collection" />
         </Content>
@@ -36,16 +36,16 @@ export const CollectionPage: FC = () => {
   }
   if (isError || (!isMissing && !collection)) return <ErrorState onRetry={retry} />;
 
-  const missing = user ? <MissingForUser id={id} /> : <CollectionMissing id={id} isSaved={false} />;
+  const missing = (
+    <>
+      <PageHeader title={t("collection.title")} />
+      {user ? <MissingForUser id={id} /> : <CollectionMissing id={id} isSaved={false} />}
+    </>
+  );
 
   return (
     <div className="flex flex-1 flex-col">
-      <PageHeader title={t("collection.title")} />
-      {collection ? (
-        <Content narrow pageFooter className="gap-4">
-          <CollectionBody collection={collection} viewerId={user?.id} onChanged={reload} />
-        </Content>
-      ) : missing}
+      {collection ? <CollectionBody collection={collection} viewerId={user?.id} onChanged={reload} /> : missing}
     </div>
   );
 };

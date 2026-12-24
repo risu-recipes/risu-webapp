@@ -16,7 +16,7 @@ export const areaIcons: Record<AccessArea, LucideIcon> = {
   admin: ShieldCheck,
 };
 
-/** The areas with access, for a summary line ("Recipes: Read and write, Profile: Read") */
+/** The areas with access, for a summary line ("Recipes: Edit, Profile: Read") */
 export function grantedAreas(scopes: readonly ApiKeyScope[]) {
   const access = accessOfScopes(scopes);
   return [...accessAreas, "admin" as const]

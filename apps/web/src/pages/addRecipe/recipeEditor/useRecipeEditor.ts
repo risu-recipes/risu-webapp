@@ -3,16 +3,16 @@ import type { RecipeDraft } from "@/models/recipe";
 import { stepPictureUrl } from "@risu/shared/image";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useCategories } from "@/hooks/useCategories";
+import { useLeaveGuard } from "@/hooks/useLeaveGuard";
 import { usePhotoEditor } from "@/hooks/usePhotoEditor";
+import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { generateId } from "@/utils/idUtils";
 import { useStepPictures } from "../photoSection/useStepPictures";
 import { comparableRecipe, withoutBlankIngredients } from "../utils/editorRecipe";
 import { stepPictureSource } from "../utils/stepPictures";
 import { hasUnsavedChanges } from "../utils/unsavedChanges";
 import { useJsonView } from "./useJsonView";
-import { useLeaveGuard } from "./useLeaveGuard";
 import { useSaveRecipe } from "./useSaveRecipe";
-import { useUnsavedChanges } from "./useUnsavedChanges";
 
 /** A change of the draft: the fields to set, or a function of the current draft that returns them. */
 export type RecipePatch = Partial<RecipeDraft> | ((current: RecipeDraft) => Partial<RecipeDraft>);

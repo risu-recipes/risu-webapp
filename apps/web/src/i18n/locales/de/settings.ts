@@ -4,9 +4,9 @@ import type { Translation } from "@/i18n/translation";
 const settings: Translation<typeof en> = {
   title: "Einstellungen",
   sections: {
-    you: "Du",
+    account: "Konto",
     app: "App",
-    data: "Deine Daten",
+    data: "Daten & Verbindungen",
   },
   visitor: {
     title: "Anmelden oder Konto erstellen",
@@ -29,7 +29,6 @@ const settings: Translation<typeof en> = {
     units: "Einheiten",
     data: "Export & Import",
     account: "Konto & Sicherheit",
-    apps: "Apps & Automationen",
     admin: "Admin",
     logOut: "Abmelden",
     saveFailed: "Diese Einstellung konnte nicht gespeichert werden",

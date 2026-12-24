@@ -4,9 +4,15 @@ import type { FC } from "react";
 import { useTranslation } from "react-i18next";
 import { OptionSelect } from "@/components/fields/optionSelect/optionSelect";
 import { SegmentedControl } from "@/components/fields/segmentedControl/segmentedControl";
+import { labelVisual } from "@/utils/recipeUtils/labelVisual";
 import { sortLabels } from "@/utils/recipeUtils/sortLabels";
 
 const ANY = "any";
+
+function labelOption({ id, text, color, icon }: RecipeLabel) {
+  const visual = labelVisual(icon);
+  return { id, label: text, icon: <span className="tick-icon" data-tint={color ?? "neutral"} aria-hidden><visual.icon /></span> };
+}
 
 interface LabelFilterProps {
   labels: RecipeLabel[];
@@ -26,7 +32,7 @@ export const LabelFilter: FC<LabelFilterProps> = ({ labels, labelId, labelScope,
     <div className="flex flex-col gap-3">
       <OptionSelect
         label={t("rules.form.label")}
-        options={[{ id: ANY, label: t("rules.form.anyLabel") }, ...sortLabels(labels).map(({ id, text }) => ({ id, label: text }))]}
+        options={[{ id: ANY, label: t("rules.form.anyLabel") }, ...sortLabels(labels).map(labelOption)]}
         value={labelId ?? ANY}
         onChange={(id) => onChange({ labelId: id === ANY ? null : id })}
       />

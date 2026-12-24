@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { ResponsiveDialog } from "@/components/dialogs/responsiveDialog/responsiveDialog";
 import { AccessFields } from "@/components/fields/accessPicker/accessFields";
 import { useAccessChoice } from "@/components/fields/accessPicker/useAccessChoice";
+import { formatDate } from "@/utils/dates/formatDate";
 
 interface ConnectedAppSheetProps {
   app: ConnectedApp;
@@ -28,7 +29,7 @@ export const ConnectedAppSheet: FC<ConnectedAppSheetProps> = ({ app, isPending, 
   return (
     <ResponsiveDialog isOpen onOpenChange={(isOpen) => !isOpen && onClose()} title={<bdi>{app.clientName}</bdi>}>
       <ResponsiveDialog.Body className="flex flex-col gap-5">
-        <p className="hint">{t("mcp.connectedVia", { host: app.redirectHost })}</p>
+        <p className="hint">{t("mcp.connectedVia", { date: formatDate(app.createdAt), host: app.redirectHost })}</p>
         <AccessFields choice={choice} isDisabled={isPending} />
       </ResponsiveDialog.Body>
       <ResponsiveDialog.Footer>

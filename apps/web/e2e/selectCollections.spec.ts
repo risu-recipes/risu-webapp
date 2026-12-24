@@ -87,8 +87,15 @@ test("make the first collection, then select collections and the recipes in one"
     await link(page, "Rikes dinners").tap();
     const titles = page.locator("li .row-title");
     await expect(titles).toHaveText(["Picked salad", "Picked soup", "Picked bread"]);
+    const list = page.getByRole("region", { name: "Recipes in this collection" }).getByRole("list");
+    const listBefore = await list.boundingBox();
     await longPress(page, link(page, "Picked soup"));
     await expect(count(page, 1)).toBeVisible();
+    // The header of the selection takes exactly the place of "Add recipes" and does not cover the list's border
+    const listNow = await list.boundingBox();
+    expect(listNow!.y).toBe(listBefore!.y);
+    const header = await page.locator(".selection-header").boundingBox();
+    expect(header!.y + header!.height).toBeLessThan(listNow!.y - 2);
     await expect(page.getByRole("checkbox", { name: /Picked soup/ })).toBeChecked();
     await expect(page).toHaveURL(new RegExp(`/collections/${dinners}`));
     await page.getByRole("button", { name: "Remove", exact: true }).tap();
@@ -98,13 +105,14 @@ test("make the first collection, then select collections and the recipes in one"
     await expect(titles).toHaveText(["Picked salad", "Picked soup", "Picked bread"]);
   });
 
-  await test.step("the handle is narrow, as high as its row, and still drags instead of selecting", async () => {
+  await test.step("in edit mode the handle is narrow, as high as its row, and drags instead of selecting", async () => {
+    await page.getByRole("button", { name: "Edit collection" }).tap();
     const handle = await page.getByRole("button", { name: "Drag to reorder Picked bread", exact: true }).boundingBox();
     expect(handle!.width).toBeLessThanOrEqual(36);
     expect(handle!.height).toBeGreaterThanOrEqual(64);
     await dragHandleTo(page, page.getByRole("button", { name: "Drag to reorder Picked bread", exact: true }), page.locator("li").filter({ hasText: "Picked salad" }));
     await expect(page.locator("li .row-title")).toHaveText(["Picked bread", "Picked salad", "Picked soup"]);
-    await expect(page.getByRole("button", { name: "Select recipes" })).toBeVisible();
+    await expect(count(page, 1)).toHaveCount(0);
   });
   await Promise.all([api.dispose(), admin.dispose()]);
 });

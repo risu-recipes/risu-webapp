@@ -2,9 +2,9 @@
 const settings = {
   title: "Settings",
   sections: {
-    you: "You",
+    account: "Account",
     app: "App",
-    data: "Your data",
+    data: "Data & connections",
   },
   visitor: {
     title: "Log in or create an account",
@@ -27,7 +27,6 @@ const settings = {
     units: "Units",
     data: "Export & import",
     account: "Account & security",
-    apps: "Apps & automations",
     admin: "Admin",
     logOut: "Log out",
     saveFailed: "Could not save this setting",

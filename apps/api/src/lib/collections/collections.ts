@@ -12,10 +12,11 @@ import { notBannedNow } from "../auth/permissions";
 import { householdMembersOf } from "../households/membership";
 import { CodedHttpException } from "../http/errors";
 import { assertCanBrowse } from "../instance/access";
-import { readableRow } from "../recipes/recipeRows";
+import { readableHeads, readableRow } from "../recipes/recipeRows";
 import { closeReportsOfCollection } from "../reports/reports";
 import { escapeLike } from "../search/escapeLike";
 import { collectionFull, findCollection, ownedCollection, readableCollection } from "./collectionAccess";
+import { changeEntries, putInOrder } from "./collectionEntries";
 import { publishCollectionChanged, touchAndPublish } from "./collectionEvents";
 import { entriesOf, entryIds, hasOpenEntry, toCollection, toCollectionSummaries } from "./collectionView";
 import { refreshSavedName, savedCollectionItems } from "./savedCollections";
@@ -30,9 +31,18 @@ export function getCollection(ctx: ServiceCtx, viewer: Viewer, id: string): Coll
   return toCollection(ctx, viewer, readableCollection(ctx, viewer, id));
 }
 
-export function updateCollection(ctx: ServiceCtx, viewer: { id: string }, id: string, patch: z.output<typeof updateCollectionSchema>): Collection {
+export function updateCollection(ctx: ServiceCtx, viewer: { id: string }, id: string, { recipes, ...details }: z.output<typeof updateCollectionSchema>): Collection {
   const before = ownedCollection(ctx, viewer, id);
-  const row = ctx.db.update(collections).set({ ...patch, updatedAt: new Date() }).where(eq(collections.id, id)).returning().get();
+  if (recipes) {
+    // Only what goes in has to be readable: an entry that turned private can be moved and taken out
+    readableHeads(ctx, viewer, recipes.add);
+  }
+  const row = ctx.db.transaction((tx) => {
+    if (recipes) {
+      changeEntries(tx, id, recipes);
+    }
+    return tx.update(collections).set({ ...details, updatedAt: new Date() }).where(eq(collections.id, id)).returning().get();
+  });
   // Savers may only learn names given while it is public: a rename while private (or while going private) stays
   // the owner's, and publishing again hands savers the current name
   if (row.visibility === "public") {
@@ -85,9 +95,7 @@ export function reorderRecipes(ctx: ServiceCtx, viewer: { id: string }, id: stri
     throw new CodedHttpException(400, "validation_failed", "Send every recipe of the collection exactly once");
   }
   const row = ctx.db.transaction((tx) => {
-    recipeIds.forEach((recipeId, position) => {
-      tx.update(collectionRecipes).set({ position }).where(and(eq(collectionRecipes.collectionId, id), eq(collectionRecipes.recipeId, recipeId))).run();
-    });
+    putInOrder(tx, id, recipeIds);
     return tx.update(collections).set({ updatedAt: new Date() }).where(eq(collections.id, id)).returning().get();
   });
   publishCollectionChanged(ctx, row);

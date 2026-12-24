@@ -1,16 +1,16 @@
 import type { FC } from "react";
 import { useTranslation } from "react-i18next";
-import { ConfirmDialog } from "@/components/dialogs/confirmDialog/confirmDialog";
+import { ConfirmDialog } from "../confirmDialog/confirmDialog";
 
 interface DiscardDialogProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
   onDiscard: () => void;
   /** What would be lost; the recipe's changes when left out */
-  what?: "description" | "ingredient";
+  what?: "description" | "ingredient" | "collection";
 }
 
-/** Asks before leaving the editor, or the sheet of an ingredient, with unsaved changes. */
+/** Asks before leaving an editor (a recipe, an ingredient's sheet, a collection) with unsaved changes. */
 export const DiscardDialog: FC<DiscardDialogProps> = ({ isOpen, onOpenChange, onDiscard, what = "description" }) => {
   const { t } = useTranslation("editor");
   return (

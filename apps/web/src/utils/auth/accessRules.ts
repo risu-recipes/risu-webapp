@@ -11,6 +11,9 @@ const USER_ONLY_PATHS = ["/what-can-i-cook", "/meal-plan", "/shopping-list", "/a
 /** The settings themselves are open to visitors (theme, language); every page below them is about an account */
 const SETTINGS_PAGE = /^\/settings\/./;
 
+/** A public collection is open to visitors, changing one is not */
+const COLLECTION_EDIT = /^\/collections\/[^/]+\/edit\/?$/;
+
 /** Pages for admins only; anyone else signed in is sent to the start page */
 const ADMIN_PATHS = ["/admin"];
 
@@ -34,7 +37,7 @@ export function isAuthPath(pathname: string): boolean {
 }
 
 export function isUserOnlyPath(pathname: string): boolean {
-  return SETTINGS_PAGE.test(pathname) || USER_ONLY_PATHS.some((base) => isUnder(pathname, base));
+  return SETTINGS_PAGE.test(pathname) || COLLECTION_EDIT.test(pathname) || USER_ONLY_PATHS.some((base) => isUnder(pathname, base));
 }
 
 export function isAdminPath(pathname: string): boolean {

@@ -40,7 +40,7 @@ export const CollectionsToolbar: FC<CollectionsToolbarProps> = ({ search, onSear
         </div>
       )}
       {isEmpty ? (
-        <div className="scroll-row -mx-5 flex gap-2 px-5 pb-1">
+        <div className="scroll-row flex gap-2 pb-1">
           <div className="flex shrink-0">{viewChips}</div>
         </div>
       ) : (

@@ -20,6 +20,7 @@ export function hasUnsavedChanges(
     comparableRecipe(recipe) !== initial ||
     photoChange !== undefined ||
     Object.keys(stepPictures).length > 0 ||
-    (editedJson !== null && editedJson !== recipeToJson(recipe))
+    // An empty field, waiting for something to be pasted, is nothing to lose
+    (!!editedJson?.trim() && editedJson !== recipeToJson(recipe))
   );
 }

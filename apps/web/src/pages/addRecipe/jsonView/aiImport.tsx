@@ -1,41 +1,46 @@
 import type { FC } from "react";
 import { Button, Card } from "@heroui/react";
-import { Copy, Upload } from "lucide-react";
-import { FileTrigger } from "react-aria-components";
+import { Bot } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { readClipboard } from "@/utils/clipboard";
 import { copyAiInstructions } from "@/utils/recipeUtils/aiInstructions";
 
 interface AiImportProps {
-  /** Gets the text of a file the user loads. */
-  onLoad: (text: string) => void;
+  /** Gets what the AI answered, from the clipboard */
+  onAnswer: (text: string) => void;
+  /** The clipboard cannot be read here: the answer has to be pasted into a field */
+  onPasteByHand: () => void;
 }
 
-/** Copy the instructions for an AI chat, or load a file with its answer. */
-export const AiImport: FC<AiImportProps> = ({ onLoad }) => {
+/** Import with any AI chat in two steps: copy the instructions for it, then paste its answer. */
+export const AiImport: FC<AiImportProps> = ({ onAnswer, onPasteByHand }) => {
   const { t } = useTranslation("editor");
+
+  const paste = async () => {
+    const answer = await readClipboard();
+    if (answer) onAnswer(answer);
+    else onPasteByHand();
+  };
 
   return (
     <Card>
       <Card.Content className="flex flex-col gap-3">
-        <span className="field-label">{t("json.aiTitle")}</span>
-        <p className="hint">{t("json.aiHint")}</p>
+        <div className="flex items-center gap-3">
+          <Bot className="text-accent-ink size-5 shrink-0" aria-hidden />
+          <div className="flex min-w-0 flex-col">
+            <p className="row-title">{t("json.aiTitle")}</p>
+            <p className="hint">{t("json.aiHint")}</p>
+          </div>
+        </div>
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" className="flex-auto" onPress={() => void copyAiInstructions({ success: t("json.copied"), failure: t("json.copyFailed") })}>
-            <Copy />
+          <Button variant="outline" className="flex-auto px-3" onPress={() => void copyAiInstructions({ success: t("json.copied"), failure: t("json.copyFailed") })}>
+            <span className="text-accent-ink" aria-hidden>1</span>
             {t("json.copyInstructions")}
           </Button>
-          <FileTrigger
-            acceptedFileTypes={[".json", "application/json"]}
-            onSelect={(files) => {
-              const file = files?.[0];
-              if (file) void file.text().then(onLoad);
-            }}
-          >
-            <Button variant="secondary" className="flex-auto">
-              <Upload />
-              {t("json.loadFile")}
-            </Button>
-          </FileTrigger>
+          <Button variant="outline" className="flex-auto px-3" onPress={() => void paste()}>
+            <span className="text-accent-ink" aria-hidden>2</span>
+            {t("json.pasteAnswer")}
+          </Button>
         </div>
       </Card.Content>
     </Card>

@@ -23,7 +23,7 @@ export const AuthPage: FC<PropsWithChildren<AuthPageProps>> = ({ title, text, fo
   const NameTag = title ? "p" : "h1";
 
   return (
-    <div className="relative mx-auto flex min-h-dvh w-full max-w-sm flex-col gap-5 px-6 pt-16 pb-8">
+    <div className={`auth-page relative mx-auto flex min-h-dvh w-full max-w-sm flex-col gap-5 px-5 pb-8 ${header ? "pt-8" : "pt-16"}`}>
       {withLanguage && <LanguageSelect className="absolute top-3 right-4 w-40" />}
       {header ?? (
         <div className="flex flex-col items-center gap-2.5 text-center">

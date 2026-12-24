@@ -1,6 +1,7 @@
 import { defaultAreaAccess } from "@risu/shared/mcpAccess";
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { withPreset } from "./accessPreset";
 import { useAccessChoice } from "./useAccessChoice";
 
 const mocks = vi.hoisted(() => ({ isAdmin: false }));
@@ -22,6 +23,22 @@ describe("useAccessChoice", () => {
     act(() => result.current.setEnds(90));
     expect(result.current.adminNeedsEnd).toBe(false);
     expect(result.current.days).toBe(90);
+  });
+
+  it("starts \"Custom\" from what is on, so a read-only connection gets nothing more", () => {
+    mocks.isAdmin = false;
+    const readOnly = withPreset(defaultAreaAccess, "read");
+    const { result } = renderHook(() => useAccessChoice({ access: readOnly, ends: "unchanged", currentEnd: null }));
+    expect(result.current.preset).toBe("read");
+    act(() => result.current.choosePreset("custom"));
+    expect(result.current.preset).toBe("custom");
+    expect(result.current.access).toEqual(readOnly);
+    act(() => result.current.setAccess({ ...readOnly, household: "off" }));
+    // Another preset and back keeps the own choice
+    act(() => result.current.choosePreset("write"));
+    expect(result.current.preset).toBe("write");
+    act(() => result.current.choosePreset("custom"));
+    expect(result.current.access).toEqual({ ...readOnly, household: "off" });
   });
 
   it("is empty with every area off", () => {

@@ -147,6 +147,15 @@ curl -X PUT -H "Authorization: Bearer risu_..." -H "Content-Type: image/jpeg" \
   --data-binary @cover.jpg https://recipes.example.com/api/v1/recipes/<id>/cover
 ```
 
+### Changing a collection
+
+`PATCH /collections/<id>` (owner only, `recipes:write`) takes `name`, `description`, `visibility` and `recipes`, each only
+when it changes. `recipes` is `{ "add": [], "remove": [], "order": [] }`, all three lists of recipe ids and optional: what
+is removed goes first, then the additions go in at the end, then the order applies. Ids in `order` that are not in the
+collection are skipped, and entries it does not name follow after the others, so a change made on another device meanwhile
+is not lost. All of it is saved or nothing: a recipe in `add` you cannot open answers `404 recipes_gone`, and more than
+500 recipes `409 collection_full`.
+
 ### Collection pictures
 
 A collection shows the picture of its first recipe until its owner uploads one of its own. `PUT /collections/<id>/cover`

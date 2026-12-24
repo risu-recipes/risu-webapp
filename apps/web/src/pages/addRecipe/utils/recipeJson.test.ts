@@ -2,7 +2,7 @@ import type { RecipeCategory, RecipeDraft } from "@/models/recipe";
 import { describe, expect, it } from "vitest";
 import { getDefaultRecipe } from "@/models/recipe";
 import { makeCategory } from "@/test/recipeFixtures";
-import { applyRecipeJson, recipeToJson } from "./recipeJson";
+import { applyRecipeJson, recipeToJson, withoutCodeFence } from "./recipeJson";
 
 const current = (patch: Partial<RecipeDraft> = {}): RecipeDraft => ({
   ...getDefaultRecipe(),
@@ -23,6 +23,17 @@ const apply = (recipe: RecipeDraft, json: object, all = categories) => {
   if (!result.success) throw new Error(result.error);
   return result.recipe;
 };
+
+describe("withoutCodeFence", () => {
+  it("takes the JSON out of the code block of an answer", () => {
+    expect(withoutCodeFence("Here it is:\n```json\n{ \"title\": \"Soup\" }\n```\nEnjoy!")).toBe("{ \"title\": \"Soup\" }");
+    expect(withoutCodeFence("```\n{}\n```")).toBe("{}");
+  });
+
+  it("leaves plain JSON alone, also with backticks in a text of it", () => {
+    expect(withoutCodeFence(" {\"note\":\"```hot```\"}\n")).toBe("{\"note\":\"```hot```\"}");
+  });
+});
 
 describe("recipeToJson", () => {
   it("shows the content and leaves out language, rights and categories by name", () => {

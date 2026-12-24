@@ -21,18 +21,22 @@ const recipe = {
     visibilityChanged: "Visibility changed",
     saveFailed: "Could not save the change.",
     changedElsewhere: "This recipe was just changed somewhere else. Reload the page and try again.",
-    /** Names the label chips at the top of the actions sheet for screen readers */
     labels: "My labels",
-    markCooked: "Mark as cooked",
+    /** Names the tiles at the top of the actions sheet for screen readers */
+    daily: "Daily actions",
+    /** The tile that logs the recipe as cooked now, and its text for an hour after that */
+    cookedIt: "Cooked it",
+    cooked: "Cooked",
+    plan: "Plan",
+    collect: "Collect",
     visibilityRow: "Visibility",
     more: "More actions",
-    share: "Share link",
+    share: "Share",
     duplicate: "Make a copy",
     export: "Export as JSON",
     delete: "Delete recipe",
   },
   addToPlan: {
-    menuRow: "Add to meal plan",
     title: "Add to meal plan",
     day: "Day",
     slot: "Meal",
@@ -46,7 +50,7 @@ const recipe = {
   cooked: {
     count: "Cooked {{count}}×",
     never: "Not cooked yet",
-    /** At the end of "Mark as cooked" once it was pressed today */
+    /** On the "Cooked it" tile once it was pressed today */
     today: "Today",
     logged: "Marked as cooked",
     failed: "Could not mark it as cooked.",

@@ -1,8 +1,9 @@
+import type { ReactNode } from "react";
 import { FieldError, Label, ListBox, Select } from "@heroui/react";
 
 interface OptionSelectProps<Id extends string> {
   label: string;
-  options: { id: Id; label: string }[];
+  options: { id: Id; label: string; icon?: ReactNode }[];
   value: Id;
   onChange: (id: Id) => void;
   /** The message under the field, which also marks it as invalid */
@@ -24,6 +25,7 @@ export function OptionSelect<Id extends string>({ label, options, value, onChang
         <ListBox>
           {options.map((option) => (
             <ListBox.Item key={option.id} id={option.id} textValue={option.label}>
+              {option.icon}
               {option.label}
               <ListBox.ItemIndicator />
             </ListBox.Item>

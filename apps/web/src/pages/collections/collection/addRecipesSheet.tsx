@@ -1,4 +1,5 @@
 import type { FC } from "react";
+import type { RecipeOverview } from "@/models/recipe";
 import { Button, Checkbox } from "@heroui/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -16,8 +17,8 @@ interface AddRecipesSheetProps {
   /** Recipe ids the collection holds already: ticked and not changeable here */
   presentIds: string[];
   isPending: boolean;
-  /** Gets the ids that were ticked; the sheet closes itself when it resolves with true */
-  onAdd: (recipeIds: string[]) => Promise<boolean>;
+  /** Gets the recipes in the order they were ticked; the sheet closes itself when it resolves with true */
+  onAdd: (recipes: RecipeOverview[]) => Promise<boolean>;
   onClose: () => void;
 }
 
@@ -27,6 +28,7 @@ export const AddRecipesSheet: FC<AddRecipesSheetProps> = ({ presentIds, isPendin
   const { recipes, isLoading, isError, retry } = useLibrary();
   const [text, setText] = useState("");
   const [picked, setPicked] = useState<string[]>([]);
+  const pickedRecipes = picked.flatMap((id) => recipes.find((recipe) => recipe.id === id) ?? []);
   const found = searchRecipes(recipes, text);
   const toggle = (id: string) => setPicked((ids) => (ids.includes(id) ? ids.filter((entry) => entry !== id) : [...ids, id]));
 
@@ -63,8 +65,8 @@ export const AddRecipesSheet: FC<AddRecipesSheetProps> = ({ presentIds, isPendin
       </ResponsiveDialog.Body>
       <ResponsiveDialog.Footer>
         <ResponsiveDialog.Cancel onPress={onClose} />
-        <Button variant="primary" isPending={isPending} isDisabled={picked.length === 0} onPress={() => void onAdd(picked).then((done) => done && onClose())}>
-          {t("addRecipes.add", { count: picked.length })}
+        <Button variant="primary" isPending={isPending} isDisabled={pickedRecipes.length === 0} onPress={() => void onAdd(pickedRecipes).then((done) => done && onClose())}>
+          {t("addRecipes.add", { count: pickedRecipes.length })}
         </Button>
       </ResponsiveDialog.Footer>
     </ResponsiveDialog>

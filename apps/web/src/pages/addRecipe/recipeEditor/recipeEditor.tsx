@@ -5,19 +5,21 @@ import { Button, Form, TextArea, TextField } from "@heroui/react";
 import { ArrowLeft, Eye, X } from "lucide-react";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import { DiscardDialog } from "@/components/dialogs/discardDialog/discardDialog";
 import { ActionFooter } from "@/components/layouts/actionFooter/actionFooter";
 import { Content } from "@/components/layouts/content";
 import { PageHeader } from "@/components/navigation/pageHeader/pageHeader";
 import { useBack } from "@/hooks/useBack";
+import { useViewArrival } from "@/hooks/useViewArrival";
 import { BasicsSection } from "../basicsSection/basicsSection";
 import { ConflictDialog } from "../conflictDialog/conflictDialog";
 import { DetailsSection } from "../detailsSection/detailsSection";
-import { DiscardDialog } from "../discardDialog/discardDialog";
 import { EditorActions } from "../editorActions/editorActions";
 import { EditorSection } from "../editorSection/editorSection";
 import { ImportAlerts } from "../importAlerts/importAlerts";
 import { IngredientsSection } from "../ingredientsSection/ingredientsSection";
-import { JsonView } from "../jsonView/jsonView";
+import { ImportView } from "../jsonView/importView";
+import { JsonText } from "../jsonView/jsonText";
 import { PhotoSection } from "../photoSection/photoSection";
 import { ProblemsAlert } from "../problemsAlert/problemsAlert";
 import { useIngredientNames } from "../stepsSection/stepIngredientLinks";
@@ -49,6 +51,8 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({ recipeId, initialRecipe, d
   const { recipe, update, photo, json, problems } = editor;
   const saveButtonRef = useFocusAfterSaving(editor.isSaving);
   const isJsonView = json !== null;
+  const pageTitle = editor.isText ? t("page.jsonTitle") : isJsonView ? t("page.importTitle") : recipeId ? t("page.editTitle") : t("page.newTitle");
+  useViewArrival(pageTitle);
   const titleError = titleProblem(problems) ? t("problems.titleRequired") : undefined;
   // Each section gets only its fields and stable values, so a key press renders just the part that changed
   const { allCategories } = editor;
@@ -64,10 +68,10 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({ recipeId, initialRecipe, d
   return (
     <>
       <PageHeader
-        title={isJsonView ? t("page.importTitle") : recipeId ? t("page.editTitle") : t("page.newTitle")}
+        title={pageTitle}
         backIcon={isJsonView ? <ArrowLeft /> : <X />}
-        backLabel={isJsonView ? t("page.backToForm") : t("page.close")}
-        onBack={isJsonView ? leaveJson : close}
+        backLabel={editor.isText ? t("page.backToImport") : isJsonView ? t("page.backToForm") : t("page.close")}
+        onBack={editor.isText ? editor.hideText : isJsonView ? leaveJson : close}
         end={(
           <EditorActions
             onRestore={editor.restoreDraft}
@@ -95,7 +99,9 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({ recipeId, initialRecipe, d
       />
       {isJsonView && (
         <Content narrow>
-          <JsonView value={json} onChange={editor.changeJson} error={editor.jsonError} onImportUrl={editor.importFromUrl} />
+          {editor.isText
+            ? <JsonText value={json} onChange={editor.changeJson} error={editor.jsonError} />
+            : <ImportView onImportUrl={editor.importFromUrl} onImportText={editor.importText} onEditJson={editor.editJson} />}
         </Content>
       )}
       <Form id={FORM_ID} validationBehavior="aria" onSubmit={editor.save} inert={editor.isSaving} className={isJsonView ? "hidden" : "contents"}>
@@ -155,26 +161,28 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({ recipeId, initialRecipe, d
           </EditorSection>
         </Content>
       </Form>
-      <ActionFooter>
-        {isJsonView
-          ? (
-              // Another key from the save button: the click that applies the JSON must not land on a submit button
-              <>
-                <Button key="cancel" variant="tertiary" onPress={leaveJson}>
-                  {t("page.cancelImport")}
+      {(editor.isText || !isJsonView) && (
+        <ActionFooter>
+          {editor.isText
+            ? (
+                // Another key from the save button: the click that applies the JSON must not land on a submit button
+                <>
+                  <Button key="cancel" variant="tertiary" onPress={editor.hideText}>
+                    {t("page.cancelImport")}
+                  </Button>
+                  <Button key="preview" variant="primary" fullWidth onPress={editor.previewJson}>
+                    <Eye />
+                    {t("page.previewRecipe")}
+                  </Button>
+                </>
+              )
+            : (
+                <Button key="save" ref={saveButtonRef} type="submit" form={FORM_ID} variant="primary" fullWidth isPending={editor.isSaving} isDisabled={editor.isCompressing}>
+                  {t("page.saveRecipe")}
                 </Button>
-                <Button key="preview" variant="primary" fullWidth onPress={editor.previewJson}>
-                  <Eye />
-                  {t("page.previewRecipe")}
-                </Button>
-              </>
-            )
-          : (
-              <Button key="save" ref={saveButtonRef} type="submit" form={FORM_ID} variant="primary" fullWidth isPending={editor.isSaving} isDisabled={editor.isCompressing}>
-                {t("page.saveRecipe")}
-              </Button>
-            )}
-      </ActionFooter>
+              )}
+        </ActionFooter>
+      )}
     </>
   );
 };

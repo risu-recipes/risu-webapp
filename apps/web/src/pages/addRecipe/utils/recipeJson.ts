@@ -67,3 +67,11 @@ export function applyRecipeJson(
     }),
   };
 }
+
+/** The JSON inside an answer of an AI chat, which often wraps it in a code block and a sentence. */
+export function withoutCodeFence(text: string): string {
+  // Plain JSON may have backticks in one of its own texts
+  if (text.trimStart().startsWith("{")) return text.trim();
+  const [, block] = text.split("```");
+  return (block?.replace(/^json/i, "") ?? text).trim();
+}

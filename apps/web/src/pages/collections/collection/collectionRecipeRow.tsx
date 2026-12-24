@@ -15,26 +15,29 @@ interface CollectionRecipeRowProps {
   recipe: RecipeSummary;
   categories: RecipeCategory[];
   viewerId?: string;
-  /** The drag handle, for the owner of the collection */
-  handle?: ReactNode;
-  /** The row's menu, for the owner of the collection */
-  menu?: ReactNode;
-  /** While recipes are selected: a tap selects the recipe instead of opening it, and there is no handle and no menu */
+  /** Others can see the collection, though not a private recipe in it */
+  isShared: boolean;
+  /** In edit mode: the drag handle and the button at the end; the recipe does not open then */
+  edit?: { handle: ReactNode; end: ReactNode };
+  /** While recipes are selected: a tap selects the recipe instead of opening it */
   check?: SelectCheckState;
 }
 
 /** The content of a recipe's row in a collection (inside its `li`): photo, title, who it is by and its rating, or that only the viewer sees it. */
-export const CollectionRecipeRow: FC<CollectionRecipeRowProps> = ({ recipe, categories, viewerId, handle, menu, check }) => {
+export const CollectionRecipeRow: FC<CollectionRecipeRowProps> = ({ recipe, categories, viewerId, isShared, edit, check }) => {
   const { t } = useTranslation(["community", "common"]);
   const rating = communityRating(recipe.community);
   const isOwn = recipe.owner.id === viewerId;
   const photo = <RecipePhoto recipe={recipe} categories={withCategories(categories)(recipe).categories} className="size-12 shrink-0 rounded-control" iconClassName="size-5" />;
   const facts = (
     <span className="text-muted flex items-center gap-1 text-xs">
-      <span className="truncate">{isOwn ? t("community:collection.byYouShort") : t("community:card.by", { name: ownerName(recipe.owner.id, recipe.owner.displayName) })}</span>
+      <span className={isOwn ? "shrink-0" : "truncate"}>{isOwn ? t("community:collection.byYouShort") : t("community:card.by", { name: ownerName(recipe.owner.id, recipe.owner.displayName) })}</span>
       {rating && <span className="text-accent-ink">· {rating.stars}</span>}
       {isOwn && recipe.visibility !== "public" && (
-        <VisibilityBadge visibility={recipe.visibility} />
+        <>
+          <VisibilityBadge visibility={recipe.visibility} />
+          {isShared && recipe.visibility === "private" && <span className="truncate">{t("community:collection.privateHere")}</span>}
+        </>
       )}
     </span>
   );
@@ -48,18 +51,27 @@ export const CollectionRecipeRow: FC<CollectionRecipeRowProps> = ({ recipe, cate
       </div>
     );
   }
-  return (
+  const content = (
     <>
-      {handle}
-      {/* Only this part can be held to select it: the handle is held to drag */}
-      <Link to={`/recipe/${recipe.id}`} className="flex min-w-0 flex-1 items-center gap-3" data-select-id={recipe.id}>
-        {photo}
-        <div className="min-w-0">
-          <p className="row-title truncate">{recipe.title}</p>
-          {facts}
-        </div>
-      </Link>
-      {menu}
+      {photo}
+      <div className="min-w-0 flex-1">
+        <p className="row-title truncate">{recipe.title}</p>
+        {facts}
+      </div>
     </>
+  );
+  if (edit) {
+    return (
+      <>
+        {edit.handle}
+        {content}
+        {edit.end}
+      </>
+    );
+  }
+  return (
+    <Link to={`/recipe/${recipe.id}`} className="flex min-w-0 flex-1 items-center gap-3 p-3" data-select-id={recipe.id}>
+      {content}
+    </Link>
   );
 };

@@ -6,10 +6,10 @@ import type { Step, StepCategory } from "@/models/recipe";
 import { memo, useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { SortableList } from "@/components/lists/sortableList/sortableList";
+import { useFocusAfter } from "@/hooks/useFocusAfter";
 import { generateId } from "@/utils/idUtils";
 import { EditorGroup } from "../editorGroup/editorGroup";
 import { hasNoSteps } from "../utils/editorRecipe";
-import { useFocusAfter } from "../utils/useFocusAfter";
 import { useListEditing } from "../utils/useListEditing";
 import { StepRow } from "./stepRow";
 

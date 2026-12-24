@@ -52,7 +52,10 @@ Which component to use for what in the web app. The rules behind them (HeroUI fi
   button that has to ask which of two things is meant ("Add group") opens the same sheet through `trigger`. A switch goes above
   the rows as its children. The recipe page and cooking mode have sheets of their own, as they hold more than that.
 - **Rows of toggle buttons** (one or many on, wrapping, a scrolling row, the weekdays, an icon grid) are the `ChipGroup`; don't
-  build a `ToggleButtonGroup` by hand. The labels of recipes as chips to choose from are `LabelOptions`, which uses it.
+  build a `ToggleButtonGroup` by hand. The labels of recipes as chips to choose from are `LabelOptions`, which uses it
+  (`isOneLine` for one row that scrolls). Labels and categories keep their own colour and icon wherever they show, also
+  when chosen; the accent colour is never used for them. A category as a chip is made with `categoryOption`
+  (`utils/recipeUtils`).
 - **Status chips** are `size="sm" variant="soft"` with a colour; tags (webhook events, step ingredients) are `size="sm"
   variant="secondary"`.
 - **Who can see a recipe or collection** is shown with the `VisibilityBadge`: a lock for private, a house for household, a globe

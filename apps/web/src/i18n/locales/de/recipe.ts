@@ -24,16 +24,19 @@ const recipe: Translation<typeof en> = {
     saveFailed: "Die Änderung konnte nicht gespeichert werden.",
     changedElsewhere: "Das Rezept wurde gerade woanders geändert. Lade die Seite neu und versuche es nochmal.",
     labels: "Meine Labels",
-    markCooked: "Als gekocht markieren",
+    daily: "Häufige Aktionen",
+    cookedIt: "Gekocht",
+    cooked: "Schon gekocht",
+    plan: "Planen",
+    collect: "Sammeln",
     visibilityRow: "Sichtbarkeit",
     more: "Weitere Aktionen",
-    share: "Link teilen",
+    share: "Teilen",
     duplicate: "Kopie erstellen",
     export: "Als JSON exportieren",
     delete: "Rezept löschen",
   },
   addToPlan: {
-    menuRow: "Zum Essensplan hinzufügen",
     title: "Zum Essensplan hinzufügen",
     day: "Tag",
     slot: "Mahlzeit",
@@ -47,7 +50,7 @@ const recipe: Translation<typeof en> = {
   cooked: {
     count: "{{count}}× gekocht",
     never: "Noch nicht gekocht",
-    /** At the end of "Mark as cooked" once it was pressed today */
+    /** On the "Cooked it" tile once it was pressed today */
     today: "Heute",
     logged: "Als gekocht markiert",
     failed: "Konnte nicht als gekocht markiert werden.",

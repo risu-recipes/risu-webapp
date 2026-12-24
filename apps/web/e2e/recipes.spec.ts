@@ -85,7 +85,7 @@ test("find, open, cook, share and delete a recipe", async ({ page }) => {
   await test.step("cooked it counts, and a wrong tap can be taken back", async () => {
     const markCooked = async () => {
       await page.getByRole("button", { name: "More" }).click();
-      await page.getByRole("option", { name: "Mark as cooked" }).click();
+      await page.getByRole("button", { name: "Cooked it" }).click();
     };
     await expect(page.getByText(/^Cooked \d/)).toHaveCount(0);
     await markCooked();
@@ -96,7 +96,7 @@ test("find, open, cook, share and delete a recipe", async ({ page }) => {
     await expect(page.getByText("Cooked 1×")).toBeVisible();
     // The ⋯ sheet does not count it a second time
     await page.getByRole("button", { name: "More" }).click();
-    await expect(page.getByRole("option", { name: "Marked as cooked" })).toBeDisabled();
+    await expect(page.getByRole("dialog").getByRole("button", { name: "Cooked", exact: true })).toBeDisabled();
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toHaveCount(0);
   });
@@ -111,7 +111,7 @@ test("find, open, cook, share and delete a recipe", async ({ page }) => {
     await expect(dialog).toBeHidden();
     await expect(page.getByText(/^Cooked \d/)).toHaveCount(0);
     await page.getByRole("button", { name: "More" }).click();
-    await page.getByRole("option", { name: "Mark as cooked" }).click();
+    await page.getByRole("button", { name: "Cooked it" }).click();
     await expect(page.getByText("Cooked 1×")).toBeVisible();
   });
 
@@ -120,7 +120,7 @@ test("find, open, cook, share and delete a recipe", async ({ page }) => {
     await page.route("**/api/v1/live", (route) => route.abort());
     await page.goto(`/recipe/${offlineId}`);
     await page.getByRole("button", { name: "More" }).click();
-    await page.getByRole("option", { name: "Mark as cooked" }).click();
+    await page.getByRole("button", { name: "Cooked it" }).click();
     await expect(page.getByText("Cooked 1×")).toBeVisible();
     await page.getByRole("button", { name: "Undo" }).last().click();
     await expect(page.getByText(/^Cooked \d/)).toHaveCount(0);

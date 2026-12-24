@@ -1,7 +1,5 @@
-import type { Collection, CollectionListItem, CollectionStub, CollectionSummary } from "@risu/shared/collection";
-import type { MoveDirection } from "../listOps";
+import type { CollectionListItem, CollectionStub, CollectionSummary } from "@risu/shared/collection";
 import { textSearch } from "@risu/shared/text";
-import { moveId, moveIdTo } from "../listOps";
 
 export type CollectionsSource = "all" | "mine" | "household" | "saved";
 
@@ -49,18 +47,6 @@ export function countSaved(items: CollectionListItem[], viewerId: string | undef
 
 export function countHousehold(items: CollectionListItem[], viewerId: string | undefined): number {
   return items.filter((item) => isHouseholdItem(item, viewerId)).length;
-}
-
-/** What `PUT /collections/:id/order` wants after a move: every entry, so the ones the owner cannot open follow the visible ones */
-export function orderAfterMove(collection: Pick<Collection, "recipes" | "unavailableRecipeIds">, recipeId: string, direction: MoveDirection): string[] {
-  const visible = collection.recipes.map((recipe) => recipe.id);
-  return [...moveId(visible, recipeId, direction), ...collection.unavailableRecipeIds];
-}
-
-/** The same for a recipe dropped at index `to` among the visible ones */
-export function orderAfterMoveTo(collection: Pick<Collection, "recipes" | "unavailableRecipeIds">, recipeId: string, to: number): string[] {
-  const visible = collection.recipes.map((recipe) => recipe.id);
-  return [...moveIdTo(visible, recipeId, to), ...collection.unavailableRecipeIds];
 }
 
 export interface CollectionParts {

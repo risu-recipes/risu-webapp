@@ -55,12 +55,12 @@ test("an MCP client connects over OAuth with the permissions chosen on the conse
   });
 
   const code = await test.step("the person turns the shopping list off and allows the rest", async () => {
-    await expect(page.getByRole("heading", { name: "Test AI wants access to your recipes" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Test AI wants access" })).toBeVisible();
     await expect(page.getByText("Grace Hopper")).toBeVisible();
     await expect(page.getByRole("radiogroup", { name: "Admin area" })).toHaveCount(0);
     await page.getByRole("radiogroup", { name: "Shopping list" }).getByRole("radio", { name: "Off" }).click();
     const back = page.waitForRequest((sent) => sent.url().startsWith(redirectUri));
-    await page.getByRole("button", { name: "Allow access" }).click();
+    await page.getByRole("button", { name: "Allow", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Test AI is connected" })).toBeVisible();
     const returned = new URL((await back).url());
     // The request goes out before the page arrives there; a later goto would interrupt that navigation
@@ -91,13 +91,14 @@ test("an MCP client connects over OAuth with the permissions chosen on the conse
 
   await test.step("the settings list the connection, and disconnecting ends the token", async () => {
     await page.goto("/settings/mcp");
-    const connected = page.getByRole("listbox", { name: "Connected AIs" });
+    const connected = page.getByRole("listbox", { name: "Connected", exact: true });
     await expect(connected).toContainText("Test AI");
-    await expect(connected).toContainText("Recipes: Read and write");
+    await expect(connected).toContainText(/Used /);
     await connected.getByRole("option", { name: /Test AI/ }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Disconnect" }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Disconnect" }).click();
-    await expect(page.getByText("No AI is connected yet. Add the URL in your AI app to connect one.")).toBeVisible();
+    await expect(connected).toHaveCount(0);
+    await expect(page.getByRole("group", { name: "Server address" })).toBeVisible();
     expect((await callTool(client, accessToken, "list_recipes")).status()).toBe(401);
   });
 

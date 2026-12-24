@@ -26,7 +26,7 @@ const ApiKeysPage: FC = () => {
   if (error) return <ErrorState onRetry={retry} />;
 
   return (
-    <SubPage title={t("apiKeys.title")} backTo="/settings/apps" intro={t("apiKeys.text")}>
+    <SubPage title={t("apiKeys.title")} backTo="/settings" intro={t("apiKeys.text")}>
       <Section label={t("apiKeys.yourKeys")}>
         {!keys ? (
           <RowsLoading lines={3} trailing="button" />

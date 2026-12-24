@@ -90,15 +90,16 @@ on failure, what is remembered and what is live. Texts and layout are in the app
   opens the sheet that saves the recipe and puts it into collections; every tick applies at once.
 - Stars can be given to others' public recipes only; the same star again takes them back.
 - "Based on" shows to the owner of a copy only, and links to the original while that can be opened.
-- The ⋯ sheet lists only what the person may do:
-  - everyone signed in: mark as cooked, add to the meal plan, add to a collection, print
-  - the owner: share link, copy, export as JSON, visibility, delete (asks first)
+- The ⋯ sheet has the daily actions as tiles, then the labels in one line, then rows. It lists only what the person may
+  do:
+  - everyone signed in: the tiles "Cooked it", "Plan" and "Collect", and print
+  - the owner: the tile "Share" (share links), copy, export as JSON, visibility, delete (asks first)
   - on others' recipes: a copy of public and Household ones, and "Report" on public ones; "Remove
     from saved" on saved ones, which can be undone while the recipe is public
-  - labels: on own, saved and Household recipes
+  - labels: on own, saved and Household recipes, each in its own colour, whether it is on or off
 - Visitors have a print button instead of the sheet, and a tile that leads to the login.
-- "Mark as cooked" can be undone from its message, and is off for an hour after it was used on this device.
-- "Add to the meal plan" says which meal it replaces. In a household a private recipe is refused.
+- "Cooked it" can be undone from its message, and is off for an hour after it was used on this device.
+- "Plan" says which meal it replaces. In a household a private recipe is refused.
 - The cart button is off while the list holds the recipe with the same servings; with other servings it updates the
   list.
 - Servings and the steps that are done are kept on the device. Amounts follow the person's unit setting.
@@ -188,11 +189,16 @@ first offers to name it. Deleting a group with rows asks.
 
 "Import recipe" in the editor, or `/add-recipe?import`
 
-- Nothing is saved until "Save recipe": a web page, a file or pasted JSON only fills in the form.
+- Nothing is saved until "Save recipe": a web page, an AI answer, a file or JSON only fills in the form.
 - From a web page, the picture becomes the cover. On failure the reason stands under the link, which stays.
-- Invalid JSON stays in the view with its error. Photo and visibility stay as they are.
-- Opened from the editor, going back returns to the form and drops the JSON. Opened as a page, it leaves the editor and
-  asks first when JSON was changed.
+- With an AI chat: "Copy instructions", then "Paste answer", which takes the JSON out of the answer and goes straight to
+  the form. Where the browser does not let the app read the clipboard (it was refused, or the server is on plain http),
+  an empty field opens to paste into.
+- "Edit as JSON" shows the recipe of the form as text. An answer or a file that cannot be read opens there too, with
+  what is wrong. Photo and visibility stay as they are.
+- Going back leads from the text to the import, which keeps the JSON until another answer or file takes its place, and
+  from there to the form, which drops it. A web page that is still being read then is ignored.
+  Opened as a page, the import leaves the editor instead and asks first when JSON was changed.
 
 ## Cooking
 
@@ -271,7 +277,7 @@ Sheet from the ⋯
 - The own ones, the saved ones and those of the household. The Household filter shows only when somebody shares one. The
   search and filter are not kept.
 - "New collection" is offered only to somebody without any of their own: on the empty page, or below "Mine" when there are
-  only saved ones. Everybody else makes one where a recipe goes into it: "Add to collection" on a recipe, or Collections
+  only saved ones. Everybody else makes one where a recipe goes into it: "Collect" on a recipe, or Collections
   for selected recipes.
 - Several can be selected like recipes (above), with a long press or the button beside the count. Visibility is for the own ones and has
   "Undo". Delete asks first and has none: the own ones are deleted (their recipes stay), other people's only leave the saved
@@ -281,14 +287,25 @@ Sheet from the ⋯
 
 `/collections/:id`
 
-- Everybody sees only the recipes in it they may open. The owner also sees that there are others, and can remove those.
-- The owner adds (own, household and saved recipes), orders and removes recipes, and changes details, picture and
-  visibility. Deleting it asks and leaves the recipes alone.
-- Others can save and report a public one. One that is gone can be removed from the saved ones here.
-- A new picture is uploaded with Save.
-- Signed-in people can select several of its recipes, with a long press or the button above them, to change their
-  collections or put them on the shopping list. The owner can also remove them; "Undo" puts each back in its place. Handles,
-  menus and the entries the owner cannot open are away meanwhile.
+- Everybody sees only the recipes in it they may open. The owner also sees how many are no longer available, and can
+  remove those.
+- The page is for reading. The owner adds recipes here (own, household and saved ones) and changes everything else in
+  edit mode, behind the pencil. A private recipe in a collection that others can see says that only the owner sees it
+  there.
+- The ⋯ has "Select recipes", for the owner "Delete collection" (it asks, and the recipes stay), and for others "Report"
+  on a public one.
+- Others can save a public one. One that is gone can be removed from the saved ones here.
+- Signed-in people can select several of its recipes, with a long press or from the ⋯, to change their collections or
+  put them on the shopping list. The owner can also remove them; "Undo" puts each back in its place.
+
+### Edit a collection
+
+`/collections/:id/edit`
+
+- Only the owner gets here. It has the picture, name, description, who can see it, and the recipes with a handle to
+  move and a × to take out each.
+- Nothing changes until "Save", which saves everything at once. Leaving with changes asks first.
+- What was added or removed elsewhere meanwhile is kept: Save only sends what was changed here.
 
 ### Profile
 
@@ -456,14 +473,13 @@ AIs. The calendar feed and webhooks go on working.
 - Everything arrives private. The page has to stay open meanwhile, and at the end lists what was left out and why.
 - When it stops halfway, what was saved stays, and the same file can be tried again.
 
-### Apps and automations
+### Connections
 
-`/settings/apps`
+In "Data & connections" of the settings. What the admin turned off on the server is greyed out, and its page only says so.
 
-- What the admin turned off on the server is greyed out, and its page only says so.
-
-**API keys** (`/settings/api-keys`): a key shows once, after it was made. Areas are Off, Read, or Read and write; the
-admin area is offered to admins only and needs an end date. Revoking asks first.
+**API keys** (`/settings/api-keys`): a key shows once, after it was made. Areas are Off, Read or Edit, or all at once with
+"Read only" and "Everything"; neither turns on the admin area, which is offered to admins only and needs an end date.
+Revoking asks first.
 
 **Webhooks** (`/settings/webhooks`): the signing secret shows once, after adding a webhook or making a new one. A new
 secret and deleting ask first. One that failed too often switches itself off and says so.
@@ -471,7 +487,8 @@ secret and deleting ask first. One that failed too often switches itself off and
 **Connect an AI** (`/settings/mcp`):
 
 - The address shown is the configured one of the server, not the one of the browser, since other addresses do not work.
-- Permissions and the end of an AI can be changed without connecting again. One that is not used for 180 days is
+- The connected AIs come first, once there are some. A tap on one opens a sheet to change what it may do and until when,
+  without connecting again, or to disconnect it. One that is not used for 180 days is
   disconnected.
 - A key for a client without sign-in shows once, inside its configuration, and is then listed under API keys.
 
@@ -604,9 +621,10 @@ or be ignored.
 
 `/connect?request=`, `/connect/error?reason=`
 
-- The app chose its own name, so the page also shows where the browser goes back to. "Not you?" signs out and comes back
+- The app chose its own name, so the page also names where the browser goes back to. "Not you?" signs out and comes back
   here.
-- The admin area is offered to admins only, is off at first and needs an end date. At least one area has to be on.
+- "Read only" and "Everything" set all areas at once, except the admin area. That is offered to admins only, is off at
+  first and needs an end date. At least one area has to be on.
 - After "Allow" the browser goes back to the app by itself. The error page never sends it there.
 - What each area allows and what is chosen at first is in [mcp.md](mcp.md#what-the-person-sees).
 

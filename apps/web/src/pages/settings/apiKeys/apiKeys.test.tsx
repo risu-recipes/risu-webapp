@@ -59,7 +59,7 @@ describe("api keys", () => {
     const list = await screen.findByRole("list", { name: "Your keys" });
     expect(list.textContent).toContain("Home Assistant");
     expect(list.textContent).toContain("risu_4f2a9c1d…");
-    expect(list.textContent).toContain("Recipes: Read, Shopping list: Read and write");
+    expect(list.textContent).toContain("Recipes: Read, Shopping list: Edit");
     expect(list.textContent).toContain("never used");
   });
 
@@ -74,7 +74,7 @@ describe("api keys", () => {
     renderPage();
     const sheet = await openSheet();
     fireEvent.change(within(sheet).getByLabelText("Key name"), { target: { value: "Script" } });
-    fireEvent.click(within(within(sheet).getByRole("radiogroup", { name: "Recipes" })).getByRole("radio", { name: "Read and write" }));
+    fireEvent.click(within(within(sheet).getByRole("radiogroup", { name: "Recipes" })).getByRole("radio", { name: "Edit" }));
     fireEvent.click(within(sheet).getByRole("button", { name: "Create key" }));
     const created = await screen.findByRole("dialog", { name: "New key created" });
     expect(created.textContent).toContain("risu_the_secret_value");

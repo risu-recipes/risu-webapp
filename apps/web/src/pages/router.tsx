@@ -13,6 +13,7 @@ import { Settings } from "./settings/settings";
 import { ShoppingList } from "./shoppingList/shoppingList";
 
 const CollectionPage = lazyPage(() => import("./collections/collection/collectionPage"), "CollectionPage");
+const CollectionEdit = lazyPage(() => import("./collections/collectionEdit/collectionEdit"), "CollectionEdit");
 const Discover = lazyPage(() => import("./discover/discover"), "Discover");
 const Admin = lazyPage(() => import("./admin/admin"), "Admin");
 const AdminCategories = lazyPage(() => import("./admin/categories/categories"), "AdminCategories");
@@ -42,7 +43,6 @@ const Account = lazyPage(() => import("./settings/account/account"), "Account");
 const Devices = lazyPage(() => import("./settings/account/devices/devices"), "Devices");
 const LinkedSignIns = lazyPage(() => import("./settings/account/linkedSignIns/linkedSignIns"), "LinkedSignIns");
 const TwoFactorSettings = lazyPage(() => import("./settings/account/twoFactor/twoFactor"), "TwoFactor");
-const Apps = lazyPage(() => import("./settings/apps/apps"), "Apps");
 const HouseholdJoin = lazyPage(() => import("./householdJoin/householdJoin"), "HouseholdJoin");
 const HouseholdPage = lazyPage(() => import("./settings/household/household"), "HouseholdPage");
 const ApiKeys = lazyPage(() => import("./settings/apiKeys/apiKeys"), "ApiKeys");
@@ -104,7 +104,6 @@ export const routes = createRoutesFromElements(
       <Route path="/settings/api-keys" element={<ApiKeys />} />
       <Route path="/settings/webhooks" element={<Webhooks />} />
       <Route path="/settings/mcp" element={<Mcp />} />
-      <Route path="/settings/apps" element={<Apps />} />
       <Route path="/s/:token" element={<SharedRecipe />} />
       <Route path="/s/:token/cook" element={<SharedCook />} />
       <Route path="/admin" element={<Admin />} />
@@ -126,6 +125,7 @@ export const routes = createRoutesFromElements(
       <Route path="/u/:username" element={<UserProfilePage />} />
       <Route path="/collections" element={<Navigate to="/?view=collections" replace />} />
       <Route path="/collections/:id" element={<CollectionPage />} />
+      <Route path="/collections/:id/edit" element={<CollectionEdit />} />
       <Route path="/recipe/:id" element={<RecipeRoute />} />
       <Route path="/recipe/:id/cook" element={<Cook />} />
       <Route path="/add-recipe" element={<AddRecipe />} />

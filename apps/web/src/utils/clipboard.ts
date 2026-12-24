@@ -42,3 +42,12 @@ export async function copyText(text: string, messages: { success: string; failur
   else toast.danger(messages.failure);
   return isCopied;
 }
+
+/** The text on the clipboard; null when it is empty, refused, or cannot be read here (over plain http) */
+export async function readClipboard(): Promise<string | null> {
+  try {
+    return (await navigator.clipboard.readText()).trim() || null;
+  } catch {
+    return null;
+  }
+}

@@ -1,11 +1,11 @@
-import type { Collection, CollectionListItem, CollectionMembership, CollectionSummary, CollectionVisibility, createCollectionSchema, updateCollectionSchema } from "@risu/shared/collection";
+import type { Collection, CollectionListItem, CollectionMembership, CollectionSummary, createCollectionSchema, updateCollectionSchema } from "@risu/shared/collection";
 import type { BatchCollectionDeleteResult, BatchCollectionVisibility, BatchCollectionVisibilityResult } from "@risu/shared/collectionBatch";
 import type { Page } from "@risu/shared/page";
 import type { z } from "zod";
 import { request } from "./client";
 
 type CollectionInput = z.input<typeof createCollectionSchema>;
-type CollectionPatch = z.input<typeof updateCollectionSchema>;
+export type CollectionPatch = z.input<typeof updateCollectionSchema>;
 
 const path = (id: string) => `/collections/${encodeURIComponent(id)}`;
 
@@ -28,12 +28,9 @@ export function createCollection(input: CollectionInput): Promise<Collection> {
   return request("/collections", { method: "POST", body: input });
 }
 
+/** Saves all of it or nothing: details, who can see it, and which recipes are in it and in what order */
 export function updateCollection(id: string, patch: CollectionPatch): Promise<Collection> {
   return request(path(id), { method: "PATCH", body: patch });
-}
-
-export function setCollectionVisibility(id: string, visibility: CollectionVisibility): Promise<Collection> {
-  return updateCollection(id, { visibility });
 }
 
 export function deleteCollection(id: string): Promise<void> {
@@ -56,10 +53,6 @@ export function addCollectionRecipe(id: string, recipeId: string): Promise<Colle
 
 export function removeCollectionRecipe(id: string, recipeId: string): Promise<void> {
   return request(`${path(id)}/recipes/${encodeURIComponent(recipeId)}`, { method: "DELETE" });
-}
-
-export function reorderCollection(id: string, recipeIds: string[]): Promise<Collection> {
-  return request(`${path(id)}/order`, { method: "PUT", body: { recipeIds } });
 }
 
 export function saveCollection(id: string): Promise<Collection> {

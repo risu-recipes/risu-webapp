@@ -2,43 +2,14 @@ import type { BatchCollections, BatchCollectionsResult } from "@risu/shared/reci
 import type { ServiceCtx } from "../../context";
 import type { Tx } from "../../db/connection";
 import type { CollectionRow } from "../../db/schema";
-import { createCollectionSchema, maxCollectionRecipes } from "@risu/shared/collection";
-import { and, eq, inArray } from "drizzle-orm";
-import { collectionRecipes, collections } from "../../db/schema";
+import { createCollectionSchema } from "@risu/shared/collection";
+import { inArray } from "drizzle-orm";
+import { collections } from "../../db/schema";
 import { idsIn } from "../recipes/batch/changeLinks";
 import { readableHeads } from "../recipes/recipeRows";
-import { collectionFull, ownedCollection } from "./collectionAccess";
+import { ownedCollection } from "./collectionAccess";
+import { putIn, takeOut } from "./collectionEntries";
 import { publishCollectionsChanged } from "./collectionEvents";
-
-type Removal = BatchCollectionsResult["removed"][number];
-type Addition = BatchCollections["add"][number];
-
-/** Takes the recipes out and keeps where they were, so an undo puts each back in its place */
-function takeOut(tx: Tx, { id, recipeIds }: BatchCollections["remove"][number]): Removal {
-  const rows = tx
-    .delete(collectionRecipes)
-    .where(and(eq(collectionRecipes.collectionId, id), inArray(collectionRecipes.recipeId, recipeIds)))
-    .returning({ recipeId: collectionRecipes.recipeId, position: collectionRecipes.position })
-    .all();
-  return { id, recipeIds: rows.map((row) => row.recipeId), positions: rows.map((row) => row.position) };
-}
-
-/** Puts in the recipes the collection does not have yet; answers which ones those were */
-function putIn(tx: Tx, { id, recipeIds, positions }: Addition): { id: string; recipeIds: string[] } {
-  const entries = tx.select({ recipeId: collectionRecipes.recipeId, position: collectionRecipes.position }).from(collectionRecipes).where(eq(collectionRecipes.collectionId, id)).all();
-  const present = new Set(entries.map((entry) => entry.recipeId));
-  const end = Math.max(-1, ...entries.map((entry) => entry.position)) + 1;
-  const added = recipeIds
-    .map((recipeId, index) => ({ collectionId: id, recipeId, position: positions?.[index] ?? end + index }))
-    .filter((entry) => !present.has(entry.recipeId));
-  if (entries.length + added.length > maxCollectionRecipes) {
-    throw collectionFull();
-  }
-  if (added.length > 0) {
-    tx.insert(collectionRecipes).values(added).run();
-  }
-  return { id, recipeIds: added.map((entry) => entry.recipeId) };
-}
 
 function start(tx: Tx, ownerId: string, { name, recipeIds }: BatchCollections["create"][number]): CollectionRow {
   const row = tx.insert(collections).values({ ownerId, ...createCollectionSchema.parse({ name }) }).returning().get();

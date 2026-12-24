@@ -6,9 +6,9 @@ import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { ConfirmDialog } from "@/components/dialogs/confirmDialog/confirmDialog";
 import { MenuSheet } from "@/components/dialogs/menuSheet/menuSheet";
+import { useFocusAfter } from "@/hooks/useFocusAfter";
 import { RowMenu } from "../rowMenu/rowMenu";
 import { isPlainEnter } from "../utils/editorInput";
-import { useFocusAfter } from "../utils/useFocusAfter";
 import { useLeave } from "../utils/useLeave";
 
 interface EditorGroupProps {

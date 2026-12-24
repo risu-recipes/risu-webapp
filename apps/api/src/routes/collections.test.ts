@@ -155,6 +155,54 @@ describe("recipes in a collection", () => {
     expect(titles(await jsonOf(await add(owner, collection, d)))).toEqual(["C", "A", "B", "D"]);
   });
 
+  it("saves details, additions, removals and the order in one go", async () => {
+    const { owner } = await setup();
+    const collection = await createCollection(owner);
+    const [soup, stew, cake, tart] = await Promise.all(["Soup", "Stew", "Cake", "Tart"].map((title) => createRecipe(app, owner, { title })));
+    for (const recipe of [soup!, stew!, cake!]) await add(owner, collection, recipe);
+    const body = { name: "Weeknights", visibility: "public", recipes: { add: [tart!.id], remove: [stew!.id], order: [tart!.id, cake!.id, soup!.id] } };
+    const saved = await jsonOf(await call(app, owner, `/collections/${collection.id}`, { method: "PATCH", body }));
+    expect(saved).toMatchObject({ name: "Weeknights", visibility: "public" });
+    expect(titles(saved)).toEqual(["Tart", "Cake", "Soup"]);
+    // The same again, as after an answer that got lost
+    expect(titles(await jsonOf(await call(app, owner, `/collections/${collection.id}`, { method: "PATCH", body })))).toEqual(["Tart", "Cake", "Soup"]);
+  });
+
+  it("keeps entries the order does not name after the others, and skips ids that are gone", async () => {
+    const { owner } = await setup();
+    const collection = await createCollection(owner);
+    const [soup, stew, cake] = await Promise.all(["Soup", "Stew", "Cake"].map((title) => createRecipe(app, owner, { title })));
+    for (const recipe of [soup!, stew!, cake!]) await add(owner, collection, recipe);
+    const response = await call(app, owner, `/collections/${collection.id}`, { method: "PATCH", body: { recipes: { order: ["gone", cake!.id, soup!.id] } } });
+    expect(titles(await jsonOf(response))).toEqual(["Cake", "Soup", "Stew"]);
+  });
+
+  it("changes nothing at all when one of the added recipes cannot be opened", async () => {
+    const { owner, fan } = await setup();
+    const collection = await createCollection(owner);
+    const soup = await createRecipe(app, owner, { title: "Soup" });
+    await add(owner, collection, soup);
+    const secret = await createRecipe(app, fan, { title: "Secret" });
+    const response = await call(app, owner, `/collections/${collection.id}`, { method: "PATCH", body: { name: "New", recipes: { add: [secret.id], remove: [soup.id] } } });
+    expect(response.status).toBe(404);
+    expect((await jsonOf(response)).error).toBe("recipes_gone");
+    const after = await reload(owner, collection);
+    expect(after.name).toBe("Dinners");
+    expect(titles(after)).toEqual(["Soup"]);
+  });
+
+  it("takes out an entry its owner cannot open anymore, and wants every recipe named once", async () => {
+    const { owner, fan } = await setup();
+    const collection = await createCollection(owner);
+    const recipe = await createPublicRecipe(app, fan, "Shared");
+    await add(owner, collection, recipe);
+    await updateRecipe(app, fan, recipe, { visibility: "private" });
+    expect((await reload(owner, collection)).unavailableRecipeIds).toEqual([recipe.id]);
+    expect((await call(app, owner, `/collections/${collection.id}`, { method: "PATCH", body: { recipes: { remove: [recipe.id, recipe.id] } } })).status).toBe(400);
+    const saved = await jsonOf(await call(app, owner, `/collections/${collection.id}`, { method: "PATCH", body: { recipes: { remove: [recipe.id] } } }));
+    expect(saved.unavailableRecipeIds).toEqual([]);
+  });
+
   it("uses the first recipe with a picture as the cover", async () => {
     const { owner } = await setup();
     const collection = await createCollection(owner);

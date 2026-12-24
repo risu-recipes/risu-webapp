@@ -25,13 +25,6 @@ export function moveAt<T>(list: T[], index: number, up: boolean): T[] {
   return next;
 }
 
-export type MoveDirection = "up" | "down";
-
-/** The ids with `id` one place earlier or later; unchanged at the ends or for an unknown id */
-export function moveId(ids: string[], id: string, direction: MoveDirection): string[] {
-  return moveAt(ids, ids.indexOf(id), direction === "up");
-}
-
 /** The item at `from` moved to index `to`, the ones between shifting by one; an out-of-range index returns the list unchanged. */
 export function moveTo<T>(list: T[], from: number, to: number): T[] {
   if (from === to || from < 0 || from >= list.length || to < 0 || to >= list.length) {

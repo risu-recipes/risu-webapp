@@ -455,7 +455,7 @@ describe("recipe editor JSON view", () => {
     window.scrollTo = vi.fn();
   });
 
-  const jsonField = () => screen.getByLabelText("Or paste recipe JSON") as HTMLTextAreaElement;
+  const jsonField = () => screen.getByLabelText("Recipe JSON") as HTMLTextAreaElement;
   const replaceJson = async (text: string) => {
     await userEvent.clear(jsonField());
     // Typing braces needs escaping in user-event, so the text is pasted
@@ -463,16 +463,28 @@ describe("recipe editor JSON view", () => {
     await userEvent.paste(text);
   };
 
-  it("opens straight in the JSON view from the import link in the settings", () => {
+  /** From the import page to the recipe as text */
+  const editJson = () => userEvent.click(screen.getByRole("option", { name: "Edit as JSON" }));
+  const openJson = async () => {
+    await openImport();
+    await editJson();
+  };
+
+  it("opens straight in the import from the import link in the settings", () => {
     renderEditor("/add-recipe?import");
-    expect(screen.getByLabelText("Or paste recipe JSON")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Import recipe" })).toBeTruthy();
+    // The text is a step further
+    expect(screen.queryByLabelText("Recipe JSON")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Preview recipe" })).toBeNull();
   });
 
   it("shows the recipe as JSON with the AI import, and comes back to the form with the change applied", async () => {
     renderEditor("/edit/r1");
     expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
     await openImport();
-    expect(screen.getByText("Or from an AI chat")).toBeTruthy();
+    expect(screen.getByText("Use an AI chat")).toBeTruthy();
+    await editJson();
+    expect(screen.getByRole("heading", { name: "Edit as JSON" })).toBeTruthy();
     // The footer's "Preview recipe" is the one way back to the form: the header's button is gone
     expect(screen.queryByRole("button", { name: "Import recipe" })).toBeNull();
     expect(screen.getByRole("button", { name: "Preview recipe" })).toBeTruthy();
@@ -489,32 +501,38 @@ describe("recipe editor JSON view", () => {
     expect(mocks.updateRecipe).toHaveBeenCalledWith("r1", expect.objectContaining({ title: "Green curry", visibility: "private" }), curry.updatedAt);
   });
 
-  it("goes back to the form from the JSON view, dropping the JSON edits and keeping the form", async () => {
+  it("goes back from the text to the import and on to the form, dropping the JSON edits and keeping the form", async () => {
     renderEditor("/edit/r1");
     await userEvent.type(screen.getByLabelText("Title"), " bowl");
     await openImport();
     expect(screen.getByRole("heading", { name: "Import recipe" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Close without saving" })).toBeNull();
+    await editJson();
     await replaceJson(JSON.stringify({ title: "Green curry" }));
+    await userEvent.click(screen.getByRole("button", { name: "Back to the import" }));
     await userEvent.click(screen.getByRole("button", { name: "Back to the form" }));
     expect(screen.queryByText("Discard your changes?")).toBeNull();
     expect((screen.getByLabelText("Title") as HTMLInputElement).value).toBe("Curry bowl");
 
-    await openImport();
+    await openJson();
+    expect(JSON.parse(jsonField().value).title).toBe("Curry bowl");
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.getByRole("heading", { name: "Import recipe" })).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Back to the form" }));
     expect((screen.getByLabelText("Title") as HTMLInputElement).value).toBe("Curry bowl");
-    expect(screen.queryByLabelText("Or paste recipe JSON")).toBeNull();
   });
 
-  it("asks before leaving an import page that has pasted JSON, and leaves at once without", async () => {
+  it("leaves an import page at once when nothing was pasted", async () => {
     renderEditor("/add-recipe?import");
-    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await userEvent.click(screen.getByRole("button", { name: "Back to the form" }));
     expect(screen.queryByText("Discard your changes?")).toBeNull();
   });
 
   it("asks before discarding pasted JSON when the import page is left", async () => {
     renderEditor("/add-recipe?import");
+    await editJson();
     await replaceJson(JSON.stringify({ title: "Green curry" }));
+    await userEvent.click(screen.getByRole("button", { name: "Back to the import" }));
     await userEvent.click(screen.getByRole("button", { name: "Back to the form" }));
     expect(await screen.findByText("Discard your changes?")).toBeTruthy();
   });
@@ -552,7 +570,7 @@ describe("recipe editor JSON view", () => {
 
     it("starts with the link section on top and the other ways below", () => {
       renderEditor("/add-recipe?import");
-      const labels = ["From a website", "Or from an AI chat", "Or paste recipe JSON"].map((text) => screen.getByText(text));
+      const labels = ["Paste a recipe link", "Use an AI chat", "Load a recipe file", "Edit as JSON"].map((text) => screen.getByText(text));
       labels.slice(1).forEach((label, index) => expect(labels[index]!.compareDocumentPosition(label) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy());
       expect(link().type).toBe("url");
       // Nothing to import without a link
@@ -600,14 +618,14 @@ describe("recipe editor JSON view", () => {
     });
 
     it.each([
-      ["no_recipe_found", "No recipe found on this page. Some sites don't include their recipe in a form Risu can read. Use the AI instructions below instead."],
-      ["site_refused", "This site blocks apps like Risu from reading its pages, so it can't be imported. Use the AI instructions below instead."],
+      ["no_recipe_found", "No recipe found on this page. Some sites don't include their recipe in a form Risu can read. Use an AI chat below instead."],
+      ["site_refused", "This site blocks apps like Risu from reading its pages, so it can't be imported. Use an AI chat below instead."],
       ["page_not_found", "The site says this page doesn't exist. Check the link."],
       ["site_not_found", "This website couldn't be found. Check the link."],
       ["site_error", "The site has a problem right now. Try again later."],
       ["site_timeout", "The site took too long to answer. Try again later."],
-      ["page_too_large", "This page is too large to read. Use the AI instructions below instead."],
-      ["not_a_web_page", "This link doesn't open a web page (it might be a PDF or a picture). Use the AI instructions below instead."],
+      ["page_too_large", "This page is too large to read. Use an AI chat below instead."],
+      ["not_a_web_page", "This link doesn't open a web page (it might be a PDF or a picture). Use an AI chat below instead."],
       ["unreachable", "Couldn't reach this page. Check the link and try again."],
       ["blocked_target", "This link isn't allowed."],
       ["invalid_url", "This isn't a valid link."],
@@ -619,8 +637,8 @@ describe("recipe editor JSON view", () => {
       expect(link().getAttribute("aria-invalid")).toBe("true");
       expect(link().readOnly).toBe(false);
       expect(link().value).toBe("https://www.cheffatty.com/chili");
-      // The JSON view stays, nothing was filled in
-      expect(screen.getByLabelText("Or paste recipe JSON")).toBeTruthy();
+      // The import page stays, nothing was filled in
+      expect(screen.getByRole("heading", { name: "Import recipe" })).toBeTruthy();
       // Typing clears the message
       await userEvent.type(link(), "x");
       expect(screen.queryByRole("alert")).toBeNull();
@@ -636,7 +654,7 @@ describe("recipe editor JSON view", () => {
 
   it("takes the language of an imported recipe", async () => {
     renderEditor("/edit/r1");
-    await openImport();
+    await openJson();
     await replaceJson(JSON.stringify({ ...JSON.parse(jsonField().value), language: "de" }));
     await userEvent.click(screen.getByRole("button", { name: "Preview recipe" }));
     await userEvent.click(screen.getByRole("button", { name: "Save recipe" }));
@@ -645,7 +663,7 @@ describe("recipe editor JSON view", () => {
 
   it("names an ingredient that has an amount but no name instead of dropping it", async () => {
     renderEditor("/edit/r1");
-    await openImport();
+    await openJson();
     const json = JSON.parse(jsonField().value);
     const rice = json.ingredientCategories[0].ingredients[0];
     json.ingredientCategories[0].ingredients.push({ ...rice, id: "i2", name: "", amount: 500 });
@@ -658,7 +676,7 @@ describe("recipe editor JSON view", () => {
 
   it("stays in the JSON view and names the line of a mistake", async () => {
     renderEditor("/edit/r1");
-    await openImport();
+    await openJson();
     await replaceJson("{\n  \"title\": \"Curry\"\n  \"prepTime\": 15\n}");
     await userEvent.click(screen.getByRole("button", { name: "Preview recipe" }));
     expect(screen.getByText(/^Line 3: this is not valid JSON/)).toBeTruthy();
@@ -670,7 +688,7 @@ describe("recipe editor JSON view", () => {
 
   it("names a field of the recipe that is not valid", async () => {
     renderEditor("/edit/r1");
-    await openImport();
+    await openJson();
     await replaceJson(JSON.stringify({ title: "" }));
     await userEvent.click(screen.getByRole("button", { name: "Preview recipe" }));
     expect(screen.getByText("title: Title is required")).toBeTruthy();
@@ -679,15 +697,73 @@ describe("recipe editor JSON view", () => {
   it("copies the AI instructions", async () => {
     renderEditor("/edit/r1");
     await openImport();
-    await userEvent.click(screen.getByRole("button", { name: "Copy AI instructions" }));
+    await userEvent.click(screen.getByRole("button", { name: "Copy instructions" }));
     expect(mocks.copyAiInstructions).toHaveBeenCalledWith({ success: "AI instructions copied", failure: "Could not copy to the clipboard" });
   });
 
-  it("loads a file over the JSON", async () => {
+  describe("the answer of an AI chat", () => {
+    const paste = async (answer: string | Error) => {
+      const readText = () => (answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answer));
+      Object.defineProperty(navigator, "clipboard", { configurable: true, value: { readText } });
+      await userEvent.click(screen.getByRole("button", { name: "Paste answer" }));
+    };
+
+    it("goes straight into the form, also out of a code block with words around it", async () => {
+      renderEditor("/add-recipe?import");
+      await paste(`Here you go:\n\`\`\`json\n${JSON.stringify({ title: "Green curry" })}\n\`\`\`\nEnjoy!`);
+      expect((await screen.findByLabelText<HTMLInputElement>("Title")).value).toBe("Green curry");
+      expect(screen.queryByRole("heading", { name: "Import recipe" })).toBeNull();
+    });
+
+    it("shows as text with what is wrong when it cannot be read", async () => {
+      renderEditor("/add-recipe?import");
+      await paste("{ \"title\": \"Green curry\" \"prepTime\": 15 }");
+      expect(await screen.findByText(/this is not valid JSON/)).toBeTruthy();
+      expect(jsonField().value).toContain("Green curry");
+    });
+
+    it("opens an empty field to paste into where the clipboard cannot be read", async () => {
+      renderEditor("/add-recipe?import");
+      await paste(new Error("not allowed"));
+      expect(await screen.findByRole("heading", { name: "Edit as JSON" })).toBeTruthy();
+      expect(jsonField().value).toBe("");
+      expect(document.activeElement).toBe(jsonField());
+      // The empty field alone is nothing to lose
+      await userEvent.click(screen.getByRole("button", { name: "Back to the import" }));
+      await userEvent.click(screen.getByRole("button", { name: "Back to the form" }));
+      expect(screen.queryByText("Discard your changes?")).toBeNull();
+    });
+  });
+
+  it("takes an answer pasted by hand with its code block", async () => {
+    renderEditor("/edit/r1");
+    await openJson();
+    // Focus is on the heading of the new view, and the tab is named after it
+    expect(document.activeElement?.textContent).toBe("Edit as JSON");
+    expect(document.title).toContain("Edit as JSON");
+    await replaceJson(`\`\`\`json\n${JSON.stringify({ title: "Pasted curry" })}\n\`\`\``);
+    await userEvent.click(screen.getByRole("button", { name: "Preview recipe" }));
+    expect(screen.getByLabelText<HTMLInputElement>("Title").value).toBe("Pasted curry");
+  });
+
+  it("ignores a web page that was read only after the import was left", async () => {
+    let finish = (_: unknown) => {};
+    mocks.importRecipeFromUrl.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    renderEditor("/edit/r1");
+    await openImport();
+    await userEvent.type(screen.getByLabelText("Recipe link"), "https://example.com/soup{Enter}");
+    await userEvent.click(screen.getByRole("button", { name: "Back to the form" }));
+    await act(async () => finish({ recipe: { title: "Late soup" }, cover: null }));
+    expect(screen.getByRole("heading", { name: "Edit recipe" })).toBeTruthy();
+    expect(screen.getByLabelText<HTMLInputElement>("Title").value).toBe(curry.title);
+  });
+
+  it("puts a file straight into the form", async () => {
     renderEditor("/edit/r1");
     await openImport();
     const file = new File([JSON.stringify({ title: "From file" })], "recipe.json", { type: "application/json" });
-    await userEvent.upload(document.querySelector("input[type=file]") as HTMLInputElement, file);
-    await waitFor(() => expect(JSON.parse(jsonField().value).title).toBe("From file"));
+    await userEvent.upload(document.querySelector("input[accept*=json]") as HTMLInputElement, file);
+    await waitFor(() => expect((screen.getByLabelText("Title") as HTMLInputElement).value).toBe("From file"));
+    expect(mocks.updateRecipe).not.toHaveBeenCalled();
   });
 });

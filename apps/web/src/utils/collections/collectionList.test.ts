@@ -1,6 +1,6 @@
 import type { CollectionListItem } from "@risu/shared/collection";
 import { describe, expect, it } from "vitest";
-import { collectionPartsOf, countHousehold, countSaved, emptyKind, filterCollections, isStub, orderAfterMove, orderAfterMoveTo } from "./collectionList";
+import { collectionPartsOf, countHousehold, countSaved, emptyKind, filterCollections, isStub } from "./collectionList";
 
 const owner = { id: "me", username: "me", displayName: "Me" };
 const leo = { id: "leo", username: "leo", displayName: "Leo" };
@@ -38,12 +38,6 @@ describe("collection list", () => {
     const ids = (list: { id: string }[]) => list.map(({ id }) => id);
     const { own, saved } = collectionPartsOf(items, "me");
     expect([ids(own), ids(saved)]).toEqual([["a"], ["b", "c"]]);
-  });
-
-  it("keeps entries the owner cannot open when sending the new order", () => {
-    const collection = { recipes: [{ id: "a" }, { id: "b" }], unavailableRecipeIds: ["gone"] };
-    expect(orderAfterMove(collection as never, "b", "up")).toEqual(["b", "a", "gone"]);
-    expect(orderAfterMoveTo(collection as never, "a", 1)).toEqual(["b", "a", "gone"]);
   });
 });
 

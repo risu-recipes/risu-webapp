@@ -104,16 +104,16 @@ const integrations = {
   mcp: {
     title: "Connect an AI",
     text: "Let AI assistants do almost everything you can do here: recipes, collections, the shopping list, the meal plan, your household and more.",
-    url: "MCP server URL",
-    urlText: "Add this address as a connector in your AI app. A login page opens here, where you choose what the app may do.",
-    connected: "Connected AIs",
-    connectedEmpty: "No AI is connected yet. Add the URL in your AI app to connect one.",
-    lastUsed: "Last used {{time}}",
+    url: "Server address",
+    urlText: "Add it as a connector in your AI app. You choose what it may do when it logs in.",
+    /** Above the address, with an AI connected already and without one */
+    connectAnother: "Connect another",
+    connectFirst: "Connect",
+    connected: "Connected",
+    lastUsed: "Used {{time}}",
     neverUsed: "Not used yet",
     endsOn: "ends {{date}}",
     endsNever: "no end",
-    nothingAllowed: "No access",
-    edit: "Change {{name}}",
     save: "Save",
     disconnect: "Disconnect",
     disconnectTitle: "Disconnect {{name}}?",
@@ -122,11 +122,9 @@ const integrations = {
     disconnected: "Disconnected",
     saveFailed: "Could not save the changes",
     disconnectFailed: "Could not disconnect",
-    via: "via {{host}}, connected {{date}}",
-    connectedVia: "Gets its codes at {{host}}.",
-    idleNote: "An AI that is not used for 180 days is disconnected automatically. You can connect it again any time.",
-    keysElsewhere: "Keys you made for other clients are under <goto>API keys</goto>, where you can revoke them.",
-    setup: "Setup",
+    connectedVia: "Connected {{date}} via {{host}}",
+    idleNote: "An AI unused for 180 days is disconnected.",
+    setup: "Step by step",
     clients: {
       claudeCode: "Claude Code",
       claudeCodeText: "Run this in your terminal, then run /mcp in Claude Code and choose Authenticate. A login page opens by itself. Works on your home network too.",
@@ -141,7 +139,7 @@ const integrations = {
     keyName: "MCP client {{date}}",
     keyCreated: "New key created",
     keyWarning: "You won't see this key again. The config below holds it now. Copy it.",
-    tools: "What the assistant can do",
+    tools: "What an AI can do here",
     toolGroup: {
       recipes: "Recipes",
       shoppingList: "Shopping list",
@@ -163,10 +161,18 @@ const integrations = {
   },
   /** The permission picker of the consent page, a connected AI and a key for an MCP client */
   access: {
+    /** What a whole connection may do at once; the admin area is never part of it */
+    preset: {
+      label: "Access",
+      read: "Read only",
+      write: "Everything",
+      custom: "Custom",
+    },
+    levels: "What each level allows",
     level: {
       off: "Off",
       read: "Read",
-      write: "Read and write",
+      write: "Edit",
     },
     area: {
       recipes: "Recipes",
@@ -179,7 +185,6 @@ const integrations = {
       admin: "Admin area",
     },
     text: {
-      off: "No access.",
       recipes: {
         read: "Search and read your recipes, collections and labels. Cannot change them.",
         write: "Search, read, add, edit and delete your recipes, collections and labels.",
@@ -209,13 +214,10 @@ const integrations = {
         write: "See, create and delete share links. Anyone with such a link can open the recipe.",
       },
       admin: {
-        off: "No access. With Read it could see users, reports and logs; with Read and write it could also handle reports and suspend users. Only works while you are an admin.",
         read: "See users, reports, logs and the instance settings. Only works while you are an admin.",
         write: "See the instance settings, see and change users, reports, categories and labels, and suspend users. Only works while you are an admin.",
       },
     },
-    adminLabel: "Admin",
-    adminOnly: "Only admins see this.",
     endsLabel: "Access ends",
     endsInDays_one: "In {{count}} day, on {{date}}",
     endsInDays_other: "In {{count}} days, on {{date}}",
@@ -231,12 +233,12 @@ const integrations = {
     loginTitle: "Log in to connect <name>{{name}}</name>",
     loginText: "<name>{{name}}</name> wants to use your recipes on <strong>{{host}}</strong>. Log in first, then you choose what it may do.",
     loginCancel: "Not now? <cancel>Cancel and go back to {{name}}</cancel>",
-    consentTitle: "<name>{{name}}</name> wants access to your recipes",
-    consentText: "Choose what it may do. You can change this or disconnect it any time.",
+    consentTitle: "<name>{{name}}</name> wants access",
+    /** Who the access is given for, e.g. "as Jan (@jan)" */
+    consentAs: "as {{name}} (@{{username}})",
     notYou: "Not you?",
-    mayDo: "What <name>{{name}}</name> may do",
-    note: "The app picked the name \"<name>{{name}}</name>\" itself. Only allow it if you started this connection. After you allow, you go back to <strong>{{host}}</strong>.",
-    allow: "Allow access",
+    note: "Only allow it if you started this connection.",
+    allow: "Allow",
     cancel: "Cancel",
     allowFailed: "Could not allow access",
     cancelFailed: "Could not cancel",

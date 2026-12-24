@@ -4,19 +4,16 @@ import { Trans, useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { Section } from "@/components/layouts/section/section";
 import { SubPage } from "@/components/layouts/subPage/subPage";
-import { CopyField } from "@/components/links/copyField/copyField";
-import { useAuth } from "@/contexts/authContext";
 import { useInstance } from "@/hooks/useInstance";
 import { claudeCodeCommand, mcpUrl } from "@/utils/integrations/mcpConfig";
 import { FeatureOff } from "../featureOff/featureOff";
 import { integrationsOff } from "../utils/features";
 import { ClientKey } from "./clientKey";
 import { ConnectedApps } from "./connectedApps";
+import { ServerAddress } from "./serverAddress";
 import { Snippet } from "./snippet";
-
-const TOOL_GROUPS = ["recipes", "collections", "shoppingList", "mealPlan", "household", "profile"] as const;
-/** Only admins get the admin tools, so only they see them listed */
-const ADMIN_TOOL_GROUPS = ["admin"] as const;
+import { ToolsRow } from "./toolsRow";
+import { useConnectedApps } from "./useConnectedApps";
 
 /** One client in the setup list */
 const ClientItem: FC<PropsWithChildren<{ id: string; title: string }>> = ({ id, title, children }) => (
@@ -35,19 +32,19 @@ const ClientItem: FC<PropsWithChildren<{ id: string; title: string }>> = ({ id, 
 
 const McpPage: FC = () => {
   const { t } = useTranslation("integrations");
-  const { isAdmin } = useAuth();
   const { instance } = useInstance();
+  const connected = useConnectedApps();
+  const hasApps = connected.apps !== undefined && connected.apps.length > 0;
   // The configured address, not the one this browser happens to use: OAuth only answers for that one
   const url = mcpUrl(instance?.publicUrl ?? window.location.origin);
 
   return (
-    <SubPage title={t("mcp.title")} backTo="/settings/apps" intro={t("mcp.text")}>
-      <Section label={t("mcp.url")}>
-        <CopyField value={url} label={t("mcp.url")} copyLabel={t("copy")} messages={{ success: t("copied"), failure: t("copyFailed") }} />
-        <p className="hint px-1">{t("mcp.urlText")}</p>
-      </Section>
+    <SubPage title={t("mcp.title")} backTo="/settings">
+      <ConnectedApps connected={connected} />
 
-      <ConnectedApps />
+      <Section label={t(hasApps ? "mcp.connectAnother" : "mcp.connectFirst")}>
+        <ServerAddress url={url} />
+      </Section>
 
       <Section label={t("mcp.setup")}>
         <Card className="list-card">
@@ -67,27 +64,14 @@ const McpPage: FC = () => {
             </ClientItem>
           </Accordion>
         </Card>
-      </Section>
-
-      <Section label={t("mcp.tools")}>
-        <Card className="list-card">
-          <ul aria-label={t("mcp.tools")}>
-            {[...TOOL_GROUPS, ...(isAdmin ? ADMIN_TOOL_GROUPS : [])].map((group) => (
-              <li key={group} className="list-row px-4 py-3">
-                <span className="flex flex-col">
-                  <span className="row-title">{t(`mcp.toolGroup.${group}`)}</span>
-                  <span className="hint">{t(`mcp.toolGroupText.${group}`)}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </Card>
+        <ToolsRow />
+        {hasApps && <p className="hint px-1">{t("mcp.idleNote")}</p>}
       </Section>
     </SubPage>
   );
 };
 
-/** `/settings/mcp`: the address of the MCP server, the connected AIs, and how to connect common AI clients. */
+/** `/settings/mcp`: the connected AIs, the address of the MCP server to connect another, and how that goes in common AI clients. */
 export const Mcp: FC = () => {
   const { t } = useTranslation("integrations");
   const { instance } = useInstance();

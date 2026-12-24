@@ -45,10 +45,7 @@ const CollectionHeader: FC = () => (
   <>
     <Skeleton className="aspect-5/2 w-full rounded-card" />
     <Skeleton className="h-8 w-2/3 rounded-control" />
-    <div className="flex items-center gap-2">
-      <Skeleton className="size-6 rounded-full" />
-      <Skeleton className="h-4 w-32 rounded-control" />
-    </div>
+    <Skeleton className="h-4 w-48 rounded-control" />
     <div className="border-border rounded-card divide-border divide-y border">
       {placeholderIds(4).map((id) => (
         <div key={id} className="flex items-center gap-3 p-3">

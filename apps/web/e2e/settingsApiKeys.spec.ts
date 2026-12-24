@@ -47,7 +47,7 @@ test("create an API key, call the API with it, and revoke it", async ({ page }) 
 
   await test.step("the MCP page shows the address and hands out a new key for other clients as a JSON config in a sheet", async () => {
     await page.goto("/settings/mcp");
-    await expect(page.getByRole("group", { name: "MCP server URL" })).toContainText(`${E2E_BASE_URL}/api/v1/mcp`);
+    await expect(page.getByRole("group", { name: "Server address" })).toContainText(`${E2E_BASE_URL}/api/v1/mcp`);
     await page.getByRole("button", { name: "Other MCP clients" }).click();
     const snippet = page.getByLabel("Other MCP clients", { exact: true }).and(page.locator("pre"));
     await expect(snippet).toContainText("Bearer risu_...");

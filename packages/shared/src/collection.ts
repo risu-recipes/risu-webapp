@@ -20,9 +20,20 @@ export const createCollectionSchema = z.strictObject({
   visibility: z.enum(collectionVisibilities).default("private"),
 });
 
-/** Body of `PATCH /api/v1/collections/:id` (owner); send only what changes */
+const uniqueIds = z.array(idSchema).max(maxCollectionRecipes).refine((ids) => new Set(ids).size === ids.length, "Name every recipe once");
+
+/** What changes about the recipes of a collection: taken out first, then added at the end, then put in order */
+const updateRecipesSchema = z.strictObject({
+  add: uniqueIds.default([]),
+  remove: uniqueIds.default([]),
+  /** Ids that are not in the collection are skipped, and entries it does not name follow after the named ones */
+  order: uniqueIds.optional(),
+});
+export type UpdateCollectionRecipes = z.output<typeof updateRecipesSchema>;
+
+/** Body of `PATCH /api/v1/collections/:id` (owner); send only what changes. All of it is saved, or none */
 export const updateCollectionSchema = z
-  .strictObject({ name, description, visibility: z.enum(collectionVisibilities) })
+  .strictObject({ name, description, visibility: z.enum(collectionVisibilities), recipes: updateRecipesSchema })
   .partial()
   .refine(...atLeastOneField);
 

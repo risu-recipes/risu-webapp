@@ -21,7 +21,7 @@ test("collect recipes, make the collection public with its own picture, and find
     await test.step("a recipe goes into a new collection from its page", async () => {
       await page.goto(`/recipe/${soupId}`);
       await page.getByRole("button", { name: "More" }).click();
-      await page.getByRole("option", { name: "Add to collection" }).click();
+      await page.getByRole("button", { name: "Collect", exact: true }).click();
       await page.getByRole("button", { name: "New collection" }).click();
       await page.getByLabel("Name of the new collection").fill("Autumn favourites");
       await page.getByRole("button", { name: "Create and add" }).click();
@@ -32,13 +32,13 @@ test("collect recipes, make the collection public with its own picture, and find
     await test.step("a second recipe goes into the same collection", async () => {
       await page.goto(`/recipe/${breadId}`);
       await page.getByRole("button", { name: "More" }).click();
-      await page.getByRole("option", { name: "Add to collection" }).click();
+      await page.getByRole("button", { name: "Collect", exact: true }).click();
       await page.getByRole("dialog").getByText("Autumn favourites").click();
       await expect(page.getByRole("checkbox", { name: /Autumn favourites/ })).toBeChecked();
       await page.getByRole("button", { name: "Done" }).click();
     });
 
-    await test.step("the collections view of the recipe list opens it, and the recipes can be reordered", async () => {
+    await test.step("the collections view of the recipe list opens it, and the recipes are reordered in edit mode", async () => {
       await page.goto("/");
       await page.getByRole("button", { name: "Collections" }).click();
       await expect(page).toHaveURL(/view=collections/);
@@ -47,43 +47,41 @@ test("collect recipes, make the collection public with its own picture, and find
       const titles = page.locator("li .row-title");
       await expect(titles).toHaveText(["Kuerbis Cream Soup", "Pumpkin Bread"]);
 
-      await page.getByRole("button", { name: "Options for Pumpkin Bread" }).click();
-      await page.getByRole("option", { name: "Move up" }).click();
-      await expect(titles).toHaveText(["Pumpkin Bread", "Kuerbis Cream Soup"]);
-      await page.reload();
-      await expect(titles).toHaveText(["Pumpkin Bread", "Kuerbis Cream Soup"]);
-
-      await dragHandleTo(page, page.getByRole("button", { name: "Drag to reorder Kuerbis Cream Soup", exact: true }), page.locator("li").filter({ hasText: "Pumpkin Bread" }));
-      await expect(titles).toHaveText(["Kuerbis Cream Soup", "Pumpkin Bread"]);
-      await page.reload();
-      await expect(titles).toHaveText(["Kuerbis Cream Soup", "Pumpkin Bread"]);
-
+      await page.getByRole("button", { name: "Edit collection" }).click();
+      await expect(page).toHaveURL(/\/edit$/);
       await dragHandleTo(page, page.getByRole("button", { name: "Drag to reorder Pumpkin Bread", exact: true }), page.locator("li").filter({ hasText: "Kuerbis Cream Soup" }));
       await expect(titles).toHaveText(["Pumpkin Bread", "Kuerbis Cream Soup"]);
-      // The controls wait for the save, so leave it finished
+      await page.getByRole("button", { name: "Save", exact: true }).click();
+      await expect(page).not.toHaveURL(/\/edit$/);
+      await expect(titles).toHaveText(["Pumpkin Bread", "Kuerbis Cream Soup"]);
       await page.reload();
       await expect(titles).toHaveText(["Pumpkin Bread", "Kuerbis Cream Soup"]);
     });
 
-    await test.step("making it public is saved", async () => {
+    await test.step("leaving edit mode with changes asks first, and discarding keeps what was saved", async () => {
+      await page.getByRole("button", { name: "Edit collection" }).click();
+      await page.getByRole("button", { name: "Remove Pumpkin Bread from the collection" }).click();
+      await expect(page.locator("li .row-title")).toHaveText(["Kuerbis Cream Soup"]);
+      await page.goBack();
+      await page.getByRole("button", { name: "Discard" }).click();
+      await expect(page).not.toHaveURL(/\/edit$/);
+      await expect(page.locator("li .row-title")).toHaveText(["Pumpkin Bread", "Kuerbis Cream Soup"]);
+    });
+
+    await test.step("it gets a picture of its own that replaces the recipe pictures, and goes public in the same save", async () => {
+      await page.getByRole("button", { name: "Edit collection" }).click();
       await page.getByRole("radio", { name: "Public", exact: true }).click();
+      await page.locator("input[type=file]").setInputFiles({ name: "autumn.png", mimeType: "image/png", buffer: solidPng() });
+      await expect(page.getByRole("region", { name: "Picture" }).locator("img[src^=\"blob:\"], img[src^=\"data:\"]")).toBeVisible();
+      await page.getByRole("button", { name: "Save", exact: true }).click();
+      await expect(page).not.toHaveURL(/\/edit$/);
+      const picture = page.locator("img[src*=\"/images/collections/\"]");
+      await expect(picture).toBeVisible();
+      await expect.poll(() => picture.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
       await expect.poll(async () => {
         const { items } = (await (await api.get("/api/v1/collections")).json()) as { items: { name: string; visibility: string }[] };
         return items.find((item) => item.name === "Autumn favourites")?.visibility;
       }).toBe("public");
-    });
-
-    await test.step("its own picture is chosen in the edit sheet and replaces the recipe pictures", async () => {
-      await page.getByRole("button", { name: "Collection options" }).click();
-      await page.getByRole("option", { name: "Edit details" }).click();
-      const sheet = page.getByRole("dialog", { name: "Edit collection" });
-      await sheet.locator("input[type=file]").setInputFiles({ name: "autumn.png", mimeType: "image/png", buffer: solidPng() });
-      await expect(sheet.getByRole("button", { name: "Remove picture" })).toBeVisible();
-      await sheet.getByRole("button", { name: "Save" }).click();
-      await expect(sheet).toHaveCount(0);
-      const picture = page.locator("img[src*=\"/images/collections/\"]");
-      await expect(picture).toBeVisible();
-      await expect.poll(() => picture.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
     });
 
     const other = await browser.newContext({ ...testInfo.project.use, storageState: undefined });
@@ -126,8 +124,8 @@ test("collect recipes, make the collection public with its own picture, and find
       await cleoPage.goto("/?view=collections");
       await cleoPage.getByRole("radio", { name: "Saved" }).click();
       await cleoPage.getByRole("link", { name: /Autumn favourites/ }).click();
-      await expect(cleoPage.getByText("Collection by Ada")).toBeVisible();
-      await expect(cleoPage.getByRole("switch")).toHaveCount(0);
+      await expect(cleoPage.getByRole("heading", { name: "Autumn favourites" })).toBeVisible();
+      await expect(cleoPage.getByRole("button", { name: "Edit collection" })).toHaveCount(0);
       await expect(cleoPage.getByRole("button", { name: "Saved" })).toBeVisible();
       await expect(cleoPage.locator("li .row-title")).toHaveText(["Pumpkin Bread", "Kuerbis Cream Soup"]);
     });

@@ -1,4 +1,4 @@
-import type { ComponentProps, FC, PropsWithChildren, ReactNode } from "react";
+import type { ComponentProps, FC, PropsWithChildren, ReactNode, RefObject } from "react";
 import { Button, Card, ListBox, useOverlayState } from "@heroui/react";
 import { Ellipsis } from "lucide-react";
 import { SettingsRow } from "@/components/lists/settingsRow/settingsRow";
@@ -33,17 +33,19 @@ interface MenuSheetProps {
   /** Another button than the ⋯ that opens the sheet, for an action that has to ask which one is meant */
   trigger?: (open: () => void) => ReactNode;
   size?: ComponentProps<typeof Button>["size"];
+  /** The ⋯ button, to give it the focus back */
+  buttonRef?: RefObject<HTMLButtonElement | null>;
 }
 
 /** The ⋯ button of a page or a row, and the sheet of rows it opens. Every ⋯ opens a sheet, never a dropdown. Children (a switch) come above the rows and leave it open. */
-export const MenuSheet: FC<PropsWithChildren<MenuSheetProps>> = ({ label, title, items, beforeButton, trigger, size, children }) => {
+export const MenuSheet: FC<PropsWithChildren<MenuSheetProps>> = ({ label, title, items, beforeButton, trigger, size, buttonRef, children }) => {
   const sheet = useOverlayState();
   const groups = [items.filter((item) => !item.isDanger), items.filter((item) => item.isDanger)].filter((group) => group.length > 0);
   return (
     <>
       {beforeButton?.(sheet.open)}
       {trigger ? trigger(sheet.open) : (
-        <Button isIconOnly variant="ghost" size={size} aria-label={label} onPress={sheet.open}>
+        <Button ref={buttonRef} isIconOnly variant="ghost" size={size} aria-label={label} onPress={sheet.open}>
           <Ellipsis />
         </Button>
       )}

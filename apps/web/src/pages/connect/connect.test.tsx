@@ -63,19 +63,20 @@ describe("consent page", () => {
 
   it("shows who asks, who is signed in, the defaults per area and where the browser goes back to", async () => {
     renderAt("/connect?request=req1");
-    expect(await screen.findByRole("heading", { name: "Claude wants access to your recipes" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Claude wants access" })).toBeTruthy();
     expect(mocks.getConnectRequest).toHaveBeenCalledWith("req1");
-    expect(screen.getByText("Ada Lovelace")).toBeTruthy();
+    expect(screen.getByText(/as Ada Lovelace \(@/)).toBeTruthy();
     const levelOf = (area: string) => within(screen.getByRole("radiogroup", { name: area })).getByRole("radio", { checked: true }).textContent;
-    expect(levelOf("Recipes")).toBe("Read and write");
-    expect(levelOf("Meal plan")).toBe("Read and write");
-    expect(levelOf("Shopping list")).toBe("Read and write");
+    expect(levelOf("Recipes")).toBe("Edit");
+    expect(levelOf("Meal plan")).toBe("Edit");
+    expect(levelOf("Shopping list")).toBe("Edit");
     expect(levelOf("Household")).toBe("Read");
     expect(levelOf("Notifications")).toBe("Read");
     expect(levelOf("Profile")).toBe("Read");
     expect(levelOf("Share links")).toBe("Off");
+    expect(levelOf("Access")).toBe("Custom");
     expect(screen.queryByRole("radiogroup", { name: "Admin area" })).toBeNull();
-    expect(screen.getByText(/picked the name/).textContent).toContain("claude.ai");
+    expect(screen.getByText("Only allow it if you started this connection.")).toBeTruthy();
     expect(screen.getByTestId("redirect-host").textContent).toBe("claude.ai");
   });
 
@@ -84,15 +85,13 @@ describe("consent page", () => {
     renderAt("/connect?request=req1");
     const heading = await screen.findByRole("heading", { level: 1 });
     expect(heading.querySelector("bdi")?.textContent).toBe("تطبيق الوصفات");
-    expect(screen.getByText(/picked the name/).querySelector("bdi")?.textContent).toBe("تطبيق الوصفات");
-    expect(screen.getByRole("heading", { name: /What .* may do/ }).querySelector("bdi")?.textContent).toBe("تطبيق الوصفات");
   });
 
   it("allows the chosen areas for a year and shows what was allowed", async () => {
     mocks.allowConnect.mockResolvedValue(result);
     renderAt("/connect?request=req1");
     await userEvent.click(within(await screen.findByRole("radiogroup", { name: "Shopping list" })).getByRole("radio", { name: "Off" }));
-    await userEvent.click(screen.getByRole("button", { name: "Allow access" }));
+    await userEvent.click(screen.getByRole("button", { name: "Allow" }));
     await waitFor(() => expect(mocks.allowConnect).toHaveBeenCalled());
     const [id, input] = mocks.allowConnect.mock.calls[0]!;
     expect(id).toBe("req1");
@@ -100,6 +99,30 @@ describe("consent page", () => {
     expect(input.scopes).toEqual(expect.arrayContaining(["recipes:write", "meal_plan:write", "household:read", "profile:read", "notifications:read"]));
     expect(input.scopes.some((scope: string) => scope.startsWith("shopping_list") || scope.startsWith("share_links"))).toBe(false);
     expect(await screen.findByRole("heading", { name: "Claude is connected" })).toBeTruthy();
+  });
+
+  it("sets every area at once, and comes back to the own choice with Custom", async () => {
+    mocks.allowConnect.mockResolvedValue(result);
+    renderAt("/connect?request=req1");
+    const presets = within(await screen.findByRole("radiogroup", { name: "Access" }));
+    await userEvent.click(presets.getByRole("radio", { name: "Read only" }));
+    const levels = () => ["Recipes", "Household", "Share links"].map((area) => within(screen.getByRole("radiogroup", { name: area })).getByRole("radio", { checked: true }).textContent);
+    expect(levels()).toEqual(["Read", "Read", "Read"]);
+    await userEvent.click(presets.getByRole("radio", { name: "Custom" }));
+    expect(levels()).toEqual(["Edit", "Read", "Off"]);
+    await userEvent.click(presets.getByRole("radio", { name: "Read only" }));
+    await userEvent.click(screen.getByRole("button", { name: "Allow" }));
+    await waitFor(() => expect(mocks.allowConnect).toHaveBeenCalled());
+    expect(mocks.allowConnect.mock.calls[0]![1].scopes.every((scope: string) => scope.endsWith(":read"))).toBe(true);
+  });
+
+  it("explains the levels only when asked", async () => {
+    renderAt("/connect?request=req1");
+    const more = await screen.findByRole("button", { name: "What each level allows" });
+    expect(more.getAttribute("aria-expanded")).toBe("false");
+    await userEvent.click(more);
+    expect(more.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByText(/See the list. Cannot add or tick off items/)).toBeTruthy();
   });
 
   it("cancels and sends the browser back to the app with the refusal", async () => {
@@ -124,7 +147,7 @@ describe("consent page", () => {
       await userEvent.click(within(await screen.findByRole("radiogroup", { name: area })).getByRole("radio", { name: "Off" }));
     }
     expect(screen.getByText("Turn on at least one area.")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Allow access" }).hasAttribute("disabled") || screen.getByRole("button", { name: "Allow access" }).getAttribute("aria-disabled") === "true").toBe(true);
+    expect(screen.getByRole("button", { name: "Allow" }).hasAttribute("disabled") || screen.getByRole("button", { name: "Allow" }).getAttribute("aria-disabled") === "true").toBe(true);
   });
 
   it("shows admins the admin area, off by default, and wants an end for it", async () => {
@@ -152,7 +175,7 @@ describe("consent page", () => {
     mocks.getConnectRequest.mockRejectedValueOnce(new Error("offline"));
     renderAt("/connect?request=req1");
     await userEvent.click(await screen.findByRole("button", { name: "Try again" }));
-    expect(await screen.findByRole("heading", { name: "Claude wants access to your recipes" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Claude wants access" })).toBeTruthy();
   });
 });
 
@@ -187,7 +210,7 @@ describe("connected page", () => {
     expect(screen.getByText(/Going back to claude.ai/)).toBeTruthy();
     const list = screen.getByRole("list");
     expect(list.textContent).toContain("Recipes");
-    expect(list.textContent).toContain("Read and write");
+    expect(list.textContent).toContain("Edit");
     expect(list.textContent).toContain("Household");
     expect(list.textContent).not.toContain("Shopping list");
     expect(screen.getByText("Access does not end until you disconnect it.")).toBeTruthy();

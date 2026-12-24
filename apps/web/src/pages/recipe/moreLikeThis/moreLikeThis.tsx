@@ -37,7 +37,7 @@ const MoreRow: FC<{ recipeId: string }> = ({ recipeId }) => {
           </Link>
         )}
       </div>
-      <ul className="scroll-row -mx-5 flex gap-3 px-5">
+      <ul className="scroll-row flex gap-3">
         {data.matches.map(({ recipe }) => <MoreCard key={recipe.id} recipe={withCategories(categories)(recipe)} viewerId={user?.id} />)}
       </ul>
     </section>

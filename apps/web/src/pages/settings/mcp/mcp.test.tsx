@@ -61,7 +61,7 @@ describe("connect an AI", () => {
 
   it("shows the configured address of the MCP endpoint, not the one of this browser", () => {
     renderPage();
-    expect(screen.getByRole("group", { name: "MCP server URL" }).textContent).toContain("https://recipes.example.com/api/v1/mcp");
+    expect(screen.getByRole("group", { name: "Server address" }).textContent).toContain("https://recipes.example.com/api/v1/mcp");
   });
 
   it("tells Claude Code to add just the URL, without a key", () => {
@@ -97,29 +97,20 @@ describe("connect an AI", () => {
     expect(screen.queryByRole("radiogroup", { name: "Admin area" })).toBeNull();
   });
 
-  it("lists the connected AIs with what they may do and when access ends", async () => {
+  it("lists the connected AIs with when they were used and when access ends", async () => {
     mocks.listConnectedApps.mockResolvedValue([claude]);
     renderPage();
-    const list = await screen.findByRole("listbox", { name: "Connected AIs" });
+    const list = await screen.findByRole("listbox", { name: "Connected" });
     // The list can show before its rows do
     await waitFor(() => expect(list.textContent).toContain("Claude"));
-    expect(list.textContent).toContain("Recipes: Read and write");
-    expect(list.textContent).toContain("Shopping list: Read");
-    expect(list.textContent).toContain("Not used yet");
-    expect(list.textContent).toContain("via claude.ai, connected");
+    expect(list.textContent).toMatch(/Not used yet · ends .*2027/);
+    expect(screen.getByText("Connect another")).toBeTruthy();
   });
 
   it("says that an AI unused for 180 days is disconnected, once one is connected", async () => {
     mocks.listConnectedApps.mockResolvedValue([claude]);
     renderPage();
-    expect(await screen.findByText(/not used for 180 days is disconnected automatically/)).toBeTruthy();
-  });
-
-  it("points to the API keys page for keys made for other clients", async () => {
-    renderPage();
-    const links = screen.getAllByRole("link", { name: "API keys" });
-    expect(links.length).toBeGreaterThan(0);
-    expect(links.every((link) => link.getAttribute("href") === "/settings/api-keys")).toBe(true);
+    expect(await screen.findByText("An AI unused for 180 days is disconnected.")).toBeTruthy();
   });
 
   it("says that a key for another client is a new API key, with a link to them", async () => {
@@ -136,16 +127,18 @@ describe("connect an AI", () => {
     renderPage();
     await userEvent.click(await screen.findByRole("option", { name: /Claude/ }));
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText("Gets its codes at claude.ai.")).toBeTruthy();
+    expect(within(dialog).getByText(/^Connected .*2026 via claude\.ai$/)).toBeTruthy();
     fireEvent.click(within(within(dialog).getByRole("radiogroup", { name: "Admin area" })).getByRole("radio", { name: "Read" }));
     expect(within(dialog).getByText("Admin access needs an end date.")).toBeTruthy();
     const save = within(dialog).getByRole("button", { name: "Save" });
     expect(save.hasAttribute("disabled") || save.getAttribute("aria-disabled") === "true").toBe(true);
   });
 
-  it("says when no AI is connected", async () => {
+  it("starts with the address while no AI is connected", async () => {
     renderPage();
-    expect(await screen.findByText("No AI is connected yet. Add the URL in your AI app to connect one.")).toBeTruthy();
+    await waitFor(() => expect(screen.queryByText("Connected")).toBeNull());
+    expect(screen.getByText("Connect")).toBeTruthy();
+    expect(screen.queryByText("Connect another")).toBeNull();
     expect(screen.queryByText(/180 days/)).toBeNull();
   });
 
@@ -177,16 +170,21 @@ describe("connect an AI", () => {
     mocks.listConnectedApps.mockRejectedValueOnce(new Error("offline")).mockResolvedValue([claude]);
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
-    expect(await screen.findByRole("listbox", { name: "Connected AIs" })).toBeTruthy();
+    expect(await screen.findByRole("listbox", { name: "Connected" })).toBeTruthy();
   });
 
-  it("lists what the assistant can do, with the admin tools for admins only", () => {
+  it("lists what an AI can do in a sheet, with the admin tools for admins only", async () => {
+    const openList = async () => {
+      await userEvent.click(screen.getByRole("option", { name: "What an AI can do here" }));
+      return screen.findByRole("list", { name: "What an AI can do here" });
+    };
     const { unmount } = renderPage();
-    expect(screen.getByRole("list", { name: "What the assistant can do" }).textContent).toContain("Shopping list");
-    expect(screen.getByRole("list", { name: "What the assistant can do" }).textContent).not.toContain("Admin area");
+    const list = await openList();
+    expect(list.textContent).toContain("Shopping list");
+    expect(list.textContent).not.toContain("Admin area");
     unmount();
     mocks.isAdmin = true;
     renderPage();
-    expect(screen.getByRole("list", { name: "What the assistant can do" }).textContent).toContain("Admin area");
+    expect((await openList()).textContent).toContain("Admin area");
   });
 });

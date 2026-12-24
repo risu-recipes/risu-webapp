@@ -1,21 +1,22 @@
 import type { Collection } from "@risu/shared/collection";
 import type { FC } from "react";
 import { Button, useOverlayState } from "@heroui/react";
-import { Flag } from "lucide-react";
+import { Pencil, Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { UserAvatar } from "@/components/badges/userAvatar/userAvatar";
-import { CollectionCover } from "@/components/collection/collectionCover/collectionCover";
+import { useNavigate } from "react-router";
 import { DeleteDialog } from "@/components/dialogs/deleteDialog/deleteDialog";
 import { ReportSheet } from "@/components/dialogs/reportSheet/reportSheet";
+import { Content } from "@/components/layouts/content";
+import { useFocusHandover } from "@/components/lists/selection/useFocusHandover";
+import { useSelection } from "@/components/lists/selection/useSelection";
+import { PageHeader } from "@/components/navigation/pageHeader/pageHeader";
 import { useCategories } from "@/hooks/useCategories";
 import { ownerName } from "@/utils/ownerName";
 import { AddRecipesSheet } from "./addRecipesSheet";
-import { CollectionEditSheet } from "./collectionEditSheet";
+import { CollectionInfo } from "./collectionInfo";
 import { CollectionMenu } from "./collectionMenu";
-import { CollectionMosaic } from "./collectionMosaic";
 import { CollectionRecipes } from "./collectionRecipes";
 import { CollectionSaveButton } from "./collectionSaveButton";
-import { CollectionVisibility } from "./collectionVisibility";
 import { useCollectionActions } from "./useCollectionActions";
 
 interface CollectionBodyProps {
@@ -25,57 +26,78 @@ interface CollectionBodyProps {
   onChanged: () => void;
 }
 
-/** An open collection: the owner edits it, everyone else reads it and can save it. */
+/** An open collection to read. The owner adds recipes here and changes everything else in edit mode; others can save it. */
 export const CollectionBody: FC<CollectionBodyProps> = ({ collection, viewerId, onChanged }) => {
   const { t } = useTranslation("community");
+  const navigate = useNavigate();
   const categories = useCategories();
   const actions = useCollectionActions(collection, onChanged);
-  const editSheet = useOverlayState();
   const deleteDialog = useOverlayState();
   const reportSheet = useOverlayState();
   const addSheet = useOverlayState();
-  const isOwner = collection.owner.id === viewerId;
-  const owner = ownerName(collection.owner.id, collection.owner.displayName);
+  const { recipes, unavailableRecipeIds, owner } = collection;
+  const selection = useSelection(recipes, recipes, viewerId !== undefined);
+  const { startRef, stopRef } = useFocusHandover(selection.isSelecting);
+  const isOwner = owner.id === viewerId;
+  const isOthers = viewerId !== undefined && !isOwner;
+  const isPublic = collection.visibility === "public";
 
   return (
     <>
-      {collection.hasCover
-        ? <CollectionCover collection={collection} size="cover" className="aspect-5/2 w-full rounded-card" />
-        : <CollectionMosaic recipes={collection.recipes} categories={categories} />}
-      <div className="flex items-start justify-between gap-3">
-        <h2 className="font-display text-2xl leading-tight font-bold tracking-tight">{collection.name}</h2>
-        {isOwner && <CollectionMenu name={collection.name} onEdit={editSheet.open} onDelete={deleteDialog.open} />}
-        {!isOwner && viewerId && (collection.visibility === "public" || collection.saved) && (
-          <CollectionSaveButton isSaved={collection.saved} isPending={actions.isPending} onSave={() => void actions.save()} onUnsave={() => void actions.unsave()} />
+      <PageHeader
+        end={viewerId && !selection.isSelecting && (
+          <>
+            {isOwner && (
+              <Button isIconOnly variant="ghost" aria-label={t("collection.edit")} onPress={() => navigate(`/collections/${collection.id}/edit`)}>
+                <Pencil />
+              </Button>
+            )}
+            <CollectionMenu
+              name={collection.name}
+              buttonRef={startRef}
+              onSelect={recipes.length > 0 ? () => selection.start() : undefined}
+              onReport={isOthers && isPublic ? reportSheet.open : undefined}
+              onDelete={isOwner ? deleteDialog.open : undefined}
+            />
+          </>
         )}
-      </div>
-      {collection.description && <p className="whitespace-pre-line">{collection.description}</p>}
-      <div className="text-muted flex items-center gap-2 text-sm">
-        <UserAvatar name={owner} size="sm" />
-        {isOwner ? t("collection.byYou") : t("collection.byOwner", { name: owner })}
-        {!isOwner && viewerId && collection.visibility === "public" && (
-          <Button size="sm" variant="ghost" className="ml-auto" onPress={reportSheet.open}>
-            <Flag />
-            {t("collection.report")}
+      />
+      <Content narrow pageFooter className="gap-4">
+        <CollectionInfo collection={collection} categories={categories} isOwner={isOwner} />
+        {isOwner && !selection.isSelecting && (
+          <Button fullWidth variant="secondary" onPress={addSheet.open}>
+            <Plus />
+            {t("addRecipes.button")}
           </Button>
         )}
-      </div>
-      {isOwner && (
-        <CollectionVisibility value={collection.visibility} isDisabled={actions.isPending} onChange={(visibility) => void actions.setVisibility(visibility)} />
+        {isOthers && !selection.isSelecting && (isPublic || collection.saved) && (
+          <CollectionSaveButton isSaved={collection.saved} isPending={actions.isPending} onSave={() => void actions.save()} onUnsave={() => void actions.unsave()} />
+        )}
+        <CollectionRecipes collection={collection} categories={categories} viewerId={viewerId} selection={selection} stopRef={stopRef} onChanged={onChanged} />
+        {unavailableRecipeIds.length > 0 && !selection.isSelecting && (
+          <p className="hint px-1">
+            {t("collection.unavailable", { count: unavailableRecipeIds.length })}
+            {" "}
+            <button type="button" className="text-link" disabled={actions.isPending} onClick={() => void actions.removeUnavailable()}>
+              {t("collection.unavailableRemove", { count: unavailableRecipeIds.length })}
+            </button>
+          </p>
+        )}
+      </Content>
+      {addSheet.isOpen && (
+        <AddRecipesSheet
+          presentIds={[...recipes.map((recipe) => recipe.id), ...unavailableRecipeIds]}
+          isPending={actions.isPending}
+          onAdd={(added) => actions.addRecipes(added.map((recipe) => recipe.id))}
+          onClose={addSheet.close}
+        />
       )}
-      <CollectionRecipes collection={collection} categories={categories} viewerId={viewerId} actions={isOwner ? actions : undefined} onAddRecipes={isOwner ? addSheet.open : undefined} onChanged={onChanged} />
-      {isOwner && addSheet.isOpen && (
-        <AddRecipesSheet presentIds={[...collection.recipes.map((recipe) => recipe.id), ...collection.unavailableRecipeIds]} isPending={actions.isPending} onAdd={actions.addRecipes} onClose={addSheet.close} />
-      )}
-      {isOwner && editSheet.isOpen && (
-        <CollectionEditSheet collection={collection} isPending={actions.isPending} onSubmit={actions.edit} onClose={editSheet.close} />
-      )}
-      {!isOwner && viewerId && (
+      {isOthers && (
         <ReportSheet
           targetId={collection.id}
           targetType="collection"
           title={collection.name}
-          ownerName={owner}
+          ownerName={ownerName(owner.id, owner.displayName)}
           isOpen={reportSheet.isOpen}
           onOpenChange={reportSheet.setOpen}
         />

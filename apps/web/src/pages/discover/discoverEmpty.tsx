@@ -15,8 +15,8 @@ export const DiscoverEmpty: FC<DiscoverEmptyProps> = ({ kind, search, onClear })
   const { t } = useTranslation("community");
   if (kind === "search") {
     return (
-      <PageState icon={Search} title={t("discover.empty.search.title", { search })} actions={<Button variant="primary" onPress={onClear}>{t("discover.empty.clear")}</Button>}>
-        {t("discover.empty.search.description")}
+      <PageState icon={Search} title={search ? t("discover.empty.search.title", { search }) : t("discover.empty.filters.title")} actions={<Button variant="primary" onPress={onClear}>{t("discover.empty.clear")}</Button>}>
+        {search ? t("discover.empty.search.description") : t("discover.empty.filters.description")}
       </PageState>
     );
   }

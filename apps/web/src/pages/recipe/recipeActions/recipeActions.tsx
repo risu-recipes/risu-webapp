@@ -2,7 +2,7 @@ import type { FC } from "react";
 import type { Recipe } from "@/models/recipe";
 import { Card, ListBox } from "@heroui/react";
 import { recipeVisibilities } from "@risu/shared/recipe";
-import { BookmarkX, CalendarPlus, Check, Copy, Eye, FileJson, Flag, Library, Link2, Printer, Trash2 } from "lucide-react";
+import { BookmarkX, CalendarPlus, Check, Copy, Eye, FileJson, Flag, Library, Printer, Share2, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AddToCollectionSheet } from "@/components/collection/addToCollection/addToCollectionSheet";
@@ -17,6 +17,7 @@ import { wasLoggedRecently, wasLoggedToday } from "@/utils/recipeUtils/cookedTod
 import { AddToMealPlanSheet } from "../addToMealPlan/addToMealPlanSheet";
 import { useRecipeCommunity } from "../community/useRecipeCommunity";
 import { requestPrint } from "../print/printRequest";
+import { ActionTile } from "./actionTile";
 import { useRecipeActions } from "./useRecipeActions";
 
 interface RecipeActionsProps {
@@ -35,9 +36,9 @@ interface RecipeActionsProps {
 type Sheet = "share" | "collections" | "plan" | "visibility";
 
 /**
- * The sheet behind the recipe's ⋯ button: the viewer's labels as quick toggles, then rows (mark as cooked, meal plan,
- * collections, share, a copy, print, export, who can see it) and at the end the red rows: delete (own), or remove (saved) and report (others' public).
- * Only the rows the viewer may use are shown.
+ * The sheet behind the recipe's ⋯ button: the daily actions as tiles (cooked, meal plan, collections, share), the viewer's
+ * labels, then rows (who can see it, a copy, print, export) and at the end the red rows: delete (own), or remove (saved)
+ * and report (others' public). Only what the viewer may use is shown.
  */
 export const RecipeActions: FC<RecipeActionsProps> = ({ recipe, isOwner, isOpen, onOpenChange, onChanged, onCooked, onDelete, onReport }) => {
   const { t } = useTranslation(["recipe", "common", "community"]);
@@ -62,11 +63,23 @@ export const RecipeActions: FC<RecipeActionsProps> = ({ recipe, isOwner, isOpen,
   return (
     <>
       <ResponsiveDialog isOpen={isOpen} onOpenChange={onOpenChange} title={recipe.title} isTitleHidden>
-        <ResponsiveDialog.Body className="flex flex-col gap-4 pt-2">
+        <ResponsiveDialog.Body className="flex flex-col gap-5 pt-2">
+          <div role="group" aria-label={t("actions.daily")} className="action-tiles">
+            <ActionTile
+              icon={<Check />}
+              title={isJustCooked ? t("actions.cooked") : t("actions.cookedIt")}
+              note={!isJustCooked && wasLoggedToday(recipe.id) ? t("cooked.today") : undefined}
+              isDisabled={cooked.isPending || isJustCooked}
+              onPress={then(() => void cooked.run(onCooked, { failure: t("cooked.failed") }))}
+            />
+            <ActionTile icon={<CalendarPlus />} title={t("actions.plan")} onPress={then(() => setSheet("plan"))} />
+            <ActionTile icon={<Library />} title={t("actions.collect")} onPress={then(() => setSheet("collections"))} />
+            {isOwner && <ActionTile icon={<Share2 />} title={t("actions.share")} onPress={then(() => setSheet("share"))} />}
+          </div>
           {(isOwner || recipe.saved || isOthersHousehold) && labels.length > 0 && (
             <LabelOptions
               title={t("actions.labels")}
-              isQuick
+              isOneLine
               labels={labels}
               value={actions.labelIds}
               isDisabled={actions.isPending}
@@ -75,23 +88,6 @@ export const RecipeActions: FC<RecipeActionsProps> = ({ recipe, isOwner, isOpen,
           )}
           <Card className="list-card">
             <ListBox aria-label={t("actions.more")}>
-              <SettingsRow
-                id="cooked"
-                icon={<Check />}
-                title={isJustCooked ? t("cooked.logged") : t("actions.markCooked")}
-                end={!isJustCooked && wasLoggedToday(recipe.id) && <span className="row-value">{t("cooked.today")}</span>}
-                hideChevron
-                isDisabled={cooked.isPending || isJustCooked}
-                onPress={then(() => void cooked.run(onCooked, { failure: t("cooked.failed") }))}
-              />
-              <SettingsRow id="mealPlan" icon={<CalendarPlus />} title={t("addToPlan.menuRow")} onPress={then(() => setSheet("plan"))} />
-              <SettingsRow id="collections" icon={<Library />} title={t("community:addToCollection.menuRow")} onPress={then(() => setSheet("collections"))} />
-              {isOwner && <SettingsRow id="share" icon={<Link2 />} title={t("actions.share")} hideChevron onPress={then(() => setSheet("share"))} />}
-              {(isOwner || isOthersPublic || isOthersHousehold) && (
-                <SettingsRow id="copy" icon={<Copy />} title={t("actions.duplicate")} hideChevron isDisabled={community.isPending} onPress={then(() => void community.copy())} />
-              )}
-              <SettingsRow id="print" icon={<Printer />} title={t("print.menuRow")} hideChevron onPress={then(requestPrint)} />
-              {isOwner && <SettingsRow id="export" icon={<FileJson />} title={t("actions.export")} hideChevron onPress={actions.exportJson} />}
               {isOwner && (
                 <SettingsRow
                   id="visibility"
@@ -102,6 +98,11 @@ export const RecipeActions: FC<RecipeActionsProps> = ({ recipe, isOwner, isOpen,
                   onPress={then(() => setSheet("visibility"))}
                 />
               )}
+              {(isOwner || isOthersPublic || isOthersHousehold) && (
+                <SettingsRow id="copy" icon={<Copy />} title={t("actions.duplicate")} hideChevron isDisabled={community.isPending} onPress={then(() => void community.copy())} />
+              )}
+              <SettingsRow id="print" icon={<Printer />} title={t("print.menuRow")} hideChevron onPress={then(requestPrint)} />
+              {isOwner && <SettingsRow id="export" icon={<FileJson />} title={t("actions.export")} hideChevron onPress={actions.exportJson} />}
             </ListBox>
           </Card>
           {(isOwner || isOthersPublic || recipe.saved) && (

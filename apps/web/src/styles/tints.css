@@ -110,7 +110,7 @@
     @apply text-to-try;
   }
 
-  /* Chip with a tinted icon (categories and labels in the recipe editor, the label icon picker): the icon in the colour, and once
+  /* Chip with a tinted icon (categories and labels wherever they are chosen, the label icon picker): the icon in the colour, and once
      selected the whole chip (dark text reads at least 4.7:1 on every tint). */
   .tint-chip[data-tint] {
     --toggle-button-bg-selected: var(--tint);
@@ -122,14 +122,6 @@
   /* The text colour on a selected chip is picked from the tint (see inkOn): white where it reads better. */
   .tint-chip[data-ink="light"] {
     --toggle-button-fg-selected: #fff;
-  }
-
-  /* Quick toggles (the labels in a recipe's actions sheet) keep the tinted icon, but selected is the one accent look. */
-  .tint-chip[data-accent] {
-    --toggle-button-bg-selected: var(--accent);
-    --toggle-button-bg-selected-hover: var(--accent-hover);
-    --toggle-button-bg-selected-pressed: var(--accent-hover);
-    --toggle-button-fg-selected: var(--accent-foreground);
   }
 
   .tint-chip[data-tint]:not([data-selected="true"]) > svg {

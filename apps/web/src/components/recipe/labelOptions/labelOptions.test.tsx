@@ -17,4 +17,9 @@ describe("label options", () => {
     expect(party.classList.contains("tint-chip")).toBe(true);
     expect(["light", "dark"]).toContain(party.getAttribute("data-ink"));
   });
+
+  it("keeps the colours in one line as well", () => {
+    render(<LabelOptions title="Labels" isOneLine labels={labels} value={[]} onChange={() => {}} />);
+    expect(screen.getByRole("button", { name: "Quick" }).getAttribute("data-tint")).toBe("sky");
+  });
 });

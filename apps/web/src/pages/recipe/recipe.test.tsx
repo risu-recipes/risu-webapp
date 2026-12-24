@@ -436,28 +436,28 @@ describe("recipeView", () => {
     expect(mocks.updateRecipe).toHaveBeenCalledWith("r1", expect.objectContaining({ visibility: "household" }), soup.updatedAt);
   });
 
-  it("opens the actions without a title, labels as quick toggles first and the red delete in a card of its own", async () => {
+  it("opens the actions without a title: tiles for every day, labels in their own colour, rows, and the red delete in a card of its own", async () => {
     renderPage();
     await userEvent.click(screen.getByRole("button", { name: "More" }));
     const dialog = await screen.findByRole("dialog", { name: "Soup" });
     expect(within(dialog).getByRole("heading", { name: "Soup" }).className).toContain("sr-only");
     const chip = within(dialog).getByRole("button", { name: "To try" });
-    expect(chip.hasAttribute("data-accent")).toBe(true);
+    expect(chip.getAttribute("data-tint")).toBeTruthy();
+    const tiles = within(within(dialog).getByRole("group", { name: "Daily actions" })).getAllByRole("button").map((tile) => tile.textContent);
+    expect(tiles).toEqual(["Cooked it", "Plan", "Collect", "Share"]);
     const rows = within(within(dialog).getByRole("listbox", { name: "More actions" })).getAllByRole("option").map((row) => row.getAttribute("data-key"));
-    expect(rows).toEqual(["cooked", "mealPlan", "collections", "share", "copy", "print", "export", "visibility"]);
-    // No subtitles under the rows
-    expect(within(dialog).getByRole("option", { name: "Share link" }).textContent).toBe("Share link");
+    expect(rows).toEqual(["visibility", "copy", "print", "export"]);
     const remove = within(dialog).getByRole("listbox", { name: "Delete recipe" });
     expect(within(remove).getAllByRole("option")).toHaveLength(1);
   });
 
-  it("says on that row when it was already marked earlier today", async () => {
+  it("says on that tile when it was already marked earlier today", async () => {
     vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 11, 19, 18) });
     try {
       rememberLogged("r1", "e9", new Date(2026, 11, 19, 10));
       renderPage();
       await userEvent.click(screen.getByRole("button", { name: "More" }));
-      expect((await screen.findByRole("option", { name: /^Mark as cooked/ })).textContent).toContain("Today");
+      expect((await screen.findByRole("button", { name: /^Cooked it/ })).textContent).toContain("Today");
     } finally {
       vi.useRealTimers();
       forgetLogged("r1", "e9");
@@ -468,20 +468,19 @@ describe("recipeView", () => {
     mocks.cookedNow.mockResolvedValue(undefined);
     renderPage();
     await userEvent.click(screen.getByRole("button", { name: "More" }));
-    const row = await screen.findByRole("option", { name: "Mark as cooked" });
-    expect(row.textContent).not.toContain("Today");
-    await userEvent.click(row);
+    const tile = await screen.findByRole("button", { name: "Cooked it" });
+    await userEvent.click(tile);
     expect(mocks.cookedNow).toHaveBeenCalledOnce();
-    await waitFor(() => expect(screen.queryByRole("option", { name: "Mark as cooked" })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Cooked it" })).toBeNull());
   });
 
   it("cannot mark the recipe as cooked again within the hour", async () => {
     rememberLogged("r1", "e9");
     renderPage();
     await userEvent.click(screen.getByRole("button", { name: "More" }));
-    const row = await screen.findByRole("option", { name: "Marked as cooked" });
-    expect(row.getAttribute("aria-disabled")).toBe("true");
-    await userEvent.click(row);
+    const tile = await screen.findByRole("button", { name: "Cooked" });
+    expect(tile.hasAttribute("disabled")).toBe(true);
+    await userEvent.click(tile);
     expect(mocks.cookedNow).not.toHaveBeenCalled();
     forgetLogged("r1", "e9");
   });
@@ -560,7 +559,7 @@ describe("recipeView", () => {
     mocks.listRecipeShareLinks.mockResolvedValue([]);
     renderPage();
     await userEvent.click(screen.getByRole("button", { name: "More" }));
-    await userEvent.click(await screen.findByRole("option", { name: /Share link/ }));
+    await userEvent.click(await screen.findByRole("button", { name: "Share" }));
     expect(await screen.findByRole("button", { name: "Create link" })).toBeTruthy();
     expect(mocks.listRecipeShareLinks).toHaveBeenCalledWith("r1");
   });
@@ -570,7 +569,7 @@ describe("recipeView", () => {
     renderPage();
     await userEvent.click(screen.getByRole("button", { name: "More" }));
     await screen.findByRole("dialog");
-    expect(screen.queryByRole("option", { name: /Share link/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Share" })).toBeNull();
   });
 
   it("deletes after one confirm, without typing the title", async () => {

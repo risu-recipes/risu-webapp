@@ -16,6 +16,7 @@ import { DiscoverLink } from "@/components/lists/listLinks/discoverLink";
 import { ChipsLoading } from "@/components/loading/chipsLoading";
 import { RecipeListLine } from "@/components/recipe/recipeItems/recipeListLine";
 import { useBlurOnScroll } from "@/hooks/useBlurOnScroll";
+import { categoryOption } from "@/utils/recipeUtils/categoryOption";
 import { ALL_CATEGORIES, chipSelection, formatRecipeCount, hasSheetFilters, selectChip } from "./filterDisplay";
 import { FilterSheet } from "./filterSheet/filterSheet";
 import { findSortPreset } from "./sortPresets";
@@ -91,7 +92,7 @@ export const RecipeFilter: FC<RecipeFilterProps> = ({
       )}
       {(!isEmpty || isSignedIn) && (isEmpty || isLoading
         ? (
-            <div className="scroll-row -mx-5 flex gap-2 px-5 pb-1">
+            <div className="scroll-row flex gap-2 pb-1">
               {isSignedIn && <div className="flex shrink-0"><ViewChips /></div>}
               {isEmpty ? null : <ChipsLoading />}
             </div>
@@ -108,7 +109,7 @@ export const RecipeFilter: FC<RecipeFilterProps> = ({
                 ...(isSignedIn
                   ? [{ id: "source:mine", label: t("categories.mine") }, { id: "source:saved", label: t("categories.saved") }]
                   : []),
-                ...allCategories.map((category) => ({ id: category.id, label: category.name })),
+                ...allCategories.map(categoryOption),
               ]}
               value={chipSelection(filter)}
               onChange={(id) => state.setFilter(selectChip(filter, id))}

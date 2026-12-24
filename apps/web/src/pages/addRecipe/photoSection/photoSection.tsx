@@ -1,13 +1,10 @@
 import type { RecipeCategory } from "@/models/recipe";
 import type { PhotoChange } from "@/utils/photos/photoEditor";
-import { Button } from "@heroui/react";
-import { Camera, ImageUp, Trash2 } from "lucide-react";
-import { memo, useRef } from "react";
+import { memo } from "react";
 import { useTranslation } from "react-i18next";
-import { MenuSheet } from "@/components/dialogs/menuSheet/menuSheet";
+import { PictureButton } from "@/components/fields/pictureButton/pictureButton";
 import { RecipePhoto } from "@/components/recipe/recipePhoto/recipePhoto";
 import { hasUpload, previewSrc } from "@/utils/photos/photoEditor";
-import { PictureInput } from "../pictureInput/pictureInput";
 
 interface PhotoSectionProps {
   /** The recipe as saved (a new recipe has no cover yet), and its title as typed. */
@@ -32,9 +29,6 @@ export const PhotoSection = memo(({
   onRemove,
 }: PhotoSectionProps) => {
   const { t } = useTranslation("editor");
-  const fileRef = useRef<HTMLInputElement>(null);
-  const choose = () => fileRef.current?.click();
-
   return (
     <div className="relative">
       <RecipePhoto
@@ -45,30 +39,13 @@ export const PhotoSection = memo(({
         className="rounded-card h-44 w-full"
         iconClassName="size-10"
       />
-      <PictureInput ref={fileRef} onPick={onPick} />
-      {hasUpload(cover.hasCover, photoChange)
-        ? (
-            <MenuSheet
-              label={t("photo.changeLabel")}
-              title={t("photo.changeLabel")}
-              trigger={(open) => (
-                <Button className="photo-change" size="sm" variant="secondary" isPending={isCompressing} aria-label={t("photo.changeLabel")} onPress={open}>
-                  <Camera />
-                  {t("photo.change")}
-                </Button>
-              )}
-              items={[
-                { id: "choose", title: t("photo.choose"), icon: <ImageUp />, onPress: choose },
-                { id: "remove", title: t("photo.remove"), icon: <Trash2 />, isDanger: true, onPress: onRemove },
-              ]}
-            />
-          )
-        : (
-            <Button className="photo-change" size="sm" variant="secondary" isPending={isCompressing} onPress={choose}>
-              <Camera />
-              {t("photo.add")}
-            </Button>
-          )}
+      <PictureButton
+        hasPicture={hasUpload(cover.hasCover, photoChange)}
+        isPending={isCompressing}
+        texts={{ add: t("photo.add"), change: t("photo.change"), changeLabel: t("photo.changeLabel"), choose: t("photo.choose"), remove: t("photo.remove") }}
+        onPick={onPick}
+        onRemove={onRemove}
+      />
     </div>
   );
 });

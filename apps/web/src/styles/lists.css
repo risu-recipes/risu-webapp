@@ -73,6 +73,19 @@
     @apply -mx-3 -my-3 h-auto w-9 self-stretch;
   }
 
+  /* How many recipes, who can see it, whose it is: one line under a collection's name. */
+  .collection-facts {
+    @apply text-muted flex flex-wrap items-center text-sm;
+  }
+
+  .collection-facts > * + *::before {
+    @apply mx-1.5 content-["·"];
+  }
+
+  .collection-facts > .meta-badge {
+    @apply text-sm font-normal;
+  }
+
   /* The row being dragged lifts off the list; the others make room through dnd-kit's transforms. */
   .sortable-item[data-dragging] {
     @apply bg-surface rounded-control relative z-10 shadow-md;

@@ -1,8 +1,8 @@
 import type { ImportedRecipeResult } from "@risu/shared/recipe";
 import type { FC } from "react";
-import { Button, Card, Form, Input, TextField } from "@heroui/react";
+import { Button, Form, Input, TextField } from "@heroui/react";
 import { Link2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { isApiRequestError } from "@/api/client";
 import { importRecipeFromUrl } from "@/api/recipes";
@@ -29,6 +29,15 @@ export const UrlImport: FC<UrlImportProps> = ({ onImported }) => {
   const [isImporting, setIsImporting] = useState(false);
   const [error, setError] = useState("");
 
+  // Left meanwhile, a late answer must not go over what is shown then
+  const isShownRef = useRef(false);
+  useEffect(() => {
+    isShownRef.current = true;
+    return () => {
+      isShownRef.current = false;
+    };
+  }, []);
+
   const change = (value: string) => {
     setUrl(value);
     setError("");
@@ -41,6 +50,7 @@ export const UrlImport: FC<UrlImportProps> = ({ onImported }) => {
     setError("");
     try {
       const result = await importRecipeFromUrl(link);
+      if (!isShownRef.current) return;
       if (!(await onImported(result))) setError(t("importUrl.errors.noRecipe"));
     } catch (failure) {
       // Only a failed request has a text of its own; anything else is a page we could not get
@@ -51,28 +61,28 @@ export const UrlImport: FC<UrlImportProps> = ({ onImported }) => {
   };
 
   return (
-    <Card>
-      <Card.Content className="flex flex-col gap-3">
-        <span className="field-label">{t("importUrl.title")}</span>
+    <section className="mb-2 flex flex-col gap-3">
+      <div className="flex flex-col gap-1">
+        <h2 className="section-title">{t("importUrl.title")}</h2>
         <p className="hint">{t("importUrl.hint")}</p>
-        <Form
-          className="flex items-start gap-2"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void submit();
-          }}
-        >
-          <TextField className="min-w-0 flex-1" value={url} onChange={change} isReadOnly={isImporting} isInvalid={!!error} aria-label={t("importUrl.label")}>
-            <Input type="url" inputMode="url" autoComplete="off" placeholder="https://" />
-          </TextField>
-          <Button type="submit" variant="secondary" isPending={isImporting} isDisabled={!url.trim()}>
-            {!isImporting && <Link2 />}
-            {isImporting ? t("importUrl.importing") : t("importUrl.submit")}
-          </Button>
-        </Form>
-        {isImporting && <p className="hint" role="status">{t("importUrl.reading", { host: hostOf(url.trim()) })}</p>}
+      </div>
+      <Form
+        className="flex flex-col gap-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void submit();
+        }}
+      >
+        <TextField fullWidth value={url} onChange={change} isReadOnly={isImporting} isInvalid={!!error} aria-label={t("importUrl.label")}>
+          <Input type="url" inputMode="url" autoComplete="off" placeholder="https://" />
+        </TextField>
         {error && <p role="alert" className="text-danger text-sm">{error}</p>}
-      </Card.Content>
-    </Card>
+        <Button type="submit" variant="primary" fullWidth isPending={isImporting} isDisabled={!url.trim()}>
+          {!isImporting && <Link2 />}
+          {isImporting ? t("importUrl.importing") : t("importUrl.submit")}
+        </Button>
+      </Form>
+      {isImporting && <p className="hint" role="status">{t("importUrl.reading", { host: hostOf(url.trim()) })}</p>}
+    </section>
   );
 };

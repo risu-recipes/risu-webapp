@@ -4,13 +4,13 @@ import { Button, Card, Form, Input, Label, ListBox, NumberField, Separator, Text
 import { withFood } from "@risu/shared/foods/linkRules";
 import { useEffect, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
+import { DiscardDialog } from "@/components/dialogs/discardDialog/discardDialog";
 import { ResponsiveDialog } from "@/components/dialogs/responsiveDialog/responsiveDialog";
 import { DecimalInput } from "@/components/fields/decimalInput/decimalInput";
 import { SwitchRow } from "@/components/fields/switchRow/switchRow";
 import { SettingsRow } from "@/components/lists/settingsRow/settingsRow";
 import { NUMBER_FIELD_FORMAT } from "@/utils/numberUtils";
 import { ingredientScales } from "@/utils/recipeUtils/ingredientAmount";
-import { DiscardDialog } from "../discardDialog/discardDialog";
 import { numberOrZero } from "../utils/editorInput";
 import { isSameIngredient, trimDescription } from "../utils/editorRecipe";
 import { focusField } from "../utils/focusField";

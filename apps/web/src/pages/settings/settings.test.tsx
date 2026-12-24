@@ -83,7 +83,10 @@ describe("settings", () => {
       ["Nutrition", "/settings/nutrition"],
       ["Export & import", "/settings/data"],
       ["Shared links", "/settings/shared-links"],
-      ["Apps & automations", "/settings/apps"],
+      ["Cooking history", "/settings/cooking-history"],
+      ["Connect an AI", "/settings/mcp"],
+      ["API keys", "/settings/api-keys"],
+      ["Webhooks", "/settings/webhooks"],
     ]) {
       const row = screen.getByRole("option", { name });
       // A link, so it shows its address and opens in a new tab like one
@@ -93,7 +96,6 @@ describe("settings", () => {
     }
     // The notification settings are behind the gear of the notifications page
     expect(screen.queryByRole("option", { name: "Notification settings" })).toBeNull();
-    expect(screen.queryByRole("option", { name: "API keys" })).toBeNull();
   });
 
   it("shows the unread notifications at the top", () => {
@@ -103,17 +105,30 @@ describe("settings", () => {
     expect(row.textContent).toContain("3");
   });
 
-  it("groups the settings as You, App and Your data, then apps and log out, with admin at the top", () => {
+  it("groups the settings as Account, App and Data & connections, with what is looked at and admin at the top and log out last", () => {
     mocks.isAdmin = true;
     renderSettings();
     const labels = Array.from(document.querySelectorAll(".section-label")).map((node) => node.textContent);
-    expect(labels).toEqual(["You", "App", "Your data"]);
+    expect(labels).toEqual(["Account", "App", "Data & connections"]);
     const rows = (name: string) => within(screen.getByRole("listbox", { name })).getAllByRole("option").map((row) => row.getAttribute("data-key"));
-    expect(rows("You")).toEqual(["household", "account", "nutrition", "cooking-history"]);
+    expect(rows("Account")).toEqual(["household", "account", "nutrition"]);
     expect(rows("App")).toEqual(["language", "theme", "units"]);
-    expect(rows("Your data")).toEqual(["data", "shared-links"]);
+    expect(rows("Data & connections")).toEqual(["data", "shared-links", "mcp", "api-keys", "webhooks"]);
     expect(rows("Log out")).toEqual(["log-out"]);
-    expect(rows("Notifications, Admin")).toEqual(["notifications", "admin"]);
+    expect(rows("Notifications, Cooking history, Admin")).toEqual(["notifications", "cooking-history", "admin"]);
+  });
+
+  it("greys out what the server has turned off, with a hint", () => {
+    mocks.instance = testInstance({ apiEnabled: false, webhooksEnabled: true });
+    renderSettings();
+    for (const name of ["API keys", "Connect an AI"]) {
+      const row = screen.getByRole("option", { name: new RegExp(name) });
+      expect(row.getAttribute("aria-disabled")).toBe("true");
+      expect(row.textContent).toContain("Turned off on this server");
+      fireEvent.click(row);
+    }
+    expect(screen.getByRole("option", { name: "Webhooks" }).getAttribute("aria-disabled")).toBeNull();
+    expect(mocks.navigate).not.toHaveBeenCalled();
   });
 
   it("shows the admin panel only to admins", () => {

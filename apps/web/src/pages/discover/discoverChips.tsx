@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { ChipGroup } from "@/components/fields/chipGroup/chipGroup";
 import { CollectionsChip } from "@/components/lists/listLinks/collectionsChip";
 import { CookLink } from "@/components/lists/listLinks/cookLink";
+import { categoryOption } from "@/utils/recipeUtils/categoryOption";
 
 const ALL = "all";
 
@@ -35,7 +36,7 @@ export const DiscoverChips: FC<DiscoverChipsProps> = ({ view, category, categori
       )}
       options={[
         { id: ALL, label: t("discover.all") },
-        ...(isCollections ? [] : categories.map((item) => ({ id: item.id, label: item.name }))),
+        ...(isCollections ? [] : categories.map(categoryOption)),
       ]}
       value={isCollections ? "" : (category ?? ALL)}
       onChange={(id) => onChange({ view: "recipes", category: id === ALL ? undefined : id })}

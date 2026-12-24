@@ -3,7 +3,7 @@ import type { useStepPictures } from "../photoSection/useStepPictures";
 import type { StepPictureControls } from "../stepsSection/stepPicture";
 import type { SaveTarget } from "../utils/storeRecipe";
 import type { RecipeProblem } from "../utils/validateRecipe";
-import type { useLeaveGuard } from "./useLeaveGuard";
+import type { useLeaveGuard } from "@/hooks/useLeaveGuard";
 import type { usePhotoEditor } from "@/hooks/usePhotoEditor";
 import type { RecipeDraft } from "@/models/recipe";
 import { toast } from "@heroui/react";

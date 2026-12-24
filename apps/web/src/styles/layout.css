@@ -108,6 +108,11 @@
     @apply bg-surface-secondary border-border sticky bottom-0 z-10 flex gap-2.5 border-t px-4 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] md:bg-background md:border-transparent md:px-5;
   }
 
+  /* On the pages before the app the bar ends at the bottom and, on a phone, runs to both edges of the screen. */
+  .auth-page > .action-footer {
+    @apply mt-auto -mb-8 px-0 max-md:mx-[calc(50%-50vw)] max-md:px-[calc(50vw-50%)];
+  }
+
   /* On desktop the action bar of a sub-page has the width of the page's body. */
   .sub-page .action-footer {
     @apply md:mx-auto md:w-full md:max-w-2xl;
@@ -135,13 +140,30 @@
   }
 
   /* A row that scrolls sideways, like the chip filters. No scroll bar: Chrome shows its bar until the row is first
-     scrolled, and the chip cut off at the edge already shows there is more. */
+     scrolled, and the chip cut off at the edge already shows there is more. It runs to the edges of the screen, or of the
+     sheet it is in, through the space beside the content. */
   .scroll-row {
+    --edge-space: 1.25rem;
+
+    margin-inline: calc(-1 * var(--edge-space));
+    padding-inline: var(--edge-space);
     overflow-x: auto;
     scrollbar-width: none;
   }
 
   .scroll-row::-webkit-scrollbar {
     display: none;
+  }
+
+  /* The body of a sheet scrolls, so it has to be as wide as the row in it; else the whole sheet moves sideways too. */
+  .drawer__body:has(.scroll-row),
+  .modal__body:has(.scroll-row) {
+    margin-inline: -1.5rem;
+    padding-inline: 1.5rem;
+  }
+
+  .drawer__body .scroll-row,
+  .modal__body .scroll-row {
+    --edge-space: 1.5rem;
   }
 }

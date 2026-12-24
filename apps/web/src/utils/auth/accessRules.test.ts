@@ -22,11 +22,10 @@ describe("path kinds", () => {
     expect(isUserOnlyPath("/settings")).toBe(false);
     expect(isUserOnlyPath("/settings/")).toBe(false);
     expect(isUserOnlyPath("/settings/nutrition")).toBe(true);
-    // Still guarded, so an old link logs in first and is then sent on to the account page
     expect(isUserOnlyPath("/settings/account")).toBe(true);
-    expect(isUserOnlyPath("/settings/account")).toBe(true);
-    expect(isUserOnlyPath("/settings/account")).toBe(true);
-    expect(isUserOnlyPath("/settings/apps")).toBe(true);
+    expect(isUserOnlyPath("/collections/abc")).toBe(false);
+    expect(isUserOnlyPath("/collections/abc/edit")).toBe(true);
+    expect(isUserOnlyPath("/settings/api-keys")).toBe(true);
     expect(isUserOnlyPath("/settings/account/devices")).toBe(true);
     expect(isUserOnlyPath("/admin/users")).toBe(true);
     expect(isUserOnlyPath("/settings/household")).toBe(true);
