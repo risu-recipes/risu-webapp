@@ -10,6 +10,8 @@ const mocks = vi.hoisted(() => ({
   api: {
     getShoppingList: vi.fn(),
     addRecipeToList: vi.fn(),
+    addRecipesToList: vi.fn(),
+    takeBackRecipes: vi.fn(),
     setGroupServings: vi.fn(),
     removeGroup: vi.fn(),
     checkItems: vi.fn(),
@@ -81,6 +83,21 @@ describe("useShoppingListState", () => {
     expect(result.current.isLoading).toBe(true);
     await waitFor(() => expect(result.current.list?.version).toBe(1));
     expect(result.current.isLoading).toBe(false);
+  });
+
+  it("adds several recipes, answers what is new and takes it off again", async () => {
+    const added = { groupIds: ["g1"], itemIds: [] };
+    mocks.api.addRecipesToList.mockResolvedValue({ list: list(2), added });
+    mocks.api.takeBackRecipes.mockResolvedValue(list(3, []));
+    const { result } = renderHook(() => useShoppingListState());
+    await waitFor(() => expect(result.current.list?.version).toBe(1));
+    await act(async () => expect(await result.current.addRecipes(["r1", "r2"])).toEqual(added));
+    expect([mocks.api.addRecipesToList.mock.calls, result.current.list?.version]).toEqual([[[["r1", "r2"]]], 2]);
+    await act(async () => expect(await result.current.takeBackRecipes(added)).toBe(true));
+    expect([mocks.api.takeBackRecipes.mock.calls, result.current.list?.version]).toEqual([[[added]], 3]);
+    mocks.api.addRecipesToList.mockRejectedValue(new Error("offline"));
+    await act(async () => expect(await result.current.addRecipes(["r1"])).toBeNull());
+    expect(mocks.toast.danger).toHaveBeenCalled();
   });
 
   it("keeps the same state object while nothing changed", async () => {

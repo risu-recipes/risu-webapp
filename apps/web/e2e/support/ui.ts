@@ -56,7 +56,7 @@ export async function expectApart(first: Locator, second: Locator): Promise<void
 }
 
 /** Drags with a finger from the middle of an element (or from `from`, counted from its top left corner), slowly enough not to be a flick */
-async function touchDrag(page: Page, target: Locator, by: { x?: number; y?: number }, from?: { x: number; y: number }): Promise<void> {
+export async function touchDrag(page: Page, target: Locator, by: { x?: number; y?: number }, from?: { x: number; y: number }, restMs = 0): Promise<void> {
   const box = await boxOf(target);
   const start = from ? { x: box.x + from.x, y: box.y + from.y } : { x: box.x + box.width / 2, y: box.y + box.height / 2 };
   const touch = await page.context().newCDPSession(page);
@@ -67,8 +67,24 @@ async function touchDrag(page: Page, target: Locator, by: { x?: number; y?: numb
     await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [point] });
     await page.waitForTimeout(20);
   }
+  if (restMs > 0) await page.waitForTimeout(restMs);
   await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
   await touch.detach();
+}
+
+/** Holds a finger still on an element, long enough for a long press, and lifts it */
+export async function longPress(page: Page, target: Locator): Promise<void> {
+  const box = await boxOf(target);
+  const touch = await page.context().newCDPSession(page);
+  await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }] });
+  await page.waitForTimeout(800);
+  await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await touch.detach();
+}
+
+/** Scrolls with a finger that starts on an element and rests before it is lifted */
+export async function touchScroll(page: Page, target: Locator, y: number): Promise<void> {
+  await touchDrag(page, target, { y }, undefined, 700);
 }
 
 /** Swipes a bottom sheet down by its handle, far enough to close it */

@@ -13,6 +13,7 @@ import labels from "./labels";
 import mealPlan from "./mealPlan";
 import notifications from "./notifications";
 import recipe from "./recipe";
+import selection from "./selection";
 import settings from "./settings";
 import sharing from "./sharing";
 import shopping from "./shopping";
@@ -41,4 +42,5 @@ export const en = {
   community,
   foods,
   find,
+  selection,
 };

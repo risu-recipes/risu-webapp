@@ -1,8 +1,10 @@
 import type { CookMatch, CookResults, CookSuggestions, SimilarRecipes } from "@risu/shared/cook";
+import type { BatchCollectionsResult, BatchDeleteResult, BatchLinksResult, BatchVisibilityResult } from "@risu/shared/recipeBatch";
 import { cookQuerySchema, similarQuerySchema } from "@risu/shared/cook";
 import { foodLanguages } from "@risu/shared/foods/foodLanguage";
 import { recipeLabelsSchema } from "@risu/shared/label";
-import { cookedInputSchema, cookingHistoryQuerySchema, discoverQuerySchema, importedRecipeSchema, importUrlInputSchema, ratingInputSchema, recipeBaseSchema, recipeCreateSchema, recipeInputSchema, recipeListQuerySchema } from "@risu/shared/recipe";
+import { cookedInputSchema, cookingHistoryQuerySchema, discoverQuerySchema, importedRecipeSchema, importUrlInputSchema, ratingInputSchema, recipeBaseSchema, recipeCreateSchema, recipeInputSchema, recipeLimits, recipeListQuerySchema, recipeVisibilities } from "@risu/shared/recipe";
+import { batchCollectionsSchema, batchLinksSchema, batchRecipesSchema, batchVisibilitySchema, maxBatchRecipes } from "@risu/shared/recipeBatch";
 import { createShareLinkSchema } from "@risu/shared/share";
 import { z } from "zod";
 import { tagged } from "../routeDoc";
@@ -30,6 +32,11 @@ const similarRecipes = answer<SimilarRecipes>()("SimilarRecipes", z.object({
   })),
 }));
 
+const batchLink = z.object({ id: z.string(), recipeIds: z.array(z.string()) });
+const batchLinks = answer<BatchLinksResult>()("BatchLinks", z.object({ added: z.array(batchLink), removed: z.array(batchLink) }));
+const allOrNothing = `All or nothing, up to ${maxBatchRecipes} recipes: one that is gone or not open to you answers \`404 recipes_gone\` and nothing happens.`;
+const undoByAnswer = "The answer names only what really changed: send `removed` as `add` and `added` as `remove` to undo it.";
+
 export const recipeRoutes = [
   recipes.get("/api/v1/recipes", "List recipes", "optional", {
     description: "Own, household, public or saved recipes (see `scope` and `source`). Visitors only get public recipes, and only when the instance shows public content.",
@@ -49,6 +56,32 @@ export const recipeRoutes = [
     body: importUrlInputSchema,
     response: importedRecipeSchema,
     rateLimited: true,
+  }),
+  recipes.post("/api/v1/recipes/batch/read", "Get many recipes", "session", { description: `Whole recipes in the order you name them; for keys the read scope is enough. ${allOrNothing}`, body: batchRecipesSchema, response: itemsOf("BatchRecipes", recipeSchema) }),
+  recipes.post("/api/v1/recipes/batch/labels", "Put your labels on many recipes or take them off", "session", {
+    description: `Of recipes you may label. What is taken off goes first. ${allOrNothing} ${undoByAnswer}`,
+    body: batchLinksSchema,
+    response: batchLinks,
+  }),
+  recipes.post("/api/v1/recipes/batch/categories", "Put many of your recipes into categories or take them out", "session", {
+    description: `Of your own recipes only (403 otherwise); at most ${recipeLimits.categories} categories per recipe. ${allOrNothing} ${undoByAnswer}`,
+    body: batchLinksSchema,
+    response: batchLinks,
+  }),
+  recipes.post("/api/v1/recipes/batch/collections", "Put many recipes into your collections or take them out", "session", {
+    description: `\`create\` starts new private collections. A collection that would hold too many answers \`409 collection_full\`. ${allOrNothing} ${undoByAnswer} \`positions\` puts them back where they were.`,
+    body: batchCollectionsSchema,
+    response: answer<BatchCollectionsResult>()("BatchCollections", z.object({ created: z.array(z.object({ id: z.string(), name: z.string() })), added: z.array(batchLink), removed: z.array(batchLink.extend({ positions: z.array(z.number().int()) })) })),
+  }),
+  recipes.post("/api/v1/recipes/batch/visibility", "Set who can see many of your recipes", "session", {
+    description: `Of your own recipes only (403 otherwise). ${allOrNothing} Send \`before\` as \`changes\` to undo it.`,
+    body: batchVisibilitySchema,
+    response: answer<BatchVisibilityResult>()("BatchVisibility", z.object({ before: z.array(z.object({ visibility: z.enum(recipeVisibilities), recipeIds: z.array(z.string()) })) })),
+  }),
+  recipes.post("/api/v1/recipes/batch/delete", "Delete many recipes", "session", {
+    description: `Your own recipes are deleted for good; other people's that you saved only leave your saved ones; any other recipe answers 403. ${allOrNothing}`,
+    body: batchRecipesSchema,
+    response: answer<BatchDeleteResult>()("BatchDelete", z.object({ deleted: z.number().int(), unsaved: z.number().int() })),
   }),
   recipes.get("/api/v1/recipes/:id", "Get a recipe", "optional", { response: recipeSchema }),
   recipes.put("/api/v1/recipes/:id", "Replace a recipe", "session", {

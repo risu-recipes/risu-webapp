@@ -45,6 +45,7 @@ const rules: Rule[] = [
   { prefix: "/api/v1/meal-plan/calendar-feed", requirement: "meal_plan", closed: true },
   // A share link is a secret that grants read access without a login, so it needs its own scope
   { prefix: "/api/v1/recipes", pattern: /^\/api\/v1\/recipes\/[^/]+\/share-links(\/.*)?$/, requirement: "share_links" },
+  { prefix: "/api/v1/recipes/batch/read", requirement: "recipes", exact: true, asRead: true },
   { prefix: "/api/v1/recipes", requirement: "recipes" },
   { prefix: "/api/v1/saved", requirement: "recipes" },
   { prefix: "/api/v1/cooked", requirement: "recipes", readOnly: true },

@@ -68,7 +68,7 @@ same weight the later one wins.
 - `theme.css`: the colours, radii and fonts of both themes, and the plain elements (`body`, headings).
 - What every page shares: `heroui.css` (HeroUI's own classes), `text.css` (titles, labels, hints, links), `tints.css`
   (category and label colours, and the photo placeholder, tiles, badges and chips drawn in them), `lists.css` (list cards,
-  their rows, reordering, rows to tick), `layout.css` (page column, navigation, footers), `loading.css`.
+  their rows, reordering, rows to tick), `layout.css` (page column, navigation, footers), `loading.css`, `toasts.css`.
 - One part of the app each: `recipe.css` (cards, rows and the recipe page), `cook.css`, `nutrition.css`, `editor.css`,
   `foods.css` (food pictures and fields), `mealPlan.css`, `find.css` ("What can I cook?"), `settings.css` (also codes and
   links to copy, and connecting apps), `admin.css`. The print layout stays with its page (`pages/recipe/print/print.css`).

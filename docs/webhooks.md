@@ -6,17 +6,17 @@ which targets are allowed is described under `webhooks.allow_private_targets` in
 
 ## Events
 
-Events only concern the webhook owner's own data, and payloads carry no more than an id and what is needed to fetch the rest.
+Events only concern the webhook owner's own data, and payloads carry no more than ids and what is needed to fetch the rest.
 
 | Event | `data` |
 |---|---|
-| `recipe.created`, `recipe.updated`, `recipe.deleted` | `id`, `title`, `visibility` (of the owner's recipes). `recipe.updated` also comes when the cover or a step picture is added or removed; ratings send nothing |
+| `recipe.created`, `recipe.updated`, `recipe.deleted` | `recipes`: a list of `{ id, title, visibility }` (the owner's recipes), also for a single one. Changing or deleting many recipes at once sends one event with all that really changed, or one per 500. `recipe.updated` also comes when the cover or a step picture is added or removed; ratings send nothing |
 | `recipe.cooked` | `id` (recipe), `title`, `cookedAt` |
 | `shopping_list.changed` | `id` (list), `version`, `scope` (`user` or `household`; all household members get it, without item details) |
 | `meal_plan.changed` | `id` (plan), `scope` |
 | `ping` | `id` (webhook), `message`; only from the test button |
 
-Body: `{ "event": "recipe.created", "occurredAt": "2026-12-16T12:00:00.000Z", "data": { "id": "..." } }`
+Body: `{ "event": "recipe.created", "occurredAt": "2026-12-16T12:00:00.000Z", "data": { "recipes": [{ "id": "...", "title": "Pancakes", "visibility": "private" }] } }`
 
 ## Verifying a request
 

@@ -76,7 +76,8 @@ describe("admin reports", () => {
     try {
       renderReports();
       expect(await screen.findByText("Plum cake")).toBeTruthy();
-      expect(screen.getAllByText("von Gelöschter Nutzer")).toHaveLength(2);
+      expect(screen.getAllByText("von Gelöschter Nutzer")).toHaveLength(1);
+      expect(screen.getByText("Nutzer")).toBeTruthy();
       expect(screen.getByText("Gelöschter Nutzer")).toBeTruthy();
       expect(screen.queryByText(/Deleted user/)).toBeNull();
     } finally {

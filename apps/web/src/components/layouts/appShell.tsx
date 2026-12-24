@@ -6,6 +6,7 @@ import { Navigate, Outlet, useHref, useLocation, useMatch, useMatches, useNaviga
 import { useAuth } from "@/contexts/authContext";
 import { useInstance } from "@/hooks/useInstance";
 import { isAuthPath, isConnectPath, isSharedPath } from "@/utils/auth/accessRules";
+import { selectionIdOf } from "@/utils/recipeUtils/selectingState";
 import { PageLoading } from "../loading/pageLoading";
 import { TabBar } from "../navigation/tabBar";
 import { TopNav } from "../navigation/topNav";
@@ -30,11 +31,11 @@ export interface RouteFrame {
 export const AppShell: FC = () => {
   const { t } = useTranslation();
   const isCookMode = useMatch("/recipe/:id/cook");
-  const { pathname } = useLocation();
+  const { pathname, state } = useLocation();
   const isTabPage = useMatches().some(({ handle }) => (handle as RouteFrame | undefined)?.hasTabBar);
   const navigate = useNavigate();
   const access = useRouteAccess();
-  const { retry: retrySession } = useAuth();
+  const { user, retry: retrySession } = useAuth();
   const { retry: retryInstance } = useInstance();
   const mainRef = useRef<HTMLElement>(null);
   useAppliedPreferences();
@@ -49,6 +50,8 @@ export const AppShell: FC = () => {
   };
   if (access.kind === "redirect") return <Navigate to={access.to} replace />;
   const hasTabBar = access.kind === "allow" && isTabPage;
+  // Its place is taken by the bar with the actions for the selected recipes
+  const isSelecting = user !== null && selectionIdOf(state) !== undefined;
   const hasNav = !isCookMode && !isAuthPath(pathname) && !isSharedPath(pathname) && !isConnectPath(pathname);
   return (
     // Lets HeroUI rows with an `href` (SettingsRow) navigate inside the app
@@ -80,7 +83,7 @@ export const AppShell: FC = () => {
           )}
         </main>
         {/* Outside `main`: the navigation is a landmark of its own */}
-        {hasTabBar && <TabBar />}
+        {hasTabBar && !isSelecting && <TabBar />}
       </div>
     </RouterProvider>
   );

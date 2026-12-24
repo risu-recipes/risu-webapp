@@ -262,8 +262,8 @@ describe("food page", () => {
     expect(screen.getByRole("button", { name: /Source.*USDA 168880/ })).toBeTruthy();
     expect(mocks.toast).toHaveBeenCalledWith("Nutrition filled in from Onions, raw", expect.anything());
 
-    const [, options] = mocks.toast.mock.calls[0] as unknown as [string, { actionProps: { children: string; onPress: () => void } }];
-    expect(options.actionProps.children).toBe("Undo");
+    const [, options] = mocks.toast.mock.calls[0] as unknown as [string, { actionProps: { "aria-label": string; "onPress": () => void } }];
+    expect(options.actionProps["aria-label"]).toBe("Undo");
     options.actionProps.onPress();
     await waitFor(() => expect((screen.getByRole("textbox", { name: "Energy (kcal)" }) as HTMLInputElement).value).toBe(""));
     expect(screen.getByRole("button", { name: /Source.*none/ })).toBeTruthy();

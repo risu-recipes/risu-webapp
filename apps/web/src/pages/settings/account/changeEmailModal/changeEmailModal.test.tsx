@@ -80,7 +80,7 @@ describe("changeEmailModal", () => {
     open(false);
     fireEvent.change(screen.getByLabelText("New email"), { target: { value: "new@example.com" } });
     submit();
-    await waitFor(() => expect(mocks.toast.danger).toHaveBeenCalledWith("Please log in again to make this change", { actionProps: expect.objectContaining({ children: "Log in again" }) }));
+    await waitFor(() => expect(mocks.toast.danger).toHaveBeenCalledWith("Please log in again to make this change", { actionProps: expect.objectContaining({ "aria-label": "Log in again" }) }));
     // Not also at a field
     expect(screen.queryByText("Please log in again to make this change")).toBeNull();
   });

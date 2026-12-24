@@ -54,6 +54,7 @@ GET /api/v1/calendar/:file -> open
 GET /api/v1/categories -> recipes:read
 GET /api/v1/collections -> recipes:read
 GET /api/v1/collections/:id -> recipes:read
+GET /api/v1/collections/contents -> recipes:read
 GET /api/v1/collections/public -> recipes:read
 GET /api/v1/cook -> recipes:read
 GET /api/v1/cook/similar -> recipes:read
@@ -176,6 +177,12 @@ POST /api/v1/recipes -> recipes:write
 POST /api/v1/recipes/:id/cooked -> recipes:write
 POST /api/v1/recipes/:id/copy -> recipes:write
 POST /api/v1/recipes/:id/share-links -> share_links:write
+POST /api/v1/recipes/batch/categories -> recipes:write
+POST /api/v1/recipes/batch/collections -> recipes:write
+POST /api/v1/recipes/batch/delete -> recipes:write
+POST /api/v1/recipes/batch/labels -> recipes:write
+POST /api/v1/recipes/batch/read -> recipes:read
+POST /api/v1/recipes/batch/visibility -> recipes:write
 POST /api/v1/recipes/import-url -> recipes:write
 POST /api/v1/reports -> recipes:write
 POST /api/v1/saved/:id/request-public -> recipes:write
@@ -185,6 +192,8 @@ POST /api/v1/shopping-list/clear-checked -> shopping_list:write
 POST /api/v1/shopping-list/items -> shopping_list:write
 POST /api/v1/shopping-list/items/check -> shopping_list:write
 POST /api/v1/shopping-list/recipes -> shopping_list:write
+POST /api/v1/shopping-list/recipes/batch -> shopping_list:write
+POST /api/v1/shopping-list/recipes/batch/undo -> shopping_list:write
 POST /api/v1/shopping-list/restore -> shopping_list:write
 POST /api/v1/webhooks -> closed
 POST /api/v1/webhooks/:id/regenerate-secret -> closed

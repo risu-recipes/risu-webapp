@@ -53,7 +53,7 @@ export function getShoppingList(ctx: ServiceCtx, userId: string): ShoppingList {
 }
 
 /** Runs one change in a transaction, counts the version up, tells the other devices and returns the new list */
-function change<T>(ctx: ServiceCtx, userId: string, run: (tx: Tx, listId: string) => T): { list: ShoppingList; result: T } {
+export function change<T>(ctx: ServiceCtx, userId: string, run: (tx: Tx, listId: string) => T): { list: ShoppingList; result: T } {
   const row = activeListFor(ctx, userId);
   const result = ctx.db.transaction((tx) => {
     const value = run(tx, row.id);
@@ -106,11 +106,13 @@ export function buyableIngredients(recipe: Pick<RecipeRow, "ingredientCategories
 
 type Ingredient = ReturnType<typeof buyableIngredients>[number];
 
-function insertLines(tx: Tx, listId: string, groupId: string, ingredients: readonly Ingredient[], start: number): void {
+/** Returns the ids of the new lines */
+export function insertLines(tx: Tx, listId: string, groupId: string, ingredients: readonly Ingredient[], start: number): string[] {
   if (ingredients.length === 0) {
-    return;
+    return [];
   }
-  tx.insert(shoppingListItems)
+  return tx
+    .insert(shoppingListItems)
     .values(
       ingredients.map((ingredient, index) => ({
         listId,
@@ -125,11 +127,13 @@ function insertLines(tx: Tx, listId: string, groupId: string, ingredients: reado
         position: start + index,
       }))
     )
-    .run();
+    .returning({ id: shoppingListItems.id })
+    .all()
+    .map((row) => row.id);
 }
 
-/** Adds the recipe as one group with all its lines, replacing the group the same recipe already has on the list */
-function putRecipeGroup(tx: Tx, listId: string, recipe: RecipeRow, amountMultiplier: number, planEntryIds: string[] = []): void {
+/** Adds the recipe as one group with all its lines, replacing the group the same recipe already has on the list; returns its id */
+export function putRecipeGroup(tx: Tx, listId: string, recipe: RecipeRow, amountMultiplier: number, planEntryIds: string[] = []): string {
   tx.delete(shoppingListRecipes).where(and(eq(shoppingListRecipes.listId, listId), eq(shoppingListRecipes.recipeId, recipe.id))).run();
   const group = tx
     .insert(shoppingListRecipes)
@@ -137,10 +141,11 @@ function putRecipeGroup(tx: Tx, listId: string, recipe: RecipeRow, amountMultipl
     .returning()
     .get();
   insertLines(tx, listId, group.id, buyableIngredients(recipe), 0);
+  return group.id;
 }
 
 /** The lines of the recipe the group does not have yet, and the next free position in it */
-function linesMissingFrom(tx: Tx, groupId: string, ingredients: readonly Ingredient[]): { missing: Ingredient[]; start: number } {
+export function linesMissingFrom(tx: Tx, groupId: string, ingredients: readonly Ingredient[]): { missing: Ingredient[]; start: number } {
   const items = tx.select({ ingredientId: shoppingListItems.ingredientId, position: shoppingListItems.position }).from(shoppingListItems).where(eq(shoppingListItems.listRecipeId, groupId)).all();
   const present = new Set(items.map((item) => item.ingredientId));
   return { missing: ingredients.filter((ingredient) => !present.has(ingredient.id)), start: Math.max(-1, ...items.map((item) => item.position)) + 1 };

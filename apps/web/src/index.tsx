@@ -1,10 +1,10 @@
 /* eslint-disable perfectionist/sort-imports */
 // Must come first: it configures zod before any schema is built (see zodConfig.ts)
 import "./zodConfig";
-import { Toast } from "@heroui/react";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { AppErrorBoundary } from "./components/states/appErrorBoundary/appErrorBoundary";
+import { Toasts } from "./components/states/toasts/toasts";
 import { AuthProvider } from "./contexts/authContext";
 import { LiveProvider } from "./contexts/liveContext";
 import { ShoppingListProvider } from "./contexts/shoppingListContext";
@@ -29,7 +29,7 @@ void i18nReady.finally(() =>
             <ShoppingListProvider>
               <LanguageRoot>
                 <Router />
-                <Toast.Provider placement="top" />
+                <Toasts />
               </LanguageRoot>
             </ShoppingListProvider>
           </LiveProvider>

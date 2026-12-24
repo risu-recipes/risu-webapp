@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, createRoutesFromElements, Link, Route, RouterProvider } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { testInstance } from "@/test/instanceFixtures";
+import { newSelectingState } from "@/utils/recipeUtils/selectingState";
 import { AppShell } from "./appShell";
 
 const mocks = vi.hoisted(() => ({
@@ -50,6 +51,18 @@ describe("app shell guard", () => {
     mocks.auth = { ...mocks.auth, user: { id: "u1" } };
     renderAt("/");
     expect(screen.getByRole("heading", { name: "Recipes" })).toBeTruthy();
+  });
+
+  it("takes the tab bar away while recipes are selected, but not from a visitor who has no such thing", async () => {
+    const entry = { pathname: "/", state: newSelectingState() };
+    mocks.auth = { ...mocks.auth, user: { id: "u1" } };
+    const { unmount } = render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: [entry] })} />);
+    expect(screen.getByRole("heading", { name: "Recipes" })).toBeTruthy();
+    expect(screen.queryByText("tab bar")).toBeNull();
+    unmount();
+    mocks.auth = { ...mocks.auth, user: null };
+    render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: [{ ...entry, pathname: "/discover" }] })} />);
+    expect(screen.getByText("tab bar")).toBeTruthy();
   });
 
   it("sends a visitor from a page that needs an account to the login", () => {

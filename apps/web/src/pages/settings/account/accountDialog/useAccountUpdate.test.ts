@@ -73,9 +73,9 @@ describe("useAccountUpdate", () => {
 
   it("offers to log in again when the server wants a recent login", async () => {
     await runWith(new ApiRequestError(403, "SESSION_NOT_FRESH", "Old"));
-    const [message, options] = mocks.danger.mock.calls[0] as [string, { actionProps: { children: string; onPress: () => void } }];
+    const [message, options] = mocks.danger.mock.calls[0] as [string, { actionProps: { "aria-label": string; "onPress": () => void } }];
     expect(message).toBe("Please log in again to make this change");
-    expect(options.actionProps.children).toBe("Log in again");
+    expect(options.actionProps["aria-label"]).toBe("Log in again");
     options.actionProps.onPress();
     expect(mocks.logInAgain).toHaveBeenCalledWith("/settings/account");
   });

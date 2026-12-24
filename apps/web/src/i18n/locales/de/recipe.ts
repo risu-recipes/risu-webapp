@@ -72,6 +72,7 @@ const recipe: Translation<typeof en> = {
   report: {
     title: "Rezept melden",
     collectionTitle: "Sammlung melden",
+    profileTitle: "Profil melden",
     subtitle: "{{title}} von {{name}}",
     reason: "Grund",
     reasons: {
@@ -83,11 +84,13 @@ const recipe: Translation<typeof en> = {
     note: "Erzähl den Admins mehr (optional)",
     notePlaceholder: "Was stimmt mit diesem Rezept nicht?",
     collectionNotePlaceholder: "Was stimmt mit dieser Sammlung nicht?",
+    profileNotePlaceholder: "Was stimmt mit diesem Profil nicht?",
     privacy: "Die Admins dieses Servers bekommen deine Meldung. {{name}} sieht nicht, wer sie gemeldet hat.",
     send: "Meldung senden",
     sent: "Meldung gesendet. Danke dir.",
     alreadySent: "Du hast dieses Rezept schon gemeldet.",
     alreadySentCollection: "Du hast diese Sammlung schon gemeldet.",
+    alreadySentProfile: "Du hast dieses Profil schon gemeldet.",
     failed: "Die Meldung konnte nicht gesendet werden.",
   },
   unavailable: {

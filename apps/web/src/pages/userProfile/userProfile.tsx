@@ -16,6 +16,7 @@ import { profilePath } from "@/utils/profile/profilePath";
 import { withCategories } from "@/utils/recipeUtils/recipeCategories";
 import { ProfileCollections } from "./profileCollections";
 import { ProfileHeader } from "./profileHeader";
+import { ProfileMenu } from "./profileMenu";
 import { useUserProfile } from "./useUserProfile";
 
 const NO_LABELS: Label[] = [];
@@ -32,7 +33,7 @@ const ProfileContent: FC<{ username: string }> = ({ username }) => {
   if (profile && profile.username !== username) return <Navigate to={profilePath(profile) ?? "/"} replace />;
 
   return (
-    <SubPage title={profile ? t("common:handle", { username: profile.username }) : t("title")}>
+    <SubPage title={profile ? t("common:handle", { username: profile.username }) : t("title")} headerEnd={profile && user && user.id !== profile.id && <ProfileMenu profile={profile} />}>
       {!profile ? (
         <HeaderGridLoading variant="profile" />
       ) : (

@@ -7,11 +7,16 @@ import { useRecipeActions } from "./useRecipeActions";
 const mocks = vi.hoisted(() => ({
   updateRecipe: vi.fn(),
   setRecipeLabels: vi.fn(),
+  saveRecipe: vi.fn(),
+  unsaveRecipe: vi.fn(),
+  undoToast: vi.fn(),
   saveBlob: vi.fn(),
-  toast: { success: vi.fn(), danger: vi.fn() },
+  toast: Object.assign(vi.fn(), { success: vi.fn(), danger: vi.fn() }),
 }));
 
 vi.mock("@/api/recipes", () => ({ updateRecipe: mocks.updateRecipe, setRecipeLabels: mocks.setRecipeLabels }));
+vi.mock("@/api/saved", () => ({ saveRecipe: mocks.saveRecipe, unsaveRecipe: mocks.unsaveRecipe }));
+vi.mock("@/utils/undoToast", () => ({ undoToast: mocks.undoToast }));
 vi.mock("@/utils/download/saveBlob", () => ({ saveBlob: mocks.saveBlob }));
 vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: mocks.toast }));
 
@@ -48,6 +53,32 @@ describe("useRecipeActions", () => {
     const { result } = renderHook(() => useRecipeActions(recipe, vi.fn()));
     await act(() => result.current.changeVisibility("public"));
     expect(mocks.toast.danger).toHaveBeenCalledWith("This recipe was just changed somewhere else. Reload the page and try again.");
+  });
+
+  it("removes a saved recipe, and Undo saves it again with the labels it had", async () => {
+    const onChanged = vi.fn();
+    const { result } = renderHook(() => useRecipeActions({ ...recipe, visibility: "public", saved: true, labelIds: ["l1"] }, onChanged));
+    await act(() => result.current.removeFromSaved());
+    expect(mocks.unsaveRecipe).toHaveBeenCalledWith("r1");
+    expect(mocks.undoToast).toHaveBeenCalledWith("Removed from your saved recipes", expect.any(Function));
+    await act(async () => mocks.undoToast.mock.calls[0]![1]());
+    expect([mocks.saveRecipe.mock.calls, mocks.setRecipeLabels.mock.calls]).toEqual([[["r1"]], [["r1", ["l1"]]]]);
+    expect(onChanged).toHaveBeenCalledTimes(2);
+  });
+
+  it("offers no Undo for a recipe that is not public any more, as it cannot be saved again", async () => {
+    const { result } = renderHook(() => useRecipeActions({ ...recipe, visibility: "household", saved: true }, vi.fn()));
+    await act(() => result.current.removeFromSaved());
+    expect(mocks.toast).toHaveBeenCalledWith("Removed from your saved recipes");
+    expect(mocks.undoToast).not.toHaveBeenCalled();
+  });
+
+  it("tells when a recipe could not be removed", async () => {
+    mocks.unsaveRecipe.mockRejectedValueOnce(new ApiRequestError(500, "x", "failed"));
+    const { result } = renderHook(() => useRecipeActions({ ...recipe, visibility: "public", saved: true }, vi.fn()));
+    await act(() => result.current.removeFromSaved());
+    expect(mocks.toast.danger).toHaveBeenCalledWith("Could not remove it.");
+    expect(mocks.undoToast).not.toHaveBeenCalled();
   });
 
   it("sets the viewer's labels", async () => {

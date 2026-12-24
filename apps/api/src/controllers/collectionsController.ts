@@ -3,7 +3,7 @@ import type { AppContext } from "../context";
 import { collectionListQuerySchema, collectionOrderSchema, createCollectionSchema, publicCollectionsQuerySchema, updateCollectionSchema } from "@risu/shared/collection";
 import { currentUser, viewerOf } from "../lib/auth/permissions";
 import { removeCollectionCover, setCollectionCover } from "../lib/collections/collectionPictures";
-import { addRecipe, collectionsForRecipe, createCollection, deleteCollection, getCollection, listCollections, listPublicCollections, removeRecipe, reorderRecipes, updateCollection } from "../lib/collections/collections";
+import { addRecipe, collectionsForRecipe, createCollection, deleteCollection, getCollection, listCollections, listPublicCollections, ownCollectionContents, removeRecipe, reorderRecipes, updateCollection } from "../lib/collections/collections";
 import { saveCollection, unsaveCollection } from "../lib/collections/savedCollections";
 import { parseJsonBody } from "../lib/http/parseBody";
 import { pathParam } from "../lib/http/pathParam";
@@ -11,6 +11,10 @@ import { readUpload } from "../lib/images/readUpload";
 
 export function getCollections(ctx: AppContext) {
   return (c: Context) => c.json({ items: listCollections(ctx, currentUser(c), collectionListQuerySchema.parse(c.req.query()).source) });
+}
+
+export function getCollectionContents(ctx: AppContext) {
+  return (c: Context) => c.json({ items: ownCollectionContents(ctx, currentUser(c)) });
 }
 
 // Open to visitors; listPublicCollections decides whether they may see public content

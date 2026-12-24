@@ -2,6 +2,7 @@ import type { DbConfigCtx } from "../../context";
 import type { Db } from "../../db/connection";
 import type { CollectionRow } from "../../db/schema";
 import type { Viewer } from "../auth/permissions";
+import { maxCollectionRecipes } from "@risu/shared/collection";
 import { eq } from "drizzle-orm";
 import { collections } from "../../db/schema";
 import { CodedHttpException } from "../http/errors";
@@ -28,3 +29,5 @@ export function ownedCollection(ctx: DbConfigCtx, viewer: { id: string }, id: st
   }
   return row;
 }
+
+export const collectionFull = () => new CodedHttpException(409, "collection_full", `A collection holds at most ${maxCollectionRecipes} recipes`);

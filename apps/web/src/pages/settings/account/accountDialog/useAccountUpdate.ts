@@ -1,10 +1,12 @@
 import type { Dispatch, SetStateAction } from "react";
 import { toast } from "@heroui/react";
+import { LogIn } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { isApiRequestError } from "@/api/client";
 import { apiErrorMessage } from "@/utils/apiErrorMessage";
 import { isReauthError, logInAgain } from "@/utils/auth/reauth";
+import { toastAction } from "@/utils/toastAction";
 
 /** How an update went: done, or failed with the field the error belongs to (none when it was told in a toast) */
 export type UpdateOutcome<F extends string> = { done: true } | { done: false; field?: F; message: string };
@@ -45,7 +47,7 @@ export function useAccountUpdate<F extends string = never>(fieldCodes: Partial<R
       const message = apiErrorMessage(error, t("accountDialog.updateFailed"));
       const field = fieldOf(error);
       if (field) return { done: false, field, message };
-      const actionProps = isReauthError(error) ? { children: t("accountDialog.logInAgain"), onPress: () => void logInAgain("/settings/account") } : undefined;
+      const actionProps = isReauthError(error) ? toastAction(LogIn, t("accountDialog.logInAgain"), () => void logInAgain("/settings/account")) : undefined;
       toast.danger(message, actionProps && { actionProps });
       return { done: false, message };
     } finally {

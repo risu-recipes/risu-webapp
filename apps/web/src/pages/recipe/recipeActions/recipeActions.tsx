@@ -2,7 +2,7 @@ import type { FC } from "react";
 import type { Recipe } from "@/models/recipe";
 import { Card, ListBox } from "@heroui/react";
 import { recipeVisibilities } from "@risu/shared/recipe";
-import { CalendarPlus, Check, Copy, Eye, FileJson, Flag, Library, Link2, Printer, Trash2 } from "lucide-react";
+import { BookmarkX, CalendarPlus, Check, Copy, Eye, FileJson, Flag, Library, Link2, Printer, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AddToCollectionSheet } from "@/components/collection/addToCollection/addToCollectionSheet";
@@ -36,7 +36,7 @@ type Sheet = "share" | "collections" | "plan" | "visibility";
 
 /**
  * The sheet behind the recipe's ⋯ button: the viewer's labels as quick toggles, then rows (mark as cooked, meal plan,
- * collections, share, a copy, print, export, who can see it) and the red delete (own) or report (others' public) row.
+ * collections, share, a copy, print, export, who can see it) and at the end the red rows: delete (own), or remove (saved) and report (others' public).
  * Only the rows the viewer may use are shown.
  */
 export const RecipeActions: FC<RecipeActionsProps> = ({ recipe, isOwner, isOpen, onOpenChange, onChanged, onCooked, onDelete, onReport }) => {
@@ -104,12 +104,14 @@ export const RecipeActions: FC<RecipeActionsProps> = ({ recipe, isOwner, isOpen,
               )}
             </ListBox>
           </Card>
-          {(isOwner || isOthersPublic) && (
+          {(isOwner || isOthersPublic || recipe.saved) && (
             <Card className="list-card">
-              <ListBox aria-label={isOwner ? t("actions.delete") : t("community.report")}>
-                {isOwner
-                  ? <SettingsRow id="delete" variant="danger" icon={<Trash2 />} title={t("actions.delete")} onPress={onDelete} />
-                  : <SettingsRow id="report" variant="danger" icon={<Flag />} title={t("community.report")} onPress={onReport} />}
+              <ListBox aria-label={isOwner ? t("actions.delete") : isOthersPublic ? t("community.report") : t("unavailable.remove")}>
+                {isOwner && <SettingsRow id="delete" variant="danger" icon={<Trash2 />} title={t("actions.delete")} onPress={onDelete} />}
+                {!isOwner && recipe.saved && (
+                  <SettingsRow id="unsave" variant="danger" icon={<BookmarkX />} title={t("unavailable.remove")} hideChevron isDisabled={actions.isPending} onPress={then(() => void actions.removeFromSaved())} />
+                )}
+                {isOthersPublic && <SettingsRow id="report" variant="danger" icon={<Flag />} title={t("community.report")} onPress={onReport} />}
               </ListBox>
             </Card>
           )}

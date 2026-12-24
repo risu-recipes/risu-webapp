@@ -5,7 +5,6 @@ import type {
 } from "./sortUtils";
 import type { RecipeCategory, RecipeOverview } from "@/models/recipe";
 import { useMemo } from "react";
-import { useSearchParams } from "react-router";
 import { useUrlSearchText } from "@/hooks/useUrlSearchText";
 import { applyRecipeFilter } from "./applyRecipeFilter";
 import {
@@ -20,6 +19,7 @@ import {
 import {
   sortRecipesByType,
 } from "./sortUtils";
+import { useFilterAddress } from "./useFilterAddress";
 
 export interface RecipeFilterState {
   filter: RecipeFilterData;
@@ -43,7 +43,7 @@ export function useRecipeFilter(
   viewerId?: string,
   { labels: offersLabels, visibility: offersVisibility, source: offersSource }: FilterOffer = ALL_FILTERS_OFFERED
 ): RecipeFilterState {
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useFilterAddress();
   const validCategoryIds = useMemo(
     () => new Set(categories.map((c) => c.id)),
     [categories]
@@ -72,8 +72,7 @@ export function useRecipeFilter(
         filterAndSortToSearchParams(
           { ...parseFilterFromSearchParams(prev, validCategoryIds, validLabelIds, offer), search },
           parseSortFromSearchParams(prev)
-        ),
-      { replace: true }
+        )
     ));
 
   const result = useMemo(
@@ -85,10 +84,7 @@ export function useRecipeFilter(
   );
 
   const write = (nextFilter: RecipeFilterData, nextSort: SortConfig) =>
-    setSearchParams(
-      filterAndSortToSearchParams({ ...nextFilter, search: searchText }, nextSort),
-      { replace: true }
-    );
+    setSearchParams(filterAndSortToSearchParams({ ...nextFilter, search: searchText }, nextSort));
 
   return {
     filter,

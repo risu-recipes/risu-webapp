@@ -20,6 +20,9 @@ A self-hosted recipe app that runs from one Docker image.
   best match while searching), and adding a recipe from the link of a website (read from its schema.org data; also an
   API route and an MCP tool). Saving a new recipe again after its answer got lost does not make a second one. My recipes and Discover show a list, or cards when
   chosen above the recipes.
+- Selecting several recipes on My recipes (hold one, or the button above the list) to change their collections, categories,
+  labels and visibility, put them on the shopping list, export or delete them together, with Undo. The API has a route for
+  each that does all or nothing in one request (`/api/v1/recipes/batch/...`).
 - Step timers in cooking mode: the times a step names (English and German, ranges included) or a time set for the step
   in the editor, several at once, kept through a reload, with a sound when one is up.
 - Foods: ingredients link to a food from a built-in list of about 1000 foods (English and German names, aisles, weights
@@ -73,11 +76,12 @@ A self-hosted recipe app that runs from one Docker image.
 - Collections of recipes that others can save when they are public, with a picture of their own that the owner can
   upload (the first recipe's picture otherwise), and share links that open a recipe without an
   account; their owner can copy a link again later from Settings › Shared links or the recipe's share sheet.
-- Reports about recipes, profiles and collections, with a list for admins to act on (dismiss, make private,
+- Reports about recipes, profiles and collections, each from its own page, with a list for admins to act on (dismiss, make private,
   suspend the owner).
 - Notifications in the app and, if you turn it on, by email.
 - A calm recipe page: time, level, rating and how often it was cooked in one line under the title (tapping the time
   tells preparing and cooking apart), and in cooking mode one button per timer, with the ingredients in the ⋯ menu.
+- Messages are one compact row with an icon to undo or go on, and can be swiped away.
 - An installable app (PWA) for the home screen.
 - Unit conversion (original, metric, imperial) from the account settings.
 - Settings as plain rows: You, App (language, theme and units, each chosen in a small sheet) and Your data, an

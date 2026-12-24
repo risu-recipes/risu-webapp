@@ -1,5 +1,6 @@
 import type { CreatedHouseholdInvite, HouseholdInvite, HouseholdInvitee } from "@risu/shared/household";
-import { collectionListQuerySchema, collectionOrderSchema, createCollectionSchema, publicCollectionsQuerySchema, updateCollectionSchema } from "@risu/shared/collection";
+import type { CollectionContents } from "@risu/shared/recipeBatch";
+import { collectionListQuerySchema, collectionOrderSchema, collectionVisibilities, createCollectionSchema, publicCollectionsQuerySchema, updateCollectionSchema } from "@risu/shared/collection";
 import { acceptHouseholdInviteSchema, acceptHouseholdLinkSchema, createHouseholdInviteSchema, createHouseholdSchema, handOverSchema, householdInviteeSearchSchema, householdLinkSchema, updateHouseholdSchema } from "@risu/shared/household";
 import { createReportSchema } from "@risu/shared/report";
 import { profileQuerySchema } from "@risu/shared/user";
@@ -49,6 +50,9 @@ const createdHouseholdInvite = answer<{ invite: CreatedHouseholdInvite }>()(
 export const communityRoutes = [
   collections.get("/api/v1/collections", "List your collections", "session", { query: collectionListQuerySchema, response: itemsOf("CollectionList") }),
   collections.post("/api/v1/collections", "Create a collection", "session", { body: createCollectionSchema, response: anyObject, status: 201 }),
+  collections.get("/api/v1/collections/contents", "List your own collections with the ids of their recipes", "session", {
+    response: answer<{ items: CollectionContents[] }>()("CollectionContents", z.object({ items: z.array(z.object({ id: z.string(), name: z.string(), visibility: z.enum(collectionVisibilities), recipeIds: z.array(z.string()) })) })),
+  }),
   collections.get("/api/v1/collections/public", "List public collections", "optional", { query: publicCollectionsQuerySchema, response: anyObject }),
   collections.get("/api/v1/collections/:id", "Get a collection", "optional", { response: anyObject }),
   collections.patch("/api/v1/collections/:id", "Change a collection", "session", { body: updateCollectionSchema, response: anyObject }),

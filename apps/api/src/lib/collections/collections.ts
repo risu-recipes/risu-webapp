@@ -1,4 +1,5 @@
 import type { Collection, CollectionListItem, CollectionMembership, CollectionPage, CollectionSummary, createCollectionSchema, publicCollectionsQuerySchema, updateCollectionSchema } from "@risu/shared/collection";
+import type { CollectionContents } from "@risu/shared/recipeBatch";
 import type { z } from "zod";
 import type { ServiceCtx } from "../../context";
 import type { Db } from "../../db/connection";
@@ -14,7 +15,7 @@ import { assertCanBrowse } from "../instance/access";
 import { readableRow } from "../recipes/recipeRows";
 import { closeReportsOfCollection } from "../reports/reports";
 import { escapeLike } from "../search/escapeLike";
-import { findCollection, ownedCollection, readableCollection } from "./collectionAccess";
+import { collectionFull, findCollection, ownedCollection, readableCollection } from "./collectionAccess";
 import { publishCollectionChanged, touchAndPublish } from "./collectionEvents";
 import { entriesOf, entryIds, hasOpenEntry, toCollection, toCollectionSummaries } from "./collectionView";
 import { refreshSavedName, savedCollectionItems } from "./savedCollections";
@@ -59,7 +60,7 @@ export function addRecipe(ctx: ServiceCtx, viewer: { id: string }, id: string, r
   if (!present) {
     const stats = ctx.db.select({ total: count(), last: max(collectionRecipes.position) }).from(collectionRecipes).where(eq(collectionRecipes.collectionId, id)).get()!;
     if (stats.total >= maxCollectionRecipes) {
-      throw new CodedHttpException(400, "validation_failed", `A collection holds at most ${maxCollectionRecipes} recipes`);
+      throw collectionFull();
     }
     ctx.db.insert(collectionRecipes).values({ collectionId: id, recipeId, position: (stats.last ?? -1) + 1 }).run();
     touchAndPublish(ctx, id);
@@ -96,6 +97,13 @@ export function reorderRecipes(ctx: ServiceCtx, viewer: { id: string }, id: stri
 /** The user's own collections, last changed first */
 function ownCollections(db: Db, userId: string): CollectionRow[] {
   return db.select().from(collections).where(eq(collections.ownerId, userId)).orderBy(desc(collections.updatedAt), desc(collections.createdAt)).all();
+}
+
+/** The viewer's own collections with the ids of the recipes in them, for putting many recipes into them at once */
+export function ownCollectionContents(ctx: ServiceCtx, viewer: { id: string }): CollectionContents[] {
+  const own = ownCollections(ctx.db, viewer.id);
+  const entries = entriesOf(ctx, viewer, own.map((row) => row.id));
+  return own.map(({ id, name, visibility }) => ({ id, name, visibility, recipeIds: entries.get(id)!.ids }));
 }
 
 /** The viewer's own collections and the ones they saved, last changed first; saved ones that are gone or private come last as stubs */

@@ -6,15 +6,14 @@ import type { RecipeHead } from "./recipeRows";
 import { dayMs, daysFrom } from "@risu/shared/calendarDate";
 import { publicRequestDays } from "@risu/shared/recipe";
 import { deletedUserName } from "@risu/shared/user";
-import { and, asc, desc, eq, gt, inArray, isNull } from "drizzle-orm";
-import { publicRequests, recipes, savedRecipes } from "../../db/schema";
+import { and, asc, desc, eq, gt, inArray, isNull, sql } from "drizzle-orm";
+import { publicRequests, recipes, savedRecipes, userRecipeLabels } from "../../db/schema";
 import { deletedUserId } from "../auth/account/deletedUser";
 import { CodedHttpException, RateLimitedException } from "../http/errors";
 import { tellDevices } from "../live/tellDevices";
 import { notify } from "../notifications/notify";
 import { readerFor } from "../permissions/reader";
 import { ownerOrFallback, ownersById, shownNameOf } from "../users/owners";
-import { setUserRecipeLabels } from "./recipeLinks";
 import { findRecipeRow, readableRow, recipeHeadsById } from "./recipeRows";
 
 const requestPauseMs = publicRequestDays * dayMs;
@@ -52,13 +51,16 @@ export function saveRecipe(ctx: ServiceCtx, viewer: { id: string }, recipeId: st
 /** Idempotent; also removes entries of recipes that are gone, and the labels the user had put on the recipe */
 export function unsaveRecipe(ctx: ServiceCtx, viewer: { id: string }, recipeId: string): void {
   const isOwner = findRecipeRow(ctx.db, recipeId)?.ownerId === viewer.id;
-  ctx.db.transaction((tx) => {
-    tx.delete(savedRecipes).where(and(eq(savedRecipes.userId, viewer.id), eq(savedRecipes.recipeId, recipeId))).run();
-    if (!isOwner) {
-      setUserRecipeLabels(tx, viewer.id, recipeId, []);
-    }
-  });
+  ctx.db.transaction((tx) => removeSavedEntries(tx, viewer.id, [recipeId], { keepLabels: isOwner }));
   publishSavedChanged(ctx, viewer.id, recipeId);
+}
+
+/** Takes the recipes off the user's saved ones, with the labels the user had put on them */
+export function removeSavedEntries(tx: Writer, userId: string, recipeIds: string[], options: { keepLabels?: boolean } = {}): void {
+  tx.delete(savedRecipes).where(and(eq(savedRecipes.userId, userId), inArray(savedRecipes.recipeId, recipeIds))).run();
+  if (!options.keepLabels) {
+    tx.delete(userRecipeLabels).where(and(eq(userRecipeLabels.userId, userId), inArray(userRecipeLabels.recipeId, recipeIds))).run();
+  }
 }
 
 /**
@@ -72,6 +74,14 @@ export function refreshSavedTitle(db: Db, recipeId: string, title: string, visib
   db.update(savedRecipes).set({ title }).where(eq(savedRecipes.recipeId, recipeId)).run();
 }
 
+/** `refreshSavedTitle` for many recipes that are public now and keep their own title */
+export function refreshSavedTitles(db: Writer, recipeIds: string[]): void {
+  db.update(savedRecipes)
+    .set({ title: sql`(select ${recipes.title} from ${recipes} where ${recipes.id} = ${savedRecipes.recipeId})` })
+    .where(inArray(savedRecipes.recipeId, recipeIds))
+    .run();
+}
+
 /** The recipes are being deleted: their saved entries remember it, so nobody is offered to ask for them back */
 export function markSavedRecipesDeleted(db: Writer, recipeIds: string[], now = new Date()): void {
   db.update(savedRecipes).set({ recipeDeletedAt: now }).where(and(inArray(savedRecipes.recipeId, recipeIds), isNull(savedRecipes.recipeDeletedAt))).run();
@@ -80,6 +90,15 @@ export function markSavedRecipesDeleted(db: Writer, recipeIds: string[], now = n
 /** The user ids that have saved the recipe, so their devices reload when it changes */
 export function saversOf(db: Db, recipeId: string): string[] {
   return db.select({ userId: savedRecipes.userId }).from(savedRecipes).where(eq(savedRecipes.recipeId, recipeId)).all().map((row) => row.userId);
+}
+
+/** `saversOf` for many recipes in one query: the ids each person has saved, by person */
+export function saversOfRecipes(db: Db, recipeIds: string[]): Map<string, string[]> {
+  const savers = new Map<string, string[]>();
+  for (const { userId, recipeId } of db.select({ userId: savedRecipes.userId, recipeId: savedRecipes.recipeId }).from(savedRecipes).where(inArray(savedRecipes.recipeId, recipeIds)).all()) {
+    savers.set(userId, [...(savers.get(userId) ?? []), recipeId]);
+  }
+  return savers;
 }
 
 /** The recipes that saved entries still lead to and the user can open, by id, in two queries */

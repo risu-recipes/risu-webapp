@@ -15,6 +15,7 @@
 @import "./lists.css";
 @import "./layout.css";
 @import "./loading.css";
+@import "./toasts.css";
 
 @import "./recipe.css";
 @import "./cook.css";

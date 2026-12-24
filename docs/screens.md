@@ -27,6 +27,8 @@ on failure, what is remembered and what is live. Texts and layout are in the app
   and the admin lists of users and foods are in the address, so a reload and going back keep them.
 - A page opened by a link starts at the top; going back returns to where it was left.
 - What failed to load says so and offers to try again.
+- A message at the top of the screen goes by itself, or is swiped away up or to a side. Swiping it away does not undo
+  anything. Its time stops while a finger or the mouse is on it.
 - The picture of an ingredient is that of its food; a food without one shows the icon of its aisle, and an ingredient
   without a food a neutral icon.
 - After an update of the server, the app of an account reloads by itself at the next change of page. It waits for a later
@@ -53,8 +55,30 @@ on failure, what is remembered and what is live. Texts and layout are in the app
 - The search covers title and description. Several categories narrow the list, several labels widen it. The time and
   difficulty filters leave out recipes that do not say theirs.
 - List or cards is one choice for this list and Discover, kept on the device; a list at first.
+- Holding a recipe selects it and starts selecting several, and so does the button beside the one for list or cards, with
+  nothing selected yet. Signed-in people only. See below.
 - With no recipes at all, Discover is offered only if it has something, and "Invite your family" only to an admin who is
   the only user.
+
+**Selecting several recipes** (long press, or the button above the list):
+
+- A tap selects or deselects instead of opening. The search makes room for the count, the tab bar for the actions; the
+  filter stays. What it hides stays selected and counts. "Select all" takes everything the filter shows, also what is not
+  drawn yet; "Select none" clears everything.
+- ×, Escape, the back button and an action that worked end it. It is an entry of its own in the history; after a reload it
+  goes on with nothing selected. When an action fails the selection stays.
+- Saved recipes that are gone are not shown meanwhile, as nothing can be done with them.
+- Collections, Categories and Labels: a tick means all of the recipes have it, a dash only some. Nothing is saved before
+  "Apply", new collections included, and recipes that are not tapped on stay as they are.
+- Categories and visibility are for the own recipes among the selected ones, and off without any. Labels leave out
+  the household's public recipes that are not saved. The sheet says so when it is about fewer than selected.
+- Delete deletes the own recipes and takes other people's off the saved ones. With no own one among them it says "Remove
+  from saved" instead. The household's recipes stay; with only those selected it is off.
+- The shopping list takes up to 500 recipes at once, each in its own servings; one that is on it already keeps its ticks
+  and servings.
+- The export is one JSON file: a recipe like the export on its page, or a list of several. Others' recipes are in it too.
+- Deleting asks first. Others' saved recipes only leave the saved ones, the household's stay.
+- The message afterwards has "Undo", which puts back exactly what was there, except after an export or deleting.
 
 ### Recipe page
 
@@ -69,7 +93,8 @@ on failure, what is remembered and what is live. Texts and layout are in the app
 - The ⋯ sheet lists only what the person may do:
   - everyone signed in: mark as cooked, add to the meal plan, add to a collection, print
   - the owner: share link, copy, export as JSON, visibility, delete (asks first)
-  - on others' recipes: a copy of public and Household ones, and "Report" on public ones
+  - on others' recipes: a copy of public and Household ones, and "Report" on public ones; "Remove
+    from saved" on saved ones, which can be undone while the recipe is public
   - labels: on own, saved and Household recipes
 - Visitors have a print button instead of the sheet, and a tile that leads to the login.
 - "Mark as cooked" can be undone from its message, and is off for an hour after it was used on this device.
@@ -262,6 +287,7 @@ Sheet from the ⋯
 
 - Collections stay away when there are none or loading them failed. At most 24 show.
 - Upper and lower case do not matter in the address. An old username leads to "Not found".
+- Signed-in people can report somebody else's profile from the ⋯.
 
 ### Notifications
 
@@ -597,10 +623,9 @@ or be ignored.
 
 ### Report
 
-Sheet from others' public recipes and collections
+Sheet from others' public recipes, collections and profiles
 
-- The owner does not learn who reported. A second report is refused while the first is open. There is no button on
-  profiles.
+- The owner does not learn who reported. A second report is refused while the first is open.
 
 ### API documentation
 

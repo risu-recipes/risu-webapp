@@ -19,8 +19,8 @@ export const AiImport: FC<AiImportProps> = ({ onLoad }) => {
       <Card.Content className="flex flex-col gap-3">
         <span className="field-label">{t("json.aiTitle")}</span>
         <p className="hint">{t("json.aiHint")}</p>
-        <div className="flex gap-2">
-          <Button variant="outline" className="flex-1" onPress={() => void copyAiInstructions({ success: t("json.copied"), failure: t("json.copyFailed") })}>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" className="flex-auto" onPress={() => void copyAiInstructions({ success: t("json.copied"), failure: t("json.copyFailed") })}>
             <Copy />
             {t("json.copyInstructions")}
           </Button>
@@ -31,7 +31,7 @@ export const AiImport: FC<AiImportProps> = ({ onLoad }) => {
               if (file) void file.text().then(onLoad);
             }}
           >
-            <Button variant="secondary">
+            <Button variant="secondary" className="flex-auto">
               <Upload />
               {t("json.loadFile")}
             </Button>

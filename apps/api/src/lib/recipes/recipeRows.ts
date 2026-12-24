@@ -5,6 +5,8 @@ import type { Viewer } from "../auth/permissions";
 import { eq, inArray } from "drizzle-orm";
 import { distinct } from "../../db/distinct";
 import { recipes } from "../../db/schema";
+import { CodedHttpException } from "../http/errors";
+import { readerFor } from "../permissions/reader";
 import { assertCanEdit, assertCanRead } from "./permissions";
 
 export function findRecipeRow(db: Db, id: string): RecipeRow | undefined {
@@ -38,4 +40,35 @@ export function editableRow(ctx: DbConfigCtx, viewer: { id: string }, id: string
   const row = readableRow(ctx, viewer, id);
   assertCanEdit(viewer, row);
   return row;
+}
+
+/**
+ * The recipes of a batch in the order they were named, or 404 `recipes_gone` when one of them is missing or the viewer
+ * may not read it: a batch does all or nothing, and the answer does not say which of the two it was
+ */
+export function readableHeads(ctx: DbConfigCtx, viewer: { id: string }, ids: string[]): RecipeHead[] {
+  return allReadable(ctx, viewer, ids, recipeHeadsById(ctx.db, ids));
+}
+
+/** `readableHeads` with the content */
+export function readableRows(ctx: DbConfigCtx, viewer: { id: string }, ids: string[]): RecipeRow[] {
+  return allReadable(ctx, viewer, ids, recipeRowsById(ctx.db, ids));
+}
+
+function allReadable<Row extends RecipeHead>(ctx: DbConfigCtx, viewer: { id: string }, ids: string[], found: Map<string, Row>): Row[] {
+  const canRead = readerFor(ctx, viewer);
+  return ids.map((id) => {
+    const row = found.get(id);
+    if (!row || !canRead(row)) {
+      throw new CodedHttpException(404, "recipes_gone", "One of the recipes was not found; nothing was changed");
+    }
+    return row;
+  });
+}
+
+/** `readableHeads` when the viewer owns every one of them, else 403 */
+export function editableHeads(ctx: DbConfigCtx, viewer: { id: string }, ids: string[]): RecipeHead[] {
+  const heads = readableHeads(ctx, viewer, ids);
+  heads.forEach((head) => assertCanEdit(viewer, head));
+  return heads;
 }

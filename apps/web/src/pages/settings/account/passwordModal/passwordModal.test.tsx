@@ -119,8 +119,8 @@ describe("passwordModal adding a password", () => {
     openToSet();
     fillAndSubmit("new-secret-1");
     await waitFor(() => expect(mocks.toast.danger).toHaveBeenCalled());
-    const options = mocks.toast.danger.mock.calls[0][1] as { actionProps: { children: string; onPress: () => void } };
-    expect(options.actionProps.children).toBe("Log in again");
+    const options = mocks.toast.danger.mock.calls[0][1] as { actionProps: { "aria-label": string; "onPress": () => void } };
+    expect(options.actionProps["aria-label"]).toBe("Log in again");
     options.actionProps.onPress();
     expect(mocks.logInAgain).toHaveBeenCalledWith("/settings/account");
     expect(mocks.onSet).not.toHaveBeenCalled();

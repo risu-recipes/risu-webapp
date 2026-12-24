@@ -1,5 +1,5 @@
 import type { Label } from "@risu/shared/label";
-import type { FC } from "react";
+import type { FC, ReactNode } from "react";
 import type { RecipeFilterState } from "./useRecipeFilter";
 import type { RecipeView } from "@/hooks/useRecipeView";
 import type { RecipeCategory } from "@/models/recipe";
@@ -34,6 +34,10 @@ interface RecipeFilterProps {
   isEmpty: boolean;
   view: RecipeView;
   onViewChange: (view: RecipeView) => void;
+  /** While recipes are selected: stands in for the search field, and the chips that lead elsewhere are left out */
+  selectionHeader?: ReactNode;
+  /** The button that starts selecting recipes, for who can */
+  selectButton?: ReactNode;
 }
 
 /** The chips before the categories that lead to the collections and to "What can I cook?" */
@@ -54,6 +58,8 @@ export const RecipeFilter: FC<RecipeFilterProps> = ({
   isEmpty,
   view,
   onViewChange,
+  selectionHeader,
+  selectButton,
 }) => {
   const { t } = useTranslation("home");
   const { filter, sort, result } = state;
@@ -63,23 +69,26 @@ export const RecipeFilter: FC<RecipeFilterProps> = ({
   useBlurOnScroll(searchRef);
 
   return (
-    <div className="flex flex-col gap-3">
-      <div ref={searchRef} className="flex gap-2">
-        <SearchBox className="min-w-0 flex-1" label={t("search.label")} placeholder={t("search.placeholder")} value={state.searchText} onChange={state.setSearchText}>
-          <SearchFieldButton
-            className="relative me-1 shrink-0"
-            isIconOnly
-            size="sm"
-            variant="ghost"
-            aria-label={isFiltering ? t("search.filterAndSortActive") : t("search.filterAndSort")}
-            onPress={sheet.open}
-          >
-            <SlidersHorizontal />
-            {isFiltering && <span className="filter-active-dot" data-testid="filter-active-dot" aria-hidden />}
-          </SearchFieldButton>
-        </SearchBox>
-        {isSignedIn && <DiscoverLink />}
-      </div>
+    // No box around it: the header of a selection stays on screen as long as the list does
+    <>
+      {selectionHeader || (
+        <div ref={searchRef} className="flex gap-2">
+          <SearchBox className="min-w-0 flex-1" label={t("search.label")} placeholder={t("search.placeholder")} value={state.searchText} onChange={state.setSearchText}>
+            <SearchFieldButton
+              className="relative me-1 shrink-0"
+              isIconOnly
+              size="sm"
+              variant="ghost"
+              aria-label={isFiltering ? t("search.filterAndSortActive") : t("search.filterAndSort")}
+              onPress={sheet.open}
+            >
+              <SlidersHorizontal />
+              {isFiltering && <span className="filter-active-dot" data-testid="filter-active-dot" aria-hidden />}
+            </SearchFieldButton>
+          </SearchBox>
+          {isSignedIn && <DiscoverLink />}
+        </div>
+      )}
       {(!isEmpty || isSignedIn) && (isEmpty || isLoading
         ? (
             <div className="scroll-row -mx-5 flex gap-2 px-5 pb-1">
@@ -93,7 +102,7 @@ export const RecipeFilter: FC<RecipeFilterProps> = ({
               layout="scroll"
               isLabelHidden
               label={t("categories.label")}
-              leading={isSignedIn && <ViewChips />}
+              leading={isSignedIn && !selectionHeader && <ViewChips />}
               options={[
                 { id: ALL_CATEGORIES, label: t("categories.all") },
                 ...(isSignedIn
@@ -106,7 +115,7 @@ export const RecipeFilter: FC<RecipeFilterProps> = ({
             />
           ))}
       {!isEmpty && (
-        <RecipeListLine view={view} onViewChange={onViewChange}>
+        <RecipeListLine view={view} onViewChange={onViewChange} action={selectButton}>
           {formatRecipeCount(result.length + stubCount)} ·{" "}
           {findSortPreset(sort)?.summary ?? t("sort.custom")}
         </RecipeListLine>
@@ -123,6 +132,6 @@ export const RecipeFilter: FC<RecipeFilterProps> = ({
         labels={labels}
         showVisibility={isSignedIn}
       />
-    </div>
+    </>
   );
 };

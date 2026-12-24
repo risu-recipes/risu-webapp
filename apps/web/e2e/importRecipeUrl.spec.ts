@@ -58,6 +58,16 @@ test("add a recipe from the link of a website, check the form and save it", asyn
     await signInThroughUi(page, admin.email, admin.password);
     await page.goto("/add-recipe?import");
     const link = page.getByLabel("Recipe link");
+    await test.step("the buttons stay inside their card on a narrow phone", async () => {
+      const size = page.viewportSize()!;
+      await page.setViewportSize({ width: 360, height: 740 });
+      const isOutside = await page.getByRole("button", { name: "Load file" }).evaluate((button) => {
+        const row = button.parentElement!;
+        return row.scrollWidth > row.clientWidth;
+      });
+      expect(isOutside).toBe(false);
+      await page.setViewportSize(size);
+    });
     await expect(page.getByText("From a website")).toBeVisible();
 
     await test.step("a page without a recipe says so and keeps the link", async () => {

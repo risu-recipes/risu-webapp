@@ -220,7 +220,7 @@ const admin: Translation<typeof en> = {
       "make-private": "Privat machen",
       "dismiss": "Ablehnen",
       "resolve": "Als erledigt markieren",
-      "suspend-owner": "Besitzer sperren",
+      "suspend-owner": "Nutzer sperren",
     },
     confirm: {
       "make-private": {
@@ -239,22 +239,22 @@ const admin: Translation<typeof en> = {
         button: "Als erledigt markieren",
       },
       "suspend-owner": {
-        title: "Besitzer sperren?",
-        text: "Der Besitzer kann sich nicht mehr anmelden, bis du die Sperre auf der Nutzerseite aufhebst. Alle offenen Meldungen zu ihm und seinen Inhalten werden geschlossen.",
-        button: "Besitzer sperren",
+        title: "Diesen Nutzer sperren?",
+        text: "Die Person dahinter kann sich nicht mehr anmelden, bis du die Sperre auf der Nutzerseite aufhebst. Alle offenen Meldungen zu ihr und ihren Inhalten werden geschlossen.",
+        button: "Nutzer sperren",
       },
     },
     done: {
       "make-private": "Privat gemacht",
       "dismiss": "Meldungen abgelehnt",
       "resolve": "Als erledigt markiert",
-      "suspend-owner": "Besitzer gesperrt",
+      "suspend-owner": "Nutzer gesperrt",
     },
     resolution: {
       dismissed: "Abgelehnt",
       resolved: "Als erledigt markiert",
       made_private: "Privat gemacht",
-      owner_suspended: "Besitzer gesperrt",
+      owner_suspended: "Nutzer gesperrt",
       target_gone: "Geschlossen: gelöscht",
     },
   },

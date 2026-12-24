@@ -1,0 +1,89 @@
+/* ---------------------------------------------------------------------------
+ * Toasts: compact, one row with the icon, the message and the button, and swiped away with a finger
+ * (components/states/toasts). HeroUI stacks them with `transform`; a swipe moves them with `translate`.
+ * ------------------------------------------------------------------------ */
+@layer components {
+  /* One line of text is 44px high, with and without a button. */
+  .toast {
+    @apply grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-1 gap-y-0 py-1 ps-3 pe-4;
+    translate: var(--swipe-x, 0) var(--swipe-y, 0);
+    /* The page does not scroll under a swipe */
+    touch-action: none;
+  }
+
+  .toast:not(:has(.toast__indicator)) {
+    @apply grid-cols-[minmax(0,1fr)_auto];
+  }
+
+  .toast__content {
+    @apply py-2 wrap-anywhere;
+  }
+
+  /* From the tablet on a toast is as wide as its message. Toasts in a stack share one cell, so they are all as wide as the widest. */
+  @media (width >= 40rem) {
+    .toast-region {
+      @apply grid w-max max-w-(--toast-width) min-w-0;
+    }
+
+    .toast {
+      @apply relative col-start-1 row-start-1 self-start;
+    }
+  }
+
+  /* The button (an icon, see `toastAction`) stands at the end of the row, not below the message as HeroUI has it on a phone. */
+  .toast__action {
+    @apply col-start-3 row-start-1;
+  }
+
+  .toast:not(:has(.toast__indicator)) .toast__action {
+    @apply col-start-2;
+  }
+
+  .toast:has(.toast__action) {
+    @apply pe-1;
+  }
+
+  .toast__action svg {
+    @apply size-5 sm:size-4;
+  }
+
+  /* A tap counts up to the edge of the toast. */
+  .toast__action::after {
+    content: "";
+    @apply absolute -inset-1;
+  }
+
+  /* At the start, as the button is at the end */
+  .toast__close-button {
+    @apply -start-2 -top-2 end-auto;
+  }
+
+  /* A finger that rests on a toast stops its time and does not select its text */
+  @media (pointer: coarse) {
+    .toast {
+      -webkit-touch-callout: none;
+      @apply select-none;
+    }
+  }
+
+  /* HeroUI's own transitions, and the way back to its place or out of the screen */
+  @media (prefers-reduced-motion: no-preference) {
+    .toast {
+      transition-property: transform, height, opacity, translate;
+      transition-duration: var(--toast-translate-duration), var(--toast-height-duration), var(--toast-opacity-duration), var(--toast-translate-duration);
+    }
+
+    .toast[data-swiping="true"] {
+      transition-property: transform, height;
+    }
+  }
+
+  .toast[data-swiping="true"] {
+    opacity: calc(1 - 0.3 * var(--swipe-progress));
+  }
+
+  /* HeroUI lets a toast leave upwards; one swiped to a side leaves straight */
+  .toast[data-swiped="sideways"][data-exiting="true"][data-frontmost="true"] {
+    --toast-enter: 0%;
+  }
+}

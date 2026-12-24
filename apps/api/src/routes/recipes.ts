@@ -2,6 +2,7 @@ import type { AppContext } from "../context";
 import type { AppEnv } from "../lib/auth/types";
 import { Hono } from "hono";
 import { getRecipeCollections } from "../controllers/collectionsController";
+import { postBatchCategories, postBatchCollections, postBatchDelete, postBatchLabels, postBatchRead, postBatchVisibility } from "../controllers/recipeBatchController";
 import { deleteCover, deleteRating, deleteSave, deleteStepPicture, getCooked, getOneRecipe, getRecipes, postCooked, postCopy, postImportUrl, postRecipe, putCover, putLabels, putRating, putRecipe, putSave, putStepPicture, removeCooked, removeRecipe } from "../controllers/recipesController";
 import { deleteShareLink, getShareLinks, postShareLink } from "../controllers/shareLinksController";
 import { requireUser } from "../lib/auth/permissions";
@@ -14,6 +15,12 @@ export function recipeRoutes(ctx: AppContext) {
     .get("/", limitVisitors(ctx), getRecipes(ctx))
     .post("/", requireUser, postRecipe(ctx))
     .post("/import-url", requireUser, jsonBodyLimit(4096), limitPerUser(ctx, "recipeImportUrl", rateLimits.recipeImportUrl), postImportUrl(ctx))
+    .post("/batch/read", requireUser, postBatchRead(ctx))
+    .post("/batch/labels", requireUser, postBatchLabels(ctx))
+    .post("/batch/categories", requireUser, postBatchCategories(ctx))
+    .post("/batch/collections", requireUser, postBatchCollections(ctx))
+    .post("/batch/visibility", requireUser, postBatchVisibility(ctx))
+    .post("/batch/delete", requireUser, postBatchDelete(ctx))
     .get("/:id", limitVisitors(ctx), getOneRecipe(ctx))
     .put("/:id", requireUser, putRecipe(ctx))
     .delete("/:id", requireUser, removeRecipe(ctx))

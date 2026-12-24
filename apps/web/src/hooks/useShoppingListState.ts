@@ -1,3 +1,4 @@
+import type { BatchShoppingResult, ShoppingAdded } from "@risu/shared/recipeBatch";
 import type { ShoppingList, ShoppingRemoval, ShoppingRemoved } from "@risu/shared/shopping";
 import type { ManualItemInput } from "../api/shoppingList";
 import { toast } from "@heroui/react";
@@ -21,6 +22,9 @@ export interface ShoppingListState {
   toggleItems: (ids: string[], checked: boolean) => Promise<boolean>;
   /** `ingredientIds` adds only those (what is missing at home) */
   addRecipe: (recipeId: string, amountMultiplier: number, ingredientIds?: string[]) => Promise<boolean>;
+  /** Answers what was put on the list (to undo it with `takeBackRecipes`), or null when it failed */
+  addRecipes: (recipeIds: string[]) => Promise<ShoppingAdded | null>;
+  takeBackRecipes: (added: ShoppingAdded) => Promise<boolean>;
   addItem: (input: ManualItemInput) => Promise<boolean>;
   /** Changes an item typed in by hand */
   editItem: (itemId: string, input: ManualItemInput) => Promise<boolean>;
@@ -104,6 +108,18 @@ export function useShoppingListState(): ShoppingListState {
     [save]
   );
 
+  const addRecipes = useCallback(
+    async (recipeIds: string[]) => {
+      let result: BatchShoppingResult | undefined;
+      const saved = await save(async () => {
+        result = await shoppingApi.addRecipesToList(recipeIds);
+        return result.list;
+      });
+      return saved && result ? result.added : null;
+    },
+    [save]
+  );
+
   const toggleItems = useCallback(
     (ids: string[], checked: boolean) => save(() => shoppingApi.checkItems(ids, checked), (current) => withItemsChecked(current, ids, checked)),
     [save]
@@ -126,6 +142,8 @@ export function useShoppingListState(): ShoppingListState {
       retry,
       toggleItems,
       addRecipe: (recipeId, amountMultiplier, ingredientIds) => save(() => shoppingApi.addRecipeToList(recipeId, amountMultiplier, ingredientIds)),
+      addRecipes,
+      takeBackRecipes: (added) => save(() => shoppingApi.takeBackRecipes(added)),
       addItem: (input) => save(() => shoppingApi.addManualItem(input)),
       editItem: (itemId, input) => save(() => shoppingApi.editManualItem(itemId, input)),
       setServings,
@@ -135,6 +153,6 @@ export function useShoppingListState(): ShoppingListState {
       clearAll: () => remove(() => shoppingApi.clearList()),
       restore: (removed) => save(() => shoppingApi.restoreRemoved(removed)),
     }),
-    [list, isListLoading, isError, retry, toggleItems, save, setServings, remove]
+    [list, isListLoading, isError, retry, toggleItems, addRecipes, save, setServings, remove]
   );
 }

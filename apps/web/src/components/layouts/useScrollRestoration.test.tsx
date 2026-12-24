@@ -1,6 +1,7 @@
 import { act, render } from "@testing-library/react";
 import { Link, MemoryRouter, Route, Routes, useNavigate } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { newSelectingState } from "@/utils/recipeUtils/selectingState";
 import { useScrollRestoration } from "./useScrollRestoration";
 
 let offset = 0;
@@ -68,6 +69,16 @@ describe("useScrollRestoration", () => {
     act(() => void go("/settings?q=1", { replace: true }));
     expect(scrollTo).not.toHaveBeenCalled();
     expect(offset).toBe(300);
+  });
+
+  it("stays put when recipes start to be selected and when that ends", () => {
+    renderAt("/settings");
+    scrollBy(300);
+    act(() => void go("/settings", { state: newSelectingState() }));
+    scrollBy(900);
+    act(() => void go(-1));
+    expect(scrollTo).not.toHaveBeenCalled();
+    expect(offset).toBe(900);
   });
 
   it("returns to the place from before the address was replaced, without a scroll in between", () => {

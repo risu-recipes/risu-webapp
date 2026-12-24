@@ -16,6 +16,8 @@ interface ChoiceSheetProps<Id extends string> {
   onOpenChange: (isOpen: boolean) => void;
   /** The sheet's title, also the name of the list */
   title: string;
+  /** A line under the title, e.g. what the choice is about */
+  description?: string;
   options: Choice<Id>[];
   /** Null while nothing is chosen yet */
   value: Id | null;
@@ -24,14 +26,14 @@ interface ChoiceSheetProps<Id extends string> {
 }
 
 /** A small sheet with one choice out of a few (language, theme, units, who can see a recipe): a tap chooses and closes it. */
-export function ChoiceSheet<Id extends string>({ isOpen, onOpenChange, title, options, value, onChange }: ChoiceSheetProps<Id>) {
+export function ChoiceSheet<Id extends string>({ isOpen, onOpenChange, title, description, options, value, onChange }: ChoiceSheetProps<Id>) {
   const choose = (keys: "all" | Set<Key>) => {
     const [next] = keys === "all" ? [] : keys;
     if (next !== undefined && next !== value) onChange(String(next) as Id);
     onOpenChange(false);
   };
   return (
-    <ResponsiveDialog isOpen={isOpen} onOpenChange={onOpenChange} title={title} size="sm">
+    <ResponsiveDialog isOpen={isOpen} onOpenChange={onOpenChange} title={title} description={description} size="sm">
       <ResponsiveDialog.Body>
         <Card className="list-card">
           <ListBox aria-label={title} selectionMode="single" selectedKeys={new Set(value === null ? [] : [value])} onSelectionChange={choose}>

@@ -134,6 +134,6 @@ describe("admin report page", () => {
     renderPage();
     expect(await screen.findByText("Made private · Ada · Own words")).toBeTruthy();
     expect(screen.queryByText("Actions")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Suspend owner" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Suspend user" })).toBeNull();
   });
 });

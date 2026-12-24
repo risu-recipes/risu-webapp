@@ -12,6 +12,8 @@ interface ResponsiveDialogProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
   title: ReactNode;
+  /** A line under the title, e.g. what the sheet is about */
+  description?: string;
   /** The title only names the dialog for screen readers; nothing is drawn above the body (a sheet of actions) */
   isTitleHidden?: boolean;
   /** Content next to the title, e.g. a reset button. */
@@ -32,6 +34,7 @@ const ResponsiveDialogRoot: FC<ResponsiveDialogProps> = ({
   isOpen,
   onOpenChange,
   title,
+  description,
   isTitleHidden,
   headerEnd,
   size = "md",
@@ -64,7 +67,10 @@ const ResponsiveDialogRoot: FC<ResponsiveDialogProps> = ({
             <Modal.Heading className="sr-only">{title}</Modal.Heading>
           ) : (
             <Modal.Header className={headerClass}>
-              <Modal.Heading>{title}</Modal.Heading>
+              <div className="flex min-w-0 flex-col gap-1">
+                <Modal.Heading>{title}</Modal.Heading>
+                {description && <p className="hint">{description}</p>}
+              </div>
               {headerEnd}
             </Modal.Header>
           )}
@@ -81,7 +87,10 @@ const ResponsiveDialogRoot: FC<ResponsiveDialogProps> = ({
             <Drawer.Heading className="sr-only">{title}</Drawer.Heading>
           ) : (
             <Drawer.Header className={headerClass}>
-              <Drawer.Heading>{title}</Drawer.Heading>
+              <div className="flex min-w-0 flex-col gap-1">
+                <Drawer.Heading>{title}</Drawer.Heading>
+                {description && <p className="hint">{description}</p>}
+              </div>
               {headerEnd}
             </Drawer.Header>
           )}

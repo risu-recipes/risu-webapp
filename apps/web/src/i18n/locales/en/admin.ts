@@ -219,7 +219,7 @@ const admin = {
       "make-private": "Make private",
       "dismiss": "Dismiss",
       "resolve": "Mark as handled",
-      "suspend-owner": "Suspend owner",
+      "suspend-owner": "Suspend user",
     },
     confirm: {
       "make-private": {
@@ -238,22 +238,22 @@ const admin = {
         button: "Mark as handled",
       },
       "suspend-owner": {
-        title: "Suspend the owner?",
-        text: "The owner can no longer log in until you lift the suspension on the users page. All open reports about them and their content close.",
-        button: "Suspend owner",
+        title: "Suspend this user?",
+        text: "The person behind this can no longer log in until you lift the suspension on the users page. All open reports about them and their content close.",
+        button: "Suspend user",
       },
     },
     done: {
       "make-private": "Made private",
       "dismiss": "Reports dismissed",
       "resolve": "Marked as handled",
-      "suspend-owner": "Owner suspended",
+      "suspend-owner": "User suspended",
     },
     resolution: {
       dismissed: "Dismissed",
       resolved: "Marked as handled",
       made_private: "Made private",
-      owner_suspended: "Owner suspended",
+      owner_suspended: "User suspended",
       target_gone: "Closed: deleted",
     },
   },

@@ -68,7 +68,7 @@ describe("authProvider", () => {
     await waitFor(() => expect(screen.getByText("out")).toBeTruthy());
     expect(mocks.getMe).toHaveBeenCalledTimes(2);
     // Where visitors may stay on the page, nothing else would tell them
-    expect(mocks.toast.danger).toHaveBeenCalledWith("You were logged out. Log in again to see your recipes.", expect.objectContaining({ actionProps: expect.objectContaining({ children: "Log in" }) }));
+    expect(mocks.toast.danger).toHaveBeenCalledWith("You were logged out. Log in again to see your recipes.", expect.objectContaining({ actionProps: expect.objectContaining({ "aria-label": "Log in" }) }));
   });
 
   it("keeps the same user object when a recheck finds the session unchanged", async () => {

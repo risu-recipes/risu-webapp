@@ -29,7 +29,7 @@ const mocks = vi.hoisted(() => ({
   createReport: vi.fn(),
   rateRecipe: vi.fn(),
   cookedNow: vi.fn(),
-  toast: { success: vi.fn(), danger: vi.fn() },
+  toast: Object.assign(vi.fn(), { success: vi.fn(), danger: vi.fn(), close: vi.fn() }),
   getFoodNames: vi.fn(),
   getStaples: vi.fn(),
   getSimilarRecipes: vi.fn(),
@@ -357,6 +357,21 @@ describe("recipeView", () => {
       await userEvent.click(await screen.findByRole("option", { name: "Report recipe" }));
       await userEvent.click(await screen.findByRole("button", { name: "Send report" }));
       expect(mocks.createReport).toHaveBeenCalledWith({ targetType: "recipe", targetId: "r1", reason: "spam", note: undefined });
+    });
+
+    it("offers to remove the recipe from the actions sheet only while it is saved", async () => {
+      loaded({ ...others(), saved: true });
+      const { unmount } = renderPage();
+      await userEvent.click(screen.getByRole("button", { name: "More" }));
+      expect(await screen.findByRole("option", { name: "Report recipe" })).toBeTruthy();
+      await userEvent.click(screen.getByRole("option", { name: "Remove from saved" }));
+      expect(mocks.unsaveRecipe).toHaveBeenCalledWith("r1");
+      unmount();
+      loaded(others());
+      renderPage();
+      await userEvent.click(screen.getByRole("button", { name: "More" }));
+      await screen.findByRole("option", { name: "Report recipe" });
+      expect(screen.queryByRole("option", { name: "Remove from saved" })).toBeNull();
     });
 
     it("names an owner whose account is gone in the app language in the report sheet", async () => {

@@ -53,6 +53,25 @@
     @apply text-accent-ink font-semibold;
   }
 
+  /* What can be done with selected recipes. On phones it has the place and the height of the tab bar, which goes meanwhile;
+     on wide screens it is at the bottom of the page like the bar with a page's main action. */
+  .selection-bar {
+    @apply bg-surface-secondary border-border fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 items-center border-t px-2 md:bg-background md:mx-auto md:flex md:h-16 md:max-w-6xl md:justify-center md:gap-3 md:border-transparent md:px-5;
+    box-sizing: border-box;
+    height: calc(var(--tab-bar-height) + env(safe-area-inset-bottom, 0px));
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .selection-bar__item {
+    @apply h-14 w-full min-w-0 flex-col gap-1 px-0 text-xs md:h-10 md:w-auto md:flex-row md:gap-2 md:px-4 md:text-base;
+  }
+
+  @media (min-width: 48rem) {
+    .app-column:has(.selection-bar) {
+      padding-bottom: 4rem;
+    }
+  }
+
   /* Main navigation at the top (desktop only). */
   .top-nav {
     @apply bg-surface-secondary border-border sticky top-0 z-30 hidden h-16 border-b md:block;

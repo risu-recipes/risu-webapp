@@ -1,5 +1,7 @@
 import { toast } from "@heroui/react";
+import { Undo2 } from "lucide-react";
 import { i18n } from "../i18n/i18n";
+import { toastAction } from "./toastAction";
 
 const undoTimeout = 6000;
 
@@ -7,14 +9,10 @@ const undoTimeout = 6000;
 export function undoToast(message: string, onUndo: () => void, show: typeof toast | typeof toast.success = toast): () => void {
   const id = show(message, {
     timeout: undoTimeout,
-    actionProps: {
-      children: i18n.t("common:undo"),
-      variant: "ghost",
-      onPress: () => {
-        toast.close(id);
-        onUndo();
-      },
-    },
+    actionProps: toastAction(Undo2, i18n.t("common:undo"), () => {
+      toast.close(id);
+      onUndo();
+    }),
   });
   return () => toast.close(id);
 }

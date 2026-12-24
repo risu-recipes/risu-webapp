@@ -70,7 +70,10 @@ test("add a webhook that points at a local receiver and send a test", async ({ p
       await expect(renewed.locator("output")).not.toHaveText(secret);
       await renewed.getByRole("button", { name: "Done" }).click();
       await page.getByRole("button", { name: `http://127.0.0.1:${port}/hook` }).click();
-      await sheet.getByRole("button", { name: "Delete webhook", exact: true }).click();
+      const remove = sheet.getByRole("button", { name: "Delete webhook", exact: true });
+      // The sheet scrolls here, which must not squash its buttons
+      expect((await remove.boundingBox())?.height).toBeGreaterThanOrEqual(36);
+      await remove.click();
       await page.getByRole("alertdialog", { name: "Delete this webhook?" }).getByRole("button", { name: "Delete webhook", exact: true }).click();
       await expect(page.getByText("You have no webhooks yet.")).toBeVisible();
       await expect(sheet).toHaveCount(0);

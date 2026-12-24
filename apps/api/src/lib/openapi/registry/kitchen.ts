@@ -14,6 +14,7 @@ import {
   slotsSchema,
   suggestionsQuerySchema,
 } from "@risu/shared/mealPlan";
+import { batchShoppingSchema, maxBatchShopping, shoppingAddedSchema } from "@risu/shared/recipeBatch";
 import { addRecipeSchema, checkItemsSchema, manualItemPatchSchema, manualItemSchema, recipeServingsSchema, restoreSchema } from "@risu/shared/shopping";
 import { z } from "zod";
 import { tagged } from "../routeDoc";
@@ -42,6 +43,13 @@ const matches = answer<MealPlanMatches>()("MealPlanMatches", z.object({
 export const kitchenRoutes = [
   shopping.get("/api/v1/shopping-list", "Get the shopping list", "session", { description: "Your list, or the household's while you are in one.", response: shoppingList }),
   shopping.post("/api/v1/shopping-list/recipes", "Add a recipe's ingredients", "session", { description: "All of them replace the recipe's earlier group. With `ingredientIds` only those lines are added, to its group when it has one; an id the recipe does not have answers 400.", body: addRecipeSchema, response: shoppingList, status: 201 }),
+  shopping.post("/api/v1/shopping-list/recipes/batch", "Add the ingredients of many recipes", "session", {
+    description: `Up to ${maxBatchShopping} recipes, in the servings each is written for. A recipe already on the list stays as it is; one of which only some lines are there gets the others. \`added\` is what to send to undo it. A recipe that is gone or not open to you answers \`404 recipes_gone\` and nothing happens.`,
+    body: batchShoppingSchema,
+    response: named("ShoppingBatch", z.object({ list: shoppingList, added: shoppingAddedSchema })),
+    status: 201,
+  }),
+  shopping.post("/api/v1/shopping-list/recipes/batch/undo", "Take off what a batch added", "session", { description: "What is gone from the list by now is skipped.", body: shoppingAddedSchema, response: shoppingList }),
   shopping.patch("/api/v1/shopping-list/recipes/:id", "Change the servings of a recipe on the list", "session", { body: recipeServingsSchema, response: shoppingList }),
   shopping.delete("/api/v1/shopping-list/recipes/:id", "Remove a recipe from the list", "session", { response: removal }),
   shopping.post("/api/v1/shopping-list/items", "Add an item by hand", "session", { body: manualItemSchema, response: shoppingList, status: 201 }),

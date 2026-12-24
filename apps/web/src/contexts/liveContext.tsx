@@ -59,7 +59,7 @@ export function useLive(): LiveState {
 }
 
 /** The next state after a `changed` event; unknown resources change nothing */
-export function applyChange(state: LiveState, { resource, id, version, unread, deleted }: LiveEventOf<"changed">["payload"]): LiveState {
+export function applyChange(state: LiveState, { resource, id, version, unread, deleted, deletedIds = deleted && id ? [id] : [] }: LiveEventOf<"changed">["payload"]): LiveState {
   switch (resource) {
     case "recipe":
       return {
@@ -67,7 +67,7 @@ export function applyChange(state: LiveState, { resource, id, version, unread, d
         recipes: state.recipes + 1,
         changedRecipes: id ? { ...state.changedRecipes, [id]: (state.changedRecipes[id] ?? 0) + 1 } : state.changedRecipes,
         recipeResyncs: id ? state.recipeResyncs : state.recipeResyncs + 1,
-        deletedRecipeIds: deleted && id ? [...(state.deletedRecipeIds ?? []), id] : state.deletedRecipeIds,
+        deletedRecipeIds: deletedIds.length > 0 ? [...(state.deletedRecipeIds ?? []), ...deletedIds] : state.deletedRecipeIds,
       };
     case "collection":
       return { ...state, collections: state.collections + 1 };

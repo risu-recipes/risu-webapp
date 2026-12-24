@@ -70,5 +70,5 @@ export function useLibrary() {
     const gone = new Set(deletedRecipeIds);
     return (data?.recipes ?? []).filter(({ id }) => !gone.has(id)).map((recipe) => withCategories(categories)(entries[recipe.id] ?? recipe));
   }, [data, replaced, deletedRecipeIds, categories]);
-  return { recipes, stubs: data?.stubs ?? NO_STUBS, isLoading: isLoading && !data, isError: error !== undefined && !data, retry };
+  return { recipes, stubs: data?.stubs ?? NO_STUBS, isLoading: isLoading && !data, isError: error !== undefined && !data, retry, reload };
 }

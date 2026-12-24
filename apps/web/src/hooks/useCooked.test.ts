@@ -132,7 +132,7 @@ describe("useCooked", () => {
     const { result } = renderHook(() => useCooked("r1", true));
     await waitFor(() => expect(result.current.events).toHaveLength(1));
     await act(() => result.current.cookedNow());
-    expect(mocks.toast.success).toHaveBeenCalledWith("Marked as cooked", expect.objectContaining({ actionProps: expect.objectContaining({ children: "Undo" }) }));
+    expect(mocks.toast.success).toHaveBeenCalledWith("Marked as cooked", expect.objectContaining({ actionProps: expect.objectContaining({ "aria-label": "Undo" }) }));
     const calls = mocks.listCooked.mock.calls.length;
     const { actionProps } = mocks.toast.success.mock.calls[0][1] as { actionProps: { onPress: () => void } };
     await act(async () => actionProps.onPress());

@@ -10,7 +10,7 @@ interface ReportRowProps {
   group: AdminReportGroup;
 }
 
-/** One reported target: its title and owner, the reasons, how many reports and when the last came. */
+/** One reported target: its title and owner (a person is only called one), the reasons, how many reports and when the last came. */
 export const ReportRow: FC<ReportRowProps> = ({ group }) => {
   const { t } = useTranslation("admin");
   const title = reportTitle(group);
@@ -26,7 +26,7 @@ export const ReportRow: FC<ReportRowProps> = ({ group }) => {
             </Chip>
           )}
         </span>
-        <span className="hint truncate">{t("reports.by", { name: reportOwnerName(group) })}</span>
+        <span className="hint truncate">{group.targetType === "user" ? t("reports.targetType.user") : t("reports.by", { name: reportOwnerName(group) })}</span>
         <span className="hint">{reasons}</span>
         <span className="hint">{t("reports.countAndDate", { count: group.count, date: formatDate(group.latestAt) })}</span>
       </div>

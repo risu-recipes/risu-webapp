@@ -78,7 +78,7 @@ describe("useEntryActions", () => {
     expect(mocks.toast.success).not.toHaveBeenCalled();
     const [message, options] = mocks.toast.mock.calls[0];
     expect(message).toMatch(/^Nothing to fill.*change the rules\.$/);
-    expect(options.actionProps.children).toBe("Open rules");
+    expect(options.actionProps["aria-label"]).toBe("Open rules");
     options.actionProps.onPress();
     expect(mocks.navigate).toHaveBeenCalledWith("/meal-plan/rules");
   });

@@ -44,6 +44,7 @@
     "./nutrition/profile": "./src/nutrition/profile.ts",
     "./page": "./src/page.ts",
     "./recipe": "./src/recipe.ts",
+    "./recipeBatch": "./src/recipeBatch.ts",
     "./report": "./src/report.ts",
     "./schemaParts": "./src/schemaParts.ts",
     "./share": "./src/share.ts",

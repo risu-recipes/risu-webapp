@@ -147,7 +147,7 @@ describe("picking what you have", () => {
     expect(router.state.location.search).toBe("?recipes=r1");
     expect(await mainButton("Pick an ingredient")).toBeTruthy();
     const [message, { actionProps }] = mocks.toast.mock.calls.at(-1)!;
-    expect([message, actionProps.children]).toEqual(["Selection cleared", "Undo"]);
+    expect([message, actionProps["aria-label"]]).toEqual(["Selection cleared", "Undo"]);
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await userEvent.click(await food("Spinach"));
     act(() => actionProps.onPress());

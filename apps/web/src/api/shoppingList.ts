@@ -1,3 +1,4 @@
+import type { BatchShoppingResult, ShoppingAdded } from "@risu/shared/recipeBatch";
 import type { manualItemSchema, ShoppingList, ShoppingRemoval, ShoppingRemoved } from "@risu/shared/shopping";
 import type { z } from "zod";
 import { request } from "./client";
@@ -11,6 +12,16 @@ export function getShoppingList(): Promise<ShoppingList> {
 /** `ingredientIds` adds only those ingredients; all of them when left out */
 export function addRecipeToList(recipeId: string, amountMultiplier: number, ingredientIds?: string[]): Promise<ShoppingList> {
   return request(`${base}/recipes`, { method: "POST", body: ingredientIds ? { recipeId, amountMultiplier, ingredientIds } : { recipeId, amountMultiplier } });
+}
+
+/** Recipes that are on the list already stay as they are; the answer holds what was put on it */
+export function addRecipesToList(recipeIds: string[]): Promise<BatchShoppingResult> {
+  return request(`${base}/recipes/batch`, { method: "POST", body: { recipeIds } });
+}
+
+/** Takes off the list what `addRecipesToList` put on it (undo) */
+export function takeBackRecipes(added: ShoppingAdded): Promise<ShoppingList> {
+  return request(`${base}/recipes/batch/undo`, { method: "POST", body: added });
 }
 
 export function setGroupServings(groupId: string, amountMultiplier: number): Promise<ShoppingList> {

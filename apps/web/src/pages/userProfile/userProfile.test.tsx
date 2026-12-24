@@ -7,7 +7,7 @@ import { ApiRequestError } from "@/api/client";
 import { makeCollectionSummary } from "@/test/collectionFixtures";
 import { UserProfilePage } from "./userProfile";
 
-const mocks = vi.hoisted(() => ({ firstPage: vi.fn(), nextPage: vi.fn(), listPublicCollections: vi.fn(), toast: { danger: vi.fn() } }));
+const mocks = vi.hoisted(() => ({ firstPage: vi.fn(), nextPage: vi.fn(), listPublicCollections: vi.fn(), createReport: vi.fn(), user: null as { id: string } | null, toast: { danger: vi.fn(), success: vi.fn() } }));
 
 vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: mocks.toast }));
 
@@ -16,7 +16,8 @@ vi.mock("@/api/profile", () => ({
   profilePageSize: 12,
 }));
 vi.mock("@/api/collections", () => ({ listPublicCollections: mocks.listPublicCollections }));
-vi.mock("@/contexts/authContext", () => ({ useAuth: () => ({ user: null }) }));
+vi.mock("@/contexts/authContext", () => ({ useAuth: () => ({ user: mocks.user }) }));
+vi.mock("@/api/reports", () => ({ createReport: mocks.createReport }));
 vi.mock("@/hooks/useCategories", () => ({ useCategories: () => [] }));
 vi.mock("@/hooks/useLabels", () => ({ useLabels: () => ({ labels: [], isLoading: false }) }));
 
@@ -49,6 +50,7 @@ const renderProfile = (param = "anna") =>
 describe("user profile page", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.user = null;
     vi.spyOn(console, "error").mockImplementation(() => {});
     mocks.firstPage.mockResolvedValue(profile([recipe("r1", "Green curry")], 1));
     mocks.listPublicCollections.mockResolvedValue({ items: [], total: 0, page: 1, pageSize: 24 });
@@ -138,6 +140,24 @@ describe("user profile page", () => {
     mocks.firstPage.mockRejectedValue(new ApiRequestError(0, "network", "x"));
     renderProfile();
     expect(await screen.findByRole("button", { name: "Try again" })).toBeTruthy();
+  });
+
+  it("lets somebody who is signed in report the person", async () => {
+    mocks.user = { id: "u1" };
+    mocks.createReport.mockResolvedValue({ id: "rep1", createdAt: "" });
+    renderProfile();
+    fireEvent.click(await screen.findByRole("button", { name: "Profile options" }));
+    fireEvent.click(await screen.findByRole("option", { name: "Report profile" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Send report" }));
+    await waitFor(() => expect(mocks.toast.success).toHaveBeenCalledWith("Report sent. Thank you."));
+    expect(mocks.createReport).toHaveBeenCalledWith({ targetType: "user", targetId: "u2", reason: "spam", note: undefined });
+  });
+
+  it.each([["on the own profile", { id: "u2" }], ["for visitors", null]])("has no menu %s", async (_, user) => {
+    mocks.user = user;
+    renderProfile();
+    await screen.findByRole("heading", { name: "Anna Weber" });
+    expect(screen.queryByRole("button", { name: "Profile options" })).toBeNull();
   });
 
   it("moves another letter case on to the username address", async () => {

@@ -1,14 +1,17 @@
 import type { RecipeVisibility } from "@risu/shared/recipe";
 import type { Recipe } from "@/models/recipe";
+import { toast } from "@heroui/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { isApiRequestError } from "@/api/client";
 import { setRecipeLabels, updateRecipe } from "@/api/recipes";
+import { saveRecipe, unsaveRecipe } from "@/api/saved";
 import { useToastAction } from "@/hooks/useToastAction";
 import { apiErrorMessage } from "@/utils/apiErrorMessage";
 import { saveBlob } from "@/utils/download/saveBlob";
 import { recipeFileName } from "@/utils/recipeUtils/exportImportUtils";
 import { toRecipeInput } from "@/utils/recipeUtils/recipeInput";
+import { undoToast } from "@/utils/undoToast";
 
 /** What the actions sheet does to a recipe; `onChanged` runs after the server took a change. */
 export function useRecipeActions(recipe: Recipe, onChanged: () => void) {
@@ -43,9 +46,34 @@ export function useRecipeActions(recipe: Recipe, onChanged: () => void) {
     if (!saved) setUnsavedLabelIds(null);
   };
 
+  const saveAgain = () =>
+    run(
+      async () => {
+        await saveRecipe(recipe.id);
+        // Removing it took the viewer's labels off as well
+        if (labelIds.length > 0) await setRecipeLabels(recipe.id, labelIds);
+        onChanged();
+      },
+      { failure: t("actions.saveFailed") }
+    );
+
+  const removeFromSaved = async () => {
+    const isRemoved = await run(
+      async () => {
+        await unsaveRecipe(recipe.id);
+        onChanged();
+      },
+      { failure: t("unavailable.removeFailed") }
+    );
+    if (!isRemoved) return;
+    // Only public recipes can be saved again
+    if (recipe.visibility === "public") undoToast(t("unavailable.removed"), () => void saveAgain());
+    else toast(t("unavailable.removed"));
+  };
+
   const exportJson = () => saveBlob(new Blob([JSON.stringify(recipe, null, 2)], { type: "application/json" }), `${recipeFileName(recipe.title)}.json`);
 
-  return { isPending, labelIds, changeVisibility, changeLabels, exportJson };
+  return { isPending, labelIds, changeVisibility, changeLabels, removeFromSaved, exportJson };
 }
 
 function sameIds(a: string[], b: string[]): boolean {

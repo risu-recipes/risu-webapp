@@ -69,11 +69,22 @@ export interface WebhookDetail {
   deliveries: WebhookDelivery[];
 }
 
+/** One of `data.recipes`: what a receiver needs to fetch the rest */
+export interface WebhookRecipe {
+  id: string;
+  title: string;
+  visibility: string;
+}
+
+/** A change to more recipes than this comes as several requests */
+export const maxWebhookRecipes = 500;
+
 /** What a receiver gets as the request body */
 export interface WebhookPayload {
   event: WebhookDeliveryEvent;
   occurredAt: string;
-  data: { id: string } & Record<string, unknown>;
+  /** `recipe.created`, `recipe.updated` and `recipe.deleted` have `recipes`, also for a single one; every other event an `id` */
+  data: { id: string; [key: string]: unknown } | { recipes: WebhookRecipe[] };
 }
 
 export const webhookHeaders = {

@@ -57,6 +57,16 @@
     @apply size-5;
   }
 
+  /* The icon of a category or label after a tick box. */
+  .tick-icon {
+    @apply shrink-0;
+  }
+
+  .tick-icon > svg {
+    @apply size-5;
+  }
+
+  .tick-icon[data-tint],
   .list-icon[data-tint] {
     color: color-mix(in oklab, var(--tint) var(--tint-text-share), var(--foreground));
   }

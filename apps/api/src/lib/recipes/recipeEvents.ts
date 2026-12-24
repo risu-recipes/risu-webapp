@@ -1,9 +1,9 @@
 import type { RecipeVisibility } from "@risu/shared/recipe";
 import type { ServiceCtx } from "../../context";
 import { foodUsesChanged } from "../foods/recipeFoods";
-import { householdIdOf } from "../households/membership";
+import { householdIdOf, memberIdsOfHousehold } from "../households/membership";
 import { tellDevices } from "../live/tellDevices";
-import { saversOf } from "./saved";
+import { saversOf, saversOfRecipes } from "./saved";
 
 /**
  * Tells open devices to reload a recipe: the owner's, and the owner's household when the recipe was
@@ -22,6 +22,43 @@ export function publishRecipeChanged(ctx: ServiceCtx, recipe: { id: string; owne
     // Only those who could see the recipe hear that it was deleted, so an open page can tell it from one made private
     { resource: "recipe", id: recipe.id, ...(options.deleted ? { deleted: true } : {}) }
   );
+}
+
+/** A recipe that changed, and who could see it before and after */
+export interface ChangedRecipe {
+  id: string;
+  visibilities: RecipeVisibility[];
+}
+
+/** The people `publishRecipeChanged` would tell about each of the recipes, with the ones they hear of */
+function audienceOf(ctx: ServiceCtx, ownerId: string, changed: ChangedRecipe[]): Map<string, string[]> {
+  const audience = new Map([[ownerId, changed.map(({ id }) => id)]]);
+  const household = householdIdOf(ctx.db, ownerId);
+  const shared = changed.filter(({ visibilities }) => visibilities.some((visibility) => visibility !== "private")).map(({ id }) => id);
+  if (household && shared.length > 0) {
+    for (const memberId of memberIdsOfHousehold(ctx.db, household).filter((id) => id !== ownerId)) {
+      audience.set(memberId, shared);
+    }
+  }
+  const published = changed.filter(({ visibilities }) => visibilities.includes("public")).map(({ id }) => id);
+  for (const [saverId, saved] of saversOfRecipes(ctx.db, published)) {
+    audience.set(saverId, [...new Set([...(audience.get(saverId) ?? []), ...saved])]);
+  }
+  return audience;
+}
+
+/**
+ * Like `publishRecipeChanged` for many recipes of one owner: everyone concerned gets one event, not one per recipe. It
+ * has no id, so their devices load the list again once.
+ */
+export function publishRecipesChanged(ctx: ServiceCtx, ownerId: string, changed: ChangedRecipe[], options: { deleted?: boolean } = {}): void {
+  if (changed.length === 0) {
+    return;
+  }
+  foodUsesChanged(ctx);
+  for (const [userId, ids] of audienceOf(ctx, ownerId, changed)) {
+    tellDevices(ctx, { userIds: [userId] }, { resource: "recipe", ...(options.deleted ? { deletedIds: ids } : {}) });
+  }
 }
 
 /** Tells the owner's devices once that many of their recipes are new: without an id they load everything again */

@@ -71,6 +71,7 @@ const recipe = {
   report: {
     title: "Report recipe",
     collectionTitle: "Report collection",
+    profileTitle: "Report profile",
     subtitle: "{{title}} by {{name}}",
     reason: "Reason",
     reasons: {
@@ -82,11 +83,13 @@ const recipe = {
     note: "Tell the admins more (optional)",
     notePlaceholder: "What is wrong with this recipe?",
     collectionNotePlaceholder: "What is wrong with this collection?",
+    profileNotePlaceholder: "What is wrong with this profile?",
     privacy: "Admins of this server get your report. {{name}} won't see who reported it.",
     send: "Send report",
     sent: "Report sent. Thank you.",
     alreadySent: "You already reported this recipe.",
     alreadySentCollection: "You already reported this collection.",
+    alreadySentProfile: "You already reported this profile.",
     failed: "Could not send the report.",
   },
   unavailable: {

@@ -7,6 +7,7 @@ import { unzipEntries } from "./support/zip";
 
 const owner = { name: "Mia", email: "mia.reports@example.com", password: "plum-cake-2027" };
 const reporter = { name: "Leo", email: "leo.reports@example.com", password: "green-curry-2027" };
+const reportedPerson = { name: "Ole", email: "ole.reports@example.com", password: "rhubarb-pie-2027" };
 const exporter = { name: "Ida", email: "ida.export@example.com", password: "barley-soup-2027" };
 
 test("a reported recipe is made private by the admin and the report moves to Resolved", async ({ page }) => {
@@ -66,6 +67,50 @@ test("a reported recipe is made private by the admin and the report moves to Res
 
   await ownerApi.dispose();
   await reporterApi.dispose();
+});
+
+test("a profile is reported from its menu and shows in the admin's reports", async ({ page }) => {
+  const api = await adminApi();
+  const personId = await createUser(api, reportedPerson);
+  await api.dispose();
+  const personApi = await signedInApi(reportedPerson.email, reportedPerson.password);
+  const { user: { username } } = await (await personApi.get("/api/v1/me")).json();
+  await personApi.dispose();
+
+  await signInThroughUi(page, admin.email, admin.password);
+  await test.step("the own profile cannot be reported", async () => {
+    await page.goto("/u/ada");
+    await expect(page.getByRole("heading", { name: "Ada", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Profile options" })).toHaveCount(0);
+  });
+
+  const report = async () => {
+    await page.getByRole("button", { name: "Profile options" }).click();
+    await page.getByRole("option", { name: "Report profile" }).click();
+    const sheet = page.getByRole("dialog", { name: "Report profile" });
+    await sheet.getByLabel("Tell the admins more (optional)").fill("Rude words in the bio");
+    await sheet.getByRole("button", { name: "Send report" }).click();
+  };
+
+  await test.step("somebody else's profile can, but only once", async () => {
+    await page.goto(`/u/${username}`);
+    await report();
+    await expect(page.getByText("Report sent. Thank you.")).toBeVisible();
+    await report();
+    await expect(page.getByText("You already reported this profile.")).toBeVisible();
+  });
+
+  await test.step("the report names the person and leads to the profile", async () => {
+    await page.goto("/admin/reports");
+    await page.getByRole("option", { name: /Ole/ }).click();
+    await expect(page.getByText("Rude words in the bio")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Open profile" })).toHaveAttribute("href", `/u/${username}`);
+  });
+
+  const adminSession = await adminApi();
+  const open = await (await adminSession.get("/api/v1/admin/reports")).json();
+  expect(open.items).toContainEqual(expect.objectContaining({ targetType: "user", targetId: personId, title: "Ole" }));
+  await adminSession.dispose();
 });
 
 test("an admin makes a backup, downloads it and deletes it", async ({ page }) => {

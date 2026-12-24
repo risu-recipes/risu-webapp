@@ -75,7 +75,7 @@ Session only, for Settings, Connect an AI and the consent page:
 
 `GET /api/v1/live` is a server-sent event stream that tells open apps what to reload (`changed` events with a resource
 name, an id or a version, never content). A key needs at least one read scope and only gets events about what its scopes
-can read: `recipe` (with the recipe `id`, so a client can reload just that recipe), `collection`, `categories` and `labels` with `recipes:read`, `shoppingList` with `shopping_list:read`,
+can read: `recipe` (with the recipe `id`, so a client can reload just that recipe; without one when many changed at once, then reload the list, and `deletedIds` names the ones that were deleted), `collection`, `categories` and `labels` with `recipes:read`, `shoppingList` with `shopping_list:read`,
 `mealPlan` with `meal_plan:read`, `household`, `householdMembership` and `householdInvites` with `household:read`, and `notifications` (with the
 unread count) with `notifications:read`. `household` goes to the whole household when its settings, roles or members, or the time zone of its manager change (reload the household and the plan); `householdMembership` goes only to the people who joined or left (reconnect and start the shopping list over). A key that can read none of these gets `403`. A session gets every event.
 The topics are chosen when the stream opens, so the server ends it when access changes: when its session or key ends (signed out,
@@ -511,6 +511,32 @@ undo (`removed`) and the data export and import. A group has one servings multip
 scales every line of it, also the lines that were at home for the first add. Without `ingredientIds` an add replaces
 the recipe's earlier group as before.
 
+### Many recipes at once
+
+These change up to 5000 recipes in one request and one transaction. When one of them is gone or not open to you the answer
+is `404 recipes_gone`, when you may not change one of them `403`, and in both cases nothing happens to any of them. The
+other devices get one live event, not one per recipe. All need `recipes:write`, except `read`, which needs `recipes:read`.
+
+| Route below `/api/v1/recipes/batch` | Body | Of which recipes |
+|---|---|---|
+| `POST /read` | `recipeIds` | All you can open; answers `{ "items" }`, whole recipes |
+| `POST /labels` | `add`, `remove`: lists of `{ "id", "recipeIds" }` | All you may label |
+| `POST /categories` | the same | Your own |
+| `POST /collections` | the same, and `create`: new private ones, `{ "name", "recipeIds" }` | All you can open, into your own collections |
+| `POST /visibility` | `changes`: `{ "visibility", "recipeIds" }` | Your own |
+| `POST /delete` | `recipeIds` | Your own are deleted for good (`deleted`), saved ones of other people only leave your saved ones (`unsaved`) |
+
+`labels`, `categories` and `collections` answer `{ "added", "removed" }` in the form of the request, naming only what really
+changed. Send `removed` as `add` and `added` as `remove` to undo it: a recipe that had the category before keeps it, and
+`positions` puts a recipe back in its place in the collection. `collections` also answers the new ones as `created`.
+`visibility` answers `before`, which undoes it when sent as `changes`. A collection that would hold more than 500 recipes answers
+`409 collection_full`, also when a single recipe is added. `GET /api/v1/collections/contents` lists your own collections with the `recipeIds` in them.
+
+`POST /api/v1/shopping-list/recipes/batch` (`shopping_list:write`) puts up to 500 recipes on the shopping list, in the servings
+each is written for. Unlike adding one recipe again, a recipe on the list stays as it is, with its ticks and servings;
+one that is there with only some of its lines gets the others. The answer is `{ "list", "added" }`; send `added` to
+`POST /api/v1/shopping-list/recipes/batch/undo` to take exactly that off again.
+
 ## Errors
 
 Every error of `/api/v1` has the same shape:
@@ -523,7 +549,7 @@ Decide on `error`, not on `message` (which is English and for people). Codes: `n
 `conflict`, `validation_failed`, `rate_limited`, `internal`, `insufficient_scope`, and the specific causes the web app reacts
 to (`email_not_configured`, `email_failed`, `wrong_password`, `reauth_required`, `last_admin`, `already_in_household`,
 `manager_must_hand_over`, `own_account`, `recipe_not_shared`, `unsupported_image`, `image_too_large`, `share_link_limit`,
-`recipe_changed`, `plan_changed`, `email_not_verified`, `username_taken`, `registration_closed`, `mcp_disabled`, for the import from a file `unsupported_import`, `import_unreadable`, `import_too_large`, `import_busy`, `storage_full` (`507`, also for a backup), for the live stream `server_busy` (`503`), and for the recipe import `invalid_url`, `blocked_target`, `site_not_found`, `site_refused`, `page_not_found`, `site_error`, `site_timeout`, `page_too_large`, `not_a_web_page`, `unreachable`, `no_recipe_found`). The status codes are the usual ones: 400 or 422 for a bad
+`recipe_changed`, `recipes_gone`, `collection_full`, `plan_changed`, `email_not_verified`, `username_taken`, `registration_closed`, `mcp_disabled`, for the import from a file `unsupported_import`, `import_unreadable`, `import_too_large`, `import_busy`, `storage_full` (`507`, also for a backup), for the live stream `server_busy` (`503`), and for the recipe import `invalid_url`, `blocked_target`, `site_not_found`, `site_refused`, `page_not_found`, `site_error`, `site_timeout`, `page_too_large`, `not_a_web_page`, `unreachable`, `no_recipe_found`). The status codes are the usual ones: 400 or 422 for a bad
 request, 401, 403, 404, 409, 429, 500.
 
 ## Rate limits

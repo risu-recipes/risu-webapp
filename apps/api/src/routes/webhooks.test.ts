@@ -1,12 +1,13 @@
-import type { CreatedWebhook, Webhook, WebhookDelivery, WebhookDetail, WebhookPayload } from "@risu/shared/webhook";
+import type { CreatedWebhook, Webhook, WebhookDelivery, WebhookDetail, WebhookPayload, WebhookRecipe } from "@risu/shared/webhook";
 import type { TestUser } from "../test/authHelpers";
-import { webhookHeaders } from "@risu/shared/webhook";
+import { maxWebhookRecipes, webhookHeaders } from "@risu/shared/webhook";
 import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
 import { eq } from "drizzle-orm";
 import { createApp } from "../app";
 import { apiKeys, notifications, user as userTable, webhookDeliveries, webhooks } from "../db/schema";
 import { createApiKey } from "../lib/apiKeys/apiKeys";
 import { deleteAccount } from "../lib/auth/account/accounts";
+import { emitRecipeEvents } from "../lib/webhooks/events";
 import { disableAfterFailures, maxAttempts, retryDelaysSeconds } from "../lib/webhooks/outcome";
 import { call, createPublicRecipe, createRecipe } from "../test/apiHelpers";
 import { createTestUser, jsonOf, request, requestWithKey, testOrigin } from "../test/authHelpers";
@@ -81,6 +82,8 @@ async function create(user: TestUser, body: Record<string, unknown> = {}): Promi
 
 const detail = async (user: TestUser, id: string): Promise<WebhookDetail> => jsonOf(await callWebhooks(user, `/${id}`));
 const payloadsSent = () => sent.map((item) => JSON.parse(item.body) as WebhookPayload);
+/** The recipe events sent, one line for each recipe in them */
+const recipesSent = () => payloadsSent().flatMap(({ event, data }) => ("recipes" in data ? (data.recipes as WebhookRecipe[]).map((recipe) => ({ event, ...recipe })) : []));
 
 /** Moves the clock and lets the worker send what is due */
 async function advance(seconds: number) {
@@ -256,7 +259,7 @@ describe("events", () => {
 
     expect(sent).toHaveLength(1);
     const item = sent[0]!;
-    expect(JSON.parse(item.body)).toEqual({ event: "recipe.created", occurredAt: clock.toISOString(), data: { id: made.id, title: "Soup", visibility: "private" } });
+    expect(JSON.parse(item.body)).toEqual({ event: "recipe.created", occurredAt: clock.toISOString(), data: { recipes: [{ id: made.id, title: "Soup", visibility: "private" }] } });
     expect(item.headers[webhookHeaders.event]).toBe("recipe.created");
     expect(item.headers["user-agent"]).toBe("risu-webhooks");
     const timestamp = Number(item.headers[webhookHeaders.timestamp]);
@@ -280,7 +283,7 @@ describe("events", () => {
     const filed = await jsonOf(await request(app, "/api/v1/reports", { body: { targetType: "recipe", targetId: original.id, reason: "spam" }, cookie: alice.cookie }));
     expect((await request(app, `/api/v1/admin/reports/${filed.id}/make-private`, { method: "POST", body: {}, cookie: admin.cookie })).status).toBe(200);
     await test.ctx.webhooks.processDue();
-    expect(payloadsSent().map((payload) => [payload.event, payload.data.id, payload.data.visibility]).sort()).toEqual([
+    expect(recipesSent().map((recipe) => [recipe.event, recipe.id, recipe.visibility]).sort()).toEqual([
       ["recipe.created", copy.id, "private"],
       ["recipe.updated", original.id, "private"],
     ]);
@@ -295,7 +298,7 @@ describe("events", () => {
     await request(app, `/api/v1/recipes/${made.id}`, { method: "DELETE", cookie: alice.cookie });
     await test.ctx.webhooks.processDue();
     expect(payloadsSent().map((payload) => payload.event).sort()).toEqual(["recipe.cooked", "recipe.created", "recipe.deleted", "recipe.updated"]);
-    expect(payloadsSent().find((payload) => payload.event === "recipe.updated")?.data.title).toBe("Stew");
+    expect(recipesSent().find((recipe) => recipe.event === "recipe.updated")?.title).toBe("Stew");
   });
 
   it("sends recipe.updated when the pictures change, and nothing for a rating", async () => {
@@ -312,7 +315,22 @@ describe("events", () => {
     expect((await request(app, `/api/v1/recipes/${made.id}/steps/s1/picture`, { method: "DELETE", cookie: alice.cookie })).status).toBe(200);
     expect((await request(app, `/api/v1/recipes/${made.id}/rating`, { method: "PUT", body: { stars: 5 }, cookie: admin.cookie })).status).toBe(200);
     await test.ctx.webhooks.processDue();
-    expect(payloadsSent().map((payload) => [payload.event, payload.data.id])).toEqual(Array.from({ length: 4 }, () => ["recipe.updated", made.id]));
+    expect(recipesSent().map((recipe) => [recipe.event, recipe.id])).toEqual(Array.from({ length: 4 }, () => ["recipe.updated", made.id]));
+  });
+
+  it("tells of many recipes changed at once in one request, and in several when there are very many", async () => {
+    const { alice } = await users();
+    await create(alice);
+    const recipes = Array.from({ length: maxWebhookRecipes + 1 }, (_, index) => ({ id: `r${index}`, title: `Soup ${index}`, visibility: "private" }));
+    emitRecipeEvents(test.ctx, "recipe.updated", alice.id, recipes.slice(0, 3));
+    await test.ctx.webhooks.processDue();
+    expect(payloadsSent()).toMatchObject([{ event: "recipe.updated", data: { recipes: recipes.slice(0, 3) } }]);
+    sent = [];
+    emitRecipeEvents(test.ctx, "recipe.deleted", alice.id, recipes);
+    emitRecipeEvents(test.ctx, "recipe.deleted", alice.id, []);
+    await test.ctx.webhooks.processDue();
+    expect(sent).toHaveLength(2);
+    expect(recipesSent().map((recipe) => recipe.id).sort()).toEqual(recipes.map((recipe) => recipe.id).sort());
   });
 
   it("only sends the events a webhook chose, and nothing while it is inactive", async () => {
@@ -406,7 +424,7 @@ describe("events", () => {
     await test.ctx.webhooks.processDue();
     expect(sent).toHaveLength(0);
     // Nothing new is queued while banned
-    test.ctx.webhooks.emit({ event: "recipe.created", userIds: [alice.id], data: { id: "x" } });
+    test.ctx.webhooks.emit({ event: "recipe.created", userIds: [alice.id], data: { recipes: [] } });
     expect(test.ctx.db.select().from(webhookDeliveries).where(eq(webhookDeliveries.webhookId, created.webhook.id)).all()).toHaveLength(1);
     test.ctx.db.update(userTable).set({ banned: false }).where(eq(userTable.id, alice.id)).run();
     await advance(11 * 60);
@@ -508,7 +526,7 @@ describe("retries", () => {
     const runC = test.ctx.webhooks.processDue();
     releaseRest();
     await Promise.all([runA, runB, runC]);
-    expect(payloadsSent().map((payload) => payload.data.title)).toEqual(["One", "Two"]);
+    expect(recipesSent().map((recipe) => recipe.title)).toEqual(["One", "Two"]);
     expect((await detail(alice, created.webhook.id)).deliveries.map((delivery) => delivery.attempts)).toEqual([1, 1]);
   });
 
@@ -640,7 +658,7 @@ describe("retries", () => {
     };
     const running = test.ctx.webhooks.processDue();
     await flush();
-    expect(payloadsSent().map((payload) => payload.data.title)).toContain("Admin");
+    expect(recipesSent().map((recipe) => recipe.title)).toContain("Admin");
     expect(sent).toHaveLength(4);
     release();
     await running;

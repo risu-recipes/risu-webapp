@@ -11,7 +11,7 @@ import { recipes, user as userTable } from "../../db/schema";
 import { getCatalog } from "../foods/catalog";
 import { recipeFoodFields } from "../foods/recipeNutrition";
 import { readerFor } from "../permissions/reader";
-import { ownerColumns, toOwner } from "../users/owners";
+import { ownerColumns, ownersById, toOwner } from "../users/owners";
 import { lastCookedFor } from "./cooked";
 import { communityFor } from "./ratings";
 import { imageInfoFor } from "./recipeImages";
@@ -68,10 +68,10 @@ export function toSummaries(ctx: ServiceCtx, viewer: Viewer, rows: { recipe: Sum
   return rows.map(({ recipe, owner }) => toSummary(recipe, owner, viewer, extras.get(recipe.id)!));
 }
 
-/** Whole recipes of one owner as the viewer sees them. `catalog` gives the ingredients' foods and the nutrition */
-function toRecipes(ctx: ServiceCtx, viewer: Viewer, rows: RecipeRow[], ownerId: string, catalog: Catalog): Recipe[] {
-  const owner = ctx.db.select(ownerColumns).from(userTable).where(eq(userTable.id, ownerId)).get()!;
-  const summaries = toSummaries(ctx, viewer, rows.map((recipe) => ({ recipe, owner })));
+/** Whole recipes as the viewer sees them. `catalog` gives the ingredients' foods and the nutrition */
+function toRecipes(ctx: ServiceCtx, viewer: Viewer, rows: RecipeRow[], catalog: Catalog): Recipe[] {
+  const owners = ownersById(ctx.db, rows.map((row) => row.ownerId));
+  const summaries = toSummaries(ctx, viewer, rows.map((recipe) => ({ recipe, owner: owners.get(recipe.ownerId)! })));
   return rows.map((row, index) => ({
     ...summaries[index],
     ingredientCategories: row.ingredientCategories,
@@ -84,7 +84,7 @@ function toRecipes(ctx: ServiceCtx, viewer: Viewer, rows: RecipeRow[], ownerId: 
 
 /** One whole recipe; the caller has checked that the viewer may read it */
 export function toRecipe(ctx: ServiceCtx, viewer: Viewer, row: RecipeRow, catalog = getCatalog(ctx)): Recipe {
-  return toRecipes(ctx, viewer, [row], row.ownerId, catalog)[0];
+  return toRecipes(ctx, viewer, [row], catalog)[0];
 }
 
 export function getRecipe(ctx: ServiceCtx, viewer: Viewer, id: string): Recipe {
@@ -93,15 +93,19 @@ export function getRecipe(ctx: ServiceCtx, viewer: Viewer, id: string): Recipe {
 
 const fullRecipeBatch = 500;
 
-/** Every recipe the user owns in full, oldest first, as `getRecipe` gives them; the extras are read per batch, not per recipe */
-export function getOwnRecipes(ctx: ServiceCtx, viewer: { id: string }): Recipe[] {
-  const rows = ctx.db.select().from(recipes).where(eq(recipes.ownerId, viewer.id)).orderBy(asc(recipes.createdAt), asc(recipes.id)).all();
+/** `toRecipe` for many: the extras are read per batch, not per recipe */
+export function toManyRecipes(ctx: ServiceCtx, viewer: Viewer, rows: RecipeRow[]): Recipe[] {
   const catalog = getCatalog(ctx);
   const result: Recipe[] = [];
   for (let start = 0; start < rows.length; start += fullRecipeBatch) {
-    result.push(...toRecipes(ctx, viewer, rows.slice(start, start + fullRecipeBatch), viewer.id, catalog));
+    result.push(...toRecipes(ctx, viewer, rows.slice(start, start + fullRecipeBatch), catalog));
   }
   return result;
+}
+
+/** Every recipe the user owns in full, oldest first, as `getRecipe` gives them */
+export function getOwnRecipes(ctx: ServiceCtx, viewer: { id: string }): Recipe[] {
+  return toManyRecipes(ctx, viewer, ctx.db.select().from(recipes).where(eq(recipes.ownerId, viewer.id)).orderBy(asc(recipes.createdAt), asc(recipes.id)).all());
 }
 
 /** Summaries of the given recipes the viewer can read, by id (unreadable and unknown ids are left out) */

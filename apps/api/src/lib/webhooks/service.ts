@@ -34,7 +34,7 @@ export interface WebhookEmit {
   event: WebhookEvent;
   /** Whose webhooks get it: the users the change concerns, never anyone else */
   userIds: readonly string[];
-  /** The `data` of the payload: an id and the minimum a receiver needs to fetch the rest */
+  /** The `data` of the payload: ids and the minimum a receiver needs to fetch the rest */
   data: WebhookPayload["data"];
 }
 

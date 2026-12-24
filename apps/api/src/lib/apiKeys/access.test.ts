@@ -9,6 +9,11 @@ describe("keyAccessFor", () => {
     expect(keyAccessFor("POST", "/api/v1/meal-plan/rules")).toEqual({ allowed: true, scope: "meal_plan:write" });
   });
 
+  it("counts reading many recipes as a read, and changing them as a write", () => {
+    expect(keyAccessFor("POST", "/api/v1/recipes/batch/read")).toEqual({ allowed: true, scope: "recipes:read" });
+    expect(keyAccessFor("POST", "/api/v1/recipes/batch/delete")).toEqual({ allowed: true, scope: "recipes:write" });
+  });
+
   it("picks the read or write scope by method", () => {
     expect(keyAccessFor("GET", "/api/v1/recipes/:id")).toEqual({ allowed: true, scope: "recipes:read" });
     expect(keyAccessFor("PUT", "/api/v1/recipes/:id")).toEqual({ allowed: true, scope: "recipes:write" });

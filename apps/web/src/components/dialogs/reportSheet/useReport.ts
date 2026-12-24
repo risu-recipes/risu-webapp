@@ -5,12 +5,14 @@ import { createReport } from "@/api/reports";
 import { useToastAction } from "@/hooks/useToastAction";
 import { apiErrorMessage } from "@/utils/apiErrorMessage";
 
-/** Sends a report about a recipe or a collection; resolves with whether it went through. The failure is told in a toast. */
+const ALREADY_SENT = { recipe: "report.alreadySent", collection: "report.alreadySentCollection", user: "report.alreadySentProfile" } as const satisfies Record<ReportTargetType, string>;
+
+/** Sends a report about a recipe, a collection or a person; resolves with whether it went through. The failure is told in a toast. */
 export function useReport(targetId: string, targetType: ReportTargetType = "recipe") {
   const { t } = useTranslation("recipe");
   const { isPending, run } = useToastAction((error, fallback) =>
     isApiRequestError(error) && error.code === "conflict"
-      ? t(targetType === "recipe" ? "report.alreadySent" : "report.alreadySentCollection")
+      ? t(ALREADY_SENT[targetType])
       : apiErrorMessage(error, fallback)
   );
 

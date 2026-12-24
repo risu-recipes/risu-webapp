@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { useLocation, useNavigationType } from "react-router";
+import { selectionIdOf } from "@/utils/recipeUtils/selectingState";
 
 /** Where each page of this visit was scrolled to, by its history entry */
 const positions = new Map<string, number>();
@@ -14,10 +15,12 @@ const restoreWait = 1000;
  * on returning when the page replaced its address right after going back.
  */
 export function useScrollRestoration(): void {
-  const { key } = useLocation();
+  const { key, pathname, state } = useLocation();
   const type = useNavigationType();
   const keyRef = useRef(key);
   const isFirstRef = useRef(true);
+  const isSelecting = selectionIdOf(state) !== undefined;
+  const lastRef = useRef({ pathname, isSelecting });
   /** The place a page that is still growing is on its way back to */
   const pendingRef = useRef<number | null>(null);
 
@@ -35,8 +38,16 @@ export function useScrollRestoration(): void {
 
   useLayoutEffect(() => {
     keyRef.current = key;
+    // Selecting recipes is a history entry, but not another page: the list stays where it is when it starts and when it ends
+    const staysPut = lastRef.current.pathname === pathname && lastRef.current.isSelecting !== isSelecting;
+    lastRef.current = { pathname, isSelecting };
     if (isFirstRef.current) {
       isFirstRef.current = false;
+      return;
+    }
+    if (staysPut) {
+      pendingRef.current = null;
+      positions.set(key, window.scrollY);
       return;
     }
     if (type === "PUSH") {
@@ -74,5 +85,5 @@ export function useScrollRestoration(): void {
       window.removeEventListener("wheel", stop);
       window.removeEventListener("touchstart", stop);
     };
-  }, [key, type]);
+  }, [key, type, pathname, isSelecting]);
 }

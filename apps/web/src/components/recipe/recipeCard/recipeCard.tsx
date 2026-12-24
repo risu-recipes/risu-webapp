@@ -23,10 +23,13 @@ interface RecipeCardProps {
   /** Leaves out "by <name>", e.g. on a profile where everything is by the same person. */
   hideOwner?: boolean;
   view?: RecipeView;
+  /** Given while recipes are selected, when a tap selects the recipe instead of opening it. Pass the same function each time. */
+  onToggle?: (recipeId: string) => void;
+  isSelected?: boolean;
 }
 
 /** Memoized: a long list adds chunks of cards, and the ones already there must not be drawn again each time */
-export const RecipeCard = memo(({ recipe, labels, viewerId, hideOwner, view = "cards" }: RecipeCardProps) => {
+export const RecipeCard = memo(({ recipe, labels, viewerId, hideOwner, view = "cards", onToggle, isSelected = false }: RecipeCardProps) => {
   const { t } = useTranslation(["home", "common"]);
   const meta = formatRecipeMeta(recipe);
   const ownerPath = profilePath(recipe.owner);
@@ -38,8 +41,8 @@ export const RecipeCard = memo(({ recipe, labels, viewerId, hideOwner, view = "c
     meta.level && { key: "level", node: <span>{meta.level}</span> },
     recipe.owner.id !== viewerId && !hideOwner && {
       key: "owner",
-      // Beside the card's link, not inside it: a link cannot hold another link. A row is one link as a whole
-      node: ownerPath && view === "cards" ? <Link to={ownerPath} className="truncate">{byOwner}</Link> : <span className="truncate">{byOwner}</span>,
+      // Beside the card's link, not inside it: a link cannot hold another link. A row, and a card to select, is one as a whole
+      node: ownerPath && view === "cards" && !onToggle ? <Link to={ownerPath} className="truncate">{byOwner}</Link> : <span className="truncate">{byOwner}</span>,
     },
     ...labelsOfRecipe(recipe, labels).map((label) => ({
       key: label.id,
@@ -53,5 +56,5 @@ export const RecipeCard = memo(({ recipe, labels, viewerId, hideOwner, view = "c
     },
   ].filter((part) => !!part);
   const Item = view === "cards" ? RecipeTile : RecipeRow;
-  return <Item recipe={recipe} categories={recipe.categories} time={meta.total || undefined} meta={metaParts} />;
+  return <Item recipe={recipe} categories={recipe.categories} time={meta.total || undefined} meta={metaParts} check={onToggle && { isSelected, onToggle }} />;
 });

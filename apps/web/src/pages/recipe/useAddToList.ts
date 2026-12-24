@@ -1,8 +1,10 @@
 import { toast } from "@heroui/react";
+import { ShoppingCart } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { useShoppingList } from "@/contexts/shoppingListContext";
+import { toastAction } from "@/utils/toastAction";
 
 /** Puts a recipe on the shopping list and says so with a way there; a failure is told by the list itself. */
 export function useAddToList(recipeId: string) {
@@ -18,7 +20,7 @@ export function useAddToList(recipeId: string) {
     setIsAdding(false);
     if (!isAdded) return;
     toast.success(t("shoppingList.added"), {
-      actionProps: { children: t("shoppingList.viewList"), onPress: () => navigate("/shopping-list") },
+      actionProps: toastAction(ShoppingCart, t("shoppingList.viewList"), () => navigate("/shopping-list")),
     });
   };
 

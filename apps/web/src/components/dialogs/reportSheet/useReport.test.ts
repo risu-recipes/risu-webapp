@@ -32,6 +32,14 @@ describe("useReport", () => {
     expect(mocks.createReport).toHaveBeenCalledWith(expect.objectContaining({ targetType: "collection", targetId: "c1" }));
   });
 
+  it("reports a person and tells when their profile was reported before", async () => {
+    mocks.createReport.mockRejectedValue(new ApiRequestError(409, "conflict", "x"));
+    const { result } = renderHook(() => useReport("u1", "user"));
+    await act(() => result.current.send("offensive", ""));
+    expect(mocks.createReport).toHaveBeenCalledWith(expect.objectContaining({ targetType: "user", targetId: "u1" }));
+    expect(mocks.toast.danger).toHaveBeenCalledWith("You already reported this profile.");
+  });
+
   it("leaves out an empty note", async () => {
     const { result } = renderHook(() => useReport("r1"));
     await act(() => result.current.send("other", "   "));

@@ -35,6 +35,13 @@ describe("reportSheet", () => {
     expect(onOpenChange).not.toHaveBeenCalled();
   });
 
+  it("asks about the profile when a person is reported", () => {
+    render(<ReportSheet targetId="u1" targetType="user" title="Leo" ownerName="Leo" isOpen onOpenChange={vi.fn()} />);
+    expect(screen.getByRole("dialog", { name: "Report profile" })).toBeTruthy();
+    expect(screen.getByText("Leo")).toBeTruthy();
+    expect(screen.getByPlaceholderText("What is wrong with this profile?")).toBeTruthy();
+  });
+
   it("closes without sending on cancel", async () => {
     const onOpenChange = renderSheet();
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));

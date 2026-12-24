@@ -27,6 +27,10 @@ export const errorCodes = [
   "share_link_limit",
   /** The recipe changed since the editor read it (its `baseUpdatedAt` is out of date) */
   "recipe_changed",
+  /** One of the recipes of a batch is gone, or was never there for the viewer; nothing was changed */
+  "recipes_gone",
+  /** A collection would hold more recipes than it can */
+  "collection_full",
   /** The meal plan changed since the client read it, and the change would have removed slots */
   "plan_changed",
   /** A household invite is for the user's email address, which they have not confirmed yet */

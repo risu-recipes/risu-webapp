@@ -156,6 +156,12 @@
     max-height: min(85vh, calc(var(--visual-viewport-height, 100vh) - 1rem));
   }
 
+  /* In a body that scrolls, a column squashes its buttons first, as they have a fixed height and hide what is too much. */
+  .drawer__body > .button,
+  .modal__body > .button {
+    @apply shrink-0;
+  }
+
   /* Sheet and dialog titles use the display heading style. */
   .drawer__heading,
   .modal__heading,

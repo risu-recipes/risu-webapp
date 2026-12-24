@@ -19,6 +19,10 @@ Which component to use for what in the web app. The rules behind them (HeroUI fi
 - **Recipes of My recipes and Discover** stand in `RecipeItems`, as a list or as cards (`useRecipeView`), and wait with
   `RecipeItemsLoading`. One recipe is a `RecipeRow` or a `RecipeTile`, which take the same facts; the pages use them through
   `RecipeCard` and `DiscoverRecipeCard`, which choose the facts.
+- **Recipes to select** are the same rows and cards with `onToggle` on `RecipeCard`, which makes each one checkbox
+  (`RecipeCheck`). Pass the same function each time, or a tap draws the whole list again.
+- **Holding something with a finger** is `useLongPress` on the element around it, with the class `long-press-area`: no click,
+  link menu or text selection follows, and a scroll is no long press. There is always a button for the same.
 - **Another large row that opens a recipe** (the results of "What can I cook?", a saved recipe that is gone) is a
   `RecipeRowLink` in a `.list-row`, with a picture sized by `recipeRowPhoto`. Lists with a smaller picture draw a row of their
   own: a collection (`CollectionRecipeRow`), the meal plan's add sheet (`RecipePicker`, `IdeaRow`) and the cooking history
@@ -66,6 +70,8 @@ Which component to use for what in the web app. The rules behind them (HeroUI fi
   field hands over what was typed. A form still drops it, as nothing is kept before its Save. The `onOpenChange` of a form that
   asks before losing changes only runs then; `Cancel` closes without asking.
 - **A sheet of a row that another person's change can move or remove** is kept by the page, not by the row.
+- **A line under the title** (what the sheet is about, "For your 2 own recipes") is the `description` of a
+  `ResponsiveDialog` or a `ChoiceSheet`.
 - **Footers** dismiss with `ResponsiveDialog.Cancel` (tertiary, "Cancel"). Buttons in a footer or a page's `ActionFooter` get
   their size from `heroui.css`; don't pass `size`.
 - **Every "are you sure?"** is the one `ConfirmDialog`: a title, a body, and optionally a typed name to confirm (`typedName`), a
@@ -81,6 +87,9 @@ Which component to use for what in the web app. The rules behind them (HeroUI fi
   One that could not be loaded is an `ErrorState`, which has "Try again" and a way back; a part of a page is a `SectionError`.
 - **A message inside a page, form or sheet** is a `Notice` (danger, warning, success or plain); don't write a raw `Alert`. The
   small lock line under the logs is a `LockNote`.
+- **A short message about what was just done or failed** is HeroUI's `toast()` (for actions through `useToastAction`), drawn by
+  `Toasts` (`states/toasts`). Its button is an icon made with `toastAction(icon, name, onPress)`, so the message and the icon
+  have to say what it does; one that takes the action back is `undoToast`.
 - **Text that comes from outside** (an app's name on the connect pages) is wrapped in `<bdi>`, so right-to-left text cannot
   reorder the words around it. A string with the name is a `Trans` with a `<name>` tag.
 - **A link inside running text** uses the `.text-link` class.
@@ -99,6 +108,8 @@ Which component to use for what in the web app. The rules behind them (HeroUI fi
 - **The mobile tab bar** is `position: fixed` at the bottom of the screen with a fixed height (`--tab-bar-height` plus the safe
   area), and `.app-column--tab-bar` leaves that room under the page. Don't size it with `dvh` or make it `sticky` inside a
   dvh-high column: with a retracting browser toolbar (Firefox on Android) it jumps and leaves a gap.
+- **The bar for selected recipes** (`SelectionBar`, `.selection-bar`) has the place and height of the tab bar, which the
+  `AppShell` leaves out meanwhile, so the page does not move.
 - **The recipe's print layout** (`pages/recipe/print`) is the one place with its own fixed light design, in `print.css` (colours
   there are its own, not theme colours). Nothing of it is in the DOM until the recipe is first printed; from then on it
   stays (hidden on screen), because Chrome on Android sends `afterprint` before it captures the page. The Print entry calls

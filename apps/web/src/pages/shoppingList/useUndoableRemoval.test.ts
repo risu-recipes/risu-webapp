@@ -17,9 +17,9 @@ describe("useUndoableRemoval", () => {
     const { result } = renderHook(() => useUndoableRemoval(restore));
     await result.current(Promise.resolve(removed), "Removed Milk");
 
-    const [message, options] = mocks.toast.mock.calls[0] as unknown as [string, { actionProps: { children: string; onPress: () => void } }];
+    const [message, options] = mocks.toast.mock.calls[0] as unknown as [string, { actionProps: { "aria-label": string; "onPress": () => void } }];
     expect(message).toBe("Removed Milk");
-    expect(options.actionProps.children).toBe("Undo");
+    expect(options.actionProps["aria-label"]).toBe("Undo");
     options.actionProps.onPress();
     expect(restore).toHaveBeenCalledWith(removed);
     expect(mocks.toast.close).toHaveBeenCalledWith("toast-1");

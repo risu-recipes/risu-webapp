@@ -23,6 +23,7 @@ describe("applyChange", () => {
     const state = applyChange(applyChange(start, { resource: "recipe", id: "r1", deleted: true }), { resource: "recipe", id: "r2" });
     expect(state.deletedRecipeIds).toEqual(["r1"]);
     expect(state.recipes).toBe(2);
+    expect(applyChange(state, { resource: "recipe", deletedIds: ["r3", "r4"] }).deletedRecipeIds).toEqual(["r1", "r3", "r4"]);
   });
 
   it("counts changes of collections", () => {

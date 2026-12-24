@@ -1,6 +1,7 @@
 import type { PublicUser } from "@risu/shared/user";
 import { toast } from "@heroui/react";
 import { isAdmin as hasAdminRole } from "@risu/shared/user";
+import { LogIn } from "lucide-react";
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { signOutOfSession } from "../api/auth";
 import { isApiRequestError, onSessionRejected } from "../api/client";
@@ -8,6 +9,7 @@ import { getMe } from "../api/me";
 import { i18n } from "../i18n/i18n";
 import { loginPath } from "../utils/auth/accessRules";
 import { clearDeviceData } from "../utils/clearDeviceData";
+import { toastAction } from "../utils/toastAction";
 
 interface AuthContextObject {
   user: PublicUser | null;
@@ -114,11 +116,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // With public content on, the route guard lets a visitor stay on the page, so say what happened
       if (next || userRef.current) return;
       toast.danger(i18n.t("auth:errors.sessionEnded"), {
-        actionProps: {
-          children: i18n.t("common:actions.logIn"),
-          variant: "ghost",
-          onPress: () => window.location.assign(loginPath(`${window.location.pathname}${window.location.search}`)),
-        },
+        actionProps: toastAction(LogIn, i18n.t("common:actions.logIn"), () => window.location.assign(loginPath(`${window.location.pathname}${window.location.search}`))),
       });
     }).finally(() => {
       recheckingRef.current = false;
