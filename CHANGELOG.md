@@ -51,7 +51,13 @@ A self-hosted recipe app that runs from one Docker image.
 - Shopping list with servings and undo, updated live on every open device; its merged view puts one food on one line
   ("2 onions" and "Zwiebel" together) and sorts the lines by aisle.
 - A meal plan, shared in a household, that rules can fill on their own, with a private calendar feed (iCal) for
-  calendar apps.
+  calendar apps. The add sheet suggests up to three recipes that use up fresh ingredients of the days before ("Uses
+  what you're buying", with what they share and how much is left to buy), and the plan setting "Use up ingredients"
+  lets filling prefer such recipes.
+- "What I have": a fridge chip on the recipe list finds recipes for the foods you have (yours and your household's, or
+  everyone's), grouped into ready to cook, one thing missing and two missing; the foods always at home (staples, per
+  household) count as there. A recipe opened from there marks what you have and what is missing, and puts only the
+  missing lines on the shopping list.
 - Collections of recipes that others can save when they are public, with a picture of their own that the owner can
   upload (the first recipe's picture otherwise), and share links that open a recipe without an
   account; their owner can copy a link again later from Settings › Shared links or the recipe's share sheet.

@@ -7,6 +7,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { i18n } from "../../i18n/i18n";
+import { kitchenFoodList } from "../../test/foodFixtures";
 import { makeRecipe } from "../../test/recipeFixtures";
 import { PRINT_REQUEST_EVENT } from "./print/printRequest";
 import { RecipeView } from "./recipe";
@@ -27,6 +28,8 @@ const mocks = vi.hoisted(() => ({
   createReport: vi.fn(),
   rateRecipe: vi.fn(),
   toast: { success: vi.fn(), danger: vi.fn() },
+  getFoodNames: vi.fn(),
+  getStaples: vi.fn(),
 }));
 
 vi.mock("../../contexts/authContext", () => ({ useAuth: () => ({ user: mocks.user, userLoggedIn: mocks.user !== null }) }));
@@ -72,6 +75,8 @@ vi.mock("../../api/collections", () => ({
 }));
 vi.mock("../../api/ratings", () => ({ rateRecipe: mocks.rateRecipe, unrateRecipe: vi.fn() }));
 vi.mock("../../api/reports", () => ({ createReport: mocks.createReport }));
+vi.mock("../../api/foods", () => ({ getFoodNames: mocks.getFoodNames }));
+vi.mock("../../api/cook", () => ({ getStaples: mocks.getStaples }));
 vi.mock("../../api/shareLinks", () => ({
   listRecipeShareLinks: mocks.listRecipeShareLinks,
   createShareLink: vi.fn(),
@@ -84,9 +89,9 @@ const loaded = (recipe: Recipe) => mocks.useRecipe.mockReturnValue({ recipe, isL
 const SearchOf: FC = () => <p>Recipe list{useLocation().search}</p>;
 
 /** `before` are the pages opened in the app before the recipe */
-const renderPage = (before: string[] = []) =>
+const renderPage = (before: string[] = [], at = "/recipe/r1") =>
   render(
-    <MemoryRouter initialEntries={[...before, "/recipe/r1"]} initialIndex={before.length}>
+    <MemoryRouter initialEntries={[...before, at]} initialIndex={before.length}>
       <Routes>
         <Route path="/" element={<SearchOf />} />
         <Route path="/discover" element={<p>Discover</p>} />
@@ -123,6 +128,15 @@ describe("recipeView", () => {
     renderPage();
     expect(screen.getByRole("status", { name: "Loading" })).toBeTruthy();
     expect(screen.queryByRole("heading")).toBeNull();
+  });
+
+  it("shows what you have above the ingredients and steps when opened from what I have, so the steps tab has it too", async () => {
+    mocks.getFoodNames.mockResolvedValue(kitchenFoodList);
+    mocks.getStaples.mockResolvedValue({ foodIds: [], household: false });
+    loaded({ ...soup, ingredientFoods: { i1: { id: "flour", name: "Flour", image: null, aisle: "other", chosen: false } } });
+    renderPage([], "/recipe/r1?have=egg&tab=steps");
+    expect(await screen.findByText("You have 0 of 1.")).toBeTruthy();
+    expect(screen.getByText("Stir.")).toBeTruthy();
   });
 
   it("shows the own recipe with its labels, visibility, rating, cooked count and edit button", () => {

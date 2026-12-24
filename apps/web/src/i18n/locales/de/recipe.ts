@@ -268,6 +268,17 @@ const recipe: Translation<typeof en> = {
     undo: "Rückgängig",
     done: "Erledigt",
   },
+  have: {
+    summary: "Du hast {{have}} von {{total}}.",
+    missing_one: "{{names}} fehlt.",
+    missing_other: "{{names}} fehlen.",
+    addMissing_one: "{{count}} fehlende Zutat zur Einkaufsliste hinzufügen",
+    addMissing_other: "{{count}} fehlende Zutaten zur Einkaufsliste hinzufügen",
+    statusHave: "Hast du",
+    statusStaple: "Immer zu Hause",
+    statusMissing: "Fehlt",
+    failed: "Was du von diesem Rezept hast, konnte nicht ermittelt werden.",
+  },
   shoppingList: {
     added: "Zur Einkaufsliste hinzugefügt",
     viewList: "Liste ansehen",

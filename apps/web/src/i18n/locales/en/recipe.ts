@@ -281,6 +281,19 @@ const recipe = {
     undo: "Undo",
     done: "Done",
   },
+  /** The recipe opened from "What I have": which ingredients you have */
+  have: {
+    summary: "You have {{have}} of {{total}}.",
+    /** e.g. "Filo pastry and dill are missing." */
+    missing_one: "{{names}} is missing.",
+    missing_other: "{{names}} are missing.",
+    addMissing_one: "Add {{count}} missing to the shopping list",
+    addMissing_other: "Add {{count}} missing to the shopping list",
+    statusHave: "You have it",
+    statusStaple: "Always at home",
+    statusMissing: "Missing",
+    failed: "What you have of this recipe could not be worked out.",
+  },
   shoppingList: {
     added: "Added to shopping list",
     viewList: "View list",

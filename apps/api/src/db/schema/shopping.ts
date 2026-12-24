@@ -42,6 +42,8 @@ export const shoppingListRecipes = sqliteTable(
     position: integer("position").notNull(),
     /** The meal plan entries this group was counted from, so adding an overlapping range does not count them twice */
     planEntryIds: text("plan_entry_ids", { mode: "json" }).$type<string[]>().notNull().default(sql`'[]'`),
+    /** Only some of the recipe's lines were added ("Add 2 missing"): a later full add or merge adds the rest */
+    partial: integer("partial", { mode: "boolean" }).notNull().default(false),
     addedAt: integer("added_at", { mode: "timestamp_ms" })
       .notNull()
       .$defaultFn(() => new Date()),

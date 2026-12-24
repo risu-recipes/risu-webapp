@@ -1,4 +1,5 @@
 import type { MealSlot } from "./category";
+import type { RecipeSummary } from "./recipe";
 import type { ShoppingList } from "./shopping";
 import { z } from "zod";
 import { isCalendarDate } from "./calendarDate";
@@ -50,7 +51,7 @@ export const slotsSchema = z.strictObject({
 
 /** Body of `PATCH /api/v1/meal-plan/settings` */
 export const planSettingsSchema = z
-  .strictObject({ fillDays: z.number().int().min(1).max(maxFillDays), showPastDays: z.boolean() })
+  .strictObject({ fillDays: z.number().int().min(1).max(maxFillDays), showPastDays: z.boolean(), useUpIngredients: z.boolean() })
   .partial()
   .refine((patch) => Object.keys(patch).length > 0, "Send at least one field");
 
@@ -132,6 +133,28 @@ export const planToListSchema = z
   .refine(rangeIsValid, "from must not be after to")
   .refine(rangeFits, `At most ${maxRangeDays} days`);
 
+/** Query of `GET /api/v1/meal-plan/suggestions`: the day of the slot to suggest recipes for */
+export const suggestionsQuerySchema = z.object({ date: calendarDate });
+
+/** At most this many suggestions per slot */
+export const maxSuggestions = 3;
+
+/** A recipe that uses what is bought for the days before the slot */
+export interface MealPlanSuggestion {
+  recipe: RecipeSummary;
+  /** The fresh foods it shares with the planned recipes, the soonest to use first */
+  shared: string[];
+  /** The days of the planned recipes those foods were bought for, earliest first */
+  days: string[];
+  /** Its foods that neither those recipes nor the staples cover */
+  toBuy: number;
+}
+
+/** `GET /api/v1/meal-plan/suggestions` */
+export interface MealPlanSuggestions {
+  suggestions: MealPlanSuggestion[];
+}
+
 export type EntryInput = z.output<typeof entryInputSchema>;
 export type EntryPatch = z.output<typeof entryPatchSchema>;
 export type RuleInput = z.output<typeof ruleInputSchema>;
@@ -160,6 +183,8 @@ export interface MealPlanInfo {
   fillDays: number;
   /** Whether the plan shows and goes back to days before today; off by default */
   showPastDays: boolean;
+  /** Whether filling prefers recipes that use fresh foods of the days before; on by default */
+  useUpIngredients: boolean;
   slots: MealPlanSlot[];
 }
 

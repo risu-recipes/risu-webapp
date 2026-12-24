@@ -1,3 +1,4 @@
+import { staplesInputSchema } from "@risu/shared/foods/pantry";
 import {
   entryInputSchema,
   entryPatchSchema,
@@ -8,11 +9,12 @@ import {
   ruleInputSchema,
   rulePreviewSchema,
   slotsSchema,
+  suggestionsQuerySchema,
 } from "@risu/shared/mealPlan";
 import { addRecipeSchema, checkItemsSchema, manualItemPatchSchema, manualItemSchema, recipeServingsSchema, restoreSchema } from "@risu/shared/shopping";
 import { z } from "zod";
 import { tagged } from "../routeDoc";
-import { anyObject, named } from "../schemas";
+import { anyObject, named, recipeSummarySchema } from "../schemas";
 
 const shopping = tagged("Shopping list");
 const plan = tagged("Meal plan");
@@ -26,10 +28,14 @@ const shoppingList = named("ShoppingList", z.object({
 }));
 const removal = named("ShoppingRemoval", z.object({ list: shoppingList, removed: anyObject }));
 const rules = named("MealPlanRules", z.object({ rules: z.array(anyObject) }));
+const staples = named("Staples", z.object({ foodIds: z.array(z.string()), household: z.boolean().describe("The list belongs to your household") }));
+const suggestions = named("MealPlanSuggestions", z.object({
+  suggestions: z.array(z.object({ recipe: recipeSummarySchema, shared: z.array(z.string()), days: z.array(z.string()), toBuy: z.number().int() })),
+}));
 
 export const kitchenRoutes = [
   shopping.get("/api/v1/shopping-list", "Get the shopping list", "session", { description: "Your list, or the household's while you are in one.", response: shoppingList }),
-  shopping.post("/api/v1/shopping-list/recipes", "Add a recipe's ingredients", "session", { body: addRecipeSchema, response: shoppingList, status: 201 }),
+  shopping.post("/api/v1/shopping-list/recipes", "Add a recipe's ingredients", "session", { description: "All of them replace the recipe's earlier group. With `ingredientIds` only those lines are added, to its group when it has one; an id the recipe does not have answers 400.", body: addRecipeSchema, response: shoppingList, status: 201 }),
   shopping.patch("/api/v1/shopping-list/recipes/:id", "Change the servings of a recipe on the list", "session", { body: recipeServingsSchema, response: shoppingList }),
   shopping.delete("/api/v1/shopping-list/recipes/:id", "Remove a recipe from the list", "session", { response: removal }),
   shopping.post("/api/v1/shopping-list/items", "Add an item by hand", "session", { body: manualItemSchema, response: shoppingList, status: 201 }),
@@ -39,7 +45,14 @@ export const kitchenRoutes = [
   shopping.post("/api/v1/shopping-list/clear-checked", "Remove all checked items", "session", { response: removal }),
   shopping.post("/api/v1/shopping-list/clear", "Empty the list", "session", { response: removal }),
   shopping.post("/api/v1/shopping-list/restore", "Put back what a removal returned (undo)", "session", { body: restoreSchema, response: shoppingList }),
+  shopping.get("/api/v1/staples", "Get what is always at home", "session", { description: "Your household's list while you are in one, else your own; a default set of basics until it is changed.", response: staples }),
+  shopping.put("/api/v1/staples", "Set what is always at home", "session", { description: "Replaces the list; food ids the food list does not have are dropped.", body: staplesInputSchema, response: staples }),
   plan.get("/api/v1/meal-plan", "Get the plan for a date range", "session", { query: rangeQuerySchema, response: anyObject }),
+  plan.get("/api/v1/meal-plan/suggestions", "Recipes that use what you buy for the days before a slot", "session", {
+    description: "Up to 3 recipes the plan may pick and you may read that share fresh foods with the recipes planned from today up to the day before `date`, best first, as summaries.",
+    query: suggestionsQuerySchema,
+    response: suggestions,
+  }),
   plan.put("/api/v1/meal-plan/slots", "Set the meal slots", "session", { body: slotsSchema, response: anyObject }),
   plan.patch("/api/v1/meal-plan/settings", "Change the plan settings", "session", { body: planSettingsSchema, response: anyObject }),
   plan.get("/api/v1/meal-plan/rules", "List the planning rules", "session", { response: rules }),

@@ -1,6 +1,6 @@
-import type { Candidate, FillRule } from "./planFill";
+import type { Candidate, FillRule, FillUseUp } from "./planFill";
 import { describe, expect, it } from "bun:test";
-import { matchesRule, pickForSlot, planFill, takenKey } from "./planFill";
+import { matchesRule, pickForSlot, planFill, preferUsingUp, takenKey } from "./planFill";
 import { createRandom } from "./random";
 
 const candidate = (id: string, overrides: Partial<Candidate> = {}): Candidate => ({ id, totalMinutes: 20, difficulty: 1, categoryIds: new Set(), labelsByUser: new Map(), lastCookedOn: null, ...overrides });
@@ -138,5 +138,59 @@ describe("planFill", () => {
     const placements = planFill({ ...base, rules: [rule({ noRepeatDays: 7 })], candidates: [candidate("a"), candidate("b")], planned: [{ date: "2026-12-13", recipeId: "a" }], random: createRandom(9) });
     // "a" is out because of the entry on the 13th, "b" after its own first placement
     expect(placements.map((p) => p.recipeId)).toEqual(["b"]);
+  });
+});
+
+describe("using up ingredients", () => {
+  const foodsOf: Record<string, string[]> = { cream: ["heavy-cream", "parsley"], pasta: ["heavy-cream", "mushroom"], risotto: ["mushroom", "rice"], salad: ["tomato"], gratin: ["heavy-cream", "leek", "potato"] };
+  const keeps: Record<string, number> = { "heavy-cream": 7, "parsley": 7, "mushroom": 5, "rice": 730, "tomato": 7, "leek": 14, "potato": 30 };
+  const useUp: FillUseUp = { today: monday, foodsOf: (id) => foodsOf[id] ?? [], foods: { keepsDaysOf: (id) => keeps[id], parentOf: () => null, staples: [] } };
+  const pool = ["pasta", "risotto", "salad", "gratin"].map((recipeId) => ({ recipeId }));
+
+  it("narrows the pool to the best use of the days before, fewer to buy breaking ties", () => {
+    expect(preferUsingUp(pool, "2026-12-15", [{ date: monday, recipeId: "cream" }], useUp)).toEqual([{ recipeId: "pasta" }]);
+  });
+
+  it("keeps the whole pool when nothing is fresh or nothing shares", () => {
+    expect(preferUsingUp(pool, "2026-12-15", [], useUp)).toBe(pool);
+    expect(preferUsingUp([{ recipeId: "salad" }], "2026-12-15", [{ date: monday, recipeId: "cream" }], useUp)).toEqual([{ recipeId: "salad" }]);
+    // A day before today does not count
+    expect(preferUsingUp(pool, "2026-12-15", [{ date: "2026-12-13", recipeId: "cream" }], useUp)).toBe(pool);
+  });
+
+  it("does not prefer a recipe already planned, so without no-repeat it does not fill every day with the same one", () => {
+    const dates = ["2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18", "2026-12-19"];
+    const placements = planFill({ dates, slotIds: ["lunch", "dinner"], rules: [rule({ slotIds: ["lunch", "dinner"], noRepeatDays: null })], taken: new Set(), planned: [{ date: monday, recipeId: "cream" }], candidates: ["cream", ...pool.map(({ recipeId }) => recipeId)].map((id) => candidate(id)), random: createRandom(3), useUp });
+    const picks = placements.map((placement) => placement.recipeId);
+    // The recipes that share heavy cream or mushrooms come first, each once (lunch and dinner differ too); once all of
+    // them are planned the rule picks at random, as it does without the setting
+    expect(picks.slice(0, 3).sort()).toEqual(["gratin", "pasta", "risotto"]);
+  });
+
+  it("gives no preference to a recipe planned in another slot of the same day", () => {
+    expect(preferUsingUp([{ recipeId: "pasta" }, { recipeId: "gratin" }], "2026-12-15", [{ date: monday, recipeId: "cream" }, { date: "2026-12-15", recipeId: "pasta" }], useUp)).toEqual([{ recipeId: "gratin" }]);
+  });
+
+  it("lets later slots of a fill see the earlier picks", () => {
+    const placements = planFill({ dates: ["2026-12-15", "2026-12-16"], slotIds: ["dinner"], rules: [rule({ noRepeatDays: 7 })], taken: new Set([takenKey(monday, "dinner")]), planned: [{ date: monday, recipeId: "cream" }], candidates: pool.map(({ recipeId }) => candidate(recipeId)), random: createRandom(7), useUp });
+    expect(placements.map((placement) => placement.recipeId)).toEqual(["pasta", "risotto"]);
+  });
+
+  it("stays fast for a big library: 2000 recipes over 7 days of 3 slots", () => {
+    const random = createRandom(11);
+    const pick = (count: number) => Math.floor(random() * count);
+    // 1000 foods in families up to three levels deep, most keeping a few days, some long or for no known time
+    const foodIds = Array.from({ length: 1000 }, (_, index) => `food-${index}`);
+    const parents = new Map(foodIds.slice(100).map((id) => [id, foodIds[pick(foodIds.indexOf(id) < 400 ? 100 : 400)]]));
+    const keepsDays = new Map(foodIds.map((id) => [id, random() < 0.05 ? null : random() < 0.3 ? 365 : 2 + pick(14)]));
+    const recipeFoods = new Map(Array.from({ length: 2000 }, (_, index) => [`recipe-${index}`, Array.from({ length: 10 }, () => foodIds[pick(1000)])]));
+    const parentOf = (id: string) => parents.get(id) ?? null;
+    const big: FillUseUp = { today: monday, foodsOf: (id) => recipeFoods.get(id) ?? [], foods: { keepsDaysOf: (id) => keepsDays.get(id), parentOf, staples: foodIds.filter((_, index) => index % 5 === 0) } };
+    const dates = Array.from({ length: 7 }, (_, index) => `2026-12-${14 + index}`);
+    const started = performance.now();
+    const placements = planFill({ dates, slotIds: ["breakfast", "lunch", "dinner"], rules: [rule({ slotIds: ["breakfast", "lunch", "dinner"], noRepeatDays: 14 })], taken: new Set(), planned: [], candidates: [...recipeFoods.keys()].map((id) => candidate(id)), random: createRandom(5), useUp: big });
+    const took = performance.now() - started;
+    expect(placements).toHaveLength(21);
+    expect(took).toBeLessThan(200);
   });
 });

@@ -34,6 +34,15 @@ describe("keyAccessFor", () => {
     expect(keyAccessFor("GET", "/api/v1/me/share-links")).toEqual({ allowed: true, scope: "share_links:read" });
   });
 
+  it("reads recipes for what is at home with the recipe scope, and the staples with the shopping list's", () => {
+    expect(keyAccessFor("GET", "/api/v1/cook")).toEqual({ allowed: true, scope: "recipes:read" });
+    expect(keyAccessFor("GET", "/api/v1/cook/suggestions")).toEqual({ allowed: true, scope: "recipes:read" });
+    expect(keyAccessFor("GET", "/api/v1/cooked")).toEqual({ allowed: true, scope: "recipes:read" });
+    expect(keyAccessFor("GET", "/api/v1/staples")).toEqual({ allowed: true, scope: "shopping_list:read" });
+    expect(keyAccessFor("PUT", "/api/v1/staples")).toEqual({ allowed: true, scope: "shopping_list:write" });
+    expect(keyAccessFor("GET", "/api/v1/meal-plan/suggestions")).toEqual({ allowed: true, scope: "meal_plan:read" });
+  });
+
   it("lets a key read the library with the recipe scope, but never write to it", () => {
     expect(keyAccessFor("GET", "/api/v1/library")).toEqual({ allowed: true, scope: "recipes:read" });
     expect(keyAccessFor("POST", "/api/v1/library")).toEqual({ allowed: false });

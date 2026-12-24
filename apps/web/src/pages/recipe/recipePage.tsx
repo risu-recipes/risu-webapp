@@ -16,6 +16,7 @@ import { ownerName } from "../../utils/ownerName";
 import { AddToShoppingList } from "./addToShoppingList/addToShoppingList";
 import { ReportSheet } from "./community/reportSheet";
 import { SaveButton } from "./community/saveButton";
+import { HaveProvider } from "./have/haveContext";
 import { PrintRecipe } from "./print/printRecipe";
 import { RecipeActions } from "./recipeActions/recipeActions";
 import { RecipeHero } from "./recipeHero/recipeHero";
@@ -68,7 +69,9 @@ export const RecipePage: FC<RecipePageProps> = ({ recipe, onReload: reload }) =>
         />
         <div className="bg-background relative -mt-6 flex flex-1 flex-col gap-5 rounded-t-card px-5 pt-4 pb-6 lg:mt-0 lg:pt-6">
           <RecipeInfo recipe={recipe} onChanged={reload} />
-          <RecipeSections />
+          <HaveProvider>
+            <RecipeSections />
+          </HaveProvider>
         </div>
         <ActionFooter>
           {user && <AddToShoppingList recipe={recipe} amountMultiplier={amountMultiplier} />}

@@ -18,7 +18,8 @@ export interface ShoppingListState {
   retry: () => void;
   /** Each change answers whether it was saved; a failure shows a toast and loads the list again */
   toggleItems: (ids: string[], checked: boolean) => Promise<boolean>;
-  addRecipe: (recipeId: string, amountMultiplier: number) => Promise<boolean>;
+  /** `ingredientIds` adds only those (what is missing at home) */
+  addRecipe: (recipeId: string, amountMultiplier: number, ingredientIds?: string[]) => Promise<boolean>;
   addItem: (input: ManualItemInput) => Promise<boolean>;
   /** Changes an item typed in by hand */
   editItem: (itemId: string, input: ManualItemInput) => Promise<boolean>;
@@ -129,7 +130,7 @@ export function useShoppingListState(): ShoppingListState {
       isError,
       retry,
       toggleItems,
-      addRecipe: (recipeId, amountMultiplier) => save(() => shoppingApi.addRecipeToList(recipeId, amountMultiplier)),
+      addRecipe: (recipeId, amountMultiplier, ingredientIds) => save(() => shoppingApi.addRecipeToList(recipeId, amountMultiplier, ingredientIds)),
       addItem: (input) => save(() => shoppingApi.addManualItem(input)),
       editItem: (itemId, input) => save(() => shoppingApi.editManualItem(itemId, input)),
       setServings,

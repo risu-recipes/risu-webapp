@@ -68,9 +68,16 @@ describe("Risu export", () => {
     // Others' recipes in the collection, history and ratings, and the saved references, stay on the old server
     expect(bundle!.references).toEqual({ savedRecipes: 1, savedCollections: 1, otherEntries: 3 });
     expect(bundle!.mealPlan).toMatchObject({ fillDays: 5, showPastDays: true, slots: [{ key: "sl1", mealSlot: "dinner" }], rules: [{ categoryNames: ["Dinner"], labelText: "Favourite" }], entries: [{ recipeKey: "r1", slotKey: "sl1", sourceType: "rule" }] });
-    expect(bundle!.shoppingList).toMatchObject({ recipes: [{ recipeKey: "r1", amountMultiplier: 2 }], manual: [{ name: "Wine", checked: true }] });
+    expect(bundle!.shoppingList).toMatchObject({ recipes: [{ recipeKey: "r1", amountMultiplier: 2, partial: false }], manual: [{ name: "Wine", checked: true }] });
     // Notifications, reports, webhooks and share links belong to the old server and are not read
     expect(JSON.stringify(bundle)).not.toContain("hooks.example.com");
+  });
+
+  it("reads using up ingredients from the plan, and takes it as on when an older export has no such field", async () => {
+    const older = await readImport("export.zip", await zipOf({ "export.json": exportJson }));
+    expect(older.bundle!.mealPlan).toMatchObject({ useUpIngredients: true });
+    const off = await readImport("export.zip", await zipOf({ "export.json": { ...exportJson, mealPlan: { ...exportJson.mealPlan, useUpIngredients: false } } }));
+    expect(off.bundle!.mealPlan).toMatchObject({ useUpIngredients: false });
   });
 
   it("only reads pictures the zip holds, never paths outside it", async () => {

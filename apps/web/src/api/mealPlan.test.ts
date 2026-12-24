@@ -9,6 +9,7 @@ import {
   fillPlan,
   getCalendarFeed,
   getMealPlan,
+  getSuggestions,
   listRules,
   patchEntry,
   previewRule,
@@ -18,6 +19,7 @@ import {
   saveFillDays,
   saveShowPastDays,
   saveSlots,
+  saveUseUpIngredients,
 } from "./mealPlan";
 
 const mocks = vi.hoisted(() => ({ request: vi.fn() }));
@@ -45,6 +47,13 @@ describe("meal plan api", () => {
     expect(mocks.request).toHaveBeenLastCalledWith("/meal-plan/settings", { method: "PATCH", body: { fillDays: 5 } });
     await saveShowPastDays(true);
     expect(mocks.request).toHaveBeenLastCalledWith("/meal-plan/settings", { method: "PATCH", body: { showPastDays: true } });
+    await saveUseUpIngredients(true);
+    expect(mocks.request).toHaveBeenLastCalledWith("/meal-plan/settings", { method: "PATCH", body: { useUpIngredients: true } });
+  });
+
+  it("reads the recipes that use up what the days before a date buy", async () => {
+    await getSuggestions("2026-12-25");
+    expect(mocks.request).toHaveBeenCalledWith("/meal-plan/suggestions", { query: { date: "2026-12-25" } });
   });
 
   it("lists, creates, replaces, deletes and previews rules", async () => {

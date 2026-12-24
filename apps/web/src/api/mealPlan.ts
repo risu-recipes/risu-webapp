@@ -6,6 +6,7 @@ import type {
   MealPlanFillResult,
   MealPlanInfo,
   MealPlanRule,
+  MealPlanSuggestions,
   MealPlanView,
   PlanToListInput,
   PlanToListResult,
@@ -33,6 +34,15 @@ export function saveFillDays(fillDays: number): Promise<MealPlanInfo> {
 
 export function saveShowPastDays(showPastDays: boolean): Promise<MealPlanInfo> {
   return request(`${base}/settings`, { method: "PATCH", body: { showPastDays } });
+}
+
+export function saveUseUpIngredients(useUpIngredients: boolean): Promise<MealPlanInfo> {
+  return request(`${base}/settings`, { method: "PATCH", body: { useUpIngredients } });
+}
+
+/** Recipes for a slot on `date` that use what is bought for the days before */
+export function getSuggestions(date: string): Promise<MealPlanSuggestions> {
+  return request(`${base}/suggestions`, { query: { date } });
 }
 
 export async function listRules(): Promise<MealPlanRule[]> {

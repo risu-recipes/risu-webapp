@@ -15,7 +15,7 @@ export function foodNamesList(ctx: DbCtx): FoodNamesList {
   const catalog = getCatalog(ctx);
   const { uses } = foodUsage(ctx);
   return {
-    foods: catalog.foods.map((food) => ({ id: food.id, names: food.names, parent: food.parent, image: food.image, aisle: food.aisle, uses: uses.get(food.id) ?? 0 })),
+    foods: catalog.foods.map((food) => ({ id: food.id, names: food.names, parent: catalog.parentOf(food.id), image: food.image, aisle: food.aisle, uses: uses.get(food.id) ?? 0 })),
     ambiguous: catalog.builtIn.ambiguous,
     hints: catalog.builtIn.hints,
   };

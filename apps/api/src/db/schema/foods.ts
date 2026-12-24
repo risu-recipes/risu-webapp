@@ -1,5 +1,5 @@
 import type { Food } from "@risu/shared/foods/foodData";
-import { index, integer, primaryKey, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { index, integer, primaryKey, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import { user } from "./auth";
 import { recipes } from "./recipes";
 
@@ -38,6 +38,8 @@ export const recipeFoods = sqliteTable(
       .references(() => recipes.id, { onDelete: "cascade" }),
     foodId: text("food_id").notNull(),
     grams: real("grams"),
+    /** Every line of the food is a small measure or has no amount ("1 tbsp", "to taste"), so matching leaves it out */
+    small: integer("small", { mode: "boolean" }).notNull().default(false),
   },
   (table) => [primaryKey({ columns: [table.recipeId, table.foodId] }), index("recipe_foods_food_idx").on(table.foodId)]
 );
@@ -52,3 +54,28 @@ export const ignoredFoodNames = sqliteTable("ignored_food_names", {
     .notNull()
     .$defaultFn(() => new Date()),
 });
+
+export const staplesOwnerTypes = ["user", "household"] as const;
+
+/**
+ * The foods a household (or a user outside one) always has at home, for matching recipes against what is there.
+ * Like shopping lists the owner is a user or a household without a foreign key: account deletion and household
+ * removal delete the row themselves. No row means the default staples.
+ */
+export const staples = sqliteTable(
+  "staples",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    ownerType: text("owner_type", { enum: staplesOwnerTypes }).notNull(),
+    ownerId: text("owner_id").notNull(),
+    foodIds: text("food_ids", { mode: "json" }).$type<string[]>().notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (table) => [uniqueIndex("staples_owner_unique").on(table.ownerType, table.ownerId)]
+);
+
+export type StaplesRow = typeof staples.$inferSelect;

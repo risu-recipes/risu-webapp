@@ -12,6 +12,7 @@ import { SearchFieldButton } from "../../../components/searchFieldButton/searchF
 import { useBlurOnScroll } from "../../../hooks/useBlurOnScroll";
 import { CollectionsChip } from "../../collections/collectionsChip";
 import { DiscoverLink } from "../../discover/discoverLink";
+import { HaveChip } from "../../have/haveChip";
 import { ALL_CATEGORIES, chipSelection, formatRecipeCount, hasSheetFilters, selectChip } from "./filterDisplay";
 import { FilterSheet } from "./filterSheet/filterSheet";
 import { findSortPreset } from "./sortPresets";
@@ -29,6 +30,14 @@ interface RecipeFilterProps {
   /** There are no recipes at all: only the search is shown. */
   isEmpty: boolean;
 }
+
+/** The chips before the categories that switch to collections and to "What I have" */
+const ViewChips: FC = () => (
+  <>
+    <CollectionsChip isSelected={false} />
+    <HaveChip isSelected={false} />
+  </>
+);
 
 export const RecipeFilter: FC<RecipeFilterProps> = ({
   state,
@@ -78,7 +87,7 @@ export const RecipeFilter: FC<RecipeFilterProps> = ({
       {(!isEmpty || isSignedIn) && (isEmpty || isLoading
         ? (
             <div className="scroll-row -mx-5 flex gap-2 px-5 pb-1">
-              {isSignedIn && <CollectionsChip isSelected={false} />}
+              {isSignedIn && <ViewChips />}
               {isEmpty ? null : <ChipsLoading />}
             </div>
           )
@@ -88,7 +97,7 @@ export const RecipeFilter: FC<RecipeFilterProps> = ({
               layout="scroll"
               isLabelHidden
               label={t("categories.label")}
-              leading={isSignedIn && <CollectionsChip isSelected={false} />}
+              leading={isSignedIn && <ViewChips />}
               options={[
                 { id: ALL_CATEGORIES, label: t("categories.all") },
                 ...(isSignedIn

@@ -34,7 +34,7 @@ function replacePlan(tx: Tx, userId: string, plan: NonNullable<ImportBundle["mea
   // Slots go first: their entries go with them
   tx.delete(mealPlanSlots).where(eq(mealPlanSlots.planId, row.id)).run();
   tx.delete(mealPlanRules).where(eq(mealPlanRules.planId, row.id)).run();
-  tx.update(mealPlans).set({ fillDays: plan.fillDays, showPastDays: plan.showPastDays }).where(eq(mealPlans.id, row.id)).run();
+  tx.update(mealPlans).set({ fillDays: plan.fillDays, showPastDays: plan.showPastDays, useUpIngredients: plan.useUpIngredients }).where(eq(mealPlans.id, row.id)).run();
   const slotIds = new Map<string, string>();
   const slots = [...plan.slots].sort((a, b) => a.position - b.position).slice(0, 10);
   for (const [position, slot] of slots.entries()) {
@@ -95,6 +95,7 @@ function replaceList(tx: Tx, userId: string, list: NonNullable<ImportBundle["sho
       recipeTitle: group.recipeTitle,
       amountMultiplier: Math.min(maxMultiplier, group.amountMultiplier),
       amountsTo: group.amountsTo,
+      partial: group.partial,
       position,
     }).returning().get();
     if (group.items.length > 0) {

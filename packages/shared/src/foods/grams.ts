@@ -65,3 +65,23 @@ export function isSmallMeasure(unit: string): boolean {
   if (sized) return smallUnits.has(sized.unit);
   return vagueAmounts.has(foodNameKey(unit.replaceAll(".", " ")));
 }
+
+/**
+ * Units that do not count when recipes are matched against what is at home: a teaspoon or less. Tablespoons and sprigs
+ * count (cream, fresh herbs), unlike for nutrition (see `isSmallMeasure`).
+ */
+const smallMatchingUnits = new Set<string>(["pinch", "dash", "splash", "knifeTip", "tsp"]);
+
+/** Drops are no unit of their own, so they are told by the word */
+const dropWords = new Set(["drop", "drops", "tropfen"]);
+
+/** Leaves are counted (basil, sage), so "2 leaves" is not vague for matching */
+const leafWords = new Set(["leaf", "leaves", "blatt", "blätter"]);
+
+/** Whether an ingredient's unit is too small to count when matching (a teaspoon, a pinch, a dash, drops, "to taste") */
+export function isSmallForMatching(unit: string): boolean {
+  const sized = parseSizedUnit(unit);
+  if (sized) return smallMatchingUnits.has(sized.unit);
+  const key = foodNameKey(unit.replaceAll(".", " "));
+  return dropWords.has(key) || (vagueAmounts.has(key) && !leafWords.has(key));
+}

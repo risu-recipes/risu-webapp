@@ -48,7 +48,7 @@ export const PlanSheets: FC<PlanSheetsProps> = ({ sheet, plan, entries, range, l
       );
     }
     case "add":
-      return <AddEntrySheet place={sheet.place} slot={slotOf(sheet.place.slotId)} isShared={plan.household !== null} isSwap={sheet.replaces !== undefined} isPending={actions.isPending} onPlace={(content) => actions.place(sheet.place, content)} onClose={close} />;
+      return <AddEntrySheet place={sheet.place} slot={slotOf(sheet.place.slotId)} isShared={plan.household !== null} suggestsUseUp={plan.useUpIngredients} isSwap={sheet.replaces !== undefined} isPending={actions.isPending} onPlace={(content) => actions.place(sheet.place, content)} onClose={close} />;
     case "move":
       return <MoveSheet entry={sheet.entry} slots={plan.slots} entries={entries} range={range} isPending={actions.isPending} onMove={(place) => actions.move(sheet.entry, place)} onClose={close} />;
     case "fill":

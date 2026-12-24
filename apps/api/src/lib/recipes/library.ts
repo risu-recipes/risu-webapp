@@ -5,7 +5,8 @@ import { recipeListQuerySchema } from "@risu/shared/recipe";
 import { and, eq, inArray, or } from "drizzle-orm";
 import { recipes } from "../../db/schema";
 import { CodedHttpException } from "../http/errors";
-import { householdMembersOf, narrowByQuery, pageOf } from "./recipes";
+import { libraryWhere } from "./readerScopes";
+import { narrowByQuery, pageOf } from "./recipes";
 import { availableSavedIds, stubsFor } from "./saved";
 
 /**
@@ -42,14 +43,8 @@ export function listLibrary(ctx: ServiceCtx, viewer: { id: string } | null, quer
  * recipes that are gone. The browser filters, searches and sorts, so nothing is paged or narrowed here.
  */
 export function wholeLibrary(ctx: ServiceCtx, viewer: { id: string }): { recipes: RecipeSummary[]; stubs: RecipeStub[] } {
-  const members = householdMembersOf(ctx.db, viewer.id);
-  const readable = [
-    eq(recipes.ownerId, viewer.id),
-    and(eq(recipes.visibility, "public"), inArray(recipes.id, availableSavedIds(ctx, viewer.id))),
-    members ? and(inArray(recipes.ownerId, members), inArray(recipes.visibility, ["household", "public"])) : undefined,
-  ];
   const everything = { ...recipeListQuerySchema.parse({}), sort: "newest" as const, pageSize: Number.MAX_SAFE_INTEGER, page: 1 };
-  const { items } = pageOf(ctx, viewer, everything, or(...readable));
+  const { items } = pageOf(ctx, viewer, everything, libraryWhere(ctx, viewer.id));
   const ids = new Set(items.map((item) => item.id));
   const stubs = stubsFor(ctx, viewer.id).filter((stub) => !ids.has(stub.id));
   return { recipes: items, stubs };

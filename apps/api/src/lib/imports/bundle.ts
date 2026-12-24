@@ -43,6 +43,7 @@ export interface BundleCooked {
 export interface BundleMealPlan {
   fillDays: number;
   showPastDays: boolean;
+  useUpIngredients: boolean;
   slots: { key: string; name: string; mealSlot: string | null; position: number }[];
   rules: {
     name: string;
@@ -69,7 +70,7 @@ export interface BundleShoppingItem {
 }
 
 export interface BundleShoppingList {
-  recipes: { recipeKey: string | null; recipeTitle: string; amountMultiplier: number; amountsTo: { amount: number; unit: string }; items: BundleShoppingItem[] }[];
+  recipes: { recipeKey: string | null; recipeTitle: string; amountMultiplier: number; amountsTo: { amount: number; unit: string }; partial: boolean; items: BundleShoppingItem[] }[];
   manual: BundleShoppingItem[];
 }
 

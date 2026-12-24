@@ -19,6 +19,7 @@ import { apiKeyRoutes } from "./routes/apiKeys";
 import { calendarRoutes } from "./routes/calendar";
 import { categoryRoutes } from "./routes/categories";
 import { collectionRoutes } from "./routes/collections";
+import { cookRoutes, staplesRoutes } from "./routes/cook";
 import { cookingHistoryRoutes } from "./routes/cookingHistory";
 import { discoverRoutes } from "./routes/discover";
 import { foodRoutes } from "./routes/foods";
@@ -92,6 +93,7 @@ export function createApp(ctx: AppContext): Hono<AppEnv> {
   app.route("/api/v1/library", libraryRoutes(ctx));
   app.route("/api/v1/recipes", recipeRoutes(ctx));
   app.route("/api/v1/cooked", cookingHistoryRoutes(ctx));
+  app.route("/api/v1/cook", cookRoutes(ctx));
   app.route("/api/v1/shared", sharedRoutes(ctx));
   app.route("/api/v1/notifications", notificationRoutes(ctx));
   app.route("/api/v1/reports", reportRoutes(ctx));
@@ -101,6 +103,7 @@ export function createApp(ctx: AppContext): Hono<AppEnv> {
   app.route("/api/v1/labels", labelRoutes(ctx));
   app.route("/api/v1/foods", foodRoutes(ctx));
   app.route("/api/v1/shopping-list", shoppingListRoutes(ctx));
+  app.route("/api/v1/staples", staplesRoutes(ctx));
   app.route("/api/v1/calendar", calendarRoutes(ctx));
   app.route("/api/v1/meal-plan", mealPlanRoutes(ctx));
   app.route("/api/v1/household", householdRoutes(ctx));

@@ -19,6 +19,8 @@ const amountSchema = z.number().min(0).max(1_000_000).nullable();
 export const addRecipeSchema = z.object({
   recipeId: z.string().min(1).max(64),
   amountMultiplier: multiplierSchema.default(1),
+  /** Only these ingredients (what is missing at home); all of them when left out */
+  ingredientIds: z.array(z.string().min(1).max(64)).min(1).max(300).optional(),
 });
 
 export const recipeServingsSchema = z.object({ amountMultiplier: multiplierSchema });
@@ -56,6 +58,8 @@ const recipeGroupSchema = z.object({
   amountsTo: z.object({ amount: z.number().min(0), unit: z.string().max(40) }),
   position: z.number().int().min(0),
   addedAt: z.iso.datetime(),
+  /** It holds only some of the recipe's lines ("Add 2 missing"); a full add or a merge from the meal plan adds the rest */
+  partial: z.boolean().default(false),
   items: z.array(itemSchema).max(1000),
 });
 

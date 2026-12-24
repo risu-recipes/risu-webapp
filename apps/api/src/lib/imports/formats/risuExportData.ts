@@ -37,6 +37,7 @@ const itemSchema = z.object({
 const planSchema = z.object({
   fillDays: z.number().int().min(0).max(30).catch(7),
   showPastDays: z.boolean().catch(false),
+  useUpIngredients: z.boolean().catch(true),
   slots: list(z.object({ id, name: z.string().min(1).max(100), key: z.string().nullish().catch(null), position: z.number().int().catch(0) })),
   rules: list(z.object({
     name: z.string().min(1).max(100),
@@ -74,7 +75,7 @@ const exportSchema = z.object({
   ratings: z.array(z.unknown()).catch([]),
   collections: list(z.object({ name: z.string().min(1).max(100), description: z.string().max(1000).catch(""), recipeIds: z.array(z.string()).catch([]), coverFile: optionalText })),
   shoppingList: z.object({
-    recipes: list(z.object({ recipeId: z.string().nullish().catch(null), recipeTitle: z.string().max(200), amountMultiplier: z.number().positive().catch(1), amountsTo: z.object({ amount: z.number().min(0), unit: z.string().max(40) }).catch({ amount: 0, unit: "" }), items: list(itemSchema) })),
+    recipes: list(z.object({ recipeId: z.string().nullish().catch(null), recipeTitle: z.string().max(200), amountMultiplier: z.number().positive().catch(1), amountsTo: z.object({ amount: z.number().min(0), unit: z.string().max(40) }).catch({ amount: 0, unit: "" }), partial: z.boolean().catch(false), items: list(itemSchema) })),
     manual: list(itemSchema),
   }).nullish().catch(null),
   mealPlan: planSchema.nullish().catch(null),
@@ -99,6 +100,7 @@ function mealPlanOf(plan: NonNullable<ExportData["mealPlan"]>, categoryNames: Ma
   return {
     fillDays: plan.fillDays,
     showPastDays: plan.showPastDays,
+    useUpIngredients: plan.useUpIngredients,
     slots: plan.slots.map((slot) => ({ key: slot.id, name: slot.name, mealSlot: slot.key ?? null, position: slot.position })),
     rules: plan.rules.map((rule) => ({
       name: rule.name,
@@ -118,7 +120,7 @@ function mealPlanOf(plan: NonNullable<ExportData["mealPlan"]>, categoryNames: Ma
 
 function shoppingListOf(list: NonNullable<ExportData["shoppingList"]>): BundleShoppingList {
   return {
-    recipes: list.recipes.map((group) => ({ recipeKey: group.recipeId ?? null, recipeTitle: group.recipeTitle, amountMultiplier: group.amountMultiplier, amountsTo: group.amountsTo, items: group.items.map(shoppingItem) })),
+    recipes: list.recipes.map((group) => ({ recipeKey: group.recipeId ?? null, recipeTitle: group.recipeTitle, amountMultiplier: group.amountMultiplier, amountsTo: group.amountsTo, partial: group.partial, items: group.items.map(shoppingItem) })),
     manual: list.manual.map(shoppingItem),
   };
 }

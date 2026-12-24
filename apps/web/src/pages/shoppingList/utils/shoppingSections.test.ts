@@ -25,6 +25,7 @@ const group = (id: string, title: string, multiplier: number, items: ShoppingIte
   amountsTo: { amount: 2, unit: "servings" },
   position: 0,
   addedAt: "",
+  partial: false,
   items,
 });
 

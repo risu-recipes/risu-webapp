@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { ChipGroup } from "../../../components/chipGroup/chipGroup";
 import { COLLECTION_SOURCES } from "../../../utils/collections/collectionList";
 import { DiscoverLink } from "../../discover/discoverLink";
+import { HaveChip } from "../../have/haveChip";
 import { CollectionsChip } from "../collectionsChip";
 
 interface CollectionsToolbarProps {
@@ -36,7 +37,12 @@ export const CollectionsToolbar: FC<CollectionsToolbarProps> = ({ search, onSear
         layout="scroll"
         isLabelHidden
         label={t("collections.filters")}
-        leading={<CollectionsChip isSelected />}
+        leading={(
+          <>
+            <CollectionsChip isSelected />
+            <HaveChip isSelected={false} />
+          </>
+        )}
         options={COLLECTION_SOURCES.filter((id) => id !== "household" || hasHousehold || source === "household").map((id) => ({ id, label: t(`collections.${id}`) }))}
         value={source}
         onChange={(id) => onSourceChange(id as CollectionsSource)}

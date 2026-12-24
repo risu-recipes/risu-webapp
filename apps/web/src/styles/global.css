@@ -1318,6 +1318,165 @@
   .top-nav__item svg {
     @apply size-4.5;
   }
+
+  /* "What I have": the chosen foods as chips and the field to add more, together in one field-like box. */
+  .have-input {
+    @apply bg-field rounded-field flex min-h-10 flex-wrap items-center gap-1.5 px-1.5 py-1;
+    box-shadow: var(--field-shadow, none);
+    border: var(--field-border-width) solid var(--field-border);
+  }
+
+  .have-input:focus-within {
+    @apply status-focused-field;
+  }
+
+  .have-input__icon {
+    @apply text-muted ms-1.5 size-4 shrink-0;
+  }
+
+  /* The chips flow in one line with the field */
+  .have-input .tag-group,
+  .have-input .tag-group__list {
+    display: contents;
+  }
+
+  .have-input .tag {
+    @apply bg-default text-foreground gap-1.5 py-0.5 ps-0.5 text-sm;
+  }
+
+  .have-input .tag .food-avatar {
+    @apply size-6;
+  }
+
+  .have-input__field {
+    @apply min-w-32 flex-1;
+  }
+
+  /* The field draws no box of its own inside the box */
+  .have-input .have-input__field [data-slot="input"],
+  .have-input .have-input__field [data-slot="input"]:focus,
+  .have-input .have-input__field [data-slot="input"][data-focus] {
+    @apply h-8 border-0 bg-transparent px-1.5 shadow-none outline-none;
+    --input-bg: transparent;
+  }
+
+  /* A food to add with one tap (the ones your recipes use most, the ones often at home). */
+  .food-add-chip {
+    @apply ps-1;
+  }
+
+  .food-add-chip .food-avatar {
+    @apply size-6;
+  }
+
+  /* A food field with an icon before the text (the "+" of the staples sheet's "Add a food") */
+  .food-combo__icon {
+    @apply text-muted ms-3 size-4 shrink-0;
+  }
+
+  /* The card before anything is chosen: an icon tile on the left and the text beside it. */
+  .have-start {
+    @apply flex-row items-start gap-4 p-5;
+  }
+
+  .have-start__tile,
+  .have-card__tile {
+    @apply text-accent-ink flex size-11 shrink-0 items-center justify-center rounded-control;
+    background-color: color-mix(in oklab, var(--accent) 14%, transparent);
+  }
+
+  .have-start__tile svg,
+  .have-card__tile svg {
+    @apply size-6;
+  }
+
+  /* "Always at home: salt, pepper ... count as there" above the results */
+  .staples-line__icon {
+    @apply text-muted size-4 shrink-0;
+  }
+
+  .staples-line__lead {
+    @apply text-foreground font-semibold;
+  }
+
+  .staples-sheet__name {
+    @apply text-foreground;
+  }
+
+  /* The recipe opened from "What I have": "You have 7 of 9." */
+  .have-card {
+    @apply gap-3;
+  }
+
+  .have-card__summary {
+    @apply font-semibold;
+  }
+
+  /* The count after a group heading ("Ready to cook 2"), quieter than the heading. */
+  .have-count {
+    @apply font-medium tracking-normal normal-case;
+  }
+
+  /* What a recipe is missing, in the warning tone. */
+  .have-missing {
+    @apply text-sm font-medium;
+    color: var(--nutrition-warn);
+  }
+
+  /* The recipe opened from "What I have": a circle in place of the picture, green for what you have, the warning
+     tone for what is missing, quiet for what is always at home. Same size as the picture, so the rows line up. */
+  .have-marker {
+    @apply flex size-8 shrink-0 items-center justify-center rounded-full;
+  }
+
+  .have-marker svg {
+    @apply size-4;
+  }
+
+  .have-marker[data-status="have"] {
+    color: var(--nutrition-good);
+    background-color: color-mix(in oklab, var(--nutrition-good) 15%, transparent);
+  }
+
+  .have-marker[data-status="missing"] {
+    color: var(--nutrition-warn);
+    background-color: color-mix(in oklab, var(--nutrition-warn) 15%, transparent);
+  }
+
+  .have-marker[data-status="staple"] {
+    @apply bg-default text-muted;
+  }
+
+  /* "Missing" next to an ingredient of the recipe opened from "What I have", in the warning tone */
+  .have-missing-chip.chip--warning.chip--soft {
+    --chip-bg: color-mix(in oklab, var(--nutrition-warn) 15%, transparent);
+    --chip-fg: var(--nutrition-warn);
+  }
+
+  /* A row of the meal plan's recipe picker: picture, title and a line under it */
+  .picker-row {
+    @apply h-auto justify-start gap-3 px-1 py-2 text-start;
+  }
+
+  /* "Uses what you're buying": "+1 to buy" of the best suggestion in the good tone, the others quiet */
+  .use-up-to-buy.chip--success.chip--soft {
+    --chip-bg: color-mix(in oklab, var(--nutrition-good) 15%, transparent);
+    --chip-fg: var(--nutrition-good);
+  }
+
+  .use-up-shares {
+    @apply text-muted block text-sm font-normal whitespace-normal;
+  }
+
+  /* Holds the place of the suggestions while they load: the heading and three rows */
+  .use-up-loading {
+    @apply flex h-[13.5rem] flex-col gap-2 overflow-hidden pt-1;
+  }
+
+  /* The last results stay while a changed search loads. */
+  .have-results--loading {
+    @apply opacity-60 transition-opacity;
+  }
 }
 
 /* ---------------------------------------------------------------------------

@@ -10,12 +10,9 @@ import type { RecipeLinks } from "./recipeLinks";
 import { userTopic } from "@risu/shared/live";
 import { and, asc, count, desc, eq, inArray, ne, or, sql } from "drizzle-orm";
 import { cookedEvents, recipeCategories, recipeRatings, recipes, userRecipeLabels, user as userTable } from "../../db/schema";
-import { deletedUserId } from "../auth/deletedUser";
-import { notBannedNow } from "../auth/permissions";
 import { getCatalog } from "../foods/catalog";
 import { recipeFoodsForSave } from "../foods/recipeFoods";
 import { recipeFoodFields } from "../foods/recipeNutrition";
-import { memberIdsQuery } from "../households/memberIds";
 import { CodedHttpException } from "../http/errors";
 import { readSettings } from "../instance/settings";
 import { closeReportsOfRecipe } from "../reports/reports";
@@ -23,8 +20,9 @@ import { isSafeId } from "../storage/keys";
 import { ownerColumns, toOwner } from "../users/owners";
 import { emitRecipeEvent } from "../webhooks/events";
 import { cookerIdsOf, lastCookedFor } from "./cooked";
-import { assertCanEdit, assertCanLabel, householdIdOf, readerFor } from "./permissions";
+import { assertCanEdit, assertCanLabel, readerFor } from "./permissions";
 import { communityFor } from "./ratings";
+import { householdMembersOf, householdWhere, publicWhere } from "./readerScopes";
 import { publishRecipeChanged } from "./recipeEvents";
 import { imageInfoFor } from "./recipeImages";
 import { assertCategoriesExist, assertLabelsExist, linksFor, setRecipeCategories, setUserRecipeLabels } from "./recipeLinks";
@@ -147,11 +145,6 @@ function orderingFor(db: ServiceCtx["db"], viewer: Viewer, query: RecipeListQuer
 }
 
 /** The user ids of the viewer's household (the viewer included) as a subquery; null without a household */
-export function householdMembersOf(db: ServiceCtx["db"], userId: string) {
-  const household = householdIdOf(db, userId);
-  return household ? memberIdsQuery(db, household) : null;
-}
-
 /**
  * `mine`: the viewer's own recipes. `household`: what the members of the viewer's household share (Household and Public).
  * `public`: every Public recipe; visitors only while the admin allows public content. Everything else needs an account.
@@ -168,8 +161,7 @@ export function listRecipes(ctx: ServiceCtx, viewer: Viewer, query: RecipeListQu
     if (!viewer && !readSettings(ctx).publicContent) {
       throw new CodedHttpException(401, "unauthorized", "Sign in first");
     }
-    const activeOwners = db.select({ id: userTable.id }).from(userTable).where(or(notBannedNow(), eq(userTable.id, deletedUserId)));
-    where = and(eq(recipes.visibility, "public"), inArray(recipes.ownerId, activeOwners));
+    where = publicWhere(db);
     const household = filter.withHousehold && viewer ? householdMembersOf(db, viewer.id) : null;
     if (household) {
       where = or(where, and(eq(recipes.visibility, "household"), inArray(recipes.ownerId, household)));
@@ -177,11 +169,10 @@ export function listRecipes(ctx: ServiceCtx, viewer: Viewer, query: RecipeListQu
   } else if (!viewer) {
     throw new CodedHttpException(401, "unauthorized", "Sign in first");
   } else if (query.scope === "household") {
-    const members = householdMembersOf(db, viewer.id);
-    if (!members) {
+    where = householdWhere(db, viewer.id);
+    if (!where) {
       return empty;
     }
-    where = and(inArray(recipes.ownerId, members), inArray(recipes.visibility, ["household", "public"]));
   } else {
     where = eq(recipes.ownerId, viewer.id);
   }

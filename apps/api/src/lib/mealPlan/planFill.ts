@@ -1,4 +1,6 @@
+import type { UseUpFoods } from "@risu/shared/foods/useUp";
 import { daysBetween, isoWeekday } from "@risu/shared/calendarDate";
+import { compareScores, plannedWindow, shareScore, slotUseUp, toBuyOf } from "@risu/shared/foods/useUp";
 
 /** A recipe the plan may pick, with what the rules look at */
 export interface Candidate {
@@ -75,13 +77,43 @@ export function matchesRule(rule: FillRule, candidate: Candidate, date: string, 
   return true;
 }
 
+/** With "Use up ingredients" on: what the fill needs to prefer recipes that use fresh foods of the days before */
+export interface FillUseUp {
+  /** The plan's today: days before it do not count, nobody knows what was eaten then */
+  today: string;
+  /** The counted foods of a recipe (see `isCountedLine`) */
+  foodsOf: (recipeId: string) => readonly string[];
+  foods: UseUpFoods;
+}
+
+/**
+ * The part of the pool that best uses up the fresh foods of the recipes planned from today up to the day before
+ * `date` (see `shareScore`, fewer foods to buy breaking ties); the whole pool when none of it shares any. Recipes planned from today up to `date` itself
+ * (other slots of the day, and what this fill placed before) get no preference: they share everything and need
+ * nothing, so they would win every time and repeat.
+ */
+export function preferUsingUp<T extends { recipeId: string }>(pool: readonly T[], date: string, planned: readonly PlannedRecipe[], useUp: FillUseUp): readonly T[] {
+  const window = plannedWindow(planned, useUp.today, date).map((entry) => ({ ...entry, foodIds: useUp.foodsOf(entry.recipeId) }));
+  const slot = slotUseUp(window, date, useUp.foods);
+  if (slot.fresh.length === 0) return pool;
+  const already = new Set(planned.filter((entry) => entry.date >= useUp.today && entry.date <= date).map((entry) => entry.recipeId));
+  const scored = pool.filter((entry) => !already.has(entry.recipeId)).map((entry) => ({ entry, score: shareScore(useUp.foodsOf(entry.recipeId), slot).score }));
+  const top = scored.reduce((best, next) => Math.max(best, next.score), 0);
+  if (top === 0) return pool;
+  // Fewer foods to buy breaks ties, worked out only for the ones that tie
+  const tied = scored.filter((scoredEntry) => compareScores(scoredEntry.score, top) === 0).map(({ entry }) => ({ entry, toBuy: toBuyOf(useUp.foodsOf(entry.recipeId), slot) }));
+  const fewest = Math.min(...tied.map((scoredEntry) => scoredEntry.toBuy));
+  return tied.filter((scoredEntry) => scoredEntry.toBuy === fewest).map((scoredEntry) => scoredEntry.entry);
+}
+
 export const rulesFor = (rules: readonly FillRule[], slotId: string, date: string): FillRule[] => rules.filter((rule) => rule.slotIds.includes(slotId) && rule.weekdays.includes(isoWeekday(date)));
 
 /**
- * One random recipe for a slot: all rules that apply to the slot and weekday add their matches to one pool.
- * Null when no rule applies or nothing matches.
+ * One random recipe for a slot: all rules that apply to the slot and weekday add their matches to one pool (with
+ * `useUp`, narrowed to the recipes that best use up fresh foods, see `preferUsingUp`). Null when no rule applies or
+ * nothing matches.
  */
-export function pickForSlot(args: { rules: readonly FillRule[]; slotId: string; date: string; candidates: readonly Candidate[]; planned: readonly PlannedRecipe[]; random: () => number; exclude?: string }): { recipeId: string; rule: FillRule } | null {
+export function pickForSlot(args: { rules: readonly FillRule[]; slotId: string; date: string; candidates: readonly Candidate[]; planned: readonly PlannedRecipe[]; random: () => number; exclude?: string; useUp?: FillUseUp }): { recipeId: string; rule: FillRule } | null {
   const applying = rulesFor(args.rules, args.slotId, args.date);
   const pool: { recipeId: string; rule: FillRule }[] = [];
   for (const candidate of args.candidates) {
@@ -93,15 +125,16 @@ export function pickForSlot(args: { rules: readonly FillRule[]; slotId: string; 
       pool.push({ recipeId: candidate.id, rule });
     }
   }
-  return pool.length === 0 ? null : pool[Math.floor(args.random() * pool.length)];
+  const preferred = args.useUp ? preferUsingUp(pool, args.date, args.planned, args.useUp) : pool;
+  return preferred.length === 0 ? null : preferred[Math.floor(args.random() * preferred.length)];
 }
 
 /**
  * The pure core of the fill: places recipes into the free slots of `dates` (in date, then slot order, so
- * no-repeat sees what was placed before). `taken` holds `date|slotId` of every slot that is not free: filled,
+ * no-repeat and using up see what was placed before). `taken` holds `date|slotId` of every slot that is not free: filled,
  * manual or cleared. Nothing in it is ever returned, so a second run with the result added finds nothing to do.
  */
-export function planFill(args: { dates: readonly string[]; slotIds: readonly string[]; rules: readonly FillRule[]; taken: ReadonlySet<string>; planned: readonly PlannedRecipe[]; candidates: readonly Candidate[]; random: () => number }): Placement[] {
+export function planFill(args: { dates: readonly string[]; slotIds: readonly string[]; rules: readonly FillRule[]; taken: ReadonlySet<string>; planned: readonly PlannedRecipe[]; candidates: readonly Candidate[]; random: () => number; useUp?: FillUseUp }): Placement[] {
   const planned = [...args.planned];
   const placements: Placement[] = [];
   for (const date of args.dates) {
@@ -109,7 +142,7 @@ export function planFill(args: { dates: readonly string[]; slotIds: readonly str
       if (args.taken.has(takenKey(date, slotId))) {
         continue;
       }
-      const pick = pickForSlot({ rules: args.rules, slotId, date, candidates: args.candidates, planned, random: args.random });
+      const pick = pickForSlot({ rules: args.rules, slotId, date, candidates: args.candidates, planned, random: args.random, useUp: args.useUp });
       if (pick) {
         placements.push({ date, slotId, recipeId: pick.recipeId, ruleId: pick.rule.id, ruleName: pick.rule.name });
         planned.push({ date, recipeId: pick.recipeId });

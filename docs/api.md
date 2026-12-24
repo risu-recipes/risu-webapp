@@ -38,10 +38,10 @@ curl -H "Authorization: Bearer risu_..." https://recipes.example.com/api/v1/reci
 
 | Scope | Allows |
 |---|---|
-| `recipes:read` | Reading recipes, collections, saved recipes, the library, discover, images, categories, labels and public profiles |
+| `recipes:read` | Reading recipes, collections, saved recipes, the library, discover, "What I have", images, categories, labels and public profiles |
 | `recipes:write` | Creating, changing and deleting recipes and collections, uploads, ratings, cooked entries, saving, reporting a recipe or collection |
 | `share_links:read`, `share_links:write` | Listing your share links, and creating and revoking them. A share link is a public URL, so `recipes:write` does not include it, and a list shows each link's `url` (to copy it again) only to a key that has `share_links:write` as well; with `share_links:read` alone `url` is `null` |
-| `shopping_list:read`, `shopping_list:write` | The shopping list |
+| `shopping_list:read`, `shopping_list:write` | The shopping list and the foods always at home (staples) |
 | `meal_plan:read`, `meal_plan:write` | The meal plan (not the calendar feed link, which is a secret) |
 | `household:read`, `household:write` | Your household, its members and invites (joining by an invite link stays in the browser) |
 | `profile:read`, `profile:write` | Your profile (with your username), avatar, preferences (time zone included: the web app sets it from the browser at first sign-in) and daily needs for nutrition, and checking whether a username is free |
@@ -373,9 +373,69 @@ Setting the meal slots (`PUT /api/v1/meal-plan/slots`) takes an optional `baseVe
 list that leaves out a slot (which deletes it with its entries) is refused with `409 plan_changed` when the plan changed
 since, because the slot may be one someone else just added. Renames, reorders and new slots go through either way.
 
-`PATCH /api/v1/meal-plan/settings` takes `fillDays` (1 to 28) and/or `showPastDays` (boolean, off by default; whether
-clients show days before today and let people go back to earlier weeks and months). It is a hint for clients: the plan,
-its entries and the fill work the same either way. Both are returned with the plan as `fillDays` and `showPastDays`.
+`PATCH /api/v1/meal-plan/settings` takes `fillDays` (1 to 28), `showPastDays` (boolean, off by default; whether
+clients show days before today and let people go back to earlier weeks and months) and/or `useUpIngredients` (boolean,
+on by default). `showPastDays` is a hint for clients: the plan, its entries and the fill work the same either way. With
+`useUpIngredients` on, filling (now and daily) goes through the days in date order and, among the recipes a rule allows
+for a slot, keeps only those with the best use-up score against what is planned from today up to the day before (see
+the score below; fewest foods to buy breaks ties, and scores that differ only by rounding count as equal). Recipes
+planned from today up to the slot's day, including what this fill put there, get no such preference. When none shares
+anything the rule picks as before. Re-rolling one entry stays random. All
+three are returned with the plan as `fillDays`, `showPastDays` and `useUpIngredients`, and go through export and import (an export without `useUpIngredients` imports it as on).
+
+`GET /api/v1/meal-plan/suggestions?date=2026-12-25` (`meal_plan:read`) answers `{ "suggestions": [{ "recipe", "shared",
+"days", "toBuy" }] }`, at most three recipes the plan may pick (own, saved, household; in a household plan no private
+recipes, and recipes another member saved too) that you may read, each as a recipe summary like the lists have, that
+use up what the days before buy. It looks at the recipes planned from today up to the day before `date` (not that day,
+and nothing for today or earlier; today is the plan's, in its time zone). A food of such a day counts while it is still
+fresh on `date`: the days between are fewer than its `keepsDays` minus one. Foods that keep longer than 30 days, foods
+without a keeping time, staples (and their broader foods, see What I have) and water do not count, nor small measures.
+`shared` lists the shared foods, the one that spoils first first; `days` the dates of the planned recipes they come
+from; `toBuy` how many foods of the recipe are not covered by the staples, by fresh foods of the days before or by their
+foods that keep long (more than 30 days, or no keeping time); a food of the days before that is no longer fresh on
+`date` counts as to buy.
+
+The score: each food of the recipe that shares a fresh food (the same food, or one is a kind of the other) adds
+1 + 1 / days that fresh food has left. Each food of the recipe counts once and each fresh food once, so a recipe with
+onion does not score twice when red and white onion were bought. How many foods are shared weighs most, and the
+fraction only orders recipes that share as many: one food with a day left scores 2, two foods with ten days left 2.2.
+`toBuy` breaks ties. Recipes already planned in those days or on `date` itself are not suggested, nor ones sharing
+nothing. The rules (`packages/shared/src/foods/useUp.ts`) are the same for suggestions and filling.
+
+### What I have
+
+`GET /api/v1/cook?foods=egg,spinach&scope=mine|everyone&category=<id>` (`recipes:read`) finds recipes for the foods you
+have (food ids, at most 50). It answers `{ "ready", "almost", "twoMissing" }`, each a list of
+`{ "recipe": <summary>, "uses": [foodIds], "missing": [foodIds] }`, most foods used first, at most 100 per group:
+`ready` misses nothing, `almost` one food, `twoMissing` two; recipes missing more, or using none of your foods, are
+left out. Only ingredients linked to a food count, and not lines of a teaspoon or less (a teaspoon, a pinch, a dash, a
+splash, a knife tip, drops, "to taste", "some") or lines without an amount; tablespoons, sprigs and leaves count, as
+cream and fresh herbs are what gets used up. A food counts when one of its lines does. A food counts as there when you named it, when it belongs to one you named or the other way round
+(baby spinach and spinach), and when it is always at home: water, a staple that is that food, or a staple that is a
+kind of it (sea salt stands for salt, never salt for sea salt). Families reach over every level, and a deleted food in
+between is skipped (dark brown sugar stays a kind of sugar when brown sugar is deleted). `scope=mine` (the default)
+searches your library: your recipes, your household's and the ones you saved; `everyone` adds public recipes of active
+accounts. Admins see nothing more.
+
+`GET /api/v1/cook/suggestions` (`recipes:read`) answers `{ "foodIds" }`: the 20 foods your library uses most, most
+used first and without the staples, to offer for a search. The library follows the same reader rules as the search (for example no public
+recipes of a banned household member).
+
+`GET /api/v1/staples` answers `{ "foodIds", "household" }`: the foods always at home, the household's while you are in
+one (`household: true`, shared by its members), otherwise your own. Until someone changes it the list is salt, black
+pepper, olive oil, butter, flour and sugar. `PUT /api/v1/staples` with `{ "foodIds" }` (at most 200) replaces it and
+answers the same; ids the food list does not have are dropped. Keys need `shopping_list:read` and `shopping_list:write`.
+The list goes with the account, or with the household when it is deleted.
+
+`POST /api/v1/shopping-list/recipes` takes an optional `ingredientIds` (1 to 300 ids of the recipe's ingredients): only
+those lines go on the list, as "Add 2 missing to the shopping list" does. An id that is not a line of the recipe that
+can go on the list answers 400 `validation_failed` and changes nothing. When the recipe already has a group on the list,
+only the chosen lines it does not hold yet are added; the group keeps its lines, ticks, servings and plan entries.
+Otherwise a new group holds just the chosen lines. A group that does not hold all of the recipe's lines gets the rest
+when the recipe is later added in full or merged from the meal plan; the group's `partial` says so, and it goes through
+undo (`removed`) and the data export and import. A group has one servings multiplier, so a merge from the meal plan
+scales every line of it, also the lines that were at home for the first add. Without `ingredientIds` an add replaces
+the recipe's earlier group as before.
 
 ## Errors
 

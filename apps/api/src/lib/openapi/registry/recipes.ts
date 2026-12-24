@@ -1,9 +1,10 @@
+import { cookQuerySchema } from "@risu/shared/cook";
 import { recipeLabelsSchema } from "@risu/shared/label";
 import { cookedInputSchema, cookingHistoryQuerySchema, discoverQuerySchema, importedRecipeSchema, importUrlInputSchema, ratingInputSchema, recipeBaseSchema, recipeInputSchema, recipeListQuerySchema } from "@risu/shared/recipe";
 import { createShareLinkSchema } from "@risu/shared/share";
 import { z } from "zod";
 import { tagged } from "../routeDoc";
-import { anyObject, cookedEventSchema, cookingHistorySchema, createdShareLinkSchema, itemsOf, libraryPageSchema, named, recipePageSchema, recipeSchema, savedRecipeSchema, shareLinkSchema, wholeLibrarySchema } from "../schemas";
+import { anyObject, cookedEventSchema, cookingHistorySchema, createdShareLinkSchema, itemsOf, libraryPageSchema, named, recipePageSchema, recipeSchema, recipeSummarySchema, savedRecipeSchema, shareLinkSchema, wholeLibrarySchema } from "../schemas";
 
 const recipes = tagged("Recipes");
 const library = tagged("Discover and library");
@@ -13,6 +14,12 @@ const recipeInput = named("RecipeInput", recipeInputSchema);
 const recipeUpdate = named("RecipeUpdate", z.intersection(recipeInputSchema, recipeBaseSchema));
 const upload = { body: "image", response: recipeSchema, rateLimited: true } as const;
 const cooked = itemsOf("CookedEvents", cookedEventSchema);
+const cookMatch = named("CookMatch", z.object({
+  recipe: recipeSummarySchema,
+  uses: z.array(z.string()).describe("The recipe's foods that the foods you have stand for"),
+  missing: z.array(z.string()).describe("The recipe's foods that neither what you have nor the staples stand for"),
+}));
+const cookResults = named("CookResults", z.object({ ready: z.array(cookMatch), almost: z.array(cookMatch), twoMissing: z.array(cookMatch) }));
 
 export const recipeRoutes = [
   recipes.get("/api/v1/recipes", "List recipes", "optional", {
@@ -42,6 +49,13 @@ export const recipeRoutes = [
     query: cookingHistoryQuerySchema,
     response: cookingHistorySchema,
   }),
+  library.get("/api/v1/cook", "Recipes for what you have at home", "session", {
+    description:
+      "`foods` are food ids, comma separated (at most 50). Lists the recipes that use at least one of them and miss at most two of their counted foods (ingredients with an amount that is not a small measure), grouped into `ready`, `almost` (one missing) and `twoMissing`. A food you have stands for a needed one when it is the same food or one is a kind of the other; your staples count as there. `scope=mine` (default) is your own, household and saved recipes, `everyone` adds the public ones; `category` narrows to one category.",
+    query: cookQuerySchema,
+    response: cookResults,
+  }),
+  library.get("/api/v1/cook/suggestions", "The foods your recipes use most", "session", { description: "Up to 20 food ids, most used first, staples left out.", response: named("CookSuggestions", z.object({ foodIds: z.array(z.string()) })) }),
   recipes.get("/api/v1/recipes/:id/cooked", "List the times a recipe was cooked", "session", { response: cooked }),
   recipes.post("/api/v1/recipes/:id/cooked", "Log that a recipe was cooked", "session", { body: cookedInputSchema, bodyOptional: true, response: cookedEventSchema, status: 201 }),
   recipes.delete("/api/v1/recipes/:id/cooked/:eventId", "Delete one of your cooked entries", "session"),

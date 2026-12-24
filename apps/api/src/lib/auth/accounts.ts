@@ -3,6 +3,7 @@ import { and, eq, ne } from "drizzle-orm";
 import { households, shoppingLists, user as userTable } from "../../db/schema";
 import { removeCollectionImagesOfUser } from "../collections/collectionPictures";
 import { anonymizeCollectionOwner } from "../collections/savedCollections";
+import { deleteStaplesOf } from "../foods/staples";
 import { publishHouseholdChanged } from "../households/householdEvents";
 import { deleteEmptyHousehold, openInviteIdsBy, successorOf } from "../households/households";
 import { CodedHttpException } from "../http/errors";
@@ -64,6 +65,7 @@ const ownedDataSteps: CleanupStep[] = [
   async (ctx, userId) => {
     ctx.db.delete(shoppingLists).where(and(eq(shoppingLists.ownerType, "user"), eq(shoppingLists.ownerId, userId))).run();
     deleteMealPlansOf(ctx.db, "user", userId);
+    deleteStaplesOf(ctx.db, "user", userId);
   },
 ];
 

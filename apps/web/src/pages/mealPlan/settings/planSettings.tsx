@@ -17,6 +17,7 @@ import { SlotList } from "./slotList";
 import { SlotNameSheet } from "./slotNameSheet";
 import { TimeZoneCard } from "./timeZoneCard";
 import { usePlanSettings } from "./usePlanSettings";
+import { UseUpSwitch } from "./useUpSwitch";
 
 /** The sheet's subject: a slot to rename, or `null` for a new one; unset while it is closed */
 type NameSheet = MealPlanSlot | null | undefined;
@@ -59,7 +60,13 @@ export const PlanSettings: FC = () => {
       </section>
       <section className="flex flex-col gap-2">
         <p className="section-label px-1">{t("settings.fill.title")}</p>
-        {plan ? <FillDaysCard fillDays={plan.fillDays} isDisabled={settings.isPending} onChange={(days) => void settings.changeFillDays(days)} /> : <SettingCardLoading variant="stepper" />}
+        {plan ? (
+          <FillDaysCard fillDays={plan.fillDays} isDisabled={settings.isPending} onChange={(days) => void settings.changeFillDays(days)}>
+            <UseUpSwitch useUpIngredients={plan.useUpIngredients} isDisabled={settings.isPending} onChange={(useUp) => void settings.changeUseUp(useUp)} />
+          </FillDaysCard>
+        ) : (
+          <SettingCardLoading variant="stepper" />
+        )}
       </section>
       <section className="flex flex-col gap-2">
         <p className="section-label px-1">{t("settings.past.title")}</p>

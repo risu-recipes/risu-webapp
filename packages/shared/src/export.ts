@@ -86,6 +86,7 @@ export interface ExportedPlanEntry {
 export interface ExportedMealPlan {
   fillDays: number;
   showPastDays: boolean;
+  useUpIngredients: boolean;
   slots: Pick<MealPlanSlot, "id" | "name" | "key" | "position">[];
   rules: (RuleInput & { id: string })[];
   entries: ExportedPlanEntry[];

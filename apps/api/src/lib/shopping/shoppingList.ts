@@ -106,51 +106,106 @@ export function buyableIngredients(recipe: Pick<RecipeRow, "ingredientCategories
   return recipe.ingredientCategories.flatMap((group) => group.ingredients).filter((ingredient) => ingredient.name.trim() !== "");
 }
 
-/** Adds the recipe as one group, replacing the group the same recipe already has on the list */
+type Ingredient = ReturnType<typeof buyableIngredients>[number];
+
+function insertLines(tx: Tx, listId: string, groupId: string, ingredients: readonly Ingredient[], start: number): void {
+  if (ingredients.length === 0) {
+    return;
+  }
+  tx.insert(shoppingListItems)
+    .values(
+      ingredients.map((ingredient, index) => ({
+        listId,
+        listRecipeId: groupId,
+        ingredientId: ingredient.id,
+        name: ingredient.name,
+        // 0 means "to taste" in recipes
+        amount: ingredient.amount > 0 ? ingredient.amount : null,
+        unit: ingredient.unit,
+        scales: ingredient.scales ?? true,
+        checked: false,
+        position: start + index,
+      }))
+    )
+    .run();
+}
+
+/** Adds the recipe as one group with all its lines, replacing the group the same recipe already has on the list */
 function putRecipeGroup(tx: Tx, listId: string, recipe: RecipeRow, amountMultiplier: number, planEntryIds: string[] = []): void {
-  const ingredients = buyableIngredients(recipe);
   tx.delete(shoppingListRecipes).where(and(eq(shoppingListRecipes.listId, listId), eq(shoppingListRecipes.recipeId, recipe.id))).run();
   const group = tx
     .insert(shoppingListRecipes)
     .values({ listId, recipeId: recipe.id, recipeTitle: recipe.title, amountMultiplier, amountsTo: recipe.amountsTo, planEntryIds, position: nextPosition(tx, shoppingListRecipes, listId) })
     .returning()
     .get();
-  if (ingredients.length > 0) {
-    tx.insert(shoppingListItems)
-      .values(
-        ingredients.map((ingredient, position) => ({
-          listId,
-          listRecipeId: group.id,
-          ingredientId: ingredient.id,
-          name: ingredient.name,
-          // 0 means "to taste" in recipes
-          amount: ingredient.amount > 0 ? ingredient.amount : null,
-          unit: ingredient.unit,
-          scales: ingredient.scales ?? true,
-          checked: false,
-          position,
-        }))
-      )
-      .run();
+  insertLines(tx, listId, group.id, buyableIngredients(recipe), 0);
+}
+
+/** The lines of the recipe the group does not have yet, and the next free position in it */
+function linesMissingFrom(tx: Tx, groupId: string, ingredients: readonly Ingredient[]): { missing: Ingredient[]; start: number } {
+  const items = tx.select({ ingredientId: shoppingListItems.ingredientId, position: shoppingListItems.position }).from(shoppingListItems).where(eq(shoppingListItems.listRecipeId, groupId)).all();
+  const present = new Set(items.map((item) => item.ingredientId));
+  return { missing: ingredients.filter((ingredient) => !present.has(ingredient.id)), start: Math.max(-1, ...items.map((item) => item.position)) + 1 };
+}
+
+/**
+ * Puts only some lines of a recipe on the list ("Add 2 missing"). A group the recipe already has keeps its ticks,
+ * servings and plan entries and gets the lines it lacks; otherwise a new group holds only those lines, marked partial
+ * so that a later full add or merge adds the rest.
+ */
+function putRecipeLines(tx: Tx, listId: string, recipe: RecipeRow, amountMultiplier: number, ingredientIds: readonly string[]): void {
+  const all = buyableIngredients(recipe);
+  const wanted = all.filter((ingredient) => ingredientIds.includes(ingredient.id));
+  const group = tx.select().from(shoppingListRecipes).where(and(eq(shoppingListRecipes.listId, listId), eq(shoppingListRecipes.recipeId, recipe.id))).get();
+  if (!group) {
+    const created = tx
+      .insert(shoppingListRecipes)
+      .values({ listId, recipeId: recipe.id, recipeTitle: recipe.title, amountMultiplier, amountsTo: recipe.amountsTo, partial: wanted.length < all.length, position: nextPosition(tx, shoppingListRecipes, listId) })
+      .returning()
+      .get();
+    insertLines(tx, listId, created.id, wanted, 0);
+    return;
+  }
+  const { missing, start } = linesMissingFrom(tx, group.id, wanted);
+  insertLines(tx, listId, group.id, missing, start);
+  if (group.partial && linesMissingFrom(tx, group.id, all).missing.length === 0) {
+    tx.update(shoppingListRecipes).set({ partial: false }).where(eq(shoppingListRecipes.id, group.id)).run();
   }
 }
 
-/** Adding a recipe again replaces its entry (fresh snapshot, nothing checked), as the list did before */
+/**
+ * Adding a recipe again replaces its entry (fresh snapshot, nothing checked), as the list did before. With
+ * `ingredientIds` only those lines are added (see `putRecipeLines`); ids that are not lines of the recipe are refused
+ * before anything changes.
+ */
 export function addRecipe(ctx: ServiceCtx, userId: string, input: z.output<typeof addRecipeSchema>): ShoppingList {
   const recipe = readableRow(ctx, { id: userId }, input.recipeId);
+  const { ingredientIds } = input;
+  if (ingredientIds) {
+    const lines = new Set(buyableIngredients(recipe).map((ingredient) => ingredient.id));
+    if (!ingredientIds.every((id) => lines.has(id))) {
+      throw new CodedHttpException(400, "validation_failed", "Unknown ingredient");
+    }
+    return change(ctx, userId, (tx, listId) => putRecipeLines(tx, listId, recipe, input.amountMultiplier, ingredientIds)).list;
+  }
   return change(ctx, userId, (tx, listId) => putRecipeGroup(tx, listId, recipe, input.amountMultiplier)).list;
 }
 
 /**
  * Adds the servings to the group the recipe already has: its multiplier grows and the items that scale are
- * unticked, as more of them is needed now. False when the recipe is not on the list yet.
+ * unticked, as more of them is needed now. A partial group gets the lines it lacks first. False when the recipe is not
+ * on the list yet.
  */
 function growRecipeGroup(tx: Tx, listId: string, recipe: RecipeRow, amountMultiplier: number, planEntryIds: string[]): boolean {
   const group = tx.select().from(shoppingListRecipes).where(and(eq(shoppingListRecipes.listId, listId), eq(shoppingListRecipes.recipeId, recipe.id))).get();
   if (!group) {
     return false;
   }
-  tx.update(shoppingListRecipes).set({ planEntryIds: [...new Set([...group.planEntryIds, ...planEntryIds])] }).where(eq(shoppingListRecipes.id, group.id)).run();
+  if (group.partial) {
+    const { missing, start } = linesMissingFrom(tx, group.id, buyableIngredients(recipe));
+    insertLines(tx, listId, group.id, missing, start);
+  }
+  tx.update(shoppingListRecipes).set({ planEntryIds: [...new Set([...group.planEntryIds, ...planEntryIds])], partial: false }).where(eq(shoppingListRecipes.id, group.id)).run();
   // Without servings nothing scales, so a second range has nothing to add
   if (group.amountsTo.amount > 0) {
     tx.update(shoppingListRecipes).set({ amountMultiplier: Math.min(maxMultiplier, group.amountMultiplier + amountMultiplier) }).where(eq(shoppingListRecipes.id, group.id)).run();

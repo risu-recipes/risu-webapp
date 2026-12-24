@@ -1,5 +1,5 @@
-import type { FC } from "react";
-import { Card, Label, NumberField } from "@heroui/react";
+import type { FC, ReactNode } from "react";
+import { Card, Label, NumberField, Separator } from "@heroui/react";
 import { maxFillDays } from "@risu/shared/mealPlan";
 import { useTranslation } from "react-i18next";
 
@@ -7,10 +7,12 @@ interface FillDaysCardProps {
   fillDays: number;
   isDisabled: boolean;
   onChange: (days: number) => void;
+  /** More settings of filling, under a divider in the same card */
+  children?: ReactNode;
 }
 
 /** How many days ahead the rules fill each day, with minus and plus. */
-export const FillDaysCard: FC<FillDaysCardProps> = ({ fillDays, isDisabled, onChange }) => {
+export const FillDaysCard: FC<FillDaysCardProps> = ({ fillDays, isDisabled, onChange, children }) => {
   const { t } = useTranslation("mealPlan");
   return (
     <Card>
@@ -26,6 +28,12 @@ export const FillDaysCard: FC<FillDaysCardProps> = ({ fillDays, isDisabled, onCh
         </NumberField>
       </div>
       <p className="hint">{t("settings.fill.hint", { count: fillDays })}</p>
+      {children && (
+        <>
+          <Separator />
+          {children}
+        </>
+      )}
     </Card>
   );
 };

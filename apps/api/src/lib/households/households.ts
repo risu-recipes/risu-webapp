@@ -6,6 +6,7 @@ import { isOwnAvatarUrl } from "@risu/shared/image";
 import { shownName } from "@risu/shared/user";
 import { and, asc, eq, gt, isNull, ne } from "drizzle-orm";
 import { householdInvites, householdMembers, households, shoppingLists, user as userTable } from "../../db/schema";
+import { deleteStaplesOf } from "../foods/staples";
 import { CodedHttpException } from "../http/errors";
 import { deleteMealPlansOf } from "../mealPlan/plans";
 import { releaseRulesOf } from "../mealPlan/rules";
@@ -122,10 +123,11 @@ export function householdHeirOf(db: Pick<Db, "select">, userId: string): string 
   return household.managerUserId !== userId ? household.managerUserId : successorOf(db, household.id, userId);
 }
 
-/** Deletes a household that has no members left, with its shopping list and meal plan (invites and memberships cascade) */
+/** Deletes a household that has no members left, with its shopping list, meal plan and staples (invites and memberships cascade) */
 export function deleteEmptyHousehold(tx: Pick<Db, "delete">, householdId: string): void {
   tx.delete(shoppingLists).where(and(eq(shoppingLists.ownerType, "household"), eq(shoppingLists.ownerId, householdId))).run();
   deleteMealPlansOf(tx, "household", householdId);
+  deleteStaplesOf(tx, "household", householdId);
   tx.delete(households).where(eq(households.id, householdId)).run();
 }
 

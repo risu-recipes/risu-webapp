@@ -60,6 +60,12 @@ const mealPlan: Translation<typeof en> = {
   picker: {
     search: "Rezepte suchen",
     results: "Rezepte",
+    suggestions: "Nutzt, was du kaufst",
+    suggestionsHelp: "So funktionieren Vorschläge",
+    suggestionsHint: "Rezepte, die frische Zutaten mit dem teilen, was für die Tage davor geplant ist, damit weniger weggeworfen wird.",
+    shares: "Teilt {{foods}} mit {{days}}",
+    toBuy: "+{{count}} zu kaufen",
+    all: "Alle Rezepte",
     none: "Kein Rezept passt.",
     privateHint: "Privat: nur du kannst es sehen. Stell es auf Haushalt, um es hier einzuplanen.",
   },
@@ -222,6 +228,10 @@ const mealPlan: Translation<typeof en> = {
       label: "Vorausplanen",
       hint_one: "Regeln füllen einmal am Tag den nächsten {{count}} Tag. Mit „Jetzt füllen“ im Plan geht es sofort.",
       hint_other: "Regeln füllen einmal am Tag die nächsten {{count}} Tage. Mit „Jetzt füllen“ im Plan geht es sofort.",
+    },
+    useUp: {
+      label: "Zutaten aufbrauchen",
+      hint: "Unter den Rezepten, die eine Regel erlaubt, bevorzuge solche, die frische Zutaten der Tage davor verwenden.",
     },
     past: {
       title: "Vergangene Tage",

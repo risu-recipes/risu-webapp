@@ -15,7 +15,7 @@ function shoppingFood(id: string, aisle: FoodAisle, en: [string, string], de: [s
 
 function group(title: string, items: ShoppingItem[], amountMultiplier = 1): ShoppingRecipeGroup {
   counter += 1;
-  return { id: `g${counter}`, recipeId: `r${counter}`, recipeTitle: title, amountMultiplier, amountsTo: { amount: 4, unit: "servings" }, position: 0, addedAt: "2026-01-01T00:00:00.000Z", items };
+  return { id: `g${counter}`, recipeId: `r${counter}`, recipeTitle: title, amountMultiplier, amountsTo: { amount: 4, unit: "servings" }, position: 0, addedAt: "2026-01-01T00:00:00.000Z", partial: false, items };
 }
 
 describe("scaledAmount", () => {

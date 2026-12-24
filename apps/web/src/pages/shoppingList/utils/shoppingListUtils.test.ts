@@ -31,6 +31,7 @@ function makeList(version = 1): ShoppingList {
     amountsTo: { amount: 4, unit: "servings" },
     position: 0,
     addedAt: "",
+    partial: false,
     items,
   });
   return {

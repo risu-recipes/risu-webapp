@@ -6,10 +6,11 @@ import type { Catalog } from "./catalog";
 import { createHash } from "node:crypto";
 import { gramsOf } from "@risu/shared/foods/grams";
 import { foodOfIngredient, withFood } from "@risu/shared/foods/linkRules";
+import { isCountedLine } from "@risu/shared/foods/pantry";
 import { foodNameIn, foodPictureName } from "@risu/shared/foods/search";
 import { noFood } from "@risu/shared/recipe";
 import { roundTo } from "@risu/shared/units";
-import { countDistinct, eq, sql } from "drizzle-orm";
+import { and, countDistinct, eq, inArray, sql } from "drizzle-orm";
 import { instanceSettings, recipeFoods, recipes } from "../../db/schema";
 import { getCatalog } from "./catalog";
 import { recipeBatchSize, recipesInBatches } from "./recipeBatches";
@@ -52,15 +53,20 @@ export function withKnownFoods<T extends RecipeIngredients>(catalog: Catalog, re
   return { ...recipe, ingredientCategories: recipe.ingredientCategories.map((group) => ({ ...group, ingredients: group.ingredients.map(known) })) };
 }
 
-/** The recipe's rows of `recipe_foods`: one per food, its grams added up (null when one of its amounts does not tell) */
+/**
+ * The recipe's rows of `recipe_foods`: one per food, its grams added up (null when one of its amounts does not tell),
+ * and `small` when none of its lines counts for matching (see `isCountedLine`)
+ */
 export function recipeFoodRows(catalog: Catalog, recipeId: string, recipe: RecipeIngredients) {
   const grams = new Map<string, number | null>();
+  const counted = new Set<string>();
   for (const { ingredient, food } of linksOf(catalog, recipe)) {
     const these = gramsOf(ingredient.amount, ingredient.unit, food);
     const sum = grams.has(food.id) ? grams.get(food.id)! : 0;
     grams.set(food.id, sum === null || these === null ? null : roundTo(sum + these, 1));
+    if (isCountedLine(ingredient)) counted.add(food.id);
   }
-  return [...grams].map(([foodId, value]) => ({ recipeId, foodId, grams: value }));
+  return [...grams].map(([foodId, value]) => ({ recipeId, foodId, grams: value, small: !counted.has(foodId) }));
 }
 
 /** Rebuilds the recipe's `recipe_foods` rows; call inside the transaction that saves the recipe */
@@ -124,6 +130,12 @@ export function foodUsage(ctx: DbCtx): FoodUsage {
 /** The catalog version the `recipe_foods` rows were last built for */
 export const foodsMatchedKey = "foodsMatchedVersion";
 
+/** Goes up whenever `recipeFoodRows` stores something new, so every recipe's rows are built again */
+const recipeFoodRowsVersion = 3;
+
+/** What `foodsMatchedKey` holds once the rows are built for the catalog */
+export const matchedValueOf = (catalog: Catalog) => `${catalog.version}/${recipeFoodRowsVersion}`;
+
 /**
  * Matches every recipe again when the food list changed since the rows were built: after an update brings a new
  * built-in list (the first time, this fills `recipe_foods` for recipes that existed before foods), and after an
@@ -134,7 +146,7 @@ export function refreshRecipeFoods(ctx: DbCtx): number {
   const { db } = ctx;
   const catalog = getCatalog(ctx);
   const stored = db.select().from(instanceSettings).where(eq(instanceSettings.key, foodsMatchedKey)).get();
-  if (stored && JSON.parse(stored.value) === catalog.version) return 0;
+  if (stored && JSON.parse(stored.value) === matchedValueOf(catalog)) return 0;
   let matched = 0;
   db.transaction((tx) => {
     tx.delete(recipeFoods).run();
@@ -145,9 +157,28 @@ export function refreshRecipeFoods(ctx: DbCtx): number {
       }
       matched += batch.length;
     }
-    const value = JSON.stringify(catalog.version);
+    const value = JSON.stringify(matchedValueOf(catalog));
     tx.insert(instanceSettings).values({ key: foodsMatchedKey, value }).onConflictDoUpdate({ target: instanceSettings.key, set: { value } }).run();
   });
   foodUsesChanged(ctx);
   return matched;
+}
+
+/**
+ * The foods each recipe counts for matching against what is at home (rows that are not `small`), in the order of the
+ * rows. Matches the recipes again first when the food list changed; a caller that already did (see
+ * `refreshRecipeFoods`) passes `refreshed`.
+ */
+export function countedFoodsOf(ctx: DbCtx, recipeIds: readonly string[], refreshed = false): Map<string, string[]> {
+  if (!refreshed) refreshRecipeFoods(ctx);
+  const foods = new Map<string, string[]>();
+  for (let start = 0; start < recipeIds.length; start += recipeBatchSize) {
+    const rows = ctx.db.select({ recipeId: recipeFoods.recipeId, foodId: recipeFoods.foodId }).from(recipeFoods).where(and(eq(recipeFoods.small, false), inArray(recipeFoods.recipeId, recipeIds.slice(start, start + recipeBatchSize)))).all();
+    for (const row of rows) {
+      const list = foods.get(row.recipeId);
+      if (list) list.push(row.foodId);
+      else foods.set(row.recipeId, [row.foodId]);
+    }
+  }
+  return foods;
 }

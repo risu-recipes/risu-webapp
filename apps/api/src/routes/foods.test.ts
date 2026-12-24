@@ -10,7 +10,7 @@ import { instanceSettings, recipeFoods } from "../db/schema";
 import { builtInFoods } from "../lib/foods/builtInFoods";
 import { getCatalog } from "../lib/foods/catalog";
 import { recipeFoodsRefreshTiming } from "../lib/foods/foodChanges";
-import { foodsMatchedKey, refreshRecipeFoods } from "../lib/foods/recipeFoods";
+import { foodsMatchedKey, matchedValueOf, refreshRecipeFoods } from "../lib/foods/recipeFoods";
 import { call, createRecipe } from "../test/apiHelpers";
 import { createTestUser, jsonOf } from "../test/authHelpers";
 import { createTestContext } from "../test/createTestContext";
@@ -141,7 +141,7 @@ describe("the foods of a recipe", () => {
     const recipe = await createRecipe(app, alice, { ingredientCategories: ingredients({ id: "a", name: food.names.en.plural, amount: 2, unit: "" }, { id: "b", name: unknownName, amount: 1 }) });
     expect(recipe.ingredientFoods).toEqual({ a: { id: food.id, name: food.names.en.name, image: food.image ?? food.names.en.name, aisle: food.aisle, chosen: false } });
     expect("food" in recipe.ingredientCategories[0].ingredients[0]).toBe(false);
-    expect(rowsOf(recipe.id)).toEqual([{ recipeId: recipe.id, foodId: food.id, grams: 2 * food.units.piece! }]);
+    expect(rowsOf(recipe.id)).toEqual([{ recipeId: recipe.id, foodId: food.id, grams: 2 * food.units.piece!, small: false }]);
   });
 
   it("show the names in the recipe's language", async () => {
@@ -373,12 +373,12 @@ describe("admin foods", () => {
       expect((await getRecipe(alice, recipe.id)).ingredientFoods.a?.id).toBe(food!.id);
       // Reading the uses matches them first
       expect(await usesOf(food!.id)).toBe(1);
-      expect(matchedVersion()).toBe(getCatalog(test.ctx).version);
+      expect(matchedVersion()).toBe(matchedValueOf(getCatalog(test.ctx)));
 
       const { food: second } = await createOwn({ en: { name: "Zzyzx later" } });
       expect(second).toBeDefined();
-      expect(matchedVersion()).not.toBe(getCatalog(test.ctx).version);
-      await waitFor(() => matchedVersion() === getCatalog(test.ctx).version, recipeFoodsRefreshTiming.quietMs * 10);
+      expect(matchedVersion()).not.toBe(matchedValueOf(getCatalog(test.ctx)));
+      await waitFor(() => matchedVersion() === matchedValueOf(getCatalog(test.ctx)), recipeFoodsRefreshTiming.quietMs * 10);
     } finally {
       Object.assign(recipeFoodsRefreshTiming, timing);
     }

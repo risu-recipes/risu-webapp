@@ -48,6 +48,7 @@ const rules: Rule[] = [
   { prefix: "/api/v1/recipes", requirement: "recipes" },
   { prefix: "/api/v1/saved", requirement: "recipes" },
   { prefix: "/api/v1/cooked", requirement: "recipes", readOnly: true },
+  { prefix: "/api/v1/cook", requirement: "recipes", readOnly: true },
   { prefix: "/api/v1/library", requirement: "recipes", readOnly: true },
   { prefix: "/api/v1/collections", requirement: "recipes" },
   { prefix: "/api/v1/discover", requirement: "recipes", readOnly: true },
@@ -61,6 +62,8 @@ const rules: Rule[] = [
   // The names list the editor links ingredients with; foods are changed by admins under /admin
   { prefix: "/api/v1/foods", requirement: "recipes", readOnly: true },
   { prefix: "/api/v1/shopping-list", requirement: "shopping_list" },
+  // What is always at home goes with the shopping list: both belong to the household
+  { prefix: "/api/v1/staples", requirement: "shopping_list" },
   // Writes the shopping list from what the plan holds, so it needs both
   { prefix: "/api/v1/meal-plan/shopping-list", requirement: "shopping_list", alsoNeeds: "meal_plan:read" },
   { prefix: "/api/v1/meal-plan/rules/preview", requirement: "meal_plan", exact: true, asRead: true },

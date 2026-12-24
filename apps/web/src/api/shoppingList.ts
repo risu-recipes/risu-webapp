@@ -7,8 +7,9 @@ export function getShoppingList(): Promise<ShoppingList> {
   return request(base);
 }
 
-export function addRecipeToList(recipeId: string, amountMultiplier: number): Promise<ShoppingList> {
-  return request(`${base}/recipes`, { method: "POST", body: { recipeId, amountMultiplier } });
+/** `ingredientIds` adds only those ingredients; all of them when left out */
+export function addRecipeToList(recipeId: string, amountMultiplier: number, ingredientIds?: string[]): Promise<ShoppingList> {
+  return request(`${base}/recipes`, { method: "POST", body: ingredientIds ? { recipeId, amountMultiplier, ingredientIds } : { recipeId, amountMultiplier } });
 }
 
 export function setGroupServings(groupId: string, amountMultiplier: number): Promise<ShoppingList> {

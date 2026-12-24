@@ -1,5 +1,5 @@
 import type { LiveEvent } from "@risu/shared/live";
-import type { MealPlanEntry, MealPlanFillResult, MealPlanInfo, MealPlanRule, MealPlanView, PlanToListResult } from "@risu/shared/mealPlan";
+import type { MealPlanEntry, MealPlanFillResult, MealPlanInfo, MealPlanRule, MealPlanSuggestions, MealPlanView, PlanToListResult } from "@risu/shared/mealPlan";
 import type { ShoppingList } from "@risu/shared/shopping";
 import { householdTopic, userTopic } from "@risu/shared/live";
 import { mergeItems } from "@risu/shared/shopping";
@@ -97,6 +97,7 @@ describe("access", () => {
       ["/entries/e/reroll", "POST"],
       ["/fill", "POST", {}],
       ["/shopping-list", "POST", { from: "2026-12-01", to: "2026-12-02" }],
+      ["/suggestions?date=2026-12-02", "GET"],
     ];
     for (const [path, method, body] of routes) {
       expect((await call(undefined, path, method, body)).status).toBe(401);
@@ -239,6 +240,218 @@ describe("the plan and its slots", () => {
     const filled = await ok<MealPlanFillResult>(alice, "/fill", "POST");
     expect(filled.filled).toBe(3);
     expect(filled.plan.showPastDays).toBe(true);
+  });
+});
+
+describe("using up ingredients", () => {
+  const lines = (...items: [string, number, string][]) => [{ name: "", ingredients: items.map(([name, amount, unit], index) => ({ id: `i${index}`, name, amount, unit })) }];
+  const creamSauce = lines(["Heavy cream", 200, "ml"], ["Parsley", 1, "bunch"]);
+  const mushroomPasta = lines(["Heavy cream", 200, "ml"], ["Parsley", 1, "bunch"], ["Mushrooms", 400, "g"]);
+  const leekSoup = lines(["Leek", 2, ""], ["Heavy cream", 100, "ml"], ["Salt", 1, "tsp"]);
+  const gratin = lines(["Leek", 1, ""], ["Potatoes", 4, ""]);
+  const salad = lines(["Tomatoes", 3, ""], ["Cucumber", 1, ""]);
+  const risotto = lines(["Mushrooms", 300, "g"], ["Rice", 200, "g"]);
+  const suggestions = (user: TestUser, date: string) => ok<MealPlanSuggestions>(user, `/suggestions?date=${date}`);
+  const at = (instant: string) => setSystemTime(new Date(instant));
+
+  afterEach(restoreClock);
+
+  it("is on by default and a plan setting like the others", async () => {
+    const { alice, bob } = await setup();
+    expect((await view(alice)).plan.useUpIngredients).toBe(true);
+    expect(await ok<MealPlanInfo>(alice, "/settings", "PATCH", { useUpIngredients: false })).toMatchObject({ useUpIngredients: false, fillDays: 7, showPastDays: false });
+    expect((await call(alice, "/settings", "PATCH", { useUpIngredients: "yes" })).status).toBe(400);
+    // The household shares it
+    household([alice, bob]);
+    await ok(alice, "/settings", "PATCH", { useUpIngredients: false });
+    expect((await view(bob)).plan.useUpIngredients).toBe(false);
+  });
+
+  it("suggests recipes that share fresh foods with the days before, best first", async () => {
+    const { alice } = await setup();
+    at("2026-12-23T10:00:00Z");
+    const slots = await slotIds(alice);
+    const soup = await createRecipe(alice, { title: "Leek soup", ingredientCategories: leekSoup });
+    const sauce = await createRecipe(alice, { title: "Cream sauce", ingredientCategories: creamSauce });
+    const pasta = await createRecipe(alice, { title: "Mushroom pasta", ingredientCategories: mushroomPasta });
+    const gratinRecipe = await createRecipe(alice, { title: "Gratin", ingredientCategories: gratin });
+    await createRecipe(alice, { title: "Salad", ingredientCategories: salad });
+    await putEntry(alice, "2026-12-23", slots.dinner, { recipeId: soup.id });
+    await putEntry(alice, "2026-12-24", slots.dinner, { recipeId: sauce.id });
+    const { suggestions: found } = await suggestions(alice, "2026-12-25");
+    // The planned recipes are not suggested again, and the salad shares nothing
+    expect(found.map(({ recipe, ...rest }) => ({ id: recipe.id, title: recipe.title, ...rest }))).toEqual([
+      { id: pasta.id, title: "Mushroom pasta", shared: ["heavy-cream", "parsley"], days: ["2026-12-23", "2026-12-24"], toBuy: 1 },
+      { id: gratinRecipe.id, title: "Gratin", shared: ["leek"], days: ["2026-12-23"], toBuy: 1 },
+    ]);
+  });
+
+  it("does not suggest a recipe planned in another slot of the same day", async () => {
+    const { alice } = await setup();
+    at("2026-12-23T10:00:00Z");
+    const slots = await slotIds(alice);
+    const soup = await createRecipe(alice, { title: "Leek soup", ingredientCategories: leekSoup });
+    const pasta = await createRecipe(alice, { title: "Mushroom pasta", ingredientCategories: mushroomPasta });
+    const gratinRecipe = await createRecipe(alice, { title: "Gratin", ingredientCategories: gratin });
+    await putEntry(alice, "2026-12-23", slots.dinner, { recipeId: soup.id });
+    await putEntry(alice, "2026-12-24", slots.lunch, { recipeId: pasta.id });
+    const { suggestions: found } = await suggestions(alice, "2026-12-24");
+    expect(found.map((suggestion) => suggestion.recipe.id)).toEqual([gratinRecipe.id]);
+  });
+
+  it("looks only at the days from today up to the day before the slot", async () => {
+    const { alice } = await setup();
+    const slots = await slotIds(alice);
+    const soup = await createRecipe(alice, { title: "Leek soup", ingredientCategories: leekSoup });
+    await createRecipe(alice, { title: "Gratin", ingredientCategories: gratin });
+    at("2026-12-20T10:00:00Z");
+    await putEntry(alice, "2026-12-22", slots.dinner, { recipeId: soup.id });
+    at("2026-12-23T10:00:00Z");
+    // The soup was on a day that is over
+    expect((await suggestions(alice, "2026-12-24")).suggestions).toEqual([]);
+    await putEntry(alice, "2026-12-24", slots.lunch, { recipeId: soup.id });
+    // Not the slot's own day, nor today or days before it
+    expect((await suggestions(alice, "2026-12-24")).suggestions).toEqual([]);
+    expect((await suggestions(alice, "2026-12-23")).suggestions).toEqual([]);
+    expect((await suggestions(alice, "2026-12-25")).suggestions).toHaveLength(1);
+    expect((await call(alice, "/suggestions?date=soon")).status).toBe(400);
+  });
+
+  it("suggests only what the plan may pick: in a household no member's private recipes", async () => {
+    const { alice, bob } = await setup();
+    at("2026-12-23T10:00:00Z");
+    household([alice, bob]);
+    const slots = await slotIds(alice);
+    const soup = await createRecipe(alice, { title: "Leek soup", visibility: "household", ingredientCategories: leekSoup });
+    await createRecipe(bob, { title: "Private gratin", ingredientCategories: gratin });
+    const shared = await createRecipe(bob, { title: "Household gratin", visibility: "household", ingredientCategories: gratin });
+    await putEntry(alice, "2026-12-23", slots.dinner, { recipeId: soup.id });
+    expect((await suggestions(bob, "2026-12-24")).suggestions.map((suggestion) => suggestion.recipe.id)).toEqual([shared.id]);
+    // Someone outside the household gets nothing of it
+    const carol = await createTestUser(test.ctx);
+    expect((await suggestions(carol, "2026-12-24")).suggestions).toEqual([]);
+  });
+
+  it("suggests a recipe another member saved while the viewer may read it, as a summary, and not once its owner is banned", async () => {
+    const { alice, bob } = await setup();
+    at("2026-12-23T10:00:00Z");
+    household([alice, bob]);
+    const carol = await createTestUser(test.ctx);
+    const slots = await slotIds(alice);
+    const soup = await createRecipe(alice, { title: "Leek soup", visibility: "household", ingredientCategories: leekSoup });
+    const pie = await createRecipe(carol, { title: "Leek pie", visibility: "public", ingredientCategories: gratin });
+    expect((await request(app, `/api/v1/recipes/${pie.id}/save`, { method: "PUT", cookie: bob.cookie })).status).toBeLessThan(300);
+    await putEntry(alice, "2026-12-23", slots.dinner, { recipeId: soup.id });
+    // Bob saved it, Alice never did: the answer carries the recipe, so her sheet needs nothing of her own library
+    const [found] = (await suggestions(alice, "2026-12-24")).suggestions;
+    expect(found.recipe).toMatchObject({ id: pie.id, title: "Leek pie" });
+    test.ctx.db.update(userTable).set({ banned: true }).where(eq(userTable.id, carol.id)).run();
+    expect((await suggestions(alice, "2026-12-24")).suggestions).toEqual([]);
+  });
+
+  it("leaves out water, long keepers, foods without a keeping time and what a staple stands for, at the API too", async () => {
+    const { alice } = await setup();
+    at("2026-12-23T10:00:00Z");
+    const slots = await slotIds(alice);
+    const staples = (foodIds: string[]) => request(app, "/api/v1/staples", { method: "PUT", body: { foodIds }, cookie: alice.cookie });
+    expect((await staples(["cherry-tomato"])).status).toBe(200);
+    const soup = await createRecipe(alice, { title: "Tomato soup", ingredientCategories: lines(["Tomatoes", 6, ""], ["Water", 1, "l"], ["Rice", 200, "g"], ["Ice cubes", 6, ""]) });
+    const tomatoSalad = await createRecipe(alice, { title: "Tomato salad", ingredientCategories: lines(["Tomatoes", 3, ""], ["Cucumber", 1, ""]) });
+    await createRecipe(alice, { title: "Rice bowl", ingredientCategories: lines(["Rice", 150, "g"], ["Water", 300, "ml"], ["Ice cubes", 4, ""]) });
+    await putEntry(alice, "2026-12-23", slots.dinner, { recipeId: soup.id });
+    // Cherry tomatoes at home stand for tomatoes, water and rice are always there, ice cubes keep for no known time
+    expect((await suggestions(alice, "2026-12-24")).suggestions).toEqual([]);
+    // Tomatoes at home do not stand for cherry tomatoes: those still have to be used up, by a recipe with either
+    expect((await staples(["tomato"])).status).toBe(200);
+    const pasta = await createRecipe(alice, { title: "Cherry tomato pasta", ingredientCategories: lines(["Cherry tomatoes", 250, "g"], ["Spaghetti", 200, "g"]) });
+    const bruschetta = await createRecipe(alice, { title: "Bruschetta", ingredientCategories: lines(["Cherry tomatoes", 200, "g"], ["Baguette", 1, ""]) });
+    await putEntry(alice, "2026-12-23", slots.lunch, { recipeId: pasta.id });
+    const found = (await suggestions(alice, "2026-12-24")).suggestions;
+    expect(found.map((suggestion) => suggestion.recipe.id).sort()).toEqual([bruschetta.id, tomatoSalad.id].sort());
+    expect(found.every((suggestion) => suggestion.shared.join() === "cherry-tomato")).toBe(true);
+  });
+
+  it("uses the plan's today in its time zone for suggestions and for the daily fill", async () => {
+    const { alice } = await setup();
+    test.ctx.db.update(userTable).set({ timezone: "Pacific/Kiritimati" }).where(eq(userTable.id, alice.id)).run();
+    // 12:00 UTC on the 23rd is already the 24th on Kiritimati (UTC+14)
+    const noon = new Date("2026-12-23T12:00:00Z");
+    setSystemTime(noon);
+    const slots = await slotIds(alice);
+    const sauce = await createRecipe(alice, { title: "Cream sauce", ingredientCategories: creamSauce });
+    const pasta = await createRecipe(alice, { title: "Mushroom pasta", ingredientCategories: mushroomPasta });
+    await createRecipe(alice, { title: "Risotto", ingredientCategories: risotto });
+    await createRecipe(alice, { title: "Salad", ingredientCategories: salad });
+    await createRecipe(alice, { title: "Gratin", ingredientCategories: gratin });
+    await newRule(alice, rule(slots.dinner, { noRepeatDays: 7 }));
+    await ok(alice, "/settings", "PATCH", { fillDays: 2 });
+    await putEntry(alice, "2026-12-24", slots.dinner, { recipeId: sauce.id });
+    // The 24th is today there, so it gets no suggestions; the 25th uses up the sauce's cream and parsley
+    expect((await suggestions(alice, "2026-12-24")).suggestions).toEqual([]);
+    expect((await suggestions(alice, "2026-12-25")).suggestions.map((suggestion) => suggestion.recipe.id)).toEqual([pasta.id]);
+    // The daily job fills the 25th with it: a few runs show it is not luck
+    for (let seed = 1; seed <= 4; seed += 1) {
+      test.ctx.db.update(mealPlans).set({ lastFilledOn: null }).run();
+      test.ctx.db.delete(mealPlanEntries).where(eq(mealPlanEntries.date, "2026-12-25")).run();
+      expect(runDailyFill(test.ctx, noon, createRandom(seed))).toBe(1);
+      expect((await entriesOf(alice, "2026-12-25", "2026-12-25")).map((entry) => entry.title)).toEqual(["Mushroom pasta"]);
+    }
+  });
+
+  it("gives no preference to a recipe planned by hand in another slot of the slot's day", async () => {
+    const { alice } = await setup();
+    at("2026-12-23T10:00:00Z");
+    const slots = await slotIds(alice);
+    const sauce = await createRecipe(alice, { title: "Cream sauce", ingredientCategories: creamSauce });
+    const pasta = await createRecipe(alice, { title: "Mushroom pasta", ingredientCategories: mushroomPasta });
+    await createRecipe(alice, { title: "Parsley potatoes", ingredientCategories: lines(["Parsley", 1, "bunch"], ["Potatoes", 6, ""]) });
+    await createRecipe(alice, { title: "Salad", ingredientCategories: salad });
+    await newRule(alice, rule(slots.dinner, { noRepeatDays: null }));
+    await putEntry(alice, "2026-12-23", slots.dinner, { recipeId: sauce.id });
+    await putEntry(alice, "2026-12-24", slots.lunch, { recipeId: pasta.id });
+    for (let round = 0; round < 4; round += 1) {
+      const result = await ok<MealPlanFillResult>(alice, "/fill", "POST", { from: "2026-12-24", to: "2026-12-24", regenerate: true });
+      // The pasta shares the most, but it is already the day's lunch
+      expect(result.entries.find((entry) => entry.date === "2026-12-24" && entry.slotId === slots.dinner)?.title).toBe("Parsley potatoes");
+    }
+  });
+
+  it("makes the fill prefer recipes that use up what the days before need, in date order", async () => {
+    const { alice } = await setup();
+    at("2026-12-23T10:00:00Z");
+    const slots = await slotIds(alice);
+    const sauce = await createRecipe(alice, { title: "Cream sauce", ingredientCategories: creamSauce });
+    await createRecipe(alice, { title: "Mushroom pasta", ingredientCategories: mushroomPasta });
+    await createRecipe(alice, { title: "Risotto", ingredientCategories: risotto });
+    await createRecipe(alice, { title: "Salad", ingredientCategories: salad });
+    await newRule(alice, rule(slots.dinner, { noRepeatDays: 7 }));
+    await putEntry(alice, "2026-12-23", slots.dinner, { recipeId: sauce.id });
+    // The fill picks at random among equals, so a few rounds show it is not luck
+    for (let round = 0; round < 5; round += 1) {
+      const result = await ok<MealPlanFillResult>(alice, "/fill", "POST", { from: "2026-12-24", to: "2026-12-25", regenerate: true });
+      expect(result.filled).toBe(2);
+      // The pasta uses the cream and parsley of the 23rd, the risotto the mushrooms the pasta needs on the 24th
+      expect(result.entries.filter((entry) => entry.date > "2026-12-23").map((entry) => [entry.date, entry.title])).toEqual([["2026-12-24", "Mushroom pasta"], ["2026-12-25", "Risotto"]]);
+    }
+  });
+
+  it("leaves the fill random while it is off", async () => {
+    const { alice } = await setup();
+    at("2026-12-23T10:00:00Z");
+    const slots = await slotIds(alice);
+    const sauce = await createRecipe(alice, { title: "Cream sauce", ingredientCategories: creamSauce });
+    await createRecipe(alice, { title: "Mushroom pasta", ingredientCategories: mushroomPasta });
+    await createRecipe(alice, { title: "Risotto", ingredientCategories: risotto });
+    await createRecipe(alice, { title: "Salad", ingredientCategories: salad });
+    await newRule(alice, rule(slots.dinner, { noRepeatDays: 7 }));
+    await putEntry(alice, "2026-12-23", slots.dinner, { recipeId: sauce.id });
+    await ok(alice, "/settings", "PATCH", { useUpIngredients: false });
+    const picks = new Set<string>();
+    for (let round = 0; round < 12; round += 1) {
+      const result = await ok<MealPlanFillResult>(alice, "/fill", "POST", { from: "2026-12-24", to: "2026-12-24", regenerate: true });
+      picks.add(result.entries.find((entry) => entry.date === "2026-12-24")!.title);
+    }
+    expect(picks.size).toBeGreaterThan(1);
   });
 });
 

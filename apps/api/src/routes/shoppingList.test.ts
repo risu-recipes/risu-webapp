@@ -4,9 +4,10 @@ import { householdTopic, userTopic } from "@risu/shared/live";
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { eq } from "drizzle-orm";
 import { createApp } from "../app";
-import { householdMembers, households, shoppingListItems, shoppingListRecipes, shoppingLists, user } from "../db/schema";
+import { householdMembers, households, recipes, shoppingListItems, shoppingListRecipes, shoppingLists, user } from "../db/schema";
 import { deleteAccount } from "../lib/auth/accounts";
 import { activeListFor } from "../lib/shopping/activeList";
+import { addRecipes } from "../lib/shopping/shoppingList";
 import { createTestUser, jsonOf, request } from "../test/authHelpers";
 import { createTestContext } from "../test/createTestContext";
 
@@ -123,6 +124,62 @@ describe("adding a recipe", () => {
     const removal = await ok<ShoppingRemoval>(alice, `/recipes/${list.recipes[0].id}`, "DELETE");
     const restored = await ok(alice, "/restore", "POST", { removed: removal.removed });
     expect(restored.recipes).toEqual(list.recipes);
+  });
+
+  it("adds only the ingredients asked for (what is missing at home), as a partial group", async () => {
+    const { alice } = await setup();
+    const recipe = await createRecipe(alice);
+    const list = await ok(alice, "/recipes", "POST", { recipeId: recipe.id, ingredientIds: ["egg", "flour"] });
+    expect(list.recipes[0].items.map((item) => item.ingredientId)).toEqual(["flour", "egg"]);
+    expect(test.ctx.db.select({ partial: shoppingListRecipes.partial }).from(shoppingListRecipes).get()?.partial).toBe(true);
+    expect((await call(alice, "/recipes", "POST", { recipeId: recipe.id, ingredientIds: [] })).status).toBe(400);
+  });
+
+  it("refuses ingredient ids the recipe does not have, and changes nothing", async () => {
+    const { alice } = await setup();
+    const recipe = await createRecipe(alice);
+    const before = await addRecipe(alice, recipe.id, 2);
+    await ok(alice, "/items/check", "POST", { ids: [before.recipes[0].items[0].id], checked: true });
+    const checked = await getList(alice);
+    expect((await call(alice, "/recipes", "POST", { recipeId: recipe.id, ingredientIds: ["nope"] })).status).toBe(400);
+    expect((await call(alice, "/recipes", "POST", { recipeId: recipe.id, ingredientIds: ["egg", "nope"] })).status).toBe(400);
+    expect(await getList(alice)).toEqual(checked);
+  });
+
+  it("adds missing lines to the group the recipe already has, keeping its ticks, servings and plan entries", async () => {
+    const { alice } = await setup();
+    const recipe = await createRecipe(alice);
+    const first = await ok(alice, "/recipes", "POST", { recipeId: recipe.id, amountMultiplier: 2, ingredientIds: ["flour"] });
+    const group = first.recipes[0];
+    await ok(alice, "/items/check", "POST", { ids: [group.items[0].id], checked: true });
+    test.ctx.db.update(shoppingListRecipes).set({ planEntryIds: ["e1"] }).where(eq(shoppingListRecipes.id, group.id)).run();
+    const second = await ok(alice, "/recipes", "POST", { recipeId: recipe.id, amountMultiplier: 3, ingredientIds: ["flour", "egg"] });
+    expect(second.recipes).toHaveLength(1);
+    expect(second.recipes[0]).toMatchObject({ id: group.id, amountMultiplier: 2 });
+    expect(second.recipes[0].items.map((item) => [item.ingredientId, item.checked])).toEqual([["flour", true], ["egg", false]]);
+    const row = test.ctx.db.select().from(shoppingListRecipes).where(eq(shoppingListRecipes.id, group.id)).get()!;
+    expect(row.planEntryIds).toEqual(["e1"]);
+    // Salt is still missing from the group
+    expect(row.partial).toBe(true);
+    await ok(alice, "/recipes", "POST", { recipeId: recipe.id, ingredientIds: ["salt"] });
+    expect(test.ctx.db.select().from(shoppingListRecipes).where(eq(shoppingListRecipes.id, group.id)).get()?.partial).toBe(false);
+  });
+
+  it("adds the rest of a partial group when the recipe is added in full or merged from the meal plan", async () => {
+    const { alice } = await setup();
+    const recipe = await createRecipe(alice);
+    await ok(alice, "/recipes", "POST", { recipeId: recipe.id, ingredientIds: ["egg"] });
+    const row = test.ctx.db.select().from(recipes).where(eq(recipes.id, recipe.id)).get()!;
+    const merged = addRecipes(test.ctx, alice.id, [{ recipe: row, amountMultiplier: 1, planEntryIds: ["e2"] }], { merge: true });
+    expect(merged.recipes).toHaveLength(1);
+    expect(merged.recipes[0].items.map((item) => item.ingredientId)).toEqual(["egg", "flour", "salt"]);
+    expect(merged.recipes[0].amountMultiplier).toBe(2);
+    expect(test.ctx.db.select({ partial: shoppingListRecipes.partial }).from(shoppingListRecipes).get()?.partial).toBe(false);
+
+    await ok(alice, "/clear", "POST");
+    await ok(alice, "/recipes", "POST", { recipeId: recipe.id, ingredientIds: ["egg"] });
+    const full = await addRecipe(alice, recipe.id, 1);
+    expect(full.recipes[0].items.map((item) => item.ingredientId)).toEqual(["flour", "salt", "egg"]);
   });
 
   it("defaults the multiplier to 1 and rejects a bad one", async () => {
@@ -278,6 +335,21 @@ describe("removing and undo", () => {
     expect(removal.removed.recipes[0].items).toHaveLength(3);
     const restored = await ok(alice, "/restore", "POST", { removed: removal.removed });
     expect(restored.recipes).toEqual(before.recipes);
+  });
+
+  it("keeps a partial group partial through undo, so a merge from the meal plan still adds the rest", async () => {
+    const { alice } = await setup();
+    const recipe = await createRecipe(alice);
+    const list = await ok<ShoppingList>(alice, "/recipes", "POST", { recipeId: recipe.id, ingredientIds: ["egg"] });
+    expect(list.recipes[0].partial).toBe(true);
+    const removal = await ok<ShoppingRemoval>(alice, `/recipes/${list.recipes[0].id}`, "DELETE");
+    expect(removal.removed.recipes[0].partial).toBe(true);
+    const restored = await ok<ShoppingList>(alice, "/restore", "POST", { removed: removal.removed });
+    expect(restored.recipes[0].partial).toBe(true);
+    const row = test.ctx.db.select().from(recipes).where(eq(recipes.id, recipe.id)).get()!;
+    const merged = addRecipes(test.ctx, alice.id, [{ recipe: row, amountMultiplier: 1, planEntryIds: ["e1"] }], { merge: true });
+    expect(merged.recipes[0].items.map((item) => item.ingredientId)).toEqual(["egg", "flour", "salt"]);
+    expect(merged.recipes[0].partial).toBe(false);
   });
 
   it("does not link a restored group to a recipe the user cannot read", async () => {

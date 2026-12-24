@@ -58,6 +58,14 @@ const mealPlan = {
   picker: {
     search: "Search recipes",
     results: "Recipes",
+    /** Recipes that share fresh ingredients with the days before the slot */
+    suggestions: "Uses what you're buying",
+    suggestionsHelp: "How suggestions work",
+    suggestionsHint: "Recipes that share fresh ingredients with what is planned for the days before, so less goes to waste.",
+    /** e.g. "Shares cream, parsley with Thu" */
+    shares: "Shares {{foods}} with {{days}}",
+    toBuy: "+{{count}} to buy",
+    all: "All recipes",
     none: "No recipe matches.",
     privateHint: "Private: only you can see it. Set it to Household to plan it here.",
   },
@@ -220,6 +228,10 @@ const mealPlan = {
       label: "Plan ahead",
       hint_one: "Rules fill the next {{count}} day once a day. Use \"Fill now\" in the plan to do it right away.",
       hint_other: "Rules fill the next {{count}} days once a day. Use \"Fill now\" in the plan to do it right away.",
+    },
+    useUp: {
+      label: "Use up ingredients",
+      hint: "Among the recipes a rule allows, prefer ones that use fresh ingredients from the days before.",
     },
     past: {
       title: "Past days",

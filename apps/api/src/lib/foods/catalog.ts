@@ -27,6 +27,11 @@ export interface Catalog extends FoodIndex<Food> {
   foods: Food[];
   /** The id a food has now: old ids of merged foods point to the new one */
   resolveId: (id: string) => string;
+  /**
+   * The broader food of a linkable food, by its id now: a deleted food in between is skipped, so dark brown sugar stays
+   * a kind of sugar when brown sugar is deleted. The one function to pass as `ParentOf` (see pantry.ts) (its families are remembered).
+   */
+  parentOf: (foodId: string) => string | null;
   /** Per language, which linkable food has a name (by `foodNameKey`); an ambiguous word belongs to "none" */
   nameOwners: Record<FoodLanguageCode, Map<string, string>>;
   /** Changes whenever the list does (the built-in file or an admin's change) and when the matching rules do */
@@ -67,16 +72,36 @@ export function buildCatalog(builtIn: BuiltInFoods, rows: FoodRow[]): Catalog {
       return [language, owners];
     })
   ) as Catalog["nameOwners"];
+  const byId = new Map(foods.map((food) => [food.id, food]));
+  const resolveId = (id: string) => builtIn.aliases[id] ?? id;
   return {
     all,
-    byId: new Map(foods.map((food) => [food.id, food])),
+    byId,
     foods,
     matcher: createFoodMatcher(foods, builtIn.ambiguous, builtIn.hints),
-    resolveId: (id) => builtIn.aliases[id] ?? id,
+    resolveId,
+    parentOf: parentsOf(all, byId, resolveId),
     nameOwners,
     version,
     builtIn,
   };
+}
+
+/** The `parentOf` of a catalog, worked out once for every linkable food (see `Catalog.parentOf`) */
+function parentsOf(all: CatalogFood[], byId: Map<string, Food>, resolveId: (id: string) => string): Catalog["parentOf"] {
+  const any = new Map(all.map((entry) => [entry.food.id, entry.food]));
+  const parents = new Map<string, string>();
+  for (const food of byId.values()) {
+    const seen = new Set([food.id]);
+    let parent = food.parent === null ? null : resolveId(food.parent);
+    while (parent !== null && !byId.has(parent) && !seen.has(parent)) {
+      seen.add(parent);
+      const next = any.get(parent)?.parent ?? null;
+      parent = next === null ? null : resolveId(next);
+    }
+    if (parent !== null && byId.has(parent) && parent !== food.id) parents.set(food.id, parent);
+  }
+  return (id) => parents.get(resolveId(id)) ?? null;
 }
 
 export function getCatalog({ db }: DbCtx): Catalog {

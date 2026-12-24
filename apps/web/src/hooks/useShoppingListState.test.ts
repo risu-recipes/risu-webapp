@@ -48,6 +48,7 @@ const group = (items: ShoppingItem[]): ShoppingRecipeGroup => ({
   amountsTo: { amount: 2, unit: "" },
   position: 0,
   addedAt: "2026-01-01T00:00:00.000Z",
+  partial: false,
   items,
 });
 
@@ -215,7 +216,7 @@ describe("useShoppingListState", () => {
       expect(await result.current.addRecipe("r1", 2)).toBe(true);
       expect(await result.current.setServings("g1", 3)).toBe(true);
     });
-    expect(mocks.api.addRecipeToList).toHaveBeenCalledWith("r1", 2);
+    expect(mocks.api.addRecipeToList).toHaveBeenCalledWith("r1", 2, undefined);
     expect(mocks.api.setGroupServings).toHaveBeenCalledWith("g1", 3);
     expect(result.current.list?.version).toBe(3);
   });

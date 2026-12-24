@@ -14,13 +14,7 @@ import { memberIdsOf, timezoneOf } from "./plans";
 export function loadCandidates(ctx: ServiceCtx, plan: MealPlanRow): Candidate[] {
   const { db } = ctx;
   const memberIds = memberIdsOf(db, plan);
-  const owned = db
-    .select({ id: recipes.id })
-    .from(recipes)
-    .where(plan.ownerType === "household" ? and(inArray(recipes.ownerId, memberIds), ne(recipes.visibility, "private")) : inArray(recipes.ownerId, memberIds))
-    .all()
-    .map((row) => row.id);
-  const ids = [...new Set([...owned, ...memberIds.flatMap((id) => availableSavedIds(ctx, id))])];
+  const ids = candidateIdsOf(ctx, plan, memberIds);
   if (ids.length === 0) {
     return [];
   }
@@ -57,6 +51,17 @@ export function loadCandidates(ctx: ServiceCtx, plan: MealPlanRow): Candidate[] 
     labelsByUser: labelsByRecipe.get(row.id) ?? new Map(),
     lastCookedOn: cooked.get(row.id) ?? null,
   }));
+}
+
+/** The ids of the recipes a plan may pick (see `loadCandidates`), without what the rules look at */
+export function candidateIdsOf(ctx: ServiceCtx, plan: MealPlanRow, memberIds = memberIdsOf(ctx.db, plan)): string[] {
+  const owned = ctx.db
+    .select({ id: recipes.id })
+    .from(recipes)
+    .where(plan.ownerType === "household" ? and(inArray(recipes.ownerId, memberIds), ne(recipes.visibility, "private")) : inArray(recipes.ownerId, memberIds))
+    .all()
+    .map((row) => row.id);
+  return [...new Set([...owned, ...memberIds.flatMap((id) => availableSavedIds(ctx, id))])];
 }
 
 /** The ids of categories and labels that still exist */

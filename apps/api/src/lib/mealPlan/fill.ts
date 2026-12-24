@@ -1,6 +1,7 @@
 import type { FillInput, MealPlanFillResult } from "@risu/shared/mealPlan";
 import type { ServiceCtx } from "../../context";
 import type { MealPlanRow } from "../../db/schema";
+import type { Candidate, FillUseUp } from "./planFill";
 import { addDays, dateInZone, datesBetween } from "@risu/shared/calendarDate";
 import { and, between, eq, inArray, or } from "drizzle-orm";
 import { mealPlanEntries, mealPlans, recipes } from "../../db/schema";
@@ -10,6 +11,7 @@ import { markPlanChanged } from "./planEvents";
 import { planFill, takenKey } from "./planFill";
 import { planFor, slotsOf, timezoneOf, toPlanInfo } from "./plans";
 import { fillRulesOf, loadCandidates } from "./pool";
+import { useUpFor } from "./useUp";
 
 /** How far around a fill the plan is read for the no-repeat filter; the longest no-repeat setting is a year */
 const repeatWindowDays = 366;
@@ -20,11 +22,12 @@ const repeatWindowDays = 366;
  * `regenerate` first frees the slots rules filled and the emptied ones; manual entries and rule picks someone
  * edited or moved stay. Returns how many entries were created.
  */
-export function fillRange(ctx: ServiceCtx, plan: MealPlanRow, from: string, to: string, options: { regenerate?: boolean; random?: () => number } = {}): number {
+export function fillRange(ctx: ServiceCtx, plan: MealPlanRow, from: string, to: string, options: { regenerate?: boolean; random?: () => number; now?: Date } = {}): number {
   const { db } = ctx;
   const slotIds = slotsOf(db, plan.id).map((slot) => slot.id);
   const rules = fillRulesOf(ctx, plan.id);
   const candidates = loadCandidates(ctx, plan);
+  const useUp = plan.useUpIngredients ? useUpForFill(ctx, plan, candidates, to, options.now) : undefined;
   const inRange = and(eq(mealPlanEntries.planId, plan.id), between(mealPlanEntries.date, from, to));
   const { created, freed } = db.transaction((tx) => {
     let freedCount = 0;
@@ -39,7 +42,7 @@ export function fillRange(ctx: ServiceCtx, plan: MealPlanRow, from: string, to: 
       .where(and(eq(mealPlanEntries.planId, plan.id), between(mealPlanEntries.date, addDays(from, -repeatWindowDays), addDays(to, repeatWindowDays))))
       .all()
       .flatMap((row) => (row.recipeId ? [{ date: row.date, recipeId: row.recipeId }] : []));
-    const placements = planFill({ dates: datesBetween(from, to), slotIds, rules, taken, planned, candidates, random: options.random ?? Math.random });
+    const placements = planFill({ dates: datesBetween(from, to), slotIds, rules, taken, planned, candidates, random: options.random ?? Math.random, useUp });
     if (placements.length > 0) {
       const titles = new Map(tx.select({ id: recipes.id, title: recipes.title }).from(recipes).where(inArray(recipes.id, [...new Set(placements.map((placement) => placement.recipeId))])).all().map((row) => [row.id, row.title]));
       tx.insert(mealPlanEntries)
@@ -52,6 +55,18 @@ export function fillRange(ctx: ServiceCtx, plan: MealPlanRow, from: string, to: 
     markPlanChanged(ctx, plan);
   }
   return created;
+}
+
+/** Using up for a fill up to `to`: the foods of the candidates and of what is planned from today on */
+function useUpForFill(ctx: ServiceCtx, plan: MealPlanRow, candidates: readonly Candidate[], to: string, now = new Date()): FillUseUp {
+  const today = dateInZone(now, timezoneOf(ctx, plan));
+  const planned = ctx.db
+    .select({ recipeId: mealPlanEntries.recipeId })
+    .from(mealPlanEntries)
+    .where(and(eq(mealPlanEntries.planId, plan.id), between(mealPlanEntries.date, today, to)))
+    .all()
+    .flatMap((row) => (row.recipeId ? [row.recipeId] : []));
+  return useUpFor(ctx, plan, [...candidates.map((candidate) => candidate.id), ...planned], now);
 }
 
 /** Today and the days after it, as many as the plan looks ahead */
@@ -76,7 +91,7 @@ export function runDailyFill(ctx: ServiceCtx, now = new Date(), random?: () => n
       if (plan.lastFilledOn === range.from) {
         continue;
       }
-      fillRange(ctx, plan, range.from, range.to, { random });
+      fillRange(ctx, plan, range.from, range.to, { random, now });
       ctx.db.update(mealPlans).set({ lastFilledOn: range.from }).where(eq(mealPlans.id, plan.id)).run();
       filled += 1;
     } catch (error) {

@@ -146,6 +146,22 @@ describe("authenticating with a key", () => {
     expect((await withKey(created.secret, "/api/v1/shopping-list")).status).toBe(200);
   });
 
+  it("finds recipes for what you have with the recipes scope, and reads and changes the staples with the shopping scope", async () => {
+    const { alice } = await setup();
+    const recipesKey = await createKey(alice, { scopes: ["recipes:read"] });
+    expect((await withKey(recipesKey.secret, "/api/v1/cook?foods=egg")).status).toBe(200);
+    expect((await withKey(recipesKey.secret, "/api/v1/cook/suggestions")).status).toBe(200);
+    expect((await withKey(recipesKey.secret, "/api/v1/staples")).status).toBe(403);
+    const shoppingRead = await createKey(alice, { scopes: ["shopping_list:read"] });
+    expect((await withKey(shoppingRead.secret, "/api/v1/cook?foods=egg")).status).toBe(403);
+    expect((await withKey(shoppingRead.secret, "/api/v1/staples")).status).toBe(200);
+    expect((await withKey(shoppingRead.secret, "/api/v1/staples", "PUT", { foodIds: ["salt"] })).status).toBe(403);
+    const shoppingWrite = await createKey(alice, { scopes: ["shopping_list:read", "shopping_list:write"] });
+    const saved = await withKey(shoppingWrite.secret, "/api/v1/staples", "PUT", { foodIds: ["salt"] });
+    expect(saved.status).toBe(200);
+    expect(await jsonOf(saved)).toEqual({ foodIds: ["salt"], household: false });
+  });
+
   it("answers 401 for unknown keys and does not fall back to the session cookie", async () => {
     const { alice } = await setup();
     expect((await withKey("risu_nonsense", "/api/v1/recipes")).status).toBe(401);

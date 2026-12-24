@@ -80,7 +80,7 @@ const toSlot = ({ id, name, key, position }: MealPlanSlotRow): MealPlanSlot => (
 export function toPlanInfo(ctx: DbConfigCtx, plan: MealPlanRow, now = new Date()): MealPlanInfo {
   const household = plan.ownerType === "household" ? ctx.db.select({ id: households.id, name: households.name }).from(households).where(eq(households.id, plan.ownerId)).get() : undefined;
   const timezone = timezoneOf(ctx, plan);
-  return { id: plan.id, version: plan.version, household: household ?? null, timezone, today: dateInZone(now, timezone), fillDays: plan.fillDays, showPastDays: plan.showPastDays, slots: slotsOf(ctx.db, plan.id).map(toSlot) };
+  return { id: plan.id, version: plan.version, household: household ?? null, timezone, today: dateInZone(now, timezone), fillDays: plan.fillDays, showPastDays: plan.showPastDays, useUpIngredients: plan.useUpIngredients, slots: slotsOf(ctx.db, plan.id).map(toSlot) };
 }
 
 /**

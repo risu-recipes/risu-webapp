@@ -5,6 +5,8 @@ import { useSearchParams } from "react-router";
 import { useRecipePage } from "../../../contexts/recipePageContext";
 import { useMediaQuery } from "../../../hooks/useMediaQuery";
 import { getStepCount } from "../../../utils/recipeUtils/recipeHelpers";
+import { HaveCard } from "../have/haveCard";
+import { useHaveState } from "../have/haveContext";
 import { Ingredients } from "../ingredientList/ingredients";
 import { parseRecipeTab } from "../recipeTab";
 import { ResetSteps } from "../steps/resetSteps";
@@ -19,6 +21,9 @@ export const RecipeSections: FC = () => {
   const resetSteps = <ResetSteps />;
   const [searchParams, setSearchParams] = useSearchParams();
   const tab = parseRecipeTab(searchParams.get("tab"));
+  // Opened from "What I have": above the tabs, so it shows with the steps too
+  const have = useHaveState();
+  const haveCard = have && <HaveCard state={have} />;
 
   const ingredients = <Ingredients />;
   const steps = <Steps />;
@@ -31,31 +36,40 @@ export const RecipeSections: FC = () => {
 
   if (isWide) {
     return (
-      <div className="grid grid-cols-5 items-start gap-10">
-        <div className="sticky top-20 col-span-2 flex flex-col gap-3">
-          <h2 className="section-title">{t("sections.ingredients")}</h2>
-          {ingredients}
-        </div>
-        <div className="col-span-3 flex flex-col gap-3.5">
-          <div className="flex min-h-8 items-center justify-between gap-3">
-            <h2 className="section-title">
-              {t("sections.steps", { number: stepCount })}
-            </h2>
-            {resetSteps}
+      <>
+        {haveCard}
+        <div className="grid grid-cols-5 items-start gap-10">
+          <div className="sticky top-20 col-span-2 flex flex-col gap-3">
+            <h2 className="section-title">{t("sections.ingredients")}</h2>
+            {ingredients}
           </div>
-          {steps}
-          {note}
+          <div className="col-span-3 flex flex-col gap-3.5">
+            <div className="flex min-h-8 items-center justify-between gap-3">
+              <h2 className="section-title">
+                {t("sections.steps", { number: stepCount })}
+              </h2>
+              {resetSteps}
+            </div>
+            {steps}
+            {note}
+          </div>
         </div>
-      </div>
+      </>
     );
   }
 
   return (
     <>
+      {haveCard}
       <Tabs
         selectedKey={tab}
         onSelectionChange={(key) =>
-          setSearchParams({ tab: String(key) }, { replace: true })}
+          setSearchParams((previous) => {
+            // Other parameters stay, like the foods of "What I have"
+            const next = new URLSearchParams(previous);
+            next.set("tab", String(key));
+            return next;
+          }, { replace: true })}
       >
         <Tabs.ListContainer>
           <Tabs.List aria-label={t("sections.label")}>

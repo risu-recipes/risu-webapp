@@ -1,6 +1,6 @@
 import type { Context } from "hono";
 import type { AppContext } from "../context";
-import { entryInputSchema, entryPatchSchema, fillSchema, planSettingsSchema, planToListSchema, rangeQuerySchema, ruleInputSchema, rulePreviewSchema, slotsSchema } from "@risu/shared/mealPlan";
+import { entryInputSchema, entryPatchSchema, fillSchema, planSettingsSchema, planToListSchema, rangeQuerySchema, ruleInputSchema, rulePreviewSchema, slotsSchema, suggestionsQuerySchema } from "@risu/shared/mealPlan";
 import { currentUser } from "../lib/auth/permissions";
 import { parseJsonBody } from "../lib/http/parseBody";
 import { disableCalendarFeed, getCalendarFeed, renewCalendarFeed } from "../lib/mealPlan/calendarFeed";
@@ -9,6 +9,7 @@ import { fillPlan } from "../lib/mealPlan/fill";
 import { updateSettings, updateSlots } from "../lib/mealPlan/plans";
 import { createRule, deleteRule, listRules, previewRule, replaceRule } from "../lib/mealPlan/rules";
 import { addRangeToShoppingList } from "../lib/mealPlan/toShoppingList";
+import { suggestionsFor } from "../lib/mealPlan/useUp";
 
 const id = (c: Context) => c.req.param("id") ?? "";
 
@@ -90,4 +91,8 @@ export function deleteFeed(ctx: AppContext) {
     disableCalendarFeed(ctx, currentUser(c).id);
     return c.body(null, 204);
   };
+}
+
+export function getSuggestions(ctx: AppContext) {
+  return (c: Context) => c.json(suggestionsFor(ctx, currentUser(c), suggestionsQuerySchema.parse({ date: c.req.query("date") }).date));
 }
