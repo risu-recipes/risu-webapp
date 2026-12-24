@@ -11,7 +11,6 @@ const shopping = {
   },
   checked: "In the cart",
   saveFailed: "Couldn't save your shopping list",
-  undo: "Undo",
   removed: "Removed “{{title}}”",
   clearedAll: "Cleared the shopping list",
   cleared_one: "Cleared {{count}} checked item",

@@ -4,14 +4,13 @@ import { maxHouseholdNameLength } from "@risu/shared/household";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Notice } from "../../../components/notice/notice";
-import { browserTimeZone } from "../../../utils/timeZones/timeZones";
 import { useHouseholdActions } from "./useHouseholdActions";
 
 interface CreateHouseholdFormProps {
   onChanged: () => void;
 }
 
-/** Starts a household with the person as its manager; its time zone is this browser's until they change it. */
+/** Starts a household with the person as its manager. */
 export const CreateHouseholdForm: FC<CreateHouseholdFormProps> = ({ onChanged }) => {
   const { t } = useTranslation("household");
   const [name, setName] = useState("");
@@ -22,7 +21,7 @@ export const CreateHouseholdForm: FC<CreateHouseholdFormProps> = ({ onChanged })
     e.preventDefault();
     const trimmed = name.trim();
     setError(trimmed ? "" : t("none.nameRequired"));
-    if (trimmed) void create(trimmed, browserTimeZone());
+    if (trimmed) void create(trimmed);
   };
 
   return (

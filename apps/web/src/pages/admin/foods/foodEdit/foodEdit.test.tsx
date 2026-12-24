@@ -47,6 +47,18 @@ const nameEntry = (id: string, en: string, de: string): FoodNameEntry => ({
   uses: 0,
 });
 
+const taken = (...path: (string | number)[]) => new ApiRequestError(409, "food_name_taken", "taken", [{ path: ["names", ...path], message: "" }]);
+
+const row = (language: string) => screen.getByRole("option", { name: new RegExp(`^${language}`) });
+
+/** Opens the sheet of a language and gives it back */
+const openNames = async (language: string) => {
+  fireEvent.click(await screen.findByRole("option", { name: new RegExp(`^${language}`) }));
+  return screen.findByRole("dialog", { name: language });
+};
+
+const type = (sheet: HTMLElement, field: string, value: string) => fireEvent.change(within(sheet).getByRole("textbox", { name: field }), { target: { value } });
+
 const renderEdit = (route = "/admin/foods/onion") =>
   renderWithProviders(<FoodEdit />, { route, path: route.startsWith("/admin/foods/new") ? "/admin/foods/new" : "/admin/foods/:id", otherRoutes: { "/admin/foods": "Food list" } });
 
@@ -70,8 +82,8 @@ describe("food page", () => {
     expect(await screen.findByRole("heading", { name: "onion" })).toBeTruthy();
     expect(screen.getByText("Built-in food. Your changes are kept as this server's version.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Reset to built-in" })).toBeNull();
-    expect((screen.getByRole("textbox", { name: "Name (German)" }) as HTMLInputElement).value).toBe("Zwiebel");
-    expect(screen.getByText("brown onion")).toBeTruthy();
+    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["Englishonion, onions · 1 more name", "GermanZwiebel, Zwiebeln"]);
+    expect(screen.queryByRole("textbox", { name: "Name" })).toBeNull();
     expect(screen.getByRole("button", { name: /Weights.*piece 150 g/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /Nutrition per 100 g.*40 kcal/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /Keeps for.*30 days/ })).toBeTruthy();
@@ -80,46 +92,92 @@ describe("food page", () => {
 
   it("saves the changed names and goes back", async () => {
     const { router } = renderEdit();
-    const spelling = await screen.findByRole("textbox", { name: "Add a spelling (English)" });
+    const sheet = await openNames("English");
+    const spelling = within(sheet).getByRole("textbox", { name: "Add a spelling" });
     fireEvent.change(spelling, { target: { value: "yellow onion" } });
     fireEvent.keyDown(spelling, { key: "Enter" });
+    // Typed and not added: leaving the field adds it
+    fireEvent.change(spelling, { target: { value: "red one" } });
+    fireEvent.blur(spelling);
+    fireEvent.click(within(sheet).getByRole("button", { name: "Done" }));
+    expect(mocks.updateFood).not.toHaveBeenCalled();
+    expect(row("English").textContent).toContain("onion, onions · 3 more names");
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(mocks.updateFood).toHaveBeenCalled());
     const [id, input] = mocks.updateFood.mock.calls[0] as [string, { names: { en: { spellings: string[] } }; units: object }];
     expect(id).toBe("onion");
-    expect(input.names.en.spellings).toEqual(["brown onion", "yellow onion"]);
+    expect(input.names.en.spellings).toEqual(["brown onion", "yellow onion", "red one"]);
     expect(input.units).toEqual({ piece: 150 });
     expect(mocks.toast.success).toHaveBeenCalledWith("Food saved");
     await waitFor(() => expect(router.state.location.pathname).toBe("/admin/foods"));
   });
 
-  it("says at the names when another food has the name", async () => {
-    mocks.updateFood.mockRejectedValue(new ApiRequestError(409, "food_name_taken", "taken"));
+  it("translates a food into a language, and out of it again", async () => {
+    mocks.getAdminFood.mockResolvedValue(adminFood({ food: { ...onion, names: { en: onion.names.en } } }));
     renderEdit();
-    fireEvent.click(await screen.findByRole("button", { name: "Save" }));
-    await waitFor(() => expect(mocks.toast.danger).toHaveBeenCalledWith("Another food already has this name"));
-    expect(screen.getAllByText("Another food already has this name").length).toBeGreaterThan(0);
+    let sheet = await openNames("German");
+    type(sheet, "Name", "Zwiebel");
+    fireEvent.click(within(sheet).getByRole("button", { name: "Done" }));
+    expect(row("German").textContent).toBe("GermanZwiebel");
+    sheet = await openNames("English");
+    type(sheet, "Name", "");
+    type(sheet, "Plural", "");
+    // The spelling is left without a name
+    fireEvent.click(within(sheet).getByRole("button", { name: "Done" }));
+    expect(within(sheet).getByText("Give the food a name in this language")).toBeTruthy();
+    fireEvent.click(within(sheet).getByRole("button", { name: /Remove|Close/ }));
+    fireEvent.click(within(sheet).getByRole("button", { name: "Done" }));
+    expect(row("English").textContent).toBe("EnglishNot translated");
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(mocks.updateFood).toHaveBeenCalledWith("onion", expect.objectContaining({ names: { de: { name: "Zwiebel", plural: "", spellings: [] } } })));
   });
 
-  it("can be saved again once the names changed after another food had the name", async () => {
-    mocks.updateFood.mockRejectedValueOnce(new ApiRequestError(409, "food_name_taken", "taken"));
+  it("drops what was typed in a sheet that is cancelled", async () => {
+    renderEdit();
+    const sheet = await openNames("German");
+    type(sheet, "Name", "Bolle");
+    fireEvent.click(within(sheet).getByRole("button", { name: "Cancel" }));
+    expect(row("German").textContent).toBe("GermanZwiebel, Zwiebeln");
+  });
+
+  it("opens the names of the language when another food has one of them, and can be saved once it changed", async () => {
+    mocks.updateFood.mockRejectedValueOnce(taken("de", "plural"));
     renderEdit();
     fireEvent.click(await screen.findByRole("button", { name: "Save" }));
-    await waitFor(() => expect(screen.getAllByText("Another food already has this name").length).toBeGreaterThan(0));
-    fireEvent.change(screen.getByRole("textbox", { name: "Name (English)" }), { target: { value: "yellow onion" } });
-    expect(screen.queryByText("Another food already has this name")).toBeNull();
+    const sheet = await screen.findByRole("dialog", { name: "German" });
+    expect(mocks.toast.danger).toHaveBeenCalledWith("Another food already has this name");
+    expect(within(sheet).getByText("Another food already has the name \"Zwiebeln\"")).toBeTruthy();
+    // The row keeps saying it while the name stays
+    fireEvent.click(within(sheet).getByRole("button", { name: "Cancel" }));
+    expect(row("German").textContent).toContain("Another food already has the name \"Zwiebeln\"");
+    const again = await openNames("German");
+    type(again, "Plural", "Bollen");
+    expect(within(again).queryByText(/Another food/)).toBeNull();
+    fireEvent.click(within(again).getByRole("button", { name: "Done" }));
+    expect(row("German").textContent).toBe("GermanZwiebel, Bollen");
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(mocks.updateFood).toHaveBeenCalledTimes(2));
-    expect(mocks.updateFood).toHaveBeenLastCalledWith("onion", expect.objectContaining({ names: expect.objectContaining({ en: expect.objectContaining({ name: "yellow onion" }) }) }));
+    expect(mocks.updateFood).toHaveBeenLastCalledWith("onion", expect.objectContaining({ names: expect.objectContaining({ de: { name: "Zwiebel", plural: "Bollen", spellings: [] } }) }));
   });
 
-  it("can be saved once a name is given after asking for one", async () => {
+  it("asks for a name at the open fields of a new food, and takes one in any language", async () => {
     renderEdit("/admin/foods/new");
     fireEvent.click(await screen.findByRole("button", { name: "Save" }));
-    expect((await screen.findAllByText("Give the food a name in at least one language")).length).toBeGreaterThan(0);
-    fireEvent.change(screen.getByRole("textbox", { name: "Name (German)" }), { target: { value: "Grünkohl" } });
+    expect(await screen.findByText("Give the food a name in at least one language")).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    const sheet = await openNames("German");
+    type(sheet, "Name", "Grünkohl");
+    fireEvent.click(within(sheet).getByRole("button", { name: "Done" }));
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    await waitFor(() => expect(mocks.createFood).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(mocks.createFood).toHaveBeenCalledWith(expect.objectContaining({ names: { de: { name: "Grünkohl", plural: "", spellings: [] } } })));
+  });
+
+  it("says at the open fields of a new food when another food has its name", async () => {
+    mocks.createFood.mockRejectedValue(taken("en", "name"));
+    renderEdit("/admin/foods/new?name=Onion");
+    fireEvent.click(await screen.findByRole("button", { name: "Save" }));
+    expect(await screen.findByText("Another food already has the name \"Onion\"")).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("says in a toast, not at the names, when a food cannot be restored because another food has one of its names", async () => {
@@ -128,7 +186,7 @@ describe("food page", () => {
     renderEdit();
     fireEvent.click(await screen.findByRole("button", { name: "Restore" }));
     await waitFor(() => expect(mocks.toast.danger).toHaveBeenCalledWith("Another food has one of this food's names now. Change the names here and save, or rename the other food first."));
-    expect(screen.queryByText("Another food already has this name")).toBeNull();
+    expect(screen.queryByText(/Another food already has/)).toBeNull();
     expect(screen.getByText(/This food is deleted/)).toBeTruthy();
   });
 
@@ -263,21 +321,21 @@ describe("food page", () => {
     await i18n.changeLanguage("de");
     renderEdit("/admin/foods/new?name=Grünkohl");
     expect(await screen.findByRole("heading", { name: "Neues Lebensmittel" })).toBeTruthy();
-    expect((screen.getByRole("textbox", { name: "Name (Deutsch)" }) as HTMLInputElement).value).toBe("Grünkohl");
-    expect((screen.getByRole("textbox", { name: "Name (Englisch)" }) as HTMLInputElement).value).toBe("");
-    expect(screen.queryByRole("button", { name: "Lebensmittel löschen" })).toBeNull();
+    expect((screen.getByRole("textbox", { name: "Name auf Deutsch" }) as HTMLInputElement).value).toBe("Grünkohl");
+    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["EnglischNicht übersetzt"]);
+    expect(screen.queryByRole("button", { name: "Löschen" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Speichern" }));
-    await waitFor(() => expect(mocks.createFood).toHaveBeenCalledWith(expect.objectContaining({ names: { en: { name: "", plural: "", spellings: [] }, de: { name: "Grünkohl", plural: "", spellings: [] } } })));
+    await waitFor(() => expect(mocks.createFood).toHaveBeenCalledWith(expect.objectContaining({ names: { de: { name: "Grünkohl", plural: "", spellings: [] } } })));
   });
 
   it("cuts a name from the address that is too long for a food", async () => {
     renderEdit(`/admin/foods/new?name=${"x".repeat(150)}`);
-    expect((await screen.findByRole("textbox", { name: "Name (English)" }) as HTMLInputElement).value).toBe("x".repeat(100));
+    expect((await screen.findByRole("textbox", { name: "Name in English" }) as HTMLInputElement).value).toBe("x".repeat(100));
   });
 
   it("puts the name into the language the address names", async () => {
     renderEdit("/admin/foods/new?name=Zzyzx%20Paste&language=de");
-    expect((await screen.findByRole("textbox", { name: "Name (German)" }) as HTMLInputElement).value).toBe("Zzyzx Paste");
+    expect((await screen.findByRole("textbox", { name: "Name in German" }) as HTMLInputElement).value).toBe("Zzyzx Paste");
   });
 
   it("asks for a name before adding", async () => {

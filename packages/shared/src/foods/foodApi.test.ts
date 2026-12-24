@@ -3,10 +3,9 @@ import { fitsAsFoodName, foodInputSchema, foodSpellingInputSchema, maxFoodNameLe
 import { foodListProblems, foodSchema } from "./foodData";
 
 describe("the input of a food", () => {
-  it("needs only one name and fills in the rest", () => {
+  it("needs only one name, and leaves out the languages without one", () => {
     const input = foodInputSchema.parse({ names: { de: { name: "Gochujang", spellings: ["Chilipaste", "chilipaste", ""] } } });
     expect(input.names).toEqual({
-      en: { name: "Gochujang", plural: "Gochujang", spellings: [] },
       de: { name: "Gochujang", plural: "Gochujang", spellings: ["Chilipaste"] },
     });
     expect(input.aisle).toBe("other");
@@ -15,11 +14,17 @@ describe("the input of a food", () => {
 
   it("drops a spelling that differs from another only in accents, case or spaces", () => {
     const input = foodInputSchema.parse({ names: { en: { name: "Crème fraîche", spellings: ["Creme fraiche", "creme  fraiche", "Sour cream"] } } });
-    expect(input.names.en.spellings).toEqual(["Creme fraiche", "Sour cream"]);
+    expect(input.names.en?.spellings).toEqual(["Creme fraiche", "Sour cream"]);
   });
 
   it("refuses a food without any name", () => {
     expect(foodInputSchema.safeParse({ names: { en: { name: " " } } }).success).toBe(false);
+    expect(foodInputSchema.safeParse({ names: {} }).success).toBe(false);
+  });
+
+  it("refuses a plural or spellings without a name in their language, and says which language", () => {
+    const { error } = foodInputSchema.safeParse({ names: { en: { name: "Kale" }, de: { spellings: ["Grünkohl"] } } });
+    expect(error?.issues.map((issue) => issue.path)).toEqual([["names", "de", "name"]]);
   });
 
   it("tells which ingredient names fit as a spelling, as the spelling schema takes them", () => {

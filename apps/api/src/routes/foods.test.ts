@@ -3,6 +3,7 @@ import type { Food, UsdaFood } from "@risu/shared/foods/foodData";
 import type { Recipe } from "@risu/shared/recipe";
 import type { TestUser } from "../test/authHelpers";
 import { gunzipSync } from "node:zlib";
+import { foodNameIn } from "@risu/shared/foods/search";
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { eq } from "drizzle-orm";
 import { createApp } from "../app";
@@ -38,7 +39,7 @@ afterEach(() => {
  */
 function linkedByPlural(extra: (food: Food) => boolean = () => true): Food {
   const { matcher } = getCatalog(test.ctx);
-  const found = builtInFoods().foods.find((food) => extra(food) && matcher.match(food.names.en.plural, "en")?.foodId === food.id);
+  const found = builtInFoods().foods.find((food) => extra(food) && matcher.match(food.names.en!.plural, "en")?.foodId === food.id);
   if (!found) throw new Error("No such food in the built-in list");
   return found;
 }
@@ -83,7 +84,7 @@ describe("the food names list", () => {
     expect(first.headers.get("Cache-Control")).toBe("private, no-cache");
     expect((await call(app, alice, "/foods", { headers: { "If-None-Match": etag } })).status).toBe(304);
     const food = linkedByPlural();
-    const recipe = await createRecipe(app, alice, { visibility: "public", ingredientCategories: ingredients({ name: food.names.en.plural }) });
+    const recipe = await createRecipe(app, alice, { visibility: "public", ingredientCategories: ingredients({ name: food.names.en!.plural }) });
     const changed = await call(app, alice, "/foods", { headers: { "If-None-Match": etag } });
     expect(changed.status).toBe(200);
     const list = (await jsonOf(changed)) as FoodNamesList;
@@ -124,9 +125,9 @@ describe("the food names list", () => {
     const food = linkedByPlural();
     const usesNow = async () => ((await jsonOf(await call(app, alice, "/foods"))) as FoodNamesList).foods.find((entry) => entry.id === food.id)?.uses;
     const bob = await createTestUser(test.ctx);
-    for (const user of [alice, bob]) await createRecipe(app, user, { ingredientCategories: ingredients({ name: food.names.en.plural }) });
+    for (const user of [alice, bob]) await createRecipe(app, user, { ingredientCategories: ingredients({ name: food.names.en!.plural }) });
     expect(await usesNow()).toBe(0);
-    await createRecipe(app, admin, { ingredientCategories: ingredients({ name: food.names.en.plural }) });
+    await createRecipe(app, admin, { ingredientCategories: ingredients({ name: food.names.en!.plural }) });
     expect(await usesNow()).toBe(3);
   });
 
@@ -138,16 +139,16 @@ describe("the food names list", () => {
 describe("the foods of a recipe", () => {
   it("are matched by the ingredient names, with grams in recipe_foods", async () => {
     const food = linkedByPlural((candidate) => candidate.units.piece !== undefined);
-    const recipe = await createRecipe(app, alice, { ingredientCategories: ingredients({ id: "a", name: food.names.en.plural, amount: 2, unit: "" }, { id: "b", name: unknownName, amount: 1 }) });
-    expect(recipe.ingredientFoods).toEqual({ a: { id: food.id, name: food.names.en.name, image: food.image ?? food.names.en.name, aisle: food.aisle, chosen: false } });
+    const recipe = await createRecipe(app, alice, { ingredientCategories: ingredients({ id: "a", name: food.names.en!.plural, amount: 2, unit: "" }, { id: "b", name: unknownName, amount: 1 }) });
+    expect(recipe.ingredientFoods).toEqual({ a: { id: food.id, name: food.names.en!.name, image: food.image ?? food.names.en!.name, aisle: food.aisle, chosen: false } });
     expect("food" in recipe.ingredientCategories[0].ingredients[0]).toBe(false);
     expect(rowsOf(recipe.id)).toEqual([{ recipeId: recipe.id, foodId: food.id, grams: 2 * food.units.piece!, small: false }]);
   });
 
   it("show the names in the recipe's language", async () => {
     const food = linkedByPlural();
-    const recipe = await createRecipe(app, alice, { language: "de", ingredientCategories: ingredients({ id: "a", name: food.names.de.plural }) });
-    expect(recipe.ingredientFoods.a?.name).toBe(food.names.de.name);
+    const recipe = await createRecipe(app, alice, { language: "de", ingredientCategories: ingredients({ id: "a", name: food.names.de!.plural }) });
+    expect(recipe.ingredientFoods.a?.name).toBe(food.names.de!.name);
   });
 
   it("keep a chosen food, leave out \"none\", and drop ids the server does not know", async () => {
@@ -155,13 +156,13 @@ describe("the foods of a recipe", () => {
     const recipe = await createRecipe(app, alice, {
       ingredientCategories: ingredients(
         { id: "chosen", name: unknownName, food: chosen.id },
-        { id: "none", name: other.names.en.name, food: "none" },
-        { id: "unknown", name: other.names.en.name, food: "no-such-food" }
+        { id: "none", name: other.names.en!.name, food: "none" },
+        { id: "unknown", name: other.names.en!.name, food: "no-such-food" }
       ),
     });
     const foods = recipe.ingredientCategories[0].ingredients.map((ingredient: { food?: string }) => ingredient.food);
     expect(foods).toEqual([chosen.id, "none", undefined]);
-    expect(recipe.ingredientFoods.chosen).toEqual({ id: chosen.id, name: chosen.names.en.name, image: chosen.image ?? chosen.names.en.name, aisle: chosen.aisle, chosen: true });
+    expect(recipe.ingredientFoods.chosen).toEqual({ id: chosen.id, name: chosen.names.en!.name, image: chosen.image ?? chosen.names.en!.name, aisle: chosen.aisle, chosen: true });
     expect(recipe.ingredientFoods.none).toBeUndefined();
     expect(recipe.ingredientFoods.unknown?.chosen ?? false).toBe(false);
     expect(rowsOf(recipe.id).map((row) => row.foodId)).toContain(chosen.id);
@@ -174,11 +175,11 @@ describe("the foods of a recipe", () => {
 
   it("are rebuilt on every save and go with the recipe", async () => {
     const food = linkedByPlural();
-    const recipe = await createRecipe(app, alice, { ingredientCategories: ingredients({ name: food.names.en.plural }) });
+    const recipe = await createRecipe(app, alice, { ingredientCategories: ingredients({ name: food.names.en!.plural }) });
     const update = await call(app, alice, `/recipes/${recipe.id}`, { method: "PUT", body: { title: "Soup", language: "en", ingredientCategories: ingredients({ name: unknownName }) } });
     expect(update.status).toBe(200);
     expect(rowsOf(recipe.id)).toEqual([]);
-    const again = await call(app, alice, `/recipes/${recipe.id}`, { method: "PUT", body: { title: "Soup", language: "en", ingredientCategories: ingredients({ name: food.names.en.plural }) } });
+    const again = await call(app, alice, `/recipes/${recipe.id}`, { method: "PUT", body: { title: "Soup", language: "en", ingredientCategories: ingredients({ name: food.names.en!.plural }) } });
     expect(again.status).toBe(200);
     expect(rowsOf(recipe.id).map((row) => row.foodId)).toEqual([food.id]);
     expect((await call(app, alice, `/recipes/${recipe.id}`, { method: "DELETE" })).status).toBe(204);
@@ -190,7 +191,7 @@ describe("the foods of a recipe", () => {
     const recipe = await createRecipe(app, alice, {
       visibility: "public",
       amountsTo: { amount: 2, unit: "" },
-      ingredientCategories: ingredients({ id: "a", name: food.names.en.plural }, { id: "b", name: "Flour", amount: 300, unit: "g" }),
+      ingredientCategories: ingredients({ id: "a", name: food.names.en!.plural }, { id: "b", name: "Flour", amount: 300, unit: "g" }),
     });
     const copy = (await jsonOf(await call(app, admin, `/recipes/${recipe.id}/copy`, { method: "POST" }))) as Recipe;
     expect(copy.ingredientFoods.a?.id).toBe(food.id);
@@ -211,18 +212,30 @@ describe("admin foods", () => {
     }
   });
 
-  it("list the foods in the admin's language with counts per filter, and search both languages", async () => {
+  it("list the foods in the admin's language with counts per filter, and search every language", async () => {
     const page = (await jsonOf(await call(app, admin, "/admin/foods?language=de&pageSize=200"))) as AdminFoodPage;
     const all = builtInFoods().foods;
     expect(page.total).toBe(all.length);
     expect(page.counts).toEqual({ all: all.length, own: 0, changed: 0, deleted: 0 });
-    const germanNames = page.items.map((item) => item.names.de.name);
+    const germanNames = page.items.map((item) => item.names.de!.name);
     expect(germanNames).toEqual([...germanNames].sort(new Intl.Collator("de", { sensitivity: "base" }).compare));
     const food = all[0];
-    const byGerman = (await jsonOf(await call(app, admin, `/admin/foods?q=${encodeURIComponent(food.names.de.name)}`))) as AdminFoodPage;
-    const byEnglish = (await jsonOf(await call(app, admin, `/admin/foods?q=${encodeURIComponent(food.names.en.name.toUpperCase())}`))) as AdminFoodPage;
+    const byGerman = (await jsonOf(await call(app, admin, `/admin/foods?q=${encodeURIComponent(food.names.de!.name)}`))) as AdminFoodPage;
+    const byEnglish = (await jsonOf(await call(app, admin, `/admin/foods?q=${encodeURIComponent(food.names.en!.name.toUpperCase())}`))) as AdminFoodPage;
     expect(byGerman.items.map((item) => item.id)).toContain(food.id);
     expect(byEnglish.items.map((item) => item.id)).toContain(food.id);
+    // Found by the name the row does not show, which the row then says
+    expect(byGerman.items.find((item) => item.id === food.id)?.alsoKnownAs).toBe(food.names.de!.name);
+    expect(byEnglish.items.find((item) => item.id === food.id)).not.toHaveProperty("alsoKnownAs");
+  });
+
+  it("list a food without a name in the admin's language by its English one, else by any it has", async () => {
+    await createOwn({ en: { name: "Zzyzx paste" }, de: { name: "Zzyzxpaste" } });
+    await createOwn({ de: { name: "Zzyzxbrot" } });
+    await createOwn({ en: { name: "Zzyzx roll" } });
+    const listed = async (language: string) => ((await jsonOf(await call(app, admin, `/admin/foods?q=zzyzx&language=${language}`))) as AdminFoodPage).items.map((item) => foodNameIn(item, language));
+    expect(await listed("de")).toEqual(["Zzyzx roll", "Zzyzxbrot", "Zzyzxpaste"]);
+    expect(await listed("en")).toEqual(["Zzyzx paste", "Zzyzx roll", "Zzyzxbrot"]);
   });
 
   it("can be added with only a name, and recipes that use the name link to it", async () => {
@@ -233,7 +246,9 @@ describe("admin foods", () => {
     const created = (await jsonOf(response)) as AdminFood;
     expect(created.status).toBe("own");
     expect(created.food.id).toMatch(/^zzyzx-paste-[a-z0-9]{6}$/);
-    expect(created.food.names.en).toEqual({ name: unknownName, plural: unknownName, spellings: [] });
+    // It is not translated into English, and says so instead of borrowing the name
+    expect(created.food.names).toEqual({ de: { name: unknownName, plural: unknownName, spellings: [] } });
+    expect(getCatalog(test.ctx).matcher.match(unknownName, "en")).toMatchObject({ foodId: created.food.id, language: "de" });
     expect((await getRecipe(alice, recipe.id)).ingredientFoods.a?.id).toBe(created.food.id);
     expect(rowsOf(recipe.id).map((row) => row.foodId)).toEqual([created.food.id]);
     const names = (await jsonOf(await call(app, alice, "/foods"))) as FoodNamesList;
@@ -243,10 +258,10 @@ describe("admin foods", () => {
   });
 
   it("refuses a name another food has", async () => {
-    const taken = builtInFoods().foods[0].names.en.name;
+    const taken = builtInFoods().foods[0].names.en!.name;
     const response = await call(app, admin, "/admin/foods", { body: { names: { en: { name: "Something new", spellings: [taken.toUpperCase()] } } } });
     expect(response.status).toBe(409);
-    expect((await jsonOf(response)).error).toBe("food_name_taken");
+    expect(await jsonOf(response)).toMatchObject({ error: "food_name_taken", issues: [{ path: ["names", "en", "spellings", 0] }] });
     const first = await call(app, admin, "/admin/foods", { body: { names: { en: { name: "Crème de zzyzx" } } } });
     expect(first.status).toBe(201);
     const accentless = await call(app, admin, "/admin/foods", { body: { names: { en: { name: "Something else", spellings: ["creme  de ZZYZX"] } } } });
@@ -256,7 +271,7 @@ describe("admin foods", () => {
   it("keep changes of a built-in food as the server's version until they are reset", async () => {
     const food = builtInFoods().foods[0];
     const { id: _id, ...fields } = food;
-    const changed = { ...fields, keepsDays: 99, names: { ...food.names, en: { ...food.names.en, spellings: [...food.names.en.spellings, unknownName] } } };
+    const changed = { ...fields, keepsDays: 99, names: { ...food.names, en: { ...food.names.en, spellings: [...food.names.en!.spellings, unknownName] } } };
     const response = await call(app, admin, `/admin/foods/${food.id}`, { method: "PUT", body: changed });
     expect(response.status).toBe(200);
     const saved = (await jsonOf(response)) as AdminFood;
@@ -298,17 +313,40 @@ describe("admin foods", () => {
     const recipe = await createRecipe(app, alice, { visibility: "public", ingredientCategories: ingredients({ id: "a", name: unknownName }) });
     const response = await call(app, admin, `/admin/foods/${food.id}/spellings`, { body: { language: "en", spelling: unknownName } });
     expect(response.status).toBe(200);
-    expect(((await jsonOf(response)) as AdminFood).food.names.en.spellings).toContain(unknownName);
+    expect(((await jsonOf(response)) as AdminFood).food.names.en!.spellings).toContain(unknownName);
     expect((await getRecipe(alice, recipe.id)).ingredientFoods.a?.id).toBe(food.id);
     const unmatched = (await jsonOf(await call(app, admin, "/admin/foods/unmatched"))) as UnmatchedFoodNames;
     expect(unmatched.items.map((item) => item.name)).not.toContain(unknownName);
+  });
+
+  it("keep the name they are shown by when they get a spelling in a language they have no name in", async () => {
+    const { food } = await createOwn({ en: { name: unknownName } });
+    const response = await call(app, admin, `/admin/foods/${food!.id}/spellings`, { body: { language: "de", spelling: "Zzyzxpaste" } });
+    expect(((await jsonOf(response)) as AdminFood).food.names).toEqual({
+      en: { name: unknownName, plural: unknownName, spellings: [] },
+      de: { name: unknownName, plural: unknownName, spellings: ["Zzyzxpaste"] },
+    });
+  });
+
+  it("refuse the name another food is shown by in a language that one is not translated into", async () => {
+    await createOwn({ en: { name: unknownName } });
+    const { response } = await createOwn({ de: { name: unknownName } });
+    expect(response.status).toBe(409);
+  });
+
+  it("can lose a language again, but not their last name", async () => {
+    const { food } = await createOwn({ en: { name: unknownName }, de: { name: "Zzyzxpaste" } });
+    const change = (names: object) => call(app, admin, `/admin/foods/${food!.id}`, { method: "PUT", body: { names } });
+    expect(((await jsonOf(await change({ de: { name: "Zzyzxpaste" } }))) as AdminFood).food.names).toEqual({ de: { name: "Zzyzxpaste", plural: "Zzyzxpaste", spellings: [] } });
+    expect((await change({ de: { name: "" } })).status).toBe(400);
+    expect((await change({ de: { spellings: ["Paste"] } })).status).toBe(400);
   });
 
   it("refuse to restore or reset a food whose name another food took meanwhile", async () => {
     const food = builtInFoods().foods[0];
     expect((await call(app, admin, `/admin/foods/${food.id}`, { method: "DELETE" })).status).toBe(204);
     // A deleted food's names are free again
-    const { food: taker } = await createOwn({ en: { name: food.names.en.name } });
+    const { food: taker } = await createOwn({ en: { name: food.names.en!.name } });
     for (const action of ["restore", "reset"]) {
       const response = await call(app, admin, `/admin/foods/${food.id}/${action}`, { method: "POST" });
       expect(response.status).toBe(409);
@@ -327,7 +365,7 @@ describe("admin foods", () => {
 
     expect((await putFood(builtInChild, { keepsDays: 77 })).status).toBe(200);
     const shown = (await jsonOf(await call(app, admin, `/admin/foods/${builtInChild.id}`))) as AdminFood;
-    expect(shown.parent).toEqual(expect.objectContaining({ id: builtInParent.id, deleted: true, names: { en: { name: builtInParent.names.en.name }, de: { name: builtInParent.names.de.name } } }));
+    expect(shown.parent).toEqual(expect.objectContaining({ id: builtInParent.id, deleted: true, names: { en: { name: builtInParent.names.en!.name }, de: { name: builtInParent.names.de!.name } } }));
     expect((await call(app, admin, `/admin/foods/${builtInChild.id}/spellings`, { body: { language: "en", spelling: "Zzyzx spelling" } })).status).toBe(200);
     // Choosing a deleted food as a new parent is still refused
     expect((await putFood(own!, { parent: builtInParent.id })).status).toBe(400);
@@ -417,7 +455,7 @@ describe("names that match no food", () => {
 
   it("leaves out ingredients set to no food, matched ones and empty names", async () => {
     const food = linkedByPlural();
-    await createRecipe(app, alice, { visibility: "public", ingredientCategories: ingredients({ name: unknownName, food: "none" }, { name: food.names.en.plural }, { name: " " }) });
+    await createRecipe(app, alice, { visibility: "public", ingredientCategories: ingredients({ name: unknownName, food: "none" }, { name: food.names.en!.plural }, { name: " " }) });
     expect((await unmatched()).items).toEqual([]);
   });
 
@@ -454,8 +492,8 @@ describe("names that match no food", () => {
   });
 
   it("suggests a food the name may be another spelling of", async () => {
-    const food = linkedByPlural((candidate) => candidate.names.en.name.length >= 4);
-    const name = `${food.names.en.name}zzyx`;
+    const food = linkedByPlural((candidate) => candidate.names.en!.name.length >= 4);
+    const name = `${food.names.en!.name}zzyx`;
     await createRecipe(app, alice, { visibility: "public", ingredientCategories: ingredients({ name }) });
     const [item] = (await unmatched()).items;
     expect(item.name).toBe(name);

@@ -24,7 +24,7 @@ export interface LiveState {
   collections: number;
   categories: number;
   labels: number;
-  /** Settings, roles or members of the household changed: it and the plan load again */
+  /** Settings, roles or members of the household, or its manager's time zone, changed: it and the plan load again */
   household: number;
   /** The viewer joined or left a household; the connection is opened again for the new topics */
   membership: number;

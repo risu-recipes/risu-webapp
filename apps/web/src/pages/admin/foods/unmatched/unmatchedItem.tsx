@@ -4,13 +4,14 @@ import { Accordion, Button, buttonVariants } from "@heroui/react";
 import { fitsAsFoodName, maxFoodNameLength } from "@risu/shared/foods/foodApi";
 import { Trans, useTranslation } from "react-i18next";
 import { Link } from "react-router";
+import { AsyncButton } from "../../../../components/asyncButton/asyncButton";
 
 interface UnmatchedItemProps {
   item: UnmatchedFoodName;
   isPending: boolean;
-  onAddSpelling: () => void;
+  onAddSpelling: () => Promise<unknown>;
   onChooseFood: () => void;
-  onIgnore: () => void;
+  onIgnore: () => Promise<unknown>;
 }
 
 /**
@@ -43,7 +44,7 @@ export const UnmatchedItem: FC<UnmatchedItemProps> = ({ item, isPending, onAddSp
                 <Trans t={t} i18nKey="unmatched.suggestion" values={{ name: item.suggestion.name }} components={{ strong: <strong className="font-semibold" /> }} />
               </p>
               <div className="flex flex-wrap gap-2">
-                <Button variant="primary" size="sm" isDisabled={isPending} onPress={onAddSpelling}>{t("unmatched.addSpelling")}</Button>
+                <AsyncButton variant="primary" size="sm" isDisabled={isPending} onPress={onAddSpelling}>{t("unmatched.addSpelling")}</AsyncButton>
                 <Link to={newFood} className={buttonVariants({ variant: "secondary", size: "sm" })}>{t("unmatched.newFood")}</Link>
               </div>
             </>
@@ -53,7 +54,7 @@ export const UnmatchedItem: FC<UnmatchedItemProps> = ({ item, isPending, onAddSp
           <div className="flex flex-wrap gap-2">
             {fits && <Button variant="secondary" size="sm" isDisabled={isPending} onPress={onChooseFood}>{t("unmatched.chooseFood")}</Button>}
             {offersNewFoodBelow && <Link to={newFood} className={buttonVariants({ variant: "secondary", size: "sm" })}>{t("unmatched.newFood")}</Link>}
-            <Button variant="tertiary" size="sm" isDisabled={isPending} onPress={onIgnore}>{t("unmatched.ignore")}</Button>
+            <AsyncButton variant="tertiary" size="sm" isDisabled={isPending} onPress={onIgnore}>{t("unmatched.ignore")}</AsyncButton>
           </div>
         </Accordion.Body>
       </Accordion.Panel>

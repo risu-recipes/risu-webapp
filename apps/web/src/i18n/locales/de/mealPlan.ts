@@ -236,6 +236,7 @@ const mealPlan: Translation<typeof en> = {
     timezone: {
       title: "Zeitzone",
       hint: "Bestimmt, wann ein Tag beginnt, wann die tägliche Befüllung läuft und wann der Kalender-Feed Mahlzeiten zeigt. Sie wurde bei deiner ersten Anmeldung von deinem Gerät übernommen.",
+      followsManager: "Richtet sich nach der Zeitzone von {{name}}",
       saved: "Zeitzone geändert",
       failed: "Die Zeitzone konnte nicht geändert werden",
     },

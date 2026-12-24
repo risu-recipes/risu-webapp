@@ -1,21 +1,21 @@
 import { acceptHouseholdInviteSchema, createHouseholdInviteSchema, createHouseholdSchema, householdInviteeSearchSchema, inviteeSearchTerm, updateHouseholdSchema } from "./household";
 
 describe("createHouseholdSchema", () => {
-  it("trims the name and accepts an IANA time zone", () => {
-    expect(createHouseholdSchema.parse({ name: " Home ", timezone: "Europe/Berlin" })).toEqual({ name: "Home", timezone: "Europe/Berlin" });
+  it("trims the name and takes no time zone, as the household follows its manager", () => {
+    expect(createHouseholdSchema.parse({ name: " Home " })).toEqual({ name: "Home" });
+    expect(createHouseholdSchema.safeParse({ name: "Home", timezone: "Europe/Berlin" }).success).toBe(false);
   });
 
-  it("rejects empty or long names and unknown time zones", () => {
+  it("rejects empty or long names", () => {
     expect(createHouseholdSchema.safeParse({ name: "  " }).success).toBe(false);
     expect(createHouseholdSchema.safeParse({ name: "a".repeat(51) }).success).toBe(false);
-    expect(createHouseholdSchema.safeParse({ name: "Home", timezone: "Mars/Olympus" }).success).toBe(false);
   });
 });
 
 describe("updateHouseholdSchema", () => {
-  it("needs at least one field", () => {
+  it("needs a name", () => {
     expect(updateHouseholdSchema.safeParse({}).success).toBe(false);
-    expect(updateHouseholdSchema.safeParse({ timezone: "UTC" }).success).toBe(true);
+    expect(updateHouseholdSchema.safeParse({ name: "Our flat" }).success).toBe(true);
   });
 });
 

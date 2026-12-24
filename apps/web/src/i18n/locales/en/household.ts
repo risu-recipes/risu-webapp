@@ -18,14 +18,6 @@ const household = {
     saved: "Household renamed",
     failed: "The household could not be renamed",
   },
-  timeZone: {
-    row: "Time zone",
-    title: "Time zone",
-    label: "Time zone",
-    hint: "Decides what \"today\" means and when the daily meal plan fill runs.",
-    saved: "Time zone changed",
-    failed: "The time zone could not be changed",
-  },
   invite: {
     button: "Invite member",
     title: "Invite to {{name}}",

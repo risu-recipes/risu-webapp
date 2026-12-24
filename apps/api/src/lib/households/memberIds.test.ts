@@ -18,7 +18,7 @@ describe("household member ids", () => {
   it("lists the members of one household only, as ids and as a subquery", async () => {
     const [a, b, c] = [await createTestUser(test.ctx), await createTestUser(test.ctx), await createTestUser(test.ctx)];
     for (const [id, owner] of [["h1", a.id], ["h2", c.id]] as const) {
-      test.ctx.db.insert(households).values({ id, name: id, managerUserId: owner, timezone: "UTC" }).run();
+      test.ctx.db.insert(households).values({ id, name: id, managerUserId: owner }).run();
     }
     test.ctx.db.insert(householdMembers).values([{ householdId: "h1", userId: a.id }, { householdId: "h1", userId: b.id }, { householdId: "h2", userId: c.id }]).run();
 

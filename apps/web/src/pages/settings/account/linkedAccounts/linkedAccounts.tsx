@@ -1,10 +1,11 @@
 import type { FC } from "react";
 import type { LinkedAccount } from "../../../../api/auth";
-import { Button, Card, toast } from "@heroui/react";
+import { Card, toast } from "@heroui/react";
 import { KeyRound, LogIn } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { linkProvider, unlinkProvider } from "../../../../api/auth";
+import { AsyncButton } from "../../../../components/asyncButton/asyncButton";
 import { useInstance } from "../../../../hooks/useInstance";
 import { useToastAction } from "../../../../hooks/useToastAction";
 import {
@@ -82,28 +83,28 @@ export const LinkedAccounts: FC<LinkedAccountsProps> = ({
                 </span>
               </span>
               {account ? (
-                <Button
+                <AsyncButton
                   size="sm"
                   variant="outline"
                   isDisabled={!mayUnlink || isPending}
                   aria-label={t("linked.unlinkNamed", { name })}
-                  onPress={() => void unlink(account.id)}
+                  onPress={() => unlink(account.id)}
                 >
                   {t("linked.unlink")}
-                </Button>
+                </AsyncButton>
               ) : (
-                <Button
+                <AsyncButton
                   size="sm"
                   variant="secondary"
                   isDisabled={isPending}
                   aria-label={t("linked.linkNamed", { name })}
                   onPress={() =>
-                    void run(() => linkProvider(id), {
+                    run(() => linkProvider(id), {
                       failure: t("linked.linkFailed"),
                     })}
                 >
                   {t("linked.link")}
-                </Button>
+                </AsyncButton>
               )}
             </div>
           );

@@ -1,4 +1,5 @@
 import { cookQuerySchema, similarQuerySchema } from "@risu/shared/cook";
+import { foodLanguages } from "@risu/shared/foods/foodLanguage";
 import { recipeLabelsSchema } from "@risu/shared/label";
 import { cookedInputSchema, cookingHistoryQuerySchema, discoverQuerySchema, importedRecipeSchema, importUrlInputSchema, ratingInputSchema, recipeBaseSchema, recipeInputSchema, recipeListQuerySchema } from "@risu/shared/recipe";
 import { createShareLinkSchema } from "@risu/shared/share";
@@ -107,11 +108,11 @@ export const recipeRoutes = [
   images.get("/api/v1/images/avatars/:userId", "Avatar of a user", "optional", { contentType: "image/*" }),
   library.get("/api/v1/categories", "List categories", "optional", { response: z.array(anyObject).describe("Categories in display order") }),
   library.get("/api/v1/foods", "List the foods ingredients can link to", "session", {
-    description: "Names, spellings, picture and aisle of every food, the words that never link on their own (`ambiguous`) and what some of them mean by how a line is measured (`hints`: language, word, then `spice`, `fresh` or `count` to a food id), for matching and suggesting as the editor does. `uses` counts recipes (private ones only once at least 3 people use the food). Answered with an ETag: send it back in `If-None-Match` for a 304 while nothing changed.",
+    description: "Names and spellings by language (one a food is not translated into is left out), picture and aisle of every food, the words that never link on their own (`ambiguous`) and what some of them mean by how a line is measured (`hints`: language, word, then `spice`, `fresh` or `count` to a food id), for matching and suggesting as the editor does. `uses` counts recipes (private ones only once at least 3 people use the food). Answered with an ETag: send it back in `If-None-Match` for a 304 while nothing changed.",
     response: named(
       "FoodNamesList",
       z.object({
-        foods: z.array(z.object({ id: z.string(), names: z.object({ en: anyObject, de: anyObject }), parent: z.string().nullable(), image: z.string().nullable(), aisle: z.string(), uses: z.number().int() })),
+        foods: z.array(z.object({ id: z.string(), names: z.partialRecord(z.enum(foodLanguages), anyObject), parent: z.string().nullable(), image: z.string().nullable(), aisle: z.string(), uses: z.number().int() })),
         ambiguous: z.record(z.string(), z.array(z.string())),
         hints: z.record(z.string(), z.record(z.string(), z.record(z.string(), z.string()))),
       })

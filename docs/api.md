@@ -44,7 +44,7 @@ curl -H "Authorization: Bearer risu_..." https://recipes.example.com/api/v1/reci
 | `shopping_list:read`, `shopping_list:write` | The shopping list and the pantry basics (staples) |
 | `meal_plan:read`, `meal_plan:write` | The meal plan (not the calendar feed link, which is a secret). The recipes that fit a slot need `recipes:read` as well |
 | `household:read`, `household:write` | Your household, its members and invites (joining by an invite link stays in the browser) |
-| `profile:read`, `profile:write` | Your profile (with your username), avatar, preferences (time zone included: the web app sets it from the browser at first sign-in) and daily needs for nutrition, and checking whether a username is free |
+| `profile:read`, `profile:write` | Your profile (with your username), avatar, preferences (time zone included, which also decides what today is in the meal plan of a household you manage: the web app sets it from the browser at first sign-in) and daily needs for nutrition, and checking whether a username is free |
 | `notifications:read`, `notifications:write` | Your notifications and their settings |
 | `admin:read`, `admin:write` | The admin area. Only admins can create keys with these scopes, such keys must have an expiry, and the admin role is checked on every request |
 
@@ -74,7 +74,7 @@ Session only, for Settings, Connect an AI and the consent page:
 name, an id or a version, never content). A key needs at least one read scope and only gets events about what its scopes
 can read: `recipe` (with the recipe `id`, so a client can reload just that recipe), `collection`, `categories` and `labels` with `recipes:read`, `shoppingList` with `shopping_list:read`,
 `mealPlan` with `meal_plan:read`, `household`, `householdMembership` and `householdInvites` with `household:read`, and `notifications` (with the
-unread count) with `notifications:read`. `household` goes to the whole household when its settings, roles or members change (reload the household and the plan); `householdMembership` goes only to the people who joined or left (reconnect and start the shopping list over). A key that can read none of these gets `403`. A session gets every event.
+unread count) with `notifications:read`. `household` goes to the whole household when its settings, roles or members, or the time zone of its manager change (reload the household and the plan); `householdMembership` goes only to the people who joined or left (reconnect and start the shopping list over). A key that can read none of these gets `403`. A session gets every event.
 The topics are chosen when the stream opens, so the server ends it when access changes: when its session signs out or is
 revoked, its key is revoked, or the user is banned, deleted, or leaves or is removed from their household. Clients reconnect
 and get the topics they may have now. One user (sessions and keys together) can have 20 streams open; opening a 21st ends their oldest. The server holds at most
@@ -326,7 +326,7 @@ it goes when the account is deleted.
   30 g, salt 6 g. Without a profile the EU reference day of 2,000 kcal is used.
 
 The shopping list (`GET /shopping-list` and the answers of its changes) gives each item its `food`, worked out by the
-server from the food list as it is then: `{ "id", "aisle", "names": { "en": { "name", "plural" }, "de": {...} } }`, or
+server from the food list as it is then: `{ "id", "aisle", "names": { "en": { "name", "plural" }, "de": {...} } }` (see [food names](#food-names)), or
 `null` for no food. An item of a recipe follows the ingredient's `food` while the recipe still exists and has the
 ingredient under the same name, and is otherwise matched by its name in the recipe's language; a manual item (and one
 whose recipe is gone) is matched in the language of the user who asks, or in every language when they have none set.
@@ -334,28 +334,49 @@ The food is not part of the snapshot: `removed` and the export leave it out. The
 into a line, named in the app's language, and sorts the lines by the food's aisle.
 
 `GET /api/v1/foods` (signed in, or a key with `recipes:read`) answers the food names the editor matches and suggests with,
-`{ "foods": [{ "id", "names": { "en", "de" }, "parent", "image", "aisle", "uses" }], "ambiguous": { "en": [...], "de": [...] }, "hints": { "en": { "pepper": { "spice": "black-pepper", "count": "bell-pepper" } }, "de": {...} } }`,
+`{ "foods": [{ "id", "names": { "en": {...}, "de": {...} }, "parent", "image", "aisle", "uses" }], "ambiguous": { "en": [...], "de": [...] }, "hints": { "en": { "pepper": { "spice": "black-pepper", "count": "bell-pepper" } }, "de": {...} } }`,
 where each language has `name`, `plural` and `spellings`, `hints` says what an ambiguous word means for a line measured
 without an amount or by the pinch or spoon (`spice`), by the bunch, sprig or handful (`fresh`) or counted (`count`), and `uses` counts the recipes linked to the food (public ones, and
 private ones once at least three people use the food). It sends an `ETag`; ask again with `If-None-Match` for a `304`.
 It is sent gzip-compressed (`Content-Encoding: gzip`, about 50 KB instead of 290 KB) when the request's `Accept-Encoding` takes gzip.
 
+#### Food names
+
+`names` holds what a food is called by language, `{ "en": { "name", "plural", "spellings" }, "de": {...} }`, with at least one
+language. A language the food is not translated into is left out, nowhere filled with another language's name: names are
+matched in the language they are in. To show such a food, take its English name, else any other, as the web app does.
+When a body gives a language, its `name` is what counts: an empty one leaves the language out, and a `plural` or `spellings`
+without a `name` are refused; a missing `plural` takes the name.
+
+A new language needs three things in `packages/shared/src/foods`, and no migration (a food is one JSON document):
+
+1. its code in `foodLanguages` (`foodLanguage.ts`);
+2. a file like `en.ts` with how it writes ingredient names (preparation and filler words, singular forms);
+3. its line in `languages.ts`, which the compiler asks for.
+
+The names themselves can follow food by food: in the built-in list (`apps/api/src/lib/foods/data/foods.json`, with the language's
+`ambiguous` words and `hints` if it has any) or from an admin, under Admin › Foods. Admins see a row for the language at every food
+right away, called as the browser calls it.
+
 Admins manage the list under `/api/v1/admin/foods` (`admin:read` to read, `admin:write` to change):
 
-- `GET /admin/foods?q=&filter=all|own|changed|deleted&language=en|de&page=&pageSize=` lists foods in the admin's
-  language (search covers both), with `counts` for the four filters.
+- `GET /admin/foods?q=&filter=all|own|changed|deleted&language=&page=&pageSize=` lists foods in the admin's
+  language (search covers every language; `alsoKnownAs` is the name a food was found by when it is not the shown one),
+  with `counts` for the four filters.
 - `GET /admin/foods/<id>` answers `{ "food", "status": "builtIn"|"changed"|"own", "deleted", "builtIn", "parent" }` (`builtIn` is
   the shipped version of a built-in food, to compare with; `parent` is the broader food as a list row, also when it is deleted).
-- `POST /admin/foods` adds a food and `PUT /admin/foods/<id>` changes one: `names` (one language is enough; the other
-  takes the same name), `parent`, `aisle`, `units`, `density`, `nutrition`, `keepsDays`, `source`, `image`. A name or
-  spelling another food already has is refused with `409 food_name_taken`. The `parent` must be a food that can be linked
+- `POST /admin/foods` adds a food and `PUT /admin/foods/<id>` changes one: `names` (see [food names](#food-names); one
+  language is enough), `parent`, `aisle`, `units`, `density`, `nutrition`, `keepsDays`, `source`, `image`. A name or
+  spelling another food already has is refused with `409 food_name_taken`, whose `issues` have the `path` of each such name in
+  the body (`["names", "de", "spellings", 0]`). The `parent` must be a food that can be linked
   (a deleted one stays while it is not changed), and a food at most two levels below another, without cycles. Changing a
   built-in food keeps the change over later built-in lists; `POST /admin/foods/<id>/reset` goes back to the shipped version.
 - `DELETE /admin/foods/<id>` deletes an own food and marks a built-in one deleted (gone from matching and lists);
   `POST /admin/foods/<id>/restore` brings it back. Foods below a deleted own food lose it as their parent; below a built-in
   one they keep it, so it comes back whole. Recipes linked to a deleted food go back to automatic matching. Restore
   and reset answer `409 food_name_taken` when another food has one of the names that would come back.
-- `POST /admin/foods/<id>/spellings` with `{ "language", "spelling" }` adds one more spelling.
+- `POST /admin/foods/<id>/spellings` with `{ "language", "spelling" }` adds one more spelling; in a language the food has no
+  name in, it keeps the name it is shown by there.
 - `GET /admin/foods/unmatched` lists ingredient names that matched nothing, most common first, with the number of
   recipes and a suggested food, never recipe titles. Names from private recipes are listed only once at least three
   people use them. `POST /admin/foods/ignored?name=` hides a name, `DELETE` brings it back; the hidden ones come as `ignored`.
@@ -383,6 +404,10 @@ the score below; fewest foods to buy breaks ties, and scores that differ only by
 planned from today up to the slot's day, including what this fill put there, get no such preference. When none shares
 anything the rule picks as before. Re-rolling one entry stays random. All
 three are returned with the plan as `fillDays`, `showPastDays` and `useUpIngredients`, and go through export and import (an export without `useUpIngredients` imports it as on).
+
+The plan is answered with its `timezone` and `today`, the date in that zone, which the daily fill, the suggestions and the
+calendar feed go by. A personal plan uses the account's time zone (`PATCH /api/v1/me/preferences`), a household's plan that
+of its manager, named in `household.manager` (`userId`, `displayName`); without one it is the server's.
 
 `GET /api/v1/meal-plan/matches?date=2026-12-25&slotId=...&limit=5` (`meal_plan:read` and `recipes:read`) answers `{ "matches": [{ "recipe",
 "useUp" }], "total" }`: the recipes the plan's rules allow for that slot and day, exactly what the fill picks from

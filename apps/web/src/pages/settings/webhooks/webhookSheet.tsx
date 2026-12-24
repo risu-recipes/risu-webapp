@@ -4,6 +4,7 @@ import type { WebhookDraft } from "../../../utils/integrations/webhookForm";
 import { Button, Description, Label, Switch } from "@heroui/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { AsyncButton } from "../../../components/asyncButton/asyncButton";
 import { CopyField } from "../../../components/copyField/copyField";
 import { RowsLoading } from "../../../components/loading/rowsLoading";
 import { draftOf, emptyWebhookDraft, validateWebhookDraft } from "../../../utils/integrations/webhookForm";
@@ -22,7 +23,7 @@ interface WebhookSheetProps {
   secret: string | null;
   /** Adds or saves the webhook; true when it worked */
   onSubmit: (draft: WebhookDraft) => Promise<boolean>;
-  onTest: () => void;
+  onTest: () => Promise<unknown>;
   onRegenerate: () => void;
   onDelete: () => void;
   onClose: () => void;
@@ -57,9 +58,9 @@ export const WebhookSheet: FC<WebhookSheetProps> = ({ webhook, deliveries, now, 
         webhook && (
           <>
             <div className="grid grid-cols-2 gap-2">
-              <Button variant="secondary" fullWidth isDisabled={isPending} onPress={onTest}>
+              <AsyncButton variant="secondary" fullWidth isDisabled={isPending} onPress={onTest}>
                 {t("webhooks.test")}
-              </Button>
+              </AsyncButton>
               <Button variant="secondary" fullWidth isDisabled={isPending} onPress={onRegenerate}>
                 {t("webhooks.regenerate")}
               </Button>

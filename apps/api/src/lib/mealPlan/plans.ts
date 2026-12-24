@@ -1,12 +1,12 @@
 import type { MealSlot } from "@risu/shared/category";
-import type { MealPlanInfo, MealPlanSlot, planSettingsSchema, slotsSchema } from "@risu/shared/mealPlan";
+import type { MealPlanInfo, MealPlanSlot, PlanHousehold, planSettingsSchema, slotsSchema } from "@risu/shared/mealPlan";
 import type { z } from "zod";
 import type { DbConfigCtx, DbCtx, ServiceCtx } from "../../context";
 import type { Db } from "../../db/connection";
 import type { MealPlanRow, MealPlanSlotRow } from "../../db/schema";
 import { dateInZone } from "@risu/shared/calendarDate";
 import { mealSlots } from "@risu/shared/category";
-import { isTimeZone } from "@risu/shared/user";
+import { isTimeZone, shownName } from "@risu/shared/user";
 import { and, asc, eq } from "drizzle-orm";
 import { categories, households, mealPlanRules, mealPlans, mealPlanSlots, user as userTable } from "../../db/schema";
 import { defaultSlotOf } from "../categories/defaultCategories";
@@ -61,11 +61,11 @@ export function memberIdsOf(db: Pick<Db, "select">, plan: Pick<MealPlanRow, "own
   return memberIdsOfHousehold(db, plan.ownerId);
 }
 
-/** The household's time zone, else the user's own, else the server's */
+/** A household's plan runs on its manager's time zone, a personal one on the user's own; the server's when they have none */
 export function timezoneOf(ctx: DbConfigCtx, plan: Pick<MealPlanRow, "ownerType" | "ownerId">): string {
   const row =
     plan.ownerType === "household"
-      ? ctx.db.select({ timezone: households.timezone }).from(households).where(eq(households.id, plan.ownerId)).get()
+      ? ctx.db.select({ timezone: userTable.timezone }).from(households).innerJoin(userTable, eq(userTable.id, households.managerUserId)).where(eq(households.id, plan.ownerId)).get()
       : ctx.db.select({ timezone: userTable.timezone }).from(userTable).where(eq(userTable.id, plan.ownerId)).get();
   // A zone the runtime does not know (stored before validation, or dropped from ICU) would make every date call throw
   return row?.timezone && isTimeZone(row.timezone) ? row.timezone : ctx.config.server.timezone;
@@ -84,10 +84,20 @@ export function assertSlot(db: Pick<Db, "select">, planId: string, slotId: strin
 
 const toSlot = ({ id, name, key, position }: MealPlanSlotRow): MealPlanSlot => ({ id, name, key, position });
 
+function planHousehold(db: Pick<Db, "select">, householdId: string): PlanHousehold | null {
+  const row = db
+    .select({ id: households.id, name: households.name, manager: { id: userTable.id, name: userTable.name, displayName: userTable.displayName } })
+    .from(households)
+    .innerJoin(userTable, eq(userTable.id, households.managerUserId))
+    .where(eq(households.id, householdId))
+    .get();
+  return row ? { id: row.id, name: row.name, manager: { userId: row.manager.id, displayName: shownName(row.manager) } } : null;
+}
+
 export function toPlanInfo(ctx: DbConfigCtx, plan: MealPlanRow, now = new Date()): MealPlanInfo {
-  const household = plan.ownerType === "household" ? ctx.db.select({ id: households.id, name: households.name }).from(households).where(eq(households.id, plan.ownerId)).get() : undefined;
+  const household = plan.ownerType === "household" ? planHousehold(ctx.db, plan.ownerId) : null;
   const timezone = timezoneOf(ctx, plan);
-  return { id: plan.id, version: plan.version, household: household ?? null, timezone, today: dateInZone(now, timezone), fillDays: plan.fillDays, showPastDays: plan.showPastDays, useUpIngredients: plan.useUpIngredients, slots: slotsOf(ctx.db, plan.id).map(toSlot) };
+  return { id: plan.id, version: plan.version, household, timezone, today: dateInZone(now, timezone), fillDays: plan.fillDays, showPastDays: plan.showPastDays, useUpIngredients: plan.useUpIngredients, slots: slotsOf(ctx.db, plan.id).map(toSlot) };
 }
 
 /**

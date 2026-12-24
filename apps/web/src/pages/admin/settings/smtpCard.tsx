@@ -1,8 +1,9 @@
 import type { SmtpStatus } from "@risu/shared/instance";
 import type { FC } from "react";
-import { Button, Card, toast } from "@heroui/react";
+import { Card, toast } from "@heroui/react";
 import { Mail } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { AsyncButton } from "../../../components/asyncButton/asyncButton";
 
 interface SmtpCardProps {
   smtp: SmtpStatus;
@@ -33,10 +34,10 @@ export const SmtpCard: FC<SmtpCardProps> = ({ smtp, isPending, onSendTest }) => 
         <p className="hint">{t("settings.smtpOffText")}</p>
       )}
       <div>
-        <Button variant="secondary" isDisabled={!smtp.enabled || isPending} onPress={() => void handleSend()}>
+        <AsyncButton variant="secondary" isDisabled={!smtp.enabled || isPending} onPress={handleSend}>
           <Mail />
           {t("settings.sendTest")}
-        </Button>
+        </AsyncButton>
       </div>
       {!smtp.enabled && <p className="hint">{t("settings.sendTestHint")}</p>}
     </Card>

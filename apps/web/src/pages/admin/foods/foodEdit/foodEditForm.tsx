@@ -1,8 +1,11 @@
 import type { AdminFood } from "@risu/shared/foods/foodApi";
-import type { FoodLanguageCode, FoodNames, UsdaFood } from "@risu/shared/foods/foodData";
+import type { UsdaFood } from "@risu/shared/foods/foodData";
+import type { FoodLanguageCode } from "@risu/shared/foods/foodLanguage";
 import type { FC, FormEvent } from "react";
 import type { FoodForm } from "../utils/foodForm";
-import { Button, Form, toast } from "@heroui/react";
+import { Button, Form } from "@heroui/react";
+import { fallbackFoodLanguage } from "@risu/shared/foods/foodLanguage";
+import { foodNameIn } from "@risu/shared/foods/search";
 import { RotateCcw, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -10,64 +13,50 @@ import { ConfirmDialog } from "../../../../components/confirmDialog/confirmDialo
 import { DeleteDialog } from "../../../../components/deleteDialog/deleteDialog";
 import { Notice } from "../../../../components/notice/notice";
 import { SubPage } from "../../../../components/subPage/subPage";
-import { hasName, usdaSource } from "../utils/foodForm";
+import { undoToast } from "../../../../utils/undoToast";
+import { usdaSource } from "../utils/foodForm";
+import { hasName } from "../utils/foodNamesForm";
 import { DetailSections } from "./detailSections";
 import { KindCard } from "./kindCard";
 import { NamesCard } from "./namesCard";
 import { UsdaSheet } from "./usdaSheet";
 import { useFoodEditor } from "./useFoodEditor";
+import { useFoodNames } from "./useFoodNames";
 
 const FORM_ID = "food-form";
-const UNDO_TIMEOUT = 6000;
 
 interface FoodEditFormProps {
   /** Unset for a new food */
   food?: AdminFood;
   initial: FoodForm;
   language: FoodLanguageCode;
+  /** The language a new food gets its name in */
+  newIn?: FoodLanguageCode;
   onReplaced: (food: AdminFood) => void;
 }
 
 /** The fields of a food, with save, delete, and for built-in foods reset or restore */
-export const FoodEditForm: FC<FoodEditFormProps> = ({ food, initial, language, onReplaced }) => {
+export const FoodEditForm: FC<FoodEditFormProps> = ({ food, initial, language, newIn, onReplaced }) => {
   const { t } = useTranslation("foods");
   const [form, setForm] = useState(initial);
-  const [nameError, setNameError] = useState<string>();
   const [dialog, setDialog] = useState<"delete" | "reset" | "usda">();
   const foodId = food?.food.id;
-  const editor = useFoodEditor(foodId, { onNameTaken: () => setNameError(t("errors.nameTaken")), onReplaced });
   const update = (patch: Partial<FoodForm>) => setForm((current) => ({ ...current, ...patch }));
-  const shownName = initial.names[language].name || initial.names[language === "en" ? "de" : "en"].name;
+  const names = useFoodNames({ names: form.names, language, inlineLanguage: newIn, onChange: (next) => update({ names: next }) });
+  const editor = useFoodEditor(foodId, { onNameTaken: names.showTaken, onReplaced });
+  const shownName = food ? foodNameIn(food.food, language) : "";
   const isBuiltIn = food !== undefined && food.status !== "own";
-
-  // The error was about the names; once they change it may no longer hold
-  const changeNames = (code: FoodLanguageCode, names: FoodNames) => {
-    setNameError(undefined);
-    update({ names: { ...form.names, [code]: names } });
-  };
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
-    if (!hasName(form)) return setNameError(t("edit.names.required"));
-    setNameError(undefined);
-    void editor.save(form);
+    if (names.check()) void editor.save(form);
   };
 
   const fillFromUsda = (result: UsdaFood) => {
     const previous = { nutrition: form.nutrition, source: form.source };
     update({ nutrition: { ...result.nutrition }, source: usdaSource(result.id) });
     setDialog(undefined);
-    const id = toast(t("edit.nutrition.filled", { name: result.name }), {
-      timeout: UNDO_TIMEOUT,
-      actionProps: {
-        children: t("edit.nutrition.undo"),
-        variant: "ghost",
-        onPress: () => {
-          toast.close(id);
-          update(previous);
-        },
-      },
-    });
+    undoToast(t("edit.nutrition.filled", { name: result.name }), () => update(previous));
   };
 
   const footer = (
@@ -107,7 +96,7 @@ export const FoodEditForm: FC<FoodEditFormProps> = ({ food, initial, language, o
         </div>
       )}
       <Form id={FORM_ID} className="flex flex-col gap-6" validationBehavior="aria" onSubmit={handleSubmit}>
-        <NamesCard names={form.names} language={language} error={nameError} onChange={changeNames} />
+        <NamesCard editor={names} language={language} />
         <KindCard foodId={foodId} parent={form.parent} savedParent={food?.parent ?? null} aisle={form.aisle} onChange={update} />
         <DetailSections form={form} onChange={update} onFillFromUsda={() => setDialog("usda")} />
       </Form>
@@ -127,7 +116,7 @@ export const FoodEditForm: FC<FoodEditFormProps> = ({ food, initial, language, o
       >
         <p>{t("edit.resetDescription")}</p>
       </ConfirmDialog>
-      {dialog === "usda" && <UsdaSheet initialText={form.names.en.name || form.names.de.name} onPick={fillFromUsda} onClose={() => setDialog(undefined)} />}
+      {dialog === "usda" && <UsdaSheet initialText={hasName(form.names) ? foodNameIn(form, fallbackFoodLanguage) : ""} onPick={fillFromUsda} onClose={() => setDialog(undefined)} />}
     </SubPage>
   );
 };

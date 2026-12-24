@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { makeEntry, makePlan, makeView } from "../../../test/mealPlanFixtures";
+import { makeEntry, makePlan, makeView, planHousehold } from "../../../test/mealPlanFixtures";
 import { AddToMealPlanSheet } from "./addToMealPlanSheet";
 
 const mocks = vi.hoisted(() => ({
@@ -56,7 +56,7 @@ describe("add to meal plan sheet", () => {
   });
 
   it("tells a household that everyone sees it", async () => {
-    mocks.api.getMealPlan.mockResolvedValue(makeView([], makePlan({ household: { id: "h", name: "Home" } })));
+    mocks.api.getMealPlan.mockResolvedValue(makeView([], makePlan({ household: planHousehold })));
     renderSheet();
     expect(await screen.findByText("Everyone in your household sees it in the plan.")).toBeTruthy();
   });

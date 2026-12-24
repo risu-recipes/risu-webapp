@@ -83,8 +83,8 @@ describe("account", () => {
     mocks.listLinkedAccounts.mockResolvedValue([password]);
     renderAccount();
     const card = await screen.findByRole("listbox", { name: "Delete account" });
-    const row = within(card).getByRole("option", { name: "Delete account" });
-    expect(screen.getByRole("option", { name: /^Devices/ }).compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const row = await within(card).findByRole("option", { name: "Delete account" });
+    expect((await screen.findByRole("option", { name: /^Devices/ })).compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.queryByText(/Your private recipes will be deleted/)).toBeNull();
     fireEvent.click(row);
     expect(await screen.findByText(/Your private recipes will be deleted/)).toBeTruthy();

@@ -61,7 +61,7 @@ async function createRecipe(user: TestUser, overrides: Record<string, unknown> =
 const addRecipe = (user: TestUser, recipeId: string, amountMultiplier?: number) => ok(user, "/recipes", "POST", { recipeId, amountMultiplier });
 
 function household(members: TestUser[]) {
-  test.ctx.db.insert(households).values({ id: "h", name: "Home", managerUserId: members[0].id, timezone: "UTC" }).run();
+  test.ctx.db.insert(households).values({ id: "h", name: "Home", managerUserId: members[0].id }).run();
   test.ctx.db.insert(householdMembers).values(members.map((member) => ({ householdId: "h", userId: member.id }))).run();
 }
 

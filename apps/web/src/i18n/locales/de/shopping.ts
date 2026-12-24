@@ -13,7 +13,6 @@ const shopping: Translation<typeof en> = {
   },
   checked: "Im Wagen",
   saveFailed: "Deine Einkaufsliste konnte nicht gespeichert werden",
-  undo: "Rückgängig",
   removed: "„{{title}}“ entfernt",
   clearedAll: "Einkaufsliste geleert",
   cleared_one: "{{count}} abgehakter Artikel entfernt",

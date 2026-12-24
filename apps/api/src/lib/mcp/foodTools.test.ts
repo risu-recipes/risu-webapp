@@ -15,7 +15,7 @@ interface Unlinked {
 }
 
 describe("search_foods", () => {
-  it("finds foods with their names in both languages, aisle and parent", async () => {
+  it("finds foods with their names by language, aisle and parent", async () => {
     const { secret } = await mcp.setup();
     const { items } = await mcp.toolData<{ items: { id: string; names: { en: string; de: string }; aisle: string; parent: string | null }[] }>(secret, "search_foods", { q: "red onion" });
     expect(items[0]).toEqual({ id: "red-onion", names: { en: "Red onion", de: expect.any(String) }, aisle: "produce", parent: "onion" });
@@ -145,8 +145,9 @@ describe("the admin's food tools", () => {
 
   it("creates a food that ingredients link to", async () => {
     const { secret } = await mcp.setupAdmin();
-    const created = await mcp.toolData<{ food: { id: string; names: { de: { name: string } }; aisle: string } }>(secret, "create_food", { names: { en: { name: "Zzyzx paste" } }, aisle: "pantry", parent: "garlic" });
-    expect(created.food).toMatchObject({ names: { de: { name: "Zzyzx paste" } }, aisle: "pantry", parent: "garlic" });
+    const created = await mcp.toolData<{ food: { id: string; names: object; aisle: string } }>(secret, "create_food", { names: { en: { name: "Zzyzx paste" } }, aisle: "pantry", parent: "garlic" });
+    expect(created.food).toMatchObject({ aisle: "pantry", parent: "garlic" });
+    expect(created.food.names).toEqual({ en: { name: "Zzyzx paste", plural: "Zzyzx paste", spellings: [] } });
     const recipe = await create(secret, ingredients({ id: "a", name: "2 tbsp zzyzx paste" }));
     expect(recipe.ingredientFoods.a).toMatchObject({ id: created.food.id });
     const { items } = await mcp.toolData<{ items: { id: string }[] }>(secret, "search_foods", { q: "zzyzx" });

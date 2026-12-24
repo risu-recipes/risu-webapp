@@ -19,9 +19,8 @@ export function useHouseholdActions(onChanged: () => void) {
 
   return {
     isPending,
-    create: (name: string, timezone: string) => change(() => api.createHousehold({ name, timezone }), { success: t("none.created"), failure: t("none.createFailed") }),
+    create: (name: string) => change(() => api.createHousehold({ name }), { success: t("none.created"), failure: t("none.createFailed") }),
     rename: (name: string) => change(() => api.updateHousehold({ name }), { success: t("rename.saved"), failure: t("rename.failed") }),
-    setTimeZone: (timezone: string) => change(() => api.updateHousehold({ timezone }), { success: t("timeZone.saved"), failure: t("timeZone.failed") }),
     leave: () => change(() => api.leaveHousehold(), { success: t("leave.left"), failure: t("leave.failed") }),
     removeMember: (userId: string, name: string) => change(() => api.removeMember(userId), { success: t("member.removed", { name }), failure: t("member.removeFailed") }),
     handOver: (userId: string, name: string) => change(() => api.handOverManager(userId), { success: t("member.handedOver", { name }), failure: t("member.handOverFailed") }),

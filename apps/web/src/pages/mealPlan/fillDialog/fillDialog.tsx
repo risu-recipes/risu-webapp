@@ -1,9 +1,10 @@
 import type { FC } from "react";
 import type { DateRange } from "../utils/planRange";
-import { Button, buttonVariants } from "@heroui/react";
+import { buttonVariants } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { listRules } from "../../../api/mealPlan";
+import { AsyncButton } from "../../../components/asyncButton/asyncButton";
 import { ResponsiveDialog } from "../../../components/responsiveDialog/responsiveDialog";
 import { useAsync } from "../../../hooks/useAsync";
 import { rangeLabel } from "../utils/planDates";
@@ -51,12 +52,12 @@ export const FillDialog: FC<FillDialogProps> = ({ range, isPending, onFill, onCl
       </ResponsiveDialog.Body>
       <ResponsiveDialog.Footer className="footer-main-below">
         <ResponsiveDialog.Cancel onPress={onClose} />
-        <Button variant="secondary" isDisabled={!range || isPending} onPress={() => void fill(true)}>
+        <AsyncButton variant="secondary" isDisabled={!range || isPending} onPress={() => fill(true)}>
           {t("fill.regenerate")}
-        </Button>
-        <Button variant="primary" isDisabled={!range} isPending={isPending} onPress={() => void fill(false)}>
+        </AsyncButton>
+        <AsyncButton variant="primary" isDisabled={!range || isPending} onPress={() => fill(false)}>
           {t("fill.fillEmpty")}
-        </Button>
+        </AsyncButton>
       </ResponsiveDialog.Footer>
     </ResponsiveDialog>
   );

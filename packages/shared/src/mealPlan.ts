@@ -191,13 +191,20 @@ export interface MealPlanSlot {
   position: number;
 }
 
+export interface PlanHousehold {
+  id: string;
+  name: string;
+  /** Whose time zone the plan follows */
+  manager: { userId: string; displayName: string };
+}
+
 export interface MealPlanInfo {
   id: string;
   /** Counts up with every change (also fills), for dropping stale responses */
   version: number;
   /** Set when the plan belongs to the user's household */
-  household: { id: string; name: string } | null;
-  /** The zone that decides "today" and when the daily fill runs */
+  household: PlanHousehold | null;
+  /** The zone that decides "today" and when the daily fill runs: the user's own, or that of the household's manager */
   timezone: string;
   /** Today in that zone */
   today: string;

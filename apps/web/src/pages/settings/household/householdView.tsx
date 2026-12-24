@@ -17,7 +17,7 @@ interface HouseholdViewProps {
   onChanged: () => void;
 }
 
-/** The viewer's household: members, and for the manager inviting, renaming and the time zone; everyone can leave. */
+/** The viewer's household: members, and for the manager inviting and renaming; everyone can leave. */
 export const HouseholdView: FC<HouseholdViewProps> = ({ household, viewerId, onChanged }) => {
   const { t } = useTranslation("household");
   const [isInviting, setIsInviting] = useState(false);

@@ -1,13 +1,16 @@
 import type { FoodStatus } from "@risu/shared/foods/foodApi";
-import type { Food, FoodLanguageCode } from "@risu/shared/foods/foodData";
+import type { Food } from "@risu/shared/foods/foodData";
+import type { FoodLanguageCode } from "@risu/shared/foods/foodLanguage";
 import type { FoodIndex } from "@risu/shared/foods/linkRules";
 import type { DbCtx } from "../../context";
 import type { FoodRow } from "../../db/schema";
 import type { BuiltInFoods } from "./builtInFoods";
 import { createHash } from "node:crypto";
-import { foodLanguages, namesOf } from "@risu/shared/foods/foodData";
+import { namesOf } from "@risu/shared/foods/foodData";
+import { foodLanguages } from "@risu/shared/foods/foodLanguage";
 import { createFoodMatcher, matcherVersion } from "@risu/shared/foods/matcher";
 import { foodNameKey } from "@risu/shared/foods/normalize";
+import { foodNameIn } from "@risu/shared/foods/search";
 import { noFood } from "@risu/shared/recipe";
 import { foods as foodsTable } from "../../db/schema";
 import { builtInFoods } from "./builtInFoods";
@@ -32,7 +35,7 @@ export interface Catalog extends FoodIndex<Food> {
    * a kind of sugar when brown sugar is deleted. The one function to pass as `ParentOf` (see pantry.ts) (its families are remembered).
    */
   parentOf: (foodId: string) => string | null;
-  /** Per language, which linkable food has a name (by `foodNameKey`); an ambiguous word belongs to "none" */
+  /** Per language, which linkable food has a name (by `foodNameKey`), or is shown by it while it has none there; an ambiguous word belongs to "none" */
   nameOwners: Record<FoodLanguageCode, Map<string, string>>;
   /** Changes whenever the list does (the built-in file or an admin's change) and when the matching rules do */
   version: string;
@@ -63,12 +66,13 @@ export function buildCatalog(builtIn: BuiltInFoods, rows: FoodRow[]): Catalog {
   const nameOwners = Object.fromEntries(
     foodLanguages.map((language) => {
       const owners = new Map((builtIn.ambiguous[language] ?? []).map((word) => [foodNameKey(word), noFood]));
-      for (const food of foods) {
-        for (const name of namesOf(food.names[language])) {
-          const key = foodNameKey(name);
+      const claim = (food: Food, names: string[]) => {
+        for (const key of names.map(foodNameKey)) {
           if (!owners.has(key)) owners.set(key, food.id);
         }
-      }
+      };
+      for (const food of foods) claim(food, namesOf(food.names[language]));
+      for (const food of foods.filter(({ names }) => !names[language])) claim(food, [foodNameIn(food, language)]);
       return [language, owners];
     })
   ) as Catalog["nameOwners"];

@@ -1,4 +1,16 @@
-import type { FoodLanguageCode } from "./foodData";
+/**
+ * The languages a food can have names in. To add one: its code here, a file like `en.ts` with how it writes ingredient
+ * names, and its line in `languages.ts` (the compiler asks for it). Names follow food by food, in the built-in list or
+ * from the admins; until a food has one it shows its English name (see `shownLanguageOf`).
+ */
+export const foodLanguages = ["en", "de"] as const;
+export type FoodLanguageCode = (typeof foodLanguages)[number];
+
+/** Something per food language; a language without it is left out */
+export type ByFoodLanguage<T> = Partial<Record<FoodLanguageCode, T>>;
+
+/** The language whose names stand in for missing ones */
+export const fallbackFoodLanguage: FoodLanguageCode = "en";
 
 /**
  * How one language writes ingredient names, for matching them to foods. All words are lower case, without
@@ -26,6 +38,8 @@ export interface FoodLanguage {
   trailingFillerWords: string[];
   /** Words between a unit and the food ("of", "von") */
   connectorWords: string[];
+  /** Whether nouns keep their capital inside a sentence ("Eier, Spinat"); else a food's name starts lower case there */
+  hasCapitalNouns: boolean;
   /** Forms a word may have in the singular, most likely first (without the word itself) */
   singulars: (word: string) => string[];
   /**

@@ -1,7 +1,7 @@
 import type { Food } from "@risu/shared/foods/foodData";
 import { foodInputSchema } from "@risu/shared/foods/foodApi";
 import { describe, expect, it } from "vitest";
-import { emptyFoodForm, emptyNutrition, fieldNumber, foodToForm, hasName, nextWeightUnit, toFoodInput, usdaFigures, usdaIdOf, weightsSummary, withSpelling } from "./foodForm";
+import { emptyFoodForm, emptyNutrition, fieldNumber, foodToForm, nextWeightUnit, toFoodInput, usdaFigures, usdaIdOf, weightsSummary } from "./foodForm";
 
 const onion: Food = {
   id: "onion",
@@ -37,8 +37,7 @@ describe("foodForm", () => {
 
   it("leaves out a plural that only repeats the name, empty spellings and empty weights", () => {
     const form = emptyFoodForm("Zzyzx paste");
-    form.names.en.plural = "Zzyzx paste";
-    form.names.en.spellings = ["  ", "zzyzx"];
+    form.names.en = { name: "Zzyzx paste", plural: "Zzyzx paste", spellings: ["  ", "zzyzx"] };
     form.weights = [{ unit: "piece", grams: null }];
     const input = toFoodInput(form);
     expect(input.names.en).toEqual({ name: "Zzyzx paste", plural: "", spellings: ["zzyzx"] });
@@ -55,10 +54,8 @@ describe("foodForm", () => {
 
   it("puts a found name into the language it was found in", () => {
     const form = emptyFoodForm(" Grünkohl ", "de");
-    expect(form.names.de.name).toBe("Grünkohl");
-    expect(form.names.en.name).toBe("");
-    expect(hasName(form)).toBe(true);
-    expect(hasName(emptyFoodForm())).toBe(false);
+    expect(form.names).toEqual({ de: { name: "Grünkohl", plural: "", spellings: [] } });
+    expect(emptyFoodForm().names).toEqual({});
   });
 
   it("reads emptied and negative number fields as not known", () => {
@@ -66,15 +63,6 @@ describe("foodForm", () => {
     expect(fieldNumber(-1)).toBeNull();
     expect(fieldNumber(0)).toBe(0);
     expect(fieldNumber(4.5)).toBe(4.5);
-  });
-
-  it("adds a spelling once, whatever its case", () => {
-    expect(withSpelling(["scallion"], " Spring onion ")).toEqual(["scallion", "Spring onion"]);
-    expect(withSpelling(["scallion"], "Scallion")).toEqual(["scallion"]);
-    // Compared as the server does: accents and spaces aside
-    expect(withSpelling(["jalapeño"], "Jalapeno")).toEqual(["jalapeño"]);
-    expect(withSpelling(["spring onion"], "spring  onion")).toEqual(["spring onion"]);
-    expect(withSpelling(["scallion"], "  ")).toEqual(["scallion"]);
   });
 
   it("starts a new weight with piece, then the next free unit", () => {

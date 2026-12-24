@@ -33,8 +33,8 @@ export const notificationsResource = "notifications";
 export const liveResources = { categories: "categories", labels: "labels" } as const;
 
 /**
- * Values of `changed.resource` for households. `household` goes to the household's topic when its settings, roles or
- * members changed: the client reloads the household and the meal plan. Topics are chosen when a connection opens, so
+ * Values of `changed.resource` for households. `household` goes to the household's topic when its settings, roles, members
+ * or its manager's time zone changed: the client reloads the household and the meal plan. Topics are chosen when a connection opens, so
  * `householdMembership` goes to the user topic of the people who joined or left: their client reloads everything that
  * depends on the household, empties the shopping list and reconnects. `householdInvites` only means the list of
  * received invites changed.

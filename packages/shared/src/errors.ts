@@ -83,7 +83,7 @@ export interface ApiError {
   error: ErrorCode;
   /** For people, in English; clients decide on `error` */
   message?: string;
-  /** Which fields were wrong, for `validation_failed` */
+  /** Which fields were wrong, for `validation_failed`, or which names are taken, for `food_name_taken` */
   issues?: ApiErrorIssue[];
 }
 

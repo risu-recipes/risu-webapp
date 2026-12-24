@@ -281,6 +281,13 @@
       "when": 1798058309233,
       "tag": "0039_use_up_and_partial_groups",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "6",
+      "when": 1798093885990,
+      "tag": "0040_household_manager_timezone",
+      "breakpoints": true
     }
   ]
 }

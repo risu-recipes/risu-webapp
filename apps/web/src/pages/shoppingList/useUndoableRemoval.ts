@@ -1,9 +1,6 @@
 import type { ShoppingRemoved } from "@risu/shared/shopping";
-import { toast } from "@heroui/react";
 import { useCallback } from "react";
-import { i18n } from "../../i18n/i18n";
-
-const undoTimeout = 6000;
+import { undoToast } from "../../utils/undoToast";
 
 /** Whether a removal took anything out (clearing an empty list does not) */
 export function isEmptyRemoval(removed: ShoppingRemoved): boolean {
@@ -20,17 +17,7 @@ export function useUndoableRemoval(restore: (removed: ShoppingRemoved) => Promis
     async (removal: Promise<ShoppingRemoved | null>, message: string) => {
       const removed = await removal;
       if (!removed || isEmptyRemoval(removed)) return;
-      const id = toast(message, {
-        timeout: undoTimeout,
-        actionProps: {
-          children: i18n.t("shopping:undo"),
-          variant: "ghost",
-          onPress: () => {
-            toast.close(id);
-            void restore(removed);
-          },
-        },
-      });
+      undoToast(message, () => void restore(removed));
     },
     [restore]
   );

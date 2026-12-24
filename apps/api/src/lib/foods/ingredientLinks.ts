@@ -1,10 +1,11 @@
-import type { Food, FoodLanguageCode } from "@risu/shared/foods/foodData";
+import type { Food } from "@risu/shared/foods/foodData";
+import type { ByFoodLanguage } from "@risu/shared/foods/foodLanguage";
 import type { Page } from "@risu/shared/page";
 import type { Ingredient, LinkedFood } from "@risu/shared/recipe";
 import type { DbCtx, ServiceCtx } from "../../context";
 import type { Catalog } from "./catalog";
 import { foodChoiceFor, unlinkedIngredientsOf, withFood } from "@risu/shared/foods/linkRules";
-import { searchFoods, searchNameAndWords } from "@risu/shared/foods/search";
+import { mapNames, searchFoods, searchNameAndWords } from "@risu/shared/foods/search";
 import { noFood } from "@risu/shared/recipe";
 import { and, asc, eq } from "drizzle-orm";
 import { recipes } from "../../db/schema";
@@ -14,10 +15,10 @@ import { getRecipe, updateRecipe } from "../recipes/recipes";
 import { getCatalog } from "./catalog";
 import { foodUsage } from "./recipeFoods";
 
-/** A food as the food tools show it: its names in both languages, its aisle and its broader food */
+/** A food as the food tools show it: its name in each language it has one in, its aisle and its broader food */
 export interface FoodSummary {
   id: string;
-  names: Record<FoodLanguageCode, string>;
+  names: ByFoodLanguage<string>;
   aisle: Food["aisle"];
   parent: string | null;
   /** The spelling the search found it by, when that is not its name */
@@ -26,7 +27,7 @@ export interface FoodSummary {
 
 const summaryOf = (food: Food, alsoKnownAs?: string): FoodSummary => ({
   id: food.id,
-  names: { en: food.names.en.name, de: food.names.de.name },
+  names: mapNames(food.names, ({ name }) => name),
   aisle: food.aisle,
   parent: food.parent,
   ...(alsoKnownAs ? { alsoKnownAs } : {}),

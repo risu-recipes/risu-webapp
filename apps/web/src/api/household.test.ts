@@ -35,8 +35,8 @@ describe("household api", () => {
   });
 
   it("creates and updates it", async () => {
-    expect(await createHousehold({ name: "Home", timezone: "Europe/Berlin" })).toEqual({ id: "h1" });
-    expect(mocks.request).toHaveBeenLastCalledWith("/household", { method: "POST", body: { name: "Home", timezone: "Europe/Berlin" } });
+    expect(await createHousehold({ name: "Home" })).toEqual({ id: "h1" });
+    expect(mocks.request).toHaveBeenLastCalledWith("/household", { method: "POST", body: { name: "Home" } });
     expect(await updateHousehold({ name: "Flat" })).toEqual({ id: "h1" });
     expect(mocks.request).toHaveBeenLastCalledWith("/household", { method: "PATCH", body: { name: "Flat" } });
   });

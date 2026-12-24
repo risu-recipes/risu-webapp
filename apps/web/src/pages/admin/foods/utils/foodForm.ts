@@ -1,9 +1,11 @@
 import type { FoodInput } from "@risu/shared/foods/foodApi";
-import type { Food, FoodAisle, FoodLanguageCode, FoodNames, FoodUnits, NutrientKey, Nutrition } from "@risu/shared/foods/foodData";
+import type { Food, FoodAisle, FoodNames, FoodUnits, NutrientKey, Nutrition } from "@risu/shared/foods/foodData";
+import type { ByFoodLanguage, FoodLanguageCode } from "@risu/shared/foods/foodLanguage";
 import type { CountUnitId } from "@risu/shared/units";
-import { foodLanguages, nutrientKeys } from "@risu/shared/foods/foodData";
-import { sameFoodName } from "@risu/shared/foods/normalize";
+import { nutrientKeys } from "@risu/shared/foods/foodData";
+import { mapNames } from "@risu/shared/foods/search";
 import { COUNT_UNIT_IDS } from "@risu/shared/units";
+import { emptyNames, tidyNames } from "./foodNamesForm";
 
 /** One weight row: grams per count unit, null while the field is empty */
 export interface WeightRow {
@@ -13,7 +15,8 @@ export interface WeightRow {
 
 /** What the food page edits; empty number fields are null, empty texts "" */
 export interface FoodForm {
-  names: Record<FoodLanguageCode, FoodNames>;
+  /** A language without names is left out */
+  names: ByFoodLanguage<FoodNames>;
   parent: string | null;
   aisle: FoodAisle;
   weights: WeightRow[];
@@ -26,20 +29,17 @@ export interface FoodForm {
 
 export const emptyNutrition = (): Nutrition => Object.fromEntries(nutrientKeys.map((key) => [key, null])) as Nutrition;
 
-const emptyNames = (): FoodNames => ({ name: "", plural: "", spellings: [] });
-
 /** A new food; `name` (from "Not matched yet") goes into the language it was found in */
 export function emptyFoodForm(name = "", language: FoodLanguageCode = "en"): FoodForm {
-  const names = { en: emptyNames(), de: emptyNames() };
-  names[language].name = name.trim();
+  const names = name.trim() ? { [language]: { ...emptyNames(), name: name.trim() } } : {};
   return { names, parent: null, aisle: "other", weights: [], density: null, nutrition: emptyNutrition(), keepsDays: null, source: "", image: "" };
 }
 
 export function foodToForm(food: Food): FoodForm {
-  const names = Object.fromEntries(foodLanguages.map((language) => [language, { ...food.names[language], spellings: [...food.names[language].spellings] }])) as FoodForm["names"];
   const weights = COUNT_UNIT_IDS.flatMap((unit) => (food.units[unit] === undefined ? [] : [{ unit, grams: food.units[unit] ?? null }]));
   return {
-    names,
+    // A plural equal to the name stays empty, so it goes along when the name changes
+    names: mapNames(food.names, tidyNames),
     parent: food.parent,
     aisle: food.aisle,
     weights,
@@ -56,19 +56,11 @@ export const fieldNumber = (value: number): number | null => (Number.isNaN(value
 
 const unitsOf = (weights: WeightRow[]): FoodUnits => Object.fromEntries(weights.flatMap(({ unit, grams }) => (grams && grams > 0 ? [[unit, grams]] : [])));
 
-/** The body the API takes; a plural equal to the name is left out, so the server keeps them in step */
+/** The body the API takes */
 export function toFoodInput(form: FoodForm): FoodInput {
-  const names = Object.fromEntries(
-    foodLanguages.map((language) => {
-      const own = form.names[language];
-      const name = own.name.trim();
-      const plural = own.plural.trim();
-      return [language, { name, plural: plural === name ? "" : plural, spellings: own.spellings.map((spelling) => spelling.trim()).filter(Boolean) }];
-    })
-  ) as FoodInput["names"];
   const hasNutrition = nutrientKeys.some((key) => form.nutrition[key] !== null);
   return {
-    names,
+    names: mapNames(form.names, tidyNames),
     parent: form.parent,
     aisle: form.aisle,
     units: unitsOf(form.weights),
@@ -78,15 +70,6 @@ export function toFoodInput(form: FoodForm): FoodInput {
     source: form.source.trim() || null,
     image: form.image.trim() || null,
   };
-}
-
-export const hasName = (form: FoodForm): boolean => foodLanguages.some((language) => form.names[language].name.trim() !== "");
-
-/** The spellings with one more, unless it is empty or already there (as the server compares names: case, accents and spaces aside) */
-export function withSpelling(spellings: string[], spelling: string): string[] {
-  const text = spelling.trim();
-  if (!text || spellings.some((other) => sameFoodName(other, text))) return spellings;
-  return [...spellings, text];
 }
 
 /** The next count unit a new weight row starts with: piece first, then the others in their order */

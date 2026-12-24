@@ -1,23 +1,26 @@
 import type { AdminFoodSummary } from "@risu/shared/foods/foodApi";
-import type { FoodLanguageCode } from "@risu/shared/foods/foodData";
+import type { FoodLanguageCode } from "@risu/shared/foods/foodLanguage";
 import type { FC } from "react";
 import { Chip, ListBox } from "@heroui/react";
+import { fallbackFoodLanguage } from "@risu/shared/foods/foodLanguage";
+import { foodNameIn } from "@risu/shared/foods/search";
 import { ChevronRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { aisleIcons } from "../../../utils/foods/aisleIcons";
 
 interface FoodRowProps {
   food: AdminFoodSummary;
-  /** The app language: its name comes first, the other one muted below */
+  /** The app language, which the food is shown in */
   language: FoodLanguageCode;
 }
 
-/** One food in the list, a link to its page: aisle icon, both names, and whether it is the admin's own or changed */
+/** One food in the list, a link to its page: aisle icon, name, and whether it is the admin's own or changed */
 export const FoodRow: FC<FoodRowProps> = ({ food, language }) => {
   const { t } = useTranslation("foods");
   const Icon = aisleIcons[food.aisle];
-  const name = food.names[language].name;
-  const other = food.names[language === "de" ? "en" : "de"].name;
+  const name = foodNameIn(food, language);
+  // One more name helps: the one a search found, else the English one, which every admin's list has in common
+  const other = food.alsoKnownAs ?? foodNameIn(food, fallbackFoodLanguage);
   return (
     <ListBox.Item id={food.id} textValue={name} href={`/admin/foods/${encodeURIComponent(food.id)}`}>
       <Icon className="text-muted size-5 shrink-0" aria-hidden />

@@ -1,4 +1,4 @@
-import type { ApiError, ErrorCode } from "@risu/shared/errors";
+import type { ApiError, ApiErrorIssue, ErrorCode } from "@risu/shared/errors";
 import type { Context } from "hono";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import type { Logger } from "../logging/logger";
@@ -21,10 +21,13 @@ const codeByStatus: Record<number, ErrorCode> = {
 /** An HTTPException that also names the cause, for clients that react to more than the status */
 export class CodedHttpException extends HTTPException {
   readonly code: ErrorCode;
+  /** Which fields of the body it is about, sent along so a form can say it there */
+  readonly issues: ApiErrorIssue[] | undefined;
 
-  constructor(status: ContentfulStatusCode, code: ErrorCode, message: string) {
+  constructor(status: ContentfulStatusCode, code: ErrorCode, message: string, issues?: ApiErrorIssue[]) {
     super(status, { message });
     this.code = code;
+    this.issues = issues;
   }
 }
 
@@ -65,11 +68,12 @@ function handleError(error: Error, c: Context, log: Logger) {
   if (error instanceof HTTPException) {
     const status = error.status as ContentfulStatusCode;
     const code = error instanceof CodedHttpException ? error.code : errorCodeForStatus(status);
+    const issues = error instanceof CodedHttpException ? error.issues : undefined;
     if (error instanceof RateLimitedException) {
       c.header("Retry-After", String(error.retryAfter));
     }
     // Messages of server errors may leak details, so those stay generic (unless we named the cause ourselves)
-    return errorResponse(c, status, { error: code, ...(code !== "internal" && error.message ? { message: error.message } : {}) });
+    return errorResponse(c, status, { error: code, ...(code !== "internal" && error.message ? { message: error.message } : {}), ...(issues ? { issues } : {}) });
   }
   // The route pattern, not the path: paths can carry tokens (share links, reset links, calendar feeds)
   log.error("http", "Unhandled error", { method: c.req.method, route: routePath(c, -1), error });

@@ -1,5 +1,5 @@
 import type { UnmatchedFoodName, UnmatchedFoodNames } from "@risu/shared/foods/foodApi";
-import type { FoodLanguageCode } from "@risu/shared/foods/foodData";
+import type { FoodLanguageCode } from "@risu/shared/foods/foodLanguage";
 import type { DbCtx } from "../../context";
 import type { Catalog } from "./catalog";
 import { unlinkedIngredientsOf } from "@risu/shared/foods/linkRules";

@@ -92,8 +92,8 @@ describe("the migration that adds foods", () => {
   it("lets the recipes that existed before be matched once, with grams, and not again until the food list changes", () => {
     const db = migratedBefore("_foods");
     const matcher = createFoodMatcher(builtInFoods().foods, builtInFoods().ambiguous);
-    const food = builtInFoods().foods.find((candidate) => candidate.units.piece && matcher.match(candidate.names.en.plural, "en")?.foodId === candidate.id)!;
-    const ingredients = JSON.stringify([{ name: "", ingredients: [{ id: "a", name: food.names.en.plural, amount: 2, unit: "" }, { id: "b", name: "Zzyzx paste", amount: 1, unit: "" }] }]);
+    const food = builtInFoods().foods.find((candidate) => candidate.units.piece && matcher.match(candidate.names.en!.plural, "en")?.foodId === candidate.id)!;
+    const ingredients = JSON.stringify([{ name: "", ingredients: [{ id: "a", name: food.names.en!.plural, amount: 2, unit: "" }, { id: "b", name: "Zzyzx paste", amount: 1, unit: "" }] }]);
     insertRow(db, "recipes", { id: "r1", owner_id: "u1", title: "Stew", visibility: "private", language: "en", ingredient_categories: ingredients, step_categories: "[]" });
     runMigrations(db, options);
     const matched = refreshRecipeFoods({ db });

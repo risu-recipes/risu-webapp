@@ -2,6 +2,7 @@ import type { FC, FormEvent } from "react";
 import { Button, Form, Input, Label, TextField } from "@heroui/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { AsyncButton } from "../../../../components/asyncButton/asyncButton";
 import { PasswordField } from "../../../../components/passwordField/passwordField";
 import { ResponsiveDialog } from "../../../../components/responsiveDialog/responsiveDialog";
 import { useAuth } from "../../../../contexts/authContext";
@@ -78,9 +79,9 @@ export const DeleteAccountDialog: FC<DeleteAccountDialogProps> = ({ isOpen, onOp
       <ResponsiveDialog.Footer>
         <ResponsiveDialog.Cancel onPress={() => handleOpenChange(false)} />
         {needsLogin ? (
-          <Button variant="primary" onPress={() => void logInAgain()}>
+          <AsyncButton variant="primary" onPress={logInAgain}>
             {t("deleteAccount.reauthSubmit")}
-          </Button>
+          </AsyncButton>
         ) : (
           <Button type="submit" form="delete-account-form" variant="danger" isPending={isPending} isDisabled={!isConfirmed}>
             {t("deleteAccount.submit")}

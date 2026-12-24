@@ -249,7 +249,7 @@ describe("GET /me/export privacy", () => {
 
   it("includes only the user's own household data, never members' recipes, history or the shared list", async () => {
     const { alice, bob } = await setup();
-    test.ctx.db.insert(households).values({ id: "h", name: "Home", managerUserId: bob.id, timezone: "UTC" }).run();
+    test.ctx.db.insert(households).values({ id: "h", name: "Home", managerUserId: bob.id }).run();
     test.ctx.db.insert(householdMembers).values([alice, bob].map((member) => ({ householdId: "h", userId: member.id }))).run();
     const mine = await createRecipe(alice);
     const shared = await createRecipe(bob, { title: "Bob household", visibility: "household" });
@@ -274,7 +274,7 @@ describe("GET /me/export privacy", () => {
   it("exports the personal list of a user who is in a household now, without the household's", async () => {
     const { alice, bob } = await setup();
     await call(alice, "/shopping-list/items", "POST", { name: "Mine" });
-    test.ctx.db.insert(households).values({ id: "h", name: "Home", managerUserId: bob.id, timezone: "UTC" }).run();
+    test.ctx.db.insert(households).values({ id: "h", name: "Home", managerUserId: bob.id }).run();
     test.ctx.db.insert(householdMembers).values([alice, bob].map((member) => ({ householdId: "h", userId: member.id }))).run();
     await call(bob, "/shopping-list/items", "POST", { name: "Shared" });
     const data = await exportOf(alice);
@@ -346,7 +346,7 @@ describe("GET /me/export planning and community data", () => {
     const { alice, bob } = await setup();
     const own = (await jsonOf(await call(alice, `/meal-plan${range}`))) as { plan: { slots: { id: string }[] } };
     await call(alice, "/meal-plan/entries", "POST", { date: "2026-12-15", slotId: own.plan.slots[0]!.id, title: "Alone" });
-    test.ctx.db.insert(households).values({ id: "h", name: "Home", managerUserId: bob.id, timezone: "UTC" }).run();
+    test.ctx.db.insert(households).values({ id: "h", name: "Home", managerUserId: bob.id }).run();
     test.ctx.db.insert(householdMembers).values([alice, bob].map((member) => ({ householdId: "h", userId: member.id }))).run();
     const shared = (await jsonOf(await call(bob, `/meal-plan${range}`))) as { plan: { slots: { id: string }[] } };
     await call(bob, "/meal-plan/entries", "POST", { date: "2026-12-15", slotId: shared.plan.slots[0]!.id, title: "Together" });

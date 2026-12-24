@@ -62,7 +62,7 @@ const WebhooksPage: FC = () => {
             if (done && webhook) close();
             return done;
           }}
-          onTest={() => webhook && void hooks.test(webhook.id)}
+          onTest={async () => webhook && hooks.test(webhook.id)}
           onRegenerate={() => setConfirming("regenerate")}
           onDelete={() => setConfirming("delete")}
           onClose={close}

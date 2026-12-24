@@ -149,7 +149,10 @@ Skeletons:
   pick in three columns, and result rows with a larger photo and no card).
 - A button that is working gets `isPending`; a global rule in `global.css` shows the same
   small spinner before its label (in place of the icon on icon-only buttons), and React
-  Aria tells screen readers. Do not put a spinner inside a button by hand.
+  Aria tells screen readers. Do not put a spinner inside a button by hand. The one exception is the button of "What can
+  I cook?", which stays usable while it counts again and has the spinner in place of its chevron.
+- Buttons that share one pending state use `AsyncButton` (`components/asyncButton`) with `isDisabled={isPending}`: the
+  spinner is on the one that was pressed, the others are only disabled.
 
 ## Errors
 

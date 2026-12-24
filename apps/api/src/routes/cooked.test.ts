@@ -41,7 +41,7 @@ const lastCooked = async (user: TestUser | undefined, recipeId: string) => (awai
 const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
 
 function household(members: TestUser[]) {
-  test.ctx.db.insert(households).values({ id: "h", name: "Home", managerUserId: members[0].id, timezone: "UTC" }).run();
+  test.ctx.db.insert(households).values({ id: "h", name: "Home", managerUserId: members[0].id }).run();
   test.ctx.db.insert(householdMembers).values(members.map((member) => ({ householdId: "h", userId: member.id }))).run();
 }
 

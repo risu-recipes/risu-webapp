@@ -1,6 +1,6 @@
 import type { ConnectRequest, ConsentResult } from "@risu/shared/mcpAccess";
 import type { FC } from "react";
-import { Button, Card } from "@heroui/react";
+import { Card } from "@heroui/react";
 import { defaultAccessDays, defaultAreaAccess } from "@risu/shared/mcpAccess";
 import { shownName } from "@risu/shared/user";
 import { Info } from "lucide-react";
@@ -9,6 +9,7 @@ import { signOutOfSession } from "../../api/auth";
 import { allowConnect, denyConnect } from "../../api/oauth";
 import { AccessFields } from "../../components/accessPicker/accessFields";
 import { useAccessChoice } from "../../components/accessPicker/useAccessChoice";
+import { AsyncButton } from "../../components/asyncButton/asyncButton";
 import { AuthPage } from "../../components/authPage/authPage";
 import { ConnectHeader } from "../../components/connectHeader/connectHeader";
 import { UserAvatar } from "../../components/userAvatar/userAvatar";
@@ -65,12 +66,12 @@ export const ConsentForm: FC<ConsentFormProps> = ({ requestId, request, onAllowe
       </Card>
 
       <div className="flex flex-col gap-2">
-        <Button variant="primary" fullWidth isPending={isPending} isDisabled={!choice.isValid} onPress={() => void allow()}>
+        <AsyncButton variant="primary" fullWidth isDisabled={!choice.isValid || isPending} onPress={allow}>
           {t("connect.allow")}
-        </Button>
-        <Button variant="secondary" fullWidth isDisabled={isPending} onPress={() => void cancel()}>
+        </AsyncButton>
+        <AsyncButton variant="secondary" fullWidth isDisabled={isPending} onPress={cancel}>
           {t("connect.cancel")}
-        </Button>
+        </AsyncButton>
       </div>
     </AuthPage>
   );

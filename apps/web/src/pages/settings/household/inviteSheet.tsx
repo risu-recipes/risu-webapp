@@ -4,6 +4,7 @@ import { defaultHouseholdInviteDays } from "@risu/shared/household";
 import { Link } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { AsyncButton } from "../../../components/asyncButton/asyncButton";
 import { CreatedLinkCard } from "../../../components/createdLinkCard/createdLinkCard";
 import { EmailField } from "../../../components/emailField/emailField";
 import { OrDivider } from "../../../components/orDivider/orDivider";
@@ -32,6 +33,7 @@ export const InviteSheet: FC<InviteSheetProps> = ({ householdName, isOpen, onOpe
   const { invites, error: loadError, retry, isPending, created, clearCreated, create, revoke } = useHouseholdInvites(isOpen);
   const [email, setEmail] = useState("");
   const [error, setError] = useState("");
+  const [isSending, setIsSending] = useState(false);
 
   const handleOpenChange = (open: boolean) => {
     if (!open) {
@@ -46,7 +48,10 @@ export const InviteSheet: FC<InviteSheetProps> = ({ householdName, isOpen, onOpe
     e.preventDefault();
     const found = validateEmail(email.trim());
     setError(found);
-    if (!found && (await create({ email: email.trim() }))) setEmail("");
+    if (found) return;
+    setIsSending(true);
+    if (await create({ email: email.trim() })) setEmail("");
+    setIsSending(false);
   };
 
   return (
@@ -58,7 +63,7 @@ export const InviteSheet: FC<InviteSheetProps> = ({ householdName, isOpen, onOpe
             <OrDivider />
             <Form className="flex flex-col gap-2" validationBehavior="aria" onSubmit={handleSubmit}>
               <EmailField label={t("invite.byEmail")} value={email} onChange={setEmail} error={error} description={t("invite.emailHint")} />
-              <Button type="submit" variant="primary" fullWidth isPending={isPending}>
+              <Button type="submit" variant="primary" fullWidth isPending={isSending} isDisabled={isPending && !isSending}>
                 {t("invite.submit")}
               </Button>
             </Form>
@@ -66,10 +71,10 @@ export const InviteSheet: FC<InviteSheetProps> = ({ householdName, isOpen, onOpe
         )}
         <OrDivider />
         <div className="flex flex-col gap-2">
-          <Button variant="secondary" fullWidth isDisabled={isPending} onPress={() => void create()}>
+          <AsyncButton variant="secondary" fullWidth isDisabled={isPending} onPress={() => create()}>
             <Link />
             {t("invite.copyLink")}
-          </Button>
+          </AsyncButton>
           <p className="hint">{t("invite.linkHint", { days: defaultHouseholdInviteDays })}</p>
         </div>
         {created && <CreatedLinkCard title={t("invite.linkTitle")} link={created.link} hint={t("invite.linkText")} />}

@@ -2,8 +2,10 @@ import type { FC } from "react";
 import { Button } from "@heroui/react";
 import { isOwnAvatarUrl } from "@risu/shared/image";
 import { Camera, Trash2 } from "lucide-react";
+import { useState } from "react";
 import { FileTrigger } from "react-aria-components";
 import { useTranslation } from "react-i18next";
+import { AsyncButton } from "../../../components/asyncButton/asyncButton";
 import { UserAvatar } from "../../../components/userAvatar/userAvatar";
 import { useAvatar } from "./useAvatar";
 
@@ -16,6 +18,12 @@ interface AvatarEditorProps {
 export const AvatarEditor: FC<AvatarEditorProps> = ({ image, name }) => {
   const { t } = useTranslation("settings");
   const { isPending, pick, remove } = useAvatar();
+  const [isUploading, setIsUploading] = useState(false);
+  const upload = async (file: File) => {
+    setIsUploading(true);
+    await pick(file);
+    setIsUploading(false);
+  };
   return (
     <div className="flex flex-col items-center gap-3">
       <UserAvatar image={image} name={name} size="lg" className="size-24 text-3xl" />
@@ -24,19 +32,19 @@ export const AvatarEditor: FC<AvatarEditorProps> = ({ image, name }) => {
           acceptedFileTypes={["image/*"]}
           onSelect={(files) => {
             const file = files?.[0];
-            if (file) void pick(file);
+            if (file) void upload(file);
           }}
         >
-          <Button variant="secondary" isPending={isPending}>
+          <Button variant="secondary" isPending={isUploading} isDisabled={isPending && !isUploading}>
             <Camera />
             {t("profile.changePhoto")}
           </Button>
         </FileTrigger>
         {isOwnAvatarUrl(image) && (
-          <Button variant="ghost" isDisabled={isPending} onPress={() => void remove()}>
+          <AsyncButton variant="ghost" isDisabled={isPending} onPress={remove}>
             <Trash2 />
             {t("profile.removePhoto")}
-          </Button>
+          </AsyncButton>
         )}
       </div>
     </div>

@@ -2,8 +2,8 @@ import type { Food } from "@risu/shared/foods/foodData";
 import type { Ingredient } from "@risu/shared/recipe";
 import type { ShoppingFood, ShoppingItem, ShoppingList, StoredShoppingGroup, StoredShoppingItem } from "@risu/shared/shopping";
 import type { DbCtx } from "../../context";
-import { foodLanguages } from "@risu/shared/foods/foodData";
 import { foodOfIngredient } from "@risu/shared/foods/linkRules";
+import { mapNames } from "@risu/shared/foods/search";
 import { normalizeText } from "@risu/shared/shopping";
 import { eq, inArray } from "drizzle-orm";
 import { recipes, user as userTable } from "../../db/schema";
@@ -21,7 +21,7 @@ interface ItemRecipe {
 const shoppingFoodOf = (food: Food): ShoppingFood => ({
   id: food.id,
   aisle: food.aisle,
-  names: Object.fromEntries(foodLanguages.map((language) => [language, { name: food.names[language].name, plural: food.names[language].plural }])) as ShoppingFood["names"],
+  names: mapNames(food.names, ({ name, plural }) => ({ name, plural })),
 });
 
 /**

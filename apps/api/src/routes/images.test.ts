@@ -34,7 +34,7 @@ async function setup() {
   const member = await createTestUser(test.ctx);
   const other = await createTestUser(test.ctx);
   const banned = await createTestUser(test.ctx, { banned: true });
-  test.ctx.db.insert(households).values({ id: "h", name: "Home", managerUserId: owner.id, timezone: "UTC" }).run();
+  test.ctx.db.insert(households).values({ id: "h", name: "Home", managerUserId: owner.id }).run();
   test.ctx.db.insert(householdMembers).values([owner, member].map((user) => ({ householdId: "h", userId: user.id }))).run();
   return { admin, owner, member, other, banned };
 }

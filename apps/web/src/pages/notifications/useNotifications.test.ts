@@ -52,6 +52,20 @@ describe("useNotifications", () => {
     expect(result.current.hasMore).toBe(false);
   });
 
+  it("lets the next page be asked for again after it failed", async () => {
+    mocks.listNotifications.mockImplementation(({ page }: { page: number }) => Promise.resolve(list(numbered((page - 1) * 25, 25), 60, page)));
+    const { result } = renderHook(() => useNotifications());
+    await waitFor(() => expect(result.current.items).toHaveLength(25));
+    mocks.listNotifications.mockRejectedValue(new Error("offline"));
+    act(() => result.current.showMore());
+    expect(result.current.isLoadingMore).toBe(true);
+    await waitFor(() => expect(result.current.isLoadingMore).toBe(false));
+    expect(result.current.items).toHaveLength(25);
+    mocks.listNotifications.mockImplementation(({ page }: { page: number }) => Promise.resolve(list(numbered((page - 1) * 25, 25), 60, page)));
+    act(() => result.current.showMore());
+    await waitFor(() => expect(result.current.items!.length).toBeGreaterThan(25));
+  });
+
   it("appends the next pages while the server has more, past 100 too", async () => {
     // 130 notifications in pages of 25
     mocks.listNotifications.mockImplementation(({ page }: { page: number }) => Promise.resolve(list(numbered((page - 1) * 25, Math.min(25, 130 - (page - 1) * 25)), 130, page)));

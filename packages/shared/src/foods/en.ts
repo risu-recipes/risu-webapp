@@ -88,6 +88,7 @@ export const en: FoodLanguage = {
   alternativeWords: ["or"],
   trailingFillerWords: ["light", "lite"],
   connectorWords: ["of"],
+  hasCapitalNouns: false,
   singulars,
   modifierStem: (word) => word,
 };

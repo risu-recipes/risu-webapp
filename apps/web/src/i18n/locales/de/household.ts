@@ -21,14 +21,6 @@ const household: Translation<typeof en> = {
     saved: "Haushalt umbenannt",
     failed: "Der Haushalt konnte nicht umbenannt werden",
   },
-  timeZone: {
-    row: "Zeitzone",
-    title: "Zeitzone",
-    label: "Zeitzone",
-    hint: "Legt fest, was \"heute\" bedeutet und wann der tägliche Essensplan automatisch gefüllt wird.",
-    saved: "Zeitzone geändert",
-    failed: "Die Zeitzone konnte nicht geändert werden",
-  },
   invite: {
     button: "Mitglied einladen",
     title: "In {{name}} einladen",

@@ -1,11 +1,15 @@
+import type { ApiErrorIssue } from "@risu/shared/errors";
 import type { AdminFood, AdminFoodFilter, AdminFoodListQuery, AdminFoodPage, AdminFoodSummary, FoodInput } from "@risu/shared/foods/foodApi";
-import type { Food, FoodLanguageCode } from "@risu/shared/foods/foodData";
+import type { Food } from "@risu/shared/foods/foodData";
+import type { FoodLanguageCode } from "@risu/shared/foods/foodLanguage";
 import type { DbCtx } from "../../context";
 import type { Catalog, CatalogFood } from "./catalog";
 import { adminFoodFilters } from "@risu/shared/foods/foodApi";
-import { foodLanguages, namesOf } from "@risu/shared/foods/foodData";
+import { namesOf } from "@risu/shared/foods/foodData";
+import { fallbackFoodLanguage, foodLanguages } from "@risu/shared/foods/foodLanguage";
 import { foldText, foodNameKey, sameFoodName } from "@risu/shared/foods/normalize";
-import { foldedFoodNames } from "@risu/shared/foods/search";
+import { foodNameIn, mapNames, nameContaining, namesIn } from "@risu/shared/foods/search";
+import { noFood } from "@risu/shared/recipe";
 import { eq } from "drizzle-orm";
 import { foods } from "../../db/schema";
 import { CodedHttpException } from "../http/errors";
@@ -19,14 +23,14 @@ const shownBy: Record<AdminFoodFilter, (entry: CatalogFood) => boolean> = {
   deleted: (entry) => entry.deleted,
 };
 
-/** Every name and spelling of the food, in both languages */
+/** Every name and spelling of the food, in every language */
 const allNames = (food: Food) => foodLanguages.flatMap((language) => namesOf(food.names[language]));
 
 function toSummary({ food, status, deleted }: CatalogFood): AdminFoodSummary {
-  return { id: food.id, names: { en: { name: food.names.en.name }, de: { name: food.names.de.name } }, aisle: food.aisle, status, deleted };
+  return { id: food.id, names: mapNames(food.names, ({ name }) => ({ name })), aisle: food.aisle, status, deleted };
 }
 
-/** One page of foods for the admin list: searched in both languages, sorted by the names of the admin's language */
+/** One page of foods for the admin list: searched in every language, sorted by the names of the admin's language */
 export function listAdminFoods(ctx: DbCtx, query: AdminFoodListQuery): AdminFoodPage {
   const catalog = getCatalog(ctx);
   const counts = Object.fromEntries(adminFoodFilters.map((filter) => [filter, catalog.all.filter(shownBy[filter]).length])) as AdminFoodPage["counts"];
@@ -34,11 +38,14 @@ export function listAdminFoods(ctx: DbCtx, query: AdminFoodListQuery): AdminFood
   const collator = new Intl.Collator(query.language, { sensitivity: "base" });
   const found = catalog.all
     .filter(shownBy[query.filter])
-    .filter((entry) => !search || foldedFoodNames(entry.food).some((name) => name.includes(search)))
-    .sort((a, b) => collator.compare(a.food.names[query.language].name, b.food.names[query.language].name));
+    .flatMap((entry) => {
+      const match = search ? nameContaining(entry.food, search, query.language) : {};
+      return match ? [{ ...toSummary(entry), ...match }] : [];
+    })
+    .sort((a, b) => collator.compare(foodNameIn(a, query.language), foodNameIn(b, query.language)));
   const start = (query.page - 1) * query.pageSize;
   return {
-    items: found.slice(start, start + query.pageSize).map(toSummary),
+    items: found.slice(start, start + query.pageSize),
     total: found.length,
     page: query.page,
     pageSize: query.pageSize,
@@ -64,11 +71,17 @@ export function getAdminFood(ctx: DbCtx, id: string): AdminFood {
 
 /** Two foods with one name would make matching depend on their order, so a name of another food is refused */
 function assertNamesFree(catalog: Catalog, food: Food): void {
-  for (const language of foodLanguages) {
+  const issues: ApiErrorIssue[] = foodLanguages.flatMap((language) => {
     const owners = catalog.nameOwners[language];
-    if (namesOf(food.names[language]).some((name) => (owners.get(foodNameKey(name)) ?? food.id) !== food.id)) {
-      throw new CodedHttpException(409, "food_name_taken", "Another food already has one of these names");
-    }
+    return namesOf(food.names[language]).flatMap((name, index) => {
+      const owner = owners.get(foodNameKey(name)) ?? food.id;
+      // In the order of `namesOf`, as the paths of the body
+      const field = index === 0 ? ["name"] : index === 1 ? ["plural"] : ["spellings", index - 2];
+      return owner === food.id ? [] : [{ path: ["names", language, ...field], message: owner === noFood ? `"${name}" is ambiguous` : `"${name}" is a name of ${owner}` }];
+    });
+  });
+  if (issues.length > 0) {
+    throw new CodedHttpException(409, "food_name_taken", "Another food already has one of these names", issues);
   }
 }
 
@@ -110,7 +123,7 @@ function checked(catalog: Catalog, food: Food, keepsDeletedParent = false): Food
 
 const randomSuffix = () => crypto.randomUUID().replaceAll("-", "").slice(0, 6);
 
-/** A new id from the English name: lowercase kebab-case like the built-in ones, with a random end so it never meets one */
+/** A new id from the English name (or the one it has): lowercase kebab-case like the built-in ones, with a random end so it never meets one */
 export function newFoodId(name: string): string {
   const slug = foldText(name).replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40).replace(/-+$/, "");
   return `${slug || "food"}-${randomSuffix()}`;
@@ -118,7 +131,7 @@ export function newFoodId(name: string): string {
 
 export function createFood(ctx: DbCtx, actorId: string, input: FoodInput): AdminFood {
   const catalog = getCatalog(ctx);
-  const food = checked(catalog, { ...input, id: newFoodId(input.names.en.name) });
+  const food = checked(catalog, { ...input, id: newFoodId(foodNameIn(input, fallbackFoodLanguage)) });
   ctx.db.insert(foods).values({ id: food.id, kind: "own", data: food, createdBy: actorId }).run();
   foodListChanged(ctx);
   return getAdminFood(ctx, food.id);
@@ -139,12 +152,12 @@ export function updateFood(ctx: DbCtx, actorId: string, id: string, input: FoodI
   return getAdminFood(ctx, id);
 }
 
-/** Adds one spelling (from "Not matched yet"); one the food already has changes nothing */
+/** Adds one spelling (from "Not matched yet"); one the food already has changes nothing. In a language the food had no names in, it keeps the name it was shown by */
 export function addFoodSpelling(ctx: DbCtx, actorId: string, id: string, language: FoodLanguageCode, spelling: string): AdminFood {
   const { food } = entryOf(getCatalog(ctx), id);
-  const names = food.names[language];
   if (allNames(food).some((name) => sameFoodName(name, spelling))) return getAdminFood(ctx, id);
   const { id: _id, ...rest } = food;
+  const names = food.names[language] ?? { ...namesIn(food.names, language), spellings: [] };
   return updateFood(ctx, actorId, id, { ...rest, names: { ...food.names, [language]: { ...names, spellings: [...names.spellings, spelling] } } });
 }
 

@@ -1,10 +1,11 @@
 import type { preferencesSchema, profileSchema, PublicUser } from "@risu/shared/user";
 import type { z } from "zod";
-import type { DbCtx } from "../../context";
+import type { DbCtx, ServiceCtx } from "../../context";
 import type { AuthUser } from "../auth/types";
 import { eq } from "drizzle-orm";
 import { user as userTable } from "../../db/schema";
 import { toPublicUser } from "../auth/publicUser";
+import { publishTimezoneChanged } from "../households/households";
 import { CodedHttpException } from "../http/errors";
 import { isUsernameTaken } from "../users/usernames";
 
@@ -14,8 +15,12 @@ function updateUser(ctx: DbCtx, user: AuthUser, patch: Partial<typeof userTable.
   return toPublicUser({ ...user, ...row });
 }
 
-export function updatePreferences(ctx: DbCtx, user: AuthUser, patch: z.output<typeof preferencesSchema>): PublicUser {
-  return updateUser(ctx, user, patch);
+export function updatePreferences(ctx: ServiceCtx, user: AuthUser, patch: z.output<typeof preferencesSchema>): PublicUser {
+  const updated = updateUser(ctx, user, patch);
+  if (patch.timezone !== undefined) {
+    publishTimezoneChanged(ctx, user.id);
+  }
+  return updated;
 }
 
 function usernameTaken(): CodedHttpException {

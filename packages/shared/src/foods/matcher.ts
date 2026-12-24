@@ -1,19 +1,20 @@
-import type { AmbiguousWords, FoodHints, FoodLanguageCode, FoodNames, HintClass } from "./foodData";
-import type { FoodLanguage } from "./foodLanguage";
+import type { AmbiguousWords, FoodHints, FoodNames, HintClass } from "./foodData";
+import type { ByFoodLanguage, FoodLanguage, FoodLanguageCode } from "./foodLanguage";
 import type { WordSets } from "./normalize";
 import { parseUnit } from "../units";
 import { namesOf } from "./foodData";
+import { foodLanguages } from "./foodLanguage";
 import { foodMatchLanguages } from "./languages";
 import { coreWords, isIn, keyOf, nameWords, wordSetsOf } from "./normalize";
-import { foodLanguageOf } from "./search";
+import { foodLanguageOf, namesIn } from "./search";
 
 /** Goes up whenever the matching rules change, so saved recipes are matched again after an update */
-export const matcherVersion = 3;
+export const matcherVersion = 4;
 
-/** What the matcher needs of a food: its id and its names in each language */
+/** What the matcher needs of a food: its id and its names by language */
 export interface MatchableFood {
   id: string;
-  names: Record<FoodLanguageCode, FoodNames>;
+  names: ByFoodLanguage<FoodNames>;
 }
 
 /** A food an ingredient name matched, and which of its names or spellings it was */
@@ -53,21 +54,21 @@ export interface FoodMatcher {
   mentions: (name: string, foodId: string) => boolean;
 }
 
-function buildIndex(language: FoodLanguage, foods: MatchableFood[], ambiguous: string[], hints: Record<string, Partial<Record<HintClass, string>>>): LanguageIndex {
+function buildIndex(language: FoodLanguage, names: Iterable<[foodId: string, names: string[]]>, ambiguous: string[], hints: Record<string, Partial<Record<HintClass, string>>>): LanguageIndex {
   const entries = new Map<string, Entry>();
   const compact = new Map<string, Entry>();
   for (const word of ambiguous) {
     entries.set(keyOf(nameWords(word), language), null);
     compact.set(nameWords(word).join(""), null);
   }
-  for (const food of foods) {
-    for (const spelling of namesOf(food.names[language.code])) {
+  for (const [foodId, spellings] of names) {
+    for (const spelling of spellings) {
       const words = nameWords(spelling);
       const key = keyOf(words, language);
       // The first food keeps a name two foods share, and an ambiguous word stays ambiguous
-      if (key && !entries.has(key)) entries.set(key, { foodId: food.id, spelling });
+      if (key && !entries.has(key)) entries.set(key, { foodId, spelling });
       const joined = words.join("");
-      if (joined && !compact.has(joined)) compact.set(joined, { foodId: food.id, spelling });
+      if (joined && !compact.has(joined)) compact.set(joined, { foodId, spelling });
     }
   }
   const hintIndex = new Map(Object.entries(hints).map(([word, meanings]) => [keyOf(nameWords(word), language), { word, meanings }]));
@@ -253,15 +254,19 @@ function foodsNamedIn(indexes: LanguageIndex[], name: string): Set<string> {
 /**
  * Matches ingredient names to foods. Looks in the recipe's language first and then in the others; a word in
  * `ambiguous` ("pepper") links to nothing, also when another language would know it, unless `hints` say what it
- * means for how the line is measured.
+ * means for how the line is measured. A food without names in the recipe's language is last looked for by the name it
+ * is shown by there, among that language's words ("Gochujang, fein gehackt" of a food named in English only).
  */
 export function createFoodMatcher(foods: MatchableFood[], ambiguous: AmbiguousWords = {}, hints: FoodHints = {}): FoodMatcher {
-  const indexes = foodMatchLanguages.map((language) => buildIndex(language, foods, ambiguous[language.code] ?? [], hints[language.code] ?? {}));
+  const indexFor = (code: FoodLanguageCode, names: [foodId: string, names: string[]][]) => buildIndex(foodMatchLanguages[code], names, ambiguous[code] ?? [], hints[code] ?? {});
+  const indexes = foodLanguages.map((code) => indexFor(code, foods.map((food) => [food.id, namesOf(food.names[code])])));
+  const shownIndexes = foodLanguages.map((code) => indexFor(code, foods.filter((food) => !food.names[code]).map((food) => [food.id, namesOf(namesIn(food.names, code))])));
   return {
     match(name, recipeLanguage, line) {
       const hintClass = lineClass(name, line);
       const preferred = foodLanguageOf(recipeLanguage);
       const ordered = [...indexes].sort((a, b) => Number(b.language.code === preferred) - Number(a.language.code === preferred));
+      ordered.push(...shownIndexes.filter((index) => index.language.code === preferred));
       for (const index of ordered) {
         const entry = matchIn(index, name, hintClass);
         if (entry === null) return null;

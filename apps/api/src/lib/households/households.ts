@@ -38,7 +38,6 @@ function toHousehold(db: Db, row: HouseholdRow, viewerId: string): Household {
   return {
     id: row.id,
     name: row.name,
-    timezone: row.timezone,
     createdAt: row.createdAt.toISOString(),
     role: row.managerUserId === viewerId ? "manager" : "member",
     members: membersOf(db, row.id, row.managerUserId),
@@ -147,7 +146,7 @@ export function createHousehold(ctx: ServiceCtx, userId: string, input: z.output
     assertNotInHousehold(tx, userId);
     const created = tx
       .insert(households)
-      .values({ name: input.name, timezone: input.timezone ?? ctx.config.server.timezone, managerUserId: userId })
+      .values({ name: input.name, managerUserId: userId })
       .returning()
       .get();
     tx.insert(householdMembers).values({ householdId: created.id, userId }).run();
@@ -163,6 +162,14 @@ export function updateHousehold(ctx: ServiceCtx, userId: string, patch: z.output
   const row = db.update(households).set(patch).where(eq(households.id, current.id)).returning().get();
   publishHouseholdChanged(ctx, row.id);
   return toHousehold(db, row, userId);
+}
+
+/** A household's plan runs on its manager's time zone, so its members load the plan again when the manager changes theirs */
+export function publishTimezoneChanged(ctx: ServiceCtx, userId: string): void {
+  const household = findHouseholdOf(ctx.db, userId);
+  if (household?.managerUserId === userId) {
+    publishHouseholdChanged(ctx, household.id);
+  }
 }
 
 /**

@@ -7,6 +7,7 @@ import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { Link } from "react-router";
+import { AsyncButton } from "../../components/asyncButton/asyncButton";
 import { formatRelativeTime } from "../../utils/formatRelativeTime";
 import { describeNotification, notificationLink } from "../../utils/notifications/describeNotification";
 import { JoinDialog } from "../settings/household/joinDialog";
@@ -31,14 +32,14 @@ export const NotificationRow: FC<NotificationRowProps> = ({ notification, action
   const isUnread = notification.readAt === null;
   const values = { ...view.values, ...Object.fromEntries(Object.entries(view.translated).map(([name, key]) => [name, t(key)])) };
 
-  const run: Record<NotificationAction, () => void> = {
-    makePublic: () => void actions.makePublic(notification as Extract<Notification, { kind: "public_request" }>),
-    dismiss: () => void actions.remove(notification.id),
-    accept: () => setIsJoining(true),
-    decline: () => void actions.decline(notification as Extract<Notification, { kind: "household_invite" }>),
-    openReports: () => {},
-    openWebhooks: () => {},
-    delete: () => void actions.remove(notification.id),
+  const run: Record<NotificationAction, () => Promise<unknown>> = {
+    makePublic: () => actions.makePublic(notification as Extract<Notification, { kind: "public_request" }>),
+    dismiss: () => actions.remove(notification.id),
+    accept: async () => setIsJoining(true),
+    decline: () => actions.decline(notification as Extract<Notification, { kind: "household_invite" }>),
+    openReports: async () => {},
+    openWebhooks: async () => {},
+    delete: () => actions.remove(notification.id),
   };
   // Buttons that lead to a page are links, the rest act here
   const linkAction = view.actions.find((action): action is LinkAction => action === "openReports" || action === "openWebhooks");
@@ -70,9 +71,9 @@ export const NotificationRow: FC<NotificationRowProps> = ({ notification, action
         {(buttons.length > 0 || linkAction) && (
           <div className="flex flex-wrap gap-2 pt-1">
             {buttons.map((action, index) => (
-              <Button key={action} variant={index === 0 ? "primary" : "secondary"} isDisabled={actions.isPending} onPress={run[action]}>
+              <AsyncButton key={action} variant={index === 0 ? "primary" : "secondary"} isDisabled={actions.isPending} onPress={run[action]}>
                 {t(`actions.${action}`)}
-              </Button>
+              </AsyncButton>
             ))}
             {linkAction && link && (
               <Link to={link} className={buttonVariants({ variant: "primary" })}>
@@ -83,9 +84,9 @@ export const NotificationRow: FC<NotificationRowProps> = ({ notification, action
         )}
       </div>
       {view.actions.includes("delete") && (
-        <Button isIconOnly size="sm" variant="ghost" aria-label={t("delete")} isDisabled={actions.isPending} onPress={run.delete}>
+        <AsyncButton isIconOnly size="sm" variant="ghost" aria-label={t("delete")} isDisabled={actions.isPending} onPress={run.delete}>
           <Trash2 />
-        </Button>
+        </AsyncButton>
       )}
       {notification.kind === "household_invite" && (
         <JoinDialog

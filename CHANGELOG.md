@@ -26,7 +26,8 @@ A self-hosted recipe app that runs from one Docker image.
   and nutrition, plus a USDA reference list), matched by their names on their own or chosen in the editor, where the
   ingredient field suggests foods while typing and shows the food's picture; the recipe page takes ingredient pictures
   from the linked food. Admins add, change, delete and restore foods, fill in nutrition from USDA and link names that
-  matched nothing yet (Admin › Foods). The `food` of an ingredient goes through the API, export, import and MCP.
+  matched nothing yet (Admin › Foods). A food needs a name in one language only; the others are a row each on its page,
+  ready for more languages. The `food` of an ingredient goes through the API, export, import and MCP.
   Matching reads alternatives ("peanuts or walnuts"), slashes, commas, sizes and names without spaces, and the amount
   and unit decide what words like "pepper" or "Koriander" mean. MCP tools list the ingredients that link to no food,
   search foods and link them, and let admins add spellings and foods.
@@ -60,10 +61,10 @@ A self-hosted recipe app that runs from one Docker image.
   ("Uses what you're buying", with what they share and how much is left to buy); the plan setting "Use up ingredients"
   puts such recipes first and lets filling prefer them. "Fill" is above the days with the rules beside it, and
   a gear opens the plan's settings. Time zones show short with their difference to GMT ("Berlin (GMT+1)") and are found
-  by typing a city, a region or "GMT+1".
+  by typing a city, a region or "GMT+1"; a household's plan follows the time zone of its manager.
 - "What can I cook?": a page that finds recipes for the foods you have, by tapping them, or recipes like ones you
   know. It opens from the recipe list, and from Discover with everyone's public recipes included; a switch behind the
-  ⋯ changes that at any time. Its button counts the recipes with every tap. The results show what is ready to cook
+  ⋯ changes that at any time. "Clear selection" there takes back all picks, with an undo. Its button counts the recipes with every tap. The results show what is ready to cook
   first, then what is missing one or two foods, from your own and your household's recipes or everyone's (offered on
   the button when yours have none), and when few or none match the closest others with what they miss; the
   "Pantry basics" (staples such as salt and oil, per household) count as there. A recipe opened from there marks what you have and what is

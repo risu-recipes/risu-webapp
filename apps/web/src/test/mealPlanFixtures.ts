@@ -1,4 +1,7 @@
-import type { MealPlanEntry, MealPlanInfo, MealPlanRule, MealPlanView } from "@risu/shared/mealPlan";
+import type { MealPlanEntry, MealPlanInfo, MealPlanRule, MealPlanView, PlanHousehold } from "@risu/shared/mealPlan";
+
+/** The household of a shared plan; pass it as `makePlan({ household: planHousehold })` */
+export const planHousehold: PlanHousehold = { id: "h1", name: "Home", manager: { userId: "manager", displayName: "Mona" } };
 
 /** A plan with the three default slots, as the API returns it for a user without a household */
 export function makePlan(patch: Partial<MealPlanInfo> = {}): MealPlanInfo {

@@ -51,7 +51,7 @@ const putLabels = (user: TestUser | undefined, recipeId: string, labelIds: strin
 const getRecipe = async (user: TestUser | undefined, id: string) => jsonOf(await request(app, `/api/v1/recipes/${id}`, { cookie: user?.cookie }));
 
 function household(members: TestUser[]) {
-  test.ctx.db.insert(households).values({ id: "h", name: "Home", managerUserId: members[0].id, timezone: "UTC" }).run();
+  test.ctx.db.insert(households).values({ id: "h", name: "Home", managerUserId: members[0].id }).run();
   test.ctx.db.insert(householdMembers).values(members.map((member) => ({ householdId: "h", userId: member.id }))).run();
 }
 

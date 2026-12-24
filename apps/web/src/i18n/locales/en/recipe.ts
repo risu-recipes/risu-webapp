@@ -51,7 +51,6 @@ const recipe = {
     today: "Today",
     logged: "Marked as cooked",
     failed: "Could not mark it as cooked.",
-    undo: "Undo",
     undoFailed: "Could not take it back.",
     removeFailed: "Could not remove the entry.",
     history: {

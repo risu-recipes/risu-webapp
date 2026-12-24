@@ -17,7 +17,7 @@ interface TimeZoneDialogProps {
   onSave: (timeZone: string) => Promise<boolean>;
 }
 
-/** A dialog to pick a time zone (the household's and the personal meal plan's). */
+/** A dialog to pick a time zone (the account's, which the meal plan runs on). */
 export const TimeZoneDialog: FC<TimeZoneDialogProps> = ({ timeZone, isOpen, onOpenChange, title, label, hint, isPending, onSave }) => {
   const { t } = useTranslation("common");
   const [value, setValue] = useState(timeZone);

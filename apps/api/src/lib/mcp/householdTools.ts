@@ -12,15 +12,13 @@ const receivedInviteId = z.string().min(1).max(64).describe("The id of an invite
 
 const createInput = createHouseholdSchema.extend({
   name: createHouseholdSchema.shape.name.describe("Name of the household, e.g. \"Home\""),
-  timezone: createHouseholdSchema.shape.timezone.describe("IANA time zone such as Europe/Berlin, used for the meal plan; the server's if left out"),
 });
 
-// safeExtend keeps the shared refinements ("at least one field", "one target, not several")
-const updateInput = updateHouseholdSchema.safeExtend({
+const updateInput = updateHouseholdSchema.extend({
   name: updateHouseholdSchema.shape.name.describe("The new name"),
-  timezone: updateHouseholdSchema.shape.timezone.describe("The new IANA time zone, such as Europe/Berlin"),
 });
 
+// safeExtend keeps the shared refinement ("one target, not several")
 const inviteInput = createHouseholdInviteSchema.safeExtend({
   userId: createHouseholdInviteSchema.shape.userId.describe("Invite this user by id; only they can accept"),
   username: createHouseholdInviteSchema.shape.username.describe("Invite the user with exactly this username (any case, without the @); only they can accept"),
@@ -55,7 +53,7 @@ function registerHouseholdReads(server: McpServer, caller: McpCaller): void {
     "get_household",
     {
       title: "Get your household",
-      description: "Returns your household with its members (userId, name, role), your own role and its time zone, or null when you are not in one.",
+      description: "Returns your household with its members (userId, name, role) and your own role, or null when you are not in one.",
       scope: "household:read",
       input: z.object({}),
       readOnly: true,
@@ -137,7 +135,7 @@ function registerHouseholdChanges(server: McpServer, caller: McpCaller): void {
     server,
     caller,
     "update_household",
-    { title: "Update the household", description: "Renames the household or changes its time zone. Only the manager can.", scope: "household:write", input: updateInput, readOnly: false },
+    { title: "Update the household", description: "Renames the household. Only the manager can.", scope: "household:write", input: updateInput, readOnly: false },
     (patch) => {
       const household = updateHousehold(ctx, user.id, patch);
       return toolResult(`Updated household "${household.name}"`, { household });

@@ -263,7 +263,7 @@ describe("GET /api/v1/live with the app's own topic resolver", () => {
     const manager = await createTestUser(test.ctx);
     const member = await createTestUser(test.ctx);
     const outsider = await createTestUser(test.ctx);
-    test.ctx.db.insert(households).values({ id: "h1", name: "Home", managerUserId: manager.id, timezone: "UTC" }).run();
+    test.ctx.db.insert(households).values({ id: "h1", name: "Home", managerUserId: manager.id }).run();
     test.ctx.db.insert(householdMembers).values({ householdId: "h1", userId: member.id }).run();
 
     const memberStream = await connect(member.cookie);
@@ -360,7 +360,7 @@ describe("GET /api/v1/live ends when access changes", () => {
   it("ends a member's streams when the manager removes them from the household", async () => {
     const manager = await createTestUser(test.ctx);
     const member = await createTestUser(test.ctx);
-    test.ctx.db.insert(households).values({ id: "h1", name: "Home", managerUserId: manager.id, timezone: "UTC" }).run();
+    test.ctx.db.insert(households).values({ id: "h1", name: "Home", managerUserId: manager.id }).run();
     test.ctx.db.insert(householdMembers).values([{ householdId: "h1", userId: manager.id }, { householdId: "h1", userId: member.id }]).run();
     const app = appOf();
     const { secret } = createApiKey(test.ctx.db, member.id, { name: "Script", scopes: ["shopping_list:read"] });

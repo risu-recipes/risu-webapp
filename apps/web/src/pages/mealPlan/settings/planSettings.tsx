@@ -66,7 +66,7 @@ export const PlanSettings: FC = () => {
             <FillDaysRow fillDays={plan.fillDays} isDisabled={settings.isPending} onChange={(days) => void settings.changeFillDays(days)} />
             <PlanSwitch label={t("settings.useUp.label")} hint={t("settings.useUp.hint")} isSelected={plan.useUpIngredients} isDisabled={settings.isPending} onChange={(useUp) => void settings.changeUseUp(useUp)} />
             <PlanSwitch label={t("settings.showPastDays")} isSelected={plan.showPastDays} isDisabled={settings.isPending} onChange={(show) => void settings.changeShowPastDays(show)} />
-            <TimeZoneRow timeZone={plan.timezone} isHousehold={plan.household !== null} onChanged={reload} />
+            <TimeZoneRow plan={plan} onChanged={reload} />
           </Card>
         ) : (
           <RowsLoading count={4} trailing="button" padding="dense" />

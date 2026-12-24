@@ -47,7 +47,7 @@ const titles = (results: CookResults) => ({
 });
 
 function household(members: TestUser[]) {
-  test.ctx.db.insert(households).values({ id: "h", name: "Home", managerUserId: members[0].id, timezone: "UTC" }).run();
+  test.ctx.db.insert(households).values({ id: "h", name: "Home", managerUserId: members[0].id }).run();
   test.ctx.db.insert(householdMembers).values(members.map((member) => ({ householdId: "h", userId: member.id }))).run();
 }
 

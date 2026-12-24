@@ -13,6 +13,9 @@ const find = {
     /** The switch that counts the public recipes too, off when the page is opened from the recipe list */
     everyone: "Include recipes from Discover",
     everyoneText: "Public recipes of other people",
+    /** Takes back everything picked in the open tab */
+    clear: "Clear selection",
+    cleared: "Selection cleared",
   },
   /** Tapping the foods at home */
   have: {

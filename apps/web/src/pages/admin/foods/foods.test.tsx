@@ -36,10 +36,11 @@ describe("foods", () => {
     await i18n.changeLanguage("en");
   });
 
-  it("lists the foods with both names, own and changed chips, and links each to its page", async () => {
+  it("lists the foods with their names, own and changed chips, and links each to its page", async () => {
     renderFoods();
     const onion = await screen.findByRole("option", { name: /onion/ });
-    expect(onion.textContent).toContain("Zwiebel");
+    // The English name says enough in an English app
+    expect(onion.textContent).toBe("onion");
     expect(onion.getAttribute("href")).toBe("/admin/foods/onion");
     expect(screen.getByRole("option", { name: /Zzyzx paste/ }).textContent).toContain("Own");
     expect(screen.getByRole("option", { name: /kale/ }).textContent).toContain("Changed");
@@ -53,6 +54,14 @@ describe("foods", () => {
     const kale = await screen.findByRole("option", { name: /Grünkohl/ });
     expect(kale.textContent?.indexOf("Grünkohl")).toBeLessThan(kale.textContent?.indexOf("kale") ?? 0);
     expect(mocks.listAdminFoods).toHaveBeenCalledWith(expect.objectContaining({ language: "de" }));
+  });
+
+  it("says the other name a search found a food by, and shows the English name of one not translated", async () => {
+    mocks.listAdminFoods.mockResolvedValue(page([food({ alsoKnownAs: "Bolle" }), food({ id: "ajvar", names: { en: { name: "Ajvar" } } })]));
+    await i18n.changeLanguage("de");
+    renderFoods("/admin/foods?q=bolle");
+    expect((await screen.findByRole("option", { name: /Zwiebel/ })).textContent).toBe("ZwiebelBolle");
+    expect(screen.getByRole("option", { name: "Ajvar" }).textContent).toBe("Ajvar");
   });
 
   it("counts each filter and the names that match no food, and links to them", async () => {

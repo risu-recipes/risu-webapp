@@ -67,8 +67,8 @@ async function newCategory(admin: TestUser, name: string) {
   return (await jsonOf(response)) as { id: string };
 }
 
-function household(members: TestUser[], timezone = "UTC") {
-  test.ctx.db.insert(households).values({ id: "h", name: "Home", managerUserId: members[0].id, timezone }).run();
+function household(members: TestUser[]) {
+  test.ctx.db.insert(households).values({ id: "h", name: "Home", managerUserId: members[0].id }).run();
   test.ctx.db.insert(householdMembers).values(members.map((member) => ({ householdId: "h", userId: member.id }))).run();
 }
 
@@ -956,7 +956,7 @@ describe("the daily fill", () => {
     // 12:00 UTC on the 16th is already the 17th, 02:00, on Kiritimati (UTC+14)
     runDailyFill(test.ctx, new Date("2026-12-16T12:00:00Z"), createRandom(1));
     expect((await entriesOf(alice, "2026-12-15", "2026-12-18")).map((entry) => entry.date)).toEqual(["2026-12-17"]);
-    // for the same instant UTC users are still on the 16th, and a household zone beats a member's own
+    // for the same instant UTC users are still on the 16th
     const bob = await createTestUser(test.ctx);
     await planWithRule(bob);
     await ok(bob, "/settings", "PATCH", { fillDays: 1 });
@@ -964,9 +964,11 @@ describe("the daily fill", () => {
     expect((await entriesOf(bob, "2026-12-15", "2026-12-18")).map((entry) => entry.date)).toEqual(["2026-12-16"]);
   });
 
-  it("uses the household's time zone for its plan", async () => {
+  it("uses the manager's time zone for a household's plan, not another member's", async () => {
     const { alice, bob } = await setup();
-    household([alice, bob], "Pacific/Kiritimati");
+    household([alice, bob]);
+    test.ctx.db.update(userTable).set({ timezone: "Pacific/Kiritimati" }).where(eq(userTable.id, alice.id)).run();
+    test.ctx.db.update(userTable).set({ timezone: "Pacific/Pago_Pago" }).where(eq(userTable.id, bob.id)).run();
     await planWithRule(alice);
     await ok(alice, "/settings", "PATCH", { fillDays: 1 });
     runDailyFill(test.ctx, new Date("2026-12-16T12:00:00Z"), createRandom(1));
@@ -1164,7 +1166,7 @@ describe("households", () => {
     household([alice, bob]);
     const shared = (await view(alice)).plan;
     expect(shared.id).not.toBe(own.id);
-    expect(shared.household).toEqual({ id: "h", name: "Home" });
+    expect(shared.household).toEqual({ id: "h", name: "Home", manager: { userId: alice.id, displayName: expect.any(String) } });
     expect((await view(bob)).plan.id).toBe(shared.id);
     expect(await entriesOf(alice, "2026-12-16", "2026-12-16")).toEqual([]);
     const sharedSlots = await slotIds(alice);

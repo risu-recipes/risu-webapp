@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { isTimeZone } from "./user";
 import { normalizeUsername } from "./username";
 
 export const householdRoles = ["manager", "member"] as const;
@@ -10,19 +9,12 @@ export const defaultHouseholdInviteDays = 7;
 export const maxHouseholdInviteDays = 30;
 
 const name = z.string().trim().min(1).max(maxHouseholdNameLength);
-const timezone = z
-  .string()
-  .max(64)
-  .refine(isTimeZone, "Unknown time zone");
 
-/** Body of `POST /api/v1/household`; the time zone defaults to the server's */
-export const createHouseholdSchema = z.strictObject({ name, timezone: timezone.optional() });
+/** Body of `POST /api/v1/household` */
+export const createHouseholdSchema = z.strictObject({ name });
 
-/** Body of `PATCH /api/v1/household` (manager); send only what changes */
-export const updateHouseholdSchema = z
-  .strictObject({ name, timezone })
-  .partial()
-  .refine((patch) => Object.keys(patch).length > 0, "Send at least one field");
+/** Body of `PATCH /api/v1/household` (manager) */
+export const updateHouseholdSchema = z.strictObject({ name });
 
 /** A username someone typed to find a person: matched exactly, in any case, so it is only trimmed and lower-cased */
 const typedUsername = z.string().trim().min(1).max(100).transform(normalizeUsername);
@@ -78,7 +70,6 @@ export interface HouseholdMember {
 export interface Household {
   id: string;
   name: string;
-  timezone: string;
   createdAt: string;
   /** The viewer's own role */
   role: HouseholdRole;

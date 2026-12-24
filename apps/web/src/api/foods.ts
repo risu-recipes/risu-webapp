@@ -1,5 +1,6 @@
 import type { AdminFood, AdminFoodFilter, AdminFoodPage, FoodInput, FoodNamesList, UnmatchedFoodNameCount, UnmatchedFoodNames } from "@risu/shared/foods/foodApi";
-import type { FoodLanguageCode, UsdaFood } from "@risu/shared/foods/foodData";
+import type { UsdaFood } from "@risu/shared/foods/foodData";
+import type { FoodLanguageCode } from "@risu/shared/foods/foodLanguage";
 import { request } from "./client";
 
 const foodPath = (id: string) => `/admin/foods/${encodeURIComponent(id)}`;

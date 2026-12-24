@@ -1,17 +1,19 @@
 import type { FoodNameEntry } from "@risu/shared/foods/foodApi";
-import { foodLanguageOf } from "@risu/shared/foods/search";
+import { foodMatchLanguages } from "@risu/shared/foods/languages";
+import { namesIn, shownLanguageOf } from "@risu/shared/foods/search";
 import { intlLocale } from "../../i18n/i18n";
 
 type NamedFood = Pick<FoodNameEntry, "names">;
 
 /** A food's name for a chip: the plural ("Eggs", "Tomatoes") in the language */
-export const foodChipName = (food: NamedFood, language: string): string => food.names[foodLanguageOf(language)].plural;
+export const foodChipName = (food: NamedFood, language: string): string => namesIn(food.names, language).plural;
 
-/** A food's name inside a sentence: the plural ("eggs"), lowercase in English (German nouns keep their capital) */
+/** A food's name inside a sentence: the plural ("eggs"), lowercase unless its language writes nouns with a capital ("Eier") */
 export function foodInText(food: NamedFood, language: string): string {
-  const code = foodLanguageOf(language);
-  const name = food.names[code].plural;
-  return code === "en" ? name.charAt(0).toLowerCase() + name.slice(1) : name;
+  const name = foodChipName(food, language);
+  // The language the name is in: the food may not be translated into the one asked for
+  const { hasCapitalNouns } = foodMatchLanguages[shownLanguageOf(food.names, language)];
+  return hasCapitalNouns ? name : name.charAt(0).toLowerCase() + name.slice(1);
 }
 
 /** The foods of the ids that the list has, in order */

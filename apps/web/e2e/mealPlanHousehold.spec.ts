@@ -7,21 +7,21 @@ import { signInThroughUi } from "./support/ui";
 const mona = { name: "Mona", email: "mona@example.com", password: "lemon-tart-2027" };
 const nils = { name: "Nils", email: "nils@example.com", password: "plum-cake-2027" };
 
-// The household's zone is 14 hours ahead of UTC and the members' own zone 11 hours behind it, so the dates of the two never agree
-const householdZone = "Pacific/Kiritimati";
-const ownZone = "Pacific/Pago_Pago";
+// The manager's zone is 14 hours ahead of UTC and the other member's 11 hours behind it, so the dates of the two never agree
+const managerZone = "Pacific/Kiritimati";
+const memberZone = "Pacific/Pago_Pago";
 const dateIn = (timeZone: string) => new Date().toLocaleDateString("sv", { timeZone });
 
 const todayCard = (page: Page) => page.locator(".plan-day[data-today=true]");
 
 async function planToday(api: APIRequestContext): Promise<string> {
-  const date = dateIn(householdZone);
+  const date = dateIn(managerZone);
   const response = await api.get(`/api/v1/meal-plan?from=${date}&to=${date}`);
   expect(response.ok()).toBe(true);
   return (await response.json()).plan.today;
 }
 
-test("two household members share one meal plan in the household's time zone, and leaving gives back the own plan", async ({ page, browser }, testInfo) => {
+test("two household members share one meal plan in the manager's time zone, and leaving gives back the own plan", async ({ page, browser }, testInfo) => {
   test.skip(testInfo.project.name !== "mobile", "The accounts are made by the first project");
   test.setTimeout(150_000);
 
@@ -31,19 +31,19 @@ test("two household members share one meal plan in the household's time zone, an
   await admin.dispose();
   const monaApi = await signedInApi(mona.email, mona.password);
   const nilsApi = await signedInApi(nils.email, nils.password);
-  for (const api of [monaApi, nilsApi]) {
-    expect((await api.patch("/api/v1/me/preferences", { data: { timezone: ownZone } })).ok()).toBe(true);
-  }
+  const setZone = async (api: APIRequestContext, timezone: string) => expect((await api.patch("/api/v1/me/preferences", { data: { timezone } })).ok()).toBe(true);
+  await setZone(monaApi, managerZone);
+  await setZone(nilsApi, memberZone);
 
   await test.step("Nils has a plan of his own before he joins", async () => {
-    const slots = (await (await nilsApi.get(`/api/v1/meal-plan?from=${dateIn(ownZone)}&to=${dateIn(ownZone)}`)).json()).plan.slots as { id: string; key: string | null }[];
+    const slots = (await (await nilsApi.get(`/api/v1/meal-plan?from=${dateIn(memberZone)}&to=${dateIn(memberZone)}`)).json()).plan.slots as { id: string; key: string | null }[];
     const dinner = slots.find((slot) => slot.key === "dinner")!;
-    const entry = await nilsApi.post("/api/v1/meal-plan/entries", { data: { date: dateIn(ownZone), slotId: dinner.id, title: "Nils solo dinner" } });
+    const entry = await nilsApi.post("/api/v1/meal-plan/entries", { data: { date: dateIn(memberZone), slotId: dinner.id, title: "Nils solo dinner" } });
     expect(entry.ok()).toBe(true);
   });
 
-  await test.step("Mona starts a household in a far zone and Nils joins it", async () => {
-    const created = await monaApi.post("/api/v1/household", { data: { name: "Casa", timezone: householdZone } });
+  await test.step("Mona starts a household and Nils joins it", async () => {
+    const created = await monaApi.post("/api/v1/household", { data: { name: "Casa" } });
     expect(created.status()).toBe(201);
     const invite = await monaApi.post("/api/v1/household/invites", { data: { username: "nils" } });
     expect(invite.status()).toBe(201);
@@ -52,9 +52,9 @@ test("two household members share one meal plan in the household's time zone, an
     expect(accepted.ok()).toBe(true);
   });
 
-  await test.step("the household's zone decides what today is, for both", async () => {
-    expect(await planToday(monaApi)).toBe(dateIn(householdZone));
-    expect(await planToday(nilsApi)).toBe(dateIn(householdZone));
+  await test.step("Mona's zone decides what today is, for both", async () => {
+    expect(await planToday(monaApi)).toBe(dateIn(managerZone));
+    expect(await planToday(nilsApi)).toBe(dateIn(managerZone));
   });
 
   await signInThroughUi(page, mona.email, mona.password);
@@ -65,7 +65,7 @@ test("two household members share one meal plan in the household's time zone, an
   await nilsPage.goto("/meal-plan");
 
   await test.step("the page marks the household's today", async () => {
-    const parts = new Intl.DateTimeFormat("en-US", { timeZone: householdZone, weekday: "short", day: "numeric" }).formatToParts(new Date());
+    const parts = new Intl.DateTimeFormat("en-US", { timeZone: managerZone, weekday: "short", day: "numeric" }).formatToParts(new Date());
     const weekday = parts.find((part) => part.type === "weekday")!.value;
     const day = parts.find((part) => part.type === "day")!.value;
     const expected = new RegExp(`^${weekday} ${day}, today$`);
@@ -94,6 +94,30 @@ test("two household members share one meal plan in the household's time zone, an
     await expect(todayCard(page).getByRole("button", { name: /Nils soup/ })).toBeVisible();
   });
 
+  await test.step("Mona changes her time zone in the plan's settings, and Nils' open settings follow without reloading", async () => {
+    await nilsPage.goto("/meal-plan/settings");
+    await expect(nilsPage.getByText("Follows Mona's time zone")).toBeVisible();
+    await expect(nilsPage.getByText("Kiritimati (GMT+14)")).toBeVisible();
+    await expect(nilsPage.getByRole("option", { name: /Time zone/ })).toHaveCount(0);
+    await page.goto("/meal-plan/settings");
+    await page.getByRole("option", { name: /Time zone/ }).click();
+    const dialog = page.getByRole("dialog");
+    const field = dialog.getByRole("combobox", { name: "Time zone" });
+    await field.click();
+    await expect(page.getByRole("option", { name: "New York (GMT-", exact: false })).toHaveCount(1);
+    await field.fill("tokyo");
+    await expect(page.getByRole("option", { name: /^New York/ })).toHaveCount(0);
+    await expect(page.getByRole("option", { name: "Tokyo (GMT+9)", exact: true })).toBeVisible();
+    await page.keyboard.press("Enter");
+    await expect(field).toHaveValue("Tokyo (GMT+9)");
+    await dialog.getByRole("button", { name: "Save" }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(nilsPage.getByText("Tokyo (GMT+9)")).toBeVisible();
+    await setZone(monaApi, managerZone);
+    await expect(nilsPage.getByText("Kiritimati (GMT+14)")).toBeVisible();
+    await expect(page.getByRole("option", { name: /Time zone/ })).toContainText("Kiritimati (GMT+14)");
+  });
+
   await test.step("after leaving, Nils has his own plan again, without the household's meals", async () => {
     await nilsPage.goto("/settings/household");
     await nilsPage.getByRole("button", { name: "Leave household" }).click();
@@ -105,7 +129,7 @@ test("two household members share one meal plan in the household's time zone, an
     await expect(nilsPage.getByRole("button", { name: /Nils soup/ })).toHaveCount(0);
     await expect(nilsPage.getByRole("button", { name: /Nils solo dinner/ })).toBeVisible();
     // Mona keeps the household plan with both meals
-    await page.reload();
+    await page.goto("/meal-plan");
     await expect(todayCard(page).getByRole("button", { name: /Mona pancakes/ })).toBeVisible();
     await expect(todayCard(page).getByRole("button", { name: /Nils soup/ })).toBeVisible();
   });

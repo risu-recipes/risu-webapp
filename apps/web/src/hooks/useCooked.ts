@@ -6,9 +6,8 @@ import { useLive } from "../contexts/liveContext";
 import { i18n } from "../i18n/i18n";
 import { forgetLogged, rememberLogged } from "../utils/recipeUtils/cookedToday";
 import { recipeVersionOf } from "../utils/recipeUtils/recipeVersion";
+import { undoToast } from "../utils/undoToast";
 import { useAsync } from "./useAsync";
-
-const undoTimeout = 6000;
 
 export interface Cooked {
   events: CookedEvent[];
@@ -52,17 +51,7 @@ export function useCooked(recipeId: string, enabled: boolean): Cooked {
     const event = await logCooked(recipeId);
     rememberLogged(recipeId, event.id);
     reload();
-    const id = toast.success(i18n.t("recipe:cooked.logged"), {
-      timeout: undoTimeout,
-      actionProps: {
-        children: i18n.t("recipe:cooked.undo"),
-        variant: "ghost",
-        onPress: () => {
-          toast.close(id);
-          void removeEntry(event.id, "recipe:cooked.undoFailed");
-        },
-      },
-    });
+    undoToast(i18n.t("recipe:cooked.logged"), () => void removeEntry(event.id, "recipe:cooked.undoFailed"), toast.success);
   }, [recipeId, reload, removeEntry]);
 
   const remove = useCallback((event: Pick<CookedEvent, "id">) => removeEntry(event.id, "recipe:cooked.removeFailed"), [removeEntry]);

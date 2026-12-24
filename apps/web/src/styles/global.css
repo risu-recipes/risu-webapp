@@ -287,6 +287,13 @@
     --toggle-button-fg-selected: var(--segment-foreground);
   }
 
+  /* Four German segments with counts still fit on the narrowest phones. */
+  @media (width < 22.5rem) {
+    .toggle-button-group:not(.toggle-button-group--detached) .toggle-button {
+      @apply px-1.5 text-xs;
+    }
+  }
+
   .toggle-button-group:not(.toggle-button-group--detached) .toggle-button[data-selected="true"] {
     box-shadow: inset 0 0 0 1px var(--strong-border);
   }

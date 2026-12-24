@@ -6,12 +6,14 @@ import { UserAvatar } from "../../../components/userAvatar/userAvatar";
 
 interface InviteeRowProps {
   invitee: HouseholdInvitee;
+  /** This person is being invited, by the button or with Enter */
   isPending: boolean;
+  isDisabled: boolean;
   onInvite: () => void;
 }
 
 /** A person the search found, with the button to invite them, or why they cannot be invited. */
-export const InviteeRow: FC<InviteeRowProps> = ({ invitee, isPending, onInvite }) => {
+export const InviteeRow: FC<InviteeRowProps> = ({ invitee, isPending, isDisabled, onInvite }) => {
   const { t } = useTranslation(["household", "common"]);
   return (
     <li className="list-row px-3 py-2">
@@ -21,7 +23,7 @@ export const InviteeRow: FC<InviteeRowProps> = ({ invitee, isPending, onInvite }
         <span className="hint truncate">{t("common:handle", { username: invitee.username })}</span>
       </span>
       {invitee.status === "invitable" ? (
-        <Button size="sm" variant="primary" isPending={isPending} aria-label={t("invite.inviteUser", { name: invitee.displayName })} onPress={onInvite}>
+        <Button size="sm" variant="primary" isPending={isPending} isDisabled={isDisabled && !isPending} aria-label={t("invite.inviteUser", { name: invitee.displayName })} onPress={onInvite}>
           {t("invite.submit")}
         </Button>
       ) : (

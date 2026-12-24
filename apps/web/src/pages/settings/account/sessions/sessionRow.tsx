@@ -1,8 +1,9 @@
 import type { FC } from "react";
 import type { SessionView } from "../../../../utils/auth/sessions";
-import { Button, Chip } from "@heroui/react";
+import { Chip } from "@heroui/react";
 import { Monitor } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { AsyncButton } from "../../../../components/asyncButton/asyncButton";
 import { deviceText, isActiveNow } from "../../../../utils/auth/sessions";
 import { elapsedTimeString } from "../../../../utils/timeUtils";
 
@@ -10,7 +11,7 @@ interface SessionRowProps {
   session: SessionView;
   now: Date;
   isDisabled: boolean;
-  onLogOut: () => void;
+  onLogOut: () => Promise<unknown>;
 }
 
 export const SessionRow: FC<SessionRowProps> = ({ session, now, isDisabled, onLogOut }) => {
@@ -27,9 +28,9 @@ export const SessionRow: FC<SessionRowProps> = ({ session, now, isDisabled, onLo
       {session.isCurrent ? (
         <Chip size="sm" color="success" variant="soft">{t("sessions.current")}</Chip>
       ) : (
-        <Button size="sm" variant="outline" isDisabled={isDisabled} onPress={onLogOut}>
+        <AsyncButton size="sm" variant="outline" isDisabled={isDisabled} onPress={onLogOut}>
           {t("sessions.logOut")}
-        </Button>
+        </AsyncButton>
       )}
     </div>
   );

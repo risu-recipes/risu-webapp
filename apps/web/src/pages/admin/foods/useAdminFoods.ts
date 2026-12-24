@@ -11,7 +11,7 @@ import { useUrlSearchText } from "../../../hooks/useUrlSearchText";
 export const FOODS_PAGE_SIZE = 50;
 
 /**
- * The admin's food list: a search over both languages that loads once typing pauses, a filter (all, own, changed,
+ * The admin's food list: a search over every language that loads once typing pauses, a filter (all, own, changed,
  * deleted) and paging, sorted by the names of the app language, all in the URL (see `useAdminListParams`).
  */
 export function useAdminFoods() {

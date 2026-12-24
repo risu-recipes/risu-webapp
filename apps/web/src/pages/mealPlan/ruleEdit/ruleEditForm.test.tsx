@@ -3,7 +3,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { makePlan } from "../../../test/mealPlanFixtures";
+import { makePlan, planHousehold } from "../../../test/mealPlanFixtures";
 import { makeCategory } from "../../../test/recipeFixtures";
 import { emptyRuleForm } from "../utils/ruleForm";
 import { RuleEditForm } from "./ruleEditForm";
@@ -56,7 +56,7 @@ describe("rule editor", () => {
     const label = { id: "l1", text: "Quick", color: "sky", icon: "flag", position: 0 } as const;
     render(
       <MemoryRouter>
-        <RuleEditForm ruleId="r1" initial={{ ...emptyRuleForm("dinner"), name: "Dinner", labelId: "l1", labelScope: "mine" }} plan={makePlan({ household: { id: "h", name: "Home" } })} categories={categories} labels={[{ ...label }]} creator={{ name: "Anna" }} />
+        <RuleEditForm ruleId="r1" initial={{ ...emptyRuleForm("dinner"), name: "Dinner", labelId: "l1", labelScope: "mine" }} plan={makePlan({ household: planHousehold })} categories={categories} labels={[{ ...label }]} creator={{ name: "Anna" }} />
       </MemoryRouter>
     );
     expect(await screen.findByRole("radio", { name: "Only Anna's" })).toBeTruthy();

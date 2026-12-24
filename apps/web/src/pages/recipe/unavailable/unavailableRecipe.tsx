@@ -3,6 +3,7 @@ import { Button, Card } from "@heroui/react";
 import { deletedUserId } from "@risu/shared/user";
 import { Bookmark, Check, Lock, Send, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { AsyncButton } from "../../../components/asyncButton/asyncButton";
 import { ErrorState } from "../../../components/errorState/errorState";
 import { PageLoading } from "../../../components/loading/pageLoading";
 import { RecipeGone } from "../../../components/recipeGone/recipeGone";
@@ -68,10 +69,10 @@ export const UnavailableRecipe: FC<UnavailableRecipeProps> = ({ id }) => {
               <p className="hint">{t("unavailable.afterAsking", { name })}</p>
             </>
           ) : (
-            <Button fullWidth variant="primary" onPress={() => void ask()}>
+            <AsyncButton fullWidth variant="primary" onPress={ask}>
               <Send />
               {t("unavailable.ask", { name })}
-            </Button>
+            </AsyncButton>
           ))}
         <Button fullWidth variant="danger-soft" isPending={isPending} onPress={() => void remove()}>
           <Bookmark />

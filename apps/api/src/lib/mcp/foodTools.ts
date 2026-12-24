@@ -1,7 +1,8 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { McpCaller } from "./defineTool";
 import { foodInputSchema, foodSpellingInputSchema, inputNamesSchema } from "@risu/shared/foods/foodApi";
-import { foodAisles, foodIdSchema, foodLanguages, foodSchema, foodUnitsSchema, nutritionSchema } from "@risu/shared/foods/foodData";
+import { foodAisles, foodIdSchema, foodSchema, foodUnitsSchema, nutritionSchema } from "@risu/shared/foods/foodData";
+import { fallbackFoodLanguage, foodLanguages } from "@risu/shared/foods/foodLanguage";
 import { recipeBaseSchema } from "@risu/shared/recipe";
 import { z } from "zod";
 import { addFoodSpelling, createFood } from "../foods/adminFoods";
@@ -14,10 +15,10 @@ import { recipeId } from "./recipeTools";
 const workflow = "To link a whole library: list_unlinked_ingredients, then search_foods for the ones without a fitting candidate, then link_ingredient_foods.";
 
 const foodId = z.string().min(1).max(64).describe("The id of a food, as search_foods returns it");
-const language = z.enum(foodLanguages).optional().describe("en or de: the language to rank names in and show them first; en if left out");
+const language = z.enum(foodLanguages).optional().describe(`The language whose names count most; ${fallbackFoodLanguage} if left out`);
 
 const searchInput = z.object({
-  q: z.string().trim().min(1).max(100).describe("A food name or a part of it, in English or German"),
+  q: z.string().trim().min(1).max(100).describe("A food name or a part of it, in any language"),
   language,
 });
 
@@ -50,7 +51,7 @@ const names = inputNamesSchema.extend({
 });
 
 const createFoodInput = z.object({
-  names: z.object({ en: names.optional(), de: names.optional() }).describe("Names in English and German; one language is enough, the other takes its name"),
+  names: z.partialRecord(z.enum(foodLanguages), names).describe("Names by language; one language is enough, and only one you know the name in"),
   aisle: z.enum(foodAisles).describe("The shopping list aisle"),
   parent: foodIdSchema.optional().describe("A broader food it is a kind of (onion for red onion), from search_foods"),
   units: foodUnitsSchema.optional().describe("Grams per count unit, such as {\"piece\": 150}"),
@@ -69,7 +70,7 @@ export function registerFoodTools(server: McpServer, caller: McpCaller): void {
     "search_foods",
     {
       title: "Search foods",
-      description: `Finds foods ingredients can link to (at most ${maxFoodSearchResults}, best first), with their English and German names, aisle and broader food (parent). alsoKnownAs is the spelling a food was found by. ${workflow}`,
+      description: `Finds foods ingredients can link to (at most ${maxFoodSearchResults}, best first), with their names by language (one a food is not translated into is left out), aisle and broader food (parent). alsoKnownAs is the spelling a food was found by. ${workflow}`,
       scope: "recipes:read",
       input: searchInput,
       readOnly: true,
@@ -149,7 +150,7 @@ export function registerAdminFoodTools(server: McpServer, caller: McpCaller): vo
     "add_food_spelling",
     {
       title: "Add a spelling to a food",
-      description: "Adds another name or spelling to a food, so ingredients written that way link to it in every recipe. A spelling the food already has changes nothing. Returns the food.",
+      description: "Adds another name or spelling to a food, so ingredients written that way link to it in every recipe. A spelling the food already has changes nothing, and in a language the food has no name in it keeps the name it is shown by there. Returns the food.",
       scope: "admin:write",
       input: z.object({ id: foodId, language: foodSpellingInputSchema.shape.language, spelling: foodSpellingInputSchema.shape.spelling }),
       readOnly: false,

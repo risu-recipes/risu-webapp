@@ -51,7 +51,7 @@ export const kitchenRoutes = [
   shopping.post("/api/v1/shopping-list/restore", "Put back what a removal returned (undo)", "session", { body: restoreSchema, response: shoppingList }),
   shopping.get("/api/v1/staples", "Get the pantry basics", "session", { description: "The foods that count as available in every search: your household's list while you are in one, else your own; a default set of basics until it is changed.", response: staples }),
   shopping.put("/api/v1/staples", "Set the pantry basics", "session", { description: "Replaces the list; food ids the food list does not have are dropped.", body: staplesInputSchema, response: staples }),
-  plan.get("/api/v1/meal-plan", "Get the plan for a date range", "session", { query: rangeQuerySchema, response: anyObject }),
+  plan.get("/api/v1/meal-plan", "Get the plan for a date range", "session", { description: "Your plan, or the household's while you are in one. `plan.timezone` decides `plan.today`: your own time zone, or for a household's plan that of its manager (`plan.household.manager`); the server's when none is set.", query: rangeQuerySchema, response: anyObject }),
   plan.get("/api/v1/meal-plan/suggestions", "Recipes that use what you buy for the days before a slot", "session", {
     description: "Up to 3 recipes the plan may pick and you may read that share fresh foods with the recipes planned from today up to the day before `date`, best first, as summaries.",
     query: suggestionsQuerySchema,

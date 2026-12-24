@@ -55,7 +55,35 @@ test("the admin links an ingredient name that matches no food", async ({ page },
     await page.goto("/admin/foods?q=curry");
     await page.getByRole("option", { name: /Green curry paste/ }).click();
     await expect(page).toHaveURL(/\/admin\/foods\/green-curry-paste$/);
-    await expect(page.getByText(name, { exact: false }).first()).toBeVisible();
     await expect(page.getByText("Built-in food. Your changes are kept as this server's version.")).toBeVisible();
+    await page.getByRole("option", { name: /^English/ }).click();
+    const sheet = page.getByRole("dialog", { name: "English" });
+    await expect(sheet.getByText(name, { exact: false })).toBeVisible();
+    await sheet.getByRole("button", { name: "Cancel" }).click();
+    await expect(sheet).toHaveCount(0);
+  });
+
+  await test.step("a new food needs a name in one language, and is translated later in the sheet of another", async () => {
+    const own = `Yyzzy ${runLetters()}`;
+    await page.goto("/admin/foods/new");
+    await page.getByRole("textbox", { name: "Name in English" }).fill(own);
+    await expect(page.getByRole("option", { name: /^German/ })).toContainText("Not translated");
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page).toHaveURL(/\/admin\/foods$/);
+
+    await page.goto(`/admin/foods?q=${encodeURIComponent(own)}`);
+    await page.getByRole("option", { name: new RegExp(own) }).click();
+    await page.getByRole("option", { name: /^German/ }).click();
+    const sheet = page.getByRole("dialog", { name: "German" });
+    // The name of the built-in onion: the server refuses it, and the page leads back to the language
+    await sheet.getByRole("textbox", { name: "Name" }).fill("Zwiebel");
+    await sheet.getByRole("button", { name: "Done" }).click();
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(sheet.getByText("Another food already has the name \"Zwiebel\"")).toBeVisible();
+    await sheet.getByRole("textbox", { name: "Name" }).fill(`${own} auf Deutsch`);
+    await sheet.getByRole("button", { name: "Done" }).click();
+    await expect(page.getByRole("option", { name: /^German/ })).toContainText(`${own} auf Deutsch`);
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page).toHaveURL(/\/admin\/foods\?/);
   });
 });

@@ -21,6 +21,7 @@ import { FoodSummary } from "./results/foodSummary";
 import { RecipeSummaryLine } from "./results/recipeSummaryLine";
 import { SimilarMatches } from "./results/similarMatches";
 import { useButtonLabel } from "./useButtonLabel";
+import { useClearPicks } from "./useClearPicks";
 import { useFind } from "./useFind";
 import { useFindParams } from "./useFindParams";
 import { useOfferLabel } from "./useOfferLabel";
@@ -47,7 +48,8 @@ export const WhatCanICook: FC = () => {
   const offerLabel = useOfferLabel(params.start);
   const button = useButtonLabel(params.start, pickedCount, find);
   const onPick = usePicking(pick, { foods: (id) => foods !== null && !foods.byId.has(id), recipes: recipePicks.isGone });
-  const menu = <FindMenu from={params.from} onFromChange={(from) => set({ from })} foods={foods} staples={staples} />;
+  const clear = useClearPicks(params, { set, pick });
+  const menu = <FindMenu from={params.from} onFromChange={(from) => set({ from })} foods={foods} staples={staples} clear={isResults ? undefined : { onPress: clear, isDisabled: picked.length === 0 }} />;
 
   if (isResults) {
     // Nothing picked, or nothing of it is there (an old link to a deleted recipe)

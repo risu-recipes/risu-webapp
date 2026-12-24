@@ -19,7 +19,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("../../../api/mealPlan", () => mocks.api);
 vi.mock("../../../api/me", () => ({ updatePreferences: mocks.updatePreferences }));
-vi.mock("../../../contexts/authContext", () => ({ useAuth: () => ({ refresh: mocks.refresh }) }));
+vi.mock("../../../contexts/authContext", () => ({ useAuth: () => ({ user: { id: "u1" }, refresh: mocks.refresh }) }));
 vi.mock("../usePlanInfo", () => ({ usePlanInfo: () => mocks.plan }));
 vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<typeof import("@heroui/react")>()), toast: mocks.toast }));
 vi.mock("../../../utils/clipboard", () => ({ copyText: mocks.copy }));
@@ -177,15 +177,18 @@ describe("meal plan settings", () => {
   });
 
   describe("time zone", () => {
-    it("shows the zone of a household plan as a row that leads to the household settings", () => {
-      mocks.plan.plan = makePlan({ household: { id: "h1", name: "Home" } });
+    const inHouseholdOf = (userId: string) => makePlan({ household: { id: "h1", name: "Home", manager: { userId, displayName: "Mona" } } });
+
+    it("shows a member the zone of the household's manager, with nothing to press", () => {
+      mocks.plan.plan = inHouseholdOf("u2");
       renderPage();
-      const row = screen.getByRole("option", { name: /Time zone/ });
-      expect(row.textContent).toMatch(/Berlin \(GMT\+[12]\)/);
-      expect(row.getAttribute("href")).toBe("/settings/household");
+      expect(screen.getByText(/^Berlin \(GMT\+[12]\)$/)).toBeTruthy();
+      expect(screen.getByText("Follows Mona's time zone")).toBeTruthy();
+      expect(screen.queryByRole("option", { name: /Time zone/ })).toBeNull();
     });
 
-    it("lets the user of a personal plan change it, and reloads the plan", async () => {
+    it.each([["the user of a personal plan", makePlan()], ["the manager of a household", inHouseholdOf("u1")]])("lets %s change their own zone, and reloads the plan", async (_who, plan) => {
+      mocks.plan.plan = plan;
       renderPage();
       await userEvent.click(screen.getByRole("option", { name: /Time zone/ }));
       const dialog = await screen.findByRole("dialog");

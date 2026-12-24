@@ -1,7 +1,7 @@
 import type { AdminFood } from "@risu/shared/foods/foodApi";
 import type { FC } from "react";
 import { maxFoodNameLength } from "@risu/shared/foods/foodApi";
-import { foodLanguages } from "@risu/shared/foods/foodData";
+import { foodLanguages } from "@risu/shared/foods/foodLanguage";
 import { foodLanguageOf } from "@risu/shared/foods/search";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -49,6 +49,7 @@ export const FoodEdit: FC = () => {
       food={food}
       initial={initial}
       language={language}
+      newIn={food ? undefined : nameLanguage}
       onReplaced={(next) => setReplaced((previous) => ({ food: next, version: (previous?.version ?? 0) + 1 }))}
     />
   );

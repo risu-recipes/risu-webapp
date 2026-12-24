@@ -13,6 +13,8 @@ const common = {
   loadMoreFailed: "More could not be loaded. Please try again.",
   /** Accessible name of every loading spinner */
   loading: "Loading",
+  /** In a toast that tells what was taken away */
+  undo: "Undo",
   timeZone: {
     none: "No time zone found",
   },

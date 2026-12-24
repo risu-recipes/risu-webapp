@@ -3,7 +3,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { makeEntry, makePlan, makeView } from "../../test/mealPlanFixtures";
+import { makeEntry, makePlan, makeView, planHousehold } from "../../test/mealPlanFixtures";
 import { makeOverview } from "../../test/recipeFixtures";
 import { MealPlan } from "./mealPlan";
 
@@ -88,7 +88,7 @@ describe("meal plan page", () => {
   });
 
   it("names a shared plan after the household and says in the sheet of a meal who added it", async () => {
-    mocks.plan.view = makeView(entries, makePlan({ showPastDays: true, household: { id: "h1", name: "Home" } }));
+    mocks.plan.view = makeView(entries, makePlan({ showPastDays: true, household: planHousehold }));
     renderPage();
     expect(screen.getByRole("heading", { name: "Home plan" })).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Shakshuka" }));
@@ -146,7 +146,7 @@ describe("meal plan page", () => {
   });
 
   it("picks from the library, and in a household plan shows private recipes last and disabled with a hint", async () => {
-    mocks.plan.view = makeView(entries, makePlan({ showPastDays: true, household: { id: "h1", name: "Home" } }));
+    mocks.plan.view = makeView(entries, makePlan({ showPastDays: true, household: planHousehold }));
     mocks.library = { recipes: [makeOverview({ id: "p", title: "Apple pie", visibility: "private" }), makeOverview({ id: "s", title: "Stew", visibility: "household" })], isLoading: false };
     renderPage();
     await userEvent.click(screen.getByRole("button", { name: "Add recipe for Breakfast on Mon 14 Dec" }));

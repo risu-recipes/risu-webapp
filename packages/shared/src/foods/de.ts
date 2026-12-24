@@ -89,6 +89,7 @@ export const de: FoodLanguage = {
   alternativeWords: ["oder", "bzw", "beziehungsweise"],
   trailingFillerWords: ["light", "fettarm"],
   connectorWords: ["von", "vom"],
+  hasCapitalNouns: true,
   singulars,
   modifierStem,
 };

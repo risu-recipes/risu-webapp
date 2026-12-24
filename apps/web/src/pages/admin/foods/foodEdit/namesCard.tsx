@@ -1,57 +1,60 @@
-import type { FoodLanguageCode, FoodNames } from "@risu/shared/foods/foodData";
+import type { FoodLanguageCode } from "@risu/shared/foods/foodLanguage";
 import type { FC } from "react";
-import { Card, FieldError, Input, Label, TextField } from "@heroui/react";
-import { foodLanguages } from "@risu/shared/foods/foodData";
+import type { FoodNamesEditor } from "./useFoodNames";
+import { Card, ListBox } from "@heroui/react";
+import { CircleAlert } from "lucide-react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { SpellingsField } from "./spellingsField";
+import { SettingsRow } from "../../../../components/settingsRow/settingsRow";
+import { languageName } from "../../../../utils/languageName";
+import { emptyNames, languageOrder, namesSummary } from "../utils/foodNamesForm";
+import { NameFields } from "./nameFields";
+import { NameSheet } from "./nameSheet";
 
 interface NamesCardProps {
-  names: Record<FoodLanguageCode, FoodNames>;
+  editor: FoodNamesEditor;
   /** The app language comes first */
   language: FoodLanguageCode;
-  onChange: (language: FoodLanguageCode, names: FoodNames) => void;
-  /** Shown at the name fields: no name at all, or another food has it */
-  error?: string;
 }
 
-/** The names of a food in each language: name, plural and other spellings; one name is enough */
-export const NamesCard: FC<NamesCardProps> = ({ names, language, onChange, error }) => {
+/**
+ * The names of a food: a row per language that opens a sheet with its names. A new food has the fields of one
+ * language open, as one name is all it needs.
+ */
+export const NamesCard: FC<NamesCardProps> = ({ editor, language }) => {
   const { t } = useTranslation("foods");
-  const languages = [language, ...foodLanguages.filter((code) => code !== language)];
+  const { names, errors, inlineLanguage, openLanguage } = editor;
+  // Ordered as the page opened, so the rows stay where they are while the admin translates one after the other
+  const [order] = useState(() => languageOrder(names, language, languageName).filter((code) => code !== inlineLanguage));
+
+  const describe = (code: FoodLanguageCode) => {
+    if (errors[code]) return errors[code].message;
+    const own = names[code];
+    if (!own) return t("edit.names.notTranslated");
+    const { shown, more } = namesSummary(own);
+    return more > 0 ? t("edit.names.more", { names: shown, count: more }) : shown;
+  };
 
   return (
     <section className="flex flex-col gap-2">
       <p className="section-label px-1">{t("edit.names.title")}</p>
-      <Card>
-        <Card.Content className="flex flex-col gap-6">
-          {languages.map((code) => {
-            const own = names[code];
-            const languageName = t(`edit.names.${code}`);
-            const update = (patch: Partial<FoodNames>) => onChange(code, { ...own, ...patch });
-            return (
-              <fieldset key={code} className="flex flex-col gap-3">
-                <legend className="section-label mb-2">{languageName}</legend>
-                <TextField fullWidth maxLength={100} value={own.name} onChange={(name) => update({ name })} isInvalid={error !== undefined}>
-                  <Label>
-                    {t("edit.names.name")}{" "}
-                    <span className="sr-only">{`(${languageName})`}</span>
-                  </Label>
-                  <Input />
-                  <FieldError>{error}</FieldError>
-                </TextField>
-                <TextField fullWidth maxLength={100} value={own.plural} onChange={(plural) => update({ plural })}>
-                  <Label>
-                    {t("edit.names.plural")}{" "}
-                    <span className="sr-only">{`(${languageName})`}</span>
-                  </Label>
-                  <Input placeholder={own.name} />
-                </TextField>
-                <SpellingsField languageName={languageName} spellings={own.spellings} onChange={(spellings) => update({ spellings })} />
-              </fieldset>
-            );
-          })}
-        </Card.Content>
+      {inlineLanguage && (
+        <Card>
+          <Card.Content>
+            <NameFields names={names[inlineLanguage] ?? emptyNames()} nameLabel={t("edit.names.nameIn", { language: languageName(inlineLanguage) })} error={errors[inlineLanguage]} onChange={(own) => editor.change(inlineLanguage, own)} />
+          </Card.Content>
+        </Card>
+      )}
+      <Card className="list-card">
+        <ListBox aria-label={t("edit.names.title")}>
+          {order.map((code) => (
+            <SettingsRow key={code} id={code} title={languageName(code)} description={describe(code)} end={errors[code] && <CircleAlert className="text-danger size-5 shrink-0" aria-hidden />} onPress={() => editor.open(code)} />
+          ))}
+        </ListBox>
       </Card>
+      {openLanguage && (
+        <NameSheet key={openLanguage} languageName={languageName(openLanguage)} names={names[openLanguage]} error={errors[openLanguage]} onDone={(own) => editor.change(openLanguage, own)} onClose={editor.close} />
+      )}
     </section>
   );
 };

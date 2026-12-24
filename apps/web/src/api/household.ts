@@ -6,11 +6,11 @@ export async function getHousehold(): Promise<Household | null> {
   return (await request<HouseholdResponse>("/household")).household;
 }
 
-export async function createHousehold(body: { name: string; timezone?: string }): Promise<Household> {
+export async function createHousehold(body: { name: string }): Promise<Household> {
   return (await request<{ household: Household }>("/household", { method: "POST", body })).household;
 }
 
-export async function updateHousehold(patch: { name?: string; timezone?: string }): Promise<Household> {
+export async function updateHousehold(patch: { name: string }): Promise<Household> {
   return (await request<{ household: Household }>("/household", { method: "PATCH", body: patch })).household;
 }
 

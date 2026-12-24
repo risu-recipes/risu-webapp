@@ -42,7 +42,6 @@ const member = (userId: string, displayName: string, role: HouseholdMember["role
 const household = (overrides: Partial<Household> = {}): Household => ({
   id: "h1",
   name: "Home",
-  timezone: "Europe/Berlin",
   createdAt: new Date(2026, 2, 3, 12).toISOString(),
   role: "manager",
   members: [member("u1", "Jan", "manager"), member("u2", "Anna")],
@@ -93,11 +92,11 @@ describe("household page", () => {
       expect(note.closest("form")?.contains(screen.getByRole("button", { name: "Create a household" }))).toBe(true);
     });
 
-    it("creates a household with the browser's time zone", async () => {
+    it("creates a household", async () => {
       renderPage();
       fireEvent.change(await screen.findByLabelText("Household name"), { target: { value: "  Home " } });
       fireEvent.click(screen.getByRole("button", { name: "Create a household" }));
-      await waitFor(() => expect(mocks.api.createHousehold).toHaveBeenCalledWith({ name: "Home", timezone: new Intl.DateTimeFormat().resolvedOptions().timeZone }));
+      await waitFor(() => expect(mocks.api.createHousehold).toHaveBeenCalledWith({ name: "Home" }));
       expect(mocks.toast.success).toHaveBeenCalledWith("Household created");
     });
 
@@ -163,10 +162,10 @@ describe("household page", () => {
       expect(screen.queryByText(/private recipes/)).toBeNull();
     });
 
-    it("shows the name and the time zone as rows to change", async () => {
+    it("shows the name as a row to change, and no time zone", async () => {
       renderPage();
       expect(await screen.findByRole("option", { name: /Name.*Home/ })).toBeTruthy();
-      expect(screen.getByRole("option", { name: /Time zone.*Berlin \(GMT\+[12]\)/ })).toBeTruthy();
+      expect(screen.queryByRole("option", { name: /Time zone/ })).toBeNull();
     });
 
     it("renames the household", async () => {
@@ -396,7 +395,7 @@ describe("household page", () => {
       expect(await screen.findByText("Only the manager can invite or remove members.")).toBeTruthy();
       expect(screen.queryByRole("button", { name: "Invite member" })).toBeNull();
       expect(screen.queryByRole("button", { name: /Manage/ })).toBeNull();
-      expect(screen.queryByRole("option", { name: /Time zone/ })).toBeNull();
+      expect(screen.queryByRole("option", { name: /Name/ })).toBeNull();
       expect(mocks.api.listInvites).not.toHaveBeenCalled();
     });
 

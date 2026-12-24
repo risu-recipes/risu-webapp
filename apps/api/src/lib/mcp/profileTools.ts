@@ -18,7 +18,7 @@ const preferencesInput = preferencesSchema.safeExtend({
   theme: preferencesSchema.shape.theme.describe("Color theme of the web app"),
   showNutrition: preferencesSchema.shape.showNutrition.describe("Whether recipe pages show you the nutrition estimate"),
   locale: preferencesSchema.shape.locale.describe("Language of the web app; null follows the browser"),
-  timezone: preferencesSchema.shape.timezone.describe("IANA time zone such as Europe/Berlin; null follows the browser"),
+  timezone: preferencesSchema.shape.timezone.describe("IANA time zone such as Europe/Berlin: decides what today is in your meal plan, also in your household's while you manage it; null uses the server's"),
 });
 
 const profileInput = profileSchema.safeExtend({

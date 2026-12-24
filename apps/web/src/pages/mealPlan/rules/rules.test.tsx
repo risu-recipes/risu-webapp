@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { makePlan, makeRule } from "../../../test/mealPlanFixtures";
+import { makePlan, makeRule, planHousehold } from "../../../test/mealPlanFixtures";
 import { makeCategory } from "../../../test/recipeFixtures";
 import { Rules } from "./rules";
 
@@ -21,7 +21,7 @@ const renderPage = () =>
 
 describe("meal plan rules", () => {
   beforeEach(() => {
-    mocks.plan = makePlan({ household: { id: "h1", name: "Home" } });
+    mocks.plan = makePlan({ household: planHousehold });
     mocks.rules = {
       rules: [makeRule(), makeRule({ id: "rule2", name: "Soup Sunday", slotIds: ["lunch"], weekdays: [7], maxTotalMinutes: null, noRepeatDays: null, categoryIds: ["c1"], matchCount: 0, broken: true }), makeRule({ id: "rule3", name: "Try something new", labelId: "l1", maxTotalMinutes: null, noRepeatDays: null, matchCount: 1 })],
       error: undefined,

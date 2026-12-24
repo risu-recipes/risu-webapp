@@ -12,6 +12,8 @@ const find: Translation<typeof en> = {
     label: "Weitere Optionen",
     everyone: "Rezepte aus „Entdecken“ einbeziehen",
     everyoneText: "Öffentliche Rezepte von anderen",
+    clear: "Auswahl leeren",
+    cleared: "Auswahl geleert",
   },
   have: {
     search: "Zutaten suchen",

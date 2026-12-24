@@ -1,4 +1,6 @@
-import type { AdminFood } from "@risu/shared/foods/foodApi";
+import type { ApiErrorIssue } from "@risu/shared/errors";
+import type { AdminFood, FoodInput } from "@risu/shared/foods/foodApi";
+import type { ApiRequestError } from "../../../../api/client";
 import type { FoodForm } from "../utils/foodForm";
 import { useTranslation } from "react-i18next";
 import { isApiRequestError } from "../../../../api/client";
@@ -8,11 +10,11 @@ import { useToastAction } from "../../../../hooks/useToastAction";
 import { apiErrorMessage } from "../../../../utils/apiErrorMessage";
 import { toFoodInput } from "../utils/foodForm";
 
-const isNameTaken = (error: unknown) => isApiRequestError(error) && error.code === "food_name_taken";
+const isNameTaken = (error: unknown): error is ApiRequestError => isApiRequestError(error) && error.code === "food_name_taken";
 
 interface FoodEditorOptions {
-  /** Another food has one of the names: the names card says so */
-  onNameTaken: () => void;
+  /** Another food has some of the names that were sent: the names card says which */
+  onNameTaken: (issues: ApiErrorIssue[], input: FoodInput) => void;
   /** Restoring or resetting answered the food as it is now */
   onReplaced: (food: AdminFood) => void;
 }
@@ -25,11 +27,6 @@ export function useFoodEditor(foodId: string | undefined, { onNameTaken, onRepla
   const { t } = useTranslation("foods");
   const back = useBack("/admin/foods");
   const { isPending, run } = useToastAction();
-
-  const saveError = (error: unknown, fallback: string) => {
-    if (isNameTaken(error)) onNameTaken();
-    return apiErrorMessage(error, fallback);
-  };
 
   // Restoring and resetting bring back names the form may not show (reset), so their clash is told in the toast only
   const replaceWith = async (action: (id: string) => Promise<AdminFood>, { nameTaken, ...messages }: { success: string; failure: string; nameTaken: string }) => {
@@ -48,7 +45,10 @@ export function useFoodEditor(foodId: string | undefined, { onNameTaken, onRepla
       const done = await run(() => (foodId ? updateFood(foodId, input) : createFood(input)), {
         success: t(foodId ? "edit.toast.saved" : "edit.toast.created"),
         failure: t("edit.toast.saveFailed"),
-        errorMessage: saveError,
+        errorMessage: (error, fallback) => {
+          if (isNameTaken(error)) onNameTaken(error.issues ?? [], input);
+          return apiErrorMessage(error, fallback);
+        },
       });
       if (done) back();
     },

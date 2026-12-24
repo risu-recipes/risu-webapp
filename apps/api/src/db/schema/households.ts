@@ -10,7 +10,6 @@ export const households = sqliteTable("households", {
   managerUserId: text("manager_user_id")
     .notNull()
     .references(() => user.id),
-  timezone: text("timezone").notNull(),
   createdAt: integer("created_at", { mode: "timestamp_ms" })
     .notNull()
     .$defaultFn(() => new Date()),

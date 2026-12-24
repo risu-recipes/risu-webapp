@@ -48,7 +48,7 @@ export const Sessions: FC = () => {
     <div className="flex flex-col gap-6">
       <Card className="list-card">
         {shown.map((session) => (
-          <SessionRow key={session.id} session={session} now={now} isDisabled={isPending} onLogOut={() => void logOut(session.token)} />
+          <SessionRow key={session.id} session={session} now={now} isDisabled={isPending} onLogOut={() => logOut(session.token)} />
         ))}
       </Card>
       {!showAll && views.length > COLLAPSED_COUNT && (

@@ -1,8 +1,10 @@
 import type { Page } from "../page";
-import type { AmbiguousWords, Food, FoodAisle, FoodHints, FoodLanguageCode } from "./foodData";
+import type { AmbiguousWords, Food, FoodAisle, FoodHints } from "./foodData";
+import type { ByFoodLanguage, FoodLanguageCode } from "./foodLanguage";
 import type { MatchableFood } from "./matcher";
 import { z } from "zod";
-import { foodAisles, foodLanguages, foodSchema, foodUnitsSchema, nutritionSchema } from "./foodData";
+import { foodAisles, foodSchema, foodUnitsSchema, nutritionSchema } from "./foodData";
+import { fallbackFoodLanguage, foodLanguages } from "./foodLanguage";
 import { sameFoodName } from "./normalize";
 
 /** An entry of the names list the editor matches and suggests with */
@@ -32,11 +34,11 @@ export type AdminFoodFilter = (typeof adminFoodFilters)[number];
 
 export const maxAdminFoodPageSize = 200;
 
-/** Query of `GET /api/v1/admin/foods`: searches both languages, sorts by the names of `language` */
+/** Query of `GET /api/v1/admin/foods`: searches every language, sorts by the names of `language` */
 export const adminFoodListQuerySchema = z.object({
   q: z.string().trim().max(100).optional(),
   filter: z.enum(adminFoodFilters).default("all"),
-  language: z.enum(foodLanguages).default("en"),
+  language: z.enum(foodLanguages).default(fallbackFoodLanguage),
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(maxAdminFoodPageSize).default(50),
 });
@@ -45,7 +47,9 @@ export type AdminFoodListQuery = z.output<typeof adminFoodListQuerySchema>;
 /** A row of the admin's food list */
 export interface AdminFoodSummary {
   id: string;
-  names: Record<FoodLanguageCode, { name: string }>;
+  names: ByFoodLanguage<{ name: string }>;
+  /** Set when the search found it by another name than the one shown in `language` */
+  alsoKnownAs?: string;
   aisle: FoodAisle;
   status: FoodStatus;
   deleted: boolean;
@@ -74,7 +78,7 @@ export const maxFoodNameLength = 100;
 export const fitsAsFoodName = (name: string) => name.trim().length <= maxFoodNameLength;
 
 const optionalName = z.string().trim().max(maxFoodNameLength).default("");
-/** A food's names in one language as a body gives them: any may be left out */
+/** A food's names in one language as a body gives them; without any the food is not translated into it */
 export const inputNamesSchema = z.object({
   name: optionalName,
   plural: optionalName,
@@ -82,12 +86,12 @@ export const inputNamesSchema = z.object({
 });
 
 /**
- * Body of creating or changing a food: only one name is needed. A missing name takes the other language's, a
- * missing plural the name; empty and repeated spellings are dropped.
+ * Body of creating or changing a food: a name in one language is enough, and a language without one is left out. A
+ * missing plural takes the name; empty and repeated spellings are dropped. Other names need a name in their language.
  */
 export const foodInputSchema = z
   .object({
-    names: z.object({ en: inputNamesSchema.default({ name: "", plural: "", spellings: [] }), de: inputNamesSchema.default({ name: "", plural: "", spellings: [] }) }),
+    names: z.partialRecord(z.enum(foodLanguages), inputNamesSchema),
     parent: foodSchema.shape.parent,
     aisle: z.enum(foodAisles).default("other"),
     units: foodUnitsSchema.default({}),
@@ -97,17 +101,16 @@ export const foodInputSchema = z
     source: foodSchema.shape.source,
     image: foodSchema.shape.image,
   })
-  .refine((input) => Boolean(input.names.en.name || input.names.de.name), { path: ["names"], message: "A food needs a name" })
-  .transform((input) => {
-    const fallback = input.names.en.name || input.names.de.name;
-    const names = Object.fromEntries(
-      foodLanguages.map((language) => {
-        const own = input.names[language];
-        const name = own.name || fallback;
-        const spellings = own.spellings.filter((spelling, index) => spelling && own.spellings.findIndex((other) => sameFoodName(other, spelling)) === index);
-        return [language, { name, plural: own.plural || name, spellings }];
-      })
-    ) as Food["names"];
+  .transform((input, ctx) => {
+    const names: Food["names"] = {};
+    for (const language of foodLanguages) {
+      const own = input.names[language];
+      if (!own) continue;
+      const spellings = own.spellings.filter((spelling, index) => spelling && own.spellings.findIndex((other) => sameFoodName(other, spelling)) === index);
+      if (own.name) names[language] = { name: own.name, plural: own.plural || own.name, spellings };
+      else if (own.plural || spellings.length > 0) ctx.addIssue({ code: "custom", path: ["names", language, "name"], message: "A plural or spelling needs a name in the same language" });
+    }
+    if (Object.keys(names).length === 0 && ctx.issues.length === 0) ctx.addIssue({ code: "custom", path: ["names"], message: "A food needs a name in at least one language" });
     return { ...input, names };
   });
 export type FoodInput = z.output<typeof foodInputSchema>;

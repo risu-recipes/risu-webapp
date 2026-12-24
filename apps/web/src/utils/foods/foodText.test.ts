@@ -15,6 +15,13 @@ describe("food names in text", () => {
     expect(foodInText(food("Zwiebel", "Zwiebel"), "de")).toBe("Zwiebeln");
   });
 
+  it("writes a borrowed name as its own language does", () => {
+    const onlyGerman = { names: { de: food("", "Quark").names.de } };
+    expect([foodChipName(onlyGerman, "en"), foodInText(onlyGerman, "en")]).toEqual(["Quarkn", "Quarkn"]);
+    const onlyEnglish = { names: { en: food("Egg", "").names.en } };
+    expect([foodChipName(onlyEnglish, "de"), foodInText(onlyEnglish, "de")]).toEqual(["Eggs", "eggs"]);
+  });
+
   it("finds the foods of ids and skips unknown ones", () => {
     const byId = new Map([["egg", 1], ["feta", 2]]);
     expect(foodsOf(byId, ["feta", "nope", "egg"])).toEqual([2, 1]);

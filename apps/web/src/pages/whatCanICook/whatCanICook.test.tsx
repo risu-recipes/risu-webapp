@@ -110,6 +110,78 @@ describe("picking what you have", () => {
     expect(router.state.location.search).toBe("");
   });
 
+  it("shows a spinner on the button while the recipes are counted, and keeps it usable once there is a count", async () => {
+    let answer = (_: CookResults) => {};
+    const later = () => mocks.getCookResults.mockImplementationOnce(() => new Promise<CookResults>((resolve) => {
+      answer = resolve;
+    }));
+    later();
+    renderAt(`${picker}?foods=egg`);
+    const button = await mainButton("Show recipes");
+    const spinner = () => within(button).queryByRole("status", { name: "Loading", hidden: true });
+    expect(button.disabled).toBe(true);
+    expect(spinner()).toBeTruthy();
+    await waitFor(() => expect(mocks.getCookResults).toHaveBeenCalledTimes(1));
+    await act(async () => answer(found));
+    expect(button.textContent).toBe("Show 3 recipes");
+    expect(spinner()).toBeNull();
+    later();
+    await userEvent.click(await food("Spinach"));
+    expect(spinner()).toBeTruthy();
+    expect(button.disabled).toBe(false);
+    await waitFor(() => expect(mocks.getCookResults).toHaveBeenCalledTimes(2));
+    await act(async () => answer(close));
+    expect(spinner()).toBeNull();
+  });
+
+  it("clears the selection of the open tab from the menu, with an undo that keeps what was tapped since", async () => {
+    const { router } = renderAt(`${picker}?foods=egg,feta&recipes=r1`);
+    await food("Eggs");
+    const clear = async () => {
+      await userEvent.click(screen.getByRole("button", { name: "More options" }));
+      return screen.findByRole("option", { name: "Clear selection" });
+    };
+    await userEvent.click(await clear());
+    expect(router.state.location.search).toBe("?recipes=r1");
+    expect(await mainButton("Pick an ingredient")).toBeTruthy();
+    const [message, { actionProps }] = mocks.toast.mock.calls.at(-1)!;
+    expect([message, actionProps.children]).toEqual(["Selection cleared", "Undo"]);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await userEvent.click(await food("Spinach"));
+    act(() => actionProps.onPress());
+    expect(router.state.location.search).toBe("?foods=egg%2Cfeta%2Cspinach&recipes=r1");
+  });
+
+  it("undoes a cleared selection up to the limit, the old picks first, and not from another page", async () => {
+    const ids = Array.from({ length: 20 }, (_, index) => `p${index}`);
+    mocks.listLibrary.mockResolvedValue({ recipes: [...ids, "r1"].map((id) => overview(id, `Dish ${id}`)), stubs: [] });
+    mocks.getSimilarRecipes.mockImplementation((picks: string[]) => Promise.resolve({ picked: picks.map((id) => overview(id, `Dish ${id}`)), matches: [] }));
+    const { router, unmount } = renderAt(`${picker}?start=recipes&recipes=${ids.join(",")}`);
+    await screen.findByText(/20 picked/);
+    await userEvent.click(screen.getByRole("button", { name: "More options" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Clear selection" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await userEvent.click(await screen.findByRole("button", { name: /Dish r1/ }));
+    act(() => mocks.toast.mock.calls.at(-1)![1].actionProps.onPress());
+    expect(new URLSearchParams(router.state.location.search).get("recipes")).toBe(ids.join(","));
+    mocks.toast.close.mockClear();
+    unmount();
+    expect(mocks.toast.close).toHaveBeenCalledTimes(1);
+  });
+
+  it("offers nothing to clear without picks, nor on the results", async () => {
+    const { unmount } = renderAt(picker);
+    await food("Eggs");
+    await userEvent.click(screen.getByRole("button", { name: "More options" }));
+    expect((await screen.findByRole("option", { name: "Clear selection" })).getAttribute("aria-disabled")).toBe("true");
+    unmount();
+    renderAt(`${picker}/results?foods=egg`);
+    await screen.findByText("Spinach omelette");
+    await userEvent.click(screen.getByRole("button", { name: "More options" }));
+    await screen.findByRole("option", { name: /Pantry basics/ });
+    expect(screen.queryByRole("option", { name: "Clear selection" })).toBeNull();
+  });
+
   it("never searches into nothing", async () => {
     mocks.getCookResults.mockResolvedValue(none);
     renderAt(`${picker}?foods=egg`);

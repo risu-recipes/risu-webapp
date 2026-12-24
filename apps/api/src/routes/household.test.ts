@@ -86,18 +86,17 @@ describe("household basics", () => {
     expect(await mine(alice)).toBeNull();
   });
 
-  it("is created by a user who becomes its manager, with the server time zone by default", async () => {
+  it("is created by a user who becomes its manager", async () => {
     const [, alice] = await users(2);
     const household = await createHousehold(alice);
-    expect(household).toMatchObject({ name: "Home", timezone: "UTC", role: "manager" });
+    expect(household).toMatchObject({ name: "Home", role: "manager" });
     expect(household.members).toEqual([expect.objectContaining({ userId: alice.id, role: "manager", avatarUrl: null })]);
     expect(await mine(alice)).toEqual(household);
   });
 
-  it("takes a time zone at creation and refuses unknown names", async () => {
-    const [, alice, bob] = await users(3);
-    expect((await createHousehold(alice, { name: "Home", timezone: "Europe/Berlin" })).timezone).toBe("Europe/Berlin");
-    expect((await call(bob, "", "POST", { name: "Home", timezone: "Mars/Olympus" })).status).toBe(400);
+  it("needs a name and has no time zone of its own", async () => {
+    const [, bob] = await users(2);
+    expect((await call(bob, "", "POST", { name: "Home", timezone: "Europe/Berlin" })).status).toBe(400);
     expect((await call(bob, "", "POST", { name: " " })).status).toBe(400);
   });
 
@@ -109,18 +108,67 @@ describe("household basics", () => {
     expect((await jsonOf(response)).error).toBe("already_in_household");
   });
 
-  it("is renamed and moved to another time zone by the manager only", async () => {
+  it("is renamed by the manager only", async () => {
     const [, alice, bob, carol] = await users(4);
     await createHousehold(alice);
     await join(alice, bob);
-    const renamed = await call(alice, "", "PATCH", { name: "Our flat", timezone: "Asia/Tokyo" });
+    const renamed = await call(alice, "", "PATCH", { name: "Our flat" });
     expect(renamed.status).toBe(200);
-    expect((await jsonOf(renamed)).household).toMatchObject({ name: "Our flat", timezone: "Asia/Tokyo" });
+    expect((await jsonOf(renamed)).household).toMatchObject({ name: "Our flat" });
     expect((await call(bob, "", "PATCH", { name: "Mine" })).status).toBe(403);
     expect((await call(carol, "", "PATCH", { name: "Mine" })).status).toBe(404);
-    expect((await call(alice, "", "PATCH", { timezone: "Nope" })).status).toBe(400);
+    expect((await call(alice, "", "PATCH", { timezone: "UTC" })).status).toBe(400);
     expect((await call(alice, "", "PATCH", {})).status).toBe(400);
     expect((await mine(bob))?.name).toBe("Our flat");
+  });
+});
+
+describe("the time zone of the household's plan", () => {
+  const setZone = (user: TestUser, timezone: string | null) => request(app, "/api/v1/me/preferences", { method: "PATCH", body: { timezone }, cookie: user.cookie });
+  const planOf = async (user: TestUser) => (await jsonOf(await request(app, "/api/v1/meal-plan?from=2026-12-16&to=2026-12-16", { cookie: user.cookie }))).plan;
+
+  it("is the manager's, follows their changes and tells the members", async () => {
+    const [, alice, bob] = await users(3);
+    const { id } = await createHousehold(alice);
+    await join(alice, bob);
+    expect((await planOf(bob)).timezone).toBe("UTC");
+    const { events, unsubscribe } = listen([householdTopic(id)]);
+    expect((await setZone(alice, "Pacific/Kiritimati")).status).toBe(200);
+    expect(events.map((event) => event.payload)).toEqual([{ resource: "household" }]);
+    const plan = await planOf(bob);
+    expect(plan.timezone).toBe("Pacific/Kiritimati");
+    expect(plan.household.manager).toEqual({ userId: alice.id, displayName: expect.any(String) });
+    unsubscribe();
+  });
+
+  it("ignores the zone of a member and the manager's other preferences", async () => {
+    const [, alice, bob] = await users(3);
+    const { id } = await createHousehold(alice);
+    await join(alice, bob);
+    const { events, unsubscribe } = listen([householdTopic(id)]);
+    await setZone(bob, "Asia/Tokyo");
+    await request(app, "/api/v1/me/preferences", { method: "PATCH", body: { theme: "dark" }, cookie: alice.cookie });
+    expect(events).toEqual([]);
+    expect((await planOf(alice)).timezone).toBe("UTC");
+    unsubscribe();
+  });
+
+  it("becomes the new manager's on a handover and when the manager's account goes", async () => {
+    const [, alice, bob, carol] = await users(4);
+    const { id } = await createHousehold(alice);
+    await join(alice, bob);
+    await join(alice, carol);
+    await setZone(alice, "Europe/Berlin");
+    await setZone(bob, "Asia/Tokyo");
+    await setZone(carol, "America/New_York");
+    const { events, unsubscribe } = listen([householdTopic(id)]);
+    await call(alice, "/manager", "POST", { userId: bob.id });
+    expect(events.map((event) => event.payload)).toEqual([{ resource: "household" }]);
+    expect(await planOf(carol)).toMatchObject({ timezone: "Asia/Tokyo", household: { manager: { userId: bob.id } } });
+    await deleteAccount(test.ctx, bob.id);
+    expect(events).toHaveLength(2);
+    expect((await planOf(carol)).timezone).toBe("Europe/Berlin");
+    unsubscribe();
   });
 });
 

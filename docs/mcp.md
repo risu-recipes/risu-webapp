@@ -179,7 +179,7 @@ To link the rest: `list_unlinked_ingredients`, then `search_foods` where no cand
 
 | Tool | What it does |
 |---|---|
-| `search_foods` | Foods for a search text `q` (English or German, `language` ranks), at most 20, with their English and German names, aisle and parent |
+| `search_foods` | Foods for a search text `q` (in any language, `language` ranks), at most 20, with their name in each language they are translated into, aisle and parent |
 | `list_unlinked_ingredients` | The ingredients of your own recipes that link to no food and are not set to "none", optionally of one recipe (`recipeId`), paged, each with its recipe, amount, unit and up to 3 candidate foods |
 | `link_ingredient_foods` | Sets the food of some ingredients of a recipe you may change: `links` of `{ ingredientId, food }` with a food id, `"none"` or `"auto"` (match by the name again). Only those ingredients change; a food the name matches anyway stays automatic. Optional `baseUpdatedAt` |
 
@@ -255,8 +255,8 @@ register an account, make it an admin and take over the instance in the browser.
 | `list_reports`, `get_report` | The report queue: reported recipes, collections and profiles, with every report on them |
 | `resolve_report`, `dismiss_report`, `make_reported_content_private` | Close reports, or make the reported public recipe or collection private (the owner can make it public again) |
 | `list_unmatched_food_names` | Ingredient names of all recipes that match no food, most common first, with a suggested food (never which recipes; names only in private recipes once at least three people use them) |
-| `add_food_spelling` | Adds a spelling (`id` of the food, `language`, `spelling`) to a food, so ingredients written that way link to it; every recipe is matched again |
-| `create_food` | Creates a food (`names` in English and German, `aisle`, optional `parent`, `units`, `density`, `nutrition`, `keepsDays`), as the admin area does |
+| `add_food_spelling` | Adds a spelling (`id` of the food, `language`, `spelling`) to a food, so ingredients written that way link to it (in a language the food has no name in, it keeps the name it is shown by there); every recipe is matched again |
+| `create_food` | Creates a food (`names` by language, one is enough, `aisle`, optional `parent`, `units`, `density`, `nutrition`, `keepsDays`), as the admin area does |
 
 Everything else in the admin area stays in the web app: instance settings, users and suspensions, invites, categories, labels,
 backups and the log.

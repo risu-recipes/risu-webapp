@@ -4,7 +4,7 @@ import type { FoodIndex } from "@risu/shared/foods/linkRules";
 import type { FC } from "react";
 import { Button, Card, Label, ListBox, Select } from "@heroui/react";
 import { foodAisles } from "@risu/shared/foods/foodData";
-import { foodLanguageOf, foodNameIn } from "@risu/shared/foods/search";
+import { foodNameIn } from "@risu/shared/foods/search";
 import { X } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -18,7 +18,7 @@ function parentNameOf(parent: string | null, foods: FoodIndex<FoodNameEntry> | n
   const listed = foods?.byId.get(parent);
   if (listed) return foodNameIn(listed, language);
   if (saved?.id !== parent) return parent;
-  const name = saved.names[foodLanguageOf(language)].name;
+  const name = foodNameIn(saved, language);
   return saved.deleted ? deleted(name) : name;
 }
 

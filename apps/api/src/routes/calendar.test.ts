@@ -221,7 +221,7 @@ describe("the feed", () => {
     const german = parseIcs(await (await fetchFeed((await enableFeed(alice)).path)).text());
     expect(german.calendar["X-WR-CALNAME"]).toBe("Essensplan");
     expect(german.events[0]).toMatchObject({ SUMMARY: "Abendessen: Suppe", DESCRIPTION: "Portionen: 2,5" });
-    test.ctx.db.insert(households).values({ id: "h", name: "Home", managerUserId: alice.id, timezone: "UTC" }).run();
+    test.ctx.db.insert(households).values({ id: "h", name: "Home", managerUserId: alice.id }).run();
     test.ctx.db.insert(householdMembers).values([{ householdId: "h", userId: alice.id }, { householdId: "h", userId: bob.id }]).run();
     const english = parseIcs(await (await fetchFeed((await enableFeed(bob)).path)).text());
     expect(english.calendar["X-WR-CALNAME"]).toBe("Home meal plan");
@@ -240,7 +240,7 @@ describe("the feed", () => {
 
   it("leaves out recipes the token owner cannot read and cleared slots", async () => {
     const { alice, bob } = await setup();
-    test.ctx.db.insert(households).values({ id: "h", name: "Home", managerUserId: alice.id, timezone: "UTC" }).run();
+    test.ctx.db.insert(households).values({ id: "h", name: "Home", managerUserId: alice.id }).run();
     test.ctx.db.insert(householdMembers).values([{ householdId: "h", userId: alice.id }, { householdId: "h", userId: bob.id }]).run();
     const s = await slots(alice);
     const visible = await createRecipe(alice, { title: "Shared", visibility: "household" });
@@ -263,7 +263,7 @@ describe("the feed", () => {
     const own = await slots(alice);
     await addEntry(alice, day(1), own.dinner, { title: "Mine alone" });
     const { path } = await enableFeed(alice);
-    test.ctx.db.insert(households).values({ id: "h", name: "Home", managerUserId: bob.id, timezone: "UTC" }).run();
+    test.ctx.db.insert(households).values({ id: "h", name: "Home", managerUserId: bob.id }).run();
     test.ctx.db.insert(householdMembers).values([{ householdId: "h", userId: alice.id }, { householdId: "h", userId: bob.id }]).run();
     expect(parseIcs(await (await fetchFeed(path)).text()).events).toEqual([]);
     const shared = await slots(bob);
@@ -278,6 +278,16 @@ describe("the feed", () => {
     test.ctx.db.update(userTable).set({ timezone: "Pacific/Kiritimati" }).where(eq(userTable.id, alice.id)).run();
     const { path } = await enableFeed(alice);
     expect(parseIcs(await (await fetchFeed(path)).text()).calendar["X-WR-TIMEZONE"]).toBe("Pacific/Kiritimati");
+  });
+
+  it("names the manager's time zone for a household's plan", async () => {
+    const { alice, bob } = await setup();
+    test.ctx.db.insert(households).values({ id: "h", name: "Home", managerUserId: alice.id }).run();
+    test.ctx.db.insert(householdMembers).values([{ householdId: "h", userId: alice.id }, { householdId: "h", userId: bob.id }]).run();
+    test.ctx.db.update(userTable).set({ timezone: "Asia/Tokyo" }).where(eq(userTable.id, alice.id)).run();
+    test.ctx.db.update(userTable).set({ timezone: "America/New_York" }).where(eq(userTable.id, bob.id)).run();
+    const { path } = await enableFeed(bob);
+    expect(parseIcs(await (await fetchFeed(path)).text()).calendar["X-WR-TIMEZONE"]).toBe("Asia/Tokyo");
   });
 
   it("is an empty calendar for someone who never used the plan", async () => {

@@ -15,11 +15,14 @@ interface InviteByUsernameProps {
 export const InviteByUsername: FC<InviteByUsernameProps> = ({ isPending, onInvite }) => {
   const { t } = useTranslation("household");
   const [value, setValue] = useState("");
+  const [inviting, setInviting] = useState<string>();
   const { state, results } = useInviteeSearch(value);
   const invitable = results.filter((invitee) => invitee.status === "invitable");
 
   const invite = async (username: string) => {
+    setInviting(username);
     if (await onInvite(username)) setValue("");
+    setInviting(undefined);
   };
 
   // Enter invites only when that is the one person who can be invited
@@ -44,7 +47,7 @@ export const InviteByUsername: FC<InviteByUsernameProps> = ({ isPending, onInvit
         <Card className="list-card" aria-busy={state === "searching"}>
           <ul aria-label={t("invite.results")}>
             {results.map((invitee) => (
-              <InviteeRow key={invitee.userId} invitee={invitee} isPending={isPending} onInvite={() => void invite(invitee.username)} />
+              <InviteeRow key={invitee.userId} invitee={invitee} isPending={inviting === invitee.username} isDisabled={isPending} onInvite={() => void invite(invitee.username)} />
             ))}
           </ul>
         </Card>

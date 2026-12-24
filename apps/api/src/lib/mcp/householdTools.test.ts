@@ -45,7 +45,7 @@ describe("household tools", () => {
   it("validates input like the REST API", async () => {
     const { secret } = await mcp.setup();
     await createHousehold(secret);
-    expect(await toolError(secret, "update_household", {})).toContain("at least one field");
+    expect(await toolError(secret, "update_household", {})).toContain("name");
     expect(await toolError(secret, "create_household", { name: "Again" })).toContain("already in a household");
   });
 

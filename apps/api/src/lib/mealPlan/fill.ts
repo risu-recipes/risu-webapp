@@ -77,7 +77,7 @@ export function defaultFillRange(ctx: ServiceCtx, plan: MealPlanRow, now = new D
 
 /**
  * The daily job: for every plan whose local day has not been filled yet, fills the next `fillDays` days. The day
- * is the plan's own (household or user time zone), so each plan is filled shortly after its midnight, however
+ * is the plan's own (in its time zone), so each plan is filled shortly after its midnight, however
  * often this runs. A user's own plan is skipped while they are in a household. Returns the plans it filled.
  */
 export function runDailyFill(ctx: ServiceCtx, now = new Date(), random?: () => number): number {

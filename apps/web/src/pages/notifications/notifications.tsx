@@ -4,6 +4,7 @@ import { BellOff, Settings } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
+import { AsyncButton } from "../../components/asyncButton/asyncButton";
 import { ErrorState } from "../../components/errorState/errorState";
 import { NotificationRowsLoading } from "../../components/loading/notificationRowsLoading";
 import { PageState } from "../../components/pageState/pageState";
@@ -41,9 +42,9 @@ export const Notifications: FC = () => {
           <div className="flex items-center justify-between px-1">
             <p className="hint" aria-live="polite">{t("unread", { count: unread })}</p>
             {unread > 0 && (
-              <Button variant="ghost" isDisabled={notifications.isPending} onPress={() => void notifications.markAllRead()}>
+              <AsyncButton variant="ghost" isDisabled={notifications.isPending} onPress={notifications.markAllRead}>
                 {t("markAllRead")}
-              </Button>
+              </AsyncButton>
             )}
           </div>
           <Card className="list-card">
@@ -54,7 +55,7 @@ export const Notifications: FC = () => {
             </ul>
           </Card>
           {notifications.hasMore && (
-            <Button variant="secondary" onPress={notifications.showMore}>
+            <Button variant="secondary" isPending={notifications.isLoadingMore} onPress={notifications.showMore}>
               {t("showMore")}
             </Button>
           )}

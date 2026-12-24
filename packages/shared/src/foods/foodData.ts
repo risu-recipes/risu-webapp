@@ -1,11 +1,9 @@
 import type { CountUnitId } from "../units";
+import type { ByFoodLanguage } from "./foodLanguage";
 import { z } from "zod";
 import { COUNT_UNIT_IDS } from "../units";
+import { foodLanguages } from "./foodLanguage";
 import { foodNameKey } from "./normalize";
-
-/** The languages every food has names in */
-export const foodLanguages = ["en", "de"] as const;
-export type FoodLanguageCode = (typeof foodLanguages)[number];
 
 export const foodAisles = ["produce", "dairy", "meat", "fish", "bakery", "pantry", "spices", "frozen", "drinks", "other"] as const;
 export type FoodAisle = (typeof foodAisles)[number];
@@ -27,8 +25,8 @@ export const foodNamesSchema = z.object({
 });
 export type FoodNames = z.output<typeof foodNamesSchema>;
 
-/** Every name of a food in one language: the name, the plural and the other spellings */
-export const namesOf = ({ name, plural, spellings }: FoodNames): string[] => [name, plural, ...spellings];
+/** Every name of a food in one language: the name, the plural and the other spellings; none when the food is not translated into it */
+export const namesOf = (names: FoodNames | undefined): string[] => (names ? [names.name, names.plural, ...names.spellings] : []);
 
 const nutrientValue = z.number().min(0).max(10_000).nullable();
 export const nutritionSchema = z.object(Object.fromEntries(nutrientKeys.map((key) => [key, nutrientValue.default(null)])) as Record<NutrientKey, z.ZodDefault<typeof nutrientValue>>);
@@ -41,7 +39,8 @@ export type FoodUnits = Partial<Record<CountUnitId, number>>;
 /** One food, as the built-in file and the admins' foods hold it */
 export const foodSchema = z.object({
   id: foodIdSchema,
-  names: z.object({ en: foodNamesSchema, de: foodNamesSchema }),
+  /** By language, at least one; a language the food is not translated into is left out */
+  names: z.partialRecord(z.enum(foodLanguages), foodNamesSchema).refine((names) => Object.keys(names).length > 0, "A food needs a name"),
   /** A broader food: red onion is a kind of onion */
   parent: foodIdSchema.nullable().default(null),
   aisle: z.enum(foodAisles).default("other"),
@@ -60,7 +59,7 @@ export const foodSchema = z.object({
 export type Food = z.output<typeof foodSchema>;
 
 export const ambiguousWordsSchema = z.partialRecord(z.enum(foodLanguages), z.array(z.string().trim().min(1).max(100)));
-export type AmbiguousWords = Partial<Record<FoodLanguageCode, string[]>>;
+export type AmbiguousWords = ByFoodLanguage<string[]>;
 
 /** How an ingredient line is measured, which tells what an ambiguous word means (see `foodHintsSchema`) */
 export const hintClasses = ["spice", "fresh", "count"] as const;
@@ -71,7 +70,7 @@ export type HintClass = (typeof hintClasses)[number];
  * amount or by the teaspoon is black pepper, "2 peppers" bell pepper). A class without a hint keeps the word unlinked.
  */
 export const foodHintsSchema = z.partialRecord(z.enum(foodLanguages), z.record(z.string().trim().min(1).max(100), z.partialRecord(z.enum(hintClasses), foodIdSchema)));
-export type FoodHints = Partial<Record<FoodLanguageCode, Record<string, Partial<Record<HintClass, string>>>>>;
+export type FoodHints = ByFoodLanguage<Record<string, Partial<Record<HintClass, string>>>>;
 
 /** `apps/api/src/lib/foods/data/foods.json` */
 export const foodsFileSchema = z.object({

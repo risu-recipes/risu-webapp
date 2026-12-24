@@ -52,7 +52,6 @@ const recipe: Translation<typeof en> = {
     today: "Heute",
     logged: "Als gekocht markiert",
     failed: "Konnte nicht als gekocht markiert werden.",
-    undo: "Rückgängig",
     undoFailed: "Das ließ sich nicht zurücknehmen.",
     removeFailed: "Der Eintrag ließ sich nicht entfernen.",
     history: {

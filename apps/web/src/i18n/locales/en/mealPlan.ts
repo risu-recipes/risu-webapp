@@ -239,6 +239,7 @@ const mealPlan = {
     timezone: {
       title: "Time zone",
       hint: "Decides when a day starts, when the daily fill runs and when the calendar feed shows meals. It was set from your device when you first signed in.",
+      followsManager: "Follows {{name}}'s time zone",
       saved: "Time zone changed",
       failed: "The time zone could not be changed",
     },

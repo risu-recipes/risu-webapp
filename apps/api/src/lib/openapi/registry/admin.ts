@@ -1,7 +1,8 @@
 import { banInputSchema, inviteInputSchema, inviteListQuerySchema, userListQuerySchema, userRoleInputSchema } from "@risu/shared/admin";
 import { categoryInputSchema, categoryPatchSchema } from "@risu/shared/category";
 import { adminFoodFilters, adminFoodListQuerySchema, foodInputSchema, foodSpellingInputSchema, foodStatuses, ignoredNameSchema, usdaSearchQuerySchema } from "@risu/shared/foods/foodApi";
-import { foodAisles, foodLanguages, foodSchema, usdaFoodSchema } from "@risu/shared/foods/foodData";
+import { foodAisles, foodSchema, usdaFoodSchema } from "@risu/shared/foods/foodData";
+import { foodLanguages } from "@risu/shared/foods/foodLanguage";
 import { instanceSettingsPatchSchema } from "@risu/shared/instance";
 import { labelInputSchema, labelPatchSchema } from "@risu/shared/label";
 import { logAreas, logDownloadQuerySchema, logLevels, logListQuerySchema } from "@risu/shared/log";
@@ -35,7 +36,7 @@ const foodStatus = z.enum(foodStatuses).describe("Built in, built in with an adm
 const foodLanguage = z.enum(foodLanguages);
 const adminFoodSummary = named(
   "AdminFoodSummary",
-  z.object({ id: z.string(), names: z.object(Object.fromEntries(foodLanguages.map((language) => [language, z.object({ name: z.string() })]))), aisle: z.enum(foodAisles), status: foodStatus, deleted: z.boolean() })
+  z.object({ id: z.string(), names: z.partialRecord(foodLanguage, z.object({ name: z.string() })), alsoKnownAs: z.string().optional().describe("The name a search found it by, when it is not the one in `language`"), aisle: z.enum(foodAisles), status: foodStatus, deleted: z.boolean() })
 );
 const adminFood = named(
   "AdminFood",
@@ -94,11 +95,11 @@ export const adminRoutes = [
   admin.patch("/api/v1/admin/categories/:id", "Change a category", "admin", { body: categoryPatchSchema, response: anyObject }),
   admin.delete("/api/v1/admin/categories/:id", "Delete a category", "admin", { response: z.object({ affectedRecipes: z.number().int() }) }),
   admin.get("/api/v1/admin/foods", "List foods", "admin", {
-    description: "The built-in food list with the admins' changes and own foods, searched in English and German names and spellings, sorted by the names of `language`.",
+    description: "The built-in food list with the admins' changes and own foods, searched in the names and spellings of every language, sorted by the names in `language`. A food is not translated into the languages missing in `names`: show its English name then, else any other.",
     query: adminFoodListQuerySchema,
     response: adminFoodPage,
   }),
-  admin.post("/api/v1/admin/foods", "Add a food", "admin", { description: "Only one name is needed: a missing one takes the other language's, a missing plural the name. A name another food has is refused with `food_name_taken`.", body: foodBody, response: adminFood, status: 201 }),
+  admin.post("/api/v1/admin/foods", "Add a food", "admin", { description: "A name in one language is enough; the others are left out until someone translates the food. A missing plural takes the name. A name another food has is refused with `food_name_taken`, whose `issues` say which names of the body they are.", body: foodBody, response: adminFood, status: 201 }),
   admin.get("/api/v1/admin/foods/unmatched", "Ingredient names that match no food", "admin", {
     description: "Most common first, with how many recipes use each name. Recipe titles are never shown; a name only in private or household recipes is listed once at least 3 people use it.",
     response: unmatchedNames,

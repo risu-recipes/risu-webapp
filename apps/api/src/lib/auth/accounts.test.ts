@@ -108,7 +108,7 @@ describe("deleteAccount", () => {
     const manager = await createTestUser(test.ctx);
     const early = await createTestUser(test.ctx);
     const late = await createTestUser(test.ctx);
-    test.ctx.db.insert(households).values({ id: "h", name: "Home", managerUserId: manager.id, timezone: "UTC" }).run();
+    test.ctx.db.insert(households).values({ id: "h", name: "Home", managerUserId: manager.id }).run();
     test.ctx.db.insert(householdMembers).values([
       { householdId: "h", userId: manager.id, joinedAt: new Date(1000) },
       { householdId: "h", userId: late.id, joinedAt: new Date(3000) },
@@ -124,7 +124,7 @@ describe("deleteAccount", () => {
   it("removes a household that has no one left", async () => {
     await createTestUser(test.ctx);
     const manager = await createTestUser(test.ctx);
-    test.ctx.db.insert(households).values({ id: "h", name: "Home", managerUserId: manager.id, timezone: "UTC" }).run();
+    test.ctx.db.insert(households).values({ id: "h", name: "Home", managerUserId: manager.id }).run();
     test.ctx.db.insert(householdMembers).values({ householdId: "h", userId: manager.id }).run();
     await deleteAccount(test.ctx, manager.id);
     expect(count("households")).toBe(0);
@@ -237,7 +237,7 @@ describe("deleteAccount", () => {
       const manager = await createTestUser(test.ctx);
       const user = await createTestUser(test.ctx);
       const now = new Date();
-      const household = test.ctx.db.insert(households).values({ name: "Home", timezone: "UTC", managerUserId: manager.id, createdAt: now }).returning().get();
+      const household = test.ctx.db.insert(households).values({ name: "Home", managerUserId: manager.id, createdAt: now }).returning().get();
       test.ctx.db.insert(householdMembers).values([{ householdId: household.id, userId: manager.id, joinedAt: now }, { householdId: household.id, userId: user.id, joinedAt: now }]).run();
       addRecipe(user.id, "shared", "household");
       await test.ctx.images.save({ kind: "cover", recipeId: "shared" }, new Uint8Array([1]), "image/webp");

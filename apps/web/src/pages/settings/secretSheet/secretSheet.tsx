@@ -1,6 +1,6 @@
 import type { FC, FormEvent, ReactNode } from "react";
 import { Button, Form } from "@heroui/react";
-import { useId, useRef } from "react";
+import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ResponsiveDialog } from "../../../components/responsiveDialog/responsiveDialog";
 
@@ -12,6 +12,7 @@ interface SecretSheetProps {
   submitLabel: string;
   /** The warning that the secret is not shown again */
   warning: string;
+  /** Something of the sheet is running, the form or an action of `after` */
   isPending: boolean;
   isSubmitDisabled?: boolean;
   /** The secret (or what holds it); while it is set the sheet shows it instead of the form */
@@ -33,15 +34,18 @@ export const SecretSheet: FC<SecretSheetProps> = ({ title, revealTitle, submitLa
   const { t } = useTranslation("integrations");
   const formId = useId();
   const sendingRef = useRef(false);
+  const [isSending, setIsSending] = useState(false);
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     if (isPending || sendingRef.current) return;
     sendingRef.current = true;
+    setIsSending(true);
     try {
       await onSubmit();
     } finally {
       sendingRef.current = false;
+      setIsSending(false);
     }
   };
 
@@ -71,7 +75,7 @@ export const SecretSheet: FC<SecretSheetProps> = ({ title, revealTitle, submitLa
         ) : (
           <>
             <ResponsiveDialog.Cancel onPress={onClose} />
-            <Button type="submit" form={formId} variant="primary" isPending={isPending} isDisabled={isSubmitDisabled}>
+            <Button type="submit" form={formId} variant="primary" isPending={isSending} isDisabled={isSubmitDisabled || (isPending && !isSending)}>
               {submitLabel}
             </Button>
           </>

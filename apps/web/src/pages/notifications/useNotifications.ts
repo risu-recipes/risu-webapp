@@ -40,12 +40,14 @@ export function useNotifications() {
   const { refresh } = useAuth();
   const { notifications: liveVersion } = useLive();
   const [pages, setPages] = useState(1);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
   // Read by a load that keeps its identity, so the shown list stays on screen until the next page arrives
   const pagesRef = useRef(1);
   const [version, setVersion] = useState(0);
   const general = useToastAction();
   const household = useToastAction(inviteErrorMessage);
-  const load = useCallback(() => loadPages(pagesRef.current), []);
+  // A page that failed can be asked for again
+  const load = useCallback(() => loadPages(pagesRef.current).finally(() => setIsLoadingMore(false)), []);
   // Every part only grows, so the sum changes whenever one of them does
   const { data, error, retry } = useAsync(load, liveVersion + version + pages);
   const reload = () => setVersion((count) => count + 1);
@@ -64,7 +66,9 @@ export function useNotifications() {
     retry,
     isPending: general.isPending || household.isPending,
     hasMore: data?.hasMore ?? false,
+    isLoadingMore,
     showMore: () => {
+      setIsLoadingMore(true);
       pagesRef.current += 1;
       setPages(pagesRef.current);
     },

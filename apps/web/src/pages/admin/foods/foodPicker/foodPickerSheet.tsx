@@ -21,7 +21,7 @@ interface FoodPickerSheetProps {
   onClose: () => void;
 }
 
-/** A sheet that searches every food (both languages, by name and spelling) and gives back the one picked */
+/** A sheet that searches every food (in every language, by name and spelling) and gives back the one picked */
 export const FoodPickerSheet: FC<FoodPickerSheetProps> = ({ excludeId, initialText = "", onPick, onClose }) => {
   const { t, i18n } = useTranslation("foods");
   const language = foodLanguageOf(i18n.language);

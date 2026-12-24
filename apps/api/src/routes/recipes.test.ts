@@ -48,7 +48,7 @@ const remove = (id: string, user?: TestUser) => request(app, `/api/v1/recipes/${
 const list = (user: TestUser | undefined, query = "") => request(app, `/api/v1/recipes${query}`, { cookie: user?.cookie });
 
 function household(id: string, members: TestUser[]) {
-  test.ctx.db.insert(households).values({ id, name: "Home", managerUserId: members[0].id, timezone: "UTC" }).run();
+  test.ctx.db.insert(households).values({ id, name: "Home", managerUserId: members[0].id }).run();
   test.ctx.db.insert(householdMembers).values(members.map((member) => ({ householdId: id, userId: member.id }))).run();
 }
 

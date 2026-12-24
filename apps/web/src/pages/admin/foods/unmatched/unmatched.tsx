@@ -1,9 +1,10 @@
 import type { UnmatchedFoodName } from "@risu/shared/foods/foodApi";
 import type { FC } from "react";
-import { Accordion, Button, Card } from "@heroui/react";
+import { Accordion, Card } from "@heroui/react";
 import { foodNameIn } from "@risu/shared/foods/search";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { AsyncButton } from "../../../../components/asyncButton/asyncButton";
 import { ErrorState } from "../../../../components/errorState/errorState";
 import { RowsLoading } from "../../../../components/loading/rowsLoading";
 import { SubPage } from "../../../../components/subPage/subPage";
@@ -34,9 +35,9 @@ export const Unmatched: FC = () => {
                 key={item.name}
                 item={item}
                 isPending={isPending}
-                onAddSpelling={() => item.suggestion && void addSpelling(item, item.suggestion)}
+                onAddSpelling={async () => item.suggestion && addSpelling(item, item.suggestion)}
                 onChooseFood={() => setChoosingFor(item)}
-                onIgnore={() => void ignore(item)}
+                onIgnore={() => ignore(item)}
               />
             ))}
           </Accordion>
@@ -58,9 +59,9 @@ export const Unmatched: FC = () => {
                     {list.ignored.map((name) => (
                       <li key={name} className="flex items-center justify-between gap-3">
                         <span className="truncate">{name}</span>
-                        <Button variant="tertiary" size="sm" aria-label={t("unmatched.unignoreName", { name })} isDisabled={isPending} onPress={() => void unignore(name)}>
+                        <AsyncButton variant="tertiary" size="sm" aria-label={t("unmatched.unignoreName", { name })} isDisabled={isPending} onPress={() => unignore(name)}>
                           {t("unmatched.unignore")}
-                        </Button>
+                        </AsyncButton>
                       </li>
                     ))}
                   </ul>

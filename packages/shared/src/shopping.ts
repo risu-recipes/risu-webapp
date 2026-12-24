@@ -1,8 +1,9 @@
-import type { FoodAisle, FoodLanguageCode } from "./foods/foodData";
+import type { FoodAisle } from "./foods/foodData";
+import type { ByFoodLanguage } from "./foods/foodLanguage";
 import type { MeasureUnitId, UnitSystem } from "./units";
 import { z } from "zod";
 import { foodAisles } from "./foods/foodData";
-import { foodLanguageOf } from "./foods/search";
+import { namesIn } from "./foods/search";
 import { convertQuantity, fromBase, isMeasureUnit, MEASURE_UNITS, parseUnit, targetSystem } from "./units";
 
 /** The user's unit setting */
@@ -82,11 +83,11 @@ export interface StoredShoppingGroups {
   manual: StoredShoppingItem[];
 }
 
-/** The food an item stands for, with its names in both languages, so each client shows them in its own */
+/** The food an item stands for, with its names by language (at least one), so each client shows them in its own (see `namesIn`) */
 export interface ShoppingFood {
   id: string;
   aisle: FoodAisle;
-  names: Record<FoodLanguageCode, { name: string; plural: string }>;
+  names: ByFoodLanguage<{ name: string; plural: string }>;
 }
 
 /** An item as the API answers it: what is stored, and the food the server worked out for it (null for none) */
@@ -271,10 +272,10 @@ function lineOf(entries: Entry[], key: string, manual: boolean, system: System, 
 }
 
 /** The item's food with its names in `language` */
-function mergedFoodOf(item: ShoppingItem, language: FoodLanguageCode): MergedFood | null {
+function mergedFoodOf(item: ShoppingItem, language: string | undefined): MergedFood | null {
   if (!item.food) return null;
   const { id, aisle, names } = item.food;
-  return { id, aisle, ...names[language] };
+  return { id, aisle, ...namesIn(names, language) };
 }
 
 /**
@@ -289,7 +290,7 @@ function mergedFoodOf(item: ShoppingItem, language: FoodLanguageCode): MergedFoo
  */
 export function mergeItems(list: ShoppingGroups, options: { units?: MergeUnits; language?: string } = {}): MergedList {
   const system = options.units ?? "original";
-  const language = foodLanguageOf(options.language);
+  const { language } = options;
   const lines = new Map<string, { entries: Entry[]; food: MergedFood | null }>();
   for (const group of list.recipes) {
     for (const item of group.items) {
