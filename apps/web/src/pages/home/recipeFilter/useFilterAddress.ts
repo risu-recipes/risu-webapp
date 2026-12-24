@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useNavigationType, useSearchParams } from "react-router";
-import { selectionIdOf } from "@/utils/recipeUtils/selectingState";
+import { selectionIdOf } from "@/utils/selectingState";
 
 type ParamsUpdate = URLSearchParams | ((current: URLSearchParams) => URLSearchParams);
 

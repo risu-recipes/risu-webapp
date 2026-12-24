@@ -1,6 +1,8 @@
+import type { BatchCollectionDeleteResult, BatchCollectionVisibilityResult } from "@risu/shared/collectionBatch";
 import type { CreatedHouseholdInvite, HouseholdInvite, HouseholdInvitee } from "@risu/shared/household";
 import type { CollectionContents } from "@risu/shared/recipeBatch";
 import { collectionListQuerySchema, collectionOrderSchema, collectionVisibilities, createCollectionSchema, publicCollectionsQuerySchema, updateCollectionSchema } from "@risu/shared/collection";
+import { batchCollectionIdsSchema, batchCollectionVisibilitySchema, maxBatchCollections } from "@risu/shared/collectionBatch";
 import { acceptHouseholdInviteSchema, acceptHouseholdLinkSchema, createHouseholdInviteSchema, createHouseholdSchema, handOverSchema, householdInviteeSearchSchema, householdLinkSchema, updateHouseholdSchema } from "@risu/shared/household";
 import { createReportSchema } from "@risu/shared/report";
 import { profileQuerySchema } from "@risu/shared/user";
@@ -47,11 +49,23 @@ const createdHouseholdInvite = answer<{ invite: CreatedHouseholdInvite }>()(
   z.object({ invite: householdInvite.extend({ token: z.string().describe("Shown only once"), link: z.string().describe("<public_url>/household/join?token=...") }) })
 );
 
+const allOrNothing = `All or nothing, up to ${maxBatchCollections} collections: one that is gone or not open to you answers \`404 collections_gone\` and nothing happens.`;
+
 export const communityRoutes = [
   collections.get("/api/v1/collections", "List your collections", "session", { query: collectionListQuerySchema, response: itemsOf("CollectionList") }),
   collections.post("/api/v1/collections", "Create a collection", "session", { body: createCollectionSchema, response: anyObject, status: 201 }),
   collections.get("/api/v1/collections/contents", "List your own collections with the ids of their recipes", "session", {
     response: answer<{ items: CollectionContents[] }>()("CollectionContents", z.object({ items: z.array(z.object({ id: z.string(), name: z.string(), visibility: z.enum(collectionVisibilities), recipeIds: z.array(z.string()) })) })),
+  }),
+  collections.post("/api/v1/collections/batch/visibility", "Set who can see many of your collections", "session", {
+    description: `Of your own collections only (403 otherwise). ${allOrNothing} Send \`before\` as \`changes\` to undo it.`,
+    body: batchCollectionVisibilitySchema,
+    response: answer<BatchCollectionVisibilityResult>()("BatchCollectionVisibility", z.object({ before: z.array(z.object({ visibility: z.enum(collectionVisibilities), collectionIds: z.array(z.string()) })) })),
+  }),
+  collections.post("/api/v1/collections/batch/delete", "Delete many collections", "session", {
+    description: `Your own collections are deleted for good, their recipes stay; other people's that you saved only leave your saved ones; any other collection answers 403. ${allOrNothing}`,
+    body: batchCollectionIdsSchema,
+    response: answer<BatchCollectionDeleteResult>()("BatchCollectionDelete", z.object({ deleted: z.number().int(), unsaved: z.number().int() })),
   }),
   collections.get("/api/v1/collections/public", "List public collections", "optional", { query: publicCollectionsQuerySchema, response: anyObject }),
   collections.get("/api/v1/collections/:id", "Get a collection", "optional", { response: anyObject }),

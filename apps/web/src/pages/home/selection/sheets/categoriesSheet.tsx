@@ -1,10 +1,10 @@
 import type { FC } from "react";
-import type { TickSheetProps } from "../tickSheet/tickSheet";
+import type { TickSheetProps } from "@/components/recipe/recipeBatch/tickSheet/tickSheet";
 import type { RecipeOverview } from "@/models/recipe";
+import { TickSheet } from "@/components/recipe/recipeBatch/tickSheet/tickSheet";
 import { useCategories } from "@/hooks/useCategories";
 import { categoryVisualOf } from "@/utils/recipeUtils/categoryVisual";
 import { idsOf } from "../selectionParts";
-import { TickSheet } from "../tickSheet/tickSheet";
 
 type CategoriesSheetProps = Pick<TickSheetProps, "isPending" | "onApply" | "onCancel"> & { recipes: RecipeOverview[] };
 

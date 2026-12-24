@@ -1,4 +1,5 @@
 import type { Collection, CollectionListItem, CollectionMembership, CollectionSummary, CollectionVisibility, createCollectionSchema, updateCollectionSchema } from "@risu/shared/collection";
+import type { BatchCollectionDeleteResult, BatchCollectionVisibility, BatchCollectionVisibilityResult } from "@risu/shared/collectionBatch";
 import type { Page } from "@risu/shared/page";
 import type { z } from "zod";
 import { request } from "./client";
@@ -73,4 +74,14 @@ export function unsaveCollection(id: string): Promise<void> {
 export async function listRecipeCollections(recipeId: string, signal?: AbortSignal): Promise<CollectionMembership[]> {
   const { items } = await request<{ items: CollectionMembership[] }>(`/recipes/${encodeURIComponent(recipeId)}/collections`, { signal });
   return items;
+}
+
+/** Sets who can see several of the viewer's own collections: all of them or, when one is gone or someone else's, none */
+export function changeCollectionsVisibility(changes: BatchCollectionVisibility["changes"]): Promise<BatchCollectionVisibilityResult> {
+  return request("/collections/batch/visibility", { method: "POST", body: { changes } });
+}
+
+/** Deletes the viewer's own collections for good; other people's only leave the saved ones */
+export function deleteCollections(collectionIds: string[]): Promise<BatchCollectionDeleteResult> {
+  return request("/collections/batch/delete", { method: "POST", body: { collectionIds } });
 }

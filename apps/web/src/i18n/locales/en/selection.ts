@@ -1,4 +1,4 @@
-/** Several recipes on My recipes, selected and changed together. */
+/** Several recipes or collections of a list, selected and changed together. */
 const selection = {
   /** The button above the list */
   start: "Select recipes",
@@ -14,6 +14,9 @@ const selection = {
     categories: "Categories",
     labels: "Labels",
     more: "More",
+    /** On a collection's page */
+    shopping: "Shopping list",
+    remove: "Remove",
   },
   ownOnly_one: "For your {{count}} own recipe",
   ownOnly_other: "For your {{count}} own recipes",
@@ -34,6 +37,8 @@ const selection = {
     categories_other: "Categories of {{count}} recipes changed",
     labels_one: "Labels of {{count}} recipe changed",
     labels_other: "Labels of {{count}} recipes changed",
+    removedFromCollection_one: "{{count}} recipe removed from the collection",
+    removedFromCollection_other: "{{count}} recipes removed from the collection",
     visibility_one: "Visibility of {{count}} recipe changed",
     visibility_other: "Visibility of {{count}} recipes changed",
     /** Some may have been on it already */
@@ -69,10 +74,40 @@ const selection = {
     household_one: "“{{title}}” is by {{name}} from your household and stays.",
     household_other: "{{count}} recipes from your household stay.",
   },
+  /** The same for the collections of the collections view */
+  ofCollections: {
+    start: "Select collections",
+    label: "For the selected collections",
+    visibility: "Visibility",
+    delete: {
+      button: "Delete",
+      title_one: "Delete {{count}} collection?",
+      title_other: "Delete {{count}} collections?",
+      unsaveTitle_one: "Remove {{count}} collection from saved?",
+      unsaveTitle_other: "Remove {{count}} collections from saved?",
+      own_one: "Your collection “{{title}}” is deleted for good. The recipes in it stay.",
+      own_other: "Your {{count}} own collections are deleted for good. The recipes in them stay.",
+      saved_one: "“{{title}}” is by {{name}} and only leaves your saved collections.",
+      saved_other: "{{count}} collections by others only leave your saved collections.",
+      household_one: "“{{title}}” is by {{name}} from your household and stays.",
+      household_other: "{{count}} collections from your household stay.",
+    },
+    ownOnly_one: "For your {{count}} own collection",
+    ownOnly_other: "For your {{count}} own collections",
+    done: {
+      visibility_one: "Visibility of {{count}} collection changed",
+      visibility_other: "Visibility of {{count}} collections changed",
+      deleted_one: "{{count}} collection deleted",
+      deleted_other: "{{count}} collections deleted",
+      unsaved_one: "{{count}} collection removed from your saved collections",
+      unsaved_other: "{{count}} collections removed from your saved collections",
+    },
+  },
   failed: "That did not work. Try again.",
   undoFailed: "Could not take it back.",
   errors: {
     gone: "One of these recipes is gone. Nothing was changed.",
+    collectionsGone: "One of these collections is gone. Nothing was changed.",
     collectionFull: "A collection holds at most 500 recipes. Nothing was changed.",
   },
 };

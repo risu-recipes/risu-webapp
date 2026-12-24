@@ -1,4 +1,4 @@
-import type { Collection, CollectionListItem, CollectionStub } from "@risu/shared/collection";
+import type { Collection, CollectionListItem, CollectionStub, CollectionSummary } from "@risu/shared/collection";
 import type { MoveDirection } from "../listOps";
 import { textSearch } from "@risu/shared/text";
 import { moveId, moveIdTo } from "../listOps";
@@ -33,15 +33,14 @@ export function filterCollections(items: CollectionListItem[], source: Collectio
   return items.filter((item) => matchesSource(item, source, viewerId) && hasSearched(item.name));
 }
 
-export type EmptyKind = "search" | "household" | "saved" | "none";
+export type EmptyKind = "search" | "household" | "saved" | "mine" | "none";
 
-/** Why no collection shows: the search finds none, none is shared by the household or saved, or there is none at all */
+/** Why no collection shows: the search finds none, none is shared by the household, saved or their own, or there is none at all */
 export function emptyKind(shownCount: number, totalCount: number, source: CollectionsSource, search: string): EmptyKind | undefined {
   if (shownCount > 0) return undefined;
   if (search.trim()) return "search";
-  if (source === "household" || source === "saved") return source;
-  // Someone with saved ones only sees the "New collection" tile under "Mine", which says enough
-  return totalCount === 0 ? "none" : undefined;
+  if (totalCount === 0 || source === "all") return "none";
+  return source;
 }
 
 export function countSaved(items: CollectionListItem[], viewerId: string | undefined): number {
@@ -62,4 +61,22 @@ export function orderAfterMove(collection: Pick<Collection, "recipes" | "unavail
 export function orderAfterMoveTo(collection: Pick<Collection, "recipes" | "unavailableRecipeIds">, recipeId: string, to: number): string[] {
   const visible = collection.recipes.map((recipe) => recipe.id);
   return [...moveIdTo(visible, recipeId, to), ...collection.unavailableRecipeIds];
+}
+
+export interface CollectionParts {
+  all: CollectionListItem[];
+  /** The viewer's own, which only they can share and delete */
+  own: CollectionSummary[];
+  /** Other people's that the viewer saved, also the ones that are gone */
+  saved: CollectionListItem[];
+  /** Other people's that are there for the household */
+  household: CollectionListItem[];
+}
+
+/** What can be done with which of the selected collections */
+export function collectionPartsOf(selected: CollectionListItem[], viewerId: string | undefined): CollectionParts {
+  const own = selected.filter((item): item is CollectionSummary => !isStub(item) && item.owner.id === viewerId);
+  const others = selected.filter((item) => isStub(item) || item.owner.id !== viewerId);
+  const isSaved = (item: CollectionListItem) => isStub(item) || item.saved;
+  return { all: selected, own, saved: others.filter(isSaved), household: others.filter((item) => !isSaved(item)) };
 }

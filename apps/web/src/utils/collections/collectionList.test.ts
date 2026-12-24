@@ -1,6 +1,6 @@
 import type { CollectionListItem } from "@risu/shared/collection";
 import { describe, expect, it } from "vitest";
-import { countHousehold, countSaved, emptyKind, filterCollections, isStub, orderAfterMove, orderAfterMoveTo } from "./collectionList";
+import { collectionPartsOf, countHousehold, countSaved, emptyKind, filterCollections, isStub, orderAfterMove, orderAfterMoveTo } from "./collectionList";
 
 const owner = { id: "me", username: "me", displayName: "Me" };
 const leo = { id: "leo", username: "leo", displayName: "Leo" };
@@ -34,6 +34,12 @@ describe("collection list", () => {
     expect(filterCollections(items, "mine", "leo", "").map((item) => item.id)).toEqual(["b", "d"]);
   });
 
+  it("splits the selected ones into one's own, the saved ones and the household's", () => {
+    const ids = (list: { id: string }[]) => list.map(({ id }) => id);
+    const { own, saved } = collectionPartsOf(items, "me");
+    expect([ids(own), ids(saved)]).toEqual([["a"], ["b", "c"]]);
+  });
+
   it("keeps entries the owner cannot open when sending the new order", () => {
     const collection = { recipes: [{ id: "a" }, { id: "b" }], unavailableRecipeIds: ["gone"] };
     expect(orderAfterMove(collection as never, "b", "up")).toEqual(["b", "a", "gone"]);
@@ -55,6 +61,6 @@ describe("emptyKind", () => {
   it("says that there is none at all, but not that none is one's own", () => {
     expect(emptyKind(0, 0, "all", "")).toBe("none");
     expect(emptyKind(0, 0, "mine", "")).toBe("none");
-    expect(emptyKind(0, 2, "mine", "")).toBeUndefined();
+    expect(emptyKind(0, 2, "mine", "")).toBe("mine");
   });
 });

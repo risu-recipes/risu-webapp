@@ -6,7 +6,7 @@ import { Navigate, Outlet, useHref, useLocation, useMatch, useMatches, useNaviga
 import { useAuth } from "@/contexts/authContext";
 import { useInstance } from "@/hooks/useInstance";
 import { isAuthPath, isConnectPath, isSharedPath } from "@/utils/auth/accessRules";
-import { selectionIdOf } from "@/utils/recipeUtils/selectingState";
+import { selectionIdOf } from "@/utils/selectingState";
 import { PageLoading } from "../loading/pageLoading";
 import { TabBar } from "../navigation/tabBar";
 import { TopNav } from "../navigation/topNav";

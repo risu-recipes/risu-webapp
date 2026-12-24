@@ -74,6 +74,11 @@ const community: Translation<typeof en> = {
     new: "Neue Sammlung",
     empty: {
       none: {
+        title: "Noch keine Sammlungen",
+        description: "Sammle Rezepte für eine Woche, einen Anlass oder eine Stimmung.",
+      },
+      mine: {
+        title: "Noch keine eigenen Sammlungen",
         description: "Sammle Rezepte für eine Woche, einen Anlass oder eine Stimmung.",
       },
       search: {

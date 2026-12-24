@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { makeOverview } from "@/test/recipeFixtures";
 import { renderWithProviders } from "@/test/renderWithProviders";
-import { SelectionBar } from "../selectionBar";
+import { SelectionBar } from "./selectionBar";
 
 const mocks = vi.hoisted(() => ({
   api: { listCollectionContents: vi.fn(), changeRecipeCollections: vi.fn() },

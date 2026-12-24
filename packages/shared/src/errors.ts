@@ -29,6 +29,8 @@ export const errorCodes = [
   "recipe_changed",
   /** One of the recipes of a batch is gone, or was never there for the viewer; nothing was changed */
   "recipes_gone",
+  /** The same for the collections of a batch */
+  "collections_gone",
   /** A collection would hold more recipes than it can */
   "collection_full",
   /** The meal plan changed since the client read it, and the change would have removed slots */

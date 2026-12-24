@@ -1,6 +1,7 @@
 import type { FC } from "react";
 import type { SelectionParts } from "../selectionParts";
-import type { useBatchActions } from "../useBatchActions";
+import type { useBatchActions } from "@/components/recipe/recipeBatch/useBatchActions";
+import type { RecipeOverview } from "@/models/recipe";
 import { recipeVisibilities } from "@risu/shared/recipe";
 import { maxBatchShopping } from "@risu/shared/recipeBatch";
 import { Ellipsis, Eye, FileJson, ShoppingCartPlus, Trash2 } from "lucide-react";
@@ -9,19 +10,21 @@ import { useTranslation } from "react-i18next";
 import { ChoiceSheet } from "@/components/dialogs/choiceSheet/choiceSheet";
 import { DeleteDialog } from "@/components/dialogs/deleteDialog/deleteDialog";
 import { MenuSheet } from "@/components/dialogs/menuSheet/menuSheet";
-import { SelectionBarButton } from "../selectionBarButton";
+import { deletionText } from "@/components/lists/selection/deletionText";
+import { SelectionBarButton } from "@/components/lists/selection/selectionBarButton";
 import { idsOf } from "../selectionParts";
-import { deletionText } from "./deletionText";
 
 interface MoreMenuProps {
   parts: SelectionParts;
   actions: ReturnType<typeof useBatchActions>;
 }
 
+const named = (recipes: RecipeOverview[]) => recipes.map(({ title, owner }) => ({ title, ownerName: owner.displayName }));
+
 /** The last button of the bar: the shopping list, who can see the recipes, the export and deleting them. */
 export const MoreMenu: FC<MoreMenuProps> = ({ parts, actions }) => {
   const { t } = useTranslation(["selection", "recipe", "common"]);
-  const { all, own, saved } = parts;
+  const { all, own, saved, household } = parts;
   const [opened, setOpened] = useState<"visibility" | "delete" | null>(null);
   const close = () => setOpened(null);
   const isTooManyToBuy = all.length > maxBatchShopping;
@@ -59,7 +62,7 @@ export const MoreMenu: FC<MoreMenuProps> = ({ parts, actions }) => {
         onClose={close}
         title={own.length > 0 ? t("delete.title", { count: own.length }) : t("delete.unsaveTitle", { count: saved.length })}
         confirmLabel={own.length > 0 ? undefined : t("delete.unsave")}
-        description={deletionText(t, parts)}
+        description={deletionText({ own: named(own), saved: named(saved), household: named(household) }, (group, about) => t(`delete.${group}`, about))}
         onDelete={async () => {
           await actions.remove(idsOf(own), idsOf(saved));
         }}

@@ -1,15 +1,15 @@
 import type { FC, RefObject } from "react";
-import type { RecipeSelection } from "./useRecipeSelection";
+import type { Selection } from "./useSelection";
 import { Button } from "@heroui/react";
 import { X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 interface SelectionHeaderProps {
-  selection: RecipeSelection;
+  selection: Selection<unknown>;
   stopRef: RefObject<HTMLButtonElement | null>;
 }
 
-/** Stands in for the search field while recipes are selected: end it, how many there are, and all or none. */
+/** Stands in for what is above a list while its items are selected: end it, how many there are, and all or none. */
 export const SelectionHeader: FC<SelectionHeaderProps> = ({ selection, stopRef }) => {
   const { t } = useTranslation("selection");
   return (

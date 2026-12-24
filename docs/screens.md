@@ -270,6 +270,12 @@ Sheet from the ⋯
 
 - The own ones, the saved ones and those of the household. The Household filter shows only when somebody shares one. The
   search and filter are not kept.
+- "New collection" is offered only to somebody without any of their own: on the empty page, or below "Mine" when there are
+  only saved ones. Everybody else makes one where a recipe goes into it: "Add to collection" on a recipe, or Collections
+  for selected recipes.
+- Several can be selected like recipes (above), with a long press or the button beside the count. Visibility is for the own ones and has
+  "Undo". Delete asks first and has none: the own ones are deleted (their recipes stay), other people's only leave the saved
+  ones, also those that are gone, and the household's stay.
 
 ### Collection
 
@@ -280,6 +286,9 @@ Sheet from the ⋯
   visibility. Deleting it asks and leaves the recipes alone.
 - Others can save and report a public one. One that is gone can be removed from the saved ones here.
 - A new picture is uploaded with Save.
+- Signed-in people can select several of its recipes, with a long press or the button above them, to change their
+  collections or put them on the shopping list. The owner can also remove them; "Undo" puts each back in its place. Handles,
+  menus and the entries the owner cannot open are away meanwhile.
 
 ### Profile
 

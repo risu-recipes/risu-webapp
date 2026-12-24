@@ -1,6 +1,6 @@
 /**
- * Selecting recipes on My recipes is an entry of its own in the browser's history, so the back button ends it. The entry's
- * state holds an id that tells one selection from another; the selected recipes themselves are not kept in it.
+ * Selecting recipes or collections of a list is an entry of its own in the browser's history, so the back button ends it. The entry's
+ * state holds an id that tells one selection from another; the selected items themselves are not kept in it.
  */
 interface SelectingState {
   selecting: string;

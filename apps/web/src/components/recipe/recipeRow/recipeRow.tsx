@@ -1,7 +1,7 @@
 import type { FC } from "react";
 import type { RecipeTileProps } from "../recipeTile/recipeTile";
 import { Fragment } from "react";
-import { RecipeCheck } from "../recipeCheck/recipeCheck";
+import { SelectCheck } from "@/components/lists/selection/selectCheck";
 import { RecipePhoto } from "../recipePhoto/recipePhoto";
 import { RecipeRowLink, recipeRowPhoto } from "./recipeRowLink";
 
@@ -20,12 +20,12 @@ export const RecipeRow: FC<RecipeTileProps> = ({ recipe, categories, time, meta,
     </span>
   );
   return (
-    <div className="list-row" data-recipe-id={recipe.id}>
+    <div className="list-row" data-select-id={recipe.id}>
       {check ? (
-        <RecipeCheck recipe={recipe} view="row" photo={photo} {...check}>
-          <span className="row-title recipe-check__title line-clamp-2">{recipe.title}</span>
+        <SelectCheck id={recipe.id} name={recipe.title} view="row" photo={photo} {...check}>
+          <span className="row-title select-check__title line-clamp-2">{recipe.title}</span>
           {factLine}
-        </RecipeCheck>
+        </SelectCheck>
       ) : (
         <RecipeRowLink to={`/recipe/${recipe.id}`} photo={photo}>
           <h2 className="row-title line-clamp-2">{recipe.title}</h2>

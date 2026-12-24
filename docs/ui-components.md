@@ -12,15 +12,18 @@ Which component to use for what in the web app. The rules behind them (HeroUI fi
 - **A list whose order the user can change:** `SortableList`, with a drag handle at the start of each row (`renderItem` gets
   it). It works with a mouse, touch (Firefox on Android too) and the keyboard (Space, arrows, Space), with screen reader
   announcements in both languages. Don't build up and down buttons; where a row has a menu or a sheet of its own, "Move up"
-  and "Move down" may stay in it as a fallback. A drop is one move (`moveTo` in `utils/listOps`) and one save.
+  and "Move down" may stay in it as a fallback. Rows that begin with a picture get `picture-row`, which keeps the handle narrow. A drop is one move (`moveTo` in `utils/listOps`) and one save.
 - **A long list that is fully loaded** (client-side filtering): drawn in chunks with `useProgressiveList` (`hooks/`). An
   `IntersectionObserver` sentinel after the `CardGrid` adds the next chunk; no "load more" button.
 - **A paged list** (admin) ends with the `Pager` (`pages/admin/pagedList`), which hides itself on a single page. A "show more" list ends with `LoadMore`.
 - **Recipes of My recipes and Discover** stand in `RecipeItems`, as a list or as cards (`useRecipeView`), and wait with
   `RecipeItemsLoading`. One recipe is a `RecipeRow` or a `RecipeTile`, which take the same facts; the pages use them through
   `RecipeCard` and `DiscoverRecipeCard`, which choose the facts.
-- **Recipes to select** are the same rows and cards with `onToggle` on `RecipeCard`, which makes each one checkbox
-  (`RecipeCheck`). Pass the same function each time, or a tap draws the whole list again.
+- **Selecting several entries of a list** is built from `components/lists/selection`: `useSelection` (what is selected, as an
+  entry in the history), `SelectButton`, `SelectionHeader` with the count, `useHoldToSelect` (the entry carries
+  `data-select-id`) and `useBatchRun` for one request with its message and undo. The entries are the same rows and cards
+  with `onToggle` or `check`, which makes each one checkbox (`SelectCheck`). Pass the same function each time, or a tap
+  draws the whole list again. What is done with recipes is in `components/recipe/recipeBatch`.
 - **Holding something with a finger** is `useLongPress` on the element around it, with the class `long-press-area`: no click,
   link menu or text selection follows, and a scroll is no long press. There is always a button for the same.
 - **Another large row that opens a recipe** (the results of "What can I cook?", a saved recipe that is gone) is a
@@ -108,7 +111,7 @@ Which component to use for what in the web app. The rules behind them (HeroUI fi
 - **The mobile tab bar** is `position: fixed` at the bottom of the screen with a fixed height (`--tab-bar-height` plus the safe
   area), and `.app-column--tab-bar` leaves that room under the page. Don't size it with `dvh` or make it `sticky` inside a
   dvh-high column: with a retracting browser toolbar (Firefox on Android) it jumps and leaves a gap.
-- **The bar for selected recipes** (`SelectionBar`, `.selection-bar`) has the place and height of the tab bar, which the
+- **The bar for selected entries** (`.selection-bar` with `SelectionBarButton`s, two to four) has the place and height of the tab bar, which the
   `AppShell` leaves out meanwhile, so the page does not move.
 - **The recipe's print layout** (`pages/recipe/print`) is the one place with its own fixed light design, in `print.css` (colours
   there are its own, not theme colours). Nothing of it is in the DOM until the recipe is first printed; from then on it

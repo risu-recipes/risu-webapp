@@ -1,7 +1,9 @@
 import type { Context } from "hono";
 import type { AppContext } from "../context";
 import { collectionListQuerySchema, collectionOrderSchema, createCollectionSchema, publicCollectionsQuerySchema, updateCollectionSchema } from "@risu/shared/collection";
+import { batchCollectionIdsSchema, batchCollectionVisibilitySchema } from "@risu/shared/collectionBatch";
 import { currentUser, viewerOf } from "../lib/auth/permissions";
+import { batchCollectionVisibility, batchDeleteCollections } from "../lib/collections/batchManage";
 import { removeCollectionCover, setCollectionCover } from "../lib/collections/collectionPictures";
 import { addRecipe, collectionsForRecipe, createCollection, deleteCollection, getCollection, listCollections, listPublicCollections, ownCollectionContents, removeRecipe, reorderRecipes, updateCollection } from "../lib/collections/collections";
 import { saveCollection, unsaveCollection } from "../lib/collections/savedCollections";
@@ -39,6 +41,14 @@ export function removeCollection(ctx: AppContext) {
     await deleteCollection(ctx, currentUser(c), pathParam(c, "id"));
     return c.body(null, 204);
   };
+}
+
+export function postCollectionsVisibility(ctx: AppContext) {
+  return async (c: Context) => c.json(batchCollectionVisibility(ctx, currentUser(c), batchCollectionVisibilitySchema.parse(await parseJsonBody(c))));
+}
+
+export function postCollectionsDelete(ctx: AppContext) {
+  return async (c: Context) => c.json(await batchDeleteCollections(ctx, currentUser(c), batchCollectionIdsSchema.parse(await parseJsonBody(c)).collectionIds));
 }
 
 export function putCollectionCover(ctx: AppContext) {

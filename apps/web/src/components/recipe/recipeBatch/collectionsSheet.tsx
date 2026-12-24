@@ -1,7 +1,6 @@
 import type { FC } from "react";
-import type { TickSheetProps } from "../tickSheet/tickSheet";
+import type { TickSheetProps } from "./tickSheet/tickSheet";
 import type { BatchCollectionsInput } from "@/api/recipeBatch";
-import type { RecipeOverview } from "@/models/recipe";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { listCollectionContents } from "@/api/recipeBatch";
@@ -10,12 +9,11 @@ import { PhotoRowsLoading } from "@/components/loading/photoRowsLoading";
 import { SectionError } from "@/components/states/sectionError/sectionError";
 import { useLive } from "@/contexts/liveContext";
 import { useAsync } from "@/hooks/useAsync";
-import { idsOf } from "../selectionParts";
-import { TickRow } from "../tickSheet/tickRow";
-import { TickSheet } from "../tickSheet/tickSheet";
+import { TickRow } from "./tickSheet/tickRow";
+import { TickSheet } from "./tickSheet/tickSheet";
 
 type CollectionsSheetProps = Pick<TickSheetProps, "isPending" | "onCancel"> & {
-  recipes: RecipeOverview[];
+  recipeIds: string[];
   onApply: (changes: BatchCollectionsInput) => void;
 };
 
@@ -27,7 +25,7 @@ interface NewCollection {
 }
 
 /** The viewer's own collections the selected recipes are in, and new ones for them */
-export const CollectionsSheet: FC<CollectionsSheetProps> = ({ recipes, onApply, ...sheet }) => {
+export const CollectionsSheet: FC<CollectionsSheetProps> = ({ recipeIds, onApply, ...sheet }) => {
   const { t } = useTranslation("community");
   const { collections: liveVersion } = useLive();
   const { data, isLoading, error, retry } = useAsync(listCollectionContents, liveVersion);
@@ -35,7 +33,6 @@ export const CollectionsSheet: FC<CollectionsSheetProps> = ({ recipes, onApply, 
   const [typedName, setTypedName] = useState("");
   // A name that still stands in the field counts, too: Apply would otherwise drop it without a word
   const newNames = [...created.filter((collection) => collection.isTicked).map(({ name }) => name), typedName.trim()].filter(Boolean);
-  const recipeIds = idsOf(recipes);
 
   const options = (data ?? []).map(({ id, name, recipeIds: inside }) => {
     const insideIds = new Set(inside);

@@ -68,6 +68,11 @@
     @apply size-5;
   }
 
+  /* Beside a picture the grip fills the edge of the row from top to bottom: little width, and still easy to grab. */
+  .picture-row > .drag-handle {
+    @apply -mx-3 -my-3 h-auto w-9 self-stretch;
+  }
+
   /* The row being dragged lifts off the list; the others make room through dnd-kit's transforms. */
   .sortable-item[data-dragging] {
     @apply bg-surface rounded-control relative z-10 shadow-md;
@@ -117,5 +122,90 @@
     & > svg {
       @apply text-accent-ink mx-0 my-0 size-5;
     }
+  }
+
+  /* A recipe or collection to select: the whole row or card is one checkbox, with its mark at the corner of the picture. */
+  .select-check {
+    @apply min-w-0 flex-1;
+  }
+
+  .select-check .checkbox__content {
+    @apply w-full items-center gap-3 text-base;
+  }
+
+  .select-check--row .checkbox__content {
+    @apply py-2;
+  }
+
+  .select-check--card .checkbox__content {
+    @apply flex-col items-stretch gap-2;
+  }
+
+  .select-check__photo {
+    @apply relative shrink-0;
+  }
+
+  .select-check--row .select-check__photo {
+    @apply rounded-control;
+  }
+
+  .select-check--card .select-check__photo {
+    @apply rounded-card;
+  }
+
+  .select-check[data-selected="true"] .select-check__photo {
+    @apply ring-accent ring-offset-background ring-2 ring-offset-2;
+  }
+
+  .select-check__text {
+    @apply flex min-w-0 flex-1 flex-col;
+  }
+
+  .select-check__title {
+    @apply font-display tracking-tight;
+  }
+
+  .select-check .checkbox__control {
+    @apply border-foreground bg-background/55 absolute end-1 top-1 size-5.5 rounded-full border-2 shadow-none;
+
+    &::before {
+      @apply -inset-0.5 rounded-full;
+    }
+  }
+
+  /* Its ring would fade into the picture under the mouse, and stay so on phones after a tap that deselects. */
+  .select-check:hover:not([data-selected="true"]) .checkbox__control {
+    @apply border-foreground;
+  }
+
+  .select-check--card .checkbox__control {
+    @apply end-2 top-2 size-6;
+  }
+
+  /* Around items that are selected with a long press, see `useLongPress`: a held finger selects no text, and iOS shows no
+     preview of the link and does not pick it up. */
+  @media (pointer: coarse) {
+    .long-press-area {
+      @apply select-none;
+      -webkit-touch-callout: none;
+    }
+
+    .long-press-area :is(a, img) {
+      -webkit-user-drag: none;
+    }
+  }
+
+  /* Stands in for what is above a list while its items are selected, and stays on screen above the list. */
+  .selection-header {
+    @apply bg-background sticky -top-2 z-10 -mx-5 -mt-4 -mb-2 flex items-center gap-1 px-2.5 pt-4 pb-2 md:top-14;
+  }
+
+  .selection-header__count {
+    @apply font-display min-w-0 flex-1 text-xl font-bold tracking-tight;
+  }
+
+  .selection-header__all {
+    @apply shrink-0 px-2.5;
+    --button-fg: var(--accent-ink);
   }
 }

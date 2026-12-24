@@ -13,6 +13,7 @@
     "./calendarDate": "./src/calendarDate.ts",
     "./category": "./src/category.ts",
     "./collection": "./src/collection.ts",
+    "./collectionBatch": "./src/collectionBatch.ts",
     "./cook": "./src/cook.ts",
     "./duration": "./src/duration/findDurations.ts",
     "./errors": "./src/errors.ts",

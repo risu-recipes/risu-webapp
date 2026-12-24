@@ -22,7 +22,9 @@ A self-hosted recipe app that runs from one Docker image.
   chosen above the recipes.
 - Selecting several recipes on My recipes (hold one, or the button above the list) to change their collections, categories,
   labels and visibility, put them on the shopping list, export or delete them together, with Undo. The API has a route for
-  each that does all or nothing in one request (`/api/v1/recipes/batch/...`).
+  each that does all or nothing in one request (`/api/v1/recipes/batch/...`). Recipes of a collection can be selected on its
+  page too, and collections in the collections view, to change who sees them or to delete them together
+  (`/api/v1/collections/batch/...`).
 - Step timers in cooking mode: the times a step names (English and German, ranges included) or a time set for the step
   in the editor, several at once, kept through a reload, with a sound when one is up.
 - Foods: ingredients link to a food from a built-in list of about 1000 foods (English and German names, aisles, weights

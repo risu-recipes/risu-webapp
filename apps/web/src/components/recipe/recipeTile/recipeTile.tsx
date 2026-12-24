@@ -1,11 +1,11 @@
 import type { RecipeMeta } from "@risu/shared/recipe";
 import type { FC, ReactNode } from "react";
-import type { RecipeCheckState } from "../recipeCheck/recipeCheck";
+import type { SelectCheckState } from "@/components/lists/selection/selectCheck";
 import type { RecipeCategory } from "@/models/recipe";
 import { Chip } from "@heroui/react";
 import { Fragment } from "react";
 import { Link } from "react-router";
-import { RecipeCheck } from "../recipeCheck/recipeCheck";
+import { SelectCheck } from "@/components/lists/selection/selectCheck";
 import { RecipePhoto } from "../recipePhoto/recipePhoto";
 
 export interface RecipeTileProps {
@@ -18,7 +18,7 @@ export interface RecipeTileProps {
   /** A button over the photo's corner (save) */
   action?: ReactNode;
   /** While recipes are selected: a tap selects the recipe instead of opening it */
-  check?: RecipeCheckState;
+  check?: SelectCheckState;
 }
 
 /** A recipe in a grid: photo with the time, the title, a grey line and an optional action. */
@@ -40,12 +40,12 @@ export const RecipeTile: FC<RecipeTileProps> = ({ recipe, categories, time, meta
     </span>
   );
   return (
-    <div className="relative min-w-0" data-recipe-id={recipe.id}>
+    <div className="relative min-w-0" data-select-id={recipe.id}>
       {check ? (
-        <RecipeCheck recipe={recipe} view="card" photo={photo} {...check}>
-          <span className="row-title recipe-check__title truncate">{recipe.title}</span>
+        <SelectCheck id={recipe.id} name={recipe.title} view="card" photo={photo} {...check}>
+          <span className="row-title select-check__title truncate">{recipe.title}</span>
           {metaLine}
-        </RecipeCheck>
+        </SelectCheck>
       ) : (
         <>
           <Link to={`/recipe/${recipe.id}`} className="block">

@@ -2,7 +2,7 @@ export type SelectedIds = ReadonlySet<string>;
 
 export const nothingSelected: SelectedIds = new Set();
 
-/** The selection after a tap on a recipe */
+/** The selection after a tap on an item */
 export function toggled(ids: SelectedIds, id: string): SelectedIds {
   const next = new Set(ids);
   if (!next.delete(id)) next.add(id);

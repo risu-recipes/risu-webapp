@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router";
-import { newSelectingState, selectionIdOf } from "@/utils/recipeUtils/selectingState";
+import { newSelectingState, selectionIdOf } from "@/utils/selectingState";
 
 /**
- * Whether recipes are being selected, which is an entry of its own in the history: `start` adds it and `end` goes back
+ * Whether items of a list are being selected, which is an entry of its own in the history: `start` adds it and `end` goes back
  * over it, like the back button. A reload keeps the entry, so it goes on with nothing selected.
  */
 export function useSelectingEntry(isEnabled: boolean) {

@@ -1,19 +1,20 @@
 import type { FC } from "react";
-import type { RecipeSelection } from "./useRecipeSelection";
+import type { Selection } from "@/components/lists/selection/useSelection";
+import type { RecipeOverview } from "@/models/recipe";
 import { Library, Shapes, Tag } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ResponsiveDialog } from "@/components/dialogs/responsiveDialog/responsiveDialog";
+import { SelectionBarButton } from "@/components/lists/selection/selectionBarButton";
+import { CollectionsSheet } from "@/components/recipe/recipeBatch/collectionsSheet";
+import { useBatchActions } from "@/components/recipe/recipeBatch/useBatchActions";
 import { MoreMenu } from "./more/moreMenu";
-import { SelectionBarButton } from "./selectionBarButton";
-import { partsOf } from "./selectionParts";
+import { idsOf, partsOf } from "./selectionParts";
 import { CategoriesSheet } from "./sheets/categoriesSheet";
-import { CollectionsSheet } from "./sheets/collectionsSheet";
 import { LabelsSheet } from "./sheets/labelsSheet";
-import { useBatchActions } from "./useBatchActions";
 
 interface SelectionBarProps {
-  selection: RecipeSelection;
+  selection: Selection<RecipeOverview>;
   viewerId: string | undefined;
   /** Loads the list again after a change */
   reload: () => void;
@@ -40,7 +41,7 @@ export const SelectionBar: FC<SelectionBarProps> = ({ selection, viewerId, reloa
       <SelectionBarButton icon={<Tag />} label={t("bar.labels")} isDisabled={actions.isPending || labelable.length === 0} onPress={() => setSheet("labels")} />
       <MoreMenu parts={parts} actions={actions} />
       <ResponsiveDialog {...sheetProps("collections")}>
-        <CollectionsSheet recipes={all} isPending={actions.isPending} onCancel={close} onApply={(changes) => closeWhenDone(actions.changeCollections(changes, all.length))} />
+        <CollectionsSheet recipeIds={idsOf(all)} isPending={actions.isPending} onCancel={close} onApply={(changes) => closeWhenDone(actions.changeCollections(changes, all.length))} />
       </ResponsiveDialog>
       <ResponsiveDialog {...sheetProps("categories")} description={own.length < all.length ? t("ownOnly", { count: own.length }) : undefined}>
         <CategoriesSheet recipes={own} isPending={actions.isPending} onCancel={close} onApply={(changes) => closeWhenDone(actions.changeCategories(changes, own.length))} />

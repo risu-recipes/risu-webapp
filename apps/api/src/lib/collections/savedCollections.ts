@@ -1,7 +1,7 @@
 import type { CollectionStub, CollectionSummary } from "@risu/shared/collection";
 import type { ExportedSavedCollection } from "@risu/shared/export";
 import type { ServiceCtx } from "../../context";
-import type { Db } from "../../db/connection";
+import type { Db, Writer } from "../../db/connection";
 import type { CollectionRow, SavedCollectionRow } from "../../db/schema";
 import { deletedUserName } from "@risu/shared/user";
 import { and, desc, eq, inArray } from "drizzle-orm";
@@ -38,13 +38,23 @@ export function unsaveCollection(ctx: ServiceCtx, viewer: { id: string }, collec
   tellDevices(ctx, { userIds: [viewer.id] }, { resource: "collection", id: collectionId });
 }
 
+/** Which of these collections the user saved, whether they can still open them or not */
+export function savedCollectionIdsOf(db: Db, userId: string, collectionIds: string[]): Set<string> {
+  const rows = db.select({ id: savedCollections.collectionId }).from(savedCollections).where(and(eq(savedCollections.userId, userId), inArray(savedCollections.collectionId, collectionIds))).all();
+  return new Set(rows.map((row) => row.id));
+}
+
+export function removeSavedCollections(db: Writer, userId: string, collectionIds: string[]): void {
+  db.delete(savedCollections).where(and(eq(savedCollections.userId, userId), inArray(savedCollections.collectionId, collectionIds))).run();
+}
+
 /** The user ids that saved the collection, so their devices reload when it changes */
 export function collectionSavers(db: Db, collectionId: string): string[] {
   return db.select({ userId: savedCollections.userId }).from(savedCollections).where(eq(savedCollections.collectionId, collectionId)).all().map((row) => row.userId);
 }
 
 /** Keeps the name that saved entries show once the collection is gone or private */
-export function refreshSavedName(db: Db, collectionId: string, name: string): void {
+export function refreshSavedName(db: Writer, collectionId: string, name: string): void {
   db.update(savedCollections).set({ name }).where(eq(savedCollections.collectionId, collectionId)).run();
 }
 

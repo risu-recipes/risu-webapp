@@ -73,6 +73,11 @@ const community = {
     new: "New collection",
     empty: {
       none: {
+        title: "No collections yet",
+        description: "Collect recipes for a week, an occasion or a mood.",
+      },
+      mine: {
+        title: "No collections of your own yet",
         description: "Collect recipes for a week, an occasion or a mood.",
       },
       search: {

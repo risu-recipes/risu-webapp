@@ -63,7 +63,7 @@ export const CollectionBody: FC<CollectionBodyProps> = ({ collection, viewerId, 
       {isOwner && (
         <CollectionVisibility value={collection.visibility} isDisabled={actions.isPending} onChange={(visibility) => void actions.setVisibility(visibility)} />
       )}
-      <CollectionRecipes collection={collection} categories={categories} viewerId={viewerId} actions={isOwner ? actions : undefined} onAddRecipes={isOwner ? addSheet.open : undefined} />
+      <CollectionRecipes collection={collection} categories={categories} viewerId={viewerId} actions={isOwner ? actions : undefined} onAddRecipes={isOwner ? addSheet.open : undefined} onChanged={onChanged} />
       {isOwner && addSheet.isOpen && (
         <AddRecipesSheet presentIds={[...collection.recipes.map((recipe) => recipe.id), ...collection.unavailableRecipeIds]} isPending={actions.isPending} onAdd={actions.addRecipes} onClose={addSheet.close} />
       )}

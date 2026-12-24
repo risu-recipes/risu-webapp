@@ -27,7 +27,10 @@ const mocks = vi.hoisted(() => ({
   compressRecipePhoto: vi.fn(),
   library: [] as unknown[],
   createReport: vi.fn(),
-  toast: { success: vi.fn(), danger: vi.fn() },
+  changeRecipeCollections: vi.fn(),
+  addRecipes: vi.fn(),
+  undoToast: vi.fn(),
+  toast: Object.assign(vi.fn(), { success: vi.fn(), danger: vi.fn() }),
 }));
 
 vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: mocks.toast }));
@@ -49,6 +52,9 @@ vi.mock("@/api/collections", () => ({
   putCollectionCover: mocks.putCollectionCover,
   deleteCollectionCover: mocks.deleteCollectionCover,
 }));
+vi.mock("@/api/recipeBatch", async (original) => ({ ...(await original<object>()), changeRecipeCollections: mocks.changeRecipeCollections }));
+vi.mock("@/contexts/shoppingListContext", () => ({ useShoppingList: () => ({ addRecipes: mocks.addRecipes, takeBackRecipes: vi.fn() }) }));
+vi.mock("@/utils/undoToast", () => ({ undoToast: mocks.undoToast }));
 vi.mock("@/utils/photos/compressImage", () => ({ compressRecipePhoto: mocks.compressRecipePhoto }));
 vi.mock("@/hooks/useLibrary", () => ({ useLibrary: () => ({ recipes: mocks.library, stubs: [], isLoading: false, isError: false, retry: vi.fn() }) }));
 
@@ -324,5 +330,46 @@ describe("collection page", () => {
     expect(await screen.findByRole("heading", { name: "This collection is not available" })).toBeTruthy();
     await waitFor(() => expect(screen.getByRole("link", { name: "Back to collections" })).toBeTruthy());
     expect(screen.queryByRole("button", { name: "Remove from saved" })).toBeNull();
+  });
+
+  it("selects recipes without handles, menus and unavailable entries, and takes them out with undo", async () => {
+    const removed = [{ id: "c1", recipeIds: ["r2"], positions: [1] }];
+    mocks.changeRecipeCollections.mockResolvedValue({ added: [], removed, created: [] });
+    renderPage();
+    await userEvent.click(await screen.findByRole("button", { name: "Select recipes" }));
+    expect(screen.queryByRole("button", { name: /Drag to reorder|Options for/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Add recipes" })).toBeNull();
+    expect(screen.queryByText("No longer available")).toBeNull();
+    expect(screen.queryByRole("link", { name: /Stew/ })).toBeNull();
+    expect(screen.getByRole("button", { name: "Remove" }).hasAttribute("disabled")).toBe(true);
+    await userEvent.click(screen.getByRole("checkbox", { name: "Stew" }));
+    const loads = mocks.getCollection.mock.calls.length;
+    await userEvent.click(screen.getByRole("button", { name: "Remove" }));
+    await waitFor(() => expect(mocks.undoToast).toHaveBeenCalledWith("1 recipe removed from the collection", expect.any(Function)));
+    expect(mocks.changeRecipeCollections).toHaveBeenCalledWith({ remove: [{ id: "c1", recipeIds: ["r2"] }] });
+    expect(mocks.getCollection.mock.calls.length).toBeGreaterThan(loads);
+    expect(await screen.findByRole("button", { name: "Options for Soup" })).toBeTruthy();
+    mocks.undoToast.mock.calls[0]![1]();
+    await waitFor(() => expect(mocks.changeRecipeCollections).toHaveBeenLastCalledWith({ add: removed, remove: [] }));
+  });
+
+  it("lets a member put someone else's recipes on the shopping list, but not take them out", async () => {
+    mocks.addRecipes.mockResolvedValue({ groupIds: ["g"], itemIds: [] });
+    mocks.getCollection.mockResolvedValue({ ...mine, owner: { id: "u2", username: "leo", displayName: "Leo" }, visibility: "public" });
+    renderPage();
+    await userEvent.click(await screen.findByRole("button", { name: "Select recipes" }));
+    await userEvent.click(screen.getByRole("button", { name: "Select all" }));
+    expect(screen.queryByRole("button", { name: "Remove" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Collections" })).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Shopping list" }));
+    await waitFor(() => expect(mocks.addRecipes).toHaveBeenCalledWith(["r1", "r2"]));
+  });
+
+  it("offers a visitor no selecting", async () => {
+    mocks.user = null;
+    mocks.getCollection.mockResolvedValue({ ...mine, owner: { id: "u2", username: "leo", displayName: "Leo" }, visibility: "public" });
+    renderPage();
+    await screen.findByText("Collection by Leo");
+    expect(screen.queryByRole("button", { name: "Select recipes" })).toBeNull();
   });
 });

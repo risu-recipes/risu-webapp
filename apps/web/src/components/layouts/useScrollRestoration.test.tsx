@@ -1,7 +1,7 @@
 import { act, render } from "@testing-library/react";
 import { Link, MemoryRouter, Route, Routes, useNavigate } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { newSelectingState } from "@/utils/recipeUtils/selectingState";
+import { newSelectingState } from "@/utils/selectingState";
 import { useScrollRestoration } from "./useScrollRestoration";
 
 let offset = 0;

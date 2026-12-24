@@ -5,9 +5,15 @@ import type { RecipeCategory } from "@/models/recipe";
 import { Button, Card } from "@heroui/react";
 import { Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { SelectButton } from "@/components/lists/selection/selectButton";
+import { SelectionHeader } from "@/components/lists/selection/selectionHeader";
+import { useFocusHandover } from "@/components/lists/selection/useFocusHandover";
+import { useHoldToSelect } from "@/components/lists/selection/useHoldToSelect";
+import { useSelection } from "@/components/lists/selection/useSelection";
 import { SortableList } from "@/components/lists/sortableList/sortableList";
 import { CollectionRecipeRow } from "./collectionRecipeRow";
 import { CollectionRowMenu } from "./collectionRowMenu";
+import { SelectedRecipesBar } from "./selectedRecipesBar";
 import { UnavailableEntryRow } from "./unavailableEntryRow";
 
 interface CollectionRecipesProps {
@@ -18,6 +24,8 @@ interface CollectionRecipesProps {
   actions?: ReturnType<typeof useCollectionActions>;
   /** Present for the owner: opens the sheet that adds recipes from the library */
   onAddRecipes?: () => void;
+  /** Loads the collection again after several recipes were changed */
+  onChanged: () => void;
 }
 
 const AddRecipesButton: FC<{ onPress: () => void; className?: string }> = ({ onPress, className }) => {
@@ -34,9 +42,13 @@ const LIST_CLASS = "divide-border divide-y";
 const ROW_CLASS = "flex items-center gap-3 p-3";
 
 /** The recipes of a collection in their order, with the owner's handles and menus. */
-export const CollectionRecipes: FC<CollectionRecipesProps> = ({ collection, categories, viewerId, actions, onAddRecipes }) => {
-  const { t } = useTranslation("community");
+export const CollectionRecipes: FC<CollectionRecipesProps> = ({ collection, categories, viewerId, actions, onAddRecipes, onChanged }) => {
+  const { t } = useTranslation(["community", "selection"]);
   const { recipes, unavailableRecipeIds } = collection;
+  const selection = useSelection(recipes, recipes, viewerId !== undefined);
+  const { isSelecting } = selection;
+  const { startRef, stopRef } = useFocusHandover(isSelecting);
+  const holdToSelect = useHoldToSelect(selection);
   if (recipes.length === 0 && unavailableRecipeIds.length === 0) {
     return (
       <div className="flex flex-col items-center gap-1 py-6 text-center">
@@ -47,18 +59,26 @@ export const CollectionRecipes: FC<CollectionRecipesProps> = ({ collection, cate
     );
   }
   return (
-    <section className="flex flex-col gap-2">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="section-label px-1">{t("collection.recipes", { count: recipes.length })}</h2>
-        {onAddRecipes && <AddRecipesButton onPress={onAddRecipes} />}
-      </div>
-      {actions ? (
+    <section className={`flex flex-col gap-2 ${viewerId ? "long-press-area" : ""}`} {...(viewerId && holdToSelect)}>
+      {isSelecting ? (
+        <>
+          <SelectionHeader selection={selection} stopRef={stopRef} />
+          <SelectedRecipesBar selection={selection} ownCollectionId={actions && collection.id} reload={onChanged} />
+        </>
+      ) : (
+        <div className="flex items-center gap-3">
+          <h2 className="section-label min-w-0 flex-1 px-1">{t("collection.recipes", { count: recipes.length })}</h2>
+          {viewerId && recipes.length > 0 && <SelectButton buttonRef={startRef} label={t("selection:start")} onPress={() => selection.start()} />}
+          {onAddRecipes && <AddRecipesButton onPress={onAddRecipes} />}
+        </div>
+      )}
+      {actions && !isSelecting ? (
         <Card className="list-card">
           <SortableList
             as="ul"
             itemAs="li"
             className={LIST_CLASS}
-            itemClassName={ROW_CLASS}
+            itemClassName={`${ROW_CLASS} picture-row`}
             items={recipes}
             getId={(recipe) => recipe.id}
             getName={(recipe) => recipe.title}
@@ -86,11 +106,17 @@ export const CollectionRecipes: FC<CollectionRecipesProps> = ({ collection, cate
           />
         </Card>
       ) : (
+        // While selecting without handles and menus, and without the entries the owner cannot open: they can only be removed
         <Card className="list-card">
           <ul className={LIST_CLASS}>
             {recipes.map((recipe) => (
-              <li key={recipe.id} className={ROW_CLASS}>
-                <CollectionRecipeRow recipe={recipe} categories={categories} viewerId={viewerId} />
+              <li key={recipe.id} className={isSelecting ? "flex px-3 py-1" : ROW_CLASS}>
+                <CollectionRecipeRow
+                  recipe={recipe}
+                  categories={categories}
+                  viewerId={viewerId}
+                  check={isSelecting ? { isSelected: selection.isSelected(recipe.id), onToggle: selection.toggle } : undefined}
+                />
               </li>
             ))}
           </ul>

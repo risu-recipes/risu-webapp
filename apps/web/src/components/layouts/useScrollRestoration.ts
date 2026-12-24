@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { useLocation, useNavigationType } from "react-router";
-import { selectionIdOf } from "@/utils/recipeUtils/selectingState";
+import { selectionIdOf } from "@/utils/selectingState";
 
 /** Where each page of this visit was scrolled to, by its history entry */
 const positions = new Map<string, number>();

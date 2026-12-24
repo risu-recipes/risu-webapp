@@ -532,6 +532,12 @@ changed. Send `removed` as `add` and `added` as `remove` to undo it: a recipe th
 `visibility` answers `before`, which undoes it when sent as `changes`. A collection that would hold more than 500 recipes answers
 `409 collection_full`, also when a single recipe is added. `GET /api/v1/collections/contents` lists your own collections with the `recipeIds` in them.
 
+Collections have two such routes, for up to 1000 at once and with `recipes:write`; when one is gone or not open to you they
+answer `404 collections_gone` and change nothing. `POST /api/v1/collections/batch/visibility` takes `changes`:
+`{ "visibility", "collectionIds" }` for your own collections and answers `before`, which undoes it. `POST
+/api/v1/collections/batch/delete` takes `collectionIds`: your own are deleted for good (`deleted`), other people's only leave
+your saved ones (`unsaved`), also those that are gone or private by now.
+
 `POST /api/v1/shopping-list/recipes/batch` (`shopping_list:write`) puts up to 500 recipes on the shopping list, in the servings
 each is written for. Unlike adding one recipe again, a recipe on the list stays as it is, with its ticks and servings;
 one that is there with only some of its lines gets the others. The answer is `{ "list", "added" }`; send `added` to
@@ -549,7 +555,7 @@ Decide on `error`, not on `message` (which is English and for people). Codes: `n
 `conflict`, `validation_failed`, `rate_limited`, `internal`, `insufficient_scope`, and the specific causes the web app reacts
 to (`email_not_configured`, `email_failed`, `wrong_password`, `reauth_required`, `last_admin`, `already_in_household`,
 `manager_must_hand_over`, `own_account`, `recipe_not_shared`, `unsupported_image`, `image_too_large`, `share_link_limit`,
-`recipe_changed`, `recipes_gone`, `collection_full`, `plan_changed`, `email_not_verified`, `username_taken`, `registration_closed`, `mcp_disabled`, for the import from a file `unsupported_import`, `import_unreadable`, `import_too_large`, `import_busy`, `storage_full` (`507`, also for a backup), for the live stream `server_busy` (`503`), and for the recipe import `invalid_url`, `blocked_target`, `site_not_found`, `site_refused`, `page_not_found`, `site_error`, `site_timeout`, `page_too_large`, `not_a_web_page`, `unreachable`, `no_recipe_found`). The status codes are the usual ones: 400 or 422 for a bad
+`recipe_changed`, `recipes_gone`, `collections_gone`, `collection_full`, `plan_changed`, `email_not_verified`, `username_taken`, `registration_closed`, `mcp_disabled`, for the import from a file `unsupported_import`, `import_unreadable`, `import_too_large`, `import_busy`, `storage_full` (`507`, also for a backup), for the live stream `server_busy` (`503`), and for the recipe import `invalid_url`, `blocked_target`, `site_not_found`, `site_refused`, `page_not_found`, `site_error`, `site_timeout`, `page_too_large`, `not_a_web_page`, `unreachable`, `no_recipe_found`). The status codes are the usual ones: 400 or 422 for a bad
 request, 401, 403, 404, 409, 429, 500.
 
 ## Rate limits

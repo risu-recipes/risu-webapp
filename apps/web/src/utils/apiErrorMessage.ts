@@ -72,6 +72,7 @@ export const errorMessageKeys = {
   storage_full: "settings:errors.storageFull",
   food_name_taken: "foods:errors.nameTaken",
   recipes_gone: "selection:errors.gone",
+  collections_gone: "selection:errors.collectionsGone",
   collection_full: "selection:errors.collectionFull",
   recipe_not_shared: "mealPlan:toast.recipeNotShared",
 } as const;

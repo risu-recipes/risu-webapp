@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, createRoutesFromElements, Link, Route, RouterProvider } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { testInstance } from "@/test/instanceFixtures";
-import { newSelectingState } from "@/utils/recipeUtils/selectingState";
+import { newSelectingState } from "@/utils/selectingState";
 import { AppShell } from "./appShell";
 
 const mocks = vi.hoisted(() => ({

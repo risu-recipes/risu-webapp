@@ -1,11 +1,11 @@
 import type { FC } from "react";
-import type { TickSheetProps } from "../tickSheet/tickSheet";
+import type { TickSheetProps } from "@/components/recipe/recipeBatch/tickSheet/tickSheet";
 import type { RecipeOverview } from "@/models/recipe";
+import { TickSheet } from "@/components/recipe/recipeBatch/tickSheet/tickSheet";
 import { useLabels } from "@/hooks/useLabels";
 import { labelVisual } from "@/utils/recipeUtils/labelVisual";
 import { sortLabels } from "@/utils/recipeUtils/sortLabels";
 import { idsOf } from "../selectionParts";
-import { TickSheet } from "../tickSheet/tickSheet";
 
 type LabelsSheetProps = Pick<TickSheetProps, "isPending" | "onApply" | "onCancel"> & { recipes: RecipeOverview[] };
 
