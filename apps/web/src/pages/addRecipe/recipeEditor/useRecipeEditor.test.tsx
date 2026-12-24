@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
   getRecipe: vi.fn(),
   putCover: vi.fn(),
   deleteCover: vi.fn(),
+  putCoverPosition: vi.fn(),
   putStepPicture: vi.fn(),
   deleteStepPicture: vi.fn(),
   compressRecipePhoto: vi.fn(),
@@ -25,7 +26,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/contexts/authContext", () => ({ useAuth: () => ({ user: mocks.user }) }));
 vi.mock("@/hooks/useCategories", () => ({ useCategories: () => [] }));
 vi.mock("@/api/recipes", () => ({ createRecipe: mocks.createRecipe, updateRecipe: mocks.updateRecipe, getRecipe: mocks.getRecipe }));
-vi.mock("@/api/images", () => ({ putCover: mocks.putCover, deleteCover: mocks.deleteCover, putStepPicture: mocks.putStepPicture, deleteStepPicture: mocks.deleteStepPicture }));
+vi.mock("@/api/images", () => ({ putCover: mocks.putCover, deleteCover: mocks.deleteCover, putCoverPosition: mocks.putCoverPosition, putStepPicture: mocks.putStepPicture, deleteStepPicture: mocks.deleteStepPicture }));
 vi.mock("@/utils/photos/compressImage", () => ({ compressRecipePhoto: mocks.compressRecipePhoto }));
 vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: mocks.toast }));
 
@@ -63,6 +64,16 @@ describe("useRecipeEditor saving", () => {
     window.URL.revokeObjectURL = vi.fn();
   });
 
+  it("saves which part of a new photo shows, after the photo", async () => {
+    const editor = renderEditor(filled());
+    await pickPhoto(editor);
+    act(() => editor.editor().photo.adjust({ x: 50, y: 10 }));
+    expect(editor.editor().isDirty).toBe(true);
+    await editor.save();
+    expect(mocks.putCoverPosition).toHaveBeenCalledWith("new1", { x: 50, y: 10 });
+    expect(mocks.putCover.mock.invocationCallOrder[0]).toBeLessThan(mocks.putCoverPosition.mock.invocationCallOrder[0]!);
+  });
+
   it("does not save a recipe the checks refuse, and lists what is wrong", async () => {
     const editor = renderEditor(filled({ title: "" }));
     await editor.save();
@@ -92,7 +103,7 @@ describe("useRecipeEditor saving", () => {
     await waitFor(() => expect(editor.editor().photo.photoChange).toBeDefined());
     await editor.save();
     expect(mocks.createRecipe).toHaveBeenCalledTimes(1);
-    expect(mocks.toast.danger).toHaveBeenCalledWith("The recipe was saved, but its photo could not be uploaded.");
+    expect(mocks.toast.danger).toHaveBeenCalledWith("The recipe was saved, but not all changes to its photos.");
     await waitFor(() => expect(editor.router.state.location.pathname).toBe("/recipe/new1"));
   });
 

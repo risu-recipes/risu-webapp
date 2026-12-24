@@ -12,7 +12,7 @@ const editor = {
     backToImport: "Back to the import",
     cancelImport: "Cancel",
     saveFailed: "Could not save the recipe.",
-    photoFailed: "The recipe was saved, but its photo could not be uploaded.",
+    photoFailed: "The recipe was saved, but not all changes to its photos.",
     photoRateLimited: "The recipe was saved, but you uploaded a lot of photos, so not all of them could be added. Try again {{when}}.",
   },
   conflict: {
@@ -58,6 +58,7 @@ const editor = {
     placeholder: "Tips, swaps, what to serve it with",
   },
   photo: {
+    label: "Photo",
     add: "Add photo",
     /** The button on the photo; `changeLabel` names it and its menu for screen readers */
     change: "Change",

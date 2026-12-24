@@ -1,26 +1,32 @@
-import type { PhotoChange } from "../utils/photos/photoEditor";
+import type { PicturePosition } from "@risu/shared/image";
+import type { CoverChange, PhotoChange } from "../utils/photos/photoEditor";
 import { toast } from "@heroui/react";
+import { centredPosition } from "@risu/shared/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { i18n } from "../i18n/i18n";
 import { errorMessage } from "../utils/errorMessage";
 import { compressRecipePhoto } from "../utils/photos/compressImage";
 import { removalFor } from "../utils/photos/photoEditor";
+import { isSamePosition } from "../utils/photos/picturePosition";
 
-interface PhotoEditor {
-  /** Pending change of the cover, applied on save. */
-  photoChange?: PhotoChange;
+/** Its change is pending until the form is saved */
+interface PhotoEditor extends CoverChange {
+  /** Which part of the cover shows, with the pending change */
+  position: PicturePosition;
   /** A picked photo is still being compressed. */
   isCompressing: boolean;
   pick: (file: File) => Promise<void>;
   remove: () => void;
+  adjust: (position: PicturePosition) => void;
 }
 
 /**
  * The photo state of a form with a cover: the recipe editor and the collection. Only the latest pick applies: removing
  * the photo or leaving drops a pick that is still compressing.
  */
-export function usePhotoEditor(hasCover: boolean): PhotoEditor {
+export function usePhotoEditor({ hasCover, coverPosition }: { hasCover: boolean; coverPosition: PicturePosition }): PhotoEditor {
   const [photoChange, setPhotoChange] = useState<PhotoChange>();
+  const [adjusted, setAdjusted] = useState<PicturePosition>();
   const [isCompressing, setIsCompressing] = useState(false);
   const latestRequestRef = useRef(0);
   const previewUrlRef = useRef<string | undefined>(undefined);
@@ -29,6 +35,8 @@ export function usePhotoEditor(hasCover: boolean): PhotoEditor {
     if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
     previewUrlRef.current = next && next !== "remove" ? next.previewUrl : undefined;
     setPhotoChange(next);
+    // It belonged to the picture before
+    setAdjusted(undefined);
   }, []);
 
   useEffect(() => () => {
@@ -60,5 +68,7 @@ export function usePhotoEditor(hasCover: boolean): PhotoEditor {
     setChange(removalFor(hasCover));
   }, [hasCover, setChange]);
 
-  return { photoChange, isCompressing, pick, remove };
+  const start = photoChange ? centredPosition : coverPosition;
+  const position = adjusted ?? start;
+  return { photoChange, position, positionChange: isSamePosition(position, start) ? undefined : position, isCompressing, pick, remove, adjust: setAdjusted };
 }

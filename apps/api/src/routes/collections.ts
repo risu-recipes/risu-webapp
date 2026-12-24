@@ -1,7 +1,7 @@
 import type { AppContext } from "../context";
 import type { AppEnv } from "../lib/auth/types";
 import { Hono } from "hono";
-import { deleteCollectionCover, deleteCollectionRecipe, deleteCollectionSave, getCollectionContents, getCollections, getOneCollection, getPublicCollections, patchCollection, postCollection, postCollectionsDelete, postCollectionsVisibility, putCollectionCover, putCollectionOrder, putCollectionRecipe, putCollectionSave, removeCollection } from "../controllers/collectionsController";
+import { deleteCollectionCover, deleteCollectionRecipe, deleteCollectionSave, getCollectionContents, getCollections, getOneCollection, getPublicCollections, patchCollection, postCollection, postCollectionsDelete, postCollectionsVisibility, putCollectionCover, putCollectionCoverPosition, putCollectionOrder, putCollectionRecipe, putCollectionSave, removeCollection } from "../controllers/collectionsController";
 import { requireUser } from "../lib/auth/permissions";
 import { limitPerUser, limitVisitors } from "../lib/http/rateLimit";
 import { configuredRateLimits } from "../lib/http/rateLimits";
@@ -18,6 +18,7 @@ export function collectionRoutes(ctx: AppContext) {
     .patch("/:id", requireUser, patchCollection(ctx))
     .delete("/:id", requireUser, removeCollection(ctx))
     .put("/:id/cover", requireUser, limitPerUser(ctx, "upload", configuredRateLimits(ctx.config).upload), putCollectionCover(ctx))
+    .put("/:id/cover/position", requireUser, putCollectionCoverPosition(ctx))
     .delete("/:id/cover", requireUser, deleteCollectionCover(ctx))
     .put("/:id/recipes/:recipeId", requireUser, putCollectionRecipe(ctx))
     .delete("/:id/recipes/:recipeId", requireUser, deleteCollectionRecipe(ctx))

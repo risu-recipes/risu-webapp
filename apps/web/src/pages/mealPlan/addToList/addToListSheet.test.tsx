@@ -11,7 +11,7 @@ vi.mock("@/api/mealPlan", () => mocks.api);
 
 const entries = [
   makeEntry({ id: "e1", date: "2026-12-15", slotId: "dinner", title: "Green curry", recipeId: "r1" }),
-  makeEntry({ id: "e2", date: "2026-12-16", slotId: "lunch", title: "Lentil salad", recipeId: "r2", recipe: { title: "Lentil salad", totalTime: 600, difficulty: 1, servings: 2, hasCover: false, imageVersion: 0, categoryIds: [] } }),
+  makeEntry({ id: "e2", date: "2026-12-16", slotId: "lunch", title: "Lentil salad", recipeId: "r2", recipe: { title: "Lentil salad", totalTime: 600, difficulty: 1, servings: 2, hasCover: false, coverPosition: { x: 50, y: 50 }, imageVersion: 0, categoryIds: [] } }),
   makeEntry({ id: "e3", date: "2026-12-17", slotId: "dinner", title: "Leftovers", recipeId: null, recipe: null }),
 ];
 
@@ -43,7 +43,7 @@ describe("add to shopping list sheet", () => {
   });
 
   it("shows no servings stepper for a recipe that does not say what it makes", async () => {
-    mocks.api.getMealPlan.mockResolvedValue(makeView([makeEntry({ id: "e9", date: "2026-12-15", title: "Stew", recipeId: "r9", recipe: { title: "Stew", totalTime: 0, difficulty: 0, servings: 0, hasCover: false, imageVersion: 0, categoryIds: [] } })]));
+    mocks.api.getMealPlan.mockResolvedValue(makeView([makeEntry({ id: "e9", date: "2026-12-15", title: "Stew", recipeId: "r9", recipe: { title: "Stew", totalTime: 0, difficulty: 0, servings: 0, hasCover: false, coverPosition: { x: 50, y: 50 }, imageVersion: 0, categoryIds: [] } })]));
     renderSheet();
     const rows = within(await screen.findByRole("list", { name: "Planned recipes" })).getAllByRole("listitem");
     expect(within(rows[0]).getByText("Amounts as written")).toBeTruthy();

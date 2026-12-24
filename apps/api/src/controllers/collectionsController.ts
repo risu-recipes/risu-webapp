@@ -2,9 +2,10 @@ import type { Context } from "hono";
 import type { AppContext } from "../context";
 import { collectionListQuerySchema, collectionOrderSchema, createCollectionSchema, publicCollectionsQuerySchema, updateCollectionSchema } from "@risu/shared/collection";
 import { batchCollectionIdsSchema, batchCollectionVisibilitySchema } from "@risu/shared/collectionBatch";
+import { picturePositionSchema } from "@risu/shared/image";
 import { currentUser, viewerOf } from "../lib/auth/permissions";
 import { batchCollectionVisibility, batchDeleteCollections } from "../lib/collections/batchManage";
-import { removeCollectionCover, setCollectionCover } from "../lib/collections/collectionPictures";
+import { removeCollectionCover, setCollectionCover, setCollectionCoverPosition } from "../lib/collections/collectionPictures";
 import { addRecipe, collectionsForRecipe, createCollection, deleteCollection, getCollection, listCollections, listPublicCollections, ownCollectionContents, removeRecipe, reorderRecipes, updateCollection } from "../lib/collections/collections";
 import { saveCollection, unsaveCollection } from "../lib/collections/savedCollections";
 import { parseJsonBody } from "../lib/http/parseBody";
@@ -54,6 +55,13 @@ export function postCollectionsDelete(ctx: AppContext) {
 export function putCollectionCover(ctx: AppContext) {
   return async (c: Context) => {
     await setCollectionCover(ctx, currentUser(c), pathParam(c, "id"), await readUpload(c.req.raw, ctx.config.storage.max_upload_mb));
+    return c.json(getCollection(ctx, viewerOf(c), pathParam(c, "id")));
+  };
+}
+
+export function putCollectionCoverPosition(ctx: AppContext) {
+  return async (c: Context) => {
+    setCollectionCoverPosition(ctx, currentUser(c), pathParam(c, "id"), picturePositionSchema.parse(await parseJsonBody(c)));
     return c.json(getCollection(ctx, viewerOf(c), pathParam(c, "id")));
   };
 }

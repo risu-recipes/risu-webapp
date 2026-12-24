@@ -2,12 +2,13 @@ import type { Category } from "@risu/shared/category";
 import type { RecipeMeta } from "@risu/shared/recipe";
 import type { FC } from "react";
 import { recipeCoverUrl } from "@risu/shared/image";
+import { objectPosition } from "@/utils/photos/picturePosition";
 import { getCategoryVisual } from "@/utils/recipeUtils/categoryVisual";
 
 export type PhotoSize = "thumb" | "full";
 
 interface RecipePhotoProps {
-  recipe: Pick<RecipeMeta, "id" | "hasCover" | "imageVersion"> & { title: string };
+  recipe: Pick<RecipeMeta, "id" | "hasCover" | "coverPosition" | "imageVersion"> & { title: string };
   categories?: Category[];
   /** Which stored size of the cover to show; "thumb" suits cards and lists. */
   size?: PhotoSize;
@@ -39,6 +40,7 @@ export const RecipePhoto: FC<RecipePhotoProps> = ({
         loading={loading}
         decoding="async"
         className={`photo ${className}`}
+        style={objectPosition(recipe.coverPosition)}
       />
     );
   }

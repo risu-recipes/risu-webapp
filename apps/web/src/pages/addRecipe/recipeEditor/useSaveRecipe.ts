@@ -64,7 +64,7 @@ export function useSaveRecipe({ recipeId, createId, recipe, baseUpdatedAt, photo
     }
     try {
       setIsSaving(true);
-      const result = await storeRecipe(target, payload, photo.photoChange, stepPictures.changes);
+      const result = await storeRecipe(target, payload, photo, stepPictures.changes);
       // The draft stays as it is, so nothing typed is lost
       if (result.hasConflict) {
         setConflictId(result.id);

@@ -133,6 +133,8 @@ const community: Translation<typeof en> = {
     save: "Speichern",
     saved: "Gespeichert",
     savedToast: "Sammlung gespeichert",
+    unsave: "Aus Gespeichert entfernen",
+    unsavedToast: "Aus deinen gespeicherten Sammlungen entfernt",
     unavailableEntry: "Nicht mehr verfügbar",
     unavailable_one: "{{count}} gespeichertes Rezept ist nicht mehr verfügbar.",
     unavailable_other: "{{count}} gespeicherte Rezepte sind nicht mehr verfügbar.",

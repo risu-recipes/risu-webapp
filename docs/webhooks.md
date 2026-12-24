@@ -10,7 +10,7 @@ Events only concern the webhook owner's own data, and payloads carry no more tha
 
 | Event | `data` |
 |---|---|
-| `recipe.created`, `recipe.updated`, `recipe.deleted` | `recipes`: a list of `{ id, title, visibility }` (the owner's recipes), also for a single one. Changing or deleting many recipes at once sends one event with all that really changed, or one per 500. `recipe.updated` also comes when the cover or a step picture is added or removed; ratings send nothing |
+| `recipe.created`, `recipe.updated`, `recipe.deleted` | `recipes`: a list of `{ id, title, visibility }` (the owner's recipes), also for a single one. Changing or deleting many recipes at once sends one event with all that really changed, or one per 500. `recipe.updated` also comes when the cover or a step picture is added or removed, or another part of the cover is chosen; ratings send nothing |
 | `recipe.cooked` | `id` (recipe), `title`, `cookedAt` |
 | `shopping_list.changed` | `id` (list), `version`, `scope` (`user` or `household`; all household members get it, without item details) |
 | `meal_plan.changed` | `id` (plan), `scope` |

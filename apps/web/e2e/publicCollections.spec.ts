@@ -126,8 +126,17 @@ test("collect recipes, make the collection public with its own picture, and find
       await cleoPage.getByRole("link", { name: /Autumn favourites/ }).click();
       await expect(cleoPage.getByRole("heading", { name: "Autumn favourites" })).toBeVisible();
       await expect(cleoPage.getByRole("button", { name: "Edit collection" })).toHaveCount(0);
-      await expect(cleoPage.getByRole("button", { name: "Saved" })).toBeVisible();
+      await expect(cleoPage.getByText("Saved", { exact: true })).toBeVisible();
+      await expect(cleoPage.getByRole("button", { name: "Save", exact: true })).toHaveCount(0);
       await expect(cleoPage.locator("li .row-title")).toHaveText(["Pumpkin Bread", "Kuerbis Cream Soup"]);
+    });
+
+    await test.step("it is removed from the saved ones in its menu, and Undo saves it again", async () => {
+      await cleoPage.getByRole("button", { name: "Collection options" }).click();
+      await cleoPage.getByRole("option", { name: "Remove from saved" }).click();
+      await expect(cleoPage.getByRole("button", { name: "Save", exact: true })).toBeVisible();
+      await cleoPage.getByRole("button", { name: "Undo" }).click();
+      await expect(cleoPage.getByText("Saved", { exact: true })).toBeVisible();
     });
 
     await other.close();

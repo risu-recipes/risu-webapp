@@ -212,8 +212,9 @@ describe("recipes in a collection", () => {
     await add(owner, collection, pretty);
     const response = await uploadPicture(app, owner, `/recipes/${pretty.id}/cover`, await photoWithGps());
     expect(response.status).toBe(200);
+    expect((await call(app, owner, `/recipes/${pretty.id}/cover/position`, { method: "PUT", body: { x: 30, y: 70 } })).status).toBe(200);
     const loaded = await reload(owner, collection);
-    expect(loaded.coverRecipe).toEqual({ id: pretty.id, hasCover: true, imageVersion: expect.any(Number) });
+    expect(loaded.coverRecipe).toEqual({ id: pretty.id, hasCover: true, coverPosition: { x: 30, y: 70 }, imageVersion: expect.any(Number) });
     expect(loaded.coverRecipe!.imageVersion).toBeGreaterThan(0);
   });
 
@@ -265,6 +266,20 @@ describe("the collection's own cover picture", () => {
     expect((await image(owner, collection)).status).toBe(404);
     // Removing it again changes nothing
     expect((await call(app, owner, `/collections/${collection.id}/cover`, { method: "DELETE" })).status).toBe(200);
+  });
+
+  it("keeps which part of it shows, until another one takes its place", async () => {
+    const { owner, fan } = await setup();
+    const collection = await createCollection(owner, "Open", { visibility: "public" });
+    const position = (user: TestUser | undefined, body: unknown) => call(app, user, `/collections/${collection.id}/cover/position`, { method: "PUT", body });
+    expect((await position(owner, { x: 10, y: 90 })).status).toBe(404);
+    const { imageVersion } = (await jsonOf(await putCover(owner, collection))) as Collection;
+    expect(await jsonOf(await position(owner, { x: 10, y: 90 }))).toMatchObject({ hasCover: true, coverPosition: { x: 10, y: 90 }, imageVersion });
+    expect((await position(fan, { x: 0, y: 0 })).status).toBe(403);
+    expect((await position(undefined, { x: 0, y: 0 })).status).toBe(401);
+    expect((await position(owner, { x: 10, y: 101 })).status).toBe(400);
+    expect((await reload(fan, collection)).coverPosition).toEqual({ x: 10, y: 90 });
+    expect(await jsonOf(await putCover(owner, collection))).toMatchObject({ coverPosition: { x: 50, y: 50 } });
   });
 
   it("is only for the owner to change: 404 where the collection cannot be opened, 403 where it can, 401 logged out", async () => {

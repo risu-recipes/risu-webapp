@@ -13,6 +13,7 @@ import { call, createRecipe } from "../test/apiHelpers";
 import { createTestUser, jsonOf, request } from "../test/authHelpers";
 import { createTestContext } from "../test/createTestContext";
 import { createHousehold, leaveHousehold } from "../test/householdHelpers";
+import { photoWithGps, uploadPicture } from "../test/images";
 import { listen } from "../test/liveHelpers";
 import { createRandom } from "../test/random";
 import { restoreClock } from "../test/timing";
@@ -567,6 +568,16 @@ describe("recipes that fit the rules of a slot", () => {
 });
 
 describe("entries", () => {
+  it("shows the chosen part of the recipe's cover", async () => {
+    const { alice } = await setup();
+    const slots = await slotIds(alice);
+    const recipe = await createRecipeForFour(alice, { title: "Lentil soup" });
+    expect((await uploadPicture(app, alice, `/recipes/${recipe.id}/cover`, await photoWithGps())).status).toBe(200);
+    expect((await call(app, alice, `/recipes/${recipe.id}/cover/position`, { method: "PUT", body: { x: 30, y: 70 } })).status).toBe(200);
+    await putEntry(alice, "2026-12-16", slots.dinner, { recipeId: recipe.id });
+    expect((await entriesOf(alice, "2026-12-16", "2026-12-16"))[0].recipe).toMatchObject({ hasCover: true, coverPosition: { x: 30, y: 70 } });
+  });
+
   it("plans a recipe with servings and a note, and a manual text", async () => {
     const { alice } = await setup();
     const slots = await slotIds(alice);

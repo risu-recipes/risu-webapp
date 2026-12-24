@@ -157,6 +157,57 @@ describe("cover upload", () => {
   });
 });
 
+describe("which part of a cover shows", () => {
+  const setPosition = (user: TestUser | undefined, id: string, body: unknown) => call(app, user, `${cover(id)}/position`, { method: "PUT", body });
+
+  it("is the centre at first, is kept with the cover without a new version, and goes with it", async () => {
+    const { owner } = await setup();
+    const id = await createRecipeWithSteps(owner, "private");
+    expect((await setPosition(owner, id, { x: 0, y: 0 })).status).toBe(404);
+    const uploaded = await jsonOf(await uploadPicture(app, owner, cover(id), await photoWithGps()));
+    expect(uploaded.coverPosition).toEqual({ x: 50, y: 50 });
+    tick();
+    const response = await setPosition(owner, id, { x: 0, y: 85 });
+    expect(response.status).toBe(200);
+    expect(await jsonOf(response)).toMatchObject({ coverPosition: { x: 0, y: 85 }, imageVersion: uploaded.imageVersion });
+    const page = await jsonOf(await call(app, owner, "/recipes"));
+    expect(page.items[0].coverPosition).toEqual({ x: 0, y: 85 });
+    expect(await jsonOf(await uploadPicture(app, owner, cover(id), await photoWithGps()))).toMatchObject({ coverPosition: { x: 50, y: 50 } });
+  });
+
+  it("takes whole percent only", async () => {
+    const { owner } = await setup();
+    const id = await createRecipeWithSteps(owner, "private");
+    await uploadPicture(app, owner, cover(id), await photoWithGps());
+    for (const body of [{ x: 50 }, { x: -1, y: 50 }, { x: 50, y: 101 }, { x: 1.5, y: 50 }, { x: "50", y: 50 }]) {
+      expect((await setPosition(owner, id, body)).status).toBe(400);
+    }
+  });
+
+  it("is only for the owner to change, and tells open devices", async () => {
+    const users = await setup();
+    const id = await createRecipeWithSteps(users.owner, "public");
+    await uploadPicture(app, users.owner, cover(id), await photoWithGps());
+    const events = listen(test.ctx, [userTopic(users.owner.id)]);
+    for (const who of ["member", "other", "admin", "banned"] as const) {
+      expect((await setPosition(users[who], id, { x: 0, y: 0 })).status).toBe(403);
+    }
+    expect((await setPosition(undefined, id, { x: 0, y: 0 })).status).toBe(401);
+    expect(events).toHaveLength(0);
+    expect((await setPosition(users.owner, id, { x: 0, y: 0 })).status).toBe(200);
+    expect(events).toHaveLength(1);
+  });
+
+  it("goes along to a copy of the recipe", async () => {
+    const { owner, other } = await setup();
+    const id = await createRecipeWithSteps(owner, "public");
+    await uploadPicture(app, owner, cover(id), await photoWithGps());
+    await setPosition(owner, id, { x: 20, y: 30 });
+    const copy = await jsonOf(await call(app, other, `/recipes/${id}/copy`, { body: {} }));
+    expect((await jsonOf(await call(app, other, `/recipes/${copy.id}`))).coverPosition).toEqual({ x: 20, y: 30 });
+  });
+});
+
 describe("who may change images", () => {
   it.each([
     ["owner", 200],

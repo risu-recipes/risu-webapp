@@ -1,6 +1,7 @@
 import type { Collection } from "@risu/shared/collection";
 import type { FC } from "react";
 import type { RecipeCategory } from "@/models/recipe";
+import { Bookmark } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { VisibilityBadge } from "@/components/badges/visibilityBadge/visibilityBadge";
 import { CollectionCover } from "@/components/collection/collectionCover/collectionCover";
@@ -13,7 +14,7 @@ interface CollectionInfoProps {
   isOwner: boolean;
 }
 
-/** What a collection is: its picture, name and description, and a line with how many recipes, who can see it and whose it is. */
+/** What a collection is: its picture, name and description, and a line with how many recipes, who can see it, whose it is and whether the viewer saved it. */
 export const CollectionInfo: FC<CollectionInfoProps> = ({ collection, categories, isOwner }) => {
   const { t } = useTranslation("community");
   const { owner } = collection;
@@ -29,6 +30,12 @@ export const CollectionInfo: FC<CollectionInfoProps> = ({ collection, categories
           <span>{t("collection.recipes", { count: collection.recipes.length })}</span>
           <VisibilityBadge visibility={collection.visibility} />
           <span>{isOwner ? t("collection.byYouShort") : t("card.by", { name: ownerName(owner.id, owner.displayName) })}</span>
+          {collection.saved && (
+            <span className="collection-facts__saved">
+              <Bookmark aria-hidden />
+              {t("collection.saved")}
+            </span>
+          )}
         </p>
       </div>
     </>

@@ -1,7 +1,21 @@
 import type { RecipeMeta } from "./recipe";
+import { z } from "zod";
 
 /** Where the browser loads images from; the server decides per request whether the viewer may see them */
 const imagesBase = "/api/v1/images";
+
+const percent = z.number().int().min(0).max(100);
+
+/**
+ * Which part of a cover shows where it is cropped, in percent from the left and the top as in CSS `object-position`: pictures
+ * are stored whole, and every place crops them to its own shape. Body of `PUT /api/v1/recipes/:id/cover/position` and
+ * `PUT /api/v1/collections/:id/cover/position`
+ */
+export const picturePositionSchema = z.strictObject({ x: percent, y: percent });
+export type PicturePosition = z.output<typeof picturePositionSchema>;
+
+/** Where every new picture starts */
+export const centredPosition: PicturePosition = { x: 50, y: 50 };
 
 type CoverSource = Pick<RecipeMeta, "id" | "hasCover" | "imageVersion">;
 type StepSource = Pick<RecipeMeta, "id" | "stepPictureIds" | "imageVersion">;

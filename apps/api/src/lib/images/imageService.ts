@@ -1,16 +1,22 @@
+import type { PicturePosition } from "@risu/shared/image";
 import type { Db } from "../../db/connection";
 import type { ImageRef } from "../storage/keys";
 import type { Storage } from "../storage/storage";
 import { randomUUID } from "node:crypto";
+import { centredPosition } from "@risu/shared/image";
 import { and, eq } from "drizzle-orm";
 import { images } from "../../db/schema/images";
 import { collectionFolder, imageKey, imageOwner, imageStepId, recipeFolder } from "../storage/keys";
 
+const positionColumns = ({ x, y }: PicturePosition) => ({ positionX: x, positionY: y });
+
+export const positionOf = (row: { positionX: number; positionY: number }): PicturePosition => ({ x: row.positionX, y: row.positionY });
+
 /** Keeps the files in storage and their rows in the images table in step */
 export function createImageService(db: Db, storage: Storage) {
   return {
-    /** Stores or replaces one image; the row's updated time changes with it */
-    async save(ref: ImageRef, bytes: Uint8Array, contentType: string) {
+    /** Stores or replaces one image; the row's updated time changes with it. Without a `position` it is centred, whatever the one before was */
+    async save(ref: ImageRef, bytes: Uint8Array, contentType: string, position: PicturePosition = centredPosition) {
       const path = imageKey(ref);
       await storage.put(path, bytes, contentType);
       const [row] = db
@@ -22,11 +28,12 @@ export function createImageService(db: Db, storage: Storage) {
           stepId: imageStepId(ref),
           path,
           sizeBytes: bytes.byteLength,
+          ...positionColumns(position),
           updatedAt: new Date(),
         })
         .onConflictDoUpdate({
           target: images.path,
-          set: { sizeBytes: bytes.byteLength, updatedAt: new Date() },
+          set: { sizeBytes: bytes.byteLength, ...positionColumns(position), updatedAt: new Date() },
         })
         .returning()
         .all();
@@ -35,6 +42,11 @@ export function createImageService(db: Db, storage: Storage) {
 
     find(ref: ImageRef) {
       return db.select().from(images).where(eq(images.path, imageKey(ref))).get() ?? null;
+    },
+
+    /** Which part of the image shows where it is cropped; the file and its version stay. False when there is no such image */
+    setPosition(ref: ImageRef, position: PicturePosition): boolean {
+      return db.update(images).set(positionColumns(position)).where(eq(images.path, imageKey(ref))).returning({ id: images.id }).all().length > 0;
     },
 
     async remove(ref: ImageRef) {
@@ -56,7 +68,7 @@ export function createImageService(db: Db, storage: Storage) {
         if (!ref) {
           continue;
         }
-        await this.save(ref, bytes, object.contentType);
+        await this.save(ref, bytes, object.contentType, positionOf(row));
       }
     },
 

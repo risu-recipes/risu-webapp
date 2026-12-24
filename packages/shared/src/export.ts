@@ -1,5 +1,6 @@
 import type { Category } from "./category";
 import type { CollectionVisibility } from "./collection";
+import type { PicturePosition } from "./image";
 import type { Label } from "./label";
 import type { EntrySourceType, MealPlanSlot, RuleInput } from "./mealPlan";
 import type { Notification, NotificationPreferences } from "./notification";
@@ -49,6 +50,8 @@ export interface ExportedCollection {
   recipeIds: string[];
   /** Path of its own cover picture inside the zip; null without one */
   coverFile: string | null;
+  /** Which part of that picture shows where it is cropped */
+  coverPosition: PicturePosition;
 }
 
 /** A reference to someone else's collection the user saved: its name and owner as last seen, no recipes */

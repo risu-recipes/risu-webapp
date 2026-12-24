@@ -10,6 +10,8 @@ const props = {
   isCompressing: false,
   onPick: vi.fn(),
   onRemove: vi.fn(),
+  position: { x: 50, y: 50 },
+  onAdjust: vi.fn(),
 };
 
 describe("photoSection", () => {
@@ -29,5 +31,13 @@ describe("photoSection", () => {
     await userEvent.click(screen.getByRole("button", { name: "Change photo" }));
     await userEvent.click(await screen.findByRole("option", { name: "Remove photo" }));
     expect(props.onRemove).toHaveBeenCalledOnce();
+  });
+
+  it("shows the chosen part of the photo, and offers to adjust it only when there is one", () => {
+    const { rerender } = render(<PhotoSection {...props} position={{ x: 50, y: 80 }} />);
+    expect(screen.getByRole<HTMLImageElement>("img", { name: "Soup" }).style.objectPosition).toBe("50% 80%");
+    expect(screen.getByRole("button", { name: "Adjust picture" })).toBeTruthy();
+    rerender(<PhotoSection {...props} photoChange="remove" />);
+    expect(screen.queryByRole("button", { name: "Adjust picture" })).toBeNull();
   });
 });

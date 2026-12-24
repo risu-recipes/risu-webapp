@@ -222,6 +222,8 @@ How matching, the estimate and the search work in detail is in [api.md](api.md#f
 - The `images` table knows which pictures there are, how large they are and when they changed. That time is the version
   in the address. Browsers and proxies keep a versioned picture for a day at most (proxies only what anyone may load),
   so one that was made private soon drops out of shared caches.
+- Pictures are kept whole and only cropped where they are shown. The row of a cover holds which part shows then, in
+  percent. It belongs to the file: a new picture starts at the centre, a copied recipe keeps it.
 - The code uses the paths above as keys of a small storage interface (`apps/api/src/lib/storage`), so that another
   storage than the disk stays possible.
 

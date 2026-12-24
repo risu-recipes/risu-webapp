@@ -19,6 +19,14 @@ const common: Translation<typeof en> = {
     showList: "Als Liste anzeigen",
     showCards: "Als Karten anzeigen",
   },
+  adjustPicture: {
+    button: "Anpassen",
+    buttonLabel: "Bildausschnitt anpassen",
+    drag: "Bild verschieben",
+    position: "{{x}} % von links, {{y}} % von oben",
+    inLists: "In Listen",
+    done: "Fertig",
+  },
   actions: {
     back: "Zurück",
     backToRecipes: "Zurück zu den Rezepten",

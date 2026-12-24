@@ -1,6 +1,7 @@
 import type { CollectionListItem } from "@risu/shared/collection";
 import type { FC } from "react";
 import type { SelectCheckState } from "@/components/lists/selection/selectCheck";
+import { centredPosition } from "@risu/shared/image";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { VisibilityBadge } from "@/components/badges/visibilityBadge/visibilityBadge";
@@ -31,7 +32,7 @@ export const CollectionCard: FC<CollectionCardProps> = ({ collection, viewerId, 
   const cover = (
     <span className="block overflow-hidden rounded-card">
       {stub
-        ? <CollectionCover collection={{ id: collection.id, name: collection.name, hasCover: false, imageVersion: 0, coverRecipe: null }} className="aspect-4/3 w-full opacity-60" />
+        ? <CollectionCover collection={{ id: collection.id, name: collection.name, hasCover: false, coverPosition: centredPosition, imageVersion: 0, coverRecipe: null }} className="aspect-4/3 w-full opacity-60" />
         : <CollectionCover collection={collection} className="aspect-4/3 w-full" />}
     </span>
   );

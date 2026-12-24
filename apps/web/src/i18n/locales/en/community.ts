@@ -132,6 +132,8 @@ const community = {
     save: "Save",
     saved: "Saved",
     savedToast: "Collection saved",
+    unsave: "Remove from saved",
+    unsavedToast: "Removed from your saved collections",
     unavailableEntry: "No longer available",
     unavailable_one: "{{count}} saved recipe is no longer available.",
     unavailable_other: "{{count}} saved recipes are no longer available.",

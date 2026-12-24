@@ -30,7 +30,7 @@ describe("imageInfoFor", () => {
     expect(prepare).toHaveBeenCalledTimes(1);
     expect(info.get("a")).toMatchObject({ hasCover: true, stepPictureIds: ["s1"] });
     expect(info.get("b")).toMatchObject({ hasCover: false, stepPictureIds: ["s9"] });
-    expect(info.get("c")).toEqual({ hasCover: false, stepPictureIds: [], imageVersion: 0 });
+    expect(info.get("c")).toEqual({ hasCover: false, coverPosition: { x: 50, y: 50 }, stepPictureIds: [], imageVersion: 0 });
   });
 
   it("versions with the newest image of the recipe", async () => {

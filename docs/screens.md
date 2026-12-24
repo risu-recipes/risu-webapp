@@ -148,6 +148,9 @@ the row stays away when there are none or loading fails. "See all" needs an acco
   row; the closed "More details" opens when it has one.
 - When the recipe was changed elsewhere meanwhile, the person chooses to save over it, to drop their version, or to go
   on editing.
+- "Adjust" on the picture chooses the part of it that shows: drag it in its frame, or use the arrow keys. A small preview
+  shows how it looks in lists, and the rest of the form is dimmed meanwhile. Done keeps it, Cancel goes back; it is saved
+  with the form, also when Save is pressed in between. A new picture starts centred.
 - When a picture cannot be uploaded, the recipe is saved all the same, and a message says so.
 - Saving a new recipe again after the answer got lost does not create it twice.
 - **Backups** of unsaved drafts are kept on the device, per account and recipe, the newest five: when the editor or the
@@ -294,7 +297,9 @@ Sheet from the ⋯
   there.
 - The ⋯ has "Select recipes", for the owner "Delete collection" (it asks, and the recipes stay), and for others "Report"
   on a public one.
-- Others can save a public one. One that is gone can be removed from the saved ones here.
+- Others can save a public one with the button at the top. Once it is saved, the line with the owner says so and the ⋯
+  has "Remove from saved", which can be undone while the collection is public. One that is gone can be removed from the
+  saved ones here.
 - Signed-in people can select several of its recipes, with a long press or from the ⋯, to change their collections or
   put them on the shopping list. The owner can also remove them; "Undo" puts each back in its place.
 
@@ -303,7 +308,7 @@ Sheet from the ⋯
 `/collections/:id/edit`
 
 - Only the owner gets here. It has the picture, name, description, who can see it, and the recipes with a handle to
-  move and a × to take out each.
+  move and a × to take out each. A picture of its own can be adjusted like that of a recipe.
 - Nothing changes until "Save", which saves everything at once. Leaving with changes asks first.
 - What was added or removed elsewhere meanwhile is kept: Save only sends what was changed here.
 

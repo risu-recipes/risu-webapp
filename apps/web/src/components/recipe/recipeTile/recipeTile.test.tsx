@@ -3,7 +3,7 @@ import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
 import { RecipeTile } from "./recipeTile";
 
-const recipe = { id: "r1", title: "Plum cake", hasCover: false, imageVersion: 0 };
+const recipe = { id: "r1", title: "Plum cake", hasCover: false, coverPosition: { x: 50, y: 50 }, imageVersion: 0 };
 
 const renderTile = (props: Partial<Parameters<typeof RecipeTile>[0]> = {}) =>
   render(

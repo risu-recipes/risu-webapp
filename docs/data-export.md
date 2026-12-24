@@ -13,14 +13,14 @@ new fields can appear without a new version, so readers should ignore fields the
 |---|---|
 | `profile` | The account as `GET /api/v1/me` shows it, including preferences (units, theme, language, time zone, whether nutrition is shown) |
 | `avatarFile` | The path of the uploaded avatar in the zip, or null |
-| `recipes` | Every recipe the user owns (any visibility) in full, with `coverFile` and `stepPictureFiles` (by step id), the paths of their pictures in the zip, without what the server works out from its food list (`ingredientFoods` and the nutrition estimate); each ingredient keeps its own `food` |
+| `recipes` | Every recipe the user owns (any visibility) in full, with `coverFile` and `stepPictureFiles` (by step id), the paths of their pictures in the zip, and `coverPosition`, the part of the cover that shows, without what the server works out from its food list (`ingredientFoods` and the nutrition estimate); each ingredient keeps its own `food` |
 | `categories` | The categories the exported recipes are in; recipes refer to them by id |
 | `labels`, `labelAssignments` | The labels the user used, and which recipe each was put on (own and saved recipes) |
 | `cooked` | The user's own "cooked it" entries (id, recipe id, time), not their household's |
 | `saved` | References to other people's public recipes the user saved (no content) |
 | `shoppingList` | The user's personal list; null if there is none. A household list belongs to the household and is not included |
 | `household` | Name and role of the user's household, nothing about the other members |
-| `collections` | The user's own collections with their recipe ids in order (other people's recipes as ids only) and `coverFile`, the path of the collection's own picture in the zip, or null when it shows its first recipe's picture |
+| `collections` | The user's own collections with their recipe ids in order (other people's recipes as ids only) and `coverFile`, the path of the collection's own picture in the zip, or null when it shows its first recipe's picture, and `coverPosition`, the part of it that shows |
 | `savedCollections` | References to other people's collections the user saved: id, name and owner as last seen, whether the user can still open it, and when it was saved (no recipes) |
 | `ratings` | The stars the user gave (recipe id, stars, time) |
 | `notificationPreferences` | The channels (in-app, email) per notification kind that applies to the user |

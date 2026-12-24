@@ -9,7 +9,7 @@ import { SelectCheck } from "@/components/lists/selection/selectCheck";
 import { RecipePhoto } from "../recipePhoto/recipePhoto";
 
 export interface RecipeTileProps {
-  recipe: Pick<RecipeMeta, "id" | "hasCover" | "imageVersion"> & { title: string };
+  recipe: Pick<RecipeMeta, "id" | "hasCover" | "coverPosition" | "imageVersion"> & { title: string };
   categories: RecipeCategory[];
   /** The time chip on the photo; none when it is unset */
   time?: string;

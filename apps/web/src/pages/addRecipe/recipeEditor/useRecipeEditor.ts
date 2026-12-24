@@ -1,6 +1,7 @@
+import type { PicturePosition } from "@risu/shared/image";
 import type { StepPictureControls } from "../stepsSection/stepPicture";
 import type { RecipeDraft } from "@/models/recipe";
-import { stepPictureUrl } from "@risu/shared/image";
+import { centredPosition, stepPictureUrl } from "@risu/shared/image";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useCategories } from "@/hooks/useCategories";
 import { useLeaveGuard } from "@/hooks/useLeaveGuard";
@@ -23,11 +24,12 @@ const applyPatch = (recipe: RecipeDraft, patch: RecipePatch): RecipeDraft => ({ 
 export interface SavedPictures {
   id: string;
   hasCover: boolean;
+  coverPosition: PicturePosition;
   stepPictureIds: string[];
   imageVersion: number;
 }
 
-export const noPictures: SavedPictures = { id: "", hasCover: false, stepPictureIds: [], imageVersion: 0 };
+export const noPictures: SavedPictures = { id: "", hasCover: false, coverPosition: centredPosition, stepPictureIds: [], imageVersion: 0 };
 
 interface RecipeEditorInput {
   /** Set when editing an existing recipe. */
@@ -58,7 +60,7 @@ export function useRecipeEditor({ recipeId, initialRecipe, draft: givenDraft, sa
   const [createId, setCreateId] = useState(generateId);
   /** What an open sheet would change in the draft once it is saved; null while there is nothing */
   const [pending, setPending] = useState<{ patch: RecipePatch } | null>(null);
-  const photo = usePhotoEditor(savedPictures.hasCover);
+  const photo = usePhotoEditor(savedPictures);
   const stepPictures = useStepPictures();
 
   // The line being typed in counts once something is in it, and text in an open sheet counts before it is saved there
@@ -67,7 +69,7 @@ export function useRecipeEditor({ recipeId, initialRecipe, draft: givenDraft, sa
 
   const jsonView = useJsonView({ recipe: withoutBlanks, allCategories, startInJson, onApply: setRecipe, onCover: (picture) => void photo.pick(picture) });
 
-  const isDirty = hasUnsavedChanges(initialText, draft, photo.photoChange, stepPictures.changes, jsonView.json);
+  const isDirty = hasUnsavedChanges(initialText, draft, photo, stepPictures.changes, jsonView.json);
   useUnsavedChanges(isDirty);
   const leaveGuard = useLeaveGuard(isDirty);
 

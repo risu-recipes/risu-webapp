@@ -9,7 +9,7 @@ vi.mock("@/hooks/useCategories", () => ({
   ],
 }));
 
-const recipe = { id: "r1", title: "Lentil soup", hasCover: false, imageVersion: 0 };
+const recipe = { id: "r1", title: "Lentil soup", hasCover: false, coverPosition: { x: 50, y: 50 }, imageVersion: 0 };
 
 describe("entry photo", () => {
   it("shows the icon of the recipe's first category instead of the pot", () => {

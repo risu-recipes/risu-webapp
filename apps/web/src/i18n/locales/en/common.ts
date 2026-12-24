@@ -23,6 +23,17 @@ const common = {
     showList: "Show as list",
     showCards: "Show as cards",
   },
+  /** Choosing which part of a cover shows, on the edit pages of recipes and collections */
+  adjustPicture: {
+    button: "Adjust",
+    buttonLabel: "Adjust picture",
+    drag: "Drag the picture",
+    /** For screen readers: the point of the picture that is shown */
+    position: "{{x}}% from the left, {{y}}% from the top",
+    /** Next to a small preview */
+    inLists: "In lists",
+    done: "Done",
+  },
   actions: {
     back: "Back",
     backToRecipes: "Back to recipes",

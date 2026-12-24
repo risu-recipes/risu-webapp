@@ -29,9 +29,9 @@ describe("storeRecipe", () => {
   });
 
   it("creates a new recipe and applies the cover to it", async () => {
-    const result = await storeRecipe(asNew, payload, "remove");
+    const result = await storeRecipe(asNew, payload, { photoChange: "remove" });
     expect(mocks.createRecipe).toHaveBeenCalledWith(payload, "try-1");
-    expect(mocks.saveCover).toHaveBeenCalledWith("new", "remove");
+    expect(mocks.saveCover).toHaveBeenCalledWith(expect.anything(), { photoChange: "remove" });
     expect(result).toEqual({ id: "new" });
   });
 
@@ -44,7 +44,7 @@ describe("storeRecipe", () => {
 
   it("changes nothing and says so when there is a newer version", async () => {
     mocks.updateRecipe.mockRejectedValue(changedElsewhere);
-    expect(await storeRecipe(saved, payload, "remove")).toEqual({ id: "r1", hasConflict: true });
+    expect(await storeRecipe(saved, payload, { photoChange: "remove" })).toEqual({ id: "r1", hasConflict: true });
     expect(mocks.saveCover).not.toHaveBeenCalled();
   });
 
@@ -54,9 +54,9 @@ describe("storeRecipe", () => {
     });
 
     it("saves the draft over what that try stored, and brings the pictures", async () => {
-      const result = await storeRecipe(asNew, payload, "remove", { s1: "remove" });
+      const result = await storeRecipe(asNew, payload, { photoChange: "remove" }, { s1: "remove" });
       expect(mocks.updateRecipe).toHaveBeenCalledWith("first", payload, "2026-01-01T00:00:00.000Z");
-      expect(mocks.saveCover).toHaveBeenCalledWith("first", "remove");
+      expect(mocks.saveCover).toHaveBeenCalledWith(expect.anything(), { photoChange: "remove" });
       expect(mocks.saveStepPictures).toHaveBeenCalledWith("first", { s1: "remove" }, []);
       expect(result).toEqual({ id: "first" });
     });
@@ -100,6 +100,6 @@ describe("storeRecipe", () => {
     mocks.saveCover.mockRejectedValue(new Error("too large"));
     const limited = new ApiRequestError(429, "rate_limited", "Too many", undefined, 300);
     mocks.saveStepPictures.mockResolvedValue([new Error("other"), limited]);
-    expect(await storeRecipe(saved, payload, { set: new Blob(["x"]), previewUrl: "blob:a" })).toEqual({ id: "r1", photoError: limited });
+    expect(await storeRecipe(saved, payload, { photoChange: { set: new Blob(["x"]), previewUrl: "blob:a" } })).toEqual({ id: "r1", photoError: limited });
   });
 });

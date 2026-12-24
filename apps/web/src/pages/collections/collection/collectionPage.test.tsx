@@ -193,13 +193,27 @@ describe("collection page", () => {
     expect(await screen.findByText("start")).toBeTruthy();
   });
 
-  it("shows someone else's collection read-only, with save and unsave", async () => {
+  it("shows someone else's collection read-only, and saves it with a button", async () => {
     mocks.getCollection.mockResolvedValue(makeCollection({ id: "c1", owner: { id: "u2", username: "leo", displayName: "Leo" }, visibility: "public", recipes: [soup] }));
     renderPage();
     expect(await screen.findByText("by Leo")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Edit collection" })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(mocks.saveCollection).toHaveBeenCalledWith("c1");
+    // The button goes, so the focus moves to the menu that has "Remove from saved"
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Collection options" })));
+  });
+
+  it("says that it is saved instead of the button, and removes it in the menu, with a way back", async () => {
+    mocks.getCollection.mockResolvedValue(makeCollection({ id: "c1", owner: { id: "u2", username: "leo", displayName: "Leo" }, visibility: "public", recipes: [soup], saved: true }));
+    renderPage();
+    expect(await screen.findByText("Saved")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Saved?$/ })).toBeNull();
+    await choose("Remove from saved");
+    await waitFor(() => expect(mocks.unsaveCollection).toHaveBeenCalledWith("c1"));
+    await waitFor(() => expect(mocks.undoToast).toHaveBeenCalledWith("Removed from your saved collections", expect.any(Function)));
+    mocks.undoToast.mock.calls[0]![1]();
+    await waitFor(() => expect(mocks.saveCollection).toHaveBeenCalledWith("c1"));
   });
 
   it("names the owner of a recipe whose account is gone in the app language", async () => {

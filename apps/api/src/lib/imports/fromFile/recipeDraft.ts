@@ -1,3 +1,4 @@
+import type { PicturePosition } from "@risu/shared/image";
 import type { JsonObject } from "../../json";
 import type { BundleRecipe, ImportBundle, PictureSource, RecipeFields } from "./bundle";
 import { ingredientFoodSchema, itemIdPattern, languageSchema, recipeInputSchema, recipeLimits } from "@risu/shared/recipe";
@@ -193,6 +194,7 @@ export interface RecipeExtras {
   rating?: unknown;
   createdAt?: unknown;
   cover?: PictureSource | null;
+  coverPosition?: PicturePosition;
   /** By the step id the draft gave */
   stepPictures?: Record<string, PictureSource>;
 }
@@ -249,6 +251,7 @@ export function addRecipe(bundle: ImportBundle, draft: RecipeDraft, extras: Reci
     rating: starsOf(extras.rating),
     createdAt: dateOf(extras.createdAt),
     cover: extras.cover ?? null,
+    coverPosition: extras.coverPosition,
     stepPictures,
   };
   bundle.recipes.push(recipe);

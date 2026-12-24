@@ -1,20 +1,16 @@
 import type { PhotoChange } from "./photoEditor";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { hasUpload, previewSrc, removalFor, saveCover } from "./photoEditor";
-
-const mocks = vi.hoisted(() => ({ putCover: vi.fn(), deleteCover: vi.fn() }));
-
-vi.mock("@/api/images", () => ({ putCover: mocks.putCover, deleteCover: mocks.deleteCover }));
+import { hasCoverChange, pictureSrc, removalFor, saveCover } from "./photoEditor";
 
 const blob = new Blob(["x"], { type: "image/webp" });
 const picked: PhotoChange = { set: blob, previewUrl: "blob:preview" };
 
-describe("hasUpload", () => {
-  it("counts the stored cover and the pending change", () => {
-    expect(hasUpload(false)).toBe(false);
-    expect(hasUpload(true)).toBe(true);
-    expect(hasUpload(true, "remove")).toBe(false);
-    expect(hasUpload(false, picked)).toBe(true);
+describe("hasCoverChange", () => {
+  it("counts another picture, no picture and another position", () => {
+    expect(hasCoverChange({})).toBe(false);
+    expect(hasCoverChange({ photoChange: picked })).toBe(true);
+    expect(hasCoverChange({ photoChange: "remove" })).toBe(true);
+    expect(hasCoverChange({ positionChange: { x: 0, y: 50 } })).toBe(true);
   });
 });
 
@@ -25,32 +21,48 @@ describe("removalFor", () => {
   });
 });
 
-describe("previewSrc", () => {
-  it("shows the picked photo, nothing after a removal, and the stored cover without a change", () => {
-    expect(previewSrc(picked)).toBe("blob:preview");
-    expect(previewSrc("remove")).toBeNull();
-    expect(previewSrc()).toBeUndefined();
+describe("pictureSrc", () => {
+  it("is the picked photo, nothing after a removal, and the stored cover without a change", () => {
+    expect(pictureSrc("/stored", picked)).toBe("blob:preview");
+    expect(pictureSrc("/stored", "remove")).toBeNull();
+    expect(pictureSrc("/stored")).toBe("/stored");
+    expect(pictureSrc(null)).toBeNull();
   });
 });
 
 describe("saveCover", () => {
-  beforeEach(() => vi.clearAllMocks());
+  const calls: string[] = [];
+  const requests = {
+    put: vi.fn(async () => void calls.push("put")),
+    remove: vi.fn(async () => void calls.push("remove")),
+    setPosition: vi.fn(async () => void calls.push("setPosition")),
+  };
 
-  it("uploads a picked photo", async () => {
-    await saveCover("r1", picked);
-    expect(mocks.putCover).toHaveBeenCalledWith("r1", blob);
-    expect(mocks.deleteCover).not.toHaveBeenCalled();
+  beforeEach(() => {
+    vi.clearAllMocks();
+    calls.length = 0;
+  });
+
+  it("uploads a picked photo, then says which part of it shows", async () => {
+    await saveCover(requests, { photoChange: picked, positionChange: { x: 10, y: 20 } });
+    expect(requests.put).toHaveBeenCalledWith(blob);
+    expect(requests.setPosition).toHaveBeenCalledWith({ x: 10, y: 20 });
+    expect(calls).toEqual(["put", "setPosition"]);
+  });
+
+  it("does not move the old photo when the new one could not be uploaded", async () => {
+    requests.put.mockRejectedValueOnce(new Error("too large"));
+    await expect(saveCover(requests, { photoChange: picked, positionChange: { x: 10, y: 20 } })).rejects.toThrow("too large");
+    expect(requests.setPosition).not.toHaveBeenCalled();
   });
 
   it("deletes the cover on removal", async () => {
-    await saveCover("r1", "remove");
-    expect(mocks.deleteCover).toHaveBeenCalledWith("r1");
-    expect(mocks.putCover).not.toHaveBeenCalled();
+    await saveCover(requests, { photoChange: "remove" });
+    expect(calls).toEqual(["remove"]);
   });
 
   it("does nothing without a change", async () => {
-    await saveCover("r1");
-    expect(mocks.putCover).not.toHaveBeenCalled();
-    expect(mocks.deleteCover).not.toHaveBeenCalled();
+    await saveCover(requests, {});
+    expect(calls).toEqual([]);
   });
 });

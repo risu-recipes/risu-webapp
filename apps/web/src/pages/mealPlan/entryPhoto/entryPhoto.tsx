@@ -1,10 +1,10 @@
-import type { FC } from "react";
+import type { ComponentProps, FC } from "react";
 import { RecipePhoto } from "@/components/recipe/recipePhoto/recipePhoto";
 import { useCategories } from "@/hooks/useCategories";
 import { withCategories } from "@/utils/recipeUtils/recipeCategories";
 
 interface EntryPhotoProps {
-  recipe: { id: string; title: string; hasCover: boolean; imageVersion: number; categoryIds: string[] };
+  recipe: ComponentProps<typeof RecipePhoto>["recipe"] & { categoryIds: string[] };
   className: string;
 }
 

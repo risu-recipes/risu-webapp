@@ -1,6 +1,7 @@
 import type { BundleMealPlan, BundleShoppingItem, BundleShoppingList, ImportBundle, PictureSource } from "../bundle";
 import type { RecipeDraft } from "../recipeDraft";
 import { maxCollectionDescriptionLength, maxCollectionNameLength } from "@risu/shared/collection";
+import { picturePositionSchema } from "@risu/shared/image";
 import { calendarDateSchema, defaultFillDays, entrySourceTypes, maxEntryNoteLength, maxEntryTitleLength, maxFillDays, maxRuleNameLength, maxRules, maxSlotNameLength, maxSlots, ruleInputSchema, ruleLabelScopes, servingsSchema } from "@risu/shared/mealPlan";
 import { recipeLimits } from "@risu/shared/recipe";
 import { z } from "zod";
@@ -17,6 +18,8 @@ const list = <T extends z.ZodType>(item: T) => z.array(z.unknown()).catch([]).tr
 const id = z.string().min(1).max(200);
 const optionalText = z.string().nullish().catch(null);
 
+const coverPosition = picturePositionSchema.optional().catch(undefined);
+
 const recipeSchema = z.looseObject({
   id,
   title: z.unknown(),
@@ -24,6 +27,7 @@ const recipeSchema = z.looseObject({
   createdAt: z.unknown().optional(),
   categoryIds: z.array(z.string()).catch([]),
   coverFile: optionalText,
+  coverPosition,
   stepPictureFiles: z.record(z.string(), z.string()).catch({}),
 });
 
@@ -78,7 +82,7 @@ const exportSchema = z.object({
   saved: z.array(z.unknown()).catch([]),
   savedCollections: z.array(z.unknown()).catch([]),
   ratings: z.array(z.unknown()).catch([]),
-  collections: list(z.object({ name: z.string().min(1).max(maxCollectionNameLength), description: z.string().max(maxCollectionDescriptionLength).catch(""), recipeIds: z.array(z.string()).catch([]), coverFile: optionalText })),
+  collections: list(z.object({ name: z.string().min(1).max(maxCollectionNameLength), description: z.string().max(maxCollectionDescriptionLength).catch(""), recipeIds: z.array(z.string()).catch([]), coverFile: optionalText, coverPosition })),
   shoppingList: z.object({
     recipes: list(z.object({ recipeId: z.string().nullish().catch(null), recipeTitle: z.string().max(recipeLimits.title), amountMultiplier: z.number().positive().catch(1), amountsTo: z.object({ amount: z.number().min(0), unit: z.string().max(recipeLimits.unit) }).catch({ amount: 0, unit: "" }), partial: z.boolean().catch(false), items: list(itemSchema) })),
     manual: list(itemSchema),
@@ -172,6 +176,7 @@ export async function readRisuExport(value: unknown, pictureAt: (path: string) =
       rating: recipe.rating,
       createdAt: recipe.createdAt,
       cover: recipe.coverFile ? picture(recipe.coverFile) : null,
+      coverPosition: recipe.coverPosition,
       stepPictures,
     });
   }
@@ -180,7 +185,7 @@ export async function readRisuExport(value: unknown, pictureAt: (path: string) =
   bundle.collections = data.collections.map((collection) => {
     const recipeKeys = collection.recipeIds.filter((recipeId) => imported.has(recipeId));
     bundle.references.otherEntries += collection.recipeIds.filter((recipeId) => !own.has(recipeId)).length;
-    return { name: collection.name, description: collection.description, recipeKeys, cover: collection.coverFile ? picture(collection.coverFile) : null };
+    return { name: collection.name, description: collection.description, recipeKeys, cover: collection.coverFile ? picture(collection.coverFile) : null, coverPosition: collection.coverPosition };
   });
   for (const event of data.cooked) {
     const cookedAt = new Date(event.cookedAt);

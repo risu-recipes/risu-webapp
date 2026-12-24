@@ -80,7 +80,7 @@ describe("runMigrations", () => {
   it("copies an existing database before applying a new migration", () => {
     const db = openDatabase(join(dir, "risu.db"));
     runMigrations(db, options());
-    db.$client.run("INSERT INTO images VALUES ('a', 'recipe', 'r1', 'cover', NULL, 'recipes/r1/cover.webp', 10, 1)");
+    db.$client.run("INSERT INTO images (id, owner_type, owner_id, kind, path, size_bytes, updated_at) VALUES ('a', 'recipe', 'r1', 'cover', 'recipes/r1/cover.webp', 10, 1)");
 
     const result = runMigrations(db, options({ folder: folderWithExtra(1) }));
     expect(result.pending).toBe(1);

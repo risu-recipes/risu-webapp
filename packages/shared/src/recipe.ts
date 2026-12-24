@@ -1,4 +1,5 @@
 import type { FoodAisle, NutrientKey } from "./foods/foodData";
+import type { PicturePosition } from "./image";
 import { z } from "zod";
 import { dayMs } from "./calendarDate";
 import { foodIdSchema } from "./foods/foodData";
@@ -199,6 +200,8 @@ export interface RecipeMeta {
   createdAt: string;
   updatedAt: string;
   hasCover: boolean;
+  /** Which part of the cover shows where it is cropped; the centre without one */
+  coverPosition: PicturePosition;
   /** Ids of the steps that have a picture */
   stepPictureIds: string[];
   /** Cache-busting version of the images in URLs; 0 without any */

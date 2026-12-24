@@ -4,6 +4,7 @@ import type { CollectionContents } from "@risu/shared/recipeBatch";
 import { collectionListQuerySchema, collectionOrderSchema, collectionVisibilities, createCollectionSchema, publicCollectionsQuerySchema, updateCollectionSchema } from "@risu/shared/collection";
 import { batchCollectionIdsSchema, batchCollectionVisibilitySchema, maxBatchCollections } from "@risu/shared/collectionBatch";
 import { acceptHouseholdInviteSchema, acceptHouseholdLinkSchema, createHouseholdInviteSchema, createHouseholdSchema, handOverSchema, householdInviteeSearchSchema, householdLinkSchema, updateHouseholdSchema } from "@risu/shared/household";
+import { picturePositionSchema } from "@risu/shared/image";
 import { createReportSchema } from "@risu/shared/report";
 import { profileQuerySchema } from "@risu/shared/user";
 import { usernameAvailabilityQuerySchema } from "@risu/shared/username";
@@ -75,6 +76,11 @@ export const communityRoutes = [
     body: "image",
     rateLimited: true,
     description: "Owner only. Shown instead of the first recipe's picture; the collection then has `hasCover` and a new `imageVersion`. Same formats and limits as recipe covers.",
+    response: anyObject,
+  }),
+  collections.put("/api/v1/collections/:id/cover/position", "Set which part of the collection's own cover shows", "session", {
+    description: "Owner only. In percent, for the places that crop the picture; 404 while the collection has no cover of its own. A new cover is centred again.",
+    body: picturePositionSchema,
     response: anyObject,
   }),
   collections.delete("/api/v1/collections/:id/cover", "Remove the collection's own cover picture", "session", { description: "Owner only. The first recipe's picture shows again.", response: anyObject }),

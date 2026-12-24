@@ -26,9 +26,59 @@
     @apply rounded-card flex min-h-13 w-full items-center gap-3 px-4 py-3 text-start font-sans font-normal tracking-normal;
   }
 
-  /* The button on the cover in the editor. */
-  .photo-change {
-    @apply absolute end-2.5 bottom-2.5 shadow-md;
+  /* The buttons on the cover of a recipe or collection being edited. */
+  .picture-buttons {
+    @apply absolute end-2.5 bottom-2.5 flex gap-2;
+  }
+
+  .picture-buttons .button {
+    @apply shadow-md;
+  }
+
+  /* While the part of the picture that shows is chosen, the rest of the form steps back. */
+  :has(> .picture-adjust) > :not(.picture-adjust) {
+    @apply pointer-events-none opacity-35;
+  }
+
+  /* Reached with the keyboard all the same: then it has to be readable. */
+  :has(> .picture-adjust) > :not(.picture-adjust):focus-within {
+    @apply opacity-100;
+  }
+
+  /* The picture being moved. A finger on it moves the picture, not the page. */
+  .picture-frame {
+    @apply relative cursor-grab touch-none overflow-hidden select-none;
+    -webkit-touch-callout: none;
+  }
+
+  /* The finger is on the frame, not on a picture: holding it still would open the phone's menu for pictures. */
+  .picture-frame > img {
+    @apply pointer-events-none;
+  }
+
+  .picture-frame[data-dragging] {
+    @apply cursor-grabbing;
+  }
+
+  /* The edge that shows it can be moved, and a grid of thirds to line things up. */
+  .picture-frame::after {
+    @apply border-accent pointer-events-none absolute inset-0 border-2 content-[""];
+    border-radius: inherit;
+    background:
+      repeating-linear-gradient(to right, transparent 0 calc(100% / 3 - 1px), rgb(255 255 255 / 35%) 0 calc(100% / 3)),
+      repeating-linear-gradient(to bottom, transparent 0 calc(100% / 3 - 1px), rgb(255 255 255 / 35%) 0 calc(100% / 3));
+  }
+
+  .picture-frame__hint {
+    @apply bg-background/85 rounded-control pointer-events-none absolute start-1/2 top-3 flex h-8 -translate-x-1/2 items-center gap-2 px-3 text-sm font-semibold whitespace-nowrap transition-opacity;
+  }
+
+  .picture-frame__hint > svg {
+    @apply size-4;
+  }
+
+  .picture-frame[data-dragging] .picture-frame__hint {
+    @apply opacity-0;
   }
 
   /* An ingredient in the editor as plain text: the drag handle, then amount and name, which open its sheet. */

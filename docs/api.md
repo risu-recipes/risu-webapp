@@ -156,6 +156,15 @@ collection are skipped, and entries it does not name follow after the others, so
 is not lost. All of it is saved or nothing: a recipe in `add` you cannot open answers `404 recipes_gone`, and more than
 500 recipes `409 collection_full`.
 
+### Which part of a cover shows
+
+Pictures are stored whole. Where one is cropped, `coverPosition` says which part shows: `{ "x": 50, "y": 50 }`, whole
+percent from the left and the top, to use as `object-position` in CSS. Recipes (also in lists, in the meal plan and
+behind a share link) and collections carry it, and it is the centre at first. `PUT /recipes/<id>/cover/position` and
+`PUT /collections/<id>/cover/position` (owner only, `recipes:write`) take such an object and answer the recipe or
+collection; `404` without a cover of its own. `imageVersion` stays, as the file is the same. A new upload starts at the
+centre again, so send the position after the picture.
+
 ### Collection pictures
 
 A collection shows the picture of its first recipe until its owner uploads one of its own. `PUT /collections/<id>/cover`
@@ -200,7 +209,7 @@ image uploads stop at `storage.max_upload_mb`, and every other body at one megab
 `pictures/recipes/<recipe id>/cover.webp`, `pictures/recipes/<recipe id>/steps/<step id>.webp` and
 `pictures/collections/<collection id>/cover.webp` and `pictures/avatars/<user id>.webp`. In `export.json` each recipe
 names its pictures by those paths (`coverFile`, `stepPictureFiles` by step id), each collection its own picture
-(`coverFile`, `null` without one), and `avatarFile` the avatar. Next to the profile, preferences, recipes, labels, categories (those your recipes use, with their `mealShare`),
+(`coverFile`, `null` without one), both with the `coverPosition` of the cover, and `avatarFile` the avatar. Next to the profile, preferences, recipes, labels, categories (those your recipes use, with their `mealShare`),
 cooked history, saved recipes and collections, ratings, collections, meal plan and shopping list it now has your
 `notifications`, the `reports` you sent (without the moderators' notes), your `webhooks` (address, events and state,
 never the signing secret), your `shareLinks` (without the links themselves, so whoever holds the file cannot open

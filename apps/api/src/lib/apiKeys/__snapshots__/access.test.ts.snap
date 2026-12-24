@@ -203,6 +203,7 @@ POST /api/v1/webhooks/:id/test -> closed
 PUT /api/v1/admin/foods/:id -> admin:write
 PUT /api/v1/admin/users/:id/role -> closed
 PUT /api/v1/collections/:id/cover -> recipes:write
+PUT /api/v1/collections/:id/cover/position -> recipes:write
 PUT /api/v1/collections/:id/order -> recipes:write
 PUT /api/v1/collections/:id/recipes/:recipeId -> recipes:write
 PUT /api/v1/collections/:id/save -> recipes:write
@@ -212,6 +213,7 @@ PUT /api/v1/meal-plan/rules/:id -> meal_plan:write
 PUT /api/v1/meal-plan/slots -> meal_plan:write
 PUT /api/v1/recipes/:id -> recipes:write
 PUT /api/v1/recipes/:id/cover -> recipes:write
+PUT /api/v1/recipes/:id/cover/position -> recipes:write
 PUT /api/v1/recipes/:id/labels -> recipes:write
 PUT /api/v1/recipes/:id/rating -> recipes:write
 PUT /api/v1/recipes/:id/save -> recipes:write

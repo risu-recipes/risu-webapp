@@ -4,11 +4,13 @@ import { and, asc, eq } from "drizzle-orm";
 import { collectionRecipes, collections, mealPlanEntries, mealPlanRules, mealPlans, mealPlanSlots, recipeRatings } from "../../db/schema";
 import { ownedBy } from "../households/activeOwner";
 
+type ExportedCover = Pick<ExportedCollection, "coverFile" | "coverPosition">;
+
 /**
- * Only the user's own collections; entries are recipe ids, so other people's recipes show no content. `coverFileOf`
- * names the path of a collection's own cover picture in the zip, or null
+ * Only the user's own collections; entries are recipe ids, so other people's recipes show no content. `coverOf` names
+ * the path of a collection's own cover picture in the zip, or null, and which part of it shows
  */
-export function exportCollections(db: Db, userId: string, coverFileOf: (collectionId: string) => string | null): ExportedCollection[] {
+export function exportCollections(db: Db, userId: string, coverOf: (collectionId: string) => ExportedCover): ExportedCollection[] {
   return db
     .select()
     .from(collections)
@@ -28,7 +30,7 @@ export function exportCollections(db: Db, userId: string, coverFileOf: (collecti
         .orderBy(asc(collectionRecipes.position))
         .all()
         .map((entry) => entry.recipeId),
-      coverFile: coverFileOf(row.id),
+      ...coverOf(row.id),
     }));
 }
 

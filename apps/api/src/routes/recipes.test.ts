@@ -547,6 +547,7 @@ describe("the recipe", () => {
       createdAt: expect.any(String),
       updatedAt: expect.any(String),
       hasCover: false,
+      coverPosition: { x: 50, y: 50 },
       stepPictureIds: [],
       imageVersion: 0,
       categoryIds: [],

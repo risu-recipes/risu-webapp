@@ -26,6 +26,7 @@ export function makeSharedRecipe(patch: Partial<SharedRecipe> = {}): SharedRecip
     updatedAt: "2026-12-02T00:00:00.000Z",
     coverUrl: "/api/v1/shared/tok/images/cover?v=1",
     coverThumbUrl: "/api/v1/shared/tok/images/cover-thumb?v=1",
+    coverPosition: { x: 50, y: 50 },
     stepPictureUrls: { s2: "/api/v1/shared/tok/images/steps/s2?v=1" },
     ingredientFoods: {},
     nutrition: null,

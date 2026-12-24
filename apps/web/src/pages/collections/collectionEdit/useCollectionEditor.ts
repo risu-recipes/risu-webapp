@@ -2,12 +2,13 @@ import type { Collection } from "@risu/shared/collection";
 import type { CollectionDraft } from "./collectionDraft";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { deleteCollectionCover, putCollectionCover, updateCollection } from "@/api/collections";
+import { deleteCollectionCover, putCollectionCover, putCollectionCoverPosition, updateCollection } from "@/api/collections";
 import { useBack } from "@/hooks/useBack";
 import { useLeaveGuard } from "@/hooks/useLeaveGuard";
 import { usePhotoEditor } from "@/hooks/usePhotoEditor";
 import { useToastAction } from "@/hooks/useToastAction";
 import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
+import { hasCoverChange, saveCover } from "@/utils/photos/photoEditor";
 import { draftOf, patchOf } from "./collectionDraft";
 
 /**
@@ -18,11 +19,11 @@ export function useCollectionEditor(collection: Collection) {
   const { t } = useTranslation("community");
   const [saved, setSaved] = useState(collection);
   const [draft, setDraft] = useState(() => draftOf(collection));
-  const picture = usePhotoEditor(saved.hasCover);
+  const picture = usePhotoEditor(saved);
   const { isPending, run } = useToastAction();
   const patch = patchOf(saved, draft);
   const hasPatch = Object.keys(patch).length > 0;
-  const isDirty = hasPatch || picture.photoChange !== undefined;
+  const isDirty = hasPatch || hasCoverChange(picture);
   useUnsavedChanges(isDirty);
   const leaveGuard = useLeaveGuard(isDirty);
   const leave = useBack(`/collections/${collection.id}`);
@@ -37,7 +38,6 @@ export function useCollectionEditor(collection: Collection) {
 
   const save = async () => {
     if (picture.isCompressing) return;
-    const { photoChange } = picture;
     const isDone = await run(async () => {
       if (hasPatch) {
         // When only the picture fails, the next try sends just that. The answer may hold changes made elsewhere, so the
@@ -46,8 +46,8 @@ export function useCollectionEditor(collection: Collection) {
         setSaved(answer);
         setDraft(draftOf(answer));
       }
-      if (photoChange === "remove") await deleteCollectionCover(collection.id);
-      else if (photoChange) await putCollectionCover(collection.id, photoChange.set);
+      const { id } = collection;
+      await saveCover({ put: (image) => putCollectionCover(id, image), remove: () => deleteCollectionCover(id), setPosition: (position) => putCollectionCoverPosition(id, position) }, picture);
     }, { failure: t("collection.failed") });
     if (!isDone || !isOpenRef.current) return;
     leaveGuard.allowLeaving();

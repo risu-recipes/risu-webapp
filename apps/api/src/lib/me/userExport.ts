@@ -4,12 +4,14 @@ import type { ServiceCtx } from "../../context";
 import type { AuthUser } from "../auth/types";
 import type { ImageRef } from "../storage/keys";
 import { exportFormatVersion } from "@risu/shared/export";
+import { centredPosition } from "@risu/shared/image";
 import { asc, eq, inArray, sql } from "drizzle-orm";
 import { cookedEvents, householdMembers, households, labels, shoppingLists, userRecipeLabels } from "../../db/schema";
 import { toPublicUser } from "../auth/account/publicUser";
 import { listCategories } from "../categories/categories";
 import { exportSavedCollections } from "../collections/savedCollections";
 import { ownedBy } from "../households/activeOwner";
+import { positionOf } from "../images/imageService";
 import { getPreferences } from "../notifications/preferences";
 import { getOwnRecipes } from "../recipes/recipeView";
 import { listSaved } from "../recipes/saved";
@@ -109,7 +111,8 @@ export function buildUserExport(ctx: ServiceCtx, user: AuthUser, now = new Date(
     household: household ? { name: household.name, role: household.manager === user.id ? "manager" : "member" } : null,
     collections: exportCollections(db, user.id, (collectionId) => {
       const cover: ImageRef = { kind: "collection-cover", collectionId };
-      return ctx.images.find(cover) === null ? null : fileOf(cover, files);
+      const row = ctx.images.find(cover);
+      return row === null ? { coverFile: null, coverPosition: centredPosition } : { coverFile: fileOf(cover, files), coverPosition: positionOf(row) };
     }),
     savedCollections: exportSavedCollections(ctx, user.id),
     ratings: exportRatings(db, user.id),

@@ -4,7 +4,7 @@ import { collectionPartsOf, countHousehold, countSaved, emptyKind, filterCollect
 
 const owner = { id: "me", username: "me", displayName: "Me" };
 const leo = { id: "leo", username: "leo", displayName: "Leo" };
-const base = { description: "", visibility: "public", recipeCount: 1, hasCover: false, imageVersion: 0, coverRecipe: null, createdAt: "", updatedAt: "", saved: false } as const;
+const base = { description: "", visibility: "public", recipeCount: 1, hasCover: false, coverPosition: { x: 50, y: 50 }, imageVersion: 0, coverRecipe: null, createdAt: "", updatedAt: "", saved: false } as const;
 
 const items: CollectionListItem[] = [
   { ...base, id: "a", name: "Weeknight dinners", owner },

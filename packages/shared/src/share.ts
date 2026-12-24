@@ -1,3 +1,4 @@
+import type { PicturePosition } from "./image";
 import type { LinkedFood, RecipeInput, RecipeNutrition } from "./recipe";
 import { z } from "zod";
 
@@ -54,6 +55,8 @@ export type SharedRecipe = Pick<
   /** Image URLs that work with the link alone; null without a cover */
   coverUrl: string | null;
   coverThumbUrl: string | null;
+  /** As on `Recipe` */
+  coverPosition: PicturePosition;
   /** By step id, only for steps that have a picture */
   stepPictureUrls: Record<string, string>;
   /** As on `Recipe`: the food of each linked ingredient, by ingredient id */

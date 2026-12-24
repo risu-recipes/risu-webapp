@@ -18,6 +18,6 @@ describe("photoFailureMessage", () => {
   });
 
   it("keeps the general message for other failures", () => {
-    expect(photoFailureMessage(new ApiRequestError(413, "image_too_large", "x"))).toBe("The recipe was saved, but its photo could not be uploaded.");
+    expect(photoFailureMessage(new ApiRequestError(413, "image_too_large", "x"))).toBe("The recipe was saved, but not all changes to its photos.");
   });
 });

@@ -80,7 +80,7 @@ describe("entry sheet", () => {
   });
 
   it("has no servings for a recipe that does not say what it makes", async () => {
-    renderSheet(makeEntry({ recipe: { title: "Soup", totalTime: 0, difficulty: 0, servings: 0, hasCover: false, imageVersion: 0, categoryIds: [] } }));
+    renderSheet(makeEntry({ recipe: { title: "Soup", totalTime: 0, difficulty: 0, servings: 0, hasCover: false, coverPosition: { x: 50, y: 50 }, imageVersion: 0, categoryIds: [] } }));
     await screen.findByRole("textbox", { name: "Note" });
     expect(screen.queryByRole("textbox", { name: "Servings" })).toBeNull();
   });

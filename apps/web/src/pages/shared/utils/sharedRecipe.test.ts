@@ -21,6 +21,7 @@ const shared: SharedRecipe = {
   updatedAt: "2026-12-02T00:00:00.000Z",
   coverUrl: "/api/v1/shared/t/images/cover",
   coverThumbUrl: "/api/v1/shared/t/images/cover-thumb",
+  coverPosition: { x: 20, y: 80 },
   stepPictureUrls: { s1: "/api/v1/shared/t/images/steps/s1" },
   ingredientFoods: {},
   nutrition: null,
@@ -36,6 +37,7 @@ describe("sharedToRecipe", () => {
   it("leaves the picture urls out, so no picture is looked up by recipe id", () => {
     const recipe = sharedToRecipe(shared);
     expect(recipe.hasCover).toBe(false);
+    expect(recipe.coverPosition).toEqual({ x: 20, y: 80 });
     expect(recipe.stepPictureIds).toEqual([]);
     expect(recipe).not.toHaveProperty("stepPictureUrls");
   });

@@ -63,7 +63,7 @@ export async function writeCollections(run: ImportRun, recipeIdOf: (key: string)
     const row = insertCollection(ctx, user.id, input.data, recipeIds.slice(0, maxCollectionRecipes));
     owned.set(titleKey(row.name), row.id);
     if (collection.cover) {
-      await savePicture(run, collection.cover, (bytes) => saveCollectionCover(ctx, row.id, bytes));
+      await savePicture(run, collection.cover, (bytes) => saveCollectionCover(ctx, row.id, bytes, collection.coverPosition));
     }
     publishCollectionChanged(ctx, row);
     summary.imported.collections++;

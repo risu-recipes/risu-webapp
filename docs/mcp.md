@@ -193,8 +193,9 @@ To link the rest: `list_unlinked_ingredients`, then `search_foods` where no cand
 | `add_recipe_to_collection`, `remove_recipe_from_collection`, `reorder_collection` | The recipes in a collection |
 | `save_collection`, `unsave_collection` | Saved collections of other people |
 
-Collections carry `hasCover` (the owner uploaded a picture of their own) and `imageVersion`. The picture itself is
-uploaded and removed in the app or through the API (`PUT` and `DELETE /api/v1/collections/<id>/cover`), not over MCP.
+Collections carry `hasCover` (the owner uploaded a picture of their own), `coverPosition` (the part of it that shows, in
+percent) and `imageVersion`. The picture itself is uploaded, adjusted and removed in the app or through the API (see
+[Which part of a cover shows](api.md#which-part-of-a-cover-shows)), not over MCP.
 
 ### Shopping list (`shopping_list:read`, `shopping_list:write`)
 

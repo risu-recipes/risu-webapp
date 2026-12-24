@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   updateCollection: vi.fn(),
   putCollectionCover: vi.fn(),
   deleteCollectionCover: vi.fn(),
+  putCollectionCoverPosition: vi.fn(),
   compressRecipePhoto: vi.fn(),
   library: [] as unknown[],
   toast: Object.assign(vi.fn(), { success: vi.fn(), danger: vi.fn() }),
@@ -27,6 +28,7 @@ vi.mock("@/api/collections", () => ({
   updateCollection: mocks.updateCollection,
   putCollectionCover: mocks.putCollectionCover,
   deleteCollectionCover: mocks.deleteCollectionCover,
+  putCollectionCoverPosition: mocks.putCollectionCoverPosition,
 }));
 vi.mock("@/utils/photos/compressImage", () => ({ compressRecipePhoto: mocks.compressRecipePhoto }));
 vi.mock("@/hooks/useLibrary", () => ({ useLibrary: () => ({ recipes: mocks.library, stubs: [], isLoading: false, isError: false, retry: vi.fn() }) }));
@@ -190,6 +192,25 @@ describe("collection edit mode", () => {
     await save();
     await waitFor(() => expect(mocks.deleteCollectionCover).toHaveBeenCalledWith("c1"));
     expect(mocks.updateCollection).not.toHaveBeenCalled();
+  });
+
+  it("saves which part of its own picture shows, without sending the picture again", async () => {
+    mocks.getCollection.mockResolvedValue({ ...mine, hasCover: true, imageVersion: 7 });
+    renderPage();
+    await userEvent.click(await screen.findByRole("button", { name: "Adjust picture" }));
+    await userEvent.keyboard("{ArrowUp}");
+    // Also while it is still being adjusted
+    await save();
+    await waitFor(() => expect(mocks.putCollectionCoverPosition).toHaveBeenCalledWith("c1", { x: 50, y: 55 }));
+    expect(mocks.putCollectionCover).not.toHaveBeenCalled();
+    expect(mocks.updateCollection).not.toHaveBeenCalled();
+    expect(await screen.findByText("reading page")).toBeTruthy();
+  });
+
+  it("has nothing to adjust while it shows the pictures of its recipes", async () => {
+    renderPage();
+    await screen.findByRole("button", { name: "Change picture" });
+    expect(screen.queryByRole("button", { name: "Adjust picture" })).toBeNull();
   });
 
   it("is only for the owner: anyone else sees the collection", async () => {

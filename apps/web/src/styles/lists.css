@@ -78,8 +78,17 @@
     @apply text-muted flex flex-wrap items-center text-sm;
   }
 
-  .collection-facts > * + *::before {
+  /* After, not before: when the line wraps, the next one does not begin with the dot */
+  .collection-facts > :not(:last-child)::after {
     @apply mx-1.5 content-["·"];
+  }
+
+  .collection-facts > .collection-facts__saved {
+    @apply text-accent-ink inline-flex items-center;
+  }
+
+  .collection-facts__saved > svg {
+    @apply me-1 size-3.5 fill-current;
   }
 
   .collection-facts > .meta-badge {

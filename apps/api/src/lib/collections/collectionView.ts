@@ -4,8 +4,11 @@ import type { ServiceCtx } from "../../context";
 import type { Db } from "../../db/connection";
 import type { CollectionRow } from "../../db/schema";
 import type { Viewer } from "../auth/permissions";
+import type { RecipeImageInfo } from "../recipes/recipeImages";
+import { centredPosition } from "@risu/shared/image";
 import { and, asc, eq, exists, inArray, or } from "drizzle-orm";
 import { collectionRecipes, collections, images, recipes, savedCollections } from "../../db/schema";
+import { positionOf } from "../images/imageService";
 import { readerFor } from "../permissions/reader";
 import { householdWhere, publicWhere } from "../recipes/readerScopes";
 import { imageInfoFor } from "../recipes/recipeImages";
@@ -61,14 +64,16 @@ export function hasOpenEntry(db: Db, viewer: Viewer): SQL {
   return exists(entries);
 }
 
-/** The version of each collection's own cover picture, which busts caches; collections without one are missing */
-function coverVersionsOf(db: Db, collectionIds: string[]): Map<string, number> {
+type CoverInfo = Pick<CollectionSummary, "imageVersion" | "coverPosition">;
+
+/** What the images table says about each collection's own cover picture; collections without one are missing */
+function coversOf(db: Db, collectionIds: string[]): Map<string, CoverInfo> {
   const rows = db
-    .select({ id: images.ownerId, updatedAt: images.updatedAt })
+    .select({ id: images.ownerId, positionX: images.positionX, positionY: images.positionY, updatedAt: images.updatedAt })
     .from(images)
     .where(and(eq(images.ownerType, "collection"), inArray(images.ownerId, collectionIds), eq(images.kind, "collection-cover")))
     .all();
-  return new Map(rows.map((row) => [row.id, row.updatedAt.getTime()]));
+  return new Map(rows.map((row) => [row.id, { imageVersion: row.updatedAt.getTime(), coverPosition: positionOf(row) }]));
 }
 
 /** Which of the collections the user has saved */
@@ -86,14 +91,17 @@ export function toCollectionSummaries(ctx: ServiceCtx, viewer: Viewer, rows: Col
   return summariesWith(ctx, viewer, rows, entriesOf(ctx, viewer, ids));
 }
 
+const coverRecipeOf = (id: string, { hasCover, coverPosition, imageVersion }: RecipeImageInfo) => ({ id, hasCover, coverPosition, imageVersion });
+
 function summariesWith(ctx: ServiceCtx, viewer: Viewer, rows: CollectionRow[], entries: Map<string, Entries>): CollectionSummary[] {
   const ids = rows.map((row) => row.id);
   const recipeImages = imageInfoFor(ctx.db, [...new Set([...entries.values()].flatMap((entry) => entry.ids))]);
-  const coverVersions = coverVersionsOf(ctx.db, ids);
+  const covers = coversOf(ctx.db, ids);
   const owners = ownersById(ctx.db, rows.map((row) => row.ownerId));
   const saved = savedIdsOf(ctx.db, viewer?.id, ids);
   return rows.map((row) => {
     const recipeIds = entries.get(row.id)!.ids;
+    const cover = covers.get(row.id);
     const coverId = recipeIds.find((id) => recipeImages.get(id)!.hasCover);
     return {
       id: row.id,
@@ -102,9 +110,10 @@ function summariesWith(ctx: ServiceCtx, viewer: Viewer, rows: CollectionRow[], e
       visibility: row.visibility,
       owner: ownerOrFallback(owners.get(row.ownerId), row.ownerId, ""),
       recipeCount: recipeIds.length,
-      hasCover: coverVersions.has(row.id),
-      imageVersion: coverVersions.get(row.id) ?? 0,
-      coverRecipe: coverId ? { id: coverId, hasCover: true, imageVersion: recipeImages.get(coverId)!.imageVersion } : null,
+      hasCover: cover !== undefined,
+      coverPosition: cover?.coverPosition ?? centredPosition,
+      imageVersion: cover?.imageVersion ?? 0,
+      coverRecipe: coverId ? coverRecipeOf(coverId, recipeImages.get(coverId)!) : null,
       createdAt: row.createdAt.toISOString(),
       updatedAt: row.updatedAt.toISOString(),
       saved: saved.has(row.id),

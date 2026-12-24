@@ -3,6 +3,7 @@ import type { ServiceCtx } from "../../context";
 import type { Reader, Tx } from "../../db/connection";
 import type { MealPlanEntryRow, MealPlanRow, RecipeRow } from "../../db/schema";
 import type { OwnerRow } from "../users/owners";
+import { centredPosition } from "@risu/shared/image";
 import { shownName } from "@risu/shared/user";
 import { and, asc, between, eq } from "drizzle-orm";
 import { mealPlanEntries, recipes } from "../../db/schema";
@@ -45,7 +46,7 @@ function toEntries(ctx: ServiceCtx, viewerId: string, rows: MealPlanEntryRow[]):
       recipeId: row.recipeId,
       available: row.recipeId === null || readable,
       recipe: readable
-        ? { title: recipe.title, totalTime: recipe.prepTime + recipe.cookingTime, difficulty: recipe.difficulty, servings: recipe.amountsTo.amount, hasCover: image?.hasCover ?? false, imageVersion: image?.imageVersion ?? 0, categoryIds: links.get(recipe.id)?.categoryIds ?? [] }
+        ? { title: recipe.title, totalTime: recipe.prepTime + recipe.cookingTime, difficulty: recipe.difficulty, servings: recipe.amountsTo.amount, hasCover: image?.hasCover ?? false, coverPosition: image?.coverPosition ?? centredPosition, imageVersion: image?.imageVersion ?? 0, categoryIds: links.get(recipe.id)?.categoryIds ?? [] }
         : null,
       servings: row.servings,
       note: row.note,

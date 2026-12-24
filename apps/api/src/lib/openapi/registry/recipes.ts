@@ -2,6 +2,7 @@ import type { CookMatch, CookResults, CookSuggestions, SimilarRecipes } from "@r
 import type { BatchCollectionsResult, BatchDeleteResult, BatchLinksResult, BatchVisibilityResult } from "@risu/shared/recipeBatch";
 import { cookQuerySchema, similarQuerySchema } from "@risu/shared/cook";
 import { foodLanguages } from "@risu/shared/foods/foodLanguage";
+import { picturePositionSchema } from "@risu/shared/image";
 import { recipeLabelsSchema } from "@risu/shared/label";
 import { cookedInputSchema, cookingHistoryQuerySchema, discoverQuerySchema, importedRecipeSchema, importUrlInputSchema, ratingInputSchema, recipeBaseSchema, recipeCreateSchema, recipeInputSchema, recipeLimits, recipeListQuerySchema, recipeVisibilities } from "@risu/shared/recipe";
 import { batchCollectionsSchema, batchLinksSchema, batchRecipesSchema, batchVisibilitySchema, maxBatchRecipes } from "@risu/shared/recipeBatch";
@@ -127,6 +128,11 @@ export const recipeRoutes = [
   recipes.delete("/api/v1/recipes/:id/share-links/:linkId", "Revoke a share link", "session"),
   recipes.post("/api/v1/recipes/:id/copy", "Copy a recipe into your own", "session", { response: recipeSchema, status: 201 }),
   recipes.put("/api/v1/recipes/:id/cover", "Upload the cover image", "session", upload),
+  recipes.put("/api/v1/recipes/:id/cover/position", "Set which part of the cover shows", "session", {
+    description: "In percent, for the places that crop the picture (lists, cards, the top of the recipe); 404 while the recipe has no cover. A new cover is centred again.",
+    body: picturePositionSchema,
+    response: recipeSchema,
+  }),
   recipes.delete("/api/v1/recipes/:id/cover", "Remove the cover image", "session", { response: recipeSchema }),
   recipes.put("/api/v1/recipes/:id/steps/:stepId/picture", "Upload a step picture", "session", upload),
   recipes.delete("/api/v1/recipes/:id/steps/:stepId/picture", "Remove a step picture", "session", { response: recipeSchema }),

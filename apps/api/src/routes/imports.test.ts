@@ -481,11 +481,13 @@ describe("round trip", () => {
     const soup = await createRecipe(app, alice, { title: "Soup" });
     const bobs = await createRecipe(app, bob, { title: "Bob's stew", visibility: "public" });
     expect((await uploadPicture(app, alice, `/recipes/${pancakes.id}/cover`, await photoWithGps())).status).toBe(200);
+    expect((await call(app, alice, `/recipes/${pancakes.id}/cover/position`, { method: "PUT", body: { x: 50, y: 85 } })).status).toBe(200);
     expect((await uploadPicture(app, alice, `/recipes/${pancakes.id}/steps/s1/picture`, await photoWithGps())).status).toBe(200);
     const collection = (await jsonOf(await call(app, alice, "/collections", { body: { name: "Breakfast", visibility: "public" } }))) as { id: string };
     expect((await call(app, alice, `/collections/${collection.id}/recipes/${pancakes.id}`, { method: "PUT" })).status).toBeLessThan(300);
     expect((await call(app, alice, `/collections/${collection.id}/recipes/${bobs.id}`, { method: "PUT" })).status).toBeLessThan(300);
     expect((await uploadPicture(app, alice, `/collections/${collection.id}/cover`, await photoWithGps())).status).toBe(200);
+    expect((await call(app, alice, `/collections/${collection.id}/cover/position`, { method: "PUT", body: { x: 5, y: 15 } })).status).toBe(200);
     expect((await call(app, alice, `/recipes/${pancakes.id}/cooked`, { body: {} })).status).toBeLessThan(300);
     expect((await call(app, alice, `/recipes/${bobs.id}/save`, { method: "PUT" })).status).toBeLessThan(300);
     expect((await call(app, alice, "/shopping-list/items", { body: { name: "Milk", amount: 2, unit: "l" } })).status).toBeLessThan(300);
@@ -509,7 +511,7 @@ describe("round trip", () => {
 
     const mine = await recipesOf(bob);
     const copy = mine.find((recipe) => recipe.title === "Pancakes")!;
-    expect(copy).toMatchObject({ visibility: "private", hasCover: true, stepPictureIds: ["s1"], rating: 4, categoryIds: [categories[0].id] });
+    expect(copy).toMatchObject({ visibility: "private", hasCover: true, coverPosition: { x: 50, y: 85 }, stepPictureIds: ["s1"], rating: 4, categoryIds: [categories[0].id] });
     expect(copy.id).not.toBe(pancakes.id);
     expect((await app.request(`/api/v1/images/recipes/${copy.id}/cover`, { headers: { cookie: bob.cookie } })).status).toBe(200);
     expect(test.ctx.db.select().from(cookedEvents).where(eq(cookedEvents.userId, bob.id)).all()).toMatchObject([{ recipeId: copy.id }]);
@@ -517,7 +519,7 @@ describe("round trip", () => {
     expect(collections).toContain("Breakfast");
     expect(collections).not.toContain("\"public\"");
     const [imported] = (await jsonOf(await call(app, bob, "/collections"))).items as { id: string; hasCover: boolean }[];
-    expect(imported!.hasCover).toBe(true);
+    expect(imported).toMatchObject({ hasCover: true, coverPosition: { x: 5, y: 15 } });
     expect((await app.request(`/api/v1/images/collections/${imported!.id}/cover`, { headers: { cookie: bob.cookie } })).status).toBe(200);
     const list = (await jsonOf(await call(app, bob, "/shopping-list"))) as { manual: { name: string }[]; recipes: { recipeTitle: string; recipeId: string | null }[] };
     expect(list.manual).toMatchObject([{ name: "Milk" }]);

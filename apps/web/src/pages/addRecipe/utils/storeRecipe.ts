@@ -1,7 +1,8 @@
 import type { StepPictureChanges } from "./stepPictures";
 import type { RecipeDraft } from "@/models/recipe";
-import type { PhotoChange } from "@/utils/photos/photoEditor";
+import type { CoverChange } from "@/utils/photos/photoEditor";
 import { isApiRequestError } from "@/api/client";
+import { deleteCover, putCover, putCoverPosition } from "@/api/images";
 import { createRecipe, updateRecipe } from "@/api/recipes";
 import { saveCover } from "@/utils/photos/photoEditor";
 import { isRateLimited } from "@/utils/retryWait";
@@ -42,12 +43,12 @@ async function saveContent(target: SaveTarget, payload: RecipeDraft): Promise<{ 
  * Saves the recipe, then applies the cover and step picture changes: pictures have routes of their own, and a step must
  * be saved before it can have one.
  */
-export async function storeRecipe(target: SaveTarget, payload: RecipeDraft, photoChange?: PhotoChange, stepPictures: StepPictureChanges = {}): Promise<SavedRecipe> {
+export async function storeRecipe(target: SaveTarget, payload: RecipeDraft, cover: CoverChange = {}, stepPictures: StepPictureChanges = {}): Promise<SavedRecipe> {
   const { id, isSaved } = await saveContent(target, payload);
   if (!isSaved) return { id, hasConflict: true };
   const failures: unknown[] = [];
   try {
-    await saveCover(id, photoChange);
+    await saveCover({ put: (image) => putCover(id, image), remove: () => deleteCover(id), setPosition: (position) => putCoverPosition(id, position) }, cover);
   } catch (error) {
     console.error(error);
     failures.push(error);

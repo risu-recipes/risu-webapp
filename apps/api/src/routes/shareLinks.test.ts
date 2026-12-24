@@ -284,9 +284,11 @@ describe("images through the link", () => {
     updateSettings(test.ctx, { publicContent: false });
     const recipe = await createFullRecipe(owner);
     expect((await uploadPicture(app, owner, `/recipes/${recipe.id}/cover`, await photoWithGps())).status).toBe(200);
+    expect((await call(app, owner, `/recipes/${recipe.id}/cover/position`, { method: "PUT", body: { x: 30, y: 70 } })).status).toBe(200);
     expect((await uploadPicture(app, owner, `/recipes/${recipe.id}/steps/s2/picture`, await photoWithGps())).status).toBe(200);
     const created = await share(owner, recipe);
     const shared = (await jsonOf(await open(created.token))) as SharedRecipe;
+    expect(shared.coverPosition).toEqual({ x: 30, y: 70 });
     expect(shared.coverUrl).toStartWith(`/api/v1/shared/${created.token}/images/cover?v=`);
     expect(shared.coverThumbUrl).toStartWith(`/api/v1/shared/${created.token}/images/cover-thumb?v=`);
     expect(Object.keys(shared.stepPictureUrls)).toEqual(["s2"]);

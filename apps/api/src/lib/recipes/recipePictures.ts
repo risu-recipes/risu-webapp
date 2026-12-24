@@ -1,3 +1,4 @@
+import type { PicturePosition } from "@risu/shared/image";
 import type { RecipeVisibility } from "@risu/shared/recipe";
 import type { ServiceCtx } from "../../context";
 import type { RecipeRow } from "../../db/schema";
@@ -17,14 +18,14 @@ function picturesChanged(ctx: ServiceCtx, row: Parameters<typeof emitRecipeEvent
 /** The cover and its thumbnail, both made from the one upload */
 const processedCover = (upload: Uint8Array) => Promise.all([processImage(upload, "cover"), processImage(upload, "cover-thumb")]);
 
-async function storeCover(ctx: ServiceCtx, recipeId: string, [cover, thumb]: Uint8Array[]): Promise<void> {
-  await ctx.images.save({ kind: "cover", recipeId }, cover!, "image/webp");
+async function storeCover(ctx: ServiceCtx, recipeId: string, [cover, thumb]: Uint8Array[], position?: PicturePosition): Promise<void> {
+  await ctx.images.save({ kind: "cover", recipeId }, cover!, "image/webp", position);
   await ctx.images.save({ kind: "cover-thumb", recipeId }, thumb!, "image/webp");
 }
 
 /** For the import: a recipe it just made gets the picture of the file */
-export async function saveRecipeCover(ctx: ServiceCtx, recipeId: string, picture: Uint8Array): Promise<void> {
-  await storeCover(ctx, recipeId, await processedCover(picture));
+export async function saveRecipeCover(ctx: ServiceCtx, recipeId: string, picture: Uint8Array, position?: PicturePosition): Promise<void> {
+  await storeCover(ctx, recipeId, await processedCover(picture), position);
 }
 
 /** For the import, like `saveRecipeCover` */
@@ -49,6 +50,15 @@ export async function removeCover(ctx: ServiceCtx, viewer: { id: string }, recip
   const row = editableRow(ctx, viewer, recipeId);
   await ctx.images.remove({ kind: "cover", recipeId });
   await ctx.images.remove({ kind: "cover-thumb", recipeId });
+  picturesChanged(ctx, row);
+}
+
+/** Which part of the cover shows where it is cropped */
+export function setCoverPosition(ctx: ServiceCtx, viewer: { id: string }, recipeId: string, position: PicturePosition): void {
+  const row = editableRow(ctx, viewer, recipeId);
+  if (!ctx.images.setPosition({ kind: "cover", recipeId }, position)) {
+    throw new CodedHttpException(404, "not_found", "The recipe has no cover");
+  }
   picturesChanged(ctx, row);
 }
 

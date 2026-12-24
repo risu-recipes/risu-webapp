@@ -1,6 +1,7 @@
 import type { Context } from "hono";
 import type { AppContext } from "../context";
 import { Buffer } from "node:buffer";
+import { picturePositionSchema } from "@risu/shared/image";
 import { recipeLabelsSchema } from "@risu/shared/label";
 import { cookedInputSchema, importUrlInputSchema, ratingInputSchema, recipeBaseSchema, recipeCreateSchema, recipeInputSchema, recipeListQuerySchema } from "@risu/shared/recipe";
 import { currentUser, viewerOf } from "../lib/auth/permissions";
@@ -15,7 +16,7 @@ import { keepStepIds } from "../lib/recipes/keepStepIds";
 import { listLibrary, wholeLibrary } from "../lib/recipes/library";
 import { rateRecipe, unrateRecipe } from "../lib/recipes/ratings";
 import { listRecipes } from "../lib/recipes/recipeList";
-import { removeCover, removeStepPicture, setCover, setStepPicture } from "../lib/recipes/recipePictures";
+import { removeCover, removeStepPicture, setCover, setCoverPosition, setStepPicture } from "../lib/recipes/recipePictures";
 import { readableRow } from "../lib/recipes/recipeRows";
 import { createRecipe, deleteRecipe, findCreatedRecipe, setRecipeLabels, updateRecipe } from "../lib/recipes/recipes";
 import { getRecipe } from "../lib/recipes/recipeView";
@@ -121,6 +122,13 @@ export function removeRecipe(ctx: AppContext) {
 export function putCover(ctx: AppContext) {
   return async (c: Context) => {
     await setCover(ctx, currentUser(c), pathParam(c, "id"), await readUpload(c.req.raw, ctx.config.storage.max_upload_mb));
+    return c.json(getRecipe(ctx, viewerOf(c), pathParam(c, "id")));
+  };
+}
+
+export function putCoverPosition(ctx: AppContext) {
+  return async (c: Context) => {
+    setCoverPosition(ctx, currentUser(c), pathParam(c, "id"), picturePositionSchema.parse(await parseJsonBody(c)));
     return c.json(getRecipe(ctx, viewerOf(c), pathParam(c, "id")));
   };
 }

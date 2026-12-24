@@ -13,6 +13,7 @@ export function makeRecipe(patch: Partial<Recipe> = {}): Recipe {
     createdAt: "2026-01-01T00:00:00.000Z",
     updatedAt: "2026-01-01T00:00:00.000Z",
     hasCover: false,
+    coverPosition: { x: 50, y: 50 },
     stepPictureIds: [],
     ingredientFoods: {},
     nutrition: null,

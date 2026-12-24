@@ -1,4 +1,5 @@
 import type { MealSlot } from "./category";
+import type { PicturePosition } from "./image";
 import type { RecipeSummary } from "./recipe";
 import type { ShoppingList } from "./shopping";
 import { z } from "zod";
@@ -221,6 +222,7 @@ export interface EntryRecipe {
   /** What the recipe is written for, the servings the shopping list starts at */
   servings: number;
   hasCover: boolean;
+  coverPosition: PicturePosition;
   imageVersion: number;
   /** Ids of the recipe's categories; the placeholder icon of a recipe without a cover comes from them */
   categoryIds: string[];

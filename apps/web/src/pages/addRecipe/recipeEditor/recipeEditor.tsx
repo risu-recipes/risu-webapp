@@ -115,9 +115,11 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({ recipeId, initialRecipe, d
             title={recipe.title}
             categories={coverCategories}
             photoChange={photo.photoChange}
+            position={photo.position}
             isCompressing={photo.isCompressing}
             onPick={photo.pick}
             onRemove={photo.remove}
+            onAdjust={photo.adjust}
           />
           <BasicsSection
             title={recipe.title}

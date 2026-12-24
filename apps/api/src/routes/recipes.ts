@@ -3,7 +3,7 @@ import type { AppEnv } from "../lib/auth/types";
 import { Hono } from "hono";
 import { getRecipeCollections } from "../controllers/collectionsController";
 import { postBatchCategories, postBatchCollections, postBatchDelete, postBatchLabels, postBatchRead, postBatchVisibility } from "../controllers/recipeBatchController";
-import { deleteCover, deleteRating, deleteSave, deleteStepPicture, getCooked, getOneRecipe, getRecipes, postCooked, postCopy, postImportUrl, postRecipe, putCover, putLabels, putRating, putRecipe, putSave, putStepPicture, removeCooked, removeRecipe } from "../controllers/recipesController";
+import { deleteCover, deleteRating, deleteSave, deleteStepPicture, getCooked, getOneRecipe, getRecipes, postCooked, postCopy, postImportUrl, postRecipe, putCover, putCoverPosition, putLabels, putRating, putRecipe, putSave, putStepPicture, removeCooked, removeRecipe } from "../controllers/recipesController";
 import { deleteShareLink, getShareLinks, postShareLink } from "../controllers/shareLinksController";
 import { requireUser } from "../lib/auth/permissions";
 import { jsonBodyLimit } from "../lib/http/jsonBodyLimit";
@@ -38,6 +38,7 @@ export function recipeRoutes(ctx: AppContext) {
     .delete("/:id/share-links/:linkId", requireUser, deleteShareLink(ctx))
     .post("/:id/copy", requireUser, postCopy(ctx))
     .put("/:id/cover", requireUser, limitPerUser(ctx, "upload", configuredRateLimits(ctx.config).upload), putCover(ctx))
+    .put("/:id/cover/position", requireUser, putCoverPosition(ctx))
     .delete("/:id/cover", requireUser, deleteCover(ctx))
     .put("/:id/steps/:stepId/picture", requireUser, limitPerUser(ctx, "upload", configuredRateLimits(ctx.config).upload), putStepPicture(ctx))
     .delete("/:id/steps/:stepId/picture", requireUser, deleteStepPicture(ctx));

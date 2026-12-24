@@ -1,3 +1,4 @@
+import { centredPosition } from "@risu/shared/image";
 import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 export const imageKinds = ["cover", "cover-thumb", "step", "avatar", "collection-cover", "collection-cover-thumb"] as const;
@@ -17,6 +18,9 @@ export const images = sqliteTable(
     /** Relative to the images folder; also the storage key */
     path: text("path").notNull(),
     sizeBytes: integer("size_bytes").notNull(),
+    /** Covers only: which part shows where the picture is cropped, in percent (`PicturePosition`) */
+    positionX: integer("position_x").notNull().default(centredPosition.x),
+    positionY: integer("position_y").notNull().default(centredPosition.y),
     /** Cache-busting version in image URLs */
     updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
   },

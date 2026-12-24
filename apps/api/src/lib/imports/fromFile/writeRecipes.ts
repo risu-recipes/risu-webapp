@@ -35,7 +35,7 @@ const known = (ids: (string | undefined)[]): string[] => [...new Set(ids.filter(
 /** The cover (and its thumbnail) and the step pictures, through the same processing as uploads */
 async function savePictures(run: ImportRun, recipe: BundleRecipe, recipeId: string): Promise<void> {
   if (recipe.cover) {
-    await savePicture(run, recipe.cover, (bytes) => saveRecipeCover(run.ctx, recipeId, bytes));
+    await savePicture(run, recipe.cover, (bytes) => saveRecipeCover(run.ctx, recipeId, bytes, recipe.coverPosition));
   }
   for (const [stepId, read] of Object.entries(recipe.stepPictures)) {
     await savePicture(run, read, (bytes) => saveRecipeStepPicture(run.ctx, recipeId, stepId, bytes));

@@ -1,7 +1,7 @@
 import type { Collection } from "@risu/shared/collection";
 import type { FC } from "react";
 import { Button, useOverlayState } from "@heroui/react";
-import { Pencil, Plus } from "lucide-react";
+import { Bookmark, Pencil, Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { DeleteDialog } from "@/components/dialogs/deleteDialog/deleteDialog";
@@ -16,7 +16,6 @@ import { AddRecipesSheet } from "./addRecipesSheet";
 import { CollectionInfo } from "./collectionInfo";
 import { CollectionMenu } from "./collectionMenu";
 import { CollectionRecipes } from "./collectionRecipes";
-import { CollectionSaveButton } from "./collectionSaveButton";
 import { useCollectionActions } from "./useCollectionActions";
 
 interface CollectionBodyProps {
@@ -41,6 +40,10 @@ export const CollectionBody: FC<CollectionBodyProps> = ({ collection, viewerId, 
   const isOwner = owner.id === viewerId;
   const isOthers = viewerId !== undefined && !isOwner;
   const isPublic = collection.visibility === "public";
+  /** The button goes once it is saved, so the focus moves to where it is removed again */
+  const save = async () => {
+    if (await actions.save()) startRef.current?.focus({ preventScroll: true });
+  };
 
   return (
     <>
@@ -56,6 +59,7 @@ export const CollectionBody: FC<CollectionBodyProps> = ({ collection, viewerId, 
               name={collection.name}
               buttonRef={startRef}
               onSelect={recipes.length > 0 ? () => selection.start() : undefined}
+              onUnsave={isOthers && collection.saved ? () => void actions.unsave() : undefined}
               onReport={isOthers && isPublic ? reportSheet.open : undefined}
               onDelete={isOwner ? deleteDialog.open : undefined}
             />
@@ -70,8 +74,11 @@ export const CollectionBody: FC<CollectionBodyProps> = ({ collection, viewerId, 
             {t("addRecipes.button")}
           </Button>
         )}
-        {isOthers && !selection.isSelecting && (isPublic || collection.saved) && (
-          <CollectionSaveButton isSaved={collection.saved} isPending={actions.isPending} onSave={() => void actions.save()} onUnsave={() => void actions.unsave()} />
+        {isOthers && !selection.isSelecting && isPublic && !collection.saved && (
+          <Button fullWidth variant="primary" isPending={actions.isPending} onPress={() => void save()}>
+            <Bookmark />
+            {t("collection.save")}
+          </Button>
         )}
         <CollectionRecipes collection={collection} categories={categories} viewerId={viewerId} selection={selection} stopRef={stopRef} onChanged={onChanged} />
         {unavailableRecipeIds.length > 0 && !selection.isSelecting && (

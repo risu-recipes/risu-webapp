@@ -14,7 +14,7 @@ const editor: Translation<typeof en> = {
     backToImport: "Zurück zum Import",
     cancelImport: "Abbrechen",
     saveFailed: "Das Rezept konnte nicht gespeichert werden.",
-    photoFailed: "Das Rezept wurde gespeichert, aber sein Foto konnte nicht hochgeladen werden.",
+    photoFailed: "Das Rezept wurde gespeichert, aber nicht alle Änderungen an seinen Fotos.",
     photoRateLimited: "Das Rezept wurde gespeichert, aber du hast viele Fotos hochgeladen, deshalb konnten nicht alle hinzugefügt werden. Versuch es {{when}} noch einmal.",
   },
   conflict: {
@@ -58,6 +58,7 @@ const editor: Translation<typeof en> = {
     placeholder: "Tipps, Alternativen, wozu es passt",
   },
   photo: {
+    label: "Foto",
     add: "Foto hinzufügen",
     change: "Ändern",
     changeLabel: "Foto ändern",

@@ -37,6 +37,7 @@ export function toSharedRecipe(ctx: DbCtx, token: string, row: RecipeRow): Share
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
     ...sharedImageUrls(token, info),
+    coverPosition: info.coverPosition,
     ...recipeFoodFields(getCatalog(ctx), row),
   };
 }

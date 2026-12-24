@@ -7,6 +7,7 @@ import type { PublicUser, UserProfile } from "@risu/shared/user";
 import type { UsernameAvailability } from "@risu/shared/username";
 import { apiKeyInputSchema, apiKeyScopeSchema } from "@risu/shared/apiKey";
 import { foodAisles, nutrientKeys } from "@risu/shared/foods/foodData";
+import { picturePositionSchema } from "@risu/shared/image";
 import { importStates, importWarningCodes } from "@risu/shared/import";
 import { nutritionBases, recipeFieldsSchema } from "@risu/shared/recipe";
 import { unitSystems } from "@risu/shared/units";
@@ -45,6 +46,7 @@ const recipeMeta = {
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
   hasCover: z.boolean(),
+  coverPosition: picturePositionSchema.describe("Which part of the cover shows where it is cropped, in percent from the left and the top; 50 and 50 is the centre"),
   stepPictureIds: z.array(z.string()),
   imageVersion: z.number().int(),
   labelIds: z.array(z.string()).describe("The viewer's own labels"),

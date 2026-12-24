@@ -16,7 +16,7 @@ const renderCard = (props: Parameters<typeof CollectionCard>[0]) =>
 
 describe("collection card", () => {
   it("shows the collection's own picture, else the first recipe's, else a neutral tile", () => {
-    const coverRecipe = { id: "r9", hasCover: true, imageVersion: 3 };
+    const coverRecipe = { id: "r9", hasCover: true, coverPosition: { x: 50, y: 50 }, imageVersion: 3 };
     const { unmount } = renderCard({ collection: makeCollectionSummary({ hasCover: true, imageVersion: 5, coverRecipe }), viewerId: "u1" });
     expect(screen.getByRole("img", { name: "Weeknight dinners" }).getAttribute("src")).toBe("/api/v1/images/collections/c1/cover-thumb?v=5");
     unmount();

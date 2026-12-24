@@ -44,6 +44,10 @@ Which component to use for what in the web app. The rules behind them (HeroUI fi
 - **One of two to four options in view** is a `SegmentedControl`; with a heading of its own a `ChipGroup layout="segmented"`.
 - **A setting that is on or off** is a `SwitchRow`, in cards, forms and sheets alike.
 
+- **The picture of a form** (recipe, collection) is a `PictureField` with `usePhotoEditor`: choose, change, remove, and adjust
+  which part shows. It stands right among the sections of the form, which are dimmed while it is adjusted. Wherever a cover
+  is drawn, it gets `style={objectPosition(coverPosition)}`; `RecipePhoto`, `RecipeTile` and `CollectionCover` do so.
+
 ## Buttons and chips
 
 - **Icon buttons side by side** are 12 px apart through one rule in `heroui.css`: put them in a `flex` row without a gap of its

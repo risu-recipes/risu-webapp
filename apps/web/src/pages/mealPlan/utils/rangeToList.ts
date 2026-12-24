@@ -1,3 +1,4 @@
+import type { PicturePosition } from "@risu/shared/image";
 import type { MealPlanEntry } from "@risu/shared/mealPlan";
 import { addDays, isCalendarDate } from "@risu/shared/calendarDate";
 import { rangeFits } from "@risu/shared/mealPlan";
@@ -9,6 +10,7 @@ export interface PlannedRecipe {
   recipeId: string;
   title: string;
   hasCover: boolean;
+  coverPosition: PicturePosition;
   imageVersion: number;
   categoryIds: string[];
   /** The servings the shopping list starts at: the entries' own, or the recipe's, added up */
@@ -43,6 +45,7 @@ export function plannedRecipes(entries: MealPlanEntry[]): PlannedRecipe[] {
         recipeId: entry.recipeId,
         title: entry.title,
         hasCover: entry.recipe.hasCover,
+        coverPosition: entry.recipe.coverPosition,
         imageVersion: entry.recipe.imageVersion,
         categoryIds: entry.recipe.categoryIds,
         defaultServings: servings,

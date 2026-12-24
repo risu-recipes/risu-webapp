@@ -1,3 +1,4 @@
+import type { PicturePosition } from "@risu/shared/image";
 import type { ImportWarningCode } from "@risu/shared/import";
 import type { EntrySourceType, RuleLabelScope } from "@risu/shared/mealPlan";
 import type { RecipeInput } from "@risu/shared/recipe";
@@ -22,6 +23,8 @@ export interface BundleRecipe {
   rating: number | null;
   createdAt: Date | null;
   cover: PictureSource | null;
+  /** Which part of the cover shows where it is cropped; only the Risu export has it */
+  coverPosition?: PicturePosition;
   /** By the step's id in `fields` */
   stepPictures: Record<string, PictureSource>;
 }
@@ -33,6 +36,7 @@ export interface BundleCollection {
   recipeKeys: string[];
   /** Its own cover picture; only the Risu export has them */
   cover?: PictureSource | null;
+  coverPosition?: PicturePosition;
 }
 
 export interface BundleCooked {

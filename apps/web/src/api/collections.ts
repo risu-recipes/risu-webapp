@@ -1,5 +1,6 @@
 import type { Collection, CollectionListItem, CollectionMembership, CollectionSummary, createCollectionSchema, updateCollectionSchema } from "@risu/shared/collection";
 import type { BatchCollectionDeleteResult, BatchCollectionVisibility, BatchCollectionVisibilityResult } from "@risu/shared/collectionBatch";
+import type { PicturePosition } from "@risu/shared/image";
 import type { Page } from "@risu/shared/page";
 import type { z } from "zod";
 import { request } from "./client";
@@ -40,6 +41,11 @@ export function deleteCollection(id: string): Promise<void> {
 /** Replaces the collection's own cover picture; the answer is the collection with its new image version */
 export function putCollectionCover(id: string, image: Blob): Promise<Collection> {
   return request(`${path(id)}/cover`, { method: "PUT", body: image });
+}
+
+/** Which part of its own cover shows where it is cropped */
+export function putCollectionCoverPosition(id: string, position: PicturePosition): Promise<Collection> {
+  return request(`${path(id)}/cover/position`, { method: "PUT", body: position });
 }
 
 /** Back to the automatic cover, the first recipe's picture */

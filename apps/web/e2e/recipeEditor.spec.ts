@@ -84,6 +84,29 @@ test("write a recipe, edit it, change it as JSON and cook it", async ({ page }) 
     expect(saved.stepPictureIds).toHaveLength(1);
   });
 
+  await test.step("dragging the cover chooses the part that shows, on the page and in lists", async () => {
+    await openEditor(recipeIds[0]);
+    await page.getByRole("button", { name: "Adjust picture" }).click();
+    const frame = page.getByRole("slider", { name: "Drag the picture" });
+    const picture = frame.locator("img");
+    await expect.poll(() => picture.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+    const box = (await frame.boundingBox())!;
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    // Farther than the picture goes: it stops at its lower edge
+    await page.mouse.move(x, y - 600, { steps: 5 });
+    await page.mouse.up();
+    await expect(picture).toHaveCSS("object-position", "50% 100%");
+    await page.getByRole("button", { name: "Done" }).click();
+    await page.getByRole("button", { name: "Save recipe" }).click();
+    await expect(page).toHaveURL(/\/recipe\/[\w-]+$/);
+    await expect(page.getByRole("img", { name: "Editor e2e" })).toHaveCSS("object-position", "50% 100%");
+    expect(await stored(recipeIds[0])).toMatchObject({ hasCover: true, coverPosition: { x: 50, y: 100 } });
+    await page.goto("/");
+    await expect(page.locator(`img[src*="/recipes/${recipeIds[0]}/cover"]`)).toHaveCSS("object-position", "50% 100%");
+  });
+
   await test.step("moving a step down takes its picture along; the visibility changes", async () => {
     await openEditor(recipeIds[0]);
     await chooseInMenu(page, "Step 1", "Move down");

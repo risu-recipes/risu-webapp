@@ -1,3 +1,4 @@
+import type { PicturePosition } from "./image";
 import type { Page } from "./page";
 import type { RecipeMeta, RecipeOwner, RecipeSummary } from "./recipe";
 import { z } from "zod";
@@ -62,10 +63,12 @@ export interface CollectionSummary {
   recipeCount: number;
   /** Whether the owner uploaded a cover picture for it (see `collectionCoverUrl`); without one `coverRecipe` stands in */
   hasCover: boolean;
+  /** Which part of its own cover shows where it is cropped; the centre without one */
+  coverPosition: PicturePosition;
   /** Changes with the cover picture, to bust caches; 0 without one */
   imageVersion: number;
   /** The first recipe with a picture that the viewer can open, for the cover; `imageVersion` busts caches (see `recipeCoverUrl`) */
-  coverRecipe: Pick<RecipeMeta, "id" | "hasCover" | "imageVersion"> | null;
+  coverRecipe: Pick<RecipeMeta, "id" | "hasCover" | "coverPosition" | "imageVersion"> | null;
   /** ISO times */
   createdAt: string;
   updatedAt: string;
