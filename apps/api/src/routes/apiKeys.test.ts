@@ -507,16 +507,17 @@ describe("discover, collections and the public pages", () => {
     expect((await requestWithKey(app, allowed.secret, path)).status).toBe(200);
   });
 
-  it("needs the shopping list scope to put the meal plan on the shopping list", async () => {
+  it("needs the shopping list, meal plan and recipe scopes to put the meal plan on the shopping list", async () => {
     const { alice } = await setup();
     const range = { from: "2026-12-14", to: "2026-12-20" };
-    for (const scopes of [["meal_plan:read", "meal_plan:write"], ["shopping_list:write"], ["meal_plan:write", "shopping_list:read"]]) {
+    // Without the recipe scope the list would hand over the ingredients of what is planned
+    for (const scopes of [["meal_plan:read", "meal_plan:write", "recipes:read"], ["shopping_list:write", "recipes:read"], ["meal_plan:write", "shopping_list:read"], ["meal_plan:read", "shopping_list:write"]]) {
       const key = await createKey(alice, { scopes });
       const denied = await requestWithKey(app, key.secret, "/api/v1/meal-plan/shopping-list", { body: range });
       expect(denied.status).toBe(403);
       expect(await jsonOf(denied)).toMatchObject({ error: "insufficient_scope" });
     }
-    const allowed = await createKey(alice, { scopes: ["meal_plan:read", "shopping_list:write"] });
+    const allowed = await createKey(alice, { scopes: ["meal_plan:read", "shopping_list:write", "recipes:read"] });
     expect((await requestWithKey(app, allowed.secret, "/api/v1/meal-plan/shopping-list", { body: range })).status).toBeLessThan(300);
   });
 });

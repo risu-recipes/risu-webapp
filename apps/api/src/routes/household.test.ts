@@ -6,7 +6,7 @@ import { householdTopic, userTopic } from "@risu/shared/live";
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { eq } from "drizzle-orm";
 import { createApp } from "../app";
-import { householdInvites, householdMembers, households, shoppingLists, user as userTable } from "../db/schema";
+import { householdInvites, householdMembers, households, notifications, shoppingLists, user as userTable } from "../db/schema";
 import { deleteAccount } from "../lib/auth/account/accounts";
 import { activeListFor } from "../lib/shopping/activeList";
 import { call, createRecipe } from "../test/apiHelpers";
@@ -224,6 +224,28 @@ describe("invites", () => {
     expect((await jsonOf(await callHousehold(carol, "/invites/received"))).invites).toEqual([]);
     expect((await callHousehold(carol, `/invites/${sent.id}/accept`, "POST", { confirm: true })).status).toBe(404);
     expect((await callHousehold(bob, `/invites/${sent.id}/accept`, "POST", { confirm: true })).status).toBe(200);
+  });
+
+  it("by email do not show the manager which account the address belongs to", async () => {
+    withMail();
+    const [, alice] = await users(2);
+    const bob = await createTestUser(test.ctx, { emailVerified: true });
+    test.ctx.db.update(userTable).set({ username: "zedbob" }).where(eq(userTable.id, bob.id)).run();
+    await createHousehold(alice);
+    const statusOf = async () => ((await jsonOf(await callHousehold(alice, "/invitees?query=zedbob"))).users as { status: string }[]).map((user) => user.status);
+    const sent = await invite(alice, { email: bob.email });
+    expect(sent).toMatchObject({ targetUserId: null, targetUser: null });
+    // Neither the people search nor an invite by name may answer differently than before the invite by email
+    expect(await statusOf()).toEqual(["invitable"]);
+    expect((await callHousehold(alice, "/invites", "POST", { username: "zedbob" })).status).toBe(201);
+    expect(await statusOf()).toEqual(["invited"]);
+    expect((await callHousehold(alice, "/invites", "POST", { username: "zedbob" })).status).toBe(409);
+    // The person is told about both, so the one by name is not left unannounced when the one by email is taken back
+    const told = () => test.ctx.db.select().from(notifications).where(eq(notifications.userId, bob.id)).all();
+    expect(told()).toHaveLength(2);
+    expect((await callHousehold(alice, `/invites/${sent.id}`, "DELETE")).status).toBe(204);
+    expect(told()).toHaveLength(1);
+    expect((await jsonOf(await callHousehold(bob, "/invites/received"))).invites).toHaveLength(1);
   });
 
   it("aimed at an address without an account need that address verified by whoever signs up with it", async () => {

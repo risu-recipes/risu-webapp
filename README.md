@@ -72,6 +72,9 @@ of its own domain; sub-paths are not supported.
 
 Everything persistent is in the `/data` volume: the database, uploaded pictures, backups and the generated session secret.
 The container runs as uid 1000, so a bind-mounted `/data` folder must be writable by that user.
+Only one Risu server may run on a data folder. A second one stops at start and says so in its log, so when you
+update, the old container has to stop before the new one starts (`docker compose up -d` does that; in Kubernetes
+use `strategy: Recreate`).
 
 ### Important settings
 

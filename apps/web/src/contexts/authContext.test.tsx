@@ -216,6 +216,18 @@ describe("authProvider", () => {
     vi.unstubAllGlobals();
   });
 
+  // Before the sign-out test: a page that was left signed out loads anew instead
+  it("reads the session again when the browser brings the page back from its cache, and becomes a visitor if it ended", async () => {
+    mocks.getMe.mockResolvedValueOnce(user).mockResolvedValue(null);
+    renderProbe();
+    await waitFor(() => expect(screen.getByText("in:u1")).toBeTruthy());
+    const shown = new Event("pageshow");
+    Object.defineProperty(shown, "persisted", { value: true });
+    act(() => void window.dispatchEvent(shown));
+    await waitFor(() => expect(screen.getByText("out")).toBeTruthy());
+    expect(mocks.getMe).toHaveBeenCalledTimes(2);
+  });
+
   it("ends the session, forgets what the account left on this device, and reloads the app at the start page", async () => {
     localStorage.setItem("risu.recipeBackups:u1", "[]");
     localStorage.setItem("risu.stepProgress", "{}");
@@ -232,6 +244,8 @@ describe("authProvider", () => {
     expect(mocks.signOutOfSession).toHaveBeenCalled();
     expect(Object.keys(localStorage)).toEqual(["risu.recipeView"]);
     expect(assign).toHaveBeenCalledWith("/");
+    expect(document.body.hidden).toBe(true);
+    document.body.hidden = false;
     vi.unstubAllGlobals();
   });
 });

@@ -1,4 +1,4 @@
-import { isAdmin, shownName } from "./user";
+import { isAdmin, preferencesSchema, shownName, timeZoneName } from "./user";
 
 describe("isAdmin", () => {
   it("is true only for the admin role", () => {
@@ -21,5 +21,23 @@ describe("shownName", () => {
 
   it("is empty when nothing is known", () => {
     expect(shownName({ displayName: null })).toBe("");
+  });
+});
+
+describe("timeZoneName", () => {
+  it("gives the one name of a zone for every spelling", () => {
+    expect(timeZoneName("Europe/Berlin")).toBe("Europe/Berlin");
+    expect(timeZoneName("europe/berlin")).toBe("Europe/Berlin");
+    expect(timeZoneName("AMERICA/los_angeles")).toBe("America/Los_Angeles");
+    expect(timeZoneName("utc")).toBe("UTC");
+  });
+
+  it("knows no made-up zone and no bare offset", () => {
+    expect(timeZoneName("Mars/Base")).toBeNull();
+    expect(timeZoneName("")).toBeNull();
+    expect(timeZoneName("+01:00")).toBeNull();
+    expect(timeZoneName("-0330")).toBeNull();
+    expect(preferencesSchema.safeParse({ timezone: "+01:00" }).success).toBe(false);
+    expect(preferencesSchema.safeParse({ timezone: "europe/berlin" }).success).toBe(true);
   });
 });

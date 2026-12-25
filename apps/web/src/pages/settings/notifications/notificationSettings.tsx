@@ -1,12 +1,14 @@
 import type { NotificationChannels } from "@risu/shared/notification";
 import type { FC } from "react";
 import { Card } from "@heroui/react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
+import { Link } from "react-router";
 import { SwitchRow } from "@/components/fields/switchRow/switchRow";
 import { SubPage } from "@/components/layouts/subPage/subPage";
 import { SwitchRowsLoading } from "@/components/loading/switchRowsLoading";
 import { ErrorState } from "@/components/states/errorState/errorState";
 import { Notice } from "@/components/states/notice/notice";
+import { useAuth } from "@/contexts/authContext";
 import { ChannelSwitch } from "./channelSwitch";
 import { applicableKinds, kindHasSubtitle, useNotificationPreferences } from "./useNotificationPreferences";
 
@@ -19,12 +21,16 @@ const CHANNELS: (keyof NotificationChannels)[] = ["inApp", "email"];
 export const NotificationSettings: FC = () => {
   const { t } = useTranslation("notifications");
   const { preferences, error, retry, isPending, toggle, setAllEmail } = useNotificationPreferences();
+  const { user } = useAuth();
 
   if (error) return <ErrorState onRetry={retry} />;
 
   const kinds = preferences ? applicableKinds(preferences) : [];
   const isAnyEmailOn = preferences ? kinds.some((kind) => preferences.kinds[kind]?.email) : false;
-  const noEmail = preferences?.emailAvailable === false;
+  const noServerEmail = preferences?.emailAvailable === false;
+  // The server mails only to an address its owner confirmed
+  const isUnconfirmed = !noServerEmail && user?.emailVerified === false;
+  const noEmail = noServerEmail || isUnconfirmed;
 
   return (
     <SubPage title={t("settings.title")} backTo="/notifications">
@@ -32,9 +38,14 @@ export const NotificationSettings: FC = () => {
         <SwitchRowsLoading />
       ) : (
         <>
-          {noEmail && (
+          {noServerEmail && (
             <Notice status="warning" title={t("settings.noEmailTitle")}>
               {t("settings.noEmailText")}
+            </Notice>
+          )}
+          {isUnconfirmed && (
+            <Notice status="warning" title={t("settings.unconfirmedTitle")}>
+              <Trans t={t} i18nKey="settings.unconfirmedText" components={{ account: <Link to="/settings/account" className="text-link" /> }} />
             </Notice>
           )}
           <Card className="list-card">

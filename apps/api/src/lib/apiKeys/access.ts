@@ -25,8 +25,8 @@ interface Rule {
   readOnly?: boolean;
   /** Carved out of a wider rule below it: keys are refused here (the rules are matched in order) */
   closed?: boolean;
-  /** A scope needed on top of the requirement */
-  alsoNeeds?: ApiKeyScope;
+  /** Scopes needed on top of the requirement, for a route that reaches into other areas */
+  alsoNeeds?: readonly ApiKeyScope[];
   /** Changes nothing even though it is a POST (a preview), so the read scope is enough */
   asRead?: boolean;
 }
@@ -62,13 +62,16 @@ const rules: Rule[] = [
   { prefix: "/api/v1/labels", requirement: "recipes", readOnly: true },
   // The names list the editor links ingredients with; foods are changed by admins under /admin
   { prefix: "/api/v1/foods", requirement: "recipes", readOnly: true },
+  // Putting a recipe on the list answers with its title and ingredients, of any recipe the person can read
+  { prefix: "/api/v1/shopping-list/recipes", pattern: /^\/api\/v1\/shopping-list\/recipes(\/batch)?\/?$/, methods: ["POST"], requirement: "shopping_list", alsoNeeds: ["recipes:read"] },
   { prefix: "/api/v1/shopping-list", requirement: "shopping_list" },
   // The pantry basics go with the shopping list: both belong to the household
   { prefix: "/api/v1/staples", requirement: "shopping_list" },
   // Writes the shopping list from what the plan holds, so it needs both
-  { prefix: "/api/v1/meal-plan/shopping-list", requirement: "shopping_list", alsoNeeds: "meal_plan:read" },
+  // Reads the plan and puts the ingredients of its recipes on the list, so it reads recipes as well
+  { prefix: "/api/v1/meal-plan/shopping-list", requirement: "shopping_list", alsoNeeds: ["meal_plan:read", "recipes:read"] },
   // Lists recipes, up to all the plan may pick, so reading the plan alone is not enough
-  { prefix: "/api/v1/meal-plan/matches", requirement: "meal_plan", readOnly: true, alsoNeeds: "recipes:read" },
+  { prefix: "/api/v1/meal-plan/matches", requirement: "meal_plan", readOnly: true, alsoNeeds: ["recipes:read"] },
   { prefix: "/api/v1/meal-plan/rules/preview", requirement: "meal_plan", exact: true, asRead: true },
   { prefix: "/api/v1/meal-plan", requirement: "meal_plan" },
   // Your own household; joining by an invite link stays in the browser
@@ -121,7 +124,7 @@ function ruleFor(method: string, path: string): Rule | undefined {
   });
 }
 
-export type KeyAccess = { allowed: false } | { allowed: true; scope: ApiKeyScope | "any_read" | "open"; alsoNeeds?: ApiKeyScope };
+export type KeyAccess = { allowed: false } | { allowed: true; scope: ApiKeyScope | "any_read" | "open"; alsoNeeds?: readonly ApiKeyScope[] };
 
 /** What a key needs for a request: the gate below asks this, and so does the API documentation */
 export function keyAccessFor(method: string, path: string): KeyAccess {
@@ -140,7 +143,7 @@ function missingScope(scopes: readonly ApiKeyScope[], { scope, alsoNeeds }: Extr
   if (scope === "any_read") {
     return scopes.some((held) => held.endsWith(":read")) ? undefined : "a read";
   }
-  return [scope, alsoNeeds].find((needed) => needed !== undefined && needed !== "open" && !hasScope(scopes, needed));
+  return [scope, ...(alsoNeeds ?? [])].find((needed) => needed !== "open" && !hasScope(scopes, needed));
 }
 
 /** Default-deny gate for key requests, in front of every /api/v1 route. Sessions, so people in the web app, may do everything */

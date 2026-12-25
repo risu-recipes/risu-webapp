@@ -8,7 +8,7 @@ import { isApiRequestError, onSessionRejected } from "../api/client";
 import { getMe } from "../api/me";
 import { i18n } from "../i18n/i18n";
 import { loginPath } from "../utils/auth/accessRules";
-import { clearDeviceData } from "../utils/clearDeviceData";
+import { leaveSignedOut, onPageRestored } from "../utils/auth/leaveSignedOut";
 import { toastAction } from "../utils/toastAction";
 
 interface AuthContextObject {
@@ -133,10 +133,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = useCallback(async () => {
     await signOutOfSession();
-    clearDeviceData();
-    // A full reload drops everything the previous user had loaded
-    window.location.assign("/");
+    leaveSignedOut();
   }, []);
+
+  // "Back" can bring this page out of the browser's cache as it was left, with all that was loaded then
+  useEffect(() => onPageRestored(() => void refresh()), [refresh]);
 
   const value = useMemo(
     () => ({ user, userLoggedIn: user !== null, isLoading, isAdmin: hasAdminRole(user), isBanned, loadFailed, refresh, retry, signOut }),

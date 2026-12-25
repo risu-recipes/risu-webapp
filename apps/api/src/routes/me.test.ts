@@ -72,6 +72,17 @@ describe("PATCH /api/v1/me/preferences", () => {
     expect(await me(cookie)).toMatchObject({ locale: null, timezone: null, units: "imperial" });
   });
 
+  it("stores a time zone under its one name, however it was spelled, and takes no bare offset", async () => {
+    const { cookie } = await createTestUser(test.ctx);
+    for (const spelling of ["europe/berlin", "eUrOpE/bErLiN", "EUROPE/BERLIN"]) {
+      expect((await jsonOf(await patch(cookie, { timezone: spelling }))).user).toMatchObject({ timezone: "Europe/Berlin" });
+    }
+    for (const offset of ["+01:00", "-0330", "+01:01"]) {
+      expect((await patch(cookie, { timezone: offset })).status).toBe(400);
+    }
+    expect(await me(cookie)).toMatchObject({ timezone: "Europe/Berlin" });
+  });
+
   it("turns the nutrition estimate off and on again", async () => {
     const { cookie } = await createTestUser(test.ctx);
     expect((await jsonOf(await patch(cookie, { showNutrition: false }))).user).toMatchObject({ showNutrition: false, units: "original" });

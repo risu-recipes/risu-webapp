@@ -152,6 +152,42 @@ describe("environment variables", () => {
     expect(loadConfig({ ...minimal(), RISU_SERVER_PORT: "" }).server.port).toBe(8080);
   });
 
+  it("stop the app for a name that sets nothing, so a mistyped switch is not believed to be off", () => {
+    const problems = problemsOf({ ...minimal(), RISU_AUTH_PASSWORD_LOGN: "false", RISU_MCP_ENABLE: "false", RISU_AUTH_OIDC_CLIENT_ID: "x", RISU_AUTH_SECRET_FILEE: "/run/secrets/x" });
+    for (const name of ["RISU_AUTH_PASSWORD_LOGN", "RISU_MCP_ENABLE", "RISU_AUTH_OIDC_CLIENT_ID", "RISU_AUTH_SECRET_FILEE"]) {
+      expect(problems).toContain(`${name}: no setting has this name`);
+    }
+  });
+
+  it("leave alone what is no setting: the config file's place, the image's version, the tests' own and other programs' variables", () => {
+    writeYaml("");
+    const others = { RISU_CONFIG_FILE: join(dir, "config.yaml"), RISU_VERSION: "1.2.3", RISU_E2E_PORT: "5311", RISUS_OTHER: "x", PATH: "/usr/bin" };
+    expect(() => loadConfig({ ...minimal(), ...others })).not.toThrow();
+  });
+
+  it("leave alone the names Kubernetes and Docker links give a pod for a service called risu, but not a mistyped port", () => {
+    const service = {
+      RISU_SERVICE_HOST: "10.96.12.7",
+      RISU_SERVICE_PORT: "80",
+      RISU_SERVICE_PORT_HTTP: "80",
+      RISU_PORT: "tcp://10.96.12.7:80",
+      RISU_PORT_80_TCP: "tcp://10.96.12.7:80",
+      RISU_PORT_80_TCP_PROTO: "tcp",
+      RISU_PORT_80_TCP_PORT: "80",
+      RISU_PORT_80_TCP_ADDR: "10.96.12.7",
+      RISU_WEB_SERVICE_HOST: "10.96.12.8",
+      RISU_WEB_PORT: "tcp://10.96.12.8:3000",
+    };
+    expect(() => loadConfig({ ...minimal(), ...service })).not.toThrow();
+    expect(problemsOf({ ...minimal(), RISU_SEVER_PORT: "8080" })).toContain("RISU_SEVER_PORT: no setting has this name");
+  });
+
+  it("take the time zone by the rule's name too, which wins over TZ", () => {
+    expect(loadConfig({ ...minimal(), RISU_SERVER_TIMEZONE: "Europe/Vienna" }).server.timezone).toBe("Europe/Vienna");
+    expect(loadConfig({ ...minimal(), RISU_SERVER_TIMEZONE: "Europe/Vienna", TZ: "Europe/Berlin" }).server.timezone).toBe("Europe/Vienna");
+    expect(problemsOf({ ...minimal(), RISU_SERVER_TIMEZONE: "Mars/Base" })).toContain("server.timezone");
+  });
+
   it("use TZ for the time zone", () => {
     expect(loadConfig({ ...minimal(), TZ: "Europe/Berlin" }).server.timezone).toBe("Europe/Berlin");
   });

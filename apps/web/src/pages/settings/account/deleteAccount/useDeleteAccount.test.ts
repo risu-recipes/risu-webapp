@@ -13,6 +13,8 @@ vi.mock("@/api/auth", () => ({ signOutOfSession: mocks.signOutOfSession }));
 describe("useDeleteAccount", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // Leaving signed out blanks the page
+    document.body.hidden = false;
     vi.spyOn(console, "error").mockImplementation(() => {});
     vi.stubGlobal("location", { assign: mocks.assign });
   });

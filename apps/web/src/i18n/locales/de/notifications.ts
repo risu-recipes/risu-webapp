@@ -53,6 +53,9 @@ const notifications: Translation<typeof en> = {
     title: "Benachrichtigungseinstellungen",
     noEmailTitle: "E-Mail ist auf diesem Server nicht eingerichtet",
     noEmailText: "Bitte einen Admin, einen SMTP-Server hinzuzufügen. Bis dahin bekommst du Benachrichtigungen nur in der App.",
+    /** Email is set up, but this account's address is not confirmed; <account> links to the account settings */
+    unconfirmedTitle: "Bestätige zuerst deine E-Mail-Adresse",
+    unconfirmedText: "E-Mails gehen nur an eine Adresse, die du bestätigt hast. Öffne den Link, den wir dir geschickt haben, oder schick ihn dir in den <account>Kontoeinstellungen</account> noch einmal.",
     emails: "E-Mails",
     events: "Ereignisse",
     saveFailed: "Diese Einstellung konnte nicht gespeichert werden",

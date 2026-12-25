@@ -3,7 +3,7 @@ import type { ServiceCtx } from "../../context";
 import { maxInviteeResults } from "@risu/shared/household";
 import { shownName } from "@risu/shared/user";
 import { normalizeUsername } from "@risu/shared/username";
-import { and, eq, inArray, or, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { householdInvites, householdMembers, user as userTable } from "../../db/schema";
 import { isRealUser } from "../auth/account/deletedUser";
 import { isBanned, notBannedNow } from "../auth/permissions";
@@ -69,7 +69,8 @@ export function searchInvitees(ctx: ServiceCtx, managerId: string, term: string,
     ctx.db
       .select({ id: householdInvites.targetUserId })
       .from(householdInvites)
-      .where(and(eq(householdInvites.householdId, household.id), inArray(householdInvites.targetUserId, ids), isOpenInvite(now)))
+      // Not the invites by email: "invited" next to a name would tell the manager whose address it was
+      .where(and(eq(householdInvites.householdId, household.id), inArray(householdInvites.targetUserId, ids), isNull(householdInvites.targetEmail), isOpenInvite(now)))
       .all()
       .map((row) => row.id)
   );

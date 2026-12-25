@@ -7,12 +7,14 @@ const mocks = vi.hoisted(() => ({
   getNotificationPreferences: vi.fn(),
   patchNotificationPreferences: vi.fn(),
   toast: { success: vi.fn(), danger: vi.fn() },
+  user: { emailVerified: true },
 }));
 
 vi.mock("@/api/notifications", () => ({
   getNotificationPreferences: mocks.getNotificationPreferences,
   patchNotificationPreferences: mocks.patchNotificationPreferences,
 }));
+vi.mock("@/contexts/authContext", () => ({ useAuth: () => ({ user: mocks.user }) }));
 vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: mocks.toast }));
 
 const channels = (inApp: boolean, email: boolean) => ({ inApp, email });
@@ -40,6 +42,18 @@ describe("notification settings", () => {
     vi.clearAllMocks();
     vi.spyOn(console, "error").mockImplementation(() => {});
     mocks.getNotificationPreferences.mockResolvedValue(preferences(true));
+    mocks.user = { emailVerified: true };
+  });
+
+  it("says that emails need a confirmed address, with the way there, and turns the email switches off until then", async () => {
+    mocks.user = { emailVerified: false };
+    renderPage();
+    expect(await screen.findByText("Confirm your email address first")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "account settings" }).getAttribute("href")).toBe("/settings/account");
+    expect((screen.getByRole("switch", { name: "Emails" }) as HTMLInputElement).disabled).toBe(true);
+    expect((screen.getByRole("switch", { name: "Household invites by email" }) as HTMLInputElement).disabled).toBe(true);
+    expect((screen.getByRole("switch", { name: "Household invites in the app" }) as HTMLInputElement).disabled).toBe(false);
+    expect(screen.queryByText("Email is not set up on this server")).toBeNull();
   });
 
   it("lists each event that applies with a switch for the app and one for email", async () => {

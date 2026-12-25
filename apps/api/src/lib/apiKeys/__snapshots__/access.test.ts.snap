@@ -172,7 +172,7 @@ POST /api/v1/meal-plan/entries/:id/reroll -> meal_plan:write
 POST /api/v1/meal-plan/fill -> meal_plan:write
 POST /api/v1/meal-plan/rules -> meal_plan:write
 POST /api/v1/meal-plan/rules/preview -> meal_plan:read
-POST /api/v1/meal-plan/shopping-list -> shopping_list:write and meal_plan:read
+POST /api/v1/meal-plan/shopping-list -> shopping_list:write and meal_plan:read and recipes:read
 POST /api/v1/notifications/:id/read -> notifications:write
 POST /api/v1/notifications/read-all -> notifications:write
 POST /api/v1/oauth/requests/:id/consent -> closed
@@ -195,8 +195,8 @@ POST /api/v1/shopping-list/clear -> shopping_list:write
 POST /api/v1/shopping-list/clear-checked -> shopping_list:write
 POST /api/v1/shopping-list/items -> shopping_list:write
 POST /api/v1/shopping-list/items/check -> shopping_list:write
-POST /api/v1/shopping-list/recipes -> shopping_list:write
-POST /api/v1/shopping-list/recipes/batch -> shopping_list:write
+POST /api/v1/shopping-list/recipes -> shopping_list:write and recipes:read
+POST /api/v1/shopping-list/recipes/batch -> shopping_list:write and recipes:read
 POST /api/v1/shopping-list/recipes/batch/undo -> shopping_list:write
 POST /api/v1/shopping-list/restore -> shopping_list:write
 POST /api/v1/webhooks -> closed

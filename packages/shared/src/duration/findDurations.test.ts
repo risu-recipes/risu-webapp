@@ -166,6 +166,14 @@ describe("findDurations", () => {
     ]);
   });
 
+  it("stays quick on a text that is nothing but durations", () => {
+    const started = performance.now();
+    // 100,000 durations: comparing each with every other one took 20 seconds
+    expect(findDurations("1h".repeat(100_000))).toHaveLength(100_000);
+    expect(findDurations("1 minute steak ".repeat(10_000))).toEqual([]);
+    expect(performance.now() - started).toBeLessThan(5000);
+  });
+
   it("finds a duration once when several languages read it alike", () => {
     expect(findDurations("10 min", { preferred: "de" })).toEqual([{ seconds: 600, start: 0, end: 6 }]);
   });

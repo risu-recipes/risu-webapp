@@ -4,8 +4,8 @@ import { useState } from "react";
 import { deleteAccount } from "@/api/me";
 import { i18n } from "@/i18n/i18n";
 import { apiErrorMessage } from "@/utils/apiErrorMessage";
+import { leaveSignedOut } from "@/utils/auth/leaveSignedOut";
 import { logInAgain } from "@/utils/auth/reauth";
-import { clearDeviceData } from "@/utils/clearDeviceData";
 import { deleteFailure } from "./deleteFailure";
 
 /**
@@ -22,9 +22,8 @@ export function useDeleteAccount() {
     setFailure(null);
     try {
       await deleteAccount(password);
-      clearDeviceData();
       // The session is gone with the account: start over with a fresh page
-      window.location.assign("/");
+      leaveSignedOut();
     } catch (error) {
       console.error(error);
       const failure = deleteFailure(error);

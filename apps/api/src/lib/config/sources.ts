@@ -97,12 +97,13 @@ function readVariable(env: Env, name: string, problems: string[]): string | unde
 }
 
 function applyKey(target: RawObject, key: ConfigKey, env: Env, problems: string[]): void {
-  const raw = readVariable(env, key.env, problems);
+  const byRule = key.ruleEnv ? readVariable(env, key.ruleEnv, problems) : undefined;
+  const raw = byRule ?? readVariable(env, key.env, problems);
   if (raw === undefined) {
     return;
   }
   try {
-    setPath(target, key.path.split("."), coerce(raw, key.kind, key.env));
+    setPath(target, key.path.split("."), coerce(raw, key.kind, byRule === undefined ? key.env : key.ruleEnv!));
   } catch (error) {
     problems.push((error as Error).message);
   }
@@ -151,6 +152,29 @@ function applyOidc(target: RawObject, env: Env, prefix: string, problems: string
   }
 }
 
+/**
+ * The variables with the prefix that set nothing. A mistyped name would otherwise be ignored without a word, and a
+ * switch somebody believes to be off (password login, MCP, registration) stays on.
+ */
+function unknownVariables(env: Env, prefix: string): string[] {
+  const known = new Set(configKeys.flatMap((key) => [key.env, key.ruleEnv ?? key.env]).flatMap((name) => [name, `${name}_FILE`]));
+  // Not settings: where the file is, the version the image was built as, and what the end to end tests pass along
+  // applyOidc names the unknown ones among a provider's own settings
+  const provider = new RegExp(`^${prefix}AUTH_OIDC_\\d+_[A-Z_]+$`);
+  // Kubernetes gives every pod such names for a service called "risu" (RISU_SERVICE_HOST, RISU_PORT_3000_TCP_ADDR,
+  // also RISU_WEB_SERVICE_PORT for "risu-web"), and so does a linked Docker container. A bare ..._PORT only counts
+  // with the address such a variable holds, so a mistyped port setting is still caught
+  const stem = prefix.replace(/_$/, "");
+  const serviceLink = new RegExp(`^${stem}(_[A-Z0-9]+)*_(SERVICE_(HOST|PORT)(_[A-Z0-9_]+)?|PORT_\\d+_(TCP|UDP|SCTP)(_(PROTO|PORT|ADDR))?)$`);
+  const servicePort = new RegExp(`^${stem}(_[A-Z0-9]+)*_PORT$`);
+  const isServiceLink = (name: string) => serviceLink.test(name) || (servicePort.test(name) && /^(?:tcp|udp|sctp):\/\//.test(env[name] ?? ""));
+  const others = (name: string) => name === `${prefix}CONFIG_FILE` || name === `${prefix}VERSION` || name.startsWith(`${prefix}E2E_`) || provider.test(name) || isServiceLink(name);
+  return Object.keys(env)
+    .filter((name) => name.startsWith(prefix) && !known.has(name) && !others(name))
+    .sort()
+    .map((name) => `${name}: no setting has this name (see docs/configuration.md for the names)`);
+}
+
 /** Layers the environment (and *_FILE variants) over the file values */
 export function applyEnv(base: RawObject, env: Env, prefix: string): { merged: RawObject; problems: string[] } {
   const merged = structuredClone(base);
@@ -159,5 +183,6 @@ export function applyEnv(base: RawObject, env: Env, prefix: string): { merged: R
     applyKey(merged, key, env, problems);
   }
   applyOidc(merged, env, prefix, problems);
+  problems.push(...unknownVariables(env, prefix));
   return { merged, problems };
 }

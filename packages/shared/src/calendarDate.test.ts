@@ -39,6 +39,25 @@ describe("calendar dates", () => {
     expect(dateInZone(instant, "America/Los_Angeles")).toBe("2026-12-16");
   });
 
+  it("keeps a formatter per zone, but not for more zones than there are", () => {
+    const instant = new Date("2026-12-16T23:30:00Z");
+    const made = vi.spyOn(Intl, "DateTimeFormat");
+    try {
+      dateInZone(instant, "Pacific/Chatham");
+      dateInZone(instant, "Pacific/Chatham");
+      expect(made).toHaveBeenCalledTimes(1);
+      // The runtime reads every minute as an offset zone: 1,200 made-up zones must not stay for good
+      for (let minutes = 0; minutes < 1200; minutes += 1) {
+        dateInZone(instant, `+${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`);
+      }
+      made.mockClear();
+      expect(dateInZone(instant, "Pacific/Chatham")).toBe("2026-12-17");
+      expect(made).toHaveBeenCalledTimes(1);
+    } finally {
+      made.mockRestore();
+    }
+  });
+
   it("tells the date right at the clock changes in Europe/Berlin", () => {
     // Spring forward at 01:00 UTC on 2026-03-29: the day has 23 hours and ends at 22:00 UTC
     expect(dateInZone(new Date("2026-03-28T22:59:00Z"), "Europe/Berlin")).toBe("2026-03-28");

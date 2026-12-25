@@ -1,4 +1,4 @@
-import { mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { connect } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -32,6 +32,39 @@ it("keeps its files to itself, and logs an error nobody caught and stops in orde
   for (const file of ["risu.db", ...readdirSync(join(dir, "data", "backups")).map((name) => join("backups", name))]) {
     expect(statSync(join(dir, "data", file)).mode & 0o077).toBe(0);
   }
+}, 60_000);
+
+it("refuses to start on a data folder another server is using, and leaves that one alone", async () => {
+  const probes = [Bun.serve({ port: 0, fetch: () => new Response() }), Bun.serve({ port: 0, fetch: () => new Response() })];
+  const [port, otherPort] = probes.map((probe) => probe.port);
+  await Promise.all(probes.map((probe) => probe.stop(true)));
+  const start = (serverPort: number) =>
+    Bun.spawn([process.execPath, join(import.meta.dirname, "index.ts")], {
+      env: { PATH: process.env.PATH, RISU_STORAGE_DATA_DIR: join(dir, "data"), RISU_SERVER_HOST: "127.0.0.1", RISU_SERVER_PORT: String(serverPort), RISU_SERVER_PUBLIC_URL: "http://127.0.0.1" },
+      stdout: "ignore",
+      stderr: "pipe",
+    });
+  const isHealthy = async () => (await fetch(`http://127.0.0.1:${port}/api/v1/health`).catch(() => null))?.ok ?? false;
+  const first = start(port!);
+  try {
+    const end = Date.now() + 30_000;
+    while (!(await isHealthy())) {
+      if (Date.now() > end) throw new Error("Not in time");
+      await Bun.sleep(50);
+    }
+    mkdirSync(join(dir, "data", "imports"), { recursive: true });
+    writeFileSync(join(dir, "data", "imports", "running-import.zip"), "the upload of an import that is running");
+    const second = start(otherPort!);
+    const output = await new Response(second.stderr).text();
+    expect(await second.exited).toBe(1);
+    expect(output).toContain(`Another Risu server is using the data folder ${join(dir, "data")}`);
+    // It stopped before it touched anything: the first one's import file is still there
+    expect(readdirSync(join(dir, "data", "imports"))).toEqual(["running-import.zip"]);
+    expect(await isHealthy()).toBe(true);
+  } finally {
+    first.kill();
+  }
+  expect(await first.exited).toBe(0);
 }, 60_000);
 
 /** A change of the instance name whose last byte only comes with `finish`, which answers what the server said */

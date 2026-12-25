@@ -3,7 +3,7 @@ import type { RecipeVisibility } from "@risu/shared/recipe";
 import type { ServiceCtx } from "../../context";
 import type { RecipeRow } from "../../db/schema";
 import { CodedHttpException } from "../http/errors";
-import { processImage } from "../images/processImage";
+import { processImage, processWithThumb } from "../images/processImage";
 import { saveForOwner } from "../images/saveForOwner";
 import { emitRecipeEvent } from "../webhooks/events";
 import { publishRecipeChanged } from "./recipeEvents";
@@ -15,8 +15,8 @@ function picturesChanged(ctx: ServiceCtx, row: Parameters<typeof emitRecipeEvent
   emitRecipeEvent(ctx, "recipe.updated", row);
 }
 
-/** The cover and its thumbnail, both made from the one upload */
-const processedCover = (upload: Uint8Array) => Promise.all([processImage(upload, "cover"), processImage(upload, "cover-thumb")]);
+/** The cover and its thumbnail */
+const processedCover = (upload: Uint8Array) => processWithThumb(upload, "cover", "cover-thumb");
 
 async function storeCover(ctx: ServiceCtx, recipeId: string, [cover, thumb]: Uint8Array[], position?: PicturePosition): Promise<void> {
   await ctx.images.save({ kind: "cover", recipeId }, cover!, "image/webp", position);

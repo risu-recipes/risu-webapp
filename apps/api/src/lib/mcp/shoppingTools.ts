@@ -59,6 +59,8 @@ export function registerShoppingTools(server: McpServer, caller: McpCaller): voi
       title: "Add a recipe to the shopping list",
       description: "Adds the ingredients of a recipe you can read to the shopping list. Adding all of it again replaces its earlier entry; with ingredientIds only those lines are added, to its entry when it has one. amountMultiplier scales the amounts (2 for double).",
       scope: "shopping_list:write",
+      // The answer holds the recipe's title and ingredients
+      alsoNeeds: ["recipes:read"],
       input: addRecipeSchema.extend({
         ingredientIds: addRecipeSchema.shape.ingredientIds.describe("Only these ingredient ids of the recipe (for example what is missing at home); every one must be a line of the recipe. All of them when left out"),
       }),

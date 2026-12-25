@@ -3,13 +3,13 @@ import type { ServiceCtx } from "../../context";
 import { eq } from "drizzle-orm";
 import { collections } from "../../db/schema";
 import { CodedHttpException } from "../http/errors";
-import { processImage } from "../images/processImage";
+import { processWithThumb } from "../images/processImage";
 import { saveForOwner } from "../images/saveForOwner";
 import { findCollection, ownedCollection } from "./collectionAccess";
 import { touchAndPublish } from "./collectionEvents";
 
-/** The cover and its thumbnail, both made from the one upload */
-const processed = (upload: Uint8Array) => Promise.all([processImage(upload, "collection-cover"), processImage(upload, "collection-cover-thumb")]);
+/** The cover and its thumbnail */
+const processed = (upload: Uint8Array) => processWithThumb(upload, "collection-cover", "collection-cover-thumb");
 
 async function store(ctx: ServiceCtx, collectionId: string, [cover, thumb]: Uint8Array[], position?: PicturePosition): Promise<void> {
   await ctx.images.save({ kind: "collection-cover", collectionId }, cover!, "image/webp", position);

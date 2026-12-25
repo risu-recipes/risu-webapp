@@ -48,6 +48,8 @@ export function stepGroups(texts: string[], headingOf: HeadingOf = noHeadings): 
 /** "## Sauce" (Nextcloud Cookbook, Markdown) */
 export const markdownHeading: HeadingOf = (line) => /^#{1,6}\s+(\S.*)$/.exec(line)?.[1]?.trim() ?? null;
 
+const maxTimeTextLength = 200;
+
 /**
  * A time written by a person or another app: an ISO 8601 duration ("PT1H30M"), "1:30" (hours and minutes), or words
  * in English or German ("1 hr 20 min", "20 Minuten"). Seconds; 0 when nothing is found.
@@ -56,7 +58,8 @@ export function freeTextSeconds(value: unknown): number {
   if (typeof value !== "string" || value.trim() === "") {
     return 0;
   }
-  const text = value.trim();
+  // A time is a few words; a longer text is cut, so a file cannot make this field a job of its own
+  const text = value.trim().slice(0, maxTimeTextLength);
   const iso = parseIsoDuration(text);
   if (iso !== undefined) {
     return iso;

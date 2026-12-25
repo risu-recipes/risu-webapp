@@ -709,6 +709,8 @@ describe("retries", () => {
   it("sends the paused mail when the owner turned mail on", async () => {
     boot({ RISU_EMAIL_SMTP_HOST: "smtp.example.com", RISU_EMAIL_FROM: "Recipes <recipes@example.com>" });
     const { alice } = await users();
+    // Mails only go to a confirmed address
+    test.ctx.db.update(userTable).set({ emailVerified: true }).where(eq(userTable.id, alice.id)).run();
     const preferences = await request(app, "/api/v1/notifications/preferences", { method: "PATCH", body: { kinds: { webhook_paused: { email: true } } }, cookie: alice.cookie });
     expect(preferences.status).toBe(200);
     await create(alice);

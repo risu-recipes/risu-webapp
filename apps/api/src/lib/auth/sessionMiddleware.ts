@@ -48,6 +48,12 @@ export function loadSession(ctx: AppContext): MiddlewareHandler<AppEnv> {
     c.set("session", result?.session ?? null);
     c.set("apiKey", null);
     await next();
+    // An answer that says it is the same for everybody (a public picture, the API description) may be kept by a shared
+    // cache with all its headers: it must not carry one person's login. The session itself has moved; the cookie goes
+    // out with the next move, which is long before it would end
+    if (/\bpublic\b/i.test(c.res.headers.get("Cache-Control") ?? "")) {
+      return;
+    }
     // Better Auth moves the session's end on use; the cookie has to move with it or the browser drops it after `session_days`
     for (const cookie of headers.getSetCookie()) {
       c.header("Set-Cookie", cookie, { append: true });

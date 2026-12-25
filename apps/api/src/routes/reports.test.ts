@@ -7,9 +7,10 @@ import { createApp } from "../app";
 import { notifications, recipes, reports, shareLinks, user as userTable } from "../db/schema";
 import { deleteAccount } from "../lib/auth/account/accounts";
 import { rateLimits } from "../lib/http/rateLimits";
-import { call, createPublicRecipe, createRecipe } from "../test/apiHelpers";
+import { call, createPublicRecipe, createRecipe, updateRecipe } from "../test/apiHelpers";
 import { createTestUser, jsonOf } from "../test/authHelpers";
 import { createTestContext } from "../test/createTestContext";
+import { createHousehold } from "../test/householdHelpers";
 
 let test: ReturnType<typeof createTestContext>;
 let app: ReturnType<typeof createApp>;
@@ -349,6 +350,22 @@ describe("admin actions", () => {
     expect(row).toMatchObject({ banned: true, banReason: null });
     // Banning ends the owner's sessions
     expect((await call(app, owner, "/recipes")).status).toBe(401);
+  });
+
+  it("suspend-owner does not hit the household manager who inherited the recipe from the reported person", async () => {
+    const { admin, owner, anna, ben } = await setup();
+    createHousehold(test.ctx, [{ id: ben.id }, { id: owner.id }]);
+    const recipe = await createPublicRecipe(app, owner, "Plum cake");
+    await report(anna, recipe.id);
+    // Hiding the recipe keeps the report open; leaving then hands the recipe to the manager
+    await updateRecipe(app, owner, recipe, { visibility: "household" });
+    await deleteAccount(test.ctx, owner.id);
+    expect(test.ctx.db.select().from(recipes).where(eq(recipes.id, recipe.id)).get()).toMatchObject({ ownerId: ben.id });
+    const [entry] = (await openList(admin)).items;
+    expect(entry!.owner).toMatchObject({ id: "deleted-user", displayName: "Deleted user" });
+    const response = await call(app, admin, `/admin/reports/${entry!.id}/suspend-owner`, { method: "POST" });
+    expect(response.status).toBe(409);
+    expect(test.ctx.db.select().from(userTable).where(eq(userTable.id, ben.id)).get()).toMatchObject({ banned: false });
   });
 
   it("suspend-owner closes every open report about the owner and their content, and no one else's", async () => {

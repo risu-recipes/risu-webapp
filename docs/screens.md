@@ -435,6 +435,9 @@ AIs. The calendar feed and webhooks go on working.
 `/settings/notifications`
 
 - "Emails" switches all of them at once. Without mail on the server, they are off and cannot be switched.
+- Mails go only to an address its owner confirmed (it may be a stranger's otherwise, and part of a mail's text is
+  chosen by whoever causes it). Until then the email switches cannot be switched and a notice leads to the account
+  settings, where the link can be sent again.
 - New reports show to admins only, "Paused webhooks" only to people who have a webhook.
 
 ### Nutrition settings

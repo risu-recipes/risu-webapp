@@ -4,6 +4,12 @@ import { CodedHttpException } from "../http/errors";
 
 /** Against decompression bombs: a small file can decode to a huge bitmap */
 export const maxInputPixels = 50_000_000;
+/**
+ * For everything but a baseline JPEG, which is shrunk while it is read and stays cheap at any size. The other formats
+ * are decoded whole (a GIF or an interlaced PNG of 49 megapixels took half a gigabyte), and a progressive JPEG is held
+ * whole before the first pixel comes out. No phone photo comes as one of these this large.
+ */
+export const maxWholeDecodePixels = 25_000_000;
 
 type Variant = ImageRef["kind"];
 
@@ -25,15 +31,37 @@ const unsupported = () => new CodedHttpException(415, "unsupported_image", "The 
  * Decodes whatever the browser sent, applies the EXIF orientation, drops all metadata (GPS included),
  * fits it into the size of `variant` and re-encodes it as WebP.
  */
-export async function processImage(input: Uint8Array, variant: Variant): Promise<Uint8Array> {
+export function processImage(input: Uint8Array, variant: Variant): Promise<Uint8Array> {
+  return inTurn(() => convert(input, variant));
+}
+
+/** A picture and its thumbnail. The thumbnail is made from the finished picture, so the upload is decoded once */
+export async function processWithThumb(input: Uint8Array, variant: Variant, thumbVariant: Variant): Promise<[Uint8Array, Uint8Array]> {
+  const picture = await processImage(input, variant);
+  return [picture, await processImage(picture, thumbVariant)];
+}
+
+let lastInLine: Promise<unknown> = Promise.resolve();
+
+/**
+ * One picture at a time. A decoded picture takes up to a few hundred megabytes for a moment, and uploads of several
+ * people (or of one script) arrive side by side: in a line the server needs that memory once, not once per upload.
+ */
+function inTurn<T>(work: () => Promise<T>): Promise<T> {
+  const turn = lastInLine.then(work, work);
+  lastInLine = turn.catch(() => {});
+  return turn;
+}
+
+async function convert(input: Uint8Array, variant: Variant): Promise<Uint8Array> {
   const size = sizes[variant];
   try {
     const source = sharp(input, { limitInputPixels: maxInputPixels, failOn: "error" });
-    const { format, width, height } = await source.metadata();
+    const { format, width, height, isProgressive } = await source.metadata();
     if (!format || !acceptedFormats.has(format) || !width || !height) {
       throw unsupported();
     }
-    if (width * height > maxInputPixels) {
+    if (width * height > (format === "jpeg" && !isProgressive ? maxInputPixels : maxWholeDecodePixels)) {
       throw new CodedHttpException(413, "image_too_large", "The image has too many pixels");
     }
     // sharp writes no metadata unless asked to, so nothing of the original survives

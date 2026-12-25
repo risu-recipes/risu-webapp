@@ -50,6 +50,27 @@ describe("the migration that adds the recipe search", () => {
   });
 });
 
+describe("the migration that gives each recipe a known row in the search index", () => {
+  it("keeps a recipe from before findable, and follows its changes and its end", () => {
+    const db = migratedBefore("_search_rows");
+    const recipe = { owner_id: "u1", description: "", visibility: "private", ingredient_categories: "[]", step_categories: "[]" };
+    insertRow(db, "recipes", { ...recipe, id: "r1", title: "Autumn soup" });
+    insertRow(db, "recipes", { ...recipe, id: "r2", title: "Winter soup" });
+    runMigrations(db, options);
+    const find = (query: string) => (db.$client.query("SELECT recipe_id FROM recipe_search WHERE recipe_search MATCH ? ORDER BY recipe_id").all(query) as Array<{ recipe_id: string }>).map((row) => row.recipe_id);
+    const count = (table: string) => (db.$client.query(`SELECT count(*) AS n FROM ${table}`).get() as { n: number }).n;
+    const before = find("soup");
+    db.$client.run("UPDATE recipes SET title = 'Autumn stew' WHERE id = 'r1'");
+    const renamed = [find("soup"), find("stew")];
+    db.$client.run("DELETE FROM recipes WHERE id = 'r2'");
+    const after = [find("soup"), count("recipe_search"), count("recipe_search_rows")];
+    closeDatabase(db);
+    expect(before).toEqual(["r1", "r2"]);
+    expect(renamed).toEqual([["r2"], ["r1"]]);
+    expect(after).toEqual([[], 1, 1]);
+  });
+});
+
 describe("the migration that marks changed meal plan entries", () => {
   it("marks a rule entry with servings or a note as touched and leaves the others alone", () => {
     const db = migratedBefore("_meal_plan_touched");

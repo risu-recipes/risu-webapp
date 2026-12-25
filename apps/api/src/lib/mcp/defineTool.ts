@@ -63,8 +63,8 @@ interface ToolConfig<S extends z.ZodObject> {
   description: string;
   /** The API key scope the tool needs */
   scope: ApiKeyScope;
-  /** A second scope, for a tool that reads or writes in two areas */
-  alsoNeeds?: ApiKeyScope;
+  /** More scopes, for a tool that reads or writes in other areas too */
+  alsoNeeds?: readonly ApiKeyScope[];
   input: S;
   /** Whether the tool leaves everything as it is (a hint for clients that confirm writes) */
   readOnly: boolean;
@@ -72,6 +72,8 @@ interface ToolConfig<S extends z.ZodObject> {
   destructive?: boolean;
   /** Only for admins: checked on every call, since a key outlives a change of role */
   admin?: boolean;
+  /** Whether the tool reaches beyond this server (it fetches a web address), so a client can treat what comes back as foreign */
+  openWorld?: boolean;
 }
 
 /** Registers a tool that checks the key's scope first and turns failures into tool errors */
@@ -82,7 +84,7 @@ export function defineTool<S extends z.ZodObject>(
   config: ToolConfig<S>,
   run: (args: z.output<S>) => CallToolResult | Promise<CallToolResult>
 ): void {
-  const scopes = [config.scope, ...(config.alsoNeeds ? [config.alsoNeeds] : [])];
+  const scopes = [config.scope, ...(config.alsoNeeds ?? [])];
   // The SDK has already validated the arguments against the schema
   const callback = async (args: z.output<S>): Promise<CallToolResult> => {
     if (config.admin && !isAdmin(caller.user)) {
@@ -108,7 +110,7 @@ export function defineTool<S extends z.ZodObject>(
       title: config.title,
       description: `${config.description} Needs the ${scopes.join(" and ")} ${scopes.length > 1 ? "scopes" : "scope"}.`,
       inputSchema: config.input,
-      annotations: { readOnlyHint: config.readOnly, destructiveHint: config.destructive ?? false, openWorldHint: false },
+      annotations: { readOnlyHint: config.readOnly, destructiveHint: config.destructive ?? false, openWorldHint: config.openWorld ?? false },
     },
     // The SDK's callback type cannot follow a generic schema
     callback as never

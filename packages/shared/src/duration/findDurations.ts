@@ -173,12 +173,19 @@ function wordCandidates(text: string, compiledLanguage: Compiled): Candidate[] {
   });
 }
 
-/** The longest candidates that do not overlap, in text order; on a tie the one found first (the preferred language) */
+/**
+ * The longest candidates that do not overlap, in text order; on a tie the one found first (the preferred language).
+ * Linear in the text: a picked candidate is at least as long as every later one, so one that overlaps a later one
+ * covers its first or its last character, and looking at those two is enough.
+ */
 function pickLongest(candidates: Candidate[]): Candidate[] {
   const byLength = [...candidates].sort((a, b) => b.end - b.start - (a.end - a.start) || a.start - b.start);
+  const taken = new Uint8Array(candidates.reduce((end, candidate) => Math.max(end, candidate.end), 0));
   const picked: Candidate[] = [];
   for (const candidate of byLength) {
-    if (!picked.some((other) => candidate.start < other.end && other.start < candidate.end)) picked.push(candidate);
+    if (taken[candidate.start] || taken[candidate.end - 1]) continue;
+    taken.fill(1, candidate.start, candidate.end);
+    picked.push(candidate);
   }
   return picked.sort((a, b) => a.start - b.start);
 }
@@ -237,7 +244,13 @@ export function findDurations(text: string, { languages = durationLanguages, pre
   });
   const notBefore = ordered.flatMap((language) => language.notBefore);
   // Checked for every language: "minute steak" is a German unit word before an English noun too
-  const isNoun = notBefore.length > 0 ? new RegExp(String.raw`^\s+(?:${anyOf(notBefore)})${WORD_END}`, "iu") : null;
-  const durations = candidates.filter((candidate) => !isNoun?.test(text.slice(candidate.end)));
+  // Sticky, so each look starts at the candidate's end without copying the rest of the text
+  const noun = notBefore.length > 0 ? new RegExp(String.raw`\s+(?:${anyOf(notBefore)})${WORD_END}`, "iuy") : null;
+  const isBeforeNoun = (candidate: Candidate) => {
+    if (!noun) return false;
+    noun.lastIndex = candidate.end;
+    return noun.test(text);
+  };
+  const durations = candidates.filter((candidate) => !isBeforeNoun(candidate));
   return joinParts(pickLongest(durations), text, ordered).map(({ unit: _unit, ...match }) => match);
 }

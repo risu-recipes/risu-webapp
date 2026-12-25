@@ -40,7 +40,8 @@ function currentTarget(db: Db, report: ReportRow): { title: string; ownerName: s
   if (report.targetType === "recipe") {
     const recipe = findRecipeRow(db, report.targetId);
     if (recipe) {
-      const owner = nameOfUser(db, recipe.ownerId);
+      // The person the report was filed against: a Household recipe passes to the manager when its owner deletes the account
+      const owner = nameOfUser(db, report.targetOwnerId);
       const available = recipe.visibility === "public";
       return { title: available ? recipe.title : report.targetTitle, ownerName: owner?.displayName ?? report.targetOwnerName, available };
     }
@@ -202,8 +203,10 @@ export async function suspendReportedOwner(ctx: AppContext, actorId: string, id:
   // who is gone or already suspended.
   const recipe = report.targetType === "recipe" ? findRecipeRow(ctx.db, report.targetId) : undefined;
   const exists = report.targetType === "recipe" ? recipe !== undefined : report.targetType === "collection" ? findCollection(ctx.db, report.targetId) !== undefined : currentTarget(ctx.db, report).available;
-  const ownerId = report.targetType === "user" ? report.targetId : (recipe?.ownerId ?? report.targetOwnerId);
-  const noOwner = !exists || ownerId === deletedUserId;
+  const ownerId = report.targetType === "user" ? report.targetId : report.targetOwnerId;
+  // A Household recipe whose owner deleted the account belongs to the household's manager now, who did not publish it
+  const hasPassedOn = recipe !== undefined && recipe.ownerId !== report.targetOwnerId;
+  const noOwner = !exists || hasPassedOn || ownerId === deletedUserId;
   if (noOwner) {
     throw new CodedHttpException(409, "conflict", "There is no active owner to suspend");
   }

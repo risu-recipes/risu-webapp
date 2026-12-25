@@ -13,7 +13,10 @@ Every setting the server reads, with its environment variable and default.
 - **Secrets from files:** any variable can be given as `<NAME>_FILE` pointing to a file (Docker
   secrets), e.g. `RISU_AUTH_SECRET_FILE=/run/secrets/auth_secret`.
 - **Validation:** the file is checked with a zod schema at startup. Unknown keys or wrong values
-  stop the app with a clear message naming the key. So does an `auth.initial_admin` that cannot be created. With
+  stop the app with a clear message naming the key. A `RISU_` variable that is no setting (a mistyped name) stops it
+  as well, so a switch is never believed to be off while it is on. The names Kubernetes gives a pod for a service
+  called `risu` (`RISU_SERVICE_HOST`, `RISU_PORT_80_TCP` and the like) are left alone. Do not name a service
+  `risu-server`, though: its `RISU_SERVER_PORT` would be read as the port setting (or set `enableServiceLinks: false`). So does an `auth.initial_admin` that cannot be created. With
   `restart: unless-stopped` Docker then starts the container again and again; `docker logs <container>` shows why.
 - **What does not belong here:** settings an admin changes while the app runs (registration mode,
   public visibility, categories, labels) are stored in the database and edited in the admin
@@ -29,7 +32,7 @@ Every setting the server reads, with its environment variable and default.
 | `server.public_url` | `RISU_SERVER_PUBLIC_URL` | - **required** | Full URL users open, e.g. `https://recipes.example.com`. Used for login callbacks, links in emails, invite and reset links, cookies. The app runs at the root of its own (sub)domain; sub-paths are not supported |
 | `server.web_dir` | `RISU_SERVER_WEB_DIR` | empty | Folder with the built web app. When set, the server serves it (with `index.html` for app routes); the Docker image sets it to `/app/web`. Leave empty in development, where Vite serves the web app |
 | `server.trusted_proxies` | `RISU_SERVER_TRUSTED_PROXIES` | empty | IPs or CIDR ranges (IPv4 and IPv6) of reverse proxies whose `X-Forwarded-For` is trusted. Needed for correct rate limiting behind a proxy: the header is only believed when the direct connection comes from one of these, so list the addresses of your proxy, not a broad range that also covers clients. Without it the connection's own address is used, and the first request that comes with `X-Forwarded-For` logs a warning. All visitors then share one limit, so a busy server answers its public pages with `429` |
-| `server.timezone` | `TZ` | `UTC` | Time zone for dates, as an IANA name such as `Europe/Berlin` (standard Docker variable). A `TZ` that is not an IANA name, such as the POSIX rule `UTC0`, is ignored with a warning in the log, and the value from `config.yaml` or `UTC` is used |
+| `server.timezone` | `TZ` | `UTC` | Time zone for dates, as an IANA name such as `Europe/Berlin` (standard Docker variable). `RISU_SERVER_TIMEZONE` works too and wins over `TZ`. A `TZ` that is not an IANA name, such as the POSIX rule `UTC0`, is ignored with a warning in the log, and the value from `config.yaml` or `UTC` is used |
 | `server.max_live_connections` | `RISU_SERVER_MAX_LIVE_CONNECTIONS` | `1000` | The most open live update streams (`/api/v1/live`) the server holds, all users together (1 to 100000). One user can have 20 open at a time whatever this says: a 21st ends their oldest. Over the limit a new stream gets `503` and the app retries |
 | `server.log_level` | `RISU_SERVER_LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error`. Entries below the level are neither printed nor kept for the admin logs page. `debug` adds one line per request (method, route pattern, status, duration), except the health check and the logs page refreshing itself |
 | `server.log_format` | `RISU_SERVER_LOG_FORMAT` | `text` | `text` prints one readable line per entry (`2026-12-18T09:30:00.000Z INFO  auth Signed in userId=… username=ann`); `json` prints one JSON object per line for log collectors |

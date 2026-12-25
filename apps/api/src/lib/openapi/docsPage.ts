@@ -22,7 +22,7 @@ function parameterRows(parameters: Json[] | undefined): string {
 
 function operationHtml(path: string, method: string, operation: Json): string {
   const scope = operation["x-required-scope"];
-  const scopeText = scope === "open" ? "any valid key" : scope === "any_read" ? "any read scope" : [scope, operation["x-also-required-scope"]].filter(Boolean).join(" and ");
+  const scopeText = scope === "open" ? "any valid key" : scope === "any_read" ? "any read scope" : [scope, ...((operation["x-also-required-scopes"] as string[] | undefined) ?? [])].join(" and ");
   const keyText = scope === null ? "session only" : `API key: ${scopeText}`;
   const security = (operation.security as Json[] | undefined) ?? [];
   const access = security.length === 0 ? "no login" : security.some((s) => Object.keys(s).length === 0) ? "login optional" : "login required";

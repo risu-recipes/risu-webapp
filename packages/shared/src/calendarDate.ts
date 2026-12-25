@@ -22,12 +22,17 @@ function toUtc(date: string): Date {
 }
 
 const formatters = new Map<string, Intl.DateTimeFormat>();
+/** More than the runtime has zones. The cache starts over beyond it, so made-up spellings cannot fill the memory */
+const maxFormatters = 1000;
 
 /** One formatter per zone: making one takes far longer than using it, and lists ask for a date per row */
 function formatterFor(timeZone: string): Intl.DateTimeFormat {
   let formatter = formatters.get(timeZone);
   if (!formatter) {
     formatter = new Intl.DateTimeFormat("en-US", { timeZone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+    if (formatters.size >= maxFormatters) {
+      formatters.clear();
+    }
     formatters.set(timeZone, formatter);
   }
   return formatter;

@@ -2,6 +2,7 @@ import type { preferencesSchema, profileSchema, PublicUser } from "@risu/shared/
 import type { z } from "zod";
 import type { DbCtx, ServiceCtx } from "../../context";
 import type { AuthUser } from "../auth/types";
+import { timeZoneName } from "@risu/shared/user";
 import { eq } from "drizzle-orm";
 import { user as userTable } from "../../db/schema";
 import { toPublicUser } from "../auth/account/publicUser";
@@ -16,7 +17,9 @@ function updateUser(ctx: DbCtx, user: AuthUser, patch: Partial<typeof userTable.
 }
 
 export function updatePreferences(ctx: ServiceCtx, user: AuthUser, patch: z.output<typeof preferencesSchema>): PublicUser {
-  const updated = updateUser(ctx, user, patch);
+  // One spelling per zone is stored: the runtime reads "eUrOpE/bErLiN" too, and every spelling would be a zone of its own to what keeps things per zone
+  const timezone = typeof patch.timezone === "string" ? timeZoneName(patch.timezone) : patch.timezone;
+  const updated = updateUser(ctx, user, timezone === undefined ? patch : { ...patch, timezone });
   if (patch.timezone !== undefined) {
     publishTimezoneChanged(ctx, user.id);
   }

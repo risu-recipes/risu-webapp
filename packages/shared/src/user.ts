@@ -50,6 +50,21 @@ export function isTimeZone(value: string): boolean {
   }
 }
 
+/**
+ * The name of a time zone as the runtime spells it ("europe/berlin" is "Europe/Berlin"), which is the one to store:
+ * the runtime takes any mix of upper and lower case. Null for an unknown zone and for a bare offset ("+01:00").
+ */
+export function timeZoneName(value: string): string | null {
+  if (/^[+-]/.test(value)) {
+    return null;
+  }
+  try {
+    return new Intl.DateTimeFormat("en", { timeZone: value }).resolvedOptions().timeZone || null;
+  } catch {
+    return null;
+  }
+}
+
 /** Body of `PATCH /api/v1/me/preferences`; send only what changes. `null` resets locale and timezone to "not set" */
 export const preferencesSchema = z
   .strictObject({
@@ -60,7 +75,7 @@ export const preferencesSchema = z
     timezone: z
       .string()
       .max(64)
-      .refine(isTimeZone, "Unknown time zone")
+      .refine((value) => timeZoneName(value) !== null, "Unknown time zone")
       .nullable(),
   })
   .partial()

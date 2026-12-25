@@ -2,7 +2,7 @@ import { Buffer } from "node:buffer";
 import { describe, expect, it } from "bun:test";
 import sharp from "sharp";
 import { metadataOf, photoWithGps, pngOf } from "../../test/images";
-import { processImage } from "./processImage";
+import { processImage, processWithThumb } from "./processImage";
 
 const contains = (bytes: Uint8Array, text: string) => Buffer.from(bytes).includes(text);
 
@@ -68,5 +68,33 @@ describe("processImage", () => {
     const flat = await sharp(Buffer.alloc(8000 * 7000), { raw: { width: 8000, height: 7000, channels: 1 } }).png().toBuffer();
     expect(flat.byteLength).toBeLessThan(1_000_000);
     await expect(processImage(new Uint8Array(flat), "cover")).rejects.toMatchObject({ status: 413, code: "image_too_large" });
+  });
+
+  it("takes fewer pixels of a format that has to be decoded whole than of a JPEG", async () => {
+    const flat = sharp(Buffer.alloc(6000 * 5000), { raw: { width: 6000, height: 5000, channels: 1 } });
+    const [gif, png, jpeg, progressive] = await Promise.all([flat.clone().gif().toBuffer(), flat.clone().png({ progressive: true }).toBuffer(), flat.clone().jpeg().toBuffer(), flat.clone().jpeg({ progressive: true }).toBuffer()]);
+    expect(gif.byteLength).toBeLessThan(100_000);
+    for (const whole of [gif, png, progressive]) {
+      await expect(processImage(new Uint8Array(whole), "cover")).rejects.toMatchObject({ status: 413, code: "image_too_large" });
+    }
+    expect(await metadataOf(await processImage(new Uint8Array(jpeg), "cover"))).toMatchObject({ format: "webp", width: 800 });
+  });
+
+  it("makes the thumbnail from the finished picture", async () => {
+    const [cover, thumb] = await processWithThumb(await photoWithGps(1600, 1200), "cover", "cover-thumb");
+    expect(await metadataOf(cover)).toMatchObject({ format: "webp", width: 800, height: 600 });
+    expect(await metadataOf(thumb)).toMatchObject({ format: "webp", width: 320, height: 240 });
+  });
+
+  it("works on one picture at a time, and goes on after one that failed", async () => {
+    const photo = await photoWithGps(400, 300);
+    const order: string[] = [];
+    const note = (name: string) => () => order.push(name);
+    const first = processImage(photo, "cover").then(note("first"));
+    const bad = processImage(new Uint8Array([1, 2, 3]), "cover").catch(note("bad"));
+    // Smaller and so quicker than the first: side by side it would finish before it
+    const last = processImage(await sharp(photo).resize(40).toBuffer(), "avatar").then(note("last"));
+    await Promise.all([first, bad, last]);
+    expect(order).toEqual(["first", "bad", "last"]);
   });
 });

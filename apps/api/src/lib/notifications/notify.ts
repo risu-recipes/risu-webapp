@@ -34,7 +34,7 @@ export function mailParts<K extends NotificationKind>(kind: K, data: Notificatio
 
 /**
  * The one way to tell people something. Each recipient gets an in-app notification and/or an email as their
- * preferences say (in-app on and email off until they change it; email also needs SMTP). Banned users, the
+ * preferences say (in-app on and email off until they change it; email also needs SMTP and a confirmed address). Banned users, the
  * "deleted user" placeholder and unknown ids get nothing. Mail failures are logged, never thrown.
  */
 export function notify<K extends NotificationKind>(ctx: NotifyCtx, userIds: string[], kind: K, data: NotificationDataOf[K]): void {
@@ -50,7 +50,8 @@ export function notify<K extends NotificationKind>(ctx: NotifyCtx, userIds: stri
       ctx.db.insert(notifications).values({ userId: recipient.id, kind, data }).run();
       publishUnread(ctx, recipient.id);
     }
-    if (email && ctx.mailer.enabled) {
+    // Not to an address nobody confirmed: it may be a stranger's, and part of the text (a household's name) is the sender's
+    if (email && ctx.mailer.enabled && recipient.emailVerified) {
       const parts = mailParts(kind, data);
       const link = appUrl(ctx.config, parts.path);
       void sendQuietly(ctx.log, () => sendNotificationMail(ctx, { to: recipient.email, userLocale: recipient.locale, mail: { kind: parts.kind, values: parts.values, link } }));

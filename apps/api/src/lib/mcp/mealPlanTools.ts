@@ -89,7 +89,7 @@ function registerPlanReads(server: McpServer, caller: McpCaller): void {
       description:
         "Lists the recipes the plan's rules allow for one slot of a day, the ones fill_meal_plan would pick from, without the recipe already there. Recipes that use up fresh ingredients of the days before come first (useUp says which, with food ids, and how many foods are left to buy), then the ones cooked or planned longest ago. total is how many fit in all; none do without a rule for the slot.",
       scope: "meal_plan:read",
-      alsoNeeds: "recipes:read",
+      alsoNeeds: ["recipes:read"],
       input: z.object({
         date: matchesQuerySchema.shape.date.describe("The day, like 2026-12-16"),
         slotId: matchesQuerySchema.shape.slotId.describe("The slot; ids are in the plan of get_meal_plan"),
@@ -225,7 +225,7 @@ function registerEntryTools(server: McpServer, caller: McpCaller): void {
         "Adds every recipe planned between two dates to the shopping list, scaled to the planned servings; a recipe planned twice counts twice and one already on the list gets these servings added. " +
         "Manual texts and recipes that are gone or not readable come back as skipped.",
       scope: "shopping_list:write",
-      alsoNeeds: "meal_plan:read",
+      alsoNeeds: ["meal_plan:read", "recipes:read"],
       input: planToListInput,
       readOnly: false,
       destructive: true,

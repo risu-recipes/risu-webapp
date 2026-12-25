@@ -381,12 +381,40 @@ describe("index sync", () => {
     const { anna, leo: viewer } = await setup();
     await createPublicRecipe(app, anna, "Leek soup", { ingredientCategories: ingredients("Leek") });
     const { $client } = test.ctx.db;
-    $client.exec("delete from recipe_search");
-    const migration = readFileSync(join(migrationsFolder, "0012_recipe_search.sql"), "utf8");
-    const backfill = migration.split("--> statement-breakpoint").find((statement) => statement.trim().startsWith("INSERT INTO `recipe_search`"))!;
-    $client.exec(backfill);
+    $client.exec("delete from recipe_search; delete from recipe_search_rows");
+    const migration = readFileSync(join(migrationsFolder, "0043_search_rows.sql"), "utf8");
+    const backfill = migration.split("--> statement-breakpoint").filter((statement) => statement.trim().startsWith("INSERT INTO `recipe_search"));
+    expect(backfill).toHaveLength(2);
+    backfill.forEach((statement) => $client.exec(statement));
     expect($client.query("select count(*) as n from recipe_search where recipe_search match 'leek'").get()).toEqual({ n: 1 });
     expect(titles(await discover(viewer, "?q=leek"))).toEqual(["Leek soup"]);
+  });
+
+  it("knows the row of each recipe, so a change or a delete does not read the whole index", async () => {
+    const { anna, leo: viewer } = await setup();
+    const soup = await createPublicRecipe(app, anna, "Soup");
+    const bread = await createPublicRecipe(app, anna, "Bread");
+    const { $client } = test.ctx.db;
+    const rows = () => $client.query("select m.recipe_id as known, s.recipe_id as indexed from recipe_search_rows m left join recipe_search s on s.rowid = m.search_rowid order by m.recipe_id").all();
+    const pairs = (ids: string[]) => ids.toSorted().map((id) => ({ known: id, indexed: id }));
+    expect(rows()).toEqual(pairs([soup.id, bread.id]));
+    await updateRecipe(app, anna, soup, { title: "Stew" });
+    expect(rows()).toEqual(pairs([soup.id, bread.id]));
+    expect((await call(app, anna, `/recipes/${bread.id}`, { method: "DELETE" })).status).toBe(204);
+    expect(rows()).toEqual(pairs([soup.id]));
+    // A row number that became free is given to the next recipe without mixing the two up
+    const cake = await createPublicRecipe(app, anna, "Cake");
+    expect(rows()).toEqual(pairs([soup.id, cake.id]));
+    expect(titles(await discover(viewer, "?q=cake"))).toEqual(["Cake"]);
+    expect(titles(await discover(viewer, "?q=bread"))).toEqual([]);
+    const triggers = $client.query("select sql from sqlite_master where type = 'trigger' and name in ('recipes_search_update', 'recipes_search_delete')").all() as { sql: string }[];
+    expect(triggers).toHaveLength(2);
+    for (const { sql } of triggers) {
+      expect(sql).not.toContain("`recipe_search` WHERE recipe_id");
+    }
+    const plan = $client.query("explain query plan delete from recipe_search where rowid = (select search_rowid from recipe_search_rows where recipe_id = ?)").all(soup.id) as { detail: string }[];
+    // "0:=" is a look-up by row number; a read of the whole index shows as "0:" alone
+    expect(plan.map((step) => step.detail)).toContain("SCAN recipe_search VIRTUAL TABLE INDEX 0:=");
   });
 });
 

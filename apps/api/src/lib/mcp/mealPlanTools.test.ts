@@ -168,13 +168,15 @@ describe("add_meal_plan_to_shopping_list", () => {
     expect(await toolError(secret, "add_meal_plan_to_shopping_list", { from: "2026-12-20", to: "2026-12-14" })).toContain("from must not be after to");
   });
 
-  it("needs shopping_list:write and meal_plan:read", async () => {
+  it("needs shopping_list:write, meal_plan:read and recipes:read", async () => {
     const { alice } = await mcp.setup();
     const shoppingOnly = await mcp.createKey(alice, ["shopping_list:read", "shopping_list:write"]);
     expect(await toolError(shoppingOnly, "add_meal_plan_to_shopping_list", range)).toContain("needs the meal_plan:read scope");
     const planOnly = await mcp.createKey(alice, ["meal_plan:read", "meal_plan:write", "shopping_list:read"]);
     expect(await toolError(planOnly, "add_meal_plan_to_shopping_list", range)).toContain("needs the shopping_list:write scope");
-    const both = await mcp.createKey(alice, ["meal_plan:read", "shopping_list:write"]);
-    expect((await toolData<PlanToListResult>(both, "add_meal_plan_to_shopping_list", range)).added).toEqual([]);
+    const noRecipes = await mcp.createKey(alice, ["meal_plan:read", "shopping_list:write"]);
+    expect(await toolError(noRecipes, "add_meal_plan_to_shopping_list", range)).toContain("needs the recipes:read scope");
+    const all = await mcp.createKey(alice, ["meal_plan:read", "shopping_list:write", "recipes:read"]);
+    expect((await toolData<PlanToListResult>(all, "add_meal_plan_to_shopping_list", range)).added).toEqual([]);
   });
 });

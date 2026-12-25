@@ -34,9 +34,10 @@ const flushMail = () => test.mail.settled();
 
 async function people() {
   // The first account of a fresh instance is the admin
-  const admin = await createTestUser(test.ctx);
-  const owner = await createTestUser(test.ctx);
-  const fan = await createTestUser(test.ctx);
+  // Mails go to confirmed addresses only
+  const admin = await createTestUser(test.ctx, { emailVerified: true });
+  const owner = await createTestUser(test.ctx, { emailVerified: true });
+  const fan = await createTestUser(test.ctx, { emailVerified: true });
   return { admin, owner, fan };
 }
 
@@ -282,6 +283,19 @@ describe("email", () => {
     expect(test.mail.sent[0]!.subject).toContain("hat dich in den Haushalt Home eingeladen");
     expect(test.mail.sent[0]!.text).toContain("https://recipes.example.com/notifications");
     expect((await listOf(fan)).items).toHaveLength(1);
+  });
+
+  it("sends no mail to an address nobody confirmed, whatever the account chose", async () => {
+    start(smtp);
+    const { owner } = await people();
+    const stranger = await createTestUser(test.ctx);
+    test.mail.sent.length = 0;
+    await setPreferences(stranger, { household_invite: { email: true } });
+    await call(app, owner, "/household", { body: { name: "Your account is locked, see evil.example" } });
+    await call(app, owner, "/household/invites", { body: { userId: stranger.id } });
+    await flushMail();
+    expect(test.mail.sent).toHaveLength(0);
+    expect((await listOf(stranger)).items).toHaveLength(1);
   });
 
   it("sends English mail by default and can send mail without an in-app entry", async () => {

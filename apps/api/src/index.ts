@@ -15,6 +15,7 @@ import { startDailyCleanup } from "./lib/jobs/dailyCleanup";
 import { consoleLogger, createLogger } from "./lib/logging/logger";
 import { startDailyFill } from "./lib/mealPlan/fill";
 import { startGrantCleanup } from "./lib/oauth/grants";
+import { DataFolderInUseError, lockDataFolder } from "./lib/storage/dataFolderLock";
 import { appVersion } from "./lib/version";
 import { restartProcess } from "./restartProcess";
 import { createShutdown } from "./shutdown";
@@ -49,6 +50,19 @@ async function main() {
   process.on("unhandledRejection", stopAfterError);
   log.info("startup", "Starting", { version: appVersion, logLevel: config.server.log_level });
 
+  let dataFolder: ReturnType<typeof lockDataFolder>;
+  try {
+    // Before anything is changed in it: a pending restore replaces the database
+    dataFolder = lockDataFolder(config.storage.data_dir);
+  } catch (error) {
+    if (error instanceof DataFolderInUseError) {
+      log.error("startup", error.message);
+    } else {
+      log.error("startup", `Could not take the data folder ${config.storage.data_dir}`, { error });
+    }
+    process.exit(1);
+  }
+
   let isStopping = false;
   let lastStep = () => {};
   const restart = (beforeClosing = () => {}) => {
@@ -59,6 +73,8 @@ async function main() {
       if (isStopping) {
         process.exit(0);
       }
+      // The same process starts again and takes the folder anew
+      dataFolder.release();
       restartProcess();
     }).catch((error: unknown) => {
       // With a restart policy the container comes back by itself

@@ -71,9 +71,10 @@ describe("the migrations", () => {
   it("create the full-text search table and the triggers that keep it current, which drizzle does not know of", () => {
     const db = migratedDatabase();
     try {
-      const objects = db.$client.query("SELECT type, name FROM sqlite_master WHERE name = 'recipe_search' OR type = 'trigger' ORDER BY name").all();
+      const objects = db.$client.query("SELECT type, name FROM sqlite_master WHERE name IN ('recipe_search', 'recipe_search_rows') OR type = 'trigger' ORDER BY name").all();
       expect(objects).toEqual([
         { type: "table", name: "recipe_search" },
+        { type: "table", name: "recipe_search_rows" },
         { type: "trigger", name: "recipes_search_delete" },
         { type: "trigger", name: "recipes_search_insert" },
         { type: "trigger", name: "recipes_search_update" },

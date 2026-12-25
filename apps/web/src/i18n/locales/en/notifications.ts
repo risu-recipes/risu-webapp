@@ -51,6 +51,9 @@ const notifications = {
     title: "Notification settings",
     noEmailTitle: "Email is not set up on this server",
     noEmailText: "Ask an admin to add an SMTP server. Until then you only get notifications in the app.",
+    /** Email is set up, but this account's address is not confirmed; <account> links to the account settings */
+    unconfirmedTitle: "Confirm your email address first",
+    unconfirmedText: "Emails only go to an address you confirmed. Open the link we sent you, or send it again in your <account>account settings</account>.",
     /** The one switch for every email */
     emails: "Emails",
     events: "Events",

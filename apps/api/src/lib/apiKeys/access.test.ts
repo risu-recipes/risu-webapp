@@ -18,6 +18,11 @@ describe("keyAccessFor", () => {
     expect(keyAccessFor("GET", "/api/v1/recipes/:id")).toEqual({ allowed: true, scope: "recipes:read" });
     expect(keyAccessFor("PUT", "/api/v1/recipes/:id")).toEqual({ allowed: true, scope: "recipes:write" });
     expect(keyAccessFor("POST", "/api/v1/shopping-list/items")).toEqual({ allowed: true, scope: "shopping_list:write" });
+    // The answer names the recipe and its ingredients, so the list scope alone is not enough to put one there
+    expect(keyAccessFor("POST", "/api/v1/shopping-list/recipes")).toEqual({ allowed: true, scope: "shopping_list:write", alsoNeeds: ["recipes:read"] });
+    expect(keyAccessFor("POST", "/api/v1/shopping-list/recipes/batch")).toEqual({ allowed: true, scope: "shopping_list:write", alsoNeeds: ["recipes:read"] });
+    expect(keyAccessFor("POST", "/api/v1/shopping-list/recipes/batch/undo")).toEqual({ allowed: true, scope: "shopping_list:write" });
+    expect(keyAccessFor("DELETE", "/api/v1/shopping-list/recipes/some-id")).toEqual({ allowed: true, scope: "shopping_list:write" });
   });
 
   it("knows the open and any-read routes", () => {
@@ -47,8 +52,8 @@ describe("keyAccessFor", () => {
     expect(keyAccessFor("GET", "/api/v1/staples")).toEqual({ allowed: true, scope: "shopping_list:read" });
     expect(keyAccessFor("PUT", "/api/v1/staples")).toEqual({ allowed: true, scope: "shopping_list:write" });
     expect(keyAccessFor("GET", "/api/v1/meal-plan/suggestions")).toEqual({ allowed: true, scope: "meal_plan:read" });
-    expect(keyAccessFor("GET", "/api/v1/meal-plan/matches")).toEqual({ allowed: true, scope: "meal_plan:read", alsoNeeds: "recipes:read" });
-    expect(keyAccessFor("POST", "/api/v1/meal-plan/shopping-list")).toEqual({ allowed: true, scope: "shopping_list:write", alsoNeeds: "meal_plan:read" });
+    expect(keyAccessFor("GET", "/api/v1/meal-plan/matches")).toEqual({ allowed: true, scope: "meal_plan:read", alsoNeeds: ["recipes:read"] });
+    expect(keyAccessFor("POST", "/api/v1/meal-plan/shopping-list")).toEqual({ allowed: true, scope: "shopping_list:write", alsoNeeds: ["meal_plan:read", "recipes:read"] });
   });
 
   it("lets a key read the library with the recipe scope, but never write to it", () => {
@@ -104,7 +109,7 @@ describe("what API keys reach, route by route", () => {
       const lines = [...new Set(routes.map((route) => `${route.method} ${route.path}`))].map((key) => {
         const [method, path] = key.split(" ") as [string, string];
         const access = keyAccessFor(method, path.replaceAll(/:\w+/g, "x1"));
-        return `${key} -> ${access.allowed ? [access.scope, access.alsoNeeds].filter(Boolean).join(" and ") : "closed"}`;
+        return `${key} -> ${access.allowed ? [access.scope, ...(access.alsoNeeds ?? [])].join(" and ") : "closed"}`;
       });
       expect(lines.toSorted().join("\n")).toMatchSnapshot();
     } finally {

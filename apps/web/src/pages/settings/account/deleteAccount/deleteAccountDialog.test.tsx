@@ -47,6 +47,8 @@ const deleteButton = () => screen.getByRole("button", { name: "Delete forever" }
 describe("delete account dialog", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // Leaving signed out blanks the page
+    document.body.hidden = false;
     vi.spyOn(console, "error").mockImplementation(() => {});
     vi.stubGlobal("location", { assign: mocks.assign });
     mocks.deleteAccount.mockResolvedValue(undefined);

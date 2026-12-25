@@ -1,3 +1,5 @@
+import type { AddressInfo } from "node:net";
+import { createServer } from "node:net";
 import { gzipSync } from "node:zlib";
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import { createPinnedFetch, createPinnedGet } from "./pinnedFetch";
@@ -33,6 +35,20 @@ beforeAll(() => {
 afterAll(() => {
   void server.stop(true);
 });
+
+/** A server that answers every connection with one raw status line, as no HTTP library would send it */
+async function withRawAnswer<T>(statusLine: string, run: (port: number) => Promise<T>): Promise<T> {
+  const raw = createServer((socket) => {
+    socket.on("error", () => {});
+    socket.once("data", () => socket.end(`${statusLine}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n`));
+  });
+  await new Promise<void>((resolve) => raw.listen(0, "127.0.0.1", resolve));
+  try {
+    return await run((raw.address() as AddressInfo).port);
+  } finally {
+    raw.close();
+  }
+}
 
 const post = { method: "POST", headers: { "content-type": "application/json" }, body: "{\"event\":\"ping\"}" };
 
@@ -78,6 +94,14 @@ describe("createPinnedFetch", () => {
     const error = await send(`http://slow.test:${server.port}/in`, { ...post, signal: AbortSignal.timeout(20) }).catch((caught: unknown) => caught);
     expect((error as Error).name).toMatch(/AbortError|TimeoutError/);
   });
+
+  it("fails the delivery for a status that is not an HTTP status, instead of throwing where nobody catches it", async () => {
+    for (const line of ["HTTP/1.1 999 Request denied", "HTTP/1.1 600 No", "HTTP/1.1 000 No"]) {
+      const error = await withRawAnswer(line, (port) => createPinnedFetch({ allowPrivate: true }, async () => ["127.0.0.1"])(`http://odd.test:${port}/in`, post)).catch((caught: unknown) => caught);
+      // Refused by the HTTP client itself or by building the answer, depending on the Bun version: either way it is a failed request
+      expect(error).toBeInstanceOf(Error);
+    }
+  });
 });
 
 describe("createPinnedGet", () => {
@@ -106,6 +130,14 @@ describe("createPinnedGet", () => {
     const response = await get(`http://pages.home.test:${server.port}/redirect`, { headers });
     expect(response.status).toBe(302);
     expect(response.headers.get("location")).toBe("http://169.254.169.254/");
+  });
+
+  it("fails the request for a status that is not an HTTP status", async () => {
+    for (const line of ["HTTP/1.1 999 Request denied", "HTTP/1.1 600 No", "HTTP/1.1 000 No"]) {
+      const error = await withRawAnswer(line, (port) => createPinnedGet({ allowPrivate: true }, async () => ["127.0.0.1"])(`http://odd.test:${port}/page`, { headers })).catch((caught: unknown) => caught);
+      // Refused by the HTTP client itself or by building the answer, depending on the Bun version: either way it is a failed request
+      expect(error).toBeInstanceOf(Error);
+    }
   });
 
   it("connects only to vetted addresses, also when the name now points inward", async () => {

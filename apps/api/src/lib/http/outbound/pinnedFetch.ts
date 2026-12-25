@@ -1,4 +1,5 @@
 import type { LookupAddress, LookupOptions } from "node:dns";
+import type { IncomingMessage } from "node:http";
 import type { Lookup, TargetPolicy } from "./targets";
 import http from "node:http";
 import https from "node:https";
@@ -45,6 +46,22 @@ export interface PinnedRequest {
 }
 
 /**
+ * Wraps the response callback of node:http. What it throws would otherwise be an error nobody caught, which stops the
+ * server: `Response` refuses a status outside 200 to 599 (some sites answer programs with 999), and a header it cannot
+ * hold. Here it fails this one request.
+ */
+function answering(reject: (error: unknown) => void, handle: (response: IncomingMessage) => void) {
+  return (response: IncomingMessage): void => {
+    try {
+      handle(response);
+    } catch (error) {
+      response.destroy();
+      reject(error);
+    }
+  };
+}
+
+/**
  * Sends a webhook request over node:http(s) with the vetted lookup. The URL keeps its host name, so the Host header
  * and the TLS server name (SNI and certificate check) stay the name, while the socket goes to the vetted address.
  * Redirects are never followed. Only the status comes back; the body is thrown away.
@@ -55,10 +72,11 @@ export function createPinnedFetch(policy: Policy, resolve: Lookup) {
     new Promise((settle, reject) => {
       const target = new URL(url);
       const client = target.protocol === "https:" ? https : http;
-      const request = client.request(target, { method: init.method, headers: init.headers, lookup, signal: init.signal }, (response) => {
+      const answer = answering(reject, (response) => {
         settle(new Response(null, { status: response.statusCode ?? 0 }));
         response.destroy();
       });
+      const request = client.request(target, { method: init.method, headers: init.headers, lookup, signal: init.signal }, answer);
       request.on("error", reject);
       request.end(init.body);
     });
@@ -100,7 +118,7 @@ export function createPinnedGet(policy: Policy, resolve: Lookup) {
       const target = new URL(url);
       const client = target.protocol === "https:" ? https : http;
       const headers = { "accept-encoding": "gzip, deflate, br", ...init.headers };
-      const request = client.request(target, { method: "GET", headers, lookup, signal: init.signal }, (response) => {
+      const answer = answering(reject, (response) => {
         const decoder = decoderFor(response.headers["content-encoding"]);
         if (decoder === undefined) {
           response.destroy();
@@ -120,6 +138,7 @@ export function createPinnedGet(policy: Policy, resolve: Lookup) {
         }
         settle(new Response(Readable.toWeb(source) as ReadableStream<Uint8Array>, { status: response.statusCode ?? 0, headers: responseHeaders }));
       });
+      const request = client.request(target, { method: "GET", headers, lookup, signal: init.signal }, answer);
       request.on("error", reject);
       request.end();
     });

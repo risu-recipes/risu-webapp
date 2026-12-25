@@ -107,6 +107,30 @@ describe("/api/auth", () => {
     }
   });
 
+  it("keeps the moved session's cookie off answers that a shared cache may keep for everybody", async () => {
+    const test = createTestContext({ RISU_AUTH_SESSION_DAYS: "30" });
+    try {
+      const user = await createTestUser(test.ctx);
+      const app = createApp(test.ctx);
+      const age = () => test.ctx.db.$client.query("UPDATE session SET expires_at = ?").run(Date.now() + 24 * 60 * 60 * 1000);
+      age();
+      const shared = await request(app, "/api/v1/openapi.json", { cookie: user.cookie });
+      expect(shared.status).toBe(200);
+      expect(shared.headers.get("cache-control")).toContain("public");
+      expect(shared.headers.getSetCookie()).toEqual([]);
+      // The answer that says "nothing changed" is kept by caches as well
+      age();
+      const unchanged = await request(app, "/api/v1/openapi.json", { cookie: user.cookie, headers: { "if-none-match": shared.headers.get("etag")! } });
+      expect(unchanged.status).toBe(304);
+      expect(unchanged.headers.getSetCookie()).toEqual([]);
+      age();
+      const own = await request(app, "/api/v1/me", { cookie: user.cookie });
+      expect(own.headers.getSetCookie().some((line) => line.includes("session_token="))).toBe(true);
+    } finally {
+      test.cleanup();
+    }
+  });
+
   it("slides the session: using it after a day moves its end and sends the cookie again with the new lifetime", async () => {
     const test = createTestContext({ RISU_AUTH_SESSION_DAYS: "30" });
     try {

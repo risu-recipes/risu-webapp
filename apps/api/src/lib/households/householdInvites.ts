@@ -43,11 +43,12 @@ function toInvite(invite: HouseholdInviteRow, users: Map<string, HouseholdInvite
   };
 }
 
-function hasOpenInvite(db: Db, householdId: string, userId: string, now: Date): boolean {
+/** `byNameOnly` leaves out invites by email: whose address one is, is not for the manager to learn */
+function hasOpenInvite(db: Db, householdId: string, userId: string, now: Date, { byNameOnly = false } = {}): boolean {
   const open = db
     .select({ id: householdInvites.id })
     .from(householdInvites)
-    .where(and(eq(householdInvites.householdId, householdId), eq(householdInvites.targetUserId, userId), isOpenInvite(now)))
+    .where(and(eq(householdInvites.householdId, householdId), eq(householdInvites.targetUserId, userId), byNameOnly ? isNull(householdInvites.targetEmail) : undefined, isOpenInvite(now)))
     .get();
   return open !== undefined;
 }
@@ -59,6 +60,21 @@ function confirmedAccountWith(db: Db, email: string) {
     .from(userTable)
     .where(and(eq(userTable.email, email), eq(userTable.emailVerified, true)))
     .get();
+}
+
+/** The account an invite names: by id or name it has to exist, by email it may not (yet) */
+function targetOf(ctx: ServiceCtx, managerId: string, input: z.output<typeof createHouseholdInviteSchema>): { id: string } | undefined {
+  const { db } = ctx;
+  if (input.userId || input.username) {
+    const named = input.userId
+      ? db.select({ id: userTable.id }).from(userTable).where(and(eq(userTable.id, input.userId), isRealUser)).get()
+      : findByUsername(ctx, managerId, input.username!);
+    if (!named) {
+      throw new CodedHttpException(404, "not_found", "User not found");
+    }
+    return named;
+  }
+  return input.email ? confirmedAccountWith(db, input.email.toLowerCase()) : undefined;
 }
 
 /**
@@ -81,29 +97,22 @@ export function createHouseholdInvite(
     throw new CodedHttpException(409, "email_not_configured", "Invites by email need email to be set up on this server. Create an invite link instead.");
   }
   const email = input.email?.toLowerCase();
-  const target = input.userId
-    ? db.select({ id: userTable.id }).from(userTable).where(and(eq(userTable.id, input.userId), isRealUser)).get()
-    : input.username
-      ? findByUsername(ctx, managerId, input.username)
-      : email
-        ? confirmedAccountWith(db, email)
-        : undefined;
-  if ((input.userId || input.username) && !target) {
-    throw new CodedHttpException(404, "not_found", "User not found");
-  }
+  const target = targetOf(ctx, managerId, input);
   // Counted before the checks below, so trying out people costs from the same budget; and per person as well, as a
   // new household would start a new budget
   limitAction(ctx, `household-invite:user:${managerId}`, rateLimits.householdInvite);
   limitAction(ctx, `household-invite:${household.id}`, rateLimits.householdInvite);
   const isMember = target !== undefined && householdIdOf(db, target.id) === household.id;
-  // Every invite notifies (and may email) the person, so repeating one must not flood them
-  const isInvited = target !== undefined && hasOpenInvite(db, household.id, target.id, now);
+  // Every invite notifies (and may email) the person, so repeating one by email must not flood them. One by name
+  // after one by email is told: it is refused the second time, and the one by email may be taken back
+  const isRepeat = email !== undefined && target !== undefined && hasOpenInvite(db, household.id, target.id, now);
   // By email the manager must not learn whether the address has an account or whose it is: the invite is made either
   // way, and only someone who can use it hears about it
   if (!email && isMember) {
     throw new CodedHttpException(409, "conflict", "This person is already in your household");
   }
-  if (!email && isInvited) {
+  // An invite by email does not count here: the answer would tell the manager which account the address belongs to
+  if (!email && target !== undefined && hasOpenInvite(db, household.id, target.id, now, { byNameOnly: true })) {
     throw new CodedHttpException(409, "conflict", "This person already has an open invite to your household");
   }
   const token = newToken();
@@ -121,9 +130,11 @@ export function createHouseholdInvite(
     })
     .returning()
     .get();
-  if (target && !isMember && !isInvited) {
+  if (target && !isMember) {
     publishInvitesChanged(ctx, target.id);
-    notify(ctx, [target.id], "household_invite", { inviteId: row.id, householdName: household.name, inviterName: shownNameOf(db, managerId) });
+    if (!isRepeat) {
+      notify(ctx, [target.id], "household_invite", { inviteId: row.id, householdName: household.name, inviterName: shownNameOf(db, managerId) });
+    }
   }
   const link = appUrl(ctx.config, `/household/join?token=${token}`);
   return { ...toInvite(row, inviteUsersOf(db, [row]), now), token, link };

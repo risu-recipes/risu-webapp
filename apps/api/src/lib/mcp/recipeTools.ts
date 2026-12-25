@@ -185,7 +185,9 @@ function registerRecipeChanges(server: McpServer, caller: McpCaller): void {
         "Many large sites refuse requests from servers; then read the recipe some other way (for example ask the user to paste it) and use create_recipe.",
       scope: "recipes:write",
       input: z.object({ url: importUrlInputSchema.shape.url.describe("The address of the recipe page (http or https)") }),
+      // Saves nothing here, but it sends a request to an address of the caller's choice
       readOnly: true,
+      openWorld: true,
     },
     async ({ url }) => {
       limitAction(ctx, `recipeImportUrl:user:${user.id}`, rateLimits.recipeImportUrl);

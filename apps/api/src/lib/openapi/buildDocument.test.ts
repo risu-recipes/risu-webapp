@@ -60,8 +60,8 @@ describe("buildDocument", () => {
     expect(operation("post", "/api/v1/recipes")["x-required-scope"]).toBe("recipes:write");
     expect(operation("get", "/api/v1/shopping-list")["x-required-scope"]).toBe("shopping_list:read");
     expect(operation("post", "/api/v1/meal-plan/fill")["x-required-scope"]).toBe("meal_plan:write");
-    expect(operation("post", "/api/v1/meal-plan/shopping-list")).toMatchObject({ "x-required-scope": "shopping_list:write", "x-also-required-scope": "meal_plan:read" });
-    expect(operation("post", "/api/v1/meal-plan/shopping-list").description).toContain("`meal_plan:read` as well");
+    expect(operation("post", "/api/v1/meal-plan/shopping-list")).toMatchObject({ "x-required-scope": "shopping_list:write", "x-also-required-scopes": ["meal_plan:read", "recipes:read"] });
+    expect(operation("post", "/api/v1/meal-plan/shopping-list").description).toContain("needs `meal_plan:read` and `recipes:read` as well");
     expect(operation("post", "/api/v1/recipes").security).toEqual([{ sessionCookie: [] }, { bearerKey: [] }]);
     expect(operation("get", "/api/v1/recipes").security).toEqual([{}, { sessionCookie: [] }, { bearerKey: [] }]);
   });

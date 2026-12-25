@@ -12,6 +12,11 @@ describe("freeTextSeconds", () => {
     expect(freeTextSeconds("a while")).toBe(0);
     expect(freeTextSeconds(12)).toBe(0);
   });
+
+  it("reads only the start of a text that is far too long for a time", () => {
+    expect(freeTextSeconds(`20 min${" ".repeat(300)}1 h`)).toBe(1200);
+    expect(freeTextSeconds("1h".repeat(1_000_000))).toBe(3600);
+  });
 });
 
 describe("ingredientGroups and stepGroups", () => {

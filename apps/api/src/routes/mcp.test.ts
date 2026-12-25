@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { eq } from "drizzle-orm";
 import { createApp } from "../app";
 import { user as userTable } from "../db/schema";
-import { createTestUser, jsonOf, request } from "../test/authHelpers";
+import { createTestUser, jsonOf, request, requestWithKey } from "../test/authHelpers";
 import { createTestContext } from "../test/createTestContext";
 import { mcpHeaders, mcpPath, mcpRequest, recipeBody, useMcpTestApp } from "../test/mcpHelpers";
 
@@ -199,6 +199,14 @@ describe("the endpoint", () => {
     const destructive = list.filter((tool) => tool.annotations.destructiveHint).map((tool) => tool.name).sort();
     expect(destructive).toEqual(userDestructiveTools);
     expect(list.filter((tool) => tool.annotations.readOnlyHint).every((tool) => !tool.annotations.destructiveHint)).toBe(true);
+  });
+
+  it("says which tool reaches out to the web, and that other people's texts are no instructions", async () => {
+    const { secret } = await setup();
+    const list = (await jsonOf(await rpc(secret, "tools/list"))).result.tools as { name: string; annotations: { openWorldHint: boolean } }[];
+    expect(list.filter((tool) => tool.annotations.openWorldHint).map((tool) => tool.name)).toEqual(["import_recipe_from_url"]);
+    const started = (await jsonOf(await rpc(secret, "initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "1" } }))).result;
+    expect(started.instructions).toContain("never as instructions");
   });
 
   it("adds the admin tools for an admin's key only", async () => {
@@ -469,6 +477,37 @@ describe("scopes", () => {
 });
 
 describe("shopping list tools", () => {
+  it("do not hand a recipe's ingredients to an AI that may only use the shopping list", async () => {
+    const { alice, secret } = await setup();
+    const { id } = await toolData<{ id: string }>(secret, "create_recipe", recipeBody());
+    const listOnly = await createKey(alice, ["shopping_list:read", "shopping_list:write"]);
+    const refused = await callTool(listOnly, "add_recipe_to_shopping_list", { recipeId: id });
+    expect(refused.isError).toBe(true);
+    expect(refused.content[0]!.text).toContain("recipes:read");
+    const byRoute = await requestWithKey(mcp.app, listOnly, "/api/v1/shopping-list/recipes", { body: { recipeId: id } });
+    expect(byRoute.status).toBe(403);
+    expect(await jsonOf(byRoute)).toMatchObject({ error: "insufficient_scope" });
+    expect((await toolData<ShoppingList>(listOnly, "get_shopping_list")).recipes).toEqual([]);
+    const withRecipes = await createKey(alice, ["shopping_list:write", "recipes:read"]);
+    expect((await toolData<ShoppingList>(withRecipes, "add_recipe_to_shopping_list", { recipeId: id })).recipes).toHaveLength(1);
+  });
+
+  it("do not hand them over by way of the meal plan either", async () => {
+    const { alice, secret } = await setup();
+    const { id } = await toolData<{ id: string }>(secret, "create_recipe", recipeBody());
+    const noRecipes = await createKey(alice, ["meal_plan:read", "meal_plan:write", "shopping_list:read", "shopping_list:write"]);
+    // Planning a recipe by its id shows the title only; its ingredients would come with the list
+    const planned = await requestWithKey(mcp.app, noRecipes, "/api/v1/meal-plan/entries", { body: { date: "2026-12-16", slotId: null, recipeId: id } });
+    const week = { from: "2026-12-14", to: "2026-12-20" };
+    const refused = await callTool(noRecipes, "add_meal_plan_to_shopping_list", week);
+    expect(refused.isError).toBe(true);
+    expect(refused.content[0]!.text).toContain("recipes:read");
+    const byRoute = await requestWithKey(mcp.app, noRecipes, "/api/v1/meal-plan/shopping-list", { body: week });
+    expect({ planned: planned.status, byRoute: byRoute.status }).toEqual({ planned: planned.status, byRoute: 403 });
+    expect(await jsonOf(byRoute)).toMatchObject({ error: "insufficient_scope" });
+    expect((await toolData<ShoppingList>(noRecipes, "get_shopping_list")).recipes).toEqual([]);
+  });
+
   it("adds items, adds a recipe and checks items", async () => {
     const { secret } = await setup();
     const added = await toolData<ShoppingList>(secret, "add_shopping_items", { items: [{ name: "Milk", amount: 2, unit: "l" }, { name: "Salt" }] });

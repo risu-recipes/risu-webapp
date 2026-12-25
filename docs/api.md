@@ -43,14 +43,14 @@ curl -H "Authorization: Bearer risu_..." https://recipes.example.com/api/v1/reci
 | `recipes:read` | Reading recipes, collections, saved recipes, the library, discover, what you can cook, similar recipes, images, categories, labels and public profiles |
 | `recipes:write` | Creating, changing and deleting recipes and collections, uploads, ratings, cooked entries, saving, reporting a recipe or collection |
 | `share_links:read`, `share_links:write` | Listing your share links, and creating and revoking them. A share link is a public URL, so `recipes:write` does not include it, and a list shows each link's `url` (to copy it again) only to a key that has `share_links:write` as well; with `share_links:read` alone `url` is `null` |
-| `shopping_list:read`, `shopping_list:write` | The shopping list and the pantry basics (staples) |
-| `meal_plan:read`, `meal_plan:write` | The meal plan (not the calendar feed link, which is a secret). The recipes that fit a slot need `recipes:read` as well |
+| `shopping_list:read`, `shopping_list:write` | The shopping list and the pantry basics (staples). Putting a recipe on the list (`POST /shopping-list/recipes` and `/recipes/batch`) needs `recipes:read` as well: the answer holds its title and ingredients. Putting the planned recipes on it (`POST /meal-plan/shopping-list`) needs `meal_plan:read` and `recipes:read` as well |
+| `meal_plan:read`, `meal_plan:write` | The meal plan (not the calendar feed link, which is a secret). The recipes that fit a slot need `recipes:read` as well. The plan shows title, time, servings and categories of the recipes in it, also of one a key puts there by its id |
 | `household:read`, `household:write` | Your household, its members and invites (joining by an invite link stays in the browser) |
 | `profile:read`, `profile:write` | Your profile (with your username), avatar, preferences (time zone included, which also decides what today is in the meal plan of a household you manage: the web app sets it from the browser at first sign-in) and daily needs for nutrition, and checking whether a username is free |
 | `notifications:read`, `notifications:write` | Your notifications and their settings |
 | `admin:read`, `admin:write` | The admin area. Only admins can create keys with these scopes, such keys must have an expiry, and the admin role is checked on every request |
 
-Every operation in the spec names what it needs in `x-required-scope`, and a second scope in `x-also-required-scope` where it takes one.
+Every operation in the spec names what it needs in `x-required-scope`, and further scopes in `x-also-required-scopes` where it takes more than one.
 Routes with `null` there are session only: sign-in,
 password and two-factor, account deletion, the data export and the import from a file, the calendar feed link, webhooks, the key management
 itself, and in the admin area changing a user's role, creating sign-up invites, changing the instance settings
@@ -556,7 +556,7 @@ answer `404 collections_gone` and change nothing. `POST /api/v1/collections/batc
 /api/v1/collections/batch/delete` takes `collectionIds`: your own are deleted for good (`deleted`), other people's only leave
 your saved ones (`unsaved`), also those that are gone or private by now.
 
-`POST /api/v1/shopping-list/recipes/batch` (`shopping_list:write`) puts up to 500 recipes on the shopping list, in the servings
+`POST /api/v1/shopping-list/recipes/batch` (`shopping_list:write` and `recipes:read`) puts up to 500 recipes on the shopping list, in the servings
 each is written for. Unlike adding one recipe again, a recipe on the list stays as it is, with its ticks and servings;
 one that is there with only some of its lines gets the others. The answer is `{ "list", "added" }`; send `added` to
 `POST /api/v1/shopping-list/recipes/batch/undo` to take exactly that off again.

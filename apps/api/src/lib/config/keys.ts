@@ -8,6 +8,8 @@ export interface ConfigKey {
   kind: KeyKind;
   /** Environment variable; defaults to the prefix + the path in capitals */
   env: string;
+  /** The name by the rule, for a key that is usually set with a standard variable (TZ); it wins over that one */
+  ruleEnv?: string;
 }
 
 const definitions: Array<[path: string, kind: KeyKind, env?: string]> = [
@@ -65,6 +67,7 @@ export const configKeys: ConfigKey[] = definitions.map(([path, kind, env]) => ({
   path,
   kind,
   env: env ?? envName(path),
+  ...(env ? { ruleEnv: envName(path) } : {}),
 }));
 
 /** Fields of one OIDC provider; env vars are RISU_AUTH_OIDC_<index>_<FIELD> */

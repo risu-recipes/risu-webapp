@@ -3,7 +3,9 @@ import { sqliteTable, text } from "drizzle-orm/sqlite-core";
 /**
  * The FTS5 index (title, description, ingredient names). It is created and kept in sync by triggers in the
  * migration, so it stays right for every write path; declared here only so queries can name it, and kept out
- * of the schema folder because drizzle-kit would try to create it as a plain table.
+ * of the schema folder because drizzle-kit would try to create it as a plain table. The triggers find a
+ * recipe's row through `recipe_search_rows` (recipe id to row number): the index itself can only be asked
+ * for a recipe id by reading every row, which made each change and delete as slow as the instance is large.
  */
 export const recipeSearch = sqliteTable("recipe_search", {
   recipeId: text("recipe_id").notNull(),
