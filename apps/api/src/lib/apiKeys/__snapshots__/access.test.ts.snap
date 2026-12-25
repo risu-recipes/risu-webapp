@@ -114,6 +114,7 @@ GET /api/v1/users/by-username/:username/profile -> recipes:read
 GET /api/v1/users/username-available -> profile:read
 GET /api/v1/webhooks -> closed
 GET /api/v1/webhooks/:id -> closed
+PATCH /api/v1/admin/backups/settings -> closed
 PATCH /api/v1/admin/categories/:id -> admin:write
 PATCH /api/v1/admin/labels/:id -> admin:write
 PATCH /api/v1/admin/settings -> closed
@@ -129,6 +130,7 @@ PATCH /api/v1/shopping-list/items/:id -> shopping_list:write
 PATCH /api/v1/shopping-list/recipes/:id -> shopping_list:write
 PATCH /api/v1/webhooks/:id -> closed
 POST /api/v1/admin/backups -> admin:write
+POST /api/v1/admin/backups/:name/restore -> closed
 POST /api/v1/admin/categories -> admin:write
 POST /api/v1/admin/foods -> admin:write
 POST /api/v1/admin/foods/:id/reset -> admin:write

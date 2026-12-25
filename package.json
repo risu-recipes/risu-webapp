@@ -22,7 +22,7 @@
   },
   "devDependencies": {
     "knip": "^6.58.0",
-    "turbo": "^2.5.4"
+    "turbo": "^2.11.17"
   },
   "pnpm": {
     "overrides": {

@@ -201,6 +201,21 @@ describe("authProvider", () => {
     vi.unstubAllGlobals();
   });
 
+  it("starts over when somebody signs in after the session ended, so nothing loaded before stays", async () => {
+    mocks.getMe.mockResolvedValueOnce(user).mockResolvedValueOnce(null).mockResolvedValue(user);
+    const reload = vi.fn();
+    vi.stubGlobal("location", { ...window.location, reload });
+    const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider });
+    await waitFor(() => expect(result.current.user?.id).toBe("u1"));
+    act(() => reportSessionRejected());
+    await waitFor(() => expect(result.current.user).toBeNull());
+    expect(reload).not.toHaveBeenCalled();
+    // The login still learns who signed in
+    expect(await act(() => result.current.refresh())).toEqual(user);
+    expect(reload).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
+  });
+
   it("ends the session, forgets what the account left on this device, and reloads the app at the start page", async () => {
     localStorage.setItem("risu.recipeBackups:u1", "[]");
     localStorage.setItem("risu.stepProgress", "{}");

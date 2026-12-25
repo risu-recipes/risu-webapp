@@ -9,6 +9,7 @@
     "./admin": "./src/admin.ts",
     "./apiKey": "./src/apiKey.ts",
     "./backup": "./src/backup.ts",
+    "./backupSchedule": "./src/backupSchedule.ts",
     "./branding": "./src/branding.ts",
     "./calendarDate": "./src/calendarDate.ts",
     "./category": "./src/category.ts",

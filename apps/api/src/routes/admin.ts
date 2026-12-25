@@ -3,7 +3,7 @@ import type { AppEnv } from "../lib/auth/types";
 import { Hono } from "hono";
 import { getOverview, getSettings, patchSettings, postTestEmail } from "../controllers/adminController";
 import { deleteUser, getUser, getUsers, postBan, postResetLink, postRevokeSessions, postTurnOffTwoFactor, postUnban, postVerifyEmail, putRole } from "../controllers/adminUsersController";
-import { getBackupFile, getBackups, postBackup, removeBackup } from "../controllers/backupsController";
+import { getBackupFile, getBackups, patchBackupSettings, postBackup, postRestoreBackup, removeBackup } from "../controllers/backupsController";
 import { getAdminCategories, patchCategory, postCategory, removeCategory } from "../controllers/categoriesController";
 import { getAdminFoodById, getAdminFoods, getUnmatchedFoodNameCount, getUnmatchedFoodNames, getUsdaFoods, postFood, postFoodSpelling, postIgnoredFoodName, postResetFood, postRestoreFood, putFood, removeFood, removeIgnoredFoodName } from "../controllers/foodsController";
 import { deleteInvite, getInvites, postInvite } from "../controllers/invitesController";
@@ -64,6 +64,8 @@ export function adminRoutes(ctx: AppContext) {
     .post("/foods/:id/reset", postResetFood(ctx))
     .get("/backups", getBackups(ctx))
     .post("/backups", limitRequests(ctx, "backup-create", rateLimits.backupCreate), postBackup(ctx))
+    .patch("/backups/settings", patchBackupSettings(ctx))
+    .post("/backups/:name/restore", limitRequests(ctx, "backup-create", rateLimits.backupCreate), postRestoreBackup(ctx))
     .get("/backups/:name", limitRequests(ctx, "backup-download", rateLimits.backupDownload), getBackupFile(ctx))
     .delete("/backups/:name", removeBackup(ctx))
     .get("/logs", getLogs(ctx))

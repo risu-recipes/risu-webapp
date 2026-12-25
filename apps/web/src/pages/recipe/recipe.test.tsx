@@ -578,7 +578,7 @@ describe("recipeView", () => {
     await userEvent.click(screen.getByRole("button", { name: "More" }));
     await userEvent.click(await screen.findByRole("option", { name: "Delete recipe" }));
     const confirm = await screen.findByRole("button", { name: "Delete" });
-    expect(screen.queryByLabelText("Confirmation")).toBeNull();
+    expect(screen.queryByLabelText(/to confirm/)).toBeNull();
     await userEvent.click(confirm);
     expect(mocks.deleteRecipe).toHaveBeenCalledWith("r1");
     expect(await screen.findByText("Recipe list")).toBeTruthy();

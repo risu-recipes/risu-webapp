@@ -1,4 +1,4 @@
-import type { AppContext } from "./context";
+import type { AppContext, DbCtx } from "./context";
 import type { AuthHooks } from "./lib/auth/hooks/authDeps";
 import type { loadConfig } from "./lib/config/loadConfig";
 import type { Mailer } from "./lib/email/mailer";
@@ -10,20 +10,19 @@ import { revokeAllApiKeys } from "./lib/apiKeys/apiKeys";
 import { createAuth } from "./lib/auth/createAuth";
 import { resolveUserTopics } from "./lib/auth/liveTopics";
 import { backupDirOf } from "./lib/backups/backups";
-import { seedDefaultCategories } from "./lib/categories/defaultCategories";
+import { backupSettingsBeforeMigrating } from "./lib/backups/backupSettings";
 import { createMailer } from "./lib/email/mailer";
-import { refreshRecipeFoods } from "./lib/foods/recipeFoods";
 import { createImageService } from "./lib/images/imageService";
 import { createImportJobs } from "./lib/imports/fromFile/importJobs";
-import { appLocaleOf } from "./lib/instance/appLocale";
-import { readSettings } from "./lib/instance/settings";
+import { completeDatabase } from "./lib/instance/completeDatabase";
+import { hasStoredValues, readStored, writeStored } from "./lib/instance/storedValue";
 import { notifyInstanceInviteAccepted } from "./lib/invites/inviteEvents";
-import { seedDefaultLabels } from "./lib/labels/defaultLabels";
 import { createLive } from "./lib/live/live";
 import { createLogger } from "./lib/logging/logger";
 import { createLogStore, pruneLogEntries, retentionOf } from "./lib/logging/logStore";
 import { revokeAllGrants } from "./lib/oauth/grants";
 import { createDiskStorage } from "./lib/storage/diskStorage";
+import { appVersion } from "./lib/version";
 import { createWebhookService } from "./lib/webhooks/service";
 
 type Config = ReturnType<typeof loadConfig>;
@@ -35,8 +34,16 @@ interface ContextOverrides {
   migrate?: boolean;
   /** The server's logger (index.ts makes it before the context, to log start-up problems); one is made from the config otherwise */
   log?: Logger;
+  /** What `ctx.restart` does; nothing in the command line tools */
+  restart?: AppContext["restart"];
   /** Tests only: a cheaper password hash (see `AuthHooks.passwordHasher`) */
   passwordHasher?: AuthHooks["passwordHasher"];
+}
+
+/** The version that used the database last, before the migrations ran; null for a new one */
+function versionBeforeUpdate(ctx: DbCtx): string | null {
+  const version = hasStoredValues(ctx) ? readStored(ctx, "appVersion") : undefined;
+  return typeof version === "string" ? version : null;
 }
 
 /** Opens the database, applies pending migrations and wires storage and services; throws `DatabaseRefusedError` for a newer database */
@@ -45,11 +52,14 @@ export function createContext(config: Config, overrides: ContextOverrides = {}):
   const db = openDatabase(config.storage.database_file);
   let migration: ReturnType<typeof runMigrations>;
   try {
+    // Before anything is read: a newer version may keep it in another way
+    assertNotNewer(db, backupDirOf(config));
     if (overrides.migrate === false) {
-      assertNotNewer(db, backupDirOf(config));
       migration = { pending: pendingMigrations(db) };
     } else {
-      migration = runMigrations(db, { backupDir: backupDirOf(config), keepBackups: config.storage.backups.keep });
+      const { beforeUpdate, updateKeep } = backupSettingsBeforeMigrating({ db, config });
+      migration = runMigrations(db, { backupDir: backupDirOf(config), keepBackups: beforeUpdate ? updateKeep : 0, version: versionBeforeUpdate({ db }) });
+      writeStored({ db }, "appVersion", appVersion);
     }
   } catch (error) {
     closeDatabase(db);
@@ -64,11 +74,7 @@ export function createContext(config: Config, overrides: ContextOverrides = {}):
     log.addSink(createLogStore(db, retention));
   }
   if (overrides.migrate !== false) {
-    const locale = appLocaleOf(undefined, readSettings({ db, config }).defaultLanguage);
-    seedDefaultCategories(db, locale);
-    seedDefaultLabels(db, locale);
-    // After an update with a new food list (the first time: recipes from before foods existed), before requests come in
-    const matched = refreshRecipeFoods({ db });
+    const matched = completeDatabase({ db, config });
     if (matched > 0) log.info("startup", `Matched the ingredients of ${matched} recipe(s) to foods`, { recipes: matched });
   }
   const storage = createDiskStorage(config.storage.images_dir);
@@ -91,7 +97,7 @@ export function createContext(config: Config, overrides: ContextOverrides = {}):
   const auth = createAuth({ config, db, mailer, log, hooks });
   const live = createLive({ resolveTopics: resolveUserTopics(db) }, log, { total: config.server.max_live_connections });
   const webhooks = createWebhookService({ db, config, live, mailer, log }, overrides.webhooks);
-  const ctx: AppContext = { config, db, auth, storage, images: createImageService(db, storage), live, mailer, webhooks, log, imports: createImportJobs(config.storage.data_dir) };
+  const ctx: AppContext = { config, db, auth, storage, images: createImageService(db, storage), live, mailer, webhooks, log, imports: createImportJobs(config.storage.data_dir), restart: overrides.restart ?? (() => {}) };
   ready = ctx;
   return { ctx, migration };
 }

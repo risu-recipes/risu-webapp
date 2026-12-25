@@ -46,7 +46,7 @@ The server writes one line per entry to the console: `debug` and `info` to stdou
 - sign-ins (user id, username and how: password, two-factor or the provider), sign-ups, sign-outs, wrong passwords and
   2FA codes, refused sign-ins of suspended accounts, and password lockouts, with the client address
 - every change an admin makes (the route or MCP tool, the admin's user id, the id it acted on), and backup downloads
-- backups made, deleted and failed, and the pre-migration copies
+- backups made, restored, deleted and failed, the pre-migration copies, and changed backup settings
 - webhook deliveries: success or failure, the HTTP status, the error, the attempt, the receiver's host; never the payload
 - the hourly meal plan fill (how many plans were filled, and failures)
 - MCP connections over OAuth: a client registered, access allowed, denied, changed or ended (and why: disconnected, ended,
@@ -70,17 +70,23 @@ removed while new ones are written (checked every 100 entries and at least every
 | `storage.images_dir` | `RISU_STORAGE_IMAGES_DIR` | `<data_dir>/images` | Uploaded photos and thumbnails |
 | `storage.max_upload_mb` | `RISU_STORAGE_MAX_UPLOAD_MB` | `10` | Largest accepted upload before compression |
 | `storage.max_import_mb` | `RISU_STORAGE_MAX_IMPORT_MB` | `500` | Largest file for Import from a file (Settings, Export & import): a whole export with its pictures. Only that route takes bodies this large; the file is streamed to a temporary file in `<data_dir>/imports` and deleted after the import (or an hour after it was uploaded). A reverse proxy has its own limit, which must be at least as high: nginx's `client_max_body_size` is 1 MB unless set, and Cloudflare refuses requests over 100 MB on its free and pro plans |
-| `storage.backups.keep` | `RISU_STORAGE_BACKUPS_KEEP` | `5` | How many automatic pre-migration database copies to keep; older ones are deleted once an update worked. Manual backups (Admin > Backups, `POST /api/v1/admin/backups`) are never deleted automatically: remove them there |
-| `storage.backups.daily` | `RISU_STORAGE_BACKUPS_DAILY` | `true` | Make a database copy (`daily-<time>.db`) once a day. It is checked at startup and then every hour, and a copy is made when the newest daily one is older than 24 hours, so a restart never makes two in a day. Set `false` to switch it off |
-| `storage.backups.daily_keep` | `RISU_STORAGE_BACKUPS_DAILY_KEEP` | `7` | How many daily copies to keep; older ones are deleted after each new one. Manual and pre-migration copies are not counted and never touched by this |
+| `storage.backups.keep` | `RISU_STORAGE_BACKUPS_KEEP` | `5` | How many database copies from before an update to keep (0 to 100, `0` makes none); older ones are deleted once an update worked |
+| `storage.backups.scheduled` | `RISU_STORAGE_BACKUPS_SCHEDULED` | `true` | Make a database copy (`scheduled-<time>_<version>.db`) every day at 03:00 in `server.timezone` |
+| `storage.backups.scheduled_keep` | `RISU_STORAGE_BACKUPS_SCHEDULED_KEEP` | `7` | How many scheduled copies to keep (1 to 365); older ones are deleted after each new one. Other backups are not counted and never touched by this |
+
+The three `storage.backups.*` keys hold until an admin changes a backup setting in Admin > Backups, where the schedule
+can also be every few hours, weekly or monthly. From then on the settings in the app count and these keys do nothing.
+Whether a scheduled backup is due is checked at startup and every minute. The first one is made at once, and one that
+was missed while the server was off is made when it starts.
 
 The last 200 MB of the disk (5% of a disk smaller than 4 GB) are kept free for the database, since nobody can sign in
-when nothing can be written: with less than that, the daily copy is skipped with a warning in the log, and manual
-backups and files to import are refused.
+when nothing can be written: with less than that, the scheduled backup is skipped with a warning in the log (and
+tried again after an hour), and manual backups, restoring one and files to import are refused.
 
 Keep the data folder and every backup as private as the server itself: besides accounts and recipes, the database
 holds the address of every share link that still works (so its maker can copy it again), and such an address opens
-its recipe without signing in. Restoring an older backup brings back links revoked since it was made.
+its recipe without signing in. Restoring an older backup brings back links, API keys and passwords that were revoked or
+changed since it was made.
 
 Later (S3 option): `storage.driver` (`disk` / `s3`), `storage.s3.endpoint`, `bucket`, `region`,
 `access_key_id`, `secret_access_key`.

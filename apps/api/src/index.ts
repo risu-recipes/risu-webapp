@@ -4,7 +4,9 @@ import { createContext } from "./createContext";
 import { closeDatabase } from "./db/connection";
 import { DatabaseRefusedError } from "./db/migrate";
 import { ensureInitialAdmin } from "./lib/auth/setup/initialAdmin";
-import { startDailyBackup } from "./lib/backups/backups";
+import { backupDirOf } from "./lib/backups/backups";
+import { applyPendingRestore } from "./lib/backups/restore";
+import { startScheduledBackups } from "./lib/backups/scheduledBackup";
 import { loadConfig } from "./lib/config/loadConfig";
 import { ConfigError } from "./lib/config/sources";
 import { cancelFoodRefresh } from "./lib/foods/foodChanges";
@@ -14,6 +16,7 @@ import { consoleLogger, createLogger } from "./lib/logging/logger";
 import { startDailyFill } from "./lib/mealPlan/fill";
 import { startGrantCleanup } from "./lib/oauth/grants";
 import { appVersion } from "./lib/version";
+import { restartProcess } from "./restartProcess";
 import { createShutdown } from "./shutdown";
 
 async function main() {
@@ -46,14 +49,40 @@ async function main() {
   process.on("unhandledRejection", stopAfterError);
   log.info("startup", "Starting", { version: appVersion, logLevel: config.server.log_level });
 
+  let isStopping = false;
+  let lastStep = () => {};
+  const restart = (beforeClosing = () => {}) => {
+    log.info("startup", "Restarting");
+    lastStep = beforeClosing;
+    void shutdown().then(() => {
+      // Asked to stop meanwhile: the next start goes on from here
+      if (isStopping) {
+        process.exit(0);
+      }
+      restartProcess();
+    }).catch((error: unknown) => {
+      // With a restart policy the container comes back by itself
+      consoleLogger.error("startup", "Restarting failed, start the server again", { error });
+      process.exit(1);
+    });
+  };
+
   let started;
+  let isRestored = false;
   try {
-    started = createContext(config, { log });
+    isRestored = applyPendingRestore(config.storage.database_file);
+    if (isRestored) {
+      log.info("backups", "The restored backup is the database now");
+    }
+    started = createContext(config, { log, restart });
   } catch (error) {
     if (error instanceof DatabaseRefusedError) {
       log.error("startup", error.message);
     } else {
       log.error("startup", "Starting failed", { error });
+    }
+    if (isRestored) {
+      log.error("startup", `This was the first start with a restored backup. The state before it is the newest pre-restore-... file in ${backupDirOf(config)}; the README says under "Restore" how to put it back by hand.`);
     }
     process.exit(1);
   }
@@ -91,14 +120,14 @@ async function main() {
   log.info("startup", "Listening", { url: server.url.toString(), publicUrl: config.server.public_url });
 
   const stopDailyFill = startDailyFill(ctx);
-  const stopDailyBackup = startDailyBackup(ctx);
+  const stopScheduledBackups = startScheduledBackups(ctx);
   const stopGrantCleanup = startGrantCleanup(ctx);
   const stopImportCleanup = startImportCleanup(ctx);
   const stopDailyCleanup = startDailyCleanup(ctx);
   shutdown = createShutdown({
     stopJobs: () => {
       stopDailyFill();
-      stopDailyBackup();
+      stopScheduledBackups();
       stopGrantCleanup();
       stopImportCleanup();
       stopDailyCleanup();
@@ -107,9 +136,13 @@ async function main() {
     stopWorkers: () => Promise.all([ctx.webhooks.stop(), ctx.imports.stop()]),
     closeStreams: () => ctx.live.hub.close(),
     stopServer: (force) => server.stop(force),
-    closeDatabase: () => closeDatabase(ctx.db),
+    closeDatabase: () => {
+      lastStep();
+      closeDatabase(ctx.db);
+    },
   });
   const exitAfterShutdown = (signal: string) => {
+    isStopping = true;
     log.info("startup", "Shutting down", { signal });
     void shutdown().then(() => process.exit(0));
   };

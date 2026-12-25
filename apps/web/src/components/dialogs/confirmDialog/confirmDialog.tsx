@@ -17,6 +17,8 @@ interface ConfirmDialogProps {
   confirmLabel?: string;
   onConfirm?: () => void | Promise<void>;
   isPending?: boolean;
+  /** Cannot be left while the action runs: for one that goes on for everybody, whatever this page does */
+  staysWhilePending?: boolean;
   /** The look of the icon: "danger" is red, "warning" is amber, "accent" is neutral */
   status?: "danger" | "warning" | "accent";
   /** Another icon than the status's own, in the status's colours */
@@ -39,6 +41,7 @@ export const ConfirmDialog: FC<PropsWithChildren<ConfirmDialogProps>> = ({
   confirmLabel,
   onConfirm,
   isPending,
+  staysWhilePending = false,
   status = "danger",
   icon,
   confirmVariant,
@@ -53,9 +56,11 @@ export const ConfirmDialog: FC<PropsWithChildren<ConfirmDialogProps>> = ({
   // A typed name never survives the dialog closing
   if (!isOpen && typed !== "") setTyped("");
 
-  const isTypedCorrect = !typedName || typed === typedName;
+  // Phones begin a field with a capital letter; that is no reason to refuse it
+  const isTypedCorrect = !typedName || typed.trim().toLowerCase() === typedName.trim().toLowerCase();
+  const mustStay = staysWhilePending && isPending;
   return (
-    <AlertDialog.Backdrop isOpen={isOpen} onOpenChange={(open) => !open && onClose()}>
+    <AlertDialog.Backdrop isOpen={isOpen} onOpenChange={(open) => !open && !mustStay && onClose()}>
       <AlertDialog.Container>
         <AlertDialog.Dialog>
           <AlertDialog.Header>
@@ -66,13 +71,13 @@ export const ConfirmDialog: FC<PropsWithChildren<ConfirmDialogProps>> = ({
             {children}
             {typedName && (
               <TextField value={typed} onChange={setTyped}>
-                <Label className="sr-only">{t("deleteDialog.confirmLabel")}</Label>
-                <Input placeholder={t("deleteDialog.confirmPlaceholder", { text: typedName })} />
+                <Label>{t("deleteDialog.typeToConfirm", { text: typedName })}</Label>
+                <Input autoCapitalize="none" autoComplete="off" />
               </TextField>
             )}
           </AlertDialog.Body>
           <AlertDialog.Footer className="flex-wrap">
-            <Button variant="tertiary" onPress={onClose}>
+            <Button variant="tertiary" isDisabled={mustStay} onPress={onClose}>
               {cancelLabel ?? t("actions.cancel")}
             </Button>
             {extraAction && (

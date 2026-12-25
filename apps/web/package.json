@@ -15,17 +15,17 @@
     "@heroui/styles": "^3.2.9",
     "@internationalized/date": "^3.12.4",
     "@risu/shared": "workspace:*",
-    "better-auth": "1.7.30",
-    "i18next": "^27.2.13",
-    "i18next-browser-languagedetector": "^8.3.1",
-    "lucide-react": "^1.91.0",
-    "motion": "^15.0.2",
+    "better-auth": "1.7.31",
+    "i18next": "^27.2.16",
+    "i18next-browser-languagedetector": "^8.3.2",
+    "lucide-react": "^1.94.0",
+    "motion": "^15.0.3",
     "qrcode": "^1.5.3",
     "react": "^19.3.1",
     "react-aria-components": "1.23.0",
     "react-dom": "^19.3.1",
-    "react-i18next": "^18.0.3",
-    "react-router": "^8.5.4",
+    "react-i18next": "^18.0.4",
+    "react-router": "^8.5.5",
     "zod": "^4.6.7"
   },
   "scripts": {
@@ -40,7 +40,7 @@
     "lint:fix": "eslint . --fix"
   },
   "devDependencies": {
-    "@playwright/test": "^1.66.0",
+    "@playwright/test": "^1.66.1",
     "@risu/eslint-config": "workspace:*",
     "@tailwindcss/vite": "^4.3.5",
     "@testing-library/dom": "^10.4.2",
@@ -56,7 +56,7 @@
     "jsdom": "^31.3.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3",
-    "vite": "^8.4.3",
+    "vite": "^8.4.5",
     "vitest": "^5.1.2"
   }
 }

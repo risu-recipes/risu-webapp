@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { createApp } from "../app";
 import { backupDirOf, createBackup } from "../lib/backups/backups";
 import { rateLimits } from "../lib/http/rateLimits";
+import { appVersion } from "../lib/version";
 import { createTestUser, jsonOf, request } from "../test/authHelpers";
 import { createTestContext } from "../test/createTestContext";
 import { pretendFreeSpace } from "../test/diskSpace";
@@ -49,27 +50,79 @@ describe("access", () => {
         create(who),
         request(app, `${base}/${name}`, { cookie: who?.cookie }),
         request(app, `${base}/${name}`, { method: "DELETE", cookie: who?.cookie }),
+        request(app, `${base}/${name}/restore`, { method: "POST", cookie: who?.cookie }),
+        request(app, `${base}/settings`, { method: "PATCH", cookie: who?.cookie, body: { scheduled: false } }),
       ];
-      expect((await Promise.all(calls)).map((response) => response.status)).toEqual([status, status, status, status]);
+      expect((await Promise.all(calls)).map((response) => response.status)).toEqual(calls.map(() => status));
     }
     expect(await list(admin)).toHaveLength(1);
   });
 });
 
-describe("GET /admin/backups", () => {
-  it("tells the automatic backup settings next to the list", async () => {
-    const { admin } = await setup();
-    const body = await jsonOf(await request(app, base, { cookie: admin.cookie }));
-    expect(body.settings).toEqual({ keep: 5, daily: true, dailyKeep: 7 });
-  });
+const defaults = { scheduled: true, schedule: { every: "day", time: "03:00" }, scheduledKeep: 7, beforeUpdate: true, updateKeep: 5 };
 
-  it("follows the configuration", async () => {
+describe("backup settings", () => {
+  const change = (user: TestUser, body: unknown) => request(app, `${base}/settings`, { method: "PATCH", cookie: user.cookie, body });
+
+  it("come with the list and the time zone of the server", async () => {
     test.cleanup();
-    test = createTestContext({ RISU_STORAGE_BACKUPS_KEEP: "0", RISU_STORAGE_BACKUPS_DAILY: "false", RISU_STORAGE_BACKUPS_DAILY_KEEP: "3" });
+    test = createTestContext({ TZ: "Europe/Berlin" });
     app = createApp(test.ctx);
     const { admin } = await setup();
-    const body = await jsonOf(await request(app, base, { cookie: admin.cookie }));
-    expect(body.settings).toEqual({ keep: 0, daily: false, dailyKeep: 3 });
+    expect(await jsonOf(await request(app, base, { cookie: admin.cookie }))).toEqual({ backups: [], settings: defaults, timeZone: "Europe/Berlin" });
+  });
+
+  it("change one by one, and the log says who changed what", async () => {
+    const { admin } = await setup();
+    const schedule = { every: "week", weekdays: [1, 4], time: "03:00" };
+    expect(await jsonOf(await change(admin, { schedule }))).toEqual({ settings: { ...defaults, schedule }, timeZone: "UTC" });
+    const response = await change(admin, { scheduledKeep: 3, beforeUpdate: false });
+    expect(response.status).toBe(200);
+    expect((await jsonOf(await request(app, base, { cookie: admin.cookie }))).settings).toEqual({ ...defaults, schedule, scheduledKeep: 3, beforeUpdate: false });
+    expect(test.logs.find((entry) => entry.message === "Changed the backup settings")?.fields).toMatchObject({ actorId: admin.id, changes: { schedule } });
+  });
+
+  it.each([{}, { scheduledKeep: 0 }, { schedule: { every: "hours", hours: 5, time: "03:00" } }, { unknown: true }])("refuse %j", async (body) => {
+    const { admin } = await setup();
+    expect((await change(admin, body)).status).toBe(400);
+    expect((await jsonOf(await request(app, base, { cookie: admin.cookie }))).settings).toEqual(defaults);
+  });
+});
+
+describe("POST /admin/backups/:name/restore", () => {
+  let restarts: number;
+
+  beforeEach(() => {
+    restarts = 0;
+    test.ctx.restart = (beforeClosing) => {
+      restarts++;
+      beforeClosing?.();
+    };
+  });
+
+  const restore = (user: TestUser, name: string) => request(app, `${base}/${name}/restore`, { method: "POST", cookie: user.cookie });
+
+  it("answers with the backup, copies the current state and restarts", async () => {
+    const { admin } = await setup();
+    const { name } = await createBackup(test.ctx);
+    const response = await restore(admin, name);
+    expect(response.status).toBe(202);
+    const { backup } = await jsonOf(response);
+    expect(backup).toMatchObject({ name, kind: "manual" });
+    expect((await list(admin)).map((entry) => entry.kind).toSorted()).toEqual(["manual", "restore"]);
+    expect(restarts).toBe(1);
+  });
+
+  it("does not restart for a backup it cannot use or does not have", async () => {
+    const { admin } = await setup();
+    const { name } = await createBackup(test.ctx);
+    writeFileSync(join(backupDirOf(test.ctx.config), name), "damaged");
+    const response = await restore(admin, name);
+    expect(response.status).toBe(422);
+    expect(await jsonOf(response)).toMatchObject({ error: "backup_unreadable" });
+    expect((await restore(admin, "backup-missing.db")).status).toBe(404);
+    expect((await restore(admin, "..%2Frisu.db")).status).toBe(404);
+    expect(restarts).toBe(0);
   });
 });
 
@@ -81,6 +134,7 @@ describe("POST /admin/backups", () => {
     const { backup } = await jsonOf(response);
     expect(backup.kind).toBe("manual");
     expect(backup.name).toMatch(/^backup-.*\.db$/);
+    expect(backup.version).toBe(appVersion);
     expect(backup.sizeBytes).toBeGreaterThan(0);
 
     const copy = new Database(join(backupDirOf(test.ctx.config), backup.name), { readonly: true });
@@ -171,7 +225,7 @@ describe("GET /admin/backups", () => {
       [name, "manual"],
       ["pre-migration-2020-01-01T00-00-00-000Z-v3.db", "auto"],
     ]);
-    expect(backups[1]).toMatchObject({ sizeBytes: 3 });
+    expect(backups[1]).toMatchObject({ sizeBytes: 3, version: null });
     expect(new Date(backups[0].createdAt).getTime()).toBeGreaterThan(Date.now() - 60_000);
   });
 

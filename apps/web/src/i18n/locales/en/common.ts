@@ -64,8 +64,7 @@ const common = {
   },
   deleteDialog: {
     description: "Are you sure you want to delete this item?",
-    confirmLabel: "Confirmation",
-    confirmPlaceholder: "Type \"{{text}}\" to confirm",
+    typeToConfirm: "Type \"{{text}}\" to confirm",
   },
   errorState: {
     title: "Something went wrong",

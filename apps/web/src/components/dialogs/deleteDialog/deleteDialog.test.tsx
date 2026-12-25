@@ -17,7 +17,7 @@ describe("deleteDialog", () => {
   it("asks for the typed text first when it is given", async () => {
     const onDelete = vi.fn();
     render(<DeleteDialog isOpen onClose={() => {}} onDelete={onDelete} typedName="ada@example.com" />);
-    await userEvent.type(screen.getByRole("textbox", { name: "Confirmation" }), "ada@example.com");
+    await userEvent.type(screen.getByRole("textbox", { name: "Type \"ada@example.com\" to confirm" }), "ada@example.com");
     await userEvent.click(screen.getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(onDelete).toHaveBeenCalledTimes(1));
   });

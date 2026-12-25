@@ -10,8 +10,11 @@ export type LiveResource = "recipe" | "collection" | "categories" | "labels" | "
 
 // Events pushed to open devices over the live channel (GET /api/v1/live); extend the payload map for new types
 export interface LiveEventPayloads {
-  /** First event of every connection: the topics it listens to, and which build of the app the server runs */
-  hello: { topics: string[]; version: string };
+  /**
+   * First event of every connection: the topics it listens to, which build of the app the server runs, and when its
+   * database was last replaced by a backup (what a client loaded before that is from another state)
+   */
+  hello: { topics: string[]; version: string; restoredAt: string | null };
   /** Shared data changed; the client should reload `resource` */
   changed: { resource: LiveResource; id?: string; /** Of the data, when it has one: older than what the client holds can be ignored */ version?: number; /** For `notifications`: the user's unread count, so the badge needs no reload */ unread?: number; /** For a `recipe`: it was deleted */ deleted?: boolean; /** For a `recipe` without an `id` (many changed at once): the ones that were deleted */ deletedIds?: string[] };
   /** Sent regularly, so a client notices a connection that died without an error */

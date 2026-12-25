@@ -57,8 +57,7 @@ const common: Translation<typeof en> = {
   },
   deleteDialog: {
     description: "Möchtest du das wirklich löschen?",
-    confirmLabel: "Bestätigung",
-    confirmPlaceholder: "Gib „{{text}}“ ein, um zu bestätigen",
+    typeToConfirm: "Gib „{{text}}“ ein, um zu bestätigen",
   },
   errorState: {
     title: "Etwas ist schiefgelaufen",

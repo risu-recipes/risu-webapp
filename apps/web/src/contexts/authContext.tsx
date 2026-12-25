@@ -50,10 +50,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loadFailed, setLoadFailed] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const userRef = useRef<PublicUser | null>(null);
+  /** Somebody was signed in here and is not any more */
+  const hasEndedRef = useRef(false);
 
   const keepUser = useCallback((next: PublicUser | null) => {
     // The same account read again keeps its object, so a recheck does not re-render every consumer
     if (next && userRef.current && JSON.stringify(next) === JSON.stringify(userRef.current)) return;
+    if (!next && userRef.current) hasEndedRef.current = true;
     userRef.current = next;
     setUser(next);
   }, []);
@@ -76,6 +79,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         // Another tab signed in as someone else: nothing loaded for the first account may stay on screen
         window.location.reload();
         return userRef.current;
+      }
+      if (next && hasEndedRef.current) {
+        // What was loaded in the session before may belong to someone else, or to the state before a backup was restored
+        window.location.reload();
+        return next;
       }
       keepUser(next);
       setIsBanned(false);

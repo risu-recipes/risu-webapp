@@ -87,9 +87,9 @@ Every key is a `config.yaml` key and a `RISU_*` environment variable. The full l
 | `RISU_AUTH_PASSWORD_LOGIN` | `true` | Turn off for SSO-only instances |
 | `RISU_EMAIL_SMTP_HOST` | empty | Turns on invite, reset and notification emails |
 | `RISU_STORAGE_DATA_DIR` | `/data` | Database, images and backups |
-| `RISU_STORAGE_BACKUPS_KEEP` | `5` | Automatic pre-migration copies to keep |
-| `RISU_STORAGE_BACKUPS_DAILY` | `true` | A database copy once a day; `false` turns it off |
-| `RISU_STORAGE_BACKUPS_DAILY_KEEP` | `7` | Daily copies to keep |
+| `RISU_STORAGE_BACKUPS_KEEP` | `5` | Copies from before an update to keep |
+| `RISU_STORAGE_BACKUPS_SCHEDULED` | `true` | A scheduled database copy, daily at 03:00; `false` turns it off |
+| `RISU_STORAGE_BACKUPS_SCHEDULED_KEEP` | `7` | Scheduled copies to keep |
 | `RISU_DEFAULTS_REGISTRATION` | `invite` | Initial registration mode |
 
 ### Locked out?
@@ -176,15 +176,15 @@ server {
 ## Backups
 
 - **Backup button:** Admin > Backups > "Back up now" writes a consistent copy of the database (`VACUUM INTO`, safe while
-  the app runs) to `/data/backups/backup-<time>.db`, and lists it for download. Manual backups stay until you delete them.
-  See [docs/data-export.md](docs/data-export.md).
-- **Daily copies:** unless `RISU_STORAGE_BACKUPS_DAILY` is `false`, the app copies the database once a day to
-  `/data/backups/daily-<time>.db` (checked at startup and every hour; a restart does not make a second copy within 24
-  hours). The newest `RISU_STORAGE_BACKUPS_DAILY_KEEP` (7) are kept. They sit on the same disk as the database, so still
-  copy `backups/` to another machine.
+  the app runs) to `/data/backups/backup-<time>_<version>.db`, and lists it for download. Manual backups stay until you
+  delete them. See [docs/data-export.md](docs/data-export.md).
+- **Scheduled backups:** every day at 03:00 the app copies the database to `/data/backups/scheduled-<time>_<version>.db`
+  and keeps the newest 7. Change when (every few hours, daily, weekly or monthly) and how many in Admin > Backups. The
+  times are in the server's time zone, so set `TZ`. They sit on the same disk as the database, so still copy `backups/`
+  to another machine.
 - **Before a migration:** before applying a database migration at startup, the app copies the database to
-  `/data/backups/pre-migration-<time>-v<n>.db`. The newest `RISU_STORAGE_BACKUPS_KEEP` (5) are kept.
-  An update that fails leaves the copies of earlier updates alone.
+  `/data/backups/pre-migration-<time>-v<n>_<version>.db`, with the version from before the update. The newest 5 are kept,
+  which Admin > Backups changes too. An update that fails leaves the copies of earlier updates alone.
 - **Pictures are not in the database copy.** For a full backup, copy the database backups (`backups/`) plus `images/`,
   for example with `rsync` or your volume snapshot tool. Store copies on another machine.
 - **Do not copy `risu.db` while the app runs.** SQLite keeps recent changes in `risu.db-wal` next to it, and a
@@ -201,10 +201,16 @@ server {
 
 ### Restore
 
+In the app: Admin > Backups > ⋯ > "Restore". Risu backs up the current state first, restarts with the backup and signs
+everyone out. Connected AIs have to be connected again, and the backup settings stay as they are. Pictures are not part
+of it: restore the `images/` folder from your file backup if you need older ones.
+
+By hand, when the app does not start or on a new server:
+
 1. Stop the container: `docker compose down`.
 2. Replace `risu.db` in the data folder (see "Where the files are" above) with the backup file (rename it to
-   `risu.db`) and delete `risu.db-wal` and `risu.db-shm` next to it if they exist. Restore the `images/`
-   folder from your file backup.
+   `risu.db`) and delete `risu.db-wal`, `risu.db-shm` and `risu.db.restore` next to it if they exist (the last one is
+   a restored backup that waits for the next start). Restore the `images/` folder from your file backup.
 3. The container runs as uid 1000, and files you copy in as root belong to root. Give them back to the app, for example
    `sudo chown -R 1000:1000 /var/lib/docker/volumes/<project>_risu-data/_data`, or it cannot write to them.
 4. Start it again: `docker compose up -d`. If the backup is from an older version, pending migrations run on start.
@@ -217,8 +223,8 @@ do not want `latest`. Pending database migrations run at startup, after a safety
 
 **Going back to an older version:** an older image refuses to start on a database a newer version has migrated, and
 its log names the way back. Either run the newer image again, or restore the automatic copy made before the update
-(`/data/backups/pre-migration-<time>-v<n>.db`, where `<n>` is the number of migrations the older version knows) as
-described under Restore, then start the older image. Changes made since the update are lost with the copy.
+(`/data/backups/pre-migration-<time>-v<n>_<version>.db`, where `<version>` is the older version) as
+described under Restore (by hand), then start the older image. Changes made since the update are lost with the copy.
 
 ## Do not put the database on a network share
 

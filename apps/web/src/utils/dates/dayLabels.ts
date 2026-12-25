@@ -32,8 +32,15 @@ export function weekdayShort(date: string): string {
   return format(date, { weekday: "short" });
 }
 
+// The 14th of December 2026 is a Monday
+const dateOfWeekday = (weekday: number) => `2026-12-${13 + weekday}`;
+
 /** "Mon" for 1 (Monday) to "Sun" for 7 */
 export function weekdayName(weekday: number): string {
-  // The 14th of December 2026 is a Monday
-  return weekdayShort(`2026-12-${13 + weekday}`);
+  return weekdayShort(dateOfWeekday(weekday));
+}
+
+/** "Monday" for 1 to "Sunday" for 7 */
+export function weekdayLongName(weekday: number): string {
+  return format(dateOfWeekday(weekday), { weekday: "long" });
 }

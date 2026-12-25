@@ -364,7 +364,7 @@ available, and meals that are on the list already.
 `/meal-plan/rules`, `/meal-plan/rules/new`, `/meal-plan/rules/:id`
 
 - A rule shows how many recipes match, without looking at repeats. One whose category or label was deleted is marked.
-- Whose labels count can be chosen in a household only. "Only mine" means the person who made the rule, whoever edits
+- Whose labels count can be chosen in a household only, once a label is chosen. "Only mine" means the person who made the rule, whoever edits
   it. When they leave, anybody's labels count.
 - Deleting a rule keeps the meals it filled. 30 rules at most.
 
@@ -575,8 +575,15 @@ or be ignored.
 
 `/admin/backups`
 
-- A backup has the database only, not the pictures. Manual ones stay until somebody deletes them. The automatic ones are
-  set up in the configuration and only shown here.
+- A backup has the database only, not the pictures. Each says which version of Risu its data is from. Manual ones and
+  those from before a restore stay until somebody deletes them. Of more than ten, the older ones show on request.
+- The ⋯ of a backup downloads, restores or deletes it. Restoring says what happens and wants a word typed. The page then
+  waits until the server is back and goes to the login, as everyone is signed out. It waits as well when the answer got
+  lost, and says so when the server still runs with the current data after half a minute.
+- Automatic backups are saved with each change; changes made meanwhile are sent after it. The schedule (every few
+  hours, daily, weekly, monthly) goes by the time zone of the server, which is named when its clocks differ from the
+  browser's; its sheet says in words when the backups run and when the next one is. Next to the number to keep stands
+  how far back that goes.
 
 ### Logs
 

@@ -280,6 +280,8 @@ describe("routes closed to keys", () => {
     ["DELETE", "/api/v1/admin/users/some-id", undefined],
     ["GET", "/api/v1/admin/backups/backup.zip", undefined],
     ["DELETE", "/api/v1/admin/backups/backup.zip", undefined],
+    ["POST", "/api/v1/admin/backups/backup.zip/restore", undefined],
+    ["PATCH", "/api/v1/admin/backups/settings", { scheduled: false }],
     ["GET", "/api/v1/household/invites/lookup", undefined],
     ["POST", "/api/v1/household/invites/accept", { token: "x" }],
     ["GET", "/api/v1/webhooks", undefined],

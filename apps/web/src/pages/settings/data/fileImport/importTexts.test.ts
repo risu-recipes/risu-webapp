@@ -18,7 +18,7 @@ describe("import texts", () => {
   });
 
   it("say what the file is, from whom and when", () => {
-    expect(sourceLine(t, previewOf())).toBe("Risu export of Mia, 21 Dec 2026 · 18 MB");
-    expect(sourceLine(t, previewOf({ format: "paprika", source: { name: null, exportedAt: null }, sizeBytes: 2_500_000 }))).toBe("Paprika · 2.5 MB");
+    expect(sourceLine(t, previewOf())).toBe("Risu export of Mia, 21 Dec 2026 · 18\u00A0MB");
+    expect(sourceLine(t, previewOf({ format: "paprika", source: { name: null, exportedAt: null }, sizeBytes: 2_500_000 }))).toBe("Paprika · 2.5\u00A0MB");
   });
 });

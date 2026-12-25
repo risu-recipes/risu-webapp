@@ -27,6 +27,8 @@ interface MenuSheetProps {
   label: string;
   /** Shown as the sheet's heading: what the menu belongs to, for the ⋯ of a row. A page's own menu needs none. */
   title?: string;
+  /** A line under the title */
+  description?: string;
   items: MenuSheetItem[];
   /** Before the ⋯, given what opens the sheet: a title that opens it as well */
   beforeButton?: (open: () => void) => ReactNode;
@@ -38,7 +40,7 @@ interface MenuSheetProps {
 }
 
 /** The ⋯ button of a page or a row, and the sheet of rows it opens. Every ⋯ opens a sheet, never a dropdown. Children (a switch) come above the rows and leave it open. */
-export const MenuSheet: FC<PropsWithChildren<MenuSheetProps>> = ({ label, title, items, beforeButton, trigger, size, buttonRef, children }) => {
+export const MenuSheet: FC<PropsWithChildren<MenuSheetProps>> = ({ label, title, description: titleDescription, items, beforeButton, trigger, size, buttonRef, children }) => {
   const sheet = useOverlayState();
   const groups = [items.filter((item) => !item.isDanger), items.filter((item) => item.isDanger)].filter((group) => group.length > 0);
   return (
@@ -49,7 +51,7 @@ export const MenuSheet: FC<PropsWithChildren<MenuSheetProps>> = ({ label, title,
           <Ellipsis />
         </Button>
       )}
-      <ResponsiveDialog isOpen={sheet.isOpen} onOpenChange={sheet.setOpen} title={title ?? label} isTitleHidden={!title}>
+      <ResponsiveDialog isOpen={sheet.isOpen} onOpenChange={sheet.setOpen} title={title ?? label} description={titleDescription} isTitleHidden={!title}>
         <ResponsiveDialog.Body className={title ? "flex flex-col gap-4" : "flex flex-col gap-4 pt-2"}>
           {children}
           {groups.map((group) => (

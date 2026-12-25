@@ -54,7 +54,7 @@ Every operation in the spec names what it needs in `x-required-scope`, and a sec
 Routes with `null` there are session only: sign-in,
 password and two-factor, account deletion, the data export and the import from a file, the calendar feed link, webhooks, the key management
 itself, and in the admin area changing a user's role, creating sign-up invites, changing the instance settings
-(reading them takes `admin:read`), password reset links, marking an email as verified, deleting users, backup files and the log download. A key is refused on them
+(reading them takes `admin:read`), password reset links, marking an email as verified, deleting users, everything about backups except the list and the log download. A key is refused on them
 whatever its scopes (`403 forbidden`). A key without the needed scope gets `403 insufficient_scope`.
 Public read-only routes (health, instance, shared recipes, calendar feeds, the spec) need no scope, and `/api/v1/openapi.json`
 answers to any valid key; `GET /api/v1/me` needs `profile:read`. The table lives in `apps/api/src/lib/apiKeys/access.ts`, and new
@@ -81,9 +81,9 @@ unread count) with `notifications:read`. `household` goes to the whole household
 The topics are chosen when the stream opens, so the server ends it when access changes: when its session or key ends (signed out,
 revoked, expired), or the user is banned, deleted, or leaves or is removed from their household. Clients reconnect
 and get the topics they may have now. One user (sessions and keys together) can have 20 streams open; opening a 21st ends their oldest. The server holds at most
-`server.max_live_connections` streams (default 1000) and answers `503 server_busy` to a new one when it is full. Every stream starts with a `hello` event once it listens (with its `topics` and the `version` of the running build, by which
-the web app notices an update and loads itself again with the next change of page), and nothing sent before
-that is replayed, so a client loads again whatever it loaded before the `hello`, on the first connection as after a
+`server.max_live_connections` streams (default 1000) and answers `503 server_busy` to a new one when it is full. Every stream starts with a `hello` event once it listens (with its `topics`; the `version` of the running build, by which the
+web app notices an update and loads itself again with the next change of page; and `restoredAt`, when a backup last replaced the
+database or null: once it changes, everything loaded before is out of date), and nothing sent before that is replayed, so a client loads again whatever it loaded before the `hello`, on the first connection as after a
 reconnect. The web app does that. A `ping` event comes every 25 seconds, so a client can tell a quiet stream from a dead
 one and open a new one.
 
@@ -183,8 +183,8 @@ the account, deletes its picture files.
 `"counts": { "all", "admins", "suspended" }` to the list, those of the three filters for the current `q`.
 
 Paged lists answer `{ "items": [...], "total": 0, "page": 1, "pageSize": 50 }`; pass `page` and `pageSize`. A few short
-lists come whole instead: `GET /admin/invites` answers `{ "items": [...] }`, `GET /admin/backups` `{ "backups": [...], "settings": { "keep": 5, "daily": true, "dailyKeep": 7 } }`
-(the automatic backup settings from `storage.backups.*`, read-only),
+lists come whole instead: `GET /admin/invites` answers `{ "items": [...] }`, `GET /admin/backups` `{ "backups": [...], "settings": {...}, "timeZone": "Europe/Berlin" }`
+(the settings of the automatic backups, see [Backups](data-export.md#backups-admins)),
 `GET /admin/users/<id>` answers one user in the shape of a list entry (`404 not_found` for an unknown or deleted id; `admin:read`),
 and the category and label lists (`GET /categories`, `GET /labels`, `GET /admin/categories`) a bare array.
 
@@ -573,7 +573,7 @@ Decide on `error`, not on `message` (which is English and for people). Codes: `n
 `conflict`, `validation_failed`, `rate_limited`, `internal`, `insufficient_scope`, and the specific causes the web app reacts
 to (`email_not_configured`, `email_failed`, `wrong_password`, `reauth_required`, `last_admin`, `already_in_household`,
 `manager_must_hand_over`, `own_account`, `recipe_not_shared`, `unsupported_image`, `image_too_large`, `share_link_limit`,
-`recipe_changed`, `recipes_gone`, `collections_gone`, `collection_full`, `plan_changed`, `email_not_verified`, `username_taken`, `registration_closed`, `mcp_disabled`, for the import from a file `unsupported_import`, `import_unreadable`, `import_too_large`, `import_busy`, `storage_full` (`507`, also for a backup), for the live stream `server_busy` (`503`), and for the recipe import `invalid_url`, `blocked_target`, `site_not_found`, `site_refused`, `page_not_found`, `site_error`, `site_timeout`, `page_too_large`, `not_a_web_page`, `unreachable`, `no_recipe_found`). The status codes are the usual ones: 400 or 422 for a bad
+`recipe_changed`, `recipes_gone`, `collections_gone`, `collection_full`, `plan_changed`, `email_not_verified`, `username_taken`, `registration_closed`, `mcp_disabled`, for the import from a file `unsupported_import`, `import_unreadable`, `import_too_large`, `import_busy`, `storage_full` (`507`, also for a backup), for restoring a backup `backup_newer`, `backup_unreadable`, `backup_without_admin` (`422`), for the live stream `server_busy` (`503`), and for the recipe import `invalid_url`, `blocked_target`, `site_not_found`, `site_refused`, `page_not_found`, `site_error`, `site_timeout`, `page_too_large`, `not_a_web_page`, `unreachable`, `no_recipe_found`). The status codes are the usual ones: 400 or 422 for a bad
 request, 401, 403, 404, 409, 429, 500.
 
 ## Rate limits
@@ -584,7 +584,7 @@ Every API key (and every AI connection at the MCP endpoint) is limited to 120 re
 with a session or an API key neither), and limits apply per client address to the sensitive routes:
 sign-in, sign-up, 2FA codes and password resets, the setup route, invite and username checks, the data export, account deletion, shared recipe
 pages and calendar feeds, the admin log download (10 a minute), to reports, "make public" requests, picture uploads (30 per 10 minutes by default, `auth.rate_limit.uploads_per_10_minutes`) the webhook test button
-(10 a minute), the recipe import from a link (10 a minute) and the import from a file (10 uploads per 15 minutes) per user, and to household invites (20 per day) per household. Invalid or expired API keys and OAuth access tokens together are limited
+(10 a minute), the recipe import from a link (10 a minute), making and restoring backups (5 per 15 minutes together, also refused ones), and the import from a file (10 uploads per 15 minutes) per user, and to household invites (20 per day) per household. Invalid or expired API keys and OAuth access tokens together are limited
 to 20 per minute per address; `/oauth/authorize` and the OAuth token endpoint to 30 per minute; client registration to 20 per hour.
 Every `429` carries a `Retry-After` header: the seconds until the limit's window ends. Sign-in routes under `/api/auth`
 send it too, and repeat it as `retryAfter` in the JSON body (the password lockout, `PASSWORD_LOCKED`, and the reset

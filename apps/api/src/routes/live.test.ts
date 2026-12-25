@@ -5,6 +5,7 @@ import { createApp } from "../app";
 import { oauthClients, oauthGrants } from "../db/schema";
 import { createApiKey } from "../lib/apiKeys/apiKeys";
 import { hashToken } from "../lib/crypto/tokens";
+import { writeStored } from "../lib/instance/storedValue";
 import { createLive } from "../lib/live/live";
 import { appVersion } from "../lib/version";
 import { cookieOf, createTestUser, jsonOf, request, testPassword } from "../test/authHelpers";
@@ -49,6 +50,12 @@ async function waitFor(condition: () => boolean) {
 }
 
 describe("GET /api/v1/live", () => {
+  it("leaves no connection open after a HEAD request, which runs the same route", async () => {
+    const { app, live } = appWith();
+    expect((await app.request("/api/v1/live", { method: "HEAD" })).status).toBe(200);
+    await waitFor(() => live.hub.connectionCount === 0);
+  });
+
   it("streams as SSE and starts with a hello and a retry hint", async () => {
     const { app } = appWith();
     const controller = new AbortController();
@@ -64,6 +71,18 @@ describe("GET /api/v1/live", () => {
     expect(text).toContain("\"topics\":[\"public\"]");
     expect(text).toContain(`"version":"${appVersion}"`);
     controller.abort();
+  });
+
+  it("says when a backup last replaced the database, so open apps load everything again", async () => {
+    const helloOf = async () => {
+      const reader = (await appWith().app.request("/api/v1/live")).body!.getReader();
+      const text = await readUntil(reader, "\n\n");
+      await reader.cancel();
+      return text;
+    };
+    expect(await helloOf()).toContain("\"restoredAt\":null");
+    writeStored(test.ctx, "restoredAt", "2026-12-24T10:00:00.000Z");
+    expect(await helloOf()).toContain("\"restoredAt\":\"2026-12-24T10:00:00.000Z\"");
   });
 
   it("forwards published events with id and type, in order", async () => {

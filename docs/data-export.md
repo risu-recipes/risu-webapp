@@ -33,11 +33,47 @@ new fields can appear without a new version, so readers should ignore fields the
 
 ## Backups (admins)
 
-`POST /api/v1/admin/backups` makes a consistent copy of the database (`VACUUM INTO`, safe while the app is running)
-as `<data_dir>/backups/backup-<time>.db`. Only one runs at a time (`409` otherwise), and none while the disk is nearly full (`507 storage_full`). `GET /api/v1/admin/backups` lists
-them together with the daily copies (`daily-<time>.db`, see `storage.backups.daily`) and the automatic pre-migration copies (`kind` is `manual`, `daily` or `auto`), `GET /api/v1/admin/backups/:name`
-downloads one and `DELETE` removes it. Only files with these names are ever served or deleted.
+`POST /api/v1/admin/backups` makes a consistent copy of the database (`VACUUM INTO`, safe while the app is running) in
+`<data_dir>/backups`. Only one runs at a time (`409` otherwise), and none while the disk is nearly full
+(`507 storage_full`). `GET /api/v1/admin/backups` lists them, `GET /api/v1/admin/backups/:name` downloads one and `DELETE`
+removes it. Only files with these names are ever served, restored or deleted:
 
-A backup holds the database only. Uploaded pictures (recipes, steps, collections, avatars) live in `storage.images_dir` and are backed up as files
-(for example with `rsync`). Manual backups are kept until an admin deletes them; pre-migration copies are pruned by
-`storage.backups.keep` and daily copies by `storage.backups.daily_keep`.
+| `kind` | File | Made | Kept |
+|---|---|---|---|
+| `manual` | `backup-<time>_<version>.db` | with "Back up now" | until an admin deletes it |
+| `scheduled` | `scheduled-<time>_<version>.db` | by the schedule | the newest `scheduledKeep` |
+| `auto` | `pre-migration-<time>-v<n>_<version>.db` | before an update changes the database | the newest `updateKeep` |
+| `restore` | `pre-restore-<time>_<version>.db` | before a backup is restored | until an admin deletes it |
+
+`version` is the version of Risu whose data the backup holds; for a copy from before an update it is the old one, and it
+is missing (`null`) when that is not known.
+
+`PATCH /api/v1/admin/backups/settings` changes any of `scheduled`, `schedule`, `scheduledKeep`, `beforeUpdate` and
+`updateKeep`. Until the first change, `storage.backups.*` of the [configuration](configuration.md#storage) holds. The
+`schedule` is one of these, with the time in the server's time zone (`server.timezone`, the `timeZone` of the answer):
+
+```json
+{ "every": "hours", "hours": 6, "time": "03:00" }
+{ "every": "day", "time": "03:00" }
+{ "every": "week", "weekdays": [1, 4], "time": "03:00" }
+{ "every": "month", "day": 31, "time": "03:00" }
+```
+
+`hours` is 2, 4, 6, 8 or 12, `weekdays` go from 1 for Monday to 7 for Sunday, and a `day` that a month does not have
+means its last one. A changed schedule starts with its next run.
+
+`POST /api/v1/admin/backups/:name/restore` goes back to a backup. It checks a copy of it and brings that to the current
+version, so a backup that is damaged, from a newer version or without an active admin is refused with `422` before
+anything changes. Then it answers with `202` and the backup, and the server restarts in place: it lets the requests on
+their way finish, copies the current state (`pre-restore-...`) and starts with the restored database. When that copy
+cannot be made, it logs why and starts with the current database again.
+
+Everyone is signed out, connected AIs have to be connected again, and links to reset a password that were sent so far
+stop working. Webhook deliveries that waited when the backup was made are not sent again. The
+settings and the schedule of the backups stay as they are now, since they belong to the folder. Everything else is as it
+was then, including passwords, API keys, share links and the log.
+
+A backup holds the database only. Uploaded pictures (recipes, steps, collections, avatars) live in `storage.images_dir`
+and are backed up as files (for example with `rsync`). After a restore, pictures added since the backup are no longer
+shown, but their files stay, so they are back after returning to the state from before the restore. Pictures deleted
+since the backup are gone, and of one that was replaced since, the new one is shown.

@@ -1,7 +1,9 @@
+import type { BackupSettingsInfo } from "@risu/shared/backup";
 import type { AdminFood, AdminFoodFilter, AdminFoodPage, AdminFoodSummary, UnmatchedFoodNameCount, UnmatchedFoodNames } from "@risu/shared/foods/foodApi";
 import type { LogEntry } from "@risu/shared/log";
 import type { Page } from "@risu/shared/page";
 import { banInputSchema, inviteInputSchema, inviteListQuerySchema, userListQuerySchema, userRoleInputSchema } from "@risu/shared/admin";
+import { backupSettingsPatchSchema, backupSettingsSchema } from "@risu/shared/backup";
 import { categoryInputSchema, categoryPatchSchema } from "@risu/shared/category";
 import { adminFoodFilters, adminFoodListQuerySchema, foodInputSchema, foodSpellingInputSchema, foodStatuses, ignoredNameSchema, usdaSearchQuerySchema } from "@risu/shared/foods/foodApi";
 import { foodAisles, foodSchema, usdaFoodSchema } from "@risu/shared/foods/foodData";
@@ -32,6 +34,8 @@ const logEntry = answer<LogEntry>()(
   })
 );
 const logPage = answer<Page<LogEntry>>()("LogEntryPage", z.object({ items: z.array(logEntry), total: z.number().int(), page: z.number().int(), pageSize: z.number().int() }));
+
+const backupSettingsInfo = answer<BackupSettingsInfo>()("BackupSettingsInfo", z.object({ settings: backupSettingsSchema, timeZone: z.string() }));
 
 const foodBody = named("FoodInput", foodInputSchema);
 const food = named("Food", foodSchema);
@@ -133,8 +137,15 @@ export const adminRoutes = [
   admin.post("/api/v1/admin/labels", "Create a label", "admin", { body: labelInputSchema, response: anyObject, status: 201 }),
   admin.patch("/api/v1/admin/labels/:id", "Change a label", "admin", { body: labelPatchSchema, response: anyObject }),
   admin.delete("/api/v1/admin/labels/:id", "Delete a label", "admin"),
-  admin.get("/api/v1/admin/backups", "List backups", "admin", { description: "The backups, and the automatic backup settings from config.yaml (`storage.backups.*`), which the app only shows.", response: z.object({ backups: z.array(anyObject), settings: z.object({ keep: z.number(), daily: z.boolean(), dailyKeep: z.number() }) }) }),
+  admin.get("/api/v1/admin/backups", "List backups", "admin", { description: "The backups with the settings of the automatic ones, and the server's time zone, which the schedule goes by.", response: backupSettingsInfo.extend({ backups: z.array(anyObject) }) }),
   admin.post("/api/v1/admin/backups", "Create a backup now", "admin", { rateLimited: true, response: z.object({ backup: anyObject }), status: 201 }),
+  admin.patch("/api/v1/admin/backups/settings", "Change the automatic backups", "admin", { description: "Any part of the settings. A changed schedule starts with its next run.", body: backupSettingsPatchSchema, response: backupSettingsInfo }),
+  admin.post("/api/v1/admin/backups/:name/restore", "Restore a backup", "admin", {
+    description: "The whole database goes back to the backup, for everyone; pictures are not part of it. The server checks the backup and answers with it, copies the current state (a backup of the kind `restore`) and restarts; every session has ended then.",
+    rateLimited: true,
+    response: z.object({ backup: anyObject }),
+    status: 202,
+  }),
   admin.get("/api/v1/admin/backups/:name", "Download a backup", "admin", { rateLimited: true, contentType: "application/vnd.sqlite3" }),
   admin.delete("/api/v1/admin/backups/:name", "Delete a backup", "admin"),
   admin.get("/api/v1/admin/logs", "List recent log entries", "admin", {

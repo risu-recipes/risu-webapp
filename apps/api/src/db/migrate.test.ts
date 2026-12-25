@@ -220,7 +220,7 @@ describe("a database migrated by a newer version", () => {
     expect(message).toContain("2 migration(s) this version does not know");
     expect(message).toContain("run the newer version again");
     expect(message).toContain(`replace ${file} with a copy made before the upgrade`);
-    expect(message).toContain(`pre-migration-*-v${journalLength()}.db files in ${backupDir}`);
+    expect(message).toContain(`pre-migration-*-v${journalLength()}_*.db files in ${backupDir}`);
     expect(tables(db)).toContain("extra2");
     expect(existsSync(backupDir)).toBe(false);
     closeDatabase(db);

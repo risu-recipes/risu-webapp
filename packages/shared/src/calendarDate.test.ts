@@ -1,4 +1,4 @@
-import { addDays, dateInZone, datesBetween, daysBetween, daysFrom, isCalendarDate, isoWeekday } from "./calendarDate";
+import { addDays, clockInZone, dateInZone, datesBetween, daysBetween, daysFrom, instantInZone, isCalendarDate, isoWeekday } from "./calendarDate";
 
 describe("calendar dates", () => {
   it("counts days from a moment, also back", () => {
@@ -60,5 +60,26 @@ describe("calendar dates", () => {
     expect(datesBetween("2026-10-24", "2026-10-26")).toEqual(["2026-10-24", "2026-10-25", "2026-10-26"]);
     expect(isoWeekday("2026-03-29")).toBe(7);
     expect(isoWeekday("2026-10-25")).toBe(7);
+  });
+});
+
+describe("instantInZone", () => {
+  it("is the moment the clocks there show the time", () => {
+    expect(instantInZone("2026-12-24", "03:00", "Europe/Berlin").toISOString()).toBe("2026-12-24T02:00:00.000Z");
+    expect(instantInZone("2026-07-24", "03:00", "Europe/Berlin").toISOString()).toBe("2026-07-24T01:00:00.000Z");
+    expect(instantInZone("2026-12-24", "03:00", "Pacific/Auckland").toISOString()).toBe("2026-12-23T14:00:00.000Z");
+    expect(instantInZone("2026-12-24", "00:00", "America/New_York").toISOString()).toBe("2026-12-24T05:00:00.000Z");
+    expect(instantInZone("2026-12-24", "12:00", "Asia/Kolkata").toISOString()).toBe("2026-12-24T06:30:00.000Z");
+  });
+
+  it("moves a time that daylight saving skips to later, east and west of UTC and at midnight", () => {
+    expect(instantInZone("2027-03-28", "02:30", "Europe/Berlin").toISOString()).toBe("2027-03-28T01:30:00.000Z");
+    expect(instantInZone("2027-03-14", "02:30", "America/New_York").toISOString()).toBe("2027-03-14T07:30:00.000Z");
+    expect(clockInZone(instantInZone("2027-09-05", "00:30", "America/Santiago"), "America/Santiago")).toEqual({ date: "2027-09-05", time: "01:30" });
+  });
+
+  it("is one of the two when a time comes twice", () => {
+    expect(clockInZone(instantInZone("2026-10-25", "02:30", "Europe/Berlin"), "Europe/Berlin")).toEqual({ date: "2026-10-25", time: "02:30" });
+    expect(clockInZone(instantInZone("2026-11-01", "01:30", "America/New_York"), "America/New_York")).toEqual({ date: "2026-11-01", time: "01:30" });
   });
 });

@@ -27,17 +27,38 @@ const formatters = new Map<string, Intl.DateTimeFormat>();
 function formatterFor(timeZone: string): Intl.DateTimeFormat {
   let formatter = formatters.get(timeZone);
   if (!formatter) {
-    formatter = new Intl.DateTimeFormat("en-US", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" });
+    formatter = new Intl.DateTimeFormat("en-US", { timeZone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
     formatters.set(timeZone, formatter);
   }
   return formatter;
 }
 
-/** The calendar date it is in `timeZone` at `instant` */
-export function dateInZone(instant: Date, timeZone: string): string {
+/** What the calendar and the clocks (`HH:MM`) in `timeZone` show at `instant` */
+export function clockInZone(instant: Date, timeZone: string): { date: string; time: string } {
   const parts = formatterFor(timeZone).formatToParts(instant);
   const part = (type: string) => parts.find((entry) => entry.type === type)?.value ?? "";
-  return `${part("year")}-${part("month")}-${part("day")}`;
+  return { date: `${part("year")}-${part("month")}-${part("day")}`, time: `${part("hour")}:${part("minute")}` };
+}
+
+/** The calendar date it is in `timeZone` at `instant` */
+export function dateInZone(instant: Date, timeZone: string): string {
+  return clockInZone(instant, timeZone).date;
+}
+
+/**
+ * The moment the clocks in `timeZone` show `time` (`HH:MM`) on `date`. A time that daylight saving skips is as much
+ * later (02:30 becomes 03:30); of one that comes twice it is always the same one of the two.
+ */
+export function instantInZone(date: string, time: string, timeZone: string): Date {
+  const asUtc = new Date(`${date}T${time}:00Z`).getTime();
+  const offsetAt = (instant: number) => {
+    const clock = clockInZone(new Date(instant), timeZone);
+    return new Date(`${clock.date}T${clock.time}:00Z`).getTime() - instant;
+  };
+  const guess = asUtc - offsetAt(asUtc);
+  const instant = asUtc - offsetAt(guess);
+  // Neither shows a skipped time: one is before the gap, the other after it
+  return new Date(instant + offsetAt(instant) === asUtc ? instant : Math.max(guess, instant));
 }
 
 export function addDays(date: string, days: number): string {

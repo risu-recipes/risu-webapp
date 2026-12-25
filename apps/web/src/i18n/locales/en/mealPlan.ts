@@ -191,7 +191,6 @@ const mealPlan = {
       onlyMine: "Only mine",
       onlyPerson: "Only {{name}}'s",
       formerMember: "a former member",
-      whoseLabelsHint: "Applies once a label is chosen.",
       maxTime: "Max total time",
       maxDifficulty: "Max difficulty",
       anyDifficulty: "Any",

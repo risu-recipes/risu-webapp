@@ -45,8 +45,8 @@ describe("defaults", () => {
     expect(config.storage.max_upload_mb).toBe(10);
     expect(config.storage.max_import_mb).toBe(500);
     expect(config.storage.backups.keep).toBe(5);
-    expect(config.storage.backups.daily).toBe(true);
-    expect(config.storage.backups.daily_keep).toBe(7);
+    expect(config.storage.backups.scheduled).toBe(true);
+    expect(config.storage.backups.scheduled_keep).toBe(7);
     expect(config.auth).toMatchObject({ session_days: 30, password_login: true, oidc: [] });
     expect(config.auth.rate_limit).toEqual({ enabled: true, api_key_per_minute: 120, uploads_per_10_minutes: 30 });
     expect(config.email.smtp).toMatchObject({ host: "", port: 587, security: "starttls" });

@@ -114,6 +114,8 @@ export const LiveProvider: FC<PropsWithChildren> = ({ children }) => {
   const [state, setState] = useState(initialState);
   const [hellos, setHellos] = useState(0);
   const hellosRef = useRef(0);
+  /** Of the first hello, so of what this page loaded */
+  const restoredAtRef = useRef<string | null>(null);
   const onChanged = useCallback(
     (event: LiveEventOf<"changed">) => {
       setState((current) => applyChange(current, event.payload));
@@ -123,7 +125,16 @@ export const LiveProvider: FC<PropsWithChildren> = ({ children }) => {
   );
   // Every connection starts with a hello; any but the first one means the connection was lost
   const onHello = useCallback((event: LiveEventOf<"hello">) => {
-    noteServerVersion(event.payload.version);
+    const { version, restoredAt } = event.payload;
+    if (hellosRef.current === 0) {
+      restoredAtRef.current = restoredAt;
+    } else if (restoredAt !== restoredAtRef.current) {
+      // A backup was restored meanwhile: the versions and deletions this page knows are of another state. Loading again
+      // asks first when something is unsaved, so it is said once
+      restoredAtRef.current = restoredAt;
+      window.location.reload();
+    }
+    noteServerVersion(version);
     hellosRef.current += 1;
     setHellos(hellosRef.current);
     if (hellosRef.current > 1) {

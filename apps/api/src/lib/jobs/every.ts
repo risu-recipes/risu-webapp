@@ -2,7 +2,7 @@ import type { LogArea } from "@risu/shared/log";
 import type { Logger } from "../logging/logger";
 
 export interface Job {
-  /** Names the job in the log: "Daily backup" becomes "Daily backup failed" */
+  /** Names the job in the log: "Scheduled backup" becomes "Scheduled backup failed" */
   name: string;
   area: LogArea;
   intervalMs: number;

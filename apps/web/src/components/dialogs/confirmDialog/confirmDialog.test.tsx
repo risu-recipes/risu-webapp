@@ -35,10 +35,29 @@ describe("confirmDialog", () => {
     const { onConfirm } = renderDialog({ typedName: "Plum cake" });
     const confirm = screen.getByRole("button", { name: "Delete" });
     expect(confirm.hasAttribute("disabled") || confirm.getAttribute("aria-disabled") === "true").toBe(true);
-    await userEvent.type(screen.getByRole("textbox", { name: "Confirmation" }), "Plum");
+    await userEvent.type(screen.getByRole("textbox", { name: "Type \"Plum cake\" to confirm" }), "Plum");
     expect(onConfirm).not.toHaveBeenCalled();
-    expect(screen.getByRole("textbox", { name: "Confirmation" }).getAttribute("placeholder")).toBe("Type \"Plum cake\" to confirm");
-    await userEvent.type(screen.getByRole("textbox", { name: "Confirmation" }), " cake");
+    await userEvent.type(screen.getByRole("textbox", { name: "Type \"Plum cake\" to confirm" }), " cake");
+    await userEvent.click(screen.getByRole("button", { name: "Delete" }));
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+  });
+
+  it("can be left while the action runs, as an answer may never come", () => {
+    const { onClose } = renderDialog({ isPending: true });
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("stays open while an action runs that nobody can leave", async () => {
+    const { onClose } = renderDialog({ isPending: true, staysWhilePending: true });
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await userEvent.keyboard("{Escape}");
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("takes the name in any case, as phones begin with a capital letter", async () => {
+    const { onConfirm } = renderDialog({ typedName: "restore" });
+    await userEvent.type(screen.getByRole("textbox", { name: "Type \"restore\" to confirm" }), "Restore ");
     await userEvent.click(screen.getByRole("button", { name: "Delete" }));
     expect(onConfirm).toHaveBeenCalledTimes(1);
   });
@@ -46,10 +65,10 @@ describe("confirmDialog", () => {
   it("forgets the typed name when it closes", async () => {
     const props = { onClose: () => {}, title: "Delete it?", confirmLabel: "Delete", onConfirm: () => {}, typedName: "Plum cake" };
     const { rerender } = render(<ConfirmDialog isOpen {...props} />);
-    await userEvent.type(screen.getByRole("textbox", { name: "Confirmation" }), "Plum cake");
+    await userEvent.type(screen.getByRole("textbox", { name: "Type \"Plum cake\" to confirm" }), "Plum cake");
     rerender(<ConfirmDialog isOpen={false} {...props} />);
     rerender(<ConfirmDialog isOpen {...props} />);
-    expect((screen.getByRole("textbox", { name: "Confirmation" }) as HTMLInputElement).value).toBe("");
+    expect((screen.getByRole("textbox", { name: "Type \"Plum cake\" to confirm" }) as HTMLInputElement).value).toBe("");
   });
 
   it("shows custom labels and a third action", () => {

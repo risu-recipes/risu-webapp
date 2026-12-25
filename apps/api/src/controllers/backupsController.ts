@@ -1,14 +1,24 @@
-import type { BackupList } from "@risu/shared/backup";
+import type { BackupList, BackupSettingsInfo } from "@risu/shared/backup";
 import type { Context } from "hono";
 import type { AppContext } from "../context";
+import { backupSettingsPatchSchema } from "@risu/shared/backup";
 import { currentUser } from "../lib/auth/permissions";
 import { backupPath, createBackup, deleteBackup, listBackups } from "../lib/backups/backups";
+import { readBackupSettings, updateBackupSettings } from "../lib/backups/backupSettings";
+import { restoreBackup } from "../lib/backups/restore";
+import { parseJsonBody } from "../lib/http/parseBody";
 import { pathParam } from "../lib/http/pathParam";
 
+const settingsInfo = (ctx: AppContext): BackupSettingsInfo => ({ settings: readBackupSettings(ctx), timeZone: ctx.config.server.timezone });
+
 export function getBackups(ctx: AppContext) {
-  return (c: Context) => {
-    const { keep, daily, daily_keep: dailyKeep } = ctx.config.storage.backups;
-    return c.json({ backups: listBackups(ctx), settings: { keep, daily, dailyKeep } } satisfies BackupList);
+  return (c: Context) => c.json({ backups: listBackups(ctx), ...settingsInfo(ctx) } satisfies BackupList);
+}
+
+export function patchBackupSettings(ctx: AppContext) {
+  return async (c: Context) => {
+    updateBackupSettings(ctx, backupSettingsPatchSchema.parse(await parseJsonBody(c)), currentUser(c).id);
+    return c.json(settingsInfo(ctx));
   };
 }
 
@@ -29,6 +39,15 @@ export function getBackupFile(ctx: AppContext) {
       "Cache-Control": "no-store",
       "X-Content-Type-Options": "nosniff",
     });
+  };
+}
+
+/** Answers with the backup the server goes back to; it restarts right after, and every session has ended then */
+export function postRestoreBackup(ctx: AppContext) {
+  return async (c: Context) => {
+    const { backup, finish } = await restoreBackup(ctx, pathParam(c, "name"), currentUser(c).id);
+    ctx.restart(finish);
+    return c.json({ backup }, 202);
   };
 }
 

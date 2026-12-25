@@ -12,8 +12,8 @@ describe("instance settings", () => {
   it("seeds missing settings from the config on first read and keeps them afterwards", () => {
     test = createTestContext({ RISU_DEFAULTS_INSTANCE_NAME: "Seeded" });
     expect(readSettings(test.ctx).instanceName).toBe("Seeded");
-    // The "seeded" marks of the default categories and labels, and the food list recipes were matched with, share the table
-    expect(test.ctx.db.$client.query("SELECT count(*) AS n FROM instance_settings WHERE key NOT LIKE '%Seeded' AND key != 'foodsMatchedVersion'").get()).toEqual({ n: 4 });
+    // The "seeded" marks of the default categories and labels, the food list recipes were matched with and the version of the app share the table
+    expect(test.ctx.db.$client.query("SELECT count(*) AS n FROM instance_settings WHERE key NOT LIKE '%Seeded' AND key NOT IN ('foodsMatchedVersion', 'appVersion')").get()).toEqual({ n: 4 });
 
     // A later config change does not override what was seeded
     const changed = { ...test.ctx, config: { ...test.ctx.config, defaults: { ...test.ctx.config.defaults, instance_name: "Other" } } };

@@ -188,7 +188,6 @@ const mealPlan: Translation<typeof en> = {
       onlyMine: "Nur meine",
       onlyPerson: "Nur von {{name}}",
       formerMember: "einem früheren Mitglied",
-      whoseLabelsHint: "Gilt, sobald ein Label gewählt ist.",
       maxTime: "Maximale Gesamtzeit",
       maxDifficulty: "Maximaler Schwierigkeitsgrad",
       anyDifficulty: "Beliebig",

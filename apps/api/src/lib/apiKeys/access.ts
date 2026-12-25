@@ -36,7 +36,7 @@ interface Rule {
  * account deletion, the data export, setup, webhooks and the key management itself) is session-only: a key is
  * refused there whatever its scopes. A new route group is therefore closed to keys until it is added here.
  * Secrets that grant access on their own (the calendar feed, password reset links) are never handed to a key,
- * and neither are steps that cannot be undone (deleting a user, backup files) or that hand out the instance (role
+ * and neither are steps that cannot be undone (deleting a user, restoring or deleting backups) or that hand out the instance (role
  * changes, sign-up invites, the settings with the registration mode), and neither is the log download. Share links are such a secret too,
  * so they have scopes of their own that `recipes:*` does not include.
  */

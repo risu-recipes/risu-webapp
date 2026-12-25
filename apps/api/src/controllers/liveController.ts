@@ -4,6 +4,7 @@ import type { AppContext } from "../context";
 import type { AppEnv } from "../lib/auth/types";
 import { streamSSE } from "hono/streaming";
 import { CodedHttpException } from "../lib/http/errors";
+import { readStored } from "../lib/instance/storedValue";
 import { maxTopicsPerConnection } from "../lib/live/hub";
 import { reconnectHintMs } from "../lib/live/live";
 import { buildVersion } from "../lib/web/buildVersion";
@@ -11,6 +12,8 @@ import { buildVersion } from "../lib/web/buildVersion";
 export function streamLive(ctx: AppContext) {
   const { hub, resolveTopics, heartbeatMs } = ctx.live;
   const version = buildVersion(ctx.config.server.web_dir);
+  // A restore starts the server again, so it stays the same while this one runs
+  const restoredAt = (readStored(ctx, "restoredAt") as string | undefined) ?? null;
 
   return async (c: Context<AppEnv>) => {
     // loadSession already authenticated the request; asking Better Auth again would cost a second session lookup
@@ -65,7 +68,7 @@ export function streamLive(ctx: AppContext) {
       }, heartbeatMs);
       stream.onAbort(end);
 
-      const hello = { id: "0", topic: topics[0], type: "hello", payload: { topics, version } } satisfies LiveEvent;
+      const hello = { id: "0", topic: topics[0], type: "hello", payload: { topics, version, restoredAt } } satisfies LiveEvent;
       enqueue(() => stream.writeSSE({ event: "hello", data: JSON.stringify(hello), retry: reconnectHintMs }));
 
       await ended;

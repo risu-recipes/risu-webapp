@@ -10,6 +10,7 @@ import { account, user as userTable } from "../db/schema";
 import { isRealUser } from "../lib/auth/account/deletedUser";
 import { clearPasswordFailures } from "../lib/auth/password/passwordLockout";
 import { disableTwoFactor } from "../lib/auth/password/twoFactor";
+import { isRestorePending } from "../lib/backups/restore";
 import { loadConfig } from "../lib/config/loadConfig";
 import { ConfigError } from "../lib/config/sources";
 import { revokeAllGrants } from "../lib/oauth/grants";
@@ -199,6 +200,10 @@ async function main(): Promise<number> {
       return 1;
     }
     throw error;
+  }
+  if (isRestorePending(config.storage.database_file)) {
+    io.err("A restored backup is about to replace the database. Start the app once, then run this again.");
+    return 1;
   }
   let opened;
   try {

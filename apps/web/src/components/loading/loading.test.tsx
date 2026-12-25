@@ -19,6 +19,7 @@ import { SettingCardLoading } from "./settingCardLoading";
 import { ShoppingLoading } from "./shoppingLoading";
 import { StatTilesLoading } from "./statTilesLoading";
 import { SwitchRowsLoading } from "./switchRowsLoading";
+import { WorkingState } from "./workingState";
 
 const delayed = (element: HTMLElement) => element.closest(".loading-delay");
 
@@ -34,6 +35,12 @@ describe("loading indicators", () => {
     const hints = i18n.t("loadingMessages", { returnObjects: true });
     expect(hints).toContain(screen.getByText(/\.\.\.$/).textContent);
     expect(delayed(spinner)).not.toBeNull();
+  });
+
+  it("starts at the heading of what the server is doing, and tells its text", () => {
+    render(<WorkingState title="Restoring" actions={<button>Reload</button>}>Risu restarts.</WorkingState>);
+    expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Restoring" }));
+    expect(screen.getByRole("status").textContent).toBe("Risu restarts.");
   });
 
   it("takes the place of a section with a medium spinner", () => {

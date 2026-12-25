@@ -22,6 +22,8 @@ export interface AppContext {
   log: Logger;
   /** Imports from a file that wait to be run, run, or just finished */
   imports: ImportJobs;
+  /** Stops the server in order and starts it again, once the answers on their way are out; `beforeClosing` runs when nothing uses the database any more */
+  restart: (beforeClosing?: () => void) => void;
 }
 
 /*

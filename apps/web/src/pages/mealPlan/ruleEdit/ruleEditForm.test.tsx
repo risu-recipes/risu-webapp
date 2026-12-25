@@ -63,6 +63,16 @@ describe("rule editor", () => {
     expect(screen.queryByRole("radio", { name: "Only mine" })).toBeNull();
   });
 
+  it("asks whose labels count only once a label is chosen", async () => {
+    const label = { id: "l1", text: "Quick", color: "sky", icon: "flag", position: 0 } as const;
+    renderForm(undefined, { plan: makePlan({ household: planHousehold }), labels: [{ ...label }] });
+    expect(await screen.findByText("23 recipes match")).toBeTruthy();
+    expect(screen.queryByText("Whose labels count")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: /Any label/ }));
+    await userEvent.click(await screen.findByRole("option", { name: "Quick" }));
+    expect(await screen.findByRole("radio", { name: "Only mine" })).toBeTruthy();
+  });
+
   it("asks for a name before saving", async () => {
     renderForm();
     await userEvent.click(screen.getByRole("button", { name: "Save" }));

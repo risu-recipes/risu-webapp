@@ -10,7 +10,7 @@ async function serveVersion(page: Page, version: () => string) {
     return route.fulfill({ response, json: { ...(await response.json()), build: version() } });
   });
   await page.route("**/api/v1/live", (route) => {
-    const hello = { id: "0", topic: "instance", type: "hello", payload: { topics: ["instance"], version: version() } };
+    const hello = { id: "0", topic: "instance", type: "hello", payload: { topics: ["instance"], version: version(), restoredAt: null } };
     return route.fulfill({ contentType: "text/event-stream", body: `retry: 200\nevent: hello\ndata: ${JSON.stringify(hello)}\n\n` });
   });
 }

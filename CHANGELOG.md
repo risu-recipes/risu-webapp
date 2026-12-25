@@ -99,7 +99,9 @@ A self-hosted recipe app that runs from one Docker image.
   picture, timer and linked ingredients in its ⋯ menu; language, rating and sources are under "More details". Changes in
   an ingredient's sheet are not lost to a swipe or a tap beside it, deleting a group with rows asks first, and unsaved
   drafts are also backed up when another app covers the page. Icon buttons side by side keep 12 px apart everywhere.
-- Admin screens for users, invites and instance settings; backups with a "Back up now" button and downloads.
+- Admin screens for users, invites and instance settings; backups with a "Back up now" button and downloads, a
+  schedule (every few hours, daily, weekly or monthly) set in the app, the version each one is from, and restoring one:
+  Risu checks it, backs up the current state, and restarts with it.
 - A data export of everything a user owns as one zip with the pictures (recipes, collections, ratings, cooking history,
   meal plan, shopping list, settings, notifications, reports sent, webhooks without their secrets and share links).
 - Import from a file: a Risu export (also the older JSON one), recipes as JSON, schema.org recipes, Nextcloud Cookbook,

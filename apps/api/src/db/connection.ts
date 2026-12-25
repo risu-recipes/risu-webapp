@@ -21,10 +21,16 @@ export function openDatabase(file: string) {
     mkdirSync(dirname(file), { recursive: true });
   }
   const sqlite = new Database(file, { create: true, strict: true });
-  sqlite.run("PRAGMA journal_mode = WAL");
-  sqlite.run("PRAGMA foreign_keys = ON");
-  sqlite.run("PRAGMA busy_timeout = 5000");
-  sqlite.run("PRAGMA synchronous = NORMAL");
+  try {
+    sqlite.run("PRAGMA journal_mode = WAL");
+    sqlite.run("PRAGMA foreign_keys = ON");
+    sqlite.run("PRAGMA busy_timeout = 5000");
+    sqlite.run("PRAGMA synchronous = NORMAL");
+  } catch (error) {
+    // Not a database, for example
+    sqlite.close();
+    throw error;
+  }
   return drizzle(sqlite, { schema });
 }
 

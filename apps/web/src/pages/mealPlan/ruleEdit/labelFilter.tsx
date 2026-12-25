@@ -25,7 +25,7 @@ interface LabelFilterProps {
   onChange: (patch: { labelId?: string | null; labelScope?: RuleInput["labelScope"] }) => void;
 }
 
-/** Only recipes with a label, and whose labels count (anyone in the household, or only mine). */
+/** Only recipes with a label and, once one is chosen, whose labels count (anyone in the household, or only mine). */
 export const LabelFilter: FC<LabelFilterProps> = ({ labels, labelId, labelScope, householdName, creator, onChange }) => {
   const { t } = useTranslation("mealPlan");
   return (
@@ -36,12 +36,11 @@ export const LabelFilter: FC<LabelFilterProps> = ({ labels, labelId, labelScope,
         value={labelId ?? ANY}
         onChange={(id) => onChange({ labelId: id === ANY ? null : id })}
       />
-      {householdName !== null && (
+      {householdName !== null && labelId !== null && (
         <div className="flex flex-col gap-2">
           <p className="section-label">{t("rules.form.whoseLabels")}</p>
           <SegmentedControl
             label={t("rules.form.whoseLabels")}
-            isDisabled={labelId === null}
             value={labelScope}
             onChange={(scope) => onChange({ labelScope: scope })}
             options={[
@@ -49,7 +48,6 @@ export const LabelFilter: FC<LabelFilterProps> = ({ labels, labelId, labelScope,
               { id: "mine", label: creator ? t("rules.form.onlyPerson", { name: creator.name ?? t("rules.form.formerMember") }) : t("rules.form.onlyMine") },
             ]}
           />
-          <p className="hint">{t("rules.form.whoseLabelsHint")}</p>
         </div>
       )}
     </div>

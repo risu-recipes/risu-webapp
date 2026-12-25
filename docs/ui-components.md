@@ -85,7 +85,8 @@ Which component to use for what in the web app. The rules behind them (HeroUI fi
 - **Footers** dismiss with `ResponsiveDialog.Cancel` (tertiary, "Cancel"). Buttons in a footer or a page's `ActionFooter` get
   their size from `heroui.css`; don't pass `size`.
 - **Every "are you sure?"** is the one `ConfirmDialog`: a title, a body, and optionally a typed name to confirm (`typedName`), a
-  third button (`extraAction`), a custom cancel label and a status ("danger" red, "warning" amber, "accent" neutral).
+  third button (`extraAction`), a custom cancel label and a status ("danger" red, "warning" amber, "accent" neutral). With
+  `staysWhilePending` it cannot be left while its action runs (restoring a backup).
   `DeleteDialog`, `DiscardDialog`, `ConflictDialog` and `ReportActionDialog` are thin uses of it; don't build another
   `AlertDialog` by hand. Revoking an invite or a link is a `RevokeButton`, which asks first.
 - **A link or code just made** (invite, share and reset links) is a `CreatedLinkCard` (copy field, optional Close, and the
@@ -148,6 +149,8 @@ Spinners:
   session, cooking mode). Large spinner with a cooking hint below it.
 - `SectionLoading`: part of a page or a sheet is waiting and its shape is unknown (the
   report sheet, household join). Medium spinner centred in the space the content will take.
+- `WorkingState`: takes the place of a page while the server does something long that was asked for (restoring a
+  backup). Large spinner, title and a text that may change; the heading gets the focus. Shows at once.
 - `InlineLoading`: a spot inside a row or line is waiting (a single
   control in a card). Small spinner in the text colour.
 

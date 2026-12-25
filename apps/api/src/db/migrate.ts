@@ -4,18 +4,21 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { migrate } from "drizzle-orm/bun-sqlite/migrator";
 import { readMigrationFiles } from "drizzle-orm/migrator";
+import { backupFileName } from "../lib/backups/fileName";
 import { hasRoomFor, spaceOf } from "../lib/storage/freeSpace";
 import { copyDatabase, databaseSize } from "./copyDatabase";
 
 export const migrationsFolder = fileURLToPath(new URL("../../drizzle", import.meta.url));
 
-const backupPrefix = "pre-migration-";
+const backupPrefix = "pre-migration";
 
 export interface MigrationOptions {
   /** Where the safety copies go, normally <data_dir>/backups */
   backupDir: string;
   /** How many safety copies to keep; 0 turns them off */
   keepBackups: number;
+  /** The version of the app that used the database so far, for the name of the copy */
+  version?: string | null;
   folder?: string;
   now?: () => Date;
 }
@@ -27,9 +30,13 @@ export interface MigrationResult {
 
 /** The server must not run on this database, as that could damage data. The message says why and what to do. */
 export class DatabaseRefusedError extends Error {
-  constructor(message: string) {
+  /** `newer`: a newer version of the app has migrated it */
+  readonly reason: "newer" | "broken" | "no-space";
+
+  constructor(reason: DatabaseRefusedError["reason"], message: string) {
     super(message);
     this.name = "DatabaseRefusedError";
+    this.reason = reason;
   }
 }
 
@@ -44,13 +51,16 @@ function appliedMigrations(db: Db): { count: number; lastAppliedAt: number } {
   return { count: row.count, lastAppliedAt: row.last };
 }
 
+/** Whether the app made this database: an empty or foreign one has none of its migrations */
+export const isAppDatabase = (db: Db): boolean => appliedMigrations(db).count > 0;
+
 /** How many migrations of the folder the database has not applied yet */
 export function pendingMigrations(db: Db, folder = migrationsFolder): number {
   const { lastAppliedAt } = appliedMigrations(db);
   return readMigrationFiles({ migrationsFolder: folder }).filter((migration) => migration.folderMillis > lastAppliedAt).length;
 }
 
-const copyName = /^pre-migration-(.+)-v(\d+)\.db$/;
+const copyName = /^pre-migration-([^_]+)-v(\d+)(?:_.+)?\.db$/;
 
 /**
  * The safety copies in the folder, oldest first; `version` picks those of one schema. The schema goes before the time,
@@ -87,8 +97,9 @@ export function assertNotNewer(db: Db, backupDir: string, folder = migrationsFol
   const copy = safetyCopies(backupDir, known.length).at(-1);
   const restore = copy
     ? `stop the app, ${putBack(db, `the safety copy ${copy}`)}. It was made before the upgrade. Then start this version again`
-    : `stop the app and ${putBack(db, "a copy made before the upgrade")} (the automatic copies are the ${backupPrefix}*-v${known.length}.db files in ${backupDir})`;
+    : `stop the app and ${putBack(db, "a copy made before the upgrade")} (the automatic copies are the ${backupPrefix}-*-v${known.length}_*.db files in ${backupDir})`;
   throw new DatabaseRefusedError(
+    "newer",
     `The database was migrated by a newer version of the app: it has ${unknown} migration(s) this version does not know, so it will not start on it.\n` +
     `Either run the newer version again, or roll back the data: ${restore}. Changes made since the upgrade are lost with the copy.`
   );
@@ -104,12 +115,12 @@ function makeSafetyCopy(db: Db, version: number, options: MigrationOptions): str
   const needed = databaseSize(db);
   if (!hasRoomFor(needed, spaceOf(options.backupDir), 0)) {
     throw new DatabaseRefusedError(
+      "no-space",
       `There is not enough free space in ${options.backupDir} to copy the database before migrating it (${Math.ceil(needed / 1024 / 1024)} MB).\n` +
       "Free some space and start again. Nothing was changed."
     );
   }
-  const stamp = (options.now?.() ?? new Date()).toISOString().replaceAll(/[:.]/g, "-");
-  const file = join(options.backupDir, `${backupPrefix}${stamp}-v${version}.db`);
+  const file = join(options.backupDir, backupFileName(backupPrefix, options.now?.() ?? new Date(), { schema: version, version: options.version ?? null }));
   copyDatabase(db, file);
   for (const copy of earlier.filter((path) => path !== file)) {
     rmSync(copy);
@@ -126,17 +137,17 @@ function assertReferencesIntact(db: Db, backupDir: string): void {
   if (broken.length === 0) {
     return;
   }
-  const { count } = appliedMigrations(db);
-  const copy = safetyCopies(backupDir).filter((path) => !path.endsWith(`-v${count}.db`)).at(-1);
+  const current = safetyCopies(backupDir, appliedMigrations(db).count);
+  const copy = safetyCopies(backupDir).filter((path) => !current.includes(path)).at(-1);
   const way = copy
     ? `The database before migrating is saved at ${copy}: stop the app, ${putBack(db, "it")}, and start the version from before the update.`
     : `Stop the app and ${putBack(db, "a backup from before the update")}.`;
-  throw new DatabaseRefusedError(`The database has ${broken.length} broken foreign key reference(s), left by a migration: ${JSON.stringify(broken.slice(0, 5))}.\n${way}`);
+  throw new DatabaseRefusedError("broken", `The database has ${broken.length} broken foreign key reference(s), left by a migration: ${JSON.stringify(broken.slice(0, 5))}.\n${way}`);
 }
 
 /**
  * Applies pending migrations. When the database already has applied migrations, a copy (VACUUM INTO) is made first,
- * named pre-migration-<time>-v<applied count>.db; copies of older versions beyond `keepBackups` go once it worked.
+ * named pre-migration-<time>-v<applied count>_<app version>.db; copies of older versions beyond `keepBackups` go once it worked.
  * A fresh database needs no copy. Throws a DatabaseRefusedError for a database this version must not run on.
  */
 export function runMigrations(db: Db, options: MigrationOptions): MigrationResult {

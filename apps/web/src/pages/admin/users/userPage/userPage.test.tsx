@@ -256,7 +256,7 @@ describe("admin user page", () => {
     const dialog = await screen.findByRole("alertdialog", { name: "Delete Leo?" });
     const confirm = within(dialog).getByRole("button", { name: "Delete" });
     expect(confirm.hasAttribute("disabled")).toBe(true);
-    fireEvent.change(within(dialog).getByLabelText("Confirmation"), { target: { value: "leo@example.com" } });
+    fireEvent.change(within(dialog).getByLabelText("Type \"leo@example.com\" to confirm"), { target: { value: "leo@example.com" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(mocks.deleteUser).toHaveBeenCalledWith("u1"));
     expect(await screen.findByText("The list")).toBeTruthy();
@@ -268,7 +268,7 @@ describe("admin user page", () => {
     renderPage("u1", ["/admin/users/u1"]);
     fireEvent.click(await screen.findByRole("option", { name: "Delete account…" }));
     const dialog = await screen.findByRole("alertdialog");
-    fireEvent.change(within(dialog).getByLabelText("Confirmation"), { target: { value: "leo@example.com" } });
+    fireEvent.change(within(dialog).getByLabelText("Type \"leo@example.com\" to confirm"), { target: { value: "leo@example.com" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
     expect(await screen.findByText("The list")).toBeTruthy();
     expect(screen.getByTestId("where").textContent).toBe("/admin/users");
@@ -279,7 +279,7 @@ describe("admin user page", () => {
     renderPage();
     fireEvent.click(await screen.findByRole("option", { name: "Delete account…" }));
     const dialog = await screen.findByRole("alertdialog");
-    fireEvent.change(within(dialog).getByLabelText("Confirmation"), { target: { value: "leo@example.com" } });
+    fireEvent.change(within(dialog).getByLabelText("Type \"leo@example.com\" to confirm"), { target: { value: "leo@example.com" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(mocks.toast.danger).toHaveBeenCalled());
     expect(screen.queryByText("The list")).toBeNull();

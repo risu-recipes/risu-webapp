@@ -1,3 +1,4 @@
+import { maxScheduledBackups, maxUpdateBackups } from "@risu/shared/backup";
 import { branding } from "@risu/shared/branding";
 import { defaultMaxImportMb } from "@risu/shared/import";
 import { instanceSettingsSchema } from "@risu/shared/instance";
@@ -51,10 +52,11 @@ export const configSchema = z.strictObject({
     max_upload_mb: z.number().positive().default(10),
     // One file of an import from a file (a whole export with its pictures); only that route takes bodies this large
     max_import_mb: z.number().positive().max(100_000).default(defaultMaxImportMb),
+    // What holds until an admin changes the backup settings in the app, so the limits are those of the app
     backups: z.strictObject({
-      keep: z.number().int().min(0).default(5),
-      daily: z.boolean().default(true),
-      daily_keep: z.number().int().min(1).default(7),
+      keep: z.number().int().min(0).max(maxUpdateBackups).default(5),
+      scheduled: z.boolean().default(true),
+      scheduled_keep: z.number().int().min(1).max(maxScheduledBackups).default(7),
     }).prefault({}),
   }).prefault({}),
   auth: z.strictObject({

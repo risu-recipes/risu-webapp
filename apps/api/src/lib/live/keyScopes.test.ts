@@ -31,7 +31,7 @@ describe("keyMaySee", () => {
   });
 
   it("passes the hello", () => {
-    expect(keyMaySee(["shopping_list:read"], { id: "0", topic: "user:u1", type: "hello", payload: { topics: [], version: "1.0.0" } })).toBe(true);
+    expect(keyMaySee(["shopping_list:read"], { id: "0", topic: "user:u1", type: "hello", payload: { topics: [], version: "1.0.0", restoredAt: null } })).toBe(true);
   });
 });
 

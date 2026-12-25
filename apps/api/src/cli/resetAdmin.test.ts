@@ -1,7 +1,8 @@
 import type { CliIo } from "./resetAdmin";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import process from "node:process";
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { createApp } from "../app";
 import { createContext } from "../createContext";
@@ -235,6 +236,13 @@ describe("reset-admin usage", () => {
 });
 
 describe("opening the context for the command", () => {
+  it("changes nothing while a restored backup waits to replace the database", () => {
+    writeFileSync(`${test.ctx.config.storage.database_file}.restore`, "restored");
+    const { exitCode, stderr } = Bun.spawnSync([process.execPath, join(import.meta.dirname, "resetAdmin.ts")], { env: { PATH: process.env.PATH, RISU_SERVER_PUBLIC_URL: "http://localhost", RISU_STORAGE_DATA_DIR: test.dataDir } });
+    expect(stderr.toString()).toContain("Start the app once");
+    expect(exitCode).toBe(1);
+  });
+
   it("reports pending migrations without applying them", () => {
     const dataDir = mkdtempSync(join(tmpdir(), "risu-cli-"));
     try {

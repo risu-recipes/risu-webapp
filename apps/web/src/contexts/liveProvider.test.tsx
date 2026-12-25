@@ -93,7 +93,7 @@ describe("liveProvider", () => {
   });
 
   it("loads everything again when a connection starts, so changes sent before it listened are not lost", () => {
-    const hello = () => mocks.handlers?.hello?.({ id: "1", topic: "user:u1", type: "hello", payload: { topics: [], version: "1" } });
+    const hello = () => mocks.handlers?.hello?.({ id: "1", topic: "user:u1", type: "hello", payload: { topics: [], version: "1", restoredAt: null } });
     render(
       <LiveProvider>
         <Counters />
@@ -111,7 +111,7 @@ describe("liveProvider", () => {
   });
 
   it("keeps the membership and the connection after a reconnect", () => {
-    const hello = () => mocks.handlers?.hello?.({ id: "1", topic: "user:u1", type: "hello", payload: { topics: [], version: "1" } });
+    const hello = () => mocks.handlers?.hello?.({ id: "1", topic: "user:u1", type: "hello", payload: { topics: [], version: "1", restoredAt: null } });
     render(
       <LiveProvider>
         <Probe />
@@ -125,7 +125,7 @@ describe("liveProvider", () => {
   });
 
   it("reads the account again after a reconnect only", () => {
-    const hello = () => mocks.handlers?.hello?.({ id: "1", topic: "user:u1", type: "hello", payload: { topics: [], version: "1" } });
+    const hello = () => mocks.handlers?.hello?.({ id: "1", topic: "user:u1", type: "hello", payload: { topics: [], version: "1", restoredAt: null } });
     render(<LiveProvider><Probe /></LiveProvider>);
     act(() => hello());
     expect(mocks.refresh).not.toHaveBeenCalled();
@@ -134,7 +134,7 @@ describe("liveProvider", () => {
   });
 
   it("notices when the server was updated while the connection was down", () => {
-    const hello = (version: string) => act(() => mocks.handlers?.hello?.({ id: "1", topic: "user:u1", type: "hello", payload: { topics: [], version } }));
+    const hello = (version: string) => act(() => mocks.handlers?.hello?.({ id: "1", topic: "user:u1", type: "hello", payload: { topics: [], version, restoredAt: null } }));
     forgetServerVersion();
     render(<LiveProvider><Probe /></LiveProvider>);
     hello("1");
@@ -144,8 +144,21 @@ describe("liveProvider", () => {
     expect(isAppOutdated()).toBe(true);
   });
 
+  it("loads the app again when a backup was restored while the connection was down, whatever is signed in now", () => {
+    const reload = vi.fn();
+    vi.stubGlobal("location", { ...window.location, reload });
+    const hello = (restoredAt: string | null) => act(() => mocks.handlers?.hello?.({ id: "1", topic: "user:u1", type: "hello", payload: { topics: [], version: "1", restoredAt } }));
+    render(<LiveProvider><Probe /></LiveProvider>);
+    hello("2026-12-01T10:00:00.000Z");
+    hello("2026-12-01T10:00:00.000Z");
+    expect(reload).not.toHaveBeenCalled();
+    hello("2026-12-24T10:00:00.000Z");
+    expect(reload).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
+  });
+
   it("forgets the unread count after a reconnect, so it is loaded again", () => {
-    const hello = () => mocks.handlers?.hello?.({ id: "1", topic: "user:u1", type: "hello", payload: { topics: [], version: "1" } });
+    const hello = () => mocks.handlers?.hello?.({ id: "1", topic: "user:u1", type: "hello", payload: { topics: [], version: "1", restoredAt: null } });
     render(
       <LiveProvider>
         <Unread />
@@ -159,7 +172,7 @@ describe("liveProvider", () => {
   });
 
   it("loads the unread count once for every badge, takes later counts from the events, and loads it again after a reconnect", async () => {
-    const hello = () => mocks.handlers?.hello?.({ id: "1", topic: "user:u1", type: "hello", payload: { topics: [], version: "1" } });
+    const hello = () => mocks.handlers?.hello?.({ id: "1", topic: "user:u1", type: "hello", payload: { topics: [], version: "1", restoredAt: null } });
     mocks.getUnreadCount.mockResolvedValue(3);
     render(
       <LiveProvider>

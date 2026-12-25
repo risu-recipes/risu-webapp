@@ -75,6 +75,12 @@ export const errorCodes = [
   "import_busy",
   /** The server's disk is nearly full, so it takes no large files and makes no backups */
   "storage_full",
+  /** The backup to restore was made by a newer version of the app, whose database this one cannot read */
+  "backup_newer",
+  /** The backup to restore is damaged or not a database of the app */
+  "backup_unreadable",
+  /** Nobody could manage the server with the backup to restore: it has no admin in it */
+  "backup_without_admin",
   /** As many live connections are open as the server takes (`server.max_live_connections`); clients try again by themselves */
   "server_busy",
   /** Another food already has one of the names or spellings of a food an admin saves */
