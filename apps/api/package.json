@@ -29,7 +29,7 @@
   "devDependencies": {
     "@risu/eslint-config": "workspace:*",
     "@seriousme/openapi-schema-validator": "^2.12.0",
-    "@types/bun": "1.4.5",
+    "@types/bun": "1.5.0",
     "@types/nodemailer": "^8.0.2",
     "@types/yauzl": "^3.4.0",
     "@types/yazl": "^3.3.1",

@@ -3,7 +3,7 @@
 
 # Base images are pinned by digest (the tag beside it is for reading); update both together.
 # The web build is platform independent: it runs natively on the builder, also for arm64 images
-FROM --platform=$BUILDPLATFORM node:24-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 AS web
+FROM --platform=$BUILDPLATFORM node:24-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS web
 ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH
 RUN corepack enable
 WORKDIR /repo
@@ -16,7 +16,7 @@ RUN pnpm --filter @risu/web build
 
 # The API with only its production dependencies, @risu/shared included. Runs on the target platform, so
 # sharp installs the prebuilt binary (libvips) for amd64 or arm64
-FROM node:24-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 AS api
+FROM node:24-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS api
 ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH
 RUN corepack enable
 WORKDIR /repo
@@ -29,7 +29,7 @@ RUN pnpm --filter @risu/api --prod --prefer-offline deploy /out/api
 RUN rm -rf /out/api/node_modules/.pnpm/@img+sharp-*linuxmusl-*
 
 # Change .bun-version with this one: it is what the tests run on
-FROM oven/bun:1.4.5-slim@sha256:b780593f3e10918cbdaec3d5a08d52224b9198069a65eb47812085c2ec007643
+FROM oven/bun:1.5.0-slim@sha256:87bb0c95059d336a4f0eeb75385e4035a6027e7323ac0d91587c2fa83e44123d
 # The release version, shown by the API (set by the release workflow)
 ARG VERSION
 ENV NODE_ENV=production \

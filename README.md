@@ -234,7 +234,7 @@ but the database folder must not.
 
 ## Development
 
-Needs Node 24, pnpm 9 and Bun 1.4. A pnpm workspace managed with Turbo:
+Needs Node 24, pnpm 9 and Bun 1.5. A pnpm workspace managed with Turbo:
 
 - `apps/web`: the Vite + React app
 - `apps/api`: the Bun + Hono API; in the Docker image it also serves the built web app
