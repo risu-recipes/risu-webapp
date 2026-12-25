@@ -43,6 +43,7 @@ GET /api/v1/admin/foods/usda -> admin:read
 GET /api/v1/admin/invites -> admin:read
 GET /api/v1/admin/logs -> admin:read
 GET /api/v1/admin/logs/download -> closed
+GET /api/v1/admin/logs/download/check -> closed
 GET /api/v1/admin/overview -> admin:read
 GET /api/v1/admin/reports -> admin:read
 GET /api/v1/admin/reports/:id -> admin:read
@@ -81,6 +82,7 @@ GET /api/v1/library -> recipes:read
 GET /api/v1/live -> any_read
 GET /api/v1/me -> profile:read
 GET /api/v1/me/export -> closed
+GET /api/v1/me/export/check -> closed
 GET /api/v1/me/imports -> closed
 GET /api/v1/me/imports/:id -> closed
 GET /api/v1/me/nutrition-profile -> profile:read

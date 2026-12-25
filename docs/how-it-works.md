@@ -185,7 +185,11 @@ Recipes and collections have one of three visibilities. New ones are private.
 - A recipe on the list is a snapshot of its ingredients: later changes to the recipe do not reach it. Adding it again
   replaces it, with nothing ticked.
 - Adding days of the meal plan adds up a recipe that is planned more than once, or that is on the list already. Meals
-  that were counted before are left out, so overlapping days do not count twice.
+  that were counted before are left out, so overlapping days do not count twice. The list keeps knowing them when the
+  recipe is removed and put back with undo, and when its servings are updated from the recipe page.
+- A servings number set for a recipe while adding days is the total to shop for over those days. Meals of those days
+  that are on the list already count towards it with their planned servings, and only the rest is added; when they
+  cover the number, nothing is added and the other meals of those days count as on the list too.
 - Lines are stored per recipe and only merged on screen: one line per food, added up where the units allow it.
 - Everything that is cleared or removed can be undone from the message that says so.
 

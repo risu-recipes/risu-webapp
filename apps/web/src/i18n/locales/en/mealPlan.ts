@@ -106,7 +106,7 @@ const mealPlan = {
     planned_other: "Planned recipes ({{count}}) and servings",
     recipes: "Planned recipes",
     none: "No recipes are planned in these days.",
-    hint: "Each recipe starts at its own servings, added up when it is planned more than once; change them here. Same ingredients are merged.",
+    hint: "Each recipe starts at its own servings, added up when it is planned more than once; change them here. Meals that are already on the list count towards the number and are not added again. Same ingredients are merged.",
     servingsOf: "Servings of {{title}}",
     asWritten: "Amounts as written",
     add: "Add to list",

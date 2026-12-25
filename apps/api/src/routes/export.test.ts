@@ -72,6 +72,45 @@ describe("GET /me/export access", () => {
   });
 });
 
+describe("GET /me/export/check", () => {
+  const check = (cookie?: string) => request(app, "/api/v1/me/export/check", { cookie, peerIp: "203.0.113.9" });
+
+  it("answers 401 to visitors and 403 to banned users, as the export does", async () => {
+    await setup();
+    const banned = await createTestUser(test.ctx, { banned: true });
+    expect((await call(app, undefined, "/me/export/check")).status).toBe(401);
+    expect((await call(app, banned, "/me/export/check")).status).toBe(403);
+  });
+
+  it("answers 204 as often as it is asked, and takes nothing from the exports", async () => {
+    test.cleanup();
+    test = createTestContext({ RISU_AUTH_RATE_LIMIT_ENABLED: "true" });
+    app = createApp(test.ctx);
+    const { alice } = await setup();
+    for (let index = 0; index <= rateLimits.dataExport.max; index++) {
+      expect((await check(alice.cookie)).status).toBe(204);
+    }
+    for (let index = 0; index < rateLimits.dataExport.max; index++) {
+      expect((await request(app, "/api/v1/me/export", { cookie: alice.cookie, peerIp: "203.0.113.9" })).status).toBe(200);
+    }
+  });
+
+  it("answers the export's 429 once the exports of the address are used up", async () => {
+    test.cleanup();
+    test = createTestContext({ RISU_AUTH_RATE_LIMIT_ENABLED: "true" });
+    app = createApp(test.ctx);
+    const { alice, bob } = await setup();
+    for (let index = 0; index < rateLimits.dataExport.max; index++) {
+      await request(app, "/api/v1/me/export", { cookie: alice.cookie, peerIp: "203.0.113.9" });
+    }
+    const refused = await check(bob.cookie);
+    expect(refused.status).toBe(429);
+    expect(await jsonOf(refused)).toMatchObject({ error: "rate_limited" });
+    expect(Number(refused.headers.get("retry-after"))).toBeGreaterThan(0);
+    expect((await request(app, "/api/v1/me/export/check", { cookie: bob.cookie, peerIp: "203.0.113.10" })).status).toBe(204);
+  });
+});
+
 describe("GET /me/export content", () => {
   it("is empty but complete for a new user", async () => {
     const { alice } = await setup();

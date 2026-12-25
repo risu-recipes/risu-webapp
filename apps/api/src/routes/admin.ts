@@ -11,7 +11,7 @@ import { patchLabel, postLabel, removeLabel } from "../controllers/labelsControl
 import { getLogDownload, getLogs } from "../controllers/logsController";
 import { getAdminReport, getAdminReports, postDismiss, postMakePrivate, postResolve, postSuspendOwner } from "../controllers/reportsController";
 import { requireAdmin } from "../lib/auth/permissions";
-import { limitRequests } from "../lib/http/rateLimit";
+import { answerRateLimit, limitRequests } from "../lib/http/rateLimit";
 import { rateLimits } from "../lib/http/rateLimits";
 import { logAdminActions } from "../lib/logging/httpLog";
 
@@ -69,5 +69,6 @@ export function adminRoutes(ctx: AppContext) {
     .get("/backups/:name", limitRequests(ctx, "backup-download", rateLimits.backupDownload), getBackupFile(ctx))
     .delete("/backups/:name", removeBackup(ctx))
     .get("/logs", getLogs(ctx))
-    .get("/logs/download", limitRequests(ctx, "log-download", rateLimits.logDownload), getLogDownload(ctx));
+    .get("/logs/download", limitRequests(ctx, "log-download", rateLimits.logDownload), getLogDownload(ctx))
+    .get("/logs/download/check", answerRateLimit(ctx, "log-download", rateLimits.logDownload));
 }

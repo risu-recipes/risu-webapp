@@ -101,7 +101,7 @@ const rules: Rule[] = [
   { prefix: "/api/v1/admin/backups", requirement: "admin", exact: true },
   { prefix: "/api/v1/admin/backups", requirement: "admin", closed: true },
   // The whole log in one file (sign-ins with addresses, every admin action) stays in the browser like backup files
-  { prefix: "/api/v1/admin/logs/download", requirement: "admin", exact: true, closed: true },
+  { prefix: "/api/v1/admin/logs/download", requirement: "admin", closed: true },
   { prefix: "/api/v1/admin", requirement: "admin" },
   // Public pages (share links, calendar feeds) answer without any login; the key adds nothing
   { prefix: "/api/v1/shared", requirement: "open", readOnly: true },

@@ -4,7 +4,7 @@ import { Button, useOverlayState } from "@heroui/react";
 import { Play } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate, useSearchParams } from "react-router";
+import { useSearchParams } from "react-router";
 import { deleteRecipe } from "@/api/recipes";
 import { DeleteDialog } from "@/components/dialogs/deleteDialog/deleteDialog";
 import { ReportSheet } from "@/components/dialogs/reportSheet/reportSheet";
@@ -26,6 +26,7 @@ import { RecipeHero } from "./recipeHero/recipeHero";
 import { RecipeInfo } from "./recipeInfo/recipeInfo";
 import { RecipeSections } from "./recipeSections/recipeSections";
 import { parseRecipeTab } from "./recipeTab";
+import { useStartCooking } from "./useStartCooking";
 
 interface RecipePageProps {
   recipe: Recipe;
@@ -35,8 +36,8 @@ interface RecipePageProps {
 export const RecipePage: FC<RecipePageProps> = ({ recipe, onReload: reload }) => {
   const { t } = useTranslation("recipe");
   const id = recipe.id;
-  const navigate = useNavigate();
   const back = useBack("/");
+  const startCooking = useStartCooking(`/recipe/${id}/cook`);
   const [searchParams] = useSearchParams();
   const { user } = useAuth();
   const progress = useStepProgress(id);
@@ -79,7 +80,7 @@ export const RecipePage: FC<RecipePageProps> = ({ recipe, onReload: reload }) =>
           <Button
             variant="primary"
             fullWidth
-            onPress={() => navigate(`/recipe/${id}/cook`)}
+            onPress={startCooking}
           >
             <Play fill="currentColor" />
             {tab === "steps" ? t("continueCooking") : t("startCooking")}

@@ -67,7 +67,7 @@ of its own domain; sub-paths are not supported.
    (Instead, `RISU_AUTH_INITIAL_ADMIN_EMAIL` and `RISU_AUTH_INITIAL_ADMIN_PASSWORD_FILE` create the admin on first start.)
    Whoever opens a fresh instance first becomes the admin, so set the initial admin or finish the setup before the
    domain is reachable from the internet.
-4. In Admin > Settings choose the registration mode (open, invite only, closed) and whether visitors may see
+4. In Admin > Instance settings choose the registration mode (open, invite only, closed) and whether visitors may see
    public recipes. Invite people from Admin > Invites; without SMTP the invite link is shown for you to send.
 
 Everything persistent is in the `/data` volume: the database, uploaded pictures, backups and the generated session secret.
@@ -132,6 +132,10 @@ stays the same (any free private range works), and trust that gateway, as the co
 If the proxy runs as a container in the same compose project instead, do not publish port 3000 at all, point the proxy at
 `risu:3000` and trust the proxy container's address (give it a fixed `ipv4_address`).
 
+Import from a file (Settings, Export & import) uploads a whole export in one request, up to `storage.max_import_mb`
+(500 MB by default). The proxy must let a request of that size through to `/api/v1/me/imports`: Caddy has no limit of its
+own, nginx stops at 1 MB unless it is told otherwise.
+
 Caddy (buffering of event streams is off by default):
 
 ```
@@ -154,6 +158,17 @@ server {
     client_max_body_size 20m;   # above storage.max_upload_mb
 
     location / {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    # Import from a file uploads a whole export with its pictures
+    location = /api/v1/me/imports {
+        client_max_body_size 500m;   # at least storage.max_import_mb
         proxy_pass http://127.0.0.1:3000;
         proxy_http_version 1.1;
         proxy_set_header Host $host;

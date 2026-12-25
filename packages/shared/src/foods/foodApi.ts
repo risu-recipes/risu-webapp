@@ -3,7 +3,7 @@ import type { AmbiguousWords, Food, FoodAisle, FoodHints } from "./foodData";
 import type { ByFoodLanguage, FoodLanguageCode } from "./foodLanguage";
 import type { MatchableFood } from "./matcher";
 import { z } from "zod";
-import { pageFields } from "../schemaParts";
+import { maxSearchLength, pageFields } from "../schemaParts";
 import { foodAisles, foodSchema, foodUnitsSchema, nutritionSchema } from "./foodData";
 import { fallbackFoodLanguage, foodLanguages } from "./foodLanguage";
 import { sameFoodName } from "./normalize";
@@ -37,7 +37,7 @@ export const maxAdminFoodPageSize = 200;
 
 /** Query of `GET /api/v1/admin/foods`: searches every language, sorts by the names of `language` */
 export const adminFoodListQuerySchema = z.object({
-  q: z.string().trim().max(100).optional(),
+  q: z.string().trim().max(maxSearchLength).optional(),
   filter: z.enum(adminFoodFilters).default("all"),
   language: z.enum(foodLanguages).default(fallbackFoodLanguage),
   ...pageFields({ size: 50, max: maxAdminFoodPageSize }),
@@ -146,4 +146,4 @@ export interface UnmatchedFoodNameCount {
 export const ignoredNameSchema = z.object({ name: z.string().trim().min(1).max(200) });
 
 /** Query of `GET /api/v1/admin/foods/usda` */
-export const usdaSearchQuerySchema = z.object({ q: z.string().trim().min(1).max(100) });
+export const usdaSearchQuerySchema = z.object({ q: z.string().trim().min(1).max(maxSearchLength) });

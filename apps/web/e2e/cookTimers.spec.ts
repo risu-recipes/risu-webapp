@@ -56,13 +56,21 @@ test("a cooking timer survives a reload, and leaving with it running asks first"
     await page.goBack();
     await expect(page.getByRole("alertdialog")).toBeVisible();
     await page.getByRole("button", { name: "Stop timers and leave" }).click();
-    await expect(page).toHaveURL(new RegExp(`/recipe/${id}$`));
+    await expect(page).toHaveURL(new RegExp(`/recipe/${id}\\?tab=steps$`));
   });
 
   await test.step("the timer is gone when cooking mode opens again", async () => {
     await page.getByRole("button", { name: /^(Start cooking|Continue in cooking mode)$/ }).click();
     await expect(page.getByText("Step 2 of 2", { exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: /Step 1 · Curry/ })).toHaveCount(0);
+  });
+
+  await test.step("leaving goes back to the recipe, which is in the history only once", async () => {
+    await page.getByRole("button", { name: "Leave cooking mode" }).click();
+    await expect(page).toHaveURL(new RegExp(`/recipe/${id}\\?tab=steps$`));
+    await expect(page.getByRole("button", { name: "Continue in cooking mode" })).toBeVisible();
+    await page.goBack();
+    await expect(page).not.toHaveURL(/\/recipe\//);
   });
 
   await api.delete(`/api/v1/recipes/${id}`);

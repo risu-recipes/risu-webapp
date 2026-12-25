@@ -20,18 +20,21 @@ const isPrivate = createIpMatcher(["10.0.0.0/8", "100.64.0.0/10", "127.0.0.0/8",
 
 /**
  * Never allowed: link-local and other cloud metadata addresses (169.254.169.254, AWS's fd00:ec2::254, Alibaba's
- * 100.100.100.200), unspecified, multicast, reserved and tunnels to IPv4 (NAT64, 6to4, Teredo)
+ * 100.100.100.200, Azure's host agent 168.63.129.16, which every Azure machine reaches although the address looks
+ * public), unspecified, multicast, reserved, the old site-local IPv6 range and tunnels to IPv4 (NAT64, 6to4, Teredo)
  */
 const isBlocked = createIpMatcher([
   "0.0.0.0/8",
   "169.254.0.0/16",
   "100.100.100.200",
+  "168.63.129.16",
   "fd00:ec2::254",
   "192.0.0.0/24",
   "224.0.0.0/4",
   "240.0.0.0/4",
   "::/128",
   "fe80::/10",
+  "fec0::/10",
   "ff00::/8",
   "64:ff9b::/96",
   "64:ff9b:1::/48",

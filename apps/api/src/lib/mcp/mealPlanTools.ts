@@ -50,7 +50,9 @@ const planToList = planToListSchema.shape;
 const planToListInput = z.strictObject({
   from: planToList.from.describe("The first date, like 2026-12-14"),
   to: planToList.to.describe("The last date, included; at most 61 days after from (62 days in all)"),
-  servings: planToList.servings.describe("Per recipe, the total servings to shop for instead of the planned ones (each entry counts its own servings or the recipe's)"),
+  servings: planToList.servings.describe(
+    "Per recipe, the total servings to shop for over the whole range instead of the planned ones (each entry counts its own servings or the recipe's). Entries of the range that are on the list already count towards it, so only the rest is added"
+  ),
 });
 
 export function registerMealPlanTools(server: McpServer, caller: McpCaller): void {
@@ -223,7 +225,7 @@ function registerEntryTools(server: McpServer, caller: McpCaller): void {
       title: "Put the planned recipes on the shopping list",
       description:
         "Adds every recipe planned between two dates to the shopping list, scaled to the planned servings; a recipe planned twice counts twice and one already on the list gets these servings added. " +
-        "Manual texts and recipes that are gone or not readable come back as skipped.",
+        "`added` says how many servings this call put on the list. Manual texts, recipes that are gone or not readable and entries the list has already come back as skipped.",
       scope: "shopping_list:write",
       alsoNeeds: ["meal_plan:read", "recipes:read"],
       input: planToListInput,

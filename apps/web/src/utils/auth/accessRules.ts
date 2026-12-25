@@ -17,7 +17,24 @@ const COLLECTION_EDIT = /^\/collections\/[^/]+\/edit\/?$/;
 /** Pages for admins only; anyone else signed in is sent to the start page */
 const ADMIN_PATHS = ["/admin"];
 
-const isUnder = (pathname: string, base: string) => pathname === base || pathname.startsWith(`${base}/`);
+/**
+ * The path as the router matches it: decoded part by part and without regard to case, so "/Admin/users" and
+ * "/%61dmin/users" both open the admin page. Every rule here compares this one, or such a spelling would lead past the
+ * guard of the page it reaches.
+ */
+function routedPath(pathname: string): string {
+  try {
+    return pathname.split("/").map((part) => decodeURIComponent(part).replace(/\//g, "%2F")).join("/").toLowerCase();
+  } catch {
+    // Not decodable: the router takes it as it is
+    return pathname.toLowerCase();
+  }
+}
+
+function isUnder(pathname: string, base: string): boolean {
+  const path = routedPath(pathname);
+  return path === base || path.startsWith(`${base}/`);
+}
 
 /** A recipe shared by link opens for everyone holding the link, whatever the instance allows visitors */
 export function isSharedPath(pathname: string): boolean {
@@ -37,7 +54,8 @@ export function isAuthPath(pathname: string): boolean {
 }
 
 export function isUserOnlyPath(pathname: string): boolean {
-  return SETTINGS_PAGE.test(pathname) || COLLECTION_EDIT.test(pathname) || USER_ONLY_PATHS.some((base) => isUnder(pathname, base));
+  const path = routedPath(pathname);
+  return SETTINGS_PAGE.test(path) || COLLECTION_EDIT.test(path) || USER_ONLY_PATHS.some((base) => isUnder(pathname, base));
 }
 
 export function isAdminPath(pathname: string): boolean {
@@ -94,26 +112,27 @@ interface AccessInput {
 
 /** Where a visitor, a signed-in user or a banned account may go; one place for every guard of the app. */
 export function decideAccess({ pathname, fullPath, returnTo, isAuthLoading, user, isBanned, loadFailed, instance }: AccessInput): AccessDecision {
+  const path = routedPath(pathname);
   if (isAuthLoading) return { kind: "wait" };
-  if (instance?.needsSetup && pathname !== "/setup") return { kind: "redirect", to: "/setup" };
+  if (instance?.needsSetup && path !== "/setup") return { kind: "redirect", to: "/setup" };
 
   if (user) {
     // Nothing to do at the login or registration pages once signed in; the setup keeps its own redirect.
     // A reset link works for the account it was made for, whoever is signed in on this device.
-    if (isAuthPath(pathname) && pathname !== "/setup" && !isUnder(pathname, "/reset-password")) return { kind: "redirect", to: safeReturnPath(returnTo) ?? "/" };
+    if (isAuthPath(pathname) && path !== "/setup" && !isUnder(pathname, "/reset-password")) return { kind: "redirect", to: safeReturnPath(returnTo) ?? "/" };
     if (isAdminPath(pathname) && !isAdmin(user)) return { kind: "redirect", to: "/" };
     return { kind: "allow" };
   }
 
   if (isBanned) {
-    return pathname === "/login" ? { kind: "allow" } : { kind: "redirect", to: "/login" };
+    return path === "/login" ? { kind: "allow" } : { kind: "redirect", to: "/login" };
   }
-  if (isAuthPath(pathname) || isSharedPath(pathname) || pathname === CONNECT_ERROR_PATH) return { kind: "allow" };
+  if (isAuthPath(pathname) || isSharedPath(pathname) || path === CONNECT_ERROR_PATH) return { kind: "allow" };
   // Visitor mode would look like being signed out, so the failure is shown instead
   if (loadFailed) return { kind: "failed" };
   if (!instance) return { kind: "wait" };
   if (!instance.publicContent || isUserOnlyPath(pathname)) return { kind: "redirect", to: loginPath(fullPath) };
   // Without an account there is no recipe list of one's own, so Discover is the start page
-  if (pathname === "/") return { kind: "redirect", to: "/discover" };
+  if (path === "/") return { kind: "redirect", to: "/discover" };
   return { kind: "allow" };
 }

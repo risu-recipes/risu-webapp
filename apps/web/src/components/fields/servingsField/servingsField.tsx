@@ -21,7 +21,8 @@ interface ServingsFieldProps {
 export const ServingsField: FC<ServingsFieldProps> = ({ label, servings, onChange, unit, prefix, minValue = 1, step = 1 }) => (
   <span className="flex min-w-0 items-center gap-2">
     {prefix && <span className="hint" aria-hidden="true">{prefix}</span>}
-    <NumberField formatOptions={NUMBER_FIELD_FORMAT} minValue={minValue} step={step} value={servings} onChange={onChange}>
+    {/* An emptied field reports NaN: the last number stays, and the field shows it again when it is left */}
+    <NumberField formatOptions={NUMBER_FIELD_FORMAT} minValue={minValue} step={step} value={servings} onChange={(value) => !Number.isNaN(value) && onChange(value)}>
       <Label className="sr-only">{label}</Label>
       <NumberField.Group>
         <NumberField.DecrementButton />

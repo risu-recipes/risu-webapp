@@ -4,6 +4,7 @@ import { RouterProvider } from "@heroui/react";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ApiRequestError } from "@/api/client";
 import { i18n } from "@/i18n/i18n";
 import { testInstance } from "@/test/instanceFixtures";
 import { Settings } from "./settings";
@@ -17,7 +18,10 @@ const mocks = vi.hoisted(() => ({
   navigate: vi.fn(),
   unread: 0,
   instance: null as PublicInstance | null,
+  toast: { success: vi.fn(), danger: vi.fn() },
 }));
+
+vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: mocks.toast }));
 
 vi.mock("@/contexts/authContext", () => ({
   useAuth: () => ({ user: mocks.user, userLoggedIn: mocks.user !== null, isAdmin: mocks.isAdmin, signOut: mocks.signOut, refresh: mocks.refresh }),
@@ -170,5 +174,41 @@ describe("settings", () => {
     renderSettings();
     fireEvent.click(screen.getByRole("option", { name: "Log out" }));
     expect(mocks.signOut).toHaveBeenCalled();
+  });
+
+  it("shows the log out row as busy while the session ends, and takes no second tap", async () => {
+    let finish = () => {};
+    mocks.signOut.mockReturnValue(new Promise<void>((resolve) => {
+      finish = resolve;
+    }));
+    renderSettings();
+    const row = screen.getByRole("option", { name: "Log out" });
+    fireEvent.click(row);
+    await waitFor(() => expect(row.getAttribute("aria-disabled")).toBe("true"));
+    expect(within(row).getByLabelText("Loading")).toBeTruthy();
+    fireEvent.click(row);
+    expect(mocks.signOut).toHaveBeenCalledTimes(1);
+    finish();
+    await waitFor(() => expect(row.getAttribute("aria-disabled")).toBeNull());
+  });
+
+  it("says that logging out failed when the server cannot be reached, and lets the person try again", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.signOut.mockRejectedValue(new TypeError("Failed to fetch"));
+    renderSettings();
+    const row = screen.getByRole("option", { name: "Log out" });
+    fireEvent.click(row);
+    await waitFor(() => expect(mocks.toast.danger).toHaveBeenCalledWith("Could not log out. Check your connection and try again."));
+    await waitFor(() => expect(row.getAttribute("aria-disabled")).toBeNull());
+    fireEvent.click(row);
+    await waitFor(() => expect(mocks.signOut).toHaveBeenCalledTimes(2));
+  });
+
+  it("shows the server's own reason when logging out was refused", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.signOut.mockRejectedValue(new ApiRequestError(429, undefined, "Slow down"));
+    renderSettings();
+    fireEvent.click(screen.getByRole("option", { name: "Log out" }));
+    await waitFor(() => expect(mocks.toast.danger).toHaveBeenCalledWith("Too many attempts. Try again later."));
   });
 });

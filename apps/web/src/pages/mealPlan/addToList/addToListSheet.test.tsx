@@ -62,6 +62,16 @@ describe("add to shopping list sheet", () => {
     expect(screen.getByRole("link", { name: "Open shopping list" }).getAttribute("href")).toBe("/shopping-list");
   });
 
+  it("keeps the last servings when a field is emptied, and sends no number for it", async () => {
+    renderSheet();
+    await screen.findByRole("list", { name: "Planned recipes" });
+    const field = screen.getByRole("textbox", { name: "Servings of Green curry" }) as HTMLInputElement;
+    await userEvent.clear(field);
+    await userEvent.click(screen.getByRole("button", { name: "Add to list" }));
+    expect(field.value).toBe("4");
+    expect(mocks.api.addRangeToList).toHaveBeenCalledWith({ from: "2026-12-14", to: "2026-12-20", servings: [] });
+  });
+
   it("jumps to a preset range", async () => {
     renderSheet();
     await screen.findByRole("list", { name: "Planned recipes" });

@@ -44,7 +44,7 @@ export async function deleteAccount(password?: string): Promise<void> {
   await request("/me/delete", { method: "POST", body: password ? { password } : {} });
 }
 
-/** Saves everything the signed-in user owns as one zip (export.json and the pictures) */
+/** Saves everything the signed-in user owns as one zip (export.json and the pictures); resolves once the browser has the link */
 export function exportMyData(): Promise<void> {
-  return downloadFile("/me/export", "risu-export.zip");
+  return downloadFile("/me/export", "risu-export.zip", "/me/export/check");
 }

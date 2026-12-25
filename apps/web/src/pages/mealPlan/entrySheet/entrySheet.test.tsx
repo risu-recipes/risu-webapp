@@ -79,6 +79,16 @@ describe("entry sheet", () => {
     expect(handlers.onSaveDetails).toHaveBeenCalledWith({ servings: null, note: "Guests" });
   });
 
+  it("keeps the servings of an entry whose field was emptied", async () => {
+    renderSheet(makeEntry({ servings: 6 }));
+    const field = await screen.findByRole("textbox", { name: "Servings" }) as HTMLInputElement;
+    await userEvent.clear(field);
+    await userEvent.type(screen.getByRole("textbox", { name: "Note" }), "Guests");
+    expect(field.value).toBe("6");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(handlers.onSaveDetails).toHaveBeenCalledWith({ servings: 6, note: "Guests" });
+  });
+
   it("has no servings for a recipe that does not say what it makes", async () => {
     renderSheet(makeEntry({ recipe: { title: "Soup", totalTime: 0, difficulty: 0, servings: 0, hasCover: false, coverPosition: { x: 50, y: 50 }, imageVersion: 0, categoryIds: [] } }));
     await screen.findByRole("textbox", { name: "Note" });

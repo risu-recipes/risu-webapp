@@ -1,5 +1,6 @@
 import type { DiscoverQuery } from "@risu/shared/recipe";
 import { discoverSortOf } from "@risu/shared/recipe";
+import { maxSearchLength } from "@risu/shared/schemaParts";
 
 export const DISCOVER_SORTS = ["relevance", "rating", "newest"] as const;
 export type DiscoverSort = (typeof DISCOVER_SORTS)[number];
@@ -27,7 +28,8 @@ function chosenSort(search: string, sort: DiscoverSort | undefined): DiscoverSor
 
 export function parseDiscoverFilter(params: URLSearchParams): DiscoverFilter {
   const sort = params.get("sort");
-  const search = params.get("q") ?? "";
+  // A longer text (from a link; the field takes no more) is cut: the server would refuse it, and the list would only fail
+  const search = (params.get("q") ?? "").slice(0, maxSearchLength);
   const language = params.get("language");
   return {
     view: params.get("view") === "collections" ? "collections" : "recipes",

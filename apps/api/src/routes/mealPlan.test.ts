@@ -1,5 +1,5 @@
 import type { MealPlanEntry, MealPlanFillResult, MealPlanInfo, MealPlanMatches, MealPlanRule, MealPlanSuggestions, MealPlanView, PlanToListResult } from "@risu/shared/mealPlan";
-import type { ShoppingList } from "@risu/shared/shopping";
+import type { ShoppingList, ShoppingRemoval } from "@risu/shared/shopping";
 import type { TestUser } from "../test/authHelpers";
 import { householdTopic, userTopic } from "@risu/shared/live";
 import { mergeItems } from "@risu/shared/shoppingMerge";
@@ -1119,6 +1119,49 @@ describe("adding a range to the shopping list", () => {
     expect(onList.recipes[0]).not.toHaveProperty("planEntryIds");
   });
 
+  const removals: [string, (list: ShoppingList) => { path: string; method: string }][] = [
+    ["removed", (list) => ({ path: `/recipes/${list.recipes[0].id}`, method: "DELETE" })],
+    ["cleared with the checked items", () => ({ path: "/clear-checked", method: "POST" })],
+    ["cleared with the whole list", () => ({ path: "/clear", method: "POST" })],
+  ];
+
+  it.each(removals)("still counts a meal once after its recipe was %s and put back with undo", async (_name, remove) => {
+    const { alice } = await setup();
+    const slots = await slotIds(alice);
+    const bread = await createRecipeForFour(alice);
+    await putEntry(alice, "2026-12-16", slots.dinner, { recipeId: bread.id });
+    const week = { from: "2026-12-14", to: "2026-12-20" };
+    const first = await ok<PlanToListResult>(alice, "/shopping-list", "POST", week);
+    await request(app, "/api/v1/shopping-list/items/check", { method: "POST", cookie: alice.cookie, body: { ids: first.list.recipes[0].items.map((item) => item.id), checked: true } });
+
+    const { path, method } = remove(first.list);
+    const removal = (await jsonOf(await request(app, `/api/v1/shopping-list${path}`, { method, cookie: alice.cookie }))) as ShoppingRemoval;
+    expect(removal.list.recipes).toEqual([]);
+    const restore = await request(app, "/api/v1/shopping-list/restore", { method: "POST", cookie: alice.cookie, body: { removed: removal.removed } });
+    expect(restore.status).toBe(200);
+
+    const again = await ok<PlanToListResult>(alice, "/shopping-list", "POST", week);
+    expect(again.added).toEqual([]);
+    expect(again.skipped).toEqual([expect.objectContaining({ date: "2026-12-16", reason: "counted" })]);
+    expect((await list(alice)).recipes.map((group) => group.amountMultiplier)).toEqual([1]);
+  });
+
+  it("still counts a meal once after the servings of its recipe were updated from the recipe page", async () => {
+    const { alice } = await setup();
+    const slots = await slotIds(alice);
+    const bread = await createRecipeForFour(alice);
+    await putEntry(alice, "2026-12-16", slots.dinner, { recipeId: bread.id });
+    const week = { from: "2026-12-14", to: "2026-12-20" };
+    await ok(alice, "/shopping-list", "POST", week);
+    const update = await request(app, "/api/v1/shopping-list/recipes", { method: "POST", cookie: alice.cookie, body: { recipeId: bread.id, amountMultiplier: 2 } });
+    expect(update.status).toBeLessThan(300);
+
+    const again = await ok<PlanToListResult>(alice, "/shopping-list", "POST", week);
+    expect(again.added).toEqual([]);
+    expect(again.skipped).toEqual([expect.objectContaining({ date: "2026-12-16", reason: "counted" })]);
+    expect((await list(alice)).recipes.map((group) => group.amountMultiplier)).toEqual([2]);
+  });
+
   it("adds a recipe written without servings as it is", async () => {
     const { alice } = await setup();
     const slots = await slotIds(alice);
@@ -1136,6 +1179,63 @@ describe("adding a range to the shopping list", () => {
     await putEntry(alice, "2026-12-16", slots.dinner, { recipeId: bread.id });
     const result = await ok<PlanToListResult>(alice, "/shopping-list", "POST", { from: "2026-12-16", to: "2026-12-16", servings: [{ recipeId: bread.id, servings: 2 }] });
     expect(result.added[0]).toMatchObject({ servings: 2, amountMultiplier: 0.5 });
+  });
+
+  describe("with a servings number for a recipe that is partly on the list", () => {
+    const monday = { from: "2026-12-14", to: "2026-12-14" };
+    const week = { from: "2026-12-14", to: "2026-12-20" };
+
+    /** Bread for four on Monday and Thursday, Monday already on the list and bought */
+    async function mondayOnList() {
+      const { alice } = await setup();
+      const slots = await slotIds(alice);
+      const bread = await createRecipeForFour(alice);
+      await putEntry(alice, "2026-12-14", slots.dinner, { recipeId: bread.id });
+      await putEntry(alice, "2026-12-17", slots.dinner, { recipeId: bread.id });
+      const first = await ok<PlanToListResult>(alice, "/shopping-list", "POST", monday);
+      await request(app, "/api/v1/shopping-list/items/check", { method: "POST", cookie: alice.cookie, body: { ids: first.list.recipes[0].items.map((item) => item.id), checked: true } });
+      return { alice, bread };
+    }
+
+    const servingsOnList = async (user: TestUser) => (await list(user)).recipes.map((group) => group.amountMultiplier * group.amountsTo.amount);
+
+    it.each([
+      ["left alone", undefined, 4, 8],
+      ["lowered", 6, 2, 6],
+      ["raised", 10, 6, 10],
+    ])("takes a number that is %s as the total for the range and adds what the list lacks of it", async (_name, total, addedServings, onList) => {
+      const { alice, bread } = await mondayOnList();
+      const servings = total === undefined ? [] : [{ recipeId: bread.id, servings: total }];
+      const result = await ok<PlanToListResult>(alice, "/shopping-list", "POST", { ...week, servings });
+      expect(result.added).toEqual([expect.objectContaining({ recipeId: bread.id, servings: addedServings, amountMultiplier: addedServings / 4 })]);
+      expect(result.skipped).toEqual([expect.objectContaining({ date: "2026-12-14", reason: "counted" })]);
+      expect(await servingsOnList(alice)).toEqual([onList]);
+
+      const again = await ok<PlanToListResult>(alice, "/shopping-list", "POST", week);
+      expect(again.added).toEqual([]);
+      expect(await servingsOnList(alice)).toEqual([onList]);
+    });
+
+    it("adds nothing for a number the list already covers, and counts the other meals as on the list", async () => {
+      const { alice, bread } = await mondayOnList();
+      const result = await ok<PlanToListResult>(alice, "/shopping-list", "POST", { ...week, servings: [{ recipeId: bread.id, servings: 3 }] });
+      expect(result.added).toEqual([]);
+      expect(result.skipped.map((entry) => [entry.date, entry.reason])).toEqual([["2026-12-14", "counted"], ["2026-12-17", "counted"]]);
+      expect(await servingsOnList(alice)).toEqual([4]);
+      expect((await list(alice)).recipes[0].items.map((item) => item.checked)).toEqual([true]);
+
+      const again = await ok<PlanToListResult>(alice, "/shopping-list", "POST", week);
+      expect(again.added).toEqual([]);
+      expect(await servingsOnList(alice)).toEqual([4]);
+    });
+
+    it("adds the rest of a raised number when every meal of the range is on the list", async () => {
+      const { alice, bread } = await mondayOnList();
+      await ok(alice, "/shopping-list", "POST", week);
+      const result = await ok<PlanToListResult>(alice, "/shopping-list", "POST", { ...week, servings: [{ recipeId: bread.id, servings: 10 }] });
+      expect(result.added).toEqual([expect.objectContaining({ recipeId: bread.id, servings: 2, amountMultiplier: 0.5 })]);
+      expect(await servingsOnList(alice)).toEqual([10]);
+    });
   });
 
   it("skips manual texts and recipes that are gone or no longer readable, and changes nothing if none is left", async () => {

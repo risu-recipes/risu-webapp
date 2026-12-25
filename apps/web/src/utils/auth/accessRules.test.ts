@@ -55,6 +55,18 @@ describe("path kinds", () => {
     expect(decide("/s/abc/cook", { user })).toEqual({ kind: "allow" });
   });
 
+  it("knows a page whatever the case of its path, as the router does", () => {
+    expect(isAuthPath("/Login/2FA")).toBe(true);
+    expect(isUserOnlyPath("/Shopping-List")).toBe(true);
+    expect(isUserOnlyPath("/SETTINGS/account")).toBe(true);
+    expect(isUserOnlyPath("/Settings")).toBe(false);
+    expect(isUserOnlyPath("/Collections/abc/EDIT")).toBe(true);
+    expect(isConnectPath("/Connect")).toBe(true);
+    expect(isSharedPath("/S/abc")).toBe(true);
+    expect(isAdminPath("/Admin/users")).toBe(true);
+    expect(isAdminPath("/Administrator")).toBe(false);
+  });
+
   it("knows the pages for admins", () => {
     expect(isAdminPath("/admin")).toBe(true);
     expect(isAdminPath("/admin/invites")).toBe(true);
@@ -186,6 +198,38 @@ describe("decideAccess", () => {
   it("keeps a banned account at the login", () => {
     expect(decide("/", { isBanned: true })).toEqual({ kind: "redirect", to: "/login" });
     expect(decide("/login", { isBanned: true })).toEqual({ kind: "allow" });
+  });
+
+  it("guards a path with encoded letters like the page it opens, as the router decodes it", () => {
+    const normalUser = { user: { id: "u1", role: "user" } as never };
+    expect(decide("/%61dmin/users", normalUser)).toEqual({ kind: "redirect", to: "/" });
+    expect(decide("/%41dmin", normalUser)).toEqual({ kind: "redirect", to: "/" });
+    expect(isUserOnlyPath("/meal%2Dplan")).toBe(true);
+    expect(isUserOnlyPath("/%73ettings/account")).toBe(true);
+    expect(isUserOnlyPath("/collections/abc/%65dit")).toBe(true);
+    // An encoded slash stays part of its name, and what cannot be decoded is compared as it is
+    expect(isAdminPath("/admin%2Fusers")).toBe(false);
+    expect(isAdminPath("/admin/%E0%A4%A")).toBe(true);
+    expect(isAdminPath("/%61dmin/%")).toBe(false);
+  });
+
+  it("guards a path typed with capital letters like the page it opens, as the router does not mind the case", () => {
+    const closed = { instance: { needsSetup: false, publicContent: false } };
+    const normalUser = { user: { id: "u1", role: "user" } as never };
+    expect(decide("/Admin/users", normalUser)).toEqual({ kind: "redirect", to: "/" });
+    expect(decide("/ADMIN", normalUser)).toEqual({ kind: "redirect", to: "/" });
+    expect(decide("/Login", { user })).toEqual({ kind: "redirect", to: "/" });
+    expect(decide("/Reset-Password/tok-1", { user })).toEqual({ kind: "allow" });
+    expect(decide("/Meal-plan")).toEqual({ kind: "redirect", to: "/login?returnTo=%2FMeal-plan" });
+    expect(decide("/Settings/account")).toEqual({ kind: "redirect", to: "/login?returnTo=%2FSettings%2Faccount" });
+    expect(decide("/Shopping-list")).toEqual({ kind: "redirect", to: "/login?returnTo=%2FShopping-list" });
+    expect(decide("/Collections/abc/Edit")).toEqual({ kind: "redirect", to: "/login?returnTo=%2FCollections%2Fabc%2FEdit" });
+    expect(decide("/Settings")).toEqual({ kind: "allow" });
+    expect(decide("/S/AbC", closed)).toEqual({ kind: "allow" });
+    expect(decide("/Connect/Error", closed)).toEqual({ kind: "allow" });
+    expect(decide("/Register", closed)).toEqual({ kind: "allow" });
+    expect(decide("/Login", { isBanned: true })).toEqual({ kind: "allow" });
+    expect(decide("/Setup", { instance: { needsSetup: true, publicContent: false } })).toEqual({ kind: "allow" });
   });
 
   it("waits for the instance before judging a visitor's page", () => {

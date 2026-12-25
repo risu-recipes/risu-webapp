@@ -31,6 +31,7 @@ const settings: Translation<typeof en> = {
     account: "Konto & Sicherheit",
     admin: "Admin",
     logOut: "Abmelden",
+    logOutFailed: "Abmelden hat nicht geklappt. Prüfe deine Verbindung und versuch es noch einmal.",
     saveFailed: "Diese Einstellung konnte nicht gespeichert werden",
   },
   nutrition: {
@@ -462,6 +463,8 @@ const settings: Translation<typeof en> = {
     refusedUnreadable: "Die Datei scheint beschädigt zu sein oder entpackt sich zu mehr, als dieser Server liest. Dateien bis {{max}} MB.",
     tooLargeTitle: "Diese Datei ist zu groß",
     tooLargeText: "Dieser Server nimmt Dateien bis {{max}} MB.",
+    proxyRefusedTitle: "Die Datei wurde abgelehnt, bevor sie den Server erreicht hat",
+    proxyRefusedText: "Dieser Server nimmt Dateien bis {{max}} MB, aber etwas davor (zum Beispiel ein Reverse Proxy) erlaubt weniger. Bitte deinen Admin, das Upload-Limit dort anzuheben.",
     otherError: "Die Datei konnte nicht gelesen werden",
     websiteHint: "Rezepte von einer Website: Nimm stattdessen Rezept importieren mit dem Link.",
   },

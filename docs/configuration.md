@@ -43,7 +43,7 @@ Every setting the server reads, with its environment variable and default.
 
 The server writes one line per entry to the console: `debug` and `info` to stdout, `warn` and `error` to stderr
 (`docker logs` shows both). Each entry has a level, an area (`startup`, `http`, `auth`, `admin`, `backups`, `webhooks`,
-`meal_plan`, `email`, `mcp`, `live`, `config`), a message and details. What it logs:
+`meal_plan`, `email`, `mcp`, `live`, `config`, `imports`), a message and details. What it logs:
 
 - start-up, the migrations applied and the address it listens on, and the shutdown
 - sign-ins (user id, username and how: password, two-factor or the provider), sign-ups, sign-outs, wrong passwords and
@@ -55,6 +55,8 @@ The server writes one line per entry to the console: `debug` and `info` to stdou
 - MCP connections over OAuth: a client registered, access allowed, denied, changed or ended (and why: disconnected, ended,
   revoked by the app, password changed, logged out everywhere, suspended), and refused refresh tokens of a real connection.
   Invalid or expired tokens anyone can send are logged at `debug` only
+- imports from a file: finished (the format, how many recipes and pictures, how long it took), failed, or interrupted
+  by a restart
 - failed mails (a short reason only), and any unhandled error with its stack
 
 Passwords, tokens, secrets, API keys, cookies, authorization headers, email addresses, mail bodies and recipe content are

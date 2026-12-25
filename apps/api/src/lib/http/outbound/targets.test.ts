@@ -45,6 +45,12 @@ describe("reachOf", () => {
     ["64:ff9b:1::a00:1", "blocked"],
     ["2001:0:4136:e378:8000:63bf:3fff:fdd2", "blocked"],
     ["2001:db8::1", "public"],
+    ["168.63.129.16", "blocked"],
+    ["::ffff:168.63.129.16", "blocked"],
+    ["168.63.129.15", "public"],
+    ["168.63.129.17", "public"],
+    ["fec0::1", "blocked"],
+    ["feff:ffff::1", "blocked"],
   ])("%s is %s", (address, reach) => {
     expect(reachOf(address)).toBe(reach as ReturnType<typeof reachOf>);
   });
@@ -114,5 +120,10 @@ describe("plain http to the internet", () => {
 
   it("still blocks metadata addresses with it", async () => {
     expect(await code(() => checkTarget("http://169.254.169.254/", { allowPrivate: true, allowPublicHttp: true }, publicHost))).toBe("blocked_target");
+    // Azure's host agent has an address outside every private range and speaks plain http
+    for (const url of ["http://168.63.129.16/machine?comp=goalstate", "http://[fec0::1]/x"]) {
+      expect(await code(() => checkTarget(url, { allowPrivate: true, allowPublicHttp: true }, publicHost))).toBe("blocked_target");
+    }
+    expect(await code(() => checkTarget("http://agent.example.com/", { allowPrivate: true, allowPublicHttp: true }, lookupOf("168.63.129.16")))).toBe("blocked_target");
   });
 });

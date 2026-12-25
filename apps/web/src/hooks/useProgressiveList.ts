@@ -1,23 +1,12 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router";
-import { readRecord, writeJson } from "../utils/deviceStorage";
+import { rememberedListCount, rememberListCount } from "../utils/rememberedListCount";
 
 /** How many cards the list renders first, and how many it adds each time the end comes near */
 export const LIST_CHUNK = 30;
 
 /** Start loading the next chunk this far before the end of the list reaches the screen */
 const LOAD_AHEAD = "800px 0px";
-
-const STORAGE_KEY = "risu.listCount";
-const MAX_REMEMBERED = 30;
-
-/** The number of items drawn, by history entry; without storage a list starts at the first chunk again, which is fine */
-const readRemembered = () => readRecord<number>(STORAGE_KEY, "session");
-
-function remember(locationKey: string, count: number) {
-  const entries = Object.entries({ ...readRemembered(), [locationKey]: count });
-  writeJson(STORAGE_KEY, Object.fromEntries(entries.slice(-MAX_REMEMBERED)), "session");
-}
 
 /**
  * Renders a long, fully loaded list in chunks: the first `LIST_CHUNK` items, then `LIST_CHUNK` more each time the
@@ -28,7 +17,7 @@ function remember(locationKey: string, count: number) {
  */
 export function useProgressiveList(total: number, resetKey: string) {
   const { key: locationKey } = useLocation();
-  const [state, setState] = useState(() => ({ resetKey, count: readRemembered()[locationKey] ?? LIST_CHUNK }));
+  const [state, setState] = useState(() => ({ resetKey, count: rememberedListCount(locationKey) ?? LIST_CHUNK }));
   const [sentinel, setSentinel] = useState<Element | null>(null);
 
   // Another filter, sort or search starts at the first chunk again
@@ -40,7 +29,7 @@ export function useProgressiveList(total: number, resetKey: string) {
   const hasMore = count < total;
 
   useEffect(() => {
-    remember(locationKey, state.count);
+    rememberListCount(locationKey, state.count);
   }, [locationKey, state.count]);
 
   // A new observer reports the current state at once, so a chunk that still leaves the end on screen asks for the next one

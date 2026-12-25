@@ -25,7 +25,8 @@ on failure, what is remembered and what is live. Texts and layout are in the app
 - `/admin` leads everybody but admins to the start page.
 - Search, filters, sort and tabs of the recipe list, Discover, the recipe page, "What can I cook?", the cooking history
   and the admin lists of users and foods are in the address, so a reload and going back keep them.
-- A page opened by a link starts at the top; going back returns to where it was left.
+- A page opened by a link starts at the top; going back returns to where it was left. A list with "Show more"
+  (Discover, a profile) is then as long as it was.
 - What failed to load says so and offers to try again.
 - A message at the top of the screen goes by itself, or is swiped away up or to a side. Swiping it away does not undo
   anything. Its time stops while a finger or the mouse is on it.
@@ -155,8 +156,10 @@ the row stays away when there are none or loading fails. "See all" needs an acco
 - Saving a new recipe again after the answer got lost does not create it twice.
 - **Backups** of unsaved drafts are kept on the device, per account and recipe, the newest five: when the editor or the
   page closes and when another app covers it. "Restore recipe" appears only while a backup would change the form.
-  Restoring keeps the current language and visibility. When the recipe was deleted meanwhile, its draft can go on as a
-  new recipe.
+  Restoring keeps the current language and visibility. A restored draft of a saved recipe is an edit of the version it
+  was started from: when the recipe was saved elsewhere since, saving asks as above. When the recipe was deleted
+  meanwhile, its draft can go on as a new recipe. Saving removes the backup that was restored, and every backup of
+  the saved recipe.
 - Difficulty is stored as 1, 3 or 5. A 2 or 4 from an import shows as Easy or Hard and stays until another level is
   picked.
 
@@ -213,6 +216,8 @@ first offers to name it. Deleting a group with rows asks.
 - The screen stays on, unless that is turned off in the ⋯ (on again at the next visit). The switch is missing where the
   browser cannot do it.
 - "Cooked it" logs the recipe. Without an account, and on shared recipes, there is only "Close".
+- Leaving goes back to the recipe's page with the steps open, like the back gesture: the recipe is in the browser's
+  history once.
 
 **Timers:**
 
@@ -356,7 +361,8 @@ leads to the rules.
 - Both stay away when empty and while searching.
 
 **Add to shopping list** starts with the shown week from today on, or with the selected day of the month, 62 days at
-most. The servings can be changed per recipe. Afterwards it says what was left out and why: texts, recipes that are not
+most. The servings can be changed per recipe: the number is the total for those days, and what meals of those days
+already put on the list is not added again. Afterwards it says what was left out and why: texts, recipes that are not
 available, and meals that are on the list already.
 
 ### Rules
@@ -477,6 +483,8 @@ AIs. The calendar feed and webhooks go on working.
 - The export has everything the person owns ([what exactly](data-export.md)), not the household's plan and list.
 - Importing a file shows first what is in it, and saves nothing until "Import". Recipes are always taken, collections
   and history unless switched off, the meal plan and shopping list only when switched on: they replace the own ones.
+- A file over the server's limit is refused before it is sent. When something in front of the server (a reverse proxy)
+  refuses the upload, the page says that, and not that the file is over the server's limit.
 - Recipes with a title that is there already are skipped, or imported as copies.
 - Everything arrives private. The page has to stay open meanwhile, and at the end lists what was left out and why.
 - When it stops halfway, what was saved stays, and the same file can be tried again.

@@ -2,11 +2,15 @@ import type { FC, ReactNode } from "react";
 import { Card, ListBox } from "@heroui/react";
 import { Apple, ArrowDownUp, House, KeyRound, Link2, LogOut, Plug, Server, UserRound } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { isApiRequestError } from "@/api/client";
 import { Content } from "@/components/layouts/content";
 import { Section } from "@/components/layouts/section/section";
 import { SettingsRow } from "@/components/lists/settingsRow/settingsRow";
+import { InlineLoading } from "@/components/loading/inlineLoading";
 import { useAuth } from "@/contexts/authContext";
 import { useInstance } from "@/hooks/useInstance";
+import { useToastAction } from "@/hooks/useToastAction";
+import { apiErrorMessage } from "@/utils/apiErrorMessage";
 import { AppSettings } from "./appSettings/appSettings";
 import { ProfileCard } from "./profileCard/profileCard";
 import { TopRows } from "./topRows/topRows";
@@ -27,10 +31,17 @@ export const Settings: FC = () => {
   const { t } = useTranslation("settings");
   const { isAdmin, userLoggedIn, signOut } = useAuth();
   const { instance } = useInstance();
+  const loggingOut = useToastAction();
   const off = integrationsOff(instance);
   const turnedOff = (isOff: boolean) => (isOff ? t("index.turnedOff") : undefined);
 
   if (!userLoggedIn) return <VisitorSettings />;
+
+  // Without a connection the sign-out is no answer of the server but the browser's own error, whose English text says nothing here
+  const logOut = () => loggingOut.run(signOut, {
+    failure: t("index.logOutFailed"),
+    errorMessage: (error, fallback) => (isApiRequestError(error) ? apiErrorMessage(error, fallback) : fallback),
+  });
 
   return (
     <Content pageFooter narrow className="gap-6">
@@ -60,7 +71,15 @@ export const Settings: FC = () => {
 
       <Card className="list-card">
         <ListBox aria-label={t("index.logOut")}>
-          <SettingsRow id="log-out" variant="danger" icon={<LogOut />} title={t("index.logOut")} onPress={() => void signOut()} />
+          <SettingsRow
+            id="log-out"
+            variant="danger"
+            icon={<LogOut />}
+            title={t("index.logOut")}
+            isDisabled={loggingOut.isPending}
+            end={loggingOut.isPending ? <InlineLoading /> : undefined}
+            onPress={() => void logOut()}
+          />
         </ListBox>
       </Card>
     </Content>

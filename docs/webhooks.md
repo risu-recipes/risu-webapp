@@ -16,6 +16,13 @@ Events only concern the webhook owner's own data, and payloads carry no more tha
 | `meal_plan.changed` | `id` (plan), `scope` |
 | `ping` | `id` (webhook), `message`; only from the test button |
 
+Recipes that arrive through "Import from a file" (`POST /api/v1/me/imports/:id/run`) send **no** `recipe.created`, and
+the cooking history that comes with them no `recipe.cooked`: one import can bring hundreds of recipes. A receiver that
+mirrors the recipes reads the list again after an import (`GET /api/v1/recipes`); a later change to an imported recipe
+sends `recipe.updated` as for any other. A meal plan and shopping list that an import replaces do send
+`meal_plan.changed` and `shopping_list.changed`. A copy of a recipe and a recipe saved from a website link are created
+like any other and send `recipe.created`.
+
 Body: `{ "event": "recipe.created", "occurredAt": "2026-12-16T12:00:00.000Z", "data": { "recipes": [{ "id": "...", "title": "Pancakes", "visibility": "private" }] } }`
 
 ## Verifying a request
@@ -49,6 +56,6 @@ Look at the latest deliveries of the webhook in the settings first.
 | `webhook_disabled` | The webhook was switched off, by hand or after 10 failures in a row, before this one was sent |
 | a status such as 404 | The receiver answered, but not with a 2xx |
 
-**There is no delivery:** the webhook is off or paused, the event is not ticked, its owner is suspended, or webhooks are off for
-the server (`webhooks.enabled`). With `server.log_level: debug` the log has a line "Webhook event" for every event, with how
+**There is no delivery:** the webhook is off or paused, the event is not ticked, its owner is suspended, webhooks are off for
+the server (`webhooks.enabled`), or the recipes came from an import of a file, which sends no `recipe.created` (see "Events"). With `server.log_level: debug` the log has a line "Webhook event" for every event, with how
 many webhooks took it.

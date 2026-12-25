@@ -14,7 +14,7 @@ import { getRecipe } from "@/api/recipes";
 import { useAuth } from "@/contexts/authContext";
 import { apiErrorMessage } from "@/utils/apiErrorMessage";
 import { photoFailureMessage } from "@/utils/photos/photoFailure";
-import { forgetCreateId } from "@/utils/recipeUtils/recipeBackups";
+import { forgetSavedDraft } from "@/utils/recipeUtils/recipeBackups";
 import { buildSavePayload } from "../utils/editorRecipe";
 import { storeRecipe } from "../utils/storeRecipe";
 import { validateRecipe } from "../utils/validateRecipe";
@@ -27,6 +27,8 @@ interface SaveRecipeInput {
   recipe: RecipeDraft;
   /** The `updatedAt` of the recipe being edited; read once */
   baseUpdatedAt?: string;
+  /** The backup the draft was restored from; it goes once the draft is saved */
+  restoredId?: string;
   photo: ReturnType<typeof usePhotoEditor>;
   stepPictures: ReturnType<typeof useStepPictures>;
   /** What the steps show, which tells the steps that have a picture */
@@ -35,12 +37,12 @@ interface SaveRecipeInput {
 }
 
 /** Saving the draft: what keeps it from being saved, the request, and the question when the recipe changed elsewhere meanwhile. */
-export function useSaveRecipe({ recipeId, createId, recipe, baseUpdatedAt, photo, stepPictures, pictures, leaveGuard }: SaveRecipeInput) {
+export function useSaveRecipe({ recipeId, createId, recipe, baseUpdatedAt, restoredId, photo, stepPictures, pictures, leaveGuard }: SaveRecipeInput) {
   const { t } = useTranslation("editor");
   const navigate = useNavigate();
   const { user } = useAuth();
   // A live reload of the recipe must not move the base: the draft still starts from the old version, until the
-  // person chooses to save over a newer one
+  // person chooses to save over a newer one. A restored draft brings the version it was started from
   const [base, setBase] = useState(baseUpdatedAt);
   /** The recipe that changed elsewhere since the draft was started, so that saving was refused */
   const [conflictId, setConflictId] = useState<string | null>(null);
@@ -73,12 +75,12 @@ export function useSaveRecipe({ recipeId, createId, recipe, baseUpdatedAt, photo
       if (result.photoError) toast.danger(photoFailureMessage(result.photoError));
       leaveGuard.allowLeaving();
       isSavedRef.current = true;
+      if (user) forgetSavedDraft(user.id, recipeId ? { recipeId, restoredId } : { createId, restoredId });
       if (recipeId) {
         // Replace edit page with home so back from recipe goes to home (avoids [recipe, recipe] in history)
         navigate("/", { replace: true });
         navigate(`/recipe/${result.id}`);
       } else {
-        if (user) forgetCreateId(user.id, createId);
         navigate(`/recipe/${result.id}`, { replace: true });
       }
     } catch (error) {
@@ -122,5 +124,5 @@ export function useSaveRecipe({ recipeId, createId, recipe, baseUpdatedAt, photo
     },
   };
 
-  return { problems, clearProblems, isCompressing, isSaving, isSavedRef, save, conflict };
+  return { problems, clearProblems, isCompressing, isSaving, isSavedRef, save, conflict, base, setBase };
 }

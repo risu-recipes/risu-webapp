@@ -1,6 +1,7 @@
 import type { PicturePosition } from "@risu/shared/image";
 import type { StepPictureControls } from "../stepsSection/stepPicture";
 import type { RecipeDraft } from "@/models/recipe";
+import type { BackupOrigin } from "@/utils/recipeUtils/recipeBackups";
 import { centredPosition, stepPictureUrl } from "@risu/shared/image";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useCategories } from "@/hooks/useCategories";
@@ -38,6 +39,8 @@ interface RecipeEditorInput {
   initialRecipe: RecipeDraft;
   /** A draft that was not saved, to go on with instead; it counts as a change of `initialRecipe`. Read once */
   draft?: RecipeDraft;
+  /** The backup `draft` was taken from */
+  draftId?: string;
   savedPictures: SavedPictures;
   /** The `updatedAt` of the recipe being edited; read once, like `initialRecipe`. */
   baseUpdatedAt?: string;
@@ -52,12 +55,14 @@ interface RecipeEditorInput {
  * - `withoutBlanks`, without that line, is what is saved and what the JSON view shows
  * - `draft`, with what an open sheet would change too, tells whether something is unsaved, and is what a backup keeps
  */
-export function useRecipeEditor({ recipeId, initialRecipe, draft: givenDraft, savedPictures, baseUpdatedAt, startInJson = false }: RecipeEditorInput) {
+export function useRecipeEditor({ recipeId, initialRecipe, draft: givenDraft, draftId, savedPictures, baseUpdatedAt, startInJson = false }: RecipeEditorInput) {
   const allCategories = useCategories();
   const [initialText] = useState(() => comparableRecipe(initialRecipe));
   const [recipe, setRecipe] = useState<RecipeDraft>(givenDraft ?? initialRecipe);
   /** Marks every try to save a new recipe, so one whose answer got lost is not saved twice */
   const [createId, setCreateId] = useState(generateId);
+  /** The backup the form was filled from: saved with it, that is no unsaved work any more. One restored before it was replaced unsaved, so it stays */
+  const [restoredId, setRestoredId] = useState(draftId);
   /** What an open sheet would change in the draft once it is saved; null while there is nothing */
   const [pending, setPending] = useState<{ patch: RecipePatch } | null>(null);
   const photo = usePhotoEditor(savedPictures);
@@ -81,7 +86,7 @@ export function useRecipeEditor({ recipeId, initialRecipe, draft: givenDraft, sa
     remove: (stepId) => removeStepPicture(stepId, savedPictures.stepPictureIds.includes(stepId)),
   }), [stepPictureChanges, pickStepPicture, removeStepPicture, savedPictures]);
 
-  const { problems, clearProblems, isCompressing, isSaving, isSavedRef, save, conflict } = useSaveRecipe({ recipeId, createId, recipe: withoutBlanks, baseUpdatedAt, photo, stepPictures, pictures, leaveGuard });
+  const { problems, clearProblems, isCompressing, isSaving, isSavedRef, save, conflict, base, setBase } = useSaveRecipe({ recipeId, createId, recipe: withoutBlanks, baseUpdatedAt, restoredId, photo, stepPictures, pictures, leaveGuard });
 
   // Read when the editor goes away, after the last render: a saved draft is not worth a backup
   const isDirtyRef = useRef(isDirty);
@@ -99,12 +104,15 @@ export function useRecipeEditor({ recipeId, initialRecipe, draft: givenDraft, sa
   const dropBlankIngredients = useCallback(() => setRecipe(withoutBlankIngredients), []);
 
   /**
-   * Goes on with a backed up draft; `backupCreateId` is what a new recipe was already tried to be saved with. A draft without
-   * one is another recipe than what this editor may have tried to save, so it must not go over that
+   * Goes on with a backed up draft. `origin.createId` is what a new recipe was already tried to be saved with; a draft without
+   * one is another recipe than what this editor may have tried to save, so it must not go over that. The draft of a saved
+   * recipe is an edit of the version it was started from, not of the one loaded now: saving it over a newer one asks first
    */
-  const restoreDraft = (backup: RecipeDraft, backupCreateId?: string) => {
+  const restoreDraft = (backup: RecipeDraft, origin: BackupOrigin) => {
     setRecipe(backup);
-    setCreateId(backupCreateId ?? generateId());
+    setCreateId(origin.createId ?? generateId());
+    setRestoredId(origin.id);
+    if (origin.baseUpdatedAt) setBase(origin.baseUpdatedAt);
   };
 
   /** Reports what an open sheet holds, for the unsaved changes and the backup; null once it is saved or cancelled */
@@ -115,6 +123,8 @@ export function useRecipeEditor({ recipeId, initialRecipe, draft: givenDraft, sa
     /** The recipe with what is typed in an open sheet and without a blank line: what a backup keeps */
     draft,
     createId,
+    /** The version of the saved recipe the draft is an edit of */
+    baseUpdatedAt: base,
     restoreDraft,
     update,
     dropBlankIngredients,

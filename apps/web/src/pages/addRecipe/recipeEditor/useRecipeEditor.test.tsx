@@ -134,6 +134,24 @@ describe("useRecipeEditor saving", () => {
     await waitFor(() => expect(editor.router.state.location.pathname).toBe("/recipe/r1"));
   });
 
+  it("saves a restored draft over the version it was started from, so a newer one is asked about first", async () => {
+    mocks.updateRecipe.mockRejectedValueOnce(new ApiRequestError(409, "recipe_changed", "changed"));
+    const editor = renderEditor(filled(), "r1");
+    act(() => editor.editor().restoreDraft(filled({ description: "Typed on the phone" }), { id: "b1", baseUpdatedAt: "2025-12-12T00:00:00.000Z" }));
+    expect(editor.editor().baseUpdatedAt).toBe("2025-12-12T00:00:00.000Z");
+    await editor.save();
+    expect(mocks.updateRecipe).toHaveBeenCalledExactlyOnceWith("r1", expect.objectContaining({ description: "Typed on the phone" }), "2025-12-12T00:00:00.000Z");
+    expect(editor.editor().conflict.isOpen).toBe(true);
+    expect(editor.router.state.location.pathname).toBe("/edit/r1");
+  });
+
+  it("keeps the version the editor loaded for a restored draft that names none", async () => {
+    const editor = renderEditor(filled(), "r1");
+    act(() => editor.editor().restoreDraft(filled({ description: "Typed on the phone" }), { id: "b1" }));
+    await editor.save();
+    expect(mocks.updateRecipe).toHaveBeenCalledExactlyOnceWith("r1", expect.anything(), "2026-01-01T00:00:00.000Z");
+  });
+
   describe("trying again after the answer got lost", () => {
     const first = { id: "first", createdAt: "2026-01-01T00:00:00.000Z", updatedAt: "2026-01-01T00:00:00.000Z" };
     const lostAnswer = new ApiRequestError(0, "network", "gone");
@@ -155,7 +173,7 @@ describe("useRecipeEditor saving", () => {
 
     it("uses the id of a restored draft, so a try from before the app was closed counts too", async () => {
       const editor = renderEditor(filled());
-      act(() => editor.editor().restoreDraft(filled({ title: "Stew" }), "before"));
+      act(() => editor.editor().restoreDraft(filled({ title: "Stew" }), { id: "b1", createId: "before" }));
       await editor.save();
       expect(mocks.createRecipe).toHaveBeenCalledWith(expect.objectContaining({ title: "Stew" }), "before");
     });
@@ -164,7 +182,7 @@ describe("useRecipeEditor saving", () => {
       mocks.createRecipe.mockRejectedValueOnce(lostAnswer);
       const editor = renderEditor(filled());
       await editor.save();
-      act(() => editor.editor().restoreDraft(filled({ title: "Stew" })));
+      act(() => editor.editor().restoreDraft(filled({ title: "Stew" }), { id: "b1" }));
       await editor.save();
       const [[, firstId], [, secondId]] = mocks.createRecipe.mock.calls;
       expect(secondId).toEqual(expect.any(String));
@@ -184,13 +202,60 @@ describe("useRecipeEditor saving", () => {
       await waitFor(() => expect(editor.router.state.location.pathname).toBe("/recipe/first"));
     });
 
-    it("lets go of the id once saved: the same draft restored again becomes a recipe of its own", async () => {
+    it("lets go of the id once saved: another draft of the same tries becomes a recipe of its own", async () => {
       backupRecipe("u1", { recipeId: null, createId: "before", recipe: filled() });
       const editor = renderEditor(filled());
-      act(() => editor.editor().restoreDraft(filled({ title: "Stew" }), "before"));
+      act(() => editor.editor().restoreDraft(filled({ title: "Stew" }), { id: "gone", createId: "before" }));
       await editor.save();
       expect(getBackupDrafts("u1", null)).toMatchObject([{ recipe: { title: "Curry" } }]);
       expect(getBackupDrafts("u1", null)[0].createId).toBeUndefined();
+    });
+  });
+
+  describe("the backups of a draft that was saved", () => {
+    it("drops the backup a new recipe was restored from, so it is not offered as unsaved work again", async () => {
+      const restored = backupRecipe("u1", { recipeId: null, createId: "before", recipe: filled({ title: "Stew" }) });
+      backupRecipe("u1", { recipeId: null, createId: "other", recipe: filled({ title: "Cake" }) });
+      const editor = renderEditor(filled());
+      act(() => editor.editor().restoreDraft(filled({ title: "Stew" }), { id: restored, createId: "before" }));
+      await editor.save();
+      expect(getBackupDrafts("u1", null).map((backup) => backup.recipe.title)).toEqual(["Cake"]);
+    });
+
+    it("keeps a backup that another one replaced in the form, as it was never saved", async () => {
+      const first = backupRecipe("u1", { recipeId: null, recipe: filled({ title: "Pancakes" }) });
+      const second = backupRecipe("u1", { recipeId: null, recipe: filled({ title: "Stew" }) });
+      const editor = renderEditor(filled());
+      act(() => editor.editor().restoreDraft(filled({ title: "Pancakes" }), { id: first }));
+      act(() => editor.editor().restoreDraft(filled({ title: "Stew" }), { id: second }));
+      await editor.save();
+      expect(getBackupDrafts("u1", null).map((backup) => backup.recipe.title)).toEqual(["Pancakes"]);
+    });
+
+    it("drops the backup of a saved recipe, restored or left alone", async () => {
+      const restored = backupRecipe("u1", { recipeId: "r1", baseUpdatedAt: "2026-01-01T00:00:00.000Z", recipe: filled({ description: "Old" }) });
+      backupRecipe("u1", { recipeId: "r2", recipe: filled({ title: "Cake" }) });
+      const first = renderEditor(filled(), "r1");
+      act(() => first.editor().restoreDraft(filled({ description: "Old" }), { id: restored, baseUpdatedAt: "2026-01-01T00:00:00.000Z" }));
+      await first.save();
+      expect(getBackupDrafts("u1", "r1")).toEqual([]);
+      first.unmount();
+
+      backupRecipe("u1", { recipeId: "r1", recipe: filled({ description: "Old" }) });
+      const second = renderEditor(filled(), "r1");
+      act(() => second.editor().update({ description: "New" }));
+      await second.save();
+      expect(getBackupDrafts("u1", "r1")).toEqual([]);
+      expect(getBackupDrafts("u1", "r2")).toHaveLength(1);
+    });
+
+    it("keeps the backups while the save was refused", async () => {
+      mocks.updateRecipe.mockRejectedValueOnce(new ApiRequestError(409, "recipe_changed", "changed"));
+      const restored = backupRecipe("u1", { recipeId: "r1", recipe: filled({ description: "Old" }) });
+      const editor = renderEditor(filled(), "r1");
+      act(() => editor.editor().restoreDraft(filled({ description: "Old" }), { id: restored, baseUpdatedAt: "2025-12-12T00:00:00.000Z" }));
+      await editor.save();
+      expect(getBackupDrafts("u1", "r1")).toHaveLength(1);
     });
   });
 

@@ -159,4 +159,8 @@ export const adminRoutes = [
     rateLimited: true,
     contentType: "application/x-ndjson",
   }),
+  admin.get("/api/v1/admin/logs/download/check", "Whether a log download would start now", "admin", {
+    description: "For a page that follows the download as a link and wants to show a refusal itself: 204, or the 429 `rate_limited` the download would answer. It counts nothing against the limit.",
+    status: 204,
+  }),
 ];

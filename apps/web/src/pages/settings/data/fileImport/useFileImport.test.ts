@@ -48,6 +48,18 @@ describe("useFileImport", () => {
     expect(result.current.choices).toEqual({ collections: false, history: true, planning: false, duplicates: "skip" });
   });
 
+  it("refuses a file over the server's limit without uploading it, and takes one exactly at the limit", async () => {
+    mocks.uploadImport.mockResolvedValue(previewOf());
+    const megabyte = 1024 * 1024;
+    const { result } = renderHook(() => useFileImport(1));
+    const tooLarge = new File([new Uint8Array(megabyte + 1)], "huge.zip");
+    await act(() => result.current.choose(tooLarge));
+    expect(result.current.step).toMatchObject({ kind: "refused", file: tooLarge, error: { status: 413, code: "import_too_large" } });
+    expect(mocks.uploadImport).not.toHaveBeenCalled();
+    await act(() => result.current.choose(new File([new Uint8Array(megabyte)], "fits.zip")));
+    expect(result.current.step.kind).toBe("preview");
+  });
+
   it("keeps the reason a file was refused", async () => {
     const error = new ApiRequestError(415, "unsupported_import", "No");
     mocks.uploadImport.mockRejectedValue(error);

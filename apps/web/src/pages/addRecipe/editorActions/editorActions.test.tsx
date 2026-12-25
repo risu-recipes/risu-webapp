@@ -15,8 +15,8 @@ const store = (backups: BackupRecipe[]) => localStorage.setItem(KEY, JSON.string
 
 let unsaved = true;
 
-const editor = (recipe: RecipeDraft, onRestore = vi.fn(), recipeId?: string, isHidden = false, onImport = vi.fn()) => (
-  <EditorActions recipe={recipe} recipeId={recipeId} createId="try-1" hasUnsavedChanges={() => unsaved} onRestore={onRestore} isHidden={isHidden} onImport={onImport} />
+const editor = (recipe: RecipeDraft, onRestore = vi.fn(), recipeId?: string, isHidden = false, onImport = vi.fn(), baseUpdatedAt?: string) => (
+  <EditorActions recipe={recipe} recipeId={recipeId} createId="try-1" baseUpdatedAt={baseUpdatedAt} hasUnsavedChanges={() => unsaved} onRestore={onRestore} isHidden={isHidden} onImport={onImport} />
 );
 
 /** There only while a backup would change the form */
@@ -116,7 +116,22 @@ describe("editor actions", () => {
 
     await userEvent.click(options[1]);
     await userEvent.click(screen.getByRole("button", { name: "Restore" }));
-    expect(onRestore).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ title: "Soup", description: "Old soup", language: "de" }), "earlier");
+    expect(onRestore).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ title: "Soup", description: "Old soup", language: "de" }), { id: "old", createId: "earlier" });
+  });
+
+  it("keeps the version of the saved recipe a draft was started from, and hands it on with the restored draft", async () => {
+    const started = "2026-01-01T00:00:00.000Z";
+    const { unmount } = render(editor(draft({ title: "Pancakes", description: "Fluffy" }), vi.fn(), "r1", false, vi.fn(), started));
+    unmount();
+    expect(stored()).toMatchObject([{ recipeId: "r1", baseUpdatedAt: started }]);
+    // The editor of the same recipe, opened again after it was saved elsewhere
+    const onRestore = vi.fn();
+    render(editor(draft({ title: "Pancakes" }), onRestore, "r1", false, vi.fn(), "2026-02-02T00:00:00.000Z"));
+    await userEvent.click(restoreButton()!);
+    await userEvent.click(screen.getAllByRole("button", { name: /Select a recipe to restore/ })[0]);
+    await userEvent.click(within(await screen.findByRole("listbox")).getByRole("option"));
+    await userEvent.click(screen.getByRole("button", { name: "Restore" }));
+    expect(onRestore).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ description: "Fluffy" }), { id: stored()[0].id, createId: "try-1", baseUpdatedAt: started });
   });
 
   it("offers only the import without backups", async () => {

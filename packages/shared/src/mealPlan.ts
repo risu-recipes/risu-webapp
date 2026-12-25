@@ -124,7 +124,9 @@ export const fillSchema = z
 
 /**
  * Body of `POST /api/v1/meal-plan/shopping-list`. `servings` overrides, per recipe, the total servings to shop for
- * (default: the sum of the entries' servings, each entry counting its own or the recipe's)
+ * over the whole range (default: the sum of the entries' servings, each entry counting its own or the recipe's).
+ * Entries of the range that an earlier call put on the list count towards it with their planned servings: only the
+ * rest is added.
  */
 export const planToListSchema = z
   .strictObject({ ...rangeFields, servings: z.array(z.strictObject({ recipeId: idSchema, servings: servingsSchema })).max(200).default([]) })
@@ -278,7 +280,7 @@ export interface MealPlanFillResult extends MealPlanView {
 export interface AddedRecipe {
   recipeId: string;
   title: string;
-  /** Servings shopped for, and the multiplier that makes of the recipe's own servings */
+  /** The servings this call added to the list, and the multiplier that makes of the recipe's own servings */
   servings: number;
   amountMultiplier: number;
   ingredientCount: number;
@@ -288,7 +290,7 @@ export interface AddedRecipe {
 export interface PlanToListResult {
   list: ShoppingList;
   added: AddedRecipe[];
-  /** Entries left out: manual texts, recipes that are gone or not readable, and entries an earlier range already put on the list */
+  /** Entries left out: manual texts, recipes that are gone or not readable, and entries the list has already (from an earlier range, or because it holds the servings asked for) */
   skipped: { entryId: string; date: string; title: string; reason: "manual" | "unavailable" | "counted" }[];
 }
 

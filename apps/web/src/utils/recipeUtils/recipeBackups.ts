@@ -17,8 +17,21 @@ export interface BackupRecipe {
   recipeId: string | null;
   /** For a new recipe: the id its tries to save it were sent with, so one more try after closing the app counts as the same */
   createId?: string;
+  /** For a saved recipe: its `updatedAt` when the draft was started, so restoring it later does not go over a newer version unasked */
+  baseUpdatedAt?: string;
   recipe: RecipeDraft;
   timestamp: number;
+}
+
+/** What a restored draft goes on with: the id its tries to save were sent with, and the version it is an edit of */
+export type BackupOrigin = Pick<BackupRecipe, "id" | "createId" | "baseUpdatedAt">;
+
+/** A draft that was saved: as the saved recipe `recipeId`, or as a new one with `createId` */
+interface SavedDraft {
+  recipeId?: string;
+  createId?: string;
+  /** The backup the draft was restored from */
+  restoredId?: string;
 }
 
 export interface BackupSummary {
@@ -37,6 +50,7 @@ function readBackups(userId: string): BackupRecipe[] {
       typeof b.timestamp === "number" &&
       (typeof b.recipeId === "string" || b.recipeId === null) &&
       (typeof b.createId === "string" || b.createId === undefined) &&
+      (typeof b.baseUpdatedAt === "string" || b.baseUpdatedAt === undefined) &&
       typeof b.recipe === "object" &&
       b.recipe !== null
   );
@@ -92,11 +106,15 @@ export function backupRecipe(userId: string, draft: Omit<BackupRecipe, "id" | "t
 }
 
 /**
- * Once the recipe is saved, what is left in the backups is the start of another one: saved under the same id it would
- * replace the recipe just saved
+ * Once the draft is saved, the backup it came from has nothing left to bring back, and neither has any draft of the saved
+ * recipe: all of them are older than what was just saved, and would be offered as unsaved work again. What else is left
+ * of a new recipe's tries is the start of another one: saved under the same id it would replace the recipe just saved
  */
-export function forgetCreateId(userId: string, createId: string) {
-  writeJson(backupKey(userId), readBackups(userId).map((b) => (b.createId === createId ? { ...b, createId: undefined } : b)));
+export function forgetSavedDraft(userId: string, { recipeId, createId, restoredId }: SavedDraft) {
+  const left = readBackups(userId)
+    .filter((b) => b.id !== restoredId && (recipeId === undefined || b.recipeId !== recipeId))
+    .map((b) => (createId !== undefined && b.createId === createId ? { ...b, createId: undefined } : b));
+  writeJson(backupKey(userId), left);
 }
 
 /** Makes the draft of a saved recipe that is gone one of a new recipe, so a new recipe offers it too */

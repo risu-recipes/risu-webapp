@@ -59,9 +59,12 @@ const recipeGroupSchema = z.object({
   items: z.array(itemSchema).max(1000),
 });
 
+/** A group a removal took out also names the meal plan entries it counted, so that undo does not let the plan add them a second time */
+const removedGroupSchema = recipeGroupSchema.extend({ planEntryIds: z.array(idSchema).max(5000).default([]) });
+
 /** What a removal took out of the list; `POST /shopping-list/restore` puts it back */
 export const removedSchema = z.object({
-  recipes: z.array(recipeGroupSchema).max(500),
+  recipes: z.array(removedGroupSchema).max(500),
   /** Items without their recipe group in `recipes`: manual ones and ones of groups that stay */
   items: z.array(itemSchema).max(2000),
 });

@@ -1,7 +1,7 @@
 import type { FC } from "react";
 import type { LogAreaChoice, LogFilterState, LogLevelChoice, LogTimeRange } from "./utils/logFilters";
 import { Description, Label, Switch } from "@heroui/react";
-import { logAreas, logLevels } from "@risu/shared/log";
+import { logAreas, logLevels, maxLogSearchLength } from "@risu/shared/log";
 import { useTranslation } from "react-i18next";
 import { OptionSelect } from "@/components/fields/optionSelect/optionSelect";
 import { SearchBox } from "@/components/fields/searchBox/searchBox";
@@ -22,7 +22,7 @@ export const LogFilters: FC<LogFiltersProps> = ({ filters, onChange, autoRefresh
   const { t } = useTranslation("admin");
   return (
     <div className="flex flex-col gap-3">
-      <SearchBox label={t("logs.search")} value={filters.search} onChange={(search) => onChange({ search })} />
+      <SearchBox label={t("logs.search")} value={filters.search} onChange={(search) => onChange({ search })} maxLength={maxLogSearchLength} />
       <div className="grid grid-cols-2 gap-3">
         <OptionSelect<LogLevelChoice>
           label={t("logs.level")}

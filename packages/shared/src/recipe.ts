@@ -3,7 +3,7 @@ import type { PicturePosition } from "./image";
 import { z } from "zod";
 import { dayMs } from "./calendarDate";
 import { foodIdSchema } from "./foods/foodData";
-import { idSchema, pageFields } from "./schemaParts";
+import { idSchema, maxSearchLength, pageFields } from "./schemaParts";
 import { stepTimerSchema } from "./stepTimer";
 import { isMeasureUnit, parseUnit } from "./units";
 
@@ -321,7 +321,7 @@ export const recipeListQuerySchema = z.object({
   /** Only recipes the viewer put this label on */
   label: z.string().min(1).optional(),
   /** Full-text search over title, description and ingredients; the last word also matches as a prefix */
-  q: z.string().trim().max(100).optional(),
+  q: z.string().trim().max(maxSearchLength).optional(),
   /** Only recipes in this language */
   language: languageSchema.optional(),
 });

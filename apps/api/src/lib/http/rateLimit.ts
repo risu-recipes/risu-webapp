@@ -1,6 +1,6 @@
-import type { MiddlewareHandler } from "hono";
+import type { Handler, MiddlewareHandler } from "hono";
 import type { DbConfigCtx } from "../../context";
-import type { Db } from "../../db/connection";
+import type { Db, Reader } from "../../db/connection";
 import type { AppEnv } from "../auth/types";
 import { dayMs } from "@risu/shared/calendarDate";
 import { eq, lt } from "drizzle-orm";
@@ -14,6 +14,8 @@ export interface RateRule {
   window: number;
   max: number;
 }
+
+const secondsLeft = (windowStart: number, windowMs: number, now: number) => Math.max(1, Math.ceil((windowStart + windowMs - now) / 1000));
 
 /**
  * Counts one request for `key` in the `rate_limit` table (the one Better Auth uses too, our keys start
@@ -37,11 +39,21 @@ export function consumeRateLimit(db: Db, key: string, rule: RateRule, now = Date
       return { allowed: true } as const;
     }
     if (row.count >= rule.max) {
-      return { allowed: false, retryAfter: Math.max(1, Math.ceil((row.lastRequest + windowMs - now) / 1000)) } as const;
+      return { allowed: false, retryAfter: secondsLeft(row.lastRequest, windowMs, now) } as const;
     }
     tx.update(rateLimit).set({ count: row.count + 1 }).where(eq(rateLimit.id, row.id)).run();
     return { allowed: true } as const;
   });
+}
+
+/** The seconds until `key` may ask again, or undefined while its next request would pass. Counts nothing */
+export function rateLimitWait(db: Reader, key: string, rule: RateRule, now = Date.now()): number | undefined {
+  const windowMs = rule.window * 1000;
+  const row = db.select().from(rateLimit).where(eq(rateLimit.key, key)).get();
+  if (!row || now - row.lastRequest >= windowMs || row.count < rule.max) {
+    return undefined;
+  }
+  return secondsLeft(row.lastRequest, windowMs, now);
 }
 
 /** The rate limit key part for the request's client address. Without a known address everyone shares one bucket, which is the safe side */
@@ -66,6 +78,21 @@ export function limitRequests(ctx: DbConfigCtx, name: string, rule: RateRule): M
   return async (c, next) => {
     limitAction(ctx, `${name}:${clientSubject(c)}`, rule);
     await next();
+  };
+}
+
+/**
+ * For a download the web app follows as a plain link, where the browser would show a refusal as its own failed download:
+ * answers what `limitRequests` with the same name and rule would say to the client's next request, without counting it.
+ * 204, or the same 429 `rate_limited`. The guards mounted before it answer as they do for the download.
+ */
+export function answerRateLimit(ctx: DbConfigCtx, name: string, rule: RateRule): Handler<AppEnv> {
+  return (c) => {
+    const wait = ctx.config.auth.rate_limit.enabled ? rateLimitWait(ctx.db, `risu:${name}:${clientSubject(c)}`, rule) : undefined;
+    if (wait !== undefined) {
+      throw new RateLimitedException(wait);
+    }
+    return c.body(null, 204);
   };
 }
 

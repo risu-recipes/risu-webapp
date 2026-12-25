@@ -40,8 +40,9 @@ export function isPollRetryable(error: unknown): boolean {
  * The flow of the import page: `choose` uploads a file and gets its preview (or the reason it was refused),
  * `start` runs it with the choices and then asks the server every second how far it got, until it is done.
  * `reset` goes back to choosing a file. A failure of `start` is thrown for the caller to show.
+ * `maxSizeMb` is the server's limit once the page knows it: a larger file is refused here, without sending it.
  */
-export function useFileImport() {
+export function useFileImport(maxSizeMb?: number) {
   const [step, setStep] = useState<FileImportStep>({ kind: "choose" });
   const [choices, setChoices] = useState<ImportRunInput>({ collections: true, history: true, planning: false, duplicates: "skip" });
   const uploadRef = useRef<AbortController | null>(null);
@@ -50,6 +51,11 @@ export function useFileImport() {
 
   const choose = useCallback(async (file: File) => {
     uploadRef.current?.abort();
+    if (maxSizeMb !== undefined && file.size > maxSizeMb * 1024 * 1024) {
+      // What the server would answer, but only after the whole file was sent: minutes and mobile data for nothing
+      setStep({ kind: "refused", file, error: new ApiRequestError(413, "import_too_large", `The file is larger than ${maxSizeMb} MB`) });
+      return;
+    }
     const controller = new AbortController();
     uploadRef.current = controller;
     setStep({ kind: "reading", file });
@@ -61,7 +67,7 @@ export function useFileImport() {
       if (controller.signal.aborted) return;
       setStep({ kind: "refused", file, error });
     }
-  }, []);
+  }, [maxSizeMb]);
 
   const start = useCallback(async () => {
     if (step.kind !== "preview") return;

@@ -1,5 +1,5 @@
 import type { PublicUser } from "@risu/shared/user";
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { makeRecipe } from "@/test/recipeFixtures";
@@ -177,6 +177,15 @@ describe("cook mode", () => {
     await userEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(mocks.cookedNow).not.toHaveBeenCalled();
     expect(await screen.findByText("Recipe page")).toBeTruthy();
+  });
+
+  it("goes one step back when it was opened from the page of the recipe, so the recipe is in the history once", async () => {
+    const { router } = renderWithProviders(<Cook />, { route: "/recipe/r1?tab=steps", path: "/recipe/:id/cook", otherRoutes: { "/recipe/:id": "Recipe page" } });
+    await act(() => router.navigate("/recipe/r1/cook"));
+    await userEvent.click(await screen.findByRole("button", { name: "Leave cooking mode" }));
+    expect(await screen.findByText("Recipe page")).toBeTruthy();
+    expect(router.state.historyAction).toBe("POP");
+    expect(router.state.location.search).toBe("?tab=steps");
   });
 
   it("stays on the done screen when logging fails", async () => {

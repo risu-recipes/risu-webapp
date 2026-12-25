@@ -98,6 +98,9 @@ Admins read the server's recent log entries (see [configuration](configuration.m
 - `GET /api/v1/admin/logs/download` returns every entry the same filters select, oldest first, as a file: `format=ndjson`
   (the default, one JSON entry per line) or `format=text` (the lines the server prints). Session only, 10 a minute per
   client address.
+- `GET /api/v1/admin/logs/download/check` says whether a download would start now, without counting against that limit:
+  204, or the `429 rate_limited` the download would answer. The web app asks it before it follows the download as a link,
+  so a refusal is a message in the app and not the browser's failed download. Session only.
 
 ## Household visibility
 
@@ -214,6 +217,10 @@ cooked history, saved recipes and collections, ratings, collections, meal plan a
 `notifications`, the `reports` you sent (without the moderators' notes), your `webhooks` (address, events and state,
 never the signing secret), your `shareLinks` (without the links themselves, so whoever holds the file cannot open
 your recipes with them) and your `nutritionProfile` (the daily needs below, or `null`).
+
+`GET /api/v1/me/export/check` (session only) says whether an export would start now, without counting against that
+limit: 204, or the `429 rate_limited` the export would answer. The web app asks it before it follows the export as a
+download link, so a refusal is a message in the app and not the browser's failed download.
 
 The import from a file reads such an export, or recipes of other apps, into your account. It runs in three steps, all
 session only:
@@ -440,6 +447,15 @@ The plan is answered with its `timezone` and `today`, the date in that zone, whi
 calendar feed go by. A personal plan uses the account's time zone (`PATCH /api/v1/me/preferences`), a household's plan that
 of its manager, named in `household.manager` (`userId`, `displayName`); without one it is the server's.
 
+`POST /api/v1/meal-plan/shopping-list` (`shopping_list:write`, `meal_plan:read` and `recipes:read`) takes `{ "from", "to", "servings" }`
+and puts the recipes planned in those days (62 at most) on the shopping list, each scaled to the servings of its entries.
+It answers `{ "list", "added", "skipped" }`. An entry is counted once: one that an earlier call put on the list comes back
+in `skipped` with the reason `counted`. `servings` is optional, a list of `{ "recipeId", "servings" }`: the total servings
+to shop for of that recipe over the whole range. Its entries that are counted already stand for their planned servings
+(their own, else the recipe's), and only what the number has beyond them is added. A number they cover adds nothing: the
+other entries of the recipe in the range are then counted and `skipped` as well. `added` names per recipe the `servings`
+this call put on the list and their `amountMultiplier`.
+
 `GET /api/v1/meal-plan/matches?date=2026-12-25&slotId=...&limit=5` (`meal_plan:read` and `recipes:read`) answers `{ "matches": [{ "recipe",
 "useUp" }], "total" }`: the recipes the plan's rules allow for that slot and day, exactly what the fill picks from
 (categories, label, time, difficulty, no repeats, not cooked recently), as recipe summaries. The recipe the slot holds is
@@ -527,7 +543,9 @@ Otherwise a new group holds just the chosen lines. A group that does not hold al
 when the recipe is later added in full or merged from the meal plan; the group's `partial` says so, and it goes through
 undo (`removed`) and the data export and import. A group has one servings multiplier, so a merge from the meal plan
 scales every line of it, also the lines that were at home for the first add. Without `ingredientIds` an add replaces
-the recipe's earlier group as before.
+the recipe's earlier group as before; the new group still knows the planned meals the earlier one counted. A group in
+`removed` names those meals as `planEntryIds`: send `removed` back as it came, and the meal plan does not add them a
+second time after an undo.
 
 ### Many recipes at once
 

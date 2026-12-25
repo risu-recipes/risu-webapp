@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { admin } from "./support/accounts";
-import { adminApi } from "./support/api";
+import { adminApi, createRecipe } from "./support/api";
 import { solidPng } from "./support/png";
 import { dragHandleTo, expectApart, signInThroughUi, swipeSheetDown } from "./support/ui";
 
@@ -283,6 +283,58 @@ test("saving again after a lost answer makes one recipe, with what was typed las
   expect(others).toEqual([]);
   expect(recipe).toMatchObject({ title: "Lost answer, second try", hasCover: true });
   await api.delete(`/api/v1/recipes/${recipe.id}`);
+});
+
+/** A phone drops the page while another app is open; the draft it backed up is older than what was saved elsewhere since */
+test("a draft restored over a version saved elsewhere meanwhile asks before it is saved", async ({ page, context }) => {
+  const api = await adminApi();
+  const id = await createRecipe(api, { title: "Restored draft e2e" });
+  const stored = async () => (await (await api.get(`/api/v1/recipes/${id}`)).json()) as { description: string; ingredientCategories: { ingredients: { name: string }[] }[] };
+  await signInThroughUi(page, admin.email, admin.password);
+
+  await test.step("the draft is backed up when another app covers the page, and the page is dropped", async () => {
+    await page.goto(`/edit/${id}`);
+    await page.getByLabel("Description").fill("Typed on the phone");
+    await page.evaluate(() => {
+      Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await page.close();
+  });
+
+  await test.step("the recipe gets an ingredient on another device", async () => {
+    const recipe = await (await api.get(`/api/v1/recipes/${id}`)).json();
+    recipe.ingredientCategories[0].ingredients.push({ name: "Sugar", amount: 50, unit: "g" });
+    expect((await api.put(`/api/v1/recipes/${id}`, { data: recipe })).ok()).toBe(true);
+  });
+
+  const reopened = await context.newPage();
+  await test.step("the editor loads the newer version and offers the draft", async () => {
+    await reopened.goto(`/edit/${id}`);
+    await expect(reopened.getByLabel("Description")).toHaveValue("");
+    await reopened.getByRole("button", { name: "Restore recipe" }).click();
+    const dialog = reopened.getByRole("dialog");
+    await dialog.getByRole("button", { name: /Select a recipe to restore/ }).click();
+    await reopened.getByRole("option", { name: /^Restored draft e2e/ }).click();
+    await dialog.getByRole("button", { name: "Restore", exact: true }).click();
+    await expect(reopened.getByLabel("Description")).toHaveValue("Typed on the phone");
+  });
+
+  await test.step("saving asks, and nothing is saved until the person chose", async () => {
+    await reopened.getByRole("button", { name: "Save recipe" }).click();
+    await expect(reopened.getByRole("heading", { name: "Changed somewhere else" })).toBeVisible();
+    const kept = await stored();
+    expect(kept.description).toBe("");
+    expect(kept.ingredientCategories[0].ingredients.map((ingredient) => ingredient.name)).toEqual(["Flour", "Sugar"]);
+  });
+
+  await test.step("the newer version stays when the draft is dropped", async () => {
+    await reopened.getByRole("button", { name: "Discard mine" }).click();
+    await expect(reopened).toHaveURL(new RegExp(`/recipe/${id}$`));
+    await expect(reopened.getByText("Sugar")).toBeVisible();
+    expect((await stored()).description).toBe("");
+  });
+  await api.delete(`/api/v1/recipes/${id}`);
 });
 
 async function openAdd(page: Page) {

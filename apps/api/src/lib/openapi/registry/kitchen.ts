@@ -91,7 +91,11 @@ export const kitchenRoutes = [
   }),
   plan.post("/api/v1/meal-plan/calendar-feed", "Create or renew the calendar feed link", "session", { response: anyObject, status: 201 }),
   plan.delete("/api/v1/meal-plan/calendar-feed", "Switch the calendar feed off", "session"),
-  plan.post("/api/v1/meal-plan/shopping-list", "Add the recipes of a date range to the shopping list", "session", { body: planToListSchema, response: anyObject }),
+  plan.post("/api/v1/meal-plan/shopping-list", "Add the recipes of a date range to the shopping list", "session", {
+    description: "`servings` sets, per recipe, the total to shop for over the range: entries of the range that are on the list already count towards it, and only the rest is added.",
+    body: planToListSchema,
+    response: anyObject,
+  }),
   plan.get("/api/v1/calendar/:file", "iCalendar feed of the meal plan", "none", {
     rateLimited: true,
     description: "`:file` is `<token>.ics`. The token is the secret; answers `304` when the feed did not change.",

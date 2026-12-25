@@ -4,8 +4,8 @@ import { useOverlayState } from "@heroui/react";
 import { stepTimers } from "@risu/shared/stepTimer";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router";
 import { useAuth } from "@/contexts/authContext";
+import { useBack } from "@/hooks/useBack";
 import { useCooked } from "@/hooks/useCooked";
 import { useStepProgress } from "@/hooks/useStepProgress";
 import { useToastAction } from "@/hooks/useToastAction";
@@ -34,7 +34,6 @@ export interface CookOptions {
 export function useCookSession(recipe: Recipe, options: CookOptions = {}) {
   const { t } = useTranslation("recipe");
   const { id } = recipe;
-  const navigate = useNavigate();
   const { user } = useAuth();
   const progressKey = options.progressKey ?? id;
   const progress = useStepProgress(progressKey);
@@ -77,7 +76,8 @@ export function useCookSession(recipe: Recipe, options: CookOptions = {}) {
   });
   const timerSteps = new Set(timers.timers.map((timer) => stepIndexOf.get(timer.stepId)));
 
-  const handleClose = () => navigate(options.closeTo ?? `/recipe/${id}?tab=steps`, { replace: true });
+  // Opened from the recipe's page, that page is one step back, with its steps open; a cooking mode opened by its address has none
+  const handleClose = useBack(options.closeTo ?? `/recipe/${id}?tab=steps`);
   const handleNext = () => {
     if (steps.length === 0 || isDone) return;
     setDirection(1);

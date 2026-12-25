@@ -90,13 +90,33 @@ describe("fileImport", () => {
     expect(screen.getByRole("button", { name: "Choose another file" })).toBeTruthy();
   });
 
-  it("tells the server's limit when a file is too large, also when a proxy refused it", async () => {
-    mocks.uploadImport.mockRejectedValue(new ApiRequestError(413, undefined, "Request Entity Too Large"));
+  it("tells the server's limit when the server found the file too large", async () => {
+    mocks.uploadImport.mockRejectedValue(new ApiRequestError(413, "import_too_large", "The file is larger than 50 MB"));
     renderPage();
     await screen.findByText(/Files up to 50 MB/);
     await chooseFile();
     expect(await screen.findByText("This file is too large")).toBeTruthy();
     expect(screen.getByText("This server takes files up to 50 MB.")).toBeTruthy();
+  });
+
+  it("says that something in front of the server refused the file when a proxy answered, not that the file is over the server's limit", async () => {
+    mocks.uploadImport.mockRejectedValue(new ApiRequestError(413, undefined, "Request Entity Too Large"));
+    renderPage();
+    await screen.findByText(/Files up to 50 MB/);
+    await chooseFile();
+    expect(await screen.findByText("The file was refused before it reached the server")).toBeTruthy();
+    expect(screen.getByText("This server takes files up to 50 MB, but something in front of it (a reverse proxy, for example) allows less. Ask your admin to raise the upload limit there.")).toBeTruthy();
+    expect(screen.queryByText("This file is too large")).toBeNull();
+  });
+
+  it("refuses a file over the server's limit without sending it", async () => {
+    mocks.getImportInfo.mockResolvedValue({ maxSizeMb: 1, formats: ["risu-export"] });
+    renderPage();
+    await screen.findByText(/Files up to 1 MB/);
+    await chooseFile(new File([new Uint8Array(1024 * 1024 + 1)], "huge.zip"));
+    expect(await screen.findByText("This file is too large")).toBeTruthy();
+    expect(screen.getByText("This server takes files up to 1 MB.")).toBeTruthy();
+    expect(mocks.uploadImport).not.toHaveBeenCalled();
   });
 
   it("shows the warnings of the file and the switch for the plan, off at first", async () => {

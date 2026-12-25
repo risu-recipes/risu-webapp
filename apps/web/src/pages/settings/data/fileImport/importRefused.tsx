@@ -12,14 +12,17 @@ interface ImportRefusedProps {
   info: ImportInfo | undefined;
 }
 
-/** Why the chosen file was not taken: not a format the server reads, damaged, too large, or the request failed. */
+/** Why the chosen file was not taken: not a format the server reads, damaged, too large (for the server or for what is in front of it), or the request failed. */
 export const ImportRefused: FC<ImportRefusedProps> = ({ error, info }) => {
   const { t } = useTranslation("settings");
   const max = info?.maxSizeMb ?? defaultMaxImportMb;
   const code = isApiRequestError(error) ? error.code : undefined;
-  // A proxy in front of the server may answer 413 itself, without our error body
-  if (code === "import_too_large" || (isApiRequestError(error) && error.status === 413)) {
+  if (code === "import_too_large") {
     return <Notice status="danger" title={t("fileImport.tooLargeTitle")}>{t("fileImport.tooLargeText", { max })}</Notice>;
+  }
+  // A 413 without our error body came from a proxy in front of the server: its limit is lower than the server's, which would mislead here
+  if (isApiRequestError(error) && error.status === 413) {
+    return <Notice status="danger" title={t("fileImport.proxyRefusedTitle")}>{t("fileImport.proxyRefusedText", { max })}</Notice>;
   }
   if (code === "unsupported_import") {
     return (

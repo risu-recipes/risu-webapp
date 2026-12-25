@@ -194,6 +194,8 @@ describe("recipe editor", () => {
       expect((screen.getByLabelText("Title") as HTMLInputElement).value).toBe("Green curry");
       await userEvent.click(screen.getByRole("button", { name: "Save recipe" }));
       expect(mocks.createRecipe).toHaveBeenCalledWith(expect.objectContaining({ title: "Green curry", language: "de", visibility: "public" }), expect.any(String));
+      // Saved, the draft is no unsaved work any more: the next new recipe does not offer it
+      await waitFor(() => expect(JSON.parse(localStorage.getItem("risu.recipeBackups:u1") ?? "[]")).toEqual([]));
     });
 
     it("only says that the page is not there when nothing was typed", async () => {

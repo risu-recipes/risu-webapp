@@ -1,4 +1,5 @@
 import type { FC } from "react";
+import { maxPublicCollectionsPageSize } from "@risu/shared/collection";
 import { listPublicCollections } from "@/api/collections";
 import { CollectionCard } from "@/components/collection/collectionCard/collectionCard";
 import { CardGrid } from "@/components/lists/cardGrid/cardGrid";
@@ -23,7 +24,7 @@ export const DiscoverCollections: FC<DiscoverCollectionsProps> = ({ search, onCl
   const { user } = useAuth();
   const toggles = useSaveToggles();
   const q = search.trim() || undefined;
-  const list = usePagedList(`collections:${q ?? ""}`, (page, signal) => listPublicCollections({ q, page, pageSize: PAGE_SIZE }, signal));
+  const list = usePagedList(`collections:${q ?? ""}`, { pageSize: PAGE_SIZE, maxPageSize: maxPublicCollectionsPageSize }, (page, pageSize, signal) => listPublicCollections({ q, page, pageSize }, signal));
 
   if (list.isError) return <ErrorState onRetry={list.retry} />;
   if (list.isLoading) return <CardGridLoading />;

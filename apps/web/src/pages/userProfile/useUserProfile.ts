@@ -1,6 +1,7 @@
 import type { UserProfile } from "@risu/shared/user";
+import { maxRecipePageSize } from "@risu/shared/recipe";
 import { useState } from "react";
-import { getUserProfile } from "@/api/profile";
+import { getUserProfile, profilePageSize } from "@/api/profile";
 import { usePagedList } from "@/hooks/usePagedList";
 
 /**
@@ -9,13 +10,13 @@ import { usePagedList } from "@/hooks/usePagedList";
  */
 export function useUserProfile(username: string) {
   const [profile, setProfile] = useState<UserProfile | undefined>();
-  const list = usePagedList(username, async (page, signal) => {
+  const list = usePagedList(username, { pageSize: profilePageSize, maxPageSize: maxRecipePageSize }, async (page, pageSize, signal) => {
     if (page === 1) {
-      const found = await getUserProfile(username, page, signal);
+      const found = await getUserProfile(username, page, pageSize, signal);
       if (!signal.aborted) setProfile(found);
       return found.recipes;
     }
-    return (await getUserProfile(username, page, signal)).recipes;
+    return (await getUserProfile(username, page, pageSize, signal)).recipes;
   });
 
   return {

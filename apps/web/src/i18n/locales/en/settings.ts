@@ -29,6 +29,7 @@ const settings = {
     account: "Account & security",
     admin: "Admin",
     logOut: "Log out",
+    logOutFailed: "Could not log out. Check your connection and try again.",
     saveFailed: "Could not save this setting",
   },
   nutrition: {
@@ -466,6 +467,8 @@ const settings = {
     refusedUnreadable: "The file looks damaged, or it unpacks to more than this server reads. Files up to {{max}} MB.",
     tooLargeTitle: "This file is too large",
     tooLargeText: "This server takes files up to {{max}} MB.",
+    proxyRefusedTitle: "The file was refused before it reached the server",
+    proxyRefusedText: "This server takes files up to {{max}} MB, but something in front of it (a reverse proxy, for example) allows less. Ask your admin to raise the upload limit there.",
     otherError: "The file could not be read",
     websiteHint: "Recipes from a website: use Import a recipe with the link instead.",
   },

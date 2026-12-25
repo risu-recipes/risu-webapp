@@ -1,5 +1,6 @@
 import type { FC } from "react";
 import { Card, ListBox } from "@heroui/react";
+import { maxSearchLength } from "@risu/shared/schemaParts";
 import { useTranslation } from "react-i18next";
 import { SearchBox } from "@/components/fields/searchBox/searchBox";
 import { SegmentedControl } from "@/components/fields/segmentedControl/segmentedControl";
@@ -23,7 +24,7 @@ export const Users: FC = () => {
 
   return (
     <SubPage title={t("users.title")} backTo="/admin">
-      <SearchBox label={t("users.search")} value={search} onChange={setSearch} />
+      <SearchBox label={t("users.search")} value={search} onChange={setSearch} maxLength={maxSearchLength} />
 
       <SegmentedControl
         label={t("users.filter.label")}

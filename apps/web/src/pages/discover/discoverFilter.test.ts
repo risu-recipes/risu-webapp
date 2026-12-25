@@ -1,4 +1,5 @@
 import type { DiscoverFilter } from "./discoverFilter";
+import { discoverQuerySchema } from "@risu/shared/recipe";
 import { describe, expect, it } from "vitest";
 import { discoverFilterToParams, effectiveSort, parseDiscoverFilter, sortOptions, toDiscoverQuery } from "./discoverFilter";
 
@@ -12,6 +13,13 @@ describe("discover filter", () => {
     expect(parseDiscoverFilter(new URLSearchParams("sort=rating")).sort).toBeUndefined();
     expect(parseDiscoverFilter(new URLSearchParams("q=soup&sort=relevance")).sort).toBeUndefined();
     expect(parseDiscoverFilter(new URLSearchParams("language=Deutsch&sort=relevance&view=x"))).toEqual(DEFAULT_DISCOVER_FILTER);
+  });
+
+  it("cuts a search text that is longer than the server takes, so a long link still finds something", () => {
+    const { search } = parseDiscoverFilter(new URLSearchParams({ q: `curry ${"x".repeat(200)}` }));
+    expect(search).toHaveLength(100);
+    expect(toDiscoverQuery({ ...DEFAULT_DISCOVER_FILTER, search }).q).toBe(search);
+    expect(discoverQuerySchema.safeParse(toDiscoverQuery({ ...DEFAULT_DISCOVER_FILTER, search })).success).toBe(true);
   });
 
   it("writes only what differs from the default", () => {

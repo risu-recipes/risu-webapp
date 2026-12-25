@@ -443,7 +443,7 @@ describe("useShoppingListState", () => {
   });
 
   it("answers what a removal took out, to undo it", async () => {
-    const removed = { recipes: [group([item("a")])], items: [] };
+    const removed = { recipes: [{ ...group([item("a")]), planEntryIds: ["e1"] }], items: [] };
     mocks.api.removeGroup.mockResolvedValue({ list: { ...list(2), recipes: [] }, removed });
     mocks.api.restoreRemoved.mockResolvedValue(list(3));
     const { result } = renderHook(() => useShoppingListState());

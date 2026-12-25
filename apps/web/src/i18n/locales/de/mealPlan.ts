@@ -103,7 +103,7 @@ const mealPlan: Translation<typeof en> = {
     planned_other: "Geplante Rezepte ({{count}}) und Portionen",
     recipes: "Geplante Rezepte",
     none: "An diesen Tagen sind keine Rezepte geplant.",
-    hint: "Jedes Rezept startet mit seinen eigenen Portionen, bei mehrfacher Planung addiert; ändere sie hier. Gleiche Zutaten werden zusammengefasst.",
+    hint: "Jedes Rezept startet mit seinen eigenen Portionen, bei mehrfacher Planung addiert; ändere sie hier. Mahlzeiten, die schon auf der Liste stehen, zählen bei der Zahl mit und werden nicht noch einmal hinzugefügt. Gleiche Zutaten werden zusammengefasst.",
     servingsOf: "Portionen von {{title}}",
     asWritten: "Mengen wie im Rezept",
     add: "Zur Liste hinzufügen",

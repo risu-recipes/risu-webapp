@@ -2,7 +2,7 @@ import type { PicturePosition } from "./image";
 import type { Page } from "./page";
 import type { RecipeMeta, RecipeOwner, RecipeSummary } from "./recipe";
 import { z } from "zod";
-import { atLeastOneField, idSchema, pageFields } from "./schemaParts";
+import { atLeastOneField, idSchema, maxSearchLength, pageFields } from "./schemaParts";
 
 export const collectionVisibilities = ["private", "household", "public"] as const;
 export type CollectionVisibility = (typeof collectionVisibilities)[number];
@@ -45,12 +45,14 @@ export const collectionOrderSchema = z.strictObject({ recipeIds: z.array(idSchem
 export const collectionSources = ["own", "saved", "household"] as const;
 export const collectionListQuerySchema = z.object({ source: z.enum(collectionSources).optional() });
 
+export const maxPublicCollectionsPageSize = 100;
+
 /** Query of `GET /api/v1/collections/public`; `ownerId` is for profile pages */
 export const publicCollectionsQuerySchema = z.object({
   ownerId: idSchema.optional(),
   /** Part of the name, any case */
-  q: z.string().trim().max(100).optional(),
-  ...pageFields({ size: 24, max: 100 }),
+  q: z.string().trim().max(maxSearchLength).optional(),
+  ...pageFields({ size: 24, max: maxPublicCollectionsPageSize }),
 });
 
 export interface CollectionSummary {

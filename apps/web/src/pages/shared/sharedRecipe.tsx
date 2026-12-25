@@ -2,7 +2,7 @@ import type { FC } from "react";
 import { Button, Chip } from "@heroui/react";
 import { ChevronLeft, Play } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { useNavigate, useParams, useSearchParams } from "react-router";
+import { useParams, useSearchParams } from "react-router";
 import { VisitorLoginTile } from "@/components/auth/visitorLoginTile/visitorLoginTile";
 import { ActionFooter } from "@/components/layouts/actionFooter/actionFooter";
 import { RecipeLoading } from "@/components/loading/recipeLoading";
@@ -18,6 +18,7 @@ import { RecipeFacts } from "../recipe/recipeFacts/recipeFacts";
 import { RecipeSections } from "../recipe/recipeSections/recipeSections";
 import { RecipeSources } from "../recipe/recipeSources/recipeSources";
 import { parseRecipeTab } from "../recipe/recipeTab";
+import { useStartCooking } from "../recipe/useStartCooking";
 import { LinkGone } from "./linkGone";
 import { useSharedRecipe } from "./useSharedRecipe";
 
@@ -26,7 +27,7 @@ export const SharedRecipe: FC = () => {
   const { t } = useTranslation(["sharing", "common", "recipe"]);
   const { token = "" } = useParams();
   const back = useBack("/");
-  const navigate = useNavigate();
+  const startCooking = useStartCooking(`/s/${token}/cook`);
   const [searchParams] = useSearchParams();
   const tab = parseRecipeTab(searchParams.get("tab"));
   const { user, isLoading: isAuthLoading } = useAuth();
@@ -65,7 +66,7 @@ export const SharedRecipe: FC = () => {
           <RecipeSections />
         </div>
         <ActionFooter>
-          <Button variant="primary" fullWidth onPress={() => navigate(`/s/${token}/cook`)}>
+          <Button variant="primary" fullWidth onPress={startCooking}>
             <Play fill="currentColor" />
             {tab === "steps" ? t("recipe:continueCooking") : t("recipe:startCooking")}
           </Button>

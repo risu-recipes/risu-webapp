@@ -83,7 +83,7 @@ function removedOf(tx: Tx, listId: string, groupIds: string[], itemIds: string[]
   const items = tx.select().from(shoppingListItems).where(eq(shoppingListItems.listId, listId)).orderBy(asc(shoppingListItems.position)).all();
   const loose = items.filter((item) => itemIds.includes(item.id) && !groupIds.includes(item.listRecipeId ?? ""));
   return {
-    recipes: groups.map((group) => ({ ...toGroup(group, items), position: group.position })).sort((a, b) => a.position - b.position),
+    recipes: groups.map((group) => ({ ...toGroup(group, items), planEntryIds: group.planEntryIds })).sort((a, b) => a.position - b.position),
     items: loose.map(toItem),
   };
 }
@@ -132,12 +132,21 @@ export function insertLines(tx: Tx, listId: string, groupId: string, ingredients
     .map((row) => row.id);
 }
 
-/** Adds the recipe as one group with all its lines, replacing the group the same recipe already has on the list; returns its id */
+/**
+ * Adds the recipe as one group with all its lines, replacing the group the same recipe already has on the list; returns
+ * its id. The new group still knows the planned meals the old one counted: the servings chosen now stand for them too,
+ * as when the servings are changed on the list, so adding those days again does not add the meals on top.
+ */
 export function putRecipeGroup(tx: Tx, listId: string, recipe: RecipeRow, amountMultiplier: number, planEntryIds: string[] = []): string {
-  tx.delete(shoppingListRecipes).where(and(eq(shoppingListRecipes.listId, listId), eq(shoppingListRecipes.recipeId, recipe.id))).run();
+  const replaced = tx
+    .delete(shoppingListRecipes)
+    .where(and(eq(shoppingListRecipes.listId, listId), eq(shoppingListRecipes.recipeId, recipe.id)))
+    .returning({ planEntryIds: shoppingListRecipes.planEntryIds })
+    .all();
+  const counted = [...new Set([...replaced.flatMap((group) => group.planEntryIds), ...planEntryIds])];
   const group = tx
     .insert(shoppingListRecipes)
-    .values({ listId, recipeId: recipe.id, recipeTitle: recipe.title, amountMultiplier, amountsTo: recipe.amountsTo, planEntryIds, position: nextPosition(tx, shoppingListRecipes, listId) })
+    .values({ listId, recipeId: recipe.id, recipeTitle: recipe.title, amountMultiplier, amountsTo: recipe.amountsTo, planEntryIds: counted, position: nextPosition(tx, shoppingListRecipes, listId) })
     .returning()
     .get();
   insertLines(tx, listId, group.id, buyableIngredients(recipe), 0);
@@ -196,8 +205,8 @@ export function addRecipe(ctx: ServiceCtx, userId: string, input: z.output<typeo
 
 /**
  * Adds the servings to the group the recipe already has: its multiplier grows and the items that scale are
- * unticked, as more of them is needed now. A partial group gets the lines it lacks first. False when the recipe is not
- * on the list yet.
+ * unticked, as more of them is needed now. A partial group gets the lines it lacks first. With no servings to add
+ * the group only remembers the plan entries. False when the recipe is not on the list yet.
  */
 function growRecipeGroup(tx: Tx, listId: string, recipe: RecipeRow, amountMultiplier: number, planEntryIds: string[]): boolean {
   const group = tx.select().from(shoppingListRecipes).where(and(eq(shoppingListRecipes.listId, listId), eq(shoppingListRecipes.recipeId, recipe.id))).get();
@@ -210,7 +219,7 @@ function growRecipeGroup(tx: Tx, listId: string, recipe: RecipeRow, amountMultip
   }
   tx.update(shoppingListRecipes).set({ planEntryIds: [...new Set([...group.planEntryIds, ...planEntryIds])], partial: false }).where(eq(shoppingListRecipes.id, group.id)).run();
   // Without servings nothing scales, so a second range has nothing to add
-  if (group.amountsTo.amount > 0) {
+  if (group.amountsTo.amount > 0 && amountMultiplier > 0) {
     tx.update(shoppingListRecipes).set({ amountMultiplier: Math.min(maxMultiplier, group.amountMultiplier + amountMultiplier) }).where(eq(shoppingListRecipes.id, group.id)).run();
     tx.update(shoppingListItems).set({ checked: false }).where(and(eq(shoppingListItems.listRecipeId, group.id), eq(shoppingListItems.scales, true))).run();
   }
@@ -219,12 +228,14 @@ function growRecipeGroup(tx: Tx, listId: string, recipe: RecipeRow, amountMultip
 
 /**
  * Several recipes in one change (one version, one live event); the caller has checked that the user may read
- * them. A recipe already on the list is replaced, or with `merge` gets the new servings added to it.
+ * them. A recipe already on the list is replaced, or with `merge` gets the new servings added to it. A multiplier of
+ * 0 adds nothing to buy: the recipe's group, if it has one, only remembers the plan entries.
  */
 export function addRecipes(ctx: ServiceCtx, userId: string, items: { recipe: RecipeRow; amountMultiplier: number; planEntryIds?: string[] }[], options: { merge?: boolean } = {}): ShoppingList {
   return change(ctx, userId, (tx, listId) => {
     for (const item of items) {
-      if (!(options.merge && growRecipeGroup(tx, listId, item.recipe, item.amountMultiplier, item.planEntryIds ?? []))) {
+      const merged = options.merge && growRecipeGroup(tx, listId, item.recipe, item.amountMultiplier, item.planEntryIds ?? []);
+      if (!merged && item.amountMultiplier > 0) {
         putRecipeGroup(tx, listId, item.recipe, item.amountMultiplier, item.planEntryIds);
       }
     }

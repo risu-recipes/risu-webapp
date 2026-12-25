@@ -82,6 +82,16 @@ describe("discover", () => {
     expect(await screen.findByText("2 recipes · best match first")).toBeTruthy();
   });
 
+  it("takes no more search text than the server does, so a long pasted text is searched instead of failing", async () => {
+    renderDiscover();
+    await screen.findByText("Green curry");
+    const field = screen.getByRole("searchbox", { name: "Search" });
+    await userEvent.click(field);
+    await userEvent.paste(`curry ${"x".repeat(200)}`);
+    expect((field as HTMLInputElement).value).toHaveLength(100);
+    await waitFor(() => expect(mocks.listDiscover).toHaveBeenLastCalledWith(expect.objectContaining({ q: `curry ${"x".repeat(94)}` }), expect.anything()));
+  });
+
   it("keeps another sort in the address, and Reset goes back to the rating", async () => {
     renderDiscover();
     await screen.findByText("Green curry");

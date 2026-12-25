@@ -44,7 +44,7 @@ export const FileImport: FC = () => {
   const { t } = useTranslation("settings");
   const navigate = useNavigate();
   const { data: info } = useAsync(useCallback(() => getImportInfo(), []));
-  const { step, choices, setChoices, choose, start, reset } = useFileImport();
+  const { step, choices, setChoices, choose, start, reset } = useFileImport(info?.maxSizeMb);
   const starting = useToastAction();
   const max = info?.maxSizeMb ?? defaultMaxImportMb;
 

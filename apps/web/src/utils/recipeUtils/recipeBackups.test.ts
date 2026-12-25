@@ -9,7 +9,7 @@ import {
   changingBackups,
   clearRecipeBackups,
   detachBackup,
-  forgetCreateId,
+  forgetSavedDraft,
   formatBackupLabel,
   getBackupDrafts,
   listBackups,
@@ -150,11 +150,22 @@ describe("backups on the device", () => {
     expect(getBackupDrafts("u1", "r2").map((b) => b.recipe.title)).toEqual(["Cake"]);
   });
 
-  it("keeps the other drafts of a recipe that was saved, as drafts of another one", () => {
-    backupRecipe("u1", { recipeId: null, createId: "try-1", recipe: titled("Soup") });
+  it("drops the backup a saved new recipe was restored from, and keeps the other drafts of its tries as drafts of another one", () => {
+    const restored = backupRecipe("u1", { recipeId: null, createId: "try-1", recipe: titled("Soup") });
+    backupRecipe("u1", { recipeId: null, createId: "try-1", recipe: titled("Soup with rice") });
     backupRecipe("u1", { recipeId: null, createId: "try-2", recipe: titled("Cake") });
-    forgetCreateId("u1", "try-1");
-    expect(getBackupDrafts("u1", null).map((b) => [b.recipe.title, b.createId])).toEqual([["Soup", undefined], ["Cake", "try-2"]]);
+    forgetSavedDraft("u1", { createId: "try-1", restoredId: restored });
+    expect(getBackupDrafts("u1", null).map((b) => [b.recipe.title, b.createId])).toEqual([["Soup with rice", undefined], ["Cake", "try-2"]]);
+  });
+
+  it("drops every draft of a saved recipe once it is saved, restored or not, and no other", () => {
+    backupRecipe("u1", { recipeId: "r1", recipe: titled("Soup") });
+    backupRecipe("u1", { recipeId: "r2", recipe: titled("Cake") });
+    backupRecipe("u1", { recipeId: null, recipe: titled("Bread") });
+    forgetSavedDraft("u1", { recipeId: "r1" });
+    expect(getBackupDrafts("u1", "r1")).toEqual([]);
+    expect(getBackupDrafts("u1", "r2").map((b) => b.recipe.title)).toEqual(["Cake"]);
+    expect(getBackupDrafts("u1", null).map((b) => b.recipe.title)).toEqual(["Bread"]);
   });
 
   it("keeps the backups of each account apart", () => {

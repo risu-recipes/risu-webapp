@@ -37,6 +37,8 @@ interface RecipeEditorProps {
   initialRecipe: RecipeDraft;
   /** A draft that was not saved, to go on with instead of `initialRecipe`. Read once. */
   draft?: RecipeDraft;
+  /** The backup `draft` was taken from, which goes once the recipe is saved. */
+  draftId?: string;
   /** The saved recipe's cover and step pictures; a new recipe has none. */
   savedPictures?: SavedPictures;
   /** The `updatedAt` of the recipe being edited, so saving cannot overwrite a newer version. */
@@ -45,9 +47,9 @@ interface RecipeEditorProps {
   startInJson?: boolean;
 }
 
-export const RecipeEditor: FC<RecipeEditorProps> = ({ recipeId, initialRecipe, draft, savedPictures = noPictures, baseUpdatedAt, startInJson }) => {
+export const RecipeEditor: FC<RecipeEditorProps> = ({ recipeId, initialRecipe, draft, draftId, savedPictures = noPictures, baseUpdatedAt, startInJson }) => {
   const { t } = useTranslation("editor");
-  const editor = useRecipeEditor({ recipeId, initialRecipe, draft, savedPictures, baseUpdatedAt, startInJson });
+  const editor = useRecipeEditor({ recipeId, initialRecipe, draft, draftId, savedPictures, baseUpdatedAt, startInJson });
   const { recipe, update, photo, json, problems } = editor;
   const saveButtonRef = useFocusAfterSaving(editor.isSaving);
   const isJsonView = json !== null;
@@ -78,6 +80,7 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({ recipeId, initialRecipe, d
             recipe={editor.draft}
             recipeId={recipeId}
             createId={editor.createId}
+            baseUpdatedAt={editor.baseUpdatedAt}
             hasUnsavedChanges={editor.hasUnsavedChanges}
             onImport={editor.showJson}
             isHidden={isJsonView}

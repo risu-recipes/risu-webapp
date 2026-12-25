@@ -1,6 +1,7 @@
 import type { FC } from "react";
 import { buttonVariants, Card, ListBox } from "@heroui/react";
 import { adminFoodFilters } from "@risu/shared/foods/foodApi";
+import { maxSearchLength } from "@risu/shared/schemaParts";
 import { Plus, SearchX } from "lucide-react";
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
@@ -29,7 +30,7 @@ export const Foods: FC = () => {
     <SubPage title={t("list.title")} backTo="/admin">
       {/* `contents` keeps the layout as if the search field stood here alone */}
       <div ref={searchRef} className="contents">
-        <SearchBox label={t("list.search")} value={search} onChange={setSearch} />
+        <SearchBox label={t("list.search")} value={search} onChange={setSearch} maxLength={maxSearchLength} />
       </div>
 
       <SegmentedControl

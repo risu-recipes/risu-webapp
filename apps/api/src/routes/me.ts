@@ -6,7 +6,7 @@ import { deleteAvatar, getExport, getMe, patchPreferences, patchProfile, postDel
 import { deleteMyNutritionProfile, getMyNutritionProfile, putMyNutritionProfile } from "../controllers/nutritionProfileController";
 import { getMyShareLinks } from "../controllers/shareLinksController";
 import { requireUser } from "../lib/auth/permissions";
-import { limitPerUser, limitRequests } from "../lib/http/rateLimit";
+import { answerRateLimit, limitPerUser, limitRequests } from "../lib/http/rateLimit";
 import { configuredRateLimits, rateLimits } from "../lib/http/rateLimits";
 
 export function meRoutes(ctx: AppContext) {
@@ -14,6 +14,7 @@ export function meRoutes(ctx: AppContext) {
     .use(requireUser)
     .get("/", getMe())
     .get("/export", limitRequests(ctx, "data-export", rateLimits.dataExport), getExport(ctx))
+    .get("/export/check", answerRateLimit(ctx, "data-export", rateLimits.dataExport))
     .get("/imports", getImportInfo(ctx))
     .post("/imports", limitPerUser(ctx, "data-import", rateLimits.dataImport), postImport(ctx))
     .get("/imports/:id", getImportJob(ctx))

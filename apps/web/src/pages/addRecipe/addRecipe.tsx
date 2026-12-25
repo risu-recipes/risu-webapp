@@ -35,7 +35,7 @@ export const AddRecipe: FC = () => {
     const initialRecipe = getDefaultRecipe(currentLanguage());
     const draft = user && draftId ? recoverRecipe(user.id, draftId) : undefined;
     // The key starts a fresh editor when the route changes from editing a recipe to a new one (or another recipe)
-    return <RecipeEditor key="new" initialRecipe={initialRecipe} draft={draft && takeOverDraft(initialRecipe, draft)} startInJson={searchParams.has("import")} />;
+    return <RecipeEditor key="new" initialRecipe={initialRecipe} draft={draft && takeOverDraft(initialRecipe, draft)} draftId={draft && draftId} startInJson={searchParams.has("import")} />;
   }
 
   return <EditRecipe recipeId={recipeId} />;

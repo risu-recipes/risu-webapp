@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiRequestError } from "./client";
-import { deleteAccount, getMe, removeAvatar, updatePreferences, updateProfile, uploadAvatar } from "./me";
+import { deleteAccount, exportMyData, getMe, removeAvatar, updatePreferences, updateProfile, uploadAvatar } from "./me";
 
-const mocks = vi.hoisted(() => ({ request: vi.fn() }));
+const mocks = vi.hoisted(() => ({ request: vi.fn(), saveUrl: vi.fn() }));
+
+vi.mock("../utils/download/saveUrl", () => ({ saveUrl: mocks.saveUrl }));
 
 vi.mock("./client", async (importOriginal) => ({ ...(await importOriginal<typeof import("./client")>()), request: mocks.request }));
 
@@ -58,5 +60,22 @@ describe("account changes", () => {
     expect(mocks.request).toHaveBeenLastCalledWith("/me/delete", { method: "POST", body: { password: "secret" } });
     await deleteAccount();
     expect(mocks.request).toHaveBeenLastCalledWith("/me/delete", { method: "POST", body: {} });
+  });
+});
+
+describe("exportMyData", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("leaves the zip to the browser as a link, once the server says the export would start", async () => {
+    mocks.request.mockResolvedValue(undefined);
+    await exportMyData();
+    expect(mocks.request).toHaveBeenCalledWith("/me/export/check");
+    expect(mocks.saveUrl).toHaveBeenCalledWith("/api/v1/me/export", "risu-export.zip");
+  });
+
+  it("follows no link when the export would be refused", async () => {
+    mocks.request.mockRejectedValue(new ApiRequestError(429, "rate_limited", "Slow down"));
+    await expect(exportMyData()).rejects.toMatchObject({ code: "rate_limited" });
+    expect(mocks.saveUrl).not.toHaveBeenCalled();
   });
 });

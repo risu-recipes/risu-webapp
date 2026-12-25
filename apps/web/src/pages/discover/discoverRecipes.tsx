@@ -1,5 +1,6 @@
 import type { FC } from "react";
 import type { DiscoverFilter } from "./discoverFilter";
+import { maxRecipePageSize } from "@risu/shared/recipe";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { listDiscover } from "@/api/discover";
@@ -34,7 +35,7 @@ export const DiscoverRecipes: FC<DiscoverRecipesProps> = ({ filter, onClear }) =
   const [savedChanges, setSavedChanges] = useState<Record<string, boolean>>({});
   const query = toDiscoverQuery(filter);
   const key = JSON.stringify(query);
-  const list = usePagedList(key, (page, signal) => listDiscover({ ...query, page, pageSize: PAGE_SIZE }, signal));
+  const list = usePagedList(key, { pageSize: PAGE_SIZE, maxPageSize: maxRecipePageSize }, (page, pageSize, signal) => listDiscover({ ...query, page, pageSize }, signal));
 
   if (list.isError) return <ErrorState onRetry={list.retry} />;
   if (!list.isLoading && list.items.length === 0) {

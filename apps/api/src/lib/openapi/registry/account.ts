@@ -66,6 +66,10 @@ export const accountRoutes = [
     description: "A zip with `export.json` (format version 2) and the pictures it names by path. Rate limited per address.",
     contentType: "application/zip",
   }),
+  account.get("/api/v1/me/export/check", "Whether an export would start now", "session", {
+    description: "For a page that follows the export as a download link and wants to show a refusal itself: 204, or the 429 `rate_limited` the export would answer. It counts nothing against the limit.",
+    status: 204,
+  }),
   account.get("/api/v1/me/imports", "What an import from a file takes", "session", { description: "The largest file (`storage.max_import_mb`) and the formats the server reads.", response: importInfoSchema }),
   account.post("/api/v1/me/imports", "Upload a file to import", "session", {
     rateLimited: true,

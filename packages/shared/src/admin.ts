@@ -1,7 +1,7 @@
 import type { Page } from "./page";
 import type { UserRole } from "./user";
 import { z } from "zod";
-import { pageFields } from "./schemaParts";
+import { maxSearchLength, pageFields } from "./schemaParts";
 import { userRoles } from "./user";
 
 /** The sign-up invite token travels in this header (sign-up and OIDC sign-in) */
@@ -47,7 +47,7 @@ export interface AdminUserPage extends Page<AdminUser> {
  * `filter` keeps the admins or the accounts that are suspended right now
  */
 export const userListQuerySchema = z.object({
-  q: z.string().max(100).optional(),
+  q: z.string().max(maxSearchLength).optional(),
   filter: z.enum(userFilters).optional(),
   ...pageFields({ size: 25, max: maxAdminPageSize }),
 });

@@ -13,7 +13,8 @@ vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<o
 
 vi.mock("@/api/profile", () => ({
   getUserProfile: (username: string, page: number) => (page === 1 ? mocks.firstPage(username) : mocks.nextPage(username, page)),
-  profilePageSize: 12,
+  // A page of one recipe, so two recipes already make a second page
+  profilePageSize: 1,
 }));
 vi.mock("@/api/collections", () => ({ listPublicCollections: mocks.listPublicCollections }));
 vi.mock("@/contexts/authContext", () => ({ useAuth: () => ({ user: mocks.user }) }));
@@ -50,6 +51,8 @@ const renderProfile = (param = "anna") =>
 describe("user profile page", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // How far the list of an earlier test was read
+    sessionStorage.clear();
     mocks.user = null;
     vi.spyOn(console, "error").mockImplementation(() => {});
     mocks.firstPage.mockResolvedValue(profile([recipe("r1", "Green curry")], 1));

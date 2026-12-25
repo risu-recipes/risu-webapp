@@ -1,6 +1,7 @@
 import type { UsdaFood } from "@risu/shared/foods/foodData";
 import type { FC } from "react";
 import { Card, ListBox } from "@heroui/react";
+import { maxSearchLength } from "@risu/shared/schemaParts";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { searchUsda } from "@/api/foods";
@@ -33,7 +34,7 @@ export const UsdaSheet: FC<UsdaSheetProps> = ({ initialText, onPick, onClose }) 
     <ResponsiveDialog isOpen onOpenChange={(isOpen) => !isOpen && onClose()} title={t("usda.title")}>
       <ResponsiveDialog.Body className="flex flex-col gap-3">
         <p className="hint">{t("usda.intro")}</p>
-        <SearchBox autoFocus label={t("usda.search")} value={text} onChange={setText} />
+        <SearchBox autoFocus label={t("usda.search")} value={text} onChange={setText} maxLength={maxSearchLength} />
         {error !== undefined && <SectionError variant="plain" message={t("usda.failed")} onRetry={retry} />}
         {isLoading && query !== "" && <RowsLoading variant="menu" lines={2} count={3} />}
         {data && query !== "" && results.length === 0 && <p className="hint px-1">{t("usda.empty")}</p>}

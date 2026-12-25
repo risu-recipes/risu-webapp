@@ -54,7 +54,7 @@ describe("access", () => {
     const user = await createTestUser(test.ctx);
     const banned = await createTestUser(test.ctx, { role: "admin", banned: true });
     for (const [who, status] of [[undefined, 401], [user, 403], [banned, 403]] as const) {
-      for (const path of [base, `${base}/download`]) {
+      for (const path of [base, `${base}/download`, `${base}/download/check`]) {
         expect((await request(app, path, { cookie: who?.cookie })).status).toBe(status);
       }
     }
@@ -173,5 +173,32 @@ describe("GET /admin/logs/download", () => {
     const refused = await request(app, `${base}/download`, { cookie: admin.cookie });
     expect(refused.status).toBe(429);
     expect(refused.headers.get("retry-after")).toBeTruthy();
+  });
+});
+
+describe("GET /admin/logs/download/check", () => {
+  it("answers 204 as often as it is asked and never to a key", async () => {
+    test.cleanup();
+    boot({ RISU_AUTH_RATE_LIMIT_ENABLED: "true" });
+    const { admin } = await setup();
+    for (let index = 0; index <= rateLimits.logDownload.max; index++) {
+      expect((await request(app, `${base}/download/check`, { cookie: admin.cookie })).status).toBe(204);
+    }
+    expect((await request(app, `${base}/download`, { cookie: admin.cookie })).status).toBe(200);
+    const reader = createApiKey(test.ctx.db, admin.id, { name: "logs", scopes: ["admin:read"] }).secret;
+    expect((await requestWithKey(app, reader, `${base}/download/check`)).status).toBe(403);
+  });
+
+  it("answers the download's 429 once the downloads are used up", async () => {
+    test.cleanup();
+    boot({ RISU_AUTH_RATE_LIMIT_ENABLED: "true" });
+    const { admin } = await setup();
+    for (let index = 0; index < rateLimits.logDownload.max; index++) {
+      await (await request(app, `${base}/download`, { cookie: admin.cookie })).text();
+    }
+    const refused = await request(app, `${base}/download/check`, { cookie: admin.cookie });
+    expect(refused.status).toBe(429);
+    expect(await jsonOf(refused)).toMatchObject({ error: "rate_limited" });
+    expect(Number(refused.headers.get("retry-after"))).toBeGreaterThan(0);
   });
 });
