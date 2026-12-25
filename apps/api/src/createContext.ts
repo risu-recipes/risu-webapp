@@ -1,5 +1,6 @@
 import type { AppContext, DbCtx } from "./context";
 import type { AuthHooks } from "./lib/auth/hooks/authDeps";
+import type { CommunityServiceDeps } from "./lib/communities/service";
 import type { loadConfig } from "./lib/config/loadConfig";
 import type { Mailer } from "./lib/email/mailer";
 import type { Logger } from "./lib/logging/logger";
@@ -11,6 +12,7 @@ import { createAuth } from "./lib/auth/createAuth";
 import { resolveUserTopics } from "./lib/auth/liveTopics";
 import { backupDirOf } from "./lib/backups/backups";
 import { backupSettingsBeforeMigrating } from "./lib/backups/backupSettings";
+import { createCommunityService } from "./lib/communities/service";
 import { createMailer } from "./lib/email/mailer";
 import { createImageService } from "./lib/images/imageService";
 import { createImportJobs } from "./lib/imports/fromFile/importJobs";
@@ -30,6 +32,7 @@ type Config = ReturnType<typeof loadConfig>;
 interface ContextOverrides {
   mailer?: Mailer;
   webhooks?: WebhookServiceDeps;
+  communities?: CommunityServiceDeps;
   /** False for tools that must not change the schema: they check `migration.pending` instead */
   migrate?: boolean;
   /** The server's logger (index.ts makes it before the context, to log start-up problems); one is made from the config otherwise */
@@ -97,7 +100,8 @@ export function createContext(config: Config, overrides: ContextOverrides = {}):
   const auth = createAuth({ config, db, mailer, log, hooks });
   const live = createLive({ resolveTopics: resolveUserTopics(db) }, log, { total: config.server.max_live_connections });
   const webhooks = createWebhookService({ db, config, live, mailer, log }, overrides.webhooks);
-  const ctx: AppContext = { config, db, auth, storage, images: createImageService(db, storage), live, mailer, webhooks, log, imports: createImportJobs(config.storage.data_dir), restart: overrides.restart ?? (() => {}) };
+  const communities = createCommunityService({ db, config, live, mailer, log }, overrides.communities);
+  const ctx: AppContext = { config, db, auth, storage, images: createImageService(db, storage), live, mailer, webhooks, communities, log, imports: createImportJobs(config.storage.data_dir), restart: overrides.restart ?? (() => {}) };
   ready = ctx;
   return { ctx, migration };
 }

@@ -2,7 +2,7 @@ import type { Notification } from "@risu/shared/notification";
 import type { ReportReason, ReportResolution } from "@risu/shared/report";
 
 /** A button under a notification; the component knows what each does */
-export type NotificationAction = "makePublic" | "dismiss" | "accept" | "decline" | "openReports" | "openWebhooks" | "delete";
+export type NotificationAction = "makePublic" | "dismiss" | "accept" | "decline" | "openReports" | "openWebhooks" | "openDiscover" | "delete";
 
 export interface NotificationView {
   /** Key of the sentence in `notifications`; the values fill its placeholders */
@@ -12,8 +12,11 @@ export interface NotificationView {
     `text.invite_accepted.${"instance" | "household"}` |
     "text.report_new" |
     `text.report_resolved.${ReportResolution}` |
-    "text.webhook_paused";
+    "text.webhook_paused" |
+    "text.community_joined";
   values: Record<string, string>;
+  /** For a sentence with a number in it */
+  count?: number;
   /** Placeholders that hold a key of `notifications` to translate first (e.g. the reason of a report) */
   translated: Record<string, `reasons.${ReportReason}`>;
   /** Whose initial the avatar shows; null for the instance itself (reports) */
@@ -72,6 +75,15 @@ export function describeNotification(notification: Notification): NotificationVi
         personName: null,
         actions: ["openWebhooks", "delete"],
       };
+    case "community_joined":
+      return {
+        textKey: "text.community_joined",
+        values: { community: notification.data.communityName },
+        count: notification.data.otherServers,
+        translated: {},
+        personName: null,
+        actions: ["openDiscover", "delete"],
+      };
   }
 }
 
@@ -84,6 +96,8 @@ export function notificationLink(notification: Notification): string | null {
       return "/admin/reports";
     case "webhook_paused":
       return "/settings/webhooks";
+    case "community_joined":
+      return `/discover?from=${encodeURIComponent(notification.data.communityId)}`;
     default:
       return null;
   }

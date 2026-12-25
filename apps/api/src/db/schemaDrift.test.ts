@@ -54,8 +54,8 @@ describe("the migrations", () => {
     try {
       const snapshot = latestSnapshot();
       const query = <T>(sql: string, ...params: string[]) => db.$client.query(sql).all(...params) as T[];
-      // Drizzle's own bookkeeping and the hand-written full-text index (with its shadow tables) are not in the snapshot
-      const tables = query<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '__drizzle%' AND name NOT LIKE 'recipe_search%'").map((row) => row.name);
+      // Drizzle's own bookkeeping and the hand-written full-text indexes (with their shadow tables) are not in the snapshot
+      const tables = query<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '__drizzle%' AND name NOT LIKE 'recipe_search%' AND name NOT LIKE 'peer_recipe_search%'").map((row) => row.name);
       expect(tables.toSorted()).toEqual(Object.keys(snapshot.tables).toSorted());
       for (const [name, table] of Object.entries(snapshot.tables)) {
         const columns = query<{ name: string }>("SELECT name FROM pragma_table_info(?)", name).map((row) => row.name);
@@ -68,11 +68,15 @@ describe("the migrations", () => {
     }
   });
 
-  it("create the full-text search table and the triggers that keep it current, which drizzle does not know of", () => {
+  it("create the full-text search tables and the triggers that keep them current, which drizzle does not know of", () => {
     const db = migratedDatabase();
     try {
-      const objects = db.$client.query("SELECT type, name FROM sqlite_master WHERE name IN ('recipe_search', 'recipe_search_rows') OR type = 'trigger' ORDER BY name").all();
+      const objects = db.$client.query("SELECT type, name FROM sqlite_master WHERE name IN ('recipe_search', 'recipe_search_rows', 'peer_recipe_search') OR type = 'trigger' ORDER BY name").all();
       expect(objects).toEqual([
+        { type: "table", name: "peer_recipe_search" },
+        { type: "trigger", name: "peer_recipes_search_delete" },
+        { type: "trigger", name: "peer_recipes_search_insert" },
+        { type: "trigger", name: "peer_recipes_search_update" },
         { type: "table", name: "recipe_search" },
         { type: "table", name: "recipe_search_rows" },
         { type: "trigger", name: "recipes_search_delete" },

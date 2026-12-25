@@ -53,6 +53,7 @@ const rules: Rule[] = [
   { prefix: "/api/v1/library", requirement: "recipes", readOnly: true },
   { prefix: "/api/v1/collections", requirement: "recipes" },
   { prefix: "/api/v1/discover", requirement: "recipes", readOnly: true },
+  { prefix: "/api/v1/communities", requirement: "recipes" },
   { prefix: "/api/v1/images", requirement: "recipes", readOnly: true },
   // Serves choosing your own username, so it goes with the profile rather than with public profiles
   { prefix: "/api/v1/users/username-available", requirement: "profile", readOnly: true, exact: true },
@@ -102,6 +103,8 @@ const rules: Rule[] = [
   { prefix: "/api/v1/admin/backups", requirement: "admin", closed: true },
   // The whole log in one file (sign-ins with addresses, every admin action) stays in the browser like backup files
   { prefix: "/api/v1/admin/logs/download", requirement: "admin", closed: true },
+  // Joining a community shares everybody's public recipes with other servers, which an admin decides in the browser
+  { prefix: "/api/v1/admin/communities", requirement: "admin", closed: true },
   { prefix: "/api/v1/admin", requirement: "admin" },
   // Public pages (share links, calendar feeds) answer without any login; the key adds nothing
   { prefix: "/api/v1/shared", requirement: "open", readOnly: true },

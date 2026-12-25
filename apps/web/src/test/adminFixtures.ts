@@ -43,8 +43,8 @@ export function makeReport(patch: Partial<AdminReportDetail> = {}): AdminReportD
   return {
     ...makeReportGroup(),
     reports: [
-      { id: "rep2", reporter: { id: "u2", username: "leo", displayName: "Leo" }, reason: "copyright", note: "Copied from a cookbook", status: "open", createdAt: "2026-12-14T09:14:00.000Z" },
-      { id: "rep1", reporter: null, reason: "spam", note: null, status: "open", createdAt: "2026-12-13T09:14:00.000Z" },
+      { id: "rep2", reporter: { id: "u2", username: "leo", displayName: "Leo" }, reporterServer: null, reason: "copyright", note: "Copied from a cookbook", status: "open", createdAt: "2026-12-14T09:14:00.000Z" },
+      { id: "rep1", reporter: null, reporterServer: null, reason: "spam", note: null, status: "open", createdAt: "2026-12-13T09:14:00.000Z" },
     ],
     resolution: null,
     resolutionNote: null,

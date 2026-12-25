@@ -40,6 +40,14 @@ This is software you host yourself, so some things are yours to take care of and
   rules are the same as for webhooks (cloud metadata addresses never, DNS rebinding and redirects to internal
   addresses caught, limits on time and size), and the import is limited to 10 per minute and user. Every user can use
   it, so the same advice applies: only turn it on if you trust every account with your internal network.
+- An admin can connect the instance with others in a [community](docs/communities.md). From then on the admins and users of
+  those servers can read the public recipes here, with the display name of who made them, also when visitors cannot; private and
+  household recipes never leave. Requests between servers are signed, only servers in the member list are answered, and
+  the server calls only the addresses in that list, over https, and while somebody joins those of the invite link and of the
+  new server. Answers are signed too, so a wrong address in a list leads nowhere. `communities.allow_insecure_targets` (off by default)
+  also allows plain http and the local network: turn it on only if you trust every server in your communities with your
+  internal network. The admin server of a community decides who joins, so join only those whose admin you trust, or turn the
+  feature off with `communities.enabled`.
 - Known and accepted: the password lockout is per email address, so someone who knows an address can lock password
   sign-in for it for 15 minutes (a reset link lifts it), and sign-up shows whether an email already has an account.
   Details in [docs/configuration.md](docs/configuration.md). HSTS is only sent when the instance's public URL is `https://`.

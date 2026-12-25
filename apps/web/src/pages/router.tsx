@@ -25,11 +25,16 @@ const AdminSettings = lazyPage(() => import("./admin/settings/adminSettings"), "
 const AdminBackups = lazyPage(() => import("./admin/backups/backups"), "Backups");
 const AdminReports = lazyPage(() => import("./admin/reports/reports"), "Reports");
 const AdminReport = lazyPage(() => import("./admin/reports/reportPage/reportPage"), "ReportPage");
+const AdminCommunities = lazyPage(() => import("./admin/communities/communities"), "Communities");
+const AdminCommunity = lazyPage(() => import("./admin/communities/community/community"), "Community");
 const AdminLogs = lazyPage(() => import("./admin/logs/logs"), "Logs");
 const Invites = lazyPage(() => import("./admin/invites/invites"), "Invites");
 const Users = lazyPage(() => import("./admin/users/users"), "Users");
 const AdminUserPage = lazyPage(() => import("./admin/users/userPage/userPage"), "UserPage");
 const AddRecipe = lazyPage(() => import("./addRecipe/addRecipe"), "AddRecipe");
+const CommunityCook = lazyPage(() => import("./communityRecipe/communityCook"), "CommunityCook");
+const CommunityInvite = lazyPage(() => import("./communityInvite/communityInvite"), "CommunityInvite");
+const CommunityRecipeRoute = lazyPage(() => import("./communityRecipe/communityRecipe"), "CommunityRecipeRoute");
 const Cook = lazyPage(() => import("./cook/cook"), "Cook");
 const ForgotPassword = lazyPage(() => import("./forgotPassword/forgotPassword"), "ForgotPassword");
 const CookingHistory = lazyPage(() => import("./settings/cookingHistory/cookingHistory"), "CookingHistory");
@@ -118,6 +123,8 @@ export const routes = createRoutesFromElements(
       <Route path="/admin/foods/:id" element={<AdminFood />} />
       <Route path="/admin/reports" element={<AdminReports />} />
       <Route path="/admin/reports/:id" element={<AdminReport />} />
+      <Route path="/admin/communities" element={<AdminCommunities />} />
+      <Route path="/admin/communities/:id" element={<AdminCommunity />} />
       <Route path="/admin/backups" element={<AdminBackups />} />
       <Route path="/admin/logs" element={<AdminLogs />} />
       <Route path="/admin/settings" element={<AdminSettings />} />
@@ -128,6 +135,9 @@ export const routes = createRoutesFromElements(
       <Route path="/collections/:id/edit" element={<CollectionEdit />} />
       <Route path="/recipe/:id" element={<RecipeRoute />} />
       <Route path="/recipe/:id/cook" element={<Cook />} />
+      <Route path="/communities/:key/recipe/:id" element={<CommunityRecipeRoute />} />
+      <Route path="/communities/:key/recipe/:id/cook" element={<CommunityCook />} />
+      <Route path="/community/:token" element={<CommunityInvite />} />
       <Route path="/add-recipe" element={<AddRecipe />} />
       <Route path="/edit/:id" element={<AddRecipe />} />
       <Route path="/login" element={<Login />} />

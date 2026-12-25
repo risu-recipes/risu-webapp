@@ -1,6 +1,6 @@
 import type { FC } from "react";
 import { Card, ListBox } from "@heroui/react";
-import { Carrot, DatabaseBackup, Flag, LayoutGrid, Mail, ScrollText, Settings, Tags, Users } from "lucide-react";
+import { Carrot, DatabaseBackup, Flag, LayoutGrid, Mail, ScrollText, Settings, Tags, Users, Waypoints } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { getOverview } from "@/api/admin";
 import { Section } from "@/components/layouts/section/section";
@@ -9,6 +9,7 @@ import { SettingsRow } from "@/components/lists/settingsRow/settingsRow";
 import { StatTilesLoading } from "@/components/loading/statTilesLoading";
 import { ErrorState } from "@/components/states/errorState/errorState";
 import { useAsync } from "@/hooks/useAsync";
+import { useInstance } from "@/hooks/useInstance";
 import { formatBytes } from "@/utils/formatBytes";
 
 const Stat: FC<{ label: string; value: string }> = ({ label, value }) => (
@@ -20,8 +21,9 @@ const Stat: FC<{ label: string; value: string }> = ({ label, value }) => (
 
 /** `/admin`: counts of the instance and the way to each admin page. */
 export const Admin: FC = () => {
-  const { t } = useTranslation(["admin", "settings", "foods"]);
+  const { t } = useTranslation(["admin", "settings", "foods", "communities"]);
   const { data, error, retry } = useAsync(getOverview);
+  const { instance } = useInstance();
 
   if (error) return <ErrorState onRetry={retry} />;
 
@@ -45,6 +47,9 @@ export const Admin: FC = () => {
             <SettingsRow id="categories" icon={<LayoutGrid />} title={t("overview.categoriesLink")} description={t("overview.categoriesText")} href="/admin/categories" />
             <SettingsRow id="labels" icon={<Tags />} title={t("overview.labelsLink")} description={t("overview.labelsText")} href="/admin/labels" />
             <SettingsRow id="foods" icon={<Carrot />} title={t("foods:link.title")} description={t("foods:link.description")} href="/admin/foods" />
+            {instance?.communitiesEnabled && (
+              <SettingsRow id="communities" icon={<Waypoints />} title={t("communities:link.title")} description={t("communities:link.description")} href="/admin/communities" />
+            )}
           </ListBox>
         </Card>
       </Section>

@@ -191,6 +191,7 @@ const admin: Translation<typeof en> = {
     countAndDate_other: "{{count}} Meldungen · {{date}}",
     reportedBy: "{{name}} · {{date}}",
     deletedReporter: "Gelöschter Nutzer",
+    serverReporter: "Jemand auf {{server}}",
     openRecipe: "Rezept öffnen",
     openCollection: "Sammlung öffnen",
     openProfile: "Profil öffnen",
@@ -398,6 +399,7 @@ const admin: Translation<typeof en> = {
       live: "Live-Updates",
       config: "Konfiguration",
       imports: "Importe",
+      communities: "Communitys",
     },
     time: "Zeitraum",
     ranges: {

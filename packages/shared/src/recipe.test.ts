@@ -114,7 +114,7 @@ describe("recipeListQuerySchema", () => {
   });
 
   it("sorts Discover by rating, by the best match while searching, or as asked", () => {
-    expect(discoverQuerySchema.parse({})).toEqual({ page: 1, pageSize: 50 });
+    expect(discoverQuerySchema.parse({})).toEqual({ page: 1, pageSize: 50, from: "here" });
     expect(discoverSortOf({})).toBe("rating");
     expect(discoverSortOf({ q: " " })).toBe("rating");
     expect(discoverSortOf({ q: "soup" })).toBe("relevance");

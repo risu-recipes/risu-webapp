@@ -12,13 +12,15 @@ import { PrintButton } from "../print/printButton";
 
 interface RecipeHeroProps {
   recipe: Recipe;
+  /** The picture of a recipe that is not read by its id (one of another server); null for none */
+  coverUrl?: string | null;
   /** Opens the actions sheet; visitors have none and get a Print button instead. */
   onMore?: () => void;
   /** Buttons before the edit and more buttons, e.g. save. */
   actions?: ReactNode;
 }
 
-export const RecipeHero: FC<RecipeHeroProps> = ({ recipe, onMore, actions }) => {
+export const RecipeHero: FC<RecipeHeroProps> = ({ recipe, coverUrl, onMore, actions }) => {
   const { t } = useTranslation(["recipe", "common"]);
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -30,6 +32,7 @@ export const RecipeHero: FC<RecipeHeroProps> = ({ recipe, onMore, actions }) => 
     <div className="relative lg:mt-4">
       <RecipePhoto
         recipe={recipe}
+        src={coverUrl}
         size="full"
         categories={recipe.categories}
         loading="eager"

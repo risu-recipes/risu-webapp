@@ -46,6 +46,7 @@ describe("mail templates", () => {
       notifyReportResolved: { title: "Soup" },
       notifyReportTargetGone: { title: "Soup" },
       notifyWebhookPaused: { host: "hooks.example.com" },
+      notifyCommunityJoined: { community: "Family kitchen" },
     };
     for (const locale of ["en", "de"] as const) {
       const mails = [

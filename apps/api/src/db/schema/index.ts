@@ -2,6 +2,7 @@ export * from "./apiKeys";
 export * from "./auth";
 export * from "./categories";
 export * from "./collections";
+export * from "./communities";
 export * from "./cooked";
 export * from "./foods";
 export * from "./households";

@@ -25,6 +25,8 @@ const routes = createRoutesFromElements(
       <Route path="/shopping-list" element={<p>shopping list</p>} />
     </Route>
     <Route path="/admin" element={<h1>Admin</h1>} />
+    <Route path="/recipe/:id/cook" element={<h1>Cooking</h1>} />
+    <Route path="/communities/:key/recipe/:id/cook" element={<h1>Cooking</h1>} />
     <Route path="/login" element={<p>login page</p>} />
     <Route path="/setup" element={<p>setup page</p>} />
     <Route path="/connect" element={<p>consent page</p>} />
@@ -63,6 +65,13 @@ describe("app shell guard", () => {
     mocks.auth = { ...mocks.auth, user: null };
     render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: [{ ...entry, pathname: "/discover" }] })} />);
     expect(screen.getByText("tab bar")).toBeTruthy();
+  });
+
+  it.each(["/recipe/r1/cook", "/communities/k1/recipe/r1/cook"])("leaves the whole screen to cooking at %s", (url) => {
+    mocks.auth = { ...mocks.auth, user: { id: "u1" } };
+    renderAt(url);
+    expect(screen.getByRole("heading", { name: "Cooking" })).toBeTruthy();
+    expect(screen.queryByText("top nav")).toBeNull();
   });
 
   it("sends a visitor from a page that needs an account to the login", () => {

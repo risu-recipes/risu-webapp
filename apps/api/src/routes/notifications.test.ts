@@ -9,6 +9,7 @@ import { notificationPreferences, notifications, user as userTable, webhooks } f
 import { deleteAccount } from "../lib/auth/account/accounts";
 import { createInvite } from "../lib/invites/invites";
 import { notify } from "../lib/notifications/notify";
+import { getPreferences } from "../lib/notifications/preferences";
 import { call, createPublicRecipe } from "../test/apiHelpers";
 import { createTestUser, jsonOf, testOrigin, testPassword } from "../test/authHelpers";
 import { createTestContext } from "../test/createTestContext";
@@ -240,6 +241,14 @@ describe("preferences", () => {
     expect(after.kinds.webhook_paused).toEqual({ inApp: true, email: true });
   });
 
+  it("lists new communities only where they are switched on", async () => {
+    const { owner } = await people();
+    const user = { id: owner.id, role: "user" };
+    const kindsWhen = (enabled: boolean) => Object.keys(getPreferences({ ...test.ctx, config: { ...test.ctx.config, communities: { ...test.ctx.config.communities, enabled } } }, user).kinds);
+    expect(kindsWhen(true)).toContain("community_joined");
+    expect(kindsWhen(false)).not.toContain("community_joined");
+  });
+
   it("keeps what was not changed and rejects unknown kinds", async () => {
     const { owner } = await people();
     await setPreferences(owner, { household_invite: { email: true } });
@@ -313,6 +322,7 @@ describe("email", () => {
     ["report_resolved", { targetType: "recipe", targetId: "r1", title: "Plum cake", resolution: "made_private" }, "Your report about Plum cake was handled", "/notifications"],
     ["report_resolved", { targetType: "recipe", targetId: "r1", title: "Plum cake", resolution: "target_gone" }, "Your report about Plum cake is closed", "/notifications"],
     ["webhook_paused", { webhookId: "w1", host: "hooks.example.com" }, "Your webhook to hooks.example.com was paused", "/settings/webhooks"],
+    ["community_joined", { communityId: "c1", communityName: "Family kitchen", otherServers: 2 }, "Family kitchen", "/discover"],
   ];
 
   it.each(cases)("sends a %s mail with its own text and link", async (kind, data, subject, path) => {

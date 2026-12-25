@@ -4,7 +4,7 @@ import type { SQL } from "drizzle-orm";
 import type { ServiceCtx } from "../../context";
 import type { Db } from "../../db/connection";
 import type { Viewer } from "../auth/permissions";
-import { and, asc, count, desc, eq, inArray, ne, or, sql } from "drizzle-orm";
+import { and, asc, count, eq, inArray, ne, or, sql } from "drizzle-orm";
 import { cookedEvents, recipeCategories, recipeRatings, recipes, userRecipeLabels, user as userTable } from "../../db/schema";
 import { householdMembersOf } from "../households/membership";
 import { CodedHttpException } from "../http/errors";
@@ -16,42 +16,47 @@ import { summaryColumns, toSummaries } from "./recipeView";
 import { matchQueryOf, recipeSearch } from "./search";
 
 /** The full-text match a relevance sort ranks by; null for other sorts or without a search */
-function relevanceMatchOf(query: RecipeListQuery): string | null {
+export function relevanceMatchOf(query: RecipeListQuery): string | null {
   return query.sort === "relevance" ? matchQueryOf(query.q) : null;
 }
 
-function orderingFor(db: Db, viewer: Viewer, query: RecipeListQuery) {
-  const title = asc(sql`lower(${recipes.title})`);
+/** What a list is sorted by, each ascending; the id decides the rest. `communities/discoverList.ts` sorts recipes of other servers by the same keys */
+export function sortKeysFor(db: Db, viewer: Viewer, query: RecipeListQuery): SQL[] {
+  const title = sql`lower(${recipes.title})`;
+  const newest = sql`-${recipes.createdAt}`;
   switch (query.sort) {
     case "relevance":
-      if (relevanceMatchOf(query)) {
-        return [asc(sql`bm25(${recipeSearch})`), desc(recipes.createdAt), asc(recipes.id)];
-      }
-      return [desc(recipes.createdAt), asc(recipes.id)];
+      return relevanceMatchOf(query) ? [sql`bm25(${recipeSearch})`, newest] : [newest];
     case "newest":
-      return [desc(recipes.createdAt), asc(recipes.id)];
+      return [newest];
     case "title":
-      return [title, asc(recipes.id)];
+      return [title];
     case "totalTime": {
       // No times at all means unknown, not quick: those recipes come last
       const total = sql`${recipes.prepTime} + ${recipes.cookingTime}`;
-      return [asc(sql`${total} = 0`), asc(total), title, asc(recipes.id)];
+      return [sql`${total} = 0`, total, title];
     }
     case "rating": {
       // Only public recipes count their ratings; unrated ones (0) come last
-      const ratings = (aggregate: SQL) => sql`coalesce((select ${aggregate} from ${recipeRatings} where ${recipeRatings.recipeId} = ${recipes.id} and ${recipes.visibility} = 'public'), 0)`;
-      return [desc(ratings(sql`avg(${recipeRatings.stars})`)), desc(ratings(sql`count(*)`)), desc(recipes.createdAt), asc(recipes.id)];
+      const ratings = (aggregate: SQL) => sql`-coalesce((select ${aggregate} from ${recipeRatings} where ${recipeRatings.recipeId} = ${recipes.id} and ${recipes.visibility} = 'public'), 0)`;
+      return [ratings(sql`avg(${recipeRatings.stars})`), ratings(sql`count(*)`), newest];
     }
     case "notCookedRecently": {
       // Never cooked counts as 0, so it comes first; visitors have no history, so it is just by title
       const cookers = viewer ? cookerIdsOf(db, viewer.id) : [];
       if (cookers.length === 0) {
-        return [title, asc(recipes.id)];
+        return [title];
       }
       const last = sql`coalesce((select max(${cookedEvents.cookedAt}) from ${cookedEvents} where ${cookedEvents.recipeId} = ${recipes.id} and ${inArray(cookedEvents.userId, cookers)}), 0)`;
-      return [asc(last), title, asc(recipes.id)];
+      return [last, title];
     }
   }
+}
+
+interface RecipeListFilter {
+  ownerId?: string;
+  withHousehold?: boolean;
+  othersOnly?: boolean;
 }
 
 /**
@@ -62,9 +67,14 @@ function orderingFor(db: Db, viewer: Viewer, query: RecipeListQuery) {
  * `filter.ownerId` narrows the scope to one owner's recipes (profile pages). `filter.withHousehold` adds the Household recipes of
  * the viewer's household to the public scope, and `filter.othersOnly` leaves out the viewer's own recipes (both for Discover).
  */
-export function listRecipes(ctx: ServiceCtx, viewer: Viewer, query: RecipeListQuery, filter: { ownerId?: string; withHousehold?: boolean; othersOnly?: boolean } = {}): Page<RecipeSummary> {
+export function listRecipes(ctx: ServiceCtx, viewer: Viewer, query: RecipeListQuery, filter: RecipeListFilter = {}): Page<RecipeSummary> {
+  const where = listWhere(ctx, viewer, query, filter);
+  return where ? pageOf(ctx, viewer, query, where) : { items: [], total: 0, page: query.page, pageSize: query.pageSize };
+}
+
+/** The recipes `listRecipes` lists; null when there can be none */
+export function listWhere(ctx: ServiceCtx, viewer: Viewer, query: RecipeListQuery, filter: RecipeListFilter = {}): SQL | undefined | null {
   const { db } = ctx;
-  const empty = { items: [], total: 0, page: query.page, pageSize: query.pageSize };
   let where: SQL | undefined;
   if (query.scope === "public") {
     assertCanBrowse(ctx, viewer);
@@ -78,7 +88,7 @@ export function listRecipes(ctx: ServiceCtx, viewer: Viewer, query: RecipeListQu
   } else if (query.scope === "household") {
     where = householdWhere(db, viewer.id);
     if (!where) {
-      return empty;
+      return null;
     }
   } else {
     where = eq(recipes.ownerId, viewer.id);
@@ -89,8 +99,7 @@ export function listRecipes(ctx: ServiceCtx, viewer: Viewer, query: RecipeListQu
   if (filter.othersOnly && viewer) {
     where = and(where, ne(recipes.ownerId, viewer.id));
   }
-  const narrowed = narrowByQuery(ctx, viewer, query, where);
-  return narrowed ? pageOf(ctx, viewer, query, narrowed) : empty;
+  return narrowByQuery(ctx, viewer, query, where);
 }
 
 /** Adds the category and label filters of the query; null when nothing can match (labels need a viewer) */
@@ -135,7 +144,7 @@ export function pageOf(ctx: ServiceCtx, viewer: Viewer, query: RecipeListQuery, 
     .$dynamic();
   const rows = (match ? select.innerJoin(recipeSearch, and(eq(recipeSearch.recipeId, recipes.id), sql`${recipeSearch} match ${match}`)) : select)
     .where(where)
-    .orderBy(...orderingFor(db, viewer, query))
+    .orderBy(...sortKeysFor(db, viewer, query).map((key) => asc(key)), asc(recipes.id))
     .limit(query.pageSize)
     .offset((query.page - 1) * query.pageSize)
     .all();

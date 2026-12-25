@@ -1,3 +1,4 @@
+import type { CommunityServer } from "@risu/shared/community";
 import type { ReportReason, ReportTargetType } from "@risu/shared/report";
 import type { FC } from "react";
 import { Button, Label, Radio, RadioGroup, TextArea, TextField } from "@heroui/react";
@@ -20,14 +21,16 @@ interface ReportSheetProps {
   /** The title of the recipe or collection, or the name of the person */
   title: string;
   ownerName: string;
+  /** The server a recipe is on, whose admins get the report; this one when not given */
+  server?: CommunityServer;
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
 /** Reason and an optional note about someone else's public recipe or collection, or about their profile; the person never learns who reported. */
-export const ReportSheet: FC<ReportSheetProps> = ({ targetId, targetType = "recipe", title, ownerName, isOpen, onOpenChange }) => {
-  const { t } = useTranslation(["recipe", "common"]);
-  const { isPending, send } = useReport(targetId, targetType);
+export const ReportSheet: FC<ReportSheetProps> = ({ targetId, targetType = "recipe", title, ownerName, server, isOpen, onOpenChange }) => {
+  const { t } = useTranslation(["recipe", "common", "communities"]);
+  const { isPending, send } = useReport(targetId, targetType, server?.key);
   const [reason, setReason] = useState<ReportReason>("spam");
   const [note, setNote] = useState("");
 
@@ -59,7 +62,7 @@ export const ReportSheet: FC<ReportSheetProps> = ({ targetId, targetType = "reci
           <Label>{t("report.note")}</Label>
           <TextArea rows={3} maxLength={maxReportNoteLength} placeholder={t(TEXTS[targetType].notePlaceholder)} />
         </TextField>
-        <p className="hint text-xs">{t("report.privacy", { name: ownerName })}</p>
+        <p className="hint text-xs">{server ? t("communities:recipe.reportPrivacy", { server: server.name }) : t("report.privacy", { name: ownerName })}</p>
       </ResponsiveDialog.Body>
       <ResponsiveDialog.Footer>
         <ResponsiveDialog.Cancel onPress={() => onOpenChange(false)} />

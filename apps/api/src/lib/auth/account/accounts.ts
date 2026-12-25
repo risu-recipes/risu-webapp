@@ -129,6 +129,8 @@ async function deleteNow(ctx: AppContext, userId: string): Promise<void> {
   await internalAdapter.deleteUser(userId);
   deleteHouseholdInviteNotifications(ctx, goneInvites);
   ctx.live.hub.closeUser(userId);
+  // Other servers show their name on the public recipes that stay
+  ctx.communities.recipesChanged();
   // The others reload the member list, and a new manager gets the manager's controls
   if (householdId && db.select({ id: households.id }).from(households).where(eq(households.id, householdId)).get()) {
     publishHouseholdChanged(ctx, householdId);

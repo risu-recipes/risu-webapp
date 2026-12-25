@@ -6,6 +6,7 @@ import { MemoryRouter, useLocation } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { i18n } from "@/i18n/i18n";
 import { makeCollectionSummary } from "@/test/collectionFixtures";
+import { makeCommunitySummary } from "@/test/communityFixtures";
 import { makeCategory, makeOverview } from "@/test/recipeFixtures";
 import { Discover } from "./discover";
 
@@ -16,10 +17,14 @@ const mocks = vi.hoisted(() => ({
   listRecipeCollections: vi.fn(),
   saveRecipe: vi.fn(),
   unsaveRecipe: vi.fn(),
+  communities: [] as unknown[],
+  copyCommunityRecipe: vi.fn(),
 }));
 
 vi.mock("@/contexts/authContext", () => ({ useAuth: () => ({ user: mocks.user }) }));
 vi.mock("@/hooks/useCategories", () => ({ useCategories: () => [makeCategory({ id: "c1", name: "Dinner" })] }));
+vi.mock("@/hooks/useCommunities", () => ({ useCommunities: () => mocks.communities }));
+vi.mock("@/api/communities", () => ({ copyCommunityRecipe: mocks.copyCommunityRecipe }));
 vi.mock("@/api/discover", () => ({ listDiscover: mocks.listDiscover }));
 vi.mock("@/api/collections", () => ({ listPublicCollections: mocks.listPublicCollections, listRecipeCollections: mocks.listRecipeCollections, saveCollection: vi.fn(), unsaveCollection: vi.fn() }));
 vi.mock("@/api/saved", () => ({ saveRecipe: mocks.saveRecipe, unsaveRecipe: mocks.unsaveRecipe }));
@@ -29,8 +34,13 @@ const own = makeOverview({ id: "r2", title: "My soup", owner: { id: "u1", userna
 const page = (items: unknown[], total = items.length) => ({ items, total, page: 1, pageSize: 24 });
 
 const Where: React.FC = () => {
-  const { search } = useLocation();
-  return <output>{search}</output>;
+  const { pathname, search } = useLocation();
+  return (
+    <>
+      <p>{pathname}</p>
+      <output>{search}</output>
+    </>
+  );
 };
 
 const renderDiscover = (url = "/discover") =>
@@ -47,6 +57,7 @@ describe("discover", () => {
     localStorage.clear();
     vi.spyOn(console, "error").mockImplementation(() => {});
     mocks.user = { id: "u1" };
+    mocks.communities = [];
     mocks.listDiscover.mockResolvedValue(page([curry, own]));
     mocks.listPublicCollections.mockResolvedValue(page([makeCollectionSummary({ id: "c7", name: "Summer salads", owner: { id: "u2", username: "leo", displayName: "Leo" }, visibility: "public", recipeCount: 7 })]));
     mocks.saveRecipe.mockResolvedValue(undefined);
@@ -220,5 +231,51 @@ describe("discover", () => {
     mocks.listDiscover.mockResolvedValue(page([]));
     renderDiscover();
     expect(await screen.findByRole("heading", { name: "Nothing to discover yet" })).toBeTruthy();
+  });
+
+  it("opens the copy the viewer already has of a recipe of another server", async () => {
+    mocks.listDiscover.mockResolvedValue(page([makeCommunitySummary({ myCopyId: "mine" })]));
+    renderDiscover();
+    await userEvent.click(await screen.findByRole("button", { name: "Open your copy of Miso ramen" }));
+    expect(mocks.copyCommunityRecipe).not.toHaveBeenCalled();
+    expect(await screen.findByText("/recipe/mine")).toBeTruthy();
+  });
+
+  it("lists recipes of other servers with the name of the server, and saves a copy once", async () => {
+    mocks.listDiscover.mockResolvedValue(page([curry, makeCommunitySummary({ coverThumbUrl: "/api/v1/communities/servers/mias-key/recipes/m1/images/cover-thumb?v=1" })]));
+    mocks.copyCommunityRecipe.mockResolvedValue({ id: "copy" });
+    renderDiscover();
+    const link = await screen.findByRole("link", { name: /Miso ramen/ });
+    expect(mocks.listDiscover).toHaveBeenCalledWith(expect.objectContaining({ from: "everywhere" }), expect.anything());
+    expect(link.getAttribute("href")).toBe("/communities/mias-key/recipe/m1");
+    expect(screen.getByText("Mia's kitchen")).toBeTruthy();
+    expect(screen.getByText("★ 4.8")).toBeTruthy();
+    expect(screen.getByRole("img", { name: "Miso ramen" }).getAttribute("src")).toContain("/communities/servers/mias-key/recipes/m1/images/cover-thumb");
+    await userEvent.click(screen.getByRole("button", { name: "Save a copy of Miso ramen" }));
+    expect(mocks.copyCommunityRecipe).toHaveBeenCalledWith("mias-key", "m1");
+    await userEvent.click(await screen.findByRole("button", { name: "Open your copy of Miso ramen" }));
+    expect(mocks.copyCommunityRecipe).toHaveBeenCalledOnce();
+    expect(await screen.findByText("/recipe/copy")).toBeTruthy();
+  });
+
+  it("does not ask where recipes come from while this server is in no community", async () => {
+    renderDiscover();
+    await screen.findByText("Green curry");
+    await userEvent.click(screen.getByRole("button", { name: "Filter and sort" }));
+    expect(within(await screen.findByRole("dialog")).queryByText("From")).toBeNull();
+  });
+
+  it("shows only the recipes of one community, and all again after a reset", async () => {
+    mocks.communities = [{ id: "c1", name: "Family kitchen", servers: [] }];
+    renderDiscover();
+    await screen.findByText("Green curry");
+    await userEvent.click(screen.getByRole("button", { name: "Filter and sort" }));
+    const sheet = within(await screen.findByRole("dialog"));
+    expect(sheet.getByRole("radio", { name: "Everywhere" }).getAttribute("aria-checked")).toBe("true");
+    await userEvent.click(sheet.getByRole("radio", { name: "Family kitchen" }));
+    await waitFor(() => expect(mocks.listDiscover).toHaveBeenLastCalledWith(expect.objectContaining({ from: "c1" }), expect.anything()));
+    expect(document.querySelector("output")?.textContent).toBe("?from=c1");
+    await userEvent.click(sheet.getByRole("button", { name: "Reset" }));
+    await waitFor(() => expect(mocks.listDiscover).toHaveBeenLastCalledWith(expect.objectContaining({ from: "everywhere" }), expect.anything()));
   });
 });

@@ -147,6 +147,8 @@ describe("decideAccess", () => {
     expect(decide("/shopping-list", { loadFailed: true })).toEqual({ kind: "failed" });
     expect(decide("/login", { loadFailed: true })).toEqual({ kind: "allow" });
     expect(decide("/s/abc", { loadFailed: true })).toEqual({ kind: "allow" });
+    // The invite of a community is read by the admin of another server
+    expect(decide("/community/abc", { loadFailed: true })).toEqual({ kind: "allow" });
     expect(decide("/", { loadFailed: true, user })).toEqual({ kind: "allow" });
   });
 
@@ -174,6 +176,7 @@ describe("decideAccess", () => {
 
   it("sends visitors to the login from pages that need an account, with a way back", () => {
     expect(decide("/shopping-list")).toEqual({ kind: "redirect", to: "/login?returnTo=%2Fshopping-list" });
+    expect(decide("/communities/key/recipe/r1")).toEqual({ kind: "redirect", to: "/login?returnTo=%2Fcommunities%2Fkey%2Frecipe%2Fr1" });
     expect(decide("/what-can-i-cook/results")).toEqual({ kind: "redirect", to: "/login?returnTo=%2Fwhat-can-i-cook%2Fresults" });
   });
 

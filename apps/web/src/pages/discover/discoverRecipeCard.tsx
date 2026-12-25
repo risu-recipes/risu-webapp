@@ -12,6 +12,7 @@ import { RecipeTile } from "@/components/recipe/recipeTile/recipeTile";
 import { ownerName } from "@/utils/ownerName";
 import { communityRating } from "@/utils/recipeUtils/communityRating";
 import { formatDuration } from "@/utils/recipeUtils/recipeFacts";
+import { RatingFact } from "./ratingFact";
 
 interface DiscoverRecipeCardProps {
   view: RecipeView;
@@ -30,15 +31,7 @@ export const DiscoverRecipeCard: FC<DiscoverRecipeCardProps> = ({ view, recipe, 
   const meta = [
     { key: "owner", node: <span className="truncate">{t("card.by", { name: ownerName(recipe.owner.id, recipe.owner.displayName) })}</span> },
     recipe.visibility === "household" && { key: "visibility", node: <VisibilityBadge iconOnly visibility="household" /> },
-    rating && {
-      key: "rating",
-      node: (
-        <>
-          <span className="text-accent-ink shrink-0 whitespace-nowrap">{rating.stars}</span>
-          <span>({rating.count})</span>
-        </>
-      ),
-    },
+    rating && { key: "rating", node: <RatingFact rating={rating} /> },
   ].filter((part) => !!part);
   const Item = view === "cards" ? RecipeTile : RecipeRow;
   return (

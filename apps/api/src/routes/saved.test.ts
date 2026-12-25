@@ -434,7 +434,7 @@ describe("copying", () => {
       saved: false,
       labelIds: [],
     });
-    expect(copy.basedOn).toEqual({ recipeId: original.id, ownerId: owner.id, title: "Soup", ownerName: original.owner.displayName, ownerUsername: owner.username, available: true });
+    expect(copy.basedOn).toEqual({ recipeId: original.id, ownerId: owner.id, title: "Soup", ownerName: original.owner.displayName, ownerUsername: owner.username, available: true, serverKey: null });
     // The copy belongs to the viewer: editable by them, not readable by others
     expect((await call(app, fan, `/recipes/${copy.id}`)).status).toBe(200);
     expect((await call(app, owner, `/recipes/${copy.id}`)).status).toBe(404);
@@ -572,6 +572,20 @@ describe("copying", () => {
     const body = (await jsonOf(await call(app, fan, `/recipes/${copy.id}`))) as Recipe;
     expect(body.basedOn).toMatchObject({ ownerName: "Deleted user", ownerId: "deleted-user", ownerUsername: null, available: false });
     expect(test.ctx.db.select().from(userTable).where(eq(userTable.id, owner.id)).all()).toEqual([]);
+  });
+
+  it("is found again on the original by the one who made it, and by nobody else", async () => {
+    const { owner, fan } = await setup();
+    const original = await createPublicRecipe(app, owner, "Soup");
+    const myCopyId = async (user?: TestUser) => ((await jsonOf(await call(app, user, `/recipes/${original.id}`))) as Recipe).myCopyId;
+    expect(await myCopyId(fan)).toBeNull();
+    const copy = (await jsonOf(await call(app, fan, `/recipes/${original.id}/copy`, { method: "POST" }))) as Recipe;
+    expect(copy.myCopyId).toBeNull();
+    expect(await myCopyId(fan)).toBe(copy.id);
+    expect(await myCopyId(owner)).toBeNull();
+    // It became their own, as when a member of the household deletes their account
+    test.ctx.db.update(recipes).set({ ownerId: fan.id }).where(eq(recipes.id, original.id)).run();
+    expect(await myCopyId(fan)).toBeNull();
   });
 
   it("is independent: edits of the copy leave the original alone, and a copy of your own copy keeps its origin", async () => {

@@ -23,6 +23,7 @@ describe("the pages of the app", () => {
       "/",
       "/collections",
       "/collections/x",
+      "/community/x",
       "/connect/error",
       "/discover",
       "/forgot-password",

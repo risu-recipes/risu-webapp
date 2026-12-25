@@ -26,11 +26,12 @@ function hasWebhook(db: Db, userId: string): boolean {
 
 /**
  * The channels of every kind that applies to the user. The settings screen leaves out paused webhooks for someone
- * without a webhook; `allKinds` keeps them (the data export carries every choice).
+ * without a webhook and communities where they are switched off; `allKinds` keeps them (the data export carries every choice).
  */
 export function getPreferences(ctx: ServiceCtx, user: Pick<AuthUser, "id" | "role">, { allKinds = false }: { allKinds?: boolean } = {}): NotificationPreferences {
   const kinds: NotificationPreferences["kinds"] = {};
-  const shown = allKinds || hasWebhook(ctx.db, user.id) ? kindsOf(user) : kindsOf(user).filter((kind) => kind !== "webhook_paused");
+  const isUsed: Partial<Record<NotificationKind, boolean>> = { webhook_paused: hasWebhook(ctx.db, user.id), community_joined: ctx.config.communities.enabled };
+  const shown = kindsOf(user).filter((kind) => allKinds || isUsed[kind] !== false);
   for (const kind of shown) {
     kinds[kind] = channelsFor(ctx.db, [user.id], kind).get(user.id)!;
   }

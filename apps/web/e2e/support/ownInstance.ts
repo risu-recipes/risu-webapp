@@ -7,7 +7,7 @@ import path from "node:path";
 import process from "node:process";
 import { e2eApiEnv } from "./e2eEnv";
 
-export interface MailInstance {
+export interface OwnInstance {
   baseURL: string;
   stop: () => Promise<void>;
 }
@@ -20,27 +20,14 @@ async function freePort(): Promise<number> {
   return port;
 }
 
-/**
- * A second server of its own, with SMTP set up to the sink. The shared server has no mail on purpose: with mail,
- * the admin's reset link is mailed instead of shown, and many specs rely on seeing it. Uses the web app the main server built.
- */
-export async function startMailInstance(smtpPort: number): Promise<MailInstance> {
+/** A server of its own beside the shared one, on a free port and with an empty data folder. Uses the web app the main server built. */
+export async function startOwnInstance(name: string, env: Record<string, string>): Promise<OwnInstance> {
   const port = await freePort();
   const baseURL = `http://localhost:${port}`;
-  const dataDir = mkdtempSync(path.join(tmpdir(), "risu-e2e-mail-"));
+  const dataDir = mkdtempSync(path.join(tmpdir(), `risu-e2e-${name}-`));
   const child: ChildProcess = spawn("bun", ["src/index.ts"], {
     cwd: path.resolve(import.meta.dirname, "../../../api"),
-    env: {
-      ...process.env,
-      ...e2eApiEnv(),
-      RISU_SERVER_PORT: String(port),
-      RISU_SERVER_PUBLIC_URL: baseURL,
-      RISU_STORAGE_DATA_DIR: dataDir,
-      RISU_EMAIL_SMTP_HOST: "127.0.0.1",
-      RISU_EMAIL_SMTP_PORT: String(smtpPort),
-      RISU_EMAIL_SMTP_SECURITY: "none",
-      RISU_EMAIL_FROM: "risu@example.com",
-    },
+    env: { ...process.env, ...e2eApiEnv(), RISU_SERVER_PORT: String(port), RISU_SERVER_PUBLIC_URL: baseURL, RISU_STORAGE_DATA_DIR: dataDir, ...env },
     stdio: "ignore",
   });
   const stop = async () => {
@@ -54,7 +41,7 @@ export async function startMailInstance(smtpPort: number): Promise<MailInstance>
   try {
     for (let attempt = 0; attempt < 100; attempt++) {
       if (child.exitCode !== null) {
-        throw new Error(`The mail instance stopped with code ${child.exitCode}`);
+        throw new Error(`The ${name} instance stopped with code ${child.exitCode}`);
       }
       try {
         if ((await fetch(`${baseURL}/api/v1/health`)).ok) {
@@ -65,9 +52,22 @@ export async function startMailInstance(smtpPort: number): Promise<MailInstance>
       }
       await new Promise((resolve) => setTimeout(resolve, 100));
     }
-    throw new Error("The mail instance did not start in time");
+    throw new Error(`The ${name} instance did not start in time`);
   } catch (error) {
     await stop();
     throw error;
   }
+}
+
+/**
+ * A server with SMTP set up to the sink. The shared server has no mail on purpose: with mail,
+ * the admin's reset link is mailed instead of shown, and many specs rely on seeing it.
+ */
+export function startMailInstance(smtpPort: number): Promise<OwnInstance> {
+  return startOwnInstance("mail", {
+    RISU_EMAIL_SMTP_HOST: "127.0.0.1",
+    RISU_EMAIL_SMTP_PORT: String(smtpPort),
+    RISU_EMAIL_SMTP_SECURITY: "none",
+    RISU_EMAIL_FROM: "risu@example.com",
+  });
 }

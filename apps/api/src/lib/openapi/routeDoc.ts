@@ -25,7 +25,7 @@ export interface RouteOptions {
   /** Answers 429 with `Retry-After` over a limit (routes an API key reaches get it anyway, for the per-key limit) */
   rateLimited?: boolean;
   /** The config switch that can turn the route off; it then answers 404 */
-  feature?: "api.enabled" | "webhooks.enabled";
+  feature?: "api.enabled" | "webhooks.enabled" | "communities.enabled";
 }
 
 export interface RouteDoc extends RouteOptions {

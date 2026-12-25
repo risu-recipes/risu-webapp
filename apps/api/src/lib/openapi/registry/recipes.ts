@@ -8,8 +8,9 @@ import { cookedInputSchema, cookingHistoryQuerySchema, discoverQuerySchema, impo
 import { batchCollectionsSchema, batchLinksSchema, batchRecipesSchema, batchVisibilitySchema, maxBatchRecipes } from "@risu/shared/recipeBatch";
 import { createShareLinkSchema } from "@risu/shared/share";
 import { z } from "zod";
+import { discoverPageSchema } from "../communitySchemas";
 import { tagged } from "../routeDoc";
-import { answer, anyObject, cookedEventSchema, cookingHistorySchema, createdShareLinkSchema, itemsOf, libraryPageSchema, named, recipePageSchema, recipeSchema, recipeSummarySchema, savedRecipeSchema, shareLinkSchema, wholeLibrarySchema } from "../schemas";
+import { answer, anyObject, cookedEventSchema, cookingHistorySchema, createdShareLinkSchema, itemsOf, libraryPageSchema, named, recipeSchema, recipeSummarySchema, savedRecipeSchema, shareLinkSchema, wholeLibrarySchema } from "../schemas";
 
 const recipes = tagged("Recipes");
 const library = tagged("Discover and library");
@@ -137,9 +138,9 @@ export const recipeRoutes = [
   recipes.put("/api/v1/recipes/:id/steps/:stepId/picture", "Upload a step picture", "session", upload),
   recipes.delete("/api/v1/recipes/:id/steps/:stepId/picture", "Remove a step picture", "session", { response: recipeSchema }),
   library.get("/api/v1/discover", "Search public recipes", "optional", {
-    description: "Public recipes of active members; `q` is a full-text search. Without `sort` the best rated come first (unrated last), or with `q` the best match.",
+    description: "Public recipes of active members; `q` is a full-text search. Without `sort` the best rated come first (unrated last), or with `q` the best match. `from` adds the public recipes of the servers in your communities (`everywhere`) or asks only for those of one community (its id); such a recipe has a `server` and is opened with `GET /communities/servers/:key/recipes/:id`. Visitors only ever get this server's recipes.",
     query: discoverQuerySchema,
-    response: recipePageSchema,
+    response: discoverPageSchema,
   }),
   library.get("/api/v1/library", "Your whole library in one response", "session", {
     description:

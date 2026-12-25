@@ -13,6 +13,7 @@ data. What each screen does is in [screens.md](screens.md), the settings of the 
 - [Recipes](#recipes)
 - [Copies, saved recipes and share links](#copies-saved-recipes-and-share-links)
 - [Collections](#collections)
+- [Communities](#communities)
 - [Categories and labels](#categories-and-labels)
 - [Meal plan](#meal-plan)
 - [Shopping list](#shopping-list)
@@ -147,6 +148,18 @@ Recipes and collections have one of three visibilities. New ones are private.
   or not public any more, the entry stays as "no longer available".
 - Its picture is one the owner chose, else that of its first recipe.
 
+## Communities
+
+- Servers in a community show each other's public recipes in Discover, to people with an account. An admin creates one or
+  joins with an invite; nothing is shared before that. When the server joins one, everybody on it gets a
+  notification, as their public recipes are seen on other servers from then on. How servers talk to each other is in
+  [communities.md](communities.md).
+- Only the recipe, the display name of who made it and its average stars reach the other servers. Making a recipe private or
+  deleting it takes it off them within about a minute, or an hour when a message gets lost. Copies people made there stay.
+- A recipe of another server can be read, cooked, printed, reported and copied. Everything else needs the copy, which is an
+  ordinary recipe of one's own.
+- Its pictures come through the own server, so the other one does not learn who looks at them.
+
 ## Categories and labels
 
 - **Categories** belong to the whole instance. Admins create them; the owner of a recipe assigns them. A category can
@@ -260,6 +273,8 @@ How matching, the estimate and the search work in detail is in [api.md](api.md#f
 - Admins get a notification and can make it private (this also revokes the share links of a recipe), mark it as handled,
   dismiss the report or suspend the owner. An action closes all open reports about the same thing; suspending closes all
   about that person and their content. The reporters hear how it ended.
+- A recipe of another server is reported to its admins there. They see the name of the reporting server, not the person, and
+  nobody hears how it ended.
 - When the owner makes something private that was reported, its reports stay open, and the admin can still suspend the
   owner. Otherwise hiding it for a moment would be a way out. Only deleting it closes them.
 - The owner can make public again what an admin made private.
@@ -267,7 +282,7 @@ How matching, the estimate and the search work in detail is in [api.md](api.md#f
 ## Notifications
 
 - They tell about: a request to make a recipe public again, an invite to a household, an invite that was accepted, the
-  outcome of an own report, a webhook that switched itself off after failures and, for admins, new reports.
+  outcome of an own report, a webhook that switched itself off after failures, the server joining a community and, for admins, new reports.
 - Each kind can be switched per channel. In the app they are on at first, by email off. Email needs SMTP.
 - Read ones are deleted after 180 days.
 
@@ -294,4 +309,7 @@ and the migrations in `apps/api/drizzle` run at every start. What helps to know 
   recipes and collections, "based on", planned meals and reports.
 - **Secrets:** API keys, invites and the tokens of connected AIs are stored as hashes only. The link of the calendar
   feed is encrypted with the server's secret, and share links are stored readable, so that both can be copied again.
+- **Communities** (`communities.ts`): the signed member lists, the servers in them and their recipe lists, with a full-text
+  index like that of the own recipes. The lists can be read again at any time; the key pair of the server, a row of the instance
+  settings, cannot be replaced.
 - **Settings of the instance** are rows in the database. The configuration only gives their first values.

@@ -16,6 +16,7 @@ A self-hosted recipe app for you, your household and your friends. It runs as on
 - Meal plan with a calendar feed
 - Discover: search and browse public recipes, saved recipes and editable copies, ratings
 - Collections and share links for private recipes
+- Communities: servers of friends see each other's public recipes (experimental)
 - Accounts with email and password, OIDC sign-in, two-factor codes, invites and registration modes, optional SMTP
 - Admin screens for users, invites, reports, foods, categories, labels, instance settings, logs and backups
 - Personal API keys with a REST API (`/api/v1`), webhooks and an MCP server
@@ -27,7 +28,7 @@ A self-hosted recipe app for you, your household and your friends. It runs as on
 The app needs Chrome or Edge 111, Firefox 128, Safari 16.4 (iOS 16.4) or a newer version of them.
 
 Details: [how it works](docs/how-it-works.md), [configuration](docs/configuration.md), [API](docs/api.md),
-[MCP server](docs/mcp.md), [webhooks](docs/webhooks.md), [data export and backups](docs/data-export.md).
+[MCP server](docs/mcp.md), [communities](docs/communities.md), [webhooks](docs/webhooks.md), [data export and backups](docs/data-export.md).
 
 ## Quick start
 

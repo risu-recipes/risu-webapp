@@ -350,6 +350,16 @@ describe("recipeView", () => {
       expect(mocks.copyRecipe).toHaveBeenCalledWith("r1");
     });
 
+    it("leads to the copy the viewer already has, and still makes another one", async () => {
+      loaded({ ...others(), myCopyId: "copy1" });
+      mocks.copyRecipe.mockResolvedValue({ id: "copy2" });
+      renderPage();
+      await userEvent.click(screen.getByRole("button", { name: "More" }));
+      expect(await screen.findByRole("option", { name: "Open your copy" })).toBeTruthy();
+      await userEvent.click(screen.getByRole("option", { name: "Make another copy" }));
+      expect(mocks.copyRecipe).toHaveBeenCalledWith("r1");
+    });
+
     it("reports the recipe from the actions sheet", async () => {
       mocks.createReport.mockResolvedValue({ id: "x", createdAt: "" });
       renderPage();
@@ -417,7 +427,7 @@ describe("recipeView", () => {
   });
 
   it("says what a copy is based on, with links to the original while it is available and to its owner", () => {
-    loaded({ ...soup, basedOn: { recipeId: "orig", ownerId: "u2", title: "Miso ramen", ownerName: "Leo", ownerUsername: "leo", available: true } });
+    loaded({ ...soup, basedOn: { recipeId: "orig", ownerId: "u2", title: "Miso ramen", ownerName: "Leo", ownerUsername: "leo", available: true, serverKey: null } });
     renderPage();
     expect(screen.getByRole("link", { name: "Miso ramen" }).getAttribute("href")).toBe("/recipe/orig");
     expect(screen.getByRole("link", { name: "Leo" }).getAttribute("href")).toBe("/u/leo");

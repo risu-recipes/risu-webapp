@@ -197,7 +197,7 @@ describe("GET /me/export content", () => {
     const many = statements();
     expect(many.data.recipes).toHaveLength(11);
     expect(many.used).toBe(few.used);
-    const { lastCookedAt: _cooked, saved: _saved, nutrition: _nutrition, ingredientFoods: _foods, ...one } = (await jsonOf(await call(app, alice, `/recipes/${many.data.recipes[0].id}`))) as Record<string, unknown>;
+    const { lastCookedAt: _cooked, saved: _saved, nutrition: _nutrition, ingredientFoods: _foods, myCopyId: _copy, ...one } = (await jsonOf(await call(app, alice, `/recipes/${many.data.recipes[0].id}`))) as Record<string, unknown>;
     expect(many.data.recipes[0]).toMatchObject(one);
     // The linked foods and the estimate are worked out from the server's food list, not data of the user's
     expect(many.data.recipes[0]).not.toHaveProperty("nutrition");

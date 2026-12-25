@@ -23,6 +23,7 @@ const notifications = {
     decline: "Decline",
     openReports: "Open reports",
     openWebhooks: "Open webhooks",
+    openDiscover: "Show in Discover",
   },
   text: {
     public_request: "<b>{{name}}</b> asks you to make <recipe>{{title}}</recipe> public again",
@@ -40,6 +41,8 @@ const notifications = {
       target_gone: "<b>{{title}}</b> was deleted, so your report is closed.",
     },
     webhook_paused: "Your webhook to <b>{{host}}</b> was paused after too many failed deliveries in a row. Check the address, then switch it on again.",
+    community_joined_one: "This server joined <b>{{community}}</b>. Your public recipes are now visible on {{count}} other server too.",
+    community_joined_other: "This server joined <b>{{community}}</b>. Your public recipes are now visible on {{count}} other servers too.",
   },
   reasons: {
     spam: "Spam",
@@ -75,6 +78,7 @@ const notifications = {
       report_new: "New reports",
       report_resolved: "Outcome of your reports",
       webhook_paused: "Paused webhooks",
+      community_joined: "New communities",
     },
     /** Only where the title alone is unclear */
     kindText: {

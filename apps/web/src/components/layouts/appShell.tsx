@@ -30,7 +30,9 @@ export interface RouteFrame {
  */
 export const AppShell: FC = () => {
   const { t } = useTranslation();
-  const isCookMode = useMatch("/recipe/:id/cook");
+  const isCookingOwn = useMatch("/recipe/:id/cook");
+  const isCookingRemote = useMatch("/communities/:key/recipe/:id/cook");
+  const isCookMode = isCookingOwn ?? isCookingRemote;
   const { pathname, state } = useLocation();
   const isTabPage = useMatches().some(({ handle }) => (handle as RouteFrame | undefined)?.hasTabBar);
   const navigate = useNavigate();

@@ -42,7 +42,7 @@ describe("the migration that adds the create id of recipes and drops the househo
     expect(recipes).toHaveLength(2);
     expect(found).toHaveLength(2);
     expect(result).toEqual({
-      recipes: recipes.map((recipe) => ({ ...recipe, create_id: null })),
+      recipes: recipes.map((recipe) => ({ ...recipe, create_id: null, based_on_peer_key: null })),
       found,
       cooked: [
         { id: "c1", user_id: "u1", recipe_id: "r1", cooked_at: 11, created_at: 12 },

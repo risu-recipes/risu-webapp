@@ -96,6 +96,7 @@ describe("instance and settings", () => {
       apiEnabled: true,
       mcpEnabled: true,
       webhooksEnabled: true,
+      communitiesEnabled: true,
       publicUrl: testOrigin,
       oidcProviders: [],
       version: appVersion,

@@ -34,8 +34,9 @@ They create accounts and invites through the API (`support/api.ts`; `support/tot
 then walk the screens. Rate limiting is off for the e2e server, since every spec signs in from the same address.
 
 `forgotPassword.spec.ts` needs a server that can send mail. The shared server has none on purpose (with mail an admin's
-reset link is mailed, not shown), so the spec starts a second server with SMTP pointed at a small in-process sink
-(`support/mailInstance.ts`, `support/smtpSink.ts`) and reads the link from the mail.
+reset link is mailed, not shown), so the spec starts a second server (`support/ownInstance.ts`) with SMTP pointed at a small
+in-process sink (`support/smtpSink.ts`) and reads the link from the mail. `communities.spec.ts` starts a second server too
+and connects the shared one with it. It talks to the second one over the API only, as both share the cookies of `localhost`.
 
 The account and admin specs (`manageInvites`, `manageUsers`, `manageCategoriesLabels`, `manageLogs`, `shoppingList`, `accountSettings`, `settingsPreferences`,
 `settingsProfile`, `settingsDeleteAccount`, `recipeEditor`, `adminFoods`, `mealPlanHousehold`, `dataImport`) sign in through the login page as the admin or as an account they make through the API.

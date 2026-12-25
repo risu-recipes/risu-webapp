@@ -1,8 +1,8 @@
-import type { MailInstance } from "./support/mailInstance";
+import type { OwnInstance } from "./support/ownInstance";
 import type { SmtpSink } from "./support/smtpSink";
 import { expect, test } from "@playwright/test";
 import { createUser, newApi, signedInApi } from "./support/api";
-import { startMailInstance } from "./support/mailInstance";
+import { startMailInstance } from "./support/ownInstance";
 import { startSmtpSink } from "./support/smtpSink";
 import { expectResetLinkWorksOnce } from "./support/ui";
 
@@ -10,10 +10,10 @@ const owner = { name: "Admin Mailer", email: "mailer.admin@example.com", passwor
 const user = { name: "Fay Forgetful", email: "fay@example.com", password: "old-password-2027" };
 const newPassword = "lentil-salad-2027";
 
-// Needs a server that can send mail, which the shared one cannot (see support/mailInstance.ts): this spec starts its own, with an SMTP sink.
+// Needs a server that can send mail, which the shared one cannot (see support/ownInstance.ts): this spec starts its own, with an SMTP sink.
 test.describe("forgot password by email", () => {
   let sink: SmtpSink;
-  let instance: MailInstance;
+  let instance: OwnInstance;
 
   test.beforeAll(async () => {
     sink = await startSmtpSink();

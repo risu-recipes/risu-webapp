@@ -25,7 +25,7 @@ export const exportJsonName = "export.json";
  * A recipe of the export: the recipe as the API shows it to its owner, plus where its pictures are in the zip. What the
  * server works out from its food list (each ingredient's food, the nutrition) is left out; an ingredient keeps its `food`.
  */
-export type ExportedRecipe = Omit<Recipe, "lastCookedAt" | "saved" | "nutrition" | "ingredientFoods"> & {
+export type ExportedRecipe = Omit<Recipe, "lastCookedAt" | "saved" | "nutrition" | "ingredientFoods" | "myCopyId"> & {
   /** Path of the cover inside the zip, or null */
   coverFile: string | null;
   /** Step id to the path of its picture inside the zip */

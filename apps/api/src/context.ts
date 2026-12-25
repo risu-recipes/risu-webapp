@@ -1,5 +1,6 @@
 import type { Db } from "./db/connection";
 import type { Auth } from "./lib/auth/createAuth";
+import type { CommunityService } from "./lib/communities/service";
 import type { loadConfig } from "./lib/config/loadConfig";
 import type { Mailer } from "./lib/email/mailer";
 import type { ImageService } from "./lib/images/imageService";
@@ -19,6 +20,7 @@ export interface AppContext {
   live: Live;
   mailer: Mailer;
   webhooks: WebhookService;
+  communities: CommunityService;
   log: Logger;
   /** Imports from a file that wait to be run, run, or just finished */
   imports: ImportJobs;
@@ -41,7 +43,7 @@ export type DbConfigCtx = Pick<AppContext, "db" | "config">;
 export type NotifyCtx = Pick<AppContext, "db" | "config" | "live" | "mailer" | "log">;
 
 /** Everything the domain services use; sign-in (`auth`) and raw `storage` stay with the code that needs them */
-export type ServiceCtx = Pick<AppContext, "db" | "config" | "images" | "live" | "mailer" | "webhooks" | "log">;
+export type ServiceCtx = Pick<AppContext, "db" | "config" | "images" | "live" | "mailer" | "webhooks" | "communities" | "log">;
 
 /** The imports that wait or run, for the code that only looks after them */
 export type ImportsCtx = Pick<AppContext, "imports" | "log">;

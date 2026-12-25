@@ -554,6 +554,7 @@ describe("the recipe", () => {
       ingredientFoods: expect.any(Object),
       // Water has no calories, so there is nothing to estimate
       nutrition: null,
+      myCopyId: null,
       labelIds: [],
       lastCookedAt: null,
       saved: false,

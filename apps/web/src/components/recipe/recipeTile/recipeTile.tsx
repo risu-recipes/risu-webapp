@@ -11,6 +11,8 @@ import { RecipePhoto } from "../recipePhoto/recipePhoto";
 export interface RecipeTileProps {
   recipe: Pick<RecipeMeta, "id" | "hasCover" | "coverPosition" | "imageVersion"> & { title: string };
   categories: RecipeCategory[];
+  /** Where it opens, and its small picture (null for none), for a recipe of another server; one of this server is found by its id */
+  elsewhere?: { path: string; coverUrl: string | null };
   /** The time chip on the photo; none when it is unset */
   time?: string;
   /** The grey line under the title: its parts, set apart by dots. It is beside the link, so a part can be a link. */
@@ -22,10 +24,10 @@ export interface RecipeTileProps {
 }
 
 /** A recipe in a grid: photo with the time, the title, a grey line and an optional action. */
-export const RecipeTile: FC<RecipeTileProps> = ({ recipe, categories, time, meta, action, check }) => {
+export const RecipeTile: FC<RecipeTileProps> = ({ recipe, categories, elsewhere, time, meta, action, check }) => {
   const photo = (
     <span className="relative block overflow-hidden rounded-card">
-      <RecipePhoto recipe={recipe} categories={categories} className="aspect-4/3 w-full" />
+      <RecipePhoto recipe={recipe} categories={categories} src={elsewhere?.coverUrl} className="aspect-4/3 w-full" />
       {time && <Chip className="absolute bottom-2 left-2">{time}</Chip>}
     </span>
   );
@@ -48,7 +50,7 @@ export const RecipeTile: FC<RecipeTileProps> = ({ recipe, categories, time, meta
         </SelectCheck>
       ) : (
         <>
-          <Link to={`/recipe/${recipe.id}`} className="block">
+          <Link to={elsewhere?.path ?? `/recipe/${recipe.id}`} className="block">
             {photo}
             <h2 className="row-title mt-2 truncate">{recipe.title}</h2>
           </Link>

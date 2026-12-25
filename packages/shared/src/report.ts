@@ -72,8 +72,10 @@ export interface AdminReportGroup {
 
 export interface AdminReportEntry {
   id: string;
-  /** Null once the reporter deleted their account */
+  /** Null once the reporter deleted their account, and for a report from another server */
   reporter: { id: string; username: string; displayName: string } | null;
+  /** The name of the server of a community it came from; null for a report from here */
+  reporterServer: string | null;
   reason: ReportReason;
   note: string | null;
   status: ReportStatus;

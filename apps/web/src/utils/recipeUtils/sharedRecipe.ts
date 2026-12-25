@@ -23,6 +23,7 @@ export function sharedToRecipe(shared: SharedRecipe): Recipe {
     lastCookedAt: null,
     saved: false,
     basedOn: null,
+    myCopyId: null,
     community: { average: null, count: 0, mine: null },
   };
 }

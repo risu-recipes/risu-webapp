@@ -2,16 +2,15 @@ import type { FC } from "react";
 import type { SelectionParts } from "../selectionParts";
 import type { useBatchActions } from "@/components/recipe/recipeBatch/useBatchActions";
 import type { RecipeOverview } from "@/models/recipe";
-import { recipeVisibilities } from "@risu/shared/recipe";
 import { maxBatchShopping } from "@risu/shared/recipeBatch";
 import { Ellipsis, Eye, FileJson, ShoppingCartPlus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ChoiceSheet } from "@/components/dialogs/choiceSheet/choiceSheet";
 import { DeleteDialog } from "@/components/dialogs/deleteDialog/deleteDialog";
 import { MenuSheet } from "@/components/dialogs/menuSheet/menuSheet";
 import { deletionText } from "@/components/lists/selection/deletionText";
 import { SelectionBarButton } from "@/components/lists/selection/selectionBarButton";
+import { VisibilitySheet } from "@/components/recipe/visibilitySheet/visibilitySheet";
 import { idsOf } from "../selectionParts";
 
 interface MoreMenuProps {
@@ -48,12 +47,10 @@ export const MoreMenu: FC<MoreMenuProps> = ({ parts, actions }) => {
           { id: "delete", title: t("more.delete"), icon: <Trash2 />, isDanger: true, isDisabled: own.length + saved.length === 0, onPress: () => setOpened("delete") },
         ]}
       />
-      <ChoiceSheet
+      <VisibilitySheet
         isOpen={opened === "visibility"}
         onOpenChange={(open) => setOpened(open ? "visibility" : null)}
-        title={t("recipe:actions.visibility")}
         description={own.length < all.length ? t("ownOnly", { count: own.length }) : undefined}
-        options={recipeVisibilities.map((id) => ({ id, label: t(`common:visibility.${id}`), description: t(`recipe:actions.visibilityHint.${id}`) }))}
         value={visibility ?? null}
         onChange={(next) => void actions.changeVisibility(next, idsOf(own))}
       />

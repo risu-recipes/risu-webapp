@@ -1,4 +1,4 @@
-import type { CreatedReport, CreateReportInput, ReportResolution, ReportTargetType } from "@risu/shared/report";
+import type { CreatedReport, CreateReportInput, ReportReason, ReportResolution, ReportTargetType } from "@risu/shared/report";
 import type { NotifyCtx } from "../../context";
 import type { Db } from "../../db/connection";
 import type { AuthUser } from "../auth/types";
@@ -8,11 +8,13 @@ import { reports, user as userTable } from "../../db/schema";
 import { deletedUserId } from "../auth/account/deletedUser";
 import { isBanned } from "../auth/permissions";
 import { readableCollection } from "../collections/collectionAccess";
+import { isPublicHere } from "../communities/ownRecipes";
 import { CodedHttpException } from "../http/errors";
 import { limitAction } from "../http/rateLimit";
 import { rateLimits } from "../http/rateLimits";
 import { assertCanRead } from "../recipes/permissions";
 import { findRecipeRow } from "../recipes/recipeRows";
+import { shownNameOf } from "../users/owners";
 import { notifyReport, notifyReportResolved } from "./reportEvents";
 
 interface Target {
@@ -87,6 +89,32 @@ export function createReport(ctx: NotifyCtx, viewer: AuthUser, input: CreateRepo
     .get();
   notifyReport(ctx, { reportId: row.id, reporterId: viewer.id, targetType: row.targetType, targetId: row.targetId, title: row.targetTitle, reason: row.reason });
   return { id: row.id, createdAt: row.createdAt.toISOString() };
+}
+
+/**
+ * A report from another server of a community about a public recipe here. It names the server, never the person. While
+ * one of the same server is open, another one changes nothing. False when the recipe is not public (any more)
+ */
+export function createServerReport(ctx: NotifyCtx, server: { key: string; name: string }, input: { recipeId: string; reason: ReportReason; note?: string }): boolean {
+  const recipe = isPublicHere(ctx, input.recipeId) && findRecipeRow(ctx.db, input.recipeId);
+  if (!recipe) {
+    return false;
+  }
+  const open = ctx.db
+    .select({ id: reports.id })
+    .from(reports)
+    .where(and(eq(reports.reporterServerKey, server.key), eq(reports.targetType, "recipe"), eq(reports.targetId, recipe.id), eq(reports.status, "open")))
+    .get();
+  if (open) {
+    return true;
+  }
+  const row = ctx.db
+    .insert(reports)
+    .values({ reporterServer: server.name, reporterServerKey: server.key, targetType: "recipe", targetId: recipe.id, targetTitle: recipe.title, targetOwnerId: recipe.ownerId, targetOwnerName: shownNameOf(ctx.db, recipe.ownerId), reason: input.reason, note: input.note || null })
+    .returning()
+    .get();
+  notifyReport(ctx, { reportId: row.id, reporterId: null, targetType: row.targetType, targetId: row.targetId, title: row.targetTitle, reason: row.reason });
+  return true;
 }
 
 export interface CloseOptions {

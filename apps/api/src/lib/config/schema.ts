@@ -100,6 +100,12 @@ export const configSchema = z.strictObject({
   recipes: z.strictObject({
     import_allow_private_targets: z.boolean().default(false),
   }).prefault({}),
+  communities: z.strictObject({
+    enabled: z.boolean().default(true),
+    /** Plain http and addresses on the local network, for a home network and for trying it out */
+    allow_insecure_targets: z.boolean().default(false),
+    timeout_seconds: z.number().positive().default(10),
+  }).prefault({}),
   webhooks: z.strictObject({
     enabled: z.boolean().default(true),
     allow_private_targets: z.boolean().default(false),

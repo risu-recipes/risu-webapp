@@ -1,16 +1,15 @@
 import type { FC } from "react";
 import type { Recipe } from "@/models/recipe";
 import { Card, ListBox } from "@heroui/react";
-import { recipeVisibilities } from "@risu/shared/recipe";
-import { BookmarkX, CalendarPlus, Check, Copy, Eye, FileJson, Flag, Library, Printer, Share2, Trash2 } from "lucide-react";
+import { BookmarkX, CalendarPlus, Check, Eye, FileJson, Flag, Library, Printer, Share2, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AddToCollectionSheet } from "@/components/collection/addToCollection/addToCollectionSheet";
-import { ChoiceSheet } from "@/components/dialogs/choiceSheet/choiceSheet";
 import { ResponsiveDialog } from "@/components/dialogs/responsiveDialog/responsiveDialog";
 import { ShareDialog } from "@/components/links/shareLinks/shareDialog";
 import { SettingsRow } from "@/components/lists/settingsRow/settingsRow";
 import { LabelOptions } from "@/components/recipe/labelOptions/labelOptions";
+import { VisibilitySheet } from "@/components/recipe/visibilitySheet/visibilitySheet";
 import { useLabels } from "@/hooks/useLabels";
 import { useToastAction } from "@/hooks/useToastAction";
 import { wasLoggedRecently, wasLoggedToday } from "@/utils/recipeUtils/cookedToday";
@@ -18,6 +17,7 @@ import { AddToMealPlanSheet } from "../addToMealPlan/addToMealPlanSheet";
 import { useRecipeCommunity } from "../community/useRecipeCommunity";
 import { requestPrint } from "../print/printRequest";
 import { ActionTile } from "./actionTile";
+import { CopyRows } from "./copyRows";
 import { useRecipeActions } from "./useRecipeActions";
 
 interface RecipeActionsProps {
@@ -98,9 +98,7 @@ export const RecipeActions: FC<RecipeActionsProps> = ({ recipe, isOwner, isOpen,
                   onPress={then(() => setSheet("visibility"))}
                 />
               )}
-              {(isOwner || isOthersPublic || isOthersHousehold) && (
-                <SettingsRow id="copy" icon={<Copy />} title={t("actions.duplicate")} hideChevron isDisabled={community.isPending} onPress={then(() => void community.copy())} />
-              )}
+              {(isOwner || isOthersPublic || isOthersHousehold) && <CopyRows recipe={recipe} isDisabled={community.isPending} then={then} onCopy={() => void community.copy()} />}
               <SettingsRow id="print" icon={<Printer />} title={t("print.menuRow")} hideChevron onPress={then(requestPrint)} />
               {isOwner && <SettingsRow id="export" icon={<FileJson />} title={t("actions.export")} hideChevron onPress={actions.exportJson} />}
             </ListBox>
@@ -121,15 +119,7 @@ export const RecipeActions: FC<RecipeActionsProps> = ({ recipe, isOwner, isOpen,
       <ShareDialog recipeId={recipe.id} {...sheetProps("share")} />
       <AddToMealPlanSheet recipeId={recipe.id} {...sheetProps("plan")} />
       <AddToCollectionSheet recipeId={recipe.id} save={isOthersPublic || (!isOwner && recipe.saved) ? { saved: recipe.saved, onChanged } : undefined} {...sheetProps("collections")} />
-      {isOwner && (
-        <ChoiceSheet
-          {...sheetProps("visibility")}
-          title={t("actions.visibility")}
-          options={recipeVisibilities.map((id) => ({ id, label: t(`common:visibility.${id}`), description: t(`actions.visibilityHint.${id}`) }))}
-          value={recipe.visibility}
-          onChange={(visibility) => void actions.changeVisibility(visibility)}
-        />
-      )}
+      {isOwner && <VisibilitySheet {...sheetProps("visibility")} value={recipe.visibility} onChange={(visibility) => void actions.changeVisibility(visibility)} />}
     </>
   );
 };

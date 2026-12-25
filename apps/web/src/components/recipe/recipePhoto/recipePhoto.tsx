@@ -2,6 +2,7 @@ import type { Category } from "@risu/shared/category";
 import type { RecipeMeta } from "@risu/shared/recipe";
 import type { FC } from "react";
 import { recipeCoverUrl } from "@risu/shared/image";
+import { useState } from "react";
 import { objectPosition } from "@/utils/photos/picturePosition";
 import { getCategoryVisual } from "@/utils/recipeUtils/categoryVisual";
 
@@ -21,7 +22,7 @@ interface RecipePhotoProps {
   loading?: "lazy" | "eager";
 }
 
-/** Recipe cover, or a placeholder tinted and iconed by the recipe's category. */
+/** Recipe cover, or a placeholder tinted and iconed by the recipe's category; also when the picture cannot be loaded. */
 export const RecipePhoto: FC<RecipePhotoProps> = ({
   recipe,
   categories,
@@ -32,13 +33,15 @@ export const RecipePhoto: FC<RecipePhotoProps> = ({
   loading = "lazy",
 }) => {
   const url = src === undefined ? recipeCoverUrl(recipe, size === "full" ? "cover" : "thumb") : src;
-  if (url) {
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  if (url && url !== failedUrl) {
     return (
       <img
         src={url}
         alt={recipe.title}
         loading={loading}
         decoding="async"
+        onError={() => setFailedUrl(url)}
         className={`photo ${className}`}
         style={objectPosition(recipe.coverPosition)}
       />

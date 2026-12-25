@@ -44,6 +44,8 @@ export interface PublicInstance extends InstanceSettings {
   mcpEnabled: boolean;
   /** `webhooks.enabled` */
   webhooksEnabled: boolean;
+  /** `communities.enabled`: recipes of other servers, and the admin page for it */
+  communitiesEnabled: boolean;
   /** `server.public_url` without a trailing slash: the address AI apps are given, which OAuth checks against */
   publicUrl: string;
   oidcProviders: { id: string; name: string; icon: string }[];

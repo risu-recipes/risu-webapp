@@ -2,7 +2,7 @@ import type { Recipe } from "@/models/recipe";
 import { useCallback, useMemo } from "react";
 import { getSharedRecipe } from "@/api/shareLinks";
 import { useAsync } from "@/hooks/useAsync";
-import { sharedErrorOf, sharedToRecipe } from "./utils/sharedRecipe";
+import { sharedErrorOf, sharedToRecipe } from "@/utils/recipeUtils/sharedRecipe";
 
 /** The recipe behind a share link, ready for the recipe page parts; `error` says whether the link is dead or loading failed. */
 export function useSharedRecipe(token: string) {

@@ -21,7 +21,8 @@ interface NotificationRowProps {
   now: Date;
 }
 
-type LinkAction = Extract<NotificationAction, "openReports" | "openWebhooks">;
+type LinkAction = Extract<NotificationAction, "openReports" | "openWebhooks" | "openDiscover">;
+const isLinkAction = (action: NotificationAction): action is LinkAction => action === "openReports" || action === "openWebhooks" || action === "openDiscover";
 
 /** One notification: who and what, when, and the buttons its kind offers. */
 export const NotificationRow: FC<NotificationRowProps> = ({ notification, actions, now }) => {
@@ -39,21 +40,22 @@ export const NotificationRow: FC<NotificationRowProps> = ({ notification, action
     decline: () => actions.decline(notification as Extract<Notification, { kind: "household_invite" }>),
     openReports: async () => {},
     openWebhooks: async () => {},
+    openDiscover: async () => {},
     delete: () => actions.remove(notification.id),
   };
   // Buttons that lead to a page are links, the rest act here
-  const linkAction = view.actions.find((action): action is LinkAction => action === "openReports" || action === "openWebhooks");
-  const buttons = view.actions.filter((action): action is Exclude<NotificationAction, LinkAction | "delete"> => action !== "delete" && action !== "openReports" && action !== "openWebhooks");
+  const linkAction = view.actions.find(isLinkAction);
+  const buttons = view.actions.filter((action): action is Exclude<NotificationAction, LinkAction | "delete"> => action !== "delete" && !isLinkAction(action));
 
   return (
     <li className={`list-row items-start px-4 py-3.5 ${isUnread ? "" : "text-muted"}`}>
       {isUnread ? (
         <Button isIconOnly variant="ghost" className="relative shrink-0 overflow-visible" aria-label={t("markReadUnread")} isDisabled={actions.isPending} onPress={() => void actions.markRead(notification.id)}>
-          <NotificationAvatar name={view.personName} />
+          <NotificationAvatar name={view.personName} isCommunity={notification.kind === "community_joined"} />
           <span aria-hidden className="bg-accent ring-surface absolute -top-0.5 -right-0.5 size-3 rounded-full ring-2" />
         </Button>
       ) : (
-        <NotificationAvatar name={view.personName} />
+        <NotificationAvatar name={view.personName} isCommunity={notification.kind === "community_joined"} />
       )}
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <p>
@@ -61,6 +63,7 @@ export const NotificationRow: FC<NotificationRowProps> = ({ notification, action
             t={t}
             i18nKey={view.textKey}
             values={values}
+            count={view.count}
             components={{
               b: <b className="text-foreground" />,
               recipe: link ? <Link to={link} className="text-link" /> : <b className="text-foreground" />,

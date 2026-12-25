@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { i18n } from "@/i18n/i18n";
 import { RecipeOrigin } from "./recipeOrigin";
 
-const origin = { recipeId: "r9", ownerId: "u2", title: "Miso ramen", ownerName: "Leo", ownerUsername: "leo", available: true };
+const origin = { recipeId: "r9", ownerId: "u2", title: "Miso ramen", ownerName: "Leo", ownerUsername: "leo", available: true, serverKey: null };
 
 const renderOrigin = (patch = {}) =>
   render(
@@ -38,5 +38,12 @@ describe("recipeOrigin", () => {
     } finally {
       await i18n.changeLanguage("en");
     }
+  });
+
+  it("links to the original on another server, whose people have no profile here", () => {
+    renderOrigin({ serverKey: "mias-key", ownerId: "", ownerUsername: null });
+    expect(screen.getByRole("link", { name: "Miso ramen" }).getAttribute("href")).toBe("/communities/mias-key/recipe/r9");
+    expect(screen.queryByRole("link", { name: "Leo" })).toBeNull();
+    expect(screen.getByText((_, element) => element?.tagName === "P" && element.textContent === "Based on Miso ramen by Leo")).toBeTruthy();
   });
 });

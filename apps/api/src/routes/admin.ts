@@ -1,6 +1,7 @@
 import type { AppContext } from "../context";
 import type { AppEnv } from "../lib/auth/types";
 import { Hono } from "hono";
+import { getAdminCommunities, getAdminCommunity, getCommunityAddress, postCommunity, postCommunityInvite, postJoin, postLeave, postMakeServerAdmin, postPreview, removeCommunityInvite, removeCommunityServer } from "../controllers/adminCommunitiesController";
 import { getOverview, getSettings, patchSettings, postTestEmail } from "../controllers/adminController";
 import { deleteUser, getUser, getUsers, postBan, postResetLink, postRevokeSessions, postTurnOffTwoFactor, postUnban, postVerifyEmail, putRole } from "../controllers/adminUsersController";
 import { getBackupFile, getBackups, patchBackupSettings, postBackup, postRestoreBackup, removeBackup } from "../controllers/backupsController";
@@ -11,12 +12,28 @@ import { patchLabel, postLabel, removeLabel } from "../controllers/labelsControl
 import { getLogDownload, getLogs } from "../controllers/logsController";
 import { getAdminReport, getAdminReports, postDismiss, postMakePrivate, postResolve, postSuspendOwner } from "../controllers/reportsController";
 import { requireAdmin } from "../lib/auth/permissions";
-import { answerRateLimit, limitRequests } from "../lib/http/rateLimit";
+import { answerRateLimit, limitPerUser, limitRequests } from "../lib/http/rateLimit";
 import { rateLimits } from "../lib/http/rateLimits";
 import { logAdminActions } from "../lib/logging/httpLog";
 
-export function adminRoutes(ctx: AppContext) {
+function communityAdminRoutes(ctx: AppContext) {
+  const limitJoin = limitPerUser(ctx, "community-join", rateLimits.communityJoin);
   return new Hono<AppEnv>()
+    .get("/", getAdminCommunities(ctx))
+    .post("/", postCommunity(ctx))
+    .get("/address", limitJoin, getCommunityAddress(ctx))
+    .post("/preview", limitJoin, postPreview(ctx))
+    .post("/join", limitJoin, postJoin(ctx))
+    .get("/:id", getAdminCommunity(ctx))
+    .post("/:id/invites", postCommunityInvite(ctx))
+    .delete("/:id/invites/:inviteId", removeCommunityInvite(ctx))
+    .post("/:id/servers/:key/make-admin", postMakeServerAdmin(ctx))
+    .delete("/:id/servers/:key", removeCommunityServer(ctx))
+    .post("/:id/leave", postLeave(ctx));
+}
+
+export function adminRoutes(ctx: AppContext) {
+  const routes = new Hono<AppEnv>()
     .use(requireAdmin)
     .use(logAdminActions(ctx.log))
     .get("/overview", getOverview(ctx))
@@ -71,4 +88,8 @@ export function adminRoutes(ctx: AppContext) {
     .get("/logs", getLogs(ctx))
     .get("/logs/download", limitRequests(ctx, "log-download", rateLimits.logDownload), getLogDownload(ctx))
     .get("/logs/download/check", answerRateLimit(ctx, "log-download", rateLimits.logDownload));
+  if (ctx.config.communities.enabled) {
+    routes.route("/communities", communityAdminRoutes(ctx));
+  }
+  return routes;
 }

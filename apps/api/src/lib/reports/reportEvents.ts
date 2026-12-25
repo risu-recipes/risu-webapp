@@ -5,9 +5,9 @@ import { user as userTable } from "../../db/schema";
 import { isRealUser } from "../auth/account/deletedUser";
 import { notify } from "../notifications/notify";
 
-/** Every admin except the reporter hears about a new report (banned admins are skipped by `notify`) */
-export function notifyReport(ctx: NotifyCtx, report: { reportId: string; reporterId: string; targetType: ReportTargetType; targetId: string; title: string; reason: ReportReason }): void {
-  const admins = ctx.db.select({ id: userTable.id }).from(userTable).where(and(isRealUser, eq(userTable.role, "admin"), ne(userTable.id, report.reporterId))).all();
+/** Every admin except the reporter (none for a report from another server) hears about a new report (banned admins are skipped by `notify`) */
+export function notifyReport(ctx: NotifyCtx, report: { reportId: string; reporterId: string | null; targetType: ReportTargetType; targetId: string; title: string; reason: ReportReason }): void {
+  const admins = ctx.db.select({ id: userTable.id }).from(userTable).where(and(isRealUser, eq(userTable.role, "admin"), report.reporterId === null ? undefined : ne(userTable.id, report.reporterId))).all();
   notify(ctx, admins.map((admin) => admin.id), "report_new", { reportId: report.reportId, targetType: report.targetType, targetId: report.targetId, title: report.title, reason: report.reason });
 }
 

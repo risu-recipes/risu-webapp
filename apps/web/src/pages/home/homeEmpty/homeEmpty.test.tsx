@@ -34,7 +34,7 @@ describe("homeEmpty", () => {
     expect(screen.getByRole("link", { name: "Add recipe" }).getAttribute("href")).toBe("/add-recipe");
     expect(screen.getByRole("link", { name: "Import a recipe" }).getAttribute("href")).toBe("/add-recipe?import");
     // Discover is empty, a member is not alone: nothing more is offered
-    await waitFor(() => expect(mocks.listDiscover).toHaveBeenCalledWith({ pageSize: 1 }));
+    await waitFor(() => expect(mocks.listDiscover).toHaveBeenCalledWith({ from: "everywhere", pageSize: 1 }));
     expect(screen.queryByRole("link", { name: "Browse Discover" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Invite your family" })).toBeNull();
     expect(mocks.getOverview).not.toHaveBeenCalled();

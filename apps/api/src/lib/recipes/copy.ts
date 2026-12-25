@@ -16,11 +16,11 @@ import { getRecipe } from "./recipeView";
  * A copy of someone else's recipe points at it. A copy of your own keeps the origin your recipe had (none for
  * your own originals), so a title you only ever used in private never shows up as "based on".
  */
-function originOf(original: RecipeRow, viewerId: string, ownerName: string): Pick<RecipeRow, "basedOnRecipeId" | "basedOnOwnerId" | "basedOnTitle" | "basedOnOwnerName"> {
+function originOf(original: RecipeRow, viewerId: string, ownerName: string): Pick<RecipeRow, "basedOnRecipeId" | "basedOnOwnerId" | "basedOnTitle" | "basedOnOwnerName" | "basedOnPeerKey"> {
   if (original.ownerId === viewerId) {
-    return { basedOnRecipeId: original.basedOnRecipeId, basedOnOwnerId: original.basedOnOwnerId, basedOnTitle: original.basedOnTitle, basedOnOwnerName: original.basedOnOwnerName };
+    return { basedOnRecipeId: original.basedOnRecipeId, basedOnOwnerId: original.basedOnOwnerId, basedOnTitle: original.basedOnTitle, basedOnOwnerName: original.basedOnOwnerName, basedOnPeerKey: original.basedOnPeerKey };
   }
-  return { basedOnRecipeId: original.id, basedOnOwnerId: original.ownerId, basedOnTitle: original.title, basedOnOwnerName: ownerName };
+  return { basedOnRecipeId: original.id, basedOnOwnerId: original.ownerId, basedOnTitle: original.title, basedOnOwnerName: ownerName, basedOnPeerKey: null };
 }
 
 /**

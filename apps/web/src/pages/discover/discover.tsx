@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Content } from "@/components/layouts/content";
 import { useAuth } from "@/contexts/authContext";
 import { useCategories } from "@/hooks/useCategories";
+import { useCommunities } from "@/hooks/useCommunities";
 import { DiscoverChips } from "./discoverChips";
 import { DiscoverCollections } from "./discoverCollections";
 import { DiscoverHeader } from "./discoverHeader";
@@ -17,12 +18,13 @@ export const Discover: FC = () => {
   const { t } = useTranslation("community");
   const { user } = useAuth();
   const categories = useCategories();
+  const communities = useCommunities();
   const sheet = useOverlayState();
   const { filter, searchText, setSearchText, update } = useDiscoverFilter();
   const isCollections = filter.view === "collections";
   const clear = () => {
     setSearchText("");
-    update({ search: "", language: undefined, category: undefined });
+    update({ search: "", language: undefined, category: undefined, from: undefined });
   };
 
   return (
@@ -44,7 +46,7 @@ export const Discover: FC = () => {
         />
         {isCollections ? <DiscoverCollections search={filter.search} onClear={clear} /> : <DiscoverRecipes filter={filter} onClear={clear} />}
       </Content>
-      <DiscoverSheet isOpen={sheet.isOpen} onOpenChange={sheet.setOpen} filter={filter} onChange={update} />
+      <DiscoverSheet isOpen={sheet.isOpen} onOpenChange={sheet.setOpen} filter={filter} communities={communities} onChange={update} />
     </div>
   );
 };

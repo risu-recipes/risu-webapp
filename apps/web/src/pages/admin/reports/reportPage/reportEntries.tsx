@@ -14,7 +14,7 @@ export const ReportEntries: FC<{ entries: AdminReportEntry[] }> = ({ entries }) 
           <li key={entry.id} className="list-row flex-col items-start gap-0.5 px-4 py-3">
             <span className="row-title">{t(`reports.reason.${entry.reason}`)}</span>
             <span className="hint">
-              {t("reports.reportedBy", { name: entry.reporter?.displayName ?? t("reports.deletedReporter"), date: formatDate(entry.createdAt) })}
+              {t("reports.reportedBy", { name: entry.reporter?.displayName ?? (entry.reporterServer ? t("reports.serverReporter", { server: entry.reporterServer }) : t("reports.deletedReporter")), date: formatDate(entry.createdAt) })}
             </span>
             {entry.note && <span>{entry.note}</span>}
           </li>

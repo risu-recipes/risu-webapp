@@ -33,6 +33,14 @@ export function seedDefaultCategories(db: Db, locale: AppLocale): void {
   );
 }
 
+/** What a category may be called on other servers, in lower case: its own name, and for a default one its names in every language */
+export function categoryAliases(name: string): string[] {
+  const lower = name.trim().toLowerCase();
+  const lists = Object.values(names).map((list) => list.map((candidate) => candidate.toLowerCase()));
+  const index = lists.map((list) => list.indexOf(lower)).find((found) => found >= 0);
+  return index === undefined ? [lower] : [...new Set(lists.map((list) => list[index]!))];
+}
+
 /** The default slot a category is for when it has a default category's name ("Dinner", "Abendessen"), in any language */
 export function defaultSlotOf(name: string): MealSlot | undefined {
   const lower = name.trim().toLowerCase();

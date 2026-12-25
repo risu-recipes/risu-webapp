@@ -6,7 +6,7 @@ import { isAdmin } from "@risu/shared/user";
 const AUTH_PATHS = ["/login", "/register", "/forgot-password", "/setup"];
 
 /** Pages that need an account even when visitors may browse public content */
-const USER_ONLY_PATHS = ["/what-can-i-cook", "/meal-plan", "/shopping-list", "/add-recipe", "/edit", "/connect", "/household", "/notifications", "/admin"];
+const USER_ONLY_PATHS = ["/what-can-i-cook", "/meal-plan", "/shopping-list", "/add-recipe", "/edit", "/connect", "/household", "/notifications", "/communities", "/admin"];
 
 /** The settings themselves are open to visitors (theme, language); every page below them is about an account */
 const SETTINGS_PAGE = /^\/settings\/./;
@@ -39,6 +39,11 @@ function isUnder(pathname: string, base: string): boolean {
 /** A recipe shared by link opens for everyone holding the link, whatever the instance allows visitors */
 export function isSharedPath(pathname: string): boolean {
   return isUnder(pathname, "/s");
+}
+
+/** What the invite link of a community opens, for the admin of another server: it only explains the link */
+function isCommunityInvitePath(pathname: string): boolean {
+  return isUnder(pathname, "/community");
 }
 
 /** The pages an AI app sends someone to for connecting: standalone, without the app's navigation */
@@ -127,7 +132,7 @@ export function decideAccess({ pathname, fullPath, returnTo, isAuthLoading, user
   if (isBanned) {
     return path === "/login" ? { kind: "allow" } : { kind: "redirect", to: "/login" };
   }
-  if (isAuthPath(pathname) || isSharedPath(pathname) || path === CONNECT_ERROR_PATH) return { kind: "allow" };
+  if (isAuthPath(pathname) || isSharedPath(pathname) || isCommunityInvitePath(pathname) || path === CONNECT_ERROR_PATH) return { kind: "allow" };
   // Visitor mode would look like being signed out, so the failure is shown instead
   if (loadFailed) return { kind: "failed" };
   if (!instance) return { kind: "wait" };

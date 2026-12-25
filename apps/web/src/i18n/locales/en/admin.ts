@@ -190,6 +190,8 @@ const admin = {
     countAndDate_other: "{{count}} reports · {{date}}",
     reportedBy: "{{name}} · {{date}}",
     deletedReporter: "Deleted user",
+    /** A report from a server of a community, which does not say who sent it */
+    serverReporter: "Someone on {{server}}",
     openRecipe: "Open recipe",
     openCollection: "Open collection",
     openProfile: "Open profile",
@@ -397,6 +399,7 @@ const admin = {
       live: "Live updates",
       config: "Configuration",
       imports: "Imports",
+      communities: "Communities",
     },
     time: "Time",
     ranges: {

@@ -37,12 +37,12 @@ function columnsOf(input: RecipeInput): Omit<RecipeInput, "categoryIds"> {
 }
 
 /** A new recipe with its categories and foods, in one transaction */
-function insertRecipe(ctx: ServiceCtx, ownerId: string, input: RecipeInput, createdAt: Date, createId?: string): { row: RecipeRow; catalog: Catalog } {
+function insertRecipe(ctx: ServiceCtx, ownerId: string, input: RecipeInput, createdAt: Date, more: Partial<Pick<RecipeRow, "createId" | "basedOnRecipeId" | "basedOnPeerKey" | "basedOnTitle" | "basedOnOwnerName">> = {}): { row: RecipeRow; catalog: Catalog } {
   const foods = recipeFoodsForSave(ctx, input);
   const row = ctx.db.transaction((tx) => {
     const created = tx
       .insert(recipes)
-      .values({ id: crypto.randomUUID(), ownerId, ...columnsOf(foods.recipe), createId, createdAt, updatedAt: createdAt })
+      .values({ id: crypto.randomUUID(), ownerId, ...columnsOf(foods.recipe), ...more, createdAt, updatedAt: createdAt })
       .returning()
       .get();
     setRecipeCategories(tx, created.id, input.categoryIds);
@@ -54,7 +54,7 @@ function insertRecipe(ctx: ServiceCtx, ownerId: string, input: RecipeInput, crea
 
 export function createRecipe(ctx: ServiceCtx, viewer: { id: string }, input: RecipeInput, createId?: string): Recipe {
   assertCategoriesExist(ctx.db, input.categoryIds);
-  const { row, catalog } = insertRecipe(ctx, viewer.id, input, new Date(), createId);
+  const { row, catalog } = insertRecipe(ctx, viewer.id, input, new Date(), { createId });
   publishRecipeChanged(ctx, row, [row.visibility]);
   emitRecipeEvent(ctx, "recipe.created", row);
   return toRecipe(ctx, viewer, row, catalog);
@@ -69,10 +69,10 @@ export function findCreatedRecipe(ctx: ServiceCtx, viewer: { id: string }, creat
 /**
  * Saves a recipe of an import from a file for its new owner: like `createRecipe`, with the creation time of the file
  * and no webhook event (an import is not a recipe created by hand, and could send hundreds). Categories must exist.
- * The caller tells open devices with `publishRecipesImported` once everything is in.
+ * The caller tells open devices with `publishRecipesImported` once everything is in. A copy from another server names its `origin`.
  */
-export function insertImportedRecipe(ctx: ServiceCtx, ownerId: string, input: RecipeInput, createdAt: Date): RecipeRow {
-  return insertRecipe(ctx, ownerId, input, createdAt).row;
+export function insertImportedRecipe(ctx: ServiceCtx, ownerId: string, input: RecipeInput, createdAt: Date, origin?: Pick<RecipeRow, "basedOnRecipeId" | "basedOnPeerKey" | "basedOnTitle" | "basedOnOwnerName">): RecipeRow {
+  return insertRecipe(ctx, ownerId, input, createdAt, origin).row;
 }
 
 const stepIds = (row: Pick<RecipeRow, "stepCategories">) => row.stepCategories.flatMap((group) => group.steps.map((step) => step.id));

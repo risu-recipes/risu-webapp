@@ -6,7 +6,7 @@ export const logLevels = ["debug", "info", "warn", "error"] as const;
 export type LogLevel = (typeof logLevels)[number];
 
 /** What part of the server an entry comes from */
-export const logAreas = ["startup", "http", "auth", "admin", "backups", "webhooks", "meal_plan", "email", "mcp", "live", "config", "imports"] as const;
+export const logAreas = ["startup", "http", "auth", "admin", "backups", "webhooks", "meal_plan", "email", "mcp", "live", "config", "imports", "communities"] as const;
 export type LogArea = (typeof logAreas)[number];
 
 export function isLogLevelAtLeast(level: LogLevel, minimum: LogLevel): boolean {

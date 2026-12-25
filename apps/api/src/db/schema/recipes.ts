@@ -33,6 +33,8 @@ export const recipes = sqliteTable(
     basedOnOwnerId: text("based_on_owner_id"),
     basedOnTitle: text("based_on_title"),
     basedOnOwnerName: text("based_on_owner_name"),
+    // The key of the server the original is on, for a copy of a recipe from a community; null for one from this server
+    basedOnPeerKey: text("based_on_peer_key"),
     // What the client called this recipe when it created it (`recipeCreateSchema`): a repeated try is recognised by it.
     // Null for copies, imports, and once the recipe has another owner; never shown to anybody
     createId: text("create_id"),

@@ -40,6 +40,19 @@ December 2026; its fixed findings are in the pull requests. A decision can chang
 - **The own rating and the community rating of a recipe stay two things.** The first is the owner's note on their recipe, the
   second is what others think of it.
 
+## Communities
+
+- **Between servers only recipes travel,** no accounts, follows, comments or ratings. Everything more would need each server to
+  trust the others with people. ActivityPub was looked at and left out for the same reason.
+- **The admin role is never taken over by itself.** A server that was only offline would come back as a second admin.
+- **Pictures of other servers are not kept,** only passed on. This costs a request per picture and saves the space, and nothing
+  stays when a recipe is taken back.
+- **Recipes of other servers are for people with an account,** also where visitors see public content: the others agreed to share
+  with this server, not with the internet.
+- **What is planned, bought or collected is always a recipe of the own server.** Otherwise a plan would depend on another
+  server being there.
+- **A server without contact for a week disappears from Discover,** as a list of recipes nobody can open helps no one.
+
 ## Code
 
 - **No plugin system.** The REST API, webhooks and the MCP server are the ways to extend the app.

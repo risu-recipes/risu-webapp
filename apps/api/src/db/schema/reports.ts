@@ -13,6 +13,10 @@ export const reports = sqliteTable(
       .$defaultFn(() => crypto.randomUUID()),
     // The report outlives the reporter's account
     reporterId: text("reporter_id").references(() => user.id, { onDelete: "set null" }),
+    // The server a report from a community came from, by the name it had then; it has no reporter
+    reporterServer: text("reporter_server"),
+    // Which one it is: several may have the same name
+    reporterServerKey: text("reporter_server_key"),
     targetType: text("target_type", { enum: reportTargetTypes }).notNull(),
     targetId: text("target_id").notNull(),
     targetTitle: text("target_title").notNull(),

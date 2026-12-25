@@ -219,6 +219,8 @@ export interface RecipeMeta {
   ingredientFoods: Record<string, LinkedFood>;
   /** Estimated nutrition, per serving where the recipe says how many it makes; null when too little of it is known */
   nutrition: RecipeNutrition | null;
+  /** The viewer's own copy of this recipe, the newest one; null when they have none, for visitors and on their own recipes */
+  myCopyId: string | null;
 }
 
 /** The food an ingredient is linked to */
@@ -259,6 +261,8 @@ export interface RecipeOrigin {
   ownerUsername: string | null;
   /** Whether the viewer can still open the original (it is not deleted, and still public or theirs) */
   available: boolean;
+  /** The key of the server the original is on, for a copy from a community; null for this server */
+  serverKey: string | null;
 }
 
 /** A saved recipe that is gone or no longer public: it stays in the list as this stub */
@@ -294,7 +298,7 @@ export interface SavedRecipe {
 export type Recipe = RecipeInput & RecipeMeta;
 
 /** What a list returns: the recipe without the parts that are only needed on its page */
-export type RecipeSummary = Omit<Recipe, "ingredientCategories" | "stepCategories" | "note" | "sources" | "ingredientFoods" | "nutrition">;
+export type RecipeSummary = Omit<Recipe, "ingredientCategories" | "stepCategories" | "note" | "sources" | "ingredientFoods" | "nutrition" | "myCopyId">;
 
 /** `all`: the viewer's own recipes and the ones they saved (gone ones as stubs), see `source` */
 export const recipeScopes = ["mine", "household", "public", "all"] as const;
@@ -327,7 +331,11 @@ export const recipeListQuerySchema = z.object({
 });
 
 /** Query of `GET /api/v1/discover`: public recipes, no scope or source; without a `sort` see `discoverSortOf` */
-export const discoverQuerySchema = recipeListQuerySchema.omit({ scope: true, source: true }).extend({ sort: z.enum(recipeSorts).optional() });
+export const discoverQuerySchema = recipeListQuerySchema.omit({ scope: true, source: true }).extend({
+  sort: z.enum(recipeSorts).optional(),
+  /** `here`: only this server's. `everywhere`: those of the servers it shares a community with too. The id of a community: only those of its other servers. Visitors always get `here` */
+  from: z.union([z.enum(["here", "everywhere"]), idSchema]).default("here"),
+});
 export type DiscoverQuery = z.output<typeof discoverQuerySchema>;
 
 /** How Discover is sorted: as asked, else the best match first while searching and the best rated first otherwise */

@@ -115,7 +115,7 @@ function findReport(db: Db, id: string): ReportRow {
 }
 
 function toEntry(db: Db, row: ReportRow): AdminReportEntry {
-  return { id: row.id, reporter: nameOfUser(db, row.reporterId), reason: row.reason, note: row.note, status: row.status, createdAt: row.createdAt.toISOString() };
+  return { id: row.id, reporter: nameOfUser(db, row.reporterId), reporterServer: row.reporterServer, reason: row.reason, note: row.note, status: row.status, createdAt: row.createdAt.toISOString() };
 }
 
 /** A report with the reports of the same target that are in the same state (open ones together, closed ones by status) */

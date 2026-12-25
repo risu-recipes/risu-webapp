@@ -1,5 +1,6 @@
 import type { FC } from "react";
 import type { DiscoverFilter } from "./discoverFilter";
+import { isCommunityRecipe } from "@risu/shared/community";
 import { maxRecipePageSize } from "@risu/shared/recipe";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -14,6 +15,7 @@ import { useCategories } from "@/hooks/useCategories";
 import { usePagedList } from "@/hooks/usePagedList";
 import { useRecipeView } from "@/hooks/useRecipeView";
 import { withCategories } from "@/utils/recipeUtils/recipeCategories";
+import { CommunityRecipeCard } from "./communityRecipeCard";
 import { DiscoverEmpty } from "./discoverEmpty";
 import { effectiveSort, toDiscoverQuery } from "./discoverFilter";
 import { DiscoverRecipeCard } from "./discoverRecipeCard";
@@ -25,7 +27,7 @@ interface DiscoverRecipesProps {
   onClear: () => void;
 }
 
-/** Public recipes, and the household's own for members of one, for the filter, a page at a time. */
+/** Public recipes of this server and the ones it is in a community with, and the household's own for members of one, for the filter, a page at a time. */
 export const DiscoverRecipes: FC<DiscoverRecipesProps> = ({ filter, onClear }) => {
   const { t } = useTranslation("community");
   const { user } = useAuth();
@@ -39,7 +41,7 @@ export const DiscoverRecipes: FC<DiscoverRecipesProps> = ({ filter, onClear }) =
 
   if (list.isError) return <ErrorState onRetry={list.retry} />;
   if (!list.isLoading && list.items.length === 0) {
-    const isFiltered = Boolean(query.q || query.language || query.category);
+    const isFiltered = Boolean(query.q || query.language || query.category || filter.from);
     return <DiscoverEmpty kind={isFiltered ? "search" : "none"} search={filter.search.trim()} onClear={onClear} />;
   }
   return (
@@ -51,6 +53,9 @@ export const DiscoverRecipes: FC<DiscoverRecipesProps> = ({ filter, onClear }) =
       {list.isLoading ? <RecipeItemsLoading view={view} /> : (
         <RecipeItems view={view}>
           {list.items.map((recipe) => {
+            if (isCommunityRecipe(recipe)) {
+              return <CommunityRecipeCard key={`${recipe.server.key}/${recipe.id}`} view={view} recipe={recipe} categories={addCategories(recipe).categories} />;
+            }
             const isSaved = savedChanges[recipe.id] ?? recipe.saved ?? false;
             // Household recipes of the household cannot be saved, only public ones
             const canSave = user !== null && recipe.owner.id !== user.id && recipe.visibility === "public";

@@ -3,7 +3,7 @@ import type { ReportReason, ReportResolution, ReportTargetType } from "./report"
 import { z } from "zod";
 import { pageFields } from "./schemaParts";
 
-export const notificationKinds = ["public_request", "household_invite", "invite_accepted", "report_new", "report_resolved", "webhook_paused"] as const;
+export const notificationKinds = ["public_request", "household_invite", "invite_accepted", "report_new", "report_resolved", "webhook_paused", "community_joined"] as const;
 export type NotificationKind = (typeof notificationKinds)[number];
 
 /** Only admins get these, so only admins see them in their preferences */
@@ -23,6 +23,8 @@ export interface NotificationDataOf {
   report_resolved: { targetType: ReportTargetType; targetId: string; title: string; resolution: ReportResolution };
   /** For the webhook's owner: it switched itself off after failed deliveries in a row; `host` is the address it sends to, without path or query */
   webhook_paused: { webhookId: string; host: string };
+  /** For everyone on a server that joined a community: their public recipes are on `otherServers` other servers now */
+  community_joined: { communityId: string; communityName: string; otherServers: number };
 }
 
 export type NotificationData = NotificationDataOf[NotificationKind];

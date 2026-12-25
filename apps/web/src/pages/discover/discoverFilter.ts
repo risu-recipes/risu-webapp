@@ -13,6 +13,8 @@ export interface DiscoverFilter {
   search: string;
   language: string | undefined;
   category: string | undefined;
+  /** `here` for this server only, or the id of a community for its other servers; everywhere when not set */
+  from: string | undefined;
   /** Only a choice that differs from the default: the best match while searching, the best rated otherwise */
   sort: DiscoverSort | undefined;
 }
@@ -36,6 +38,7 @@ export function parseDiscoverFilter(params: URLSearchParams): DiscoverFilter {
     search,
     language: language && /^[a-z]{2,3}$/.test(language) ? language : undefined,
     category: params.get("category") || undefined,
+    from: params.get("from") || undefined,
     sort: chosenSort(search, isSort(sort) ? sort : undefined),
   };
 }
@@ -46,6 +49,7 @@ export function discoverFilterToParams(filter: DiscoverFilter): URLSearchParams 
   if (filter.search) params.set("q", filter.search);
   if (filter.language) params.set("language", filter.language);
   if (filter.category) params.set("category", filter.category);
+  if (filter.from) params.set("from", filter.from);
   const sort = chosenSort(filter.search, filter.sort);
   if (sort) params.set("sort", sort);
   return params;
@@ -63,6 +67,7 @@ export function toDiscoverQuery(filter: DiscoverFilter): Partial<DiscoverQuery> 
     q: q || undefined,
     language: filter.language,
     category: filter.category,
+    from: filter.from ?? "everywhere",
     sort: effectiveSort({ search: q, sort: filter.sort }),
   };
 }

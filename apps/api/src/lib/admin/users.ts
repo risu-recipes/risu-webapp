@@ -143,6 +143,8 @@ export function banUser(ctx: AppContext, actorId: string, targetId: string, opti
     // Connected AIs go: they were allowed in a consent the person would have to give again
     ctx.live.hub.closeUser(targetId);
     revokeAllGrants(ctx, targetId, "banned");
+    // Their public recipes leave the lists of other servers, and come back after the ban
+    ctx.communities.recipesChanged();
     return loadAdminUser(ctx, targetId);
   });
 }
@@ -151,6 +153,7 @@ export async function unbanUser(ctx: AppContext, targetId: string): Promise<Admi
   findUser(ctx, targetId);
   const { internalAdapter } = await ctx.auth.$context;
   await internalAdapter.updateUser(targetId, { banned: false, banReason: null, banExpires: null, updatedAt: new Date() });
+  ctx.communities.recipesChanged();
   return loadAdminUser(ctx, targetId);
 }
 

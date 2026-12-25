@@ -133,6 +133,8 @@ async function main() {
     // The peer address is what lib/http/clientIp.ts needs to know whether X-Forwarded-For may be believed
     fetch: (request, bunServer) => app.fetch(request, { peerIp: bunServer.requestIP(request)?.address }),
   });
+  // Others call back while they are asked, so only once the server listens
+  ctx.communities.start();
   log.info("startup", "Listening", { url: server.url.toString(), publicUrl: config.server.public_url });
 
   const stopDailyFill = startDailyFill(ctx);
@@ -149,7 +151,7 @@ async function main() {
       stopDailyCleanup();
       cancelFoodRefresh(ctx);
     },
-    stopWorkers: () => Promise.all([ctx.webhooks.stop(), ctx.imports.stop()]),
+    stopWorkers: () => Promise.all([ctx.webhooks.stop(), ctx.communities.stop(), ctx.imports.stop()]),
     closeStreams: () => ctx.live.hub.close(),
     stopServer: (force) => server.stop(force),
     closeDatabase: () => {

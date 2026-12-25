@@ -3,8 +3,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiRequestError } from "@/api/client";
 import { useReport } from "./useReport";
 
-const mocks = vi.hoisted(() => ({ createReport: vi.fn(), toast: { success: vi.fn(), danger: vi.fn() } }));
+const mocks = vi.hoisted(() => ({ createReport: vi.fn(), reportCommunityRecipe: vi.fn(), toast: { success: vi.fn(), danger: vi.fn() } }));
 
+vi.mock("@/api/communities", () => ({ reportCommunityRecipe: mocks.reportCommunityRecipe }));
 vi.mock("@/api/reports", () => ({ createReport: mocks.createReport }));
 vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: mocks.toast }));
 
@@ -24,6 +25,14 @@ describe("useReport", () => {
     expect(sent).toBe(true);
     expect(mocks.createReport).toHaveBeenCalledWith({ targetType: "recipe", targetId: "r1", reason: "spam", note: "buy now" });
     expect(mocks.toast.success).toHaveBeenCalledWith("Report sent. Thank you.");
+  });
+
+  it("sends a report about a recipe of another server there", async () => {
+    mocks.reportCommunityRecipe.mockResolvedValue(undefined);
+    const { result } = renderHook(() => useReport("m1", "recipe", "mias-key"));
+    await act(async () => void (await result.current.send("copyright", " ")));
+    expect(mocks.reportCommunityRecipe).toHaveBeenCalledWith("mias-key", "m1", { reason: "copyright", note: undefined });
+    expect(mocks.createReport).not.toHaveBeenCalled();
   });
 
   it("reports a collection when told so", async () => {

@@ -14,6 +14,9 @@ import { saversOf, saversOfRecipes } from "./saved";
 export function publishRecipeChanged(ctx: ServiceCtx, recipe: { id: string; ownerId: string }, visibilities: RecipeVisibility[], options: { deleted?: boolean } = {}): void {
   // Every change that devices hear of can change how often a food is used (saved, deleted, made private)
   foodUsesChanged(ctx);
+  if (visibilities.includes("public")) {
+    ctx.communities.recipesChanged();
+  }
   const savers = visibilities.includes("public") ? saversOf(ctx.db, recipe.id) : [];
   const isShared = visibilities.some((visibility) => visibility !== "private");
   tellDevices(
@@ -56,6 +59,9 @@ export function publishRecipesChanged(ctx: ServiceCtx, ownerId: string, changed:
     return;
   }
   foodUsesChanged(ctx);
+  if (changed.some(({ visibilities }) => visibilities.includes("public"))) {
+    ctx.communities.recipesChanged();
+  }
   for (const [userId, ids] of audienceOf(ctx, ownerId, changed)) {
     tellDevices(ctx, { userIds: [userId] }, { resource: "recipe", ...(options.deleted ? { deletedIds: ids } : {}) });
   }
@@ -64,5 +70,7 @@ export function publishRecipesChanged(ctx: ServiceCtx, ownerId: string, changed:
 /** Tells the owner's devices once that many of their recipes are new: without an id they load everything again */
 export function publishRecipesImported(ctx: ServiceCtx, ownerId: string): void {
   foodUsesChanged(ctx);
+  // The file may have had public ones among them
+  ctx.communities.recipesChanged();
   tellDevices(ctx, { userIds: [ownerId] }, { resource: "recipe" });
 }

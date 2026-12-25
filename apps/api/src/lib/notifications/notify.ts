@@ -24,6 +24,8 @@ export function mailParts<K extends NotificationKind>(kind: K, data: Notificatio
       return { kind: "notifyInviteAccepted", values: { who: d.userName! }, path: "/notifications" };
     case "report_new":
       return { kind: "notifyReportNew", values: { title: d.title!, reason: d.reason! }, path: "/admin/reports" };
+    case "community_joined":
+      return { kind: "notifyCommunityJoined", values: { community: d.communityName! }, path: "/discover" };
     case "webhook_paused":
       return { kind: "notifyWebhookPaused", values: { host: d.host! }, path: "/settings/webhooks" };
     case "report_resolved":

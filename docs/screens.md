@@ -95,7 +95,7 @@ on failure, what is remembered and what is live. Texts and layout are in the app
   do:
   - everyone signed in: the tiles "Cooked it", "Plan" and "Collect", and print
   - the owner: the tile "Share" (share links), copy, export as JSON, visibility, delete (asks first)
-  - on others' recipes: a copy of public and Household ones, and "Report" on public ones; "Remove
+  - on others' recipes: a copy of public and Household ones ("Open your copy" too once there is one), and "Report" on public ones; "Remove
     from saved" on saved ones, which can be undone while the recipe is public
   - labels: on own, saved and Household recipes, each in its own colour, whether it is on or off
 - Visitors have a print button instead of the sheet, and a tile that leads to the login.
@@ -274,9 +274,23 @@ Sheet from the ⋯
 
 - Public recipes of all others, plus the Household recipes of the own household. Never the own ones.
 - Sorted by rating at first, unrated ones last, and by the best match while searching, unless another order is chosen.
-  It can be filtered by one category and by language.
+  It can be filtered by one category and by language, and in a community by where the recipes are from: everywhere
+  (at first), this server or one community.
+- A recipe of another server names that server and has a button that saves a copy instead of the bookmark. Once the person
+  has a copy, the button shows a tick and opens it.
 - The bookmark is only on others' public recipes and opens the same sheet as on the recipe page. On collections it saves
   at once.
+
+### Recipe of another server
+
+`/communities/:key/recipe/:id`, `/communities/:key/recipe/:id/cook`
+
+- Reading, servings, steps, cooking mode, print and nutrition work as on the own server. The stars are those it has there and
+  cannot be given here. Planning, the shopping list, labels and collections need a copy.
+- "Save a copy" stays on the page; the message leads to the copy. From then on the button opens the copy, the newest one
+  when there are several, until it is deleted. Another copy is made in the ⋯ sheet.
+- When the other server does not answer, the page says so. A list in Discover still works then.
+- "Report" says that the admins of the other server get it, without the name of the person.
 
 ### Collections
 
@@ -582,6 +596,19 @@ or be ignored.
 - What the owner made private meanwhile shows as not available: it can be handled, dismissed, or its owner suspended.
 - A note is for the admins only.
 
+### Communities
+
+`/admin/communities`, `/admin/communities/:id`
+
+- The row in the admin area is missing while `communities.enabled` is off.
+- Creating and joining check first whether this server can be reached at its address. It only warns when it cannot: some
+  networks do not let a server call itself from outside.
+- Joining takes an invite link and shows the servers of the community before anything happens.
+- Only the admin server can invite, remove a server or make another one the admin. An invite link is shown once.
+- A server that does not answer shows since when. After a week its recipes leave Discover.
+- When the admin server leaves, the one that joined first becomes the admin. It has to answer for that.
+- When this server joins a community, everybody on it gets a notification.
+
 ### Backups
 
 `/admin/backups`
@@ -670,6 +697,13 @@ or be ignored.
   leaves.
 - Somebody who is in a household already has to leave it first. An invite for an email address needs that address
   confirmed; the page says so to its owner only.
+
+### Invite for a server
+
+`/community/:token`
+
+- Behind the invite link of a community, for everyone. Joining happens on the other server, so the page explains where to paste
+  the link there.
 
 ### Report
 

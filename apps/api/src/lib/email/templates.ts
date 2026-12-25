@@ -16,7 +16,7 @@ interface Copy {
   outro: string;
 }
 
-type NotificationMailKind = "notifyPublicRequest" | "notifyHouseholdInvite" | "notifyInviteAccepted" | "notifyReportNew" | "notifyReportResolved" | "notifyReportTargetGone" | "notifyWebhookPaused";
+type NotificationMailKind = "notifyPublicRequest" | "notifyHouseholdInvite" | "notifyInviteAccepted" | "notifyReportNew" | "notifyReportResolved" | "notifyReportTargetGone" | "notifyWebhookPaused" | "notifyCommunityJoined";
 export type MailKind = "invite" | "resetPassword" | "verifyEmail" | "confirmEmailChange" | "test" | NotificationMailKind;
 
 const copy: Record<AppLocale, Record<MailKind, Copy> & { linkFallback: string; reportReasons: Record<ReportReason, string> }> = {
@@ -93,6 +93,12 @@ const copy: Record<AppLocale, Record<MailKind, Copy> & { linkFallback: string; r
       action: "Open webhooks",
       outro: "You get this email because you turned it on in your notification settings.",
     },
+    notifyCommunityJoined: {
+      subject: "{name} joined the community {community}",
+      intro: "{name} joined the community {community}. Your public recipes are now visible on its other servers too, and you find theirs in Discover.",
+      action: "Open Discover",
+      outro: "You get this email because you turned it on in your notification settings.",
+    },
     linkFallback: "If the button does not work, copy this link into your browser:",
     reportReasons: { spam: "Spam", offensive: "Offensive", copyright: "Copyright", other: "Other" },
   },
@@ -167,6 +173,12 @@ const copy: Record<AppLocale, Record<MailKind, Copy> & { linkFallback: string; r
       subject: "Dein Webhook an {host} wurde pausiert",
       intro: "Dein Webhook an {host} ist zu oft hintereinander fehlgeschlagen und wurde deshalb ausgeschaltet. Öffne deine Webhooks, prüfe die Adresse und schalte ihn wieder ein.",
       action: "Webhooks öffnen",
+      outro: "Du bekommst diese E-Mail, weil du sie in deinen Benachrichtigungseinstellungen eingeschaltet hast.",
+    },
+    notifyCommunityJoined: {
+      subject: "{name} ist der Community {community} beigetreten",
+      intro: "{name} ist der Community {community} beigetreten. Deine öffentlichen Rezepte sind jetzt auch auf den anderen Servern sichtbar, und du findest ihre unter Entdecken.",
+      action: "Entdecken öffnen",
       outro: "Du bekommst diese E-Mail, weil du sie in deinen Benachrichtigungseinstellungen eingeschaltet hast.",
     },
     linkFallback: "Wenn die Schaltfläche nicht funktioniert, kopiere diesen Link in deinen Browser:",

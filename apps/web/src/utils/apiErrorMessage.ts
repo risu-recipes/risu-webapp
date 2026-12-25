@@ -78,6 +78,15 @@ export const errorMessageKeys = {
   collections_gone: "selection:errors.collectionsGone",
   collection_full: "selection:errors.collectionFull",
   recipe_not_shared: "mealPlan:toast.recipeNotShared",
+  server_unreachable: "communities:errors.serverUnreachable",
+  server_needs_update: "communities:errors.needsUpdate",
+  community_unknown: "communities:errors.unknown",
+  community_invite_invalid: "communities:errors.inviteInvalid",
+  already_in_community: "communities:errors.already",
+  community_admin_changing: "communities:errors.adminChanging",
+  community_full: "communities:errors.full",
+  community_needs_https: "communities:errors.needsHttps",
+  address_not_reachable: "communities:errors.addressNotReachable",
 } as const;
 
 /**

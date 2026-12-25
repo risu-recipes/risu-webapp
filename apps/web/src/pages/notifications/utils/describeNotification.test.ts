@@ -11,8 +11,14 @@ const reportNew: Notification = { ...base, kind: "report_new", data: { reportId:
 const resolved: Notification = { ...base, kind: "report_resolved", data: { targetType: "recipe", targetId: "r1", title: "Spam pie", resolution: "made_private" } };
 
 const paused: Notification = { ...base, kind: "webhook_paused", data: { webhookId: "w1", host: "hooks.example.com" } };
+const communityJoined: Notification = { ...base, kind: "community_joined", data: { communityId: "c 1", communityName: "Family kitchen", otherServers: 3 } };
 
 describe("describeNotification", () => {
+  it("tells of a community with how many servers see the recipes now, and leads to its recipes", () => {
+    expect(describeNotification(communityJoined)).toMatchObject({ values: { community: "Family kitchen" }, count: 3, actions: ["openDiscover", "delete"] });
+    expect(notificationLink(communityJoined)).toBe("/discover?from=c%201");
+  });
+
   it("offers to make a recipe public or to dismiss the request", () => {
     expect(describeNotification(publicRequest)).toEqual({
       textKey: "text.public_request",

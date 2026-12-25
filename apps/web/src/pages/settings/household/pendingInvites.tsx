@@ -4,8 +4,8 @@ import { Card } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 import { RevokeButton } from "@/components/buttons/revokeButton/revokeButton";
 import { Section } from "@/components/layouts/section/section";
+import { daysLeft } from "@/utils/dates/daysLeft";
 import { formatRelativeTime } from "@/utils/dates/formatRelativeTime";
-import { daysLeft } from "./utils/inviteExpiry";
 
 interface PendingInvitesProps {
   invites: HouseholdInvite[];

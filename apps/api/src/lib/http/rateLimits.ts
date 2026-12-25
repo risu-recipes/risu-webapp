@@ -50,6 +50,14 @@ export const rateLimits = {
   oauthToken: { window: 60, max: 30 },
   /** Per user: each test sends a request from the server to the webhook's URL */
   webhookTest: { window: 60, max: 10 },
+  /** What a server answers to others without knowing them: who it is, and what an invite is for */
+  peerOpen: { window: 60, max: 30 },
+  /** Per server of a community */
+  peerReport: { window: 60 * 60, max: 30 },
+  /** Per user: each one makes this server call another address */
+  communityJoin: { window: 60, max: 20 },
+  /** Per user: each one fetches a recipe with all its pictures from another server */
+  communityCopy: { window: 60, max: 20 },
   /** Per user: each import fetches a page (and a picture) from the internet */
   recipeImportUrl: { window: 60, max: 10 },
 } satisfies Record<string, RateRule>;

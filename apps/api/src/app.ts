@@ -21,6 +21,7 @@ import { apiKeyRoutes } from "./routes/apiKeys";
 import { calendarRoutes } from "./routes/calendar";
 import { categoryRoutes } from "./routes/categories";
 import { collectionRoutes } from "./routes/collections";
+import { communityRoutes } from "./routes/communities";
 import { cookRoutes, staplesRoutes } from "./routes/cook";
 import { cookingHistoryRoutes } from "./routes/cookingHistory";
 import { discoverRoutes } from "./routes/discover";
@@ -39,6 +40,7 @@ import { mealPlanRoutes } from "./routes/mealPlan";
 import { notificationRoutes } from "./routes/notifications";
 import { oauthAppRoutes, oauthRoutes } from "./routes/oauth";
 import { openApiRoutes } from "./routes/openapi";
+import { peerRoutes } from "./routes/peer";
 import { recipeRoutes } from "./routes/recipes";
 import { reportRoutes } from "./routes/reports";
 import { savedRoutes } from "./routes/saved";
@@ -97,6 +99,10 @@ export function createApp(ctx: AppContext): Hono<AppEnv> {
   app.route("/api/v1/api-keys", apiKeyRoutes(ctx));
   app.route("/api/v1/images", imageRoutes(ctx));
   app.route("/api/v1/discover", discoverRoutes(ctx));
+  if (ctx.config.communities.enabled) {
+    app.route("/api/v1/communities", communityRoutes(ctx));
+    app.route("/api/v1/peer", peerRoutes(ctx));
+  }
   app.route("/api/v1/library", libraryRoutes(ctx));
   app.route("/api/v1/recipes", recipeRoutes(ctx));
   app.route("/api/v1/cooked", cookingHistoryRoutes(ctx));

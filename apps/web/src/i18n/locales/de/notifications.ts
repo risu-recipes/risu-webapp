@@ -25,6 +25,7 @@ const notifications: Translation<typeof en> = {
     decline: "Ablehnen",
     openReports: "Meldungen öffnen",
     openWebhooks: "Webhooks öffnen",
+    openDiscover: "In Entdecken zeigen",
   },
   text: {
     public_request: "<b>{{name}}</b> bittet dich, <recipe>{{title}}</recipe> wieder öffentlich zu machen",
@@ -42,6 +43,8 @@ const notifications: Translation<typeof en> = {
       target_gone: "<b>{{title}}</b> wurde gelöscht, deine Meldung ist deshalb abgeschlossen.",
     },
     webhook_paused: "Dein Webhook an <b>{{host}}</b> wurde nach zu vielen fehlgeschlagenen Zustellungen in Folge pausiert. Prüfe die Adresse und schalte ihn dann wieder ein.",
+    community_joined_one: "Dieser Server ist <b>{{community}}</b> beigetreten. Deine öffentlichen Rezepte sind jetzt auch auf {{count}} anderem Server sichtbar.",
+    community_joined_other: "Dieser Server ist <b>{{community}}</b> beigetreten. Deine öffentlichen Rezepte sind jetzt auch auf {{count}} anderen Servern sichtbar.",
   },
   reasons: {
     spam: "Spam",
@@ -74,6 +77,7 @@ const notifications: Translation<typeof en> = {
       report_new: "Neue Meldungen",
       report_resolved: "Ergebnis deiner Meldungen",
       webhook_paused: "Pausierte Webhooks",
+      community_joined: "Neue Communitys",
     },
     kindText: {
       public_request: "Für Rezepte, die andere gespeichert haben",

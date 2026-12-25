@@ -60,6 +60,7 @@ const recipeMeta = {
       ownerName: z.string(),
       ownerUsername: z.string().nullable().describe("For the link to /u/:username; null once the owner's account is gone"),
       available: z.boolean(),
+      serverKey: z.string().nullable().describe("The server the original is on, for a copy of a recipe from a community; null for this server"),
     })
     .nullable(),
   community: z.object({ average: z.number().nullable(), count: z.number().int(), mine: z.number().int().nullable() }),
@@ -76,7 +77,7 @@ export const linkedFoodSchema = answer<LinkedFood>()(
   })
 );
 
-const ingredientFoods = z.record(z.string(), linkedFoodSchema).describe("The food each linked ingredient stands for, by ingredient id; unlinked ingredients are left out");
+export const ingredientFoodsSchema = z.record(z.string(), linkedFoodSchema).describe("The food each linked ingredient stands for, by ingredient id; unlinked ingredients are left out");
 
 export const recipeNutritionSchema = answer<RecipeNutrition | null>()(
   "RecipeNutrition",
@@ -108,7 +109,9 @@ export const cookedEventSchema = answer<CookedEvent>()(
   })
 );
 
-export const recipeSchema = answer<Recipe>()("Recipe", recipeFieldsSchema.extend({ ...recipeMeta, ingredientFoods, nutrition: recipeNutritionSchema }));
+export const myCopyIdSchema = z.string().nullable().describe("Your own copy of this recipe, the newest one; null when you have none");
+
+export const recipeSchema = answer<Recipe>()("Recipe", recipeFieldsSchema.extend({ ...recipeMeta, ingredientFoods: ingredientFoodsSchema, nutrition: recipeNutritionSchema, myCopyId: myCopyIdSchema }));
 
 export const recipeSummarySchema = answer<RecipeSummary>()(
   "RecipeSummary",
@@ -250,6 +253,7 @@ export const publicInstanceSchema = answer<PublicInstance>()(
     apiEnabled: z.boolean().describe("`api.enabled`: personal API keys work"),
     mcpEnabled: z.boolean().describe("`mcp.enabled`: the MCP endpoint is there"),
     webhooksEnabled: z.boolean().describe("`webhooks.enabled`"),
+    communitiesEnabled: z.boolean().describe("`communities.enabled`"),
     publicUrl: z.string().describe("`server.public_url`, the address to give AI apps for MCP"),
     oidcProviders: z.array(z.object({ id: z.string(), name: z.string(), icon: z.string() })),
     version: z.string().describe("The release the server runs, e.g. `1.0.0`"),

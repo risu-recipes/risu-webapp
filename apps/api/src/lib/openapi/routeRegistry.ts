@@ -1,12 +1,15 @@
 import type { RouteDoc } from "./routeDoc";
 import { accountRoutes } from "./registry/account";
 import { adminRoutes } from "./registry/admin";
+import { adminCommunityRoutes, serverRoutes } from "./registry/communities";
 import { communityRoutes } from "./registry/community";
 import { kitchenRoutes } from "./registry/kitchen";
 import { recipeRoutes } from "./registry/recipes";
 
 /** Every public route of the API; `routeRegistry.test.ts` fails when a route of the app is missing here */
-export const routeRegistry: RouteDoc[] = [...accountRoutes, ...recipeRoutes, ...kitchenRoutes, ...communityRoutes, ...adminRoutes];
+export const routeRegistry: RouteDoc[] = [...accountRoutes, ...recipeRoutes, ...kitchenRoutes, ...communityRoutes, ...serverRoutes, ...adminRoutes, ...adminCommunityRoutes];
+
+const peer = "Servers of a community talk to each other, described in docs/communities.md";
 
 /** Routes the registry leaves out on purpose, with the reason */
 export const ignoredRoutes: Record<string, string> = {
@@ -22,4 +25,18 @@ export const ignoredRoutes: Record<string, string> = {
   "GET /oauth/authorize": "OAuth for MCP clients, a browser redirect, described in docs/mcp.md",
   "POST /oauth/token": "OAuth for MCP clients, described in docs/mcp.md",
   "POST /oauth/revoke": "OAuth for MCP clients (RFC 7009), described in docs/mcp.md",
+  "GET /api/v1/peer": peer,
+  "POST /api/v1/peer/invite": peer,
+  "POST /api/v1/peer/join": peer,
+  "GET /api/v1/peer/members": peer,
+  "POST /api/v1/peer/members": peer,
+  "POST /api/v1/peer/leave": peer,
+  "POST /api/v1/peer/changed": peer,
+  "POST /api/v1/peer/reports": peer,
+  "GET /api/v1/peer/recipes": peer,
+  "POST /api/v1/peer/recipes/entries": peer,
+  "GET /api/v1/peer/recipes/:id": peer,
+  "GET /api/v1/peer/recipes/:id/images/cover": peer,
+  "GET /api/v1/peer/recipes/:id/images/cover-thumb": peer,
+  "GET /api/v1/peer/recipes/:id/images/steps/:stepId": peer,
 };

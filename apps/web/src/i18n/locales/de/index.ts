@@ -4,6 +4,7 @@ import admin from "./admin";
 import auth from "./auth";
 import categories from "./categories";
 import common from "./common";
+import communities from "./communities";
 import community from "./community";
 import editor from "./editor";
 import find from "./find";
@@ -40,6 +41,7 @@ export const de: Translation<typeof en> = {
   notifications,
   sharing,
   integrations,
+  communities,
   community,
   foods,
   find,

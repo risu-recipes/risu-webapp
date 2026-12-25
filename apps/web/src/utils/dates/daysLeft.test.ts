@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { daysLeft } from "./inviteExpiry";
+import { daysLeft } from "./daysLeft";
 
 const now = new Date("2026-12-01T12:00:00.000Z");
 

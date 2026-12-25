@@ -18,6 +18,7 @@ export function getInstance(ctx: AppContext) {
       apiEnabled: ctx.config.api.enabled,
       mcpEnabled: ctx.config.mcp.enabled,
       webhooksEnabled: ctx.config.webhooks.enabled,
+      communitiesEnabled: ctx.config.communities.enabled,
       publicUrl: oauthUrls(ctx.config).issuer,
       oidcProviders: ctx.config.auth.oidc.map(({ id, name, icon }) => ({ id, name, icon })),
       version: appVersion,

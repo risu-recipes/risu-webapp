@@ -28,7 +28,7 @@ over OAuth (`risu_at_...`) work only at the MCP endpoint (see [MCP](mcp.md#conne
    everywhere" by an admin) revokes all of a user's keys; changing or resetting the password does not. Webhooks and the
    calendar feed link stay in both cases, except that "Log out everywhere" by an admin turns the feed off as well.
    While `api.enabled` is off on the server every key gets `401` (the public instance info at `/api/v1/instance` says
-   `apiEnabled`, `mcpEnabled` and `webhooksEnabled`, and the settings grey out what is off; `publicUrl` is the configured
+   `apiEnabled`, `mcpEnabled`, `webhooksEnabled` and `communitiesEnabled`, and the settings grey out or hide what is off; `publicUrl` is the configured
    address; `version` is the release the server runs, the one the web app shows in its page footer).
 3. Send it as a bearer token:
 
@@ -40,8 +40,8 @@ curl -H "Authorization: Bearer risu_..." https://recipes.example.com/api/v1/reci
 
 | Scope | Allows |
 |---|---|
-| `recipes:read` | Reading recipes, collections, saved recipes, the library, discover, what you can cook, similar recipes, images, categories, labels and public profiles |
-| `recipes:write` | Creating, changing and deleting recipes and collections, uploads, ratings, cooked entries, saving, reporting a recipe or collection |
+| `recipes:read` | Reading recipes, collections, saved recipes, the library, discover, what you can cook, similar recipes, images, categories, labels, public profiles and the recipes of other servers in a community |
+| `recipes:write` | Creating, changing and deleting recipes and collections, uploads, ratings, cooked entries, saving, reporting a recipe or collection, copying and reporting a recipe of another server |
 | `share_links:read`, `share_links:write` | Listing your share links, and creating and revoking them. A share link is a public URL, so `recipes:write` does not include it, and a list shows each link's `url` (to copy it again) only to a key that has `share_links:write` as well; with `share_links:read` alone `url` is `null` |
 | `shopping_list:read`, `shopping_list:write` | The shopping list and the pantry basics (staples). Putting a recipe on the list (`POST /shopping-list/recipes` and `/recipes/batch`) needs `recipes:read` as well: the answer holds its title and ingredients. Putting the planned recipes on it (`POST /meal-plan/shopping-list`) needs `meal_plan:read` and `recipes:read` as well |
 | `meal_plan:read`, `meal_plan:write` | The meal plan (not the calendar feed link, which is a secret). The recipes that fit a slot need `recipes:read` as well. The plan shows title, time, servings and categories of the recipes in it, also of one a key puts there by its id |
@@ -53,7 +53,7 @@ curl -H "Authorization: Bearer risu_..." https://recipes.example.com/api/v1/reci
 Every operation in the spec names what it needs in `x-required-scope`, and further scopes in `x-also-required-scopes` where it takes more than one.
 Routes with `null` there are session only: sign-in,
 password and two-factor, account deletion, the data export and the import from a file, the calendar feed link, webhooks, the key management
-itself, and in the admin area changing a user's role, creating sign-up invites, changing the instance settings
+itself, and in the admin area changing a user's role, creating sign-up invites, everything about communities, changing the instance settings
 (reading them takes `admin:read`), password reset links, marking an email as verified, deleting users, everything about backups except the list and the log download. A key is refused on them
 whatever its scopes (`403 forbidden`). A key without the needed scope gets `403 insufficient_scope`.
 Public read-only routes (health, instance, shared recipes, calendar feeds, the spec) need no scope, and `/api/v1/openapi.json`
@@ -116,6 +116,8 @@ Admins read the server's recent log entries (see [configuration](configuration.m
   `list_recipes` with `scope=all` (own and saved, with stubs) and `scope=household` cover the same.
 - `GET /discover` puts the best rated recipes first when no `sort` is sent (community rating, unrated ones last), and with `q`
   the best match (`relevance`). It leaves out the caller's own recipes (they are in the library) and also returns the household-visibility recipes of the other members of the caller's household (members only).
+- `GET /discover?from=` says whose recipes to list: `here` (the default, this server's), `everywhere`, or the id of a community
+  from `GET /communities` for those of its other servers. See [Communities](#communities).
 - `GET /collections?source=own|saved|household` (default: all three merged). Household collections of other members
   are listed even when empty.
 - Labels and copies work on household recipes of other members. Saving a recipe or a collection, reporting and
@@ -579,6 +581,27 @@ each is written for. Unlike adding one recipe again, a recipe on the list stays 
 one that is there with only some of its lines gets the others. The answer is `{ "list", "added" }`; send `added` to
 `POST /api/v1/shopping-list/recipes/batch/undo` to take exactly that off again.
 
+### Communities
+
+Recipes of other servers in the [communities](communities.md) this one is in. They need an account: visitors get `401`, and
+`from` changes nothing for them. All of it answers `404` while `communities.enabled` is off.
+
+- In `GET /discover` an item with a `server` (`key` and `name`) is a recipe of another server. It has an `ownerName` instead of
+  an owner, the average `stars` it has there, and picture addresses that lead through this server. Without a `server` it is an
+  ordinary recipe summary. Clients that do not send `from` never get one.
+- `myCopyId` on a recipe of another server, and on every whole recipe (`GET /recipes/:id`), is your own copy of it, the newest
+  one; `null` when you have none.
+- `GET /communities` lists the communities with their other servers (`recipes:read`).
+- `GET /communities/servers/:key/recipes/:id` asks the other server for the whole recipe. Only recipes in the list of
+  Discover work, others are a `404`.
+- `POST …/copy` makes a private recipe of your own out of it, with its pictures (`recipes:write`, `201` with the recipe).
+- `POST …/report` with `reason` and an optional `note` goes to the admins of the other server (`recipes:write`).
+- When the other server does not answer, these are `502 server_unreachable`; when it runs a version this one does not
+  understand, `502 server_needs_update`.
+
+`/api/v1/peer` is where the servers talk to each other. It is not for scripts: its requests are signed by a server, it takes
+neither keys nor sessions, and it changes with the format.
+
 ## Errors
 
 Every error of `/api/v1` has the same shape:
@@ -591,7 +614,7 @@ Decide on `error`, not on `message` (which is English and for people). Codes: `n
 `conflict`, `validation_failed`, `rate_limited`, `internal`, `insufficient_scope`, and the specific causes the web app reacts
 to (`email_not_configured`, `email_failed`, `wrong_password`, `reauth_required`, `last_admin`, `already_in_household`,
 `manager_must_hand_over`, `own_account`, `recipe_not_shared`, `unsupported_image`, `image_too_large`, `share_link_limit`,
-`recipe_changed`, `recipes_gone`, `collections_gone`, `collection_full`, `plan_changed`, `email_not_verified`, `username_taken`, `registration_closed`, `mcp_disabled`, for the import from a file `unsupported_import`, `import_unreadable`, `import_too_large`, `import_busy`, `storage_full` (`507`, also for a backup), for restoring a backup `backup_newer`, `backup_unreadable`, `backup_without_admin` (`422`), for the live stream `server_busy` (`503`), and for the recipe import `invalid_url`, `blocked_target`, `site_not_found`, `site_refused`, `page_not_found`, `site_error`, `site_timeout`, `page_too_large`, `not_a_web_page`, `unreachable`, `no_recipe_found`). The status codes are the usual ones: 400 or 422 for a bad
+`server_unreachable`, `server_needs_update` (both `502`), for communities also `community_invite_invalid`, `already_in_community`, `community_admin_changing`, `community_full`, `community_needs_https`, `community_unknown` and `address_not_reachable`, `recipe_changed`, `recipes_gone`, `collections_gone`, `collection_full`, `plan_changed`, `email_not_verified`, `username_taken`, `registration_closed`, `mcp_disabled`, for the import from a file `unsupported_import`, `import_unreadable`, `import_too_large`, `import_busy`, `storage_full` (`507`, also for a backup), for restoring a backup `backup_newer`, `backup_unreadable`, `backup_without_admin` (`422`), for the live stream `server_busy` (`503`), and for the recipe import `invalid_url`, `blocked_target`, `site_not_found`, `site_refused`, `page_not_found`, `site_error`, `site_timeout`, `page_too_large`, `not_a_web_page`, `unreachable`, `no_recipe_found`). The status codes are the usual ones: 400 or 422 for a bad
 request, 401, 403, 404, 409, 429, 500.
 
 ## Rate limits
@@ -601,7 +624,7 @@ Every API key (and every AI connection at the MCP endpoint) is limited to 120 re
 (Discover, recipes, collections, profiles, similar recipes, categories and labels; pictures are not counted, and requests
 with a session or an API key neither), and limits apply per client address to the sensitive routes:
 sign-in, sign-up, 2FA codes and password resets, the setup route, invite and username checks, the data export, account deletion, shared recipe
-pages and calendar feeds, the admin log download (10 a minute), to reports, "make public" requests, picture uploads (30 per 10 minutes by default, `auth.rate_limit.uploads_per_10_minutes`) the webhook test button
+pages and calendar feeds, the admin log download (10 a minute), to reports, "make public" requests, copies of recipes of other servers (20 a minute), checking the address, looking at an invite and joining for communities (20 a minute together), picture uploads (30 per 10 minutes by default, `auth.rate_limit.uploads_per_10_minutes`) the webhook test button
 (10 a minute), the recipe import from a link (10 a minute), making and restoring backups (5 per 15 minutes together, also refused ones), and the import from a file (10 uploads per 15 minutes) per user, and to household invites (20 per day) per household. Invalid or expired API keys and OAuth access tokens together are limited
 to 20 per minute per address; `/oauth/authorize` and the OAuth token endpoint to 30 per minute; client registration to 20 per hour.
 Every `429` carries a `Retry-After` header: the seconds until the limit's window ends. Sign-in routes under `/api/auth`

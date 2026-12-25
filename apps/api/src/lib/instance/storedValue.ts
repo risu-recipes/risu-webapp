@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { instanceSettings } from "../../db/schema";
 
 /** Values the server keeps in `instance_settings` next to the settings of ./settings.ts, which has its own keys */
-type StoredKey = "appVersion" | "backups" | "backupsDueAfter" | "restoredAt";
+type StoredKey = "appVersion" | "backups" | "backupsDueAfter" | "peerKeys" | "restoredAt";
 
 export function readStored({ db }: DbCtx, key: StoredKey): unknown {
   const row = db.select().from(instanceSettings).where(eq(instanceSettings.key, key)).get();

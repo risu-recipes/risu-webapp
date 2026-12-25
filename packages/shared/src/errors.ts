@@ -83,6 +83,24 @@ export const errorCodes = [
   "backup_without_admin",
   /** As many live connections are open as the server takes (`server.max_live_connections`); clients try again by themselves */
   "server_busy",
+  /** Another server of a community does not answer */
+  "server_unreachable",
+  /** Another server of a community runs a version this one does not understand, or the other way round */
+  "server_needs_update",
+  /** The server asked is not in the community the request names */
+  "community_unknown",
+  /** The invite to a community was used, has expired or never existed */
+  "community_invite_invalid",
+  /** This server already is in the community */
+  "already_in_community",
+  /** The admin role of the community is being passed on, and the new admin has not answered yet */
+  "community_admin_changing",
+  /** The community has as many servers as it can have */
+  "community_full",
+  /** Communities need an address with https, and `server.public_url` has none */
+  "community_needs_https",
+  /** The community's admin server could not reach this server at its address */
+  "address_not_reachable",
   /** Another food already has one of the names or spellings of a food an admin saves */
   "food_name_taken",
 ] as const;

@@ -22,7 +22,7 @@ export function useStartHints(isEnabled: boolean, isAdmin: boolean): StartHints 
     if (!isEnabled) return;
     let isStale = false;
     const settle = <T>(promise: Promise<T>): Promise<T | undefined> => promise.catch(() => undefined);
-    void Promise.all([settle(listDiscover({ pageSize: 1 })), isAdmin ? settle(getOverview()) : Promise.resolve(undefined)]).then(([discover, overview]) => {
+    void Promise.all([settle(listDiscover({ from: "everywhere", pageSize: 1 })), isAdmin ? settle(getOverview()) : Promise.resolve(undefined)]).then(([discover, overview]) => {
       if (!isStale) setHints({ hasDiscover: (discover?.total ?? 0) > 0, canInviteFamily: overview !== undefined && overview.users <= 1 });
     });
     return () => {

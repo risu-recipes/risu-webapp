@@ -83,6 +83,9 @@ export function createPinnedFetch(policy: Policy, resolve: Lookup) {
 }
 
 export interface PinnedGetRequest {
+  /** GET unless something is sent (servers of a community post to each other) */
+  method?: string;
+  body?: string;
   headers: Record<string, string>;
   signal?: AbortSignal;
 }
@@ -107,7 +110,7 @@ function decoderFor(encoding: string | undefined) {
 }
 
 /**
- * A GET over node:http(s) with the vetted lookup, like createPinnedFetch, but the response comes back whole: status,
+ * A request over node:http(s) with the vetted lookup, like createPinnedFetch, but the response comes back whole: status,
  * headers and a body stream (decoded when the server compressed it). Redirects are never followed; the caller
  * checks the next address and asks again. The caller reads only as much of the body as it accepts and cancels the rest.
  */
@@ -138,8 +141,8 @@ export function createPinnedGet(policy: Policy, resolve: Lookup) {
         }
         settle(new Response(Readable.toWeb(source) as ReadableStream<Uint8Array>, { status: response.statusCode ?? 0, headers: responseHeaders }));
       });
-      const request = client.request(target, { method: "GET", headers, lookup, signal: init.signal }, answer);
+      const request = client.request(target, { method: init.method ?? "GET", headers, lookup, signal: init.signal }, answer);
       request.on("error", reject);
-      request.end();
+      request.end(init.body);
     });
 }

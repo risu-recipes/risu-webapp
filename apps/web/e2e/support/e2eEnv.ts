@@ -31,5 +31,7 @@ export function e2eApiEnv(): Record<string, string> {
     RISU_WEBHOOKS_ALLOW_PRIVATE_TARGETS: "true",
     // The recipe import spec reads a page from a local server
     RISU_RECIPES_IMPORT_ALLOW_PRIVATE_TARGETS: "true",
+    // The communities spec connects this server with a second one on localhost
+    RISU_COMMUNITIES_ALLOW_INSECURE_TARGETS: "true",
   };
 }

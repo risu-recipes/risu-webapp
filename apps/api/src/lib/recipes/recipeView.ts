@@ -13,6 +13,7 @@ import { recipeFoodFields } from "../foods/recipeNutrition";
 import { readerFor } from "../permissions/reader";
 import { ownerColumns, ownersById, toOwner } from "../users/owners";
 import { lastCookedFor } from "./cooked";
+import { ownCopiesOf } from "./ownCopies";
 import { communityFor } from "./ratings";
 import { imageInfoFor } from "./recipeImages";
 import { linksFor } from "./recipeLinks";
@@ -72,8 +73,11 @@ export function toSummaries(ctx: ServiceCtx, viewer: Viewer, rows: { recipe: Sum
 function toRecipes(ctx: ServiceCtx, viewer: Viewer, rows: RecipeRow[], catalog: Catalog): Recipe[] {
   const owners = ownersById(ctx.db, rows.map((row) => row.ownerId));
   const summaries = toSummaries(ctx, viewer, rows.map((recipe) => ({ recipe, owner: owners.get(recipe.ownerId)! })));
+  const myCopyOf = ownCopiesOf(ctx.db, viewer, rows.map((row) => ({ peerKey: null, recipeId: row.id })));
   return rows.map((row, index) => ({
     ...summaries[index],
+    // A recipe of the household can become one's own after one copied it
+    myCopyId: row.ownerId === viewer?.id ? null : myCopyOf({ peerKey: null, recipeId: row.id }),
     ingredientCategories: row.ingredientCategories,
     stepCategories: row.stepCategories,
     note: row.note,

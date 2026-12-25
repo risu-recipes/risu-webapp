@@ -41,8 +41,8 @@ function fileOf(ref: ImageRef, files: ExportFile[]): string {
 }
 
 function exportedRecipe(full: Recipe, files: ExportFile[]): ExportedRecipe {
-  // The linked foods and the nutrition come from this server's food list and are worked out again wherever the recipe is read
-  const { lastCookedAt: _lastCookedAt, saved: _saved, nutrition: _nutrition, ingredientFoods: _ingredientFoods, ...recipe } = full;
+  // The linked foods, the nutrition and the copy are worked out again wherever the recipe is read
+  const { lastCookedAt: _lastCookedAt, saved: _saved, nutrition: _nutrition, ingredientFoods: _ingredientFoods, myCopyId: _myCopyId, ...recipe } = full;
   return {
     ...recipe,
     coverFile: recipe.hasCover ? fileOf({ kind: "cover", recipeId: recipe.id }, files) : null,
