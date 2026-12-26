@@ -8,6 +8,7 @@ image="$1"
 arch="$2"
 version="$3"
 out="$4"
+[ -n "$version" ] || { echo "::error::build-archive.sh got no version"; exit 1; }
 
 work="$(mktemp -d)"
 container=""
