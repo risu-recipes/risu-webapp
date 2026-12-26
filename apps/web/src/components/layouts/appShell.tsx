@@ -2,7 +2,7 @@ import type { FC } from "react";
 import { RouterProvider } from "@heroui/react";
 import { Suspense, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { Navigate, Outlet, useHref, useLocation, useMatch, useMatches, useNavigate } from "react-router";
+import { Navigate, Outlet, useLocation, useMatch, useMatches, useNavigate } from "react-router";
 import { useAuth } from "@/contexts/authContext";
 import { useInstance } from "@/hooks/useInstance";
 import { isAuthPath, isConnectPath, isSharedPath } from "@/utils/auth/accessRules";
@@ -11,6 +11,7 @@ import { PageLoading } from "../loading/pageLoading";
 import { TabBar } from "../navigation/tabBar";
 import { TopNav } from "../navigation/topNav";
 import { ErrorState } from "../states/errorState/errorState";
+import { useAppHref } from "./useAppHref";
 import { useAppliedPreferences } from "./useAppliedPreferences";
 import { useAppUpdate } from "./useAppUpdate";
 import { usePageArrival } from "./usePageArrival";
@@ -57,7 +58,7 @@ export const AppShell: FC = () => {
   const hasNav = !isCookMode && !isAuthPath(pathname) && !isSharedPath(pathname) && !isConnectPath(pathname);
   return (
     // Lets HeroUI rows with an `href` (SettingsRow) navigate inside the app
-    <RouterProvider navigate={(to) => void navigate(to)} useHref={useHref}>
+    <RouterProvider navigate={(to) => void navigate(to)} useHref={useAppHref}>
       {hasNav && (
         // Focuses the page instead of following the hash, which the router would take for a navigation
         <a

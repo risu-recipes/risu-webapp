@@ -1,4 +1,5 @@
 import type { PublicInstance } from "@risu/shared/instance";
+import { Link as HeroLink } from "@heroui/react";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, createRoutesFromElements, Link, Route, RouterProvider } from "react-router";
@@ -25,6 +26,10 @@ const routes = createRoutesFromElements(
       <Route path="/shopping-list" element={<p>shopping list</p>} />
     </Route>
     <Route path="/admin" element={<h1>Admin</h1>} />
+    <Route
+      path="/recipe/:id"
+      element={<><HeroLink href="https://chef.example/noodles?p=1#top" target="_blank">Chef</HeroLink><HeroLink href="/discover">to discover</HeroLink></>}
+    />
     <Route path="/recipe/:id/cook" element={<h1>Cooking</h1>} />
     <Route path="/communities/:key/recipe/:id/cook" element={<h1>Cooking</h1>} />
     <Route path="/login" element={<p>login page</p>} />
@@ -180,6 +185,14 @@ describe("app shell guard", () => {
       renderAt("/");
       await userEvent.click(screen.getByRole("link", { name: "Skip to content" }));
       expect(document.activeElement).toBe(screen.getByRole("main"));
+    });
+
+    it("leaves links to other websites as they are, and opens links to its own pages itself", async () => {
+      renderAt("/recipe/r1");
+      expect(screen.getByRole("link", { name: "Chef" }).getAttribute("href")).toBe("https://chef.example/noodles?p=1#top");
+      expect(screen.getByRole("link", { name: "to discover" }).getAttribute("href")).toBe("/discover");
+      await userEvent.click(screen.getByRole("link", { name: "to discover" }));
+      expect(await screen.findByText("discover")).toBeTruthy();
     });
 
     it("names the tab after the page, and moves focus to the heading of a new page", async () => {

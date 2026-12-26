@@ -108,6 +108,14 @@ test("add a recipe from the link of a website, check the form and save it", asyn
       expect(saved.sources).toEqual([{ name: "Fixture Kitchen", url: `${origin}/chili` }]);
       expect(saved.ingredientCategories[0]!.ingredients[0]).toMatchObject({ name: "noodles", amount: 200, unit: "g" });
     });
+
+    await test.step("the source on the recipe opens the website it came from", async () => {
+      const opened = page.context().waitForEvent("page");
+      await page.getByRole("link", { name: "Fixture Kitchen" }).click();
+      const website = await opened;
+      await expect(website).toHaveURL(`${origin}/chili`);
+      await website.close();
+    });
   } finally {
     if (savedId) {
       await api.delete(`/api/v1/recipes/${savedId}`);
