@@ -60,7 +60,7 @@ describe("editor actions", () => {
     render(editor(draft({ title: "" })));
     await userEvent.click(restoreButton()!);
     await userEvent.click(screen.getAllByRole("button", { name: /Select a recipe to restore/ })[0]);
-    expect(within(await screen.findByRole("listbox")).getByRole("option").textContent).toMatch(/^No title - /);
+    expect((await within(await screen.findByRole("listbox")).findByRole("option")).textContent).toMatch(/^No title - /);
   });
 
   const hide = (state: DocumentVisibilityState) => {
@@ -111,7 +111,7 @@ describe("editor actions", () => {
 
     await userEvent.click(restoreButton()!);
     await userEvent.click(screen.getAllByRole("button", { name: /Select a recipe to restore/ })[0]);
-    const options = within(await screen.findByRole("listbox")).getAllByRole("option");
+    const options = await within(await screen.findByRole("listbox")).findAllByRole("option");
     expect(options.map((option) => option.textContent)).toEqual(["Curry - 1 minute ago", "Soup - 3 days ago"]);
 
     await userEvent.click(options[1]);
@@ -129,7 +129,7 @@ describe("editor actions", () => {
     render(editor(draft({ title: "Pancakes" }), onRestore, "r1", false, vi.fn(), "2026-02-02T00:00:00.000Z"));
     await userEvent.click(restoreButton()!);
     await userEvent.click(screen.getAllByRole("button", { name: /Select a recipe to restore/ })[0]);
-    await userEvent.click(within(await screen.findByRole("listbox")).getByRole("option"));
+    await userEvent.click(await within(await screen.findByRole("listbox")).findByRole("option"));
     await userEvent.click(screen.getByRole("button", { name: "Restore" }));
     expect(onRestore).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ description: "Fluffy" }), { id: stored()[0].id, createId: "try-1", baseUpdatedAt: started });
   });

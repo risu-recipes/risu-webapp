@@ -30,7 +30,7 @@ describe("communities", () => {
     mocks.api.listAdminCommunities.mockResolvedValue({ items: [makeAdminCommunity(), makeAdminCommunity({ id: "c2", name: "Pizza friends", isAdmin: false })], origin });
     renderPage();
     const list = await screen.findByRole("listbox", { name: "Communities" });
-    expect(within(list).getAllByRole("option").map((row) => row.textContent)).toEqual(["Family kitchen2 servers · yours is the admin", "Pizza friends2 servers"]);
+    expect((await within(list).findAllByRole("option")).map((row) => row.textContent)).toEqual(["Family kitchen2 servers · yours is the admin", "Pizza friends2 servers"]);
   });
 
   it("creates one after saying whether others reach this server, and opens it", async () => {

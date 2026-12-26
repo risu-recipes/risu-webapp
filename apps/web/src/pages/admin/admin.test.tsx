@@ -55,7 +55,7 @@ describe("admin overview", () => {
     };
     for (const [label, names] of Object.entries(groups)) {
       const list = await screen.findByRole("listbox", { name: label });
-      expect(within(list).getAllByRole("option").map((o) => names.findIndex((n) => o.textContent?.startsWith(n)))).toEqual(names.map((_, i) => i));
+      expect((await within(list).findAllByRole("option")).map((o) => names.findIndex((n) => o.textContent?.startsWith(n)))).toEqual(names.map((_, i) => i));
     }
     const lists = screen.getAllByRole("listbox").map((l) => l.getAttribute("aria-label"));
     expect(lists).toEqual(["General", "Moderation", "System"]);

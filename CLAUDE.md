@@ -9,6 +9,7 @@ The web app talks to the API (Better Auth for sign-in, `/api/v1` for data).
 - `apps/api`: Bun + Hono + Drizzle (SQLite) API; it serves the built web app when `RISU_SERVER_WEB_DIR` is set
 - `packages/shared`: code both apps use (`@risu/shared`, consumed as TypeScript source)
 - `packages/eslint-config`: the shared ESLint rules
+- `packaging/`: installs without Docker (Proxmox, Debian), packed from the image by `.github/scripts/build-archive.sh`
 - `docs/how-it-works.md`: the rules of the app (who sees what, households, meal plan, data model)
 - `docs/screens.md`: what each screen does; with the app itself the reference for how it looks and works
 - `docs/configuration.md`: every setting (`RISU_*` env vars, `config.yaml`)

@@ -441,7 +441,7 @@ describe("recipeView", () => {
     expect(row.textContent).toContain("Private");
     await userEvent.click(row);
     const sheet = await screen.findByRole("listbox", { name: "Who can see it" });
-    expect(within(sheet).getByRole("option", { name: /^Household/ }).textContent).toContain("Only people in your household can see it.");
+    expect((await within(sheet).findByRole("option", { name: /^Household/ })).textContent).toContain("Only people in your household can see it.");
     await userEvent.click(within(sheet).getByRole("option", { name: /^Household/ }));
     expect(mocks.updateRecipe).toHaveBeenCalledWith("r1", expect.objectContaining({ visibility: "household" }), soup.updatedAt);
   });

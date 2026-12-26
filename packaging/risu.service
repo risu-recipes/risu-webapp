@@ -1,0 +1,21 @@
+[Unit]
+Description=Risu recipe app
+Documentation=https://github.com/risu-recipes/risu-webapp
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=risu
+Group=risu
+ExecStart=/opt/risu/bin/risu start
+Restart=always
+RestartSec=5
+StateDirectory=risu
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target

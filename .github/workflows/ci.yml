@@ -147,6 +147,12 @@ jobs:
       - name: 🩺 Start the image and wait for its health check
         run: .github/scripts/smoke-test-image.sh "$IMAGE"
 
+      # What the release offers for installs without Docker (packaging/), installed and updated in a Debian with systemd
+      - name: 📦 Pack the archive, install it and update it
+        run: |
+          .github/scripts/build-archive.sh "$IMAGE" amd64 "$(node -p "require('./package.json').version")" "$RUNNER_TEMP/archives"
+          .github/scripts/test-archive.sh "$RUNNER_TEMP"/archives/*.tar.gz
+
       - name: 🧹 Remove the image
         if: always()
         run: docker image rm --force "$IMAGE"
@@ -193,3 +199,7 @@ jobs:
         with:
           # No Python in the workflows, and pyflakes would need pipx, which self-hosted runners do not have
           pyflakes: false
+
+      # The install scripts run as root on other people's machines
+      - name: 🐚 shellcheck
+        run: shellcheck packaging/*.sh packaging/bin/risu .github/scripts/*.sh

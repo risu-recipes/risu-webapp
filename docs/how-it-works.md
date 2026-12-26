@@ -27,10 +27,10 @@ data. What each screen does is in [screens.md](screens.md), the settings of the 
 
 ## Overview
 
-- One Docker container serves the API (Bun, Hono, Drizzle) and the web app (React). The app runs at the root of its own
-  domain or subdomain, not below a path.
-- All data is in one folder (`/data`): the SQLite database, the pictures as files, the backups and the secret that signs
-  sessions. The database is created on the first start, and an update migrates it on the next one, after a safety copy.
+- One process serves the API (Bun, Hono, Drizzle) and the web app (React): a Docker container, or a systemd service on
+  Proxmox and Debian. The app runs at the root of its own domain or subdomain, not below a path.
+- All data is in one folder (`/data`, without Docker `/var/lib/risu`): the SQLite database, the pictures as files, the
+  backups and the secret that signs sessions. The database is created on the first start, and an update migrates it on the next one, after a safety copy.
 - The app can be installed on the home screen. It needs a connection; there is no offline mode.
 - There is no usage tracking and no telemetry.
 - Other programs can use the [API](api.md) with personal keys, get [webhooks](webhooks.md) and connect over

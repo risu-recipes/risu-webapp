@@ -20,11 +20,28 @@ The tag starts `.github/workflows/release.yml`:
   the health check must pass and `reset-admin` must run, or nothing is pushed.
 - It builds `linux/amd64` and `linux/arm64` and pushes `ghcr.io/risu-recipes/risu-webapp` with the tags `X.Y.Z`, `X.Y` and `X`,
   plus `latest` (the image name in lowercase, as registries need it). A 0.x version gets no `0` tag, since before
-  1.0 a minor version may break things. A pre-release (`X.Y.Z-rc.1`) gets only its own tag, no `latest`. The image has a provenance
-  attestation and an SBOM.
+  1.0 a minor version may break things. A pre-release (`X.Y.Z-rc.1`) gets only its own tag, no `latest`. The image has an SBOM and, once
+  the repository is public, a provenance attestation (GitHub offers it to private ones only on its Enterprise plan).
+- It packs the pushed image into an archive per architecture for installs without Docker (`packaging/`,
+  `.github/scripts/build-archive.sh`), after it installed and updated one in a Debian with systemd
+  (`.github/scripts/test-archive.sh`), and adds them with their checksums (`SHA256SUMS`) to the release.
+- A 0.x version is marked as a pre-release (beta) on GitHub. `risu update` and the install scripts take betas, but no
+  release candidates.
 - It creates the GitHub release from the changelog section (or GitHub's generated notes if there is none).
 
 The first time, set the package to public (repository > Packages > the image > Package settings) so people can pull it.
+
+## Proxmox
+
+`packaging/proxmox.sh` creates a container and runs `packaging/install.sh` in it. People run both from `main`, so a change
+counts for everybody as soon as it is merged. The scripts of an installed version update it (`risu update`), then
+`install.sh` of the new version takes over (`--unpacked`): that part can change freely, the options and the names of the
+release files cannot.
+
+The Proxmox community scripts (community-scripts.org) could list Risu later. As of December 2026 they ask for 1,000 GitHub
+stars, an age of 6 months, release archives and an install without Docker. A new script goes to their repository
+`community-scripts/DevScripts` (`ct/risu.sh`, `install/risu-install.sh`, `json/risu.json`) and can use our archives with
+`fetch_and_deploy_gh_release` in the mode `prebuild`.
 
 ## Before the repository is public
 

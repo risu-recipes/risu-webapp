@@ -147,7 +147,7 @@ describe("settings", () => {
     renderSettings();
     fireEvent.click(screen.getByRole("option", { name: /^Units/ }));
     const sheet = await screen.findByRole("listbox", { name: "Units" });
-    fireEvent.click(within(sheet).getByRole("option", { name: "Metric" }));
+    fireEvent.click(await within(sheet).findByRole("option", { name: "Metric" }));
     await waitFor(() => expect(mocks.updatePreferences).toHaveBeenCalledWith({ units: "metric" }));
     expect(mocks.refresh).toHaveBeenCalled();
   });
@@ -156,7 +156,7 @@ describe("settings", () => {
     renderSettings();
     fireEvent.click(screen.getByRole("option", { name: /^Theme/ }));
     const sheet = await screen.findByRole("listbox", { name: "Theme" });
-    fireEvent.click(within(sheet).getByRole("option", { name: "Dark" }));
+    fireEvent.click(await within(sheet).findByRole("option", { name: "Dark" }));
     await waitFor(() => expect(mocks.updatePreferences).toHaveBeenCalledWith({ theme: "dark" }));
   });
 
@@ -164,7 +164,7 @@ describe("settings", () => {
     renderSettings();
     fireEvent.click(screen.getByRole("option", { name: /^Language/ }));
     const sheet = await screen.findByRole("listbox", { name: "Language" });
-    fireEvent.click(within(sheet).getByRole("option", { name: "Deutsch" }));
+    fireEvent.click(await within(sheet).findByRole("option", { name: "Deutsch" }));
     await waitFor(() => expect(mocks.updatePreferences).toHaveBeenCalledWith({ locale: "de" }));
     await i18n.changeLanguage("en");
     localStorage.clear();

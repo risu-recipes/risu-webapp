@@ -25,6 +25,8 @@ jobs:
     needs: ci
     runs-on: ${{ vars.CI_RUNS_ON || 'ubuntu-latest' }}
     timeout-minutes: 60
+    outputs:
+      digest: ${{ steps.build.outputs.digest }}
     env:
       # Per run: the self-hosted runners share one Docker with the CI jobs
       START_TEST_IMAGE: risu:release-check-${{ github.run_id }}
@@ -90,6 +92,11 @@ jobs:
       - name: 🩺 Start the image and wait for its health check
         run: .github/scripts/smoke-test-image.sh "$START_TEST_IMAGE"
 
+      - name: 📦 Test the archive for installs without Docker
+        run: |
+          .github/scripts/build-archive.sh "$START_TEST_IMAGE" amd64 "$VERSION" "$RUNNER_TEMP/archives"
+          .github/scripts/test-archive.sh "$RUNNER_TEMP"/archives/*.tar.gz
+
       - name: 🧹 Remove the start test image
         if: always()
         run: docker image rm --force "$START_TEST_IMAGE"
@@ -109,7 +116,9 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      # GitHub offers this to private repositories only on its Enterprise plan
       - name: 🧾 Attest the image
+        if: ${{ !github.event.repository.private }}
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-name: ${{ env.IMAGE }}
@@ -124,6 +133,7 @@ jobs:
     needs: image
     permissions:
       contents: write
+      packages: read
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -141,9 +151,32 @@ jobs:
             echo "has_notes=true" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: 🔑 Log in to GitHub Container Registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # From the image that was just pushed, so both ways to install run the same files
+      - name: 📦 Archives for installs without Docker
+        env:
+          DIGEST: ${{ needs.image.outputs.digest }}
+        run: |
+          image="${IMAGE,,}@$DIGEST"
+          for arch in amd64 arm64; do
+            docker pull --quiet --platform "linux/$arch" "$image"
+            .github/scripts/build-archive.sh "$image" "$arch" "${GITHUB_REF_NAME#v}" archives
+            docker image rm --force "$image" >/dev/null
+          done
+          (cd archives && sha256sum ./*.tar.gz | sed 's|\./||' > SHA256SUMS && cat SHA256SUMS)
+
       - name: 🚀 Create the release
         uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3.1.0
         with:
           body_path: ${{ steps.notes.outputs.has_notes == 'true' && 'release-notes.md' || '' }}
           generate_release_notes: ${{ steps.notes.outputs.has_notes != 'true' }}
-          prerelease: ${{ contains(github.ref_name, '-') }}
+          # 0.x is a beta. The install script offers it all the same, but no release candidate (1.2.0-rc.1)
+          prerelease: ${{ startsWith(github.ref_name, 'v0.') || contains(github.ref_name, '-') }}
+          fail_on_unmatched_files: true
+          files: archives/*

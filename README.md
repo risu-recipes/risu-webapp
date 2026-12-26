@@ -1,7 +1,7 @@
 # Risu
 
-A self-hosted recipe app for you, your household and your friends. It runs as one Docker container
-(API, web app and SQLite database) and keeps everything on your own server.
+A self-hosted recipe app for you, your household and your friends. It runs as one Docker container or
+Proxmox container (API, web app and SQLite database) and keeps everything on your own server.
 
 ## Features
 
@@ -34,6 +34,8 @@ Details: [how it works](docs/how-it-works.md), [configuration](docs/configuratio
 
 You need Docker with the compose plugin and a (sub)domain that points to your server. The app runs at the root
 of its own domain; sub-paths are not supported.
+
+Without Docker, or on Proxmox: see [Proxmox and Debian](#proxmox-and-debian).
 
 1. Save this as `compose.yaml` (also in this repository as [compose.example.yaml](compose.example.yaml)):
 
@@ -76,6 +78,43 @@ The container runs as uid 1000, so a bind-mounted `/data` folder must be writabl
 Only one Risu server may run on a data folder. A second one stops at start and says so in its log, so when you
 update, the old container has to stop before the new one starts (`docker compose up -d` does that; in Kubernetes
 use `strategy: Recreate`).
+
+### Proxmox and Debian
+
+On a **Proxmox VE** host, this creates a Debian 13 container (2 cores, 1 GB of memory, 8 GB of disk) and installs Risu in it.
+Run it in the shell of the host:
+
+```sh
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/risu-recipes/risu-webapp/main/packaging/proxmox.sh)"
+```
+
+Options go behind a word that stands for the script's name, for example a fixed address and your own domain
+(`--help` lists them all):
+
+```sh
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/risu-recipes/risu-webapp/main/packaging/proxmox.sh)" risu \
+  --ip 192.168.1.50/24 --gateway 192.168.1.1 --public-url https://recipes.example.com
+```
+
+On a **Debian or Ubuntu** machine with systemd (amd64 or arm64), this installs Risu as a service. Run it as root:
+
+```sh
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/risu-recipes/risu-webapp/main/packaging/install.sh)"
+```
+
+Nothing else is needed: the archive it downloads brings Bun with it. The program is in `/opt/risu`, the data and the
+settings (`config.yaml`) are in `/var/lib/risu`, so where this page says `/data`, it is that folder.
+
+| | |
+|---|---|
+| Update | On Proxmox `update` in the container, which updates Debian and Risu (from the host: `pct exec <id> -- update`). Elsewhere `risu update`, or `risu update --system` with the packages of the system |
+| Settings | `/var/lib/risu/config.yaml`, then `systemctl restart risu`. Set `RISU_*` variables there as keys, not in the service, or the `risu` command does not see them |
+| Logs | `journalctl -u risu` |
+| Locked out | `risu reset-admin`, with the options from [below](#locked-out) |
+
+Without `--public-url` the app is at `http://<address of the machine>:3000`, and signing in works only at that address. So
+give the machine a fixed address, or set `server.public_url` when it changes. For use outside your home network, put a
+[reverse proxy](#reverse-proxy) with https in front and list its address in `server.trusted_proxies`.
 
 ### Important settings
 
@@ -234,16 +273,20 @@ By hand, when the app does not start or on a new server:
    `sudo chown -R 1000:1000 /var/lib/docker/volumes/<project>_risu-data/_data`, or it cannot write to them.
 4. Start it again: `docker compose up -d`. If the backup is from an older version, pending migrations run on start.
 
+Without Docker it is `systemctl stop risu`, the same files in `/var/lib/risu`, `chown -R risu:risu /var/lib/risu` and
+`systemctl start risu`.
+
 ## Updates
 
 Pull the new image and restart: `docker compose pull && docker compose up -d`. Pin a version tag (`:1.2.3`, `:1.2`) if you
 do not want `latest`. Pending database migrations run at startup, after a safety copy (see Backups). Read
-[CHANGELOG.md](CHANGELOG.md) before a major update. Images exist for amd64 and arm64.
+[CHANGELOG.md](CHANGELOG.md) before a major update. Images exist for amd64 and arm64. Without Docker it is `risu update`.
 
 **Going back to an older version:** an older image refuses to start on a database a newer version has migrated, and
 its log names the way back. Either run the newer image again, or restore the automatic copy made before the update
 (`/data/backups/pre-migration-<time>-v<n>_<version>.db`, where `<version>` is the older version) as
-described under Restore (by hand), then start the older image. Changes made since the update are lost with the copy.
+described under Restore (by hand), then start the older image (without Docker: `risu update --version <older version>`
+instead of the last step). Changes made since the update are lost with the copy.
 
 ## Do not put the database on a network share
 

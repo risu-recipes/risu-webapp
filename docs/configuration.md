@@ -17,7 +17,7 @@ Every setting the server reads, with its environment variable and default.
   as well, so a switch is never believed to be off while it is on. The names Kubernetes gives a pod for a service
   called `risu` (`RISU_SERVICE_HOST`, `RISU_PORT_80_TCP` and the like) are left alone. Do not name a service
   `risu-server`, though: its `RISU_SERVER_PORT` would be read as the port setting (or set `enableServiceLinks: false`). So does an `auth.initial_admin` that cannot be created. With
-  `restart: unless-stopped` Docker then starts the container again and again; `docker logs <container>` shows why.
+  `restart: unless-stopped` Docker then starts the container again and again; `docker logs <container>` shows why (without Docker: `journalctl -u risu`).
 - **What does not belong here:** settings an admin changes while the app runs (registration mode,
   public visibility, categories, labels) are stored in the database and edited in the admin
   screens. The config file only holds things needed to start the server or that must not be
@@ -242,6 +242,12 @@ screens.
 | `communities.enabled` | `RISU_COMMUNITIES_ENABLED` | `true` | Sharing public recipes with other servers; see [communities](communities.md). Nothing is shared and no server is asked until an admin creates or joins a community. Off hides the pages and answers 404, also to other servers; the communities stay in the database |
 | `communities.allow_insecure_targets` | `RISU_COMMUNITIES_ALLOW_INSECURE_TARGETS` | `false` | Allow servers in a community with a plain `http://` address or one on the local network, for example two servers at home. Off (the default) allows only `https://` on the internet. Over `http://` everybody on the way can read the recipes (the member list and all requests stay signed). Link-local and cloud metadata addresses and other reserved ranges are always blocked, as for webhooks |
 | `communities.timeout_seconds` | `RISU_COMMUNITIES_TIMEOUT_SECONDS` | `10` | How long to wait for another server |
+
+## Without Docker
+
+An install with the script for Proxmox or Debian (see the [README](../README.md#proxmox-and-debian)) reads
+`/var/lib/risu/config.yaml`; that folder is its data folder. The systemd service runs as the user `risu` and sets
+`server.web_dir` and `storage.data_dir` itself.
 
 ## Container
 

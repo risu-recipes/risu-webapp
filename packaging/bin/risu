@@ -1,0 +1,53 @@
+#!/bin/sh
+# The `risu` command of an install without Docker. The service starts the server with it, and an admin runs the rest.
+# It needs only the folder it is in, which also holds Bun, so nothing has to be installed beside it.
+set -eu
+
+root="$(dirname "$(dirname "$(readlink -f "$0")")")"
+data_dir="${RISU_STORAGE_DATA_DIR:-/var/lib/risu}"
+
+usage() {
+  cat <<TEXT
+Usage: risu <command>
+
+  update                  install the newest version (risu update --help for more)
+  reset-admin [<email>]   for people who are locked out: list the admins, or give one a new password
+  healthcheck             exit 0 when the server answers
+  version                 print the installed version
+  start                   run the server in the foreground (the service does this)
+
+Settings: $data_dir/config.yaml, then: systemctl restart risu
+Logs:     journalctl -u risu
+TEXT
+}
+
+command="${1:-help}"
+[ "$#" -eq 0 ] || shift
+
+case "$command" in
+  update) exec "$root/install.sh" "$@" ;;
+  version) exec cat "$root/VERSION" ;;
+  start | reset-admin | healthcheck) ;;
+  help | -h | --help)
+    usage
+    exit 0
+    ;;
+  *)
+    usage >&2
+    exit 2
+    ;;
+esac
+
+# Files root makes in the data folder could not be read by the server afterwards
+if [ "$(id -u)" -eq 0 ]; then
+  exec setpriv --reuid=risu --regid=risu --init-groups -- "$root/bin/risu" "$command" "$@"
+fi
+
+RISU_VERSION="$(cat "$root/VERSION")"
+export NODE_ENV=production HOME="$data_dir" RISU_VERSION RISU_SERVER_WEB_DIR="$root/web" RISU_STORAGE_DATA_DIR="$data_dir"
+cd "$root/api"
+case "$command" in
+  start) exec "$root/bin/bun" src/index.ts ;;
+  healthcheck) exec "$root/bin/bun" src/cli/healthcheck.ts ;;
+  reset-admin) exec "$root/bin/bun" src/cli/resetAdmin.ts "$@" ;;
+esac
