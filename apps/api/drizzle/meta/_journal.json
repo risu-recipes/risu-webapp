@@ -330,6 +330,13 @@
       "when": 1798236895876,
       "tag": "0046_former_servers_and_reporter_key",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "6",
+      "when": 1798321587829,
+      "tag": "0047_user_plan_view",
+      "breakpoints": true
     }
   ]
 }

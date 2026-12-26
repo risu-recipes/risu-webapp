@@ -1,5 +1,5 @@
+import type { PlanView } from "@risu/shared/user";
 import type { FC } from "react";
-import type { PlanView } from "../utils/planRange";
 import { Button } from "@heroui/react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useTranslation } from "react-i18next";

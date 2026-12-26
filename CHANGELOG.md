@@ -6,6 +6,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Changed
+- The meal plan switches between week and month with a button beside its settings, and opens the way you left it, on every device.
 - An AI that plans a private recipe in a household asks to share it, instead of planning only its name.
 - Meal plan rules, foods, the server settings, the profile and the daily needs ask before unsaved changes are lost.
 - A new API key or webhook secret stays on screen until "Done", so a tap beside it does not lose it.

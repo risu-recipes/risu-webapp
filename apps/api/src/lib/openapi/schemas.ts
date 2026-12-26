@@ -11,7 +11,7 @@ import { picturePositionSchema } from "@risu/shared/image";
 import { importStates, importWarningCodes } from "@risu/shared/import";
 import { nutritionBases, recipeFieldsSchema } from "@risu/shared/recipe";
 import { unitSystems } from "@risu/shared/units";
-import { themes, userRoles } from "@risu/shared/user";
+import { planViews, themes, userRoles } from "@risu/shared/user";
 import { z } from "zod";
 
 const names = new Map<z.ZodType, string>();
@@ -230,6 +230,7 @@ export const publicUserSchema = answer<PublicUser>()(
     units: z.enum(unitSystems),
     theme: z.enum(themes),
     showNutrition: z.boolean().describe("Whether the web app shows the nutrition estimate on recipe pages"),
+    planView: z.enum(planViews).describe("How the web app shows the meal plan"),
     image: z.string().nullable(),
     role: z.enum(userRoles),
     emailVerified: z.boolean(),

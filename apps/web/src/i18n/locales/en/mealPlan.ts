@@ -5,10 +5,9 @@ const mealPlan = {
   householdTitle: "{{name}} plan",
   /** The day's name for screen readers; on screen today's card is outlined */
   todayName: "{{date}}, today",
+  /** The button beside the title, named after what it switches to */
   view: {
-    label: "View",
-    week: "Week",
-    month: "Month",
+    show: { week: "Show week", month: "Show month" },
   },
   nav: {
     previous: { week: "Previous week", month: "Previous month" },

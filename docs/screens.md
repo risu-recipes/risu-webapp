@@ -355,7 +355,8 @@ Sheet from the ⋯
 
 `/meal-plan`
 
-- A week or a month of the household's plan, else the own one. It is live. Which day is today comes from the time zone
+- A week or a month of the household's plan, else the own one. The button beside the title switches between them; the
+  choice is kept with the account, so each person has their own on every device. It is live. Which day is today comes from the time zone
   of the plan, not from the device.
 - While "Show past days" is off, the week starts today and there is no way back to earlier weeks; the month greys them
   out.

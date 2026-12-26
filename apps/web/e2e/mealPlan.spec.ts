@@ -190,10 +190,19 @@ test("plan meals, move one, fill the week from a rule, shop for the week and sub
     const yesterday = new Date(`${addDays(localToday(), -1)}T00:00:00Z`);
     const label = `${yesterday.toLocaleDateString("en", { weekday: "short", timeZone: "UTC" })} ${yesterday.getUTCDate()}`;
     await expect(page.getByRole("group", { name: label, exact: true })).toHaveCount(0);
-    await page.getByRole("radio", { name: "Month" }).click();
+    await page.getByRole("button", { name: "Show month" }).click();
     await expect(page.getByRole("button", { name: "Previous month" })).toBeDisabled();
     await page.getByRole("button", { name: "Next month" }).click();
     await expect(page.getByRole("button", { name: "Previous month" })).toBeEnabled();
+  });
+
+  await test.step("the plan opens the way it was left, as the account keeps it", async () => {
+    await expect.poll(async () => ((await (await page.request.get("/api/v1/me")).json()) as { user: { planView: string } }).user.planView).toBe("month");
+    await page.reload();
+    await expect(page.getByRole("button", { name: "Next month" })).toBeVisible();
+    await page.getByRole("button", { name: "Show week" }).click();
+    await expect(page.getByRole("button", { name: "Next week" })).toBeVisible();
+    await expect.poll(async () => ((await (await page.request.get("/api/v1/me")).json()) as { user: { planView: string } }).user.planView).toBe("week");
   });
 
   await test.step("the time zone comes from the browser at first sign-in and can be changed for a personal plan", async () => {

@@ -1,15 +1,15 @@
-import type { DateRange, PlanView } from "./utils/planRange";
+import type { PlanView } from "@risu/shared/user";
+import type { DateRange } from "./utils/planRange";
 import { useMemo, useState } from "react";
 import { isInMonth } from "@/utils/dates/calendar";
 import { shiftAnchor, viewRange } from "./utils/planRange";
 
 /**
- * Which week or month the plan shows. `today` only seeds the start: it is the device's date, and the plan's own
+ * Which week or month the plan shows, by `view`. `today` only seeds the start: it is the device's date, and the plan's own
  * "today" (in the account's or household's zone) can be a day off, even in another week. Until the person steps
  * through the plan or picks a day, the plan follows `planToday` once it is known.
  */
-export function usePlanNavigation(today: string, planToday?: string) {
-  const [view, setView] = useState<PlanView>("week");
+export function usePlanNavigation(view: PlanView, today: string, planToday?: string) {
   // null: follow today (the plan's once known); set once the person moves or picks themselves
   const [ownAnchor, setOwnAnchor] = useState<string | null>(null);
   const [ownPicked, setOwnPicked] = useState<string | null>(null);
@@ -22,8 +22,6 @@ export function usePlanNavigation(today: string, planToday?: string) {
   const selectedDate = isInMonth(picked, anchor) ? picked : isInMonth(followed, anchor) ? followed : anchor;
 
   return {
-    view,
-    setView,
     anchor,
     range,
     selectedDate,

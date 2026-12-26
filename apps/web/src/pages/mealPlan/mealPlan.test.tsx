@@ -1,4 +1,5 @@
 import type { MealPlanEntry } from "@risu/shared/mealPlan";
+import type { PublicUser } from "@risu/shared/user";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
@@ -13,6 +14,8 @@ const mocks = vi.hoisted(() => ({
   range: [] as unknown[],
   library: { recipes: [] as unknown[], isLoading: false },
   getMealPlan: vi.fn(),
+  user: { id: "u1", planView: "week" } as Pick<PublicUser, "id" | "planView">,
+  savePreference: vi.fn(),
 }));
 
 vi.mock("./useMealPlan", () => ({
@@ -23,6 +26,7 @@ vi.mock("./useMealPlan", () => ({
 }));
 vi.mock("./useEntryActions", () => ({ useEntryActions: () => mocks.actions }));
 vi.mock("@/utils/dates/localDay", () => ({ localDay: () => "2026-12-16" }));
+vi.mock("@/hooks/usePreferences", () => ({ usePreferences: () => ({ user: mocks.user, save: mocks.savePreference }) }));
 vi.mock("@/hooks/useLibrary", () => ({ useLibrary: () => mocks.library }));
 vi.mock("@/api/mealPlan", () => ({ getMealPlan: mocks.getMealPlan, addRangeToList: vi.fn(), listRules: vi.fn().mockResolvedValue([{ id: "x" }]), getMatches: vi.fn().mockResolvedValue({ matches: [], total: 0 }), getSuggestions: vi.fn().mockResolvedValue({ suggestions: [] }) }));
 
@@ -40,6 +44,7 @@ describe("meal plan page", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.range = [];
+    mocks.user = { id: "u1", planView: "week" };
     mocks.library = { recipes: [], isLoading: false };
     mocks.plan = { view: makeView(entries, makePlan({ showPastDays: true })), isLoading: false, error: undefined, retry: vi.fn(), reload: vi.fn() };
     for (const action of Object.values(mocks.actions)) {
@@ -103,9 +108,27 @@ describe("meal plan page", () => {
     expect(mocks.range.at(-1)).toEqual({ from: "2026-12-14", to: "2026-12-20" });
   });
 
+  it("switches between week and month with one button, and saves the choice with the account", async () => {
+    renderPage();
+    await userEvent.click(screen.getByRole("button", { name: "Show month" }));
+    expect(screen.getByRole("button", { name: "Next month" })).toBeTruthy();
+    expect(mocks.savePreference).toHaveBeenLastCalledWith({ planView: "month" });
+    await userEvent.click(screen.getByRole("button", { name: "Show week" }));
+    expect(screen.getByRole("button", { name: "Next week" })).toBeTruthy();
+    expect(mocks.savePreference).toHaveBeenLastCalledWith({ planView: "week" });
+  });
+
+  it("opens with the month when the account had it last", () => {
+    mocks.user = { id: "u1", planView: "month" };
+    renderPage();
+    expect(mocks.range[0]).toEqual({ from: "2026-11-30", to: "2027-01-03" });
+    expect(screen.getByRole("button", { name: "Show week" })).toBeTruthy();
+    expect(mocks.savePreference).not.toHaveBeenCalled();
+  });
+
   it("shows the month with dots for planned meals and lists the picked day", async () => {
     renderPage();
-    await userEvent.click(screen.getByRole("radio", { name: "Month" }));
+    await userEvent.click(screen.getByRole("button", { name: "Show month" }));
     expect(mocks.range.at(-1)).toEqual({ from: "2026-11-30", to: "2027-01-03" });
     expect(screen.getByRole("button", { name: "Wed 16 Dec, 2 meals planned" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Thu 17 Dec, 1 meal planned" })).toBeTruthy();
@@ -126,7 +149,7 @@ describe("meal plan page", () => {
   it("starts the shopping list with only the selected day in the month view", async () => {
     mocks.getMealPlan.mockResolvedValue(makeView(entries));
     renderPage();
-    await userEvent.click(screen.getByRole("radio", { name: "Month" }));
+    await userEvent.click(screen.getByRole("button", { name: "Show month" }));
     await userEvent.click(screen.getByRole("button", { name: "Thu 17 Dec, 1 meal planned" }));
     await userEvent.click(screen.getByRole("button", { name: "Add to shopping list" }));
     const dialog = await screen.findByRole("dialog");
@@ -217,7 +240,7 @@ describe("meal plan page", () => {
 
     it("greys out past days in the month view, keeps today picked and stops at the current month", async () => {
       renderPage();
-      await userEvent.click(screen.getByRole("radio", { name: "Month" }));
+      await userEvent.click(screen.getByRole("button", { name: "Show month" }));
       const past = screen.getByRole("button", { name: /^Mon 14 Dec, / }) as HTMLButtonElement;
       expect(past.disabled).toBe(true);
       expect((screen.getByRole("button", { name: /^Wed 16 Dec, / }) as HTMLButtonElement).disabled).toBe(false);

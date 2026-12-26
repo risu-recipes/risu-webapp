@@ -1,0 +1,1 @@
+ALTER TABLE `user` ADD `plan_view` text DEFAULT 'week' NOT NULL;

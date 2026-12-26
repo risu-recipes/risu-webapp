@@ -7,9 +7,7 @@ const mealPlan: Translation<typeof en> = {
   householdTitle: "Essensplan {{name}}",
   todayName: "{{date}}, heute",
   view: {
-    label: "Ansicht",
-    week: "Woche",
-    month: "Monat",
+    show: { week: "Woche anzeigen", month: "Monat anzeigen" },
   },
   nav: {
     previous: { week: "Vorherige Woche", month: "Vorheriger Monat" },

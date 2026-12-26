@@ -37,6 +37,10 @@ export const deletedUserName = "Deleted user";
 export const themes = ["system", "light", "dark"] as const;
 export type Theme = (typeof themes)[number];
 
+/** What the meal plan page shows: the days of a week, or a month */
+export const planViews = ["week", "month"] as const;
+export type PlanView = (typeof planViews)[number];
+
 /** Languages of the app, as stored in `locale` */
 export const locales = ["en", "de"] as const;
 export type AppLocale = (typeof locales)[number];
@@ -71,6 +75,7 @@ export const preferencesSchema = z
     units: z.enum(unitSystems),
     theme: z.enum(themes),
     showNutrition: z.boolean(),
+    planView: z.enum(planViews),
     locale: z.enum(locales).nullable(),
     timezone: z
       .string()
@@ -117,6 +122,8 @@ export interface PublicUser {
   theme: Theme;
   /** Whether recipe pages show the nutrition estimate to this user */
   showNutrition: boolean;
+  /** How the meal plan page was last shown */
+  planView: PlanView;
   image: string | null;
   role: UserRole;
   /** Whether the address was confirmed (by the link in the sign-up mail, or by the login provider) */

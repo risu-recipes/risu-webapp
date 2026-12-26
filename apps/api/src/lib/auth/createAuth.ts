@@ -99,6 +99,7 @@ export function createAuth(deps: AuthDeps) {
         units: { type: "string", required: false, defaultValue: "original", input: false },
         theme: { type: "string", required: false, defaultValue: "system", input: false },
         showNutrition: { type: "boolean", required: false, defaultValue: true, input: false },
+        planView: { type: "string", required: false, defaultValue: "week", input: false },
       },
     },
     account: {

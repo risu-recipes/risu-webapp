@@ -1,8 +1,6 @@
+import type { PlanView } from "@risu/shared/user";
 import { addDays } from "@risu/shared/calendarDate";
 import { isInMonth, lastOfMonth, monthGrid, shiftMonth, weekDays, weekStart } from "@/utils/dates/calendar";
-
-export const planViews = ["week", "month"] as const;
-export type PlanView = (typeof planViews)[number];
 
 export interface DateRange {
   from: string;

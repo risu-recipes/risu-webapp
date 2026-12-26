@@ -38,6 +38,7 @@ describe("GET /api/v1/me", () => {
       units: "original",
       theme: "system",
       showNutrition: true,
+      planView: "week",
       image: null,
       role: "admin",
       emailVerified: false,
@@ -91,9 +92,15 @@ describe("PATCH /api/v1/me/preferences", () => {
     expect(await me(cookie)).toMatchObject({ showNutrition: true });
   });
 
+  it("remembers how the meal plan is shown", async () => {
+    const { cookie } = await createTestUser(test.ctx);
+    expect((await jsonOf(await patch(cookie, { planView: "month" }))).user).toMatchObject({ planView: "month" });
+    expect(await me(cookie)).toMatchObject({ planView: "month", theme: "system" });
+  });
+
   it("rejects unknown values, unknown fields and an empty patch", async () => {
     const { cookie } = await createTestUser(test.ctx);
-    for (const body of [{ units: "cubits" }, { theme: "blue" }, { showNutrition: "no" }, { locale: "fr" }, { timezone: "Mars/Base" }, { role: "admin" }, {}]) {
+    for (const body of [{ units: "cubits" }, { theme: "blue" }, { showNutrition: "no" }, { planView: "year" }, { locale: "fr" }, { timezone: "Mars/Base" }, { role: "admin" }, {}]) {
       expect((await patch(cookie, body)).status).toBe(400);
     }
     expect(await me(cookie)).toMatchObject({ units: "original", theme: "system" });
@@ -108,8 +115,8 @@ describe("PATCH /api/v1/me/preferences", () => {
 
   it("is not reachable through Better Auth's own update route", async () => {
     const { cookie } = await createTestUser(test.ctx);
-    await request(createApp(test.ctx), "/api/auth/update-user", { method: "POST", body: { units: "bogus", theme: "bogus", showNutrition: false }, cookie });
-    expect(await me(cookie)).toMatchObject({ units: "original", theme: "system", showNutrition: true });
+    await request(createApp(test.ctx), "/api/auth/update-user", { method: "POST", body: { units: "bogus", theme: "bogus", showNutrition: false, planView: "month" }, cookie });
+    expect(await me(cookie)).toMatchObject({ units: "original", theme: "system", showNutrition: true, planView: "week" });
   });
 });
 
