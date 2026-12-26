@@ -28,6 +28,8 @@ const editor = {
     /** For the sheet of one ingredient */
     ingredient: "The changes you made to this ingredient are not saved.",
     collection: "The changes you made to this collection are not saved.",
+    /** For any other form page */
+    form: "The changes you made here are not saved.",
     keep: "Keep editing",
     confirm: "Discard",
   },

@@ -248,4 +248,19 @@ describe("authProvider", () => {
     document.body.hidden = false;
     vi.unstubAllGlobals();
   });
+
+  it("starts without the steps and timers of the account that was here before, but keeps those of the same one", async () => {
+    localStorage.setItem("risu.account", "u1");
+    localStorage.setItem("risu.stepProgress", "{}");
+    mocks.getMe.mockResolvedValue(user);
+    const { unmount } = renderProbe();
+    await waitFor(() => expect(screen.getByText("in:u1")).toBeTruthy());
+    expect(localStorage.getItem("risu.stepProgress")).toBe("{}");
+    unmount();
+    mocks.getMe.mockResolvedValue({ ...user, id: "u2" });
+    renderProbe();
+    await waitFor(() => expect(screen.getByText("in:u2")).toBeTruthy());
+    expect(localStorage.getItem("risu.stepProgress")).toBeNull();
+    localStorage.clear();
+  });
 });

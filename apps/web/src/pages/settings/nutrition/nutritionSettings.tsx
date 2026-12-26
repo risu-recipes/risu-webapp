@@ -4,6 +4,7 @@ import { Button } from "@heroui/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ConfirmDialog } from "@/components/dialogs/confirmDialog/confirmDialog";
+import { LeaveDialog } from "@/components/dialogs/discardDialog/leaveDialog";
 import { ActionFooter } from "@/components/layouts/actionFooter/actionFooter";
 import { Section } from "@/components/layouts/section/section";
 import { SubPage } from "@/components/layouts/subPage/subPage";
@@ -12,6 +13,7 @@ import { NutritionSheet } from "@/components/recipe/nutritionSheet/nutritionShee
 import { SectionError } from "@/components/states/sectionError/sectionError";
 import { useAuth } from "@/contexts/authContext";
 import { useBack } from "@/hooks/useBack";
+import { useFormGuard } from "@/hooks/useFormGuard";
 import { useNutritionProfile } from "@/hooks/useNutritionProfile";
 import { DailyNeedsForm, dailyNeedsFormId } from "./dailyNeedsForm";
 import { ShowNutritionCard } from "./showNutritionCard";
@@ -65,37 +67,47 @@ const DailyNeedsPage: FC<{ profile: NutritionProfile | null; imperial: boolean }
   const form = useDailyNeedsForm(profile, imperial);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [isRemoveOpen, setIsRemoveOpen] = useState(false);
+  const guard = useFormGuard(form.isDirty);
+  const save = async () => {
+    if (!(await form.save())) return;
+    guard.allowLeaving();
+    back();
+  };
 
   return (
-    <NutritionLayout footer={<Footer isPending={form.isPending} />}>
-      <DailyNeedsForm form={form} imperial={imperial} onSubmit={async () => void ((await form.save()) && back())} onExplain={() => setIsSheetOpen(true)} />
-      <p className="hint px-1 text-sm">{t("nutrition.dailyNeedsHint")}</p>
-      {profile && (
-        <Button variant="danger-soft" size="sm" className="self-start" onPress={() => setIsRemoveOpen(true)}>
-          {t("nutrition.remove")}
-        </Button>
-      )}
-      <NutritionSheet
-        isOpen={isSheetOpen}
-        onOpenChange={setIsSheetOpen}
-        profile={form.live?.input ?? null}
-        needs={form.live?.needs ?? null}
-        imperial={imperial}
-        isSignedIn
-      />
-      <ConfirmDialog
-        isOpen={isRemoveOpen}
-        onClose={() => setIsRemoveOpen(false)}
-        title={t("nutrition.removeTitle")}
-        confirmLabel={t("nutrition.removeConfirm")}
-        isPending={form.isPending}
-        onConfirm={async () => {
-          if (await form.remove()) setIsRemoveOpen(false);
-        }}
-      >
-        {t("nutrition.removeBody")}
-      </ConfirmDialog>
-    </NutritionLayout>
+    <>
+      <NutritionLayout footer={<Footer isPending={form.isPending} />}>
+        <DailyNeedsForm form={form} imperial={imperial} onSubmit={save} onExplain={() => setIsSheetOpen(true)} />
+        <p className="hint px-1 text-sm">{t("nutrition.dailyNeedsHint")}</p>
+        {profile && (
+          <Button variant="danger-soft" size="sm" className="self-start" onPress={() => setIsRemoveOpen(true)}>
+            {t("nutrition.remove")}
+          </Button>
+        )}
+        <NutritionSheet
+          isOpen={isSheetOpen}
+          onOpenChange={setIsSheetOpen}
+          profile={form.live?.input ?? null}
+          needs={form.live?.needs ?? null}
+          imperial={imperial}
+          isSignedIn
+        />
+        <ConfirmDialog
+          isOpen={isRemoveOpen}
+          onClose={() => setIsRemoveOpen(false)}
+          title={t("nutrition.removeTitle")}
+          confirmLabel={t("nutrition.removeConfirm")}
+          isPending={form.isPending}
+          onConfirm={async () => {
+            if (await form.remove()) setIsRemoveOpen(false);
+          }}
+        >
+          {t("nutrition.removeBody")}
+        </ConfirmDialog>
+      </NutritionLayout>
+      {/* Outside of the layout, which leaves the form out while nutrition is off */}
+      <LeaveDialog guard={guard} />
+    </>
   );
 };
 

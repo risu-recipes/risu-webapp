@@ -1,6 +1,6 @@
 import type { AdminFood, FoodNameEntry } from "@risu/shared/foods/foodApi";
 import type { Food } from "@risu/shared/foods/foodData";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiRequestError } from "@/api/client";
 import { resetFoodIndexCache } from "@/hooks/useFoodIndex";
@@ -349,5 +349,21 @@ describe("food page", () => {
     mocks.getAdminFood.mockRejectedValue(new ApiRequestError(404, "not_found", "gone"));
     renderEdit("/admin/foods/nope");
     expect(await screen.findByText(/not found|doesn.t exist|gone/i)).toBeTruthy();
+  });
+
+  it("asks before it is left with changes, and not without", async () => {
+    const { router } = renderEdit();
+    const sheet = await openNames("English");
+    type(sheet, "Name", "red onion");
+    fireEvent.click(within(sheet).getByRole("button", { name: "Done" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await act(() => router.navigate("/admin/foods"));
+    const question = await screen.findByRole("alertdialog", { name: "Discard your changes?" });
+    fireEvent.click(within(question).getByRole("button", { name: "Discard" }));
+    expect(await screen.findByText("Food list")).toBeTruthy();
+    await act(() => router.navigate("/admin/foods/onion"));
+    await screen.findByRole("option", { name: /^English/ });
+    await act(() => router.navigate("/admin/foods"));
+    expect(await screen.findByText("Food list")).toBeTruthy();
   });
 });

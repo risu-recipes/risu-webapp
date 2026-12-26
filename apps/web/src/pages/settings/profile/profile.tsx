@@ -5,10 +5,12 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { updateProfile } from "@/api/me";
+import { LeaveDialog } from "@/components/dialogs/discardDialog/leaveDialog";
 import { UsernameField } from "@/components/fields/usernameField/usernameField";
 import { ActionFooter } from "@/components/layouts/actionFooter/actionFooter";
 import { SubPage } from "@/components/layouts/subPage/subPage";
 import { useAuth } from "@/contexts/authContext";
+import { useFormGuard } from "@/hooks/useFormGuard";
 import { useToastAction } from "@/hooks/useToastAction";
 import { useUsernameInput } from "@/hooks/useUsernameInput";
 import { hasErrors } from "@/utils/validation";
@@ -28,6 +30,9 @@ export const Profile: FC = () => {
   const [errors, setErrors] = useState(NO_ERRORS);
   const { isPending, run } = useToastAction();
 
+  const patch = user && profilePatch(user, displayName, bio, username.value);
+  const guard = useFormGuard(patch !== null);
+
   if (!user) return null;
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
@@ -39,7 +44,6 @@ export const Profile: FC = () => {
     });
     const usernameOk = username.validate();
     if (hasErrors({ ...found }) || !usernameOk) return;
-    const patch = profilePatch(user, displayName, bio, username.value);
     if (!patch) {
       navigate("/settings");
       return;
@@ -48,7 +52,10 @@ export const Profile: FC = () => {
       await updateProfile(patch);
       await refresh();
     };
-    if (await run(save, { success: t("profile.saved"), failure: t("profile.saveFailed") })) navigate("/settings");
+    if (await run(save, { success: t("profile.saved"), failure: t("profile.saveFailed") })) {
+      guard.allowLeaving();
+      navigate("/settings");
+    }
   };
 
   return (
@@ -82,6 +89,7 @@ export const Profile: FC = () => {
         </TextField>
         <p className="hint">{t("profile.bioHint", { max: maxBioLength })}</p>
       </Form>
+      <LeaveDialog guard={guard} />
     </SubPage>
   );
 };

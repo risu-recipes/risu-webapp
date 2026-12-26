@@ -38,14 +38,17 @@ export const en: DurationLanguage = {
   fractions: [
     { phrase: String.raw`half\s+an?`, value: 0.5 },
     { phrase: String.raw`an?\s+half`, value: 0.5 },
+    // "another half hour", but not the end of "one and half hours"
+    { phrase: String.raw`(?<!\b(?:and|a)[\s-]+)half`, value: 0.5 },
     { phrase: String.raw`(?:an?\s+)?quarter\s+of\s+an?`, value: 0.25 },
     { phrase: String.raw`three\s+quarters\s+of\s+an?`, value: 0.75 },
   ],
-  andAHalf: [String.raw`and\s+a\s+half`],
+  andAHalf: [String.raw`and[\s-]+a[\s-]+half`],
   durationWords: {},
   fillers: ["more", "further", "additional", "extra"],
   rangeWords: ["to", "or"],
   between: [{ before: "between", and: "and" }],
   compoundWords: ["and"],
+  afterTime: ["at", "in", "on", "over", "until", "till", "then", "uncovered", "covered", "total"],
   notBefore: ["steak", "steaks", "rice"],
 };

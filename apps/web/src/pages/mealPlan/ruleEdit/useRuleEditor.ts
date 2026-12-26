@@ -5,14 +5,16 @@ import { createRule, deleteRule, replaceRule } from "@/api/mealPlan";
 import { useToastAction } from "@/hooks/useToastAction";
 import { toRuleInput } from "../utils/ruleForm";
 
-/** Saving and deleting a rule (`ruleId` unset for a new one); both lead back to the list when they worked */
-export function useRuleEditor(ruleId: string | undefined) {
+/** Saving and deleting a rule (`ruleId` unset for a new one); both lead back to the list when they worked, after `beforeLeaving` */
+export function useRuleEditor(ruleId: string | undefined, beforeLeaving: () => void) {
   const { t } = useTranslation("mealPlan");
   const navigate = useNavigate();
   const { isPending, run } = useToastAction();
 
   const finish = async (action: () => Promise<unknown>, messages: { success: string; failure: string }) => {
-    if (await run(action, messages)) void navigate("/meal-plan/rules", { replace: true });
+    if (!(await run(action, messages))) return;
+    beforeLeaving();
+    void navigate("/meal-plan/rules", { replace: true });
   };
 
   return {

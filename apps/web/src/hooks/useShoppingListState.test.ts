@@ -273,6 +273,68 @@ describe("useShoppingListState", () => {
     });
   });
 
+  describe("with changes of the same item on a weak connection", () => {
+    type Answer = { resolve: (value: unknown) => void; reject: (error: Error) => void };
+
+    async function start() {
+      const answers: Answer[] = [];
+      const wait = () => new Promise((resolve, reject) => answers.push({ resolve, reject }));
+      mocks.api.checkItems.mockImplementation(wait);
+      mocks.api.setGroupServings.mockImplementation(wait);
+      mocks.api.clearChecked.mockImplementation(wait);
+      const { result } = renderHook(() => useShoppingListState());
+      await waitFor(() => expect(result.current.list).not.toBeNull());
+      const toggle = (id: string, checked: boolean) => act(() => void result.current.toggleItems([id], checked));
+      return { result, answers, toggle, checked: () => checkedIds(result.current.list), sent: () => mocks.api.checkItems.mock.calls };
+    }
+
+    it("sends the second once the first is answered, and does not hold up other items", async () => {
+      const { answers, toggle, checked, sent } = await start();
+      toggle("a", true);
+      toggle("a", false);
+      toggle("b", true);
+      expect(sent()).toEqual([[["a"], true], [["b"], true]]);
+      expect(checked()).toEqual(["b"]);
+      await act(async () => answers[0].resolve(list(2, [item("a", true), item("b")])));
+      expect(sent()[2]).toEqual([["a"], false]);
+      expect(checked()).toEqual(["b"]);
+      await act(async () => answers[1].resolve(list(3, [item("a", true), item("b", true)])));
+      await act(async () => answers[2].resolve(list(4, [item("a"), item("b", true)])));
+      expect(checked()).toEqual(["b"]);
+    });
+
+    it("sends only the last of several that wait", async () => {
+      const { result, answers } = await start();
+      const saved: Promise<boolean>[] = [];
+      act(() => {
+        for (const servings of [2, 3, 4, 5]) saved.push(result.current.setServings("g1", servings));
+      });
+      expect(result.current.list?.recipes[0].amountMultiplier).toBe(5);
+      await act(async () => answers[0].resolve(list(2)));
+      expect(mocks.api.setGroupServings.mock.calls).toEqual([["g1", 2], ["g1", 5]]);
+      expect(result.current.list?.recipes[0].amountMultiplier).toBe(5);
+      await act(async () => answers[1].resolve(list(3)));
+      expect(await Promise.all(saved)).toEqual([true, true, true, true]);
+    });
+
+    it("sends the second also when the first fails", async () => {
+      const { answers, toggle, sent } = await start();
+      toggle("a", true);
+      toggle("a", false);
+      await act(async () => answers[0].reject(new ApiRequestError(0, "network", "offline")));
+      expect(sent()).toEqual([[["a"], true], [["a"], false]]);
+    });
+
+    it("clears the ticked items once every tick has arrived", async () => {
+      const { result, answers, toggle } = await start();
+      toggle("a", true);
+      act(() => void result.current.clearChecked());
+      expect(mocks.api.clearChecked).not.toHaveBeenCalled();
+      await act(async () => answers[0].resolve(list(2, [item("a", true), item("b")])));
+      expect(mocks.api.clearChecked).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it("keeps the list on screen when a save and the reload after it both fail", async () => {
     const { result } = renderHook(() => useShoppingListState());
     await waitFor(() => expect(result.current.list?.version).toBe(1));

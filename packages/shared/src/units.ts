@@ -299,16 +299,17 @@ function toMetric(base: number, dimension: Dimension, precise: boolean): Convert
     return { amount: roundTo(base / 1000, 2), unit: large };
   }
   if (rounded < 1 && dimension === "mass") {
-    return { amount: roundMetric(base * 1000, precise), unit: "mg" };
+    return { amount: Math.max(roundMetric(base * 1000, precise), 0.1), unit: "mg" };
   }
   // Never rounds a positive amount down to nothing
-  return { amount: rounded || roundTo(base, 2), unit: small };
+  return { amount: rounded || Math.max(roundTo(base, 2), 0.01), unit: small };
 }
 
 /** The parts of a whole each imperial unit is measured in. */
 const FRACTIONS: Partial<Record<MeasureUnitId, number[]>> = {
-  tsp: [1 / 8, 1 / 4, 1 / 2, 3 / 4],
-  tbsp: [1 / 2],
+  tsp: [1 / 8, 1 / 4, 1 / 3, 3 / 8, 1 / 2, 2 / 3, 3 / 4],
+  // A third is one teaspoon, so whole teaspoons stay exact
+  tbsp: [1 / 4, 1 / 3, 1 / 2, 2 / 3, 3 / 4],
   cup: [1 / 4, 1 / 3, 1 / 2, 2 / 3, 3 / 4],
   quart: [1 / 4, 1 / 2, 3 / 4],
   gallon: [1 / 4, 1 / 2, 3 / 4],
@@ -317,8 +318,8 @@ const FRACTIONS: Partial<Record<MeasureUnitId, number[]>> = {
 };
 
 /**
- * `value` rounded to the nearest part the unit is measured in, e.g. 1.48 cups -> 1 1/2. From 10 on,
- * whole numbers. Never rounds a positive amount down to nothing; nothing stays nothing.
+ * `value` rounded to the nearest part the unit is measured in, e.g. 1.48 cups -> 1 1/2, and up when it is right
+ * between two. From 10 on, whole numbers. Never rounds a positive amount down to nothing; nothing stays nothing.
  */
 export function roundToFraction(value: number, unit: MeasureUnitId): number {
   if (!(value > 0)) {
@@ -330,7 +331,7 @@ export function roundToFraction(value: number, unit: MeasureUnitId): number {
   const parts = FRACTIONS[unit] ?? [1 / 2];
   const whole = Math.floor(value);
   const candidates = [0, ...parts, 1].map((part) => whole + part);
-  const nearest = candidates.reduce((best, candidate) => (Math.abs(candidate - value) < Math.abs(best - value) ? candidate : best));
+  const nearest = candidates.reduce((best, candidate) => (Math.abs(candidate - value) < Math.abs(best - value) + 1e-9 ? candidate : best));
   return nearest > 0 ? nearest : parts[0];
 }
 
@@ -388,7 +389,7 @@ export const FRACTION_GLYPHS: Record<string, number> = {
 export const FRACTION_CHARS = Object.keys(FRACTION_GLYPHS).join("");
 
 /** The ones amounts are rounded to and shown with */
-const KITCHEN_FRACTIONS = ["⅛", "¼", "⅓", "½", "⅔", "¾"];
+const KITCHEN_FRACTIONS = ["⅛", "¼", "⅓", "⅜", "½", "⅔", "¾"];
 
 /**
  * A kitchen fraction, e.g. 1.5 -> "1 ½", 0.75 -> "¾"; other numbers as `formatNumber` writes them

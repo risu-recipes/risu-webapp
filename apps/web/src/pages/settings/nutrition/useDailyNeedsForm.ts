@@ -72,5 +72,6 @@ export function useDailyNeedsForm(profile: NutritionProfile | null, imperial: bo
     return removed;
   };
 
-  return { draft, errors, live, change, save, remove, isPending };
+  const isDirty = JSON.stringify(draft) !== JSON.stringify(draftOf(profile));
+  return { draft, isDirty, errors, live, change, save, remove, isPending };
 }

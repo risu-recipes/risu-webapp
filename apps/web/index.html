@@ -27,7 +27,8 @@
     </script>
     <script>
       // Says so when the app does not start (its code could not be loaded, or the browser is too old to read it), in
-      // place of a spinner that turns forever. The app's own texts are not there yet, so these are kept here.
+      // place of a spinner that turns forever. While the code is still on its way (a slow connection), it says only that.
+      // The app's own texts are not there yet, so these are kept here.
       // Written for browsers that cannot run the app itself; if it starts after all, it replaces the message.
       (function () {
         var texts = {
@@ -35,14 +36,21 @@
             title: "%APP_NAME% could not start",
             hint: "Check your connection or update your browser.",
             reload: "Reload",
+            slow: "Still loading. Your connection seems to be slow.",
           },
           de: {
             title: "%APP_NAME% konnte nicht starten",
             hint: "Prüfe deine Verbindung oder aktualisiere deinen Browser.",
             reload: "Neu laden",
+            slow: "Lädt noch. Deine Verbindung scheint langsam zu sein.",
           },
         };
+        var slowAfterMs = 10000;
+        /** From when all code has arrived: a browser that cannot run it does not always report an error */
         var startLimitMs = 20000;
+        var language = (navigator.language || "").slice(0, 2);
+        var text = texts[language] || texts.en;
+        var hasFailed = false;
 
         function add(parent, tag, text) {
           var element = document.createElement(tag);
@@ -50,12 +58,20 @@
           parent.appendChild(element);
           return element;
         }
+        /** The loading screen, unless the app has started or its failure was told already */
+        function loadingScreen() {
+          return hasFailed ? null : document.querySelector(".app-loading");
+        }
+        function showSlow() {
+          var screen = loadingScreen();
+          if (!screen) return;
+          screen.lang = texts[language] ? language : "en";
+          add(screen, "p", text.slow);
+        }
         function showFailure() {
-          var screen = document.querySelector(".app-loading");
-          // Started, or said already
-          if (!screen || screen.className !== "app-loading") return;
-          var language = (navigator.language || "").slice(0, 2);
-          var text = texts[language] || texts.en;
+          var screen = loadingScreen();
+          if (!screen) return;
+          hasFailed = true;
           screen.className = "app-loading app-loading--failed";
           screen.lang = texts[language] ? language : "en";
           screen.setAttribute("role", "alert");
@@ -72,7 +88,10 @@
           var target = event.target;
           if (target === window || (target && target.tagName === "SCRIPT")) showFailure();
         }, true);
-        setTimeout(showFailure, startLimitMs);
+        setTimeout(showSlow, slowAfterMs);
+        window.addEventListener("load", function () {
+          setTimeout(showFailure, startLimitMs);
+        });
       })();
     </script>
     <style>
@@ -83,9 +102,17 @@
         position: fixed;
         inset: 0;
         display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
         align-items: center;
         justify-content: center;
+        padding: 1.25rem;
+        text-align: center;
+        font-family: system-ui, sans-serif;
+        color: #1f1a15;
       }
+      html.dark .app-loading { color: #f4efe8; }
+      .app-loading p { margin: 0; }
       .app-loading__spinner {
         width: 2.5rem;
         height: 2.5rem;
@@ -94,17 +121,7 @@
         border-top-color: #ec9b30;
         animation: app-loading-spin 0.8s linear infinite;
       }
-      .app-loading--failed {
-        flex-direction: column;
-        gap: 0.75rem;
-        padding: 1.25rem;
-        text-align: center;
-        font-family: system-ui, sans-serif;
-        color: #1f1a15;
-      }
-      html.dark .app-loading--failed { color: #f4efe8; }
       .app-loading--failed h1 { margin: 0; font-size: 1.25rem; }
-      .app-loading--failed p { margin: 0; }
       .app-loading--failed button {
         margin-top: 0.5rem;
         padding: 0.75rem 1.5rem;

@@ -1,10 +1,10 @@
 import type { ComponentProps } from "react";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { makePlan, planHousehold } from "@/test/mealPlanFixtures";
 import { makeCategory } from "@/test/recipeFixtures";
+import { renderWithProviders } from "@/test/renderWithProviders";
 import { emptyRuleForm } from "../utils/ruleForm";
 import { RuleEditForm } from "./ruleEditForm";
 
@@ -22,10 +22,9 @@ const plan = makePlan();
 const categories = [makeCategory({ id: "c1", name: "Pasta" }), makeCategory({ id: "c2", name: "Soup" })];
 
 const renderForm = (ruleId?: string, extra: Partial<ComponentProps<typeof RuleEditForm>> = {}) =>
-  render(
-    <MemoryRouter>
-      <RuleEditForm ruleId={ruleId} initial={{ ...emptyRuleForm("breakfast"), ...(ruleId ? { name: "Weeknight dinners", slotIds: ["dinner"], weekdays: [1, 2, 3, 4], maxTotalMinutes: 30 } : {}) }} plan={plan} categories={categories} labels={[]} {...extra} />
-    </MemoryRouter>
+  renderWithProviders(
+    <RuleEditForm ruleId={ruleId} initial={{ ...emptyRuleForm("breakfast"), ...(ruleId ? { name: "Weeknight dinners", slotIds: ["dinner"], weekdays: [1, 2, 3, 4], maxTotalMinutes: 30 } : {}) }} plan={plan} categories={categories} labels={[]} {...extra} />,
+    { otherRoutes: { "/meal-plan": "The week" } }
   );
 
 describe("rule editor", () => {
@@ -54,10 +53,8 @@ describe("rule editor", () => {
 
   it("names the creator on the \"only mine\" option of another member's rule", async () => {
     const label = { id: "l1", text: "Quick", color: "sky", icon: "flag", position: 0 } as const;
-    render(
-      <MemoryRouter>
-        <RuleEditForm ruleId="r1" initial={{ ...emptyRuleForm("dinner"), name: "Dinner", labelId: "l1", labelScope: "mine" }} plan={makePlan({ household: planHousehold })} categories={categories} labels={[{ ...label }]} creator={{ name: "Anna" }} />
-      </MemoryRouter>
+    renderWithProviders(
+      <RuleEditForm ruleId="r1" initial={{ ...emptyRuleForm("dinner"), name: "Dinner", labelId: "l1", labelScope: "mine" }} plan={makePlan({ household: planHousehold })} categories={categories} labels={[{ ...label }]} creator={{ name: "Anna" }} />
     );
     expect(await screen.findByRole("radio", { name: "Only Anna's" })).toBeTruthy();
     expect(screen.queryByRole("radio", { name: "Only mine" })).toBeNull();
@@ -126,5 +123,21 @@ describe("rule editor", () => {
   it("has no delete button for a new rule", () => {
     renderForm();
     expect(screen.queryByRole("button", { name: "Delete rule" })).toBeNull();
+  });
+
+  it("asks before it is left with changes, and not without", async () => {
+    const { router } = renderForm("rule1");
+    const monday = screen.getByRole("button", { name: "Mon" });
+    // Off and on again is no change
+    await userEvent.click(monday);
+    await userEvent.click(monday);
+    await userEvent.type(screen.getByRole("textbox", { name: /Name/ }), "!");
+    await act(() => router.navigate("/meal-plan"));
+    const question = await screen.findByRole("alertdialog", { name: "Discard your changes?" });
+    await userEvent.click(within(question).getByRole("button", { name: "Keep editing" }));
+    expect(screen.getByRole("textbox", { name: /Name/ })).toHaveProperty("value", "Weeknight dinners!");
+    await userEvent.type(screen.getByRole("textbox", { name: /Name/ }), "{Backspace}");
+    await act(() => router.navigate("/meal-plan"));
+    expect(await screen.findByText("The week")).toBeTruthy();
   });
 });

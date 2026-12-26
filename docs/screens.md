@@ -40,7 +40,11 @@ on failure, what is remembered and what is live. Texts and layout are in the app
 - An account's language, theme and units go with it to every device. Without a language of its own, or one chosen on the
   device, the server's default applies, not the browser's.
 - Signing out deletes drafts, step progress, timers and "cooked today" marks from the device. The list or cards choice,
-  the shopping list's view and the language stay.
+  the shopping list's view and the language stay. When a session ends in another way (it expired), the same account finds
+  its steps and timers again, and another one that signs in starts without them.
+- A page that is a form (a rule of the meal plan, a food, the server's settings, the profile, the daily needs) asks
+  before it is left with unsaved changes, as the editor does.
+- When loading the app takes long, the first screen says so; "could not start" is only for code that failed.
 
 ## Recipes
 
@@ -187,7 +191,7 @@ first offers to name it. Deleting a group with rows asks.
 
 **Steps:**
 
-- Timers come from the times in the text and follow it while typing. A step can have its own time (24 hours at most) or
+- Timers come from the times in the text ("10–15 minutes", "1 1/2 hours", "1h30", "2:30 minutes") and follow it while typing. A step can have its own time (24 hours at most) or
   none.
 - Enter in the last step adds the next one.
 
@@ -404,7 +408,7 @@ available, and meals that are on the list already.
 `/shopping-list`
 
 - The household's list, else the own one. It is live; ticks and servings show at once and are taken back when saving
-  fails.
+  fails. Changes of the same item are sent one after the other, so the last tap counts on a slow connection too.
 - "By recipe" or "Merged" is kept on the device, and offered only while there are recipes on the list.
 - Merged: one line per food, in the app's language, by aisle, with the amounts side by side where the units do not add
   up.
@@ -506,6 +510,8 @@ AIs. The calendar feed and webhooks go on working.
 ### Connections
 
 In "Data & connections" of the settings. What the admin turned off on the server is greyed out, and its page only says so.
+
+A sheet that shows a secret (a key, a signing secret) is closed with "Done" only, not by a tap beside it.
 
 **API keys** (`/settings/api-keys`): a key shows once, after it was made. Areas are Off, Read or Edit, or all at once with
 "Read only" and "Everything"; neither turns on the admin area, which is offered to admins only and needs an end date.

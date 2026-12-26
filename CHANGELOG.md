@@ -5,6 +5,19 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- Meal plan rules, foods, the server settings, the profile and the daily needs ask before unsaved changes are lost.
+- A new API key or webhook secret stays on screen until "Done", so a tap beside it does not lose it.
+- When the app takes long to load, it says that it is still loading instead of that it could not start.
+
+### Fixed
+- Times such as "1-1/2 hours", "1h30", "2:30 minutes" and "1,000 seconds" become timers of the right length.
+- Scaled spoon amounts are closer: half as much again of ¼ tsp is ⅜ tsp, not ¼ tsp.
+- Tiny amounts no longer show as 0.
+- Tapping an item on the shopping list twice quickly on a slow connection ends as tapped last.
+- Steps, timers and "cooked today" of one account no longer show to the next one on the same device after a session expired.
+- On an iPhone held sideways, nothing is under the notch any more, and tapping a field does not zoom in.
+
 ## [0.5.0] - 2026-12-26
 
 The first release of Risu, a self-hosted recipe app for a household and its friends. It is a **beta**: everything below

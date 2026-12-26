@@ -50,7 +50,44 @@ const cases: [text: string, expected: Expected[]][] = [
   ["Bake 1.5 hours", [["1.5 hours", 5400]]],
   ["Bake 1,5 hours", [["1,5 hours", 5400]]],
   ["Bake ¾ hour", [["¾ hour", 2700]]],
+  ["Bake 1-1/2 hours", [["1-1/2 hours", 5400]]],
+  ["Bake 1-½ hours", [["1-½ hours", 5400]]],
+  ["Bake 1 1\u20442 hours", [["1 1\u20442 hours", 5400]]],
+  ["Bake for two-and-a-half hours", [["two-and-a-half hours", 9000]]],
+  ["Bake for another half hour", [["half hour", 1800]]],
+  ["a half-hour simmer", [["a half-hour", 1800]]],
+  ["Bake for one and half hours", []],
+  ["Bake the pizza half an hour, the pasta half hour", [["half an hour", 1800], ["half hour", 1800]]],
+  ["Cook an hour and half the sauce", [["an hour", 3600]]],
+  // Hours and minutes, or minutes and seconds, as on a clock
+  ["Bake 1:30 hours", [["1:30 hours", 5400]]],
+  ["Cook 2:30 minutes", [["2:30 minutes", 150]]],
+  ["Cook 2:30 to 3:00 minutes", [["2:30 to 3:00 minutes", 150, 180]]],
+  ["Cook 1:30 seconds", []],
+  ["Mix 1:5 min", []],
+  // Minutes without their unit after the hours
+  ["Bake 1h30", [["1h30", 5400]]],
+  ["Bake 1h30 or longer", [["1h30", 5400]]],
+  ["Bake 1h30m", [["1h30m", 5400]]],
+  ["Bake 1h 5m", [["1h 5m", 3900]]],
+  ["Bake 10h30min", [["10h30min", 37800]]],
+  ["Bake 10 h 30 min", [["10 h 30 min", 37800]]],
+  ["Bake 2 h 30.", [["2 h 30", 9000]]],
+  ["Bake 2 hours 30 until soft", [["2 hours 30", 9000]]],
+  ["Bake 1h30-2h", [["1h30-2h", 5400, 7200]]],
+  ["After 2 h 30 g butter", [["2 h", 7200]]],
+  ["After 1 hour 12 muffins", [["1 hour", 3600]]],
+  ["Bake 1 h 30-40 min", [["1 h", 3600], ["30-40 min", 1800, 2400]]],
+  ["Bake 2 h 30% covered", [["2 h", 7200]]],
+  // Thousands
+  ["Blend 1,000 seconds", [["1,000 seconds", 1000]]],
+  ["Blend 1,200 to 1,500 seconds", [["1,200 to 1,500 seconds", 1200, 1500]]],
+  ["Bake 1.125 hours", [["1.125 hours", 4050]]],
+  ["Bake 0.125 minutes", [["0.125 minutes", 8]]],
   // Ranges
+  ["Bake 1-1/2 to 2 hours", [["1-1/2 to 2 hours", 5400, 7200]]],
+  ["Bake 1/4-1/2 hour", [["1/4-1/2 hour", 900, 1800]]],
+  ["Bake 1-1½ hours", [["1-1½ hours", 3600, 5400]]],
   ["Simmer for 10–15 minutes.", [["10–15 minutes", 600, 900]]],
   ["Simmer for 10-15 minutes.", [["10-15 minutes", 600, 900]]],
   ["Simmer for 10 - 15 min", [["10 - 15 min", 600, 900]]],
@@ -136,6 +173,11 @@ const cases: [text: string, expected: Expected[]][] = [
   ["2 Minuten und 30 Sekunden", [["2 Minuten und 30 Sekunden", 150]]],
   ["1 Stunde backen, 10 Minuten vor Ende den Käse dazugeben", [["1 Stunde", 3600], ["10 Minuten", 600]]],
   ["1 Stunde, 10 Minuten vor Ende den Käse dazugeben", [["1 Stunde", 3600], ["10 Minuten", 600]]],
+  ["1:30 Std. schmoren", [["1:30 Std.", 5400]]],
+  ["2 Std 30 schmoren", [["2 Std 30", 9000]]],
+  ["2 Std. 30, dann wenden", [["2 Std. 30", 9000]]],
+  ["Nach 2 Std 30 g Butter zugeben", [["2 Std", 7200]]],
+  ["1.000 Sekunden mixen", [["1.000 Sekunden", 1000]]],
   // German: several, vague and not durations
   ["20 Minuten backen, dann 10 Minuten ruhen lassen", [["20 Minuten", 1200], ["10 Minuten", 600]]],
   ["Einige Minuten ruhen lassen", []],
@@ -171,6 +213,7 @@ describe("findDurations", () => {
     // 100,000 durations: comparing each with every other one took 20 seconds
     expect(findDurations("1h".repeat(100_000))).toHaveLength(100_000);
     expect(findDurations("1 minute steak ".repeat(10_000))).toEqual([]);
+    for (const text of ["1h30 ", "1-", "1:30", "2 h 30 ", "half-", "1 ", "and a half "]) findDurations(text.repeat(20_000));
     expect(performance.now() - started).toBeLessThan(5000);
   });
 
@@ -198,6 +241,7 @@ describe("findDurations", () => {
       rangeWords: ["tot"],
       between: [],
       compoundWords: ["en"],
+      afterTime: [],
       notBefore: [],
     };
     expect(found("Kook tien tot 15 minuten, dan een kwartier rusten", [nl])).toEqual([["tien tot 15 minuten", 600, 900], ["kwartier", 900]]);

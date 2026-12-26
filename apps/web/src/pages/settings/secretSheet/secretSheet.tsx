@@ -51,7 +51,8 @@ export const SecretSheet: FC<SecretSheetProps> = ({ title, revealTitle, submitLa
 
   const showsSecret = reveal !== null;
   return (
-    <ResponsiveDialog isOpen onOpenChange={(isOpen) => !isOpen && onClose()} title={showsSecret ? revealTitle : title}>
+    // The secret is shown only this once, so a tap beside the sheet, a swipe or Escape does not close it: only Done does
+    <ResponsiveDialog isOpen onOpenChange={(isOpen) => !isOpen && !showsSecret && onClose()} title={showsSecret ? revealTitle : title}>
       <ResponsiveDialog.Body className="flex flex-col gap-4">
         {showsSecret ? (
           <>

@@ -2,14 +2,25 @@
  * The frame of a page: its column, the navigation, and the bars with the actions.
  * ------------------------------------------------------------------------ */
 @layer components {
-  /* Centered page column: phone width on mobile, wider on desktop. */
+  /*
+   * Centered page column: phone width on mobile, wider on desktop. A phone held sideways has its notch at the side, so
+   * this, the top navigation and the bars at the bottom keep clear of it (`safe-area-inset-left` and `-right`).
+   */
   .app-column {
-    @apply mx-auto flex min-h-dvh w-full max-w-screen-md flex-col md:min-h-[calc(100dvh-4rem)] md:max-w-6xl md:px-4;
+    @apply mx-auto flex min-h-dvh w-full max-w-screen-md flex-col md:min-h-[calc(100dvh-4rem)] md:max-w-6xl;
+    padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+  }
+
+  @media (min-width: 48rem) {
+    .app-column {
+      padding-inline: max(1rem, env(safe-area-inset-left, 0px)) max(1rem, env(safe-area-inset-right, 0px));
+    }
   }
 
   /* "Skip to content": hidden until it gets keyboard focus, then above the top navigation. */
   .skip-link {
-    @apply bg-surface text-foreground rounded-control fixed top-2 left-2 z-50 px-4 py-2 font-semibold shadow-md;
+    @apply bg-surface text-foreground rounded-control fixed top-2 z-50 px-4 py-2 font-semibold shadow-md;
+    left: max(0.5rem, env(safe-area-inset-left, 0px));
     transform: translateY(-200%);
   }
 
@@ -23,7 +34,8 @@
    * made a sticky bar jump and leave a gap. The height is fixed, too, so the page can leave room for it.
    */
   .tab-bar {
-    @apply bg-surface-secondary border-border fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 items-center border-t px-2 pt-1.5 md:hidden;
+    @apply bg-surface-secondary border-border fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 items-center border-t pt-1.5 md:hidden;
+    padding-inline: max(0.5rem, env(safe-area-inset-left, 0px)) max(0.5rem, env(safe-area-inset-right, 0px));
     box-sizing: border-box;
     height: calc(var(--tab-bar-height) + env(safe-area-inset-bottom, 0px));
     padding-bottom: env(safe-area-inset-bottom, 0px);
@@ -56,7 +68,8 @@
   /* What can be done with the selected items of a list. On phones it has the place and the height of the tab bar, which goes meanwhile;
      on wide screens it is at the bottom of the page like the bar with a page's main action. */
   .selection-bar {
-    @apply bg-surface-secondary border-border fixed inset-x-0 bottom-0 z-20 grid auto-cols-fr grid-flow-col items-center border-t px-2 md:bg-background md:mx-auto md:flex md:h-16 md:max-w-6xl md:justify-center md:gap-3 md:border-transparent md:px-5;
+    @apply bg-surface-secondary border-border fixed inset-x-0 bottom-0 z-20 grid auto-cols-fr grid-flow-col items-center border-t md:bg-background md:mx-auto md:flex md:h-16 md:max-w-6xl md:justify-center md:gap-3 md:border-transparent;
+    padding-inline: max(0.5rem, env(safe-area-inset-left, 0px)) max(0.5rem, env(safe-area-inset-right, 0px));
     box-sizing: border-box;
     height: calc(var(--tab-bar-height) + env(safe-area-inset-bottom, 0px));
     padding-bottom: env(safe-area-inset-bottom, 0px);
@@ -83,7 +96,8 @@
   }
 
   .top-nav__inner {
-    @apply mx-auto flex h-full max-w-6xl items-center gap-6 px-8;
+    @apply mx-auto flex h-full max-w-6xl items-center gap-6;
+    padding-inline: max(2rem, env(safe-area-inset-left, 0px)) max(2rem, env(safe-area-inset-right, 0px));
   }
 
   .top-nav__item {

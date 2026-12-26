@@ -198,6 +198,22 @@ describe("convertQuantity with an adjusted amount", () => {
     expect(convertQuantity(16, "tbsp", "imperial", adjusted)).toEqual({ amount: 1, unit: "cup" });
   });
 
+  it("keeps scaled spoons close to the amount", () => {
+    expect(convertQuantity(0.25 * 1.5, "tsp", "original", adjusted)).toEqual({ amount: 0.375, unit: "tsp" });
+    expect(convertQuantity(3.75, "tsp", "original", adjusted)).toEqual({ amount: 1.25, unit: "tbsp" });
+    // Every quarter teaspoon up to 10 tablespoons: the shown amount is at most an eighth off
+    for (let quarters = 1; quarters <= 120; quarters++) {
+      const shown = convertQuantity(quarters / 4, "tsp", "original", adjusted)!;
+      const teaspoons = shown.amount * (shown.unit === "tbsp" ? 3 : 1);
+      expect(Math.abs(teaspoons / (quarters / 4) - 1)).toBeLessThan(0.125);
+    }
+  });
+
+  it("never shows nothing for a tiny amount", () => {
+    expect(convertQuantity(0.00001, "g", "original", adjusted)).toEqual({ amount: 0.1, unit: "mg" });
+    expect(convertQuantity(0.001, "ml", "original", adjusted)).toEqual({ amount: 0.01, unit: "ml" });
+  });
+
   it("rounds as a cook would, in whole grams when they were metric already", () => {
     expect(convertQuantity(246.4, "g", "original", adjusted)).toEqual({ amount: 246, unit: "g" });
     expect(convertQuantity(10.5, "g", "original", adjusted)).toEqual({ amount: 10.5, unit: "g" });
@@ -217,8 +233,15 @@ describe("roundToFraction", () => {
   it("rounds to the parts a unit is measured in", () => {
     expect(roundToFraction(1.48, "cup")).toBe(1.5);
     expect(roundToFraction(0.3, "cup")).toBeCloseTo(1 / 3);
-    expect(roundToFraction(2.4, "tbsp")).toBe(2.5);
+    expect(roundToFraction(2.45, "tbsp")).toBe(2.5);
+    expect(roundToFraction(4 / 3, "tbsp")).toBeCloseTo(4 / 3);
+    expect(roundToFraction(0.375, "tsp")).toBe(0.375);
     expect(roundToFraction(0.1, "tsp")).toBe(0.125);
+  });
+
+  it("rounds up when an amount is right between two parts", () => {
+    expect(roundToFraction(1.125, "cup")).toBe(1.25);
+    expect(roundToFraction(0.1875, "tsp")).toBe(0.25);
   });
 
   it("uses whole numbers from 10 on and never rounds to nothing", () => {
@@ -238,6 +261,7 @@ describe("formatFraction", () => {
     expect(formatFraction(0.75)).toBe("¾");
     expect(formatFraction(2)).toBe("2");
     expect(formatFraction(1 / 3)).toBe("⅓");
+    expect(formatFraction(0.375)).toBe("⅜");
   });
 
   it("writes other numbers with the given formatter", () => {

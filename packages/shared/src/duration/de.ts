@@ -59,5 +59,6 @@ export const de: DurationLanguage = {
   rangeWords: ["bis", "oder"],
   between: [{ before: "zwischen", and: "und" }],
   compoundWords: ["und"],
+  afterTime: ["bei", "im", "in", "auf", "bis", "lang", "zugedeckt", "abgedeckt", "backen", "braten", "garen", "gehen", "kochen", "köcheln", "ruhen", "schmoren", "ziehen"],
   notBefore: [],
 };

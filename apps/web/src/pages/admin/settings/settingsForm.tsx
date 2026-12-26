@@ -3,12 +3,14 @@ import type { FC } from "react";
 import { Button, Card, FieldError, Input, Label, TextField } from "@heroui/react";
 import { maxInstanceNameLength, registrationModes } from "@risu/shared/instance";
 import { useTranslation } from "react-i18next";
+import { LeaveDialog } from "@/components/dialogs/discardDialog/leaveDialog";
 import { LanguageSelect } from "@/components/fields/languageSelect/languageSelect";
 import { SegmentedControl } from "@/components/fields/segmentedControl/segmentedControl";
 import { SwitchRow } from "@/components/fields/switchRow/switchRow";
 import { ActionFooter } from "@/components/layouts/actionFooter/actionFooter";
 import { Section } from "@/components/layouts/section/section";
 import { SubPage } from "@/components/layouts/subPage/subPage";
+import { useFormGuard } from "@/hooks/useFormGuard";
 import { SmtpCard } from "./smtpCard";
 import { useAdminSettings } from "./useAdminSettings";
 
@@ -21,6 +23,7 @@ interface SettingsFormProps {
 export const SettingsForm: FC<SettingsFormProps> = ({ saved, onSaved }) => {
   const { t } = useTranslation("admin");
   const { draft, update, isDirty, isPending, nameError, discard, save, sendTest } = useAdminSettings(saved, onSaved);
+  const guard = useFormGuard(isDirty);
 
   return (
     <SubPage
@@ -74,6 +77,7 @@ export const SettingsForm: FC<SettingsFormProps> = ({ saved, onSaved }) => {
       <Section label={t("settings.smtp")}>
         <SmtpCard smtp={saved.smtp} isPending={isPending} onSendTest={sendTest} />
       </Section>
+      <LeaveDialog guard={guard} />
     </SubPage>
   );
 };

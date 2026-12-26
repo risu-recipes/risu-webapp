@@ -9,13 +9,15 @@ import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { DeleteDialog } from "@/components/dialogs/deleteDialog/deleteDialog";
+import { LeaveDialog } from "@/components/dialogs/discardDialog/leaveDialog";
 import { ChipGroup } from "@/components/fields/chipGroup/chipGroup";
 import { ActionFooter } from "@/components/layouts/actionFooter/actionFooter";
 import { SubPage } from "@/components/layouts/subPage/subPage";
+import { useFormGuard } from "@/hooks/useFormGuard";
 import { weekdayName } from "@/utils/dates/dayLabels";
 import { categoryOption } from "@/utils/recipeUtils/categoryOption";
 import { slotLabel } from "../utils/planEntries";
-import { allWeekdays, filterDefaults, hasErrors, previewFilters, validateRuleForm } from "../utils/ruleForm";
+import { allWeekdays, filterDefaults, hasErrors, isSameRuleForm, previewFilters, validateRuleForm } from "../utils/ruleForm";
 import { DaysFilter } from "./daysFilter";
 import { DifficultyFilter } from "./difficultyFilter";
 import { LabelFilter } from "./labelFilter";
@@ -43,7 +45,10 @@ export const RuleEditForm: FC<RuleEditFormProps> = ({ ruleId, initial, plan, cat
   const [form, setForm] = useState(initial);
   const [showErrors, setShowErrors] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
-  const editor = useRuleEditor(ruleId);
+  // `initial` follows the lists it is made from; what counts is what the form started with
+  const [start] = useState(initial);
+  const guard = useFormGuard(!isSameRuleForm(form, start));
+  const editor = useRuleEditor(ruleId, guard.allowLeaving);
   const matchCount = useRulePreview(previewFilters(form, plan.slots[0]?.id ?? "", ruleId));
   const errors = validateRuleForm(form);
   const update = (patch: Partial<RuleForm>) => setForm((current) => ({ ...current, ...patch }));
@@ -113,6 +118,7 @@ export const RuleEditForm: FC<RuleEditFormProps> = ({ ruleId, initial, plan, cat
         <RulePreview matchCount={matchCount} />
       </Form>
       <DeleteDialog isOpen={isDeleteOpen} onClose={() => setIsDeleteOpen(false)} onDelete={editor.remove} title={t("rules.form.deleteTitle", { name: form.name })} description={t("rules.form.deleteDescription")} />
+      <LeaveDialog guard={guard} />
     </SubPage>
   );
 };

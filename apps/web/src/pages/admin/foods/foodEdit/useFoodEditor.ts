@@ -17,15 +17,21 @@ interface FoodEditorOptions {
   onNameTaken: (issues: ApiErrorIssue[], input: FoodInput) => void;
   /** Restoring or resetting answered the food as it is now */
   onReplaced: (food: AdminFood) => void;
+  /** Runs before the page is left after saving or deleting */
+  beforeLeaving: () => void;
 }
 
 /**
  * Saving, deleting, restoring and resetting a food (`foodId` unset for a new one). Saving and deleting go back to
  * where the admin came from (the list or "Not matched yet"); restoring and resetting stay and show the new state.
  */
-export function useFoodEditor(foodId: string | undefined, { onNameTaken, onReplaced }: FoodEditorOptions) {
+export function useFoodEditor(foodId: string | undefined, { onNameTaken, onReplaced, beforeLeaving }: FoodEditorOptions) {
   const { t } = useTranslation("foods");
   const back = useBack("/admin/foods");
+  const leave = () => {
+    beforeLeaving();
+    back();
+  };
   const { isPending, run } = useToastAction();
 
   // Restoring and resetting bring back names the form may not show (reset), so their clash is told in the toast only
@@ -50,11 +56,11 @@ export function useFoodEditor(foodId: string | undefined, { onNameTaken, onRepla
           return apiErrorMessage(error, fallback);
         },
       });
-      if (done) back();
+      if (done) leave();
     },
     remove: async () => {
       if (!foodId) return;
-      if (await run(() => deleteFood(foodId), { success: t("edit.toast.deleted"), failure: t("edit.toast.deleteFailed") })) back();
+      if (await run(() => deleteFood(foodId), { success: t("edit.toast.deleted"), failure: t("edit.toast.deleteFailed") })) leave();
     },
     restore: () => replaceWith(restoreFood, { success: t("edit.toast.restored"), failure: t("edit.toast.restoreFailed"), nameTaken: t("errors.restoreNameTaken") }),
     reset: () => replaceWith(resetFood, { success: t("edit.toast.reset"), failure: t("edit.toast.resetFailed"), nameTaken: t("errors.resetNameTaken") }),

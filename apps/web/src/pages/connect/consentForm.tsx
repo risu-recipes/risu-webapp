@@ -14,6 +14,7 @@ import { ActionFooter } from "@/components/layouts/actionFooter/actionFooter";
 import { useAuth } from "@/contexts/authContext";
 import { useToastAction } from "@/hooks/useToastAction";
 import { loginPath } from "@/utils/auth/accessRules";
+import { clearDeviceData } from "@/utils/clearDeviceData";
 import { connectPath } from "@/utils/integrations/connect";
 
 interface ConsentFormProps {
@@ -34,6 +35,7 @@ export const ConsentForm: FC<ConsentFormProps> = ({ requestId, request, onAllowe
   const cancel = () => run(async () => window.location.assign((await denyConnect(requestId)).redirectTo), { failure: t("connect.cancelFailed") });
   const notYou = async () => {
     await signOutOfSession();
+    clearDeviceData();
     window.location.assign(loginPath(connectPath(requestId)));
   };
 

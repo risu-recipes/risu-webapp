@@ -78,6 +78,18 @@
     @apply bg-default;
   }
 
+  /* HeroUI makes the text of its fields smaller on wide screens. Safari zooms into a field under 16px when it is tapped, so
+     on touch screens (a phone held sideways, a tablet) it stays that large. */
+  @media (pointer: coarse) {
+    .input,
+    .textarea,
+    .input-group__input,
+    .number-field__input,
+    .search-field__input {
+      @apply text-base;
+    }
+  }
+
   /* The "@" before a username shows no divider line against the text (HeroUI draws one). */
   .input-group__prefix {
     @apply border-e-0;

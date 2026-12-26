@@ -29,6 +29,7 @@ const editor: Translation<typeof en> = {
     description: "Die Änderungen an diesem Rezept sind nicht gespeichert.",
     ingredient: "Die Änderungen an dieser Zutat sind nicht gespeichert.",
     collection: "Die Änderungen an dieser Sammlung sind nicht gespeichert.",
+    form: "Deine Änderungen hier sind nicht gespeichert.",
     keep: "Weiter bearbeiten",
     confirm: "Verwerfen",
   },

@@ -17,7 +17,7 @@ test.describe("the app does not start", () => {
     await page.context().close();
   });
 
-  test("says so in German when its code does not arrive in time", async ({ browser }, testInfo) => {
+  test("says in German that it is still loading while its code is on its way", async ({ browser }, testInfo) => {
     test.skip(testInfo.project.name !== "mobile", "The same page in both layouts");
     const page = await open(browser, "de-AT");
     await page.clock.install();
@@ -25,8 +25,21 @@ test.describe("the app does not start", () => {
     await page.route("**/assets/*.js", () => {});
     await page.goto("/login", { waitUntil: "commit" });
     await expect(page.getByRole("status", { name: "Loading" })).toBeVisible();
+    await page.clock.fastForward(60_000);
+    await expect(page.getByText("Lädt noch. Deine Verbindung scheint langsam zu sein.")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Risu konnte nicht starten" })).toBeHidden();
+    await page.context().close();
+  });
+
+  test("says so when its code has arrived but does nothing, as in a browser that is too old", async ({ browser }, testInfo) => {
+    test.skip(testInfo.project.name !== "mobile", "The same page in both layouts");
+    const page = await open(browser, "en-US");
+    await page.clock.install();
+    await page.route("**/assets/*.js", (route) => route.fulfill({ contentType: "text/javascript", body: "" }));
+    await page.goto("/login", { waitUntil: "load" });
     await page.clock.fastForward(20_000);
-    await expect(page.getByRole("heading", { name: "Risu konnte nicht starten" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Risu could not start" })).toBeVisible();
+    await expect(page.getByText("Still loading.")).toBeHidden();
     await page.context().close();
   });
 });

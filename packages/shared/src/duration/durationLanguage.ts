@@ -32,6 +32,8 @@ export interface DurationLanguage {
   between: { before: string; and: string }[];
   /** Words that join a larger and a smaller unit into one duration ("1 hour and 20 minutes") */
   compoundWords: string[];
+  /** Words that may follow minutes without a unit ("2 h 30 until soft"); before others the number may count things ("2 h 30 eggs") */
+  afterTime: string[];
   /** Words after a unit that make it no duration ("minute steak") */
   notBefore: string[];
 }

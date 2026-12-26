@@ -2,7 +2,7 @@ import type { BatchShoppingResult, ShoppingAdded } from "@risu/shared/recipeBatc
 import type { ShoppingList, ShoppingRemoval, ShoppingRemoved } from "@risu/shared/shopping";
 import type { ManualItemInput } from "../api/shoppingList";
 import { toast } from "@heroui/react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as shoppingApi from "../api/shoppingList";
 import { useAuth } from "../contexts/authContext";
 import { useLive } from "../contexts/liveContext";
@@ -39,10 +39,31 @@ export interface ShoppingListState {
 
 type ListChange = (list: ShoppingList) => ShoppingList;
 
+interface SaveOptions {
+  /** What the request does to the list, to show it before the answer; a failure takes back only this one */
+  change?: ListChange;
+  /** The items or groups it changes, or "all": it is sent once the running changes of these are answered */
+  touches?: readonly string[] | "all";
+  /** Changes with the same key set the same thing: of those that wait in a row only the last is sent */
+  key?: string;
+}
+
+interface RunningChange extends SaveOptions {
+  isWaiting: boolean;
+  isReplaced: boolean;
+  /** Resolves once it is answered, whether it was saved or not */
+  finished: Promise<void>;
+}
+
+/** Two requests of one item can overtake each other on a weak connection, so the later one has to wait for the earlier */
+const mustWaitFor = (touches: SaveOptions["touches"], earlier: RunningChange) =>
+  touches === "all" || earlier.touches === "all" || touches?.some((id) => earlier.touches?.includes(id));
+
 /**
  * The signed-in user's shopping list (their household's when they are in one). The list with the highest version
  * wins, so a late answer never puts back an older state. A tick or new servings show at once: such a change stays on top
  * of whatever list comes in until its own request is answered, as the answer to an earlier one does not know it yet.
+ * Changes of the same item or group are sent one after the other, so the last one also reaches the server last.
  * It loads again when another device changed the list, after a reconnect and after a failed change. The live event of a
  * change of this device comes before its answer, so a new version is only looked at once no change is being saved.
  */
@@ -59,8 +80,9 @@ export function useShoppingListState(): ShoppingListState {
   const { data, error, isLoading, retry, reload } = useAsync(load, shoppingListResyncs);
   // The newest answer to a change of this device, until the next load brings a list at least as new
   const [answered, setAnswered] = useState<ShoppingList | null>(null);
-  /** The changes whose requests are still running, oldest first; `change` is what is shown of one already */
-  const [pending, setPending] = useState<{ change?: ListChange }[]>([]);
+  /** The changes that are not answered yet, oldest first; the ref knows one before the next render does */
+  const [pending, setPending] = useState<RunningChange[]>([]);
+  const pendingRef = useRef<RunningChange[]>([]);
   // Another household has another list, whose versions are not comparable with the old one's
   // eslint-disable-next-line react/set-state-in-effect
   useEffect(() => setAnswered(null), [membership]);
@@ -78,11 +100,22 @@ export function useShoppingListState(): ShoppingListState {
     if (isOutdated && !isSaving) reload();
   }, [isOutdated, isSaving, shoppingListVersion, reload]);
 
-  /** `change` is what the request does to the list, to show it before the answer; a failure takes back only this one */
-  const save = useCallback(async (call: () => Promise<ShoppingList>, change?: ListChange) => {
-    const running = { change };
-    setPending((current) => [...current, running]);
+  const updatePending = useCallback((next: RunningChange[]) => {
+    pendingRef.current = next;
+    setPending(next);
+  }, []);
+
+  const save = useCallback(async (call: () => Promise<ShoppingList>, options: SaveOptions = {}) => {
+    const earlier = pendingRef.current.filter((entry) => mustWaitFor(options.touches, entry));
+    const last = pendingRef.current.at(-1);
+    if (last?.isWaiting && options.key !== undefined && last.key === options.key) last.isReplaced = true;
+    let finish = () => {};
+    const running: RunningChange = { ...options, isWaiting: earlier.length > 0, isReplaced: false, finished: new Promise((resolve) => (finish = resolve)) };
+    updatePending([...pendingRef.current, running]);
     try {
+      if (earlier.length > 0) await Promise.all(earlier.map(({ finished }) => finished));
+      if (running.isReplaced) return true;
+      running.isWaiting = false;
       const next = await call();
       setAnswered((current) => newerList(next, current));
       return true;
@@ -92,9 +125,10 @@ export function useShoppingListState(): ShoppingListState {
       reload();
       return false;
     } finally {
-      setPending((current) => current.filter((entry) => entry !== running));
+      updatePending(pendingRef.current.filter((entry) => entry !== running));
+      finish();
     }
-  }, [reload]);
+  }, [reload, updatePending]);
 
   const remove = useCallback(
     async (call: () => Promise<ShoppingRemoval>) => {
@@ -102,7 +136,7 @@ export function useShoppingListState(): ShoppingListState {
       const saved = await save(async () => {
         removal = await call();
         return removal.list;
-      });
+      }, { touches: "all" });
       return saved && removal ? removal.removed : null;
     },
     [save]
@@ -121,13 +155,22 @@ export function useShoppingListState(): ShoppingListState {
   );
 
   const toggleItems = useCallback(
-    (ids: string[], checked: boolean) => save(() => shoppingApi.checkItems(ids, checked), (current) => withItemsChecked(current, ids, checked)),
+    (ids: string[], checked: boolean) =>
+      save(() => shoppingApi.checkItems(ids, checked), {
+        change: (current) => withItemsChecked(current, ids, checked),
+        touches: ids,
+        key: `check:${ids.join()}`,
+      }),
     [save]
   );
 
   const setServings = useCallback(
     (groupId: string, amountMultiplier: number) =>
-      save(() => shoppingApi.setGroupServings(groupId, amountMultiplier), (current) => withGroupMultiplier(current, groupId, amountMultiplier)),
+      save(() => shoppingApi.setGroupServings(groupId, amountMultiplier), {
+        change: (current) => withGroupMultiplier(current, groupId, amountMultiplier),
+        touches: [groupId],
+        key: `servings:${groupId}`,
+      }),
     [save]
   );
 
@@ -145,7 +188,7 @@ export function useShoppingListState(): ShoppingListState {
       addRecipes,
       takeBackRecipes: (added) => save(() => shoppingApi.takeBackRecipes(added)),
       addItem: (input) => save(() => shoppingApi.addManualItem(input)),
-      editItem: (itemId, input) => save(() => shoppingApi.editManualItem(itemId, input)),
+      editItem: (itemId, input) => save(() => shoppingApi.editManualItem(itemId, input), { touches: [itemId] }),
       setServings,
       removeRecipe: (groupId) => remove(() => shoppingApi.removeGroup(groupId)),
       removeItem: (itemId) => remove(() => shoppingApi.removeItem(itemId)),

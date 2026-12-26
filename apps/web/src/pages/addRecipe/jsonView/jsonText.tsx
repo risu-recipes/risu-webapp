@@ -18,7 +18,7 @@ export const JsonText: FC<JsonTextProps> = ({ value, onChange, error }) => {
         <TextField value={value} onChange={onChange} isInvalid={!!error} autoFocus={value === "" || error !== ""}>
           <Label>{t("json.label")}</Label>
           <p className="hint">{t("json.hint")}</p>
-          <TextArea rows={18} spellCheck={false} className="font-mono text-sm" />
+          <TextArea rows={18} spellCheck={false} className="pointer-coarse:text-base font-mono text-sm" />
           <FieldError>{error}</FieldError>
         </TextField>
       </Card.Content>

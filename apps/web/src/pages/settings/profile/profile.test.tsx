@@ -1,8 +1,8 @@
 import type { PublicUser } from "@risu/shared/user";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiRequestError } from "@/api/client";
+import { renderWithProviders } from "@/test/renderWithProviders";
 import { Profile } from "./profile";
 
 const mocks = vi.hoisted(() => ({
@@ -20,12 +20,7 @@ vi.mock("@/api/profile", () => ({ checkUsername: mocks.checkUsername }));
 vi.mock("react-router", async (importOriginal) => ({ ...(await importOriginal<object>()), useNavigate: () => mocks.navigate }));
 vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: mocks.toast }));
 
-const renderProfile = () =>
-  render(
-    <MemoryRouter>
-      <Profile />
-    </MemoryRouter>
-  );
+const renderProfile = () => renderWithProviders(<Profile />, { otherRoutes: { "/recipes": "All recipes" } });
 
 describe("profile", () => {
   beforeEach(() => {
@@ -105,5 +100,21 @@ describe("profile", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(mocks.toast.danger).toHaveBeenCalled());
     expect(mocks.navigate).not.toHaveBeenCalled();
+  });
+
+  it("asks before it is left with changes", async () => {
+    const { router } = renderProfile();
+    fireEvent.change(screen.getByLabelText("Bio"), { target: { value: "Loves soup" } });
+    await act(() => router.navigate("/recipes"));
+    const question = await screen.findByRole("alertdialog", { name: "Discard your changes?" });
+    expect(within(question).getByText("The changes you made here are not saved.")).toBeTruthy();
+    fireEvent.click(within(question).getByRole("button", { name: "Discard" }));
+    expect(await screen.findByText("All recipes")).toBeTruthy();
+  });
+
+  it("is left without a question when nothing changed", async () => {
+    const { router } = renderProfile();
+    await act(() => router.navigate("/recipes"));
+    expect(await screen.findByText("All recipes")).toBeTruthy();
   });
 });

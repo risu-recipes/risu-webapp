@@ -1,8 +1,8 @@
 import type { AdminSettings as AdminSettingsData } from "@risu/shared/instance";
 import { maxInstanceNameLength } from "@risu/shared/instance";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { renderWithProviders } from "@/test/renderWithProviders";
 import { AdminSettings } from "./adminSettings";
 
 const mocks = vi.hoisted(() => ({
@@ -28,12 +28,7 @@ const settings = (overrides: Partial<AdminSettingsData> = {}): AdminSettingsData
   ...overrides,
 });
 
-const renderSettings = () =>
-  render(
-    <MemoryRouter>
-      <AdminSettings />
-    </MemoryRouter>
-  );
+const renderSettings = () => renderWithProviders(<AdminSettings />, { otherRoutes: { "/admin": "Admin area" } });
 
 describe("adminSettings", () => {
   beforeEach(() => {
@@ -115,5 +110,18 @@ describe("adminSettings", () => {
     renderSettings();
     fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
     expect(await screen.findByLabelText("Instance name")).toBeTruthy();
+  });
+
+  it("asks before it is left with changes, and no more once they are saved", async () => {
+    mocks.saveAdminSettings.mockResolvedValue(settings({ registration: "closed" }));
+    const { router } = renderSettings();
+    fireEvent.click(await screen.findByRole("radio", { name: "Closed" }));
+    await act(() => router.navigate("/admin"));
+    const question = await screen.findByRole("alertdialog", { name: "Discard your changes?" });
+    fireEvent.click(within(question).getByRole("button", { name: "Keep editing" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(mocks.toast.success).toHaveBeenCalled());
+    await act(() => router.navigate("/admin"));
+    expect(await screen.findByText("Admin area")).toBeTruthy();
   });
 });

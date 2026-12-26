@@ -135,10 +135,12 @@ describe("consent page", () => {
 
   it("signs out for \"Not you?\" and comes back to the consent page after the next login", async () => {
     mocks.signOutOfSession.mockResolvedValue(undefined);
+    localStorage.setItem("risu.stepProgress", "{}");
     renderAt("/connect?request=req1");
     await userEvent.click(await screen.findByRole("button", { name: "Not you?" }));
     await waitFor(() => expect(mocks.assign).toHaveBeenCalledWith("/login?returnTo=%2Fconnect%3Frequest%3Dreq1"));
     expect(mocks.signOutOfSession).toHaveBeenCalled();
+    expect(localStorage.getItem("risu.stepProgress")).toBeNull();
   });
 
   it("offers nothing to allow when every area is off", async () => {

@@ -59,6 +59,13 @@ export function ruleToForm(rule: MealPlanRule, known: { categoryIds: readonly st
   };
 }
 
+/** Whether two forms say the same; the order in which slots, days and categories were picked means nothing */
+export function isSameRuleForm(a: RuleForm, b: RuleForm): boolean {
+  const comparable = (form: RuleForm) =>
+    JSON.stringify({ ...form, slotIds: [...form.slotIds].sort(), weekdays: [...form.weekdays].sort(), categoryIds: [...form.categoryIds].sort() });
+  return comparable(a) === comparable(b);
+}
+
 export interface RuleFormErrors {
   name: "required" | "tooLong" | null;
   slots: boolean;

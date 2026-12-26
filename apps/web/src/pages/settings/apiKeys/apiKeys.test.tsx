@@ -1,5 +1,6 @@
 import type { PublicInstance } from "@risu/shared/instance";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { testInstance } from "@/test/instanceFixtures";
@@ -85,6 +86,10 @@ describe("api keys", () => {
       scopes: ["recipes:read", "recipes:write", "meal_plan:read", "shopping_list:read", "household:read", "notifications:read", "profile:read"],
       expiresAt: null,
     });
+    // Neither Escape nor a tap beside the sheet takes the secret away
+    fireEvent.keyDown(created, { key: "Escape" });
+    await userEvent.click(document.querySelector("[data-slot$=backdrop]")!);
+    expect(within(created).getByText("risu_the_secret_value")).toBeTruthy();
     fireEvent.click(within(created).getByRole("button", { name: "Done" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(screen.queryByText("risu_the_secret_value")).toBeNull();

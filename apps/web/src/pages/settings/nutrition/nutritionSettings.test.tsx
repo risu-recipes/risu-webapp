@@ -1,6 +1,6 @@
 import type { NutritionProfile } from "@risu/shared/nutrition/profile";
 import type { PublicUser } from "@risu/shared/user";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -310,5 +310,19 @@ describe("nutrition settings", () => {
     renderPage();
     await userEvent.click(await screen.findByRole("button", { name: /Try again/ }));
     expect(await screen.findByRole("textbox", { name: "Born in" })).toBeTruthy();
+  });
+
+  it("asks before it is left with changes, also with nutrition turned off meanwhile", async () => {
+    const { router } = renderPage();
+    await screen.findByRole("textbox", { name: "Born in" });
+    await fill("Born in", "1990");
+    await act(() => router.navigate("/settings"));
+    const question = await screen.findByRole("alertdialog", { name: "Discard your changes?" });
+    await userEvent.click(within(question).getByRole("button", { name: "Keep editing" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    mocks.user = { ...mocks.user, showNutrition: false };
+    await act(() => router.navigate("/settings"));
+    await userEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Discard" }));
+    expect(await screen.findByText("Settings page")).toBeTruthy();
   });
 });

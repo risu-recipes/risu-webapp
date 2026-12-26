@@ -11,11 +11,13 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ConfirmDialog } from "@/components/dialogs/confirmDialog/confirmDialog";
 import { DeleteDialog } from "@/components/dialogs/deleteDialog/deleteDialog";
+import { LeaveDialog } from "@/components/dialogs/discardDialog/leaveDialog";
 import { ActionFooter } from "@/components/layouts/actionFooter/actionFooter";
 import { SubPage } from "@/components/layouts/subPage/subPage";
 import { Notice } from "@/components/states/notice/notice";
+import { useFormGuard } from "@/hooks/useFormGuard";
 import { undoToast } from "@/utils/undoToast";
-import { usdaSource } from "../utils/foodForm";
+import { toFoodInput, usdaSource } from "../utils/foodForm";
 import { hasName } from "../utils/foodNamesForm";
 import { DetailSections } from "./detailSections";
 import { KindCard } from "./kindCard";
@@ -44,7 +46,10 @@ export const FoodEditForm: FC<FoodEditFormProps> = ({ food, initial, language, n
   const foodId = food?.food.id;
   const update = (patch: Partial<FoodForm>) => setForm((current) => ({ ...current, ...patch }));
   const names = useFoodNames({ names: form.names, language, inlineLanguage: newIn, onChange: (next) => update({ names: next }) });
-  const editor = useFoodEditor(foodId, { onNameTaken: names.showTaken, onReplaced });
+  // Compared as they would be sent, so an empty weight row is no change
+  const [start] = useState(() => JSON.stringify(toFoodInput(initial)));
+  const guard = useFormGuard(JSON.stringify(toFoodInput(form)) !== start);
+  const editor = useFoodEditor(foodId, { onNameTaken: names.showTaken, onReplaced, beforeLeaving: guard.allowLeaving });
   const shownName = food ? foodNameIn(food.food, language) : "";
   const isBuiltIn = food !== undefined && food.status !== "own";
 
@@ -117,6 +122,7 @@ export const FoodEditForm: FC<FoodEditFormProps> = ({ food, initial, language, n
       >
         <p>{t("edit.resetDescription")}</p>
       </ConfirmDialog>
+      <LeaveDialog guard={guard} />
       {dialog === "usda" && <UsdaSheet initialText={hasName(form.names) ? foodNameIn(form, fallbackFoodLanguage) : ""} onPick={fillFromUsda} onClose={() => setDialog(undefined)} />}
     </SubPage>
   );

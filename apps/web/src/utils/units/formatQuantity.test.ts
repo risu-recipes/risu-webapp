@@ -30,6 +30,14 @@ describe("formatQuantity", () => {
     expect(formatQuantity(6, "cups", "original", true)).toBe("1 ½ quarts");
   });
 
+  it("never shows a tiny amount as nothing", () => {
+    expect(formatQuantity(0.004, "g", "original")).toBe("0.004 g");
+    expect(formatQuantity(0.0004, "", "original")).toBe("0.0004");
+    expect(formatQuantity(0.004, "g", "original", true)).toBe("4 mg");
+    expect(formatQuantity(0.375, "tsp", "original", true)).toBe("⅜ tsp");
+    expect(formatQuantity(0, "g", "original")).toBe("0 g");
+  });
+
   it("shows a gram of yeast in decimal ounces", () => {
     expect(formatQuantity(1, "g", "imperial")).toBe("0.04 oz");
   });

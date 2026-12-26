@@ -9,6 +9,7 @@ import { getMe } from "../api/me";
 import { i18n } from "../i18n/i18n";
 import { loginPath } from "../utils/auth/accessRules";
 import { leaveSignedOut, onPageRestored } from "../utils/auth/leaveSignedOut";
+import { takeOverDevice } from "../utils/clearDeviceData";
 import { toastAction } from "../utils/toastAction";
 
 interface AuthContextObject {
@@ -57,6 +58,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // The same account read again keeps its object, so a recheck does not re-render every consumer
     if (next && userRef.current && JSON.stringify(next) === JSON.stringify(userRef.current)) return;
     if (!next && userRef.current) hasEndedRef.current = true;
+    // Before anything reads what the device holds
+    if (next) takeOverDevice(next.id);
     userRef.current = next;
     setUser(next);
   }, []);

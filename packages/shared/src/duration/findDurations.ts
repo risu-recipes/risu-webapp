@@ -19,12 +19,20 @@ interface Candidate extends DurationMatch {
 }
 
 const fractionClass = `[${FRACTION_CHARS}]`;
-const DIGITS = String.raw`\d+(?:[.,]\d+)?(?:\s*${fractionClass}|\s+\d+\/\d+)?|\d+\/\d+|${fractionClass}`;
-const NUMERIC = new RegExp(String.raw`^(?:(\d+(?:[.,]\d+)?)(?:\s*(${fractionClass})|\s+(\d+)\/(\d+))?|(\d+)\/(\d+)|(${fractionClass}))$`, "u");
+/** "1/2", with the slash of the keyboard or the typographic one */
+const SLASH = String.raw`[\/\u2044]`;
+/** "1:30": hours and minutes, or minutes and seconds */
+const CLOCK = String.raw`\d{1,3}:[0-5]\d`;
+/** What may follow a whole number: "1½", "1-½", "1 1/2" and "1-1/2" */
+const PART = String.raw`(?:\s*|-)${fractionClass}|(?:\s+\d+|-[1-7])${SLASH}\d+`;
+const DIGITS = String.raw`${CLOCK}|\d+(?:[.,]\d+)?(?:${PART})?|\d+${SLASH}\d+|${fractionClass}`;
+const NUMERIC = new RegExp(String.raw`^(?:(\d+(?:[.,]\d+)?)(?:(?:\s*|-)(${fractionClass})|(?:\s+|-)(\d+)${SLASH}(\d+))?|(\d+)${SLASH}(\d+)|(${fractionClass}))$`, "u");
+/** "1.000" or "1,000": a thousand, not one with three decimals */
+const THOUSANDS = /^[1-9]\d{0,2}[.,]\d{3}$/;
 const DASH = "[-\u2013\u2014]";
-/** No word may run into a match; a number only touches a unit, not another number ("1h30min") */
+/** No word may run into a match; a number only touches a unit, not the rest of another number ("1h30min", "1:30") */
 const START = String.raw`(?<![\p{L}\p{N}])`;
-const NUMBER_START = String.raw`(?<!\p{N}|\p{N}[.,])`;
+const NUMBER_START = String.raw`(?<!\p{N}|\p{N}[.,:\/\u2044])`;
 const WORD_END = String.raw`(?![\p{L}\p{N}])`;
 
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
@@ -37,6 +45,7 @@ interface Compiled {
   quantity: RegExp;
   range: RegExp;
   between: RegExp[];
+  bareMinutes: RegExp;
   word: RegExp | null;
   fractions: { pattern: RegExp; value: number }[];
   andAHalf: RegExp;
@@ -53,13 +62,18 @@ function compile(language: DurationLanguage): Compiled {
   const andAHalf = anyPhrase(language.andAHalf);
   // An abbreviation may touch the next number ("1h30min")
   const unit = String.raw`(?:(?:${anyOf(words)})${WORD_END}|(?:${anyOf(abbreviations)})(?!\p{L})\.?)`;
-  const count = String.raw`(?:${NUMBER_START}(?:${DIGITS})|${START}(?:${anyOf(Object.keys(language.numbers))})${WORD_END})(?:\s+(?:${andAHalf}))?`;
+  const count = String.raw`(?:${NUMBER_START}(?:${DIGITS})|${START}(?:${anyOf(Object.keys(language.numbers))})${WORD_END})(?:[\s-]+(?:${andAHalf}))?`;
   const amount = String.raw`(?:${START}(?:${anyPhrase(language.fractions.map(({ phrase }) => phrase))})${WORD_END}|${count}|${START}(?:${anyOf(language.articles)})${WORD_END})`;
   const fillers = language.fillers.length > 0 ? String.raw`(?:\s+(?:${anyOf(language.fillers)}))?` : "";
   // A number may touch its unit ("10min"), a word may not ("a h")
   const gap = String.raw`(?:\s*-\s*|${fillers}\s+|(?<=[\d${FRACTION_CHARS}]))`;
   const unitTail = String.raw`(${unit})(?:\s+(?:${andAHalf}))?`;
   const rangeWords = language.rangeWords.length > 0 ? String.raw`|\s+(?:${anyOf(language.rangeWords)})\s+` : "";
+  // "1h30" and "1h 30m" are clear; "2 h 30" may go on as "30 g butter", so what follows must end the time
+  const hourUnit = String.raw`(?:(?:${anyOf(language.units.hour)})${WORD_END}|(?:${anyOf(language.abbreviations.hour)})(?!\p{L})\.?)`;
+  const space = String.raw`[^\S\r\n]`;
+  const timeEnd = String.raw`(?=${space}*(?:$|[\r\n.,;!?)])${language.afterTime.length > 0 ? String.raw`|${space}+(?:${anyOf(language.afterTime)})${WORD_END}` : ""})`;
+  const minutes = String.raw`(?:${space}*([0-5]?\d)m|([0-5]\d)|${space}+([0-5]\d)${timeEnd})`;
   const flags = "dgiu";
   return {
     language,
@@ -68,9 +82,10 @@ function compile(language: DurationLanguage): Compiled {
     between: language.between.map(({ before, and }) =>
       new RegExp(String.raw`${START}${escape(before)}\s+(${amount})\s+${escape(and)}\s+(${amount})${gap}${unitTail}`, flags)
     ),
+    bareMinutes: new RegExp(String.raw`${NUMBER_START}(\d{1,2})[\s-]*${hourUnit}${minutes}${WORD_END}(?![.,:\/]\d|\s*${unit})`, flags),
     word: Object.keys(language.durationWords).length > 0 ? new RegExp(String.raw`${START}(?:${anyOf(Object.keys(language.durationWords))})${WORD_END}`, flags) : null,
     fractions: language.fractions.map(({ phrase, value }) => ({ pattern: new RegExp(`^(?:${phrase})$`, "iu"), value })),
-    andAHalf: new RegExp(String.raw`\s+(?:${andAHalf})$`, "iu"),
+    andAHalf: new RegExp(String.raw`[\s-]+(?:${andAHalf})$`, "iu"),
     unitOf,
   };
 }
@@ -90,7 +105,14 @@ interface Amount {
   isArticle: boolean;
 }
 
-function numericValue(text: string): number | null {
+function numericValue(text: string, unit: DurationUnit): number | null {
+  if (text.includes(":")) {
+    // "1:30 hours" and "2:30 minutes" count on in the next smaller unit, which seconds do not have
+    const [whole, sixtieths] = text.split(":").map(Number);
+    return unit === "second" ? null : whole + sixtieths / 60;
+  }
+  // "1.125 hours" stays a decimal: nothing cooks for a thousand hours
+  if (unit !== "hour" && THOUSANDS.test(text)) return Number(text.replace(/[.,]/, ""));
   const match = NUMERIC.exec(text);
   if (!match) return null;
   const [, whole, wholeFraction, numerator, denominator, onlyNumerator, onlyDenominator, onlyFraction] = match;
@@ -108,7 +130,7 @@ function numericValue(text: string): number | null {
   return Number.isFinite(value) ? value : null;
 }
 
-function amountOf(raw: string, { language, fractions, andAHalf }: Compiled): Amount | null {
+function amountOf(raw: string, unit: DurationUnit, { language, fractions, andAHalf }: Compiled): Amount | null {
   let text = raw.toLowerCase().replace(/\s+/g, " ").trim();
   const fraction = fractions.find(({ pattern }) => pattern.test(text));
   if (fraction) return { value: fraction.value, isArticle: false };
@@ -120,7 +142,7 @@ function amountOf(raw: string, { language, fractions, andAHalf }: Compiled): Amo
   if (language.articles.includes(text)) return { value: 1, isArticle: half === 0 };
   const word = language.numbers[text];
   if (word !== undefined) return { value: word + half, isArticle: false };
-  const value = numericValue(text);
+  const value = numericValue(text, unit);
   return value === null ? null : { value: value + half, isArticle: false };
 }
 
@@ -138,9 +160,9 @@ function unitAt(match: Groups, group: number, compiledLanguage: Compiled): { uni
 function quantityCandidates(text: string, compiledLanguage: Compiled): Candidate[] {
   const found: Candidate[] = [];
   for (const match of text.matchAll(compiledLanguage.quantity) as IterableIterator<Groups>) {
-    const amount = amountOf(match[1], compiledLanguage);
     const unit = unitAt(match, 3, compiledLanguage);
-    if (!amount || !unit) continue;
+    const amount = unit && amountOf(match[1], unit.unit, compiledLanguage);
+    if (!amount) continue;
     if (amount.isArticle && unit.half === 0 && !compiledLanguage.language.articleUnits.includes(unit.unit)) continue;
     // "1990s" is no duration; "30 s" is
     if (unit.word === "s" && match[2] === "") continue;
@@ -153,16 +175,26 @@ function quantityCandidates(text: string, compiledLanguage: Compiled): Candidate
 function rangeCandidates(text: string, pattern: RegExp, compiledLanguage: Compiled): Candidate[] {
   const found: Candidate[] = [];
   for (const match of text.matchAll(pattern) as IterableIterator<Groups>) {
-    const from = amountOf(match[1], compiledLanguage);
-    const to = amountOf(match[2], compiledLanguage);
     const unit = unitAt(match, 3, compiledLanguage);
-    if (!from || !to || !unit) continue;
+    const from = unit && amountOf(match[1], unit.unit, compiledLanguage);
+    const to = unit && amountOf(match[2], unit.unit, compiledLanguage);
+    if (!from || !to) continue;
     const size = durationUnits[unit.unit];
     const seconds = Math.round(from.value * size);
     const maxSeconds = Math.round((to.value + unit.half) * size);
     if (seconds > 0 && maxSeconds > seconds) found.push({ seconds, maxSeconds, start: match.index, end: match.index + match[0].length, unit: size });
   }
   return found;
+}
+
+/** "1h30" and "2 Std 30": minutes after the hours without their unit */
+function bareMinuteCandidates(text: string, { bareMinutes }: Compiled): Candidate[] {
+  return [...text.matchAll(bareMinutes)].map((match) => {
+    // The minutes are in the group of the way they are written
+    const [, hours, ...written] = match;
+    const minutes = written.find((group) => group !== undefined);
+    return { seconds: Number(hours) * durationUnits.hour + Number(minutes) * durationUnits.minute, start: match.index, end: match.index + match[0].length, unit: durationUnits.minute };
+  }).filter(({ seconds }) => seconds > 0);
 }
 
 function wordCandidates(text: string, compiledLanguage: Compiled): Candidate[] {
@@ -239,6 +271,7 @@ export function findDurations(text: string, { languages = durationLanguages, pre
       ...rangeCandidates(text, compiledLanguage.range, compiledLanguage),
       ...compiledLanguage.between.flatMap((pattern) => rangeCandidates(text, pattern, compiledLanguage)),
       ...quantityCandidates(text, compiledLanguage),
+      ...bareMinuteCandidates(text, compiledLanguage),
       ...wordCandidates(text, compiledLanguage),
     ];
   });
