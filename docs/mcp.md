@@ -223,7 +223,7 @@ The plan is the household's while you are in one.
 |---|---|
 | `get_meal_plan` | Slots and entries for a range of dates |
 | `list_meal_plan_matches` | The recipes the rules allow for a slot of a day, the best to use up what was bought first. Needs `recipes:read` as well |
-| `add_meal_plan_entry`, `move_meal_plan_entry`, `update_meal_plan_entry`, `delete_meal_plan_entry`, `reroll_meal_plan_entry` | Entries: a recipe or a free text in a slot, with optional servings (what the shopping list starts at) and a note; `update_meal_plan_entry` changes those two |
+| `add_meal_plan_entry`, `move_meal_plan_entry`, `update_meal_plan_entry`, `delete_meal_plan_entry`, `reroll_meal_plan_entry` | Entries: a recipe or a free text in a slot, with optional servings (what the shopping list starts at) and a note; `update_meal_plan_entry` changes those two. In a household a private recipe is refused; the description tells the AI to ask whether to share it and then change its visibility (needs `recipes:write`), not to plan its name as text |
 | `fill_meal_plan` | Fills the free slots of a range from the plan's rules |
 | `set_meal_plan_slots`, `update_meal_plan_settings` | Slots and settings |
 | `list_meal_plan_rules`, `create_meal_plan_rule`, `update_meal_plan_rule`, `delete_meal_plan_rule` | The rules the fill uses |

@@ -81,7 +81,7 @@ export function getPlanView(ctx: ServiceCtx, userId: string, from: string, to: s
 function recipeForPlan(ctx: ServiceCtx, plan: MealPlanRow, userId: string, recipeId: string): RecipeRow {
   const row = readableRow(ctx, { id: userId }, recipeId);
   if (memberIdsOfOwner(ctx.db, plan).some((memberId) => !canRead(ctx, { id: memberId }, row))) {
-    throw new CodedHttpException(400, "recipe_not_shared", "Everyone in the household must be able to see this recipe");
+    throw new CodedHttpException(400, "recipe_not_shared", "Everyone in the household must be able to see this recipe: its visibility has to be household or public");
   }
   return row;
 }

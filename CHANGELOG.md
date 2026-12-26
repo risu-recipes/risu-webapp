@@ -6,6 +6,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Changed
+- An AI that plans a private recipe in a household asks to share it, instead of planning only its name.
 - Meal plan rules, foods, the server settings, the profile and the daily needs ask before unsaved changes are lost.
 - A new API key or webhook secret stays on screen until "Done", so a tap beside it does not lose it.
 - When the app takes long to load, it says that it is still loading instead of that it could not start.

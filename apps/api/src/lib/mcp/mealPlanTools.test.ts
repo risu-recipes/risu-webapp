@@ -97,6 +97,18 @@ describe("meal plan tools", () => {
     expect(rerolled).toMatchObject({ id: entry.id, title: entry.title === "Bread" ? "Soup" : "Bread" });
   });
 
+  it("says what a private recipe needs before a household can plan it, and takes it once it is shared", async () => {
+    const { alice, secret } = await mcp.setup();
+    createHousehold(mcp.test.ctx, [alice, await createTestUser(mcp.test.ctx)]);
+    const [slot] = await slotsOf(secret);
+    const { id } = await mcp.createRecipe(secret, { title: "Curry", visibility: "private" });
+    const entry = { date: "2026-12-15", slotId: slot.id, recipeId: id };
+    expect(await toolError(secret, "add_meal_plan_entry", entry)).toContain("visibility has to be household or public");
+
+    await toolData(secret, "update_recipe", { id, changes: { visibility: "household" } });
+    expect((await toolData<MealPlanEntry>(secret, "add_meal_plan_entry", entry)).recipeId).toBe(id);
+  });
+
   it("replaces the slots and drops the entries of removed ones", async () => {
     const { secret } = await mcp.setup();
     const [first, second] = await slotsOf(secret);

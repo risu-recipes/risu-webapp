@@ -117,7 +117,8 @@ function registerEntryTools(server: McpServer, caller: McpCaller): void {
       title: "Add a meal plan entry",
       description:
         "Puts a recipe (recipeId) or a free text (title) into a slot on a date, replacing what the slot holds. Slot ids come from get_meal_plan. " +
-        "Optionally add servings (what the shopping list starts at; without it the recipe's own servings count) and a note.",
+        "Optionally add servings (what the shopping list starts at; without it the recipe's own servings count) and a note. " +
+        "Never plan an existing recipe as text. A household plans only recipes all its members can see: for private ones ask the user once whether to share them, then set their visibility to household with update_recipe and add them.",
       scope: "meal_plan:write",
       input: entryInputSchema,
       readOnly: false,
