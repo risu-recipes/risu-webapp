@@ -12,7 +12,7 @@ import { availableSavedIds, stubsFor } from "./saved";
 /**
  * `scope=all`: the viewer's own recipes and the ones they saved, for the main list. `source` narrows it to
  * `own` or `saved`. Saved recipes that are gone or no longer public follow the real ones as stubs,
- * but only while no category, label, search or language filter is set (a stub has none).
+ * but only while no filter or search narrows the list (a stub has nothing they could match).
  */
 export function listLibrary(ctx: ServiceCtx, viewer: { id: string } | null, query: RecipeListQuery): Page<RecipeSummary | RecipeStub> {
   if (!viewer) {
@@ -27,7 +27,7 @@ export function listLibrary(ctx: ServiceCtx, viewer: { id: string } | null, quer
     return empty;
   }
   const real = pageOf(ctx, viewer, query, narrowed);
-  if (query.source === "own" || query.category || query.label || query.q || query.language) {
+  if (query.source === "own" || query.category || query.label || query.q || query.language || query.totalTimeUnder || query.difficulty) {
     return real;
   }
   const stubs = stubsFor(ctx, viewer.id).sort((a, b) => a.title.localeCompare(b.title) || a.id.localeCompare(b.id));

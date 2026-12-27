@@ -277,9 +277,13 @@ Sheet from the ⋯
 `/discover`
 
 - Public recipes of all others, plus the Household recipes of the own household. Never the own ones.
-- Sorted by rating at first, unrated ones last, and by the best match while searching, unless another order is chosen.
-  It can be filtered by one category and by language, and in a community by where the recipes are from: everywhere
-  (at first), this server or one community.
+- Sorted by rating at first, unrated ones last, and by the best match while searching, unless another order is chosen
+  (newest or quickest).
+  It can be filtered by one category, total time (under 30 minutes or 1 hour), difficulty and language, and in a community by
+  where the recipes are from: everywhere (at first), this server or one community. A recipe without a time or a
+  difficulty is in none of those filters.
+- The search looks at title, description, ingredients and category names, so a category that only another server has can
+  still be found. The names of the default categories work in every language of the app.
 - A recipe of another server names that server and has a button that saves a copy instead of the bookmark. Once the person
   has a copy, the button shows a tick and opens it.
 - The bookmark is only on others' public recipes and opens the same sheet as on the recipe page. On collections it saves

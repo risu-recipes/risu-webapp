@@ -135,6 +135,12 @@ describe("recipeListQuerySchema library", () => {
 });
 
 describe("recipeListQuerySchema filters", () => {
+  it("takes a time in seconds and a level of difficulty", () => {
+    expect(recipeListQuerySchema.parse({ totalTimeUnder: "1800", difficulty: "easy" })).toMatchObject({ totalTimeUnder: 1800, difficulty: "easy" });
+    expect(recipeListQuerySchema.safeParse({ totalTimeUnder: "0" }).success).toBe(false);
+    expect(recipeListQuerySchema.safeParse({ difficulty: "1" }).success).toBe(false);
+  });
+
   it("takes a category and a label id", () => {
     expect(recipeListQuerySchema.parse({ category: "c1", label: "l1" })).toMatchObject({ category: "c1", label: "l1" });
     expect(recipeListQuerySchema.parse({})).not.toHaveProperty("category");

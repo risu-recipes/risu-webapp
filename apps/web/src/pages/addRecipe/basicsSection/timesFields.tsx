@@ -1,12 +1,13 @@
 import type { FC } from "react";
 import type { RecipePatch } from "../recipeEditor/useRecipeEditor";
 import { Label, NumberField } from "@heroui/react";
+import { difficultyLevels } from "@risu/shared/recipe";
 import { useTranslation } from "react-i18next";
 import { ChipGroup } from "@/components/fields/chipGroup/chipGroup";
 import { DecimalInput } from "@/components/fields/decimalInput/decimalInput";
 import { NUMBER_FIELD_FORMAT } from "@/utils/numberUtils";
 import { difficultyLevel } from "@/utils/recipeUtils/recipeFacts";
-import { difficultyLevels, levelDifficulty, minutesToSeconds, secondsToMinutes } from "../utils/editorInput";
+import { levelDifficulty, minutesToSeconds, secondsToMinutes } from "../utils/editorInput";
 
 interface TimesFieldsProps {
   prepTime: number;

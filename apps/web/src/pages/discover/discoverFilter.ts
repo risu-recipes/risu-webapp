@@ -1,14 +1,16 @@
 import type { DiscoverQuery } from "@risu/shared/recipe";
+import type { RecipeFactFilter } from "@/utils/recipeUtils/recipeFactFilter";
 import { discoverSortOf } from "@risu/shared/recipe";
 import { maxSearchLength } from "@risu/shared/schemaParts";
+import { parseRecipeFactFilter, setRecipeFactParams } from "@/utils/recipeUtils/recipeFactFilter";
 
-export const DISCOVER_SORTS = ["relevance", "rating", "newest"] as const;
+export const DISCOVER_SORTS = ["relevance", "rating", "newest", "totalTime"] as const;
 export type DiscoverSort = (typeof DISCOVER_SORTS)[number];
 
 export type DiscoverView = "recipes" | "collections";
 
 /** What the Discover page shows; it lives in the URL so reload and back/forward keep it */
-export interface DiscoverFilter {
+export interface DiscoverFilter extends RecipeFactFilter {
   view: DiscoverView;
   search: string;
   language: string | undefined;
@@ -18,6 +20,12 @@ export interface DiscoverFilter {
   /** Only a choice that differs from the default: the best match while searching, the best rated otherwise */
   sort: DiscoverSort | undefined;
 }
+
+/** Without anything that narrows the list; the view and the sort are no filter */
+export const NO_DISCOVER_FILTER = { search: "", language: undefined, category: undefined, from: undefined, time: "any", difficulty: "any" } as const satisfies Partial<DiscoverFilter>;
+
+export const isDiscoverFiltered = (filter: DiscoverFilter): boolean =>
+  Boolean(filter.search.trim() || filter.language || filter.category || filter.from) || filter.time !== "any" || filter.difficulty !== "any";
 
 const isSort = (value: string | null): value is DiscoverSort => (DISCOVER_SORTS as readonly (string | null)[]).includes(value);
 
@@ -39,6 +47,7 @@ export function parseDiscoverFilter(params: URLSearchParams): DiscoverFilter {
     language: language && /^[a-z]{2,3}$/.test(language) ? language : undefined,
     category: params.get("category") || undefined,
     from: params.get("from") || undefined,
+    ...parseRecipeFactFilter(params),
     sort: chosenSort(search, isSort(sort) ? sort : undefined),
   };
 }
@@ -50,6 +59,7 @@ export function discoverFilterToParams(filter: DiscoverFilter): URLSearchParams 
   if (filter.language) params.set("language", filter.language);
   if (filter.category) params.set("category", filter.category);
   if (filter.from) params.set("from", filter.from);
+  setRecipeFactParams(params, filter);
   const sort = chosenSort(filter.search, filter.sort);
   if (sort) params.set("sort", sort);
   return params;
@@ -68,6 +78,8 @@ export function toDiscoverQuery(filter: DiscoverFilter): Partial<DiscoverQuery> 
     language: filter.language,
     category: filter.category,
     from: filter.from ?? "everywhere",
+    totalTimeUnder: filter.time === "any" ? undefined : Number(filter.time) * 60,
+    difficulty: filter.difficulty === "any" ? undefined : filter.difficulty,
     sort: effectiveSort({ search: q, sort: filter.sort }),
   };
 }

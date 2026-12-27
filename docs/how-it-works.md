@@ -105,8 +105,8 @@ Recipes and collections have one of three visibilities. New ones are private.
 ## Recipes
 
 - A recipe has a language (from the app at first), which decides how its ingredients are read.
-- The search of Discover (and of the API) covers title, description and ingredients. The one on the own recipe list runs
-  in the browser and covers title and description.
+- The search of Discover (and of the API) covers title, description, ingredients and category names; a category counts the least.
+  The one on the own recipe list runs in the browser and covers title and description.
 - Saving sends the version the edit started from. If the recipe changed elsewhere meanwhile, the save is refused, and
   the person chooses to save over it or to drop their changes.
 - Each step has a fixed id, so its picture stays with it when steps are moved.
@@ -302,7 +302,7 @@ and the migrations in `apps/api/drizzle` run at every start. What helps to know 
   left out of every list.
 - **Recipes** (`recipes.ts`): ingredients and steps are JSON inside the recipe row. Categories, labels per person,
   ratings, cooked entries and pictures have tables of their own. Triggers in the migrations keep the full-text index
-  (`recipe_search`) up to date.
+  (`recipe_search`) up to date, also when the categories of a recipe or the name of a category change.
 - **Meal plans, shopping lists and pantry basics** belong to a user or a household (`owner_type` and `owner_id`). There
   is no foreign key for that, so the code that deletes an account or a household deletes them too.
 - **References that outlive what they point at** have no foreign key but a snapshot of the title and owner: saved

@@ -73,10 +73,13 @@ describe("the migrations", () => {
     try {
       const objects = db.$client.query("SELECT type, name FROM sqlite_master WHERE name IN ('recipe_search', 'recipe_search_rows', 'peer_recipe_search') OR type = 'trigger' ORDER BY name").all();
       expect(objects).toEqual([
+        { type: "trigger", name: "categories_search_update" },
         { type: "table", name: "peer_recipe_search" },
         { type: "trigger", name: "peer_recipes_search_delete" },
         { type: "trigger", name: "peer_recipes_search_insert" },
         { type: "trigger", name: "peer_recipes_search_update" },
+        { type: "trigger", name: "recipe_categories_search_delete" },
+        { type: "trigger", name: "recipe_categories_search_insert" },
         { type: "table", name: "recipe_search" },
         { type: "table", name: "recipe_search_rows" },
         { type: "trigger", name: "recipes_search_delete" },

@@ -24,7 +24,9 @@ import { defineTool, idInput, toolResult } from "./defineTool";
 export const recipeId = idInput("The id of the recipe, as returned by list_recipes");
 
 const listInput = recipeListQuerySchema.pick({ scope: true, sort: true, page: true, category: true, label: true, language: true }).extend({
-  q: z.string().trim().min(1).max(100).optional().describe("Search text: matches title, description and ingredients; the last word also matches as a prefix"),
+  q: z.string().trim().min(1).max(100).optional().describe("Search text: matches title, description, ingredients and category names; the last word also matches as a prefix"),
+  totalTimeUnder: recipeListQuerySchema.shape.totalTimeUnder.describe("Only recipes that take less than this many seconds in total (1800 is half an hour); ones without a time are left out"),
+  difficulty: recipeListQuerySchema.shape.difficulty.describe("Only recipes of this level; ones without a difficulty are left out"),
   pageSize: z.number().int().min(1).max(maxRecipePageSize).default(25),
   category: z.string().min(1).optional().describe("Only recipes in this category; ids come from list_categories"),
   label: z.string().min(1).optional().describe("Only recipes you put this label on; ids come from list_labels"),
@@ -70,7 +72,7 @@ function registerRecipeReads(server: McpServer, caller: McpCaller): void {
     "list_recipes",
     {
       title: "List recipes",
-      description: "Lists recipes (without ingredients and steps; use get_recipe for those), by default your own, newest first. Filter by search text, language, category or label.",
+      description: "Lists recipes (without ingredients and steps; use get_recipe for those), by default your own, newest first. Filter by search text, language, category, label, total time or difficulty.",
       scope: "recipes:read",
       input: listInput,
       readOnly: true,

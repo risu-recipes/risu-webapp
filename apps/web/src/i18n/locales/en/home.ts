@@ -3,8 +3,6 @@ const home = {
   search: {
     label: "Search recipes",
     placeholder: "Search recipes",
-    filterAndSort: "Filter and sort",
-    filterAndSortActive: "Filter and sort (active)",
   },
   categories: {
     label: "Category",
@@ -81,13 +79,9 @@ const home = {
     title: "Filter & sort",
     reset: "Reset",
     sortBy: "Sort by",
-    totalTime: "Total time",
-    difficulty: "Difficulty",
     labels: "Labels",
     visibility: "Who can see it",
     any: "Any",
-    under30Min: "Under 30 min",
-    under1Hour: "Under 1 h",
     showResults_one: "Show {{count}} recipe",
     showResults_other: "Show {{count}} recipes",
   },

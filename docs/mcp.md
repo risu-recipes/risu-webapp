@@ -164,7 +164,7 @@ is a known way to get data out through a tool that opens addresses.
 
 | Tool | What it does |
 |---|---|
-| `list_recipes` | Your recipes (or `household`, `public`, `all`), filter by search text `q` (title, description, ingredients, same as the app), `language`, `category`, `label`; sort and page |
+| `list_recipes` | Your recipes (or `household`, `public`, `all`), filter by search text `q` (title, description, ingredients, category names, same as the app's Discover), `language`, `category`, `label`, `totalTimeUnder` (seconds), `difficulty`; sort and page |
 | `get_recipe` | One recipe with ingredients and steps |
 | `find_similar_recipes` | The recipes most like one or more others (`recipeIds`), best first, from your library and the public recipes (`scope` `mine` for your library only), with up to 4 foods they share (see [Similar recipes](api.md#similar-recipes)) |
 | `create_recipe`, `update_recipe`, `delete_recipe`, `copy_recipe` | Create, change, delete or copy a recipe. `update_recipe` takes only the fields to change (`changes`) and keeps the rest; a list that is sent (ingredients, steps, sources, categories) replaces the old list as a whole. Send the recipe's `updatedAt` as `baseUpdatedAt` so a newer version is not overwritten |

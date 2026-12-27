@@ -5,7 +5,6 @@ const community = {
     searchRecipes: "Search public and household recipes",
     searchCollections: "Search all public collections",
     searchLabel: "Search",
-    filterAndSort: "Filter and sort",
     categories: "Category",
     all: "All",
     collectionsChip: "Public collections",
@@ -21,12 +20,14 @@ const community = {
       relevance: "Best match",
       newest: "Newest",
       rating: "Top rated",
+      totalTime: "Quickest",
     },
     /** In the line above the list, e.g. "24 recipes · best rated first" */
     sorted: {
       relevance: "best match first",
       rating: "best rated first",
       newest: "newest first",
+      totalTime: "quickest first",
     },
     empty: {
       none: {
@@ -39,7 +40,7 @@ const community = {
       },
       filters: {
         title: "No recipes match these filters",
-        description: "Try another category or language.",
+        description: "Try others, or clear the filters.",
       },
       collections: {
         title: "No public collections yet",

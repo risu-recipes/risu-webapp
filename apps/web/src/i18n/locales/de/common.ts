@@ -148,6 +148,16 @@ const common: Translation<typeof en> = {
     medium: "Mittel",
     hard: "Schwer",
   },
+  recipeSheetFilter: {
+    open: "Filtern und sortieren",
+    openActive: "Filtern und sortieren (aktiv)",
+    totalTime: "Gesamtzeit",
+    anyTime: "Alle",
+    under30Min: "Unter 30 Min.",
+    under1Hour: "Unter 1 Std.",
+    difficulty: "Schwierigkeit",
+    anyDifficulty: "Alle",
+  },
   visibility: {
     private: "Privat",
     household: "Haushalt",

@@ -5,8 +5,6 @@ const home: Translation<typeof en> = {
   search: {
     label: "Rezepte suchen",
     placeholder: "Rezepte suchen",
-    filterAndSort: "Filtern und sortieren",
-    filterAndSortActive: "Filtern und sortieren (aktiv)",
   },
   categories: {
     label: "Kategorie",
@@ -78,13 +76,9 @@ const home: Translation<typeof en> = {
     title: "Filtern & sortieren",
     reset: "Zurücksetzen",
     sortBy: "Sortieren nach",
-    totalTime: "Gesamtzeit",
-    difficulty: "Schwierigkeit",
     labels: "Labels",
     visibility: "Wer es sehen kann",
     any: "Alle",
-    under30Min: "Unter 30 Min.",
-    under1Hour: "Unter 1 Std.",
     showResults_one: "{{count}} Rezept anzeigen",
     showResults_other: "{{count}} Rezepte anzeigen",
   },

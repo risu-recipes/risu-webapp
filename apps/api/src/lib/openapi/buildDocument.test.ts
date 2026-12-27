@@ -35,7 +35,7 @@ describe("buildDocument", () => {
 
   it("lists the query parameters of the recipe list with their defaults", () => {
     const parameters = operation("get", "/api/v1/recipes").parameters as Json[];
-    expect(parameters.map((parameter) => parameter.name)).toEqual(["scope", "sort", "page", "pageSize", "source", "category", "label", "q", "language"]);
+    expect(parameters.map((parameter) => parameter.name)).toEqual(["scope", "sort", "page", "pageSize", "source", "category", "label", "q", "language", "totalTimeUnder", "difficulty"]);
     const scope = parameters.find((parameter) => parameter.name === "scope");
     expect(scope).toMatchObject({ in: "query", required: false, schema: { enum: ["mine", "household", "public", "all"], default: "mine" } });
     expect(parameters.find((parameter) => parameter.name === "pageSize")?.schema).toMatchObject({ maximum: 200, default: 50 });

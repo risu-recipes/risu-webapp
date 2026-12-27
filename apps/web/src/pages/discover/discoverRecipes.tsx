@@ -17,7 +17,7 @@ import { useRecipeView } from "@/hooks/useRecipeView";
 import { withCategories } from "@/utils/recipeUtils/recipeCategories";
 import { CommunityRecipeCard } from "./communityRecipeCard";
 import { DiscoverEmpty } from "./discoverEmpty";
-import { effectiveSort, toDiscoverQuery } from "./discoverFilter";
+import { effectiveSort, isDiscoverFiltered, toDiscoverQuery } from "./discoverFilter";
 import { DiscoverRecipeCard } from "./discoverRecipeCard";
 
 const PAGE_SIZE = 24;
@@ -41,8 +41,7 @@ export const DiscoverRecipes: FC<DiscoverRecipesProps> = ({ filter, onClear }) =
 
   if (list.isError) return <ErrorState onRetry={list.retry} />;
   if (!list.isLoading && list.items.length === 0) {
-    const isFiltered = Boolean(query.q || query.language || query.category || filter.from);
-    return <DiscoverEmpty kind={isFiltered ? "search" : "none"} search={filter.search.trim()} onClear={onClear} />;
+    return <DiscoverEmpty kind={isDiscoverFiltered(filter) ? "search" : "none"} search={filter.search.trim()} onClear={onClear} />;
   }
   return (
     <>

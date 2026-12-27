@@ -1,13 +1,13 @@
+import type { DifficultyLevel } from "@risu/shared/recipe";
 import type { Recipe } from "@/models/recipe";
+import { difficultyRanges } from "@risu/shared/recipe";
 import { i18n, intlLocale } from "@/i18n/i18n";
 import { getTotalTime } from "./recipeHelpers";
 
-export type DifficultyLevel = "easy" | "medium" | "hard";
-
 /** Difficulty is stored as 1–5; the UI shows three levels. */
 export function difficultyLevel(difficulty: number): DifficultyLevel {
-  if (difficulty <= 2) return "easy";
-  if (difficulty === 3) return "medium";
+  if (difficulty <= difficultyRanges.easy.to) return "easy";
+  if (difficulty <= difficultyRanges.medium.to) return "medium";
   return "hard";
 }
 

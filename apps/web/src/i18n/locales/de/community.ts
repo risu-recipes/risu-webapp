@@ -7,7 +7,6 @@ const community: Translation<typeof en> = {
     searchRecipes: "Öffentliche und Haushaltsrezepte durchsuchen",
     searchCollections: "Alle öffentlichen Sammlungen durchsuchen",
     searchLabel: "Suchen",
-    filterAndSort: "Filtern und sortieren",
     categories: "Kategorie",
     all: "Alle",
     collectionsChip: "Öffentliche Sammlungen",
@@ -23,11 +22,13 @@ const community: Translation<typeof en> = {
       relevance: "Beste Treffer",
       newest: "Neueste",
       rating: "Beste Bewertung",
+      totalTime: "Schnellste",
     },
     sorted: {
       relevance: "beste Treffer zuerst",
       rating: "bestbewertete zuerst",
       newest: "neueste zuerst",
+      totalTime: "schnellste zuerst",
     },
     empty: {
       none: {
@@ -40,7 +41,7 @@ const community: Translation<typeof en> = {
       },
       filters: {
         title: "Keine Rezepte zu diesen Filtern",
-        description: "Versuche eine andere Kategorie oder Sprache.",
+        description: "Versuche andere oder setze die Filter zurück.",
       },
       collections: {
         title: "Noch keine öffentlichen Sammlungen",

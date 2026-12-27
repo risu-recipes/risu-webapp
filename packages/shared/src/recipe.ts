@@ -313,6 +313,16 @@ export type RecipeSort = (typeof recipeSorts)[number];
 
 export const maxRecipePageSize = 200;
 
+export const difficultyLevels = ["easy", "medium", "hard"] as const;
+export type DifficultyLevel = (typeof difficultyLevels)[number];
+
+/** The difficulty is stored as 1 to 5 (0 is unknown) and shown as three levels; from and to are both part of a level */
+export const difficultyRanges: Record<DifficultyLevel, { from: number; to: number }> = {
+  easy: { from: 1, to: 2 },
+  medium: { from: 3, to: 3 },
+  hard: { from: 4, to: 5 },
+};
+
 /** Query of `GET /api/v1/recipes` */
 export const recipeListQuerySchema = z.object({
   scope: z.enum(recipeScopes).default("mine"),
@@ -324,10 +334,14 @@ export const recipeListQuerySchema = z.object({
   category: z.string().min(1).optional(),
   /** Only recipes the viewer put this label on */
   label: z.string().min(1).optional(),
-  /** Full-text search over title, description and ingredients; the last word also matches as a prefix */
+  /** Full-text search over title, description, ingredients and category names; the last word also matches as a prefix */
   q: z.string().trim().max(maxSearchLength).optional(),
   /** Only recipes in this language */
   language: languageSchema.optional(),
+  /** Only recipes whose preparation and cooking take less than this many seconds together; ones without a time do not count as quick */
+  totalTimeUnder: z.coerce.number().int().min(1).optional(),
+  /** Only recipes of this level; ones without a difficulty have none */
+  difficulty: z.enum(difficultyLevels).optional(),
 });
 
 /** Query of `GET /api/v1/discover`: public recipes, no scope or source; without a `sort` see `discoverSortOf` */

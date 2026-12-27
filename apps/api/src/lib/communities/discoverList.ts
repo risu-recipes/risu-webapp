@@ -9,19 +9,16 @@ import type { PeerRecipeRow } from "../../db/schema";
 import type { Viewer } from "../auth/permissions";
 import { discoverSortOf } from "@risu/shared/recipe";
 import { and, asc, count, eq, inArray, sql } from "drizzle-orm";
-import { alias, sqliteTable, text, unionAll } from "drizzle-orm/sqlite-core";
+import { alias, unionAll } from "drizzle-orm/sqlite-core";
 import { peerRecipes, peers, recipes } from "../../db/schema";
 import { ownCopiesOf } from "../recipes/ownCopies";
-import { listRecipes, listWhere, relevanceMatchOf, sortKeysFor } from "../recipes/recipeList";
+import { factsMatch, listRecipes, listWhere, relevanceMatchOf, sortKeysFor } from "../recipes/recipeList";
 import { summariesFor } from "../recipes/recipeView";
-import { matchQueryOf, recipeSearch } from "../recipes/search";
+import { matchQueryOf, peerRecipeRank, peerRecipeSearch, recipeSearch } from "../recipes/search";
 import { isAnswering } from "./answering";
 import { listCommunities, othersIn, serverNamesByKey } from "./communities";
 import { ownPeerKeys } from "./peerKeysStore";
 import { localCategories, peerImageUrls } from "./peerRecipeView";
-
-/** The FTS5 index over the recipes of other servers, kept in step by triggers like `recipe_search`; its row numbers are the ids of `peer_recipes` */
-const peerRecipeSearch = sqliteTable("peer_recipe_search", { rowid: text("rowid") });
 
 /** The servers whose recipes the query asks for: those of one community, or of all */
 function keysFor(ctx: ServiceCtx, from: string): string[] {
@@ -35,11 +32,12 @@ function answeringOf(db: Db, keys: string[], now: Date): string[] {
 }
 
 /** What the query asks of a recipe of another server; `table` is `peer_recipes` or an alias of it */
-function matches(db: Db, query: RecipeListQuery, table: Record<"id" | "language" | "categoryNames", SQLiteColumn>): SQL | undefined {
+function matches(db: Db, query: RecipeListQuery, table: Record<"id" | "language" | "categoryNames" | "totalTime" | "entry", SQLiteColumn>): SQL | undefined {
   const match = matchQueryOf(query.q);
   const categoryNames = query.category ? localCategories(db).namesOf(query.category) : null;
   return and(
     query.language ? eq(table.language, query.language) : undefined,
+    factsMatch(query, table.totalTime, sql`(${table.entry} ->> '$.difficulty')`),
     match ? sql`${table.id} in (select rowid from ${peerRecipeSearch} where ${peerRecipeSearch} match ${match})` : undefined,
     categoryNames ? sql`exists (select 1 from json_each(${table.categoryNames}) where ${inArray(sql`value`, categoryNames)})` : undefined
   );
@@ -74,7 +72,7 @@ function peerSortKeys(query: RecipeListQuery): SQL[] {
   const newest = sql`-${peerRecipes.createdAt}`;
   switch (query.sort) {
     case "relevance":
-      return relevanceMatchOf(query) ? [sql`bm25(${peerRecipeSearch})`, newest] : [newest];
+      return relevanceMatchOf(query) ? [peerRecipeRank, newest] : [newest];
     case "newest":
       return [newest];
     case "title":

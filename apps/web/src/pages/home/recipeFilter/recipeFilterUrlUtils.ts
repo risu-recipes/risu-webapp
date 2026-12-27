@@ -1,6 +1,8 @@
 import type { RecipeVisibility } from "@risu/shared/recipe";
 import type { RecipeSortType, SortConfig } from "./sortUtils";
+import type { RecipeFactFilter } from "@/utils/recipeUtils/recipeFactFilter";
 import { recipeVisibilities } from "@risu/shared/recipe";
+import { parseRecipeFactFilter, setRecipeFactParams } from "@/utils/recipeUtils/recipeFactFilter";
 import { RECIPE_SORT_TYPES } from "./sortUtils";
 
 const SEARCH_PARAM_QUERY = "q";
@@ -8,8 +10,6 @@ const SEARCH_PARAM_CATEGORIES = "categories";
 const SEARCH_PARAM_LABELS = "labels";
 const SEARCH_PARAM_SOURCE = "source";
 const SEARCH_PARAM_VISIBILITY = "visibility";
-const SEARCH_PARAM_TIME = "time";
-const SEARCH_PARAM_DIFFICULTY = "difficulty";
 const SEARCH_PARAM_SORT = "sort";
 const SEARCH_PARAM_ORDER = "order";
 
@@ -18,27 +18,20 @@ export const DEFAULT_SORT: SortConfig = {
   direction: false,
 };
 
-export const TIME_FILTERS = ["any", "30", "60"] as const;
-export const DIFFICULTY_FILTERS = ["any", "easy", "medium", "hard"] as const;
 export const SOURCE_FILTERS = ["any", "mine", "saved"] as const;
 export const VISIBILITY_FILTERS = ["any", ...recipeVisibilities] as const;
 
-/** "any" or the maximum total time in minutes. */
-export type TimeFilter = (typeof TIME_FILTERS)[number];
-export type DifficultyFilter = (typeof DIFFICULTY_FILTERS)[number];
 /** Whose recipes: any, only the viewer's own, or only the ones they saved. */
 export type SourceFilter = (typeof SOURCE_FILTERS)[number];
 export type VisibilityFilter = "any" | RecipeVisibility;
 
-export interface RecipeFilterData {
+export interface RecipeFilterData extends RecipeFactFilter {
   search: string;
   categories: string[];
   /** Recipes with at least one of these labels. */
   labels: string[];
   source: SourceFilter;
   visibility: VisibilityFilter;
-  time: TimeFilter;
-  difficulty: DifficultyFilter;
 }
 
 export const DEFAULT_FILTER: RecipeFilterData = {
@@ -82,18 +75,13 @@ export function parseFilterFromSearchParams(
   const visibility = offer.visibility
     ? VISIBILITY_FILTERS.find((v) => v === searchParams.get(SEARCH_PARAM_VISIBILITY))
     : undefined;
-  const time = TIME_FILTERS.find((t) => t === searchParams.get(SEARCH_PARAM_TIME));
-  const difficulty = DIFFICULTY_FILTERS.find(
-    (d) => d === searchParams.get(SEARCH_PARAM_DIFFICULTY)
-  );
   return {
     search: q,
     categories,
     labels,
     source: source ?? "any",
     visibility: visibility ?? "any",
-    time: time ?? "any",
-    difficulty: difficulty ?? "any",
+    ...parseRecipeFactFilter(searchParams),
   };
 }
 
@@ -120,9 +108,7 @@ export function filterAndSortToSearchParams(
   if (filter.source !== "any") params.set(SEARCH_PARAM_SOURCE, filter.source);
   if (filter.visibility !== "any")
     params.set(SEARCH_PARAM_VISIBILITY, filter.visibility);
-  if (filter.time !== "any") params.set(SEARCH_PARAM_TIME, filter.time);
-  if (filter.difficulty !== "any")
-    params.set(SEARCH_PARAM_DIFFICULTY, filter.difficulty);
+  setRecipeFactParams(params, filter);
   if (sort.type !== DEFAULT_SORT.type)
     params.set(SEARCH_PARAM_SORT, sort.type);
   if (sort.direction !== DEFAULT_SORT.direction)

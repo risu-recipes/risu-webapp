@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { eq } from "drizzle-orm";
 import { createApp } from "../app";
 import { migrationsFolder } from "../db/migrate";
-import { recipes, user as userTable } from "../db/schema";
+import { categories, recipeCategories, recipes, user as userTable } from "../db/schema";
 import { deleteAccount } from "../lib/auth/account/accounts";
 import { updateSettings } from "../lib/instance/settings";
 import { matchQueryOf } from "../lib/recipes/search";
@@ -43,11 +43,21 @@ const titles = (page: Page<RecipeSummary>) => page.items.map((item) => item.titl
 
 describe("matchQueryOf", () => {
   it("quotes every word and makes the last a prefix", () => {
-    expect(matchQueryOf("green thai cur")).toBe("\"green\" \"thai\" \"cur\"*");
+    expect(matchQueryOf("green thai cur")).toBe("\"green\" AND \"thai\" AND \"cur\"*");
   });
 
   it("drops operators and quotes", () => {
-    expect(matchQueryOf("soup\" OR * NEAR(a b) -x")).toBe("\"soup\" \"OR\" \"NEAR\" \"a\" \"b\" \"x\"*");
+    expect(matchQueryOf("soup\" OR * NEAR(a b) -x")).toBe("\"soup\" AND \"OR\" AND \"NEAR\" AND \"a\" AND \"b\" AND \"x\"*");
+  });
+
+  it("asks for a default category in the other languages too, once its name is whole", () => {
+    expect(matchQueryOf("Breakfast egg")).toBe("(\"Breakfast\" OR categories : \"frühstück\") AND \"egg\"*");
+    expect(matchQueryOf("Frühstück")).toBe("(\"Frühstück\"* OR categories : \"breakfast\")");
+    expect(matchQueryOf("breakf")).toBe("\"breakf\"*");
+  });
+
+  it("reads letters whose accents were typed on their own", () => {
+    expect(matchQueryOf("Fru\u0308hstu\u0308ck")).toBe(matchQueryOf("Frühstück"));
   });
 
   it("is null without words", () => {
@@ -313,7 +323,7 @@ describe("search", () => {
       test.ctx.db.$client
         .query(
           `select id from recipes where id in (select recipe_id from recipe_search where recipe_search match '"soup"*')
-           order by (select bm25(recipe_search) from recipe_search where recipe_search match '"soup"*' and recipe_search.recipe_id = recipes.id), created_at desc, id`
+           order by (select bm25(recipe_search, 0, 1, 1, 1, 0.1) from recipe_search where recipe_search match '"soup"*' and recipe_search.recipe_id = recipes.id), created_at desc, id`
         )
         .all() as { id: string }[]
     ).map((row) => row.id);
@@ -332,6 +342,73 @@ describe("search", () => {
     const { anna, leo: viewer } = await setup();
     await createPublicRecipe(app, anna, "<b>Bold</b> soup");
     expect(titles(await discover(viewer, "?q=bold"))).toEqual(["<b>Bold</b> soup"]);
+  });
+});
+
+describe("the time and difficulty filters", () => {
+  it("take less than the time in total, and leave out recipes without one", async () => {
+    const { anna, leo } = await setup();
+    await createPublicRecipe(app, anna, "Toast", { prepTime: 300, cookingTime: 300 });
+    await createPublicRecipe(app, anna, "Omelette", { prepTime: 600, cookingTime: 1200 });
+    await createPublicRecipe(app, anna, "Unknown");
+    expect(titles(await discover(leo, "?totalTimeUnder=1800"))).toEqual(["Toast"]);
+    expect(titles(await discover(leo, "?totalTimeUnder=3600&sort=totalTime"))).toEqual(["Toast", "Omelette"]);
+    expect((await call(app, leo, "/discover?totalTimeUnder=soon")).status).toBe(400);
+  });
+
+  it("know three levels of difficulty, and leave out recipes without one", async () => {
+    const { anna, leo } = await setup();
+    for (const difficulty of [0, 1, 2, 3, 4, 5]) await createPublicRecipe(app, anna, `Level ${difficulty}`, { difficulty });
+    const level = async (name: string) => titles(await discover(leo, `?difficulty=${name}&sort=title`));
+    expect(await level("easy")).toEqual(["Level 1", "Level 2"]);
+    expect(await level("medium")).toEqual(["Level 3"]);
+    expect(await level("hard")).toEqual(["Level 4", "Level 5"]);
+    expect((await call(app, leo, "/discover?difficulty=3")).status).toBe(400);
+  });
+});
+
+describe("searching by category", () => {
+  const addCategory = (name: string) => test.ctx.db.insert(categories).values({ name, icon: "pot" }).returning().get().id;
+
+  it("finds a recipe by its category, together with other words, and default ones in any language", async () => {
+    const { anna, leo } = await setup();
+    const brunch = addCategory("Sunday Brunch");
+    const dinner = test.ctx.db.select().from(categories).where(eq(categories.name, "Dinner")).get()!.id;
+    await createPublicRecipe(app, anna, "Eggs", { categoryIds: [brunch] });
+    await createPublicRecipe(app, anna, "Waffles", { categoryIds: [brunch, dinner] });
+    expect(titles(await discover(leo, "?q=brun")).toSorted()).toEqual(["Eggs", "Waffles"]);
+    expect(titles(await discover(leo, "?q=brunch%20eggs"))).toEqual(["Eggs"]);
+    expect(titles(await discover(leo, "?q=abendessen"))).toEqual(["Waffles"]);
+    expect(titles(await discover(leo, "?q=mittagessen"))).toEqual([]);
+  });
+
+  it("puts a title with the word before recipes that only have the category", async () => {
+    const { anna, leo } = await setup();
+    const dinner = test.ctx.db.select().from(categories).where(eq(categories.name, "Dinner")).get()!.id;
+    await createPublicRecipe(app, anna, "Dinner rolls", { description: "Soft and buttery, baked in one large tray, for a long table on a cold evening" });
+    for (const title of ["Pho", "Stew", "Curry"]) await createPublicRecipe(app, anna, title, { categoryIds: [dinner] });
+    for (let index = 0; index < 8; index++) await createPublicRecipe(app, anna, `Bread ${index}`);
+    const found = titles(await discover(leo, "?q=dinner"));
+    expect(found).toHaveLength(4);
+    expect(found[0]).toBe("Dinner rolls");
+  });
+
+  it("follows the categories of a recipe and the names of categories", async () => {
+    const { anna, leo } = await setup();
+    const brunch = addCategory("Brunch");
+    const picnic = addCategory("Picnic");
+    const eggs = await createPublicRecipe(app, anna, "Eggs", { categoryIds: [brunch] });
+    const salad = await createPublicRecipe(app, anna, "Salad");
+    test.ctx.db.insert(recipeCategories).values({ recipeId: salad.id, categoryId: picnic }).run();
+    expect(titles(await discover(leo, "?q=picnic"))).toEqual(["Salad"]);
+    await updateRecipe(app, anna, eggs, { title: "Boiled eggs" });
+    expect(titles(await discover(leo, "?q=brunch"))).toEqual(["Boiled eggs"]);
+    test.ctx.db.update(categories).set({ name: "Late breakfast" }).where(eq(categories.id, brunch)).run();
+    expect(titles(await discover(leo, "?q=brunch"))).toEqual([]);
+    expect(titles(await discover(leo, "?q=late"))).toEqual(["Boiled eggs"]);
+    test.ctx.db.delete(categories).where(eq(categories.id, brunch)).run();
+    expect(titles(await discover(leo, "?q=late"))).toEqual([]);
+    expect(titles(await discover(leo, "?q=boiled"))).toEqual(["Boiled eggs"]);
   });
 });
 

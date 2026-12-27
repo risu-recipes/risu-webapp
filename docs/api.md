@@ -122,6 +122,11 @@ Admins read the server's recent log entries (see [configuration](configuration.m
   are listed even when empty.
 - Labels and copies work on household recipes of other members. Saving a recipe or a collection, reporting and
   community ratings stay public only (saving a non-public collection returns 400).
+- The search text `q` of `/recipes` and `/discover` looks at title, description, ingredients and category names, those of other
+  servers in a community included. The name of a default category (Breakfast, Lunch, Dinner, Dessert) finds it in every
+  language of the app.
+- `totalTimeUnder` (seconds) and `difficulty` (`easy`, `medium` or `hard`) narrow `/recipes` and `/discover`. A recipe
+  without a time or a difficulty is in none of them.
 - The `totalTime` sort puts recipes without a time last.
 
 ## Examples

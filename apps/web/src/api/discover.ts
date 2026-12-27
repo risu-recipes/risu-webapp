@@ -6,7 +6,7 @@ import { request } from "./client";
 
 type DiscoverParams = Partial<Omit<DiscoverQuery, "page" | "pageSize">> & { page?: number; pageSize?: number };
 
-/** Public recipes of everyone; `q` searches title, description and ingredients. With `from` also ones of other servers */
+/** Public recipes of everyone; `q` searches title, description, ingredients and category names. With `from` also ones of other servers */
 export function listDiscover(query: DiscoverParams = {}, signal?: AbortSignal): Promise<Page<DiscoverRecipe>> {
   return request("/discover", { query, signal });
 }

@@ -144,6 +144,33 @@ describe("discover", () => {
     await waitFor(() => expect(mocks.listDiscover).toHaveBeenLastCalledWith(expect.objectContaining({ category: "c1", language: "de" }), expect.anything()));
   });
 
+  it("filters by time and difficulty in the sheet, and clears both when nothing is left", async () => {
+    renderDiscover();
+    await screen.findByText("Green curry");
+    await userEvent.click(screen.getByRole("button", { name: "Filter and sort" }));
+    const sheet = within(await screen.findByRole("dialog"));
+    await userEvent.click(sheet.getByRole("radio", { name: "Under 30 min" }));
+    mocks.listDiscover.mockResolvedValue(page([]));
+    await userEvent.click(sheet.getByRole("radio", { name: "Hard" }));
+    await waitFor(() => expect(mocks.listDiscover).toHaveBeenLastCalledWith(expect.objectContaining({ totalTimeUnder: 1800, difficulty: "hard" }), expect.anything()));
+    const address = () => document.querySelector("output")?.textContent;
+    expect(address()).toBe("?time=30&difficulty=hard");
+    await userEvent.click(sheet.getByRole("button", { name: "Done" }));
+    expect(await screen.findByText("No recipes match these filters")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Filter and sort (active)" })).toBeTruthy();
+    mocks.listDiscover.mockResolvedValue(page([curry]));
+    await userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(await screen.findByText("Green curry")).toBeTruthy();
+    expect(address()).toBe("");
+    expect(screen.getByRole("button", { name: "Filter and sort" })).toBeTruthy();
+  });
+
+  it("sorts by the quickest first", async () => {
+    renderDiscover("/discover?sort=totalTime");
+    expect(await screen.findByText("2 recipes · quickest first")).toBeTruthy();
+    expect(mocks.listDiscover).toHaveBeenLastCalledWith(expect.objectContaining({ sort: "totalTime" }), expect.anything());
+  });
+
   it("opens the Save to sheet from the bookmark of someone else's recipe, and keeps it filled after saving there", async () => {
     mocks.listRecipeCollections.mockResolvedValue([]);
     renderDiscover();

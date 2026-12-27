@@ -1,10 +1,11 @@
 import type { Page } from "@risu/shared/page";
 import type { RecipeListQuery, RecipeSummary } from "@risu/shared/recipe";
-import type { SQL } from "drizzle-orm";
+import type { SQL, SQLWrapper } from "drizzle-orm";
 import type { ServiceCtx } from "../../context";
 import type { Db } from "../../db/connection";
 import type { Viewer } from "../auth/permissions";
-import { and, asc, count, eq, inArray, ne, or, sql } from "drizzle-orm";
+import { difficultyRanges } from "@risu/shared/recipe";
+import { and, asc, between, count, eq, gt, inArray, lt, ne, or, sql } from "drizzle-orm";
 import { cookedEvents, recipeCategories, recipeRatings, recipes, userRecipeLabels, user as userTable } from "../../db/schema";
 import { householdMembersOf } from "../households/membership";
 import { CodedHttpException } from "../http/errors";
@@ -13,11 +14,21 @@ import { ownerColumns } from "../users/owners";
 import { cookerIdsOf } from "./cooked";
 import { householdWhere, publicWhere } from "./readerScopes";
 import { summaryColumns, toSummaries } from "./recipeView";
-import { matchQueryOf, recipeSearch } from "./search";
+import { matchQueryOf, recipeRank, recipeSearch } from "./search";
 
 /** The full-text match a relevance sort ranks by; null for other sorts or without a search */
 export function relevanceMatchOf(query: RecipeListQuery): string | null {
   return query.sort === "relevance" ? matchQueryOf(query.q) : null;
+}
+
+/** What the query asks of the time and the difficulty of a recipe; `communities/discoverList.ts` asks the same of recipes of other servers */
+export function factsMatch(query: RecipeListQuery, totalTime: SQLWrapper, difficulty: SQLWrapper): SQL | undefined {
+  const range = query.difficulty && difficultyRanges[query.difficulty];
+  return and(
+    // 0 is unknown, not quick
+    query.totalTimeUnder ? and(gt(totalTime, 0), lt(totalTime, query.totalTimeUnder)) : undefined,
+    range ? between(difficulty, range.from, range.to) : undefined
+  );
 }
 
 /** What a list is sorted by, each ascending; the id decides the rest. `communities/discoverList.ts` sorts recipes of other servers by the same keys */
@@ -26,7 +37,7 @@ export function sortKeysFor(db: Db, viewer: Viewer, query: RecipeListQuery): SQL
   const newest = sql`-${recipes.createdAt}`;
   switch (query.sort) {
     case "relevance":
-      return relevanceMatchOf(query) ? [sql`bm25(${recipeSearch})`, newest] : [newest];
+      return relevanceMatchOf(query) ? [recipeRank, newest] : [newest];
     case "newest":
       return [newest];
     case "title":
@@ -102,12 +113,13 @@ export function listWhere(ctx: ServiceCtx, viewer: Viewer, query: RecipeListQuer
   return narrowByQuery(ctx, viewer, query, where);
 }
 
-/** Adds the category and label filters of the query; null when nothing can match (labels need a viewer) */
+/** Adds the filters of the query; null when nothing can match (labels need a viewer) */
 export function narrowByQuery(ctx: ServiceCtx, viewer: Viewer, query: RecipeListQuery, where: SQL | undefined): SQL | undefined | null {
   const { db } = ctx;
   if (query.language) {
     where = and(where, eq(recipes.language, query.language));
   }
+  where = and(where, factsMatch(query, sql`(${recipes.prepTime} + ${recipes.cookingTime})`, recipes.difficulty));
   const match = matchQueryOf(query.q);
   if (match) {
     const found = db.select({ id: recipeSearch.recipeId }).from(recipeSearch).where(sql`${recipeSearch} match ${match}`);

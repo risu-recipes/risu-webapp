@@ -374,11 +374,15 @@ describe("recipe tools", () => {
     expect(labels.items.length).toBeGreaterThan(0);
 
     const bread = await toolData<{ id: string }>(secret, "create_recipe", recipeBody({ categoryIds: [categories.items[0].id] }));
-    await toolData(secret, "create_recipe", recipeBody({ title: "Soup", description: "Warm and green" }));
+    await toolData(secret, "create_recipe", recipeBody({ title: "Soup", description: "Warm and green", prepTime: 600, difficulty: 3 }));
     await request(mcp.app, `/api/v1/recipes/${bread.id}/labels`, { method: "PUT", body: { labelIds: [labels.items[0].id] }, cookie: alice.cookie });
 
     const byText = await toolData<{ items: { title: string }[]; total: number }>(secret, "list_recipes", { q: "GREEN" });
     expect(byText.items.map((item) => item.title)).toEqual(["Soup"]);
+    for (const facts of [{ totalTimeUnder: 1800, difficulty: "medium" }, { totalTimeUnder: 1800, difficulty: "medium", scope: "all" }]) {
+      expect((await toolData<{ items: { title: string }[] }>(secret, "list_recipes", facts)).items.map((item) => item.title)).toEqual(["Soup"]);
+    }
+    expect((await toolData<{ total: number }>(secret, "list_recipes", { totalTimeUnder: 600 })).total).toBe(0);
     expect((await toolData<{ items: { id: string }[] }>(secret, "list_recipes", { category: categories.items[0].id })).items.map((item) => item.id)).toEqual([bread.id]);
     expect((await toolData<{ items: { id: string }[] }>(secret, "list_recipes", { label: labels.items[0].id })).items.map((item) => item.id)).toEqual([bread.id]);
     expect((await toolData<{ total: number }>(secret, "list_recipes", { q: "nothing like it" })).total).toBe(0);

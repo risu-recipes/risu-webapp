@@ -106,6 +106,27 @@ describe("Discover with recipes of other servers", () => {
     expect(await found("from=everywhere&label=some")).toEqual([]);
   });
 
+  it("finds one by a category that only its server has", async () => {
+    const [brunch] = mia.ctx.db.insert(categories).values({ name: "Brunch", icon: "egg" }).returning().all();
+    await createPublicRecipe(mia.app, tom, "Shakshuka", { categoryIds: [brunch.id] });
+    await createPublicRecipe(mia.app, tom, "Miso ramen", { categoryIds: [categoryId(mia, "Dinner")] });
+    await network.settle();
+    expect(await found("from=everywhere&q=brunch")).toEqual(["Shakshuka"]);
+    expect(await found("from=everywhere&q=abendessen")).toEqual(["Miso ramen"]);
+  });
+
+  it("filters them by time and difficulty like the ones of this server", async () => {
+    await createPublicRecipe(mia.app, tom, "Miso ramen", { prepTime: 600, cookingTime: 900, difficulty: 2 });
+    await createPublicRecipe(mia.app, tom, "Croissants", { prepTime: 7200, difficulty: 5 });
+    await createPublicRecipe(mia.app, tom, "Unknown");
+    await createPublicRecipe(jan.app, jan.admin, "Pho", { prepTime: 1700, difficulty: 3 });
+    await network.settle();
+    expect(await found("from=everywhere&totalTimeUnder=1800&sort=totalTime")).toEqual(["Miso ramen", "Pho"]);
+    expect(await found("from=everywhere&difficulty=easy")).toEqual(["Miso ramen"]);
+    expect(await found("from=everywhere&difficulty=medium")).toEqual(["Pho"]);
+    expect(await found(`from=${id}&difficulty=hard`)).toEqual(["Croissants"]);
+  });
+
   it("follows every change, and asks only for what changed", async () => {
     const ramen = await createPublicRecipe(mia.app, tom, "Miso ramen");
     await createPublicRecipe(mia.app, tom, "Pho");

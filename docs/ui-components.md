@@ -31,7 +31,7 @@ Which component to use for what in the web app. The rules behind them (HeroUI fi
   own: a collection (`CollectionRecipeRow`), the meal plan's add sheet (`RecipePicker`, `IdeaRow`) and the cooking history
   (`CookingRow`).
 - **A search field** is a `SearchBox` (its label is the placeholder, too, unless it gets one); a filter button goes inside it as
-  a child. One that lives in the URL uses `useUrlSearchText` (typing pauses, then the URL; cleared at once).
+  a child (`FilterSheetButton`, with a dot while a filter is on). One that lives in the URL uses `useUrlSearchText` (typing pauses, then the URL; cleared at once).
 
 ## Form controls
 

@@ -5,6 +5,7 @@ import { Button } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 import { ResponsiveDialog } from "@/components/dialogs/responsiveDialog/responsiveDialog";
 import { ChipGroup } from "@/components/fields/chipGroup/chipGroup";
+import { RecipeFactChips } from "@/components/recipe/recipeFactChips/recipeFactChips";
 import { LANGUAGES } from "@/i18n/languages";
 import { effectiveSort, sortOptions } from "./discoverFilter";
 
@@ -20,7 +21,7 @@ interface DiscoverSheetProps {
   onChange: (patch: Partial<DiscoverFilter>) => void;
 }
 
-/** Sort and language of the public recipes, and which servers they come from. */
+/** Sort, total time, difficulty and language of the public recipes, and which servers they come from. */
 export const DiscoverSheet: FC<DiscoverSheetProps> = ({ isOpen, onOpenChange, filter, communities, onChange }) => {
   const { t } = useTranslation(["community", "communities"]);
   const sorts = sortOptions(filter.search.trim() !== "").map((id) => ({ id, label: t(`discover.sort.${id}`) }));
@@ -31,18 +32,19 @@ export const DiscoverSheet: FC<DiscoverSheetProps> = ({ isOpen, onOpenChange, fi
       isOpen={isOpen}
       onOpenChange={onOpenChange}
       title={t("discover.sheet.title")}
-      headerEnd={<Button variant="ghost" onPress={() => onChange({ sort: undefined, language: undefined, from: undefined })}>{t("discover.sheet.reset")}</Button>}
+      headerEnd={<Button variant="ghost" onPress={() => onChange({ sort: undefined, time: "any", difficulty: "any", language: undefined, from: undefined })}>{t("discover.sheet.reset")}</Button>}
     >
       <ResponsiveDialog.Body className="flex flex-col gap-5">
+        {/* Chips that wrap, not one joined bar: with a search there are four, too wide for a phone in German */}
         <ChipGroup
           heading="section"
           selectionMode="single"
-          layout="segmented"
           label={t("discover.sheet.sortBy")}
           options={sorts}
           value={effectiveSort(filter)}
           onChange={(id) => onChange({ sort: id as DiscoverSort })}
         />
+        <RecipeFactChips value={filter} onChange={onChange} />
         <ChipGroup
           heading="section"
           selectionMode="single"

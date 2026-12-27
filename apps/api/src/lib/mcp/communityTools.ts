@@ -12,7 +12,9 @@ import { defineTool, idInput, toolResult } from "./defineTool";
 const pageSize = z.number().int().min(1).max(maxRecipePageSize).default(25);
 
 const discoverInput = discoverQuerySchema.pick({ sort: true, page: true, language: true }).extend({
-  q: z.string().trim().min(1).max(100).optional().describe("Search text: matches title, description and ingredients; the last word also matches as a prefix"),
+  q: z.string().trim().min(1).max(100).optional().describe("Search text: matches title, description, ingredients and category names; the last word also matches as a prefix"),
+  totalTimeUnder: discoverQuerySchema.shape.totalTimeUnder.describe("Only recipes that take less than this many seconds in total (1800 is half an hour); ones without a time are left out"),
+  difficulty: discoverQuerySchema.shape.difficulty.describe("Only recipes of this level; ones without a difficulty are left out"),
   pageSize,
   category: z.string().min(1).optional().describe("Only recipes in this category; ids come from list_categories"),
   label: z.string().min(1).optional().describe("Only recipes you put this label on; ids come from list_labels"),
@@ -42,7 +44,7 @@ export function registerCommunityTools(server: McpServer, caller: McpCaller): vo
     "discover",
     {
       title: "Discover public recipes",
-      description: "Lists the public recipes of everyone else on this instance (your own are in list_recipes), as the Discover screen does: the best rated first, or the best match first with a search text, unless you choose a sort. Filter by search text, language, category or label. Public collections come from list_public_collections.",
+      description: "Lists the public recipes of everyone else on this instance (your own are in list_recipes), as the Discover screen does: the best rated first, or the best match first with a search text, unless you choose a sort. Filter by search text, language, category, label, total time or difficulty. Public collections come from list_public_collections.",
       scope: "recipes:read",
       input: discoverInput,
       readOnly: true,

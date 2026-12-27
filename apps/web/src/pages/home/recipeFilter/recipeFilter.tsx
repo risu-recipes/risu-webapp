@@ -4,12 +4,11 @@ import type { RecipeFilterState } from "./useRecipeFilter";
 import type { RecipeView } from "@/hooks/useRecipeView";
 import type { RecipeCategory } from "@/models/recipe";
 import { useOverlayState } from "@heroui/react";
-import { SlidersHorizontal } from "lucide-react";
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { ChipGroup } from "@/components/fields/chipGroup/chipGroup";
 import { SearchBox } from "@/components/fields/searchBox/searchBox";
-import { SearchFieldButton } from "@/components/fields/searchFieldButton/searchFieldButton";
+import { FilterSheetButton } from "@/components/fields/searchFieldButton/filterSheetButton";
 import { CollectionsChip } from "@/components/lists/listLinks/collectionsChip";
 import { CookLink } from "@/components/lists/listLinks/cookLink";
 import { DiscoverLink } from "@/components/lists/listLinks/discoverLink";
@@ -65,7 +64,6 @@ export const RecipeFilter: FC<RecipeFilterProps> = ({
   const { t } = useTranslation("home");
   const { filter, sort, result } = state;
   const sheet = useOverlayState();
-  const isFiltering = hasSheetFilters(filter);
   const searchRef = useRef<HTMLDivElement>(null);
   useBlurOnScroll(searchRef);
 
@@ -75,17 +73,7 @@ export const RecipeFilter: FC<RecipeFilterProps> = ({
       {selectionHeader || (
         <div ref={searchRef} className="flex gap-2">
           <SearchBox className="min-w-0 flex-1" label={t("search.label")} placeholder={t("search.placeholder")} value={state.searchText} onChange={state.setSearchText}>
-            <SearchFieldButton
-              className="relative me-1 shrink-0"
-              isIconOnly
-              size="sm"
-              variant="ghost"
-              aria-label={isFiltering ? t("search.filterAndSortActive") : t("search.filterAndSort")}
-              onPress={sheet.open}
-            >
-              <SlidersHorizontal />
-              {isFiltering && <span className="filter-active-dot" data-testid="filter-active-dot" aria-hidden />}
-            </SearchFieldButton>
+            <FilterSheetButton isActive={hasSheetFilters(filter)} onPress={sheet.open} />
           </SearchBox>
           {isSignedIn && <DiscoverLink />}
         </div>

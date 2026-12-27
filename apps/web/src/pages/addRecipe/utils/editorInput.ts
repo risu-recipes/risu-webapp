@@ -1,5 +1,5 @@
+import type { DifficultyLevel } from "@risu/shared/recipe";
 import type { Ingredient, IngredientCategory } from "@/models/recipe";
-import type { DifficultyLevel } from "@/utils/recipeUtils/recipeFacts";
 import { i18n } from "@/i18n/i18n";
 
 interface EnterKeyEvent {
@@ -59,8 +59,6 @@ export function getDisabledMoves(index: number, count: number): string[] {
     ...(index === count - 1 ? ["down"] : []),
   ];
 }
-
-export const difficultyLevels: DifficultyLevel[] = ["easy", "medium", "hard"];
 
 /** The difficulty (1 to 5) stored for the level that was picked; a level shown for another number keeps that number. */
 export const levelDifficulty: Record<DifficultyLevel, number> = { easy: 1, medium: 3, hard: 5 };

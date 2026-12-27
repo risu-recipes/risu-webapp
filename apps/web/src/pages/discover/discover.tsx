@@ -7,6 +7,7 @@ import { useCategories } from "@/hooks/useCategories";
 import { useCommunities } from "@/hooks/useCommunities";
 import { DiscoverChips } from "./discoverChips";
 import { DiscoverCollections } from "./discoverCollections";
+import { isDiscoverFiltered, NO_DISCOVER_FILTER } from "./discoverFilter";
 import { DiscoverHeader } from "./discoverHeader";
 import { DiscoverRecipes } from "./discoverRecipes";
 import { DiscoverSearch } from "./discoverSearch";
@@ -24,7 +25,7 @@ export const Discover: FC = () => {
   const isCollections = filter.view === "collections";
   const clear = () => {
     setSearchText("");
-    update({ search: "", language: undefined, category: undefined, from: undefined });
+    update(NO_DISCOVER_FILTER);
   };
 
   return (
@@ -35,6 +36,7 @@ export const Discover: FC = () => {
           value={searchText}
           onChange={setSearchText}
           placeholder={t(isCollections ? "discover.searchCollections" : "discover.searchRecipes")}
+          isFiltered={isDiscoverFiltered({ ...filter, search: "", category: undefined })}
           onOpenSheet={isCollections ? undefined : sheet.open}
         />
         <DiscoverChips

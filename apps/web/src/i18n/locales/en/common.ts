@@ -155,6 +155,17 @@ const common = {
     medium: "Medium",
     hard: "Hard",
   },
+  /** The filter sheets of the recipe list and of Discover: the button that opens one, total time and difficulty */
+  recipeSheetFilter: {
+    open: "Filter and sort",
+    openActive: "Filter and sort (active)",
+    totalTime: "Total time",
+    anyTime: "Any",
+    under30Min: "Under 30 min",
+    under1Hour: "Under 1 h",
+    difficulty: "Difficulty",
+    anyDifficulty: "Any",
+  },
   /** Who can see a recipe. */
   visibility: {
     private: "Private",

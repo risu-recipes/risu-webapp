@@ -177,9 +177,11 @@ describe("the main list", () => {
     // Pages continue into the stubs
     expect(titles(await library(fan, "&sort=title&pageSize=3&page=2"))).toEqual(["Hidden"]);
     expect(titles(await library(fan, "&sort=title&pageSize=3"))).toEqual(["Kept", "Zucchini", "Deleted"]);
-    // No stubs for own recipes only or with a category or label filter
+    // No stubs for own recipes only or with a filter
     expect(titles(await library(fan, "&source=own"))).toEqual(["Zucchini"]);
     expect(titles(await library(fan, "&label=nope"))).toEqual([]);
+    expect(await library(fan, "&difficulty=easy")).toMatchObject({ items: [], total: 0 });
+    expect(await library(fan, "&totalTimeUnder=1800")).toMatchObject({ items: [], total: 0 });
     expect(titles(await library(fan, "&source=saved"))).toEqual(["Kept", "Deleted", "Hidden"]);
   });
 

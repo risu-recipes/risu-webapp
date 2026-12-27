@@ -71,6 +71,28 @@ describe("the migration that gives each recipe a known row in the search index",
   });
 });
 
+describe("the migration that adds the categories to the search index", () => {
+  it("finds recipes from before by their category, those of other servers included, and still by their text", () => {
+    const db = migratedBefore("_search_categories");
+    insertRow(db, "recipes", { id: "r1", owner_id: "u1", title: "Autumn soup", description: "", visibility: "private", ingredient_categories: JSON.stringify([{ name: "", ingredients: [{ name: "Pumpkin" }] }]), step_categories: "[]" });
+    insertRow(db, "categories", { id: "c1", name: "Brunch", icon: "egg" });
+    insertRow(db, "recipe_categories", { recipe_id: "r1", category_id: "c1" });
+    insertRow(db, "peers", { key: "k1" });
+    const entry = JSON.stringify({ description: "spicy", ingredients: ["Egg"], categories: ["Picnic"] });
+    insertRow(db, "peer_recipes", { peer_key: "k1", recipe_id: "p1", version: "1", title: "Shakshuka", language: "en", total_time: 0, stars: 0, rating_count: 0, category_names: "[\"picnic\"]", entry, created_at: 1 });
+    runMigrations(db, options);
+    const count = (table: string, word: string) => (db.$client.query(`SELECT count(*) AS n FROM ${table} WHERE ${table} MATCH ?`).get(word) as { n: number }).n;
+    const own = ["autumn", "pumpkin", "brunch", "picnic"].map((word) => count("recipe_search", word));
+    const others = ["shakshuka", "spicy", "egg", "picnic", "brunch"].map((word) => count("peer_recipe_search", word));
+    db.$client.run("DELETE FROM recipes WHERE id = 'r1'");
+    const left = (db.$client.query("SELECT count(*) AS n FROM recipe_search").get() as { n: number }).n;
+    closeDatabase(db);
+    expect(own).toEqual([1, 1, 1, 0]);
+    expect(others).toEqual([1, 1, 1, 1, 0]);
+    expect(left).toBe(0);
+  });
+});
+
 describe("the migration that marks changed meal plan entries", () => {
   it("marks a rule entry with servings or a note as touched and leaves the others alone", () => {
     const db = migratedBefore("_meal_plan_touched");
