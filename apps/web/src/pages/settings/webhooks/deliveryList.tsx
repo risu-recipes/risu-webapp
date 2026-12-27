@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { formatRelativeTime } from "@/utils/dates/formatRelativeTime";
 import { deliveryTone, webhookEventKeys } from "./utils/webhookForm";
 
-const reasons = ["timeout", "network_error", "unresolvable", "blocked_target", "webhook_disabled"] as const;
+const reasons = ["timeout", "network_error", "unresolvable", "blocked_target", "webhook_disabled", "interrupted"] as const;
 
 export const DeliveryResult: FC<{ delivery: WebhookDelivery }> = ({ delivery }) => {
   const { t } = useTranslation("integrations");

@@ -6,6 +6,7 @@ import type { Lookup } from "../http/outbound/targets";
 import { and, asc, eq, getTableColumns, inArray, lte, ne, sql } from "drizzle-orm";
 import { user as userTable, webhookDeliveries, webhooks } from "../../db/schema";
 import { isBanned } from "../auth/permissions";
+import { CodedHttpException } from "../http/errors";
 import { createPinnedFetch } from "../http/outbound/pinnedFetch";
 import { resolveHost } from "../http/outbound/targets";
 import { attempt } from "./attempt";
@@ -60,13 +61,13 @@ export function createWebhookService(ctx: NotifyCtx, deps: WebhookServiceDeps = 
     return new Date(now().getTime() + retryDelaysSeconds[Math.min(attempts, retryDelaysSeconds.length) - 1]! * 1000);
   }
 
-  /** `once` (test button) never retries or counts towards the pause */
-  async function run(hook: WebhookRow, delivery: WebhookDeliveryRow, once = false): Promise<WebhookDeliveryRow> {
+  /** `once` (test button) never retries or counts towards the pause. Undefined when the webhook was deleted meanwhile */
+  async function run(hook: WebhookRow, delivery: WebhookDeliveryRow, once = false): Promise<WebhookDeliveryRow | undefined> {
     const result = await attempt(transport, hook, delivery, now());
     const attempts = delivery.attempts + 1;
     const succeeded = result.error === null;
     const giveUp = !succeeded && (once || !result.retry || attempts >= maxAttempts);
-    const updated = db
+    const updated: WebhookDeliveryRow | undefined = db
       .update(webhookDeliveries)
       .set({
         attempts,
@@ -80,6 +81,9 @@ export function createWebhookService(ctx: NotifyCtx, deps: WebhookServiceDeps = 
       .where(eq(webhookDeliveries.id, delivery.id))
       .returning()
       .get();
+    if (!updated) {
+      return undefined;
+    }
     logAttempt(log, hook, delivery, result, { attempts, succeeded, giveUp, once });
     if (!once && (succeeded || giveUp)) {
       recordOutcome(ctx, hook, succeeded, now());
@@ -142,6 +146,14 @@ export function createWebhookService(ctx: NotifyCtx, deps: WebhookServiceDeps = 
     await sendDue();
   }
 
+  /** The queue skips test pings, so one the last stop cut off would stay pending for good */
+  function failInterruptedTests(): void {
+    db.update(webhookDeliveries)
+      .set({ status: "failed", error: "interrupted", finishedAt: now() })
+      .where(and(eq(webhookDeliveries.status, "pending"), eq(webhookDeliveries.event, "ping")))
+      .run();
+  }
+
   /** A second call waits for the running one */
   function processDue(): Promise<void> {
     const mine: Promise<void> = (running ?? Promise.resolve()).then(sendDue).finally(() => {
@@ -180,7 +192,11 @@ export function createWebhookService(ctx: NotifyCtx, deps: WebhookServiceDeps = 
     async sendTest(userId: string, webhookId: string): Promise<WebhookDelivery> {
       const hook = findWebhook(ctx, userId, webhookId);
       const delivery = enqueue(hook.id, "ping", { id: hook.id, message: "ping" });
-      return toDelivery(await run(hook, delivery, true));
+      const sent = await run(hook, delivery, true);
+      if (!sent) {
+        throw new CodedHttpException(404, "not_found", "Webhook not found");
+      }
+      return toDelivery(sent);
     },
 
     processDue,
@@ -190,6 +206,7 @@ export function createWebhookService(ctx: NotifyCtx, deps: WebhookServiceDeps = 
       if (timer || !ctx.config.webhooks.enabled) {
         return;
       }
+      failInterruptedTests();
       timer = setInterval(() => void processDue().catch(logFailure), pollMs);
       timer.unref();
       void processDue().catch(logFailure);

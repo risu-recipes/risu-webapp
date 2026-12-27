@@ -97,6 +97,7 @@ const integrations = {
         unresolvable: "host name not found",
         blocked_target: "address not allowed by this server",
         webhook_disabled: "webhook was off",
+        interrupted: "server stopped",
       },
     },
   },

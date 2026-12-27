@@ -99,6 +99,7 @@ const integrations: Translation<typeof en> = {
         unresolvable: "Hostname nicht gefunden",
         blocked_target: "Adresse auf diesem Server nicht erlaubt",
         webhook_disabled: "Webhook war aus",
+        interrupted: "Server wurde beendet",
       },
     },
   },

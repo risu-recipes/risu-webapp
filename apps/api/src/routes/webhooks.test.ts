@@ -585,6 +585,34 @@ describe("retries", () => {
     expect(sent).toHaveLength(1);
   });
 
+  it("answers 404 when the webhook is deleted while its test is being sent", async () => {
+    const { alice } = await users();
+    const created = await create(alice);
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    answer = async () => {
+      await held;
+      return new Response(null, { status: 200 });
+    };
+    const button = callWebhooks(alice, `/${created.webhook.id}/test`, "POST");
+    while (sent.length < 1) {
+      await Bun.sleep(1);
+    }
+    expect((await callWebhooks(alice, `/${created.webhook.id}`, "DELETE")).status).toBe(204);
+    release();
+    expect((await button).status).toBe(404);
+  });
+
+  it("marks a test as failed that the last stop interrupted", async () => {
+    const { alice } = await users();
+    const created = await create(alice);
+    test.ctx.db.insert(webhookDeliveries).values({ webhookId: created.webhook.id, event: "ping", payload: "{}", nextAttemptAt: clock, createdAt: clock }).run();
+    test.ctx.webhooks.start();
+    await test.ctx.webhooks.stop();
+    expect((await detail(alice, created.webhook.id)).deliveries[0]).toMatchObject({ status: "failed", error: "interrupted" });
+    expect(sent).toHaveLength(0);
+  });
+
   it("picks up pending deliveries after a restart", async () => {
     const { alice } = await users();
     const created = await create(alice);
