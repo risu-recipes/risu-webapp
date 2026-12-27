@@ -5,26 +5,30 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-27
+
+The first stable release of Risu, and the first one published from this public repository. What Risu can do is
+listed in the README and under 0.5.0 in CHANGELOG.md; below are the changes since that beta.
+
 ### Added
 - Discover can be filtered by total time and difficulty, and sorted by the quickest first.
 
 ### Changed
-- The meal plan is now one list of days starting today. More days load as you scroll down, and a line marks where each week starts. The month view is now a calendar, and it is where you look back at past days. The "Show past days" setting has been removed, as has `showPastDays` in the API.
-- A button next to the meal plan settings switches between the list and the month. The meal plan opens in the view you last used, on every device.
+- The meal plan is one list of days starting today, with a month calendar for looking back. The "Show past days" setting and `showPastDays` in the API are gone.
+- A button next to the meal plan settings switches between list and month, and the last view is kept on every device.
 - Search in Discover also finds recipes by category, including categories that only exist on another server.
 - When an AI adds a private recipe to a household meal plan, it asks to share the recipe instead of adding only its name.
-- Meal plan rules, foods, server settings, the profile and daily needs now ask before discarding unsaved changes.
-- A new API key or webhook secret stays on screen until you press "Done", so an accidental tap outside no longer closes it.
-- When the app is slow to load, it now says it is still loading instead of saying it could not start.
+- Meal plan rules, foods, server settings, the profile and daily needs ask before discarding unsaved changes.
+- A new API key or webhook secret stays on screen until you press "Done".
+- A slow start says the app is still loading instead of saying it could not start.
 
 ### Fixed
 - A recipe's source link opens the website again instead of showing "not found".
 - Times such as "1-1/2 hours", "1h30", "2:30 minutes" and "1,000 seconds" become timers of the right length.
-- Scaled spoon amounts are more accurate: 1.5 times ¼ tsp is now ⅜ tsp, not ¼ tsp.
-- Tiny amounts no longer show as 0.
-- Tapping a shopping list item twice quickly on a slow connection now keeps the result of the last tap.
-- After a session expires, one account's steps, timers and "cooked today" no longer show to the next account on the same device.
-- On an iPhone held sideways, nothing sits under the notch any more, and tapping a field no longer zooms in.
+- Scaled spoon amounts are more accurate (1.5 times ¼ tsp is ⅜ tsp), and tiny amounts no longer show as 0.
+- Tapping a shopping list item twice quickly on a slow connection keeps the result of the last tap.
+- After a session expires, the next account on the same device no longer sees the previous one's steps, timers and "cooked today".
+- On an iPhone held sideways, nothing sits under the notch, and tapping a field no longer zooms in.
 
 ## [0.5.0] - 2026-12-26
 
