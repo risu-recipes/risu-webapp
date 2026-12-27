@@ -16,7 +16,7 @@ import { CodedHttpException } from "../http/errors";
 import { revokeInvitesOf } from "../invites/invites";
 import { disableCalendarFeed } from "../mealPlan/calendarFeed";
 import { revokeAllGrants } from "../oauth/grants";
-import { escapeLike } from "../search/escapeLike";
+import { containsText } from "../search/containsText";
 import { recipeCountsByUser } from "./userCounts";
 
 type UserRow = typeof userTable.$inferSelect;
@@ -40,14 +40,13 @@ function toAdminUser(row: UserRow, recipeCount: number): AdminUser {
 }
 
 export function listUsers(ctx: AppContext, options: { q?: string; filter?: UserFilter; page: number; pageSize: number }): AdminUserPage {
-  const term = options.q?.trim().toLowerCase();
-  const pattern = term ? `%${escapeLike(term)}%` : undefined;
-  const where = pattern
+  const term = options.q?.trim();
+  const where = term
     ? or(
-        sql`lower(${userTable.email}) like ${pattern} escape '\\'`,
-        sql`lower(${userTable.name}) like ${pattern} escape '\\'`,
-        sql`lower(coalesce(${userTable.displayName}, '')) like ${pattern} escape '\\'`,
-        sql`${userTable.username} like ${pattern} escape '\\'`
+        containsText(userTable.email, term),
+        containsText(userTable.name, term),
+        containsText(sql`coalesce(${userTable.displayName}, '')`, term),
+        containsText(sql`coalesce(${userTable.username}, '')`, term)
       )
     : undefined;
   const searched = and(isRealUser, where);

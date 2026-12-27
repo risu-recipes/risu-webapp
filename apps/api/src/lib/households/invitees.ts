@@ -9,6 +9,7 @@ import { isRealUser } from "../auth/account/deletedUser";
 import { isBanned, notBannedNow } from "../auth/permissions";
 import { limitAction } from "../http/rateLimit";
 import { rateLimits } from "../http/rateLimits";
+import { containsText } from "../search/containsText";
 import { escapeLike } from "../search/escapeLike";
 import { publicAvatarOf } from "../users/owners";
 import { requireManagedHousehold } from "./households";
@@ -39,9 +40,8 @@ export function searchInvitees(ctx: ServiceCtx, managerId: string, term: string,
   limitAction(ctx, `household-invitee-search:user:${managerId}`, rateLimits.inviteeSearch);
   const escaped = escapeLike(term.toLowerCase());
   const prefix = `${escaped}%`;
-  const anywhere = `%${escaped}%`;
   const usernameStarts = sql`${userTable.username} like ${prefix} escape '\\'`;
-  const nameContains = sql`lower(${shownNameSql}) like ${anywhere} escape '\\'`;
+  const nameContains = containsText(shownNameSql, term);
   const rank = sql`case when ${userTable.username} = ${term.toLowerCase()} then 0 when ${usernameStarts} then 1 else 2 end`;
   const rows = ctx.db
     .select(inviteUserColumns)

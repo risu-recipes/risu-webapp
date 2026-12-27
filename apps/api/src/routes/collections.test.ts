@@ -465,14 +465,15 @@ describe("what a viewer sees", () => {
 
   it("narrows the public collections by part of the name, any case, with LIKE characters taken literally", async () => {
     const { owner, fan } = await setup();
-    for (const name of ["Weeknight dinners", "Sunday baking", "100% vegan", "Week_end"]) {
+    for (const name of ["Weeknight dinners", "Sunday baking", "100% vegan", "Week_end", "\u00C4pfel"]) {
       await filledCollection(owner, name);
     }
     const names = async (q: string) => ((await jsonOf(await call(app, fan, `/collections/public?q=${encodeURIComponent(q)}`))) as Page<CollectionSummary>).items.map((item) => item.name).toSorted();
     expect(await names("WEEK")).toEqual(["Week_end", "Weeknight dinners"]);
     expect(await names("%")).toEqual(["100% vegan"]);
     expect(await names("k_")).toEqual(["Week_end"]);
-    expect(await names("  ")).toHaveLength(4);
+    expect(await names("  ")).toHaveLength(5);
+    expect(await names("\u00E4PFEL")).toEqual(["\u00C4pfel"]);
   });
 
   it("keeps private collections to the owner", async () => {

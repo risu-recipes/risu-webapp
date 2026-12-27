@@ -6,7 +6,7 @@ import type { Db } from "../../db/connection";
 import type { CollectionRow } from "../../db/schema";
 import type { Viewer } from "../auth/permissions";
 import { maxCollectionRecipes } from "@risu/shared/collection";
-import { and, count, desc, eq, inArray, max, ne, or, sql } from "drizzle-orm";
+import { and, count, desc, eq, inArray, max, ne, or } from "drizzle-orm";
 import { collectionRecipes, collections, user as userTable } from "../../db/schema";
 import { notBannedNow } from "../auth/permissions";
 import { householdMembersOf } from "../households/membership";
@@ -14,7 +14,7 @@ import { CodedHttpException } from "../http/errors";
 import { assertCanBrowse } from "../instance/access";
 import { readableHeads, readableRow } from "../recipes/recipeRows";
 import { closeReportsOfCollection } from "../reports/reports";
-import { escapeLike } from "../search/escapeLike";
+import { containsText } from "../search/containsText";
 import { collectionFull, findCollection, ownedCollection, readableCollection } from "./collectionAccess";
 import { changeEntries, putInOrder } from "./collectionEntries";
 import { publishCollectionChanged, touchAndPublish } from "./collectionEvents";
@@ -151,7 +151,7 @@ function householdCollections(ctx: ServiceCtx, viewer: { id: string }): Collecti
 export function listPublicCollections(ctx: ServiceCtx, viewer: Viewer, query: z.output<typeof publicCollectionsQuerySchema>): CollectionPage {
   assertCanBrowse(ctx, viewer);
   const notEmpty = viewer ? or(eq(collections.ownerId, viewer.id), hasOpenEntry(ctx.db, viewer)) : hasOpenEntry(ctx.db, viewer);
-  const nameMatches = query.q ? sql`lower(${collections.name}) like ${`%${escapeLike(query.q.toLowerCase())}%`} escape '\\'` : undefined;
+  const nameMatches = query.q ? containsText(collections.name, query.q) : undefined;
   const where = and(eq(collections.visibility, "public"), notBannedNow(), notEmpty, query.ownerId ? eq(collections.ownerId, query.ownerId) : undefined, nameMatches);
   const total = ctx.db.select({ value: count() }).from(collections).innerJoin(userTable, eq(userTable.id, collections.ownerId)).where(where).get()?.value ?? 0;
   const rows = ctx.db

@@ -4,9 +4,9 @@ import type { SQL } from "drizzle-orm";
 import type { Db } from "../../db/connection";
 import type { LogEntryRow } from "../../db/schema";
 import { logLevelsFrom } from "@risu/shared/log";
-import { and, asc, count, desc, eq, gt, gte, inArray, lt, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, gte, inArray, lt, or } from "drizzle-orm";
 import { logEntries } from "../../db/schema";
-import { escapeLike } from "../search/escapeLike";
+import { containsText } from "../search/containsText";
 import { formatJson, formatText } from "./format";
 
 export function toLogEntry(row: LogEntryRow): LogEntry {
@@ -14,14 +14,13 @@ export function toLogEntry(row: LogEntryRow): LogEntry {
 }
 
 export function logFilterWhere(filter: LogFilter): SQL | undefined {
-  const pattern = filter.q ? `%${escapeLike(filter.q.toLowerCase())}%` : undefined;
   return and(
     filter.level ? eq(logEntries.level, filter.level) : undefined,
     filter.minLevel ? inArray(logEntries.level, logLevelsFrom(filter.minLevel)) : undefined,
     filter.area ? eq(logEntries.area, filter.area) : undefined,
     filter.from ? gte(logEntries.time, new Date(filter.from)) : undefined,
     filter.to ? lt(logEntries.time, new Date(filter.to)) : undefined,
-    pattern ? or(sql`lower(${logEntries.message}) like ${pattern} escape '\\'`, sql`lower(${logEntries.fields}) like ${pattern} escape '\\'`) : undefined
+    filter.q ? or(containsText(logEntries.message, filter.q), containsText(logEntries.fields, filter.q)) : undefined
   );
 }
 
