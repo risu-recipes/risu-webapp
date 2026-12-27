@@ -25,8 +25,10 @@ RUN pnpm fetch
 COPY . .
 # Not --offline: deploy looks up the versions of @risu/shared's dependencies in the registry
 RUN pnpm --filter @risu/api --prod --prefer-offline deploy /out/api
-# pnpm installs sharp for musl too (its lockfile does not say which libc a package is for); Debian never loads it
-RUN rm -rf /out/api/node_modules/.pnpm/@img+sharp-*linuxmusl-*
+# pnpm installs sharp for musl too (its lockfile does not say which libc a package is for); Debian never loads it.
+# deploy also links @risu/api to /repo, which the image lacks and `docker cp` refuses; links left dangling go too
+RUN rm -rf /out/api/node_modules/.pnpm/@img+sharp-*linuxmusl-* /out/api/node_modules/.pnpm/node_modules/@risu/api \
+    && find /out/api -xtype l -delete
 
 # Change .bun-version with this one: it is what the tests run on
 FROM oven/bun:1.5.0-slim@sha256:87bb0c95059d336a4f0eeb75385e4035a6027e7323ac0d91587c2fa83e44123d
