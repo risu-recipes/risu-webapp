@@ -100,7 +100,11 @@ need_curl() {
 newest_version() {
   local releases
   releases="$(curl -fsSL --retry 3 "https://api.github.com/repos/$repo/releases?per_page=50")" || fail "Could not ask GitHub for the newest version"
-  grep -oE '"tag_name": *"v[0-9]+\.[0-9]+\.[0-9]+"' <<<"$releases" | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | sort -V | tail -n 1
+  grep -oE '"tag_name": *"v[0-9]+\.[0-9]+\.[0-9]+"' <<<"$releases" | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | sort -V | tail -n 1 || true
+}
+
+is_up() {
+  "$app_dir/bin/risu" healthcheck >/dev/null 2>&1 && systemctl is-active --quiet risu
 }
 
 download() {
@@ -152,9 +156,15 @@ TEXT
 }
 
 replace_program() {
-  systemctl stop risu 2>/dev/null || true
-  rm -rf "$app_dir.old"
-  [[ ! -e "$app_dir" ]] || mv "$app_dir" "$app_dir.old"
+  # After a failed update .old is the last version that worked, so keep it instead of the broken one
+  if [[ -d "$app_dir.old" ]] && ! is_up; then
+    systemctl stop risu 2>/dev/null || true
+    rm -rf "$app_dir"
+  else
+    systemctl stop risu 2>/dev/null || true
+    rm -rf "$app_dir.old"
+    [[ ! -e "$app_dir" ]] || mv "$app_dir" "$app_dir.old"
+  fi
   mv "$unpacked" "$app_dir"
   install -m 0644 "$app_dir/risu.service" /etc/systemd/system/risu.service
   # Not /usr/local/bin: `pct exec` on a Proxmox host does not look there
@@ -168,7 +178,7 @@ replace_program() {
 wait_until_up() {
   local _
   for _ in {1..120}; do
-    if "$app_dir/bin/risu" healthcheck >/dev/null 2>&1 && systemctl is-active --quiet risu; then
+    if is_up; then
       return
     fi
     sleep 1
@@ -219,7 +229,8 @@ main() {
     need_curl
     [[ -n "$version" ]] || version="$(newest_version)"
     [[ -n "$version" ]] || fail "There is no release yet"
-    if [[ -r "$app_dir/VERSION" && "$(cat "$app_dir/VERSION")" == "$version" ]]; then
+    # The same version again repairs an install that does not run
+    if [[ -r "$app_dir/VERSION" && "$(cat "$app_dir/VERSION")" == "$version" ]] && is_up; then
       say "Risu $version is already installed"
       return
     fi

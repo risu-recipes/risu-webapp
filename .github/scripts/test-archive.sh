@@ -71,6 +71,29 @@ grep -q Europe/Berlin /var/lib/risu/config.yaml || die "The settings were replac
 [[ "$(sha256sum /var/lib/risu/secret)" == "$secret" ]] || die "The secret was replaced"
 risu update | grep -q "already installed" || die "It would install the same version again"
 
+check "no release"
+cp /root/release/releases.json /root/releases.json
+echo '[]' >/root/release/releases.json
+if risu update >/root/none.log 2>&1; then die "It found a release"; fi
+grep -q "There is no release yet" /root/none.log || die "It did not say that there is no release"
+
+check "an update that does not start, and its repair"
+broken="risu-9.11.0-linux-$arch.tar.gz"
+echo '[{"tag_name": "v9.11.0"}]' >/root/release/releases.json
+echo 9.11.0 >/root/new/risu/VERSION
+cp /root/new/risu/api/src/index.ts /root/index.ts
+echo 'process.exit(1)' >/root/new/risu/api/src/index.ts
+tar -czf "/root/release/$broken" -C /root/new risu
+(cd /root/release && sha256sum "$broken" >SHA256SUMS)
+if risu update; then die "It called a server that does not start a success"; fi
+[[ "$(cat /opt/risu.old/VERSION)" == 9.10.0 ]] || die "The version that worked is gone"
+cp /root/index.ts /root/new/risu/api/src/index.ts
+tar -czf "/root/release/$broken" -C /root/new risu
+(cd /root/release && sha256sum "$broken" >SHA256SUMS)
+risu update
+risu healthcheck || die "The repaired version does not run"
+[[ ! -e /opt/risu.old ]] || die "The old version was left behind"
+
 check "an update with the packages of the system"
 risu update --system | tee /root/system.log
 grep -q "Updating the packages" /root/system.log || die "The packages were not updated"
