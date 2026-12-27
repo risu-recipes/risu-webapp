@@ -1,5 +1,5 @@
 #!/bin/sh
-# Prints the version in the root package.json. Without Node, which a self-hosted runner has only after setup-node
+# Prints the version in the root package.json. Without Node, so it works before setup-node
 set -eu
 
 version="$(sed -n 's/^  "version": "\([^"]*\)",\{0,1\}$/\1/p' package.json)"
