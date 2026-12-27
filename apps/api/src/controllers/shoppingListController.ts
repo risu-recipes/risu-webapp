@@ -47,7 +47,7 @@ export function deleteOneItem(ctx: AppContext) {
 export function postCheck(ctx: AppContext) {
   return async (c: Context) => {
     const { ids, checked } = checkItemsSchema.parse(await parseJsonBody(c));
-    return c.json(checkItems(ctx, currentUser(c).id, ids, checked));
+    return c.json(checkItems(ctx, currentUser(c).id, ids, checked).list);
   };
 }
 

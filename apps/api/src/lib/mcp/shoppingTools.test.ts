@@ -67,6 +67,13 @@ describe("shopping list tools", () => {
     expect(cleared.removed.recipes).toHaveLength(1);
   });
 
+  it("counts only the items it found when checking", async () => {
+    const { secret } = await mcp.setup();
+    const list = await listWithRecipe(secret);
+    const result = await mcp.callTool(secret, "set_shopping_items_checked", { ids: [list.manual[0].id, "missing"], checked: true });
+    expect(JSON.stringify(result)).toContain("Checked 1 items, 1 not found");
+  });
+
   it("refuses every write to a read-only key", async () => {
     const { alice, secret } = await mcp.setup();
     const list = await listWithRecipe(secret);

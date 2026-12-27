@@ -87,7 +87,7 @@ export function defineTool<S extends z.ZodObject>(
     }
     const missing = scopes.find((scope) => !hasScope(caller.scopes, scope));
     if (missing) {
-      return toolError(`This API key needs the ${missing} scope to use ${name}. Create a key with that scope in the settings.`);
+      return toolError(`${name} needs the ${missing} scope. Create an API key with it, or connect the app again and allow it.`);
     }
     try {
       const result = await run(args);

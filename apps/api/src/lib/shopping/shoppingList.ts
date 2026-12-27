@@ -291,14 +291,16 @@ export function deleteItem(ctx: ServiceCtx, userId: string, itemId: string): Sho
   });
 }
 
-/** Unknown ids are skipped: another member may have just deleted the item */
-export function checkItems(ctx: ServiceCtx, userId: string, ids: string[], checked: boolean): ShoppingList {
-  return change(ctx, userId, (tx, listId) => {
-    tx.update(shoppingListItems)
+/** Skips missing items, as another member may have just deleted one; `result` counts the found ones */
+export function checkItems(ctx: ServiceCtx, userId: string, ids: string[], checked: boolean): { list: ShoppingList; result: number } {
+  return change(ctx, userId, (tx, listId) =>
+    tx
+      .update(shoppingListItems)
       .set({ checked })
       .where(and(eq(shoppingListItems.listId, listId), inArray(shoppingListItems.id, ids)))
-      .run();
-  }).list;
+      .returning({ id: shoppingListItems.id })
+      .all()
+      .length);
 }
 
 /** Recipes left without open items go too */

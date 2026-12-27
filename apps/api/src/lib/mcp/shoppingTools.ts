@@ -85,8 +85,9 @@ export function registerShoppingTools(server: McpServer, caller: McpCaller): voi
       readOnly: false,
     },
     ({ ids, checked }) => {
-      const list = checkItems(ctx, user.id, ids, checked);
-      return toolResult(`${checked ? "Checked" : "Unchecked"} ${ids.length} items`, { ...list });
+      const { list, result: found } = checkItems(ctx, user.id, ids, checked);
+      const missing = found < ids.length ? `, ${ids.length - found} not found` : "";
+      return toolResult(`${checked ? "Checked" : "Unchecked"} ${found} items${missing}`, { ...list });
     }
   );
 
