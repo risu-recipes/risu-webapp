@@ -11,10 +11,7 @@ interface FoodPictureProps {
   onPress: () => void;
 }
 
-/**
- * The ingredient's picture inside its name field. Tapping it opens the food sheet without moving the caret; it is not
- * a Tab stop of its own (the ingredient's sheet has the same action for the keyboard).
- */
+/** Tapping keeps the caret; not a Tab stop (the ingredient sheet covers the keyboard) */
 export const FoodPicture: FC<FoodPictureProps> = ({ link, label, onPress }) => {
   const food = linkedFoodOf(link);
   return (

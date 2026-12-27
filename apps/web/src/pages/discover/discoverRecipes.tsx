@@ -27,13 +27,13 @@ interface DiscoverRecipesProps {
   onClear: () => void;
 }
 
-/** Public recipes of this server and the ones it is in a community with, and the household's own for members of one, for the filter, a page at a time. */
+/** Includes community servers and, for members, the household's own */
 export const DiscoverRecipes: FC<DiscoverRecipesProps> = ({ filter, onClear }) => {
   const { t } = useTranslation("community");
   const { user } = useAuth();
   const [view, setView] = useRecipeView();
   const addCategories = withCategories(useCategories());
-  // Saved state changed in the sheet of a card: the list is not reloaded, so it is remembered here and wins over the loaded value
+  // The list is not reloaded after saving in a card's sheet, so changes are kept here and win
   const [savedChanges, setSavedChanges] = useState<Record<string, boolean>>({});
   const query = toDiscoverQuery(filter);
   const key = JSON.stringify(query);
@@ -56,7 +56,7 @@ export const DiscoverRecipes: FC<DiscoverRecipesProps> = ({ filter, onClear }) =
               return <CommunityRecipeCard key={`${recipe.server.key}/${recipe.id}`} view={view} recipe={recipe} categories={addCategories(recipe).categories} />;
             }
             const isSaved = savedChanges[recipe.id] ?? recipe.saved ?? false;
-            // Household recipes of the household cannot be saved, only public ones
+            // Household recipes cannot be saved, only public ones
             const canSave = user !== null && recipe.owner.id !== user.id && recipe.visibility === "public";
             return (
               <DiscoverRecipeCard

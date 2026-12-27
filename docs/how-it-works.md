@@ -1,9 +1,8 @@
 # How it works
 
-The rules behind the app, for people who use, run or change it: who sees what, what is shared, and what happens to the
-data. What each screen does is in [screens.md](screens.md), the settings of the server in
-[configuration.md](configuration.md), the API in [api.md](api.md), and why some things are the way they are in
-[decisions.md](decisions.md).
+This page describes the rules behind the app for people who use, run or change it: who sees what, what is shared, and
+what happens to the data. For server settings see [configuration.md](configuration.md), for the API [api.md](api.md),
+and for the reasons behind some choices [decisions.md](decisions.md).
 
 - [Overview](#overview)
 - [Accounts and sign-in](#accounts-and-sign-in)
@@ -30,7 +29,8 @@ data. What each screen does is in [screens.md](screens.md), the settings of the 
 - One process serves the API (Bun, Hono, Drizzle) and the web app (React): a Docker container, or a systemd service on
   Proxmox and Debian. The app runs at the root of its own domain or subdomain, not below a path.
 - All data is in one folder (`/data`, without Docker `/var/lib/risu`): the SQLite database, the pictures as files, the
-  backups and the secret that signs sessions. The database is created on the first start, and an update migrates it on the next one, after a safety copy.
+  backups and the secret that signs sessions. The database is created on the first start. After an update, the next
+  start makes a safety copy and then migrates it.
 - The app can be installed on the home screen. It needs a connection; there is no offline mode.
 - There is no usage tracking and no telemetry.
 - Other programs can use the [API](api.md) with personal keys, get [webhooks](webhooks.md) and connect over
@@ -38,8 +38,8 @@ data. What each screen does is in [screens.md](screens.md), the settings of the 
 
 ## Accounts and sign-in
 
-- The first account becomes the admin: from the setup page, from the configuration, or, with password login off, from
-  the first sign-in through a provider.
+- The first account becomes the admin. It comes from the setup page or the configuration. With password login off, it
+  comes from the first sign-in through a provider.
 - An admin sets who may sign up: anyone (open), only people with an invite, or nobody (closed). While it is closed,
   invites do not work either. A sign-in provider with `allow_sign_up` lets people in whatever the setting says.
 - An invite works once, until it expires. One made for an email address only fits that address. It never carries a role:
@@ -51,23 +51,23 @@ data. What each screen does is in [screens.md](screens.md), the settings of the 
 - 10 wrong passwords for one address within 15 minutes pause its password checks for 15 minutes. A password reset lifts
   it.
 - Email (SMTP) is optional. Without it, an admin passes on invite and reset links by hand, and nobody's address can be
-  confirmed. An address that is not confirmed does not link a sign-in through a provider to the account by itself
-  (people can link it in their settings), and does not take a household invite made for it.
+  confirmed. An unconfirmed address does not automatically link a provider sign-in to the account (people can link it in
+  their settings), and cannot accept a household invite made for it.
 - Deleting the account, changing the email address and unlinking a provider ask for the password, or for a sign-in
   within the last 10 minutes when the account has none.
 - Changing or resetting the password ends the other sessions and disconnects connected AIs; API keys stay. "Log out
   everywhere else" ends the other sessions, revokes all API keys and disconnects connected AIs.
-- Usernames have 3 to 30 lowercase letters, digits, `_` and `-`, and start with a letter or digit. A few are reserved.
-  One can be changed at any time; the old address of the profile then leads nowhere.
+- Usernames have 3 to 30 lowercase letters, digits, `_` and `-`, and start with a letter or digit. A few are reserved. A
+  username can be changed at any time; the old profile address then stops working.
 
 ## Admins
 
 - There are two roles, admin and user. Admins manage users, invites, reports, categories, labels, foods, the settings of
   the instance, backups and logs.
-- Admins see how many recipes somebody has, not the private ones. A backup holds everybody's data, though, and the
+- Admins see how many recipes somebody has, but not the private ones. However, a backup holds everybody's data, and the
   database is not encrypted.
 - The last admin cannot be deleted, demoted or suspended, and admins cannot suspend or delete themselves.
-- When nobody can sign in any more, the `reset-admin` command in the container helps (see the [README](../README.md)).
+- If nobody can sign in any more, use the `reset-admin` command in the container (see the [README](../README.md)).
 
 ## Who can see what
 
@@ -81,16 +81,16 @@ Recipes and collections have one of three visibilities. New ones are private.
 
 - Only the owner can change something (an admin can make reported content private). Members of a household read each
   other's recipes, label them and copy them.
-- One switch of the admin decides whether visitors see public recipes, collections and profiles. Without it, they only
-  get the login page and share links.
-- What somebody may not open looks the same as what does not exist.
+- An admin switch decides whether visitors see public recipes, collections and profiles. When it is off, they only get
+  the login page and share links.
+- Something you may not open looks the same as something that does not exist.
 - A share link opens its recipe for whoever has it, whatever the visibility and the switch for visitors say.
 - API keys and connected AIs see what their owner sees, limited to the areas they were given.
 
 ## Households
 
-- A person is in one household at most. Its members share one meal plan, one shopping list and the pantry basics, see
-  each other's Household recipes and collections, and see how often the others cooked a recipe. Private stays private.
+- A person is in one household at most. Members share one meal plan, one shopping list and the pantry basics, see each
+  other's Household recipes and collections, and see how often the others cooked a recipe. Private stays private.
 - The meal plan, shopping list and pantry basics a person had before are kept, hidden, and come back when they leave.
   The household keeps its own.
 - Whoever creates the household manages it: they rename it, invite and remove people, and can hand this over. A manager
@@ -100,27 +100,27 @@ Recipes and collections have one of three visibilities. New ones are private.
   invite to an address without an account waits for whoever signs up with that address and confirms it. The manager is
   not told whether an address has an account.
 - Handing over revokes the invites the old manager had open.
-- The meal plan of a household runs on the time zone of its manager.
+- A household's meal plan uses the manager's time zone.
 
 ## Recipes
 
-- A recipe has a language (from the app at first), which decides how its ingredients are read.
-- The search of Discover (and of the API) covers title, description, ingredients and category names; a category counts the least.
-  The one on the own recipe list runs in the browser and covers title and description.
-- Saving sends the version the edit started from. If the recipe changed elsewhere meanwhile, the save is refused, and
-  the person chooses to save over it or to drop their changes.
+- A recipe has a language, which decides how its ingredients are read. It starts as the app's language.
+- Search in Discover (and the API) covers title, description, ingredients and category names; category matches count the
+  least. Search on your own recipe list runs in the browser and covers title and description.
+- Saving sends the version the edit started from. If the recipe was changed elsewhere in the meantime, the save is
+  refused, and the person chooses to overwrite it or to drop their changes.
 - Each step has a fixed id, so its picture stays with it when steps are moved.
 - **Ratings:** everyone but the owner can give a public recipe 1 to 5 stars, without a text. The average counts only
-  while the recipe is public; the stars are kept while it is not. The owner's own rating is a separate field that only
-  they see.
-- **Cooked:** everybody can log that they cooked a recipe they can open. The entries of a household's members count for
-  all of them. They feed the meal plan's rule "not cooked in the last days".
+  while the recipe is public; the stars are kept while it is not. The owner can also rate their recipe, in a separate
+  field that only they see.
+- **Cooked:** everybody can log that they cooked a recipe they can open. Entries by one household member count for the
+  whole household. The meal plan rule "not cooked in the last days" uses them.
 - **Units:** each person chooses to see amounts as written (the default), in metric or in imperial units. Spoons,
   counted units ("1 can") and units the app does not know stay as written. An amount that was converted, scaled or added
   up gets the unit that fits its size (1500 g becomes 1.5 kg); any other stays exactly as the author wrote it. Visitors
   see it as written.
-- **Import:** a recipe can come from a web page or as JSON, which fill in the editor and save nothing yet, or many at
-  once from a file of another app or another Risu server. Those are saved as private.
+- **Import:** a recipe can come from a web page or as JSON. Both only fill in the editor; nothing is saved yet. Many
+  recipes can also be imported at once from a file of another app or another Risu server. Those are saved as private.
 
 ## Copies, saved recipes and share links
 
@@ -128,103 +128,104 @@ Recipes and collections have one of three visibilities. New ones are private.
   no longer public, the entry stays, with the last title it had in public, and the person can ask the owner to make it
   public again, once a week. After a delete there is nobody to ask, and the entry can only be removed. Removing it also
   removes the labels the person had put on the recipe.
-- **Copying** makes a recipe of one's own, private at first, with its own pictures. It works for public recipes,
-  Household ones of the own household and one's own. A copy is independent, but names the original ("based on"); once
-  that cannot be opened any more, only its last known title and owner show. A copy of an own recipe takes over the
-  origin the recipe had, never the recipe itself, so that a private title does not get out.
+- **Copying** makes a new recipe of your own, private at first, with its own pictures. It works for public recipes,
+  Household recipes of your household and your own recipes. A copy is independent, but names the original ("based on").
+  If the original can no longer be opened, only its last known title and owner show. A copy of your own recipe keeps
+  that recipe's "based on" and never points at the recipe itself, so a private title does not leak.
 - **Share links** are made by the owner, for any of their recipes, and need no account. They can end after a time, and
-  the owner can revoke them. 20 can work per recipe at once. The page shows the recipe and the owner's name, but no
-  labels and no rating. Opens are not counted. Only the person who made a link gets its address again. A link stops
-  working while its owner is suspended.
+  the owner can revoke them. Each recipe can have 20 working links at once. The page shows the recipe and the owner's
+  name, but no labels and no rating. Opens are not counted. Only the person who made a link gets its address again. A
+  link stops working while its owner is suspended.
 
 ## Collections
 
-- A collection holds recipes its owner can open: their own, their household's and public ones, 500 at most. Everybody
-  sees only those recipes in it that they may open themselves, so a private recipe in a public collection shows to its
-  owner only.
+- A collection holds up to 500 recipes its owner can open: their own, their household's and public ones. Viewers see
+  only the recipes they may open themselves, so a private recipe in a public collection shows only to its owner.
 - A public collection without any recipe the viewer can open is left out of Discover and the profile. Its owner still
   sees it.
 - Somebody else's public collection can be saved. It stays read-only and follows the owner's changes. When it is deleted
   or not public any more, the entry stays as "no longer available".
-- Its picture is one the owner chose, else that of its first recipe.
+- Its picture is the one the owner chose, otherwise that of its first recipe.
 
 ## Communities
 
-- Servers in a community show each other's public recipes in Discover, to people with an account. An admin creates one or
-  joins with an invite; nothing is shared before that. When the server joins one, everybody on it gets a
-  notification, as their public recipes are seen on other servers from then on. How servers talk to each other is in
-  [communities.md](communities.md).
+- Servers in a community show each other's public recipes in Discover to people with an account. An admin creates one or
+  joins with an invite; nothing is shared before that. When the server joins one, everybody on it gets a notification,
+  because their public recipes are visible on other servers from then on. [communities.md](communities.md) explains how
+  servers talk to each other.
 - Only the recipe, the display name of who made it and its average stars reach the other servers. Making a recipe private or
   deleting it takes it off them within about a minute, or an hour when a message gets lost. Copies people made there stay.
-- A recipe of another server can be read, cooked, printed, reported and copied. Everything else needs the copy, which is an
-  ordinary recipe of one's own.
-- Its pictures come through the own server, so the other one does not learn who looks at them.
+- A recipe of another server can be read, cooked, printed, reported and copied. Everything else needs a copy, which is
+  an ordinary recipe of your own.
+- Its pictures are loaded through your server, so the other server does not learn who looks at them.
 
 ## Categories and labels
 
 - **Categories** belong to the whole instance. Admins create them; the owner of a recipe assigns them. A category can
   have a share of the day, which the nutrition card uses.
-- **Labels** are defined by admins, but put on recipes by each person for themselves: nobody else sees who labelled
-  what. Only a household's meal plan rule can count the labels of all members. A person can label their own recipes,
-  saved ones and Household ones of their household.
-- A new instance starts with a few of both. The ones nobody renamed follow the default language.
-- Deleting one removes it from all recipes. A meal plan rule that named it is marked, and matches nothing once all its
-  categories or its label are gone, instead of matching everything.
+- **Labels** are defined by admins, but each person puts them on recipes for themselves, and nobody else sees who
+  labelled what. Only a household's meal plan rule can count the labels of all members. A person can label their own
+  recipes, saved ones and Household recipes of their household.
+- A new instance starts with a few categories and labels. Those nobody renamed follow the default language.
+- Deleting a category or label removes it from all recipes. A meal plan rule that named it is marked, and matches
+  nothing once all its categories or its label are gone, instead of matching everything.
 
 ## Meal plan
 
-- The plan belongs to the household, else to the person. Every member can change it.
-- A day has slots: breakfast, lunch and dinner at first, up to 8. A slot holds one recipe or a text of one's own, with a
-  note and the servings to shop for. Removing a slot removes its meals.
+- The plan belongs to the household, or to the person if they have none. Every member can change it.
+- A day has slots: breakfast, lunch and dinner at first, up to 8. A slot holds one recipe or your own text, with a note
+  and the servings to shop for. Removing a slot removes its meals.
 - In a household only recipes that all members can open can be planned, so no private ones.
-- **Rules** fill empty slots. A rule says for which slots and weekdays it is and which recipes fit: categories, a label
-  (anybody's in the household or only its creator's), the longest total time, the highest difficulty, not planned within
-  some days and not cooked within some days. All conditions of a rule have to match. Rules for the same slot add up to
-  one pool, and a random recipe of it is taken. A recipe without a time or difficulty never matches a limit for it.
-- The pool is what the members share: own recipes (in a household the Household and public ones) and saved ones.
+- **Rules** fill empty slots. A rule applies to certain slots and weekdays and says which recipes fit: categories, a
+  label (anybody's in the household or only its creator's), the longest total time, the highest difficulty, not planned
+  within some days and not cooked within some days. All conditions of a rule have to match. Rules for the same slot add
+  up to one pool, and one recipe is picked from it at random. A recipe without a time or difficulty never matches a
+  limit for it.
+- Rules pick from what the members share: own recipes (in a household only the Household and public ones) and saved
+  ones.
 - A new plan gets one rule for each slot that has a category of the same name.
 - The server fills the coming days once a day, after midnight in the plan's time zone, as far as "Plan ahead" says (7
   days at first). "Fill" does it at once. What a person planned is never replaced. A slot somebody cleared stays empty
   until somebody presses Fill. "Regenerate" also replaces what rules filled, unless somebody edited or moved it.
 - "Use up ingredients" makes filling prefer recipes that share fresh ingredients with the days before.
-- "Today" and midnight follow the time zone of the account, in a household the manager's. It is set from the browser at
-  the first sign-in, else it is the server's.
+- "Today" and midnight follow the account's time zone, or the manager's in a household. It is taken from the browser at
+  the first sign-in; otherwise the server's time zone applies.
 - **Calendar feed:** each person has a secret link of their own for calendar apps. It shows the plan they see at the
   moment, a week back and four weeks ahead, without recipes they may not open. A new link ends the old one.
 
 ## Shopping list
 
-- The list belongs to the household, else to the person. Changes show on every open device at once.
+- The list belongs to the household, or to the person if they have none. Changes show on every open device at once.
 - A recipe on the list is a snapshot of its ingredients: later changes to the recipe do not reach it. Adding it again
   replaces it, with nothing ticked.
 - Adding days of the meal plan adds up a recipe that is planned more than once, or that is on the list already. Meals
-  that were counted before are left out, so overlapping days do not count twice. The list keeps knowing them when the
-  recipe is removed and put back with undo, and when its servings are updated from the recipe page.
-- A servings number set for a recipe while adding days is the total to shop for over those days. Meals of those days
-  that are on the list already count towards it with their planned servings, and only the rest is added; when they
-  cover the number, nothing is added and the other meals of those days count as on the list too.
+  that were counted before are left out, so overlapping days do not count twice. The list still remembers them after the
+  recipe is removed and restored with undo, and after its servings are updated from the recipe page.
+- If you set the servings for a recipe while adding days, that is the total to shop for across those days. Meals from
+  those days that are already on the list count towards it with their planned servings, and only the rest is added. If
+  they already cover the total, nothing is added, and the other meals of those days also count as on the list.
 - Lines are stored per recipe and only merged on screen: one line per food, added up where the units allow it.
-- Everything that is cleared or removed can be undone from the message that says so.
+- Anything cleared or removed can be restored with "Undo" in the message that confirms it.
 
 ## Foods and nutrition
 
-- Ingredients link to foods of a built-in list, which admins can extend and change. The app finds the food by the name
-  of the ingredient; the author can choose another one, or none. A link decides the picture, the aisle on the shopping
-  list, the nutrition and what "What can I cook?" finds.
+- Ingredients link to foods of a built-in list, which admins can extend and change. The app finds the food by the
+  ingredient's name; the author can choose another one, or none. The linked food decides the picture, the aisle on the
+  shopping list, the nutrition and what "What can I cook?" finds.
 - After a change of the list, all recipes are matched again.
 - Nutrition is an estimate. It shows only when at least 80% of the ingredients can be counted, by number and by weight.
-- A person's details for their daily needs are visible to nobody else, not even to admins in the app.
-- The pantry basics are foods that always count as there. A household shares them.
+- Nobody else can see the personal details used for daily needs, not even admins in the app.
+- Pantry basics are foods that always count as in stock. A household shares them.
 
-How matching, the estimate and the search work in detail is in [api.md](api.md#foods).
+[api.md](api.md#foods) explains matching, the estimate and the search in detail.
 
 ## Pictures
 
-- Pictures are uploaded, never linked from other sites. The server makes a WebP of its own from every upload and drops
-  the metadata, such as the place where a photo was taken.
+- Pictures are uploaded, never linked from other sites. The server converts every upload to its own WebP and drops the
+  metadata, such as where a photo was taken.
 - They are never served as plain files. The API checks the same permissions as for the recipe or collection, or the
   share link.
-- They are files below the images folder:
+- They are stored as files in the images folder:
 
   ```
   recipes/<recipeId>/cover.webp                 800 px
@@ -235,22 +236,22 @@ How matching, the estimate and the search work in detail is in [api.md](api.md#f
   avatars/<userId>.webp                         256 px
   ```
 
-- A recipe's folder goes with the recipe, so a copy has files of its own.
-- The `images` table knows which pictures there are, how large they are and when they changed. That time is the version
-  in the address. Browsers and proxies keep a versioned picture for a day at most (proxies only what anyone may load),
-  so one that was made private soon drops out of shared caches.
-- Pictures are kept whole and only cropped where they are shown. The row of a cover holds which part shows then, in
-  percent. It belongs to the file: a new picture starts at the centre, a copied recipe keeps it.
-- The code uses the paths above as keys of a small storage interface (`apps/api/src/lib/storage`), so that another
-  storage than the disk stays possible.
+- A recipe's folder is deleted with the recipe, so a copy has its own files.
+- The `images` table knows which pictures there are, how large they are and when they changed. The change time is used
+  as the version in the picture's URL. Browsers and proxies keep a versioned picture for a day at most (proxies only
+  what anyone may load), so one that was made private soon drops out of shared caches.
+- Pictures are stored whole and only cropped when shown. For each cover, the database row stores which part shows, in
+  percent. This position belongs to the file: a new picture starts at the centre, and a copied recipe keeps it.
+- The code uses the paths above as keys of a small storage interface (`apps/api/src/lib/storage`), so storage other than
+  the local disk stays possible.
 
 ## Suspended and deleted accounts
 
 **Suspending** ends the sessions at once and blocks signing in, until a date or until an admin lifts it. Meanwhile:
 
-- the public recipes, collections and the profile are hidden from everyone, also as a direct link, and share links and
-  the calendar feed do not work
-- savers see the recipes as not available, but cannot ask for them, as that would change nothing
+- the public recipes, collections and profile are hidden from everyone, even by direct link, and share links and the
+  calendar feed do not work
+- people who saved the recipes see them as not available and cannot request them, as that would change nothing
 - API keys and webhooks pause and work again afterwards; connected AIs have to connect again
 - the invites they made as an admin are revoked
 - their Household recipes stay readable for the household, and the stars they gave still count
@@ -269,33 +270,39 @@ How matching, the estimate and the search work in detail is in [api.md](api.md#f
 ## Reports
 
 - Anyone with an account can report somebody else's public recipe or collection, with a reason and a note. The owner
-  does not learn who reported it. The API takes reports about people, too.
+  does not learn who reported it. The API also accepts reports about people.
 - Admins get a notification and can make it private (this also revokes the share links of a recipe), mark it as handled,
-  dismiss the report or suspend the owner. An action closes all open reports about the same thing; suspending closes all
-  about that person and their content. The reporters hear how it ended.
-- A recipe of another server is reported to its admins there. They see the name of the reporting server, not the person, and
-  nobody hears how it ended.
-- When the owner makes something private that was reported, its reports stay open, and the admin can still suspend the
-  owner. Otherwise hiding it for a moment would be a way out. Only deleting it closes them.
+  dismiss the report or suspend the owner. An action closes all open reports about the same item; suspending closes all
+  reports about that person and their content. Reporters are told the outcome.
+- A recipe of another server is reported to its admins there. They see the name of the reporting server, not the person,
+  and nobody is told the outcome.
+- If the owner makes reported content private, its reports stay open, and the admin can still suspend the owner.
+  Otherwise hiding it briefly would be a way out. Only deleting it closes the reports.
 - The owner can make public again what an admin made private.
 
 ## Notifications
 
-- They tell about: a request to make a recipe public again, an invite to a household, an invite that was accepted, the
-  outcome of an own report, a webhook that switched itself off after failures, the server joining a community and, for admins, new reports.
-- Each kind can be switched per channel. In the app they are on at first, by email off. Email needs SMTP.
-- Read ones are deleted after 180 days.
+- You get notifications about:
+  - a request to make a recipe public again
+  - an invite to a household
+  - an invite that was accepted
+  - the outcome of your report
+  - a webhook that switched itself off after failures
+  - the server joining a community
+  - new reports (admins only)
+- Each kind can be switched on or off per channel. In-app notifications start on, email starts off. Email needs SMTP.
+- Read notifications are deleted after 180 days.
 
 ## Live updates
 
 Open apps hold a connection to the server (server-sent events). It only says what changed, never the content, and the
-app loads that again. Everyone hears only about what they may see. After a lost connection the app loads again what it
-shows.
+app then reloads that data. Everyone only hears about what they may see. After a lost connection, the app reloads what
+it is showing.
 
 ## Data model
 
 SQLite in WAL mode, read and written through Drizzle. The tables are in `apps/api/src/db/schema`, one file per topic,
-and the migrations in `apps/api/drizzle` run at every start. What helps to know before reading them:
+and the migrations in `apps/api/drizzle` run at every start. Useful to know before reading them:
 
 - **Accounts** (`auth.ts`): `user` holds the profile and the preferences. Sessions, linked logins and two-factor data
   are Better Auth's tables. One reserved account, "Deleted user", owns the public recipes of deleted accounts and is
@@ -309,7 +316,7 @@ and the migrations in `apps/api/drizzle` run at every start. What helps to know 
   recipes and collections, "based on", planned meals and reports.
 - **Secrets:** API keys, invites and the tokens of connected AIs are stored as hashes only. The link of the calendar
   feed is encrypted with the server's secret, and share links are stored readable, so that both can be copied again.
-- **Communities** (`communities.ts`): the signed member lists, the servers in them and their recipe lists, with a full-text
-  index like that of the own recipes. The lists can be read again at any time; the key pair of the server, a row of the instance
-  settings, cannot be replaced.
+- **Communities** (`communities.ts`): the signed member lists, the servers in them and their recipe lists, with a
+  full-text index like that of the own recipes. The lists can be read again at any time; the server's key pair, a row of
+  the instance settings, cannot be replaced.
 - **Settings of the instance** are rows in the database. The configuration only gives their first values.

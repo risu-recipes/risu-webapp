@@ -23,7 +23,7 @@ interface Target {
   ownerName: string;
 }
 
-/** What the reporter may report: public content they can see and do not own; 404 when they cannot see it */
+/** Public, visible, not their own; 404 when invisible */
 function reportableTarget(ctx: NotifyCtx, viewer: AuthUser, type: ReportTargetType, id: string): Target {
   if (type === "recipe") {
     const row = findRecipeRow(ctx.db, id);
@@ -58,10 +58,7 @@ function reportableTarget(ctx: NotifyCtx, viewer: AuthUser, type: ReportTargetTy
   return { title: collection.name, ownerId: owner.id, ownerName: shownName(owner) };
 }
 
-/**
- * Files a report. Signed-in, not banned (the route checks); one open report per reporter and target (409),
- * a handful per 15 minutes per reporter (429). The owner never learns who reported.
- */
+/** One open report per reporter and target (409), rate limited (429). The owner never learns who reported */
 export function createReport(ctx: NotifyCtx, viewer: AuthUser, input: CreateReportInput): CreatedReport {
   const target = reportableTarget(ctx, viewer, input.targetType, input.targetId);
   const open = ctx.db
@@ -91,10 +88,7 @@ export function createReport(ctx: NotifyCtx, viewer: AuthUser, input: CreateRepo
   return { id: row.id, createdAt: row.createdAt.toISOString() };
 }
 
-/**
- * A report from another server of a community about a public recipe here. It names the server, never the person. While
- * one of the same server is open, another one changes nothing. False when the recipe is not public (any more)
- */
+/** Names the server, never the person. One open per server. False when the recipe is not public. */
 export function createServerReport(ctx: NotifyCtx, server: { key: string; name: string }, input: { recipeId: string; reason: ReportReason; note?: string }): boolean {
   const recipe = isPublicHere(ctx, input.recipeId) && findRecipeRow(ctx.db, input.recipeId);
   if (!recipe) {
@@ -125,7 +119,7 @@ export interface CloseOptions {
   now?: Date;
 }
 
-/** Closes every open report of a target in one go and tells the reporters; returns how many were closed */
+/** Returns how many were closed */
 export function closeOpenReports(ctx: NotifyCtx, type: ReportTargetType, targetId: string, options: CloseOptions): number {
   const closed = ctx.db
     .update(reports)
@@ -147,21 +141,17 @@ export function closeOpenReports(ctx: NotifyCtx, type: ReportTargetType, targetI
   return closed.length;
 }
 
-/** Reported targets with an open report, as the Reports tab counts them */
+/** Counts reported targets, not reports, like the Reports tab */
 export function countOpenReportTargets(db: Db): number {
   return db.select({ value: sql<number>`count(distinct ${reports.targetType} || ':' || ${reports.targetId})` }).from(reports).where(eq(reports.status, "open")).get()?.value ?? 0;
 }
 
 /**
- * Account deletion. Reports about the profile, the collections and the deleted (non-public) recipes close (nothing
- * left to act on); this runs after the recipes are removed. Public recipes stay as recipes of the
- * "deleted user" placeholder and their open reports stay open: the admin can still make them private, only "suspend
- * the owner" no longer applies. Every report about the user's content then names the placeholder, not the person.
- * Reports the user filed keep existing; their reporter becomes null through the foreign key.
+ * Account deletion, after recipes are removed. Reports on surviving public recipes stay open, naming the
+ * placeholder.
  */
 export function settleReportsOfUser(ctx: NotifyCtx, userId: string): void {
   closeOpenReports(ctx, "user", userId, { resolution: "target_gone" });
-  // Their collections go with the account
   const collectionIds = ctx.db
     .selectDistinct({ id: reports.targetId })
     .from(reports)
@@ -170,7 +160,6 @@ export function settleReportsOfUser(ctx: NotifyCtx, userId: string): void {
   for (const { id } of collectionIds) {
     closeOpenReports(ctx, "collection", id, { resolution: "target_gone" });
   }
-  // Their recipes that were not public (anymore) went with the account too
   const recipeIds = ctx.db
     .selectDistinct({ id: reports.targetId })
     .from(reports)
@@ -186,19 +175,18 @@ export function settleReportsOfUser(ctx: NotifyCtx, userId: string): void {
 }
 
 /**
- * Open reports on a deleted recipe close by themselves. A recipe that only turned private keeps its reports open
- * (shown as not available), so an owner cannot shake them off by hiding it for a moment.
+ * A deleted recipe closes its reports. One that only turned private keeps them, so an owner cannot shake them
+ * off by hiding it
  */
 export function closeReportsOfRecipe(ctx: NotifyCtx, recipeId: string): void {
   closeOpenReports(ctx, "recipe", recipeId, { resolution: "target_gone" });
 }
 
-/** Open reports on a deleted collection close by themselves; a private one keeps them, as for recipes */
+/** A deleted collection closes its reports; one that only turned private keeps them, as for recipes */
 export function closeReportsOfCollection(ctx: NotifyCtx, collectionId: string): void {
   closeOpenReports(ctx, "collection", collectionId, { resolution: "target_gone" });
 }
 
-/** Closes the open reports about a user and all their content (recipes, collections), e.g. after suspending them */
 export function closeOpenReportsOfOwner(ctx: NotifyCtx, ownerId: string, options: CloseOptions): number {
   const targets = ctx.db
     .selectDistinct({ type: reports.targetType, id: reports.targetId })

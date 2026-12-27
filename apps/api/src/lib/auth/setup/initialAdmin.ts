@@ -1,7 +1,6 @@
 import type { AppContext } from "../../../context";
 import { createSetup, needsSetup } from "./setup";
 
-/** Creates the admin from auth.initial_admin.* when the instance has no user yet; does nothing otherwise */
 export async function ensureInitialAdmin(ctx: AppContext): Promise<boolean> {
   const { email, password } = ctx.config.auth.initial_admin;
   if (!email && !password) {

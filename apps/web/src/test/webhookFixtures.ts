@@ -15,7 +15,6 @@ export function makeDelivery(patch: Partial<WebhookDelivery> = {}): WebhookDeliv
   };
 }
 
-/** An active webhook whose last delivery arrived */
 export function makeWebhook(patch: Partial<Webhook> = {}): Webhook {
   return {
     id: "w1",

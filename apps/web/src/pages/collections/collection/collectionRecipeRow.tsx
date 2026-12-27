@@ -23,7 +23,6 @@ interface CollectionRecipeRowProps {
   check?: SelectCheckState;
 }
 
-/** The content of a recipe's row in a collection (inside its `li`): photo, title, who it is by and its rating, or that only the viewer sees it. */
 export const CollectionRecipeRow: FC<CollectionRecipeRowProps> = ({ recipe, categories, viewerId, isShared, edit, check }) => {
   const { t } = useTranslation(["community", "common"]);
   const rating = communityRating(recipe.community);

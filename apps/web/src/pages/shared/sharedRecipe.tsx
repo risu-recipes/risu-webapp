@@ -22,7 +22,6 @@ import { useStartCooking } from "../recipe/useStartCooking";
 import { LinkGone } from "./linkGone";
 import { useSharedRecipe } from "./useSharedRecipe";
 
-/** `/s/:token`: a recipe someone shared with a link, readable without an account. */
 export const SharedRecipe: FC = () => {
   const { t } = useTranslation(["sharing", "common", "recipe"]);
   const { token = "" } = useParams();

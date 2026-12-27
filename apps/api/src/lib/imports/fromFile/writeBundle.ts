@@ -9,7 +9,7 @@ import { writeCollections } from "./writeCollections";
 import { writePlanning } from "./writePlanning";
 import { chooseRecipes, writeRecipes } from "./writeRecipes";
 
-/** Only for recipes this import created: history on a recipe the user already had would count twice on a second import */
+/** Only new recipes, or a second import would double history */
 function writeHistory({ ctx, user, bundle, summary }: ImportRun, newIds: Map<string, string>): void {
   const events = bundle.cooked.flatMap(({ recipeKey, cookedAt }) => (newIds.has(recipeKey) ? [{ userId: user.id, recipeId: newIds.get(recipeKey)!, cookedAt }] : []));
   for (let offset = 0; offset < events.length; offset += 500) {
@@ -18,7 +18,6 @@ function writeHistory({ ctx, user, bundle, summary }: ImportRun, newIds: Map<str
   summary.imported.cooked = events.length;
 }
 
-/** What could not be read, and what belongs to other people */
 function countLeftOut({ bundle: { warnings, references }, summary: { skipped } }: ImportRun): void {
   skipped.recipes += warnings.recipe_unreadable ?? 0;
   skipped.pictures += warnings.picture_unreadable ?? 0;
@@ -28,15 +27,12 @@ function countLeftOut({ bundle: { warnings, references }, summary: { skipped } }
 }
 
 /**
- * Saves what the file holds for the user, after the choices of the preview: recipes (always private, with their
- * pictures, categories and labels), and on request collections (private), cooking history and stars, and the
- * personal meal plan and shopping list (replaced). Updates `progress` as it goes and returns what it did and left out.
- * Throws when `stopSignal` is aborted; what it saved until then stays.
+ * Recipes and collections are saved private; the plan and list replace the personal ones. On abort, saved data
+ * stays
  */
 export async function writeBundle(input: Omit<ImportRun, "summary">): Promise<ImportSummary> {
   const run: ImportRun = { ...input, summary: emptySummary() };
   const { ctx, user, bundle, options, progress, summary } = run;
-  /** The recipes of this server by their key in the file */
   const recipeIds = new Map<string, string>();
   const recipes = chooseRecipes(run, recipeIds);
   progress.recipes = { done: 0, total: recipes.length };

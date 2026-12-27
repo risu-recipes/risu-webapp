@@ -11,7 +11,6 @@ interface SaveButtonProps {
   onChanged: () => void;
 }
 
-/** Bookmark in the recipe's header, filled while the viewer has saved the recipe; it opens the "Save to" sheet. */
 export const SaveButton: FC<SaveButtonProps> = ({ recipe, onChanged }) => {
   const { t } = useTranslation("community");
   const [isOpen, setIsOpen] = useState(false);

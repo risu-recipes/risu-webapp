@@ -32,15 +32,12 @@ function nameOfUser(db: Db, id: string | null): RecipeOwner | null {
   return row ? toOwner(row) : null;
 }
 
-/**
- * The target as it is now: its title and whether an admin can still act on it. A recipe or collection that is no
- * longer public keeps the title it was reported with, since what its owner calls it now is private
- */
+/** Non-public targets keep the reported title: the current one is private */
 function currentTarget(db: Db, report: ReportRow): { title: string; ownerName: string; available: boolean } {
   if (report.targetType === "recipe") {
     const recipe = findRecipeRow(db, report.targetId);
     if (recipe) {
-      // The person the report was filed against: a Household recipe passes to the manager when its owner deletes the account
+      // Who was reported: a Household recipe passes to the manager on account deletion
       const owner = nameOfUser(db, report.targetOwnerId);
       const available = recipe.visibility === "public";
       return { title: available ? recipe.title : report.targetTitle, ownerName: owner?.displayName ?? report.targetOwnerName, available };
@@ -77,10 +74,7 @@ function toGroup(db: Db, newest: ReportRow, group: ReportRow[]): AdminReportGrou
   };
 }
 
-/**
- * One row per reported target and status, newest report first; `status` picks open, resolved, dismissed or both
- * closed kinds. A target with resolved and dismissed reports is two rows, each matching its detail (`getReport`)
- */
+/** One row per target and status (matching `getReport`), newest first */
 export function listReports(ctx: AppContext, options: { status: ReportStatusFilter; page: number; pageSize: number }): Page<AdminReportGroup> {
   const { db } = ctx;
   const where = statusWhere(options.status);
@@ -118,7 +112,7 @@ function toEntry(db: Db, row: ReportRow): AdminReportEntry {
   return { id: row.id, reporter: nameOfUser(db, row.reporterId), reporterServer: row.reporterServer, reason: row.reason, note: row.note, status: row.status, createdAt: row.createdAt.toISOString() };
 }
 
-/** A report with the reports of the same target that are in the same state (open ones together, closed ones by status) */
+/** With the target's other reports in the same state */
 export function getReport(ctx: AppContext, id: string): AdminReportDetail {
   const { db } = ctx;
   const report = findReport(db, id);
@@ -147,7 +141,7 @@ function findOpenReport(db: Db, id: string): ReportRow {
   return report;
 }
 
-/** Actions work on the whole target: every open report of it closes with the same outcome, by the same admin, now */
+/** Actions close every open report of the target alike */
 function closeGroup(ctx: AppContext, report: ReportRow, actorId: string, resolution: "dismissed" | "resolved" | "made_private" | "owner_suspended", input: ReportActionInput): AdminReportDetail {
   closeOpenReports(ctx, report.targetType, report.targetId, { resolution, note: input.note, actorId });
   return getReport(ctx, report.id);
@@ -157,15 +151,12 @@ export function dismissReport(ctx: AppContext, actorId: string, id: string, inpu
   return closeGroup(ctx, findOpenReport(ctx.db, id), actorId, "dismissed", input);
 }
 
-/** Closes the reports without an action here (the admin dealt with it elsewhere) */
+/** Closes the reports without an action here, as the admin dealt with it elsewhere */
 export function resolveReport(ctx: AppContext, actorId: string, id: string, input: ReportActionInput): AdminReportDetail {
   return closeGroup(ctx, findOpenReport(ctx.db, id), actorId, "resolved", input);
 }
 
-/**
- * Admins act on public recipes and collections only; the owner can change it back, which does not reopen the reports.
- * A recipe's share links stop working too, so it is really out of reach.
- */
+/** Public targets only; the owner can undo it without reopening reports. Share links are revoked too. */
 export function makeReportedPrivate(ctx: AppContext, actorId: string, id: string, input: ReportActionInput): AdminReportDetail {
   const report = findOpenReport(ctx.db, id);
   if (report.targetType === "collection") {
@@ -192,19 +183,15 @@ export function makeReportedPrivate(ctx: AppContext, actorId: string, id: string
   return closeGroup(ctx, report, actorId, "made_private", input);
 }
 
-/**
- * The owner of the reported recipe or collection (also one the owner made private since), or the reported user, is
- * banned (permanently; the users screen lifts it) without a reason. Every open report about them or their content closes with it.
- */
+/** Permanent ban without a reason; closes all open reports about them or their content */
 export async function suspendReportedOwner(ctx: AppContext, actorId: string, id: string, input: ReportActionInput): Promise<AdminReportDetail> {
   const report = findOpenReport(ctx.db, id);
-  // The owner is the one the report was filed against, also while the recipe or collection is private: hiding it
-  // must not be a way to dodge a suspension. Nobody is left to suspend when it is deleted, or for a reported user
-  // who is gone or already suspended.
+  // Suspends the owner the report was filed against, also while the target is private, so hiding it does not dodge a
+  // suspension
   const recipe = report.targetType === "recipe" ? findRecipeRow(ctx.db, report.targetId) : undefined;
   const exists = report.targetType === "recipe" ? recipe !== undefined : report.targetType === "collection" ? findCollection(ctx.db, report.targetId) !== undefined : currentTarget(ctx.db, report).available;
   const ownerId = report.targetType === "user" ? report.targetId : report.targetOwnerId;
-  // A Household recipe whose owner deleted the account belongs to the household's manager now, who did not publish it
+  // A Household recipe whose owner deleted the account now belongs to the manager, who did not publish it
   const hasPassedOn = recipe !== undefined && recipe.ownerId !== report.targetOwnerId;
   const noOwner = !exists || hasPassedOn || ownerId === deletedUserId;
   if (noOwner) {

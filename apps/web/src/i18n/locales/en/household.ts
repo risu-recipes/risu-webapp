@@ -1,4 +1,3 @@
-/** Households: the settings pages and the join page. */
 const household = {
   title: "Household",
   loadFailed: "The household could not be loaded.",

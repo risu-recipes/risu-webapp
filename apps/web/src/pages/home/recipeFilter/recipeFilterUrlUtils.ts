@@ -21,14 +21,13 @@ export const DEFAULT_SORT: SortConfig = {
 export const SOURCE_FILTERS = ["any", "mine", "saved"] as const;
 export const VISIBILITY_FILTERS = ["any", ...recipeVisibilities] as const;
 
-/** Whose recipes: any, only the viewer's own, or only the ones they saved. */
 export type SourceFilter = (typeof SOURCE_FILTERS)[number];
 export type VisibilityFilter = "any" | RecipeVisibility;
 
 export interface RecipeFilterData extends RecipeFactFilter {
   search: string;
   categories: string[];
-  /** Recipes with at least one of these labels. */
+  /** At least one of these labels */
   labels: string[];
   source: SourceFilter;
   visibility: VisibilityFilter;
@@ -56,7 +55,7 @@ export interface FilterOffer {
 
 export const ALL_FILTERS_OFFERED: FilterOffer = { labels: true, visibility: true, source: true };
 
-/** The ids of a comma separated param; only known ones once the known ids are loaded. */
+/** Only known ids once those are loaded */
 function parseIds(value: string | null, validIds: Set<string>): string[] {
   const ids = value?.split(",").filter(Boolean) ?? [];
   return validIds.size > 0 ? ids.filter((id) => validIds.has(id)) : ids;
@@ -118,7 +117,7 @@ export function filterAndSortToSearchParams(
 
 const filterKeys = Object.keys(DEFAULT_FILTER) as (keyof RecipeFilterData)[];
 
-/** Whether anything but the search text narrows the list; the sort does not. A new field of the filter counts by itself. */
+/** The sort does not count; new filter fields count by themselves */
 export function hasActiveFilters(filter: RecipeFilterData): boolean {
   // As text, since some fields are lists
   return filterKeys.some((key) => key !== "search" && JSON.stringify(filter[key]) !== JSON.stringify(DEFAULT_FILTER[key]));

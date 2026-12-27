@@ -36,7 +36,6 @@ function columnsOf(input: RecipeInput): Omit<RecipeInput, "categoryIds"> {
   };
 }
 
-/** A new recipe with its categories and foods, in one transaction */
 function insertRecipe(ctx: ServiceCtx, ownerId: string, input: RecipeInput, createdAt: Date, more: Partial<Pick<RecipeRow, "createId" | "basedOnRecipeId" | "basedOnPeerKey" | "basedOnTitle" | "basedOnOwnerName">> = {}): { row: RecipeRow; catalog: Catalog } {
   const foods = recipeFoodsForSave(ctx, input);
   const row = ctx.db.transaction((tx) => {
@@ -60,17 +59,13 @@ export function createRecipe(ctx: ServiceCtx, viewer: { id: string }, input: Rec
   return toRecipe(ctx, viewer, row, catalog);
 }
 
-/** The viewer's own recipe that an earlier try with this id created (see `recipeCreateSchema`), as it is now */
+/** The recipe an earlier try with this id created (see `recipeCreateSchema`) */
 export function findCreatedRecipe(ctx: ServiceCtx, viewer: { id: string }, createId: string): Recipe | undefined {
   const row = ctx.db.select().from(recipes).where(and(eq(recipes.ownerId, viewer.id), eq(recipes.createId, createId))).get();
   return row && toRecipe(ctx, viewer, row);
 }
 
-/**
- * Saves a recipe of an import from a file for its new owner: like `createRecipe`, with the creation time of the file
- * and no webhook event (an import is not a recipe created by hand, and could send hundreds). Categories must exist.
- * The caller tells open devices with `publishRecipesImported` once everything is in. A copy from another server names its `origin`.
- */
+/** Keeps the file's creation time, no webhooks. Categories must exist; caller runs `publishRecipesImported`. */
 export function insertImportedRecipe(ctx: ServiceCtx, ownerId: string, input: RecipeInput, createdAt: Date, origin?: Pick<RecipeRow, "basedOnRecipeId" | "basedOnPeerKey" | "basedOnTitle" | "basedOnOwnerName">): RecipeRow {
   return insertRecipe(ctx, ownerId, input, createdAt, origin).row;
 }
@@ -79,11 +74,7 @@ const stepIds = (row: Pick<RecipeRow, "stepCategories">) => row.stepCategories.f
 
 const recipeChanged = () => new CodedHttpException(409, "recipe_changed", "The recipe changed since you opened it; reload it and make your changes again");
 
-/**
- * Replaces the whole recipe (PUT); the owner and creation time stay. With `baseUpdatedAt` (the `updatedAt` the
- * edit started from) a recipe that changed since is refused with 409 `recipe_changed`, so a stale editor cannot
- * undo newer changes (or drop the pictures of steps it never saw).
- */
+/** PUT. A stale `baseUpdatedAt` gets 409 `recipe_changed`, so an old editor cannot undo newer changes. */
 export async function updateRecipe(ctx: ServiceCtx, viewer: { id: string }, id: string, input: RecipeInput, baseUpdatedAt?: string): Promise<Recipe> {
   const before = editableRow(ctx, viewer, id);
   if (baseUpdatedAt !== undefined && Date.parse(baseUpdatedAt) !== before.updatedAt.getTime()) {
@@ -118,18 +109,16 @@ export async function updateRecipe(ctx: ServiceCtx, viewer: { id: string }, id: 
   return toRecipe(ctx, viewer, row, foods.catalog);
 }
 
-/** Replaces the viewer's labels on a recipe they may label; returns the recipe as the viewer sees it */
 export function setRecipeLabels(ctx: ServiceCtx, viewer: { id: string }, id: string, labelIds: string[]): Recipe {
   const row = readableRow(ctx, viewer, id);
   assertCanLabel(viewer, row, hasSaved(ctx.db, viewer.id, id));
   assertLabelsExist(ctx.db, labelIds);
   setUserRecipeLabels(ctx.db, viewer.id, id, labelIds);
-  // Only the user's other devices care: nobody else sees these labels
+  // Only the user's own devices are told, as nobody else sees these labels
   tellDevices(ctx, { userIds: [viewer.id] }, { resource: "recipe", id });
   return getRecipe(ctx, viewer, id);
 }
 
-/** Removes the recipe and its image files */
 export async function deleteRecipe(ctx: ServiceCtx, viewer: { id: string }, id: string): Promise<void> {
   const row = editableRow(ctx, viewer, id);
   ctx.db.transaction((tx) => {

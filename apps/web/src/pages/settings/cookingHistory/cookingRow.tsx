@@ -12,7 +12,7 @@ interface CookingRowProps {
   scope: CookingScope;
 }
 
-/** One meal: the recipe's picture and title, and who cooked it (household view) or whose recipe it is (just me). Leads to the recipe. */
+/** Shows who cooked it (household view) or whose recipe it is (just me) */
 export const CookingRow: FC<CookingRowProps> = ({ entry, scope }) => {
   const { t } = useTranslation("settings");
   const categories = useCategories();

@@ -25,7 +25,6 @@ const SYSTEMS: [RegExp, string][] = [
 
 const firstMatch = (table: [RegExp, string][], text: string) => table.find(([pattern]) => pattern.test(text))?.[1] ?? null;
 
-/** Browser and system named in a user agent, as far as they are recognised */
 export function describeUserAgent(userAgent: string | null): Device {
   if (!userAgent) return { browser: null, os: null };
   return { browser: firstMatch(BROWSERS, userAgent), os: firstMatch(SYSTEMS, userAgent) };
@@ -33,7 +32,7 @@ export function describeUserAgent(userAgent: string | null): Device {
 
 type DeviceKey = "sessions.deviceBoth" | "sessions.deviceBrowser" | "sessions.deviceOs" | "sessions.deviceUnknown";
 
-/** The text key (in `settings`) and its values for "Firefox on Linux" and its shorter forms */
+/** The text key is in `settings` */
 export function deviceText({ browser, os }: Device): { key: DeviceKey; values: Device } {
   if (browser && os) return { key: "sessions.deviceBoth", values: { browser, os } };
   if (browser) return { key: "sessions.deviceBrowser", values: { browser, os } };

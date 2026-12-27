@@ -9,11 +9,11 @@ import { importRecipeFromUrl } from "@/api/recipes";
 import { apiErrorMessage } from "@/utils/apiErrorMessage";
 
 interface UrlImportProps {
-  /** Puts the imported recipe into the editor, as "Preview recipe" does; false when it could not be used. */
+  /** False when unusable */
   onImported: (result: ImportedRecipeResult) => Promise<boolean>;
 }
 
-/** The host of a link for the status line; what was typed when it is not a link we can read. */
+/** Falls back to the typed text if not a readable link */
 function hostOf(text: string): string {
   try {
     return new URL(text).hostname.replace(/^www\./, "");
@@ -22,14 +22,14 @@ function hostOf(text: string): string {
   }
 }
 
-/** Read a recipe from the link of a web page: nothing is saved, the form opens filled in. */
+/** Nothing is saved; the form opens filled in */
 export const UrlImport: FC<UrlImportProps> = ({ onImported }) => {
   const { t } = useTranslation("editor");
   const [url, setUrl] = useState("");
   const [isImporting, setIsImporting] = useState(false);
   const [error, setError] = useState("");
 
-  // Left meanwhile, a late answer must not go over what is shown then
+  // A late answer must not overwrite what is shown after leaving
   const isShownRef = useRef(false);
   useEffect(() => {
     isShownRef.current = true;

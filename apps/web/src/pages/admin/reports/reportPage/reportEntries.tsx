@@ -4,7 +4,6 @@ import { Card } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 import { formatDate } from "@/utils/dates/formatDate";
 
-/** The individual reports in a card: the reason, who sent it and when, and their note. */
 export const ReportEntries: FC<{ entries: AdminReportEntry[] }> = ({ entries }) => {
   const { t } = useTranslation("admin");
   return (

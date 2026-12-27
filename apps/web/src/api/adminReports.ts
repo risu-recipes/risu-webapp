@@ -10,7 +10,7 @@ export function getReport(id: string): Promise<AdminReportDetail> {
   return request(`/admin/reports/${encodeURIComponent(id)}`);
 }
 
-/** Acts on all open reports of the target of report `id`; `note` is kept with the resolution */
+/** Acts on all open reports of the same target */
 export function actOnReport(id: string, action: ReportAction, note?: string): Promise<AdminReportDetail> {
   return request(`/admin/reports/${encodeURIComponent(id)}/${action}`, { method: "POST", body: note ? { note } : {} });
 }

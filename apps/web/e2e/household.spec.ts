@@ -6,7 +6,6 @@ import { signInThroughUi } from "./support/ui";
 const hanna = { name: "Hanna", email: "hanna@example.com", password: "lemon-tart-2027" };
 const ivo = { name: "Ivo", email: "ivo@example.com", password: "plum-cake-2027" };
 
-// Builds on the instance and the administrator the flow spec sets up
 test("two people share a household: create, invite by link, join with confirmation, share the list, leave, invite by searching a name; open a profile from a recipe", async ({ page, browser }) => {
   test.setTimeout(150_000);
 
@@ -77,8 +76,7 @@ test("two people share a household: create, invite by link, join with confirmati
     await ivoPage.goto("/shopping-list");
     await expect(ivoPage.getByRole("heading", { name: "Casa shopping list" })).toBeVisible();
     await expect(ivoPage.getByRole("checkbox", { name: /oat milk/ })).toBeVisible();
-    // Hanna's live connection is held back until Ivo saved his change, so it comes after her list loaded
-    // but before her connection listens. Under load that happened by chance and the change never showed.
+    // Hold Hanna's live connection until Ivo saved, so the change lands between her load and listening
     let release = () => {};
     const held = new Promise<void>((resolve) => {
       release = resolve;
@@ -161,7 +159,7 @@ test("two people share a household: create, invite by link, join with confirmati
   await test.step("a profile opens from the owner of a recipe, at the username", async () => {
     await ivoPage.goto(`/recipe/${recipeId}`);
     await ivoPage.getByRole("link", { name: /by Hanna/ }).click();
-    // The API sign-up chose no username, so it was made from the name
+    // No username at API sign-up, so it was made from the name
     await expect(ivoPage).toHaveURL(/\/u\/hanna$/);
     await expect(ivoPage.getByRole("heading", { name: "Hanna", exact: true })).toBeVisible();
     await expect(ivoPage.getByRole("heading", { name: "@hanna" })).toBeVisible();

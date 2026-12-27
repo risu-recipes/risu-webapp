@@ -16,13 +16,11 @@ import { LabelsSheet } from "./sheets/labelsSheet";
 interface SelectionBarProps {
   selection: Selection<RecipeOverview>;
   viewerId: string | undefined;
-  /** Loads the list again after a change */
   reload: () => void;
 }
 
 type Sheet = "collections" | "categories" | "labels";
 
-/** What can be done with the selected recipes, in the place of the tab bar on phones: each button opens a sheet. */
 export const SelectionBar: FC<SelectionBarProps> = ({ selection, viewerId, reload }) => {
   const { t } = useTranslation("selection");
   const actions = useBatchActions(selection.end, reload);

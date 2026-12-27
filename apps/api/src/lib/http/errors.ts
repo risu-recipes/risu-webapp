@@ -17,10 +17,9 @@ const codeByStatus: Record<number, ErrorCode> = {
   429: "rate_limited",
 };
 
-/** An HTTPException that also names the cause, for clients that react to more than the status */
 export class CodedHttpException extends HTTPException {
   readonly code: ErrorCode;
-  /** Which fields of the body it is about, sent along so a form can say it there */
+  /** Affected body fields, so forms can show errors there */
   readonly issues: ApiErrorIssue[] | undefined;
 
   constructor(status: ContentfulStatusCode, code: ErrorCode, message: string, issues?: ApiErrorIssue[]) {
@@ -30,7 +29,7 @@ export class CodedHttpException extends HTTPException {
   }
 }
 
-/** A 429 that says how long to wait: the error handler sends `retryAfter` (whole seconds) as the `Retry-After` header */
+/** `retryAfter` is in whole seconds, sent as `Retry-After` */
 export class RateLimitedException extends CodedHttpException {
   readonly retryAfter: number;
 
@@ -52,7 +51,7 @@ export function notFoundHandler(c: Context) {
   return errorResponse(c, 404, { error: "not_found" });
 }
 
-/** Turns anything a route throws into the shared error shape; unexpected errors are logged with their stack */
+/** Unexpected errors are logged with their stack */
 export function createErrorHandler(log: Logger) {
   return (error: Error, c: Context) => handleError(error, c, log);
 }
@@ -69,7 +68,7 @@ function handleError(error: Error, c: Context, log: Logger) {
     if (error instanceof RateLimitedException) {
       c.header("Retry-After", String(error.retryAfter));
     }
-    // Messages of server errors may leak details, so those stay generic (unless we named the cause ourselves)
+    // 5xx messages may leak details, so they stay generic unless coded
     return errorResponse(c, status, { error: code, ...(code !== "internal" && error.message ? { message: error.message } : {}), ...(issues ? { issues } : {}) });
   }
   // The route pattern, not the path: paths can carry tokens (share links, reset links, calendar feeds)

@@ -21,7 +21,6 @@ interface ResultsScreenProps {
   menu: ReactNode;
 }
 
-/** The recipes for the picks, with the picks above them and a way back to change them */
 export const ResultsScreen: FC<ResultsScreenProps> = ({ address: { params, set, change, pickerPath }, picked, find, foodIndex: { foods, error: foodsError, retry: retryFoods }, menu }) => {
   const { t } = useTranslation("find");
   const offerLabel = useOfferLabel(params.start);

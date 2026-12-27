@@ -6,13 +6,12 @@ interface OptionSelectProps<Id extends string> {
   options: { id: Id; label: string; icon?: ReactNode }[];
   value: Id;
   onChange: (id: Id) => void;
-  /** The message under the field, which also marks it as invalid */
+  /** Also marks the field invalid */
   error?: string;
   isDisabled?: boolean;
   className?: string;
 }
 
-/** A labelled select: one of a few named options, of which one is always chosen. */
 export function OptionSelect<Id extends string>({ label, options, value, onChange, error, isDisabled, className }: OptionSelectProps<Id>) {
   return (
     <Select fullWidth className={className} value={value} onChange={(key) => key !== null && onChange(String(key) as Id)} isInvalid={Boolean(error)} isDisabled={isDisabled}>

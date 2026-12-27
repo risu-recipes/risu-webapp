@@ -12,7 +12,6 @@ import { CategoryList } from "./categoryList";
 import { CategorySheet } from "./categorySheet/categorySheet";
 import { useAdminCategories } from "./useAdminCategories";
 
-/** `/admin/categories`: add, edit and delete the recipe categories. */
 export const AdminCategories: FC = () => {
   const { t } = useTranslation("categories");
   const { categories, isLoading, error, retry, isPending, save, remove } = useAdminCategories();

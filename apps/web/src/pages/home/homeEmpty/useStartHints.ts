@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { getOverview } from "@/api/admin";
 import { listDiscover } from "@/api/discover";
 
-/** What a new user without recipes can be pointed to; each hint is false until it is known to apply. */
+/** Each is false until known to apply */
 export interface StartHints {
   /** Discover has at least one recipe for them to browse */
   hasDiscover: boolean;
@@ -12,10 +12,7 @@ export interface StartHints {
 
 const NONE: StartHints = { hasDiscover: false, canInviteFamily: false };
 
-/**
- * Looks up the optional ways forward for the empty home list. A failed look-up only leaves that way out,
- * the add and import buttons do not depend on it.
- */
+/** A failed lookup only drops that hint; add and import do not depend on it */
 export function useStartHints(isEnabled: boolean, isAdmin: boolean): StartHints {
   const [hints, setHints] = useState<StartHints>(NONE);
   useEffect(() => {

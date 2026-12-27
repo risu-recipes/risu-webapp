@@ -1,7 +1,7 @@
 name: 🔍 CI
 
 on:
-  # Only pull requests into main. The PR stack is checked once, by a draft PR from its top into main.
+  # Only pull requests into main
   pull_request:
     branches: [main]
   push:

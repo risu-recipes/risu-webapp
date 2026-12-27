@@ -16,14 +16,12 @@ import { useCollectionsBatch } from "./useCollectionsBatch";
 interface CollectionsBarProps {
   selection: Selection<CollectionListItem>;
   viewerId: string | undefined;
-  /** Loads the list again after a change */
   reload: () => void;
 }
 
 const idsOf = (items: CollectionListItem[]) => items.map((item) => item.id);
 const named = (items: CollectionListItem[]) => items.map(({ name, owner }) => ({ title: name, ownerName: ownerName(owner.id, owner.displayName) }));
 
-/** What can be done with the selected collections, in the place of the tab bar on phones. */
 export const CollectionsBar: FC<CollectionsBarProps> = ({ selection, viewerId, reload }) => {
   const { t } = useTranslation(["selection", "community", "common"]);
   const actions = useCollectionsBatch(selection.end, reload);

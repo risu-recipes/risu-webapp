@@ -34,7 +34,6 @@ describe("useAccessChoice", () => {
     expect(result.current.preset).toBe("custom");
     expect(result.current.access).toEqual(readOnly);
     act(() => result.current.setAccess({ ...readOnly, household: "off" }));
-    // Another preset and back keeps the own choice
     act(() => result.current.choosePreset("write"));
     expect(result.current.preset).toBe("write");
     act(() => result.current.choosePreset("custom"));

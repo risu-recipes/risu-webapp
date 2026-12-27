@@ -8,7 +8,6 @@ interface DisplayNameFieldProps {
   error: string;
 }
 
-/** The name a person shows to others, asked at sign-up and in the first setup. */
 export const DisplayNameField: FC<DisplayNameFieldProps> = ({ value, onChange, error }) => {
   const { t } = useTranslation("auth");
   return (

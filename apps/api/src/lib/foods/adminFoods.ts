@@ -24,14 +24,13 @@ const shownBy: Record<AdminFoodFilter, (entry: CatalogFood) => boolean> = {
   deleted: (entry) => entry.deleted,
 };
 
-/** Every name and spelling of the food, in every language */
 const allNames = (food: Food) => foodLanguages.flatMap((language) => namesOf(food.names[language]));
 
 function toSummary({ food, status, deleted }: CatalogFood): AdminFoodSummary {
   return { id: food.id, names: mapNames(food.names, ({ name }) => ({ name })), aisle: food.aisle, status, deleted };
 }
 
-/** One page of foods for the admin list: searched in every language, sorted by the names of the admin's language */
+/** Searches every language, sorts by the admin's language */
 export function listAdminFoods(ctx: DbCtx, query: AdminFoodListQuery): AdminFoodPage {
   const catalog = getCatalog(ctx);
   const counts = Object.fromEntries(adminFoodFilters.map((filter) => [filter, catalog.all.filter(shownBy[filter]).length])) as AdminFoodPage["counts"];
@@ -86,14 +85,10 @@ function assertNamesFree(catalog: Catalog, food: Food): void {
   }
 }
 
-/** How many foods up a food's chain may go (red onion, onion, allium), as `foodListProblems` checks for the built-in list */
+/** Max parent depth (red onion, onion, allium), as `foodListProblems` checks for built-ins */
 const maxParentDepth = 2;
 
-/**
- * The parent must be a food that can be linked. One that was deleted since is kept while it stays unchanged (and so
- * on restore and reset), so its children can still be edited and come back whole with it. Neither the food nor any
- * food below it may end up more than `maxParentDepth` levels deep or in a cycle.
- */
+/** A deleted parent is kept while unchanged, so children stay editable. No cycles or depth over `maxParentDepth` */
 function assertParent(catalog: Catalog, food: Food, { keepsDeletedParent }: { keepsDeletedParent: boolean }): void {
   const refuse = (message: string) => new CodedHttpException(400, "validation_failed", message);
   if (food.parent !== null && !catalog.byId.has(food.parent)) {
@@ -124,7 +119,7 @@ function checked(catalog: Catalog, food: Food, keepsDeletedParent = false): Food
 
 const randomSuffix = () => crypto.randomUUID().replaceAll("-", "").slice(0, 6);
 
-/** A new id from the English name (or the one it has): lowercase kebab-case like the built-in ones, with a random end so it never meets one */
+/** Kebab-case like built-in ids, random suffix against collisions */
 export function newFoodId(name: string): string {
   const slug = foldText(name).replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40).replace(/-+$/, "");
   return `${slug || "food"}-${randomSuffix()}`;
@@ -138,7 +133,7 @@ export function createFood(ctx: NotifyCtx, actorId: string, input: FoodInput): A
   return getAdminFood(ctx, food.id);
 }
 
-/** Changes of a built-in food are kept as the admin's version, which "Reset to built-in" removes again */
+/** A built-in food is changed as an admin override that reset removes */
 export function updateFood(ctx: NotifyCtx, actorId: string, id: string, input: FoodInput): AdminFood {
   const catalog = getCatalog(ctx);
   const entry = entryOf(catalog, id);
@@ -153,7 +148,7 @@ export function updateFood(ctx: NotifyCtx, actorId: string, id: string, input: F
   return getAdminFood(ctx, id);
 }
 
-/** Adds one spelling (from "Not matched yet"); one the food already has changes nothing. In a language the food had no names in, it keeps the name it was shown by */
+/** Existing spelling: no change. A language without names keeps the name the food was shown by */
 export function addFoodSpelling(ctx: NotifyCtx, actorId: string, id: string, language: FoodLanguageCode, spelling: string): AdminFood {
   const { food } = entryOf(getCatalog(ctx), id);
   if (allNames(food).some((name) => sameFoodName(name, spelling))) return getAdminFood(ctx, id);
@@ -162,11 +157,7 @@ export function addFoodSpelling(ctx: NotifyCtx, actorId: string, id: string, lan
   return updateFood(ctx, actorId, id, { ...rest, names: { ...food.names, [language]: { ...names, spellings: [...names.spellings, spelling] } } });
 }
 
-/**
- * Own foods are deleted; built-in ones are only marked, so they can come back from the Deleted filter, with the foods
- * below them still below them. An own food cannot come back, so the foods below it lose it as their parent instead of
- * pointing to nothing. Recipes that chose the food go back to automatic matching.
- */
+/** Built-ins are only marked deleted; own foods cannot come back, so their children lose the parent */
 export function deleteFood(ctx: NotifyCtx, actorId: string, id: string): void {
   const catalog = getCatalog(ctx);
   const entry = entryOf(catalog, id);
@@ -174,7 +165,7 @@ export function deleteFood(ctx: NotifyCtx, actorId: string, id: string): void {
     const now = new Date();
     ctx.db.transaction((tx) => {
       tx.delete(foods).where(eq(foods.id, id)).run();
-      // Only foods with a row of their own can name an own food as parent; the built-in file does not know it
+      // Built-in foods never name an own food as parent
       for (const { food } of catalog.all.filter((child) => child.food.parent === id && child.status !== "builtIn")) {
         tx.update(foods).set({ data: { ...food, parent: null }, updatedAt: now }).where(eq(foods.id, food.id)).run();
       }
@@ -202,7 +193,7 @@ export function restoreFood(ctx: NotifyCtx, id: string): AdminFood {
   return getAdminFood(ctx, id);
 }
 
-/** Drops the admin's version of a built-in food, deleted or changed, so the file's version applies again (unless another food has one of its names now) */
+/** Removes the admin's override or deletion, unless another food now has one of its names */
 export function resetFood(ctx: NotifyCtx, id: string): AdminFood {
   const catalog = getCatalog(ctx);
   const entry = entryOf(catalog, id);

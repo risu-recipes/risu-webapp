@@ -37,7 +37,6 @@ interface ApiRecipe {
   ingredientCategories: { ingredients: { name: string; amount: number; unit: string }[] }[];
 }
 
-// Builds on the instance and the administrator the flow spec sets up
 test("add a recipe from the link of a website, check the form and save it", async ({ page }) => {
   const fixtures = createServer((request, response) => {
     if (request.url === "/chili") {

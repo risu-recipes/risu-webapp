@@ -35,7 +35,6 @@ const entry = (id: string, version: string): PeerRecipeEntry => ({
   copyOf: null,
 });
 
-/** A server with these entries */
 function serverWith(entries: PeerRecipeEntry[]): PeerTransport {
   const ask = async (_to: unknown, { path, body }: { path: string; body?: unknown }) => {
     const ids = (body as { ids: string[] } | undefined)?.ids ?? [];

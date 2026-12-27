@@ -5,7 +5,6 @@ import { CookSession } from "../cook/cookSession/cookSession";
 import { CommunityRecipeError } from "./communityRecipeError";
 import { useCommunityRecipe } from "./useCommunityRecipe";
 
-/** `/communities/:key/recipe/:id/cook`: cook mode for a recipe of another server, with the progress of its page. */
 export const CommunityCook: FC = () => {
   const { serverKey, id, remote, recipe, error, isLoading, retry } = useCommunityRecipe();
   if (isLoading) return <PageLoading />;

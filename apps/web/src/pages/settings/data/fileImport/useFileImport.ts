@@ -12,7 +12,6 @@ export type FileImportStep =
   { kind: "running"; file: File; preview: ImportPreview; job: ImportJob } |
   { kind: "done"; file: File; preview: ImportPreview; job: ImportJob };
 
-/** How often the page asks how far a running import got */
 export const pollIntervalMs = 1000;
 
 /** The switches of a preview: on for what the file has, except the meal plan and list, which replace the user's own */
@@ -20,7 +19,6 @@ export function defaultChoices(preview: ImportPreview): ImportRunInput {
   return { collections: preview.offers.collections, history: preview.offers.history, planning: false, duplicates: "skip" };
 }
 
-/** How many recipes the run creates with these choices */
 export function recipesToImport(preview: ImportPreview, choices: ImportRunInput): number {
   return Math.max(0, preview.counts.recipes - (choices.duplicates === "skip" ? preview.duplicateCount : 0));
 }
@@ -28,20 +26,15 @@ export function recipesToImport(preview: ImportPreview, choices: ImportRunInput)
 const isFinished = (job: ImportJob) => job.state === "done" || job.state === "failed";
 
 /**
- * Whether asking again may help: the server was not reached, had a problem of its own, or asked to slow down. Any
- * other answer stays the same (a 404 once the server restarted, since jobs live only in its memory).
+ * Asking again may help when the server is unreachable, failing or rate limiting. Other answers stay the same: a
+ * 404 after a restart is final, as jobs live only in memory.
  */
 export function isPollRetryable(error: unknown): boolean {
   if (!(error instanceof ApiRequestError)) return true;
   return error.status === 0 || error.status === 408 || error.status === 429 || error.status >= 500;
 }
 
-/**
- * The flow of the import page: `choose` uploads a file and gets its preview (or the reason it was refused),
- * `start` runs it with the choices and then asks the server every second how far it got, until it is done.
- * `reset` goes back to choosing a file. A failure of `start` is thrown for the caller to show.
- * `maxSizeMb` is the server's limit once the page knows it: a larger file is refused here, without sending it.
- */
+/** A `start` failure is thrown for the caller. Files over `maxSizeMb` are refused without being sent */
 export function useFileImport(maxSizeMb?: number) {
   const [step, setStep] = useState<FileImportStep>({ kind: "choose" });
   const [choices, setChoices] = useState<ImportRunInput>({ collections: true, history: true, planning: false, duplicates: "skip" });
@@ -75,8 +68,7 @@ export function useFileImport(maxSizeMb?: number) {
     setStep({ kind: isFinished(job) ? "done" : "running", file: step.file, preview: step.preview, job });
   }, [step, choices]);
 
-  // Asks how far the running import got until it is finished; a request that may work later is tried again on the
-  // next tick, one the server refuses for good ends the import as failed
+  // Failures that may pass are retried next tick; a final refusal ends the import as failed
   const runningId = step.kind === "running" ? step.job.id : null;
   useEffect(() => {
     if (!runningId) return;

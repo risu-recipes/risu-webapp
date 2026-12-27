@@ -20,7 +20,7 @@ interface DayCardProps {
   onOpen: (entry: MealPlanEntry) => void;
 }
 
-/** A day with a row per slot; today is outlined, and says so in its name for screen readers. */
+/** Today is outlined and says so in its name for screen readers */
 export const DayCard: FC<DayCardProps> = ({ ref, date, today, slots, entries, hideHeader, onAdd, onOpen }) => {
   const { t } = useTranslation("mealPlan");
   const isToday = date === today;

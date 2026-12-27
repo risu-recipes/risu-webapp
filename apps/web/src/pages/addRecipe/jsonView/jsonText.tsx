@@ -5,11 +5,10 @@ import { useTranslation } from "react-i18next";
 interface JsonTextProps {
   value: string;
   onChange: (value: string) => void;
-  /** Why the JSON could not be previewed; empty when it is fine. */
+  /** Why the JSON could not be previewed; empty when it is fine */
   error: string;
 }
 
-/** The recipe being edited as JSON text, to change it or to paste another one over it. */
 export const JsonText: FC<JsonTextProps> = ({ value, onChange, error }) => {
   const { t } = useTranslation("editor");
   return (

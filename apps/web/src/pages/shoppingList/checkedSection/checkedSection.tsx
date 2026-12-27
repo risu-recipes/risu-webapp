@@ -15,7 +15,6 @@ interface CheckedSectionProps {
   onClear: () => void;
 }
 
-/** What is in the cart: folded away at the bottom of the list until opened, struck through, and cleared from there. */
 export const CheckedSection: FC<CheckedSectionProps> = ({ rows, system, onToggle, onClear }) => {
   const { t } = useTranslation("shopping");
   const [isOpen, setIsOpen] = useState(false);

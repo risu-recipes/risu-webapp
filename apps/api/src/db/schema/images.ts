@@ -5,8 +5,7 @@ export const imageKinds = ["cover", "cover-thumb", "step", "avatar", "collection
 export const imageOwnerTypes = ["recipe", "user", "collection"] as const;
 export type ImageOwnerType = (typeof imageOwnerTypes)[number];
 
-// Metadata per stored image file. No foreign key on the owner, which is one of three kinds: the image service
-// removes the files together with their owner.
+// No owner FK (three owner kinds): the image service removes files with their owner
 export const images = sqliteTable(
   "images",
   {
@@ -18,7 +17,7 @@ export const images = sqliteTable(
     /** Relative to the images folder; also the storage key */
     path: text("path").notNull(),
     sizeBytes: integer("size_bytes").notNull(),
-    /** Covers only: which part shows where the picture is cropped, in percent (`PicturePosition`) */
+    /** Covers only: crop focus in percent (`PicturePosition`) */
     positionX: integer("position_x").notNull().default(centredPosition.x),
     positionY: integer("position_y").notNull().default(centredPosition.y),
     /** Cache-busting version in image URLs */

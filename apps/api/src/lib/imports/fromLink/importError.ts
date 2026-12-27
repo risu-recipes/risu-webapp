@@ -16,7 +16,6 @@ const statusOf = {
 
 export type ImportErrorCode = keyof typeof statusOf;
 
-/** Why a recipe could not be imported from a link; the code is what clients react to */
 export class RecipeImportError extends CodedHttpException {
   constructor(code: ImportErrorCode, message: string) {
     super(statusOf[code], code, message);

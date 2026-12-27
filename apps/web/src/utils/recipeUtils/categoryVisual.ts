@@ -70,7 +70,7 @@ const ICON_COMPONENTS = {
 
 export type CategoryIconKey = CategoryIconId;
 
-/** The icons a category can use (all the ids of `@risu/shared/visuals`); only these are imported, so the bundle stays small. */
+/** Only these icons are imported, to keep the bundle small */
 export const CATEGORY_ICONS = Object.fromEntries(
   Object.entries(ICON_COMPONENTS).map(([key, icon]) => [key, {
     icon,
@@ -81,10 +81,7 @@ export const CATEGORY_ICONS = Object.fromEntries(
 
 export const CATEGORY_ICON_KEYS = Object.keys(CATEGORY_ICONS) as CategoryIconKey[];
 
-/**
- * Colours a category can have: muted tones that fit the design. The hex values
- * mirror `--tint-*` in theme.css (a test keeps them in step).
- */
+/** Hex values mirror `--tint-*` in theme.css (a test checks) */
 const TINT_COLORS = {
   // Keys breakfast … snack are named after the categories they were first made for
   breakfast: "#e8b04a",
@@ -109,7 +106,7 @@ const TINT_COLORS = {
 
 export type CategoryTint = keyof typeof TINT_COLORS;
 
-/** The grey of categories without a colour; mirrors `--tint-neutral` in theme.css. */
+/** Mirrors `--tint-neutral` in theme.css */
 export const NEUTRAL_TINT_COLOR = "#9a9a9a";
 
 export const CATEGORY_TINTS = Object.fromEntries(
@@ -122,7 +119,6 @@ export const CATEGORY_TINTS = Object.fromEntries(
 
 export const CATEGORY_TINT_KEYS = Object.keys(CATEGORY_TINTS) as CategoryTint[];
 
-/** The tint with this hex colour (any case), if it is one of ours. */
 export function tintFromColor(hex: string): CategoryTint | undefined {
   return CATEGORY_TINT_KEYS.find((key) => CATEGORY_TINTS[key].color === hex.toLowerCase());
 }
@@ -134,17 +130,15 @@ interface CategoryVisual {
 
 const isIconKey = (key: string): key is CategoryIconKey => Object.hasOwn(CATEGORY_ICONS, key);
 
-/** The icon of a category id; the ones the app has no drawing for yet look like a pot. */
+/** Unknown icon ids look like a pot */
 export function categoryIcon(icon: string): LucideIcon {
   return isIconKey(icon) ? CATEGORY_ICONS[icon].icon : CookingPot;
 }
 
-/** The look of a category from its icon id and tint. */
 export function categoryVisualOf({ icon, tint }: Pick<Category, "icon" | "tint">): CategoryVisual {
   return { icon: categoryIcon(icon), ...(tint && { tint }) };
 }
 
-/** Icon and tint representing a recipe's type, from its first category. */
 export function getCategoryVisual(categories: Category[] = []): CategoryVisual {
   const [first] = categories;
   return first ? categoryVisualOf(first) : { icon: CookingPot };

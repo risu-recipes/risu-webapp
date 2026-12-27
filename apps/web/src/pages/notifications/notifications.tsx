@@ -12,7 +12,6 @@ import { PageState } from "@/components/states/pageState/pageState";
 import { NotificationRow } from "./notificationRow";
 import { useNotifications } from "./useNotifications";
 
-/** `/notifications`: what happened for the user, with the actions right in the list. */
 export const Notifications: FC = () => {
   const { t } = useTranslation(["notifications", "common"]);
   const notifications = useNotifications();

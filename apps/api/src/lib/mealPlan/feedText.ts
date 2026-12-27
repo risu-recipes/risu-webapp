@@ -8,7 +8,6 @@ interface FeedText {
   slots: Record<MealSlot, string>;
 }
 
-/** The words of the calendar feed in the feed owner's language */
 export const feedTexts: Record<AppLocale, FeedText> = {
   en: {
     calendar: "Meal plan",
@@ -24,7 +23,7 @@ export const feedTexts: Record<AppLocale, FeedText> = {
   },
 };
 
-/** A slot's name as the plan shows it: the default slots in the owner's language, renamed ones as written */
+/** Default slots are translated, renamed ones kept */
 export function feedSlotName(text: FeedText, slot: { name: string; key: MealSlot | null }): string {
   return slot.key ? text.slots[slot.key] : slot.name;
 }

@@ -45,7 +45,6 @@ function toHousehold(db: Db, row: HouseholdRow, viewerId: string): Household {
   };
 }
 
-/** The household of a user, or null */
 export function findHouseholdOf(db: Db, userId: string): HouseholdRow | null {
   const id = householdIdOf(db, userId);
   return id ? (db.select().from(households).where(eq(households.id, id)).get() ?? null) : null;
@@ -74,7 +73,7 @@ export function requireManagedHousehold(db: Db, userId: string): HouseholdRow {
   return row;
 }
 
-/** The longest-standing member other than `userId`, who takes over when `userId` goes; null when nobody else is left */
+/** Longest-standing other member; null if none */
 export function successorOf(db: Reader, householdId: string, userId: string): string | null {
   const row = db
     .select({ userId: householdMembers.userId })
@@ -85,10 +84,7 @@ export function successorOf(db: Reader, householdId: string, userId: string): st
   return row?.userId ?? null;
 }
 
-/**
- * Who receives the household recipes of `userId` when the account goes: the household's manager, or the successor
- * when the user is the manager. Null without a household or without another member.
- */
+/** Heir of household recipes: the manager, or the successor if the manager goes */
 export function householdHeirOf(db: Reader, userId: string): string | null {
   const household = db
     .select({ id: households.id, managerUserId: households.managerUserId })
@@ -102,7 +98,7 @@ export function householdHeirOf(db: Reader, userId: string): string | null {
   return household.managerUserId !== userId ? household.managerUserId : successorOf(db, household.id, userId);
 }
 
-/** Deletes a household that has no members left, with its shopping list, meal plan and staples (invites and memberships cascade) */
+/** Invites and memberships cascade */
 export function deleteEmptyHousehold(tx: Writer, householdId: string): void {
   const owner = { ownerType: "household", ownerId: householdId } as const;
   deleteShoppingListsOf(tx, owner);
@@ -141,7 +137,7 @@ export function updateHousehold(ctx: ServiceCtx, userId: string, patch: z.output
   return toHousehold(db, row, userId);
 }
 
-/** A household's plan runs on its manager's time zone, so its members load the plan again when the manager changes theirs */
+/** Plans use the manager's time zone, so members reload */
 export function publishTimezoneChanged(ctx: ServiceCtx, userId: string): void {
   const household = findHouseholdOf(ctx.db, userId);
   if (household?.managerUserId === userId) {
@@ -149,10 +145,7 @@ export function publishTimezoneChanged(ctx: ServiceCtx, userId: string): void {
   }
 }
 
-/**
- * Drops the membership; the last member takes the household (and its shopping list) with them. Only the manager
- * creates invites, and a manager is never removed while others stay, so only the last one leaves open invites behind.
- */
+/** The last member takes the household along; only they can leave open invites behind */
 function removeMembership(ctx: ServiceCtx, household: HouseholdRow, memberId: string): void {
   const goneInvites = ctx.db.transaction((tx) => {
     releaseRulesOf(tx, household.id, memberId);

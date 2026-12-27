@@ -68,7 +68,6 @@ describe("loading indicators", () => {
 
   it("shows the rows of an edit list with or without its new button", () => {
     const { unmount } = render(<EditListLoading count={3} />);
-    // Per row a tile, two lines and a pencil, then the new button
     expect(screen.getByRole("status", { name: "Loading" }).querySelectorAll(".skeleton").length).toBe(13);
     unmount();
     render(<EditListLoading count={2} hasNewButton={false} />);
@@ -109,14 +108,12 @@ describe("loading indicators", () => {
     const { unmount } = render(<RowsLoading count={2} lead="avatar" lines={3} trailing="icon-buttons" />);
     const separated = screen.getByRole("status", { name: "Loading" });
     const [row] = separated.querySelectorAll(".list-row");
-    // Avatar, title and three lines, two buttons
     expect(row!.querySelectorAll(".skeleton")).toHaveLength(7);
     expect(row!.querySelector(".size-10")).not.toBeNull();
     unmount();
 
     const { container } = render(<RowsLoading count={3} variant="menu" lines={0} hasTitle={false} trailing="chevron" />);
     const menu = screen.getByRole("status", { name: "Loading" });
-    // Menu rows are set in the card with a gap and have no separators
     expect(menu.querySelectorAll(".list-row")).toHaveLength(0);
     expect(menu.querySelector(".card > .flex-col.gap-1.p-1")!.children).toHaveLength(3);
     expect(container.querySelectorAll(".skeleton")).toHaveLength(3);
@@ -137,7 +134,6 @@ describe("loading indicators", () => {
     const collections = screen.getByRole("status", { name: "Loading" });
     expect(collections.querySelectorAll(".list-row")).toHaveLength(2);
     expect(collections.querySelectorAll(".size-10")).toHaveLength(0);
-    // Per row a tick box and two lines, then the new button
     expect(collections.querySelectorAll(".skeleton")).toHaveLength(2 * 3 + 1);
     unmount();
     render(<PhotoRowsLoading count={2} bordered hasStepper />);

@@ -8,7 +8,6 @@ import { canReadImage } from "../lib/images/imageAccess";
 import { imageNotFound, sendImage } from "../lib/images/sendImage";
 import { isSafeId } from "../lib/storage/keys";
 
-/** The permission check and the file for one image request; `ref` is built from the route's params */
 function serve(ctx: AppContext, ref: (c: Context) => ImageRef) {
   return async (c: Context) => {
     const viewer = viewerOf(c);

@@ -6,7 +6,6 @@ import { placeholderIds } from "./placeholderIds";
 const GROUPS = [{ id: "first", rows: 4 }, { id: "second", rows: 3 }];
 const NAME_WIDTHS = ["w-2/5", "w-1/2", "w-1/3", "w-3/5"];
 
-/** Placeholder for the shopping list: the add field and cards of a recipe's items. */
 export const ShoppingLoading: FC = () => {
   const { t } = useTranslation();
   return (

@@ -4,11 +4,7 @@ import type { AppEnv } from "./types";
 import { clientIpHeader } from "../http/clientIpHeader";
 import { runInOidcScope } from "./oidc/oidcScope";
 
-/**
- * Hands a request to Better Auth. The client address Better Auth sees is the one resolved by
- * lib/http/clientIpMiddleware.ts (a client's own copy of our header is dropped), so its rate limits
- * and session records cannot be fooled with a spoofed X-Forwarded-For.
- */
+/** Better Auth only sees the client IP from clientIpMiddleware.ts, so a spoofed X-Forwarded-For cannot fool it */
 export function authHandler(ctx: AppContext) {
   return (c: Context<AppEnv>) => {
     const headers = new Headers(c.req.raw.headers);
@@ -22,9 +18,8 @@ export function authHandler(ctx: AppContext) {
 }
 
 /**
- * Better Auth's own limiter answers 429 with a non-standard `X-Retry-After`; our hooks send `Retry-After`. Every 429
- * leaves with `Retry-After`, and with `retryAfter` in the JSON body too, since the auth client in the browser only
- * hands the body to the app.
+ * Better Auth sends non-standard `X-Retry-After`; set `Retry-After` and `retryAfter` in the body (the web client
+ * only sees the body)
  */
 export async function withRetryAfter(response: Response): Promise<Response> {
   if (response.status !== 429) {

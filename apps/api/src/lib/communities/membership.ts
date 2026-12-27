@@ -15,52 +15,48 @@ import { ownPeerKeys } from "./peerKeysStore";
 
 export interface PassingOn {
   to: PeerMember;
-  /** The last one passes the role on */
   lists: SignedMemberList[];
-  /** When the answer of the new admin got lost: it may have the role. Null while it is being asked */
+  /** Set when the new admin's answer was lost (it may have the role); null while asking */
   failedAt: number | null;
 }
 
-/** So long the list cannot be changed after the answer of a new admin got lost and it does not answer any more */
+/** How long the list stays locked after a lost answer from a new admin that stays silent */
 const maxUnsureMs = 60 * 60 * 1000;
-/** Of the keys of servers that were in a community */
 const maxFormer = 200;
 
-/** What the member lists need of the service: asking other servers, and reading the recipes of new ones */
 export type MembershipCtx = NotifyCtx & {
   communities: {
     transport: PeerTransport;
     syncSoon: (keys: string[]) => void;
-    /** Tells this start of the server from others, see `peerInfoSchema` */
+    /** Identifies this server start, see `peerInfoSchema` */
     runId: string;
-    /** By community, while its admin role is being passed on. Another list signed meanwhile would leave two admins */
+    /** By community: another list signed meanwhile would make two admins */
     passingOn: Map<string, PassingOn>;
   };
 };
 
-/** Every list a server that missed some needs to follow to the current one */
+/** All a lagging server needs to reach the current list */
 export const listsOf = ({ handovers, signed }: Community): SignedMemberList[] => [...handovers.filter(({ signature }) => signature !== signed.signature), signed];
 
-/** After any change of the lists: forget the servers that are gone and read the recipes of new ones */
+/** Drop gone peers, fetch new ones' recipes */
 export function membersChanged(ctx: MembershipCtx): void {
   ctx.communities.syncSoon(settlePeers(ctx));
 }
 
-/** This server is out: its communities, invites and what it knew of the others' recipes go */
 export function dropCommunity(ctx: MembershipCtx, id: string): void {
   ctx.db.delete(communities).where(eq(communities.id, id)).run();
   membersChanged(ctx);
 }
 
 function store(ctx: MembershipCtx, current: Community, next: MemberList, signed: SignedMemberList): void {
-  // The list that passes the role on is the only proof that the new admin is one
+  // The handover list is the only proof the new admin is one
   const handovers = next.admin === current.list.admin ? current.handovers : [...current.handovers, signed].slice(-maxHandovers);
   const keys = new Set(next.members.map(({ key }) => key));
   const former = [...new Set([...current.former, ...current.list.members.map(({ key }) => key)])].filter((key) => !keys.has(key)).slice(-maxFormer);
   ctx.db.update(communities).set({ ...signed, handovers, former }).where(eq(communities.id, current.id)).run();
 }
 
-/** Takes the lists another server has, as far as they are newer and signed by the admin this one knows. Returns whether this server became the admin */
+/** Applies newer lists signed by the known admin. True if this server became admin */
 export function applyLists(ctx: MembershipCtx, communityId: string, lists: SignedMemberList[]): { becameAdmin: boolean } {
   const self = ownPeerKeys(ctx).publicKey;
   const before = findCommunity(ctx, communityId);
@@ -85,13 +81,13 @@ export function applyLists(ctx: MembershipCtx, communityId: string, lists: Signe
   return { becameAdmin: current.list.admin === self && before.list.admin !== self };
 }
 
-/** Sends this server's lists to one member and takes what it answers. Throws a PeerError */
+/** Also applies the lists the member answers with. Throws a PeerError */
 export async function sendLists(ctx: MembershipCtx, communityId: string, member: PeerMember, lists: SignedMemberList[]): Promise<void> {
   const answer = await ctx.communities.transport.ask({ ...member, communityId }, { method: "POST", path: "/members", body: { lists } }, peerListsSchema);
   applyLists(ctx, communityId, answer.lists);
 }
 
-/** Sends the current list to everybody in it, and to `alsoTo` who is not in it any more. Who does not answer asks for it later (`refreshCommunity`) */
+/** Also sends to removed `alsoTo`; unreachable ones ask later (`refreshCommunity`) */
 export async function distribute(ctx: MembershipCtx, communityId: string, alsoTo: PeerMember[] = []): Promise<void> {
   const community = findCommunity(ctx, communityId);
   if (!community) {
@@ -101,23 +97,19 @@ export async function distribute(ctx: MembershipCtx, communityId: string, alsoTo
   await Promise.all([...othersIn(ctx, community.list), ...alsoTo].map((member) => sendLists(ctx, communityId, member, lists).catch(() => {})));
 }
 
-/** Signs a changed list as the admin. Nothing is stored yet; throws for a list that nobody could read */
+/** Stores nothing; throws for an unreadable list */
 export function signNext(ctx: MembershipCtx, list: MemberList, now = new Date()): { list: MemberList; signed: SignedMemberList } {
   const next = memberListSchema.parse({ ...list, revision: nextRevision(list, now) });
   return { list: next, signed: signMemberList(ownPeerKeys(ctx), next) };
 }
 
-/** 409 while the admin role is being passed on */
 export function assertNotPassingOn(ctx: MembershipCtx, id: string): void {
   if (ctx.communities.passingOn.has(id)) {
     throw new CodedHttpException(409, "community_admin_changing", "The admin role of the community is just being passed on, try again in a moment");
   }
 }
 
-/**
- * After the answer of a new admin got lost: asks it again whether it has the role, and takes what it says. 409 while it
- * does not answer. When it does not for an hour, the role stays here.
- */
+/** Asks the new admin again after a lost answer; 409 while silent. After an hour of silence the role stays here */
 export async function settlePassingOn(ctx: MembershipCtx, id: string): Promise<void> {
   const { passingOn } = ctx.communities;
   const open = passingOn.get(id);
@@ -132,13 +124,13 @@ export async function settlePassingOn(ctx: MembershipCtx, id: string): Promise<v
       throw new CodedHttpException(409, "community_admin_changing", `${open.to.name} stopped answering while it was getting the admin role. Try again when it is back, or in an hour`);
     }
   }
-  // Unless somebody else was faster and already passes it on again
+  // Unless another pass-on already started
   if (passingOn.get(id) === open) {
     passingOn.delete(id);
   }
 }
 
-/** As the admin: signs the changed list and stores it. The caller sends it out with `distribute` */
+/** Signs and stores; the caller calls `distribute` */
 export function changeList(ctx: MembershipCtx, community: Community, change: Pick<MemberList, "members">): Community {
   assertNotPassingOn(ctx, community.id);
   const { list, signed } = signNext(ctx, { ...community.list, ...change });
@@ -154,10 +146,7 @@ export const ownEntry = (ctx: MembershipCtx, joinedAt: Date): PeerMember => ({
   joinedAt: joinedAt.toISOString(),
 });
 
-/**
- * Whether the others may be told the new address of this server. Not when it only is a copy of the data, for a test on
- * another machine say: it has the same key, and would take the address away from the real one.
- */
+/** A copy of the data (same key) must not take over the real server's address */
 async function hasMoved(ctx: MembershipCtx, from: string, to: string): Promise<boolean> {
   const { transport, runId } = ctx.communities;
   const [before, after] = await Promise.all([from, to].map((origin) => transport.ask(origin, { path: "" }, peerInfoSchema).catch(() => null)));
@@ -173,7 +162,7 @@ async function hasMoved(ctx: MembershipCtx, from: string, to: string): Promise<b
   return true;
 }
 
-/** The admin server keeps its own entry right: nobody else could tell the others that its address changed */
+/** Only the admin can publish its own new address */
 async function refreshOwnEntry(ctx: MembershipCtx, communityId: string): Promise<void> {
   const self = ownPeerKeys(ctx).publicKey;
   const administered = () => {
@@ -183,7 +172,7 @@ async function refreshOwnEntry(ctx: MembershipCtx, communityId: string): Promise
   const list = administered()?.list;
   const own = list && memberOf(list, self);
   const entry = own && ownEntry(ctx, new Date(own.joinedAt));
-  // A list from the future was signed while the clock here was wrong, and the others wait for a right one
+  // A future-dated list (wrong clock) must be replaced, others wait for it
   if (!entry || (entry.origin === own.origin && entry.name === own.name && !isFromFuture(list)) || (entry.origin !== own.origin && !(await hasMoved(ctx, own.origin, entry.origin)))) {
     return;
   }
@@ -195,7 +184,7 @@ async function refreshOwnEntry(ctx: MembershipCtx, communityId: string): Promise
   }
 }
 
-/** Asks one member for its lists and takes what is newer. Whether it answered */
+/** True if it answered */
 async function askLists(ctx: MembershipCtx, communityId: string, member: PeerMember): Promise<boolean> {
   const answer = await ctx.communities.transport.ask({ ...member, communityId }, { path: "/members" }, peerListsSchema).catch(() => null);
   if (answer && applyLists(ctx, communityId, answer.lists).becameAdmin) {
@@ -205,9 +194,8 @@ async function askLists(ctx: MembershipCtx, communityId: string, member: PeerMem
 }
 
 /**
- * Catches a list this server missed. The admin server knows it; without its answer all the others are asked, as any of
- * them may have it. The admin server asks them too: after it went back to a backup, they have what it signed since.
- * Returns whether anybody answered who could know.
+ * Asks the admin, else everyone; the admin asks all too (it may have been restored from backup). True if anyone
+ * who could know answered
  */
 export async function refreshCommunity(ctx: MembershipCtx, { id, list }: Community): Promise<boolean> {
   await settlePassingOn(ctx, id).catch(() => {});

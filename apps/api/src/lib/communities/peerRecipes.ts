@@ -5,12 +5,11 @@ import { maxPeerEntriesPerRequest, peerEntriesSchema, peerOverviewSchema, peerRe
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { peerRecipes, peers } from "../../db/schema";
 
-/** Of a list entry as text. An entry of ours stays far below it: `maxIngredientChars` in ownRecipes.ts */
+/** Size of one list entry as text; our own stay far below it (`maxIngredientChars`) */
 const maxEntryChars = 64 * 1024;
-/** Of all entries of one server: no member can fill the disk of the others */
+/** Per server, so no member can fill others' disks */
 const maxCharsPerServer = 32 * 1024 * 1024;
 
-/** The columns of a list entry; the ones beside `entry` are for filtering and sorting */
 function columnsOf(peerKey: string, entry: PeerRecipeEntry) {
   return {
     peerKey,
@@ -33,10 +32,7 @@ function chunksOf<T>(items: T[], size: number): T[][] {
   return Array.from({ length: Math.ceil(items.length / size) }, (_, index) => items.slice(index * size, (index + 1) * size));
 }
 
-/**
- * Reads what changed in the recipes of one server: its overview, then only the entries that are new or have another
- * version. Entries this server cannot read are left out, as are those beyond the limits. Throws a PeerError; what was read until then stays.
- */
+/** Fetches only new or changed entries, skipping unreadable or over-limit ones. Throws PeerError; progress stays */
 export async function readPeerRecipes(db: Db, transport: PeerTransport, to: PeerTarget, now: Date): Promise<void> {
   const { key } = to;
   const overview = await transport.ask(to, { path: "/recipes" }, peerOverviewSchema);
@@ -55,7 +51,7 @@ export async function readPeerRecipes(db: Db, transport: PeerTransport, to: Peer
     const { entries } = await transport.ask(to, { method: "POST", path: "/recipes/entries", body: { ids } }, peerEntriesSchema);
     const readable = entries.flatMap((entry) => peerRecipeEntrySchema.safeParse(entry).data ?? []).filter((entry) => listed.has(entry.id));
     db.transaction((tx) => {
-      // It may have left the community while it answered; its row went with it
+      // It may have left while answering; its row went with it
       if (!tx.select({ key: peers.key }).from(peers).where(eq(peers.key, key)).get()) {
         return;
       }

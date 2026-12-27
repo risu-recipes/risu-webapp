@@ -13,7 +13,6 @@ interface ReportActionDialogProps {
   onClose: () => void;
 }
 
-/** Asks to confirm one report action, with an optional note kept with the resolution. */
 export const ReportActionDialog: FC<ReportActionDialogProps> = ({ action, isPending, onConfirm, onClose }) => {
   const { t } = useTranslation("admin");
   const [note, setNote] = useState("");

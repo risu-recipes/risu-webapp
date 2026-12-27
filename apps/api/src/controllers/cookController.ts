@@ -16,7 +16,7 @@ export function getCookSuggestions(ctx: AppContext) {
   return (c: Context) => c.json(cookSuggestions(ctx, currentUser(c)));
 }
 
-/** Open to visitors while the admin allows public content (checked by similarRecipes) */
+/** similarRecipes checks whether public content is allowed for visitors */
 export function getSimilarRecipes(ctx: AppContext) {
   return (c: Context) => c.json(similarRecipes(ctx, viewerOf(c), similarQuerySchema.parse(c.req.query())));
 }

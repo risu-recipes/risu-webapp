@@ -4,7 +4,7 @@ import { Hono } from "hono";
 import { getCommunities, getCommunityCover, getCommunityCoverThumb, getCommunityRecipe, getCommunityStepPicture, postCommunityCopy, postCommunityReport } from "../controllers/communitiesController";
 import { requireUser } from "../lib/auth/permissions";
 
-/** Recipes of other servers. Only for signed-in people: the others share with them, not with everybody on the internet */
+/** For signed-in people only: other servers share their recipes with them, not with the whole internet */
 export function communityRoutes(ctx: AppContext) {
   return new Hono<AppEnv>()
     .use(requireUser)

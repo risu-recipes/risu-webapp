@@ -5,7 +5,7 @@ import { mealPlans } from "../../db/schema";
 import { topicOfOwner } from "../households/activeOwner";
 import { emitMealPlanChanged } from "../webhooks/events";
 
-/** Counts the plan's version up, tells the devices of everyone who uses it (the household, or the one user) to reload and queues the webhooks */
+/** Also notifies devices and queues webhooks */
 export function markPlanChanged(ctx: ServiceCtx, plan: ActiveOwner & { id: string }): number {
   const { version } = ctx.db
     .update(mealPlans)

@@ -23,7 +23,7 @@ export interface AttemptResult {
   retry: boolean;
 }
 
-/** One HTTP attempt: the target is checked first, a refusal or a failure comes back as an error code */
+/** Refusals and failures come back as error codes */
 export async function attempt({ config, send, lookup }: Transport, hook: WebhookRow, delivery: WebhookDeliveryRow, now: Date): Promise<AttemptResult> {
   const started = Date.now();
   const elapsed = () => Date.now() - started;

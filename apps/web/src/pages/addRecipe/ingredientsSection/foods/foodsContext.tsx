@@ -6,19 +6,19 @@ import { useAuth } from "@/contexts/authContext";
 import { useFoodIndex } from "@/hooks/useFoodIndex";
 
 interface FoodsContextValue {
-  /** Null while the list loads, and when it could not be loaded: the names then stay plain text */
+  /** Null while loading and on failure: names stay plain text */
   foods: FoodIndex<FoodNameEntry> | null;
-  /** Set when the list could not be loaded; the food sheet offers to try again */
+  /** The food sheet offers a retry */
   error: unknown;
   retry: () => void;
-  /** The recipe's language, which names are matched and shown in */
+  /** The recipe's language, for matching and display */
   language: string;
   isAdmin: boolean;
 }
 
 const FoodsContext = createContext<FoodsContextValue>({ foods: null, error: undefined, retry: () => {}, language: "en", isAdmin: false });
 
-/** Loads the food names once for the editor; linking never waits for it or fails the editor */
+/** Linking never waits for it or fails the editor */
 export const FoodsProvider: FC<PropsWithChildren<{ language: string }>> = ({ language, children }) => {
   const { foods, error, retry } = useFoodIndex();
   const { isAdmin } = useAuth();

@@ -6,7 +6,6 @@ import { signInThroughUi, swipeSheetDown } from "./support/ui";
 
 const groupOf = (page: Page, title: string): Locator => page.locator("[data-slot=card]").filter({ has: page.getByRole("link", { name: title }) });
 
-// Builds on the instance and the administrator the flow spec sets up
 test("shop from the list: servings, merged view, checking, undo and your own items", async ({ page }) => {
   test.setTimeout(120_000);
 

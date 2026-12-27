@@ -8,37 +8,34 @@ import { foodMatchLanguages } from "./languages";
 import { coreWords, isIn, keyOf, nameWords, wordSetsOf } from "./normalize";
 import { foodLanguageOf, namesIn } from "./search";
 
-/** Goes up whenever the matching rules change, so saved recipes are matched again after an update */
+/** Bump when matching rules change, so saved recipes are rematched */
 export const matcherVersion = 5;
 
-/** What the matcher needs of a food: its id and its names by language */
 export interface MatchableFood {
   id: string;
   names: ByFoodLanguage<FoodNames>;
 }
 
-/** A food an ingredient name matched, and which of its names or spellings it was */
 export interface FoodMatch {
   foodId: string;
-  /** The name or spelling as the food has it ("scallion") */
+  /** The food's own name or spelling that matched ("scallion") */
   spelling: string;
   language: FoodLanguageCode;
 }
 
-/** How the ingredient is measured: the amount and unit of its line, which decide what an ambiguous word means */
 export interface IngredientLine {
   amount?: number;
   unit?: string;
 }
 
-/** A name or spelling a key stands for; `null` for an ambiguous word, which stops the search */
+/** `null` = ambiguous word, stops the search */
 type Entry = { foodId: string; spelling: string } | null;
 
 interface LanguageIndex {
   language: FoodLanguage;
   sets: WordSets;
   entries: Map<string, Entry>;
-  /** The names written without spaces ("coconutmilk"), for names typed without them */
+  /** Names without spaces ("coconutmilk") */
   compact: Map<string, Entry>;
   /** What an ambiguous word means for each way of measuring it, by the word's key */
   hints: Map<string, { word: string; meanings: Partial<Record<HintClass, string>> }>;
@@ -46,11 +43,11 @@ interface LanguageIndex {
 
 export interface FoodMatcher {
   /**
-   * The food the name stands for, or null: careful rather than eager (see `matchIn`). `line` is the ingredient's
-   * amount and unit, which decide what an ambiguous word with hints means ("pepper" by the teaspoon, "2 peppers").
+   * Returns null when unsure (see `matchIn`). `line` decides what an ambiguous word means ("pepper" by the
+   * teaspoon, "2 peppers").
    */
   match: (name: string, recipeLanguage?: string, line?: IngredientLine) => Readonly<FoodMatch> | null;
-  /** Whether the name mentions one of the food's names or spellings anywhere ("Red onion, chopped" mentions red onion) */
+  /** Whether one of the food's names or spellings appears anywhere in the name */
   mentions: (name: string, foodId: string) => boolean;
 }
 
@@ -65,7 +62,7 @@ function buildIndex(language: FoodLanguage, names: Iterable<[foodId: string, nam
     for (const spelling of spellings) {
       const words = nameWords(spelling);
       const key = keyOf(words, language);
-      // The first food keeps a name two foods share, and an ambiguous word stays ambiguous
+      // The first food keeps a shared name; ambiguous stays ambiguous
       if (key && !entries.has(key)) entries.set(key, { foodId, spelling });
       const joined = words.join("");
       if (joined && !compact.has(joined)) compact.set(joined, { foodId, spelling });
@@ -80,9 +77,8 @@ const freshUnits = new Set(["bunch", "sprig", "handful"]);
 const startsWithNumber = new RegExp(String.raw`^[\d${FRACTION_CHARS}]`);
 
 /**
- * How a line is measured: by the spoon or a pinch, or without an amount ("spice"); by the bunch, sprig or handful
- * ("fresh"); counted, a number without a unit or pieces ("count"). Units written into the name count too ("2 TL
- * Paprika"). Undefined for any other unit, and without a line.
+ * "spice" is by the spoon or pinch, or without an amount; "fresh" by the bunch, sprig or handful; "count" a bare
+ * number or pieces. Units inside the name count too.
  */
 export function lineClass(name: string, line: IngredientLine | undefined): HintClass | undefined {
   if (!line) return undefined;
@@ -104,7 +100,7 @@ export function lineClass(name: string, line: IngredientLine | undefined): HintC
   return amount > 0 ? "count" : "spice";
 }
 
-/** Looks up a run of words, the last one also in its singular forms (and without a tail word it ends in, "Knoblauchzehen") */
+/** The last word is also tried in the singular and without a tail word it ends in ("Knoblauchzehen") */
 function lookUp(index: LanguageIndex, words: string[], hintClass?: HintClass): Entry | undefined {
   const { language, entries, sets } = index;
   const last = words.at(-1)!;
@@ -117,7 +113,6 @@ function lookUp(index: LanguageIndex, words: string[], hintClass?: HintClass): E
     const key = keyOf([...lead, form], language);
     if (!entries.has(key)) continue;
     const entry = entries.get(key)!;
-    // An ambiguous word means one food for some ways of measuring it ("pepper" by the teaspoon)
     const hint = entry === null && hintClass ? index.hints.get(key) : undefined;
     const meant = hint && hintClass ? hint.meanings[hintClass] : undefined;
     return meant && hint ? { foodId: meant, spelling: hint.word } : entry;
@@ -125,7 +120,7 @@ function lookUp(index: LanguageIndex, words: string[], hintClass?: HintClass): E
   return undefined;
 }
 
-/** A name typed without its spaces ("coconutmilk", "salmonfilet"); only the whole name, never a part of it */
+/** Only the whole name, never a part */
 function compactLookUp(index: LanguageIndex, words: string[]): Entry | undefined {
   const joined = words.join("");
   if (!joined) return undefined;
@@ -136,16 +131,13 @@ function compactLookUp(index: LanguageIndex, words: string[]): Entry | undefined
 }
 
 /**
- * The longest run of words that ends the name (the food is the last noun: "chicken stock" is stock, not chicken). A
- * name may end in a tail word ("garlic cloves"), which is then left out unless the run with it is a name itself. A run
- * must reach back past "and", "or" and "of" ("salt and pepper" is not pepper, "juice of a lemon" not lemon, but
- * "cream of tartar" may be a food), and past the first word that makes a different food ("ground", "dried", "smoked":
- * "shredded coconut" is not coconut). Undefined when no run is known; null when the longest known run is ambiguous.
+ * The longest known run of words at the end of the name, which must include any "and", "or", "of" or word that
+ * makes a different food ("shredded coconut" is not coconut). Undefined when none is known, null when it is
+ * ambiguous.
  */
 function endingRun(index: LanguageIndex, words: string[], hintClass?: HintClass): { entry: Entry; start: number } | undefined {
   if (words.length === 0) return undefined;
   const barrier = words.findIndex((word) => index.sets.barrier.has(word));
-  // A run keeps the first word that makes a different food ("crushed red pepper" is not red pepper)
   const kept = words.findIndex((word) => isIn(index.sets.kept, word, index.language));
   const latestStart = Math.min(barrier === -1 ? words.length - 1 : barrier - 1, kept === -1 ? words.length - 1 : kept);
   const endsInTail = words.length > 1 && index.sets.tail.has(words.at(-1)!);
@@ -157,13 +149,12 @@ function endingRun(index: LanguageIndex, words: string[], hintClass?: HintClass)
   return endsInTail ? endingRun(index, words.slice(0, -1), hintClass) : undefined;
 }
 
-/** A food found for (part of) a name; `whole` when it took every word that is not an amount, unit or preparation */
+/** `whole` is true when the food took every word that is not an amount, unit or preparation */
 interface Found {
   entry: Entry;
   whole: boolean;
 }
 
-/** The lists of words between the separators (left out) */
 function splitAt(words: string[], isSeparator: (word: string) => boolean): string[][] {
   const parts: string[][] = [[]];
   for (const word of words) {
@@ -174,9 +165,8 @@ function splitAt(words: string[], isSeparator: (word: string) => boolean): strin
 }
 
 /**
- * One name without alternatives: as written first ("crushed tomatoes" may be a food of its own), then without
- * amounts, units and preparation words ("2 red onions finely chopped" is red onion), then without a trailing
- * "light" ("gouda light"), then with its spaces left out ("coconutmilk").
+ * Tries the name as written first ("crushed tomatoes" may be its own food), then without amounts, units and
+ * preparation, then without a trailing "light", then without its spaces
  */
 function matchPart(index: LanguageIndex, words: string[], hintClass?: HintClass): Found | undefined {
   const core = coreWords(words, index.language, index.sets);
@@ -195,10 +185,7 @@ function matchPart(index: LanguageIndex, words: string[], hintClass?: HintClass)
   return undefined;
 }
 
-/**
- * Names joined by a slash ("marraqueta/bread", "sausages / hotdogs") link only when all the parts that mean
- * something mean the same one food; "salt/pepper" names several and links nothing.
- */
+/** Slashed names link only if all meaningful parts are the same food */
 function matchSlashed(index: LanguageIndex, words: string[], hintClass?: HintClass): Found | undefined {
   const segments = splitAt(words, (word) => word === "/");
   if (segments.length <= 1) return segments.length ? matchPart(index, segments[0], hintClass) : undefined;
@@ -209,10 +196,7 @@ function matchSlashed(index: LanguageIndex, words: string[], hintClass?: HintCla
   return { entry: null, whole: false };
 }
 
-/**
- * Alternatives ("peanuts or walnuts", "Pinienkerne oder Mandelstifte"): the first one that matches as a whole
- * ("peruvian cheese or goat cheese" is goat cheese), else the first that matches at all.
- */
+/** First alternative matching as a whole ("peruvian cheese or goat cheese"), else first that matches */
 function matchWords(index: LanguageIndex, words: string[], hintClass?: HintClass): Found | undefined {
   const parts = splitAt(words, (word) => index.sets.alternative.has(word));
   if (parts.length <= 1) return matchSlashed(index, words, hintClass);
@@ -223,18 +207,14 @@ function matchWords(index: LanguageIndex, words: string[], hintClass?: HintClass
   return found.some((result) => result !== undefined) ? { entry: null, whole: false } : undefined;
 }
 
-/**
- * The food a name stands for in one language, judged by what comes before a comma ("red onions, chopped") and
- * without parentheses; when that part matches nothing, by the whole name without its commas ("boneless, skinless
- * chicken breast").
- */
+/** Judged by the part before a comma, without parentheses; else by the whole name without commas */
 function matchIn(index: LanguageIndex, name: string, hintClass?: HintClass): Entry | undefined {
   const found = matchWords(index, nameWords(name), hintClass);
   if (found !== undefined) return found.entry;
   return /[,;:]/.test(name) ? matchWords(index, nameWords(name, { acrossCommas: true }), hintClass)?.entry : undefined;
 }
 
-/** Every food named by some run of words in the name, in any language */
+/** Looks at every run of words in the name, in every language */
 function foodsNamedIn(indexes: LanguageIndex[], name: string): Set<string> {
   const found = new Set<string>();
   for (const index of indexes) {
@@ -251,14 +231,12 @@ function foodsNamedIn(indexes: LanguageIndex[], name: string): Set<string> {
   return found;
 }
 
-/** Far more names than a library has; a matcher that saw this many starts over */
+/** Cache cap, far above a library's names; then it starts over */
 const maxRemembered = 20_000;
 
 /**
- * Matches ingredient names to foods. Looks in the recipe's language first and then in the others; a word in
- * `ambiguous` ("pepper") links to nothing, also when another language would know it, unless `hints` say what it
- * means for how the line is measured. A food without names in the recipe's language is last looked for by the name it
- * is shown by there, among that language's words ("Gochujang, fein gehackt" of a food named in English only).
+ * Tries the recipe's language first, then the others. An `ambiguous` word links to nothing in any language
+ * unless `hints` apply. Last, a food without a name in the recipe's language is tried by the name shown there.
  */
 export function createFoodMatcher(foods: MatchableFood[], ambiguous: AmbiguousWords = {}, hints: FoodHints = {}): FoodMatcher {
   const indexFor = (code: FoodLanguageCode, names: [foodId: string, names: string[]][]) => buildIndex(foodMatchLanguages[code], names, ambiguous[code] ?? [], hints[code] ?? {});
@@ -274,7 +252,7 @@ export function createFoodMatcher(foods: MatchableFood[], ambiguous: AmbiguousWo
     }
     return null;
   };
-  // Many recipes name the same few hundred ingredients, so what was found is remembered
+  // Names repeat a lot, so results are cached
   const remembered = new Map<string, FoodMatch | null>();
   return {
     match(name, recipeLanguage, line) {

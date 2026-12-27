@@ -18,7 +18,6 @@ import { revokeAllGrants } from "../lib/oauth/grants";
 export interface CliIo {
   out: (line: string) => void;
   err: (line: string) => void;
-  /** All of standard input, for `--password-stdin` */
   readStdin: () => Promise<string>;
 }
 
@@ -131,7 +130,7 @@ async function resetPassword(ctx: AppContext, io: CliIo, parsed: Parsed): Promis
     io.err("Note: auth.password_login is off, so this password cannot be used to sign in.");
   }
   if (target.banned) {
-    // --make-admin also promotes, so it is only the way out for someone who is an admin already
+    // --make-admin also promotes, so it is only suggested for existing admins
     const hint = target.role === "admin" ? ` Lift the ban with: reset-admin --make-admin ${target.email}` : " An admin can lift the ban in the user list.";
     io.err(`Note: ${target.email} is banned and cannot sign in.${hint}`);
   }
@@ -156,7 +155,6 @@ function makeAdmin(ctx: AppContext, io: CliIo, parsed: Parsed): void {
   io.out(`${target.email} is an admin now and not banned.`);
 }
 
-/** The command; returns the exit code. Everything it prints goes through `io`. */
 export async function runResetAdmin(argv: string[], ctx: AppContext, io: CliIo): Promise<number> {
   try {
     const parsed = parseArgs(argv);
@@ -184,7 +182,7 @@ export async function runResetAdmin(argv: string[], ctx: AppContext, io: CliIo):
 }
 
 async function main(): Promise<number> {
-  // As in the server: files this makes (the database's journal) are for this account alone
+  // As in the server: new files (the database journal) are for this account only
   process.umask(0o077);
   const io: CliIo = {
     out: (line) => process.stdout.write(`${line}\n`),

@@ -3,10 +3,8 @@ import { deletedUserId } from "@risu/shared/user";
 import { profilePath } from "@/utils/profile/profilePath";
 
 /**
- * The actions an admin has on a group: closed or vanished targets leave only the plain closes (plus suspending
- * the owner of a recipe or collection that was made private, so hiding it is no way out), "resolve" is there for a
- * target sorted out with its owner directly, and the placeholder account that keeps recipes of deleted users
- * cannot be suspended
+ * A closed or vanished target can only be closed, but the owner of one made private can still be suspended, so
+ * hiding it is no way out. The placeholder account of deleted users cannot be suspended.
  */
 export function reportActions(group: Pick<AdminReportGroup, "status" | "available" | "targetType" | "owner">): ReportAction[] {
   if (group.status !== "open") return [];
@@ -16,7 +14,6 @@ export function reportActions(group: Pick<AdminReportGroup, "status" | "availabl
   return suspendable ? [...actions, "suspend-owner"] : actions;
 }
 
-/** The page of the reported recipe or collection or the profile of the reported user, when it has one in the app */
 export function reportTargetPath(group: Pick<AdminReportGroup, "targetType" | "targetId" | "available" | "owner">): string | null {
   if (!group.available) return null;
   if (group.targetType === "recipe") return `/recipe/${encodeURIComponent(group.targetId)}`;
@@ -25,7 +22,7 @@ export function reportTargetPath(group: Pick<AdminReportGroup, "targetType" | "t
   return profilePath(group.owner);
 }
 
-/** The i18n key (admin namespace) of the link to the reported target */
+/** i18n key in the admin namespace */
 export function reportTargetLinkKey(targetType: AdminReportGroup["targetType"]): "reports.openRecipe" | "reports.openCollection" | "reports.openProfile" {
   if (targetType === "recipe") return "reports.openRecipe";
   return targetType === "collection" ? "reports.openCollection" : "reports.openProfile";

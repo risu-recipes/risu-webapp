@@ -7,7 +7,6 @@ import { Section } from "@/components/layouts/section/section";
 import { useInstance } from "@/hooks/useInstance";
 import { AppSettings } from "../appSettings/appSettings";
 
-/** Settings without an account: log in or register, and the same App card (language and theme) */
 export const VisitorSettings: FC = () => {
   const { t } = useTranslation(["settings", "common"]);
   const { instance } = useInstance();

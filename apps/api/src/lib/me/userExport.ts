@@ -21,7 +21,6 @@ import { exportNotifications, exportReports, exportShareLinks, exportWebhooks } 
 import { exportCollections, exportMealPlan, exportRatings } from "./exportContent";
 import { getNutritionProfile } from "./nutritionProfile";
 
-/** A picture of the export: where it goes in the zip and the storage key it is read from */
 export interface ExportFile {
   path: string;
   key: string;
@@ -32,7 +31,7 @@ export interface BuiltExport {
   files: ExportFile[];
 }
 
-/** Inside the zip, pictures keep the layout of the image storage below `pictures/` */
+/** Same layout as image storage, under `pictures/` */
 function fileOf(ref: ImageRef, files: ExportFile[]): string {
   const key = imageKey(ref);
   const path = `pictures/${key}`;
@@ -41,7 +40,7 @@ function fileOf(ref: ImageRef, files: ExportFile[]): string {
 }
 
 function exportedRecipe(full: Recipe, files: ExportFile[]): ExportedRecipe {
-  // The linked foods, the nutrition and the copy are worked out again wherever the recipe is read
+  // Derived on read, so not exported
   const { lastCookedAt: _lastCookedAt, saved: _saved, nutrition: _nutrition, ingredientFoods: _ingredientFoods, myCopyId: _myCopyId, ...recipe } = full;
   return {
     ...recipe,
@@ -50,11 +49,7 @@ function exportedRecipe(full: Recipe, files: ExportFile[]): ExportedRecipe {
   };
 }
 
-/**
- * Everything the user owns, as one JSON document (see `UserExport`), and the pictures that go beside it. Every
- * query is scoped to the user's own id: other people's recipes appear only as references, and the household only
- * by name and role.
- */
+/** Scoped to the user's id: others' recipes appear as references, the household by name and role */
 export function buildUserExport(ctx: ServiceCtx, user: AuthUser, now = new Date()): BuiltExport {
   const { db } = ctx;
   const files: ExportFile[] = [];

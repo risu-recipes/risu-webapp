@@ -10,7 +10,6 @@ interface VisibilityControlProps {
   onChange: (visibility: RecipeVisibility) => void;
 }
 
-/** Who can see the recipe: only the owner, their household, or everyone, with a line about the chosen one. */
 export const VisibilityControl: FC<VisibilityControlProps> = ({ visibility, onChange }) => {
   const { t } = useTranslation(["editor", "common"]);
   const hintFor = useVisibilityHint();

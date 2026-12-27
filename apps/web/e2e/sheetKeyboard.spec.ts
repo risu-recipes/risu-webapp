@@ -5,16 +5,14 @@ import { signInThroughUi } from "./support/ui";
 
 const KEYBOARD_HEIGHT = 340;
 
-// Builds on the instance and the administrator the flow spec sets up
 test("a sheet stays inside the visible area when the phone keyboard opens", async ({ page }) => {
   const api = await adminApi();
-  // Enough recipes that the picker is taller than the screen without the keyboard
+  // Enough to make the picker taller than the screen
   const ids: string[] = [];
   for (let n = 1; n <= 12; n++) ids.push(await createRecipe(api, { title: `Keyboard sheet ${n}` }));
 
   try {
-    // A phone keyboard shrinks the visual viewport and leaves the layout viewport as it is. A headless browser has no
-    // keyboard, so the test swaps in a visual viewport it can shrink the same way.
+    // Headless has no keyboard, so swap in a visual viewport the test can shrink
     await page.addInitScript(() => {
       const fake = new EventTarget();
       let keyboard = 0;
@@ -50,14 +48,11 @@ test("a sheet stays inside the visible area when the phone keyboard opens", asyn
     await search.focus();
     await page.evaluate((height) => (window as unknown as { openKeyboard: (height: number) => void }).openKeyboard(height), KEYBOARD_HEIGHT);
 
-    // The sheet follows the shorter viewport (its bottom edge moves up) ...
     await expect.poll(async () => (await insideScreen()).sheetBottom).toBeLessThanOrEqual((await insideScreen()).visible);
-    // ... and must not grow past the top of the screen to do so
     const after = await insideScreen();
     expect(after.sheetTop).toBeGreaterThanOrEqual(0);
     expect(after.fieldTop).toBeGreaterThanOrEqual(0);
     expect(after.fieldBottom).toBeLessThanOrEqual(after.visible);
-    // What does not fit scrolls inside the sheet
     await dialog.getByRole("button", { name: /Keyboard sheet 12/ }).scrollIntoViewIfNeeded();
     await expect(dialog.getByRole("button", { name: /Keyboard sheet 12/ })).toBeInViewport();
   } finally {

@@ -18,7 +18,7 @@ describe("keyAccessFor", () => {
     expect(keyAccessFor("GET", "/api/v1/recipes/:id")).toEqual({ allowed: true, scope: "recipes:read" });
     expect(keyAccessFor("PUT", "/api/v1/recipes/:id")).toEqual({ allowed: true, scope: "recipes:write" });
     expect(keyAccessFor("POST", "/api/v1/shopping-list/items")).toEqual({ allowed: true, scope: "shopping_list:write" });
-    // The answer names the recipe and its ingredients, so the list scope alone is not enough to put one there
+    // The answer shows the recipe, so list scope alone is not enough
     expect(keyAccessFor("POST", "/api/v1/shopping-list/recipes")).toEqual({ allowed: true, scope: "shopping_list:write", alsoNeeds: ["recipes:read"] });
     expect(keyAccessFor("POST", "/api/v1/shopping-list/recipes/batch")).toEqual({ allowed: true, scope: "shopping_list:write", alsoNeeds: ["recipes:read"] });
     expect(keyAccessFor("POST", "/api/v1/shopping-list/recipes/batch/undo")).toEqual({ allowed: true, scope: "shopping_list:write" });

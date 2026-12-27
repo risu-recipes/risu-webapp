@@ -2,10 +2,7 @@ import type { FullResult, Reporter, TestCase, TestResult } from "@playwright/tes
 import { appendFileSync } from "node:fs";
 import process from "node:process";
 
-/**
- * Lists the tests that failed and then passed on a retry. Playwright's own summary only counts them, and a green
- * run hides them; here they show up as a warning annotation and in the job summary of GitHub Actions.
- */
+/** Playwright only counts flaky tests; this lists them in a warning and the GitHub job summary */
 export default class FlakyReporter implements Reporter {
   private flaky = new Set<string>();
 

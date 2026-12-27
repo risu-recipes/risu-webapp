@@ -15,14 +15,14 @@ import { OAuthError } from "../lib/oauth/oauthError";
 import { connectRequest, consent, deny, startAuthorization } from "../lib/oauth/requests";
 import { exchangeCode, refreshTokens, revokeToken } from "../lib/oauth/tokens";
 
-/** Answers of the token endpoints must not be cached (RFC 6749 5.1) */
+/** Token endpoint answers must not be cached (RFC 6749 5.1) */
 function oauthJson(c: Context, body: unknown, status: 200 | 201 = 200) {
   c.header("Cache-Control", "no-store");
   c.header("Pragma", "no-cache");
   return c.json(body, status);
 }
 
-/** Runs an OAuth endpoint: refuses while connecting AIs is off, and answers failures in the OAuth error format */
+/** Refuses while connecting AIs is off; errors use the OAuth format */
 function oauthEndpoint(ctx: AppContext, run: (c: Context<AppEnv>) => Promise<Response>) {
   return async (c: Context<AppEnv>) => {
     try {
@@ -34,7 +34,7 @@ function oauthEndpoint(ctx: AppContext, run: (c: Context<AppEnv>) => Promise<Res
       if (error instanceof OAuthError) {
         c.header("Cache-Control", "no-store");
         if (error.status === 401) {
-          // RFC 6749 5.2: a failed client authentication names the scheme the client may use
+          // RFC 6749 5.2: a failed client authentication must name the scheme the client may use
           c.header("WWW-Authenticate", "Basic realm=\"oauth\"");
         }
         return c.json(error.toJSON(), error.status);
@@ -44,14 +44,14 @@ function oauthEndpoint(ctx: AppContext, run: (c: Context<AppEnv>) => Promise<Res
   };
 }
 
-/** The parameters of a form (as RFC 6749 asks) or JSON body; values that are not plain strings are dropped */
+/** Form (RFC 6749) or JSON body; non-string values are dropped */
 async function paramsOf(c: Context): Promise<Record<string, string | undefined>> {
   const isJson = c.req.header("content-type")?.includes("json");
   const raw: Record<string, unknown> = isJson ? ((await parseJsonBody(c)) ?? {}) as Record<string, unknown> : await c.req.parseBody().catch(() => ({}));
   return Object.fromEntries(Object.entries(raw).filter((entry): entry is [string, string] => typeof entry[1] === "string"));
 }
 
-/** A client may send its id as HTTP Basic user instead of in the body (it has no secret) */
+/** A client may send its id as the HTTP Basic user instead of in the body; it has no secret */
 function clientIdOf(c: Context, params: Record<string, string | undefined>): string | undefined {
   const basic = /^Basic\s+(\S+)$/i.exec(c.req.header("authorization") ?? "");
   if (basic) {
@@ -105,7 +105,7 @@ export function postRevoke(ctx: AppContext) {
   });
 }
 
-/** Every 401 of the MCP endpoint tells the client where to log in (RFC 9728), whichever layer refused it */
+/** Every MCP 401 says where to log in (RFC 9728) */
 export function mcpAuthChallenge(ctx: AppContext): MiddlewareHandler<AppEnv> {
   return async (c, next) => {
     await next();
@@ -116,8 +116,8 @@ export function mcpAuthChallenge(ctx: AppContext): MiddlewareHandler<AppEnv> {
 }
 
 /**
- * The consent and the cancel change what an app may do with the person's account, so they only come from the app's
- * own pages: the browser always sends `Origin` with a POST, and another site's origin is refused.
+ * Consent and cancel change what an app may do with the account, so they are only accepted from our own origin
+ * (browsers always send `Origin` with a POST)
  */
 export function requireSameOrigin(ctx: AppContext): MiddlewareHandler<AppEnv> {
   const origin = appOrigin(ctx.config);

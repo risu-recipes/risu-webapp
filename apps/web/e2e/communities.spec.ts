@@ -8,7 +8,6 @@ import { signInThroughUi } from "./support/ui";
 
 const lena = { name: "Lena", email: "lena@example.com", password: "plum-cake-2027" };
 
-// Two real servers: the shared one, which the browser uses, and a second one that has the community and a recipe
 test.describe("communities", () => {
   let other: OwnInstance;
   let invite: string;

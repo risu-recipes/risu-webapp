@@ -13,27 +13,22 @@ interface ConfirmDialogProps {
   isOpen: boolean;
   onClose: () => void;
   title: string;
-  /** Without it the dialog only explains and offers to close */
   confirmLabel?: string;
   onConfirm?: () => void | Promise<void>;
   isPending?: boolean;
-  /** Cannot be left while the action runs: for one that goes on for everybody, whatever this page does */
+  /**
+   * The dialog cannot be left while the action runs, for actions that go on for everybody whatever this page
+   * does
+   */
   staysWhilePending?: boolean;
-  /** The look of the icon: "danger" is red, "warning" is amber, "accent" is neutral */
   status?: "danger" | "warning" | "accent";
-  /** Another icon than the status's own, in the status's colours */
   icon?: ReactNode;
-  /** The confirm button follows the status (red unless "accent") unless set here */
   confirmVariant?: "primary" | "danger";
-  /** Replaces "Cancel" */
   cancelLabel?: string;
-  /** The text the person has to type before confirming (a title, an email) */
   typedName?: string;
-  /** A third button between cancel and confirm */
   extraAction?: ExtraAction;
 }
 
-/** Asks before something that is hard to take back; the body says what happens. */
 export const ConfirmDialog: FC<PropsWithChildren<ConfirmDialogProps>> = ({
   isOpen,
   onClose,
@@ -56,7 +51,7 @@ export const ConfirmDialog: FC<PropsWithChildren<ConfirmDialogProps>> = ({
   // A typed name never survives the dialog closing
   if (!isOpen && typed !== "") setTyped("");
 
-  // Phones begin a field with a capital letter; that is no reason to refuse it
+  // Phones begin a field with a capital letter, so the case is ignored
   const isTypedCorrect = !typedName || typed.trim().toLowerCase() === typedName.trim().toLowerCase();
   const mustStay = staysWhilePending && isPending;
   return (

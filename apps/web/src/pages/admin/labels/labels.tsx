@@ -10,7 +10,6 @@ import { LabelList } from "./labelList";
 import { LabelSheet } from "./labelSheet/labelSheet";
 import { useAdminLabels } from "./useAdminLabels";
 
-/** `/admin/labels`: create, edit and delete the labels recipes can be marked with; they are listed alphabetically. */
 export const AdminLabels: FC = () => {
   const { t } = useTranslation("labels");
   const { labels, isLoading, error, retry, isPending, save, remove } = useAdminLabels();

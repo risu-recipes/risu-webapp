@@ -13,7 +13,6 @@ interface CopyRowsProps {
   onCopy: () => void;
 }
 
-/** The rows of the recipe's sheet about copies: the way to the one the viewer has, and making one (or another one). */
 export const CopyRows: FC<CopyRowsProps> = ({ recipe, isDisabled, then, onCopy }) => {
   const { t } = useTranslation("recipe");
   const navigate = useNavigate();

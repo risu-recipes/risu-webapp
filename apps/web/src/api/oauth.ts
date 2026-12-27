@@ -3,7 +3,7 @@ import { request } from "./client";
 
 const requestPath = (id: string) => `/oauth/requests/${encodeURIComponent(id)}`;
 
-/** The app that asks to connect; 404 once the request expired or was used */
+/** 404 once the request expired or was used */
 export function getConnectRequest(id: string): Promise<ConnectRequest> {
   return request(requestPath(id));
 }

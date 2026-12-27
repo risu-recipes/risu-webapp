@@ -16,7 +16,6 @@ const { rpc, callTool, toolData } = mcp;
 
 const range = { from: "2026-12-14", to: "2026-12-20" };
 const allScopes: ApiKeyScope[] = ["recipes:read", "recipes:write", "shopping_list:read", "shopping_list:write", "meal_plan:read", "meal_plan:write"];
-/** Every tool a key of a plain user sees */
 const userTools = [
   "accept_household_invite",
   "add_meal_plan_entry",
@@ -112,7 +111,6 @@ const userTools = [
   "update_shopping_list_recipe",
 ];
 
-/** The tools an admin's key sees on top */
 const adminTools = [
   "add_food_spelling",
   "create_food",
@@ -125,7 +123,6 @@ const adminTools = [
   "resolve_report",
 ];
 
-/** The tools that delete or overwrite, so a client asks before it runs them */
 const userDestructiveTools = [
   "add_meal_plan_entry",
   "add_meal_plan_to_shopping_list",
@@ -162,7 +159,7 @@ const userDestructiveTools = [
 const adminDestructiveTools = ["make_reported_content_private"];
 const createKey = (user: TestUser, scopes: ApiKeyScope[] = allScopes) => mcp.createKey(user, scopes);
 
-/** The first user of a fresh instance is the admin, so each test starts with one */
+/** The first user is the admin */
 async function setup() {
   await createTestUser(mcp.test.ctx);
   const alice = await createTestUser(mcp.test.ctx);
@@ -500,7 +497,7 @@ describe("shopping list tools", () => {
     const { alice, secret } = await setup();
     const { id } = await toolData<{ id: string }>(secret, "create_recipe", recipeBody());
     const noRecipes = await createKey(alice, ["meal_plan:read", "meal_plan:write", "shopping_list:read", "shopping_list:write"]);
-    // Planning a recipe by its id shows the title only; its ingredients would come with the list
+    // Title only: ingredients would need the recipes scope
     const planned = await requestWithKey(mcp.app, noRecipes, "/api/v1/meal-plan/entries", { body: { date: "2026-12-16", slotId: null, recipeId: id } });
     const week = { from: "2026-12-14", to: "2026-12-20" };
     const refused = await callTool(noRecipes, "add_meal_plan_to_shopping_list", week);

@@ -9,9 +9,8 @@ import { markSavedRecipesDeleted } from "./saved";
 const movedTo = (ownerId: string) => ({ ownerId, createId: null });
 
 /**
- * Account deletion: private recipes go with their images, public ones stay as recipes of the "deleted user"
- * placeholder, and household recipes pass to the household member who takes over (the placeholder is in no
- * household, so nobody could read them there). They go too when nobody else is in the household.
+ * For account deletion: private recipes are deleted, public ones pass to the "deleted user" placeholder, and
+ * household ones to the member who takes over, or are deleted when nobody is left
  */
 export async function removeRecipesOfUser(ctx: ServiceCtx, userId: string): Promise<void> {
   const { db } = ctx;

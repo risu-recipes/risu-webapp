@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { PageHeader } from "@/components/navigation/pageHeader/pageHeader";
 
-/** Visitors land here, so the header names the app and offers the login; signed-in users get a back button. */
 export const DiscoverHeader: FC<{ isVisitor: boolean }> = ({ isVisitor }) => {
   const { t } = useTranslation(["community", "common"]);
   if (!isVisitor) return <PageHeader title={t("discover.title")} onBack={undefined} />;

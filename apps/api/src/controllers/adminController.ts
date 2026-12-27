@@ -20,7 +20,6 @@ export function patchSettings(ctx: AppContext) {
   };
 }
 
-/** Sends a mail to the admin who asks, so a wrong SMTP setup shows up at once */
 export function postTestEmail(ctx: AppContext) {
   return async (c: Context) => {
     if (!ctx.mailer.enabled) {

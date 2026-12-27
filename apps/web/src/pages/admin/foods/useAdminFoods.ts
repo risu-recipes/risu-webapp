@@ -10,10 +10,6 @@ import { useAdminListPaging, useAdminListParams } from "../pagedList/useAdminLis
 
 export const FOODS_PAGE_SIZE = 50;
 
-/**
- * The admin's food list: a search over every language that loads once typing pauses, a filter (all, own, changed,
- * deleted) and paging, sorted by the names of the app language, all in the URL (see `useAdminListParams`).
- */
 export function useAdminFoods() {
   const { i18n } = useTranslation();
   const language = foodLanguageOf(i18n.language);
@@ -23,7 +19,7 @@ export function useAdminFoods() {
   const load = useCallback(() => listAdminFoods({ q: query || undefined, filter, language, page, pageSize: FOODS_PAGE_SIZE }), [query, filter, language, page]);
   const { data, error, retry } = useAsync(load);
   const { counts, pages } = useAdminListPaging(data, params);
-  // Counting the unmatched names goes through every recipe, so it loads once per visit of the list, not with each page
+  // Counting unmatched names goes through every recipe, so load once per visit, not per page
   const { data: unmatched } = useAsync(getUnmatchedFoodNameCount);
   const { searchText, setSearchText } = useUrlSearchText(urlSearch, (text) => show(text, filter, 1));
 
@@ -31,7 +27,6 @@ export function useAdminFoods() {
     language,
     search: searchText,
     setSearch: setSearchText,
-    /** Whether the list shown is the result of a search */
     isSearch: query !== "",
     filter: filter ?? "all",
     setFilter: (next: AdminFoodFilter) => show(urlSearch, next, 1),

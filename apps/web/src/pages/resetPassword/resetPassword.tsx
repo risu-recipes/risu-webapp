@@ -14,7 +14,7 @@ import { useAuthAction } from "@/hooks/auth/useAuthAction";
 import { isLinkExpiredError } from "@/utils/auth/authErrors";
 import { hasErrors, validateResetForm } from "@/utils/validation";
 
-/** `/reset-password/:token`: a new password from a link the mail (or the admin) gave. */
+/** The link comes from a mail or the admin */
 export const ResetPassword: FC = () => {
   const { t } = useTranslation("auth");
   const { token = "" } = useParams();

@@ -3,12 +3,7 @@ import { branding } from "@risu/shared/branding";
 
 const MANIFEST_PATH = "/manifest.webmanifest";
 
-/**
- * The app manifest, so browsers can install the app. Name and description come from the branding.
- * Paths are relative, so it works wherever the app is served from. The theme colours are the
- * dark page background; index.html has the light one for the browser bar and `useThemeColor`
- * follows the chosen theme.
- */
+/** Paths are relative for subpath hosting. Theme colour is the dark background (index.html has the light) */
 export function buildManifest() {
   return {
     id: "./",

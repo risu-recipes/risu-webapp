@@ -47,7 +47,6 @@ function renderCard(patch: Partial<Recipe>) {
 }
 
 const toggle = () => screen.getByRole("button", { name: /Nutrition|Nährwerte/ });
-/** Opens the card and its explanation, which is only there while the card is open */
 const openAbout = async () => {
   await userEvent.click(toggle());
   await userEvent.click(screen.getByRole("button", { name: /How these numbers work|So entstehen die Werte/ }));

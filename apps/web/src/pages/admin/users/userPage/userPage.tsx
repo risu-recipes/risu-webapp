@@ -18,13 +18,12 @@ import { UserDetails } from "./userDetails";
 
 const LIST_PATH = "/admin/users";
 
-/** `/admin/users/:id`: everything an admin can do to one user. */
 export const UserPage: FC = () => {
   const { t } = useTranslation("admin");
   const { id = "" } = useParams();
   const { user: me } = useAuth();
   const { instance } = useInstance();
-  // Back to the list entry the admin came from, so its search and page stay and no second list entry piles up
+  // Back to the list entry the admin came from: search and page stay, no second history entry
   const back = useBack(LIST_PATH);
   const load = useCallback(() => getUser(id), [id]);
   const { data: user, error, retry, reload } = useAsync(load);
@@ -53,7 +52,7 @@ export const UserPage: FC = () => {
         <UserLoading />
       ) : (
         <UserDetails
-          // A fresh page for another user: no typed reason or reset link of the one before
+          // Fresh per user: no typed reason or reset link of the one before
           key={user.id}
           user={user}
           isSelf={user.id === me?.id}

@@ -13,11 +13,11 @@ export const migrationsFolder = fileURLToPath(new URL("../../drizzle", import.me
 const backupPrefix = "pre-migration";
 
 export interface MigrationOptions {
-  /** Where the safety copies go, normally <data_dir>/backups */
+  /** Normally <data_dir>/backups */
   backupDir: string;
   /** How many safety copies to keep; 0 turns them off */
   keepBackups: number;
-  /** The version of the app that used the database so far, for the name of the copy */
+  /** App version that last used the database, for the copy's name */
   version?: string | null;
   folder?: string;
   now?: () => Date;
@@ -28,7 +28,7 @@ export interface MigrationResult {
   backupFile?: string;
 }
 
-/** The server must not run on this database, as that could damage data. The message says why and what to do. */
+/** Running on this database could damage data; the message says what to do */
 export class DatabaseRefusedError extends Error {
   /** `newer`: a newer version of the app has migrated it */
   readonly reason: "newer" | "broken" | "no-space";
@@ -62,10 +62,7 @@ export function pendingMigrations(db: Db, folder = migrationsFolder): number {
 
 const copyName = /^pre-migration-([^_]+)-v(\d+)(?:_.+)?\.db$/;
 
-/**
- * The safety copies in the folder, oldest first; `version` picks those of one schema. The schema goes before the time,
- * which is wrong when a server starts before its clock is set.
- */
+/** Oldest first. Schema sorts before time: time is wrong if the clock is unset at start */
 function safetyCopies(backupDir: string, version?: number): string[] {
   if (!existsSync(backupDir)) {
     return [];
@@ -79,12 +76,12 @@ function safetyCopies(backupDir: string, version?: number): string[] {
     .map(({ name }) => join(backupDir, name));
 }
 
-/** The way back to a copy; SQLite would add the changes in the two files of the old database to it */
+/** Deletes the old database's two journal files as well, as SQLite would apply their changes to the copy */
 const putBack = (db: Db, copy: string) => `replace ${db.$client.filename} with ${copy}, and delete ${db.$client.filename}-wal and ${db.$client.filename}-shm if they exist`;
 
 /**
- * Refuses a database that has migrations newer than any this version ships, as after rolling back the image.
- * The error says how to roll back: the safety copy made before the upgrade holds exactly this version's schema.
+ * Refuses a database with newer migrations than this version ships, e.g. after an image rollback. The safety
+ * copy made before the upgrade fits this version
  */
 export function assertNotNewer(db: Db, backupDir: string, folder = migrationsFolder): void {
   const known = readMigrationFiles({ migrationsFolder: folder });
@@ -105,10 +102,7 @@ export function assertNotNewer(db: Db, backupDir: string, folder = migrationsFol
   );
 }
 
-/**
- * Copies the database before migrating, named after the schema version it holds. A copy of the same version is from an
- * earlier try at the same update and is replaced, so a server that fails and restarts over and over does not fill the disk.
- */
+/** A copy of the same schema is replaced, so a restart loop does not fill the disk */
 function makeSafetyCopy(db: Db, version: number, options: MigrationOptions): string {
   mkdirSync(options.backupDir, { recursive: true });
   const earlier = safetyCopies(options.backupDir, version);
@@ -128,10 +122,7 @@ function makeSafetyCopy(db: Db, version: number, options: MigrationOptions): str
   return file;
 }
 
-/**
- * Refuses a database whose rows point at rows that are gone. A migration that does this is committed when it shows, so
- * every later start has to look as well, not only the one that migrated.
- */
+/** A migration that breaks references is already committed, so every start must check */
 function assertReferencesIntact(db: Db, backupDir: string): void {
   const broken = db.$client.query("PRAGMA foreign_key_check").all();
   if (broken.length === 0) {
@@ -146,9 +137,8 @@ function assertReferencesIntact(db: Db, backupDir: string): void {
 }
 
 /**
- * Applies pending migrations. When the database already has applied migrations, a copy (VACUUM INTO) is made first,
- * named pre-migration-<time>-v<applied count>_<app version>.db; copies of older versions beyond `keepBackups` go once it worked.
- * A fresh database needs no copy. Throws a DatabaseRefusedError for a database this version must not run on.
+ * Copies the database first unless it is fresh; older copies beyond `keepBackups` are removed after success.
+ * Throws DatabaseRefusedError
  */
 export function runMigrations(db: Db, options: MigrationOptions): MigrationResult {
   const folder = options.folder ?? migrationsFolder;
@@ -162,8 +152,8 @@ export function runMigrations(db: Db, options: MigrationOptions): MigrationResul
 
   const backupFile = count > 0 && options.keepBackups > 0 ? makeSafetyCopy(db, count, options) : undefined;
 
-  // drizzle runs all migrations in one transaction, where SQLite ignores PRAGMA foreign_keys. A table
-  // rebuild (DROP TABLE + rename) would then cascade-delete child rows, so the switch happens out here.
+  // drizzle migrates in one transaction, where PRAGMA foreign_keys is ignored, so it is switched off out here.
+  // Otherwise a table rebuild would cascade-delete child rows
   db.$client.run("PRAGMA foreign_keys = OFF");
   try {
     migrate(db, { migrationsFolder: folder });

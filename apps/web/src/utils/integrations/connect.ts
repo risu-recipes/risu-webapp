@@ -1,4 +1,3 @@
-/** The consent page of a connection request */
 export const connectPath = (requestId: string) => `/connect?request=${encodeURIComponent(requestId)}`;
 
 /** The request id when a return address is the consent page, so the login can say which app waits */

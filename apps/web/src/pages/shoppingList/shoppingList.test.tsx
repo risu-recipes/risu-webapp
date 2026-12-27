@@ -11,7 +11,6 @@ const mocks = vi.hoisted(() => ({
   toast: Object.assign(vi.fn(() => "t1"), { close: vi.fn() }),
 }));
 
-/** The foods the server attaches to the items */
 const onion: ShoppingFood = { id: "onion", aisle: "produce", names: { en: { name: "Onion", plural: "Onions" }, de: { name: "Zwiebel", plural: "Zwiebeln" } } };
 const redOnion: ShoppingFood = { id: "red-onion", aisle: "produce", names: { en: { name: "Red onion", plural: "Red onions" }, de: { name: "Rote Zwiebel", plural: "Rote Zwiebeln" } } };
 const milk: ShoppingFood = { id: "milk", aisle: "dairy", names: { en: { name: "Milk", plural: "Milk" }, de: { name: "Milch", plural: "Milch" } } };

@@ -8,11 +8,10 @@ import { hostOf } from "../utils/hostOf";
 
 interface ServerRowProps {
   server: CommunityMember;
-  /** Opens the sheet to make it the admin or remove it; only on the admin server, for the others */
+  /** Only on the admin server, for other servers */
   onManage?: () => void;
 }
 
-/** One server of a community: name, address, how many recipes it shares or why it does not, and whether it is the admin. */
 export const ServerRow: FC<ServerRowProps> = ({ server, onManage }) => {
   const { t } = useTranslation("communities");
   const problem = server.needsUpdate

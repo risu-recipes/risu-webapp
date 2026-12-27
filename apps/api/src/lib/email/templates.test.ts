@@ -37,7 +37,7 @@ describe("mail templates", () => {
   });
 
   it("uses no em dashes and fills every placeholder", () => {
-    // What each notification of `notify` gives its mail; a kind that is missing here does not compile
+    // A missing kind does not compile
     const notifications: Record<Parameters<typeof mailTemplates.notification>[0]["kind"], Record<string, string>> = {
       notifyPublicRequest: { who: "Mia", title: "Soup" },
       notifyHouseholdInvite: { who: "Mia", household: "Home" },

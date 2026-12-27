@@ -14,18 +14,14 @@ import { NameSheet } from "./nameSheet";
 
 interface NamesCardProps {
   editor: FoodNamesEditor;
-  /** The app language comes first */
   language: FoodLanguageCode;
 }
 
-/**
- * The names of a food: a row per language that opens a sheet with its names. A new food has the fields of one
- * language open, as one name is all it needs.
- */
+/** A new food has one language's fields open, as one name is enough */
 export const NamesCard: FC<NamesCardProps> = ({ editor, language }) => {
   const { t } = useTranslation("foods");
   const { names, errors, inlineLanguage, openLanguage } = editor;
-  // Ordered as the page opened, so the rows stay where they are while the admin translates one after the other
+  // Ordered once, so rows do not move while translating
   const [order] = useState(() => languageOrder(names, language, languageName).filter((code) => code !== inlineLanguage));
 
   const describe = (code: FoodLanguageCode) => {

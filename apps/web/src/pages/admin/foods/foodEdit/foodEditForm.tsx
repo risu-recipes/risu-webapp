@@ -29,16 +29,13 @@ import { useFoodNames } from "./useFoodNames";
 const FORM_ID = "food-form";
 
 interface FoodEditFormProps {
-  /** Unset for a new food */
   food?: AdminFood;
   initial: FoodForm;
   language: FoodLanguageCode;
-  /** The language a new food gets its name in */
   newIn?: FoodLanguageCode;
   onReplaced: (food: AdminFood) => void;
 }
 
-/** The fields of a food, with save, delete, and for built-in foods reset or restore */
 export const FoodEditForm: FC<FoodEditFormProps> = ({ food, initial, language, newIn, onReplaced }) => {
   const { t } = useTranslation("foods");
   const [form, setForm] = useState(initial);
@@ -46,7 +43,7 @@ export const FoodEditForm: FC<FoodEditFormProps> = ({ food, initial, language, n
   const foodId = food?.food.id;
   const update = (patch: Partial<FoodForm>) => setForm((current) => ({ ...current, ...patch }));
   const names = useFoodNames({ names: form.names, language, inlineLanguage: newIn, onChange: (next) => update({ names: next }) });
-  // Compared as they would be sent, so an empty weight row is no change
+  // Compared as sent, so an empty weight row is no change
   const [start] = useState(() => JSON.stringify(toFoodInput(initial)));
   const guard = useFormGuard(JSON.stringify(toFoodInput(form)) !== start);
   const editor = useFoodEditor(foodId, { onNameTaken: names.showTaken, onReplaced, beforeLeaving: guard.allowLeaving });

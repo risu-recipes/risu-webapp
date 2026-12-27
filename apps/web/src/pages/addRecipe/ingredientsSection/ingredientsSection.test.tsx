@@ -10,7 +10,7 @@ import { renderWithProviders } from "@/test/renderWithProviders";
 import { dragWithKeyboard, stubSortableLayout } from "@/test/sortableLayout";
 import { RecipeEditor } from "../recipeEditor/recipeEditor";
 
-// The ingredients inside the whole editor: what is typed has to reach saving, the unsaved changes and the backup
+// Typed values must reach saving, unsaved changes and backup
 const mocks = vi.hoisted(() => ({ createRecipe: vi.fn() }));
 vi.mock("@/contexts/authContext", () => ({ useAuth: () => ({ user: { id: "u1", units: "original" }, userLoggedIn: true, isLoading: false, isAdmin: false }) }));
 vi.mock("@/hooks/useCategories", () => ({ useCategories: () => [] }));
@@ -68,12 +68,10 @@ describe("typing ingredients", () => {
     const input = name();
     expect(document.activeElement).toBe(input);
     await userEvent.keyboard("Broth{Enter}");
-    // The number is selected, to be typed over
     expect(document.activeElement).toBe(amount());
     await userEvent.keyboard("250{Enter}");
     expect(document.activeElement).toBe(unit());
     await userEvent.keyboard("ml{Enter}");
-    // The same field again, so the phone keyboard stays open
     expect(document.activeElement).toBe(input);
     await waitFor(() => expect(name()).toBe(input));
     expect([input.value, amount().value, unit().value]).toEqual(["", "1", ""]);
@@ -93,12 +91,10 @@ describe("typing ingredients", () => {
     expect(document.activeElement).toBe(amount());
     await userEvent.keyboard("250{Enter}");
     await userEvent.click(await screen.findByRole("option", { name: "g" }));
-    // The next line, blank, with the focus in the same field, so the phone keyboard stays open
     expect(document.activeElement).toBe(input);
     await waitFor(() => expect([input.value, amount().value, unit().value]).toEqual(["", "1", ""]));
     expect(screen.queryByRole("option")).toBeNull();
     expect(rows().map((element) => element.textContent)).toEqual([expect.stringContaining("250 gRed onion")]);
-    // Again with the keyboard, and the same unit
     await userEvent.keyboard("Broth{Enter}3{Enter}g{ArrowDown}{Enter}Salt{Escape}");
     await saveRecipe();
     expect(savedGroups()[0]!.ingredients).toMatchObject([{ name: "Red onion", amount: 250, unit: "g" }, { name: "Broth", amount: 3, unit: "g" }, { name: "Salt", amount: 1, unit: "" }]);
@@ -145,16 +141,14 @@ describe("typing ingredients", () => {
     await addIngredient();
     await userEvent.type(name(), "Red onion{Escape}");
     await userEvent.click(unit());
-    // The open list of units hides the rest of the page from screen readers
     await userEvent.keyboard("{Escape}");
     expect(line()).toBeTruthy();
-    // Another window: the blur names no new target, and the field is still the active one
+    // Window blur: no new target, the field stays active
     act(() => {
       unit().dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
     });
     await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
     expect(line()).toBeTruthy();
-    // The food sheet opened from the picture in the line belongs to it too
     await userEvent.click(line()!.querySelector(".food-picture")!);
     await userEvent.click(within(await screen.findByRole("dialog", { name: "Food for this ingredient" })).getByRole("option", { name: /No food/ }));
     await sheetClosed();
@@ -166,7 +160,6 @@ describe("typing ingredients", () => {
     await addIngredient();
     await addGroup();
     await chooseGroup("Add another group");
-    // The line left blank is gone, the group's name has the focus
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Group name" })));
     expect(line()).toBeNull();
     await userEvent.keyboard("Sauce{Enter}");
@@ -174,7 +167,6 @@ describe("typing ingredients", () => {
     expect(screen.getByRole("heading", { name: "Group 1" })).toBeTruthy();
     expect(document.activeElement).toBe(name());
     await userEvent.type(name(), "Cream{Escape}");
-    // Another line in the first group closes this one
     await userEvent.click(screen.getAllByRole("button", { name: "Add ingredient" })[0]!);
     await userEvent.type(name(), "Salt{Escape}");
     await saveRecipe();
@@ -242,7 +234,6 @@ describe("typing ingredients", () => {
     await menu("Sauce", "Delete group");
     await userEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Delete group" }));
     expect(rows().map((element) => element.dataset.ingredient)).toEqual(["i1"]);
-    // The only group stays, where it is
     await userEvent.click(screen.getByRole("button", { name: "Options for Curry base" }));
     expect(screen.getAllByRole("option").map((item) => item.textContent)).toEqual(["Rename group"]);
   });
@@ -280,7 +271,6 @@ describe("ingredient rows", () => {
     await waitFor(() => expect(row("splash").querySelector("[data-unlinked]")).toBeTruthy());
     expect(row("splash").textContent).toContain("(not linked to a food)");
     expect(row("Red onion").querySelector("[data-unlinked]")).toBeNull();
-    // No fields, x or menus of their own
     expect(line()).toBeNull();
     expect(screen.queryByRole("button", { name: /Options for/ })).toBeNull();
   });
@@ -309,7 +299,6 @@ describe("ingredient rows", () => {
     await saveRecipe();
     expect(mocks.createRecipe).not.toHaveBeenCalled();
     await waitFor(() => expect(line()).toBeNull());
-    // Also after the line closed, and next to the list at the top
     expect(rows().at(-1)!.textContent).toBe("1 kgNo nameThis ingredient needs a name.");
     expect(row("Red onion").textContent).toContain("Unit is too long");
     expect(row("Rice").querySelector(".ingredient-row__problem")).toBeNull();
@@ -334,7 +323,6 @@ describe("ingredient sheet", () => {
     await userEvent.type(sheet.getByRole("combobox", { name: "Name" }), "Garlic{Escape}");
     await userEvent.type(sheet.getByRole("textbox", { name: "Note (optional)" }), " peeled ");
     await userEvent.click(sheet.getByRole("switch", { name: "Scales with servings" }));
-    // Nothing in the recipe yet
     expect(row("Garlic")).toBeUndefined();
     await userEvent.click(sheet.getByRole("button", { name: "Save" }));
     await sheetClosed();
@@ -445,7 +433,6 @@ describe("ingredient sheet", () => {
     expect(document.activeElement).toBe(sheetAmount);
     await userEvent.keyboard("3");
     expect(sheetAmount.value).toBe("3");
-    // A unit is picked without going anywhere, and its list closes
     await userEvent.clear(sheet.getByRole("combobox", { name: "Unit" }));
     await userEvent.click(await screen.findByRole("option", { name: "kg" }));
     await waitFor(() => expect(screen.queryByRole("option", { name: "kg" })).toBeNull());

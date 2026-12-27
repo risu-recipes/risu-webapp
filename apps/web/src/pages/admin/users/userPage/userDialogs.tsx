@@ -7,24 +7,20 @@ import { ConfirmDialog } from "@/components/dialogs/confirmDialog/confirmDialog"
 import { DeleteDialog } from "@/components/dialogs/deleteDialog/deleteDialog";
 import { SuspendSheet } from "./suspendSheet";
 
-/** What asks before it happens */
 export type Confirming = "verifyEmail" | "logOut" | "twoFactor" | "suspend" | "delete";
 
 interface UserDialogsProps {
   user: AdminUser;
-  /** The one that is open */
   confirming: Confirming | null;
   onClose: () => void;
   actions: ReturnType<typeof useUserActions>;
 }
 
-/** What opens over the page of a user: the confirmations and the suspend sheet. */
 export const UserDialogs: FC<UserDialogsProps> = ({ user, confirming, onClose, actions }) => {
   const { t } = useTranslation("admin");
   const { isPending } = actions;
   const name = shownName(user);
 
-  /** Runs the confirmed action and closes its dialog. */
   const confirm = async (action: () => Promise<unknown>) => {
     await action();
     onClose();

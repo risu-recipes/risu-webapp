@@ -19,7 +19,6 @@ interface EditItemSheetProps {
   onClose: () => void;
 }
 
-/** Sheet of an item typed in by hand: the same text as when adding it ("2 l Milk"), and the red row that removes it. */
 export const EditItemSheet: FC<EditItemSheetProps> = ({ item, onSave, onRemove, onClose }) => {
   const { t } = useTranslation(["shopping", "common"]);
   const [text, setText] = useState(() => manualItemText(item));

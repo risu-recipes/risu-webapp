@@ -16,10 +16,7 @@ interface TimeZoneRowProps {
   onChanged: () => void;
 }
 
-/**
- * The time zone the plan runs on. It is an account's own, changed in a dialog: the user's for a personal plan, the
- * manager's for a household's. The other members only see it, with a line that says whose it is.
- */
+/** Changed by the user (personal) or the manager (household); others only see it */
 export const TimeZoneRow: FC<TimeZoneRowProps> = ({ plan, onChanged }) => {
   const { t, i18n } = useTranslation("mealPlan");
   const { user, refresh } = useAuth();

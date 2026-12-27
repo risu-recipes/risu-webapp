@@ -8,7 +8,7 @@ import { linkErrorMessage } from "../linkErrorKey";
 import { useLinkedAccounts } from "../useLinkedAccounts";
 import { LinkedAccounts } from "./linkedAccounts";
 
-/** `/settings/account/linked`: the ways to log in, with a link or unlink for each provider. A provider sends the person back here. */
+/** A provider sends the person back here */
 export const LinkedSignIns: FC = () => {
   const { t } = useTranslation("settings");
   const { accounts, error, retry, reload } = useLinkedAccounts();

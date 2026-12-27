@@ -12,11 +12,11 @@ import { buildVersion } from "../lib/web/buildVersion";
 export function streamLive(ctx: AppContext) {
   const { hub, resolveTopics, heartbeatMs } = ctx.live;
   const version = buildVersion(ctx.config.server.web_dir);
-  // A restore starts the server again, so it stays the same while this one runs
+  // Fixed while this process runs: a restore restarts the server
   const restoredAt = (readStored(ctx, "restoredAt") as string | undefined) ?? null;
 
   return async (c: Context<AppEnv>) => {
-    // loadSession already authenticated the request; asking Better Auth again would cost a second session lookup
+    // loadSession already authenticated; Better Auth again would cost a second session lookup
     const { topics, accepts, owner, endsAt } = resolveTopics({ user: c.get("user"), session: c.get("session"), apiKey: c.get("apiKey") });
     if (topics.length === 0) {
       throw new CodedHttpException(403, "forbidden", "No topics to listen to");
@@ -42,14 +42,14 @@ export function streamLive(ctx: AppContext) {
       const ended = new Promise<void>((resolve) => {
         end = resolve;
       });
-      // Looked at with every event and heartbeat: a timer cannot wait longer than 24 days, and sessions last 30
+      // Checked per event and heartbeat: timers max out at 24 days, sessions last 30
       const hasExpired = () => {
         const isOver = endsAt instanceof Date && endsAt.getTime() <= Date.now();
         if (isOver) end();
         return isOver;
       };
 
-      // Ids count this connection's events only; the hub's instance-wide counter would show how busy other users are
+      // Per connection: the hub's global counter would reveal other users' activity
       let sent = 0;
       const unsubscribe = hub.subscribe(topics, {
         onEvent: (event) => {

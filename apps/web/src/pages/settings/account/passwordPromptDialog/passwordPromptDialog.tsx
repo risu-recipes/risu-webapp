@@ -17,7 +17,7 @@ interface PasswordPromptDialogProps {
   onConfirm: (password: string) => Promise<void>;
 }
 
-/** Asks for the current password before something sensitive (turning off 2FA, new backup codes). */
+/** For sensitive actions (turning off 2FA, new backup codes) */
 export const PasswordPromptDialog: FC<PasswordPromptDialogProps> = ({ isOpen, onOpenChange, title, text, submitLabel, formId, onConfirm }) => {
   const { t } = useTranslation("settings");
   const [password, setPassword] = useState("");

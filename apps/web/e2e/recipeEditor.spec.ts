@@ -15,7 +15,6 @@ interface ApiRecipe {
   stepCategories: { steps: { id: string; text: string; timer?: unknown }[] }[];
 }
 
-/** The import opens from the editor's header */
 async function openImport(page: Page) {
   await page.getByRole("button", { name: "Import recipe" }).click();
   await expect(page.getByRole("heading", { name: "Import recipe" })).toBeVisible();
@@ -32,7 +31,6 @@ async function chooseInMenu(page: Page, row: string, entry: string) {
   await page.getByRole("option", { name: entry }).click();
 }
 
-// Builds on the instance and the administrator the flow spec sets up
 test("write a recipe, edit it, change it as JSON and cook it", async ({ page }) => {
   test.setTimeout(120_000);
 
@@ -42,7 +40,6 @@ test("write a recipe, edit it, change it as JSON and cook it", async ({ page }) 
   const stored = async (id: string) => (await (await api.get(`/api/v1/recipes/${id}`)).json()) as ApiRecipe;
   const recipeId = () => new URL(page.url()).pathname.split("/")[2];
 
-  /** The editor of the recipe, from the page that shows it */
   const openEditor = async (id: string) => {
     await page.goto(`/recipe/${id}`);
     await page.getByRole("button", { name: "Edit recipe" }).click();
@@ -94,7 +91,6 @@ test("write a recipe, edit it, change it as JSON and cook it", async ({ page }) 
     const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
     await page.mouse.move(x, y);
     await page.mouse.down();
-    // Farther than the picture goes: it stops at its lower edge
     await page.mouse.move(x, y - 600, { steps: 5 });
     await page.mouse.up();
     await expect(picture).toHaveCSS("object-position", "50% 100%");
@@ -132,7 +128,6 @@ test("write a recipe, edit it, change it as JSON and cook it", async ({ page }) 
     await page.getByRole("button", { name: "Save recipe" }).click();
     await expect(page).toHaveURL(/\/recipe\/[\w-]+$/);
     await expect.poll(async () => (await stored(recipeIds[0])).stepCategories[0].steps.map((step: { text: string }) => step.text)).toEqual(["Rinse the rice.", "Cook the rice."]);
-    // The next steps start from the order they were written in
     await openEditor(recipeIds[0]);
     await dragHandleTo(page, page.getByRole("button", { name: "Drag to reorder Step 2", exact: true }), page.getByRole("textbox", { name: "Step 1", exact: true }));
     await page.getByRole("button", { name: "Save recipe" }).click();
@@ -148,13 +143,12 @@ test("write a recipe, edit it, change it as JSON and cook it", async ({ page }) 
     await openImport(page);
     await expect(page.getByText("Use an AI chat")).toBeVisible();
     await page.goBack();
-    // Back is one step inside the editor: the form is shown again with the change, and nothing asked about leaving
     await expect(page.getByRole("heading", { name: "Edit recipe" })).toBeVisible();
     await expect(page.getByText("Use an AI chat")).toHaveCount(0);
     await expect(title).toHaveValue(`${savedTitle} changed`);
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await title.fill(savedTitle);
-    // Preview takes the JSON into the form and pops the import's entry: back now leaves the editor, not reopens the view
+    // Preview pops the import's history entry, so back leaves the editor
     await openJson(page);
     await page.getByRole("button", { name: "Preview recipe" }).click();
     await expect(page.getByRole("heading", { name: "Edit recipe" })).toBeVisible();
@@ -200,7 +194,7 @@ test("write a recipe, edit it, change it as JSON and cook it", async ({ page }) 
     await expect.poll(async () => (await stored(recipeIds[0])).stepCategories[0].steps[0].timer).toEqual({ seconds: 720 });
     await page.getByRole("button", { name: "Start cooking" }).click();
     await expect(page.getByRole("button", { name: "Start 12 min timer" })).toBeVisible();
-    // An own time is not in the text, so nothing in it is underlined
+    // An own time is not in the text, so nothing is underlined
     await expect(page.locator(".timer-mention")).toHaveCount(0);
     await page.getByRole("button", { name: "Leave cooking mode" }).click();
     await expect(page).toHaveURL(/\/recipe\/[\w-]+\?tab=steps$/);
@@ -212,7 +206,6 @@ test("write a recipe, edit it, change it as JSON and cook it", async ({ page }) 
     await expect(page.getByText(/^Cooked \d/)).toHaveCount(0);
     await page.getByRole("button", { name: "Start cooking" }).click();
     await expect(page.getByText("Step 1 of 2", { exact: true })).toBeVisible();
-    // The step count stays centred between the close button and the menu
     await expect(page.getByRole("button", { name: "More" })).toBeVisible();
     const header = (await page.locator("header").filter({ hasText: "Step 1 of 2" }).boundingBox())!;
     const count = (await page.getByText("Step 1 of 2", { exact: true }).boundingBox())!;
@@ -224,7 +217,6 @@ test("write a recipe, edit it, change it as JSON and cook it", async ({ page }) 
     await expect(page.locator("img[src*='/steps/']")).toBeVisible();
     await page.getByRole("button", { name: "Finish" }).click();
     await expect(page.getByRole("heading", { name: "Last step done" })).toBeVisible();
-    // The done page is one more page of the steps: Previous goes back to the last step
     await page.getByRole("button", { name: "Previous step" }).click();
     await expect(page.getByRole("heading", { name: "Rinse the rice." })).toBeVisible();
     await expect(page.getByText("Step 2 of 2", { exact: true })).toBeVisible();
@@ -236,18 +228,16 @@ test("write a recipe, edit it, change it as JSON and cook it", async ({ page }) 
   });
 
   await test.step("clean up", async () => {
-    // The recipe specs count the recipes on the instance
+    // Other recipe specs count the instance's recipes
     for (const id of recipeIds) await api.delete(`/api/v1/recipes/${id}`);
     await api.dispose();
   });
 });
 
-/** Leaving the editor with changes asks first */
 test("closing the editor with unsaved changes asks before discarding them", async ({ page }) => {
   await signInThroughUi(page, admin.email, admin.password);
   await openAdd(page);
   await page.getByLabel("Title").fill("Never saved");
-  // The back gesture asks too, and keeping the changes stays in the editor
   await page.goBack();
   await expect(page.getByRole("heading", { name: "Discard your changes?" })).toBeVisible();
   await page.getByRole("button", { name: "Keep editing" }).click();
@@ -259,7 +249,6 @@ test("closing the editor with unsaved changes asks before discarding them", asyn
   await expect(page).not.toHaveURL(/add-recipe/);
 });
 
-/** The server stores the recipe, but its answer never arrives */
 test("saving again after a lost answer makes one recipe, with what was typed last", async ({ page }) => {
   const api = await adminApi();
   const stored = async () => ((await (await api.get("/api/v1/recipes?q=lost")).json()) as { items: { id: string; title: string; hasCover: boolean }[] }).items;
@@ -285,7 +274,7 @@ test("saving again after a lost answer makes one recipe, with what was typed las
   await api.delete(`/api/v1/recipes/${recipe.id}`);
 });
 
-/** A phone drops the page while another app is open; the draft it backed up is older than what was saved elsewhere since */
+/** The restored draft is older than what was saved elsewhere since */
 test("a draft restored over a version saved elsewhere meanwhile asks before it is saved", async ({ page, context }) => {
   const api = await adminApi();
   const id = await createRecipe(api, { title: "Restored draft e2e" });
@@ -377,7 +366,6 @@ test("a whole recipe is typed without a sheet, line after line", async ({ page }
       await expect(name).toBeFocused();
       await expect(name).toHaveValue("");
       await expect(amount).toHaveValue("1");
-      // The unit's list does not stay open behind the next line
       await expect(page.getByRole("listbox")).toHaveCount(0);
     }
     await expect(rows).toHaveText([/250 ml\s*Broth/, /3\s*Eggs/]);
@@ -394,11 +382,10 @@ test("a whole recipe is typed without a sheet, line after line", async ({ page }
 
   await test.step("a new group starts with its name", async () => {
     await page.getByRole("button", { name: "Add group" }).first().tap();
-    // The only group has no name yet, so it asks which one is meant
     await page.getByRole("dialog", { name: "Add group" }).getByRole("option", { name: "Add another group" }).tap();
     const groupName = page.getByRole("textbox", { name: "Group name" });
     await expect(groupName).toBeFocused();
-    // The closing sheet does not take the focus back
+    // The closing sheet must not take focus back
     await page.waitForTimeout(500);
     await expect(groupName).toBeFocused();
     await page.keyboard.type("Topping");
@@ -436,7 +423,6 @@ test("a whole recipe is typed without a sheet, line after line", async ({ page }
     await expect(rows.first()).toBeFocused();
     await expect(page).toHaveURL(/\/edit\//);
 
-    // Deleting puts the focus on the next one
     await rows.first().click();
     await sheet.getByRole("option", { name: "Delete ingredient" }).click();
     await expect(sheet).toBeHidden();
@@ -456,13 +442,11 @@ test("a whole recipe is typed without a sheet, line after line", async ({ page }
     await question.getByRole("button", { name: "Keep editing" }).tap();
     await expect(question).toHaveCount(0);
     await expect(sheet.getByRole("textbox", { name: "Note (optional)" })).toHaveValue("large");
-    // The sheet is back where it was
     await expect.poll(async () => Math.abs((await handle.boundingBox())!.y - place)).toBeLessThan(2);
     await page.touchscreen.tap(200, 20);
     await question.getByRole("button", { name: "Discard" }).tap();
     await expect(sheet).toHaveCount(0);
     await expect(rows.first()).not.toContainText("large");
-    // Without a change it closes at once
     await rows.first().tap();
     await swipeSheetDown(page, sheet);
     await expect(sheet).toHaveCount(0);
@@ -478,7 +462,6 @@ test("a whole recipe is typed without a sheet, line after line", async ({ page }
     await expect(sheet).toHaveCount(0);
     const amountText = rows.first().locator(".ingredient-row__amount");
     await expect(amountText).toHaveText("100 tablespoons");
-    // "100" and the unit below it
     expect(await amountText.evaluate((element) => {
       const range = document.createRange();
       range.selectNodeContents(element);
@@ -494,7 +477,7 @@ test("a whole recipe is typed without a sheet, line after line", async ({ page }
     await chooseInMenu(page, "Topping", "Rename group");
     const name = page.getByRole("textbox", { name: "Group name" });
     await expect(name).toBeFocused();
-    // The closing menu does not take the focus back
+    // The closing menu must not take focus back
     await page.waitForTimeout(500);
     await expect(name).toBeFocused();
     await name.fill("On top");
@@ -513,7 +496,6 @@ test("the unit field lists the units on focus, filters while typing and keeps fr
   await page.goto("/add-recipe");
   await expect(page.getByRole("heading", { name: "New recipe" })).toBeVisible();
   const unit = page.getByLabel("Unit", { exact: true });
-  // No arrow button next to the field; the list opens when it gets focus
   await expect(page.getByRole("button", { name: "Show suggestions" })).toHaveCount(0);
   await unit.click();
   await expect(page.getByRole("listbox")).toBeVisible();
@@ -521,19 +503,17 @@ test("the unit field lists the units on focus, filters while typing and keeps fr
   await unit.fill("G");
   await expect(page.getByRole("option").first()).toContainText(/g/i);
   expect(await page.getByRole("option").count()).toBeLessThan(all);
-  // A tap: the list closes on scrolling, so the option is hit where it is instead of being scrolled to
+  // The list closes on scrolling, so tap the option where it is
   const box = (await page.getByRole("option").first().boundingBox())!;
-  // The list stays transparent and out of reach until the phone keyboard has settled
+  // Transparent until the phone keyboard has settled
   await expect(page.locator(".combo-box__popover")).toHaveCSS("opacity", "1");
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   await expect(page.getByRole("listbox")).toBeHidden();
   const picked = await unit.inputValue();
   expect(picked.toLowerCase()).toContain("g");
-  // The line has no name yet, so the pick leads there
   await expect(page.getByLabel("Ingredient", { exact: true })).toBeFocused();
   await unit.fill("knob of");
   await expect(unit).toHaveValue("knob of");
-  // Tab leaves the line, which is a plain row then
   await page.keyboard.press("Tab");
   await expect(unit).toHaveCount(0);
   await expect(page.locator("[data-ingredient]")).toContainText("1 knob of");
@@ -553,7 +533,6 @@ test("the JSON import view has a way back to the form and out of the editor", as
   await expect(page.getByRole("heading", { name: "New recipe" })).toBeVisible();
   await expect(page.getByLabel("Title")).toHaveValue("Kept in the form");
 
-  // Opened as the import page it leaves the editor, and asks first when JSON was pasted
   await page.goto("/add-recipe?import");
   await page.getByRole("option", { name: "Edit as JSON" }).click();
   await page.getByLabel("Recipe JSON").fill("{ \"title\": \"Pasted\" }");
@@ -579,13 +558,12 @@ test("an ingredient links to a food: a picked suggestion, its picture, and anoth
   const picture = page.locator(".food-picture").first();
   await expect(picture).toHaveAttribute("data-link", "unlinked");
 
-  // In the middle of the screen, so the list opens without scrolling (which closes it)
+  // Centred so the list opens without scrolling, which closes it
   await name.evaluate((element) => element.scrollIntoView({ block: "center" }));
   await name.click();
   await expect(page.getByRole("option")).toHaveCount(0);
   await name.pressSequentially("red oni");
-  // A tap: the list closes on scrolling, so the option is hit where it is instead of being scrolled to, once the list
-  // has its place on the screen (it stays transparent until then)
+  // Tap where it is (scrolling closes the list), once the list is no longer transparent
   const option = page.getByRole("option", { name: /Red onion/ });
   await expect(option).toBeVisible();
   await expect(page.locator(".combo-box__popover")).not.toHaveCSS("opacity", "0");

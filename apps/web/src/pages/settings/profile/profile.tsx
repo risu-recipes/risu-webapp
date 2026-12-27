@@ -19,7 +19,6 @@ import { profilePatch, validateProfile } from "./profileForm";
 
 const NO_ERRORS = { displayName: "", bio: "" };
 
-/** `/settings/profile`: photo, display name, username and bio. */
 export const Profile: FC = () => {
   const { t } = useTranslation(["settings", "common"]);
   const navigate = useNavigate();

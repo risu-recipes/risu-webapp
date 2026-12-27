@@ -15,11 +15,7 @@ const listReportsInput = reportListQuerySchema.extend({
 
 const reportActionInput = reportActionSchema.extend({ id: reportId, note: reportActionSchema.shape.note.describe("A note for the other admins about what was done") });
 
-/**
- * The admin area an AI app needs: the dashboard numbers, the report queue and the food names no food matches yet. Instance settings, users, invites,
- * categories, labels, backups and logs stay in the web app, and so do the steps that are hard to undo (role changes,
- * sign-up invites, suspensions).
- */
+/** Only dashboard, reports and unmatched foods; other settings and hard-to-undo actions stay in the web app */
 export function registerAdminTools(server: McpServer, caller: McpCaller): void {
   registerOverviewTool(server, caller);
   registerReportTools(server, caller);

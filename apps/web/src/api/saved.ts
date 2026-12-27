@@ -15,12 +15,11 @@ export function unsaveRecipe(id: string): Promise<void> {
   return request(`${recipePath(id)}/save`, { method: "DELETE" });
 }
 
-/** Asks the owner of a saved recipe that is gone private to make it public again; 429 once a week per recipe */
+/** Allowed once a week per recipe, then 429 */
 export function requestPublic(id: string): Promise<{ requestedAt: string }> {
   return request(`/saved/${encodeURIComponent(id)}/request-public`, { method: "POST" });
 }
 
-/** An editable, private copy of someone else's public recipe */
 export function copyRecipe(id: string): Promise<Recipe> {
   return request(`${recipePath(id)}/copy`, { method: "POST" });
 }

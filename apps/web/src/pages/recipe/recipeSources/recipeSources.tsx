@@ -9,7 +9,7 @@ interface RecipeSourcesProps {
   sources?: RecipeSource[];
 }
 
-/** "Source: a, b" line; only http(s) URLs become links. */
+/** Only http(s) URLs become links */
 export const RecipeSources: FC<RecipeSourcesProps> = ({ sources = [] }) => {
   const { t } = useTranslation("recipe");
   if (!sources.length) return null;

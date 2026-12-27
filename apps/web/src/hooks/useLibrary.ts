@@ -13,18 +13,13 @@ import { useCoalescedCall } from "./useCoalescedCall";
 import { waitForAuth } from "./waitForAuth";
 
 /**
- * What the home list shows: for a user their own, their household's and their saved recipes (saved ones
- * that are gone come as `stubs`), loaded with one request; visitors get the public ones. The list of an earlier load in
- * this session shows at once while it is loaded again, so coming back from a recipe does not wait. Reloads when the viewer
- * changes (responses for a previous viewer are ignored) and when the viewer joined or left a household.
- * When a recipe in the list changed on another device only that entry is read again and replaced; anything
- * else (a recipe not in the list, one that is gone or no longer readable) loads the whole list again, once for many
- * such changes in a row.
+ * Own, household and saved recipes (gone ones as `stubs`); public for visitors. Cached list shows while
+ * reloading. A change to a listed recipe re-reads only it, else the whole list, batched.
  */
 export function useLibrary() {
   const { user, isLoading: isAuthLoading } = useAuth();
   const { changedRecipes, recipeResyncs, membership, deletedRecipeIds } = useLive();
-  // Joining or leaving a household changes which recipes are visible; a resync means changes may have been missed
+  // Household changes alter visibility; a resync means changes may have been missed
   const version = recipeResyncs + membership;
   const categories = useCategories();
   const userId = user?.id;
@@ -36,11 +31,11 @@ export function useLibrary() {
   );
   const { data: loaded, error, isLoading, retry, reload } = useAsync(load, version);
   const reloadSoon = useCoalescedCall(reload);
-  // Taken once per viewer: an entry that changes meanwhile is put into the remembered list, too, but shown through `replaced`
+  // Taken once per viewer: later changes go into the cache but show through `replaced`
   const earlier = useMemo(() => (isAuthLoading ? undefined : rememberedLibrary({ userId, membership })), [isAuthLoading, userId, membership]);
   const data = loaded ?? earlier;
 
-  // Entries read again after a change, shown instead of the loaded ones until the next load brings the list
+  // Re-read entries, shown until the next load brings the list
   const [replaced, setReplaced] = useState<{ base: typeof data; entries: Record<string, RecipeSummary> }>({ base: undefined, entries: {} });
   const seenChangesRef = useRef(changedRecipes);
   const dataRef = useRef(data);

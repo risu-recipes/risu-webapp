@@ -4,7 +4,7 @@ import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { CodeInput } from "./codeInput";
 
-// The field asks for its layout to place the caret, which jsdom does not have
+// jsdom lacks this layout API, which the field uses to place the caret
 document.elementFromPoint ??= () => null;
 
 const Code = ({ onComplete }: { onComplete: (code: string) => void }) => {

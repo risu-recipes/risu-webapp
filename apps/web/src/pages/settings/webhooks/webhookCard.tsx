@@ -13,7 +13,6 @@ interface WebhookCardProps {
   onOpen: () => void;
 }
 
-/** One webhook in the list: its address, events and the last delivery; opens its sheet. */
 export const WebhookCard: FC<WebhookCardProps> = ({ webhook, now, onOpen }) => {
   const { t } = useTranslation("integrations");
   return (

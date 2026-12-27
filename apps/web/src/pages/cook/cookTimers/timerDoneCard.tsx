@@ -9,7 +9,7 @@ import { endedAgoMs, extensionSeconds } from "@/utils/cookTimers/cookTimer";
 import { elapsedClockText } from "@/utils/cookTimers/timerText";
 import { useEndedText } from "./useEndedText";
 
-/** A timer of the step shown that is up: more time (the rest of a range, or a minute) or stop */
+/** More time is the rest of a range, or a minute */
 export const TimerDoneCard: FC<{ timer: CookTimer; timers: CookTimers }> = ({ timer, timers }) => {
   const { t } = useTranslation("recipe");
   const text = useTimerText();

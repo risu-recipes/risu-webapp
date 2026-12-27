@@ -16,12 +16,11 @@ import { householdWhere, publicWhere } from "./readerScopes";
 import { summaryColumns, toSummaries } from "./recipeView";
 import { matchQueryOf, recipeRank, recipeSearch } from "./search";
 
-/** The full-text match a relevance sort ranks by; null for other sorts or without a search */
 export function relevanceMatchOf(query: RecipeListQuery): string | null {
   return query.sort === "relevance" ? matchQueryOf(query.q) : null;
 }
 
-/** What the query asks of the time and the difficulty of a recipe; `communities/discoverList.ts` asks the same of recipes of other servers */
+/** `communities/discoverList.ts` applies the same to other servers' recipes */
 export function factsMatch(query: RecipeListQuery, totalTime: SQLWrapper, difficulty: SQLWrapper): SQL | undefined {
   const range = query.difficulty && difficultyRanges[query.difficulty];
   return and(
@@ -31,7 +30,7 @@ export function factsMatch(query: RecipeListQuery, totalTime: SQLWrapper, diffic
   );
 }
 
-/** What a list is sorted by, each ascending; the id decides the rest. `communities/discoverList.ts` sorts recipes of other servers by the same keys */
+/** Each ascending; ties go by id. Must stay in step with `communities/discoverList.ts` */
 export function sortKeysFor(db: Db, viewer: Viewer, query: RecipeListQuery): SQL[] {
   const title = sql`lower(${recipes.title})`;
   const newest = sql`-${recipes.createdAt}`;
@@ -43,17 +42,17 @@ export function sortKeysFor(db: Db, viewer: Viewer, query: RecipeListQuery): SQL
     case "title":
       return [title];
     case "totalTime": {
-      // No times at all means unknown, not quick: those recipes come last
+      // No times means unknown, not quick: last
       const total = sql`${recipes.prepTime} + ${recipes.cookingTime}`;
       return [sql`${total} = 0`, total, title];
     }
     case "rating": {
-      // Only public recipes count their ratings; unrated ones (0) come last
+      // Unrated (0) last
       const ratings = (aggregate: SQL) => sql`-coalesce((select ${aggregate} from ${recipeRatings} where ${recipeRatings.recipeId} = ${recipes.id} and ${recipes.visibility} = 'public'), 0)`;
       return [ratings(sql`avg(${recipeRatings.stars})`), ratings(sql`count(*)`), newest];
     }
     case "notCookedRecently": {
-      // Never cooked counts as 0, so it comes first; visitors have no history, so it is just by title
+      // Never cooked is 0, so first; visitors end up sorted by title
       const cookers = viewer ? cookerIdsOf(db, viewer.id) : [];
       if (cookers.length === 0) {
         return [title];
@@ -71,19 +70,15 @@ interface RecipeListFilter {
 }
 
 /**
- * `mine`: the viewer's own recipes. `household`: what the members of the viewer's household share (Household and Public).
- * `public`: every Public recipe; visitors only while the admin allows public content. Everything else needs an account.
- * (`all` is `listLibrary`.)
- * The public scope leaves out recipes of banned owners (but keeps the "deleted user" placeholder, which is banned so it cannot log in).
- * `filter.ownerId` narrows the scope to one owner's recipes (profile pages). `filter.withHousehold` adds the Household recipes of
- * the viewer's household to the public scope, and `filter.othersOnly` leaves out the viewer's own recipes (both for Discover).
+ * `mine`, `household` (what its members share) or `public`, which leaves out banned owners but keeps the
+ * "deleted user" placeholder. `all` is `listLibrary`
  */
 export function listRecipes(ctx: ServiceCtx, viewer: Viewer, query: RecipeListQuery, filter: RecipeListFilter = {}): Page<RecipeSummary> {
   const where = listWhere(ctx, viewer, query, filter);
   return where ? pageOf(ctx, viewer, query, where) : { items: [], total: 0, page: query.page, pageSize: query.pageSize };
 }
 
-/** The recipes `listRecipes` lists; null when there can be none */
+/** Null when there can be none */
 export function listWhere(ctx: ServiceCtx, viewer: Viewer, query: RecipeListQuery, filter: RecipeListFilter = {}): SQL | undefined | null {
   const { db } = ctx;
   let where: SQL | undefined;
@@ -142,12 +137,10 @@ export function narrowByQuery(ctx: ServiceCtx, viewer: Viewer, query: RecipeList
   return where;
 }
 
-/** One page of the recipes matching `where`, sorted by the query */
 export function pageOf(ctx: ServiceCtx, viewer: Viewer, query: RecipeListQuery, where: SQL | undefined): Page<RecipeSummary> {
   const { db } = ctx;
   const total = db.select({ value: count() }).from(recipes).where(where).get()?.value ?? 0;
-  // Joining the index ranks every hit in one full-text scan; a bm25 lookup per row (or a joined subquery, which
-  // SQLite flattens into the same thing) reruns the search for every match
+  // One FTS scan ranks all hits; per-row bm25 or a subquery (SQLite flattens it) reruns the search per match
   const match = relevanceMatchOf(query);
   const select = db
     .select({ recipe: summaryColumns, owner: ownerColumns })

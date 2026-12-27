@@ -2,7 +2,7 @@ import type { MealPlanSlot } from "@risu/shared/mealPlan";
 import { maxSlotNameLength, maxSlots } from "@risu/shared/mealPlan";
 import { moveIdTo } from "@/utils/listOps";
 
-/** What `PUT /meal-plan/slots` takes: the whole list, existing slots by id (with the name they have), new ones without */
+/** Body of `PUT /meal-plan/slots`: the whole list; existing slots with id and name, new ones without id */
 export type SlotsInput = { id?: string; name: string }[];
 
 const asInput = (slots: MealPlanSlot[]): SlotsInput => slots.map(({ id, name }) => ({ id, name }));
@@ -10,7 +10,6 @@ const asInput = (slots: MealPlanSlot[]): SlotsInput => slots.map(({ id, name }) 
 export const canAddSlot = (slots: MealPlanSlot[]) => slots.length < maxSlots;
 export const canRemoveSlot = (slots: MealPlanSlot[]) => slots.length > 1;
 
-/** Whether the text is a name a slot can take */
 export function isSlotNameValid(name: string): boolean {
   const trimmed = name.trim();
   return trimmed.length > 0 && trimmed.length <= maxSlotNameLength;
@@ -31,7 +30,6 @@ export function removeSlot(slots: MealPlanSlot[], id: string): SlotsInput {
 const inOrder = (input: SlotsInput, order: string[]): SlotsInput => order.map((slotId) => input.find((slot) => slot.id === slotId)!);
 const idsOf = (input: SlotsInput) => input.map((slot) => slot.id ?? "");
 
-/** The slots with `id` dropped at index `to` */
 export function moveSlotTo(slots: MealPlanSlot[], id: string, to: number): SlotsInput {
   const input = asInput(slots);
   return inOrder(input, moveIdTo(idsOf(input), id, to));

@@ -10,7 +10,6 @@ interface CopyFieldProps {
   messages: { success: string; failure: string };
 }
 
-/** A link or code shown in one line with a button that copies it. */
 export const CopyField: FC<CopyFieldProps> = ({ value, label, copyLabel, messages }) => (
   <div className="copy-field" role="group" aria-label={label}>
     <output className="copy-field__value">{value}</output>

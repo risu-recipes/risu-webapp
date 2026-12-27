@@ -2,7 +2,7 @@ import { describe, expect, it } from "bun:test";
 import { photoWithGps } from "../../../../test/images";
 import { readImport, zipOf } from "../../../../test/zips";
 
-// A recipe folder as Nextcloud Cookbook writes it (lib/Helper/Filter/JSON/*), downloaded from Nextcloud Files as a zip
+// As Cookbook writes it (lib/Helper/Filter/JSON), zipped by Nextcloud Files
 const recipeJson = {
   "@context": "http://schema.org",
   "@type": "Recipe",

@@ -4,7 +4,6 @@ import { admin } from "./support/accounts";
 import { adminApi, createRecipe } from "./support/api";
 import { dragHandleTo, signInThroughUi } from "./support/ui";
 
-/** Today on this machine as `YYYY-MM-DD` (the plan starts with it) */
 const localToday = () => new Date().toLocaleDateString("sv");
 
 const addDays = (date: string, days: number) => {
@@ -13,14 +12,13 @@ const addDays = (date: string, days: number) => {
   return day.toISOString().slice(0, 10);
 };
 
-/** The card of a day by its name, like "Sat 26" */
 const dayCard = (page: Page, date: string): Locator => {
   const day = new Date(`${date}T00:00:00Z`);
   const name = `${day.toLocaleDateString("en", { weekday: "short", timeZone: "UTC" })} ${day.getUTCDate()}`;
   return page.getByRole("group", { name: new RegExp(`^${name}(, today)?$`) });
 };
 
-// Builds on the instance and the administrator the flow spec sets up. The recipe titles avoid "e2e", which the recipe list spec counts.
+// Recipe titles avoid "e2e", which the recipe list spec counts
 test("plan meals, move one, fill the coming days from a rule, shop for them and subscribe to the calendar", async ({ page }) => {
   test.setTimeout(180_000);
 
@@ -31,10 +29,9 @@ test("plan meals, move one, fill the coming days from a rule, shop for them and 
   const today = localToday();
   const tomorrow = addDays(today, 1);
   const inThreeDays = addDays(today, 3);
-  // Starts the plan fresh: the default rules go, so only the rule made below fills it
+  // Delete default rules so only the rule made below fills the plan
   const { rules } = (await (await api.get("/api/v1/meal-plan/rules")).json()) as { rules: { id: string }[] };
   for (const rule of rules) await api.delete(`/api/v1/meal-plan/rules/${rule.id}`);
-  // And what an earlier try of this test planned
   const { entries } = (await (await api.get(`/api/v1/meal-plan?from=${addDays(today, -31)}&to=${addDays(today, 14)}`)).json()) as { entries: { id: string }[] };
   for (const entry of entries) await api.delete(`/api/v1/meal-plan/entries/${entry.id}`);
 
@@ -76,7 +73,6 @@ test("plan meals, move one, fill the coming days from a rule, shop for them and 
 
   await test.step("a rule fills the empty dinners of the coming days", async () => {
     const fillGroup = page.getByRole("group", { name: "Fill the plan" });
-    // Without rules there is nothing to fill with, so the sheet leads to them
     await fillGroup.getByRole("button", { name: "Fill" }).click();
     await expect(page.getByRole("dialog").getByRole("link", { name: "New rule" })).toBeVisible();
     await page.keyboard.press("Escape");
@@ -96,7 +92,6 @@ test("plan meals, move one, fill the coming days from a rule, shop for them and 
     await fillGroup.getByRole("button", { name: "Fill" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Fill empty slots" }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
-    // The plan fills seven days ahead; the dinner of one of them says in its sheet which rule picked it
     await dayCard(page, inThreeDays).getByRole("button").last().click();
     await expect(page.getByRole("dialog").getByText("by rule: All dinners")).toBeVisible();
     await page.keyboard.press("Escape");
@@ -164,7 +159,6 @@ test("plan meals, move one, fill the coming days from a rule, shop for them and 
     expect(body).toContain("BEGIN:VCALENDAR");
     expect(body).toContain("Mealplan Soup");
 
-    // Off for good: calendars with this link stop, so it asks
     await toggle.click({ force: true });
     const question = page.getByRole("alertdialog", { name: "Turn off the calendar feed?" });
     await question.getByRole("button", { name: "Cancel" }).click();
@@ -187,12 +181,11 @@ test("plan meals, move one, fill the coming days from a rule, shop for them and 
     await days.last().scrollIntoViewIfNeeded();
     await expect.poll(() => days.count()).toBeGreaterThan(before);
 
-    // Back from a recipe further down, the plan is where it was left
     const later = addDays(today, 6);
     await dayCard(page, later).scrollIntoViewIfNeeded();
-    // The browser reports a scroll with its next frame; a click would come before that, which no finger does
+    // Scroll is reported with the next frame; a click would otherwise beat it
     await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-    // Its dinner came from the rule, which picks among the recipes of the other specs too
+    // The rule also picks among other specs' recipes
     await dayCard(page, later).getByRole("link", { name: /^Open / }).click();
     await expect(page).toHaveURL(/\/recipe\//);
     await page.goBack();
@@ -236,14 +229,12 @@ test("plan meals, move one, fill the coming days from a rule, shop for them and 
   await test.step("the time zone comes from the browser at first sign-in and can be changed for a personal plan", async () => {
     const browserZone = await page.evaluate(() => new Intl.DateTimeFormat().resolvedOptions().timeZone);
     const me = async () => ((await (await page.request.get("/api/v1/me")).json()) as { user: { timezone: string | null } }).user;
-    // The app saves it on its own right after signing in
     await expect.poll(async () => (await me()).timezone).toBe(browserZone);
 
     await page.goto("/meal-plan/settings");
     await page.getByRole("option", { name: /Time zone/ }).click();
     const dialog = page.getByRole("dialog");
     const field = dialog.getByRole("combobox", { name: "Time zone" });
-    // The whole list opens with the zone set so far chosen; typing replaces its name and narrows the list
     await field.click();
     await expect(page.getByRole("option", { name: "New York (GMT-", exact: false })).toHaveCount(1);
     await page.keyboard.type("GMT+9");
@@ -255,7 +246,7 @@ test("plan meals, move one, fill the coming days from a rule, shop for them and 
     await dialog.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByRole("option", { name: /Time zone/ })).toContainText("Tokyo (GMT+9)");
     expect((await me()).timezone).toBe("Asia/Tokyo");
-    // Back to the machine's own, so the other specs keep their "today"
+    // Restore the zone so other specs keep their "today"
     expect((await api.patch("/api/v1/me/preferences", { data: { timezone: browserZone } })).ok()).toBe(true);
   });
 

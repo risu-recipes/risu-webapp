@@ -7,7 +7,7 @@ import { seedOnce } from "../instance/seedOnce";
 
 export const labelsSeededKey = "labelsSeeded";
 
-// The four values of today's recipe `status`; "To try" gets a flag so it does not look like the save button
+// "To try" gets a flag so it does not look like the save button
 const looks: (Omit<LabelInput, "text"> & { key: DefaultLabelKey })[] = [
   { key: "new", color: "breakfast", icon: "sparkles" },
   { key: "verified", color: "snack", icon: "badge" },
@@ -20,7 +20,7 @@ const texts: Record<AppLocale, Record<DefaultLabelKey, string>> = {
   de: { new: "Neu", verified: "Bewährt", needsWork: "Überarbeiten", toTry: "Ausprobieren" },
 };
 
-/** The four default labels in the instance language on a fresh instance; never again once they were created or removed */
+/** Runs only once: the labels do not come back after an admin removed them */
 export function seedDefaultLabels(db: Db, locale: AppLocale): void {
   seedOnce(
     db,
@@ -32,7 +32,7 @@ export function seedDefaultLabels(db: Db, locale: AppLocale): void {
   );
 }
 
-/** Renames the default labels nobody renamed into another language. Returns whether any changed */
+/** Only unrenamed ones; true if any changed */
 export function translateDefaultLabels(db: Tx, from: AppLocale, to: AppLocale): boolean {
   let changed = false;
   for (const { key } of looks) {

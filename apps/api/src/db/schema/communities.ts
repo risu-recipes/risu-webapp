@@ -2,15 +2,14 @@ import type { PeerRecipeEntry, SignedMemberList } from "@risu/shared/peer";
 import { index, integer, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import { user } from "./auth";
 
-// A community this server is in. The member list is kept as the admin server signed it (lib/communities/memberList.ts):
-// the members are read from it, never from a second copy that could differ
+// Members are read from the admin-signed list (lib/communities/memberList.ts), never a second copy
 export const communities = sqliteTable("communities", {
   id: text("id").primaryKey(),
   list: text("list").notNull(),
   signature: text("signature").notNull(),
-  // Lists that passed the admin role on, oldest first. A server that missed one could not check anything the new admin signs
+  // Admin handovers, oldest first: without them a server that missed one cannot verify the new admin
   handovers: text("handovers", { mode: "json" }).$type<SignedMemberList[]>().notNull().default([]),
-  // The keys of servers that were in it: they may still ask for the list, and nobody else outside may
+  // Former members' keys: only they may still ask for the list
   former: text("former", { mode: "json" }).$type<string[]>().notNull().default([]),
   createdAt: integer("created_at", { mode: "timestamp_ms" })
     .notNull()
@@ -19,7 +18,6 @@ export const communities = sqliteTable("communities", {
 
 export type CommunityRow = typeof communities.$inferSelect;
 
-// Invites this server made as the admin of a community
 export const communityInvites = sqliteTable(
   "community_invites",
   {
@@ -29,7 +27,7 @@ export const communityInvites = sqliteTable(
     communityId: text("community_id")
       .notNull()
       .references(() => communities.id, { onDelete: "cascade" }),
-    // Only a hash of the token is stored; the link is shown once, when the invite is created
+    // Only the hash is stored; the link is shown once, when the invite is created
     tokenHash: text("token_hash").notNull(),
     /** Who it is for, for the admin alone */
     label: text("label").notNull(),
@@ -45,27 +43,25 @@ export const communityInvites = sqliteTable(
 
 export type CommunityInviteRow = typeof communityInvites.$inferSelect;
 
-// What this server knows about talking to another one, once per server however many communities they share
+// One row per server, however many communities are shared
 export const peers = sqliteTable("peers", {
   key: text("key").primaryKey(),
-  /** What it calls itself now; null until its overview was read, then the member list has a name */
+  /** null until its overview is read; the member list name is used then */
   name: text("name"),
-  /** When its overview was last read */
   syncedAt: integer("synced_at", { mode: "timestamp_ms" }),
-  /** Since when it does not answer; null while it does */
+  /** null while it answers */
   failingSince: integer("failing_since", { mode: "timestamp_ms" }),
-  /** It speaks a version of the format this server cannot read */
+  /** Speaks a format version this server cannot read */
   needsUpdate: integer("needs_update", { mode: "boolean" }).notNull().default(false),
 });
 
 export type PeerRow = typeof peers.$inferSelect;
 
-// The list of the others' public recipes that Discover reads. Only what a list shows: the recipe itself and its pictures
-// are asked for when somebody looks at them. The columns beside `entry` are what Discover filters and sorts by
+// List data of others' public recipes for Discover; full recipe and pictures are fetched on view
 export const peerRecipes = sqliteTable(
   "peer_recipes",
   {
-    // The row number of its text in the search index (`peer_recipe_search`), so it must not change with a VACUUM
+    // rowid of `peer_recipe_search`, so VACUUM must not change it
     id: integer("id").primaryKey(),
     peerKey: text("peer_key")
       .notNull()
@@ -79,9 +75,9 @@ export const peerRecipes = sqliteTable(
     /** 0 without ratings */
     stars: real("stars").notNull(),
     ratingCount: integer("rating_count").notNull(),
-    /** In lower case, to find the local category of the same name */
+    /** Lower case, to match local category names */
     categoryNames: text("category_names", { mode: "json" }).$type<string[]>().notNull(),
-    /** The recipe it is a copy of, when that is one of another server; Discover shows the original instead */
+    /** Set for copies of another server's recipe; Discover shows the original */
     copyOfPeerKey: text("copy_of_peer_key"),
     copyOfRecipeId: text("copy_of_recipe_id"),
     entry: text("entry", { mode: "json" }).$type<PeerRecipeEntry>().notNull(),

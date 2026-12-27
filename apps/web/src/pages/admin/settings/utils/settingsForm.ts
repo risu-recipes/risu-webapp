@@ -1,7 +1,6 @@
 import type { InstanceSettings } from "@risu/shared/instance";
 import { maxInstanceNameLength } from "@risu/shared/instance";
 
-/** The settings that differ from the saved ones, or null when nothing changed */
 export function settingsPatch(saved: InstanceSettings, draft: InstanceSettings): Partial<InstanceSettings> | null {
   const patch: Partial<InstanceSettings> = {};
   const name = draft.instanceName.trim();
@@ -14,7 +13,7 @@ export function settingsPatch(saved: InstanceSettings, draft: InstanceSettings):
 
 export type SettingsError = "" | "nameRequired" | "nameTooLong";
 
-/** The error of the instance name as a key of `settings:admin.settings.errors`, or "" when fine */
+/** A key of `settings:admin.settings.errors`, or "" when fine */
 export function validateInstanceName(name: string): SettingsError {
   const length = name.trim().length;
   if (length === 0) return "nameRequired";

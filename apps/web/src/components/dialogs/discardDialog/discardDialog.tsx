@@ -10,7 +10,6 @@ interface DiscardDialogProps {
   what?: "description" | "ingredient" | "collection" | "form";
 }
 
-/** Asks before leaving an editor (a recipe, an ingredient's sheet, a collection, a form) with unsaved changes. */
 export const DiscardDialog: FC<DiscardDialogProps> = ({ isOpen, onOpenChange, onDiscard, what = "description" }) => {
   const { t } = useTranslation("editor");
   return (

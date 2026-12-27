@@ -7,7 +7,6 @@ import { Link } from "react-router";
 import { UserAvatar } from "@/components/badges/userAvatar/userAvatar";
 import { useAuth } from "@/contexts/authContext";
 
-/** Who is signed in; the whole card leads to the profile. */
 export const ProfileCard: FC = () => {
   const { t } = useTranslation(["settings", "common"]);
   const { user } = useAuth();

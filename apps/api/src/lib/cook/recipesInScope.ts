@@ -7,14 +7,14 @@ import { recipes } from "../../db/schema";
 import { readerFor } from "../permissions/reader";
 import { libraryWhere, publicWhere } from "../recipes/readerScopes";
 
-/** The library, or with `everyone` every public recipe as well (owners that are banned left out, as on Discover); visitors have no library */
+/** With `everyone` also public recipes, banned owners left out as on Discover; visitors have no library */
 function scopeWhere(ctx: ServiceCtx, viewer: Viewer, scope: CookScope): SQL | undefined {
   if (!viewer) return publicWhere(ctx.db);
   const library = libraryWhere(ctx, viewer.id);
   return scope === "mine" ? library : or(library, publicWhere(ctx.db));
 }
 
-/** The recipes of the scope the viewer can read, with what matching needs; `narrow` limits them further */
+/** Only what the viewer can read; `narrow` limits further */
 export function recipesInScope(ctx: ServiceCtx, viewer: Viewer, scope: CookScope, narrow?: SQL) {
   const canRead = readerFor(ctx, viewer);
   return ctx.db

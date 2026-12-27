@@ -27,10 +27,7 @@ export function nutritionTitle(t: TFunction<"recipe">, per: Nutrition["per"], am
   return amountsTo.amount === 1 ? t("nutrition.perOne", { unit }) : t("nutrition.perUnit", { amount: formatNumber(amountsTo.amount), unit });
 }
 
-/**
- * The estimated nutrition under the ingredients, compact until opened (never remembered as open); left out when the
- * API has none or the viewer turned it off. With daily needs it compares with the person's own day.
- */
+/** Never remembered as open; left out without API data or if the viewer turned it off */
 export const RecipeNutrition: FC = () => {
   const { t } = useTranslation("recipe");
   const navigate = useNavigate();

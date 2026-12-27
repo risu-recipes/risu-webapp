@@ -10,7 +10,6 @@ interface NutritionTotalProps {
   info?: ReactNode;
 }
 
-/** "About 520 kcal" and, when it compares, the share of the day at the end of the line */
 export const NutritionTotal: FC<NutritionTotalProps> = ({ kcal, comparison, info }) => {
   const { t } = useTranslation("recipe");
   return (

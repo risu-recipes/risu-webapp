@@ -15,13 +15,11 @@ interface CollectionPictureProps {
   /** The recipes as they are in the draft, whose pictures show without an own one */
   recipes: RecipeSummary[];
   categories: RecipeCategory[];
-  /** The pending change, applied on save */
   picture: ReturnType<typeof usePhotoEditor>;
 }
 
 const shapes = { frame: "aspect-5/2 w-full rounded-card", preview: "aspect-4/3 h-16" };
 
-/** The collection's picture in edit mode, its own one or those of its recipes, with the buttons to change and adjust it. */
 export const CollectionPicture: FC<CollectionPictureProps> = ({ collection, recipes, categories, picture }) => {
   const { t } = useTranslation("community");
   const src = pictureSrc(collectionCoverUrl(collection, "cover"), picture.photoChange);

@@ -11,7 +11,6 @@ The web app talks to the API (Better Auth for sign-in, `/api/v1` for data).
 - `packages/eslint-config`: the shared ESLint rules
 - `packaging/`: installs without Docker (Proxmox, Debian), packed from the image by `.github/scripts/build-archive.sh`
 - `docs/how-it-works.md`: the rules of the app (who sees what, households, meal plan, data model)
-- `docs/screens.md`: what each screen does; with the app itself the reference for how it looks and works
 - `docs/configuration.md`: every setting (`RISU_*` env vars, `config.yaml`)
 - `docs/decisions.md`: what was decided on purpose, with the reason; do not raise these again
 - `docs/ui-components.md`: which component to use for what
@@ -39,9 +38,9 @@ The binding rules are in [docs/coding-guidelines.md](docs/coding-guidelines.md),
 - Routes stay thin, domain logic in `lib/<domain>/`, bodies validated with zod, permission checks in one place per resource
 - Every feature and fix ships with tests (unit close to the logic, API integration tests on a temporary SQLite database including permission cases, e2e where pieces meet)
 - All text goes through i18next, English and German (informal "du")
-- Comment only a non-obvious why; no em dashes anywhere
+- Comment only a non-obvious why, in one short line where possible; no em dashes anywhere
 
 ## Never
 
-- Never run `pnpm db:push`. Migrations are generated with `drizzle-kit generate`, committed, and run at API startup.
+- Never run `drizzle-kit push`. Migrations are generated with `drizzle-kit generate`, committed, and run at API startup.
 - Never commit `.env` files or secrets; document variables in `.env.example`.

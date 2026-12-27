@@ -111,7 +111,6 @@ test("hold a recipe to select several, and back, a reload or an action end it", 
   await api.dispose();
 });
 
-/** Selects the saved recipe, with the filter that shows only saved ones, and goes back to all */
 async function searchForShakshuka(page: Page): Promise<void> {
   const filters = page.getByRole("radiogroup");
   await filters.getByText("Saved", { exact: true }).tap();

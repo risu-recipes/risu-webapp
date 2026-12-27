@@ -21,12 +21,11 @@ export type Auth = ReturnType<typeof createAuth>;
 
 const secondsPerDay = 24 * 60 * 60;
 
-// Wrong codes: 5 in a row lock the second step for the account (Better Auth also ends a sign-in attempt after 5 wrong codes)
+// 5 wrong codes lock the second step (Better Auth also ends the sign-in attempt)
 const twoFactorLockout = { enabled: true, maxFailedAttempts: 5, durationSeconds: 15 * 60 };
 
 const sessionUpdateSeconds = 60 * 60;
 
-/** Better Auth wired to our database and config */
 export function createAuth(deps: AuthDeps) {
   const { config, db, mailer, log, hooks } = deps;
   const { public_url } = config.server;
@@ -46,26 +45,23 @@ export function createAuth(deps: AuthDeps) {
       maxPasswordLength,
       resetPasswordTokenExpiresIn: resetLinkMinutes * 60,
       revokeSessionsOnPasswordReset: true,
-      // The new password must work right away, also after a lockout (the reset is the way out of one), and AI apps
-      // connected with the old password are disconnected
+      // Clears the lockout (reset is the way out) and disconnects AI apps
       onPasswordReset: async ({ user }) => {
         clearPasswordFailures(db, user.email);
         hooks.passwordChanged?.(user.id);
       },
-      // An admin who asked for the link gets it (lib/admin/users.ts mails it or shows it); a person who asked for it
-      // themselves ("forgot password") gets it by mail, or nothing visible when SMTP is off. An account without a
-      // password (OIDC only) gets nothing that way: it adds one from the account page, so the mailbox alone
-      // cannot get around the provider.
+      // Admin-requested links go to lib/admin/users.ts. OIDC-only accounts get none, so the mailbox cannot bypass the
+      // provider
       sendResetPassword: async ({ user, token }) => {
         const url = appUrl(config, `/reset-password/${token}`);
         const offered = offerResetLink({ url, expiresAt: new Date(Date.now() + resetLinkMinutes * 60 * 1000) });
-        // Not awaited: a slow SMTP server would otherwise make known addresses answer later than unknown ones
+        // Not awaited: timing would reveal known addresses
         if (!offered && mailer.enabled && hasPassword(db, user.id)) {
           void sendQuietly(log, () => sendResetPasswordMail(mailEnv, { to: user.email, userLocale: (user as { locale?: string | null }).locale, link: url }));
         }
       },
     },
-    // Only with SMTP: Better Auth sends a mail whenever this is set, and there is nowhere to send it without
+    // Better Auth sends mail whenever this is set, so only with SMTP
     ...(mailer.enabled
       ? {
           emailVerification: {
@@ -77,25 +73,24 @@ export function createAuth(deps: AuthDeps) {
         }
       : {}),
     user: {
-      // Without SMTP nobody could confirm a new address, so an account whose email is not verified
-      // (every password account then) changes it directly; with SMTP the confirmation mail comes with the mail setup
+      // Without SMTP unverified accounts change email directly; with SMTP it is confirmed by mail
       changeEmail: {
         enabled: true,
         updateEmailWithoutVerification: !mailer.enabled,
-        // A verified address is asked first; the link then sends the confirmation to the new one
+        // A verified address confirms first, then the new one
         sendChangeEmailConfirmation: async ({ user, newEmail, url }) => {
           await sendQuietly(log, () => sendConfirmEmailChangeMail(mailEnv, { to: user.email, userLocale: (user as { locale?: string | null }).locale, newEmail, link: url }));
         },
       },
       additionalFields: {
-        // Sign-up may choose it (checked in hooks/databaseHooks.ts); without one it is made from the name
+        // Checked in hooks/databaseHooks.ts; made from the name if absent
         username: { type: "string", required: false, input: true },
-        // input: false keeps them out of Better Auth's own sign-up and update-user routes, which skip our validation
+        // input: false keeps them out of Better Auth's sign-up and update-user, which skip our validation
         displayName: { type: "string", required: false, input: false },
         bio: { type: "string", required: false, input: false },
         locale: { type: "string", required: false, input: false },
         timezone: { type: "string", required: false, input: false },
-        // Changed through PATCH /api/v1/me/preferences, which validates them
+        // Changed via PATCH /api/v1/me/preferences, which validates
         units: { type: "string", required: false, defaultValue: "original", input: false },
         theme: { type: "string", required: false, defaultValue: "system", input: false },
         showNutrition: { type: "boolean", required: false, defaultValue: true, input: false },
@@ -103,32 +98,27 @@ export function createAuth(deps: AuthDeps) {
       },
     },
     account: {
-      // Every provider counts as trusted here so that a signed-in user can always link one from the account page.
-      // Linking a login to an existing account by email alone is limited to `trust_email` providers by the account
-      // hook in hooks/databaseHooks.ts, which also needs the provider's email_verified claim. Better Auth also refuses
-      // when the local account's email is not verified (the pre-registration takeover case).
+      // All trusted so signed-in users can link any. Linking by email alone is limited to `trust_email` in
+      // databaseHooks.ts
       accountLinking: { enabled: true, trustedProviders: config.auth.oidc.map((provider) => provider.id) },
     },
-    // freshAge 0: Better Auth would otherwise refuse listing sessions and unlinking for any session older than a day.
-    // The sensitive ones of those (unlink, change email) ask for the password or a recent sign-in (hooks/requestHooks.ts)
-    // Refreshed at most hourly (one write per session and hour), so "active ... ago" on the sessions list is close
+    // freshAge 0: else sessions over a day old cannot list or unlink; requestHooks.ts guards the sensitive ones.
+    // Hourly updateAge
     session: { expiresIn: Math.round(config.auth.session_days * secondsPerDay), updateAge: sessionUpdateSeconds, freshAge: 0 },
-    // Database backups must not hold links that reset a password. Only these: `disableTwoFactor` finds the
-    // "trust-device-" entries by their plain name
+    // Backups must not hold reset links. Only these: `disableTwoFactor` finds "trust-device-" by plain name
     verification: { storeIdentifier: { default: "plain", overrides: { "reset-password:": "hashed" } } },
     advanced: {
       useSecureCookies: public_url.startsWith("https:"),
-      // Better Auth skips the origin (CSRF) check when NODE_ENV is "test"; stating it keeps the tests honest
+      // Better Auth skips the CSRF origin check under NODE_ENV=test; keep tests honest
       disableOriginCheck: false,
-      // Ids are generated by Better Auth; our tables use text keys too
+      // Text ids, like our tables
       database: { generateId: () => crypto.randomUUID() },
-      // Only the address our own handler resolved (lib/auth/authHandler.ts) counts, never a client's X-Forwarded-For
+      // Only our resolved address, never a client's X-Forwarded-For
       ipAddress: { ipAddressHeaders: [clientIpHeader] },
     },
     rateLimit: betterAuthRateLimit(config.auth.rate_limit.enabled),
-    // Its warnings repeat what logAuthOutcome says per request ("Invalid password"), so only its errors keep their level.
-    // Other arguments may hold request data and are left out, except an error. At "debug", "warn" or "error" it would
-    // also print every refused request to the console past this function, so the level stays at "info"
+    // Drops other arguments, as they may hold request data, and lowers warnings, as they repeat logAuthOutcome. The
+    // level stays at "info": "debug", "warn" and "error" would print every refused request
     logger: {
       level: "info",
       log: (level, message, ...args: unknown[]) => {
@@ -139,7 +129,7 @@ export function createAuth(deps: AuthDeps) {
     plugins: [
       admin({ defaultRole: "user", adminRoles: ["admin"] }),
       twoFactor({
-        // Read per request, so the name an admin sets in the instance settings shows up in the authenticator app
+        // Read per request so an admin's new instance name shows up
         get issuer() {
           return readSettings({ db, config }).instanceName;
         },

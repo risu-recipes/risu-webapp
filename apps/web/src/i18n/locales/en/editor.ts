@@ -1,4 +1,3 @@
-/** Recipe editor, add-recipe dialog and JSON import. */
 const editor = {
   page: {
     newTitle: "New recipe",
@@ -222,7 +221,7 @@ const editor = {
     label: "Recipe link",
     submit: "Import",
     importing: "Importing",
-    /** `host` is the site's address, e.g. cheffatty.com */
+    /** `host` is like cheffatty.com */
     reading: "Reading the recipe from {{host}}…",
     errors: {
       noRecipe: "No recipe found on this page. Some sites don't include their recipe in a form Risu can read. Use an AI chat below instead.",

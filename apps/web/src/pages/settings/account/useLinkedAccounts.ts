@@ -2,7 +2,6 @@ import { listLinkedAccounts } from "@/api/auth";
 import { useAsync } from "@/hooks/useAsync";
 import { hasPassword } from "./linkedSignIns/linkedProviders";
 
-/** The account's ways to log in, with whether one is a password, and a way to load them again after a change. */
 export function useLinkedAccounts() {
   const { data: accounts, error, retry, reload } = useAsync(listLinkedAccounts);
   return {

@@ -1,4 +1,4 @@
-/** Up to two capital letters for an avatar without a picture: "Ada Lovelace" is "AL" */
+/** "Ada Lovelace" is "AL" */
 export function initialsOf(name: string): string {
   const words = name.trim().split(/\s+/).filter(Boolean);
   if (words.length === 0) return "";

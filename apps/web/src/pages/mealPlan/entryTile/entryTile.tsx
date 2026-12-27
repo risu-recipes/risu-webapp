@@ -11,10 +11,6 @@ interface EntryTileProps {
   onOpen: () => void;
 }
 
-/**
- * What a slot holds: the recipe's cover (a link to the recipe) and a button with its title (and note) that opens the
- * entry's sheet, which also says who or which rule planned it.
- */
 export const EntryTile: FC<EntryTileProps> = ({ entry, onOpen }) => {
   const { t } = useTranslation("mealPlan");
   return (

@@ -2,19 +2,18 @@ import { useAsync } from "@/hooks/useAsync";
 import { useToastAction } from "@/hooks/useToastAction";
 
 interface AdminResourceOptions<Item extends { id: string }, Input> {
-  /** Loads the list; keep its identity stable (an API function) */
+  /** Keep its identity stable */
   load: () => Promise<Item[]>;
-  /** The live counter of the resource: a change loads the list again */
+  /** A change reloads the list */
   liveVersion: number;
   create: (input: Input) => Promise<unknown>;
   update: (id: string, input: Input) => Promise<unknown>;
   remove: (id: string) => Promise<unknown>;
   toasts: { added: string; saved: string; saveFailed: string; deleted: string; deleteFailed: string };
-  /** Runs after each change that worked */
   onChanged?: () => void;
 }
 
-/** A list the admin edits (categories, labels) and their changes; saving and deleting answer whether it worked */
+/** Saving and deleting answer whether they worked */
 export function useAdminResource<Item extends { id: string }, Input>({ load, liveVersion, create, update, remove, toasts, onChanged }: AdminResourceOptions<Item, Input>) {
   const { data, error, isLoading, retry, reload } = useAsync(load, liveVersion);
   const { isPending, run } = useToastAction();

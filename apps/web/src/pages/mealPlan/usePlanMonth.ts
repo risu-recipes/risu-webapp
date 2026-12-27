@@ -3,11 +3,7 @@ import { useLocation } from "react-router";
 import { firstOfMonth, isInMonth } from "@/utils/dates/calendar";
 import { rememberedPlanMonth } from "@/utils/rememberedPlanMonth";
 
-/**
- * Which month the calendar shows (as a date in it) and which day is picked. Until the person turns the page or picks a
- * day it follows `today`, which can still move: the device's date is only a guess until the plan is loaded.
- * Both are kept per history entry, for the way back from a recipe.
- */
+/** Follows `today` (only a guess until the plan loads) until the person picks; kept per history entry */
 export function usePlanMonth(today: string) {
   const { key } = useLocation();
   const [ownShown, setOwnShown] = useState(() => rememberedPlanMonth.read(key)?.shown);

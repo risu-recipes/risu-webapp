@@ -7,7 +7,7 @@ import { refreshLabels } from "@/hooks/useLabels";
 import { sortLabels } from "@/utils/recipeUtils/sortLabels";
 import { useAdminResource } from "../editable/useAdminResource";
 
-/** The labels, alphabetically, and the admin's changes to them; saving and deleting answer whether it worked */
+/** Saving and deleting answer whether it worked */
 export function useAdminLabels() {
   const { t, i18n } = useTranslation("labels");
   const { labels: version } = useLive();

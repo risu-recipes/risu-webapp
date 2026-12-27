@@ -14,17 +14,15 @@ interface CookedHistorySheetProps {
   events: CookedEvent[];
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
-  /** Deletes one of the viewer's own entries */
   onRemove: (event: CookedEvent) => Promise<boolean>;
 }
 
-/** Sheet behind the cooked tile: every time the recipe was cooked, newest first, who did it, and a delete for the viewer's own entries. */
 export const CookedHistorySheet: FC<CookedHistorySheetProps> = ({ events, isOpen, onOpenChange, onRemove }) => {
   const { t } = useTranslation("recipe");
   const sorted = events.toSorted((a, b) => Date.parse(b.cookedAt) - Date.parse(a.cookedAt));
   const listRef = useRef<HTMLUListElement>(null);
-  // The pressed delete button goes away with its entry: focus moves to the next delete button, or to the dialog, so
-  // the keyboard stays in the sheet (Escape still closes it)
+  // The pressed delete button goes away with its entry, so focus the next one or the dialog. Focus stays in the sheet
+  // and Escape still closes it.
   const remove = async (event: CookedEvent) => {
     const list = listRef.current;
     const dialog = list?.closest<HTMLElement>("[role=\"dialog\"]");

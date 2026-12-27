@@ -14,7 +14,6 @@ interface CommunityRecipeErrorProps {
   onRetry: () => void;
 }
 
-/** Why a recipe of another server does not open: it is gone, its server does not answer or speaks another version, or anything else. */
 export const CommunityRecipeError: FC<CommunityRecipeErrorProps> = ({ error, serverKey, onRetry }) => {
   const { t } = useTranslation(["communities", "common"]);
   const server = useCommunities().flatMap(({ servers }) => servers).find(({ key }) => key === serverKey);

@@ -29,7 +29,6 @@ function latestDeliveries(db: Db, webhookId: string, limit: number): WebhookDeli
   return db.select().from(webhookDeliveries).where(eq(webhookDeliveries.webhookId, webhookId)).orderBy(desc(webhookDeliveries.createdAt), desc(webhookDeliveries.id)).limit(limit).all();
 }
 
-/** The newest delivery of each of the webhooks, in one query */
 function lastDeliveries(db: Db, webhookIds: string[]): Map<string, WebhookDeliveryRow> {
   if (webhookIds.length === 0) {
     return new Map();
@@ -62,7 +61,7 @@ function toWebhook(row: WebhookRow, last: WebhookDeliveryRow | undefined): Webho
 
 export const newSecret = () => `whsec_${newToken()}`;
 
-/** Turns a refused target into a 400 the form can show */
+/** 400 so the form can show it */
 function assertTargetAllowed(ctx: DbConfigCtx, url: string): void {
   try {
     checkTargetOffline(url, { allowPrivate: ctx.config.webhooks.allow_private_targets });
@@ -121,7 +120,7 @@ export function updateWebhook(ctx: DbConfigCtx, userId: string, id: string, patc
     .set({
       ...(patch.url !== undefined ? { url: patch.url } : {}),
       ...(patch.events !== undefined ? { events: patch.events } : {}),
-      // Switching it on again starts afresh after an automatic pause
+      // Re-enabling resets an automatic pause
       ...(patch.active === true ? { active: true, disabledReason: null, consecutiveFailures: 0 } : {}),
       ...(patch.active === false ? { active: false } : {}),
     })

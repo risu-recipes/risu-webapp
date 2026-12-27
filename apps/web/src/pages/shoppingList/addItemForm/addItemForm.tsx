@@ -12,7 +12,6 @@ interface AddItemFormProps {
   onAdd: (item: ManualItemInput) => Promise<boolean>;
 }
 
-/** Input for items that belong to no recipe ("milk", "2 l milk"). */
 export const AddItemForm: FC<AddItemFormProps> = ({ onAdd }) => {
   const { t } = useTranslation("shopping");
   const [text, setText] = useState("");

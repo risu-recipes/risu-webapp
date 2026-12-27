@@ -62,7 +62,6 @@ describe("unitInput", () => {
     await userEvent.clear(field());
     await userEvent.keyboard("{ArrowDown}{Enter}");
     expect(onPicked).toHaveBeenCalledTimes(2);
-    // Tab picks too, but moves on by itself
     await userEvent.clear(field());
     await userEvent.keyboard("{ArrowDown}{Tab}");
     expect(screen.getByTestId("value").textContent).not.toBe("");

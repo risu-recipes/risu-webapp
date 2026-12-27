@@ -1,6 +1,6 @@
 import { currentLanguage } from "@/i18n/i18n";
 
-/** What a language is called in the app language ("German", "Deutsch"), starting with a capital as in a list */
+/** Capitalized as in a list ("German", "Deutsch") */
 export function languageName(code: string): string {
   const locale = currentLanguage();
   const name = new Intl.DisplayNames([locale], { type: "language" }).of(code) ?? code;

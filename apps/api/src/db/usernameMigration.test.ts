@@ -15,7 +15,6 @@ afterEach(() => {
   rmSync(dir, { recursive: true, force: true });
 });
 
-/** The real migrations up to, not including, the one that adds usernames */
 function folderBeforeUsernames(): string {
   const folder = join(dir, "before");
   cpSync(migrationsFolder, folder, { recursive: true });
@@ -29,14 +28,14 @@ function folderBeforeUsernames(): string {
 
 const options = { backupDir: join(tmpdir(), "unused"), keepBackups: 0 };
 
-/** Users as they were before usernames: [id, account name, display name, created at] */
+/** [id, account name, display name, created at] */
 function migrateWithUsers(users: Array<[string, string, string | null, number]>): Map<string, string> {
   const db = openDatabase(join(dir, "risu.db"));
   runMigrations(db, { ...options, folder: folderBeforeUsernames() });
   for (const [id, name, displayName, createdAt] of users) {
     db.$client.run("INSERT INTO user (id, name, email, display_name, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)", [id, name, `${id}@example.com`, displayName, createdAt, createdAt]);
   }
-  // Rows that point at a user (with ON DELETE CASCADE) must survive the table rebuild
+  // ON DELETE CASCADE rows must survive the table rebuild
   db.$client.run("INSERT INTO session (id, expires_at, token, created_at, updated_at, user_id) VALUES ('s1', 0, 't1', 0, 0, 'u1')");
   runMigrations(db, options);
   const rows = db.$client.query("SELECT id, username FROM user").all() as Array<{ id: string; username: string }>;

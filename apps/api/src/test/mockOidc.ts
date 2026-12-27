@@ -8,19 +8,17 @@ export interface MockProfile {
   groups?: string[];
 }
 
-/** The redirect URI the app must send to the token endpoint (public URL of the test context + callback path) */
 export const expectedRedirectUri = "https://recipes.example.com/api/auth/callback/mock";
 
 export interface MockOidc {
   discoveryUrl: string;
   /** Codes are single use, like a real provider's */
   issueCode: (profile: MockProfile) => string;
-  /** What the token endpoint received last */
   lastTokenRequest: () => URLSearchParams | undefined;
   stop: () => void;
 }
 
-/** A tiny in-process OpenID provider: discovery, token and userinfo (no authorization page; tests go straight to the callback) */
+/** No authorization page; tests go straight to the callback */
 export function startMockOidc(): MockOidc {
   const codes = new Map<string, MockProfile>();
   const tokens = new Map<string, MockProfile>();

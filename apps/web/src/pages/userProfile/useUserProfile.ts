@@ -4,10 +4,7 @@ import { useState } from "react";
 import { getUserProfile, profilePageSize } from "@/api/profile";
 import { usePagedList } from "@/hooks/usePagedList";
 
-/**
- * A user's public profile by username. The recipes are read page by page like every
- * "show more" list: the first page comes with the profile, `loadMore` adds the next ones.
- */
+/** The first page comes with the profile, `loadMore` adds the next ones */
 export function useUserProfile(username: string) {
   const [profile, setProfile] = useState<UserProfile | undefined>();
   const list = usePagedList(username, { pageSize: profilePageSize, maxPageSize: maxRecipePageSize }, async (page, pageSize, signal) => {

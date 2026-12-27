@@ -26,7 +26,7 @@ interface MoveSheetProps {
   onClose: () => void;
 }
 
-/** Sheet to move an entry to another day and slot; an occupied target swaps places with it. */
+/** Moving to an occupied slot swaps the two entries */
 export const MoveSheet: FC<MoveSheetProps> = ({ entry, today, slots, entries, range, isPending, onMove, onClose }) => {
   const { t } = useTranslation(["mealPlan", "common"]);
   const [date, setDate] = useState(entry.date);

@@ -1,4 +1,3 @@
-/** Meal plan: the list of days and the month, entries, rules, plan settings. */
 const mealPlan = {
   title: "Meal plan",
   /** Title of a plan shared with a household. */

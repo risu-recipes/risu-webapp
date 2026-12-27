@@ -10,7 +10,6 @@ interface TimeFactProps {
   cook?: string;
 }
 
-/** The recipe's total time, with a chevron like the cooked count; tapping it says how much of it is preparing and how much is cooking. */
 export const TimeFact: FC<TimeFactProps> = ({ total, prep, cook }) => {
   const { t } = useTranslation("recipe");
   const parts = [

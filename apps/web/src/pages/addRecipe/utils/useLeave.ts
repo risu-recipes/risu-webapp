@@ -2,9 +2,8 @@ import type { FocusEvent, RefObject } from "react";
 import { useCallback, useEffect, useRef } from "react";
 
 /**
- * Tells when the focus has left an element (the line being typed in), to use as its `onBlur`. It waits for a press that
- * takes the focus away to end: closing the line at once would move the pressed button from under the finger. Switching
- * to another window or app does not count, the focus is back afterwards.
+ * Use as `onBlur` to hear when the focus has left the element. It waits for the press to end, else the pressed
+ * button would move from under the finger. Switching windows does not count.
  */
 export function useLeave(ref: RefObject<HTMLElement | null>, onLeave: () => void): (event: FocusEvent) => void {
   const latestRef = useRef(onLeave);
@@ -32,13 +31,13 @@ export function useLeave(ref: RefObject<HTMLElement | null>, onLeave: () => void
   }, []);
 
   return useCallback((event: FocusEvent) => {
-    // React also hears of the focus moving inside a sheet the element opened; only leaving the element itself counts
+    // React also reports focus moves inside a sheet the element opened; only leaving the element itself counts
     if (!event.currentTarget.contains(event.target) || event.currentTarget.contains(event.relatedTarget)) return;
     const check = () => {
-      // Gone already when something else has taken its place
+      // Gone when something else took its place
       if (ref.current && !ref.current.contains(document.activeElement)) latestRef.current();
     };
-    // After the click that ends the press, too: it may have opened the next line already
+    // Also after the click that ends the press: it may have opened the next line
     const checkSoon = () => {
       document.removeEventListener("pointerup", checkSoon, true);
       document.removeEventListener("pointercancel", checkSoon, true);

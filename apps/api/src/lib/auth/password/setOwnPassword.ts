@@ -4,11 +4,7 @@ import { CodedHttpException } from "../../http/errors";
 import { hasPassword } from "../account/logins";
 import { isFreshSession } from "./reauth";
 
-/**
- * Gives an account that signs in through a provider only a password, the way to move from OIDC to a password. There
- * is no password to ask for, so like the other security steps of such accounts it needs a recent
- * sign-in (403 `reauth_required` tells the web to sign in again first).
- */
+/** For moving from OIDC to a password; needs a recent sign-in (403 `reauth_required`) */
 export async function setOwnPassword(
   ctx: AppContext,
   { user, session, headers, newPassword }: { user: AuthUser; session: AuthSession; headers: Headers; newPassword: string },

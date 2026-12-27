@@ -9,7 +9,7 @@ export type DiscoverSort = (typeof DISCOVER_SORTS)[number];
 
 export type DiscoverView = "recipes" | "collections";
 
-/** What the Discover page shows; it lives in the URL so reload and back/forward keep it */
+/** Lives in the URL so reload and back/forward keep it */
 export interface DiscoverFilter extends RecipeFactFilter {
   view: DiscoverView;
   search: string;
@@ -17,7 +17,7 @@ export interface DiscoverFilter extends RecipeFactFilter {
   category: string | undefined;
   /** `here` for this server only, or the id of a community for its other servers; everywhere when not set */
   from: string | undefined;
-  /** Only a choice that differs from the default: the best match while searching, the best rated otherwise */
+  /** Unset for the default: best match while searching, else best rated */
   sort: DiscoverSort | undefined;
 }
 
@@ -29,16 +29,15 @@ export const isDiscoverFiltered = (filter: DiscoverFilter): boolean =>
 
 const isSort = (value: string | null): value is DiscoverSort => (DISCOVER_SORTS as readonly (string | null)[]).includes(value);
 
-/** The chosen sort, or undefined when it is what the list does anyway (then the address does not hold it) */
+/** Undefined when it is the default, so the address does not hold it */
 function chosenSort(search: string, sort: DiscoverSort | undefined): DiscoverSort | undefined {
-  // Relevance only means something with a search
   if (sort === "relevance" && !search.trim()) return undefined;
   return sort === discoverSortOf({ q: search }) ? undefined : sort;
 }
 
 export function parseDiscoverFilter(params: URLSearchParams): DiscoverFilter {
   const sort = params.get("sort");
-  // A longer text (from a link; the field takes no more) is cut: the server would refuse it, and the list would only fail
+  // The server would refuse a longer text (from a link), so cut it
   const search = (params.get("q") ?? "").slice(0, maxSearchLength);
   const language = params.get("language");
   return {
@@ -84,7 +83,6 @@ export function toDiscoverQuery(filter: DiscoverFilter): Partial<DiscoverQuery> 
   };
 }
 
-/** The sort options to offer: relevance needs a search */
 export function sortOptions(hasSearch: boolean): DiscoverSort[] {
   return DISCOVER_SORTS.filter((sort) => hasSearch || sort !== "relevance");
 }

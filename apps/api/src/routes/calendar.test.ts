@@ -57,7 +57,6 @@ interface Event {
   [name: string]: string;
 }
 
-/** A tiny ICS reader: unfolds lines, checks the frame and returns the events with unescaped values */
 function parseIcs(text: string): { calendar: Record<string, string>; events: Event[] } {
   expect(text.endsWith("\r\n")).toBe(true);
   const lines = text.slice(0, -2).split("\r\n").reduce<string[]>((all, line) => {
@@ -208,7 +207,7 @@ describe("the feed", () => {
     const before = parseIcs(await (await fetchFeed(path)).text()).events[0];
     expect(before.SEQUENCE).toBe("0");
     expect(before["LAST-MODIFIED"]).toBe(before.DTSTAMP);
-    // Pretend the entry was made a minute ago, so the edit lands in a later second
+    // A minute ago, so the edit lands in a later second
     const created = new Date(Date.now() - 60_000);
     test.ctx.db.update(mealPlanEntries).set({ createdAt: created, updatedAt: created }).where(eq(mealPlanEntries.id, entry.id)).run();
     const old = parseIcs(await (await fetchFeed(path)).text()).events[0];

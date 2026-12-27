@@ -5,7 +5,6 @@ import { SelectCheck } from "@/components/lists/selection/selectCheck";
 import { RecipePhoto } from "../recipePhoto/recipePhoto";
 import { RecipeRowLink, recipeRowPhoto } from "./recipeRowLink";
 
-/** A recipe in a list, with the facts of its card (see `RecipeTile`): picture, title and one grey line that starts with the time. */
 export const RecipeRow: FC<RecipeTileProps> = ({ recipe, categories, elsewhere, time, meta, action, check }) => {
   const facts = time ? [{ key: "time", node: <span>{time}</span> }, ...meta] : meta;
   const photo = <RecipePhoto recipe={recipe} categories={categories} src={elsewhere?.coverUrl} {...recipeRowPhoto} />;

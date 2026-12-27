@@ -9,20 +9,17 @@ import { slotLabel, slotTint } from "../utils/planEntries";
 import { MonthDay } from "./monthDay";
 
 interface MonthCalendarProps {
-  /** A date in the month to show */
   shown: string;
   today: string;
   timezone: string;
   selectedDate: string;
   slots: MealPlanSlot[];
   entries: EntryIndex;
-  /** The days whose meals are known */
   loaded: DateRange;
   onShow: (date: string) => void;
   onSelect: (date: string) => void;
 }
 
-/** A calendar of the month with a dot per planned meal and what the colours of the dots mean. */
 export const MonthCalendar: FC<MonthCalendarProps> = ({ shown, today, timezone, selectedDate, slots, entries, loaded, onShow, onSelect }) => {
   const { t } = useTranslation("mealPlan");
   return (

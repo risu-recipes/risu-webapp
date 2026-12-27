@@ -3,7 +3,6 @@ import { readCapped } from "./cappedBody";
 
 const tooLarge = () => new Error("too large");
 
-/** A body of `chunks` chunks of 10 bytes that counts how many were asked for */
 function countingBody(chunks: number) {
   const seen = { pulled: 0, cancelled: false };
   const body = new ReadableStream<Uint8Array>({

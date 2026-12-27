@@ -12,14 +12,13 @@ interface CategoryListProps {
   onNew: () => void;
 }
 
-/** "18 recipes", or with the share of the day: "18 recipes · 25% of the day" */
+/** e.g. "18 recipes · 25% of the day" */
 const CategoryHint: FC<{ category: AdminCategory }> = ({ category }) => {
   const { t } = useTranslation("categories");
   if (category.mealShare === null) return formatCategoryHint(category.recipeCount);
   return <Trans t={t} i18nKey="hint.recipesWithShare" count={category.recipeCount} values={{ count: category.recipeCount, share: formatPercent(category.mealShare) }} components={{ share: <span className="hint-emphasis" /> }} />;
 };
 
-/** Card with a row per category (tinted icon, name, recipe count and share of the day) and the button for a new one. */
 export const CategoryList: FC<CategoryListProps> = ({ categories, onSelect, onNew }) => {
   const { t } = useTranslation("categories");
   const items = categories.map((category) => {

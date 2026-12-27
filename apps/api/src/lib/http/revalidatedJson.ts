@@ -1,10 +1,7 @@
 import type { Context } from "hono";
 import { contentEtag, etagMatches } from "./etag";
 
-/**
- * Answers with JSON that is large and made for one viewer: an empty 304 when the client still has the same one (its
- * `If-None-Match`). For lists that are the same for everyone, see `negotiateJson`.
- */
+/** 304 on matching `If-None-Match`, for per-viewer lists; shared ones use `negotiateJson` */
 export function sendRevalidatedJson(c: Context, value: unknown): Response {
   const json = JSON.stringify(value);
   const etag = contentEtag(json);

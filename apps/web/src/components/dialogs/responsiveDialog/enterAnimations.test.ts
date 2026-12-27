@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { closeAfterEnter, enterAnimations } from "./enterAnimations";
 
-/** A stand-in for a running CSS animation or transition on `target`, which ends when `end` is called */
 function fakeAnimation(target: Element, playState: AnimationPlayState = "running") {
   let end!: () => void;
   let cancel!: (reason: unknown) => void;
@@ -13,7 +12,6 @@ function fakeAnimation(target: Element, playState: AnimationPlayState = "running
   return { animation, end: () => end(), cancel: () => cancel(new Error("cancelled")) };
 }
 
-/** A backdrop with the sheet inside it and a loading pulse deep in the sheet */
 function overlay() {
   const backdrop = document.createElement("div");
   const sheet = document.createElement("section");

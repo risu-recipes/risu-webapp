@@ -6,7 +6,6 @@ import { useAsync } from "@/hooks/useAsync";
 import { useToastAction } from "@/hooks/useToastAction";
 import { apiKeyBody } from "../utils/apiKeyForm";
 
-/** The API keys of the user: the list, the key just made (its secret is shown once), revoking. */
 export function useApiKeys() {
   const { t } = useTranslation("integrations");
   const [created, setCreated] = useState<CreatedApiKey | null>(null);

@@ -14,7 +14,7 @@ export const maxAttempts = retryDelaysSeconds.length + 1;
 /** Failed deliveries (retries used up) in a row after which a webhook switches itself off */
 export const disableAfterFailures = 10;
 
-/** The host of a webhook, for the log and notifications: the whole address may carry a token */
+/** The full URL may carry a token */
 function hostOf(url: string): string | undefined {
   try {
     return new URL(url).host;
@@ -23,7 +23,7 @@ function hostOf(url: string): string | undefined {
   }
 }
 
-/** Status, error and timing only: the payload and the full URL (which may carry a token) stay out of the log */
+/** No payload or full URL (may carry a token) in the log */
 export function logAttempt(log: Logger, hook: WebhookRow, delivery: WebhookDeliveryRow, result: AttemptResult, outcome: { attempts: number; succeeded: boolean; giveUp: boolean; once: boolean }): void {
   const fields = {
     webhookId: hook.id,
@@ -45,7 +45,6 @@ export function logAttempt(log: Logger, hook: WebhookRow, delivery: WebhookDeliv
   }
 }
 
-/** After the last attempt of a delivery: a webhook whose deliveries keep failing switches itself off, and its owner hears about it */
 export function recordOutcome(ctx: NotifyCtx, hook: WebhookRow, succeeded: boolean, now: Date): void {
   const { db, log } = ctx;
   if (succeeded) {
@@ -54,7 +53,7 @@ export function recordOutcome(ctx: NotifyCtx, hook: WebhookRow, succeeded: boole
   }
   const updated = db.update(webhooks).set({ consecutiveFailures: sql`${webhooks.consecutiveFailures} + 1` }).where(eq(webhooks.id, hook.id)).returning().get();
   const failures = updated?.consecutiveFailures ?? 0;
-  // Several deliveries end at the same time: only the first one that finds it still on switches it off and tells the owner
+  // Deliveries can end together: only the first switches it off and notifies
   if (updated?.active && failures >= disableAfterFailures) {
     db.update(webhooks).set({ active: false, disabledReason: "failures" }).where(eq(webhooks.id, hook.id)).run();
     log.warn("webhooks", "Webhook paused after failed deliveries in a row", { webhookId: hook.id, userId: hook.userId, failures });
@@ -62,12 +61,12 @@ export function recordOutcome(ctx: NotifyCtx, hook: WebhookRow, succeeded: boole
       .set({ status: "failed", error: "webhook_disabled", finishedAt: now })
       .where(and(eq(webhookDeliveries.webhookId, hook.id), eq(webhookDeliveries.status, "pending")))
       .run();
-    // Otherwise the owner finds out only by looking at the list; `notify` skips a banned owner
+    // Tells the owner, who would otherwise only find out by looking at the list; `notify` skips a banned owner
     notify(ctx, [hook.userId], "webhook_paused", { webhookId: hook.id, host: hostOf(hook.url) ?? "" });
   }
 }
 
-/** Keeps the newest finished deliveries of a webhook; pending ones are the queue and stay */
+/** Pending ones are the queue and stay */
 export function pruneDeliveries(db: Db, webhookId: string): void {
   const finished = db
     .select({ id: webhookDeliveries.id })

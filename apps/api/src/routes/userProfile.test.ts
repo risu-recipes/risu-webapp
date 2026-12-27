@@ -113,7 +113,6 @@ describe("GET /api/v1/users/:id/profile", () => {
     expect((await profile(bob, "nobody")).status).toBe(404);
     expect((await profile(bob, "deleted-user")).status).toBe(404);
     expect((await profile(bob, banned.id)).status).toBe(404);
-    // Also for visitors, when they may look at all
     updateSettings(test.ctx, { publicContent: true });
     expect((await profile(undefined, banned.id)).status).toBe(404);
     expect((await profile(undefined, "deleted-user")).status).toBe(404);

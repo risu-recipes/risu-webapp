@@ -23,13 +23,12 @@ import { savedIdsOf } from "./saved";
 
 const { ingredientCategories: _ingredients, stepCategories: _steps, note: _note, sources: _sources, ...columns } = getTableColumns(recipes);
 
-/** The columns a summary is made of. Lists read only these: the content of a recipe is large, and parsing it takes time */
+/** Lists skip the content: it is large and slow to parse */
 export const summaryColumns = columns;
 export type SummaryRow = Omit<RecipeRow, "ingredientCategories" | "stepCategories" | "note" | "sources">;
 
 type Extras = RecipeImageInfo & RecipeLinks & Pick<RecipeSummary, "lastCookedAt" | "saved" | "basedOn" | "community">;
 
-/** Images, categories, the viewer's labels, saved flag and origin of the recipes, batched */
 function extrasFor(ctx: ServiceCtx, viewer: Viewer, rows: SummaryRow[]): Map<string, Extras> {
   const { db } = ctx;
   const recipeIds = rows.map((row) => row.id);
@@ -63,20 +62,18 @@ function toSummary(row: SummaryRow, owner: OwnerRow, viewer: Viewer, extras: Ext
   };
 }
 
-/** The rows as the viewer sees them, in their order */
 export function toSummaries(ctx: ServiceCtx, viewer: Viewer, rows: { recipe: SummaryRow; owner: OwnerRow }[]): RecipeSummary[] {
   const extras = extrasFor(ctx, viewer, rows.map((row) => row.recipe));
   return rows.map(({ recipe, owner }) => toSummary(recipe, owner, viewer, extras.get(recipe.id)!));
 }
 
-/** Whole recipes as the viewer sees them. `catalog` gives the ingredients' foods and the nutrition */
 function toRecipes(ctx: ServiceCtx, viewer: Viewer, rows: RecipeRow[], catalog: Catalog): Recipe[] {
   const owners = ownersById(ctx.db, rows.map((row) => row.ownerId));
   const summaries = toSummaries(ctx, viewer, rows.map((recipe) => ({ recipe, owner: owners.get(recipe.ownerId)! })));
   const myCopyOf = ownCopiesOf(ctx.db, viewer, rows.map((row) => ({ peerKey: null, recipeId: row.id })));
   return rows.map((row, index) => ({
     ...summaries[index],
-    // A recipe of the household can become one's own after one copied it
+    // Null for one's own recipe: a household recipe can become the viewer's own after they copied it
     myCopyId: row.ownerId === viewer?.id ? null : myCopyOf({ peerKey: null, recipeId: row.id }),
     ingredientCategories: row.ingredientCategories,
     stepCategories: row.stepCategories,
@@ -86,7 +83,7 @@ function toRecipes(ctx: ServiceCtx, viewer: Viewer, rows: RecipeRow[], catalog: 
   }));
 }
 
-/** One whole recipe; the caller has checked that the viewer may read it */
+/** Caller must have checked read access */
 export function toRecipe(ctx: ServiceCtx, viewer: Viewer, row: RecipeRow, catalog = getCatalog(ctx)): Recipe {
   return toRecipes(ctx, viewer, [row], catalog)[0];
 }
@@ -97,7 +94,7 @@ export function getRecipe(ctx: ServiceCtx, viewer: Viewer, id: string): Recipe {
 
 const fullRecipeBatch = 500;
 
-/** `toRecipe` for many: the extras are read per batch, not per recipe */
+/** Extras are read per batch, not per recipe */
 export function toManyRecipes(ctx: ServiceCtx, viewer: Viewer, rows: RecipeRow[]): Recipe[] {
   const catalog = getCatalog(ctx);
   const result: Recipe[] = [];
@@ -107,12 +104,12 @@ export function toManyRecipes(ctx: ServiceCtx, viewer: Viewer, rows: RecipeRow[]
   return result;
 }
 
-/** Every recipe the user owns in full, oldest first, as `getRecipe` gives them */
+/** Oldest first */
 export function getOwnRecipes(ctx: ServiceCtx, viewer: { id: string }): Recipe[] {
   return toManyRecipes(ctx, viewer, ctx.db.select().from(recipes).where(eq(recipes.ownerId, viewer.id)).orderBy(asc(recipes.createdAt), asc(recipes.id)).all());
 }
 
-/** Summaries of the given recipes the viewer can read, by id (unreadable and unknown ids are left out) */
+/** Unreadable and unknown ids are left out */
 export function summariesFor(ctx: ServiceCtx, viewer: Viewer, ids: string[]): Map<string, RecipeSummary> {
   const canRead = readerFor(ctx, viewer);
   const rows = ctx.db

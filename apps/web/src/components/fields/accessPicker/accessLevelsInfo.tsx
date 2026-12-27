@@ -4,7 +4,6 @@ import { Disclosure } from "@heroui/react";
 import { Info } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-/** "What each level allows", folded in: for every area a sentence on Read and one on Edit. */
 export const AccessLevelsInfo: FC<{ areas: readonly AccessArea[] }> = ({ areas }) => {
   const { t } = useTranslation("integrations");
   return (

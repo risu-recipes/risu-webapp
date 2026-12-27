@@ -3,7 +3,6 @@ import { admin } from "./support/accounts";
 import { adminApi } from "./support/api";
 import { signInThroughUi } from "./support/ui";
 
-// Builds on the instance and the administrator the setup project makes
 test("a cooking timer survives a reload, and leaving with it running asks first", async ({ page }) => {
   test.setTimeout(90_000);
 
@@ -18,7 +17,6 @@ test("a cooking timer survives a reload, and leaving with it running asks first"
   expect(created.status()).toBe(201);
   const { id } = (await created.json()) as { id: string };
 
-  // A clock the test can move on, so no test waits for minutes to pass
   await page.clock.install();
   await signInThroughUi(page, admin.email, admin.password);
   await page.goto(`/recipe/${id}`);

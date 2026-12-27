@@ -13,7 +13,6 @@ interface DayResultProps {
   onExplain: () => void;
 }
 
-/** "Your day, about 2,390 kcal" worked out live from the form, or an own number as it is; the ⓘ explains it */
 export const DayResult: FC<DayResultProps> = ({ needs, mode, onExplain }) => {
   const { t } = useTranslation("settings");
   return (

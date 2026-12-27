@@ -7,7 +7,6 @@ import { useAuth } from "@/contexts/authContext";
 import { useLoginPath } from "@/hooks/auth/useLoginPath";
 import { PageState } from "../pageState/pageState";
 
-/** Shown for a recipe the viewer may not read; logged-out viewers can log in. */
 export const PrivateRecipe: FC = () => {
   const { t } = useTranslation();
   const { user } = useAuth();

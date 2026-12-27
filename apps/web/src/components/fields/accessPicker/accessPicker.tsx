@@ -7,14 +7,12 @@ import { areaIcons } from "@/utils/integrations/accessText";
 import { SegmentedControl } from "../segmentedControl/segmentedControl";
 
 interface AccessPickerProps {
-  /** The areas to list, in this order */
   areas: readonly AccessArea[];
   access: AreaAccess;
   onChange: (access: AreaAccess) => void;
   isDisabled?: boolean;
 }
 
-/** A card with a row per area: its name, and Off / Read / Edit beside it (below it where a large font leaves no room). */
 export const AccessPicker: FC<AccessPickerProps> = ({ areas, access, onChange, isDisabled }) => {
   const { t } = useTranslation("integrations");
   const options = accessLevels.map((level) => ({ id: level, label: t(`access.level.${level}`) }));

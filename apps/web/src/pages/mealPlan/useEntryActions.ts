@@ -16,7 +16,7 @@ export interface Place {
 
 export type EntryContent = { recipeId: string } | { title: string };
 
-/** What a person does to the plan's entries; each one tells the outcome in a toast and loads the plan again when it worked */
+/** Each toasts the outcome and reloads the plan on success */
 export function useEntryActions(reload: () => void) {
   const { t } = useTranslation("mealPlan");
   const { isPending, run } = useToastAction();

@@ -3,8 +3,7 @@ import { admin } from "./support/accounts";
 import { adminApi, createRecipe } from "./support/api";
 import { signInThroughUi } from "./support/ui";
 
-// The server sends a strict Content-Security-Policy; a page that needs something it forbids would break in
-// production only, so this walks the main screens and fails on any violation the browser reports.
+// CSP violations would break production only, so walk the main screens and fail on any
 test("the main screens run without Content-Security-Policy violations", async ({ page }) => {
   const api = await adminApi();
   const id = await createRecipe(api, { title: "Policy soup", ingredients: [{ name: "Tomatoes", amount: 2, unit: "pcs" }] });

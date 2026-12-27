@@ -1,15 +1,14 @@
 import type { RecipeInput } from "./recipe";
 
-/** What both readers have to find in an example; `categories` by name, `language` undefined when the example names none that can be used */
+/** What both readers must find; `language` undefined when none is usable */
 interface ReadRecipe extends Omit<RecipeInput, "visibility" | "categoryIds" | "language"> {
   language: string | undefined;
   categories: string[];
 }
 
 /**
- * Recipes in the JSON format of the editor and the AI instructions, for tests: it has two readers, the strict one of the
- * editor (`recipeSchema.ts` in the web app) and the lenient one of the import from a file (`risuRecipes.ts` in the API).
- * Both must read these alike. What only one of them takes ("2" as an amount, a list of recipes) stays in its own tests.
+ * Examples that the strict editor reader (`recipeSchema.ts`) and lenient import (`risuRecipes.ts`) must read
+ * alike
  */
 export const recipeJsonExamples: { name: string; json: Record<string, unknown>; read: ReadRecipe }[] = [
   {

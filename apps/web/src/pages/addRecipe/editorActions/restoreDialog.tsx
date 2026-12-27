@@ -10,11 +10,10 @@ interface RestoreDialogProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
   backups: BackupSummary[];
-  /** Puts the backup into the form; false when it is gone */
+  /** False when the backup is gone */
   onRestore: (id: string) => boolean;
 }
 
-/** Chooses one of the backed up drafts to put into the form. */
 export const RestoreDialog: FC<RestoreDialogProps> = ({ isOpen, onOpenChange, backups, onRestore }) => {
   const { t } = useTranslation(["editor", "common"]);
   const [selectedId, setSelectedId] = useState<string>();

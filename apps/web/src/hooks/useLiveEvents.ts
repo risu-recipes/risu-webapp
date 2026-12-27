@@ -7,9 +7,9 @@ export type LiveHandlers = { [T in LiveEventType]?: (event: LiveEventOf<T>) => v
 interface Options {
   url?: string;
   enabled?: boolean;
-  /** A new value closes the connection and opens another one */
+  /** A new value reconnects */
   connection?: number;
-  /** Called each time the browser gives up on the connection (the server refused it or is down) */
+  /** Called when the browser gives up on the connection (the server refused it or is down) */
   onGiveUp?: () => void;
 }
 
@@ -22,13 +22,11 @@ const silenceCheckMs = 15_000;
 const maxSilenceOnWakeMs = 30_000;
 
 /**
- * Listens to the live channel and calls the handler for each event type.
- * EventSource retries by itself after a dropped connection; when the browser gives up
- * (for example the server answered with an error), this opens a new one with a growing delay.
- * A phone that slept or changed networks can hold a dead connection without any error, so a silent one is replaced too.
+ * EventSource retries dropped connections; when the browser gives up, reopen with backoff. A phone can hold a
+ * dead connection without error, so silent ones are replaced too.
  */
 export function useLiveEvents(handlers: LiveHandlers, { url = "/api/v1/live", enabled = true, connection = 0, onGiveUp }: Options = {}) {
-  // Always call the latest handlers without reconnecting when their identity changes
+  // Latest handlers without reconnecting
   const handlersRef = useRef(handlers);
   const onGiveUpRef = useRef(onGiveUp);
   useEffect(() => {

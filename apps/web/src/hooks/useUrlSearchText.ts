@@ -1,18 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 
-/** How long typing has to pause before the text reaches the URL (and so the request or the list) */
+/** Typing pause before the text reaches the URL */
 export const searchDelayMs = 300;
 
-/**
- * The text of a search field that lives in the URL. The field is typed into directly; once typing pauses
- * `write` puts the text into the URL, and a cleared field is written at once. When the URL changes by itself
- * (back/forward, a link) its text replaces the typed one. `urlText` is what the URL holds now.
- */
+/** Typed text reaches the URL after a pause (cleared: at once); outside URL changes replace it */
 export function useUrlSearchText(urlText: string, write: (text: string) => void) {
   const [searchText, setSearchText] = useState(urlText);
   const [seenUrlText, setSeenUrlText] = useState(urlText);
-  // The text on its way to the URL (which may trim it): when it arrives, the field may already hold the next letter,
-  // which must stay
+  // The URL may trim it; on arrival the field may hold a newer letter that must stay
   const [written, setWritten] = useState<string | null>(null);
   if (seenUrlText !== urlText) {
     setSeenUrlText(urlText);
@@ -31,7 +26,7 @@ export function useUrlSearchText(urlText: string, write: (text: string) => void)
       writeRef.current(searchText);
     };
     if (searchText.trim() === "") {
-      // Noted in the same step as it is written: the next letter may be typed before the URL has changed
+      // Set with the write: the next letter may be typed before the URL changes
       // eslint-disable-next-line react/set-state-in-effect
       send();
       return;

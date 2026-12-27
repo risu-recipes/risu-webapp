@@ -4,7 +4,6 @@ import { ColorSwatchPicker, parseColor } from "@heroui/react";
 import { CATEGORY_TINT_KEYS, CATEGORY_TINTS, NEUTRAL_TINT_COLOR, tintFromColor } from "@/utils/recipeUtils/categoryVisual";
 
 interface TintPickerProps {
-  /** Names the group for screen readers */
   label: string;
   value: TintId;
   onChange: (tint: TintId) => void;
@@ -12,14 +11,12 @@ interface TintPickerProps {
 
 interface OptionalTintPickerProps {
   label: string;
-  /** Null for no colour */
   value: TintId | null;
   onChange: (tint: TintId | null) => void;
-  /** Name of the grey "no colour" swatch, which comes first */
   noneLabel: string;
 }
 
-/** The colours of categories and labels as swatches; only the design's muted tints, and a grey "no colour" when `noneLabel` is set. */
+/** Only the design's muted tints */
 export const TintPicker: FC<TintPickerProps | OptionalTintPickerProps> = (props) => {
   const { label, value } = props;
   const noneLabel = "noneLabel" in props ? props.noneLabel : undefined;

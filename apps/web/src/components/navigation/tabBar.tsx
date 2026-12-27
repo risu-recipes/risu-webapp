@@ -17,7 +17,6 @@ const Tab: FC<{ item: NavItem; count: number }> = ({ item, count }) => {
   );
 };
 
-/** Bottom navigation on mobile, with the raised add button in the middle. */
 export const TabBar: FC = () => {
   const { t } = useTranslation();
   const isVisitor = useIsVisitor();

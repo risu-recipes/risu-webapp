@@ -4,7 +4,7 @@ import { Step } from "./step/step";
 
 interface StepGroupProps {
   stepCategory: StepCategory;
-  /** Flat index of the group's first step. */
+  /** Flat index of the group's first step */
   offset: number;
 }
 

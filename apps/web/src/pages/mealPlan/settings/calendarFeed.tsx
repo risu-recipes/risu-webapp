@@ -12,7 +12,7 @@ import { useCalendarFeed } from "./useCalendarFeed";
 
 type Question = "confirmOff" | "confirmRenew";
 
-/** The secret iCal link of the plan: a switch turns it on and off, a button copies it, and the ⋯ renews it. What stops the link in use asks first. */
+/** Turning off or renewing asks first, as it stops the link in use */
 export const CalendarFeed: FC = () => {
   const { t } = useTranslation("mealPlan");
   const { feed, isLoading, retry, isPending, turnOn, renew, turnOff } = useCalendarFeed();

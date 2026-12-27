@@ -18,21 +18,17 @@ export function getScaledAmount(
   return ingredientScales({ scales }) ? amount * amountMultiplier : amount;
 }
 
-/**
- * How a recipe is scaled: by servings when it says what it makes, else by a plain factor (x1, x2) from a base of
- * 1, as there is no number of servings to count from.
- */
+/** Plain factor from a base of 1 when the recipe has no servings */
 export function scalingOf(amountsTo: { amount: number }): { base: number; isFactor: boolean; minValue: number; step: number } {
   const isFactor = !(amountsTo.amount > 0);
   return isFactor ? { base: 1, isFactor, minValue: 0.5, step: 0.5 } : { base: amountsTo.amount, isFactor, minValue: 1, step: 1 };
 }
 
-/** A multiplier is usable when it is a finite number above zero. */
 export function isValidMultiplier(multiplier: number): boolean {
   return Number.isFinite(multiplier) && multiplier > 0;
 }
 
-/** Multiplier that turns the base servings into the wanted ones; undefined for unusable input. */
+/** Undefined for unusable input */
 export function servingsToMultiplier(
   servings: number,
   baseServings: number
@@ -49,7 +45,6 @@ export function multiplierToServings(
   return multiplier * baseServings;
 }
 
-/** Display text of an ingredient amount, e.g. "200 g", "2" or "to taste"; converted when `system` asks for it. */
 export function formatIngredientAmount(
   ingredient: Amount,
   amountMultiplier: number,

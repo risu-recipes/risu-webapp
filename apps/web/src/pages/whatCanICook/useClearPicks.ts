@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { undoToast } from "@/utils/undoToast";
 import { maxPicks } from "@/utils/whatCanICook/findParams";
 
-/** Takes back every pick of the open tab, with a toast to undo it. What is picked since stays, as far as the limit allows */
+/** With an undo toast; picks made since stay, as far as the limit allows */
 export function useClearPicks(params: FindParams, { set, pick }: Pick<ReturnType<typeof useFindParams>, "set" | "pick">) {
   const { t } = useTranslation("find");
   const closeToastRef = useRef<() => void>(undefined);

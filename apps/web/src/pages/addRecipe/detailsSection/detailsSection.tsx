@@ -17,7 +17,7 @@ interface DetailsSectionProps {
   onChange: (patch: RecipePatch) => void;
 }
 
-/** "More details": what most recipes never need to change, closed until it is asked for. */
+/** What most recipes never need; closed until asked for */
 export const DetailsSection = memo(({ language, rating, sources, hasProblem, onChange }: DetailsSectionProps) => {
   const { t } = useTranslation("editor");
   const [isOpen, setIsOpen] = useState(false);

@@ -5,14 +5,13 @@ export type SortPresetId = "newest" | "rating" | "quickest" | "title";
 
 export interface SortPreset {
   id: SortPresetId;
-  /** In the app language, read when shown. */
+  /** In the app language, read when shown */
   readonly label: string;
-  /** Used in the count line, e.g. "24 recipes · newest first"; in the app language. */
+  /** For the count line ("24 recipes · newest first"), in the app language */
   readonly summary: string;
   sort: SortConfig;
 }
 
-/** A preset whose label and summary follow the app language. */
 function preset(id: SortPresetId, sort: SortConfig): SortPreset {
   return {
     id,
@@ -29,7 +28,7 @@ export const SORT_PRESETS: SortPreset[] = [
   preset("title", { type: "title", direction: true }),
 ];
 
-/** The preset matching a sort config; URLs can hold sorts that match none. */
+/** URLs can hold sorts that match none */
 export const findSortPreset = (sort: SortConfig): SortPreset | undefined =>
   SORT_PRESETS.find(
     (p) => p.sort.type === sort.type && p.sort.direction === sort.direction

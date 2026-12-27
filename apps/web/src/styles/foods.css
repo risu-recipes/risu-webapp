@@ -1,14 +1,10 @@
-/* ---------------------------------------------------------------------------
- * Foods: their picture, the ingredient name field that links one, and the options to pick from.
- * ------------------------------------------------------------------------ */
 @layer components {
   /* A linked food without a picture: its aisle's icon on the tile, in full color so it never looks unlinked. */
   .food-avatar__aisle {
     @apply text-foreground size-[60%];
   }
 
-  /* Ingredient name field with the linked food's picture inside on the left: a 24 px picture in a 40 px tap
-     area over the start of the input, which leaves room for it. */
+  /* A 24 px picture in a 40 px tap area over the start of the input. */
   .food-name-field {
     @apply relative min-w-0;
   }

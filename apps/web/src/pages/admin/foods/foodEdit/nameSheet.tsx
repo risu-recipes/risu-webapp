@@ -12,15 +12,15 @@ const FORM_ID = "food-names-form";
 
 interface NameSheetProps {
   languageName: string;
-  /** Unset when the food is not translated into the language */
+  /** Unset when not translated */
   names?: FoodNames;
-  /** What is wrong with the names it opens with; gone with the first change */
+  /** Cleared on first change */
   error?: NameError;
   onDone: (names: FoodNames) => void;
   onClose: () => void;
 }
 
-/** A sheet with a food's names in one language; emptied, the food is not translated into it any more */
+/** Emptying the name removes the food's translation into this language */
 export const NameSheet: FC<NameSheetProps> = ({ languageName, names, error, onDone, onClose }) => {
   const { t } = useTranslation("foods");
   const [draft, setDraft] = useState(() => names ?? emptyNames());
@@ -28,7 +28,7 @@ export const NameSheet: FC<NameSheetProps> = ({ languageName, names, error, onDo
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
-    // The sheet is inside the page's form for React, which would be sent too
+    // React sees the sheet inside the page form, which would submit too
     event.stopPropagation();
     if (lacksName(draft)) return setShownError({ field: "name", message: t("edit.names.nameMissing") });
     onDone(draft);

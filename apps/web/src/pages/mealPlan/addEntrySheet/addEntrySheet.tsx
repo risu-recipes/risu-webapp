@@ -16,7 +16,7 @@ interface AddEntrySheetProps {
   slot: MealPlanSlot | undefined;
   /** A household plan */
   isShared: boolean;
-  /** The plan uses up ingredients: recipes that use up what the days before buy are offered */
+  /** The plan has "use up ingredients" on, so recipes that use up what the days before buy are offered */
   suggestsUseUp: boolean;
   /** The slot already holds something; the pick replaces it */
   isSwap: boolean;
@@ -28,7 +28,6 @@ interface AddEntrySheetProps {
 
 type Source = "recipe" | "text";
 
-/** Sheet to fill a slot: pick one of your recipes, or write the meal as text. */
 export const AddEntrySheet: FC<AddEntrySheetProps> = ({ place, slot, isShared, suggestsUseUp, isSwap, isPending, onPlace, onClose }) => {
   const { t } = useTranslation("mealPlan");
   const [source, setSource] = useState<Source>("recipe");

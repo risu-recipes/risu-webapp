@@ -22,7 +22,6 @@ interface SlotNameSheetProps {
   onClose: () => void;
 }
 
-/** Sheet with the name of a meal slot, to add one or rename one; an existing one can be removed from here. */
 export const SlotNameSheet: FC<SlotNameSheetProps> = ({ name, isPending, onRemove, canRemove = true, onSave, onClose }) => {
   const { t } = useTranslation(["mealPlan", "common"]);
   const [text, setText] = useState(name ?? "");

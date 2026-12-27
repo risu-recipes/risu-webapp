@@ -6,10 +6,7 @@ import { oidcErrorKey } from "@/utils/auth/oidcErrorKey";
 
 const oidcErrorMessage = (code: string) => i18n.t(oidcErrorKey(code));
 
-/**
- * A failed provider login (or link) comes back with `?error=`; this tells it once and drops it from the address.
- * `messageOf` gives the text for a code.
- */
+/** Shows a failed provider login or link (`?error=`) once and drops it from the address */
 export function useOidcErrorToast(messageOf: (code: string) => string = oidcErrorMessage) {
   const [searchParams, setSearchParams] = useSearchParams();
   const code = searchParams.get("error");

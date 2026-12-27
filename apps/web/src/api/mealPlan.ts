@@ -20,12 +20,12 @@ import { request } from "./client";
 const base = "/meal-plan";
 const entry = (id: string) => `${base}/entries/${encodeURIComponent(id)}`;
 
-/** The plan with the entries from `from` to `to`, both included (at most 62 days) */
+/** from and to inclusive, at most 62 days */
 export function getMealPlan(from: string, to: string): Promise<MealPlanView> {
   return request(base, { query: { from, to } });
 }
 
-/** The full list of slots in order; slots without an id are new */
+/** The full list in order; slots without an id are new */
 export function saveSlots(slots: { id?: string; name: string }[], baseVersion?: number): Promise<MealPlanInfo> {
   return request(`${base}/slots`, { method: "PUT", body: { slots, baseVersion } });
 }
@@ -38,12 +38,10 @@ export function saveUseUpIngredients(useUpIngredients: boolean): Promise<MealPla
   return request(`${base}/settings`, { method: "PATCH", body: { useUpIngredients } });
 }
 
-/** The recipes the rules allow for a slot of a day, the first `limit` or all of them */
 export function getMatches(query: MatchesQuery): Promise<MealPlanMatches> {
   return request(`${base}/matches`, { query });
 }
 
-/** Recipes for a slot on `date` that use what is bought for the days before */
 export function getSuggestions(date: string): Promise<MealPlanSuggestions> {
   return request(`${base}/suggestions`, { query: { date } });
 }
@@ -68,12 +66,12 @@ export function previewRule(filters: Omit<RuleFilters, "name">, signal?: AbortSi
   return request(`${base}/rules/preview`, { method: "POST", body: filters, signal });
 }
 
-/** Fills the slot, replacing what it holds */
+/** Replaces what the slot holds */
 export function addEntry(input: Partial<EntryInput> & Pick<EntryInput, "date" | "slotId">): Promise<MealPlanEntry> {
   return request(`${base}/entries`, { method: "POST", body: input });
 }
 
-/** Swaps the content or moves the entry; moving onto an occupied slot swaps the two */
+/** Moving onto an occupied slot swaps the two */
 export function patchEntry(id: string, patch: EntryPatch): Promise<MealPlanEntry> {
   return request(entry(id), { method: "PATCH", body: patch });
 }
@@ -86,7 +84,7 @@ export function rerollEntry(id: string): Promise<MealPlanEntry> {
   return request(`${entry(id)}/reroll`, { method: "POST" });
 }
 
-/** Fills the empty slots in the range, or today and the days ahead without one */
+/** Without a range, fills today and the days ahead */
 export function fillPlan(body: { from?: string; to?: string; regenerate?: boolean } = {}): Promise<MealPlanFillResult> {
   return request(`${base}/fill`, { method: "POST", body });
 }
@@ -99,7 +97,7 @@ export function getCalendarFeed(): Promise<CalendarFeed> {
   return request(`${base}/calendar-feed`);
 }
 
-/** Makes a new link; the old one stops working */
+/** The old link stops working */
 export function renewCalendarFeed(): Promise<CalendarFeed> {
   return request(`${base}/calendar-feed`, { method: "POST" });
 }

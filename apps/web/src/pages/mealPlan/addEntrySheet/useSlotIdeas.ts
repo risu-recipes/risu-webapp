@@ -7,11 +7,9 @@ import { getMatches, getSuggestions } from "@/api/mealPlan";
 import { useAsync } from "@/hooks/useAsync";
 import { useToastAction } from "@/hooks/useToastAction";
 
-/** How many recipes that fit the rules are shown before "Show all" */
 export const matchesShown = 5;
 
 export interface SlotIdeas {
-  /** The recipes the slot's rules allow; the first few until all are asked for */
   fits: MealPlanMatches;
   /** Recipes that use up what the days before buy, without the ones in `fits` */
   suggestions: MealPlanSuggestions["suggestions"];
@@ -26,7 +24,7 @@ const orElse = <T>(fallback: T) => (error: unknown) => {
   return fallback;
 };
 
-/** What to offer for a slot before all recipes. Loaded once while the sheet is open, both groups together, so they appear at once. */
+/** Loaded once while the sheet is open, both groups together so they appear at once */
 export function useSlotIdeas({ date, slotId }: Place, suggestsUseUp: boolean) {
   const { t } = useTranslation("common");
   const load = useCallback(

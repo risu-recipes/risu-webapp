@@ -14,7 +14,6 @@ interface PlannedRecipeRowProps {
   onServings: (servings: number) => void;
 }
 
-/** A recipe planned in the range, where, and the servings to shop for. */
 export const PlannedRecipeRow: FC<PlannedRecipeRowProps> = ({ recipe, slots, servings, onServings }) => {
   const { t } = useTranslation("mealPlan");
   const where = recipe.places.map(({ date, slotId }) => {

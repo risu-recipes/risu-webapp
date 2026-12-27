@@ -9,7 +9,7 @@ import { useAppUpdate } from "./useAppUpdate";
 const reload = vi.fn();
 let answer: (response: Response) => void;
 
-/** The app at "/", on a server that was updated since when `versions` says so */
+/** versions says whether the server was updated since */
 const open = (...versions: string[]) => {
   versions.forEach(noteServerVersion);
   const { router } = renderHookWithProviders(() => useAppUpdate(), { route: "/" });

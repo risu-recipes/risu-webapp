@@ -17,7 +17,7 @@ const imported = <CircleCheck className="text-success" aria-hidden />;
 const left = <CircleMinus aria-hidden />;
 const warning = <TriangleAlert className="text-warning" aria-hidden />;
 
-/** The lines of what was imported and what was left out and why; a count of zero has no line */
+/** A count of zero has no line */
 export function useSummaryLines(summary: Summary): { imported: SummaryLine[]; skipped: SummaryLine[] } {
   const { t } = useTranslation("settings");
   const { imported: done, skipped } = summary;
@@ -67,7 +67,6 @@ const LineList: FC<{ title: string; lines: SummaryLine[] }> = ({ title, lines })
   </Section>
 );
 
-/** "39 recipes imported": what came in and what was left out, after the import is done. */
 export const ImportSummary: FC<{ summary: Summary; fileName: string }> = ({ summary, fileName }) => {
   const { t } = useTranslation("settings");
   const lines = useSummaryLines(summary);

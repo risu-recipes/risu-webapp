@@ -9,7 +9,6 @@ import { loginPath } from "@/utils/auth/accessRules";
 import { isCodeComplete } from "@/utils/auth/twoFactorCode";
 import { useTwoFactor } from "./useTwoFactor";
 
-/** `/login/2fa`: the code of the authenticator app (sent as soon as it is complete) or a backup code. */
 export const TwoFactor: FC = () => {
   const { t } = useTranslation("auth");
   const [searchParams] = useSearchParams();

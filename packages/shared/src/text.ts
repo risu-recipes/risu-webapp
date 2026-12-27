@@ -1,7 +1,4 @@
-/**
- * Lower case, accents dropped except the German umlauts (ä, ö, ü change the word: "Kuchen" is not "Küchen") and
- * ß written ss, so "jalapeño", "Crème fraîche" and "Fuß"/"Fuss" meet their names however they are typed.
- */
+/** Umlauts stay ("Kuchen" is not "Küchen"), ß becomes ss, other accents drop */
 export function foldText(text: string): string {
   return text
     .toLowerCase()
@@ -13,10 +10,7 @@ export function foldText(text: string): string {
     .replaceAll("ß", "ss");
 }
 
-/**
- * Whether a text has what someone typed into a search field, however it is typed (see `foldText`; spaces around it do not
- * count, as phone keyboards add one). Nothing typed is in every text.
- */
+/** Ignores outer spaces (phone keyboards add one). Empty matches all. */
 export function textSearch(typed: string): (...texts: string[]) => boolean {
   const searched = foldText(typed).trim();
   return (...texts) => searched === "" || texts.some((text) => foldText(text).includes(searched));

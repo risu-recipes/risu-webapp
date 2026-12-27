@@ -13,7 +13,6 @@ interface MemberRowProps {
   onManage?: () => void;
 }
 
-/** One member of the household: avatar, name, join date and role. */
 export const MemberRow: FC<MemberRowProps> = ({ member, isSelf, onManage }) => {
   const { t } = useTranslation("household");
   const name = isSelf ? t("you", { name: member.displayName }) : member.displayName;

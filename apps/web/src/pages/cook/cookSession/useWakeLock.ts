@@ -2,10 +2,7 @@ import { useEffect, useState } from "react";
 
 const isSupported = typeof navigator !== "undefined" && "wakeLock" in navigator;
 
-/**
- * Keeps the screen on while `enabled`. Re-acquires the lock when the page
- * becomes visible again (browsers release it on hide).
- */
+/** Browsers release the lock when the page is hidden, so it is re-acquired when visible */
 export function useWakeLock(enabled: boolean) {
   const [isActive, setIsActive] = useState(false);
 

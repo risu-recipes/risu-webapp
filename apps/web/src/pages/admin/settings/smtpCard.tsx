@@ -12,7 +12,7 @@ interface SmtpCardProps {
   onSendTest: () => Promise<string>;
 }
 
-/** Whether email is set up (no credentials shown), with a button that sends the admin a test mail. */
+/** No credentials shown */
 export const SmtpCard: FC<SmtpCardProps> = ({ smtp, isPending, onSendTest }) => {
   const { t } = useTranslation("admin");
 

@@ -11,13 +11,11 @@ import { syncAdminGroup } from "../oidc/oidcRoles";
 import { emailVerifiedOfLogin, groupsOfLogin } from "../oidc/oidcScope";
 import { claimSignUpInvite, linkInviteTo, oidcInviteToken, refuseReservedEmail } from "./signUpRules";
 
-/** Whether the OIDC login in progress was started by a signed-in user linking a provider (`/link-social`) */
 async function isOidcLinkRequest(): Promise<boolean> {
   const state = await getOAuthState<{ link?: unknown }>();
   return Boolean(state?.link);
 }
 
-/** Runs when Better Auth writes accounts, logins and sessions, whichever route or provider it was */
 export function databaseHooks(deps: AuthDeps) {
   const { config, db, log, hooks } = deps;
   const oidcProviders = new Map(config.auth.oidc.map((provider) => [provider.id, provider]));
@@ -27,15 +25,15 @@ export function databaseHooks(deps: AuthDeps) {
         before: async (user, context) => {
           refuseReservedEmail(user.email);
           const username = newUsername(db, user);
-          // A provider that sends no name claim would leave the person nameless wherever others see them
+          // Without a name claim the person would show as nameless
           user = { ...user, username, name: user.name?.trim() ? user.name : username };
           const providerId = oidcProviderIdOf(context);
           if (realUserCount(db) === 0) {
-            // The first OIDC login sets the instance up, but only when there is no password setup page to do it
+            // First OIDC login sets up only if there is no password setup page
             if (providerId && config.auth.password_login) {
               throw new APIError("FORBIDDEN", { message: "Set up the instance first", code: "SETUP_REQUIRED" });
             }
-            // Safety net: whatever way the first user comes in, they are the admin
+            // Safety net: the first user is always admin
             return { data: { ...user, role: "admin" } };
           }
           if (providerId) {
@@ -54,7 +52,7 @@ export function databaseHooks(deps: AuthDeps) {
         },
       },
       update: {
-        // Also covers the confirmation link of an email change, which applies the address without the route hook
+        // Also covers email-change confirmation links, which skip the route hook
         before: async (data) => {
           refuseReservedEmail(data.email);
         },
@@ -64,8 +62,8 @@ export function databaseHooks(deps: AuthDeps) {
       create: {
         before: async (account, context) => {
           const provider = oidcProviders.get(oidcProviderIdOf(context) ?? "");
-          // Linking by email alone needs a provider that checks addresses, and that says it checked this one
-          // (Better Auth skips its own email_verified check for trusted providers)
+          // Linking by email needs `trust_email` and email_verified (Better Auth skips that check for trusted
+          // providers)
           const trusted = provider?.trust_email && emailVerifiedOfLogin();
           if (provider && !trusted && !(await isOidcLinkRequest()) && hasAccounts(db, account.userId)) {
             throw new APIError("FORBIDDEN", { message: "An account with this email exists already", code: "account_not_linked" });
@@ -75,7 +73,6 @@ export function databaseHooks(deps: AuthDeps) {
     },
     session: {
       create: {
-        // Every OIDC login: the role follows the provider's groups when `admin_group` is set
         before: async (session, context) => {
           const provider = oidcProviders.get(oidcProviderIdOf(context) ?? "");
           if (provider?.admin_group) {

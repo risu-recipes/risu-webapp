@@ -17,7 +17,6 @@ import { TopRows } from "./topRows/topRows";
 import { integrationsOff } from "./utils/features";
 import { VisitorSettings } from "./visitorSettings/visitorSettings";
 
-/** A group of rows under a caps label outside the card. */
 const Group: FC<{ label: string; children: ReactNode }> = ({ label, children }) => (
   <Section label={label}>
     <Card className="list-card">
@@ -26,7 +25,6 @@ const Group: FC<{ label: string; children: ReactNode }> = ({ label, children }) 
   </Section>
 );
 
-/** `/settings`: the profile, notifications and cooking history (with admin for admins), then Account, App and Data & connections; log out last. */
 export const Settings: FC = () => {
   const { t } = useTranslation("settings");
   const { isAdmin, userLoggedIn, signOut } = useAuth();
@@ -37,7 +35,7 @@ export const Settings: FC = () => {
 
   if (!userLoggedIn) return <VisitorSettings />;
 
-  // Without a connection the sign-out is no answer of the server but the browser's own error, whose English text says nothing here
+  // Offline the sign-out error is the browser's own English text, useless here
   const logOut = () => loggingOut.run(signOut, {
     failure: t("index.logOutFailed"),
     errorMessage: (error, fallback) => (isApiRequestError(error) ? apiErrorMessage(error, fallback) : fallback),

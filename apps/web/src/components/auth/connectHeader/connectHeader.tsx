@@ -3,15 +3,16 @@ import { ArrowLeftRight } from "lucide-react";
 import { initialOf } from "@/utils/integrations/accessText";
 
 interface ConnectHeaderProps {
-  /** The name the app gave itself */
   clientName: string;
-  /** Where the app gets the code back: the one thing it cannot make up, so it shows under its tile unless the text names it */
+  /**
+   * Where the app gets the code back. The app cannot fake this, so it shows under its tile unless the text names
+   * it
+   */
   host?: string;
   title: ReactNode;
   text: ReactNode;
 }
 
-/** Top of the login and consent pages of a connection: the app's tile, arrows, this instance's logo, a heading. */
 export const ConnectHeader: FC<ConnectHeaderProps> = ({ clientName, host, title, text }) => (
   <div className="flex flex-col items-center gap-2 text-center">
     <div className="flex items-start gap-3">

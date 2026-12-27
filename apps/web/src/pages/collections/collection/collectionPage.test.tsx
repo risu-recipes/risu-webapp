@@ -59,7 +59,6 @@ const renderPage = () =>
     </MemoryRouter>
   );
 
-/** Opens the ⋯ and picks a row */
 const choose = async (name: string) => {
   await userEvent.click(await screen.findByRole("button", { name: "Collection options" }));
   await userEvent.click(await screen.findByRole("option", { name }));
@@ -127,7 +126,6 @@ describe("collection page", () => {
     expect(within(dialog).getByRole("button", { name: "Add 0 recipes" }).hasAttribute("disabled")).toBe(true);
     await userEvent.click(within(dialog).getByRole("checkbox", { name: /Waffles/ }));
     await userEvent.click(within(dialog).getByRole("checkbox", { name: /Pancakes/ }));
-    // Recipes the collection holds are ticked and cannot be changed
     expect(within(dialog).getByRole("checkbox", { name: /Soup/ }).hasAttribute("disabled")).toBe(true);
     await userEvent.click(within(dialog).getByRole("button", { name: "Add 2 recipes" }));
     await waitFor(() => expect(mocks.updateCollection).toHaveBeenCalledWith("c1", { recipes: { add: ["r4", "r3"] } }));

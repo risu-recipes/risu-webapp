@@ -17,7 +17,7 @@ const scopeOfResource: Record<LiveResource, ApiKeyScope> = {
   notifications: "notifications:read",
 };
 
-/** Whether a key with these scopes gets the event: only changes of resources it may read (the unread count needs `notifications:read`) */
+/** A key only gets changes of resources it may read (the unread count needs `notifications:read`) */
 export function keyMaySee(scopes: readonly ApiKeyScope[], event: LiveEvent): boolean {
   if (event.type !== "changed") {
     return true;
@@ -25,10 +25,7 @@ export function keyMaySee(scopes: readonly ApiKeyScope[], event: LiveEvent): boo
   return hasScope(scopes, scopeOfResource[event.payload.resource]);
 }
 
-/**
- * The topics worth listening to for a key: the instance topic only carries categories and labels; the user and
- * household topics carry everything else, so they stay when the key may read any of it
- */
+/** The instance topic has only categories and labels; others stay if any of their data is readable */
 export function topicsForKey(scopes: readonly ApiKeyScope[], topics: readonly string[]): string[] {
   const readsAny = Object.values(scopeOfResource).some((scope) => hasScope(scopes, scope));
   return topics.filter((topic) => (topic === instanceTopic ? hasScope(scopes, "recipes:read") : readsAny));

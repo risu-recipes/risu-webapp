@@ -7,7 +7,7 @@ import { refreshCategories } from "@/hooks/useCategories";
 import { useAdminResource } from "../editable/useAdminResource";
 import { sortCategories } from "./utils/categoryList";
 
-/** The categories with their recipe counts, by name, and the admin's changes to them; each change answers whether it worked */
+/** Changes answer whether they worked */
 export function useAdminCategories() {
   const { t } = useTranslation("categories");
   const { categories: version } = useLive();

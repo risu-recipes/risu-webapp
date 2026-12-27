@@ -12,10 +12,7 @@ import { etagMatches } from "../lib/http/etag";
 import { parseJsonBody } from "../lib/http/parseBody";
 import { pathParam } from "../lib/http/pathParam";
 
-/**
- * The editor loads it once when it opens; the ETag spares the download while nothing changed, and gzip (about a
- * sixth of the size) when it did. The bytes are compressed once per ETag.
- */
+/** ETag skips unchanged downloads; gzip (about 1/6 size) is compressed once per ETag */
 export function getFoodNames(ctx: AppContext) {
   return (c: Context) => {
     currentUser(c);

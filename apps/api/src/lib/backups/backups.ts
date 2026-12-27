@@ -13,25 +13,25 @@ export function backupDirOf(config: AppContext["config"]): string {
   return join(config.storage.data_dir, "backups");
 }
 
-// One backup or restore at a time per database, so two admins (or a double click) cannot pile up copies
+// One backup or restore at a time per database, so copies cannot pile up
 const running = new WeakSet<object>();
 
 export const isBackupRunning = (ctx: ServiceCtx): boolean => running.has(ctx.db);
 
 interface AloneOptions {
   pause?: () => Promise<unknown>;
-  /** Nothing else may follow once it worked, as the server restarts */
+  /** The server restarts after it, so nothing may follow */
   isLast?: boolean;
 }
 
-/** Runs `work` while nothing else backs up or restores; 409 when something does */
+/** Answers 409 while another backup or restore runs */
 export async function whileAlone<T>(ctx: ServiceCtx, work: () => Promise<T> | T, { pause = () => Bun.sleep(0), isLast = false }: AloneOptions = {}): Promise<T> {
   if (running.has(ctx.db)) {
     throw new CodedHttpException(409, "conflict", "A backup is already running");
   }
   running.add(ctx.db);
   try {
-    // Copying blocks the event loop; yielding first lets a parallel request see the flag and get its 409
+    // Copying blocks the event loop; yield so parallel requests get their 409
     await pause();
     const result = await work();
     if (!isLast) {
@@ -49,15 +49,12 @@ interface BackupOptions {
   prefix?: "backup" | "scheduled" | "pre-restore";
 }
 
-/**
- * A consistent copy of the database (VACUUM INTO, safe while the app writes) as backup-<time>_<version>.db.
- * Images are not part of the copy: they live in storage.images_dir and are backed up as files.
- */
+/** VACUUM INTO, safe during writes. Images are not included */
 export async function createBackup(ctx: ServiceCtx, { pause, ...options }: BackupOptions & { pause?: () => Promise<unknown> } = {}): Promise<Backup> {
   return whileAlone(ctx, () => writeBackup(ctx, options), { pause });
 }
 
-/** Writes the copy; only within `whileAlone`, or as the last step before a restart */
+/** Only within `whileAlone`, or last before a restart */
 export function writeBackup(ctx: ServiceCtx, { now = new Date(), prefix = "backup" }: BackupOptions): Backup {
   const dir = backupDirOf(ctx.config);
   mkdirSync(dir, { recursive: true });
@@ -84,7 +81,7 @@ function describe(dir: string, name: string): Backup | null {
   if (!kind) {
     return null;
   }
-  // lstat: a symlink in the folder is never followed
+  // lstat: never follow symlinks
   const stat = lstatSync(join(dir, name), { throwIfNoEntry: false });
   if (!stat?.isFile()) {
     return null;
@@ -92,7 +89,6 @@ function describe(dir: string, name: string): Backup | null {
   return { name, kind, version: versionInName(name), sizeBytes: stat.size, createdAt: stat.mtime.toISOString() };
 }
 
-/** Every kind of backup, newest first */
 export function listBackups(ctx: ServiceCtx): Backup[] {
   const dir = backupDirOf(ctx.config);
   if (!existsSync(dir)) {
@@ -103,7 +99,7 @@ export function listBackups(ctx: ServiceCtx): Backup[] {
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.name.localeCompare(a.name));
 }
 
-/** The path of a backup by name; 404 for anything that is not a backup file of ours (also for names with path parts) */
+/** 404 for anything but our backup files, path parts included */
 export function backupPath(ctx: ServiceCtx, name: string): { path: string; backup: Backup } {
   const dir = backupDirOf(ctx.config);
   const backup = describe(dir, name);

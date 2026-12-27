@@ -4,11 +4,9 @@ import { useTranslation } from "react-i18next";
 import { placeholderIds } from "./placeholderIds";
 
 interface HeaderGridLoadingProps {
-  /** `profile`: centred avatar and name above a grid of cards; `collection`: picture and name above rows of recipes */
   variant: "profile" | "collection";
 }
 
-/** Placeholder for a page with a header above its recipes (a profile, a collection). */
 export const HeaderGridLoading: FC<HeaderGridLoadingProps> = ({ variant }) => {
   const { t } = useTranslation();
   return (

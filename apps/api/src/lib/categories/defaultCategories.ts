@@ -7,7 +7,7 @@ import { seedOnce } from "../instance/seedOnce";
 
 export const categoriesSeededKey = "categoriesSeeded";
 
-/** `slot`: the default meal plan slot a new plan makes a rule with this category for; `mealShare`: the share of the day for the nutrition card */
+/** `slot`: default meal plan rule; `mealShare`: share of the day */
 const looks: (Omit<CategoryInput, "name"> & { slot?: MealSlot })[] = [
   { icon: "egg", tint: "breakfast", mealShare: 25, slot: "breakfast" },
   { icon: "salad", tint: "lunch", mealShare: 35, slot: "lunch" },
@@ -15,13 +15,13 @@ const looks: (Omit<CategoryInput, "name"> & { slot?: MealSlot })[] = [
   { icon: "dessert", tint: "dessert", mealShare: 10 },
 ];
 
-/** The names of the defaults per language, in the order of `looks` */
+/** In the order of `looks` */
 const names: Record<AppLocale, string[]> = {
   en: ["Breakfast", "Lunch", "Dinner", "Dessert"],
   de: ["Frühstück", "Mittagessen", "Abendessen", "Nachtisch"],
 };
 
-/** Breakfast, Lunch, Dinner and Dessert in the instance language on a fresh instance; never again once they were created or removed */
+/** Only on a fresh instance, never again */
 export function seedDefaultCategories(db: Db, locale: AppLocale): void {
   seedOnce(
     db,
@@ -33,7 +33,7 @@ export function seedDefaultCategories(db: Db, locale: AppLocale): void {
   );
 }
 
-/** What a category may be called on other servers, in lower case: its own name, and for a default one its names in every language */
+/** In lower case; a default category also has its names in every language */
 export function categoryAliases(name: string): string[] {
   const lower = name.trim().toLowerCase();
   const lists = Object.values(names).map((list) => list.map((candidate) => candidate.toLowerCase()));
@@ -41,7 +41,7 @@ export function categoryAliases(name: string): string[] {
   return index === undefined ? [lower] : [...new Set(lists.map((list) => list[index]!))];
 }
 
-/** The default slot a category is for when it has a default category's name ("Dinner", "Abendessen"), in any language */
+/** Matches default names in any language */
 export function defaultSlotOf(name: string): MealSlot | undefined {
   const lower = name.trim().toLowerCase();
   for (const list of Object.values(names)) {
@@ -53,7 +53,7 @@ export function defaultSlotOf(name: string): MealSlot | undefined {
   return undefined;
 }
 
-/** Renames the defaults nobody renamed into another language (the setup picks the language after the first start). Returns whether any changed */
+/** Only unrenamed defaults (setup picks the language after first start). True if any changed */
 export function translateDefaultCategories(db: Tx, from: AppLocale, to: AppLocale): boolean {
   const rows = db.select({ id: categories.id, name: categories.name }).from(categories).all();
   const taken = new Set(rows.map((row) => row.name.toLowerCase()));

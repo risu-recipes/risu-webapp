@@ -8,10 +8,7 @@ import { useRecipePage } from "@/contexts/recipePageContext";
 import { andList } from "@/utils/lists";
 import { useAddToList } from "../useAddToList";
 
-/**
- * "You have 7 of 9. Filo pastry and dill are missing." and a button that puts what is missing on the shopping list.
- * Foods are counted once each, as the search counts them.
- */
+/** Foods are counted once each, as the search counts them */
 export const HaveCard: FC<{ state: HaveState }> = ({ state }) => {
   const { t } = useTranslation("recipe");
   const { recipe, progress } = useRecipePage();

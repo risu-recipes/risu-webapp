@@ -18,17 +18,17 @@ import { createRecordingMailer } from "./testMailer";
 export interface TestContext {
   ctx: AppContext;
   dataDir: string;
-  /** The messages the app "sent"; email counts as set up when `RISU_EMAIL_SMTP_HOST` is in `env` */
+  /** Messages the app "sent"; email counts as set up when RISU_EMAIL_SMTP_HOST is in env */
   mail: RecordingMailer;
-  /** Every entry the app logged at the configured level (info unless `RISU_SERVER_LOG_LEVEL` says otherwise) */
+  /** Entries logged at the configured level (info unless RISU_SERVER_LOG_LEVEL says otherwise) */
   logs: LogRecord[];
-  /** Closes the database and removes the temp folder; call it in afterEach */
+  /** Closes the database and removes the temp folder; call in afterEach */
   cleanup: () => void;
 }
 
 const quickHash = (password: string) => `test$${new Bun.CryptoHasher("sha256").update(password).digest("hex")}`;
 
-/** Better Auth hashes with scrypt on purpose (about 50 ms each time); that cost would be paid for every test account */
+/** Real scrypt hashing (about 50 ms) would be paid for every test account */
 const fastPasswordHasher = {
   hash: async (password: string) => quickHash(password),
   verify: async ({ hash, password }: { hash: string; password: string }) => hash === quickHash(password),
@@ -36,10 +36,7 @@ const fastPasswordHasher = {
 
 let templateFile: string | undefined;
 
-/**
- * Running every migration for each test made the suite slow, so they run once per process into a file that each test copies.
- * The migration tests build their own databases and do not use this.
- */
+/** Migrations run once per process into a file each test copies, for speed */
 function migratedTemplate(): string {
   if (!templateFile) {
     const folder = mkdtempSync(join(tmpdir(), "risu-test-template-"));
@@ -54,25 +51,19 @@ function migratedTemplate(): string {
   return templateFile;
 }
 
-/**
- * A migrated database and storage in a fresh temp folder; `env` overrides config values (rate limiting is off unless a
- * test turns it on). Webhooks only send when a test calls `ctx.webhooks.processDue()`, unless `webhooks` says otherwise,
- * and servers of a community only talk to each other when a test makes them.
- */
+/** Rate limiting is off unless env turns it on; webhooks only send via ctx.webhooks.processDue() */
 export function createTestContext(env: Record<string, string> = {}, webhooks: WebhookServiceDeps = {}, communities: CommunityServiceDeps = {}): TestContext {
   const dataDir = mkdtempSync(join(tmpdir(), "risu-test-"));
   const config = loadConfig({
     RISU_SERVER_PUBLIC_URL: "https://recipes.example.com",
     RISU_STORAGE_DATA_DIR: dataDir,
-    // Tests sign in over and over from one address; the ones about rate limiting turn it on
     RISU_AUTH_RATE_LIMIT_ENABLED: "false",
     ...env,
   });
-  // The context finds the schema up to date and only seeds the defaults
   mkdirSync(dirname(config.storage.database_file), { recursive: true });
   copyFileSync(migratedTemplate(), config.storage.database_file);
   const mail = createRecordingMailer(Boolean(config.email.smtp.host));
-  // Entries are still kept in the database at the configured level; only the console stays quiet
+  // Only the console is quiet; entries are still kept in the database
   const log = createLogger({ level: config.server.log_level, print: () => {} });
   const logs: LogRecord[] = [];
   log.addSink((record) => logs.push(record));

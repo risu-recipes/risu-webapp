@@ -10,10 +10,6 @@ interface JoinExplanationProps {
   invite: Partial<Pick<ReceivedHouseholdInvite, "memberCount">>;
 }
 
-/**
- * What joining a household means, so nobody confirms without knowing what is shared, and a note (it sits just above the
- * confirm button) that their own meal plan and shopping list are hidden until they leave.
- */
 export const JoinExplanation: FC<JoinExplanationProps> = ({ invite }) => {
   const { t } = useTranslation("household");
   const rows = [

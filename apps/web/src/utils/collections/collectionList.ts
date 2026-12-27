@@ -7,10 +7,9 @@ export const COLLECTION_SOURCES: CollectionsSource[] = ["all", "mine", "househol
 
 export const isStub = (item: CollectionListItem): item is CollectionStub => "available" in item;
 
-/** One a household member shared with the viewer's household: someone else's, and not one the viewer saved */
 export const isHouseholdItem = (item: CollectionListItem, viewerId: string | undefined): boolean => !isStub(item) && item.owner.id !== viewerId && item.visibility === "household";
 
-/** Saved means someone else's public one, whether still readable or a stub */
+/** Saved means someone else's public one, readable or a stub */
 export const isSavedItem = (item: CollectionListItem, viewerId: string | undefined): boolean => isStub(item) || (item.owner.id !== viewerId && !isHouseholdItem(item, viewerId));
 
 const matchesSource = (item: CollectionListItem, source: CollectionsSource, viewerId: string | undefined): boolean => {
@@ -33,7 +32,6 @@ export function filterCollections(items: CollectionListItem[], source: Collectio
 
 export type EmptyKind = "search" | "household" | "saved" | "mine" | "none";
 
-/** Why no collection shows: the search finds none, none is shared by the household, saved or their own, or there is none at all */
 export function emptyKind(shownCount: number, totalCount: number, source: CollectionsSource, search: string): EmptyKind | undefined {
   if (shownCount > 0) return undefined;
   if (search.trim()) return "search";
@@ -51,15 +49,12 @@ export function countHousehold(items: CollectionListItem[], viewerId: string | u
 
 export interface CollectionParts {
   all: CollectionListItem[];
-  /** The viewer's own, which only they can share and delete */
   own: CollectionSummary[];
-  /** Other people's that the viewer saved, also the ones that are gone */
+  /** Other people's collections the viewer saved, including ones that are gone */
   saved: CollectionListItem[];
-  /** Other people's that are there for the household */
   household: CollectionListItem[];
 }
 
-/** What can be done with which of the selected collections */
 export function collectionPartsOf(selected: CollectionListItem[], viewerId: string | undefined): CollectionParts {
   const own = selected.filter((item): item is CollectionSummary => !isStub(item) && item.owner.id === viewerId);
   const others = selected.filter((item) => isStub(item) || item.owner.id !== viewerId);

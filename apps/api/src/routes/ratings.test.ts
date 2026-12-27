@@ -133,7 +133,6 @@ describe("community rating", () => {
     const response = await call(app, fan, `/recipes/${recipe.id}/rating`, { method: "DELETE" });
     expect(response.status).toBe(200);
     expect((await jsonOf(response)).community).toEqual({ average: 3, count: 1, mine: null });
-    // Again, with nothing left to remove
     expect((await call(app, fan, `/recipes/${recipe.id}/rating`, { method: "DELETE" })).status).toBe(200);
     expect(await community(other, recipe)).toEqual({ average: 3, count: 1, mine: 3 });
   });
@@ -183,7 +182,6 @@ describe("sorting by rating", () => {
     const fourOneOld = await createPublicRecipe(app, owner, "Four once old");
     const fourOneNew = await createPublicRecipe(app, owner, "Four once new");
     await createPublicRecipe(app, owner, "Unrated new");
-    // Same average and count: the newer recipe wins
     test.ctx.db.update(recipes).set({ createdAt: new Date(Date.now() - 100_000) }).where(eq(recipes.id, fourOneOld.id)).run();
     await rate(fan, fiveOne, 5);
     await rate(fan, fourTwo, 4);
@@ -203,7 +201,6 @@ describe("sorting by rating", () => {
     await rate(fan, rated, 2);
     await updateRecipe(app, owner, hidden, { visibility: "private" });
     for (const order of [0, 1]) {
-      // The private recipe is older or newer than the unrated one: either way it ranks as unrated
       test.ctx.db.update(recipes).set({ createdAt: new Date(Date.now() - (order === 0 ? 100_000 : -100_000)) }).where(eq(recipes.id, hidden.id)).run();
       const mine = (await jsonOf(await call(app, owner, "/recipes?scope=mine&sort=rating"))) as Page<RecipeSummary>;
       expect(mine.items.map((item) => item.title)).toEqual(order === 0 ? ["Rated", "Unrated", "Hidden"] : ["Rated", "Hidden", "Unrated"]);

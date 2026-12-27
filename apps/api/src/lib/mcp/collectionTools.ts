@@ -14,7 +14,7 @@ const createInput = createCollectionSchema.extend({
   description: createCollectionSchema.shape.description.describe("A short text about the collection"),
   visibility: createCollectionSchema.shape.visibility.describe("private: only you see it. household: you and the members of your household. public: everyone on this instance can see it"),
 });
-// Every field optional like the PATCH body; its "at least one field" rule runs when the tool parses the changes
+// The "at least one field" rule runs when the tool parses
 const updateInput = z.object({
   id: collectionId,
   name: updateCollectionSchema.shape.name.describe("A new name"),

@@ -7,7 +7,6 @@ import { PageState } from "@/components/states/pageState/pageState";
 import { SectionError } from "@/components/states/sectionError/sectionError";
 
 interface FindResultsProps {
-  /** What was picked, in one line */
   summary: ReactNode;
   onChange: () => void;
   /** How many recipes there are; undefined while the first ones load */
@@ -21,7 +20,6 @@ interface FindResultsProps {
   children: ReactNode;
 }
 
-/** The results of a search: what it was for with "Change", and the list */
 export const FindResults: FC<FindResultsProps> = ({ summary, onChange, count, isCurrent, error, onRetry, empty, children }) => {
   const { t } = useTranslation("find");
   const isKnown = error === undefined && count !== undefined && isCurrent;

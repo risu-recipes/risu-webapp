@@ -19,7 +19,6 @@ interface AutoBackupSettingsProps {
   onChange: (patch: Partial<BackupSettings>) => Promise<boolean>;
 }
 
-/** What the server backs up on its own: on a schedule, and before an update. */
 export const AutoBackupSettings: FC<AutoBackupSettingsProps> = ({ info: { settings, timeZone }, isSaving, onChange }) => {
   const { t, i18n } = useTranslation("admin");
   const [isScheduleOpen, setIsScheduleOpen] = useState(false);

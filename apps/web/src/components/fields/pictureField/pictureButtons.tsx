@@ -7,9 +7,8 @@ import { MenuSheet } from "@/components/dialogs/menuSheet/menuSheet";
 import { PictureInput } from "../pictureInput/pictureInput";
 
 interface PictureButtonsProps {
-  /** There is an own picture, which can be adjusted and removed too */
   hasPicture: boolean;
-  /** A picked picture is still being made smaller */
+  /** Still being downscaled */
   isPending: boolean;
   texts: { add: string; change: string; changeLabel: string; choose: string; remove: string };
   onPick: (file: File) => void;
@@ -18,7 +17,7 @@ interface PictureButtonsProps {
   adjustRef: RefObject<HTMLButtonElement | null>;
 }
 
-/** On a picture: one button that picks the first one at once, or "Adjust" and one that opens a sheet to choose another or remove it. Their parent is `relative`. */
+/** The parent element must be `relative` */
 export const PictureButtons: FC<PictureButtonsProps> = ({ hasPicture, isPending, texts, onPick, onRemove, onAdjust, adjustRef }) => {
   const { t } = useTranslation("common");
   const fileRef = useRef<HTMLInputElement>(null);

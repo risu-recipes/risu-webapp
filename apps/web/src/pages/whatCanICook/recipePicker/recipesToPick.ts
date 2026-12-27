@@ -11,7 +11,6 @@ interface PickedRecipes {
   first: readonly string[];
 }
 
-/** The recipes to pick from whose title or description has the text, each once */
 export function recipesToPick(library: readonly RecipeOverview[], { seen, first }: PickedRecipes, search: string): RecipeOverview[] {
   const known = new Set(library.map((recipe) => recipe.id));
   const all = [...seen.filter((recipe) => !known.has(recipe.id)), ...library];

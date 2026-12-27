@@ -12,7 +12,7 @@ type LinkErrorCode = keyof typeof LINK_ERROR_KEYS;
 
 const isKnownCode = (code: string): code is LinkErrorCode => Object.hasOwn(LINK_ERROR_KEYS, code);
 
-/** The message key for the `error` a provider link came back with; unknown codes get a general one */
+/** Unknown codes get a general one */
 export function linkErrorKey(code: string) {
   return isKnownCode(code) ? LINK_ERROR_KEYS[code] : "settings:linked.errors.failed";
 }

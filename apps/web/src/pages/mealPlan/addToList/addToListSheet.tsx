@@ -19,7 +19,6 @@ interface AddToListSheetProps {
   onClose: () => void;
 }
 
-/** Sheet to put the recipes planned in a range of days on the shopping list, with the servings to shop for. */
 export const AddToListSheet: FC<AddToListSheetProps> = ({ initialRange, today, slots, onClose }) => {
   const { t } = useTranslation(["mealPlan", "common"]);
   const state = useRangeToList(initialRange);

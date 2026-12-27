@@ -3,8 +3,7 @@ import { expect, test } from "@playwright/test";
 import { adminApi, createRecipe, createUser, newApi, signedInApi } from "./support/api";
 import { signInThroughUi } from "./support/ui";
 
-// The wide layout: the top bar instead of the tab bar, and modal dialogs instead of sheets. Only a few key journeys
-// run here (the rest of the specs are phone-first). They use an account of their own, so they do not touch the other specs' data.
+// Own account, so desktop specs do not touch other specs' data
 const person = { name: "Dora Desktop", email: "dora.desktop@example.com", password: "desktop-horse-battery" };
 
 test.describe("on a desktop screen", { tag: "@desktop" }, () => {
@@ -41,7 +40,6 @@ test.describe("on a desktop screen", { tag: "@desktop" }, () => {
     await expect(page).toHaveURL(/\/recipe\/[\w-]+$/);
     await expect(page.getByRole("heading", { name: "Desktop Pasta" })).toBeVisible();
     await expect(page.getByText("Spaghetti")).toBeVisible();
-    // The page fits the window instead of scrolling sideways
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
 

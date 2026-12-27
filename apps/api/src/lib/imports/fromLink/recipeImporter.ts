@@ -12,14 +12,13 @@ import { defaultLimits, guardedGet } from "./guardedFetch";
 import { RecipeImportError } from "./importError";
 
 export interface RecipeImporterDeps {
-  /** One GET without following redirects; the real one stays on the addresses it checked (createPinnedGet) */
+  /** The real one (createPinnedGet) stays on checked addresses */
   fetchOnce: FetchOnce;
   lookup: Lookup;
-  /** The categories of the instance, to match `recipeCategory` against */
   categories: () => Category[];
   policy: TargetPolicy;
   limits?: Partial<FetchLimits>;
-  /** Sent as `User-Agent`: generic, names the app and nothing about the person */
+  /** `User-Agent`: names the app, nothing about the person */
   userAgent: string;
 }
 
@@ -31,27 +30,22 @@ export interface ImportedPicture {
 export interface ImportResult {
   /** The recipe in the format of the editor's JSON import; nothing is saved */
   recipe: ImportedRecipeJson;
-  /** The cover to offer, when the page has a picture that could be fetched */
   picture?: ImportedPicture;
 }
 
-/** Charset of the page: the header first, then a `<meta>` near the top, else UTF-8 */
+/** Header charset, then `<meta>`, else UTF-8 */
 function decodeHtml(bytes: Uint8Array, contentTypeHeader: string): string {
   const head = Buffer.from(bytes.subarray(0, 2048)).toString("latin1");
   const label = /charset\s*=\s*["']?([\w-]+)/i.exec(contentTypeHeader)?.[1] ?? /<meta[^>]+charset\s*=\s*["']?([\w-]+)/i.exec(head)?.[1] ?? "utf-8";
   try {
-    // The runtime knows more labels (windows-1252, iso-8859-1, ...) than its type lists; an unknown one throws
+    // Runtime knows more labels than its type; unknown ones throw
     return new TextDecoder(label as "utf-8").decode(bytes);
   } catch {
     return new TextDecoder("utf-8").decode(bytes);
   }
 }
 
-/**
- * Imports a recipe from a link: checks the link, fetches the page, reads the schema.org Recipe from its JSON-LD,
- * converts it to the recipe JSON the editor imports and fetches its picture. Everything it needs from outside comes in
- * through the constructor, so tests run on saved pages without a network. Nothing is saved.
- */
+/** Dependencies are injected, so tests run without network. Nothing is saved */
 export class RecipeImporter {
   private readonly limits: FetchLimits;
 
@@ -59,7 +53,6 @@ export class RecipeImporter {
     this.limits = { ...defaultLimits, ...deps.limits };
   }
 
-  /** Throws a RecipeImportError (see ImportErrorCode) */
   async import(link: string, options: { withPicture?: boolean } = {}): Promise<ImportResult> {
     const url = this.checkLink(link);
     const page = await guardedGet(url, this.guard(), {
@@ -75,7 +68,7 @@ export class RecipeImporter {
     const siteName = decodeEntities(metaContentOf(html, "og:site_name") ?? "").trim() || undefined;
     const recipe = toRecipeJson(found, { url: page.url, htmlLang: pageLanguageOf(html), siteName }, this.deps.categories());
     const hasContent = recipe.title !== "" && (recipe.ingredientCategories.length > 0 || recipe.stepCategories.length > 0);
-    // The same check the API applies when the recipe is saved, so what comes back can be saved as it is
+    // Same check as on save
     if (!hasContent || !recipeInputSchema.safeParse({ language: "en", ...recipe, rating: null }).success) {
       throw new RecipeImportError("no_recipe_found", "The recipe on this page is incomplete");
     }
@@ -83,7 +76,7 @@ export class RecipeImporter {
     return { recipe, picture: imageUrl ? await this.fetchPicture(imageUrl) : undefined };
   }
 
-  /** Only web addresses, and what needs no network to refuse is refused before anything is fetched */
+  /** Refuses what it can before fetching */
   private checkLink(link: string): string {
     const text = link.trim();
     try {

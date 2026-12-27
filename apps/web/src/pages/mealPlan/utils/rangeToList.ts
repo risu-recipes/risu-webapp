@@ -25,12 +25,12 @@ export function presetRange(preset: RangePreset, today: string): { from: string;
   return preset === "restOfWeek" ? { from: today, to: addDays(weekStart(today), 6) } : { from: today, to: addDays(today, 6) };
 }
 
-/** Whether the two dates make a range the API takes: real dates, in order, not longer than it allows */
+/** Real dates, in order, within the API's maximum length */
 export function isRangeValid(from: string, to: string): boolean {
   return isCalendarDate(from) && isCalendarDate(to) && from <= to && rangeFits({ from, to });
 }
 
-/** The recipes planned in the entries (a recipe planned twice is one row), in the order of their first date; texts and recipes that are gone have no row */
+/** One row per recipe, by first date; texts and gone recipes have none */
 export function plannedRecipes(entries: MealPlanEntry[]): PlannedRecipe[] {
   const rows = new Map<string, PlannedRecipe>();
   for (const entry of entries.toSorted((a, b) => a.date.localeCompare(b.date))) {
@@ -57,7 +57,7 @@ export function plannedRecipes(entries: MealPlanEntry[]): PlannedRecipe[] {
   return [...rows.values()];
 }
 
-/** The servings to send: only the recipes whose servings were changed from the default */
+/** Only those changed from the default */
 export function servingsOverrides(recipes: PlannedRecipe[], chosen: Record<string, number>): { recipeId: string; servings: number }[] {
   return recipes.flatMap(({ recipeId, defaultServings }) => {
     const servings = chosen[recipeId];

@@ -89,7 +89,6 @@ describe("/api/v1/me/nutrition-profile", () => {
     await put(alice, body);
     expect((await call(app, alice, "/me/nutrition-profile", { method: "DELETE" })).status).toBe(204);
     expect(await get(alice)).toBeNull();
-    // Removing nothing is fine too
     expect((await call(app, alice, "/me/nutrition-profile", { method: "DELETE" })).status).toBe(204);
   });
 

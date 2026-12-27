@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { BackupRow } from "./backupRow";
 
-/** With more, the settings below would be far down: hundreds of backups can be kept */
+/** Hundreds of backups can be kept; more would push the settings far down */
 const COLLAPSED_COUNT = 10;
 
 interface BackupListProps {
@@ -15,7 +15,7 @@ interface BackupListProps {
   onDelete: (backup: Backup) => void;
 }
 
-/** The backups, newest first; the older ones of a long list only when asked for. */
+/** Newest first */
 export const BackupList: FC<BackupListProps> = ({ backups, isDisabled, onRestore, onDelete }) => {
   const { t } = useTranslation("admin");
   const [showAll, setShowAll] = useState(false);

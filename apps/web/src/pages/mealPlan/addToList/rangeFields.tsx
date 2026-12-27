@@ -14,7 +14,6 @@ interface RangeFieldsProps {
 
 const presets: RangePreset[] = ["restOfWeek", "next7Days"];
 
-/** The first and last day to shop for, and shortcuts for the usual ranges. */
 export const RangeFields: FC<RangeFieldsProps> = ({ from, to, isValid, onFrom, onTo, onPreset }) => {
   const { t } = useTranslation("mealPlan");
   return (

@@ -17,12 +17,12 @@ afterEach(() => {
   test?.cleanup();
 });
 
-/** An instance with an admin; email is set up (recording mailer) unless `smtp` is false */
+/** `smtp: false` leaves email off */
 async function setup({ smtp = true, env = {} }: { smtp?: boolean; env?: Record<string, string> } = {}) {
   test = createTestContext({ ...(smtp ? smtpEnv : {}), ...env });
   const app = createApp(test.ctx);
   const admin = await createTestUser(test.ctx, { email: "admin@example.com" });
-  // Sign-up mails (verification) are not what these tests are about
+  // Drop sign-up verification mails
   test.mail.sent.length = 0;
   return { app, admin };
 }
@@ -138,7 +138,6 @@ describe("password reset mails", () => {
     const link = test.mail.sent[0].text.match(/https:\/\/recipes\.example\.com\/reset-password\/\S+/)?.[0];
     expect(link).toBeDefined();
 
-    // The mailed link works
     const token = link!.split("/").pop()!;
     const reset = await request(app, "/api/auth/reset-password", { body: { token, newPassword: "a brand new password" } });
     expect(reset.status).toBe(200);

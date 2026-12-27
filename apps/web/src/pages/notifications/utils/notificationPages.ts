@@ -1,10 +1,7 @@
 import type { NotificationList } from "@risu/shared/notification";
 import { appendNew } from "@/utils/appendNew";
 
-/**
- * The pages loaded so far as one list (newest first). An entry that moved to a later page between the requests is
- * shown once; the total and unread count are the ones of the last answer.
- */
+/** An entry that moved between requests shows once; totals are from the last answer */
 export function mergeNotificationPages(pages: NotificationList[]): NotificationList & { hasMore: boolean } {
   const last = pages.at(-1)!;
   const items = pages.reduce<NotificationList["items"]>((all, page) => appendNew(all, page.items), []);

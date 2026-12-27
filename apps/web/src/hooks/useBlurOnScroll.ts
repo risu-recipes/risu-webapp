@@ -2,9 +2,8 @@ import type { RefObject } from "react";
 import { useEffect } from "react";
 
 /**
- * Takes the focus away from a field inside `ref` as soon as the page is dragged, which closes the
- * phone's keyboard, so the list under a search can be scrolled freely. Only a touch drag counts: the
- * scroll a phone does by itself to show a focused field must not close the keyboard it just opened.
+ * A touch drag blurs the field, which closes the phone keyboard. Scroll events do not count: a phone scrolls by
+ * itself to show a focused field.
  */
 export function useBlurOnScroll(ref: RefObject<HTMLElement | null>): void {
   useEffect(() => {

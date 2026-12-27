@@ -13,7 +13,6 @@ interface ActivityFieldProps {
   error?: string;
 }
 
-/** "Activity": the chosen level as a row; its sheet asks "How active are you?" and says what each level means */
 export const ActivityField: FC<ActivityFieldProps> = ({ value, onChange, error }) => {
   const { t } = useTranslation("settings");
   const [isOpen, setIsOpen] = useState(false);

@@ -15,7 +15,6 @@ import { useAsync } from "@/hooks/useAsync";
 import { CreateSheet } from "./createSheet";
 import { JoinSheet } from "./joinSheet";
 
-/** `/admin/communities`: the communities this server is in, creating one and joining one with an invite. */
 export const Communities: FC = () => {
   const { t } = useTranslation("communities");
   const navigate = useNavigate();

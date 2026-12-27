@@ -201,7 +201,7 @@ describe("convertQuantity with an adjusted amount", () => {
   it("keeps scaled spoons close to the amount", () => {
     expect(convertQuantity(0.25 * 1.5, "tsp", "original", adjusted)).toEqual({ amount: 0.375, unit: "tsp" });
     expect(convertQuantity(3.75, "tsp", "original", adjusted)).toEqual({ amount: 1.25, unit: "tbsp" });
-    // Every quarter teaspoon up to 10 tablespoons: the shown amount is at most an eighth off
+    // Shown amount is at most an eighth off
     for (let quarters = 1; quarters <= 120; quarters++) {
       const shown = convertQuantity(quarters / 4, "tsp", "original", adjusted)!;
       const teaspoons = shown.amount * (shown.unit === "tbsp" ? 3 : 1);

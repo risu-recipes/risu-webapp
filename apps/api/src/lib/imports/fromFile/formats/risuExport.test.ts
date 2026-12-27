@@ -66,7 +66,7 @@ describe("Risu export", () => {
     expect(bundle!.collections).toMatchObject([{ name: "Rice", description: "", recipeKeys: ["r1", "r2"] }, { name: "Plain", recipeKeys: [], cover: null }]);
     expect(pictures.get("collection Rice/cover")).toEqual(photo);
     expect(bundle!.cooked).toEqual([{ recipeKey: "r1", cookedAt: new Date("2026-11-01T18:00:00.000Z") }]);
-    // Others' recipes in the collection, history and ratings, and the saved references, stay on the old server
+    // Others' recipes and saved references stay on the old server
     expect(bundle!.references).toEqual({ savedRecipes: 1, savedCollections: 1, otherEntries: 3 });
     expect(bundle!.mealPlan).toMatchObject({ fillDays: 5, slots: [{ key: "sl1", mealSlot: "dinner" }], rules: [{ categoryNames: ["Dinner"], labelText: "Favourite" }], entries: [{ recipeKey: "r1", slotKey: "sl1", sourceType: "rule" }] });
     expect(bundle!.shoppingList).toMatchObject({ recipes: [{ recipeKey: "r1", amountMultiplier: 2, partial: false }], manual: [{ name: "Wine", checked: true }] });

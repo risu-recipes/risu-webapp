@@ -13,7 +13,7 @@ interface CollectionMissingProps {
   isSaved: boolean;
 }
 
-/** A collection that is gone or private; a saved one stays in the list until it is removed. */
+/** A saved one stays in the list until removed */
 export const CollectionMissing: FC<CollectionMissingProps> = ({ id, isSaved }) => {
   const { t } = useTranslation("community");
   const navigate = useNavigate();

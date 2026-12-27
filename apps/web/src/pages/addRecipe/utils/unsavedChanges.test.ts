@@ -35,7 +35,6 @@ describe("hasUnsavedChanges", () => {
   it("is true while the JSON view holds text that was not put into the form", () => {
     expect(hasUnsavedChanges(initial, recipe, {}, {}, recipeToJson(recipe))).toBe(false);
     expect(hasUnsavedChanges(initial, recipe, {}, {}, "{ \"title\": \"Stew\" }")).toBe(true);
-    // The empty field that waits for an answer to be pasted
     expect(hasUnsavedChanges(initial, recipe, {}, {}, " ")).toBe(false);
   });
 });

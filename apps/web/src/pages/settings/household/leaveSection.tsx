@@ -13,7 +13,6 @@ interface LeaveSectionProps {
   onChanged: () => void;
 }
 
-/** The button to leave, with what leaving means for this person (a manager must hand over first, the last member deletes it). */
 export const LeaveSection: FC<LeaveSectionProps> = ({ household, onChanged }) => {
   const { t } = useTranslation("household");
   const [isOpen, setIsOpen] = useState(false);

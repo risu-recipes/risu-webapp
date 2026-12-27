@@ -1,7 +1,6 @@
 import type { NutritionProfile, NutritionProfileInput } from "@risu/shared/nutrition/profile";
 import { request } from "./client";
 
-/** The signed-in person's daily needs, or null when they never set them */
 export async function getNutritionProfile(): Promise<NutritionProfile | null> {
   return (await request<{ profile: NutritionProfile | null }>("/me/nutrition-profile")).profile;
 }

@@ -11,7 +11,6 @@ import { useRulesWithPlan } from "../rules/useRulesWithPlan";
 import { emptyRuleForm, ruleToForm } from "../utils/ruleForm";
 import { RuleEditForm } from "./ruleEditForm";
 
-/** `/meal-plan/rules/new` and `/meal-plan/rules/:id`: create or edit a rule. */
 export const RuleEdit: FC = () => {
   const { id } = useParams();
   const { rules, plan, isError, retry } = useRulesWithPlan();

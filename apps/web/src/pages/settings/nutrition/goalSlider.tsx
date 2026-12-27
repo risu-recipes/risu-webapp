@@ -11,7 +11,6 @@ interface GoalSliderProps {
   onChange: (goalPercent: number) => void;
 }
 
-/** "Goal": five steps from 20% less to 20% more than the day, keeping the weight in the middle */
 export const GoalSlider: FC<GoalSliderProps> = ({ value, onChange }) => {
   const { t } = useTranslation("settings");
   const inputRef = useRef<HTMLInputElement>(null);

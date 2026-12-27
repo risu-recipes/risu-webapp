@@ -16,10 +16,8 @@ export interface ToolResult {
   structuredContent?: any;
 }
 
-/** Every scope a normal user can put on a key */
 export const userScopes: ApiKeyScope[] = apiKeyScopes.filter((scope) => !isAdminScope(scope));
 
-/** Every scope, for an admin's key */
 export const allScopes: ApiKeyScope[] = [...apiKeyScopes];
 
 /** Keys with admin scopes must expire; a day is enough for a test */
@@ -29,7 +27,7 @@ export const mcpPath = "/api/v1/mcp";
 export const mcpHeaders = { accept: "application/json, text/event-stream" };
 let nextId = 1;
 
-/** Calls a JSON-RPC method of the MCP endpoint with an API key or access token, or without one when `secret` is undefined */
+/** Without secret, calls with no API key or access token */
 export function mcpRequest(app: Hono<AppEnv>, secret: string | undefined, method: string, params?: unknown) {
   return request(app, mcpPath, {
     body: { jsonrpc: "2.0", id: nextId++, method, params },
@@ -37,10 +35,7 @@ export function mcpRequest(app: Hono<AppEnv>, secret: string | undefined, method
   });
 }
 
-/**
- * A fresh app and database for every test in the file, plus helpers to call MCP tools with an API key.
- * Call it once at the top level of a test file.
- */
+/** Call once at the top level of a test file */
 export function useMcpTestApp() {
   let test: TestContext;
   let app: ReturnType<typeof createApp>;
@@ -56,7 +51,6 @@ export function useMcpTestApp() {
     test.cleanup();
   });
 
-  /** Starts over with other settings */
   function restart(env: Record<string, string>) {
     test.cleanup();
     start(env);
@@ -70,7 +64,6 @@ export function useMcpTestApp() {
 
   const rpc = (secret: string | undefined, method: string, params?: unknown) => mcpRequest(app, secret, method, params);
 
-  /** Calls a tool and returns the raw result, errors included */
   async function callTool(secret: string, name: string, args: Record<string, unknown> = {}): Promise<ToolResult> {
     const response = await rpc(secret, "tools/call", { name, arguments: args });
     expect(response.status).toBe(200);
@@ -79,7 +72,6 @@ export function useMcpTestApp() {
     return body.result;
   }
 
-  /** Calls a tool that must succeed and returns its structured content */
   async function toolData<T = any>(secret: string, name: string, args: Record<string, unknown> = {}): Promise<T> {
     const result = await callTool(secret, name, args);
     if (result.isError) {
@@ -88,32 +80,28 @@ export function useMcpTestApp() {
     return result.structuredContent as T;
   }
 
-  /** Calls a tool that must fail and returns its error text */
   async function toolError(secret: string, name: string, args: Record<string, unknown> = {}): Promise<string> {
     const result = await callTool(secret, name, args);
     expect(result.isError).toBe(true);
     return result.content[0]?.text ?? "";
   }
 
-  /** Creates a recipe with the create_recipe tool; without overrides the private bread of `recipeBody` */
   async function createRecipe(secret: string, overrides: Record<string, unknown> = {}): Promise<Recipe> {
     return (await toolData<{ recipe: Recipe }>(secret, "create_recipe", recipeBody(overrides))).recipe;
   }
 
-  /** Names of the tools the key's user sees */
   async function toolNames(secret: string): Promise<string[]> {
     const list = (await jsonOf(await rpc(secret, "tools/list"))).result.tools as { name: string }[];
     return list.map((tool) => tool.name).sort();
   }
 
-  /** The first user of a fresh instance is the admin; alice is a normal user with a key that has every user scope */
+  /** The first user of a fresh instance is the admin, so alice is a normal user */
   async function setup() {
     const admin = await createTestUser(test.ctx);
     const alice = await createTestUser(test.ctx);
     return { admin, alice, secret: await createKey(alice) };
   }
 
-  /** Like setup, but the key belongs to the admin and has every scope, admin ones included */
   async function setupAdmin() {
     const admin = await createTestUser(test.ctx);
     const alice = await createTestUser(test.ctx);
@@ -140,7 +128,6 @@ export function useMcpTestApp() {
   };
 }
 
-/** A small valid recipe for create_recipe, with fields to override */
 export const recipeBody = (overrides: Record<string, unknown> = {}) => ({
   title: "Bread",
   language: "en",

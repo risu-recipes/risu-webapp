@@ -7,15 +7,14 @@ interface AdminEditSheetProps {
   formId: string;
   isPending: boolean;
   saveLabel: string;
-  /** The delete button; only for an existing item */
+  /** Only for existing items */
   deleteLabel?: string;
   onDelete: () => void;
-  /** Answers whether it was saved; the sheet closes then */
+  /** True if saved; the sheet then closes */
   onSave: () => Promise<boolean>;
   onClose: () => void;
 }
 
-/** The dialog around the fields of a category or a label: form, delete (existing item only), cancel and save. */
 export const AdminEditSheet: FC<PropsWithChildren<AdminEditSheetProps>> = ({ title, formId, isPending, saveLabel, deleteLabel, onDelete, onSave, onClose, children }) => {
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();

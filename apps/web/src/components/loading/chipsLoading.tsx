@@ -6,11 +6,9 @@ import { placeholderIds } from "./placeholderIds";
 const WIDTHS = ["w-12", "w-16", "w-20", "w-24", "w-20", "w-16"];
 
 interface ChipsLoadingProps {
-  /** How many placeholder chips */
   count?: number;
 }
 
-/** Placeholder chips in the same size as the toggle buttons (the category row on home) while they load. */
 export const ChipsLoading: FC<ChipsLoadingProps> = ({ count = 6 }) => {
   const { t } = useTranslation();
   return (

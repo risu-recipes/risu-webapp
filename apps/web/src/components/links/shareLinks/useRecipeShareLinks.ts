@@ -9,7 +9,6 @@ import { useToastAction } from "@/hooks/useToastAction";
 import { apiErrorMessage } from "@/utils/apiErrorMessage";
 import { shareLinkBody } from "./shareLinkInfo";
 
-/** The share links of one recipe: the list (each link can be copied again), the link just made, revoking. */
 export function useRecipeShareLinks(recipeId: string) {
   const { t } = useTranslation("sharing");
   const [created, setCreated] = useState<CreatedShareLink | null>(null);

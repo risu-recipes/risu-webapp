@@ -1,7 +1,6 @@
 import type { AdminUser } from "@risu/shared/admin";
 import type { AdminReportDetail, AdminReportGroup } from "@risu/shared/report";
 
-/** A user as the admin pages get them */
 export function makeAdminUser(patch: Partial<AdminUser> = {}): AdminUser {
   return {
     id: "u1",

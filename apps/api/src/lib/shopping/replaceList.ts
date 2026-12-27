@@ -10,7 +10,6 @@ function itemValues(listId: string, listRecipeId: string | null, items: BundleSh
   return items.map((item, index) => ({ listId, listRecipeId, ingredientId: item.ingredientId, name: item.name, amount: item.amount, unit: item.unit, scales: item.scales, checked: item.checked, position: start + index }));
 }
 
-/** Replaces the recipe groups and items of the user's own list; returns it with how many items it now has */
 export function replaceList(tx: Tx, userId: string, list: BundleShoppingList, lookups: Pick<BundleLookups, "recipeIdOf">): { row: ShoppingListRow; items: number } {
   const row = listOfOwner(tx, { ownerType: "user", ownerId: userId });
   tx.delete(shoppingListItems).where(eq(shoppingListItems.listId, row.id)).run();

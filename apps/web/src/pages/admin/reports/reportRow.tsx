@@ -10,7 +10,7 @@ interface ReportRowProps {
   group: AdminReportGroup;
 }
 
-/** One reported target: its title and owner (a person is only called one), the reasons, how many reports and when the last came. */
+/** A reported person has no owner, so the second line only says that it is a person */
 export const ReportRow: FC<ReportRowProps> = ({ group }) => {
   const { t } = useTranslation("admin");
   const title = reportTitle(group);

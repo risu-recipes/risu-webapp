@@ -2,7 +2,6 @@ import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useMediaQuery } from "./useMediaQuery";
 
-/** matchMedia stub whose result can be changed, notifying subscribers. */
 function mockMatchMedia(initial: boolean) {
   let matches = initial;
   const listeners = new Set<() => void>();

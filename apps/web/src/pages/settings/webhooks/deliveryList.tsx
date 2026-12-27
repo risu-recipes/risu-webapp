@@ -7,7 +7,6 @@ import { deliveryTone, webhookEventKeys } from "./utils/webhookForm";
 
 const reasons = ["timeout", "network_error", "unresolvable", "blocked_target", "webhook_disabled"] as const;
 
-/** What a delivery came to, in a few words: the answer's status, or why there was none. */
 export const DeliveryResult: FC<{ delivery: WebhookDelivery }> = ({ delivery }) => {
   const { t } = useTranslation("integrations");
   const reason = reasons.find((known) => known === delivery.error);
@@ -26,7 +25,6 @@ export const DeliveryResult: FC<{ delivery: WebhookDelivery }> = ({ delivery }) 
   );
 };
 
-/** The latest deliveries of a webhook with their outcome. */
 export const DeliveryList: FC<{ deliveries: WebhookDelivery[]; now: Date }> = ({ deliveries, now }) => {
   const { t } = useTranslation("integrations");
   if (deliveries.length === 0) return <p className="hint px-1">{t("webhooks.deliveries.none")}</p>;

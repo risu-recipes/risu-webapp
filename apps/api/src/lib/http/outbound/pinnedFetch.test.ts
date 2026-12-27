@@ -36,7 +36,6 @@ afterAll(() => {
   void server.stop(true);
 });
 
-/** A server that answers every connection with one raw status line, as no HTTP library would send it */
 async function withRawAnswer<T>(statusLine: string, run: (port: number) => Promise<T>): Promise<T> {
   const raw = createServer((socket) => {
     socket.on("error", () => {});

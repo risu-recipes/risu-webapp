@@ -5,10 +5,7 @@ import { ChevronRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { CookedHistorySheet } from "./cookedHistorySheet";
 
-/**
- * How often the viewer's household cooked the recipe, at the end of the line of facts; nothing before the first time.
- * It opens the sheet that lists the entries and deletes the viewer's own. Logging one is in the ⋯ of the recipe.
- */
+/** The sheet deletes only the viewer's own entries; logging is in the recipe's ⋯ */
 export const CookedCount: FC<{ cooked: Pick<Cooked, "events" | "remove"> }> = ({ cooked: { events, remove } }) => {
   const { t } = useTranslation("recipe");
   const history = useOverlayState();

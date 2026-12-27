@@ -13,7 +13,7 @@ import { useFoodIndex } from "@/hooks/useFoodIndex";
 import { aisleIcons } from "@/utils/foods/aisleIcons";
 import { FoodPickerSheet } from "../foodPicker/foodPickerSheet";
 
-/** The name the parent is shown by: from the names list, else as it was loaded ("Onion (deleted)"), else its id */
+/** From the names list, else as loaded ("Onion (deleted)"), else the id */
 function parentNameOf(parent: string | null, foods: FoodIndex<FoodNameEntry> | null, saved: AdminFoodSummary | null, language: string, deleted: (name: string) => string): string | undefined {
   if (!parent) return undefined;
   const listed = foods?.byId.get(parent);
@@ -24,16 +24,15 @@ function parentNameOf(parent: string | null, foods: FoodIndex<FoodNameEntry> | n
 }
 
 interface KindCardProps {
-  /** The food being edited, unset for a new one; it cannot be part of itself */
+  /** A food cannot be part of itself */
   foodId?: string;
   parent: string | null;
-  /** The parent as the food was loaded, also when it is deleted (the names list has only foods that can be linked) */
+  /** As loaded, also if deleted (the names list omits those) */
   savedParent: AdminFoodSummary | null;
   aisle: FoodAisle;
   onChange: (patch: { parent?: string | null; aisle?: FoodAisle }) => void;
 }
 
-/** What a food is part of (red onion of onion), chosen from the foods, and the aisle it is shopped in */
 export const KindCard: FC<KindCardProps> = ({ foodId, parent, savedParent, aisle, onChange }) => {
   const { t, i18n } = useTranslation(["foods", "common"]);
   const [isPicking, setIsPicking] = useState(false);

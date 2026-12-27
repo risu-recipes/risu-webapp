@@ -23,7 +23,6 @@ interface FindMenuProps {
   clear?: { onPress: () => void; isDisabled: boolean };
 }
 
-/** The ⋯ of "What can I cook?": whether public recipes count too, the pantry basics with what is in them, and taking back all picks */
 export const FindMenu: FC<FindMenuProps> = ({ from, onFromChange, foods, staples, clear }) => {
   const { t } = useTranslation(["find", "home"]);
   const sheet = useOverlayState();

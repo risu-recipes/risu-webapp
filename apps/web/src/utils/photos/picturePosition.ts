@@ -5,7 +5,6 @@ interface Size {
   height: number;
 }
 
-/** The style that shows the chosen part of a picture wherever it is cropped */
 export const objectPosition = ({ x, y }: PicturePosition) => ({ objectPosition: `${x}% ${y}%` });
 
 export const isSamePosition = (a: PicturePosition, b: PicturePosition) => a.x === b.x && a.y === b.y;
@@ -15,16 +14,14 @@ export const roundedPosition = ({ x, y }: PicturePosition): PicturePosition => (
 
 const clamp = (percent: number) => Math.min(100, Math.max(0, percent));
 
-/** How many pixels of a picture that fills the frame are cut off in each direction */
 function cutOff(picture: Size, frame: Size): { x: number; y: number } {
   const scale = Math.max(frame.width / picture.width, frame.height / picture.height);
   return { x: picture.width * scale - frame.width, y: picture.height * scale - frame.height };
 }
 
 /**
- * The position after dragging the picture by some pixels. A frame often cuts off only the top and bottom while lists cut
- * off the sides, so a direction with nothing (or little) to move in the frame moves the preview, seen as high as the frame.
- * With only a few pixels to move, the picture is slower than the finger, or a drag to the side would throw it to the top.
+ * In a direction with nothing to move in the frame, the drag moves the preview. With only a few pixels to move,
+ * the picture is slower than the finger, so it does not jump.
  */
 export function movedPosition(from: PicturePosition, by: { x: number; y: number }, { picture, frame, preview }: { picture: Size; frame: Size; preview: Size }): PicturePosition {
   const inFrame = cutOff(picture, frame);
@@ -43,7 +40,6 @@ const nudges: Record<string, { x: number; y: number }> = {
   ArrowDown: { x: 0, y: -step },
 };
 
-/** The position after an arrow key; undefined for any other key */
 export function nudgedPosition({ x, y }: PicturePosition, key: string): PicturePosition | undefined {
   const by = nudges[key];
   return by && { x: clamp(x + by.x), y: clamp(y + by.y) };

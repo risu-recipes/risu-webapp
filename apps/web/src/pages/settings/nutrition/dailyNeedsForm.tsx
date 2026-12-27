@@ -18,7 +18,6 @@ interface DailyNeedsFormProps {
   onExplain: () => void;
 }
 
-/** How the day is worked out (from the details or an own number), that way's fields, and the day they give */
 export const DailyNeedsForm: FC<DailyNeedsFormProps> = ({ form, imperial, onSubmit, onExplain }) => {
   const { t } = useTranslation("settings");
   const { draft, errors, live, change } = form;

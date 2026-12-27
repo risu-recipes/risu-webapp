@@ -17,7 +17,7 @@ export class InvalidKeyError extends Error {
   }
 }
 
-/** The absolute path of a key inside root; throws for anything that could leave it */
+/** Throws for anything that could leave root */
 export function resolveKey(root: string, key: string): string {
   const segments = key.split("/");
   const unsafe = key === "" || key.includes("\\") || key.includes("\0") ||

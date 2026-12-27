@@ -9,7 +9,6 @@ const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
   ["minute", 60],
 ];
 
-/** "2 hours ago", "yesterday", in the app language, from an ISO time. */
 export function formatRelativeTime(iso: string, now: Date = new Date()): string {
   const seconds = Math.round((new Date(iso).getTime() - now.getTime()) / 1000);
   const formatter = new Intl.RelativeTimeFormat(intlLocale(), { numeric: "auto" });

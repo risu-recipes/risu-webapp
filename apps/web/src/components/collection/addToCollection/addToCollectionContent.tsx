@@ -10,7 +10,7 @@ import { NewCollectionRow } from "./newCollectionRow";
 import { SaveRow } from "./saveRow";
 import { useRecipeCollections } from "./useRecipeCollections";
 
-/** The sheet's body and footer; it loads the collections only while the sheet is open. */
+/** Loads collections only while the sheet is open */
 export const AddToCollectionContent: FC<{ recipeId: string; save?: SaveState; onDone: () => void }> = ({ recipeId, save, onDone }) => {
   const { t } = useTranslation("community");
   const { collections, isLoading, isError, isPending, retry, toggle, createAndAdd } = useRecipeCollections(recipeId);

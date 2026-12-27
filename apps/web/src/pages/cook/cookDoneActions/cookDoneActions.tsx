@@ -12,7 +12,6 @@ interface CookDoneActionsProps {
   onClose: () => void;
 }
 
-/** Below the finished page: back to the last step, log that it was cooked, or just close. */
 export const CookDoneActions: FC<CookDoneActionsProps> = ({
   canLogCooked,
   isPending,

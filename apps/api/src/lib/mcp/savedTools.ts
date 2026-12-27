@@ -10,7 +10,6 @@ import { recipeId } from "./recipeTools";
 
 const rateInput = z.object({ id: recipeId, stars: ratingInputSchema.shape.stars.describe("1 to 5 stars") });
 
-/** Saved recipes and stars, on the recipes of other people */
 export function registerSavedTools(server: McpServer, caller: McpCaller): void {
   const { ctx, user } = caller;
 

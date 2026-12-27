@@ -1,7 +1,6 @@
 import { copyText } from "../clipboard";
 import { getExampleRecipeJson } from "./exampleRecipe";
 
-/** Prompt the user pastes into an AI chat together with a recipe link, text or photo. */
 export const getAiInstructions = (): string => `Convert the recipe I send you into JSON for my recipe app.
 
 Rules:
@@ -20,5 +19,4 @@ Rules:
 Example:
 ${getExampleRecipeJson()}`;
 
-/** Copies the instructions and tells the person how it went. */
 export const copyAiInstructions = (messages: { success: string; failure: string }): Promise<boolean> => copyText(getAiInstructions(), messages);

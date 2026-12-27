@@ -4,10 +4,7 @@ import { useSearchParams } from "react-router";
 import { useUrlSearchText } from "@/hooks/useUrlSearchText";
 import { discoverFilterToParams, parseDiscoverFilter } from "./discoverFilter";
 
-/**
- * The Discover filter: everything but the search lives in the URL right away; the search
- * text is typed into directly and reaches the URL (and so the request) once typing pauses; a cleared search at once.
- */
+/** Search text reaches the URL (and request) once typing pauses, a cleared search at once; the rest right away */
 export function useDiscoverFilter() {
   const [params, setParams] = useSearchParams();
   const filter = useMemo(() => parseDiscoverFilter(params), [params]);

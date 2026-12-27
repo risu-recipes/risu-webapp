@@ -2,17 +2,14 @@ import { useCallback, useEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { newSelectingState, selectionIdOf } from "@/utils/selectingState";
 
-/**
- * Whether items of a list are being selected, which is an entry of its own in the history: `start` adds it and `end` goes back
- * over it, like the back button. A reload keeps the entry, so it goes on with nothing selected.
- */
+/** Selecting is its own history entry; a reload keeps it with nothing selected */
 export function useSelectingEntry(isEnabled: boolean) {
   const { pathname, search, state, key } = useLocation();
   const navigate = useNavigate();
   const id = isEnabled ? selectionIdOf(state) : undefined;
-  // What is true now, for an action that ends the selection when its request is answered: the page may be another one by then
+  // Current value: the page may differ by the time a request is answered
   const currentRef = useRef(id);
-  /** A second press before the page has followed the first would go two entries far */
+  /** A second press before the page followed would go two entries back */
   const isMovingRef = useRef(false);
   useEffect(() => {
     currentRef.current = id;
@@ -22,7 +19,7 @@ export function useSelectingEntry(isEnabled: boolean) {
     };
   }, [id, key]);
 
-  /** Answers the id of the new selection; undefined when one is on already */
+  /** undefined when a selection is on already */
   const start = (): string | undefined => {
     if (currentRef.current !== undefined || isMovingRef.current) return undefined;
     isMovingRef.current = true;
@@ -31,7 +28,7 @@ export function useSelectingEntry(isEnabled: boolean) {
     return next.selecting;
   };
 
-  // Ends only the selection it was made for: an answer that comes late leaves the next one alone
+  // A late answer must not end a newer selection
   const end = useCallback(() => {
     if (id === undefined || currentRef.current !== id || isMovingRef.current) return;
     isMovingRef.current = true;

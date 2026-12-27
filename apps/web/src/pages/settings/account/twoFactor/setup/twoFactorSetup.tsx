@@ -12,11 +12,7 @@ import { BackupStep } from "./backupStep";
 import { SetupCards } from "./setupCards";
 import { useTwoFactorSetup } from "./useTwoFactorSetup";
 
-/**
- * `/settings/account/two-factor/setup`: confirm the password, scan the code, enter the first code; once it is on, the backup
- * codes in a step of their own, left with "Done". The code is sent with the button only, so a typo in the last digit
- * cannot turn it on by itself.
- */
+/** The code is sent with the button only, so a typo in the last digit cannot turn it on */
 export const TwoFactorSetup: FC = () => {
   const { t } = useTranslation(["settings", "common"]);
   const { setup, isOn, isPending, error, clearError, start, confirm, cancel, finish } = useTwoFactorSetup();

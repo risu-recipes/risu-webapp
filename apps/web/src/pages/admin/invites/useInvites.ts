@@ -8,7 +8,6 @@ import { inviteBody } from "./utils/inviteForm";
 
 export type InviteFilter = InviteStatus | "all";
 
-/** The invites of the admin page: the list by status, the one just created (its link is shown once), revoking. */
 export function useInvites() {
   const { t } = useTranslation("admin");
   const [filter, setFilter] = useState<InviteFilter>("open");

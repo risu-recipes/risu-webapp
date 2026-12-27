@@ -16,7 +16,6 @@ import { sessionViews } from "./sessionViews";
 // The current session comes first in the list, so it is always among these
 const COLLAPSED_COUNT = 5;
 
-/** The sessions of the account with the one of this browser marked, a log out on each, and the red row that ends all others. */
 export const Sessions: FC = () => {
   const { t } = useTranslation(["settings", "common"]);
   const load = useCallback(() => listSessions(), []);

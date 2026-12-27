@@ -21,7 +21,6 @@ import { usePlanWeeks } from "./usePlanWeeks";
 import { indexEntries } from "./utils/planEntries";
 import { fillRange, listRange, loadedDays, monthRange, shoppingRange } from "./utils/planRange";
 
-/** `/meal-plan`: the stored plan as a list of the days from today on or as a month, with its rules and the way to the shopping list. */
 export const MealPlan: FC = () => {
   const [planView, setPlanView] = usePlanView();
   // The device's date until the plan says which day it is in its own time zone

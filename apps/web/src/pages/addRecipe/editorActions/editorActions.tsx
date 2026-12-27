@@ -8,26 +8,25 @@ import { RestoreDialog } from "./restoreDialog";
 import { useRecipeBackups } from "./useRecipeBackups";
 
 interface EditorActionsProps {
-  /** Goes on with a backed up draft, with the id it was tried to be saved with and the version it is an edit of */
+  /** `origin` holds the id a save was tried with and the version the draft is an edit of */
   onRestore: (recipe: RecipeDraft, origin: BackupOrigin) => void;
-  /** The draft as typed so far, text in an open sheet included */
+  /** Includes text in an open sheet */
   recipe: RecipeDraft;
-  /** The saved recipe being edited; a new one has none */
+  /** New recipes have none */
   recipeId?: string;
-  /** What a new recipe is saved with; a backup keeps it */
+  /** Id a new recipe is saved with; kept in the backup */
   createId: string;
-  /** The version of the saved recipe the draft is an edit of; a backup keeps it */
+  /** Saved version the draft edits; kept in the backup */
   baseUpdatedAt?: string;
-  /** Read when the editor goes away: whether there are changes that were not saved, worth a backup */
+  /** Read on unmount: whether unsaved changes need a backup */
   hasUnsavedChanges: () => boolean;
   onImport: () => void;
-  /** No buttons (in the JSON view); the draft is backed up all the same */
+  /** No buttons (JSON view); still backs up */
   isHidden?: boolean;
-  /** While saving, as a change of the form would be lost */
+  /** While saving, as a form change would be lost */
   isDisabled?: boolean;
 }
 
-/** At the end of the editor's header: import a recipe, and restore a backed up draft while there is one that would change the form. */
 export const EditorActions: FC<EditorActionsProps> = ({ onRestore, recipe, recipeId, createId, baseUpdatedAt, hasUnsavedChanges, onImport, isHidden, isDisabled }) => {
   const { t } = useTranslation("editor");
   const dialog = useOverlayState();

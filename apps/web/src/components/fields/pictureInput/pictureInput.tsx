@@ -1,12 +1,11 @@
 import type { FC, RefObject } from "react";
 
 interface PictureInputProps {
-  /** `ref.current?.click()` opens the file dialog, from a menu entry or a button */
   ref: RefObject<HTMLInputElement | null>;
   onPick: (file: File) => void;
 }
 
-/** The hidden input behind "Add picture" and "Change": a menu entry cannot hold one, it is gone once the menu closes */
+/** Kept outside the menu, whose entries are gone once it closes */
 export const PictureInput: FC<PictureInputProps> = ({ ref, onPick }) => (
   <input
     ref={ref}

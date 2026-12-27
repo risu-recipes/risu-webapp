@@ -7,7 +7,6 @@ import { parseJsonBody } from "../lib/http/parseBody";
 import { pathParam } from "../lib/http/pathParam";
 import { assertCanBrowse } from "../lib/instance/access";
 
-/** Open to visitors while public content is on */
 export function getCategories(ctx: AppContext) {
   return (c: Context) => {
     assertCanBrowse(ctx, viewerOf(c));

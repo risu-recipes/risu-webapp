@@ -9,19 +9,16 @@ import { afterTap, changesOf, tickOf } from "./tickState";
 
 export interface TickSheetProps {
   options: (TickOption & { icon?: ReactNode })[];
-  /** The recipes it is about */
   recipeIds: string[];
   isPending: boolean;
-  /** Gets only what was changed */
   onApply: (changes: { add: TickLink[]; remove: TickLink[] }) => void;
   onCancel: () => void;
-  /** Something else than the options was changed (a new collection) */
+  /** e.g. a new collection */
   hasOtherChanges?: boolean;
-  /** Instead of the rows, while they are loading or could not be loaded */
   placeholder?: ReactNode;
 }
 
-/** The body and the footer of a sheet that puts something on the selected recipes or takes it off: nothing is saved before Apply. Children are rows below the options. */
+/** Nothing is saved before Apply */
 export const TickSheet: FC<PropsWithChildren<TickSheetProps>> = ({ options, recipeIds, isPending, onApply, onCancel, hasOtherChanges = false, placeholder, children }) => {
   const { t } = useTranslation(["selection", "common"]);
   const [chosen, setChosen] = useState<Record<string, "all" | "none">>({});

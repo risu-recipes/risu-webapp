@@ -3,26 +3,23 @@ import type { RecipeDraft } from "@/models/recipe";
 import { recipeInputSchema } from "@risu/shared/recipe";
 import { isBlankIngredient } from "./editorRecipe";
 
-/** What is wrong with the recipe, as a translation key under `editor:problems` for the component to show. */
+/** `key` is under `editor:problems` */
 export interface RecipeProblem {
-  /** Where, e.g. `title` or `ingredientCategories.0.ingredients.1.name` */
+  /** e.g. `title` or `ingredientCategories.0.ingredients.1.name` */
   path: string;
   key: "titleRequired" | "tooLong" | "tooMany" | "ingredientNameRequired" | "stepTextRequired" | "invalid";
-  /** The recipe field it is in, named in the message */
+  /** Named in the message */
   field: string;
-  /** The limit for `tooLong` and `tooMany` */
+  /** For `tooLong` and `tooMany` */
   max?: number;
-  /** The place in the whole list, from 1, for `ingredientNameRequired` and `stepTextRequired` */
+  /** 1-based over all groups, for `ingredientNameRequired` and `stepTextRequired` */
   position?: number;
-  /** The ingredient it is about, so its row can show it */
   ingredientId?: string;
 }
 
 /**
- * Checks the save payload against the schema the API uses, so a problem shows here and not as a failed
- * save. The API takes an ingredient without a name and a step without a text, but one with an amount, unit or
- * description, or with a timer or linked ingredients, is a row the user forgot to finish; it is looked for in
- * `draft`, the form, so its place matches what is shown.
+ * Checks against the API's schema, so a problem shows here and not as a failed save. Ingredients without a name
+ * and steps without a text are looked for in `draft`, so their positions match the form.
  */
 export function validateRecipe(payload: RecipeDraft, draft: RecipeDraft = payload): RecipeProblem[] {
   const result = recipeInputSchema.safeParse(payload);
@@ -74,12 +71,10 @@ function schemaProblems(issues: z.ZodError["issues"], payload: RecipeDraft): Rec
   });
 }
 
-/** The first problem of the recipe's title, for the field itself. */
 export function titleProblem(problems: RecipeProblem[]): RecipeProblem | undefined {
   return problems.find((problem) => problem.path === "title");
 }
 
-/** The first problem of every ingredient that has one, by the ingredient's id */
 export function ingredientProblems(problems: RecipeProblem[]): Map<string, RecipeProblem> {
   const byId = new Map<string, RecipeProblem>();
   for (const problem of problems) {

@@ -4,11 +4,9 @@ import { useTranslation } from "react-i18next";
 import { placeholderIds } from "./placeholderIds";
 
 interface PlanLoadingProps {
-  /** How many placeholder days */
   days?: number;
 }
 
-/** Placeholder day cards with their meal slots, in the shape of the meal plan's days. */
 export const PlanLoading: FC<PlanLoadingProps> = ({ days = 3 }) => {
   const { t } = useTranslation();
   return (

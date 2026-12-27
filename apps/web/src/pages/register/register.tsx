@@ -15,7 +15,6 @@ import { RegisterForm } from "./registerForm/registerForm";
 import { RegistrationClosed } from "./registrationClosed/registrationClosed";
 import { useInvite } from "./useInvite";
 
-/** Create an account: open registration, or with an invite link (`?invite=`); closed otherwise. */
 export const Register: FC = () => {
   const { t } = useTranslation("auth");
   const [searchParams] = useSearchParams();

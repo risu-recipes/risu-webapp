@@ -54,7 +54,7 @@ describe("the migrations", () => {
     try {
       const snapshot = latestSnapshot();
       const query = <T>(sql: string, ...params: string[]) => db.$client.query(sql).all(...params) as T[];
-      // Drizzle's own bookkeeping and the hand-written full-text indexes (with their shadow tables) are not in the snapshot
+      // Drizzle's tables and hand-written FTS indexes are not in the snapshot
       const tables = query<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '__drizzle%' AND name NOT LIKE 'recipe_search%' AND name NOT LIKE 'peer_recipe_search%'").map((row) => row.name);
       expect(tables.toSorted()).toEqual(Object.keys(snapshot.tables).toSorted());
       for (const [name, table] of Object.entries(snapshot.tables)) {

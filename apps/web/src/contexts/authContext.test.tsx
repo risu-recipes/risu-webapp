@@ -62,12 +62,11 @@ describe("authProvider", () => {
     mocks.getMe.mockResolvedValue(null);
     act(() => {
       reportSessionRejected();
-      // A second refusal while the first check runs does not read it again
       reportSessionRejected();
     });
     await waitFor(() => expect(screen.getByText("out")).toBeTruthy());
     expect(mocks.getMe).toHaveBeenCalledTimes(2);
-    // Where visitors may stay on the page, nothing else would tell them
+    // Visitors may stay on the page, so only the toast tells them
     expect(mocks.toast.danger).toHaveBeenCalledWith("You were logged out. Log in again to see your recipes.", expect.objectContaining({ actionProps: expect.objectContaining({ "aria-label": "Log in" }) }));
   });
 
@@ -216,7 +215,7 @@ describe("authProvider", () => {
     vi.unstubAllGlobals();
   });
 
-  // Before the sign-out test: a page that was left signed out loads anew instead
+  // Must run before the sign-out test: a signed-out page reloads instead
   it("reads the session again when the browser brings the page back from its cache, and becomes a visitor if it ended", async () => {
     mocks.getMe.mockResolvedValueOnce(user).mockResolvedValue(null);
     renderProbe();

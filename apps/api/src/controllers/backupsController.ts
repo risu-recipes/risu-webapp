@@ -30,7 +30,7 @@ export function getBackupFile(ctx: AppContext) {
   return (c: Context) => {
     const name = pathParam(c, "name");
     const { path, backup } = backupPath(ctx, name);
-    // A download takes the whole database out of the server, so it is logged like a change
+    // A download contains the whole database, so it is logged
     ctx.log.info("backups", "Backup downloaded", { name, sizeBytes: backup.sizeBytes, userId: currentUser(c).id });
     return c.body(Bun.file(path).stream(), 200, {
       "Content-Type": "application/vnd.sqlite3",
@@ -42,7 +42,7 @@ export function getBackupFile(ctx: AppContext) {
   };
 }
 
-/** Answers with the backup the server goes back to; it restarts right after, and every session has ended then */
+/** The server restarts right after and every session ends */
 export function postRestoreBackup(ctx: AppContext) {
   return async (c: Context) => {
     const { backup, finish } = await restoreBackup(ctx, pathParam(c, "name"), currentUser(c).id);

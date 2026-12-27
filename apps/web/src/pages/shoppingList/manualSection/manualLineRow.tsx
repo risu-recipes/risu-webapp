@@ -8,14 +8,11 @@ import { amountText } from "../utils/amountText";
 import { sameContent } from "../utils/sameContent";
 
 interface ManualLineRowProps {
-  /** An item typed in by hand */
   line: MergedLine;
   onToggle: (itemIds: string[], checked: boolean) => void;
-  /** Opens the sheet to change or remove it */
   onEdit: (line: MergedLine) => void;
 }
 
-/** An item typed in by hand, as typed: tapping it ticks it, its ⋯ opens the sheet to change or remove it. */
 export const ManualLineRow = memo(({ line, onToggle, onEdit }: ManualLineRowProps) => {
   const { t } = useTranslation("shopping");
   return (

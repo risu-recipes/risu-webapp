@@ -27,7 +27,6 @@ afterEach(() => {
   test.cleanup();
 });
 
-/** Ingredient lines from "name amount unit" triples */
 const lines = (...items: [string, number, string][]) => [{ name: "", ingredients: items.map(([name, amount, unit], index) => ({ id: `i${index}`, name, amount, unit })) }];
 
 const omelette = lines(["Eggs", 3, ""], ["Spinach", 100, "g"], ["Feta", 50, "g"], ["Olive oil", 1, "tbsp"], ["Salt", 0, ""]);
@@ -54,11 +53,11 @@ describe("recipes for what you have", () => {
     await createRecipe(app, alice, { title: "Greek salad", ingredientCategories: greekSalad });
     await createRecipe(app, alice, { title: "Mushroom soup", ingredientCategories: mushroomSoup });
     const results = await cook(alice, "foods=egg,spinach,feta,onion");
-    // Olive oil, salt and butter are staples; the dill is a teaspoon and does not count
+    // Staples and the teaspoon of dill do not count
     expect(titles(results)).toEqual({ ready: ["Omelette"], almost: ["Spanakopita"], twoMissing: ["Greek salad"] });
     expect(results.almost[0]).toMatchObject({ missing: ["filo-pastry"] });
     expect([...results.almost[0].uses].sort()).toEqual(["egg", "feta", "onion", "spinach"]);
-    // You have onions and the salad wants red onion: that counts
+    // Onions count for red onion
     expect([...results.twoMissing[0].missing].sort()).toEqual(["cucumber", "tomato"]);
     expect(results.twoMissing[0].uses).toContain("red-onion");
   });
@@ -136,7 +135,6 @@ describe("recipes for what you have", () => {
     await createRecipe(app, alice, { title: "Spanakopita", ingredientCategories: spanakopita });
     await call(app, alice, "/staples", { method: "PUT", body: { foodIds: ["salt", "olive-oil", "filo-pastry"] } });
     const results = titles(await cook(alice, "foods=egg,spinach,feta,onion"));
-    // Filo pastry is at home now, but butter no longer is
     expect(results).toEqual({ ready: ["Omelette"], almost: ["Spanakopita"], twoMissing: [] });
     expect((await cook(alice, "foods=egg,spinach,feta,onion")).almost[0].missing).toEqual(["butter"]);
   });
@@ -145,7 +143,7 @@ describe("recipes for what you have", () => {
     const alice = await createTestUser(test.ctx);
     await createRecipe(app, alice, { title: "Palm sugar eggs", ingredientCategories: lines(["Eggs", 4, ""], ["Palm sugar", 50, "g"], ["Truffle oil", 20, "ml"], ["Bread flour", 200, "g"]) });
     await createRecipe(app, alice, { title: "Sea salt eggs", ingredientCategories: lines(["Eggs", 4, ""], ["Salt", 10, "g"]) });
-    // Sugar, olive oil and flour are staples, yet palm sugar, truffle oil and bread flour are still missing
+    // Staples do not cover palm sugar, truffle oil or bread flour
     const results = await cook(alice, "foods=egg");
     expect(titles(results)).toEqual({ ready: ["Sea salt eggs"], almost: [], twoMissing: [] });
     await call(app, alice, "/staples", { method: "PUT", body: { foodIds: ["sea-salt"] } });
@@ -168,7 +166,6 @@ describe("recipes for what you have", () => {
 
       expect(titles(await cook(alice, "foods=egg,spinach,feta")).ready.sort()).toEqual(["Household", "Own private", "Saved public"]);
       expect(titles(await cook(alice, "foods=egg,spinach,feta&scope=everyone")).ready.sort()).toEqual(["Household", "Other public", "Own private", "Saved public"]);
-      // Someone outside the household sees none of it but the public ones
       expect(titles(await cook(carol, "foods=egg,spinach,feta&scope=everyone")).ready.sort()).toEqual(["Carol private", "Other public", "Saved public"]);
     });
 
@@ -252,7 +249,6 @@ describe("recipes like others", () => {
     expect(picked).toEqual(["Spanakopita"]);
     expect(titles).toEqual(["Omelette", "Greek salad"]);
     expect([...matches[0].shares].sort()).toEqual(["egg", "feta", "spinach"]);
-    // The pie's onion stands for the salad's red onion, named as the salad has it
     expect([...matches[1].shares].sort()).toEqual(["feta", "red-onion"]);
     expect((await similar(alice, `recipes=${pie.id}&limit=1`)).titles).toEqual(["Omelette"]);
   });
@@ -293,7 +289,6 @@ describe("recipes like others", () => {
 
     expect((await similar(alice, `recipes=${own.id}`)).titles).toEqual(["Household", "Own private", "Public"]);
     expect((await similar(alice, `recipes=${own.id}&scope=mine`)).titles).toEqual(["Household", "Own private"]);
-    // Someone else's recipe can be picked while only the library is searched
     expect((await similar(alice, `recipes=${open.id}&scope=mine`)).titles).toEqual(["Household", "Own", "Own private"]);
     expect((await similar(carol, `recipes=${open.id}`)).titles).toEqual(["Carol private"]);
     // Visitors only ever compare public recipes
@@ -365,7 +360,6 @@ describe("staples", () => {
     expect(await staplesOf(alice)).toEqual({ foodIds: [...defaultStaples], household: true });
     await call(app, bob, "/staples", { method: "PUT", body: { foodIds: ["vinegar"] } });
     expect((await staplesOf(alice)).foodIds).toEqual(["vinegar"]);
-    // Someone else keeps their own
     expect((await staplesOf(carol)).foodIds).toEqual([...defaultStaples]);
     leaveHousehold(test.ctx, alice);
     expect(await staplesOf(alice)).toEqual({ foodIds: ["garlic"], household: false });

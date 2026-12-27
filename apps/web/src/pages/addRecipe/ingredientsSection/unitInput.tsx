@@ -8,34 +8,34 @@ interface UnitInputProps {
   value: string;
   onChange: (unit: string) => void;
   label: string;
-  /** Shows the label above the field instead of only naming it */
+  /** Shows the label above the field; otherwise it only names the field for screen readers */
   isLabelShown?: boolean;
   placeholder: string;
   className?: string;
   /** Enter, unless the user arrowed into the list to pick a unit */
   onEnter?: (e: KeyboardEvent) => void;
-  /** After a unit was picked from the list by tap or Enter: the caller has to move the focus on, which closes the list */
+  /** The caller must move focus on, which closes the list */
   onPicked?: () => void;
 }
 
 type Match = (text: string, query: string) => boolean;
 
-/** The list is filtered and ordered here, so the combo box shows it as it is */
+/** Filtered and ordered here; the combo box must not filter */
 const showAll = () => true;
 
-/** Units that contain the typed text, those starting with it first (so "g" lists g before mg and kg) */
+/** Prefix matches first (so "g" lists g before mg and kg) */
 export function matchingUnits(units: string[], query: string, startsWith: Match, contains: Match): string[] {
   if (!query) return units;
   const first = units.filter((unit) => startsWith(unit, query));
   return [...first, ...units.filter((unit) => !first.includes(unit) && contains(unit, query))];
 }
 
-/** A unit field that suggests the known units while it has focus; the units stay free text. */
+/** Units stay free text */
 export const UnitInput: FC<UnitInputProps> = ({ value, onChange, label, isLabelShown, placeholder, className, onEnter, onPicked }) => {
   const { contains, startsWith } = useFilter({ sensitivity: "base" });
   const { picked, inputProps } = useAfterPick(onPicked);
   const units = matchingUnits(unitSuggestions(), value.trim(), startsWith, contains);
-  /** The combo box must not keep the pick: it would write it once more, into the next line, which has the same field */
+  /** Otherwise the combo box would write the pick again into the next line, which reuses this field */
   const pickProps = onPicked && {
     selectedKey: null,
     onSelectionChange: (key: Key | null) => {

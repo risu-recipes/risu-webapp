@@ -110,7 +110,6 @@ describe("useStepProgress", () => {
     act(() => result.current.goTo(1));
     rerender({ id: "r2" });
     expect(result.current).toMatchObject({ current: 4, done: [3], amountMultiplier: 2 });
-    // and a change now writes to the new recipe, leaving the old one alone
     act(() => result.current.goTo(5));
     expect(getRecipeStepProgress("r2").current).toBe(5);
     expect(getRecipeStepProgress("r1").current).toBe(1);

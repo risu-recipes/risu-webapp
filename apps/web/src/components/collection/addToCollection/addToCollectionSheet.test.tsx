@@ -130,7 +130,6 @@ describe("add to collection sheet", () => {
     const saveRow = screen.getByRole("button", { name: "Save recipe", description: "Saved in My recipes" });
     expect(saveRow.getAttribute("aria-pressed")).toBe("true");
     expect(saveRow.querySelector("svg")?.getAttribute("fill")).toBe("currentColor");
-    // Only the collections are ticked
     expect(screen.getAllByRole("checkbox")).toHaveLength(2);
   });
 

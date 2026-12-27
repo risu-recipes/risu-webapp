@@ -61,7 +61,6 @@ function listen(user: TestUser) {
 const newLabel = (text: string) => test.ctx.db.insert(labels).values({ text, color: "coral", icon: "star" }).returning().get().id;
 const newCategory = (name: string) => test.ctx.db.insert(categories).values({ name, icon: "soup" }).returning().get().id;
 
-/** The webhook events queued for the user since the call, as event and recipe ids */
 function watchWebhooks(user: TestUser) {
   test.ctx.db.insert(webhooks).values({ userId: user.id, url: "https://hooks.example.com", events: ["recipe.updated", "recipe.deleted"], secret: "s" }).run();
   return () => test.ctx.db.select().from(webhookDeliveries).all().map((row) => [row.event, ...(JSON.parse(row.payload) as { data: { recipes: { id: string }[] } }).data.recipes.map((recipe) => recipe.id)]);
@@ -275,7 +274,6 @@ describe("POST /recipes/batch/delete", () => {
     expect((await call(app, anna, `/recipes/${soup.id}`)).status).toBe(404);
     expect(await reload(mia, saved)).toMatchObject({ title: "Shakshuka" });
     expect(await reload(anna, saved)).toMatchObject({ saved: false, labelIds: [] });
-    // Ben never saw the private bread, so he does not hear of it either
     expect(mine).toEqual([{ resource: "recipe", deletedIds: [soup.id, bread.id] }]);
     expect(household).toEqual([{ resource: "recipe", deletedIds: [soup.id] }]);
     expect(sent()).toEqual([["recipe.deleted", soup.id, bread.id]]);

@@ -1,19 +1,17 @@
 interface Named {
   title: string;
-  /** Who it is by */
   ownerName: string;
 }
 
 export interface Deletion {
-  /** The viewer's own, which are gone for good */
+  /** The viewer's own, which are deleted for good */
   own: Named[];
-  /** Other people's, which only leave the saved ones */
+  /** Other people's, which are only removed from the viewer's saved ones */
   saved: Named[];
-  /** The household's, which stay */
+  /** These stay */
   household: Named[];
 }
 
-/** What becomes of each of the selected items; `say` has the sentence for each group */
 export function deletionText(deletion: Deletion, say: (group: keyof Deletion, about: { count: number; title: string; name: string }) => string): string {
   return (["own", "saved", "household"] as const)
     .flatMap((group) => {

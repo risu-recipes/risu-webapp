@@ -1,7 +1,6 @@
 import type en from "../en/household";
 import type { Translation } from "@/i18n/translation";
 
-/** Haushalte: die Einstellungsseiten und die Beitrittsseite. */
 const household: Translation<typeof en> = {
   title: "Haushalt",
   loadFailed: "Der Haushalt konnte nicht geladen werden.",

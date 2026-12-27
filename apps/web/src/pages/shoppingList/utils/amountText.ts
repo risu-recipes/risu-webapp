@@ -17,10 +17,7 @@ export interface AmountRow {
   adjusted?: boolean;
 }
 
-/**
- * The amount of a line as shown: in the user's unit system, "to taste" for a recipe ingredient without
- * one, nothing for a manual item without one. Manual items stay as typed.
- */
+/** Without an amount a recipe item shows "to taste" and a manual one nothing. Manual items are never converted. */
 export function amountText({ amount, unit, manual, converted = false, adjusted = false }: AmountRow, system: UnitSystem): string {
   if (!amount) return manual ? "" : i18n.t("toTaste");
   if (converted && isMeasureUnit(unit as UnitId)) return formatConverted({ amount, unit: unit as MeasureUnitId });

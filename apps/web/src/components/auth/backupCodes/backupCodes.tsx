@@ -10,7 +10,6 @@ interface BackupCodesProps {
   codes: string[];
 }
 
-/** The backup codes in a grid, with buttons to save them (they are shown once). */
 export const BackupCodes: FC<BackupCodesProps> = ({ codes }) => {
   const { t } = useTranslation("settings");
   const text = backupCodesText(codes);

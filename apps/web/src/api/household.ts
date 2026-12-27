@@ -2,7 +2,6 @@ import type { CreatedHouseholdInvite, createHouseholdInviteSchema, createHouseho
 import type { z } from "zod";
 import { request } from "./client";
 
-/** The viewer's household, or null */
 export async function getHousehold(): Promise<Household | null> {
   return (await request<HouseholdResponse>("/household")).household;
 }
@@ -27,17 +26,17 @@ export async function handOverManager(userId: string): Promise<Household> {
   return (await request<{ household: Household }>("/household/manager", { method: "POST", body: { userId } })).household;
 }
 
-/** The open invites of the household (manager only) */
+/** Manager only */
 export async function listInvites(): Promise<HouseholdInvite[]> {
   return (await request<{ invites: HouseholdInvite[] }>("/household/invites")).invites;
 }
 
-/** Up to 8 people whose username starts with, or whose name contains, the query, and whether each can be invited (manager only) */
+/** Up to 8 matches by username prefix or name substring (manager only) */
 export async function searchInvitees(query: string, signal?: AbortSignal): Promise<HouseholdInvitee[]> {
   return (await request<{ users: HouseholdInvitee[] }>("/household/invitees", { query: { query }, signal })).users;
 }
 
-/** Without a target anyone with the link can join; with an email or a username, only that person */
+/** Without email or username, anyone with the link can join */
 export async function createInvite(body: z.input<typeof createHouseholdInviteSchema> = {}): Promise<CreatedHouseholdInvite> {
   return (await request<{ invite: CreatedHouseholdInvite }>("/household/invites", { method: "POST", body })).invite;
 }
@@ -46,12 +45,10 @@ export function revokeInvite(id: string): Promise<void> {
   return request(`/household/invites/${encodeURIComponent(id)}`, { method: "DELETE" });
 }
 
-/** Invites addressed to the signed-in user */
 export async function listReceivedInvites(): Promise<ReceivedHouseholdInvite[]> {
   return (await request<{ invites: ReceivedHouseholdInvite[] }>("/household/invites/received")).invites;
 }
 
-/** What an invite link leads to, before anyone confirms */
 export async function lookupInvite(token: string): Promise<ReceivedHouseholdInvite> {
   return (await request<{ invite: ReceivedHouseholdInvite }>("/household/invites/lookup", { query: { token } })).invite;
 }

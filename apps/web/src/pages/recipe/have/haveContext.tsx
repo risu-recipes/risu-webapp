@@ -10,7 +10,6 @@ import { useFoodIndex } from "@/hooks/useFoodIndex";
 import { useStaples } from "@/hooks/useStaples";
 import { getAllIngredients } from "@/utils/recipeUtils/recipeHelpers";
 
-/** A food the recipe counts, with how it stands and its lines */
 export interface CountedFood {
   foodId: string;
   status: Exclude<HaveStatus, "neutral">;
@@ -22,7 +21,7 @@ export interface CountedFood {
 export interface HaveCheck {
   /** By ingredient id; ingredients without a food or with a small measure are "neutral" */
   statuses: ReadonlyMap<string, HaveStatus>;
-  /** Each counted food once, as the search counts them: a food on two lines is one food */
+  /** As the search counts them: a food on two lines is one */
   foods: readonly CountedFood[];
 }
 

@@ -1,6 +1,5 @@
 /** "What can I cook?" (`/what-can-i-cook`): recipes for the foods at home, or like ones you know */
 const find = {
-  /** The page, and the chip on the recipe list that opens it */
   title: "What can I cook?",
   start: {
     label: "Start from",

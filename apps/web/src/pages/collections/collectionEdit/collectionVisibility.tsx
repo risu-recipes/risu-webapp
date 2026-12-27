@@ -10,7 +10,6 @@ interface CollectionVisibilityProps {
   onChange: (visibility: Visibility) => void;
 }
 
-/** Owner's choice of who can see a collection: only them, their household or everyone. */
 export const CollectionVisibility: FC<CollectionVisibilityProps> = ({ value, isDisabled, onChange }) => {
   const { t } = useTranslation(["community", "common"]);
   return (

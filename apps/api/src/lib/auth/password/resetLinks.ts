@@ -7,7 +7,6 @@ export interface ResetLink {
 
 const collectors = new AsyncLocalStorage<(link: ResetLink) => void>();
 
-/** Runs `fn` and returns the reset link Better Auth made meanwhile (undefined if it made none) */
 export async function captureResetLink(fn: () => Promise<unknown>): Promise<ResetLink | undefined> {
   let captured: ResetLink | undefined;
   await collectors.run((link) => {
@@ -16,12 +15,11 @@ export async function captureResetLink(fn: () => Promise<unknown>): Promise<Rese
   return captured;
 }
 
-/** Whether the reset request in progress comes from an admin (`captureResetLink`) rather than "forgot password" */
 export function isAdminResetRequest(): boolean {
   return collectors.getStore() !== undefined;
 }
 
-/** For Better Auth's `sendResetPassword`: hands the link to the admin who asked for it; false when nobody is collecting (the link is mailed then) */
+/** False if no admin is collecting; then it is mailed */
 export function offerResetLink(link: ResetLink): boolean {
   const collect = collectors.getStore();
   collect?.(link);

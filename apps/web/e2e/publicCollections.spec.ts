@@ -6,7 +6,6 @@ import { dragHandleTo, expectFilterButtonInsideSearch, signInThroughUi } from ".
 
 const cleo = { name: "Cleo", email: "cleo.collections@example.com", password: "correct-horse-battery" };
 
-// Builds on the instance and the administrator the flow spec sets up
 test("collect recipes, make the collection public with its own picture, and find and save it from Discover", async ({ page, browser }, testInfo) => {
   test.setTimeout(150_000);
 

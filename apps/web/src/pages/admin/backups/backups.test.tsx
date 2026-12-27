@@ -25,7 +25,6 @@ const settings: BackupSettings = { scheduled: true, schedule: { every: "day", ti
 
 const renderBackups = () => renderWithProviders(<Backups />);
 
-/** Opens the ⋯ of a backup and picks one of its rows */
 async function choose(kind: string, action: RegExp) {
   fireEvent.click(await screen.findByRole("button", { name: new RegExp(`Options for ${kind}`) }));
   fireEvent.click(await screen.findByRole("option", { name: action }));

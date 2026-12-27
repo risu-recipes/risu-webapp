@@ -5,7 +5,7 @@ import { createRule, deleteRule, replaceRule } from "@/api/mealPlan";
 import { useToastAction } from "@/hooks/useToastAction";
 import { toRuleInput } from "../utils/ruleForm";
 
-/** Saving and deleting a rule (`ruleId` unset for a new one); both lead back to the list when they worked, after `beforeLeaving` */
+/** Both lead back to the list on success, after `beforeLeaving` */
 export function useRuleEditor(ruleId: string | undefined, beforeLeaving: () => void) {
   const { t } = useTranslation("mealPlan");
   const navigate = useNavigate();

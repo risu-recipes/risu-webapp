@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { chmodSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-/** Reads the generated auth secret from the data folder, or creates it (0600) on first start */
+/** Created with mode 0600 on first start */
 export function loadOrCreateSecret(dataDir: string): string {
   const path = join(dataDir, "secret");
   try {

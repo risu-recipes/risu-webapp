@@ -8,13 +8,11 @@ const reporter = { name: "Rita", email: "rita.reporter@example.com", password: "
 
 const unreadOf = async (api: APIRequestContext) => (await (await api.get("/api/v1/notifications/unread-count")).json()).unread as number;
 
-/** A report on one of the admin's public recipes gives every admin a notification */
 async function report(api: APIRequestContext, recipeId: string): Promise<void> {
   const response = await api.post("/api/v1/reports", { data: { targetType: "recipe", targetId: recipeId, reason: "spam" } });
   expect(response.status()).toBe(201);
 }
 
-// Builds on the instance and the administrator the flow spec sets up
 test("a report notifies the admin: the badge counts it, live, and reading clears it", async ({ page }) => {
   const api = await adminApi();
   await createUser(api, reporter);
@@ -70,7 +68,7 @@ test("a report notifies the admin: the badge counts it, live, and reading clears
     const inApp = () => page.getByRole("switch", { name: "New reports in the app" });
     await expect(inApp()).toBeChecked();
     await expect(page.getByRole("switch", { name: "Emails" })).toBeDisabled();
-    // The input is visually hidden; the switch around it is what a finger taps
+    // The input is visually hidden; the label is what gets tapped
     await page.locator("label").filter({ has: inApp() }).click();
     await expect(inApp()).not.toBeChecked();
     await page.reload();

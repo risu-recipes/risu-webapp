@@ -9,13 +9,11 @@ import { useTimerText } from "@/hooks/useTimerText";
 
 interface StepTimerChipsProps {
   step: Step;
-  /** The times the step's text names */
   found: EffectiveTimer[];
-  /** Opens the sheet of the step's timer */
   onOpen: () => void;
 }
 
-/** What cooking mode times for a step: its own time, else the times its text names; nothing when there is none */
+/** The step's own time, else those in its text */
 export const StepTimerChips: FC<StepTimerChipsProps> = ({ step, found, onOpen }) => {
   const { t } = useTranslation("editor");
   const text = useTimerText();

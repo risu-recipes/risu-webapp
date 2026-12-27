@@ -9,14 +9,13 @@ interface RecipeFactChipsProps {
   onChange: (patch: Partial<RecipeFactFilter>) => void;
 }
 
-/** The texts of the time options (maximum total time in minutes) */
+/** Maximum total time in minutes */
 const TIME_LABELS = {
   any: "recipeSheetFilter.anyTime",
   30: "recipeSheetFilter.under30Min",
   60: "recipeSheetFilter.under1Hour",
 } as const satisfies Record<TimeFilter, string>;
 
-/** The total time and difficulty sections of a filter sheet. */
 export const RecipeFactChips: FC<RecipeFactChipsProps> = ({ value, onChange }) => {
   const { t } = useTranslation("common");
   return (

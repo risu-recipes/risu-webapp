@@ -24,7 +24,6 @@ afterEach(() => {
 });
 
 const allScopes: ApiKeyScope[] = [...apiKeyScopes];
-/** Every scope a normal user may put on a key */
 const userScopes: ApiKeyScope[] = apiKeyScopes.filter((scope) => !isAdminScope(scope));
 
 async function createKey(user: TestUser, body: Record<string, unknown> = {}): Promise<CreatedApiKey> {
@@ -34,7 +33,7 @@ async function createKey(user: TestUser, body: Record<string, unknown> = {}): Pr
   return jsonOf(response);
 }
 
-/** The first user of a fresh instance is the admin, so each test starts with one */
+/** The first user of a fresh instance is the admin */
 async function setup() {
   const admin = await createTestUser(test.ctx);
   const alice = await createTestUser(test.ctx);
@@ -336,7 +335,7 @@ describe("routes closed to keys", () => {
     const created = await requestWithKey(app, writer.secret, `/api/v1/recipes/${made.id}/share-links`, { body: {} });
     expect(created.status).toBe(201);
     const { link, url } = (await jsonOf(created)) as { link: { id: string }; url: string };
-    // The address opens the recipe on its own, so a key that may only read share links does not get it
+    // The URL opens the recipe, so a read-only key does not get it
     const readerMine = await requestWithKey(app, reader.secret, "/api/v1/me/share-links");
     expect(readerMine.status).toBe(200);
     expect(((await jsonOf(readerMine)) as { items: { url: string | null }[] }).items).toMatchObject([{ id: link.id, url: null }]);
@@ -378,7 +377,6 @@ describe("routes closed to keys", () => {
     test.ctx.db.update(userTable).set({ role: "user" }).where(eq(userTable.id, admin.id)).run();
     expect((await requestWithKey(app, adminKey.secret, "/api/v1/admin/users")).status).toBe(403);
     expect((await requestWithKey(app, adminKey.secret, "/api/v1/admin/overview")).status).toBe(403);
-    // The rest of what the key allows keeps working
     expect((await requestWithKey(app, adminKey.secret, "/api/v1/recipes")).status).toBe(200);
   });
 
@@ -403,7 +401,6 @@ describe("routes closed to keys", () => {
     expect(invite.status).toBe(403);
     expect(await jsonOf(invite)).toMatchObject({ error: "forbidden" });
     expect((await requestWithKey(app, adminKey.secret, "/api/v1/admin/invites")).status).toBe(200);
-    // The web app keeps both
     expect((await request(app, `/api/v1/admin/users/${alice.id}/role`, { method: "PUT", body: { role: "admin" }, cookie: admin.cookie })).status).toBe(200);
     expect((await request(app, "/api/v1/admin/invites", { body: {}, cookie: admin.cookie })).status).toBe(201);
   });
@@ -556,7 +553,6 @@ describe("rate limit per key", () => {
     expect(limited.status).toBe(429);
     expect(limited.headers.get("retry-after")).not.toBeNull();
     expect((await requestWithKey(app, second.secret, "/api/v1/recipes")).status).toBe(200);
-    // The user's session is not counted against the key
     expect((await request(app, "/api/v1/recipes", { cookie: alice.cookie })).status).toBe(200);
   });
 });

@@ -8,10 +8,8 @@ import { useAsync } from "@/hooks/useAsync";
 import { useToastAction } from "@/hooks/useToastAction";
 import { webhookInput, webhookPatch } from "./utils/webhookForm";
 
-/** Which webhook the edit sheet shows: one of the list, or none */
 export type Selection = string | null;
 
-/** The webhooks of the user: the list, the one being edited with its deliveries, and what can be done to it. */
 export function useWebhooks() {
   const { t } = useTranslation("integrations");
   const [selected, setSelected] = useState<Selection>(null);

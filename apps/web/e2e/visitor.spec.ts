@@ -3,7 +3,7 @@ import { adminApi, createRecipe, patchSettings } from "./support/api";
 
 test.describe("visitors", () => {
   test.afterAll(async () => {
-    // The other specs expect the instance as the setup left it
+    // Restore the instance for other specs
     const api = await adminApi();
     await patchSettings(api, { publicContent: false });
     const { items } = (await (await api.get("/api/v1/recipes?scope=mine&pageSize=200")).json()) as { items: { id: string; title: string }[] };

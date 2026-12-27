@@ -27,7 +27,6 @@ let test: ReturnType<typeof createTestContext>;
 let app: ReturnType<typeof createApp>;
 let clock: Date;
 let sent: Sent[];
-/** What the fake receiver answers; a function can also throw */
 let answer: (url: string) => Response | Promise<Response>;
 let addresses: Record<string, string[]>;
 
@@ -82,10 +81,8 @@ async function create(user: TestUser, body: Record<string, unknown> = {}): Promi
 
 const detail = async (user: TestUser, id: string): Promise<WebhookDetail> => jsonOf(await callWebhooks(user, `/${id}`));
 const payloadsSent = () => sent.map((item) => JSON.parse(item.body) as WebhookPayload);
-/** The recipe events sent, one line for each recipe in them */
 const recipesSent = () => payloadsSent().flatMap(({ event, data }) => ("recipes" in data ? (data.recipes as WebhookRecipe[]).map((recipe) => ({ event, ...recipe })) : []));
 
-/** Moves the clock and lets the worker send what is due */
 async function advance(seconds: number) {
   clock = new Date(clock.getTime() + seconds * 1000);
   await test.ctx.webhooks.processDue();
@@ -142,7 +139,6 @@ describe("managing webhooks", () => {
   it("refuses IP literals for private and metadata addresses unless local targets are allowed", async () => {
     const { alice } = await users();
     expect((await callWebhooks(alice, "", "POST", { url: "https://169.254.169.254/x", events: ["recipe.created"] })).status).toBe(400);
-    // The default keeps the local network out
     expect((await callWebhooks(alice, "", "POST", { url: "https://192.168.1.5/x", events: ["recipe.created"] })).status).toBe(400);
     expect((await callWebhooks(alice, "", "POST", { url: "https://[::1]/x", events: ["recipe.created"] })).status).toBe(400);
     expect((await callWebhooks(alice, "", "POST", { url: "https://hooks.example.com/x", events: ["recipe.created"] })).status).toBe(201);
@@ -223,7 +219,7 @@ describe("the test button", () => {
   it("does not connect when the name points inward by the time the request goes out", async () => {
     let lookups = 0;
     test.cleanup();
-    // The real transport this time: the first lookup (the check) sees a public address, the second one (the connection) a local one
+    // Real transport: the check sees a public address, the connection a local one (DNS rebinding)
     test = createTestContext({}, { now: () => clock, lookup: async () => (++lookups === 1 ? ["93.184.216.34"] : ["127.0.0.1"]) });
     app = createApp(test.ctx);
     const { alice } = await users();
@@ -353,13 +349,11 @@ describe("events", () => {
     const { alice } = await users();
     const created = await create(alice, { events: ["recipe.created"] });
     await createRecipe(app, alice);
-    // The delivery is queued while the webhook is on
     expect((await detail(alice, created.webhook.id)).deliveries).toMatchObject([{ status: "pending" }]);
     await callWebhooks(alice, `/${created.webhook.id}`, "PATCH", { active: false });
     await test.ctx.webhooks.processDue();
     expect(sent).toHaveLength(0);
     expect((await detail(alice, created.webhook.id)).deliveries).toMatchObject([{ status: "failed", error: "webhook_disabled", attempts: 0 }]);
-    // Switching it on again does not revive the failed delivery
     await callWebhooks(alice, `/${created.webhook.id}`, "PATCH", { active: true });
     await test.ctx.webhooks.processDue();
     expect(sent).toHaveLength(0);
@@ -423,7 +417,6 @@ describe("events", () => {
     test.ctx.db.update(userTable).set({ banned: true }).where(eq(userTable.id, alice.id)).run();
     await test.ctx.webhooks.processDue();
     expect(sent).toHaveLength(0);
-    // Nothing new is queued while banned
     test.ctx.webhooks.emit({ event: "recipe.created", userIds: [alice.id], data: { recipes: [] } });
     expect(test.ctx.db.select().from(webhookDeliveries).where(eq(webhookDeliveries.webhookId, created.webhook.id)).all()).toHaveLength(1);
     test.ctx.db.update(userTable).set({ banned: false }).where(eq(userTable.id, alice.id)).run();
@@ -450,7 +443,6 @@ describe("retries", () => {
     expect(sent).toHaveLength(2);
     ({ deliveries } = await detail(alice, created.webhook.id));
     expect(deliveries[0]).toMatchObject({ status: "success", attempts: 2, httpStatus: 200, error: null });
-    // Same delivery id and payload on every attempt
     expect(sent[0]!.headers[webhookHeaders.delivery]).toBe(sent[1]!.headers[webhookHeaders.delivery]);
     expect(sent[0]!.body).toBe(sent[1]!.body);
   });
@@ -519,7 +511,6 @@ describe("retries", () => {
     const runA = test.ctx.webhooks.processDue();
     await sentCount(1);
     await createRecipe(app, alice, { title: "Two" });
-    // B waits for A; once A is done, B sends "Two", and C must wait for B instead of sending "Two" again
     const runB = test.ctx.webhooks.processDue();
     releaseFirst();
     await sentCount(2);
@@ -599,7 +590,6 @@ describe("retries", () => {
     const created = await create(alice);
     await createRecipe(app, alice);
     expect(test.ctx.db.select().from(webhookDeliveries).where(eq(webhookDeliveries.status, "pending")).all()).toHaveLength(1);
-    // A fresh worker over the same database finds the row
     const { createWebhookService } = await import("../lib/webhooks/service");
     const restarted = createWebhookService(test.ctx, { fetch: fakeFetch, now: () => clock, lookup: async () => ["93.184.216.34"], autoRun: false });
     await restarted.processDue();
@@ -678,7 +668,7 @@ describe("retries", () => {
     }
     let { webhook } = await detail(alice, created.webhook.id);
     expect(webhook).toMatchObject({ active: false, disabledReason: "failures", consecutiveFailures: disableAfterFailures });
-    // The owner is told once, with the host only (the path may carry a token)
+    // Host only: the path may carry a token
     const told = test.ctx.db.select().from(notifications).where(eq(notifications.kind, "webhook_paused")).all();
     expect(told).toMatchObject([{ userId: alice.id, data: { webhookId: created.webhook.id, host: "hooks.example.com" } }]);
 
@@ -709,7 +699,6 @@ describe("retries", () => {
   it("sends the paused mail when the owner turned mail on", async () => {
     boot({ RISU_EMAIL_SMTP_HOST: "smtp.example.com", RISU_EMAIL_FROM: "Recipes <recipes@example.com>" });
     const { alice } = await users();
-    // Mails only go to a confirmed address
     test.ctx.db.update(userTable).set({ emailVerified: true }).where(eq(userTable.id, alice.id)).run();
     const preferences = await request(app, "/api/v1/notifications/preferences", { method: "PATCH", body: { kinds: { webhook_paused: { email: true } } }, cookie: alice.cookie });
     expect(preferences.status).toBe(200);

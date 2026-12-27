@@ -38,7 +38,7 @@ export function listRules(ctx: ServiceCtx, userId: string): MealPlanRule[] {
   return view(ctx, plan, rulesOf(ctx, plan.id));
 }
 
-/** Slots must be the plan's, categories and the label must exist: 400 otherwise */
+/** Throws 400 unless the slots are the plan's and the categories and label exist */
 function assertValid(ctx: ServiceCtx, plan: MealPlanRow, input: RuleFilters): void {
   const slotIds = new Set(slotsOf(ctx.db, plan.id).map((slot) => slot.id));
   const existing = existingIds(ctx.db);
@@ -73,7 +73,7 @@ export function createRule(ctx: ServiceCtx, userId: string, input: RuleInput): M
   return view(ctx, plan, [row])[0];
 }
 
-/** Replaces the rule's settings; whose labels count ("mine") stays with the person who created it */
+/** "mine" stays with the rule's creator */
 export function replaceRule(ctx: ServiceCtx, userId: string, id: string, input: RuleInput): MealPlanRule {
   const plan = planFor(ctx, userId);
   findRule(ctx, plan, id);
@@ -90,10 +90,7 @@ export function deleteRule(ctx: ServiceCtx, userId: string, id: string): void {
   markPlanChanged(ctx, plan);
 }
 
-/**
- * How many recipes the filters of a rule being edited match. The "mine" scope counts the labels of the rule's
- * creator, as the fill does: the viewer for a new rule, the rule's creator for an existing one.
- */
+/** "mine" counts the creator's labels, as the fill does (the viewer for new rules) */
 export function previewRule(ctx: ServiceCtx, userId: string, input: RuleFilters): { matchCount: number } {
   const plan = planFor(ctx, userId);
   assertValid(ctx, plan, input);
@@ -104,7 +101,7 @@ export function previewRule(ctx: ServiceCtx, userId: string, input: RuleFilters)
   return { matchCount: loadCandidates(ctx, plan).filter((candidate) => matchesRule({ ...fill, noRepeatDays: null }, candidate, today)).length };
 }
 
-/** A member who left or was removed takes their labels with them: their "only mine" rules count anyone's labels from then on */
+/** The "only mine" rules of a member who left count anyone's labels from then on */
 export function releaseRulesOf(tx: Writer, householdId: string, userId: string): void {
   const plan = tx.select({ id: mealPlans.id }).from(mealPlans).where(ownedBy(mealPlans, { ownerType: "household", ownerId: householdId })).get();
   if (plan) {

@@ -39,7 +39,6 @@ interface RuleEditFormProps {
   creator?: { name: string | null };
 }
 
-/** The fields of a rule, a live count of the recipes it matches, and the save and delete buttons. */
 export const RuleEditForm: FC<RuleEditFormProps> = ({ ruleId, initial, plan, categories, labels, creator }) => {
   const { t } = useTranslation(["mealPlan", "common"]);
   const [form, setForm] = useState(initial);

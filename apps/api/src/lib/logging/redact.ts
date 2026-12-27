@@ -4,12 +4,12 @@ const maxDepth = 5;
 const maxStringLength = 2000;
 const maxArrayLength = 50;
 
-// Anywhere in the name: apiToken, x-auth-token, smtpPassword, set-cookie, Authorization, clientSecret
+// Matched anywhere in the name
 const secretAnywhere = /password|passwd|secret|token|cookie|authorization|credential|signature|apikey|privatekey|backupcode|recoverycode|verificationcode/;
-// As a word of its own (inside other words they mean something else, as "otp" in "footprint")
+// Whole words only ("otp" is in "footprint")
 const secretWords = new Set(["otp", "totp", "pwd"]);
-// Only as the last word, so ids and counts stay readable (key and accessKey go, keyId and keyCount stay).
-// Bodies and payloads can hold mail text, recipe content or webhook data; addresses are not logged either
+// Only as the last word, so `keyId` and `keyCount` stay readable. Bodies can hold mail text or recipe content, and
+// email addresses are not logged either
 const secretLastWords = new Set(["key", "keys", "codes", "body", "html", "payload", "content", "email", "emails"]);
 
 function wordsOf(name: string): string[] {
@@ -20,7 +20,6 @@ function wordsOf(name: string): string[] {
     .filter(Boolean);
 }
 
-/** Whether a field with this name may hold a secret or private content, so its value is never written */
 export function isSecretField(name: string): boolean {
   const words = wordsOf(name);
   return secretAnywhere.test(words.join("")) || words.some((word) => secretWords.has(word)) || secretLastWords.has(words.at(-1) ?? "");
@@ -65,10 +64,7 @@ function clean(value: unknown, depth: number): unknown {
   return result;
 }
 
-/**
- * A copy of the fields that is safe to print and store: values of secret-looking names are replaced with
- * "[redacted]" at any depth, errors become name, message and stack, long strings and lists are cut.
- */
+/** Secret fields become "[redacted]" at any depth; long values are cut */
 export function redactFields(fields: Record<string, unknown> | undefined): Record<string, unknown> {
   if (!fields) {
     return {};

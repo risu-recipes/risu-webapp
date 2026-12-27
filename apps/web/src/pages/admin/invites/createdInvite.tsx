@@ -9,7 +9,7 @@ interface CreatedInviteProps {
   onDismiss: () => void;
 }
 
-/** The link of the invite just made, with a button to copy it; it is not shown again. */
+/** The link is not shown again */
 export const CreatedInvite: FC<CreatedInviteProps> = ({ invite, onDismiss }) => {
   const { t } = useTranslation("admin");
   return (

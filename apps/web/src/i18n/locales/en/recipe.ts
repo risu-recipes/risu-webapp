@@ -1,4 +1,3 @@
-/** Recipe page and cook mode. */
 const recipe = {
   startCooking: "Start cooking",
   continueCooking: "Continue in cooking mode",

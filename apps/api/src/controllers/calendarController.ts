@@ -5,7 +5,7 @@ import { etagMatches } from "../lib/http/etag";
 import { pathParam } from "../lib/http/pathParam";
 import { renderCalendarFeed } from "../lib/mealPlan/calendarFeed";
 
-/** The token is the credential: unknown, renewed and switched-off tokens all look the same (404) */
+/** Unknown, renewed and switched-off tokens all look the same (404) */
 export function getCalendar(ctx: AppContext) {
   return (c: Context) => {
     const file = pathParam(c, "file");
@@ -14,7 +14,7 @@ export function getCalendar(ctx: AppContext) {
       return notFoundHandler(c);
     }
     c.header("ETag", feed.etag);
-    // Calendar apps poll on their own schedule; a short max-age keeps them from hammering the server
+    // Stops calendar apps polling too often
     c.header("Cache-Control", "private, max-age=300");
     if (etagMatches(c.req.header("if-none-match"), feed.etag)) {
       return c.body(null, 304);

@@ -7,7 +7,7 @@ import { pathParam } from "../lib/http/pathParam";
 import { dismissReport, getReport, listReports, makeReportedPrivate, resolveReport, suspendReportedOwner } from "../lib/reports/adminReports";
 import { createReport } from "../lib/reports/reports";
 
-// The action body is optional: a bare POST is fine
+// The body is optional
 const actionBody = async (c: Context) => reportActionSchema.parse((await parseJsonBody(c)) ?? {});
 
 export function postReport(ctx: AppContext) {

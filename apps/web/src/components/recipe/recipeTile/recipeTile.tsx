@@ -11,19 +11,15 @@ import { RecipePhoto } from "../recipePhoto/recipePhoto";
 export interface RecipeTileProps {
   recipe: Pick<RecipeMeta, "id" | "hasCover" | "coverPosition" | "imageVersion"> & { title: string };
   categories: RecipeCategory[];
-  /** Where it opens, and its small picture (null for none), for a recipe of another server; one of this server is found by its id */
+  /** Path and small picture of a recipe on another server; one of this server is found by its id */
   elsewhere?: { path: string; coverUrl: string | null };
-  /** The time chip on the photo; none when it is unset */
   time?: string;
-  /** The grey line under the title: its parts, set apart by dots. It is beside the link, so a part can be a link. */
+  /** Beside the link, so a part can be a link */
   meta: { key: string; node: ReactNode }[];
-  /** A button over the photo's corner (save) */
   action?: ReactNode;
-  /** While recipes are selected: a tap selects the recipe instead of opening it */
   check?: SelectCheckState;
 }
 
-/** A recipe in a grid: photo with the time, the title, a grey line and an optional action. */
 export const RecipeTile: FC<RecipeTileProps> = ({ recipe, categories, elsewhere, time, meta, action, check }) => {
   const photo = (
     <span className="relative block overflow-hidden rounded-card">

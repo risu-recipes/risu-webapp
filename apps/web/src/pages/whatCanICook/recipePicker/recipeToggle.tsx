@@ -10,7 +10,6 @@ interface RecipeToggleProps {
   onToggle: () => void;
 }
 
-/** A recipe to pick: its picture, outlined and with a check while it is picked, and its title */
 export const RecipeToggle: FC<RecipeToggleProps> = ({ recipe, isPicked, onToggle }) => (
   <ToggleButton className="recipe-toggle" aria-label={recipe.title} isSelected={isPicked} onChange={onToggle}>
     <span className="recipe-toggle__photo">

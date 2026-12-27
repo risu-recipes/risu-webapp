@@ -172,7 +172,6 @@ describe("useShoppingListState", () => {
   describe("with two ticks still being saved", () => {
     type Answer = { resolve: (list: ShoppingList) => void; reject: (error: Error) => void };
 
-    /** Ticks a, then b; neither request is answered yet */
     async function tickBoth() {
       const answers: Answer[] = [];
       mocks.api.checkItems.mockImplementation(() => new Promise((resolve, reject) => answers.push({ resolve, reject })));

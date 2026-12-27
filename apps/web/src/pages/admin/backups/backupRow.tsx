@@ -19,11 +19,10 @@ interface BackupRowProps {
   onDelete: () => void;
 }
 
-/** One backup file: its kind, when it was made, how big it is and of which version, with a ⋯ to download, restore or delete it. */
 export const BackupRow: FC<BackupRowProps> = ({ backup, isDisabled, onRestore, onDelete }) => {
   const { t } = useTranslation("admin");
   const kind = t(`backups.kind.${backup.kind}`);
-  // Those of a schedule or an update come and go by themselves; the others stay until somebody deletes them
+  // Automatic ones are pruned; others stay until deleted
   const isAutomatic = backup.kind === "scheduled" || backup.kind === "auto";
   const details = [formatDateTime(backup.createdAt), formatBytes(backup.sizeBytes), backup.version && versionLabel(backup.version)].filter(Boolean).join(" · ");
   return (

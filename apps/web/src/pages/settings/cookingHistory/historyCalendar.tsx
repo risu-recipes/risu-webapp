@@ -17,7 +17,6 @@ interface HistoryCalendarProps {
   onPick: (day: string) => void;
 }
 
-/** The month as a grid with a dot per meal (up to three) and, under it, the recipes of the picked day. */
 export const HistoryCalendar: FC<HistoryCalendarProps> = ({ month, today, groups, scope, picked, onPick }) => {
   const { t } = useTranslation("settings");
   const anchor = monthAnchor(month);

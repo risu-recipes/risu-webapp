@@ -8,7 +8,10 @@ import { addRecipes, buyableIngredients, countedEntryIds, getShoppingList } from
 import { entryRowsIn } from "./entries";
 import { planFor } from "./plans";
 
-/** A recipe planned in the range: its entries the list has not counted yet, and the servings of both kinds of entry */
+/**
+ * A recipe planned in the range: the entries the list has not counted yet, and the servings of both kinds of
+ * entry
+ */
 interface PlannedRecipe {
   recipe: RecipeRow;
   openIds: string[];
@@ -17,27 +20,18 @@ interface PlannedRecipe {
 }
 
 /**
- * The servings still to put on the list. A number from the request is the total to shop for over the whole range, so
- * what its counted entries stand for comes off it; the list does not keep what each entry added, so that is what
- * they are planned for now.
+ * A requested number is the total for the whole range, so the servings of entries already counted on the list
+ * come off it
  */
 function servingsToAdd(planned: PlannedRecipe, wanted: number | undefined): number {
   if (wanted === undefined) {
     return planned.openServings;
   }
-  // Sums of decimal servings can be off by a hair, which is nothing to buy
+  // Rounds away float error
   return Math.max(0, Math.round((wanted - planned.countedServings) * 1e6) / 1e6);
 }
 
-/**
- * Puts the recipes planned in a date range on the plan owner's active shopping list. Each recipe becomes one
- * group scaled to its servings (the shopping list merges equal ingredients when it is shown); a recipe planned
- * twice counts twice, and one already on the list (from another range, say) gets these servings added to it.
- * The group remembers the entries it counted, so an overlapping range adds only the entries it has not seen
- * and leaves what was already bought ticked. With a servings number for a recipe only what the list lacks of it
- * is added, and when the counted entries cover it the others count as on the list too. Manual texts, recipes that
- * are gone or not readable and entries already counted are reported as skipped.
- */
+/** One scaled group per recipe; groups remember counted entries, so overlaps add only new ones and keep ticks */
 export function addRangeToShoppingList(ctx: ServiceCtx, userId: string, input: PlanToListInput): PlanToListResult {
   const plan = planFor(ctx, userId);
   const rows = entryRowsIn(ctx.db, plan, input.from, input.to);
@@ -74,7 +68,7 @@ export function addRangeToShoppingList(ctx: ServiceCtx, userId: string, input: P
     if (openIds.length === 0 && !(scales && servings > 0)) {
       return [];
     }
-    // 0 when the list already has the servings asked for: the group then only remembers the entries
+    // 0 if already covered: the group only records the entries
     const amountMultiplier = scales ? Math.min(maxMultiplier, servings / recipe.amountsTo.amount) : 1;
     return [{ recipe, servings, amountMultiplier, planEntryIds: openIds }];
   });

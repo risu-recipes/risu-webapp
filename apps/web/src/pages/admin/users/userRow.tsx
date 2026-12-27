@@ -12,7 +12,6 @@ interface UserRowProps {
   isSelf: boolean;
 }
 
-/** One user in the list, a link to their page: name, role, username and email, recipe count and, when suspended, until when. */
 export const UserRow: FC<UserRowProps> = ({ user, isSelf }) => {
   const { t } = useTranslation(["admin", "common"]);
   const name = shownName(user);

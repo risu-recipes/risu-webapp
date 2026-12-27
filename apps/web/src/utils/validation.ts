@@ -1,7 +1,7 @@
 import { maxDisplayNameLength, maxPasswordLength, minPasswordLength } from "@risu/shared/user";
 import { i18n } from "../i18n/i18n";
 
-/** Each validator returns an error message, or "" when the value is valid. */
+/** Error message, or "" when valid */
 
 export function validateEmail(email: string): string {
   if (!email) return i18n.t("validation.emailRequired");

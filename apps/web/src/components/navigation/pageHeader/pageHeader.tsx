@@ -5,21 +5,17 @@ import { useTranslation } from "react-i18next";
 import { useBack } from "@/hooks/useBack";
 
 interface PageHeaderProps {
-  /** Left out when the page shows its name as the main heading itself (a collection, below its picture) */
+  /** Left out when the page shows its name as the main heading itself */
   title?: ReactNode;
-  /** Icon for the leading button, defaults to a back arrow. */
   backIcon?: ReactNode;
-  /** Defaults to "Back" in the app language. */
   backLabel?: string;
-  /** What the leading button does; by default it goes back (see `useBack`) */
+  /** Goes back by default (useBack) */
   onBack?: () => void;
-  /** Where going back leads when the app was opened on this page; home by default */
+  /** Where back leads when the app was opened on this page; home by default */
   backTo?: string;
-  /** Content on the right, e.g. a save button. */
   end?: ReactNode;
 }
 
-/** Top bar for full-screen pages: back button, title if any, optional actions. */
 export const PageHeader: FC<PageHeaderProps> = ({
   title,
   backIcon = <ArrowLeft />,

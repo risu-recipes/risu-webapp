@@ -4,10 +4,10 @@ import { z } from "zod";
 
 export const maxShareLinkDays = 365;
 
-/** Links of one recipe that work at the same time (not revoked, not expired); more answer 409 `share_link_limit` */
+/** Active (not revoked or expired); more gives 409 `share_link_limit` */
 export const maxShareLinksPerRecipe = 20;
 
-/** Body of `POST /api/v1/recipes/:id/share-links`; without `expiresInDays` the link stays valid until revoked */
+/** No `expiresInDays`: valid until revoked */
 export const createShareLinkSchema = z.strictObject({ expiresInDays: z.number().int().min(1).max(maxShareLinkDays).optional() });
 export type CreateShareLinkInput = z.output<typeof createShareLinkSchema>;
 
@@ -15,18 +15,18 @@ export interface ShareLink {
   id: string;
   recipeId: string;
   /**
-   * `<public_url>/s/<token>`, to copy the link again; only for the person who made it (null for anyone else, and for an
-   * API key without the `share_links:write` scope, as the address opens the recipe on its own)
+   * `<public_url>/s/<token>`; only for its creator, and API keys need `share_links:write`, since the URL alone
+   * opens the recipe
    */
   url: string | null;
-  /** ISO times */
+  /** ISO */
   createdAt: string;
   expiresAt: string | null;
-  /** Whether `expiresAt` has passed; such links stay in the list until they are revoked */
+  /** Stays listed until revoked */
   expired: boolean;
 }
 
-/** `POST /api/v1/recipes/:id/share-links`: the new link; its owner finds the `url` in the lists later too */
+/** The `url` stays visible in lists */
 export interface CreatedShareLink {
   link: ShareLink;
   token: string;
@@ -34,33 +34,29 @@ export interface CreatedShareLink {
   url: string;
 }
 
-/** An entry of `GET /api/v1/me/share-links` */
 export interface MyShareLink extends ShareLink {
   recipe: { id: string; title: string };
 }
 
-/** A share link in the data export: without its `url`, so whoever holds the file cannot open the recipe with it */
+/** No `url`, so the export file cannot open the recipe */
 export type ExportedShareLink = Omit<MyShareLink, "url">;
 
-/** `GET /api/v1/shared/:token`: a recipe without anything personal (no ids, labels, ratings, visibility) */
+/** Leaves out everything personal: ids, labels, ratings and visibility */
 export type SharedRecipe = Pick<
   RecipeInput,
   "title" | "description" | "language" | "difficulty" | "prepTime" | "cookingTime" | "amountsTo" | "ingredientCategories" | "stepCategories" | "note" | "sources"
 > & {
   owner: { displayName: string };
-  /** Prep plus cooking time, seconds */
+  /** Seconds */
   totalTime: number;
   createdAt: string;
   updatedAt: string;
-  /** Image URLs that work with the link alone; null without a cover */
+  /** Work with the link alone */
   coverUrl: string | null;
   coverThumbUrl: string | null;
-  /** As on `Recipe` */
   coverPosition: PicturePosition;
-  /** By step id, only for steps that have a picture */
+  /** By step id, only with pictures */
   stepPictureUrls: Record<string, string>;
-  /** As on `Recipe`: the food of each linked ingredient, by ingredient id */
   ingredientFoods: Record<string, LinkedFood>;
-  /** As on `Recipe` */
   nutrition: RecipeNutrition | null;
 };

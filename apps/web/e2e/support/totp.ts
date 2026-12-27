@@ -12,14 +12,12 @@ function decodeBase32(text: string): Buffer {
   return Buffer.from(bytes.map((byte) => Number.parseInt(byte, 2)));
 }
 
-/** The secret of the `otpauth://` link the server hands out when 2FA is set up */
 export function secretOf(totpUri: string): string {
   const secret = new URL(totpUri).searchParams.get("secret");
   if (!secret) throw new Error("The authenticator link has no secret");
   return secret;
 }
 
-/** The 6-digit code of an authenticator app (RFC 6238: SHA-1, 30 second steps) at a point in time */
 export function totpCode(secret: string, at = Date.now()): string {
   const counter = Buffer.alloc(8);
   counter.writeBigUInt64BE(BigInt(Math.floor(at / 1000 / 30)));

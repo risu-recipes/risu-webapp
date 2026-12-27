@@ -28,13 +28,12 @@ const isInviteGone = (error: unknown) => isApiRequestError(error) && error.statu
 const inviteErrorMessage = (error: unknown, fallback: string) =>
   isInviteGone(error) ? i18n.t("notifications:inviteGone") : householdErrorMessage(error, fallback);
 
-/** The first `count` pages, merged; reloading them all keeps what is shown in step after a change */
+/** Reloading them all keeps the shown list in step after a change */
 async function loadPages(count: number) {
   const pages = await Promise.all(Array.from({ length: count }, (_, index) => listNotifications({ page: index + 1, pageSize: PAGE_SIZE })));
   return mergeNotificationPages(pages);
 }
 
-/** The notifications of the signed-in user, newest first, with what the rows can do. */
 export function useNotifications() {
   const { t } = useTranslation("notifications");
   const { refresh } = useAuth();
@@ -48,7 +47,6 @@ export function useNotifications() {
   const load = useCallback(() => loadPages(pagesRef.current).finally(() => setIsLoadingMore(false)), []);
   const { data, error, retry, reload } = useAsync(load, liveVersion);
 
-  /** Runs the action and loads the list again when it worked */
   const act = async (action: () => Promise<unknown>, success?: string, run = general.run): Promise<boolean> => {
     const done = await run(action, { success, failure: t("actionFailed") });
     if (done) reload();

@@ -11,27 +11,20 @@ import { emptyBundle, warn } from "../bundle";
 import { decodeText, parseJson } from "../importFile";
 import { addRecipe, minutes } from "../recipeDraft";
 
-/*
- * Tandoor Recipes' export (type "Default"): `export_<date>.zip` holds one zip per recipe (`<id>.zip`), each with
- * `recipe.json` and the picture as `image.<ext>`. Ingredients belong to steps; a header row has `is_header` and its
- * text in `note`; times are minutes.
- * Sources: github.com/TandoorRecipes/recipes cookbook/integration/default.py (layout), cookbook/serializer.py
- * (RecipeExportSerializer: the fields of recipe.json), vue3/src/components/display/IngredientsTableRow.vue (headers).
- * Dropped: nutrition, the food's plural and shopping settings. Keywords become categories only where this server has
- * one of that name.
- */
+/* A zip per recipe with `recipe.json` and `image.<ext>`; `is_header` rows are headings (text in `note`), times
+   in minutes. Source: github.com/TandoorRecipes/recipes */
 
 const byOrder = (a: JsonObject, b: JsonObject) => (Number(a.order) || 0) - (Number(b.order) || 0);
 
 const innerZips = (file: ImportFile) => file.zip?.entries.filter((entry) => entry.name.toLowerCase().endsWith(".zip") && !isJunkEntry(entry.name)) ?? [];
 
-/** The recipe.json and picture name of one inner zip; the inner zip is opened again when its picture is read */
+/** The inner zip is reopened to read its picture */
 async function readInner(file: ImportFile, name: string): Promise<{ recipe: unknown; image: string | null; budget: { entries: number; bytes: number } }> {
   const inner = await openZip(await file.zip!.read(name, file.limits.nestedZipBytes), file.limits.budget);
   try {
     const recipe = inner.has("recipe.json") ? parseJson(decodeText(await inner.read("recipe.json", file.limits.documentBytes))) : undefined;
     const image = inner.entries.find((entry) => /^image\.[a-z0-9]+$/i.test(entry.name))?.name ?? null;
-    // Folders count against the budget as well, so `entries` (files only) would be too little to open it again
+    // Folders count too, so `entries` (files only) would be too small a budget to reopen
     return { recipe, image, budget: { ...inner.spent } };
   } finally {
     inner.close();
@@ -52,7 +45,7 @@ function addTandoorRecipe(bundle: ImportBundle, recipe: JsonObject, key: string,
   let counter = 0;
   for (const step of steps) {
     const stepName = text(step.name);
-    // Several steps with ingredients each: their ingredients are grouped under the step's name, as Tandoor shows them
+    // Grouped under step names when several steps have ingredients, as in Tandoor
     ingredientCategories.push({ name: withIngredients.length > 1 ? stepName : "", ingredients: [] });
     const refs: string[] = [];
     for (const row of objects(step.ingredients).sort(byOrder)) {

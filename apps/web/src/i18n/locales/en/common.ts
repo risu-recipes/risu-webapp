@@ -1,15 +1,14 @@
 import { branding } from "@risu/shared/branding";
-/** Shared components and helpers used across pages. */
+
 const common = {
   appName: branding.name,
   language: "Language",
   or: "or",
-  /** Shown as the owner of recipes whose owner deleted their account */
+  /** Owner of recipes whose owner deleted their account */
   deletedUser: "Deleted user",
-  /** A username as people see it */
   handle: "@{{username}}",
-  /** A "Load more" that failed; what was loaded stays */
   loadMore: "Show more",
+  /** What was loaded before stays */
   loadMoreFailed: "More could not be loaded. Please try again.",
   /** Accessible name of every loading spinner */
   loading: "Loading",

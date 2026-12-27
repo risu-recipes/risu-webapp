@@ -19,7 +19,6 @@ interface HouseholdMembersProps {
   onChanged: () => void;
 }
 
-/** The members list; a manager opens a sheet per member to hand over management or remove them (each asks to confirm). */
 export const HouseholdMembers: FC<HouseholdMembersProps> = ({ household, viewerId, onChanged }) => {
   const { t } = useTranslation(["household", "common"]);
   const [selected, setSelected] = useState<{ member: HouseholdMember; step: Step } | null>(null);

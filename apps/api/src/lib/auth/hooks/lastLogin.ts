@@ -2,10 +2,7 @@ import type { HookContext } from "../types";
 import type { AuthDeps } from "./authDeps";
 import { APIError, getSessionFromCtx } from "better-auth/api";
 
-/**
- * Better Auth only keeps the last account; but a password is no way in while password login is off, and neither is a
- * provider the instance no longer offers, so one usable way has to stay
- */
+/** Keep one usable way in: password login may be off and providers removed */
 export async function refuseUnlinkingLastUsable({ config }: Pick<AuthDeps, "config">, ctx: HookContext): Promise<void> {
   const current = await getSessionFromCtx(ctx);
   const accountId: unknown = ctx.body?.accountId;

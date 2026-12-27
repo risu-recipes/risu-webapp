@@ -17,21 +17,20 @@ type CollectionsSheetProps = Pick<TickSheetProps, "isPending" | "onCancel"> & {
   onApply: (changes: BatchCollectionsInput) => void;
 };
 
-/** A collection typed in here; like everything in the sheet it is only made with Apply */
+/** Only created on Apply */
 interface NewCollection {
   key: number;
   name: string;
   isTicked: boolean;
 }
 
-/** The viewer's own collections the selected recipes are in, and new ones for them */
 export const CollectionsSheet: FC<CollectionsSheetProps> = ({ recipeIds, onApply, ...sheet }) => {
   const { t } = useTranslation("community");
   const { collections: liveVersion } = useLive();
   const { data, isLoading, error, retry } = useAsync(listCollectionContents, liveVersion);
   const [created, setCreated] = useState<NewCollection[]>([]);
   const [typedName, setTypedName] = useState("");
-  // A name that still stands in the field counts, too: Apply would otherwise drop it without a word
+  // A name still in the field counts, or Apply would silently drop it
   const newNames = [...created.filter((collection) => collection.isTicked).map(({ name }) => name), typedName.trim()].filter(Boolean);
 
   const options = (data ?? []).map(({ id, name, recipeIds: inside }) => {

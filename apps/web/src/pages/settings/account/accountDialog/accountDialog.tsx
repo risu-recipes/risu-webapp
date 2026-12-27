@@ -13,7 +13,6 @@ interface AccountDialogProps {
   onSubmit: (e: FormEvent<HTMLFormElement>) => void;
 }
 
-/** Dialog with a form body and a Cancel / submit footer. */
 export const AccountDialog: FC<PropsWithChildren<AccountDialogProps>> = ({
   isOpen,
   onOpenChange,

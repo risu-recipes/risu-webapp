@@ -4,7 +4,7 @@ import { useRecipePage } from "@/contexts/recipePageContext";
 import { useUnitSystem } from "@/hooks/useUnitSystem";
 import { formatIngredientAmount } from "@/utils/recipeUtils/ingredientAmount";
 
-/** Ingredient groups with the amounts scaled to the servings chosen on the recipe page; no amount, just the name. */
+/** Amounts scaled to the servings chosen on the page */
 export const PrintIngredients: FC = () => {
   const { t } = useTranslation("recipe");
   const { recipe, progress } = useRecipePage();

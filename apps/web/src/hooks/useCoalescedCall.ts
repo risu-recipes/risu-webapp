@@ -1,9 +1,6 @@
 import { useCallback, useEffect, useRef } from "react";
 
-/**
- * Makes one call out of many: `call` runs once no more were asked for during `quietMs`, and at the latest `maxWaitMs`
- * after the first one. Unmounting drops a call that is still waiting.
- */
+/** `call` runs after `quietMs` of quiet, at latest `maxWaitMs` after the first; unmount drops it */
 export function useCoalescedCall(call: () => void, { quietMs = 500, maxWaitMs = 5000 } = {}): () => void {
   const callRef = useRef(call);
   useEffect(() => {

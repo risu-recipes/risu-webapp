@@ -5,7 +5,7 @@ import { request } from "./client";
 
 const foodPath = (id: string) => `/admin/foods/${encodeURIComponent(id)}`;
 
-/** Every food ingredients can link to; the browser revalidates it with its ETag, so a second load is cheap */
+/** The browser revalidates it with its ETag */
 export function getFoodNames(): Promise<FoodNamesList> {
   return request("/foods");
 }
@@ -18,7 +18,7 @@ export function getAdminFood(id: string): Promise<AdminFood> {
   return request(foodPath(id));
 }
 
-/** Takes the form's fields; the server fills in a missing name, plural or language */
+/** The server fills in a missing name, plural or language */
 export function createFood(input: FoodInput): Promise<AdminFood> {
   return request("/admin/foods", { method: "POST", body: input });
 }

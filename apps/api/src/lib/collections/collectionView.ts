@@ -15,7 +15,7 @@ import { imageInfoFor } from "../recipes/recipeImages";
 import { summariesFor } from "../recipes/recipeView";
 import { ownerOrFallback, ownersById } from "../users/owners";
 
-/** Recipe ids of the collection in its order, whoever may open them */
+/** In order, including unreadable ones */
 export function entryIds(db: Db, collectionId: string): string[] {
   return db
     .select({ recipeId: collectionRecipes.recipeId })
@@ -27,15 +27,12 @@ export function entryIds(db: Db, collectionId: string): string[] {
 }
 
 interface Entries {
-  /** The recipes the viewer may open, in the collection's order */
+  /** Viewable only, in collection order */
   ids: string[];
   unavailable: string[];
 }
 
-/**
- * The entries of each collection, by its id. Private recipes of others never count or show, and neither do public
- * recipes of banned owners (see `readerFor`)
- */
+/** Others' private recipes and banned owners' public ones never count or show (`readerFor`) */
 export function entriesOf(ctx: ServiceCtx, viewer: Viewer, collectionIds: string[]): Map<string, Entries> {
   const rows = ctx.db
     .select({ collectionId: collectionRecipes.collectionId, id: recipes.id, ownerId: recipes.ownerId, visibility: recipes.visibility })
@@ -53,7 +50,7 @@ export function entriesOf(ctx: ServiceCtx, viewer: Viewer, collectionIds: string
   return entries;
 }
 
-/** For `where` on collections: the collection holds at least one recipe the viewer can open (the rule of `entriesOf`) */
+/** Same rule as `entriesOf` */
 export function hasOpenEntry(db: Db, viewer: Viewer): SQL {
   const open = or(publicWhere(db), viewer ? eq(recipes.ownerId, viewer.id) : undefined, viewer ? householdWhere(db, viewer.id) : undefined);
   const entries = db
@@ -66,7 +63,6 @@ export function hasOpenEntry(db: Db, viewer: Viewer): SQL {
 
 type CoverInfo = Pick<CollectionSummary, "imageVersion" | "coverPosition">;
 
-/** What the images table says about each collection's own cover picture; collections without one are missing */
 function coversOf(db: Db, collectionIds: string[]): Map<string, CoverInfo> {
   const rows = db
     .select({ id: images.ownerId, positionX: images.positionX, positionY: images.positionY, updatedAt: images.updatedAt })
@@ -76,7 +72,6 @@ function coversOf(db: Db, collectionIds: string[]): Map<string, CoverInfo> {
   return new Map(rows.map((row) => [row.id, { imageVersion: row.updatedAt.getTime(), coverPosition: positionOf(row) }]));
 }
 
-/** Which of the collections the user has saved */
 function savedIdsOf(db: Db, userId: string | undefined, collectionIds: string[]): Set<string> {
   if (!userId) {
     return new Set();
@@ -85,7 +80,7 @@ function savedIdsOf(db: Db, userId: string | undefined, collectionIds: string[])
   return new Set(rows.map((row) => row.id));
 }
 
-/** The collections as the viewer sees them, in the order of `rows`; the number of queries does not grow with them */
+/** Keeps the order of `rows`; constant number of queries */
 export function toCollectionSummaries(ctx: ServiceCtx, viewer: Viewer, rows: CollectionRow[]): CollectionSummary[] {
   const ids = rows.map((row) => row.id);
   return summariesWith(ctx, viewer, rows, entriesOf(ctx, viewer, ids));
@@ -121,7 +116,7 @@ function summariesWith(ctx: ServiceCtx, viewer: Viewer, rows: CollectionRow[], e
   });
 }
 
-/** The collection with its recipes as the viewer may see them; `unavailableRecipeIds` is for the owner only */
+/** `unavailableRecipeIds` is for the owner only */
 export function toCollection(ctx: ServiceCtx, viewer: Viewer, row: CollectionRow): Collection {
   const entries = entriesOf(ctx, viewer, [row.id]);
   const [summary] = summariesWith(ctx, viewer, [row], entries);

@@ -8,14 +8,14 @@ import { makeCategory } from "@/test/recipeFixtures";
 import { renderWithProviders } from "@/test/renderWithProviders";
 import { RecipeEditor } from "./recipeEditor";
 
-// Which rows rendered: every ingredient row formats its amount, every step row renders its timer chips
+// Counts renders: every ingredient row formats its amount, every step row renders its timer chips
 const renders = vi.hoisted(() => ({ amounts: [] as number[], steps: [] as string[] }));
 
 vi.mock("@/contexts/authContext", () => ({
   useAuth: () => ({ user: { id: "u1", units: "original" }, userLoggedIn: true, isLoading: false, isAdmin: false }),
 }));
 vi.mock("@/hooks/useCategories", () => ({ useCategories: () => categories }));
-// The food list never arrives: the names stay plain text, which is all these tests need
+// Never resolves: plain text names are enough here
 vi.mock("@/api/foods", () => ({ getFoodNames: () => new Promise(() => {}) }));
 vi.mock("@/utils/numberUtils", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/utils/numberUtils")>();
@@ -78,7 +78,7 @@ async function openSheet(name: string) {
   return within(await screen.findByRole("dialog", { name: "Edit ingredient" }));
 }
 
-/** Lets the debounced food match of the typed name run, so it is counted with the key presses */
+/** Include the debounced food match */
 const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 350)));
 
 describe("recipe editor renders", () => {
@@ -97,7 +97,6 @@ describe("recipe editor renders", () => {
     await userEvent.type(screen.getByRole("combobox", { name: "Ingredient" }), "Salt");
     await settle();
     expect(renders.amounts).toEqual([]);
-    // The steps show the linked names in their own small part; the rows themselves stay
     expect(renders.steps).toEqual([]);
 
     const sheet = await openSheet("Onion");

@@ -3,7 +3,6 @@ import { listMyShareLinks, revokeShareLink } from "@/api/shareLinks";
 import { useAsync } from "@/hooks/useAsync";
 import { useToastAction } from "@/hooks/useToastAction";
 
-/** All share links of the user, with revoking. */
 export function useMyShareLinks() {
   const { t } = useTranslation("sharing");
   const { isPending, run } = useToastAction();

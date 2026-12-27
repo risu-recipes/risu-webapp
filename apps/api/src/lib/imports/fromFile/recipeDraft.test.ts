@@ -44,7 +44,7 @@ describe("finishRecipe", () => {
   });
 
   it("takes lists of the wrong shape as empty instead of failing", () => {
-    // A format may pass on the file's object as it is, so the types promise nothing here
+    // Formats may pass file objects through unchecked
     const drafts = [
       { title: "A", ingredientCategories: [{ name: "Sauce" }], stepCategories: [{ name: "Steps", steps: "Stir" }] },
       { title: "A", ingredientCategories: [null, 3, "x"], stepCategories: [null], sources: [null, "web"] },
@@ -85,7 +85,7 @@ describe("addRecipe", () => {
     for (let index = 0; index < maxBundleRecipes; index++) {
       addRecipe(bundle, { title: "A" }, { key: "same" });
     }
-    // Under a second; with a search through all earlier keys for each recipe it took minutes
+    // Searching all earlier keys per recipe took minutes
     expect(performance.now() - start).toBeLessThan(20_000);
     expect(new Set(bundle.recipes.map((recipe) => recipe.key)).size).toBe(maxBundleRecipes);
     expect(() => addRecipe(bundle, { title: "A" })).toThrow(BundleTooLargeError);

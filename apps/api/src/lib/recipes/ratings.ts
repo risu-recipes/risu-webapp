@@ -11,10 +11,7 @@ import { readableRow } from "./recipeRows";
 
 const noRatings: RecipeCommunity = { average: null, count: 0, mine: null };
 
-/**
- * Community rating of each recipe in two queries (aggregate and the viewer's own stars). Only public
- * recipes show one: ratings of a recipe that went private are kept but not counted.
- */
+/** Only public recipes show one; ratings of ones gone private are kept, not counted */
 export function communityFor(db: Db, viewer: Viewer, rows: { id: string; visibility: string }[]): Map<string, RecipeCommunity> {
   const publicIds = rows.filter((row) => row.visibility === "public").map((row) => row.id);
   const result = new Map(rows.map((row) => [row.id, noRatings]));
@@ -36,7 +33,7 @@ export function communityFor(db: Db, viewer: Viewer, rows: { id: string; visibil
   return result;
 }
 
-/** 404 when the viewer cannot read the recipe, 400 for their own and for ones that are not public */
+/** 404 when unreadable, 400 for own and non-public */
 function ratableRow(ctx: ServiceCtx, viewer: { id: string }, recipeId: string) {
   const row = readableRow(ctx, viewer, recipeId);
   if (row.ownerId === viewer.id) {
@@ -50,11 +47,9 @@ function ratableRow(ctx: ServiceCtx, viewer: { id: string }, recipeId: string) {
 
 function publishRatingChanged(ctx: ServiceCtx, viewer: { id: string }, row: { id: string; ownerId: string }): void {
   publishRecipeChanged(ctx, row, ["public"]);
-  // The rater's other devices show their own stars
   tellDevices(ctx, { userIds: [viewer.id] }, { resource: "recipe", id: row.id });
 }
 
-/** Sets or replaces the viewer's rating */
 export function rateRecipe(ctx: ServiceCtx, viewer: { id: string }, recipeId: string, stars: number): void {
   const row = ratableRow(ctx, viewer, recipeId);
   const values = { stars, updatedAt: new Date() };
@@ -62,7 +57,7 @@ export function rateRecipe(ctx: ServiceCtx, viewer: { id: string }, recipeId: st
   publishRatingChanged(ctx, viewer, row);
 }
 
-/** Removes the viewer's rating; no error when there is none */
+/** No error when there is none */
 export function unrateRecipe(ctx: ServiceCtx, viewer: { id: string }, recipeId: string): void {
   const row = ratableRow(ctx, viewer, recipeId);
   ctx.db.delete(recipeRatings).where(and(eq(recipeRatings.recipeId, recipeId), eq(recipeRatings.userId, viewer.id))).run();

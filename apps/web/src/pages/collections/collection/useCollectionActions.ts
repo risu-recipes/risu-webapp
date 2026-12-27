@@ -6,7 +6,7 @@ import { deleteCollection, saveCollection, unsaveCollection, updateCollection } 
 import { useToastAction } from "@/hooks/useToastAction";
 import { undoToast } from "@/utils/undoToast";
 
-/** What can be done with an open collection outside its edit mode; each action reloads it through `onChanged` and toasts a failure */
+/** Each action reloads through `onChanged` and toasts a failure */
 export function useCollectionActions(collection: Collection, onChanged: () => void) {
   const { t } = useTranslation("community");
   const navigate = useNavigate();
@@ -22,9 +22,8 @@ export function useCollectionActions(collection: Collection, onChanged: () => vo
 
   return {
     isPending,
-    /** At the end, in the order of the ids: all of them or, when one is gone meanwhile, none */
+    /** In id order at the end: all or, when one is gone meanwhile, none */
     addRecipes: (recipeIds: string[]) => act(() => updateCollection(collection.id, { recipes: { add: recipeIds } }), t("addRecipes.added", { count: recipeIds.length })),
-    /** The entries the owner cannot open anymore */
     removeUnavailable: () => act(() => updateCollection(collection.id, { recipes: { remove: collection.unavailableRecipeIds } })),
     save: () => act(() => saveCollection(collection.id), t("collection.savedToast")),
     unsave: async () => {

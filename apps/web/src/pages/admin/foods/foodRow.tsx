@@ -10,16 +10,14 @@ import { aisleIcons } from "@/utils/foods/aisleIcons";
 
 interface FoodRowProps {
   food: AdminFoodSummary;
-  /** The app language, which the food is shown in */
   language: FoodLanguageCode;
 }
 
-/** One food in the list, a link to its page: aisle icon, name, and whether it is the admin's own or changed */
 export const FoodRow: FC<FoodRowProps> = ({ food, language }) => {
   const { t } = useTranslation("foods");
   const Icon = aisleIcons[food.aisle];
   const name = foodNameIn(food, language);
-  // One more name helps: the one a search found, else the English one, which every admin's list has in common
+  // A second name to show: the one the search found, else the English one, which all admins' lists share
   const other = food.alsoKnownAs ?? foodNameIn(food, fallbackFoodLanguage);
   return (
     <ListBox.Item id={food.id} textValue={name} href={`/admin/foods/${encodeURIComponent(food.id)}`}>

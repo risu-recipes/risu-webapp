@@ -12,10 +12,7 @@ async function loadPlan(range: DateRange): Promise<MealPlanView> {
   return { ...views[0], ...range, entries: views.flatMap((view) => view.entries) };
 }
 
-/**
- * The plan with its entries in the range; loads again when anyone changes the plan (live), when a new day starts and on `reload`.
- * While another range loads, `view` is still the last one: its `from` and `to` say which days it covers.
- */
+/** While another range loads, `view` is still the last one; its `from` and `to` say what it covers */
 export function useMealPlan({ from, to }: DateRange) {
   const { mealPlan: version } = useLive();
   const load = useCallback(() => loadPlan({ from, to }), [from, to]);

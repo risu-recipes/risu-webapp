@@ -15,7 +15,7 @@ import {
 
 interface StepProps {
   step: StepType;
-  /** Flat index of the step across all groups. */
+  /** Flat index across all groups */
   index: number;
 }
 

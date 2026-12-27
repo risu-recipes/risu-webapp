@@ -12,7 +12,6 @@ interface InviteeRowProps {
   onInvite: () => void;
 }
 
-/** A person the search found, with the button to invite them, or why they cannot be invited. */
 export const InviteeRow: FC<InviteeRowProps> = ({ invitee, isPending, isDisabled, onInvite }) => {
   const { t } = useTranslation(["household", "common"]);
   return (

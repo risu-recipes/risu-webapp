@@ -14,7 +14,7 @@ describe("ingredient groups", () => {
   it("saves an ingredient", () => {
     const saved = saveIngredient(groups, ingredient("a", "Rice"));
     expect(saved[0]!.ingredients[0]!.name).toBe("Rice");
-    // The other group stays the same object, so its rows skip rendering
+    // Same object, so its rows skip rendering
     expect(saved[1]).toBe(groups[1]);
     expect(saveIngredient(groups, ingredient("x"))).toBe(groups);
   });

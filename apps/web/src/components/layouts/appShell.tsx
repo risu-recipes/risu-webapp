@@ -19,16 +19,11 @@ import { useRouteAccess } from "./useRouteAccess";
 import { useScrollRestoration } from "./useScrollRestoration";
 import { useThemeColor } from "./useThemeColor";
 
-/** What a route says about the frame around its pages (its `handle` in the router) */
 export interface RouteFrame {
-  /** A page of the main navigation, which gets the mobile tab bar */
   hasTabBar?: boolean;
 }
 
-/**
- * App frame: top navigation on desktop, centered page column, the tab bar on phones. Also the guard of every
- * page, and what names the tab and moves focus to the page's heading after a change of page, and puts the scroll position right (top for a new page, back where it was on going back).
- */
+/** Also guards every page, sets the tab title, focus and scroll position on page change */
 export const AppShell: FC = () => {
   const { t } = useTranslation();
   const isCookingOwn = useMatch("/recipe/:id/cook");
@@ -46,21 +41,21 @@ export const AppShell: FC = () => {
   usePageArrival(mainRef);
   useAppUpdate();
   useScrollRestoration();
-  // Both are asked again: what the instance shows to visitors decides where someone without a session goes
+  // Ask both again: instance visibility decides where a visitor goes
   const retry = () => {
     retryInstance();
     void retrySession();
   };
   if (access.kind === "redirect") return <Navigate to={access.to} replace />;
   const hasTabBar = access.kind === "allow" && isTabPage;
-  // Its place is taken by the bar with the actions for the selected recipes
+  // The selection action bar replaces the tab bar
   const isSelecting = user !== null && selectionIdOf(state) !== undefined;
   const hasNav = !isCookMode && !isAuthPath(pathname) && !isSharedPath(pathname) && !isConnectPath(pathname);
   return (
     // Lets HeroUI rows with an `href` (SettingsRow) navigate inside the app
     <RouterProvider navigate={(to) => void navigate(to)} useHref={useAppHref}>
       {hasNav && (
-        // Focuses the page instead of following the hash, which the router would take for a navigation
+        // The router would treat following the hash as navigation
         <a
           href="#main"
           className="skip-link"
@@ -85,7 +80,6 @@ export const AppShell: FC = () => {
             </Suspense>
           )}
         </main>
-        {/* Outside `main`: the navigation is a landmark of its own */}
         {hasTabBar && !isSelecting && <TabBar />}
       </div>
     </RouterProvider>

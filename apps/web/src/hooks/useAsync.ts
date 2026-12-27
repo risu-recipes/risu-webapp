@@ -9,13 +9,8 @@ interface AsyncResult<T> {
 }
 
 /**
- * Runs `load` on mount and whenever its identity changes (wrap it in
- * useCallback when it depends on props). Responses of outdated calls are ignored.
- * There are three ways to load again:
- * - `retry`: after an error; it shows the loading state.
- * - `reload`: after a change of the data; it keeps the data on screen until the new one arrives, and also when that load
- *   fails, unless the API answered 403 or 404.
- * - a changed `refreshKey` (passed to `load`), for changes announced by the live channel; it does the same as `reload`.
+ * Ignores outdated responses; wrap `load` in useCallback if it uses props. `retry` shows loading; `reload` and a
+ * changed `refreshKey` keep old data, also on failure unless 403/404.
  */
 export function useAsync<T>(load: (refreshKey: number) => Promise<T>, refreshKey = 0) {
   const [attempt, setAttempt] = useState(0);
@@ -31,8 +26,7 @@ export function useAsync<T>(load: (refreshKey: number) => Promise<T>, refreshKey
       (error) => {
         if (isStale) return;
         console.error(error);
-        // A failed reload keeps the data on screen (an open editor stays mounted),
-        // unless the answer says it is gone or no longer readable
+        // A failed reload keeps the data (editors stay mounted) unless it is gone or unreadable
         const gone = isApiRequestError(error) && (error.status === 403 || error.status === 404);
         setResult((previous) => (!gone && previous?.load === load && previous.attempt === attempt && previous.data !== undefined ? previous : { load, attempt, error }));
       }

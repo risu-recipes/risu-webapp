@@ -2,7 +2,7 @@
 
 type Rgb = [number, number, number];
 
-/** The dark text colour of the app (`--accent-foreground` in theme.css) and plain white. */
+/** `--accent-foreground` in theme.css, and white */
 export const INK = { light: "#ffffff", dark: "#1a1208" } as const;
 
 export function parseHex(hex: string): Rgb {
@@ -27,7 +27,6 @@ export function contrastRatio(a: string, b: string): number {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
-/** Which text colour reads better on the background: white ("light") or the dark ink. */
 export function inkOn(background: string): keyof typeof INK {
   return contrastRatio(INK.light, background) > contrastRatio(INK.dark, background) ? "light" : "dark";
 }

@@ -20,11 +20,7 @@ export function toInviteUser(row: { id: string; name: string; username: string; 
   return { userId: row.id, username: row.username, displayName: shownName(row), avatarUrl: publicAvatarOf(row.image) };
 }
 
-/**
- * The account with exactly this username (any case), for an invite by username: the placeholder of deleted accounts
- * and banned accounts are not found, like their profiles. Counted per manager so the invite route cannot be used to
- * try out usernames in bulk.
- */
+/** Skips deleted-account placeholder and banned. Rate limited per manager against bulk username probing */
 export function findByUsername(ctx: ServiceCtx, managerId: string, username: string) {
   limitAction(ctx, `household-invite-username:user:${managerId}`, rateLimits.usernameCheck);
   const row = ctx.db
@@ -35,15 +31,9 @@ export function findByUsername(ctx: ServiceCtx, managerId: string, username: str
   return row && !isBanned(row) ? row : undefined;
 }
 
-/** Shown name as people see it: the display name, else the name */
 const shownNameSql = sql`coalesce(nullif(${userTable.displayName}, ''), ${userTable.name})`;
 
-/**
- * People a manager may invite, for `term` (already cleaned, at least 2 characters): usernames that start with it
- * and shown names that contain it, any case. Exact username first, then username prefixes, then name matches, each
- * alphabetical by name. Emails are never searched. The placeholder of deleted accounts and banned accounts are left
- * out, like their profiles.
- */
+/** `term` is cleaned, 2+ chars. Never searches emails; skips deleted-account placeholder and banned users */
 export function searchInvitees(ctx: ServiceCtx, managerId: string, term: string, now = new Date()): HouseholdInvitee[] {
   const household = requireManagedHousehold(ctx.db, managerId);
   limitAction(ctx, `household-invitee-search:user:${managerId}`, rateLimits.inviteeSearch);

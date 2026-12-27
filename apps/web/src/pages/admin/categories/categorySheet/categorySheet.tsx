@@ -14,22 +14,21 @@ const FORM_ID = "category-form";
 const iconOptions = () => CATEGORY_ICON_KEYS.map((id) => ({ id, icon: CATEGORY_ICONS[id].icon, label: CATEGORY_ICONS[id].label }));
 
 interface CategorySheetProps {
-  /** The category to edit; a new one when unset */
+  /** Unset for a new one */
   category?: AdminCategory;
   isPending: boolean;
-  /** Answers whether it was saved; the sheet closes then */
+  /** True if saved; the sheet then closes */
   onSave: (values: CategoryInput) => Promise<boolean>;
   onDelete: (category: AdminCategory) => void;
   onClose: () => void;
 }
 
-/** Sheet to create a category, or to edit or delete an existing one. */
 export const CategorySheet: FC<CategorySheetProps> = ({ category, isPending, onSave, onDelete, onClose }) => {
   const { t } = useTranslation(["categories", "common"]);
   const [name, setName] = useState(category?.name ?? "");
-  // An icon this app has no button for yet stays as it is until another one is picked
+  // An icon this app has no button for stays until another one is picked
   const [icon, setIcon] = useState<CategoryInput["icon"]>(category?.icon ?? "pot");
-  // A new category starts with a colour; an existing one keeps having none
+  // New ones get a colour; existing keep none
   const [tint, setTint] = useState<CategoryInput["tint"]>(category ? category.tint : "breakfast");
   const [mealShare, setMealShare] = useState<CategoryInput["mealShare"]>(category?.mealShare ?? null);
   const visual = categoryVisualOf({ icon, tint });

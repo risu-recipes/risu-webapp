@@ -16,7 +16,6 @@ interface DayListProps {
   onOpen: (entry: MealPlanEntry) => void;
 }
 
-/** The days from today on as cards, one under the other, with a line where a new week starts and a way back up. */
 export const DayList: FC<DayListProps> = ({ days, ...rest }) => {
   const [todayCard, setTodayCard] = useState<HTMLElement | null>(null);
   const [today] = days;

@@ -16,18 +16,16 @@ const TEXTS = {
 
 interface ReportSheetProps {
   targetId: string;
-  /** What is reported; a recipe unless said otherwise */
   targetType?: ReportTargetType;
-  /** The title of the recipe or collection, or the name of the person */
   title: string;
   ownerName: string;
-  /** The server a recipe is on, whose admins get the report; this one when not given */
+  /** The server a recipe is on, whose admins get the report */
   server?: CommunityServer;
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
-/** Reason and an optional note about someone else's public recipe or collection, or about their profile; the person never learns who reported. */
+/** The reported person never learns who reported */
 export const ReportSheet: FC<ReportSheetProps> = ({ targetId, targetType = "recipe", title, ownerName, server, isOpen, onOpenChange }) => {
   const { t } = useTranslation(["recipe", "common", "communities"]);
   const { isPending, send } = useReport(targetId, targetType, server?.key);

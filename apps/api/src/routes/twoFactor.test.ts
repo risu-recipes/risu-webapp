@@ -22,7 +22,7 @@ function post(path: string, body: unknown, cookie?: string) {
   return request(app, `/api/auth${path}`, { body, cookie });
 }
 
-/** A user with 2FA fully set up; `cookie` is the session after setup */
+/** `cookie` is the session after setup */
 async function userWithTwoFactor(email = "ada@example.com") {
   const user = await createTestUser(test.ctx, { email });
   const enabled = await post("/two-factor/enable", { password: testPassword }, user.cookie);
@@ -33,7 +33,7 @@ async function userWithTwoFactor(email = "ada@example.com") {
   return { ...user, secret, backupCodes: backupCodes as string[], cookie: cookieOf(verified) || user.cookie };
 }
 
-/** Signs in with the password; the response is the "2FA required" state, `cookie` carries the challenge */
+/** `cookie` carries the 2FA challenge */
 async function signInStep(email: string) {
   const response = await post("/sign-in/email", { email, password: testPassword });
   return { response, body: await jsonOf(response), cookie: cookieOf(response) };
@@ -60,7 +60,6 @@ describe("setting up two-factor authentication", () => {
     expect(totpURI).toStartWith("otpauth://totp/");
     expect(backupCodes).toHaveLength(10);
 
-    // Not on yet: signing in still needs no code
     expect((await signInStep("ada@example.com")).body.twoFactorRedirect).toBeUndefined();
 
     const cookie = cookieOf(enabled) || user.cookie;
@@ -240,7 +239,6 @@ describe("turning two-factor authentication off", () => {
     const signIn = await signInStep(user.email);
     expect(signIn.body.twoFactorRedirect).toBeUndefined();
     expect((await meOf(signIn.cookie)).status).toBe(200);
-    // Only that account
     expect((await signInStep(other.email)).body.twoFactorRedirect).toBe(true);
   });
 });

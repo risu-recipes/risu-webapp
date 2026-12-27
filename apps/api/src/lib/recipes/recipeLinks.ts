@@ -7,7 +7,7 @@ import { categories, labels, recipeCategories, userRecipeLabels } from "../../db
 
 export type RecipeLinks = { categoryIds: string[] } & Pick<RecipeMeta, "labelIds">;
 
-/** Category ids of the recipes and the viewer's own label ids, in two queries for all of them */
+/** Category ids of the recipes and the viewer's own label ids, never other people's */
 export function linksFor(db: Db, viewer: Viewer, recipeIds: string[]): Map<string, RecipeLinks> {
   const links = new Map<string, RecipeLinks>(recipeIds.map((id) => [id, { categoryIds: [], labelIds: [] }]));
   if (recipeIds.length === 0) {
@@ -23,7 +23,7 @@ export function linksFor(db: Db, viewer: Viewer, recipeIds: string[]): Map<strin
     links.get(row.recipeId)?.categoryIds.push(row.categoryId);
   }
   if (viewer) {
-    // Only the viewer's rows: what others put on a recipe is theirs alone
+    // Others' labels are private to them
     const labelRows = db
       .select()
       .from(userRecipeLabels)
@@ -44,7 +44,7 @@ function assertKnown(db: Db, ids: string[], table: typeof categories | typeof la
   const known = new Set(db.select({ id: table.id }).from(table).where(inArray(table.id, ids)).all().map((row) => row.id));
   const unknown = ids.findIndex((id) => !known.has(id));
   if (unknown >= 0) {
-    // The error zod itself throws (it must be a real Error for Hono), so clients see the same shape as for any failed check
+    // Must be zod's real Error for Hono, giving clients the usual validation shape
     throw new ZodRealError([{ code: "custom", path: [field, unknown], message: `Unknown ${what}`, input: ids[unknown] }]);
   }
 }
@@ -52,7 +52,6 @@ function assertKnown(db: Db, ids: string[], table: typeof categories | typeof la
 export const assertCategoriesExist = (db: Db, ids: string[]) => assertKnown(db, ids, categories, "categoryIds", "category");
 export const assertLabelsExist = (db: Db, ids: string[]) => assertKnown(db, ids, labels, "labelIds", "label");
 
-/** Replaces the categories of a recipe */
 export function setRecipeCategories(db: Writer, recipeId: string, categoryIds: string[]): void {
   db.delete(recipeCategories).where(eq(recipeCategories.recipeId, recipeId)).run();
   if (categoryIds.length > 0) {
@@ -60,7 +59,7 @@ export function setRecipeCategories(db: Writer, recipeId: string, categoryIds: s
   }
 }
 
-/** Replaces the viewer's labels on a recipe; other users' labels stay */
+/** Other users' labels stay */
 export function setUserRecipeLabels(db: Writer, userId: string, recipeId: string, labelIds: string[]): void {
   db.delete(userRecipeLabels).where(and(eq(userRecipeLabels.userId, userId), eq(userRecipeLabels.recipeId, recipeId))).run();
   if (labelIds.length > 0) {

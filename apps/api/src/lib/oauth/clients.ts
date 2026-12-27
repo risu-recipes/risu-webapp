@@ -7,7 +7,6 @@ import { z } from "zod";
 import { oauthClients, oauthGrants } from "../../db/schema";
 import { OAuthError } from "./oauthError";
 
-/** Clients that never got as far as a connection are deleted after this */
 export const unusedClientMs = dayMs;
 
 /** Longest redirect URI and `state` taken; real ones are far shorter */
@@ -16,9 +15,8 @@ export const maxRedirectUriLength = 2000;
 const loopbackHosts = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
 /**
- * RFC 8252 7.1: a native app may use a private-use scheme named after a domain it owns (`com.example.app:`).
- * Schemes without a dot are often system handlers (`intent:`, `ms-msdt:`), so only those of known MCP clients are
- * taken. Schemes a browser would run or read locally never qualify.
+ * RFC 8252 7.1 private-use schemes (`com.example.app:`). Schemes without a dot are often system handlers, so
+ * only those of known MCP clients are allowed
  */
 const privateUseScheme = /^[a-z][\w+-]*(?:\.[\w+-]+)+:$/i;
 const knownAppSchemes = new Set(["cursor:", "vscode:", "vscode-insiders:", "windsurf:"]);
@@ -26,10 +24,7 @@ const forbiddenSchemes = new Set(["javascript:", "data:", "file:", "blob:", "vbs
 
 const isLoopbackHttp = (url: URL) => url.protocol === "http:" && loopbackHosts.has(url.hostname);
 
-/**
- * Where an app may send the browser back to: https anywhere, plain http only to this machine (desktop and command
- * line clients wait for the code on a local port), or the app's own scheme (RFC 8252). Never a fragment or credentials.
- */
+/** https anywhere, http only to this machine, or an app scheme (RFC 8252); no fragment or credentials */
 export function isAllowedRedirectUri(raw: string): boolean {
   let url: URL;
   try {
@@ -47,10 +42,7 @@ export function isAllowedRedirectUri(raw: string): boolean {
   return (privateUseScheme.test(protocol) || knownAppSchemes.has(protocol)) && !forbiddenSchemes.has(protocol);
 }
 
-/**
- * Whether a redirect URI in a request matches a registered one: exactly, except that a loopback address may come
- * back on any port and as any of localhost, 127.0.0.1 and [::1] (RFC 8252 7.3: apps pick a free port when they run).
- */
+/** Exact match, except loopback may use any port and any loopback host name (RFC 8252 7.3) */
 export function redirectMatches(registered: string, requested: string): boolean {
   if (registered === requested) {
     return true;
@@ -64,7 +56,6 @@ export function redirectMatches(registered: string, requested: string): boolean 
   }
 }
 
-/** What the person should check before allowing: the host the code goes to, or the app's scheme when it has none */
 export function redirectTargetOf(redirectUri: string): string {
   const url = new URL(redirectUri);
   if (url.protocol === "https:" || url.protocol === "http:") {
@@ -94,10 +85,7 @@ export interface RegisteredClient {
   token_endpoint_auth_method: "none";
 }
 
-/**
- * A name to show: the one the app sent, or where it returns to. Control and format characters go (a right-to-left
- * override could make the text after the name read differently, zero-width ones make two names look alike).
- */
+/** Strips control and format characters: bidi overrides and zero-width ones can spoof names. */
 export function clientNameOf(name: string | undefined, redirectUri: string): string {
   const cleaned = name
     ?.replaceAll(/[\p{Cc}\p{Cf}\u2028\u2029]/gu, "")
@@ -106,10 +94,7 @@ export function clientNameOf(name: string | undefined, redirectUri: string): str
   return cleaned || redirectTargetOf(redirectUri);
 }
 
-/**
- * Dynamic client registration. Every client is public (`token_endpoint_auth_method: none`) whatever it asked for:
- * it gets no secret, and the answer tells it so. PKCE protects its codes instead.
- */
+/** Dynamic client registration. All clients are public (no secret); PKCE protects the codes. */
 export function registerClient(ctx: ServiceCtx, body: unknown, ip: string | undefined, now = new Date()): RegisteredClient {
   const parsed = registrationSchema.safeParse(body);
   if (!parsed.success) {
@@ -143,10 +128,7 @@ export function registerClient(ctx: ServiceCtx, body: unknown, ip: string | unde
   };
 }
 
-/**
- * Anyone may register, so clients that never led to a connection go after a day (their open requests with them).
- * A client that connected once stays after a disconnect: apps keep their client id and come back with it.
- */
+/** Anyone may register, so unused clients go. Once connected they stay: apps reuse their client id. */
 export function pruneUnusedClients(ctx: DbCtx, now = new Date()): void {
   ctx.db
     .delete(oauthClients)

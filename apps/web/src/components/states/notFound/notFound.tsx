@@ -5,7 +5,6 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { PageState } from "../pageState/pageState";
 
-/** Shown for unknown routes and recipes that do not exist. */
 export const NotFound: FC = () => {
   const { t } = useTranslation();
   return (

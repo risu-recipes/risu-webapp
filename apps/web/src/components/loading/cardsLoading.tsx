@@ -13,7 +13,6 @@ const Chips: FC = () => (
   </div>
 );
 
-/** A webhook: its address on two lines, its events as chips and its last delivery. */
 const WebhookCard: FC<{ index: number }> = ({ index }) => (
   <Card>
     <div className="flex flex-col gap-2">
@@ -27,7 +26,6 @@ const WebhookCard: FC<{ index: number }> = ({ index }) => (
   </Card>
 );
 
-/** A meal plan rule: name with its days, filters as chips and how many recipes match. */
 const RuleCard: FC<{ index: number }> = ({ index }) => (
   <Card>
     <div>
@@ -45,13 +43,10 @@ const SHAPES = {
 } as const;
 
 interface CardsLoadingProps {
-  /** The kind of card: the webhooks list or the meal plan rules */
   variant: keyof typeof SHAPES;
-  /** How many placeholder cards */
   count?: number;
 }
 
-/** Placeholder cards, one per entry, for lists whose entries are cards of their own and not rows of a list card. */
 export const CardsLoading: FC<CardsLoadingProps> = ({ variant, count = 3 }) => {
   const { t } = useTranslation();
   const { Item, gap } = SHAPES[variant];

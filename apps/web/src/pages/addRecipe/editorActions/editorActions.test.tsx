@@ -19,7 +19,6 @@ const editor = (recipe: RecipeDraft, onRestore = vi.fn(), recipeId?: string, isH
   <EditorActions recipe={recipe} recipeId={recipeId} createId="try-1" baseUpdatedAt={baseUpdatedAt} hasUnsavedChanges={() => unsaved} onRestore={onRestore} isHidden={isHidden} onImport={onImport} />
 );
 
-/** There only while a backup would change the form */
 const restoreButton = () => screen.queryByRole("button", { name: "Restore recipe" });
 
 describe("editor actions", () => {
@@ -124,7 +123,6 @@ describe("editor actions", () => {
     const { unmount } = render(editor(draft({ title: "Pancakes", description: "Fluffy" }), vi.fn(), "r1", false, vi.fn(), started));
     unmount();
     expect(stored()).toMatchObject([{ recipeId: "r1", baseUpdatedAt: started }]);
-    // The editor of the same recipe, opened again after it was saved elsewhere
     const onRestore = vi.fn();
     render(editor(draft({ title: "Pancakes" }), onRestore, "r1", false, vi.fn(), "2026-02-02T00:00:00.000Z"));
     await userEvent.click(restoreButton()!);

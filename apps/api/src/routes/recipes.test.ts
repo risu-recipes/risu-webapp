@@ -30,7 +30,7 @@ afterEach(() => {
 
 const body = (overrides: Record<string, unknown> = {}) => ({ title: "Soup", language: "en", ...overrides });
 
-/** The first user of a fresh instance is the admin, so every test starts by making one */
+/** The first user is the admin */
 async function setup() {
   const admin = await createTestUser(test.ctx);
   const alice = await createTestUser(test.ctx);
@@ -176,7 +176,6 @@ describe("recipes as a user", () => {
 });
 
 describe("the size of a recipe", () => {
-  /** Valid by the schema; about 260 bytes per ingredient */
   const ingredients = (groups: number) => Array.from({ length: groups }, () => ({ ingredients: Array.from({ length: 300 }, () => ({ name: "x".repeat(200) })) }));
 
   it("accepts a long recipe", async () => {
@@ -487,7 +486,6 @@ describe("GET /api/v1/recipes", () => {
     expect(await order("newest")).toEqual([middle.id, quick.id, slow.id]);
     expect(await order("title")).toEqual([middle.id, slow.id, quick.id]);
     expect(await order("totalTime")).toEqual([quick.id, middle.id, slow.id]);
-    // Recipes without any time are unknown, not the quickest: they come last
     const unset = await createRecipe(app, alice, { title: "Zucchini" });
     expect(await order("totalTime")).toEqual([quick.id, middle.id, slow.id, unset.id]);
   });
@@ -552,7 +550,6 @@ describe("the recipe", () => {
       imageVersion: 0,
       categoryIds: [],
       ingredientFoods: expect.any(Object),
-      // Water has no calories, so there is nothing to estimate
       nutrition: null,
       myCopyId: null,
       labelIds: [],
@@ -571,7 +568,6 @@ describe("the recipe", () => {
       { name: "Salt", amount: 0, unit: "" },
     ];
     const { id } = await createRecipe(app, alice, { amountsTo: { amount: 4, unit: "servings" }, ingredientCategories: [{ ingredients }] });
-    // 500 g flour (364 kcal per 100 g) and two eggs of 50 g (143 kcal per 100 g), for four
     expect((await jsonOf(await get(id, alice))).nutrition).toEqual({
       per: "serving",
       values: { kcal: 490, protein: 16, fat: 3.6, saturatedFat: 1, carbs: 96, sugar: 0.4, fibre: 3.4, salt: 0.1 },
@@ -580,7 +576,7 @@ describe("the recipe", () => {
     });
     expect((await jsonOf(await list(alice))).items[0]).not.toHaveProperty("nutrition");
 
-    // A spoon of something unknown is left out of the count; a jar of it holds the estimate back
+    // An unknown spoonful is ignored; a jar of it holds back the estimate
     await put(id, alice, body({ amountsTo: { amount: 4, unit: "servings" }, ingredientCategories: [{ ingredients: [...ingredients, { name: "Zorblax", amount: 2, unit: "tbsp" }] }] }));
     expect((await jsonOf(await get(id, alice))).nutrition).toMatchObject({ counted: 2, total: 2 });
     await put(id, alice, body({ amountsTo: { amount: 4, unit: "servings" }, ingredientCategories: [{ ingredients: [...ingredients, { name: "Zorblax", amount: 2, unit: "jars" }] }] }));
@@ -671,7 +667,6 @@ describe("saving over a newer version", () => {
     expect(stale.status).toBe(409);
     expect((await jsonOf(stale)).error).toBe("recipe_changed");
     expect((await jsonOf(await get(id, alice))).title).toBe("Soup from the phone");
-    // From the version just saved it goes through again
     expect((await put(id, alice, { ...saved, title: "Soup, again", baseUpdatedAt: saved.updatedAt })).status).toBe(200);
   });
 

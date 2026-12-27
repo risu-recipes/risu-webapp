@@ -2,8 +2,7 @@ import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlit
 import { user } from "./auth";
 import { recipes } from "./recipes";
 
-// Community ratings of public recipes. The primary key serves the per-recipe aggregates; the user index
-// serves the cascade when an account goes. Ratings stay when a recipe turns private, they just stop counting.
+// The user index serves the account-deletion cascade. Private recipes keep ratings, they just do not count
 export const recipeRatings = sqliteTable(
   "recipe_ratings",
   {

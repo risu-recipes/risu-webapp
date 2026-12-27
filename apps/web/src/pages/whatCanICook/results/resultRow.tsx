@@ -17,7 +17,6 @@ interface ResultRowProps {
   children: ReactNode;
 }
 
-/** A recipe of the results: picture, title, "25 min · Medium · by Leo" and a line of its own */
 export const ResultRow: FC<ResultRowProps> = ({ recipe, categories, to, children }) => {
   const { t } = useTranslation("home");
   const { user } = useAuth();

@@ -10,7 +10,6 @@ interface DifficultyFilterProps {
 
 const options = ["any", "easy", "medium"] as const;
 
-/** Max difficulty as a choice of levels; "Any" means no limit. */
 export const DifficultyFilter: FC<DifficultyFilterProps> = ({ value, onChange }) => {
   const { t } = useTranslation(["mealPlan", "common"]);
   return (

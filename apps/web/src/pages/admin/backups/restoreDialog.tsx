@@ -15,7 +15,7 @@ interface RestoreDialogProps {
 
 const EFFECTS = ["data", "pictures", "restart", "wayBack"] as const;
 
-/** Says what restoring a backup does to everyone, and wants the word typed before it does. */
+/** Restoring affects everyone, so the word has to be typed first */
 export const RestoreDialog: FC<RestoreDialogProps> = ({ isOpen, backup, isPending, onClose, onRestore }) => {
   const { t } = useTranslation("admin");
   return (

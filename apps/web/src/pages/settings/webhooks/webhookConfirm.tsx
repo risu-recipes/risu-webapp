@@ -12,7 +12,6 @@ interface WebhookConfirmProps {
   onConfirm: (action: WebhookAction) => Promise<unknown>;
 }
 
-/** Asks before deleting a webhook or replacing its secret, which both break the receiver. */
 export const WebhookConfirm: FC<WebhookConfirmProps> = ({ action, url, isPending, onClose, onConfirm }) => {
   const { t } = useTranslation("integrations");
   const isDelete = action === "delete";

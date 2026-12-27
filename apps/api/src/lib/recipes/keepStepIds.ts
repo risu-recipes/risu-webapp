@@ -3,10 +3,8 @@ import { itemIdPattern } from "@risu/shared/recipe";
 import { isObject } from "../json";
 
 /**
- * A client that rewrites the steps without their ids (a script, an AI shortening the steps) would otherwise get new
- * ids for all of them, and every step picture would go. A step sent without an id takes the id of the step that was
- * at the same place before, unless that id is sent with another step. Works on the body as sent, before the schema
- * fills in new ids; anything that is not a list of step groups is passed on for the schema to judge.
+ * Steps sent without an id keep the id at the same place (else their pictures go). Runs on the raw body, before
+ * the schema.
  */
 export function keepStepIds(body: unknown, current: Pick<RecipeRow, "stepCategories">): unknown {
   if (!isObject(body) || !Array.isArray(body.stepCategories)) {

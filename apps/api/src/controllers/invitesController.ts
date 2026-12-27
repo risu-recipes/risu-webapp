@@ -27,7 +27,7 @@ export function deleteInvite(ctx: AppContext) {
   return (c: Context) => c.json(revokeOpenInvite(ctx, pathParam(c, "id")));
 }
 
-/** Public: lets the registration page tell whether a link still works, for which email, and who sent it */
+/** Public, for the registration page */
 export function checkInvite(ctx: AppContext) {
   return (c: Context) => {
     const invite = findOpenInvite(ctx.db, pathParam(c, "token"));

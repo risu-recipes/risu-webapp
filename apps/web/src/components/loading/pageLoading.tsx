@@ -3,10 +3,9 @@ import { Spinner } from "@heroui/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-/** Fills the screen while a whole page loads: a large spinner and a cooking hint, shown after a short delay. */
 export const PageLoading: FC = () => {
   const { t } = useTranslation();
-  // The minute of the hour picks the hint, so it stays put while loading
+  // The minute picks the hint, so it stays put while loading
   const [minute] = useState(() => new Date().getMinutes());
   const hints = t("loadingMessages", { returnObjects: true });
   const hint = hints[minute % hints.length];

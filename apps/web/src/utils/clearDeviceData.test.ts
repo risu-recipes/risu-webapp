@@ -7,7 +7,6 @@ import { defaultRecipeProgress, getRecipeStepProgress, setRecipeStepProgress } f
 const timer = { id: "t1", stepId: "s1", seconds: 60, totalSeconds: 60, runSeconds: 60, endsAt: 1, pausedLeft: null };
 const progress = { current: 1, done: [0], amountMultiplier: 2 };
 
-/** Cooks a recipe up to its second step, with a timer, and has a draft */
 function cook() {
   setRecipeStepProgress("r1", progress);
   setCookTimers("r1", [timer]);

@@ -21,14 +21,14 @@ import { useFoods } from "./foodsContext";
 
 interface FoodSheetProps {
   ingredient: Ingredient;
-  /** The ingredient's link right now (not waiting for the pause after typing) */
+  /** The ingredient's link right now, without waiting for the typing pause */
   link: FoodLink;
-  /** The `food` to store: an id, "none", or undefined to match automatically */
+  /** An id, "none", or undefined for automatic */
   onChoose: (food: string | undefined) => void;
   onClose: () => void;
 }
 
-/** "2 tbsp Olive oil · cold pressed", the unit named in the app language */
+/** e.g. "2 tbsp Olive oil · cold pressed", unit in the app language */
 function ingredientLine({ amount, unit, name, info }: Ingredient): string {
   const line = [amount ? formatQuantity(amount, unit, "original") : unit, name].filter(Boolean).join(" ");
   return info ? `${line} · ${info}` : line;
@@ -48,11 +48,7 @@ const OptionRow: FC<{ icon: ReactNode; title: ReactNode; hint?: ReactNode; isCur
 const noFoodKey = "__none";
 const automaticKey = "__automatic";
 
-/**
- * Chooses the food of an ingredient: a search, the fitting foods with the current one marked, "No food", and
- * "Match automatically" last (only after a food or "No food" was chosen). Tapping an option chooses it and closes the
- * sheet. The row mounts it only while it is open, so closed sheets do no work while the recipe is typed.
- */
+/** "Match automatically" shows only after a choice. Mounted only while open, so typing stays cheap. */
 export const FoodSheet: FC<FoodSheetProps> = ({ ingredient, link, onChoose, onClose }) => {
   const { t } = useTranslation("editor");
   const { foods, error, retry, language, isAdmin } = useFoods();
@@ -62,7 +58,6 @@ export const FoodSheet: FC<FoodSheetProps> = ({ ingredient, link, onChoose, onCl
   const suggested = useMemo(() => (foods ? sheetOptionsFor(foods, { name }, language, current) : []), [foods, name, language, current]);
   const options: FoodSuggestion<FoodNameEntry>[] = foods && search.trim() ? sheetSearch(foods, search, language) : suggested;
   const automatic = foods ? matchedFoodOf(foods, ingredient, language) : null;
-  // Only offered to go back from a choice: an ingredient matched automatically already is
   const offersAutomatic = ingredient.food !== undefined;
   const newFoodName = search.trim() || name.trim();
   const line = ingredientLine(ingredient);

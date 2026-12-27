@@ -14,7 +14,6 @@ import { useLabels } from "@/hooks/useLabels";
 import { RuleCard } from "./ruleCard";
 import { useRulesWithPlan } from "./useRulesWithPlan";
 
-/** `/meal-plan/rules`: the rules that fill the plan, with how many recipes each one matches. */
 export const Rules: FC = () => {
   const { t } = useTranslation("mealPlan");
   const { rules, plan, isError, retry } = useRulesWithPlan();

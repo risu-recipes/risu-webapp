@@ -44,7 +44,7 @@ describe("the signed member list", () => {
     expect(acceptMemberList(list, signMemberList(jan, next))).toEqual(next);
     expect(acceptMemberList(list, signMemberList(mia, { ...next, admin: mia.publicKey }))).toBeNull();
     expect(acceptMemberList(list, signMemberList(jan, { ...next, communityId: "c2" }))).toBeNull();
-    // The same or an older one could bring a removed server back
+    // An equal or older list could bring back a removed server
     expect(acceptMemberList(list, signMemberList(jan, list))).toBeNull();
     expect(acceptMemberList(next, signMemberList(jan, list))).toBeNull();
   });

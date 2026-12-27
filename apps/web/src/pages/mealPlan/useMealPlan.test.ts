@@ -9,7 +9,7 @@ vi.mock("@/api/mealPlan", () => ({ getMealPlan: mocks.getMealPlan }));
 vi.mock("@/contexts/liveContext", () => ({ useLive: () => mocks.live }));
 
 const plan = { id: "plan1" };
-/** What the API answers for a range: one entry on its first day */
+/** One entry on the range's first day */
 const answer = (from: string, to: string) => ({ plan, from, to, entries: [{ id: from }] }) as unknown as MealPlanView;
 const range = { from: "2026-12-14", to: "2026-12-20" };
 

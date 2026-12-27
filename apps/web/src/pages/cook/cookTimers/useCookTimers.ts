@@ -5,7 +5,6 @@ import { addTime, extensionSeconds, isSounding, newTimer, noticeRinging, pauseTi
 import { getCookTimers, setCookTimers } from "@/utils/cookTimers/timerStorage";
 import { generateId } from "@/utils/idUtils";
 
-/** How often the alarm sounds again while a timer rings */
 const ALARM_REPEAT_MS = 2000;
 
 export interface CookTimers {
@@ -13,11 +12,11 @@ export interface CookTimers {
   /** The time the countdowns are drawn at, moved on every second while there are timers */
   now: number;
   stateOf: (timer: CookTimer) => TimerState;
-  /** Timers that still run, are paused or ring: leaving cooking mode would stop them */
+  /** Running, paused or ringing: leaving cooking mode would stop them */
   activeCount: number;
   start: (stepId: string, seconds: number, maxSeconds?: number, offer?: number) => void;
   addMinute: (id: string) => void;
-  /** Runs a timer that is done again, for the time it offers (a minute, or the next part of a range) */
+  /** Runs a finished timer again for the time it offers: a minute, or the next part of a range */
   extend: (id: string) => void;
   pause: (id: string) => void;
   resume: (id: string) => void;
@@ -32,10 +31,7 @@ export interface CookTimersOptions {
   stepIds?: readonly string[];
 }
 
-/**
- * The timers of one cooking session, kept on the device with the time each ends at, so they go on after a reload.
- * A timer that ended while the page was gone shows as missed; one that ends while it is open rings for a minute.
- */
+/** Stored with end times to survive reloads; ended while gone shows as missed, else rings for a minute */
 export function useCookTimers(sessionKey: string, { startsOver = false, stepIds }: CookTimersOptions = {}): CookTimers {
   // A session that starts over (opened again after the last step) leaves the old timers behind
   const [stored, setStored] = useState(() => {
@@ -47,7 +43,7 @@ export function useCookTimers(sessionKey: string, { startsOver = false, stepIds 
   const [now, setNow] = useState(() => Date.now());
   const timers = stepIds ? stored.filter((timer) => stepIds.includes(timer.stepId)) : stored;
   const hasTimers = timers.length > 0;
-  // The next time a timer ends, to be woken right then: a tab in the background runs the interval only now and then
+  // Wake right at the next end: background tabs run the interval only now and then
   const nextEnd = Math.min(...timers.map((timer) => (timer.endsAt !== null && timer.endsAt > now ? timer.endsAt : Infinity)));
 
   /** Moves the clock on, and notes the timers it finds ringing, so their minute of sound starts now */

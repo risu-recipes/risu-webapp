@@ -4,7 +4,6 @@ import { admin } from "./support/accounts";
 import { adminApi, createRecipe } from "./support/api";
 import { signInThroughUi } from "./support/ui";
 
-/** Counts the calls of window.print instead of opening the print dialog. */
 async function stubPrint(page: Page): Promise<void> {
   await page.addInitScript(() => {
     (window as unknown as { printCalls: number }).printCalls = 0;
@@ -15,7 +14,6 @@ async function stubPrint(page: Page): Promise<void> {
   });
 }
 
-// Builds on the instance and the administrator the flow spec sets up
 test("the Print entry prints the recipe in the print layout: side column when it fits a page, stacked when it does not", async ({ page }) => {
   test.setTimeout(90_000);
 
@@ -57,7 +55,7 @@ test("the Print entry prints the recipe in the print layout: side column when it
     await expect(sheet.getByText("300 g")).toBeVisible();
     await expect(sheet.getByText("3 servings")).toBeVisible();
     await expect(sheet.getByText("scaled from 2")).toBeVisible();
-    // No recipe photo: the only picture is the Risu logo in the footer
+    // The only picture is the logo in the footer
     await expect(sheet.locator("img:not(.print-logo)")).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Start cooking" })).toBeHidden();
     await expect(page.getByRole("button", { name: "More" })).toBeHidden();
@@ -65,7 +63,7 @@ test("the Print entry prints the recipe in the print layout: side column when it
 
   await test.step("a recipe that is too long for a page stacks the ingredients over the steps", async () => {
     await page.emulateMedia({ media: "screen" });
-    // The layout stays after printing: Chrome on Android captures the page only after afterprint
+    // The print layout must stay after `afterprint`, as Chrome on Android captures the page only then
     await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
     await expect(page.locator("[data-print-root] .print-sheet")).toHaveCount(1);
 
@@ -78,7 +76,6 @@ test("the Print entry prints the recipe in the print layout: side column when it
     await expect(sheet).toHaveAttribute("data-layout", "stacked");
     await expect(sheet.getByText("Keep the pan hot.")).toBeVisible();
     await expect(sheet.getByRole("img", { name: "Difficulty 3 of 5" })).toBeVisible();
-    // Steps run on from 1 to 12 in one numbering
     await expect(sheet.locator(".print-step i").last()).toHaveText("12");
   });
 });

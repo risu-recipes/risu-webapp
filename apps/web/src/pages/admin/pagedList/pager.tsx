@@ -9,7 +9,6 @@ interface PagerProps {
   onPage: (page: number) => void;
 }
 
-/** Previous and next under a paged list, with where we are; nothing when everything fits on one page. */
 export const Pager: FC<PagerProps> = ({ page, pages, onPage }) => {
   const { t } = useTranslation();
   if (pages <= 1) return null;

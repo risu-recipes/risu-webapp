@@ -9,7 +9,6 @@ interface Named {
   text?: string;
 }
 
-// Builds on the instance and the administrator the flow spec sets up
 test("the admin creates, edits and deletes a category", async ({ page }) => {
   test.setTimeout(120_000);
 

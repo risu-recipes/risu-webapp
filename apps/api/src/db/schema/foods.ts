@@ -4,17 +4,13 @@ import { user } from "./auth";
 import { ownerTypes } from "./households";
 import { recipes } from "./recipes";
 
-/**
- * What admins changed in the built-in food list (lib/foods/data/foods.json) and the foods they added. The app lays
- * these over the file when it reads the list: a row wins over the file's version of the same food.
- */
+/** Admin changes and additions to lib/foods/data/foods.json; a row wins over the file */
 export const foods = sqliteTable("foods", {
   id: text("id").primaryKey(),
-  /** `builtIn`: a food of the file; `own`: one an admin added */
   kind: text("kind", { enum: ["builtIn", "own"] }).notNull(),
-  /** The admin's version of the food; null for a built-in food that is only marked deleted */
+  /** null for a built-in food only marked deleted */
   data: text("data", { mode: "json" }).$type<Food>(),
-  /** Gone from matching and lists; built-in foods are only marked, so they can come back */
+  /** Built-in foods are only marked, so they can be restored */
   deleted: integer("deleted", { mode: "boolean" }).notNull().default(false),
   createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
   createdAt: integer("created_at", { mode: "timestamp_ms" })
@@ -27,10 +23,7 @@ export const foods = sqliteTable("foods", {
 
 export type FoodRow = typeof foods.$inferSelect;
 
-/**
- * The foods each recipe uses, with their grams when the amounts tell (null otherwise). Rebuilt from the
- * ingredients whenever a recipe is saved or the food list changes; for finding recipes by what is at home.
- */
+/** Grams are null when the amounts do not give a weight. Rebuilt when a recipe is saved or the food list changes */
 export const recipeFoods = sqliteTable(
   "recipe_foods",
   {
@@ -39,16 +32,15 @@ export const recipeFoods = sqliteTable(
       .references(() => recipes.id, { onDelete: "cascade" }),
     foodId: text("food_id").notNull(),
     grams: real("grams"),
-    /** Every line of the food is a small measure or has no amount ("1 tbsp", "to taste"), so matching leaves it out */
+    /** Only small measures or no amounts ("to taste"), so matching ignores it */
     small: integer("small", { mode: "boolean" }).notNull().default(false),
   },
   (table) => [primaryKey({ columns: [table.recipeId, table.foodId] }), index("recipe_foods_food_idx").on(table.foodId)]
 );
 
-/** Ingredient names an admin does not want on the "Not matched yet" list, by their folded form */
+/** Names an admin hid from the "Not matched yet" list, stored in folded form */
 export const ignoredFoodNames = sqliteTable("ignored_food_names", {
   name: text("name").primaryKey(),
-  /** The name as it was shown when it was ignored */
   label: text("label").notNull(),
   createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
   createdAt: integer("created_at", { mode: "timestamp_ms" })
@@ -56,11 +48,7 @@ export const ignoredFoodNames = sqliteTable("ignored_food_names", {
     .$defaultFn(() => new Date()),
 });
 
-/**
- * The pantry basics, the foods a household (or a user outside one) always has, for matching recipes against what is there.
- * Like shopping lists the owner is a user or a household without a foreign key: account deletion and household
- * removal delete the row themselves. No row means the default staples.
- */
+/** Pantry basics of a user or household (no FK: deletion code removes rows). No row means default staples */
 export const staples = sqliteTable(
   "staples",
   {

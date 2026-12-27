@@ -9,26 +9,21 @@ import {
 } from "../utils/recipeUtils/storeStepProgression";
 
 export interface StepProgress extends RecipeProgress {
-  /** Goes to a step; `undone` is a step marked as not done again on the way (the last one, from the finished screen). */
+  /** `undone` is a step to unmark on the way (the last one, from the finished screen) */
   goTo: (index: number, undone?: number) => void;
-  /** Marks the step as done and moves on to the next one. */
   complete: (index: number, stepCount: number) => void;
-  /** Moves back one step and un-does it. */
   back: (index: number) => void;
-  /** Marks a done step as not done again, staying on it. */
   undo: (index: number) => void;
-  /** Marks all steps as not done and goes back to the first one. */
   reset: () => void;
   setAmountMultiplier: (amountMultiplier: number) => void;
 }
 
-/** Step progress and servings multiplier of a recipe, kept on the device. */
+/** Kept on the device */
 export function useStepProgress(recipeId: string): StepProgress {
   const [stored, setStored] = useState(() => ({
     recipeId,
     progress: getRecipeStepProgress(recipeId),
   }));
-  // Read the stored progress again when the hook is used for another recipe
   if (stored.recipeId !== recipeId) {
     setStored({ recipeId, progress: getRecipeStepProgress(recipeId) });
   }

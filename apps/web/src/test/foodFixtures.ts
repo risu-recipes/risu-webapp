@@ -1,6 +1,5 @@
 import type { FoodNameEntry, FoodNamesList } from "@risu/shared/foods/foodApi";
 
-/** A food of the list as `GET /api/v1/foods` returns it, for tests */
 export function makeFood(id: string, name: string, plural = name, patch: Partial<FoodNameEntry> = {}): FoodNameEntry {
   return {
     id,

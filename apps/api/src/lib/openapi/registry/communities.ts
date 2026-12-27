@@ -38,7 +38,6 @@ const adminCommunity = answer<AdminCommunity>()(
 );
 const adminCommunities = answer<AdminCommunities>()("AdminCommunities", z.object({ items: z.array(adminCommunity), origin: z.string().describe("`server.public_url`") }));
 
-/** Recipes of the other servers in the communities this one is in */
 export const serverRoutes = [
   communities.get("/api/v1/communities", "The communities this server is in", "session", {
     feature,

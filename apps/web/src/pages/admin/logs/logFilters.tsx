@@ -17,7 +17,6 @@ interface LogFiltersProps {
   onAutoRefreshChange: (on: boolean) => void;
 }
 
-/** Search, minimum level, area and time range of the log list, and the auto-refresh switch. */
 export const LogFilters: FC<LogFiltersProps> = ({ filters, onChange, autoRefresh, onAutoRefreshChange }) => {
   const { t } = useTranslation("admin");
   return (

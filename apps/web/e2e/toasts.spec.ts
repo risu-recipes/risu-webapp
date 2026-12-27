@@ -18,7 +18,6 @@ test("a message is swiped away with a finger, and its button still works", async
     await page.getByRole("button", { name: "Options for swiped tea" }).click();
     await page.getByRole("option", { name: "Remove from list" }).click();
     await expect(item).toHaveCount(0);
-    // Waits until the message has slid in
     await expect.poll(async () => (await toast.boundingBox())?.y).toBe(16);
   };
 
@@ -41,7 +40,6 @@ test("a message is swiped away with a finger, and its button still works", async
   await test.step("a swipe closes it without undoing, also one that starts on Undo", async () => {
     await remove();
     await touchDrag(page, undo, { x: -160 });
-    // Well before it would go by itself
     await expect(toast).toHaveCount(0, { timeout: 2000 });
     await page.reload();
     await expect(field).toBeVisible();

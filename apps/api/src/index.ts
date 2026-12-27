@@ -21,10 +21,10 @@ import { restartProcess } from "./restartProcess";
 import { createShutdown } from "./shutdown";
 
 async function main() {
-  // The database, its backups and the pictures are for this account alone, also in a folder shared with the host
+  // Database, backups and pictures are private to this account, even in a shared folder
   process.umask(0o077);
   let config;
-  // The level is only known once the config is read, so its warnings wait for the real logger
+  // Warnings wait for the real logger: the level comes from the config
   const configWarnings: string[] = [];
   try {
     config = loadConfig(process.env, (message) => configWarnings.push(message));
@@ -40,7 +40,7 @@ async function main() {
     log.warn("config", warning);
   }
 
-  // Nothing should get here, but an error nobody caught ends the process: say so in the log and stop in order
+  // Uncaught errors are logged and stop the server in order
   let shutdown = async () => {};
   const stopAfterError = (error: unknown) => {
     log.error("startup", "Stopping after an unexpected error", { error });
@@ -52,7 +52,7 @@ async function main() {
 
   let dataFolder: ReturnType<typeof lockDataFolder>;
   try {
-    // Before anything is changed in it: a pending restore replaces the database
+    // Lock before changes: a pending restore replaces the database
     dataFolder = lockDataFolder(config.storage.data_dir);
   } catch (error) {
     if (error instanceof DataFolderInUseError) {
@@ -69,11 +69,10 @@ async function main() {
     log.info("startup", "Restarting");
     lastStep = beforeClosing;
     void shutdown().then(() => {
-      // Asked to stop meanwhile: the next start goes on from here
+      // Asked to stop meanwhile: the next start resumes
       if (isStopping) {
         process.exit(0);
       }
-      // The same process starts again and takes the folder anew
       dataFolder.release();
       restartProcess();
     }).catch((error: unknown) => {
@@ -119,21 +118,21 @@ async function main() {
     process.exit(1);
   }
 
-  // Files of imports that were waiting when the server stopped: their previews went with the process
+  // Removes files of imports that were waiting when the server stopped, as their previews are gone
   ctx.imports.clearLeftovers();
   const app = createApp(ctx);
   ctx.webhooks.start();
   const server = Bun.serve({
     port: config.server.port,
     hostname: config.server.host,
-    // Must stay well above the live channel heartbeat, or Bun drops idle event streams
+    // Must stay well above the live heartbeat, or Bun drops event streams
     idleTimeout: 120,
-    // The largest body is an import file; every other route keeps its own, smaller limit in app.ts (Bun's default is 128 MB)
+    // Import file size; other routes keep smaller limits in app.ts (Bun default 128 MB)
     maxRequestBodySize: maxBodyBytes(config),
-    // The peer address is what lib/http/clientIp.ts needs to know whether X-Forwarded-For may be believed
+    // lib/http/clientIp.ts needs the peer to decide whether to trust X-Forwarded-For
     fetch: (request, bunServer) => app.fetch(request, { peerIp: bunServer.requestIP(request)?.address }),
   });
-  // Others call back while they are asked, so only once the server listens
+  // Peers call back, so start only once listening
   ctx.communities.start();
   log.info("startup", "Listening", { url: server.url.toString(), publicUrl: config.server.public_url });
 

@@ -12,7 +12,7 @@ interface ForgotPasswordSentProps {
   email: string;
 }
 
-/** "Check your inbox", shown whether or not an account exists for the address */
+/** Shown whether or not an account exists for the address */
 export const ForgotPasswordSent: FC<ForgotPasswordSentProps> = ({ email }) => {
   const { t } = useTranslation("auth");
   const { isPending, error, run } = useAuthAction({ keepPending: false });

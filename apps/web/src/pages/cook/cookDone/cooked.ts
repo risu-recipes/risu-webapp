@@ -3,11 +3,11 @@ import { intlLocale } from "@/i18n/i18n";
 
 export interface CookedStats {
   count: number;
-  /** ISO time of the latest entry; null when never cooked. */
+  /** ISO time; null when never cooked */
   lastCookedAt: string | null;
 }
 
-/** How often and when a recipe was last cooked, by the viewer and their household. */
+/** By the viewer and their household */
 export function cookedStats(events: Pick<CookedEvent, "cookedAt">[]): CookedStats {
   const last = events.reduce<string | null>(
     (latest, { cookedAt }) => (latest === null || Date.parse(cookedAt) > Date.parse(latest) ? cookedAt : latest),

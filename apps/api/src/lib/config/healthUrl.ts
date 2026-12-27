@@ -1,9 +1,6 @@
 const wildcardHosts = new Set(["0.0.0.0", "::", "[::]"]);
 
-/**
- * The health endpoint of the running server, reached from inside its container. A server bound to
- * every address is asked on IPv4 loopback, which also answers when it listens on `::`.
- */
+/** Wildcard hosts are asked on IPv4 loopback, which also works for `::` */
 export function healthUrl(server: { readonly host: string; readonly port: number }): string {
   let host = server.host;
   if (wildcardHosts.has(host)) {

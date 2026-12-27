@@ -1,11 +1,5 @@
-/* ---------------------------------------------------------------------------
- * The frame of a page: its column, the navigation, and the bars with the actions.
- * ------------------------------------------------------------------------ */
 @layer components {
-  /*
-   * Centered page column: phone width on mobile, wider on desktop. A phone held sideways has its notch at the side, so
-   * this, the top navigation and the bars at the bottom keep clear of it (`safe-area-inset-left` and `-right`).
-   */
+  /* Keeps clear of the notch of a phone held sideways, like the top navigation and the bottom bars. */
   .app-column {
     @apply mx-auto flex min-h-dvh w-full max-w-screen-md flex-col md:min-h-[calc(100dvh-4rem)] md:max-w-6xl;
     padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
@@ -28,11 +22,7 @@
     transform: none;
   }
 
-  /*
-   * Main navigation at the bottom of the tab pages (mobile only). Fixed to the screen, not sticky inside a
-   * dvh-high column: with a retracting browser toolbar (Firefox on Android) dvh changes while scrolling, which
-   * made a sticky bar jump and leave a gap. The height is fixed, too, so the page can leave room for it.
-   */
+  /* Fixed, not sticky in a dvh-high column: dvh changes while a browser toolbar retracts (Firefox on Android) and the bar would jump. */
   .tab-bar {
     @apply bg-surface-secondary border-border fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 items-center border-t pt-1.5 md:hidden;
     padding-inline: max(0.5rem, env(safe-area-inset-left, 0px)) max(0.5rem, env(safe-area-inset-right, 0px));
@@ -65,8 +55,7 @@
     @apply text-accent-ink font-semibold;
   }
 
-  /* What can be done with the selected items of a list. On phones it has the place and the height of the tab bar, which goes meanwhile;
-     on wide screens it is at the bottom of the page like the bar with a page's main action. */
+  /* On phones it takes the place and the height of the tab bar. */
   .selection-bar {
     @apply bg-surface-secondary border-border fixed inset-x-0 bottom-0 z-20 grid auto-cols-fr grid-flow-col items-center border-t md:bg-background md:mx-auto md:flex md:h-16 md:max-w-6xl md:justify-center md:gap-3 md:border-transparent;
     padding-inline: max(0.5rem, env(safe-area-inset-left, 0px)) max(0.5rem, env(safe-area-inset-right, 0px));
@@ -117,7 +106,6 @@
     @apply size-4.5;
   }
 
-  /* Bottom bar with the page's main action(s). */
   .action-footer {
     @apply bg-surface-secondary border-border sticky bottom-0 z-10 flex gap-2.5 border-t px-4 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] md:bg-background md:border-transparent md:px-5;
   }
@@ -137,8 +125,7 @@
     @apply flex-1;
   }
 
-  /* A sheet footer with three actions, too wide for one row on a phone: two share a row and the main one, last, has the
-     full width below them. A dialog on a wide screen has room for one row. */
+  /* Three actions on a phone: two share a row, the main one has the full width below. */
   @media (width < 48rem) {
     .footer-main-below {
       @apply grid grid-cols-2;
@@ -153,9 +140,7 @@
     }
   }
 
-  /* A row that scrolls sideways, like the chip filters. No scroll bar: Chrome shows its bar until the row is first
-     scrolled, and the chip cut off at the edge already shows there is more. It runs to the edges of the screen, or of the
-     sheet it is in, through the space beside the content. */
+  /* No scroll bar: Chrome shows it until the first scroll, and the cut-off chip already hints at more. */
   .scroll-row {
     --edge-space: 1.25rem;
 

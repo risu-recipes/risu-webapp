@@ -1,4 +1,3 @@
-/** Label admin page. */
 const labels = {
   title: "Labels",
   listLabel: "Labels",

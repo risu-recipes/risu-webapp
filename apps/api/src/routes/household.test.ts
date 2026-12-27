@@ -25,7 +25,7 @@ afterEach(() => {
   test.cleanup();
 });
 
-/** Starts over on an instance with email set up (invites by email need it) */
+/** Starts over with email set up, which invites by email need */
 function withMail() {
   test.cleanup();
   test = createTestContext({ RISU_EMAIL_SMTP_HOST: "smtp.example.com", RISU_EMAIL_FROM: "Recipes <recipes@example.com>" });
@@ -35,7 +35,7 @@ function withMail() {
 const callHousehold = (user: TestUser | undefined, path: string, method?: string, body?: unknown) => call(app, user, `/household${path}`, { method, body });
 const mine = async (user: TestUser) => ((await jsonOf(await callHousehold(user, ""))) as { household: Household | null }).household;
 
-/** The first user of a fresh instance is the admin; regular users come after */
+/** The first user is the admin */
 async function users(count: number): Promise<TestUser[]> {
   const created: TestUser[] = [await createTestUser(test.ctx)];
   for (let i = 1; i < count; i++) {
@@ -66,7 +66,7 @@ async function join(manager: TestUser, member: TestUser) {
 function listen(topics: string[]) {
   const events: LiveEvent[] = [];
   const unsubscribe = test.ctx.live.hub.subscribe(topics, { onEvent: (event) => {
-    // Notifications have their own tests; these are about the household resources
+    // Skip notification events
     if (!("resource" in event.payload && event.payload.resource === "notifications")) {
       events.push(event);
     }
@@ -235,12 +235,13 @@ describe("invites", () => {
     const statusOf = async () => ((await jsonOf(await callHousehold(alice, "/invitees?query=zedbob"))).users as { status: string }[]).map((user) => user.status);
     const sent = await invite(alice, { email: bob.email });
     expect(sent).toMatchObject({ targetUserId: null, targetUser: null });
-    // Neither the people search nor an invite by name may answer differently than before the invite by email
+    // Neither the people search nor an invite by name may reveal that there is an invite by email
     expect(await statusOf()).toEqual(["invitable"]);
     expect((await callHousehold(alice, "/invites", "POST", { username: "zedbob" })).status).toBe(201);
     expect(await statusOf()).toEqual(["invited"]);
     expect((await callHousehold(alice, "/invites", "POST", { username: "zedbob" })).status).toBe(409);
-    // The person is told about both, so the one by name is not left unannounced when the one by email is taken back
+    // The person is told about both, so the invite by name still has a notification when the one by email is
+    // withdrawn
     const told = () => test.ctx.db.select().from(notifications).where(eq(notifications.userId, bob.id)).all();
     expect(told()).toHaveLength(2);
     expect((await callHousehold(alice, `/invites/${sent.id}`, "DELETE")).status).toBe(204);
@@ -255,7 +256,6 @@ describe("invites", () => {
     const sent = await invite(alice, { email: "newcomer@example.com" });
     const mallory = await createTestUser(test.ctx, { email: "newcomer@example.com" });
     expect((await jsonOf(await callHousehold(mallory, "/invites/received"))).invites).toEqual([]);
-    // The person whose address it is learns what is missing; anyone else just gets "not found"
     for (const response of [await callHousehold(mallory, `/invites/${sent.id}/accept`, "POST", { confirm: true }), await callHousehold(mallory, "/invites/accept", "POST", { token: sent.token, confirm: true }), await callHousehold(mallory, `/invites/lookup?token=${sent.token}`)]) {
       expect(response.status).toBe(403);
       expect((await jsonOf(response)).error).toBe("email_not_verified");
@@ -291,7 +291,6 @@ describe("invites", () => {
       expect((await callHousehold(alice, "/invites", "POST", { email })).status).toBe(201);
       expect((await callHousehold(alice, "/invites", "POST", { email })).status).toBe(201);
     }
-    // Bob hears about it once; Carol is not offered an invite to the household she is in
     expect((await jsonOf(await request(app, "/api/v1/notifications", { cookie: bob.cookie }))).items).toHaveLength(1);
     expect((await jsonOf(await callHousehold(bob, "/invites/received"))).invites).toHaveLength(2);
     expect((await jsonOf(await callHousehold(carol, "/invites/received"))).invites).toEqual([]);
@@ -383,7 +382,6 @@ describe("invites", () => {
     const preview = await callHousehold(bob, `/invites/lookup?token=${sent.token}`);
     expect((await jsonOf(preview)).invite).toMatchObject({ householdName: "Home", memberCount: 1 });
     expect((await callHousehold(bob, "/invites/lookup?token=wrong")).status).toBe(404);
-    // A link invite is not listed for anyone and has no id route
     expect((await jsonOf(await callHousehold(bob, "/invites/received"))).invites).toEqual([]);
     expect((await callHousehold(bob, `/invites/${sent.id}/accept`, "POST", { confirm: true })).status).toBe(404);
     expect((await callHousehold(bob, "/invites/accept", "POST", { token: sent.token, confirm: true })).status).toBe(200);
@@ -418,7 +416,6 @@ describe("invites", () => {
     expect((await callHousehold(carol, "/invites/accept", "POST", { token: sent.token, confirm: true })).status).toBe(404);
     expect((await callHousehold(carol, `/invites/${sent.id}/decline`, "POST")).status).toBe(404);
     expect(await mine(carol)).toBeNull();
-    // The failed tries did not use it up
     expect((await callHousehold(bob, `/invites/${sent.id}/accept`, "POST", { confirm: true })).status).toBe(200);
   });
 
@@ -491,7 +488,6 @@ describe("searching people to invite", () => {
       { userId: emil.id, username: "emil", displayName: "Emil Miller", avatarUrl: null, status: "invitable" },
     ]);
     expect(JSON.stringify(body)).not.toContain("@example.com");
-    // Part of a username that is not its start finds nobody, unless the name has it
     expect(await found(alice, "im")).toEqual([]);
     expect((await found(alice, "ka")).map((user) => user.username)).toEqual(["tim-k"]);
   });
@@ -659,7 +655,6 @@ describe("members", () => {
     expect(test.ctx.db.select().from(householdMembers).all()).toEqual([]);
     expect(test.ctx.db.select().from(householdInvites).all()).toEqual([]);
     expect(test.ctx.db.select().from(shoppingLists).where(eq(shoppingLists.ownerId, household.id)).all()).toEqual([]);
-    // Free to start again
     expect(await mine(alice)).toBeNull();
     await createHousehold(bob);
     await createHousehold(alice, { name: "Again" });
@@ -783,7 +778,6 @@ describe("live events", () => {
 
     await callHousehold(alice, "", "PATCH", { name: "Renamed" });
     expect(house.events).toHaveLength(2);
-    // A rename reaches the household only: nobody has to reconnect
     expect(bobs.events).toHaveLength(2);
 
     await callHousehold(alice, `/members/${bob.id}`, "DELETE");

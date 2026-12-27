@@ -42,7 +42,7 @@ export function postPassword(ctx: AppContext) {
   };
 }
 
-/** The export zip: `export.json` and the pictures it names, streamed from storage as the client reads */
+/** Streamed from storage as the client reads */
 export function getExport(ctx: AppContext) {
   return (c: Context) => {
     const now = new Date();

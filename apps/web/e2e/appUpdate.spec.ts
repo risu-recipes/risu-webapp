@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { admin } from "./support/accounts";
 import { signInThroughUi } from "./support/ui";
 
-/** Both places that name the build say `version`; the live channel answers with a `hello` and ends, so the app connects again and again */
+/** The live channel ends after hello, so the app keeps reconnecting */
 async function serveVersion(page: Page, version: () => string) {
   await page.route("**/api/v1/instance", async (route) => {
     const response = await route.fetch();
@@ -15,7 +15,6 @@ async function serveVersion(page: Page, version: () => string) {
   });
 }
 
-// Builds on the administrator the flow spec sets up
 test("an open app loads the new version with the next change of page, once", async ({ page }) => {
   let version = "1";
   await serveVersion(page, () => version);
@@ -43,7 +42,6 @@ test("an open app loads the new version with the next change of page, once", asy
   await expect.poll(() => loads).toBe(1);
   await expect(page).toHaveURL(/\/shopping-list$/);
 
-  // The loaded page counts from the new version, so there is no second time
   await connects();
   await connects();
   await tab("Plan").click();

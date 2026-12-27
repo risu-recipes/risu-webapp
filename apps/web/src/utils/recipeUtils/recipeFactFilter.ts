@@ -7,13 +7,12 @@ export const DIFFICULTY_FILTERS = ["any", ...difficultyLevels] as const;
 export type TimeFilter = (typeof TIME_FILTERS)[number];
 export type DifficultyFilter = (typeof DIFFICULTY_FILTERS)[number];
 
-/** The filters of the recipe list and of Discover by what the cards show about a recipe */
 export interface RecipeFactFilter {
   time: TimeFilter;
   difficulty: DifficultyFilter;
 }
 
-/** Both have the same names in the address of every page; anything unknown is "any" */
+/** Same names in every page's address; unknown is "any" */
 export function parseRecipeFactFilter(params: URLSearchParams): RecipeFactFilter {
   return {
     time: TIME_FILTERS.find((time) => time === params.get("time")) ?? "any",

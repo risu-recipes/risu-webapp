@@ -31,7 +31,7 @@ const COMPARE: Record<RecipeSortType, Compare> = {
   createdOn: byNumber((recipe) => Date.parse(recipe.createdAt)),
   title: (a, b) => compareNames(a.title, b.title),
   difficulty: byNumber((recipe) => recipe.difficulty),
-  // What the card shows: the own rating on own recipes, the community's on others'
+  // Own rating on own recipes, community rating on others'
   rating: byNumber((recipe, viewerId) => shownRating(recipe, viewerId) ?? 0),
   prepTime: byNumber((recipe) => recipe.prepTime),
   cookingTime: byNumber((recipe) => recipe.cookingTime),

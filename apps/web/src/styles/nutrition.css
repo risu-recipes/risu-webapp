@@ -1,8 +1,4 @@
-/* ---------------------------------------------------------------------------
- * Nutrition: the card on the recipe page, "How these numbers work" and the daily needs in the settings.
- * ------------------------------------------------------------------------ */
 @layer components {
-  /* The calories of the nutrition estimate on the recipe page. */
   .nutrition-total {
     @apply font-display text-xl font-bold tracking-tight;
   }
@@ -46,7 +42,6 @@
     @apply bg-foreground absolute -top-[3px] h-3 w-0.5 -translate-x-1/2 rounded-full;
   }
 
-  /* The highlights as coloured words ("High protein · High salt"). */
   .nutrition-highlight--good {
     color: var(--nutrition-good);
   }
@@ -106,15 +101,12 @@
     --button-fg: var(--muted);
   }
 
-  /* A highlighted box with the disclaimer in the explanation sheet. */
   .nutrition-disclaimer {
     @apply rounded-card flex gap-3 px-3.5 py-3;
     background: color-mix(in oklab, var(--accent) 12%, var(--overlay));
     box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 35%, transparent);
   }
 
-  /* A list of "How these numbers work" (your day, the shares per category, from when something is high): a soft box of rows,
-     a line between them, the value at the end. */
   .nutrition-rows {
     @apply bg-surface-secondary rounded-card flex flex-col px-3 py-1;
   }
@@ -131,7 +123,6 @@
     @apply text-foreground shrink-0 text-end font-semibold;
   }
 
-  /* A soft box inside a card: the live result of the daily needs. */
   .nutrition-box {
     @apply bg-surface-secondary rounded-card flex items-center gap-3 px-4 py-2.5;
   }

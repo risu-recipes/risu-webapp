@@ -1,10 +1,7 @@
 import { useRef } from "react";
 import { useBlocker } from "react-router";
 
-/**
- * Holds navigation inside the app (links, the top navigation, the back gesture) while `isDirty`, so the page can
- * ask first. `allowLeaving` lets the navigation after a successful save through.
- */
+/** Holds in-app navigation while `isDirty`; `allowLeaving` lets the post-save navigation through */
 export function useLeaveGuard(isDirty: boolean) {
   const allowedRef = useRef(false);
   const blocker = useBlocker(({ currentLocation, nextLocation }) => isDirty && !allowedRef.current && currentLocation.pathname !== nextLocation.pathname);

@@ -16,32 +16,29 @@ import { RecipeTile } from "../recipeTile/recipeTile";
 
 interface RecipeCardProps {
   recipe: RecipeOverview;
-  /** Every label of the instance; the card shows the ones the viewer put on the recipe. */
+  /** The card shows only those the viewer put on the recipe */
   labels: Label[];
-  /** Whose recipes are not named; the card says "by <name>" for everyone else's. */
+  /** The viewer's own recipes show no "by <name>" */
   viewerId?: string;
-  /** Leaves out "by <name>", e.g. on a profile where everything is by the same person. */
   hideOwner?: boolean;
   view?: RecipeView;
-  /** Given while recipes are selected, when a tap selects the recipe instead of opening it. Pass the same function each time. */
+  /** Pass the same function each time (the card is memoized) */
   onToggle?: (recipeId: string) => void;
   isSelected?: boolean;
 }
 
-/** Memoized: a long list adds chunks of cards, and the ones already there must not be drawn again each time */
+/** Memoized so existing cards are not redrawn as a long list adds chunks */
 export const RecipeCard = memo(({ recipe, labels, viewerId, hideOwner, view = "cards", onToggle, isSelected = false }: RecipeCardProps) => {
   const { t } = useTranslation(["home", "common"]);
   const meta = formatRecipeMeta(recipe);
   const ownerPath = profilePath(recipe.owner);
   const byOwner = t("recipeCard.by", { name: ownerName(recipe.owner.id, recipe.owner.displayName) });
-  // Your own rating on your recipes, the community's on others'
   const rating = formatRating(shownRating(recipe, viewerId));
-  // Level, then whatever applies: owner, labels, rating, not public
   const metaParts = [
     meta.level && { key: "level", node: <span>{meta.level}</span> },
     recipe.owner.id !== viewerId && !hideOwner && {
       key: "owner",
-      // Beside the card's link, not inside it: a link cannot hold another link. A row, and a card to select, is one as a whole
+      // Not a nested link; rows and selectable cards are one link or checkbox as a whole
       node: ownerPath && view === "cards" && !onToggle ? <Link to={ownerPath} className="truncate">{byOwner}</Link> : <span className="truncate">{byOwner}</span>,
     },
     ...labelsOfRecipe(recipe, labels).map((label) => ({
@@ -49,7 +46,8 @@ export const RecipeCard = memo(({ recipe, labels, viewerId, hideOwner, view = "c
       node: <LabelBadge iconOnly label={label} />,
     })),
     rating && { key: "rating", node: <span className="text-accent-ink">{rating}</span> },
-    // Yours: anything not public. Someone else's: the household ones of your household, so they are not taken for public
+    // Shown on the viewer's own recipes that are not public, and on others' household recipes, so they are not taken
+    // for public
     recipe.visibility !== "public" && (recipe.owner.id === viewerId || recipe.visibility === "household") && {
       key: "visibility",
       node: <VisibilityBadge iconOnly visibility={recipe.visibility} />,

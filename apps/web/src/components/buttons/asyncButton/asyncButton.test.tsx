@@ -9,7 +9,6 @@ const start = vi.fn(() => new Promise<void>((resolve) => {
   pair.finish = resolve;
 }));
 
-/** Two buttons with one pending state, as in a sheet with two actions */
 const Pair = () => {
   const { isPending, run } = useToastAction();
   const go = () => run(start, { failure: "Failed" });
@@ -30,7 +29,6 @@ describe("async button", () => {
     expect(one.disabled).toBe(false);
     expect(two.getAttribute("data-pending")).toBeNull();
     expect(two.disabled).toBe(true);
-    // Pressing again while it runs does nothing
     await userEvent.click(one);
     expect(start).toHaveBeenCalledTimes(1);
     await act(async () => pair.finish());

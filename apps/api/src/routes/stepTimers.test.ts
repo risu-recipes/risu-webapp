@@ -20,7 +20,6 @@ afterEach(() => {
   test.cleanup();
 });
 
-/** The first user is the admin; alice writes the recipes */
 async function alice() {
   await createTestUser(test.ctx);
   return createTestUser(test.ctx);

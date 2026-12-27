@@ -13,16 +13,12 @@ import { assertCanBrowse } from "../instance/access";
 import { listRecipes } from "../recipes/recipeList";
 import { publicAvatarOf } from "./owners";
 
-/**
- * The public profile of a user. Visitors see it only while the admin allows public content, and otherwise get 401
- * for every name, so they cannot find out which ones exist; the placeholder for deleted users, banned users and
- * unknown ids or usernames are all 404.
- */
+/** Without public content visitors get 401 for every name (no probing); deleted, banned and unknown are 404. */
 export function getUserProfile(ctx: ServiceCtx, viewer: Viewer, userId: string, query: z.output<typeof profileQuerySchema>): UserProfile {
   return profileOf(ctx, viewer, ctx.db.select().from(userTable).where(eq(userTable.id, userId)).get(), query);
 }
 
-/** The same by username, in any case: `/u/:username` in the web */
+/** Any case; used by `/u/:username` */
 export function getUserProfileByUsername(ctx: ServiceCtx, viewer: Viewer, username: string, query: z.output<typeof profileQuerySchema>): UserProfile {
   return profileOf(ctx, viewer, ctx.db.select().from(userTable).where(eq(userTable.username, normalizeUsername(username))).get(), query);
 }

@@ -12,12 +12,14 @@ Every setting the server reads, with its environment variable and default.
   `<data_dir>/config.yaml`. That file must exist: when it is missing, the app does not start.
 - **Secrets from files:** any variable can be given as `<NAME>_FILE` pointing to a file (Docker
   secrets), e.g. `RISU_AUTH_SECRET_FILE=/run/secrets/auth_secret`.
-- **Validation:** the file is checked with a zod schema at startup. Unknown keys or wrong values
-  stop the app with a clear message naming the key. A `RISU_` variable that is no setting (a mistyped name) stops it
-  as well, so a switch is never believed to be off while it is on. The names Kubernetes gives a pod for a service
-  called `risu` (`RISU_SERVICE_HOST`, `RISU_PORT_80_TCP` and the like) are left alone. Do not name a service
-  `risu-server`, though: its `RISU_SERVER_PORT` would be read as the port setting (or set `enableServiceLinks: false`). So does an `auth.initial_admin` that cannot be created. With
-  `restart: unless-stopped` Docker then starts the container again and again; `docker logs <container>` shows why (without Docker: `journalctl -u risu`).
+- **Validation:** the file is checked with a zod schema at startup. Unknown keys or wrong values stop the app with a
+  clear message naming the key. So does an `auth.initial_admin` that cannot be created. With `restart: unless-stopped`
+  Docker then restarts the container over and over; `docker logs <container>` shows why (without Docker:
+  `journalctl -u risu`).
+- **Mistyped variables:** a `RISU_` variable that matches no setting stops the app too, so you never think a switch is
+  off while it is on. The variables Kubernetes gives a pod for a service called `risu` (`RISU_SERVICE_HOST`,
+  `RISU_PORT_80_TCP` and the like) are ignored. Do not name a service `risu-server`, though: its `RISU_SERVER_PORT`
+  would be read as the port setting (or set `enableServiceLinks: false`).
 - **What does not belong here:** settings an admin changes while the app runs (registration mode,
   public visibility, categories, labels) are stored in the database and edited in the admin
   screens. The config file only holds things needed to start the server or that must not be
@@ -31,13 +33,13 @@ Every setting the server reads, with its environment variable and default.
 | `server.host` | `RISU_SERVER_HOST` | `0.0.0.0` | Address to bind to |
 | `server.public_url` | `RISU_SERVER_PUBLIC_URL` | - **required** | Full URL users open, e.g. `https://recipes.example.com`. Used for login callbacks, links in emails, invite and reset links, cookies. The app runs at the root of its own (sub)domain; sub-paths are not supported |
 | `server.web_dir` | `RISU_SERVER_WEB_DIR` | empty | Folder with the built web app. When set, the server serves it (with `index.html` for app routes); the Docker image sets it to `/app/web`. Leave empty in development, where Vite serves the web app |
-| `server.trusted_proxies` | `RISU_SERVER_TRUSTED_PROXIES` | empty | IPs or CIDR ranges (IPv4 and IPv6) of reverse proxies whose `X-Forwarded-For` is trusted. Needed for correct rate limiting behind a proxy: the header is only believed when the direct connection comes from one of these, so list the addresses of your proxy, not a broad range that also covers clients. Without it the connection's own address is used, and the first request that comes with `X-Forwarded-For` logs a warning. All visitors then share one limit, so a busy server answers its public pages with `429` |
+| `server.trusted_proxies` | `RISU_SERVER_TRUSTED_PROXIES` | empty | IPs or CIDR ranges (IPv4 and IPv6) of reverse proxies whose `X-Forwarded-For` is trusted. Needed for correct rate limiting behind a proxy. The header is only believed when the direct connection comes from one of these, so list the addresses of your proxy, not a broad range that also covers clients. Without this setting the connection's own address is used, so all visitors share one limit and a busy server answers its public pages with `429`. The first request with `X-Forwarded-For` then logs a warning |
 | `server.timezone` | `TZ` | `UTC` | Time zone for dates, as an IANA name such as `Europe/Berlin` (standard Docker variable). `RISU_SERVER_TIMEZONE` works too and wins over `TZ`. A `TZ` that is not an IANA name, such as the POSIX rule `UTC0`, is ignored with a warning in the log, and the value from `config.yaml` or `UTC` is used |
-| `server.max_live_connections` | `RISU_SERVER_MAX_LIVE_CONNECTIONS` | `1000` | The most open live update streams (`/api/v1/live`) the server holds, all users together (1 to 100000). One user can have 20 open at a time whatever this says: a 21st ends their oldest. Over the limit a new stream gets `503` and the app retries |
+| `server.max_live_connections` | `RISU_SERVER_MAX_LIVE_CONNECTIONS` | `1000` | Maximum number of open live update streams (`/api/v1/live`) for all users together (1 to 100000). Each user can have 20 open at a time, whatever this says; a 21st ends their oldest. Over the server limit a new stream gets `503` and the app retries |
 | `server.log_level` | `RISU_SERVER_LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error`. Entries below the level are neither printed nor kept for the admin logs page. `debug` adds one line per request (method, route pattern, status, duration), except the health check and the logs page refreshing itself |
 | `server.log_format` | `RISU_SERVER_LOG_FORMAT` | `text` | `text` prints one readable line per entry (`2026-12-18T09:30:00.000Z INFO  auth Signed in userId=… username=ann`); `json` prints one JSON object per line for log collectors |
 | `server.log_keep_days` | `RISU_SERVER_LOG_KEEP_DAYS` | `14` | How many days of log entries the database keeps for the admin logs page (1 to 365) |
-| `server.log_keep_entries` | `RISU_SERVER_LOG_KEEP_ENTRIES` | `10000` | The most log entries the database keeps; older ones are removed first. `0` keeps none (the console still gets every entry) |
+| `server.log_keep_entries` | `RISU_SERVER_LOG_KEEP_ENTRIES` | `10000` | Maximum number of log entries the database keeps; older ones are removed first. `0` keeps none (the console still gets every entry) |
 
 ### Logs
 
@@ -79,21 +81,21 @@ removed while new ones are written (checked every 100 entries and at least every
 | `storage.backups.scheduled` | `RISU_STORAGE_BACKUPS_SCHEDULED` | `true` | Make a database copy (`scheduled-<time>_<version>.db`) every day at 03:00 in `server.timezone` |
 | `storage.backups.scheduled_keep` | `RISU_STORAGE_BACKUPS_SCHEDULED_KEEP` | `7` | How many scheduled copies to keep (1 to 365); older ones are deleted after each new one. Other backups are not counted and never touched by this |
 
-The three `storage.backups.*` keys hold until an admin changes a backup setting in Admin > Backups, where the schedule
+The three `storage.backups.*` keys apply until an admin changes a backup setting in Admin > Backups, where the schedule
 can also be every few hours, weekly or monthly. From then on the settings in the app count and these keys do nothing.
 Whether a scheduled backup is due is checked at startup and every minute. The first one is made at once, and one that
 was missed while the server was off is made when it starts.
 
 The last 200 MB of the disk (5% of a disk smaller than 4 GB) are kept free for the database, since nobody can sign in
-when nothing can be written: with less than that, the scheduled backup is skipped with a warning in the log (and
-tried again after an hour), and manual backups, restoring one and files to import are refused.
+when nothing can be written. With less free space than that, the scheduled backup is skipped with a warning in the log
+and tried again after an hour. Manual backups, restores and uploading files to import are refused.
 
-Keep the data folder and every backup as private as the server itself: besides accounts and recipes, the database
+Keep the data folder and every backup as private as the server itself. Besides accounts and recipes, the database
 holds the address of every share link that still works (so its maker can copy it again), and such an address opens
 its recipe without signing in. Restoring an older backup brings back links, API keys and passwords that were revoked or
 changed since it was made.
 
-Later (S3 option): `storage.driver` (`disk` / `s3`), `storage.s3.endpoint`, `bucket`, `region`,
+Planned for later (S3 option): `storage.driver` (`disk` / `s3`), `storage.s3.endpoint`, `bucket`, `region`,
 `access_key_id`, `secret_access_key`.
 
 ## Auth
@@ -101,7 +103,7 @@ Later (S3 option): `storage.driver` (`disk` / `s3`), `storage.s3.endpoint`, `buc
 | Key | Env | Default | Description |
 |---|---|---|---|
 | `auth.secret` | `RISU_AUTH_SECRET` | generated | At least 32 random characters; signs sessions. If unset, a random secret is generated on first start and saved as `/data/secret`. Changing it signs everyone out and makes existing calendar feed links unreadable: they stop working and show as off until a new link is created |
-| `auth.session_days` | `RISU_AUTH_SESSION_DAYS` | `30` | How long a login lasts without being used: each day the app is used moves the end, so people who use it at least once in that time stay signed in |
+| `auth.session_days` | `RISU_AUTH_SESSION_DAYS` | `30` | How long a login lasts without being used. Each day the app is used moves the end, so people who use it at least once in that time stay signed in |
 | `auth.password_login` | `RISU_AUTH_PASSWORD_LOGIN` | `true` | Allow email + password login. Turn off for SSO-only instances (see the note on existing accounts below) |
 | `auth.initial_admin.email` | `RISU_AUTH_INITIAL_ADMIN_EMAIL` | empty | Creates the first admin on first start instead of the setup page |
 | `auth.initial_admin.password` | `RISU_AUTH_INITIAL_ADMIN_PASSWORD` | empty | Password for that admin, 8 to 128 characters (use `_FILE`) |
@@ -111,46 +113,66 @@ Later (S3 option): `storage.driver` (`disk` / `s3`), `storage.s3.endpoint`, `buc
 
 ### Rate limits
 
-With `auth.rate_limit.enabled` on, Risu limits per client address sign-in (10 per minute), sign-up (5 per minute),
-2FA codes (10 per minute), password reset requests (5 per 15 minutes, and 3 reset mails per email address per hour),
-the setup route, invite checks and API keys that do not exist (20 per minute), and, for visitors only, public content
-(120 requests per minute over Discover, recipes, collections and profiles together, pictures not counted; a page takes
-about 4); per user photo uploads (`auth.rate_limit.uploads_per_10_minutes`); per API key
-requests (`auth.rate_limit.api_key_per_minute`); 20 household invites per day, for each household and each person who invites. Only those two can be changed,
-every other limit is fixed. Over a limit the answer is `429` with a `Retry-After` header (seconds until the limit's
-window ends). Counters live in the database.
+With `auth.rate_limit.enabled` on, Risu limits the following.
 
-**The password lockout is always on**, whatever `auth.rate_limit.enabled` says: 10 wrong passwords for one email
-address within 15 minutes (any password check: sign-in, change password or email, unlinking a provider, 2FA settings
-and deleting the account, from any client address) pause password checks for that address for 15 minutes (`429` with
-code `PASSWORD_LOCKED`, even with the right password). A password reset (or `reset-admin`) lifts it. It protects accounts
-against guessing rather than the server against load, so turning the rate limits off (for example behind a proxy
-that limits on its own) does not open accounts to unlimited guesses.
+Per client address:
 
-**Lockout and sign-up notes.** The lockout is per email address, not per client address, so someone who knows an address can
-keep it locked by typing wrong passwords; the owner gets out with a password reset link, which lifts the lock. Sign-up
-answers differently for an email that already has an account (`422`) than for a new one, so a person who can sign up can
-find out which addresses are registered, at most 5 tries per minute per address. Both are accepted trade-offs: closing the
-second needs email verification (SMTP), and per-address counting would make guessing from many addresses easier.
+- sign-in: 10 per minute
+- sign-up: 5 per minute
+- 2FA codes: 10 per minute
+- password reset requests: 5 per 15 minutes (and 3 reset mails per email address per hour)
+- the setup route, invite checks and API keys that do not exist: 20 per minute
+- public content, for visitors only: 120 requests per minute over Discover, recipes, collections and profiles together,
+  pictures not counted (a page takes about 4)
+
+Other limits:
+
+- photo uploads, per user (`auth.rate_limit.uploads_per_10_minutes`)
+- requests, per API key (`auth.rate_limit.api_key_per_minute`)
+- household invites: 20 per day, for each household and each person who invites
+
+Only the photo upload and API key limits can be changed; every other limit is fixed. Over a limit the answer is `429`
+with a `Retry-After` header (seconds until the limit's window ends). Counters live in the database.
+
+**The password lockout is always on**, whatever `auth.rate_limit.enabled` says. 10 wrong passwords for one email
+address within 15 minutes pause password checks for that address for 15 minutes (`429` with code `PASSWORD_LOCKED`,
+even with the right password). This counts every password check, from any client address: sign-in, changing password or
+email, unlinking a provider, 2FA settings and deleting the account. A password reset (or `reset-admin`) lifts the lock.
+It protects accounts against guessing rather than the server against load, so turning the rate limits off (for example
+behind a proxy that limits on its own) does not open accounts to unlimited guesses.
+
+**Lockout and sign-up notes.** The lockout is per email address, not per client address, so someone who knows an address
+can keep it locked by typing wrong passwords. The owner gets out with a password reset link, which lifts the lock.
+Sign-up answers differently for an email that already has an account (`422`) than for a new one, so a person who can
+sign up can find out which addresses are registered, at most 5 tries per minute per address. Both are accepted
+trade-offs: closing the second needs email verification (SMTP), and per-address counting would make guessing from many
+addresses easier.
 
 ### Security headers
 
-The web app is served with a Content-Security-Policy: scripts only from the app itself plus the small inline theme script of
-`index.html` (allowed by its hash, computed when the server starts), requests only to the app's own origin, pictures and
-fonts from the app itself (and `data:` or `blob:` pictures, and ingredient pictures from `www.themealdb.com`), no plugins, no framing, `base-uri` and `form-action` limited to
-the app. Inline styles stay allowed because the UI library sets them at run time. `Strict-Transport-Security` (one year)
-is sent on every answer only when `server.public_url` is `https://` or the request itself came in over https, never on a
-plain-http instance, so a home server on `http://` is not locked out of its address. If you put the app behind another
-proxy that adds its own policy, the browser applies both and the stricter one wins.
+The web app is served with a Content-Security-Policy:
+
+- scripts only from the app itself, plus the small inline theme script of `index.html` (allowed by its hash, computed
+  when the server starts)
+- requests only to the app's own origin
+- pictures and fonts from the app itself (and `data:` or `blob:` pictures, and ingredient pictures from
+  `www.themealdb.com`)
+- no plugins and no framing
+- `base-uri` and `form-action` limited to the app
+
+Inline styles stay allowed because the UI library sets them at run time. `Strict-Transport-Security` (one year) is sent
+on every answer only when `server.public_url` is `https://` or the request itself came in over https. It is never sent
+on a plain-http instance, so a home server on `http://` is not locked out of its address. If you put the app behind
+another proxy that adds its own policy, the browser applies both and the stricter one wins.
 
 ### Requests to other sites
 
 A browser that shows the app contacts one other site by itself: the small ingredient pictures come from
-`www.themealdb.com`. It is asked only for foods of the food list, by the food's picture name or else its English name (such
-as `onion`), never for what somebody typed: an ingredient without a food shows an icon. The request does not name the address of your
-server, but TheMealDB sees the network address of the browser, as every website does. The server neither fetches nor keeps
-these pictures. To stop the requests, block the host in your network or drop it from the policy with a stricter one in your
-proxy; the ingredients then show an icon.
+`www.themealdb.com`. It is asked only for foods on the food list, by the food's picture name or else its English name
+(such as `onion`), never for what somebody typed. An ingredient without a food shows an icon. The request does not name
+your server's address, but TheMealDB sees the network address of the browser, as every website does. The server neither
+fetches nor keeps these pictures. To stop the requests, block the host in your network or drop it from the policy with a
+stricter one in your proxy. The ingredients then show an icon.
 
 ### OIDC providers (list)
 
@@ -176,9 +198,11 @@ How logins through a provider behave:
   browser to the returned `url`. To sign up with an invite, send the invite token in the `x-invite-token` header of that
   request; it is carried through the login and used up when the account is created (an invite for an email address only
   fits that address).
-- With `trust_email: true`, a person who is already known by email is linked to their account and signed in, if the account's
-  email is verified and the provider says it verified the address (`email_verified` claim `true`). Otherwise (the default, and for accounts created with a password on an instance without SMTP, which are not
-  verified) the login is refused and those users link the provider while signed in (account page) instead.
+- With `trust_email: true`, a person already known by email is linked to their account and signed in, if the account's
+  email is verified and the provider says it verified the address (`email_verified` claim `true`). Otherwise the login
+  is refused, and those users link the provider while signed in (account page) instead. The same happens with the
+  default `trust_email: false`, and for accounts created with a password on an instance without SMTP, which are not
+  verified.
 - 2FA is not asked for after an OIDC login: the provider is trusted to handle it.
 - SSO-only (`auth.password_login: false`) with existing password accounts: those people can only come in through a provider
   that has `trust_email: true`, and only when their account's email is verified. Without SMTP nobody verified it, so an admin
@@ -188,10 +212,13 @@ How logins through a provider behave:
 
 ## Email (optional)
 
-Without `email.smtp.host`, no email is sent: invite and reset links are shown to the admin to copy, the
-login page has no "forgot password" link (the public instance info says `emailEnabled: false`), and household
-managers invite with a link only (an invite by email answers `409 email_not_configured`, since nobody's address is
-confirmed without mail).
+Without `email.smtp.host`, no email is sent:
+
+- invite and reset links are shown to the admin to copy,
+- the login page has no "forgot password" link (the public instance info says `emailEnabled: false`),
+- household managers invite with a link only (an invite by email answers `409 email_not_configured`, since nobody's
+  address is confirmed without mail).
+
 With it, the app sends:
 
 - invite emails (when the admin enters an address; the link is still shown to copy),
@@ -232,15 +259,15 @@ screens.
 
 | Key | Env | Default | Description |
 |---|---|---|---|
-| `api.enabled` | `RISU_API_ENABLED` | `true` | Personal API keys (and so MCP, which needs one). Off refuses every key with 401 and key management answers 404; the REST API the web app uses stays on |
+| `api.enabled` | `RISU_API_ENABLED` | `true` | Personal API keys. MCP needs this on too. Off refuses every key with 401 and key management answers 404; the REST API the web app uses stays on |
 | `api.docs_enabled` | `RISU_API_DOCS_ENABLED` | `true` | The OpenAPI document (`/api/v1/openapi.json`) and the docs page (`/api/docs`); see [API](api.md). Off answers 404 |
 | `mcp.enabled` | `RISU_MCP_ENABLED` | `true` | MCP endpoint (404 when off) and connecting AIs over OAuth (registration, authorization and tokens are refused when off, or when `api.enabled` is off) |
-| `recipes.import_allow_private_targets` | `RISU_RECIPES_IMPORT_ALLOW_PRIVATE_TARGETS` | `false` | Let "add a recipe from a website link" (and the MCP tool `import_recipe_from_url`) read pages on the local network or this machine, for example a recipe site you host yourself. Off (the default) refuses them with `blocked_target`; turn it on only if you trust every account on the instance with your network, since any user can import a link and the page's recipe, or the error, shows whether something answers. The same address rules as for webhooks apply: link-local and cloud metadata addresses, multicast and other reserved ranges are always blocked, and a name is resolved right before connecting and the connection goes to the address that passed the check (DNS rebinding and redirects to internal addresses are caught). Pages are fetched with a 10 second timeout, at most 3 MB, at most 4 redirects, and pictures at most 10 MB. Unlike webhooks, plain `http://` links to public sites work |
+| `recipes.import_allow_private_targets` | `RISU_RECIPES_IMPORT_ALLOW_PRIVATE_TARGETS` | `false` | Let "add a recipe from a website link" (and the MCP tool `import_recipe_from_url`) read pages on the local network or this machine, for example a recipe site you host yourself. Off (the default) refuses them with `blocked_target`. Turn it on only if you trust every account on the instance with your network: any user can import a link, and the page's recipe, or the error, shows whether something answers. The same address rules as for webhooks apply. Link-local and cloud metadata addresses, multicast and other reserved ranges are always blocked. A name is resolved right before connecting, and the connection goes to the address that passed the check, which catches DNS rebinding and redirects to internal addresses. Pages are fetched with a 10 second timeout, at most 3 MB, at most 4 redirects, and pictures at most 10 MB. Unlike webhooks, plain `http://` links to public sites work |
 | `webhooks.enabled` | `RISU_WEBHOOKS_ENABLED` | `true` | Outgoing webhooks (`/api/v1/webhooks` answers 404 when off) |
-| `webhooks.allow_private_targets` | `RISU_WEBHOOKS_ALLOW_PRIVATE_TARGETS` | `false` | Allow webhooks to the local network (private, loopback and CGNAT addresses, e.g. Home Assistant on the LAN). Off (the default) blocks them; turn it on only if you trust every account on the instance with your network, since any user can create webhooks. Link-local and other cloud metadata addresses (also `100.100.100.200` and `fd00:ec2::254`), multicast, other reserved ranges and IPv6 forms that carry an IPv4 address (IPv4-compatible, NAT64, 6to4, Teredo) are always blocked. Host names are resolved right before every delivery and the connection goes to the address that passed the check (the request keeps the host name for `Host` and TLS), so a name that switches to an inward address in between (DNS rebinding) is caught too. Plain `http://` only works for local targets; addresses on the internet need `https://` |
+| `webhooks.allow_private_targets` | `RISU_WEBHOOKS_ALLOW_PRIVATE_TARGETS` | `false` | Allow webhooks to the local network (private, loopback and CGNAT addresses, e.g. Home Assistant on the LAN). Off (the default) blocks them. Turn it on only if you trust every account on the instance with your network, since any user can create webhooks. Link-local and other cloud metadata addresses (also `100.100.100.200` and `fd00:ec2::254`), multicast, other reserved ranges and IPv6 forms that carry an IPv4 address (IPv4-compatible, NAT64, 6to4, Teredo) are always blocked. Host names are resolved right before every delivery and the connection goes to the address that passed the check (the request keeps the host name for `Host` and TLS), so a name that switches to an inward address in between (DNS rebinding) is caught too. Plain `http://` only works for local targets; addresses on the internet need `https://` |
 | `webhooks.timeout_seconds` | `RISU_WEBHOOKS_TIMEOUT_SECONDS` | `10` | How long to wait for a receiver; see [webhooks](webhooks.md) |
 | `communities.enabled` | `RISU_COMMUNITIES_ENABLED` | `true` | Sharing public recipes with other servers; see [communities](communities.md). Nothing is shared and no server is asked until an admin creates or joins a community. Off hides the pages and answers 404, also to other servers; the communities stay in the database |
-| `communities.allow_insecure_targets` | `RISU_COMMUNITIES_ALLOW_INSECURE_TARGETS` | `false` | Allow servers in a community with a plain `http://` address or one on the local network, for example two servers at home. Off (the default) allows only `https://` on the internet. Over `http://` everybody on the way can read the recipes (the member list and all requests stay signed). Link-local and cloud metadata addresses and other reserved ranges are always blocked, as for webhooks |
+| `communities.allow_insecure_targets` | `RISU_COMMUNITIES_ALLOW_INSECURE_TARGETS` | `false` | Allow servers in a community with a plain `http://` address or one on the local network, for example two servers at home. Off (the default) allows only `https://` on the internet. Over `http://` anyone on the network path can read the recipes (the member list and all requests stay signed). Link-local and cloud metadata addresses and other reserved ranges are always blocked, as for webhooks |
 | `communities.timeout_seconds` | `RISU_COMMUNITIES_TIMEOUT_SECONDS` | `10` | How long to wait for another server |
 
 ## Without Docker

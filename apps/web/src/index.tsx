@@ -1,5 +1,5 @@
 /* eslint-disable perfectionist/sort-imports */
-// Must come first: it configures zod before any schema is built (see zodConfig.ts)
+// Must come first: configures zod before any schema is built (zodConfig.ts)
 import "./zodConfig";
 import React from "react";
 import ReactDOM from "react-dom/client";
@@ -18,8 +18,7 @@ const root = ReactDOM.createRoot(
   document.getElementById("root") as HTMLElement
 );
 
-// The first screen waits for the texts of its language (another language than English is loaded first);
-// if that fails it shows in English
+// First render waits for the language texts; on failure it shows English
 void i18nReady.finally(() =>
   root.render(
     <React.StrictMode>

@@ -10,10 +10,7 @@ import { publishRecipesChanged } from "../recipeEvents";
 import { readableHeads } from "../recipeRows";
 import { markSavedRecipesDeleted, removeSavedEntries, savedIdsOf } from "../saved";
 
-/**
- * Deletes the viewer's own recipes among these and takes other people's off the viewer's saved ones, all or nothing: one
- * that is neither (a household recipe) refuses the whole batch.
- */
+/** Own recipes are deleted, others' unsaved; one that is neither refuses the whole batch */
 export async function batchDelete(ctx: ServiceCtx, viewer: { id: string }, recipeIds: string[]): Promise<BatchDeleteResult> {
   const heads = readableHeads(ctx, viewer, recipeIds);
   const own = heads.filter((head) => head.ownerId === viewer.id);
@@ -39,7 +36,7 @@ export async function batchDelete(ctx: ServiceCtx, viewer: { id: string }, recip
   return { deleted: own.length, unsaved: others.length };
 }
 
-/** The recipes are gone already, so files that cannot be removed must not make the deletion look failed */
+/** The recipes are gone already: failing file removal must not fail the deletion */
 async function removePictures(ctx: ServiceCtx, recipeIds: string[]): Promise<void> {
   for (const recipeId of recipeIds) {
     await ctx.images.removeRecipeImages(recipeId).catch((error: unknown) => ctx.log.error("http", "Removing the pictures of a deleted recipe failed", { recipeId, error }));

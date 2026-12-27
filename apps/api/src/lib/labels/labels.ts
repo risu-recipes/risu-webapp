@@ -19,7 +19,7 @@ function findRow(db: Db, id: string): LabelRow {
   return row;
 }
 
-/** By text, any case; the web sorts again by the reader's language (umlauts) */
+/** The web re-sorts by reader's language (umlauts) */
 export function listLabels(db: Db): Label[] {
   return db.select().from(labels).orderBy(asc(sql`lower(${labels.text})`), asc(labels.id)).all().map(toLabel);
 }

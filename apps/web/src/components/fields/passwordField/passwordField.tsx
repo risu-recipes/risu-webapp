@@ -10,12 +10,10 @@ interface PasswordFieldProps {
   onChange: (value: string) => void;
   error: string;
   autoComplete: string;
-  /** Help under the field, e.g. the length that is needed */
   description?: string;
   placeholder?: string;
 }
 
-/** Password input with a show/hide toggle. */
 export const PasswordField: FC<PasswordFieldProps> = ({
   label,
   value,

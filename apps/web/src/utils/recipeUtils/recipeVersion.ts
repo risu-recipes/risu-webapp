@@ -1,6 +1,6 @@
 import type { LiveState } from "@/contexts/liveContext";
 
-/** A number that goes up whenever the recipe with this id changed (or changes may have been missed), to key a load on */
+/** Goes up when the recipe changed or changes may have been missed */
 export function recipeVersionOf({ changedRecipes, recipeResyncs }: Pick<LiveState, "changedRecipes" | "recipeResyncs">, id: string): number {
   return recipeResyncs + (changedRecipes[id] ?? 0);
 }

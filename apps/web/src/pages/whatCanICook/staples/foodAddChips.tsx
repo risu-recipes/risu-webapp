@@ -12,11 +12,10 @@ interface FoodAddChipsProps {
   onAdd: (foodId: string) => void;
 }
 
-/** Foods to add with one tap: a small heading and chips with each food's picture */
 export const FoodAddChips: FC<FoodAddChipsProps> = ({ label, foods, onAdd }) => {
   const { i18n } = useTranslation();
   const listRef = useRef<HTMLUListElement>(null);
-  // An added food leaves the list, and the focus would go with its chip: the one that takes its place gets it
+  // Focus would go with the removed chip, so the one taking its place gets it
   const addedAtRef = useRef<number | null>(null);
   const shown = foods.map((food) => food.id).join(",");
   useEffect(() => {

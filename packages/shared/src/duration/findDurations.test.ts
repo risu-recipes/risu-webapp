@@ -4,9 +4,8 @@ import { durationLanguages } from "./languages";
 
 type Expected = [found: string, seconds: number, maxSeconds?: number];
 
-/** What each text should yield: the words found (as written), their seconds, and the longer end of a range */
+/** [text, [words as written, seconds, range end]] */
 const cases: [text: string, expected: Expected[]][] = [
-  // English: units, plurals and abbreviations
   ["Simmer for 15 minutes.", [["15 minutes", 900]]],
   ["Bake 1 minute", [["1 minute", 60]]],
   ["Rest 30 seconds", [["30 seconds", 30]]],
@@ -26,7 +25,6 @@ const cases: [text: string, expected: Expected[]][] = [
   ["Braise 2h", [["2h", 7200]]],
   ["SIMMER 15 MINUTES", [["15 MINUTES", 900]]],
   ["a 15-minute simmer", [["15-minute", 900]]],
-  // English: number words, articles and halves
   ["Fry for one minute.", [["one minute", 60]]],
   ["Cook for twelve minutes", [["twelve minutes", 720]]],
   ["Cook for forty-five minutes", [["forty-five minutes", 2700]]],
@@ -41,7 +39,6 @@ const cases: [text: string, expected: Expected[]][] = [
   ["Bake for one and a half hours", [["one and a half hours", 5400]]],
   ["Bake for 2 and a half hours", [["2 and a half hours", 9000]]],
   ["Cook 2 more minutes", [["2 more minutes", 120]]],
-  // Fractions and decimals
   ["Bake ½ hour", [["½ hour", 1800]]],
   ["Bake 1½ hours", [["1½ hours", 5400]]],
   ["Bake 1 ½ hours", [["1 ½ hours", 5400]]],
@@ -59,13 +56,11 @@ const cases: [text: string, expected: Expected[]][] = [
   ["Bake for one and half hours", []],
   ["Bake the pizza half an hour, the pasta half hour", [["half an hour", 1800], ["half hour", 1800]]],
   ["Cook an hour and half the sauce", [["an hour", 3600]]],
-  // Hours and minutes, or minutes and seconds, as on a clock
   ["Bake 1:30 hours", [["1:30 hours", 5400]]],
   ["Cook 2:30 minutes", [["2:30 minutes", 150]]],
   ["Cook 2:30 to 3:00 minutes", [["2:30 to 3:00 minutes", 150, 180]]],
   ["Cook 1:30 seconds", []],
   ["Mix 1:5 min", []],
-  // Minutes without their unit after the hours
   ["Bake 1h30", [["1h30", 5400]]],
   ["Bake 1h30 or longer", [["1h30", 5400]]],
   ["Bake 1h30m", [["1h30m", 5400]]],
@@ -79,12 +74,10 @@ const cases: [text: string, expected: Expected[]][] = [
   ["After 1 hour 12 muffins", [["1 hour", 3600]]],
   ["Bake 1 h 30-40 min", [["1 h", 3600], ["30-40 min", 1800, 2400]]],
   ["Bake 2 h 30% covered", [["2 h", 7200]]],
-  // Thousands
   ["Blend 1,000 seconds", [["1,000 seconds", 1000]]],
   ["Blend 1,200 to 1,500 seconds", [["1,200 to 1,500 seconds", 1200, 1500]]],
   ["Bake 1.125 hours", [["1.125 hours", 4050]]],
   ["Bake 0.125 minutes", [["0.125 minutes", 8]]],
-  // Ranges
   ["Bake 1-1/2 to 2 hours", [["1-1/2 to 2 hours", 5400, 7200]]],
   ["Bake 1/4-1/2 hour", [["1/4-1/2 hour", 900, 1800]]],
   ["Bake 1-1½ hours", [["1-1½ hours", 3600, 5400]]],
@@ -99,24 +92,21 @@ const cases: [text: string, expected: Expected[]][] = [
   ["Bake 1–1½ hours", [["1–1½ hours", 3600, 5400]]],
   ["Bake 45 minutes to 1 hour", [["45 minutes to 1 hour", 2700, 3600]]],
   ["Bake 1 hour or 2 hours", [["1 hour or 2 hours", 3600, 7200]]],
-  // A range the wrong way round is no range
+  // A reversed range is no range
   ["Simmer for 15–10 minutes", [["10 minutes", 600]]],
-  // Compounds
   ["Bake 1 h 30 min", [["1 h 30 min", 5400]]],
   ["Bake 1 hour 30 minutes", [["1 hour 30 minutes", 5400]]],
   ["Bake 1 hour and 20 minutes", [["1 hour and 20 minutes", 4800]]],
-  // A comma ends a time, so the next one stays a timer of its own
+  // A comma ends a time
   ["Bake 1 hour, 15 minutes", [["1 hour", 3600], ["15 minutes", 900]]],
   ["Bake for 1 hour, 10 minutes before the end add the cheese", [["1 hour", 3600], ["10 minutes", 600]]],
   ["Bake 1 hour; 15 minutes", [["1 hour", 3600], ["15 minutes", 900]]],
   ["Bake 2 minutes 30 seconds", [["2 minutes 30 seconds", 150]]],
   ["Bake 1h30min", [["1h30min", 5400]]],
   ["Bake 1 h 20 min 30 s", [["1 h 20 min 30 s", 4830]]],
-  // Several in one step
   ["Bake 20 minutes, then rest 10 minutes", [["20 minutes", 1200], ["10 minutes", 600]]],
   ["Bake 20 minutes, 10 minutes", [["20 minutes", 1200], ["10 minutes", 600]]],
   ["Fry 1 minute, simmer 10–15 minutes and rest an hour", [["1 minute", 60], ["10–15 minutes", 600, 900], ["an hour", 3600]]],
-  // Not a duration, or too vague
   ["Wait a few minutes", []],
   ["Cook for several minutes", []],
   ["Cook for minutes", []],
@@ -132,7 +122,6 @@ const cases: [text: string, expected: Expected[]][] = [
   ["Add 2 tbsp of minced garlic", []],
   ["", []],
 
-  // German: units, plurals and abbreviations
   ["15 Minuten köcheln lassen.", [["15 Minuten", 900]]],
   ["1 Minute rühren", [["1 Minute", 60]]],
   ["30 Sekunden mixen", [["30 Sekunden", 30]]],
@@ -144,7 +133,6 @@ const cases: [text: string, expected: Expected[]][] = [
   ["30 Sek. mixen", [["30 Sek.", 30]]],
   ["3 Std. schmoren", [["3 Std.", 10800]]],
   ["3 Std schmoren", [["3 Std", 10800]]],
-  // German: number words, articles and halves
   ["Eine Minute rühren", [["Eine Minute", 60]]],
   ["Nach einer Stunde wenden", [["einer Stunde", 3600]]],
   ["Zwei Minuten braten", [["Zwei Minuten", 120]]],
@@ -160,14 +148,12 @@ const cases: [text: string, expected: Expected[]][] = [
   ["5 weitere Minuten garen", [["5 weitere Minuten", 300]]],
   ["1,5 Stunden backen", [["1,5 Stunden", 5400]]],
   ["1½ Stunden backen", [["1½ Stunden", 5400]]],
-  // German: ranges
   ["10–15 Minuten köcheln", [["10–15 Minuten", 600, 900]]],
   ["10 bis 15 Minuten köcheln", [["10 bis 15 Minuten", 600, 900]]],
   ["2 oder 3 Minuten braten", [["2 oder 3 Minuten", 120, 180]]],
   ["zwei bis drei Minuten braten", [["zwei bis drei Minuten", 120, 180]]],
   ["zwischen 10 und 15 Minuten", [["zwischen 10 und 15 Minuten", 600, 900]]],
   ["1 Stunde bis 1,5 Stunden", [["1 Stunde bis 1,5 Stunden", 3600, 5400]]],
-  // German: compounds
   ["1 Stunde und 20 Minuten backen", [["1 Stunde und 20 Minuten", 4800]]],
   ["1 Std. 30 Min. backen", [["1 Std. 30 Min.", 5400]]],
   ["2 Minuten und 30 Sekunden", [["2 Minuten und 30 Sekunden", 150]]],
@@ -178,7 +164,6 @@ const cases: [text: string, expected: Expected[]][] = [
   ["2 Std. 30, dann wenden", [["2 Std. 30", 9000]]],
   ["Nach 2 Std 30 g Butter zugeben", [["2 Std", 7200]]],
   ["1.000 Sekunden mixen", [["1.000 Sekunden", 1000]]],
-  // German: several, vague and not durations
   ["20 Minuten backen, dann 10 Minuten ruhen lassen", [["20 Minuten", 1200], ["10 Minuten", 600]]],
   ["Einige Minuten ruhen lassen", []],
   ["Ein paar Minuten ruhen lassen", []],
@@ -210,7 +195,7 @@ describe("findDurations", () => {
 
   it("stays quick on a text that is nothing but durations", () => {
     const started = performance.now();
-    // 100,000 durations: comparing each with every other one took 20 seconds
+    // Comparing each with every other one took 20 seconds
     expect(findDurations("1h".repeat(100_000))).toHaveLength(100_000);
     expect(findDurations("1 minute steak ".repeat(10_000))).toEqual([]);
     for (const text of ["1h30 ", "1-", "1:30", "2 h 30 ", "half-", "1 ", "and a half "]) findDurations(text.repeat(20_000));

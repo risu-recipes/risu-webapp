@@ -5,7 +5,7 @@ import { useLive } from "@/contexts/liveContext";
 import { useAsync } from "@/hooks/useAsync";
 import { groupByDay, monthRange } from "./cookingDays";
 
-/** The meals of a month, by day; loads again when a recipe changes (a "cooked it" announces itself so) or the household does. */
+/** Loads again when the household or a recipe changes; marking a recipe as cooked also counts as a recipe change */
 export function useCookingHistory(month: string, scope: CookingScope) {
   const { recipes, recipeResyncs, membership } = useLive();
   const load = useCallback(() => {

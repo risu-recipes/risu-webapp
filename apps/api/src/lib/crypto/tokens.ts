@@ -1,11 +1,11 @@
 import { createHash, randomBytes } from "node:crypto";
 
-/** A new secret to hand out (invites, API keys, share links, OAuth): 256 random bits that fit in a URL */
+/** For invites, API keys, share links and OAuth: 256 random bits, URL safe */
 export function newToken(): string {
   return randomBytes(32).toString("base64url");
 }
 
-/** What is stored of a token. A plain hash is enough: with 256 random bits there is nothing to brute-force */
+/** A plain hash is enough: 256 random bits cannot be brute-forced */
 export function hashToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
 }

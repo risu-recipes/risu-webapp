@@ -114,7 +114,6 @@ test("a profile is reported from its menu and shows in the admin's reports", asy
   await adminSession.dispose();
 });
 
-/** Opens the ⋯ of a backup and picks one of its rows */
 async function chooseFor(page: Page, row: Locator, action: string) {
   await row.getByRole("button", { name: /^Options for/ }).click();
   await page.getByRole("option", { name: action }).click();
@@ -177,7 +176,7 @@ test("an admin sets up the automatic backups", async ({ page }) => {
     const row = page.locator(".list-row", { hasText: "Backups to keep" });
     const field = row.getByRole("textbox");
     await expect(field).toHaveValue("7");
-    // A mouse, as a button that is switched off meanwhile would lose the focus and the field its new number
+    // Uses a mouse, as a button that is disabled meanwhile would lose the focus, and the field its new number
     const more = row.getByRole("button", { name: /Increase/ });
     await more.click();
     await more.click();
@@ -227,7 +226,6 @@ test("restoring a backup brings back the state of then, for everyone", async ({ 
   await api.dispose();
 
   await test.step("restoring wants the word typed and says what happens", async () => {
-    // The newest is the first
     await chooseFor(page, page.locator(".list-row", { hasText: "Manual backup" }).first(), "Restore");
     const dialog = page.getByRole("alertdialog");
     await expect(dialog.getByRole("button", { name: "Restore" })).toBeDisabled();

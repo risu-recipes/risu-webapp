@@ -4,10 +4,9 @@ import { Trans, useTranslation } from "react-i18next";
 import { formatPercent, formatWhole } from "@/utils/numberUtils";
 import { suggestionText } from "@/utils/nutrition/servingsText";
 
-/** "Suggested: 1½ servings" as on the recipe's card, and what they come to for which meal: "Dinner: about 780 kcal, 33% of your day" */
 export const SuggestedMeal: FC<{ comparison: NutritionComparison }> = ({ comparison: { suggestion, meal } }) => {
   const { t } = useTranslation("recipe");
-  // A light dish has no number of servings to say the energy of
+  // A light dish has no serving count to give energy for
   if (suggestion?.kind !== "servings" || !meal) return null;
   const values = { kcal: formatWhole(suggestion.kcal), percent: formatPercent(suggestion.percent) };
   return (

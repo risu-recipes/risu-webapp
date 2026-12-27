@@ -10,7 +10,6 @@ interface TimeFilterProps {
   onChange: (minutes: number | null) => void;
 }
 
-/** Max prep plus cooking time, picked on a slider. */
 export const TimeFilter: FC<TimeFilterProps> = ({ value, onChange }) => {
   const { t } = useTranslation("mealPlan");
   return (

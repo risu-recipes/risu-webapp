@@ -1,7 +1,7 @@
 # REST API
 
-Everything the web app does goes through the REST API under `/api/v1`, and you can use it from your own scripts too.
-This is version 1. Within `v1` we only add things (new routes, new optional fields); a breaking change would come as `/api/v2`,
+The web app does everything through the REST API under `/api/v1`, and you can use it from your own scripts too. This is
+version 1. Within `v1` we only add things (new routes, new optional fields). A breaking change would come as `/api/v2`,
 with `v1` kept running for a while.
 
 - **Spec:** `<public_url>/api/v1/openapi.json` (OpenAPI 3.1, public, cached for an hour, `ETag` supported)
@@ -14,22 +14,25 @@ Not in the spec: sign-in (`/api/auth/*`, Better Auth), the live update stream (`
 OAuth endpoints at the root (`/.well-known/*`, `/oauth/*`; see [MCP](mcp.md)).
 
 The spec is generated from the same zod schemas the API validates with, and a test fails when a route is missing from it
-(`apps/api/src/lib/openapi/`). Answers whose shape is not spelled out yet show as a plain JSON object.
+(`apps/api/src/lib/openapi/`). Responses whose shape is not spelled out yet show as a plain JSON object.
 
 ## Authenticate
 
 A route takes either the session cookie (what the web app uses) or a personal API key. The access tokens of AIs connected
 over OAuth (`risu_at_...`) work only at the MCP endpoint (see [MCP](mcp.md#connecting)); REST routes answer them with `401`.
 
-1. In the settings, create an API key. Pick only the scopes the script needs; set an expiry if it is temporary. A user
-   can have up to 50 keys.
-2. Copy the secret (`risu_...`). It is shown once and cannot be read again; lose it and you create a new key.
-   A key works until it expires or is revoked. "Log out everywhere else" on the account page (and "Log out
-   everywhere" by an admin) revokes all of a user's keys; changing or resetting the password does not. Webhooks and the
-   calendar feed link stay in both cases, except that "Log out everywhere" by an admin turns the feed off as well.
-   While `api.enabled` is off on the server every key gets `401` (the public instance info at `/api/v1/instance` says
-   `apiEnabled`, `mcpEnabled`, `webhooksEnabled` and `communitiesEnabled`, and the settings grey out or hide what is off; `publicUrl` is the configured
-   address; `version` is the release the server runs, the one the web app shows in its page footer).
+1. In the settings, create an API key. Pick only the scopes the script needs, and set an expiry if it is temporary. A
+   user can have up to 50 keys.
+2. Copy the secret (`risu_...`). It is shown only once. If you lose it, create a new key.
+
+   A key works until it expires or is revoked. "Log out everywhere else" on the account page (and "Log out everywhere"
+   by an admin) revokes all of a user's keys. Changing or resetting the password does not. Webhooks and the calendar
+   feed link stay in both cases, except that "Log out everywhere" by an admin also turns the feed off.
+
+   While `api.enabled` is off on the server, every key gets `401`. The public instance info at `/api/v1/instance` says
+   `apiEnabled`, `mcpEnabled`, `webhooksEnabled` and `communitiesEnabled`, and the settings grey out or hide what is
+   off. There, `publicUrl` is the configured address and `version` is the release the server runs (the one the web app
+   shows in its page footer).
 3. Send it as a bearer token:
 
 ```sh
@@ -50,15 +53,22 @@ curl -H "Authorization: Bearer risu_..." https://recipes.example.com/api/v1/reci
 | `notifications:read`, `notifications:write` | Your notifications and their settings |
 | `admin:read`, `admin:write` | The admin area. Only admins can create keys with these scopes, such keys must have an expiry, and the admin role is checked on every request |
 
-Every operation in the spec names what it needs in `x-required-scope`, and further scopes in `x-also-required-scopes` where it takes more than one.
-Routes with `null` there are session only: sign-in,
-password and two-factor, account deletion, the data export and the import from a file, the calendar feed link, webhooks, the key management
-itself, and in the admin area changing a user's role, creating sign-up invites, everything about communities, changing the instance settings
-(reading them takes `admin:read`), password reset links, marking an email as verified, deleting users, everything about backups except the list and the log download. A key is refused on them
-whatever its scopes (`403 forbidden`). A key without the needed scope gets `403 insufficient_scope`.
-Public read-only routes (health, instance, shared recipes, calendar feeds, the spec) need no scope, and `/api/v1/openapi.json`
-answers to any valid key; `GET /api/v1/me` needs `profile:read`. The table lives in `apps/api/src/lib/apiKeys/access.ts`, and new
-route groups stay closed to keys until they are added there.
+Every operation in the spec names the scope it needs in `x-required-scope`. If it takes more than one, the others are in
+`x-also-required-scopes`.
+
+Routes with `null` there are session only. A key is refused on them whatever its scopes (`403 forbidden`):
+
+- sign-in, password and two-factor
+- account deletion, the data export and the import from a file
+- the calendar feed link, webhooks and key management
+- in the admin area: changing a user's role, creating sign-up invites, everything about communities, changing the
+  instance settings (reading them takes `admin:read`), password reset links, marking an email as verified, deleting
+  users, and everything about backups except the list and the log download
+
+A key without the needed scope gets `403 insufficient_scope`. Public read-only routes (health, instance, shared recipes,
+calendar feeds, the spec) need no scope, and `/api/v1/openapi.json` answers to any valid key. `GET /api/v1/me` needs
+`profile:read`. The table lives in `apps/api/src/lib/apiKeys/access.ts`, and new route groups stay closed to keys until
+they are added there.
 
 ### Connected AIs
 
@@ -73,19 +83,39 @@ Session only, for Settings, Connect an AI and the consent page:
 
 ### Live updates
 
-`GET /api/v1/live` is a server-sent event stream that tells open apps what to reload (`changed` events with a resource
-name, an id or a version, never content). A key needs at least one read scope and only gets events about what its scopes
-can read: `recipe` (with the recipe `id`, so a client can reload just that recipe; without one when many changed at once, then reload the list, and `deletedIds` names the ones that were deleted), `collection`, `categories` and `labels` with `recipes:read`, `shoppingList` with `shopping_list:read`,
-`mealPlan` with `meal_plan:read`, `household`, `householdMembership` and `householdInvites` with `household:read`, and `notifications` (with the
-unread count) with `notifications:read`. `household` goes to the whole household when its settings, roles or members, or the time zone of its manager change (reload the household and the plan); `householdMembership` goes only to the people who joined or left (reconnect and start the shopping list over). A key that can read none of these gets `403`. A session gets every event.
-The topics are chosen when the stream opens, so the server ends it when access changes: when its session or key ends (signed out,
-revoked, expired), or the user is banned, deleted, or leaves or is removed from their household. Clients reconnect
-and get the topics they may have now. One user (sessions and keys together) can have 20 streams open; opening a 21st ends their oldest. The server holds at most
-`server.max_live_connections` streams (default 1000) and answers `503 server_busy` to a new one when it is full. Every stream starts with a `hello` event once it listens (with its `topics`; the `version` of the running build, by which the
-web app notices an update and loads itself again with the next change of page; and `restoredAt`, when a backup last replaced the
-database or null: once it changes, everything loaded before is out of date), and nothing sent before that is replayed, so a client loads again whatever it loaded before the `hello`, on the first connection as after a
-reconnect. The web app does that. A `ping` event comes every 25 seconds, so a client can tell a quiet stream from a dead
-one and open a new one.
+`GET /api/v1/live` is a server-sent event stream that tells open apps what to reload. Its `changed` events carry a
+resource name and an id or a version, never content. A key needs at least one read scope and only gets events about what
+its scopes can read. A key that can read none of these gets `403`. A session gets every event.
+
+| Resource | Scope | Notes |
+|---|---|---|
+| `recipe` | `recipes:read` | Carries the recipe `id`, so a client can reload just that recipe. There is no `id` when many changed at once: reload the list then, and `deletedIds` names the ones that were deleted |
+| `collection`, `categories`, `labels` | `recipes:read` | |
+| `shoppingList` | `shopping_list:read` | |
+| `mealPlan` | `meal_plan:read` | |
+| `household` | `household:read` | Goes to the whole household when its settings, roles or members change, or the time zone of its manager. Reload the household and the plan |
+| `householdMembership` | `household:read` | Goes only to the people who joined or left. Reconnect and start the shopping list over |
+| `householdInvites` | `household:read` | |
+| `notifications` | `notifications:read` | Includes the unread count |
+
+The topics are chosen when the stream opens, so the server ends it when access changes: when its session or key ends
+(signed out, revoked, expired), or the user is banned, deleted, or leaves or is removed from their household. Clients
+reconnect and get the topics they may have now.
+
+One user (sessions and keys together) can have 20 streams open. Opening a 21st ends their oldest. The server holds at
+most `server.max_live_connections` streams (default 1000) and answers `503 server_busy` to a new one when it is full.
+
+Every stream starts with a `hello` event once it listens. It has:
+
+- the `topics` of the stream
+- the `version` of the running build, by which the web app notices an update and reloads itself at the next change of
+  page
+- `restoredAt`, when a backup last replaced the database, or null. Once it changes, everything loaded before is out of
+  date
+
+Nothing sent before the `hello` is replayed, so a client has to reload what it loaded before it, on the first connection
+as well as after a reconnect. The web app does that. A `ping` event comes every 25 seconds, so a client can tell a quiet
+stream from a dead one and open a new one.
 
 ### Logs
 
@@ -99,8 +129,8 @@ Admins read the server's recent log entries (see [configuration](configuration.m
   (the default, one JSON entry per line) or `format=text` (the lines the server prints). Session only, 10 a minute per
   client address.
 - `GET /api/v1/admin/logs/download/check` says whether a download would start now, without counting against that limit:
-  204, or the `429 rate_limited` the download would answer. The web app asks it before it follows the download as a link,
-  so a refusal is a message in the app and not the browser's failed download. Session only.
+  204, or the `429 rate_limited` the download would answer. The web app asks it before it follows the download link, so
+  a refusal shows as a message in the app and not as a failed download in the browser. Session only.
 
 ## Household visibility
 
@@ -109,13 +139,14 @@ Admins read the server's recent log entries (see [configuration](configuration.m
 - `GET /recipes?scope=public` is the older way to list public recipes and stays for existing clients; it still returns
   every public recipe, including your own, and no household recipes. The web app uses `/discover` only, and new
   clients should too.
-- `GET /library` (needs `recipes:read`) returns `{ recipes, stubs }` in one response: your own recipes, the Household and
-  Public recipes of your household and the ones you saved, as summaries (each once, newest first), and `stubs` for saved
-  recipes that are gone or no longer public. It is not paged or filtered; the web app filters and sorts it. It sends an
-  `ETag`; ask again with `If-None-Match` for a `304`. Over MCP,
-  `list_recipes` with `scope=all` (own and saved, with stubs) and `scope=household` cover the same.
-- `GET /discover` puts the best rated recipes first when no `sort` is sent (community rating, unrated ones last), and with `q`
-  the best match (`relevance`). It leaves out the caller's own recipes (they are in the library) and also returns the household-visibility recipes of the other members of the caller's household (members only).
+- `GET /library` (needs `recipes:read`) returns `{ recipes, stubs }` in one response. `recipes` holds summaries of your
+  own recipes, the Household and Public recipes of your household and the ones you saved (each once, newest first).
+  `stubs` stands for saved recipes that are gone or no longer public. The list is not paged or filtered; the web app
+  filters and sorts it. It sends an `ETag`; ask again with `If-None-Match` for a `304`. Over MCP, `list_recipes` with
+  `scope=all` (own and saved, with stubs) and `scope=household` cover the same.
+- `GET /discover` puts the best rated recipes first when no `sort` is sent (community rating, unrated ones last). With
+  `q`, the best match comes first (`relevance`). It leaves out the caller's own recipes (they are in the library) and
+  also returns the household-visibility recipes of the other members of the caller's household (members only).
 - `GET /discover?from=` says whose recipes to list: `here` (the default, this server's), `everywhere`, or the id of a community
   from `GET /communities` for those of its other servers. See [Communities](#communities).
 - `GET /collections?source=own|saved|household` (default: all three merged). Household collections of other members
@@ -159,145 +190,220 @@ curl -X PUT -H "Authorization: Bearer risu_..." -H "Content-Type: image/jpeg" \
 
 ### Changing a collection
 
-`PATCH /collections/<id>` (owner only, `recipes:write`) takes `name`, `description`, `visibility` and `recipes`, each only
-when it changes. `recipes` is `{ "add": [], "remove": [], "order": [] }`, all three lists of recipe ids and optional: what
-is removed goes first, then the additions go in at the end, then the order applies. Ids in `order` that are not in the
-collection are skipped, and entries it does not name follow after the others, so a change made on another device meanwhile
-is not lost. All of it is saved or nothing: a recipe in `add` you cannot open answers `404 recipes_gone`, and more than
+`PATCH /collections/<id>` (owner only, `recipes:write`) takes `name`, `description`, `visibility` and `recipes`, each
+only when it changes. `recipes` is `{ "add": [], "remove": [], "order": [] }`. All three are optional lists of recipe
+ids, applied in this order:
+
+1. The ids in `remove` are removed.
+2. The ids in `add` go in at the end.
+3. `order` applies. Ids in it that are not in the collection are skipped, and entries it does not name follow after the
+   others, so a change made on another device in the meantime is not lost.
+
+Either all of it is saved or nothing. A recipe in `add` that you cannot open answers `404 recipes_gone`, and more than
 500 recipes `409 collection_full`.
 
 ### Which part of a cover shows
 
-Pictures are stored whole. Where one is cropped, `coverPosition` says which part shows: `{ "x": 50, "y": 50 }`, whole
+Pictures are stored whole. Where one is cropped, `coverPosition` says which part shows: `{ "x": 50, "y": 50 }`, in whole
 percent from the left and the top, to use as `object-position` in CSS. Recipes (also in lists, in the meal plan and
-behind a share link) and collections carry it, and it is the centre at first. `PUT /recipes/<id>/cover/position` and
-`PUT /collections/<id>/cover/position` (owner only, `recipes:write`) take such an object and answer the recipe or
-collection; `404` without a cover of its own. `imageVersion` stays, as the file is the same. A new upload starts at the
-centre again, so send the position after the picture.
+behind a share link) and collections carry it. It starts at the centre.
+
+`PUT /recipes/<id>/cover/position` and `PUT /collections/<id>/cover/position` (owner only, `recipes:write`) take such an
+object and answer the recipe or collection, or `404` if it has no cover of its own. `imageVersion` stays, as the file is
+the same. A new upload starts at the centre again, so send the position after the picture.
 
 ### Collection pictures
 
-A collection shows the picture of its first recipe until its owner uploads one of its own. `PUT /collections/<id>/cover`
-(owner only, `recipes:write`, counted like other picture uploads) takes the image bytes as the body, like a recipe cover:
-JPEG, PNG, WebP, GIF, AVIF or TIFF up to `storage.max_upload_mb`, stored as WebP at 800 px with a 320 px thumbnail. It answers
-the collection. `DELETE /collections/<id>/cover` removes the picture again (the first recipe's picture shows instead)
-and also answers the collection; it does nothing when there is none. Someone else's collection is `403` when the
-caller can open it, else `404`. A collection
-carries `hasCover` and `imageVersion`; with `hasCover` the picture is at
-`GET /images/collections/<id>/cover?v=<imageVersion>` and the thumbnail at `.../cover-thumb?v=<imageVersion>`
-(`recipes:read`), readable by whoever may open the collection (visitors too for a public one, when the server shows
-public content). Uploading or removing the picture changes the collection's `updatedAt`. Deleting the collection, or
-the account, deletes its picture files.
+A collection shows the picture of its first recipe until its owner uploads one of its own.
 
-`GET /admin/users` also takes `filter=admins|suspended` (suspended means banned right now; an ended ban does not count) and adds
-`"counts": { "all", "admins", "suspended" }` to the list, those of the three filters for the current `q`.
+- `PUT /collections/<id>/cover` (owner only, `recipes:write`, counted like other picture uploads) takes the image bytes
+  as the body, like a recipe cover: JPEG, PNG, WebP, GIF, AVIF or TIFF up to `storage.max_upload_mb`, stored as WebP at
+  800 px with a 320 px thumbnail. It answers the collection.
+- `DELETE /collections/<id>/cover` removes the picture again (the first recipe's picture shows instead) and also answers
+  the collection. It does nothing when there is no picture.
+- On someone else's collection these answer `403` when the caller can open it, else `404`.
+
+A collection carries `hasCover` and `imageVersion`. With `hasCover`, the picture is at
+`GET /images/collections/<id>/cover?v=<imageVersion>` and the thumbnail at `.../cover-thumb?v=<imageVersion>`
+(`recipes:read`). Whoever may open the collection can read them (visitors too for a public one, when the server shows
+public content). Uploading or removing the picture changes the collection's `updatedAt`. Deleting the collection, or the
+account, deletes its picture files.
+
+`GET /admin/users` also takes `filter=admins|suspended` (suspended means banned right now; an ended ban does not count).
+It adds `"counts": { "all", "admins", "suspended" }` to the list, the numbers for those three filters with the current
+`q`.
 
 Paged lists answer `{ "items": [...], "total": 0, "page": 1, "pageSize": 50 }`; pass `page` and `pageSize`. A few short
-lists come whole instead: `GET /admin/invites` answers `{ "items": [...] }`, `GET /admin/backups` `{ "backups": [...], "settings": {...}, "timeZone": "Europe/Berlin" }`
-(the settings of the automatic backups, see [Backups](data-export.md#backups-admins)),
-`GET /admin/users/<id>` answers one user in the shape of a list entry (`404 not_found` for an unknown or deleted id; `admin:read`),
-and the category and label lists (`GET /categories`, `GET /labels`, `GET /admin/categories`) a bare array.
+lists come whole instead:
+
+- `GET /admin/invites` answers `{ "items": [...] }`.
+- `GET /admin/backups` answers `{ "backups": [...], "settings": {...}, "timeZone": "Europe/Berlin" }` (`settings` are
+  those of the automatic backups, see [Backups](data-export.md#backups-admins)).
+- `GET /admin/users/<id>` answers one user in the shape of a list entry (`404 not_found` for an unknown or deleted id;
+  `admin:read`).
+- The category and label lists (`GET /categories`, `GET /labels`, `GET /admin/categories`) answer a bare array.
 
 A category is `{ "id", "name", "icon", "tint", "mealShare" }`; `GET /admin/categories` adds `recipeCount` and `createdAt`.
-`mealShare` is the whole percent of a person's day one meal of the category is (1 to 100), or `null` for categories that
-are not a meal. The web app's nutrition card suggests servings from the largest share among a recipe's categories, and
-counts a recipe in no category with a share as a main meal, 35%. Admins set it with `POST /admin/categories` (left out, it
-is `null`) and `PATCH /admin/categories/<id>` (left out, it stays; `null` clears it); anything else than a whole number from
-1 to 100 or `null` answers `400 validation_failed`. A new server starts with Breakfast 25, Lunch 35, Dinner 35 and Dessert
-10; on a server from before, the first start with this version filled it in once from the category names (breakfast 25,
-lunch or dinner 35, snack and dessert words 10, other names `null`).
+`mealShare` is the share of a person's day that one meal of this category makes up, in whole percent (1 to 100), or
+`null` for categories that are not a meal. To suggest servings, the web app's nutrition card uses the largest share
+among a recipe's categories. A recipe in no category with a share counts as a main meal, 35%.
 
-Send JSON bodies as `application/json` (a missing or `text/*` type is read as JSON too); a body of any other type is not
-read, so the request fails validation. JSON bodies stop at 1 MB and `/api/auth/*` bodies at 64 KB (`413 payload_too_large`);
-image uploads stop at `storage.max_upload_mb`, and every other body at one megabyte more. Only the import upload
-(`POST /api/v1/me/imports`) takes more: up to `storage.max_import_mb` (500 MB by default).
+Admins set it with `POST /admin/categories` (left out, it is `null`) and `PATCH /admin/categories/<id>` (left out, it
+stays; `null` clears it). Anything other than a whole number from 1 to 100 or `null` answers `400 validation_failed`. A
+new server starts with Breakfast 25, Lunch 35, Dinner 35 and Dessert 10. On an older server, the first start with this
+version filled it in once from the category names (breakfast 25, lunch or dinner 35, snack and dessert words 10, other
+names `null`).
+
+Send JSON bodies as `application/json` (a missing or `text/*` type is read as JSON too). A body of any other type is not
+read, so the request fails validation.
+
+Size limits (`413 payload_too_large`):
+
+- JSON bodies: 1 MB
+- `/api/auth/*` bodies: 64 KB
+- image uploads: `storage.max_upload_mb`
+- the import upload (`POST /api/v1/me/imports`): up to `storage.max_import_mb` (500 MB by default)
+- every other body: `storage.max_upload_mb` plus one megabyte
 
 ## Export and import
 
 `GET /api/v1/me/export` (session only, 5 per 15 minutes per address) downloads everything you own as a zip, streamed:
 `risu-export-<username>-<date>.zip`. It holds `export.json` (`formatVersion: 2`) and the pictures as files:
-`pictures/recipes/<recipe id>/cover.webp`, `pictures/recipes/<recipe id>/steps/<step id>.webp` and
-`pictures/collections/<collection id>/cover.webp` and `pictures/avatars/<user id>.webp`. In `export.json` each recipe
-names its pictures by those paths (`coverFile`, `stepPictureFiles` by step id), each collection its own picture
-(`coverFile`, `null` without one), both with the `coverPosition` of the cover, and `avatarFile` the avatar. Next to the profile, preferences, recipes, labels, categories (those your recipes use, with their `mealShare`),
-cooked history, saved recipes and collections, ratings, collections, meal plan and shopping list it now has your
-`notifications`, the `reports` you sent (without the moderators' notes), your `webhooks` (address, events and state,
-never the signing secret), your `shareLinks` (without the links themselves, so whoever holds the file cannot open
-your recipes with them) and your `nutritionProfile` (the daily needs below, or `null`).
+
+- `pictures/recipes/<recipe id>/cover.webp`
+- `pictures/recipes/<recipe id>/steps/<step id>.webp`
+- `pictures/collections/<collection id>/cover.webp`
+- `pictures/avatars/<user id>.webp`
+
+In `export.json`, pictures are named by those paths. Each recipe has `coverFile` and `stepPictureFiles` (by step id),
+each collection has its own `coverFile` (`null` without one), both with the `coverPosition` of the cover, and
+`avatarFile` names the avatar.
+
+Besides these, `export.json` has:
+
+- your profile and preferences
+- your recipes, labels and categories (those your recipes use, with their `mealShare`)
+- cooked history, saved recipes and collections, ratings, your collections, meal plan and shopping list
+- your `notifications`
+- the `reports` you sent (without the moderators' notes)
+- your `webhooks` (address, events and state, never the signing secret)
+- your `shareLinks` (without the links themselves, so whoever holds the file cannot open your recipes with them)
+- your `nutritionProfile` (the daily needs below, or `null`)
 
 `GET /api/v1/me/export/check` (session only) says whether an export would start now, without counting against that
-limit: 204, or the `429 rate_limited` the export would answer. The web app asks it before it follows the export as a
-download link, so a refusal is a message in the app and not the browser's failed download.
+limit: 204, or the `429 rate_limited` the export would answer. The web app asks it before it follows the export link, so
+a refusal shows as a message in the app and not as a failed download in the browser.
 
-The import from a file reads such an export, or recipes of other apps, into your account. It runs in three steps, all
+The import from a file reads such an export, or recipes from other apps, into your account. It runs in three steps, all
 session only:
 
 1. `POST /api/v1/me/imports?name=<file name>` with the file's bytes as the body (`application/octet-stream`; no form
    encoding) uploads it (10 per 15 minutes per user). The server streams it to a folder of its own under the data
-   folder, recognizes the format and reads it, but saves nothing yet. It answers `201` with the preview: `id`, `fileName`,
-   `sizeBytes`, `format` (one of the ids below), `source` (`name`, `exportedAt` when the file says so), `counts`
-   (`recipes`, `pictures`, `collections`, `cooked`, `ratings`, `planEntries`, `shoppingItems`), `duplicates` (titles one
-   of your recipes already has, compared without case) and `duplicateCount`, `offers` (which of `collections`,
-   `history` and `planning` the file has) and `warnings` (`recipe_unreadable` and `picture_unreadable`,
-   each with a `count`). A preview you do not run is thrown away after an hour, or when you
-   upload the next file.
+   folder, recognizes the format and reads it, but saves nothing yet. It answers `201` with the preview:
+   - `id`, `fileName`, `sizeBytes`
+   - `format` (one of the ids below)
+   - `source` (`name`, and `exportedAt` when the file says so)
+   - `counts` (`recipes`, `pictures`, `collections`, `cooked`, `ratings`, `planEntries`, `shoppingItems`)
+   - `duplicates` (titles that one of your recipes already has, compared without case) and `duplicateCount`
+   - `offers` (which of `collections`, `history` and `planning` the file has)
+   - `warnings` (`recipe_unreadable` and `picture_unreadable`, each with a `count`)
+
+   A preview you do not run is thrown away after an hour, or when you upload the next file.
 2. `POST /api/v1/me/imports/<id>/run` with `{ "collections": true, "history": true, "planning": false, "duplicates": "skip" }`
    (those are the defaults; `duplicates` is `skip` or `copy`) starts it and answers `202` with the job. Only what the
    file offers can be switched on. `409 import_busy` while another import of yours runs, `409 conflict` when this one
    already ran.
-3. `GET /api/v1/me/imports/<id>` answers the job: `state` (`ready`, `running`, `done`, `failed`), `progress`
-   (`recipes` and `pictures`, each `done` of `total`) and, when done, `summary`: `imported` (`recipes`, `pictures`,
-   `collections`, `cooked`, `ratings`, `labels`, `newCategories`, `planEntries`, `shoppingItems`) and `skipped`
-   (`duplicates` by title, `recipes` and `pictures` that could not be read, `categories` and `labels` this server lacks,
-   `savedRecipes` and `savedCollections` of other people, and `otherEntries`: other people's recipes in your collections,
-   history and ratings). The web app asks every second. A finished job can be read for an hour.
+3. `GET /api/v1/me/imports/<id>` answers the job. The web app asks every second. A finished job can be read for an hour.
+   It has:
+   - `state`: `ready`, `running`, `done` or `failed`
+   - `progress`: `recipes` and `pictures`, each `done` of `total`
+   - `summary`, when done:
+     - `imported`: `recipes`, `pictures`, `collections`, `cooked`, `ratings`, `labels`, `newCategories`, `planEntries`,
+       `shoppingItems`
+     - `skipped`: `duplicates` by title, `recipes` and `pictures` that could not be read, `categories` and `labels` this
+       server lacks, `savedRecipes` and `savedCollections` of other people, and `otherEntries` (other people's recipes
+       in your collections, history and ratings)
 
 Only the person who uploaded a file sees or runs its import; for anyone else it is `404`. `GET /api/v1/me/imports`
 answers `{ "maxSizeMb": 500, "formats": [...] }`.
 
-What is saved: every recipe, always **private** and owned by you, with its pictures (checked and converted like an upload,
-each at most `storage.max_upload_mb`), categories matched by name (an admin's import creates the missing ones, with the default icon, no colour and no share
-of the day; anyone else's leaves them out and counts them), labels (likewise), stars and its date when the file has them. Imports do not send
-`recipe.created` webhooks. On request: collections (private, with the recipes of the file and those you already had,
-and their own picture, counted with the pictures;
-a collection whose name one of yours already has gets the recipes added instead of a second collection and keeps its
-picture, so importing a file again makes none twice, and only new collections count in `imported`), the cooking history and stars, and the meal plan and shopping list, which **replace** your personal plan and list.
+What is saved:
+
+- Every recipe, always **private** and owned by you, with its pictures (checked and converted like an upload, each at
+  most `storage.max_upload_mb`) and its stars and date when the file has them.
+- Categories, matched by name. An admin's import creates the missing ones, with the default icon, no colour and no share
+  of the day. Anyone else's import leaves them out and counts them.
+- Labels, handled the same way.
+
+Imports do not send `recipe.created` webhooks.
+
+On request:
+
+- Collections: private, with the recipes of the file and those you already had, and their own picture (counted with the
+  pictures). A collection whose name one of yours already has gets the recipes added instead of making a second one, and
+  keeps its picture. Importing a file again therefore creates no duplicate collections, and only new collections count
+  in `imported`.
+- The cooking history and stars.
+- The meal plan and shopping list, which **replace** your personal plan and list.
+
 Saved references to other people's recipes and collections stay on the old server. Notifications, reports, webhooks and
 share links of a Risu export are not imported.
 
-Formats (`format`): `risu-export` (the zip above), `risu-recipes` (one recipe or a list in the editor's JSON format), `schema-org` (schema.org `Recipe` JSON-LD
-in a `.json` file or a saved web page; pictures there are links and are not fetched), `nextcloud` (Nextcloud Cookbook
-folders downloaded as a zip), `mealie` (the zip of one recipe, the bulk recipe export or an admin backup), `tandoor`
-(the default export, a zip of recipe zips) and `paprika` (`.paprikarecipes`, or one `.paprikarecipe`).
+Formats (`format`):
 
-Errors: `413 import_too_large` over `storage.max_import_mb` (the message says the limit), `415 unsupported_import` for a
-file of no known format, `422 import_unreadable` for a damaged zip, an entry name that leaves its folder, or a file that
-unpacks to more than the server reads (all zips of one upload together at most 50,000 entries and 4 times
-`storage.max_import_mb`, at least 2 GB; one document at most 64 MB; at most 20,000 recipes),
-`409 import_busy` while another upload of yours still arrives, `507 storage_full` while the disk of the server is nearly
-full. A reverse proxy has its own limit; see
-[configuration](configuration.md).
+| `format` | What it reads |
+|---|---|
+| `risu-export` | The zip above |
+| `risu-recipes` | One recipe or a list in the editor's JSON format |
+| `schema-org` | schema.org `Recipe` JSON-LD in a `.json` file or a saved web page. Pictures there are links and are not fetched |
+| `nextcloud` | Nextcloud Cookbook folders downloaded as a zip |
+| `mealie` | The zip of one recipe, the bulk recipe export or an admin backup |
+| `tandoor` | The default export, a zip of recipe zips |
+| `paprika` | `.paprikarecipes`, or one `.paprikarecipe` |
+
+Errors:
+
+- `413 import_too_large`: over `storage.max_import_mb` (the message says the limit).
+- `415 unsupported_import`: a file of no known format.
+- `422 import_unreadable`: a damaged zip, an entry name that leaves its folder, or a file that unpacks to more than the
+  server reads (all zips of one upload together at most 50,000 entries and 4 times `storage.max_import_mb`, at least 2
+  GB; one document at most 64 MB; at most 20,000 recipes).
+- `409 import_busy`: another upload of yours is still arriving.
+- `507 storage_full`: the server's disk is nearly full.
+
+A reverse proxy has its own limit; see [configuration](configuration.md).
 
 `POST /api/v1/recipes/import-url` with `{ "url": "https://..." }` reads a recipe from a web page and returns it without
 saving anything (signed-in users; API keys need `recipes:write`; 10 a minute per user). The answer is
-`{ "recipe": {...}, "cover": { "contentType", "data" } | null }`: `recipe` is in the format of the editor's JSON import
-(the "AI instructions" format: ingredients and steps in groups, times in seconds, `categoryIds` of the instance's categories
-matched by name, one source with the site name and the page address), `cover` is the page's picture as base64 (at most
-10 MB) or `null` when it has none or could not be fetched. Send `recipe` to `POST /api/v1/recipes` to keep it. Only recipes
-that a page states as schema.org `Recipe` in JSON-LD are read; there is no guessing from the page's markup. Errors:
-`invalid_url` (400, not an http or https address), `blocked_target` (400, an address on this machine or the local network,
-unless `recipes.import_allow_private_targets` is on, or a link-local or metadata address, which is always refused),
-and, all 422, `site_not_found` (the host name does not resolve), `site_refused` (the site turns away automated requests:
-401, 403, 429, 451 or a bot challenge; many large sites do this for requests from servers), `page_not_found` (404, 410),
-`site_error` (5xx), `site_timeout` (no answer within 10 seconds), `page_too_large` (more than 3 MB), `not_a_web_page`
-(not an HTML page), `unreachable` (anything else: the connection failed, more than 4 redirects, another status) and
-`no_recipe_found`. Every redirect is checked again.
+`{ "recipe": {...}, "cover": { "contentType", "data" } | null }`:
 
-Creating a recipe (`POST /api/v1/recipes`, answers `201`) takes an optional `createId` beside the recipe's fields: an id
-you make up once per new recipe (letters, digits, `-` and `_`, at most 64) and send with every try. If an answer got lost
-and your earlier try did create the recipe, the answer is `200` with that recipe as it is now: nothing is created twice
-and nothing is changed. The id is yours alone (somebody else's recipe with the same one is never found) and no answer
-shows it.
+- `recipe` is in the format of the editor's JSON import (the "AI instructions" format: ingredients and steps in groups,
+  times in seconds, `categoryIds` of the instance's categories matched by name, one source with the site name and the
+  page address).
+- `cover` is the page's picture as base64 (at most 10 MB), or `null` when it has none or it could not be fetched.
+
+Send `recipe` to `POST /api/v1/recipes` to keep it. Only recipes that a page states as schema.org `Recipe` in JSON-LD
+are read; nothing is guessed from the page's markup. Every redirect is checked again.
+
+| Error | Status | Cause |
+|---|---|---|
+| `invalid_url` | 400 | Not an http or https address |
+| `blocked_target` | 400 | An address on this machine or the local network, unless `recipes.import_allow_private_targets` is on, or a link-local or metadata address, which is always refused |
+| `site_not_found` | 422 | The host name does not resolve |
+| `site_refused` | 422 | The site turns away automated requests: 401, 403, 429, 451 or a bot challenge. Many large sites do this for requests from servers |
+| `page_not_found` | 422 | 404 or 410 |
+| `site_error` | 422 | 5xx |
+| `site_timeout` | 422 | No answer within 10 seconds |
+| `page_too_large` | 422 | More than 3 MB |
+| `not_a_web_page` | 422 | Not an HTML page |
+| `unreachable` | 422 | Anything else: the connection failed, more than 4 redirects, another status |
+| `no_recipe_found` | 422 | |
+
+Creating a recipe (`POST /api/v1/recipes`, answers `201`) takes an optional `createId` beside the recipe's fields. This
+is an id you make up once per new recipe (letters, digits, `-` and `_`, at most 64) and send with every try. If a
+response got lost and your earlier try did create the recipe, the answer is `200` with that recipe as it is now: nothing
+is created twice and nothing is changed. The id is yours alone (somebody else's recipe with the same one is never found)
+and no response shows it.
 
 Replacing a recipe (`PUT /api/v1/recipes/<id>`) takes an optional `baseUpdatedAt` beside the recipe's fields: the
 `updatedAt` of the version you read. If the recipe changed since, the answer is `409 recipe_changed` and nothing is saved,
@@ -305,57 +411,90 @@ so you do not overwrite someone else's newer edit. Without it, the last save win
 id of the step at the same place before (unless another step keeps that id), so its picture stays; a step that is gone
 takes its picture with it.
 
-A step can carry a `timer` for cooking mode. Left out, cooking mode offers a timer for each time the step's text names
-("simmer for 10–15 minutes", "1 Stunde und 20 Minuten"; English and German are read). `{ "seconds": 1500 }` is a time of
-the step's own instead, `{ "seconds": 600, "maxSeconds": 900 }` a range (1 second to 24 hours, `maxSeconds` more than
-`seconds`), and `"off"` means no timer, whatever the text says. Any other value is refused with 400. A recipe read from a
-web page (`import-url`) has no `timer` on its steps.
+A step can carry a `timer` for cooking mode:
+
+- Left out, cooking mode offers a timer for each time the step's text names ("simmer for 10–15 minutes", "1 Stunde und
+  20 Minuten"; English and German are read).
+- `{ "seconds": 1500 }` sets the step's own time instead.
+- `{ "seconds": 600, "maxSeconds": 900 }` sets a range (1 second to 24 hours, `maxSeconds` more than `seconds`).
+- `"off"` means no timer, whatever the text says.
+
+Any other value is refused with 400. A recipe read from a web page (`import-url`) has no `timer` on its steps.
 
 ### Foods
 
-An ingredient can carry a `food`: the food from the instance's food list it stands for (pictures, and later merging on
-the shopping list and nutrition). Left out, the server matches the ingredient's name on its own ("2 red onions, finely
-chopped" is Red onion; English and German names and their other spellings, in the recipe's language first). Matching is
-careful: the longest name wins ("chicken stock" before "chicken"), and words with more than one meaning ("peppers",
-"curd") match nothing, unless the amount and unit tell which one is meant: "pepper" with no amount or by the pinch or
-spoon is black pepper, "2 peppers" bell pepper, "1 Bund Koriander" cilantro. Of alternatives the first food counts
-("peanuts or walnuts", "Butter bzw. Margarine"), names joined by a slash link only when they mean one food
-("marraqueta/bread", but not "salt/pepper"), and "and" or "&" link nothing. Parentheses, sizes ("1 large onion", "thumb
-of ginger"), a trailing "light" and hyphens are left out; when the part before the first comma matches nothing, the
-whole name counts ("boneless, skinless chicken breast"); a name typed without spaces matches as a whole ("coconutmilk").
-A food id (`"red-onion"`) is a food chosen by hand, and `"none"` means no food, whatever the name
-says. An id the list does not have (or no longer has) is dropped when the recipe is saved, so the ingredient goes back to
-automatic matching. Like the step `timer`, the field goes through export, import, the JSON view and MCP as it is.
+An ingredient can carry a `food`, the entry of the instance's food list it stands for. It is used for pictures, and
+later for merging on the shopping list and nutrition. It can be:
+
+- Left out: the server matches the ingredient's name on its own ("2 red onions, finely chopped" is Red onion). English
+  and German names and their other spellings are tried, in the recipe's language first.
+- A food id (`"red-onion"`): a food chosen by hand. An id the list does not have (or no longer has) is dropped when the
+  recipe is saved, so the ingredient goes back to automatic matching.
+- `"none"`: no food, whatever the name says.
+
+Like the step `timer`, the field goes through export, import, the JSON view and MCP as it is.
+
+Automatic matching is careful:
+
+- The longest name wins ("chicken stock" before "chicken").
+- Words with more than one meaning ("peppers", "curd") match nothing, unless the amount and unit tell which one is
+  meant: "pepper" with no amount or by the pinch or spoon is black pepper, "2 peppers" bell pepper, "1 Bund Koriander"
+  cilantro.
+- Of alternatives, the first food counts ("peanuts or walnuts", "Butter bzw. Margarine").
+- Names joined by a slash link only when they mean one food ("marraqueta/bread", but not "salt/pepper"). "and" and "&"
+  link nothing.
+- Parentheses, sizes ("1 large onion", "thumb of ginger"), a trailing "light" and hyphens are left out.
+- When the part before the first comma matches nothing, the whole name counts ("boneless, skinless chicken breast").
+- A name typed without spaces matches as a whole ("coconutmilk").
 
 A recipe read with `GET /recipes/<id>` (and a shared recipe) has `ingredientFoods`: per ingredient id the linked food,
-`{ "id", "name", "image", "aisle", "chosen" }`, with `name` in the recipe's language, `image` the TheMealDB ingredient name its
-picture is looked up by, `aisle` the food's aisle (clients show its icon when there is no picture), and `chosen` whether the owner picked it. Ingredients without a food are left out, and the data export leaves the field out (each ingredient keeps its
-`food`). When the food list changes, every recipe is matched again (a few seconds after the last change of an admin, and
-once at startup after an update brings a new built-in list).
+`{ "id", "name", "image", "aisle", "chosen" }`.
 
-It also has `nutrition`, an estimate from the per-100 g values of the linked foods (USDA FoodData Central, typical label
-values for the few foods it has no match for), or `null`:
-`{ "per", "values": { "kcal", "protein", "fat", "saturatedFat", "carbs", "sugar", "fibre", "salt" }, "counted", "total" }`.
-Only ingredients with an amount take part ("salt to taste" counts neither way); `total` is their number, and one is
-`counted` when its food has nutrition and its weight in grams is known (a weight, a volume through the food's density,
-pieces through its piece weight, also when the unit is the food's name, "1 Onion"; a pinch or knife tip is 0.4 g, a dash
-0.6 ml and a splash 10 ml, and "heaped" or "generous" make a unit bigger). A small measure that cannot be counted (a
-pinch, dash, splash, spoon, sprig or leaf, or "to taste", "some" and the like) is left out of `total` too, so a little
-seasoning does not hold the estimate back. The estimate is given only when at least 80% of those ingredients are counted
-and they make up at least 80% of the weight that can be told (an ingredient without a food weighs in only when it is
-measured by weight, "200 g"), and it comes to at least 1 kcal (before rounding); otherwise `nutrition` is `null`. `per` says what the values are for: `serving` when
-the recipe makes a number of servings (`amountsTo` with a unit such as "servings", "Portionen" or "people", or none),
-`unit` for one of what it makes otherwise ("1 of 12 cookies"), and `recipe` for the whole recipe when `amountsTo.amount`
-is 0. kcal are rounded to tens from 100 kcal up and to whole kcal below (a broth of 4.5 kcal is 5, not 0), grams to one decimal under 10 g and to whole grams above; a value a food does not have
-counts as 0. The estimate is left out of the data export, and lists (summaries) do not have it.
+- `name` is in the recipe's language.
+- `image` is the TheMealDB ingredient name its picture is looked up by.
+- `aisle` is the food's aisle (clients show its icon when there is no picture).
+- `chosen` says whether the owner picked it.
+
+Ingredients without a food are left out, and the data export leaves the field out (each ingredient keeps its `food`).
+When the food list changes, every recipe is matched again: a few seconds after an admin's last change, and once at
+startup after an update brings a new built-in list.
+
+It also has `nutrition`, or `null`. This is an estimate from the per-100 g values of the linked foods (USDA FoodData
+Central, typical label values for the few foods it has no match for):
+
+`{ "per", "values": { "kcal", "protein", "fat", "saturatedFat", "carbs", "sugar", "fibre", "salt" }, "counted", "total" }`
+
+Which ingredients count:
+
+- Only ingredients with an amount take part ("salt to taste" counts neither way). `total` is their number.
+- One is `counted` when its food has nutrition and its weight in grams is known: a weight, a volume through the food's
+  density, or pieces through its piece weight (also when the unit is the food's name, "1 Onion"). A pinch or knife tip
+  is 0.4 g, a dash 0.6 ml and a splash 10 ml, and "heaped" or "generous" make a unit bigger.
+- A small measure that cannot be counted (a pinch, dash, splash, spoon, sprig or leaf, or "to taste", "some" and the
+  like) is left out of `total` too, so a little seasoning does not hold the estimate back.
+
+The estimate is given only when at least 80% of those ingredients are counted, they make up at least 80% of the weight
+that can be told (an ingredient without a food weighs in only when it is measured by weight, "200 g"), and it comes to
+at least 1 kcal (before rounding). Otherwise `nutrition` is `null`.
+
+`per` says what the values are for:
+
+- `serving` when the recipe makes a number of servings (`amountsTo` with a unit such as "servings", "Portionen" or
+  "people", or none)
+- `unit` for one of what it makes otherwise ("1 of 12 cookies")
+- `recipe` for the whole recipe when `amountsTo.amount` is 0
+
+kcal are rounded to tens from 100 kcal up and to whole kcal below (a broth of 4.5 kcal is 5, not 0). Grams are rounded
+to one decimal under 10 g and to whole grams above. A value a food does not have counts as 0. The estimate is left out
+of the data export, and lists (summaries) do not have it.
 
 ### Your daily needs
 
-`GET /api/v1/me/nutrition-profile` answers `{ "profile": ... }`, `null` when you never set it; `PUT` replaces it with
-`{ "formula", "birthYear", "heightCm", "weightKg", "activity", "goalPercent", "ownKcal" }` and answers the same, `DELETE` removes
-it (`204`). The web app compares a serving with this day and suggests how many servings suit you. Only you can read it
-(`profile:read` and `profile:write` for keys); it is never in `GET /me`, public profiles, discover or the admin area, and
-it goes when the account is deleted.
+`GET /api/v1/me/nutrition-profile` answers `{ "profile": ... }`, with `null` when you never set it. `PUT` replaces it
+with `{ "formula", "birthYear", "heightCm", "weightKg", "activity", "goalPercent", "ownKcal" }` and answers the same,
+and `DELETE` removes it (`204`). The web app compares a serving with this day and suggests how many servings suit you.
+Only you can read it (`profile:read` and `profile:write` for keys). It is never in `GET /me`, public profiles, discover
+or the admin area, and it goes when the account is deleted.
 
 - `formula`: `female`, `male` or `average`; `birthYear`: adults only, 18 to 110 years old in the current year;
   `heightCm`: 100 to 250 (whole cm); `weightKg`: 30 to 300; `activity`: `sitting`, `light`, `active` or `very`;
@@ -370,28 +509,39 @@ it goes when the account is deleted.
   50 g scaled by the day), carbs 260 g, sugar 90 g, fat 70 g and saturated fat 20 g scaled by kcal / 2000, fibre
   30 g, salt 6 g. Without a profile the EU reference day of 2,000 kcal is used.
 
-The shopping list (`GET /shopping-list` and the answers of its changes) gives each item its `food`, worked out by the
-server from the food list as it is then: `{ "id", "aisle", "names": { "en": { "name", "plural" }, "de": {...} } }` (see [food names](#food-names)), or
-`null` for no food. An item of a recipe follows the ingredient's `food` while the recipe still exists and has the
-ingredient under the same name, and is otherwise matched by its name in the recipe's language; a manual item (and one
-whose recipe is gone) is matched in the language of the user who asks, or in every language when they have none set.
+The shopping list (`GET /shopping-list` and the responses to its changes) gives each item its `food`:
+`{ "id", "aisle", "names": { "en": { "name", "plural" }, "de": {...} } }` (see [food names](#food-names)), or `null` for
+no food. The server works it out from the food list as it is at that moment:
+
+- An item from a recipe follows the ingredient's `food` while the recipe still exists and has the ingredient under the
+  same name. Otherwise it is matched by its name in the recipe's language.
+- A manual item (and one whose recipe is gone) is matched in the language of the user who asks, or in every language
+  when they have none set.
+
 The food is not part of the snapshot: `removed` and the export leave it out. The web app merges the items of one food
 into a line, named in the app's language, and sorts the lines by the food's aisle.
 
-`GET /api/v1/foods` (signed in, or a key with `recipes:read`) answers the food names the editor matches and suggests with,
-`{ "foods": [{ "id", "names": { "en": {...}, "de": {...} }, "parent", "image", "aisle", "uses" }], "ambiguous": { "en": [...], "de": [...] }, "hints": { "en": { "pepper": { "spice": "black-pepper", "count": "bell-pepper" } }, "de": {...} } }`,
-where each language has `name`, `plural` and `spellings`, `hints` says what an ambiguous word means for a line measured
-without an amount or by the pinch or spoon (`spice`), by the bunch, sprig or handful (`fresh`) or counted (`count`), and `uses` counts the recipes linked to the food (public ones, and
-private ones once at least three people use the food). It sends an `ETag`; ask again with `If-None-Match` for a `304`.
-As gzip it has about 50 KB instead of 290 KB.
+`GET /api/v1/foods` (signed in, or a key with `recipes:read`) answers the food names the editor matches and suggests
+with:
+
+`{ "foods": [{ "id", "names": { "en": {...}, "de": {...} }, "parent", "image", "aisle", "uses" }], "ambiguous": { "en": [...], "de": [...] }, "hints": { "en": { "pepper": { "spice": "black-pepper", "count": "bell-pepper" } }, "de": {...} } }`
+
+- Each language has `name`, `plural` and `spellings`.
+- `hints` says what an ambiguous word means for a line measured without an amount or by the pinch or spoon (`spice`), by
+  the bunch, sprig or handful (`fresh`) or counted (`count`).
+- `uses` counts the recipes linked to the food (public ones, and private ones once at least three people use the food).
+
+It sends an `ETag`; ask again with `If-None-Match` for a `304`. As gzip it has about 50 KB instead of 290 KB.
 
 #### Food names
 
-`names` holds what a food is called by language, `{ "en": { "name", "plural", "spellings" }, "de": {...} }`, with at least one
-language. A language the food is not translated into is left out, nowhere filled with another language's name: names are
-matched in the language they are in. To show such a food, take its English name, else any other, as the web app does.
-When a body gives a language, its `name` is what counts: an empty one leaves the language out, and a `plural` or `spellings`
-without a `name` are refused; a missing `plural` takes the name.
+`names` holds what a food is called by language, `{ "en": { "name", "plural", "spellings" }, "de": {...} }`, with at
+least one language. A language the food is not translated into is left out, never filled with another language's name,
+because names are matched in the language they are in. To show such a food, take its English name, else any other, as
+the web app does.
+
+When a body gives a language, its `name` is what counts: an empty one leaves the language out, and a `plural` or
+`spellings` without a `name` are refused. A missing `plural` takes the name.
 
 A new language needs three things in `packages/shared/src/foods`, and no migration (a food is one JSON document):
 
@@ -399,128 +549,171 @@ A new language needs three things in `packages/shared/src/foods`, and no migrati
 2. a file like `en.ts` with how it writes ingredient names (preparation and filler words, singular forms);
 3. its line in `languages.ts`, which the compiler asks for.
 
-The names themselves can follow food by food: in the built-in list (`apps/api/src/lib/foods/data/foods.json`, with the language's
-`ambiguous` words and `hints` if it has any) or from an admin, under Admin › Foods. Admins see a row for the language at every food
-right away, called as the browser calls it.
+The names themselves can follow food by food: in the built-in list (`apps/api/src/lib/foods/data/foods.json`, with the
+language's `ambiguous` words and `hints` if it has any) or from an admin, under Admin › Foods. Admins see a row for the
+language at every food right away, labelled with the name the browser uses for it.
 
 Admins manage the list under `/api/v1/admin/foods` (`admin:read` to read, `admin:write` to change):
 
-- `GET /admin/foods?q=&filter=all|own|changed|deleted&language=&page=&pageSize=` lists foods in the admin's
-  language (search covers every language; `alsoKnownAs` is the name a food was found by when it is not the shown one),
-  with `counts` for the four filters.
+- `GET /admin/foods?q=&filter=all|own|changed|deleted&language=&page=&pageSize=` lists foods in the admin's language,
+  with `counts` for the four filters. Search covers every language; `alsoKnownAs` is the name a food was found by when
+  it is not the shown one.
 - `GET /admin/foods/<id>` answers `{ "food", "status": "builtIn"|"changed"|"own", "deleted", "builtIn", "parent" }` (`builtIn` is
   the shipped version of a built-in food, to compare with; `parent` is the broader food as a list row, also when it is deleted).
-- `POST /admin/foods` adds a food and `PUT /admin/foods/<id>` changes one: `names` (see [food names](#food-names); one
-  language is enough), `parent`, `aisle`, `units`, `density`, `nutrition`, `keepsDays`, `source`, `image`. A name or
-  spelling another food already has is refused with `409 food_name_taken`, whose `issues` have the `path` of each such name in
-  the body (`["names", "de", "spellings", 0]`). The `parent` must be a food that can be linked
-  (a deleted one stays while it is not changed), and a food at most two levels below another, without cycles. Changing a
-  built-in food keeps the change over later built-in lists; `POST /admin/foods/<id>/reset` goes back to the shipped version.
-- `DELETE /admin/foods/<id>` deletes an own food and marks a built-in one deleted (gone from matching and lists);
-  `POST /admin/foods/<id>/restore` brings it back. Foods below a deleted own food lose it as their parent; below a built-in
-  one they keep it, so it comes back whole. Recipes linked to a deleted food go back to automatic matching. Restore
-  and reset answer `409 food_name_taken` when another food has one of the names that would come back.
+- `POST /admin/foods` adds a food and `PUT /admin/foods/<id>` changes one. The fields are `names` (see [food
+  names](#food-names); one language is enough), `parent`, `aisle`, `units`, `density`, `nutrition`, `keepsDays`,
+  `source` and `image`.
+  - A name or spelling another food already has is refused with `409 food_name_taken`, whose `issues` have the `path` of
+    each such name in the body (`["names", "de", "spellings", 0]`).
+  - The `parent` must be a food that can be linked (a deleted one stays while it is not changed). A food can be at most
+    two levels below another, without cycles.
+  - A change to a built-in food is kept when later built-in lists arrive. `POST /admin/foods/<id>/reset` goes back to
+    the shipped version.
+- `DELETE /admin/foods/<id>` deletes an own food and marks a built-in one deleted (gone from matching and lists).
+  `POST /admin/foods/<id>/restore` brings it back.
+  - Foods below a deleted own food lose it as their parent. Below a built-in one they keep it, so it comes back whole.
+  - Recipes linked to a deleted food go back to automatic matching.
+  - Restore and reset answer `409 food_name_taken` when another food has one of the names that would come back.
 - `POST /admin/foods/<id>/spellings` with `{ "language", "spelling" }` adds one more spelling; in a language the food has no
   name in, it keeps the name it is shown by there.
 - `GET /admin/foods/unmatched` lists ingredient names that matched nothing, most common first, with the number of
   recipes and a suggested food, never recipe titles. Names from private recipes are listed only once at least three
-  people use them. `POST /admin/foods/ignored?name=` hides a name, `DELETE` brings it back; the hidden ones come as `ignored`.
-  `GET /admin/foods/unmatched/count` answers `{ "count" }`, how many names the list has, without the suggestions.
+  people use them. `POST /admin/foods/ignored?name=` hides a name and `DELETE` brings it back; the hidden ones come as
+  `ignored`. `GET /admin/foods/unmatched/count` answers `{ "count" }`, the number of names in the list, without the
+  suggestions.
 - `GET /admin/foods/usda?q=` searches the USDA reference list shipped with the server (weights and nutrition per 100 g)
   for "Fill in from USDA".
 
-`GET /api/v1/cooked?from=...&to=...&scope=me|household` lists what was cooked (needs `recipes:read`). `from` is included and `to` is
-not; both are ISO times with offset, at most 62 days apart, so the client decides where its days and months begin (the web
-app sends the month in the browser's time zone). `scope=me` (default) is your own entries, `household` those of your current
-household members as well. It answers `{ "scope", "items", "totals": { "meals", "recipes" } }`, latest first; each item has
-`id`, `cookedAt`, `cook` (`userId`, `name`, `username`, `own`) and the `recipe` as a list summary. Entries of recipes you
-cannot read are left out (and not counted), so a household member's private recipe never shows up.
+`GET /api/v1/cooked?from=...&to=...&scope=me|household` lists what was cooked (needs `recipes:read`). `from` is included
+and `to` is not. Both are ISO times with offset, at most 62 days apart, so the client decides where its days and months
+begin (the web app sends the month in the browser's time zone). `scope=me` (default) is your own entries; `household`
+adds those of your current household members.
+
+It answers `{ "scope", "items", "totals": { "meals", "recipes" } }`, latest first. Each item has `id`, `cookedAt`,
+`cook` (`userId`, `name`, `username`, `own`) and the `recipe` as a list summary. Entries of recipes you cannot read are
+left out (and not counted), so a household member's private recipe never shows up.
 
 Setting the meal slots (`PUT /api/v1/meal-plan/slots`) takes an optional `baseVersion`: the plan `version` you read. A
 list that leaves out a slot (which deletes it with its entries) is refused with `409 plan_changed` when the plan changed
 since, because the slot may be one someone else just added. Renames, reorders and new slots go through either way.
 
-`PATCH /api/v1/meal-plan/settings` takes `fillDays` (1 to 28) and/or `useUpIngredients` (boolean, on by default). With
-`useUpIngredients` on, filling (now and daily) goes through the days in date order and, among the recipes a rule allows
-for a slot, keeps only those with the best use-up score against what is planned from today up to the day before (see
-the score below; fewest foods to buy breaks ties, and scores that differ only by rounding count as equal). Recipes
-planned from today up to the slot's day, including what this fill put there, get no such preference. When none shares
-anything the rule picks as before. Re-rolling one entry stays random. Both
+`PATCH /api/v1/meal-plan/settings` takes `fillDays` (1 to 28) and/or `useUpIngredients` (boolean, on by default). Both
 are returned with the plan, and go through export and import (an export without `useUpIngredients` imports it as on).
 
-The plan is answered with its `timezone` and `today`, the date in that zone, which the daily fill, the suggestions and the
-calendar feed go by. A personal plan uses the account's time zone (`PATCH /api/v1/me/preferences`), a household's plan that
-of its manager, named in `household.manager` (`userId`, `displayName`); without one it is the server's.
+With `useUpIngredients` on, filling (now and daily) goes through the days in date order. Among the recipes a rule allows
+for a slot, it keeps only those with the best use-up score against what is planned from today up to the day before (see
+the score below). Fewest foods to buy breaks ties, and scores that differ only by rounding count as equal. Recipes
+planned from today up to the slot's day, including what this fill put there, get no such preference. When none shares
+anything, the rule picks as before. Re-rolling one entry stays random.
 
-`POST /api/v1/meal-plan/shopping-list` (`shopping_list:write`, `meal_plan:read` and `recipes:read`) takes `{ "from", "to", "servings" }`
-and puts the recipes planned in those days (62 at most) on the shopping list, each scaled to the servings of its entries.
-It answers `{ "list", "added", "skipped" }`. An entry is counted once: one that an earlier call put on the list comes back
-in `skipped` with the reason `counted`. `servings` is optional, a list of `{ "recipeId", "servings" }`: the total servings
-to shop for of that recipe over the whole range. Its entries that are counted already stand for their planned servings
-(their own, else the recipe's), and only what the number has beyond them is added. A number they cover adds nothing: the
-other entries of the recipe in the range are then counted and `skipped` as well. `added` names per recipe the `servings`
-this call put on the list and their `amountMultiplier`.
+The plan is answered with its `timezone` and `today` (the date in that zone), which the daily fill, the suggestions and
+the calendar feed go by. A personal plan uses the account's time zone (`PATCH /api/v1/me/preferences`). A household's
+plan uses that of its manager, named in `household.manager` (`userId`, `displayName`); without a manager it uses the
+server's.
 
-`GET /api/v1/meal-plan/matches?date=2026-12-25&slotId=...&limit=5` (`meal_plan:read` and `recipes:read`) answers `{ "matches": [{ "recipe",
-"useUp" }], "total" }`: the recipes the plan's rules allow for that slot and day, exactly what the fill picks from
-(categories, label, time, difficulty, no repeats, not cooked recently), as recipe summaries. The recipe the slot holds is
-left out, and so are recipes a member of the household may not read. While the plan uses up ingredients, the ones that share
-fresh foods with the days before come first, scored as below, with `useUp` as `{ "shared", "days", "toBuy" }`; the others have
-`null` and follow, never cooked nor planned first, then the ones that were longest ago (ties are mixed, differently for
-every slot and day). `total` counts all of them, also beyond `limit`; `limit` is 50 unless given, at most 500. Without a rule for
-the slot the list is empty; a slot the plan does not have answers 400.
+`POST /api/v1/meal-plan/shopping-list` (`shopping_list:write`, `meal_plan:read` and `recipes:read`) takes
+`{ "from", "to", "servings" }` and puts the recipes planned in those days (62 at most) on the shopping list, each scaled
+to the servings of its entries. It answers `{ "list", "added", "skipped" }`. An entry is counted once: one that an
+earlier call put on the list comes back in `skipped` with the reason `counted`.
 
-`GET /api/v1/meal-plan/suggestions?date=2026-12-25` (`meal_plan:read`) answers `{ "suggestions": [{ "recipe", "shared",
-"days", "toBuy" }] }`, at most three recipes the plan may pick (own, saved, household; in a household plan no private
-recipes, and recipes another member saved too) that you may read, each as a recipe summary like the lists have, that
-use up what the days before buy. It looks at the recipes planned from today up to the day before `date` (not that day,
-and nothing for today or earlier; today is the plan's, in its time zone). A food of such a day counts while it is still
-fresh on `date`: the days between are fewer than its `keepsDays` minus one. Foods that keep longer than 30 days, foods
-without a keeping time, staples (and their broader foods, see What can I cook) and water do not count, nor small measures.
-`shared` lists the shared foods, the one that spoils first first; `days` the dates of the planned recipes they come
-from; `toBuy` how many foods of the recipe are not covered by the staples, by fresh foods of the days before or by their
-foods that keep long (more than 30 days, or no keeping time); a food of the days before that is no longer fresh on
-`date` counts as to buy.
+`servings` is optional, a list of `{ "recipeId", "servings" }`: the total servings to shop for of that recipe over the
+whole range. Entries of the recipe that are already counted stand for their planned servings (their own, else the
+recipe's), and only what the number has beyond them is added. If they cover the number, nothing is added, and the other
+entries of the recipe in the range are then counted and `skipped` as well. `added` names per recipe the `servings` this
+call put on the list and their `amountMultiplier`.
 
-The score: each food of the recipe that shares a fresh food (the same food, or one is a kind of the other) adds
-1 + 1 / days that fresh food has left. Each food of the recipe counts once and each fresh food once, so a recipe with
-onion does not score twice when red and white onion were bought. How many foods are shared weighs most, and the
-fraction only orders recipes that share as many: one food with a day left scores 2, two foods with ten days left 2.2.
-`toBuy` breaks ties. Recipes already planned in those days or on `date` itself are not suggested, nor ones sharing
-nothing. The rules (`apps/api/src/lib/mealPlan/useUpScore.ts`) are the same for suggestions and filling.
+`GET /api/v1/meal-plan/matches?date=2026-12-25&slotId=...&limit=5` (`meal_plan:read` and `recipes:read`) answers
+`{ "matches": [{ "recipe", "useUp" }], "total" }`: the recipes the plan's rules allow for that slot and day, exactly
+what the fill picks from (categories, label, time, difficulty, no repeats, not cooked recently), as recipe summaries.
+
+- The recipe the slot holds is left out, and so are recipes a member of the household may not read.
+- While the plan uses up ingredients, the recipes that share fresh foods with the days before come first, scored as
+  below, with `useUp` as `{ "shared", "days", "toBuy" }`.
+- The others have `useUp: null` and follow: first those never cooked or planned, then the ones that were longest ago
+  (ties are mixed, differently for every slot and day).
+- `total` counts all of them, also beyond `limit`. `limit` is 50 unless given, at most 500.
+- Without a rule for the slot the list is empty. A slot the plan does not have answers 400.
+
+`GET /api/v1/meal-plan/suggestions?date=2026-12-25` (`meal_plan:read`) answers
+`{ "suggestions": [{ "recipe", "shared", "days", "toBuy" }] }`: at most three recipes that use up what the days before
+buy. They are recipes the plan may pick (own, saved, household; in a household plan no private recipes, and recipes
+another member saved too) and that you may read, each as a recipe summary like the lists have.
+
+It looks at the recipes planned from today up to the day before `date` (not that day, and nothing for today or earlier;
+today is the plan's, in its time zone). A food of such a day counts while it is still fresh on `date`: the days between
+are fewer than its `keepsDays` minus one. These do not count:
+
+- foods that keep longer than 30 days
+- foods without a keeping time
+- staples (and their broader foods, see What can I cook) and water
+- small measures
+
+In the response:
+
+- `shared` lists the shared foods, the one that spoils first first.
+- `days` has the dates of the planned recipes they come from.
+- `toBuy` is how many foods of the recipe are not covered by the staples, by fresh foods of the days before or by their
+  foods that keep long (more than 30 days, or no keeping time). A food of the days before that is no longer fresh on
+  `date` counts as to buy.
+
+The score: each food of the recipe that shares a fresh food (the same food, or one is a kind of the other) adds 1 + 1 /
+days that fresh food has left. Each food of the recipe counts once and each fresh food once, so a recipe with onion does
+not score twice when red and white onion were bought. The number of shared foods weighs most, and the fraction only
+orders recipes that share as many: one food with a day left scores 2, two foods with ten days left 2.2. `toBuy` breaks
+ties. Recipes already planned in those days or on `date` itself are not suggested, nor are ones sharing nothing.
+Suggestions and filling use the same rules (`apps/api/src/lib/mealPlan/useUpScore.ts`).
 
 ### What can I cook
 
-`GET /api/v1/cook?foods=egg,spinach&scope=mine|everyone` (`recipes:read`) finds recipes for the foods you
-have (food ids, at most 50). It answers `{ "ready", "almost", "twoMissing", "closest" }`, each a list of
+`GET /api/v1/cook?foods=egg,spinach&scope=mine|everyone` (`recipes:read`) finds recipes for the foods you have (food
+ids, at most 50). `scope=mine` (the default) searches your library: your recipes, your household's and the ones you
+saved. `everyone` adds public recipes of active accounts. Admins see nothing more.
+
+It answers `{ "ready", "almost", "twoMissing", "closest" }`, each a list of
 `{ "recipe": <summary>, "uses": [foodIds], "missing": [foodIds] }`, most foods used first, at most 100 per group:
-`ready` misses nothing, `almost` one food, `twoMissing` two; recipes missing more, or using none of your foods, are
-left out. Only when these three hold fewer than 5 together, `closest` adds the recipes that use at least one of your foods
-and miss the fewest others (then the most foods used, then by title), up to 10 recipes in all. Only ingredients linked to a food count, and not lines of a teaspoon or less (a teaspoon, a pinch, a dash, a
-splash, a knife tip, drops, "to taste", "some") or lines without an amount; tablespoons, sprigs and leaves count, as
-cream and fresh herbs are what gets used up. A food counts when one of its lines does. A food counts as there when you named it, when it belongs to one you named or the other way round
-(baby spinach and spinach), and when it is one of the pantry basics: water, a staple that is that food, or a staple that is a
-kind of it (sea salt stands for salt, never salt for sea salt). Families reach over every level, and a deleted food in
-between is skipped (dark brown sugar stays a kind of sugar when brown sugar is deleted). `scope=mine` (the default)
-searches your library: your recipes, your household's and the ones you saved; `everyone` adds public recipes of active
-accounts. Admins see nothing more.
+
+- `ready` misses nothing.
+- `almost` misses one food.
+- `twoMissing` misses two.
+- `closest` is only filled when the three groups above hold fewer than 5 together. It adds the recipes that use at least
+  one of your foods and miss the fewest others (then the most foods used, then by title), up to 10 recipes in all.
+
+Recipes missing more than two, or using none of your foods, are otherwise left out.
+
+Which lines count: only ingredients linked to a food. Lines of a teaspoon or less (a teaspoon, a pinch, a dash, a
+splash, a knife tip, drops, "to taste", "some") and lines without an amount do not count. Tablespoons, sprigs and leaves
+do, as cream and fresh herbs are what gets used up. A food counts when one of its lines does.
+
+A food counts as there when:
+
+- you named it,
+- it belongs to one you named or the other way round (baby spinach and spinach), or
+- it is one of the pantry basics: water, a staple that is that food, or a staple that is a kind of it (sea salt stands
+  for salt, never salt for sea salt).
+
+Families reach over every level, and a deleted food in between is skipped (dark brown sugar stays a kind of sugar when
+brown sugar is deleted).
 
 `GET /api/v1/cook/suggestions` (`recipes:read`) answers `{ "foodIds" }`: the foods to offer for a search, without the
-staples: what your library uses most first, then what the public recipes use, at most 8 of each group (vegetables,
+staples. What your library uses most comes first, then what the public recipes use, at most 8 of each group (vegetables,
 frozen ones and fruit; eggs, meat, fish and tofu; dairy; everything else). Recipes follow the same reader rules as the
-search (for example no public recipes of a banned household member).
+search (for example, no public recipes of a banned household member).
 
 ### Similar recipes
 
 `GET /api/v1/cook/similar?recipes=<id>,<id>&scope=everyone|mine&limit=50` (`recipes:read`) finds the recipes most like
-one or more others (at most 20). It answers `{ "picked": [<summary>], "matches": [{ "recipe": <summary>, "shares":
-[foodIds] }] }`, most similar first, at most `limit` (1 to 50, 50 by default), without the picked ones. `shares` names up
-to 4 foods of the recipe that a picked one uses too, the most telling first, and of a food and its kind (onion, red
-onion) only one; it is empty when only the kind of dish and
-the time match. `scope=everyone` (the default) searches your library and the public recipes of active accounts, `mine`
-only your library. Ids of recipes you cannot read are ignored the same way as ids that do not exist: they are missing in
-`picked`, and with no readable one left the lists are empty. Visitors get it with public recipes only, while the instance
-shows public content (`401` otherwise, and for `scope=mine`).
+one or more others (at most 20). It answers
+`{ "picked": [<summary>], "matches": [{ "recipe": <summary>, "shares": [foodIds] }] }`, most similar first, at most
+`limit` (1 to 50, 50 by default), without the picked ones.
+
+- `shares` names up to 4 foods of the recipe that a picked one uses too, the most telling first. Of a food and its kind
+  (onion, red onion) only one is named. It is empty when only the kind of dish and the time match.
+- `scope=everyone` (the default) searches your library and the public recipes of active accounts, `mine` only your
+  library.
+- Ids of recipes you cannot read are ignored the same way as ids that do not exist: they are missing in `picked`, and
+  with no readable one left the lists are empty.
+- Visitors get it with public recipes only, while the instance shows public content (`401` otherwise, and for
+  `scope=mine`).
 
 How similar two recipes are (`apps/api/src/lib/cook/similarity.ts`), from 0 to 1:
 
@@ -534,29 +727,35 @@ How similar two recipes are (`apps/api/src/lib/cook/similarity.ts`), from 0 to 1
 A recipe needs 0.25 to be listed: a good part of its foods, or a rare category and about the same time. With several
 picked recipes the best comparison counts, plus a tenth of the others (0.1 at most).
 
-`GET /api/v1/staples` answers `{ "foodIds", "household" }`: the pantry basics (foods that count as available in every search), the household's while you are in
-one (`household: true`, shared by its members), otherwise your own. Until someone changes it the list is salt, black
-pepper, olive oil, butter, flour and sugar. `PUT /api/v1/staples` with `{ "foodIds" }` (at most 200) replaces it and
-answers the same; ids the food list does not have are dropped. Keys need `shopping_list:read` and `shopping_list:write`.
-The list goes with the account, or with the household when it is deleted.
+`GET /api/v1/staples` answers `{ "foodIds", "household" }`: the pantry basics, which count as available in every search.
+While you are in a household you get its list, shared by its members (`household: true`), otherwise your own. Until
+someone changes it, the list is salt, black pepper, olive oil, butter, flour and sugar. `PUT /api/v1/staples` with
+`{ "foodIds" }` (at most 200) replaces it and answers the same; ids the food list does not have are dropped. Keys need
+`shopping_list:read` and `shopping_list:write`. The list goes with the account, or with the household when it is
+deleted.
 
-`POST /api/v1/shopping-list/recipes` takes an optional `ingredientIds` (1 to 300 ids of the recipe's ingredients): only
+`POST /api/v1/shopping-list/recipes` takes an optional `ingredientIds` (1 to 300 ids of the recipe's ingredients). Only
 those lines go on the list, as "Add 2 missing to the shopping list" does. An id that is not a line of the recipe that
-can go on the list answers 400 `validation_failed` and changes nothing. When the recipe already has a group on the list,
-only the chosen lines it does not hold yet are added; the group keeps its lines, ticks, servings and plan entries.
-Otherwise a new group holds just the chosen lines. A group that does not hold all of the recipe's lines gets the rest
-when the recipe is later added in full or merged from the meal plan; the group's `partial` says so, and it goes through
-undo (`removed`) and the data export and import. A group has one servings multiplier, so a merge from the meal plan
-scales every line of it, also the lines that were at home for the first add. Without `ingredientIds` an add replaces
-the recipe's earlier group as before; the new group still knows the planned meals the earlier one counted. A group in
-`removed` names those meals as `planEntryIds`: send `removed` back as it came, and the meal plan does not add them a
-second time after an undo.
+can go on the list answers 400 `validation_failed` and changes nothing.
+
+- When the recipe already has a group on the list, only the chosen lines it does not hold yet are added. The group keeps
+  its lines, ticks, servings and plan entries. Otherwise a new group holds just the chosen lines.
+- A group that does not hold all of the recipe's lines gets the rest when the recipe is later added in full or merged
+  from the meal plan. The group's `partial` says so, and it goes through undo (`removed`) and the data export and
+  import.
+- A group has one servings multiplier, so a merge from the meal plan scales every line of it, also the lines that were
+  at home for the first add.
+
+Without `ingredientIds` an add replaces the recipe's earlier group as before; the new group still knows the planned
+meals the earlier one counted. A group in `removed` names those meals as `planEntryIds`: send `removed` back as it came,
+and the meal plan does not add them a second time after an undo.
 
 ### Many recipes at once
 
-These change up to 5000 recipes in one request and one transaction. When one of them is gone or not open to you the answer
-is `404 recipes_gone`, when you may not change one of them `403`, and in both cases nothing happens to any of them. The
-other devices get one live event, not one per recipe. All need `recipes:write`, except `read`, which needs `recipes:read`.
+These change up to 5000 recipes in one request and one transaction. When one of them is gone or not open to you, the
+answer is `404 recipes_gone`. When you may not change one of them, it is `403`. In both cases nothing happens to any of
+them. Other devices get one live event, not one per recipe. All need `recipes:write`, except `read`, which needs
+`recipes:read`.
 
 | Route below `/api/v1/recipes/batch` | Body | Of which recipes |
 |---|---|---|
@@ -567,31 +766,35 @@ other devices get one live event, not one per recipe. All need `recipes:write`, 
 | `POST /visibility` | `changes`: `{ "visibility", "recipeIds" }` | Your own |
 | `POST /delete` | `recipeIds` | Your own are deleted for good (`deleted`), saved ones of other people only leave your saved ones (`unsaved`) |
 
-`labels`, `categories` and `collections` answer `{ "added", "removed" }` in the form of the request, naming only what really
-changed. Send `removed` as `add` and `added` as `remove` to undo it: a recipe that had the category before keeps it, and
-`positions` puts a recipe back in its place in the collection. `collections` also answers the new ones as `created`.
-`visibility` answers `before`, which undoes it when sent as `changes`. A collection that would hold more than 500 recipes answers
-`409 collection_full`, also when a single recipe is added. `GET /api/v1/collections/contents` lists your own collections with the `recipeIds` in them.
+`labels`, `categories` and `collections` answer `{ "added", "removed" }` in the form of the request, naming only what
+really changed. To undo, send `removed` as `add` and `added` as `remove`. A recipe that had the category before keeps
+it, and `positions` puts a recipe back in its place in the collection. `collections` also answers the new ones as
+`created`. `visibility` answers `before`, which undoes it when sent as `changes`.
 
-Collections have two such routes, for up to 1000 at once and with `recipes:write`; when one is gone or not open to you they
-answer `404 collections_gone` and change nothing. `POST /api/v1/collections/batch/visibility` takes `changes`:
-`{ "visibility", "collectionIds" }` for your own collections and answers `before`, which undoes it. `POST
-/api/v1/collections/batch/delete` takes `collectionIds`: your own are deleted for good (`deleted`), other people's only leave
-your saved ones (`unsaved`), also those that are gone or private by now.
+A collection that would hold more than 500 recipes answers `409 collection_full`, also when a single recipe is added.
+`GET /api/v1/collections/contents` lists your own collections with the `recipeIds` in them.
 
-`POST /api/v1/shopping-list/recipes/batch` (`shopping_list:write` and `recipes:read`) puts up to 500 recipes on the shopping list, in the servings
-each is written for. Unlike adding one recipe again, a recipe on the list stays as it is, with its ticks and servings;
-one that is there with only some of its lines gets the others. The answer is `{ "list", "added" }`; send `added` to
-`POST /api/v1/shopping-list/recipes/batch/undo` to take exactly that off again.
+Collections have two such routes, for up to 1000 at once and with `recipes:write`. When one is gone or not open to you,
+they answer `404 collections_gone` and change nothing.
+
+- `POST /api/v1/collections/batch/visibility` takes `changes`: `{ "visibility", "collectionIds" }` for your own
+  collections and answers `before`, which undoes it.
+- `POST /api/v1/collections/batch/delete` takes `collectionIds`: your own are deleted for good (`deleted`), other
+  people's only leave your saved ones (`unsaved`), also those that are gone or private by now.
+
+`POST /api/v1/shopping-list/recipes/batch` (`shopping_list:write` and `recipes:read`) puts up to 500 recipes on the
+shopping list, in the servings each is written for. Unlike adding one recipe again, a recipe already on the list stays
+as it is, with its ticks and servings; one that is there with only some of its lines gets the others. The answer is
+`{ "list", "added" }`; send `added` to `POST /api/v1/shopping-list/recipes/batch/undo` to take exactly that off again.
 
 ### Communities
 
 Recipes of other servers in the [communities](communities.md) this one is in. They need an account: visitors get `401`, and
 `from` changes nothing for them. All of it answers `404` while `communities.enabled` is off.
 
-- In `GET /discover` an item with a `server` (`key` and `name`) is a recipe of another server. It has an `ownerName` instead of
-  an owner, the average `stars` it has there, and picture addresses that lead through this server. Without a `server` it is an
-  ordinary recipe summary. Clients that do not send `from` never get one.
+- In `GET /discover`, an item with a `server` (`key` and `name`) is a recipe of another server. It has an `ownerName`
+  instead of an owner, the average `stars` it has there, and picture addresses that lead through this server. Without a
+  `server` it is an ordinary recipe summary. Clients that do not send `from` never get one.
 - `myCopyId` on a recipe of another server, and on every whole recipe (`GET /recipes/:id`), is your own copy of it, the newest
   one; `null` when you have none.
 - `GET /communities` lists the communities with their other servers (`recipes:read`).
@@ -613,26 +816,71 @@ Every error of `/api/v1` has the same shape:
 { "error": "validation_failed", "message": "The request is not valid", "issues": [{ "path": ["title"], "message": "Too small" }] }
 ```
 
-Decide on `error`, not on `message` (which is English and for people). Codes: `not_found`, `unauthorized`, `forbidden`,
-`conflict`, `validation_failed`, `rate_limited`, `internal`, `insufficient_scope`, and the specific causes the web app reacts
-to (`email_not_configured`, `email_failed`, `wrong_password`, `reauth_required`, `last_admin`, `already_in_household`,
-`manager_must_hand_over`, `own_account`, `recipe_not_shared`, `unsupported_image`, `image_too_large`, `share_link_limit`,
-`server_unreachable`, `server_needs_update` (both `502`), for communities also `community_invite_invalid`, `already_in_community`, `community_admin_changing`, `community_full`, `community_needs_https`, `community_unknown` and `address_not_reachable`, `recipe_changed`, `recipes_gone`, `collections_gone`, `collection_full`, `plan_changed`, `email_not_verified`, `username_taken`, `registration_closed`, `mcp_disabled`, for the import from a file `unsupported_import`, `import_unreadable`, `import_too_large`, `import_busy`, `storage_full` (`507`, also for a backup), for restoring a backup `backup_newer`, `backup_unreadable`, `backup_without_admin` (`422`), for the live stream `server_busy` (`503`), and for the recipe import `invalid_url`, `blocked_target`, `site_not_found`, `site_refused`, `page_not_found`, `site_error`, `site_timeout`, `page_too_large`, `not_a_web_page`, `unreachable`, `no_recipe_found`). The status codes are the usual ones: 400 or 422 for a bad
-request, 401, 403, 404, 409, 429, 500.
+Decide on `error`, not on `message` (which is in English and meant for people). The status codes are the usual ones: 400
+or 422 for a bad request, 401, 403, 404, 409, 429, 500.
+
+General codes: `not_found`, `unauthorized`, `forbidden`, `conflict`, `validation_failed`, `rate_limited`, `internal`,
+`insufficient_scope`.
+
+There are also codes for specific causes the web app reacts to:
+
+| Area | Codes |
+|---|---|
+| Accounts and households | `email_not_configured`, `email_failed`, `wrong_password`, `reauth_required`, `last_admin`, `already_in_household`, `manager_must_hand_over`, `own_account`, `email_not_verified`, `username_taken`, `registration_closed` |
+| Recipes, sharing and pictures | `recipe_not_shared`, `unsupported_image`, `image_too_large`, `share_link_limit`, `recipe_changed`, `recipes_gone`, `collections_gone`, `collection_full`, `plan_changed` |
+| Other servers and communities | `server_unreachable`, `server_needs_update` (both `502`), `community_invite_invalid`, `already_in_community`, `community_admin_changing`, `community_full`, `community_needs_https`, `community_unknown`, `address_not_reachable` |
+| MCP | `mcp_disabled` |
+| Import from a file | `unsupported_import`, `import_unreadable`, `import_too_large`, `import_busy`, `storage_full` (`507`, also for a backup) |
+| Restoring a backup | `backup_newer`, `backup_unreadable`, `backup_without_admin` (`422`) |
+| Live stream | `server_busy` (`503`) |
+| Recipe import from a link | `invalid_url`, `blocked_target`, `site_not_found`, `site_refused`, `page_not_found`, `site_error`, `site_timeout`, `page_too_large`, `not_a_web_page`, `unreachable`, `no_recipe_found` |
 
 ## Rate limits
 
-Every API key (and every AI connection at the MCP endpoint) is limited to 120 requests per 60 seconds by default (`auth.rate_limit.api_key_per_minute`, when `auth.rate_limit.enabled` is on). Over the limit you get
-`429 rate_limited` and a `Retry-After` header (seconds). On top of that, visitors get 120 requests per minute and address for all routes with public content together
-(Discover, recipes, collections, profiles, similar recipes, categories and labels; pictures are not counted, and requests
-with a session or an API key neither), and limits apply per client address to the sensitive routes:
-sign-in, sign-up, 2FA codes and password resets, the setup route, invite and username checks, the data export, account deletion, shared recipe
-pages and calendar feeds, the admin log download (10 a minute), to reports, "make public" requests, copies of recipes of other servers (20 a minute), checking the address, looking at an invite and joining for communities (20 a minute together), picture uploads (30 per 10 minutes by default, `auth.rate_limit.uploads_per_10_minutes`) the webhook test button
-(10 a minute), the recipe import from a link (10 a minute), making and restoring backups (5 per 15 minutes together, also refused ones), and the import from a file (10 uploads per 15 minutes) per user, and to household invites (20 per day) per household. Invalid or expired API keys and OAuth access tokens together are limited
-to 20 per minute per address; `/oauth/authorize` and the OAuth token endpoint to 30 per minute; client registration to 20 per hour.
+Every API key (and every AI connection at the MCP endpoint) is limited to 120 requests per 60 seconds by default
+(`auth.rate_limit.api_key_per_minute`, when `auth.rate_limit.enabled` is on). Over the limit you get `429 rate_limited`
+and a `Retry-After` header (seconds).
+
+On top of that, visitors get 120 requests per minute and address for all routes with public content together (Discover,
+recipes, collections, profiles, similar recipes, categories and labels). Pictures are not counted, and neither are
+requests with a session or an API key.
+
+Sensitive routes have their own limits.
+
+Per client address:
+
+- sign-in, sign-up, 2FA codes and password resets
+- the setup route, invite and username checks
+- the data export and account deletion
+- shared recipe pages and calendar feeds
+- the admin log download (10 a minute)
+
+Per user:
+
+- reports, "make public" requests, copies of recipes of other servers (20 a minute)
+- checking the address, looking at an invite and joining for communities (20 a minute together)
+- picture uploads (30 per 10 minutes by default, `auth.rate_limit.uploads_per_10_minutes`)
+- the webhook test button (10 a minute)
+- the recipe import from a link (10 a minute)
+- making and restoring backups (5 per 15 minutes together, also refused ones)
+- the import from a file (10 uploads per 15 minutes)
+
+Per household:
+
+- household invites (20 per day)
+
+Other limits:
+
+- Invalid or expired API keys and OAuth access tokens together: 20 per minute per address
+- `/oauth/authorize` and the OAuth token endpoint: 30 per minute
+- client registration: 20 per hour
+
 Every `429` carries a `Retry-After` header: the seconds until the limit's window ends. Sign-in routes under `/api/auth`
-send it too, and repeat it as `retryAfter` in the JSON body (the password lockout, `PASSWORD_LOCKED`, and the reset
-mail limit, `RESET_MAIL_LIMIT`, and the limit of 3 verification mails an hour per address, `VERIFY_MAIL_LIMIT`, included).
-`GET /api/v1/me` returns `emailVerified`; "Send link again" is Better Auth's `POST /api/auth/send-verification-email` (only with SMTP).
-Switch limiting off with `auth.rate_limit.enabled: false`; behind a reverse proxy set `server.trusted_proxies`
-(see [configuration](configuration.md)).
+send it too, and repeat it as `retryAfter` in the JSON body. This includes the password lockout (`PASSWORD_LOCKED`), the
+reset mail limit (`RESET_MAIL_LIMIT`) and the limit of 3 verification mails an hour per address (`VERIFY_MAIL_LIMIT`).
+
+`GET /api/v1/me` returns `emailVerified`; "Send link again" is Better Auth's `POST /api/auth/send-verification-email`
+(only with SMTP).
+
+Switch limiting off with `auth.rate_limit.enabled: false`. Behind a reverse proxy set `server.trusted_proxies` (see
+[configuration](configuration.md)).

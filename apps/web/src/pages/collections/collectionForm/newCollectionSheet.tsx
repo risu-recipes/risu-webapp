@@ -10,7 +10,7 @@ import { CollectionFields } from "./collectionFields";
 
 const FORM_ID = "collection-form";
 
-/** Creates a private collection and opens it. */
+/** Creates it private */
 export const NewCollectionSheet: FC<{ onClose: () => void }> = ({ onClose }) => {
   const { t } = useTranslation("community");
   const navigate = useNavigate();

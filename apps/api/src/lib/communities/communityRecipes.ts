@@ -22,9 +22,7 @@ import { inShared, listCommunities, listPeers, othersIn, serverNamesByKey } from
 import { PeerError, peerError } from "./peerError";
 import { localCategories, toCommunityRecipe } from "./peerRecipeView";
 
-/** Recipes of other servers, for the people of this one */
-
-/** For all pictures of a copy together. A server that sends each of them slowly must not keep this one busy for hours */
+/** Total for all pictures: a slow server must not tie this one up for hours */
 const maxCopyMs = 2 * 60 * 1000;
 
 const notFound = () => new CodedHttpException(404, "not_found", "Recipe not found");
@@ -36,7 +34,7 @@ export function communityNames(ctx: ServiceCtx): CommunityName[] {
 
 const isListed = (key: string, recipeId: string) => and(eq(peerRecipes.peerKey, key), eq(peerRecipes.recipeId, recipeId));
 
-/** Only what is in the list can be asked for, so nobody makes this server send whatever they like to another one */
+/** Only listed recipes, so nobody can make this server send arbitrary requests */
 function listedRecipe(ctx: ServiceCtx, key: string, recipeId: string): PeerContact {
   const contact = listPeers(ctx).get(key);
   if (!contact || !ctx.db.select({ id: peerRecipes.id }).from(peerRecipes).where(isListed(key, recipeId)).get()) {
@@ -59,7 +57,7 @@ async function askRecipe(ctx: ServiceCtx, contact: PeerContact, recipeId: string
   }
 }
 
-/** The whole recipe, asked from its server now and not kept */
+/** Fetched now, not kept */
 export async function openCommunityRecipe(ctx: ServiceCtx, viewer: { id: string }, key: string, recipeId: string): Promise<CommunityRecipe> {
   const contact = listedRecipe(ctx, key, recipeId);
   return toCommunityRecipe(ctx, viewer, { key, name: serverNamesByKey(ctx).get(key) ?? contact.name }, await askRecipe(ctx, contact, recipeId));
@@ -68,10 +66,7 @@ export async function openCommunityRecipe(ctx: ServiceCtx, viewer: { id: string 
 /** `cover`, `cover-thumb` or `steps/<id>` */
 const askPicture = (ctx: ServiceCtx, contact: PeerContact, recipeId: string, picture: string) => inShared(contact, (to) => ctx.communities.transport.picture(to, { path: `/recipes/${recipeId}/images/${picture}` }));
 
-/**
- * A picture for the browser. While its server is known not to answer that is said at once: a page of Discover asks for
- * many, and each would wait for the whole time limit. Asking for one has the server looked at again soon.
- */
+/** Fails fast for unanswering servers (Discover asks many) and schedules a recheck */
 export async function communityPicture(ctx: ServiceCtx, key: string, recipeId: string, picture: string) {
   const contact = listedRecipe(ctx, key, recipeId);
   if (ctx.db.select({ failingSince: peers.failingSince }).from(peers).where(eq(peers.key, key)).get()?.failingSince) {
@@ -88,7 +83,7 @@ export async function communityPicture(ctx: ServiceCtx, key: string, recipeId: s
   }
 }
 
-/** The other server has no such picture after all, or one that cannot be read here. The copy does without it */
+/** The copy does without missing or unreadable pictures */
 const missingPicture = new Set<ErrorCode>(["not_found", "unsupported_image", "image_too_large"]);
 
 async function copyPicture(ctx: ServiceCtx, contact: PeerContact, recipeId: string, picture: string, save: (bytes: Uint8Array) => Promise<void>): Promise<void> {
@@ -116,13 +111,13 @@ async function copyPictures(ctx: ServiceCtx, contact: PeerContact, recipe: PeerR
   }
 }
 
-/** The viewer's own private copy with its pictures, like `copyRecipe` for a recipe of this server. Nothing is left when the other server stops answering halfway */
+/** Private copy with pictures, like `copyRecipe`; removed if the server stops halfway */
 export async function copyCommunityRecipe(ctx: ServiceCtx, viewer: { id: string }, key: string, recipeId: string): Promise<Recipe> {
   const contact = listedRecipe(ctx, key, recipeId);
   limitAction(ctx, `community-copy:${viewer.id}`, rateLimits.communityCopy);
   const original = await askRecipe(ctx, contact, recipeId);
   const { categoryIds } = localCategories(ctx.db).match(original.categories);
-  // With its origin from the start: getting the pictures takes a while, and Discover shows meanwhile that there is a copy
+  // Set origin first so Discover sees the copy while pictures load
   const origin = { basedOnRecipeId: original.id, basedOnPeerKey: key, basedOnTitle: original.title, basedOnOwnerName: original.ownerName };
   const { id } = insertImportedRecipe(ctx, viewer.id, { ...original, visibility: "private", rating: null, categoryIds }, new Date(), origin);
   try {
@@ -143,12 +138,12 @@ export async function copyCommunityRecipe(ctx: ServiceCtx, viewer: { id: string 
   return getRecipe(ctx, viewer, id);
 }
 
-/** Sends a report to the server the recipe is on, whose admins decide. It learns the name of this server, not who reported */
+/** The server's admins decide. It learns our server name, not the reporter */
 export async function reportCommunityRecipe(ctx: ServiceCtx, viewer: AuthUser, key: string, recipeId: string, report: CommunityReportInput): Promise<void> {
   const contact = listedRecipe(ctx, key, recipeId);
   limitAction(ctx, `report:${viewer.id}`, rateLimits.report, "You sent too many reports, try again later");
   await inShared(contact, async (to) => {
-    // What somebody wrote only goes out once it is sure who is at the address
+    // Verify the address before sending user-written text
     await ctx.communities.transport.ask(to, { path: `/recipes/${recipeId}` }, z.object({}));
     await ctx.communities.transport.ask(to, { method: "POST", path: "/reports", body: { recipeId, ...report } }, z.object({}));
   });

@@ -1,7 +1,4 @@
-/* ---------------------------------------------------------------------------
- * Toasts: compact, one row with the icon, the message and the button, and swiped away with a finger
- * (components/states/toasts). HeroUI stacks them with `transform`; a swipe moves them with `translate`.
- * ------------------------------------------------------------------------ */
+/* HeroUI stacks toasts with `transform`; a swipe moves them with `translate`. */
 @layer components {
   /* One line of text is 44px high, with and without a button. */
   .toast {

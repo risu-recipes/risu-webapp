@@ -50,10 +50,8 @@ describe("saving", () => {
     expect(response.status).toBe(200);
     expect((await jsonOf(response)).saved).toBe(true);
     expect((await jsonOf(await call(app, fan, `/recipes/${recipe.id}`))).saved).toBe(true);
-    // Saving again changes nothing
     expect((await call(app, fan, `/recipes/${recipe.id}/save`, { method: "PUT" })).status).toBe(200);
     expect(test.ctx.db.select().from(savedRecipes).all()).toHaveLength(1);
-    // Only the saver sees the flag
     expect((await jsonOf(await call(app, owner, `/recipes/${recipe.id}`))).saved).toBe(false);
   });
 
@@ -113,7 +111,6 @@ describe("saving", () => {
     const events = listen(test.ctx, [userTopic(fan.id)]);
     await updateRecipe(app, owner, recipe, { visibility: "private" });
     expect(events).toHaveLength(1);
-    // Edits, pictures and the delete of a recipe the saver cannot read stay quiet
     await updateRecipe(app, owner, recipe, { visibility: "household" });
     expect((await uploadPicture(app, owner, `/recipes/${recipe.id}/cover`, await photoWithGps(400, 300))).status).toBe(200);
     await call(app, owner, `/recipes/${recipe.id}`, { method: "DELETE" });
@@ -146,7 +143,6 @@ describe("the main list", () => {
     expect(saved.owner.id).toBe(owner.id);
     expect(titles(await library(fan, "&source=own"))).toEqual(["Mine"]);
     expect(titles(await library(fan, "&source=saved"))).toEqual(["Theirs"]);
-    // The plain "mine" list stays as it was
     const mine = (await jsonOf(await call(app, fan, "/recipes?scope=mine"))) as Page<RecipeSummary>;
     expect(mine.items.map((item) => item.title)).toEqual(["Mine"]);
   });
@@ -174,10 +170,8 @@ describe("the main list", () => {
     expect(stub).toEqual({ id: deleted.id, title: "Deleted", owner: { id: owner.id, username: expect.any(String), displayName: expect.any(String) }, available: false, savedAt: expect.any(String), deletedAt: expect.any(String) });
     expect(Object.keys(all.items[3]).sort()).toEqual(["available", "deletedAt", "id", "owner", "savedAt", "title"]);
     expect((all.items[3] as RecipeStub).deletedAt).toBeNull();
-    // Pages continue into the stubs
     expect(titles(await library(fan, "&sort=title&pageSize=3&page=2"))).toEqual(["Hidden"]);
     expect(titles(await library(fan, "&sort=title&pageSize=3"))).toEqual(["Kept", "Zucchini", "Deleted"]);
-    // No stubs for own recipes only or with a filter
     expect(titles(await library(fan, "&source=own"))).toEqual(["Zucchini"]);
     expect(titles(await library(fan, "&label=nope"))).toEqual([]);
     expect(await library(fan, "&difficulty=easy")).toMatchObject({ items: [], total: 0 });
@@ -226,7 +220,6 @@ describe("the main list", () => {
     expect(all.items.map((item) => [item.title, item.owner.displayName])).toEqual([["Open", "Deleted user"], ["Hidden", "Deleted user"]]);
     const items = (await jsonOf(await call(app, fan, "/saved"))).items as SavedRecipe[];
     expect(items.map((item) => item.available)).toEqual([true, false]);
-    // The private recipe went with the account
     expect(items.map((item) => item.deletedAt === null)).toEqual([true, false]);
   });
 
@@ -275,7 +268,6 @@ describe("GET /api/v1/saved", () => {
     await call(app, owner, `/recipes/${gone.id}`, { method: "DELETE" });
     const askable = async () => Object.fromEntries(((await jsonOf(await call(app, fan, "/saved"))).items as SavedRecipe[]).map((item) => [item.title, item.askable]));
     expect(await askable()).toEqual({ Open: false, Hidden: true, Gone: false });
-    // Public again but hidden while the owner is suspended: a request would ask for what is already done
     await updateRecipe(app, owner, hidden, { visibility: "public" });
     test.ctx.db.update(userTable).set({ banned: true }).where(eq(userTable.id, owner.id)).run();
     expect(await askable()).toMatchObject({ Hidden: false });
@@ -384,9 +376,7 @@ describe("labels on saved recipes", () => {
     expect((await jsonOf(labelled)).labelIds).toEqual([labelId]);
     expect((await jsonOf(await call(app, owner, `/recipes/${recipe.id}`))).labelIds).toEqual([]);
     expect((await call(app, other, `/recipes/${recipe.id}/labels`, { method: "PUT", body: { labelIds: [labelId] } })).status).toBe(403);
-    // The label filter finds it in the main list
     expect(titles(await library(fan, `&label=${labelId}`))).toEqual(["Soup"]);
-    // Gone once it is not readable any more
     await updateRecipe(app, owner, recipe, { visibility: "private" });
     expect((await call(app, fan, `/recipes/${recipe.id}/labels`, { method: "PUT", body: { labelIds: [] } })).status).toBe(404);
   });
@@ -398,7 +388,6 @@ describe("labels on saved recipes", () => {
     await call(app, fan, `/recipes/${recipe.id}/save`, { method: "PUT" });
     await call(app, fan, `/recipes/${recipe.id}/labels`, { method: "PUT", body: { labelIds: [labelId] } });
     await call(app, fan, `/recipes/${recipe.id}/save`, { method: "DELETE" });
-    // The owner unsaving their own recipe (a no-op) keeps their labels too
     await call(app, owner, `/recipes/${recipe.id}/save`, { method: "DELETE" });
     expect(test.ctx.db.select({ userId: userRecipeLabels.userId }).from(userRecipeLabels).all()).toEqual([{ userId: owner.id }]);
     await call(app, fan, `/recipes/${recipe.id}/save`, { method: "PUT" });
@@ -437,7 +426,6 @@ describe("copying", () => {
       labelIds: [],
     });
     expect(copy.basedOn).toEqual({ recipeId: original.id, ownerId: owner.id, title: "Soup", ownerName: original.owner.displayName, ownerUsername: owner.username, available: true, serverKey: null });
-    // The copy belongs to the viewer: editable by them, not readable by others
     expect((await call(app, fan, `/recipes/${copy.id}`)).status).toBe(200);
     expect((await call(app, owner, `/recipes/${copy.id}`)).status).toBe(404);
     const mine = (await jsonOf(await call(app, fan, "/recipes?scope=mine"))) as Page<RecipeSummary>;
@@ -460,7 +448,6 @@ describe("copying", () => {
     const original = await createPublicRecipe(app, owner, "Soup", { categoryIds: [(categories.items ?? categories)[0].id] });
     expect((await uploadPicture(app, owner, `/recipes/${original.id}/cover`, await photoWithGps(400, 300))).status).toBe(200);
     const realCopy = test.ctx.images.copyRecipeImages.bind(test.ctx.images);
-    // Some files arrive before it fails
     const failing = spyOn(test.ctx.images, "copyRecipeImages").mockImplementation(async (from, to) => {
       await realCopy(from, to);
       throw new Error("disk full");
@@ -521,9 +508,7 @@ describe("copying", () => {
     const copy = (await jsonOf(response)) as Recipe;
     expect(copy).toMatchObject({ title: "Household", visibility: "private", owner: { id: fan.id }, basedOn: { recipeId: household.id, ownerId: owner.id } });
     expect((await call(app, owner, `/recipes/${copy.id}`)).status).toBe(404);
-    // Not in the household: the recipe does not exist for them
     expect((await call(app, other, `/recipes/${household.id}/copy`, { method: "POST" })).status).toBe(404);
-    // Saving stays for public recipes
     expect((await call(app, fan, `/recipes/${household.id}/save`, { method: "PUT" })).status).toBe(400);
   });
 
@@ -549,15 +534,12 @@ describe("copying", () => {
     const copy = (await jsonOf(await call(app, fan, `/recipes/${original.id}/copy`, { method: "POST" }))) as Recipe;
     const basedOn = async () => (await jsonOf(await call(app, fan, `/recipes/${copy.id}`))).basedOn;
 
-    // Live while readable
     await updateRecipe(app, owner, original, { title: "Soup v2" });
     expect(await basedOn()).toMatchObject({ title: "Soup v2", available: true });
 
     await updateRecipe(app, owner, original, { visibility: "private" });
-    // The owner's account still exists, so the name still links to their profile, under the username they have now
     test.ctx.db.update(userTable).set({ username: "soup-maker" }).where(eq(userTable.id, owner.id)).run();
     expect(await basedOn()).toMatchObject({ recipeId: original.id, title: "Soup", ownerUsername: "soup-maker", available: false });
-    // Still the copy of its original for the original's owner
     expect((await jsonOf(await call(app, other, `/recipes/${original.id}`))).error).toBe("not_found");
 
     await call(app, owner, `/recipes/${original.id}`, { method: "DELETE" });
@@ -585,7 +567,7 @@ describe("copying", () => {
     expect(copy.myCopyId).toBeNull();
     expect(await myCopyId(fan)).toBe(copy.id);
     expect(await myCopyId(owner)).toBeNull();
-    // It became their own, as when a member of the household deletes their account
+    // The recipe became the fan's own, as when a household member deletes their account
     test.ctx.db.update(recipes).set({ ownerId: fan.id }).where(eq(recipes.id, original.id)).run();
     expect(await myCopyId(fan)).toBeNull();
   });

@@ -83,7 +83,6 @@ const WebhooksPage: FC = () => {
   );
 };
 
-/** `/settings/webhooks`: where the server sends a signed request when something changes. */
 export const Webhooks: FC = () => {
   const { t } = useTranslation("integrations");
   const { instance } = useInstance();

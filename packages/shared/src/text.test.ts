@@ -7,7 +7,7 @@ describe("foldText", () => {
     ["JALAPEÑO", "jalapeno"],
     ["Fuß", "fuss"],
     ["Küchen", "küchen"],
-    // The umlaut as two characters, as macOS writes file names
+    // Decomposed umlaut, as in macOS file names
     ["Ku\u0308chen", "küchen"],
   ])("writes %s as %s", (text, folded) => {
     expect(foldText(text)).toBe(folded);

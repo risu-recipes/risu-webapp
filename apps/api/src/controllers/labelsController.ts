@@ -7,7 +7,6 @@ import { pathParam } from "../lib/http/pathParam";
 import { assertCanBrowse } from "../lib/instance/access";
 import { createLabel, deleteLabel, listLabels, updateLabel } from "../lib/labels/labels";
 
-/** Open to visitors while public content is on */
 export function getLabels(ctx: AppContext) {
   return (c: Context) => {
     assertCanBrowse(ctx, viewerOf(c));

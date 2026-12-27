@@ -15,11 +15,7 @@ interface Press {
   phase: "waiting" | "over" | "done";
 }
 
-/**
- * Handlers for an element around links or buttons that can be held with a finger or a pen: `onLongPress` gets the
- * element the finger is on. A long press does nothing else: no click follows it and the browser shows no menu for it.
- * Give the element the class `long-press-area` as well, which keeps text from being selected and iOS from its preview.
- */
+/** A long press triggers no click or menu. Also add class `long-press-area` (no text selection, iOS preview) */
 export function useLongPress(onLongPress: (target: Element) => void) {
   const pressRef = useRef<Press | null>(null);
   useEffect(() => () => window.clearTimeout(pressRef.current?.timer), []);
@@ -57,7 +53,7 @@ export function useLongPress(onLongPress: (target: Element) => void) {
     // A right click or the menu key: the press before it, if any, ended long ago
     if (!press || press.phase === "over") return;
     event.preventDefault();
-    // Android opens its menu for a link when it takes the finger to be holding, which can be before our own time is up
+    // Android may open its link menu before our own hold time is up, so count that as the long press
     fire(press);
   };
 
@@ -67,14 +63,13 @@ export function useLongPress(onLongPress: (target: Element) => void) {
   };
 
   const onClickCapture = (event: MouseEvent) => {
-    // The finger that is lifted after a long press; the keyboard and screen readers click without a pointer (`detail` 0)
+    // The click after a long press; keyboard and screen reader clicks have `detail` 0
     if (pressRef.current?.phase !== "done" || event.detail === 0) return;
     event.preventDefault();
     event.stopPropagation();
   };
 
-  // In the capture phase, as a checkbox or a button below keeps its presses to itself.
-  // The browser cancels the pointer when it starts to scroll.
+  // Capture phase: controls below keep presses to themselves. The browser cancels the pointer on scroll
   return {
     onPointerDownCapture: onPointerDown,
     onPointerMoveCapture: onPointerMove,

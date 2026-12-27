@@ -5,7 +5,6 @@ import { useTranslation } from "react-i18next";
 import { formatDateTime } from "@/utils/dates/formatDate";
 import { formatLogTime, LOG_LEVEL_COLOR, logFieldText } from "./utils/logEntries";
 
-/** One entry: level, area, time and message; opening it shows the details. */
 export const LogRow: FC<{ entry: LogEntry }> = ({ entry }) => {
   const { t } = useTranslation("admin");
   const fields = Object.entries(entry.fields);

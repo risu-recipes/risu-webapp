@@ -16,7 +16,7 @@ interface InviteServerSheetProps {
   onCreated: () => void;
 }
 
-/** Asks who the invite is for, then shows its link once. */
+/** The link is shown once */
 export const InviteServerSheet: FC<InviteServerSheetProps> = ({ communityId, isOpen, onOpenChange, onCreated }) => {
   const { t } = useTranslation("communities");
   const [label, setLabel] = useState("");
@@ -43,7 +43,7 @@ export const InviteServerSheet: FC<InviteServerSheetProps> = ({ communityId, isO
     const closingsBefore = closingsRef.current;
     const invite = async () => {
       const created = await inviteServer(communityId, trimmed);
-      // Closed meanwhile: the next time the sheet opens it is for somebody else
+      // The sheet was closed meanwhile, so if it is open again it is for another server
       if (closingsRef.current === closingsBefore) setLink(created.link);
     };
     if (await run(invite, { failure: t("page.actionFailed") })) onCreated();

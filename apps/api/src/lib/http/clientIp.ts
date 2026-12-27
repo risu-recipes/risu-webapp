@@ -2,7 +2,7 @@ import { BlockList, isIP } from "node:net";
 
 const mappedV4Prefix = "::ffff:";
 
-/** An IP in canonical-enough form for comparing: no zone id, IPv4-mapped IPv6 turned into plain IPv4; undefined if it is no IP */
+/** No zone id, IPv4-mapped IPv6 as IPv4; undefined if no IP */
 export function normalizeIp(raw: string | null | undefined): string | undefined {
   const trimmed = raw?.trim().replace(/%.*$/, "");
   if (!trimmed || isIP(trimmed) === 0) {
@@ -15,7 +15,7 @@ export function normalizeIp(raw: string | null | undefined): string | undefined 
   return lower;
 }
 
-/** Parses "10.0.0.1", "10.0.0.0/8", "fd00::/8"; undefined for anything else */
+/** IP or CIDR ("10.0.0.0/8", "fd00::/8"), else undefined */
 function parseEntry(entry: string): { address: string; prefix?: number; family: "ipv4" | "ipv6" } | undefined {
   const [address, prefixText, ...rest] = entry.trim().split("/");
   const family = isIP(address ?? "");
@@ -34,7 +34,6 @@ export function isIpOrCidr(entry: string): boolean {
   return parseEntry(entry) !== undefined;
 }
 
-/** A check for "is this address one of the listed IPs or inside one of the listed ranges" */
 export function createIpMatcher(entries: readonly string[]): (ip: string) => boolean {
   const list = new BlockList();
   for (const entry of entries) {
@@ -54,10 +53,7 @@ export function createIpMatcher(entries: readonly string[]): (ip: string) => boo
   };
 }
 
-/**
- * The address of the client. `X-Forwarded-For` only counts when the direct peer is a trusted proxy;
- * then the chain is walked from the right and the first address that is not a trusted proxy is the client.
- */
+/** `X-Forwarded-For` counts only from a trusted peer; walked from the right to the first untrusted hop */
 export function resolveClientIp(peer: string | undefined, forwardedFor: string | null | undefined, isTrustedProxy: (ip: string) => boolean): string | undefined {
   const peerIp = normalizeIp(peer);
   if (!peerIp || !forwardedFor || !isTrustedProxy(peerIp)) {
@@ -77,10 +73,7 @@ export function resolveClientIp(peer: string | undefined, forwardedFor: string |
   return peerIp;
 }
 
-/**
- * The part of an address that rate limits count: the whole IPv4 address, or the /64 of an IPv6 one
- * (one household or server usually gets a whole /64 and could rotate through it, as Better Auth assumes too)
- */
+/** Rate limit unit: IPv4 address or IPv6 /64 (one host can rotate within its /64, as Better Auth assumes) */
 export function rateLimitSubject(ip: string): string {
   if (isIP(ip) !== 6) {
     return ip;

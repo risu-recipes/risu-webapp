@@ -3,37 +3,34 @@ import { Buffer } from "node:buffer";
 import { open } from "node:fs/promises";
 import { looksLikeZip, openZip } from "../../zip/zipReader";
 
-/** How much of an upload is read, besides the size of the upload itself */
+/** Limits besides the upload size */
 export interface ImportLimits {
-  /** Largest JSON document or web page read whole */
   documentBytes: number;
-  /** Largest picture: the image upload limit (`storage.max_upload_mb`) */
+  /** `storage.max_upload_mb` */
   pictureBytes: number;
   /** Largest zip inside the zip (Tandoor puts one per recipe) */
   nestedZipBytes: number;
-  /** What all zips of the upload may unpack to together */
+  /** Unpacked total across all zips */
   budget: ZipBudget;
 }
 
-/** The uploaded file as the format modules see it: a zip with its entries, or a single document */
 export interface ImportFile {
-  /** The name the file had on the person's device */
   name: string;
   /** Lower case, without the dot; "" without one */
   extension: string;
   size: number;
   /** Set when the file is a zip */
   zip: ZipArchive | null;
-  /** The first bytes, to tell a gzip or an HTML page from JSON */
+  /** First bytes, for type sniffing */
   head: Uint8Array;
   limits: ImportLimits;
-  /** The whole file as text (not for zips); throws when it is larger than `documentBytes` */
+  /** Not for zips; throws over `documentBytes` */
   text: () => Promise<string>;
-  /** The file parsed as JSON, or undefined when it is not JSON; read once */
+  /** Undefined if not JSON; cached */
   json: () => Promise<unknown>;
-  /** The whole file (not for zips) */
+  /** Not for zips */
   bytes: () => Promise<Uint8Array>;
-  /** An entry of the zip parsed as JSON, or undefined when it is missing, too large or not JSON; read once */
+  /** Undefined if missing, too large or not JSON; cached */
   entryJson: (name: string) => Promise<unknown>;
   close: () => void;
 }
@@ -45,7 +42,7 @@ export class DocumentTooLargeError extends Error {
   }
 }
 
-/** Text of a file that may start with a byte order mark */
+/** Strips a byte order mark */
 export function decodeText(bytes: Uint8Array): string {
   return new TextDecoder("utf-8").decode(bytes).replace(/^\uFEFF/, "");
 }
@@ -74,7 +71,7 @@ async function readHead(path: string, length: number): Promise<Uint8Array> {
   }
 }
 
-/** Opens the upload at `path`; a zip is listed (and checked against the budget) right away. Throws a ZipError */
+/** Zips are listed and budget checked at once; throws ZipError */
 export async function openImportFile(path: string, name: string, limits: ImportLimits): Promise<ImportFile> {
   const size = Bun.file(path).size;
   const head = await readHead(path, 4096);

@@ -9,7 +9,6 @@ interface ErrorStateProps {
   onRetry: () => void;
 }
 
-/** Shown when loading failed; offers to try again. */
 export const ErrorState: FC<ErrorStateProps> = ({ onRetry }) => {
   const { t } = useTranslation();
   return (

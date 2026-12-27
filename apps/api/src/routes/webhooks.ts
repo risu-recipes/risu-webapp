@@ -6,7 +6,7 @@ import { requireUser } from "../lib/auth/permissions";
 import { limitPerUser } from "../lib/http/rateLimit";
 import { rateLimits } from "../lib/http/rateLimits";
 
-/** Session only: the gate in lib/apiKeys/access.ts keeps API keys out of here */
+/** Session only (see lib/apiKeys/access.ts) */
 export function webhookRoutes(ctx: AppContext) {
   return new Hono<AppEnv>()
     .use(requireUser)

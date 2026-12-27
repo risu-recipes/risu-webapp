@@ -12,7 +12,6 @@ const Lines: FC = () => (
   </div>
 );
 
-/** Placeholder for the recipe page: photo, title, facts, tabs and lines of text. */
 export const RecipeLoading: FC = () => {
   const { t } = useTranslation();
   return (

@@ -20,7 +20,7 @@ async function freePort(): Promise<number> {
   return port;
 }
 
-/** A server of its own beside the shared one, on a free port and with an empty data folder. Uses the web app the main server built. */
+/** Uses the web app the main server built */
 export async function startOwnInstance(name: string, env: Record<string, string>): Promise<OwnInstance> {
   const port = await freePort();
   const baseURL = `http://localhost:${port}`;
@@ -60,8 +60,8 @@ export async function startOwnInstance(name: string, env: Record<string, string>
 }
 
 /**
- * A server with SMTP set up to the sink. The shared server has no mail on purpose: with mail,
- * the admin's reset link is mailed instead of shown, and many specs rely on seeing it.
+ * For specs that need mail. The shared server has none on purpose, as reset links would then be mailed instead
+ * of shown
  */
 export function startMailInstance(smtpPort: number): Promise<OwnInstance> {
   return startOwnInstance("mail", {

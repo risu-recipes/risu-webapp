@@ -2,7 +2,7 @@ import type { Db } from "../../db/connection";
 import { count, inArray } from "drizzle-orm";
 import { recipes } from "../../db/schema";
 
-/** Content counts per user for the admin user list. Admins only ever see counts, never the content itself. */
+/** Admins only see counts, never content */
 export function recipeCountsByUser(db: Db, userIds: string[]): Map<string, number> {
   const rows = db
     .select({ ownerId: recipes.ownerId, value: count() })

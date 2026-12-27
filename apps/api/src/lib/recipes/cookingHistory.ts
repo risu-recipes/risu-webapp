@@ -10,11 +10,7 @@ import { summariesFor } from "./recipeView";
 /** Far more than a household cooks in the longest range; keeps one call bounded */
 const maxEntries = 2000;
 
-/**
- * What the viewer (`scope: me`) or their household (`scope: household`) cooked in `[from, to)`, latest first.
- * Entries of recipes the viewer cannot read are left out, so a household member's private recipe never shows
- * its title; the totals count what is returned.
- */
+/** `[from, to)`, latest first. Unreadable recipes are left out so private titles never show. */
 export function listCookingHistory(ctx: ServiceCtx, viewer: { id: string }, query: CookingHistoryQuery): CookingHistory {
   const cookerIds = query.scope === "household" ? cookerIdsOf(ctx.db, viewer.id) : [viewer.id];
   const rows = ctx.db

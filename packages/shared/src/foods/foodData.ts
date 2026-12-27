@@ -12,7 +12,7 @@ export type FoodAisle = (typeof foodAisles)[number];
 export const nutrientKeys = ["kcal", "protein", "fat", "saturatedFat", "carbs", "sugar", "fibre", "salt"] as const;
 export type NutrientKey = (typeof nutrientKeys)[number];
 
-/** Lowercase kebab-case, as the built-in ids are; "none" is the ingredient's "no food" and never a food's id */
+/** Kebab-case; "none" means "no food" and is never an id */
 export const foodIdPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const foodIdSchema = z.string().max(64).regex(foodIdPattern, "Use lowercase letters, digits and - only").refine((id) => id !== "none", "none is not a food id");
 
@@ -25,7 +25,7 @@ export const foodNamesSchema = z.object({
 });
 export type FoodNames = z.output<typeof foodNamesSchema>;
 
-/** Every name of a food in one language: the name, the plural and the other spellings; none when the food is not translated into it */
+/** Name, plural and spellings; none if untranslated */
 export const namesOf = (names: FoodNames | undefined): string[] => (names ? [names.name, names.plural, ...names.spellings] : []);
 
 const nutrientValue = z.number().min(0).max(10_000).nullable();
@@ -36,12 +36,10 @@ const gramsPerUnit = z.number().positive().max(100_000);
 export const foodUnitsSchema = z.partialRecord(z.enum(COUNT_UNIT_IDS as [CountUnitId, ...CountUnitId[]]), gramsPerUnit);
 export type FoodUnits = Partial<Record<CountUnitId, number>>;
 
-/** One food, as the built-in file and the admins' foods hold it */
 export const foodSchema = z.object({
   id: foodIdSchema,
-  /** By language, at least one; a language the food is not translated into is left out */
   names: z.partialRecord(z.enum(foodLanguages), foodNamesSchema).refine((names) => Object.keys(names).length > 0, "A food needs a name"),
-  /** A broader food: red onion is a kind of onion */
+  /** Broader food: red onion is a kind of onion */
   parent: foodIdSchema.nullable().default(null),
   aisle: z.enum(foodAisles).default("other"),
   /** Grams per count unit ("piece": 150) */
@@ -51,9 +49,9 @@ export const foodSchema = z.object({
   nutrition: nutritionSchema.nullable().default(null),
   /** Roughly how many days it keeps at home */
   keepsDays: z.number().int().min(0).max(36_500).nullable().default(null),
-  /** Where the nutrition came from: `usda:<fdc id>`, or "typical label values" where the USDA list has nothing close */
+  /** Nutrition source: `usda:<fdc id>` or "typical label values" */
   source: z.string().max(100).nullable().default(null),
-  /** The ingredient name of TheMealDB whose picture fits */
+  /** TheMealDB ingredient name, for its picture */
   image: z.string().max(100).nullable().default(null),
 });
 export type Food = z.output<typeof foodSchema>;
@@ -61,14 +59,11 @@ export type Food = z.output<typeof foodSchema>;
 export const ambiguousWordsSchema = z.partialRecord(z.enum(foodLanguages), z.array(z.string().trim().min(1).max(100)));
 export type AmbiguousWords = ByFoodLanguage<string[]>;
 
-/** How an ingredient line is measured, which tells what an ambiguous word means (see `foodHintsSchema`) */
+/** How a line is measured, which disambiguates words */
 export const hintClasses = ["spice", "fresh", "count"] as const;
 export type HintClass = (typeof hintClasses)[number];
 
-/**
- * Meanings of ambiguous words by how the line is measured, per language: word -> class -> food id ("pepper" with no
- * amount or by the teaspoon is black pepper, "2 peppers" bell pepper). A class without a hint keeps the word unlinked.
- */
+/** Per language: word -> class -> food id. A class without a hint leaves the word unlinked. */
 export const foodHintsSchema = z.partialRecord(z.enum(foodLanguages), z.record(z.string().trim().min(1).max(100), z.partialRecord(z.enum(hintClasses), foodIdSchema)));
 export type FoodHints = ByFoodLanguage<Record<string, Partial<Record<HintClass, string>>>>;
 
@@ -79,7 +74,7 @@ export const foodsFileSchema = z.object({
   /** Words that mean several foods; they never link */
   ambiguous: ambiguousWordsSchema.default({}),
   hints: foodHintsSchema.default({}),
-  /** Old id to new id, for foods that were merged */
+  /** Old to new id of merged foods */
   aliases: z.record(z.string(), foodIdSchema).default({}),
 });
 export type FoodsFile = z.output<typeof foodsFileSchema>;
@@ -89,17 +84,17 @@ export const usdaFoodSchema = z.object({
   name: z.string().min(1),
   nutrition: nutritionSchema,
 });
-/** A food of the USDA reference list (SR Legacy), nutrition per 100 g, as the admin's USDA search answers it */
+/** USDA SR Legacy food, per 100 g */
 export type UsdaFood = z.output<typeof usdaFoodSchema>;
 
-/** `apps/api/src/lib/foods/data/usda.json`: the reference list the admin page fills nutrition from */
+/** `apps/api/src/lib/foods/data/usda.json`, for filling nutrition */
 export const usdaFileSchema = z.object({
   source: z.string(),
   foods: z.array(usdaFoodSchema),
 });
 export type UsdaFile = z.output<typeof usdaFileSchema>;
 
-/** The checks across foods a food list must pass: unique ids and names, parents that exist, no cycles, at most two levels */
+/** Unique ids and names, parents exist, no cycles, at most two levels */
 export function foodListProblems(foods: Food[], ambiguous: AmbiguousWords = {}, hints: FoodHints = {}): string[] {
   const problems: string[] = [];
   const byId = new Map<string, Food>();

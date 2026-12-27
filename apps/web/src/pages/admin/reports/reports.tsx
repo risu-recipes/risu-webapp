@@ -10,7 +10,6 @@ import { Pager } from "../pagedList/pager";
 import { ReportRow } from "./reportRow";
 import { useAdminReports } from "./useAdminReports";
 
-/** `/admin/reports`: reported recipes, collections and users, open or resolved; open one to see its reports and act on it. */
 export const Reports: FC = () => {
   const { t } = useTranslation("admin");
   const { tab, setTab, page, setPage, pages, data, error, retry } = useAdminReports();

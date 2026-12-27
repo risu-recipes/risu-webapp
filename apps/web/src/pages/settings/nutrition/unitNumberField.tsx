@@ -19,7 +19,7 @@ interface UnitNumberFieldProps {
   hint?: string;
 }
 
-/** A number with its unit at the end of the field; takes "." and "," as the decimal separator */
+/** Takes "." and "," as the decimal separator */
 export const UnitNumberField: FC<UnitNumberFieldProps> = ({ label, value, onChange, unit, isLabelHidden, error, isInvalid, hint }) => (
   <NumberField fullWidth formatOptions={NUMBER_FIELD_FORMAT} minValue={0} value={value} onChange={onChange} isInvalid={!!error || isInvalid} className="min-w-0">
     <Label className={isLabelHidden ? "sr-only" : undefined}>{label}</Label>

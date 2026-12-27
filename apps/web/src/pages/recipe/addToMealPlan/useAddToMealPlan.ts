@@ -6,7 +6,7 @@ import { useAsync } from "@/hooks/useAsync";
 import { useToastAction } from "@/hooks/useToastAction";
 import { localDay } from "@/utils/dates/localDay";
 
-/** The day and slot to plan a recipe in, what the slot holds now (adding replaces it) and the call that adds it */
+/** Adding replaces what the slot holds */
 export function useAddToMealPlan(recipeId: string) {
   const { t } = useTranslation("recipe");
   const [date, setDate] = useState(() => localDay());
@@ -27,7 +27,6 @@ export function useAddToMealPlan(recipeId: string) {
     slots,
     slotId,
     setSlotId: setPickedSlotId,
-    /** What the chosen slot holds now; the add replaces it */
     occupant,
     isShared: data?.plan.household != null,
     isLoading: isValid && !data && error === undefined,

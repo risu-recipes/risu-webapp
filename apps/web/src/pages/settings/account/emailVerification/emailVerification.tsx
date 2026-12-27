@@ -8,7 +8,6 @@ interface EmailVerificationProps {
   email: string;
 }
 
-/** Under the email row while the address is not verified: says so and mails the link again. */
 export const EmailVerification: FC<EmailVerificationProps> = ({ email }) => {
   const { t } = useTranslation("settings");
   const { isPending, run } = useToastAction();

@@ -9,14 +9,11 @@ import { canAddSlot } from "../utils/slotList";
 
 interface SlotListProps {
   slots: MealPlanSlot[];
-  /** A slot was tapped, to rename or remove it */
   onEdit: (slot: MealPlanSlot) => void;
-  /** A slot was dropped at another index */
   onReorder: (slot: MealPlanSlot, toIndex: number) => void | Promise<unknown>;
   onAdd: () => void;
 }
 
-/** Card with a row per meal slot, in plan order, with a handle to drag it; tapping a slot opens its sheet, and the last row adds one. */
 export const SlotList: FC<SlotListProps> = ({ slots, onEdit, onReorder, onAdd }) => {
   const { t } = useTranslation("mealPlan");
   return (

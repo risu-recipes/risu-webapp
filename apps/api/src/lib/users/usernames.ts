@@ -4,13 +4,13 @@ import { maxUsernameLength, normalizeUsername, reservedUsernames, usernameFromNa
 import { and, eq, ne } from "drizzle-orm";
 import { user as userTable } from "../../db/schema";
 
-/** Whether someone other than `exceptUserId` has the (normalized) username */
+/** `username` must be normalized */
 export function isUsernameTaken(db: Db, username: string, exceptUserId?: string): boolean {
   const where = exceptUserId ? and(eq(userTable.username, username), ne(userTable.id, exceptUserId)) : eq(userTable.username, username);
   return db.select({ id: userTable.id }).from(userTable).where(where).get() !== undefined;
 }
 
-/** Whether `value` could be the username of the viewer (or of a new account when there is none) */
+/** Without `viewerId` it checks for a new account */
 export function usernameAvailability(db: Db, value: string, viewerId?: string): UsernameAvailability {
   const username = normalizeUsername(value);
   const issue = usernameIssue(username);
@@ -23,11 +23,7 @@ export function usernameAvailability(db: Db, value: string, viewerId?: string): 
   return { username, available: true, reason: null };
 }
 
-/**
- * A free username for a new account that did not choose one (a provider login, the setup without one, an API
- * sign-up): made from the name, else the email's local part, else "user", with a number added when it is taken
- * or reserved. The database migration that gave existing accounts their usernames follows the same rule.
- */
+/** From name, else email local part, else "user", numbered if taken or reserved. Must match the migration. */
 export function generateUsername(db: Db, name: string, email: string): string {
   const base = usernameFromName(name) || usernameFromName(email.split("@")[0] ?? "") || "user";
   for (let number = 1; ; number++) {

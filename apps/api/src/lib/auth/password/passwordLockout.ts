@@ -6,38 +6,32 @@ import { and, eq, gt, sql } from "drizzle-orm";
 import { rateLimit } from "../../../db/schema";
 import { accountOf, clientIpOf } from "../authLog";
 
-/**
- * Wrong passwords for one address within `windowSeconds` that lock its password checks for `windowSeconds`.
- * Always on, also with `auth.rate_limit.enabled` off: it protects accounts against guessing, not the server against load.
- */
+/** Always on, even with `auth.rate_limit.enabled` off: it stops guessing, not load */
 export const passwordLockout = { maxFailures: 10, windowSeconds: 15 * 60 };
 
-// Keyed by the address, not the account, so an address without an account locks the same way and the lock tells nothing
+// Keyed by address, so unknown addresses lock the same way
 const keyOf = (email: string) => `risu:password-lock:${email.trim().toLowerCase()}`;
 
 const windowMs = passwordLockout.windowSeconds * 1000;
-/** A start in the future is from a clock that was wrong, and would lock the address until then */
+/** A future start (wrong clock) would lock until then */
 const isInWindow = (start: number, now: number) => start <= now && now - start < windowMs;
 
-/** Whole seconds until the lock of `email` ends; 0 when it is not locked */
+/** Seconds; 0 when not locked */
 export function passwordLockedFor(db: Reader, email: string, now = Date.now()): number {
   const row = db.select().from(rateLimit).where(eq(rateLimit.key, keyOf(email))).get();
   return row && row.count >= passwordLockout.maxFailures && isInWindow(row.lastRequest, now) ? Math.ceil((row.lastRequest + windowMs - now) / 1000) : 0;
 }
 
 export interface PasswordAttempt {
-  /** Seconds to wait while the address is locked: the password must not be checked then. 0 when it may be */
+  /** Seconds; while > 0 the password must not be checked */
   retryAfter: number;
-  /** This one reached the limit: unless the password is right, the address is locked now */
+  /** Limit reached: locked unless the password is right */
   isLast: boolean;
 }
 
 /**
- * Takes one of the tries of an address, before its password is checked: counting afterwards would let any number of
- * guesses through that arrive together. The right password gives all tries back (`clearPasswordFailures`).
- *
- * The count lives in the shared `rate_limit` table: `lastRequest` is the start of the window, and moves to the try
- * that reached the limit, so the lock lasts the full window from there.
+ * Count before checking, or parallel guesses slip through. `lastRequest` (window start) moves to the limiting
+ * try
  */
 export function takePasswordAttempt(db: Db, email: string, now = Date.now()): PasswordAttempt {
   const key = keyOf(email);
@@ -59,7 +53,7 @@ export function takePasswordAttempt(db: Db, email: string, now = Date.now()): Pa
   });
 }
 
-/** Gives a try back that turned out not to be a password check (a request that was not valid, a suspended account) */
+/** For tries that were no password check (invalid request, suspended account) */
 function returnPasswordAttempt(db: Db, email: string): void {
   db.update(rateLimit).set({ count: sql`${rateLimit.count} - 1` }).where(and(eq(rateLimit.key, keyOf(email)), gt(rateLimit.count, 0))).run();
 }
@@ -69,7 +63,7 @@ export function clearPasswordFailures(db: Db, email: string): void {
 }
 
 const signInPath = "/sign-in/email";
-// Better Auth routes that check the signed-in user's password (`currentPassword`, or `password` for 2FA)
+// `currentPassword`, or `password` for 2FA
 const sessionPasswordPaths = new Set(["/change-password", "/two-factor/enable", "/two-factor/disable", "/two-factor/get-totp-uri", "/two-factor/generate-backup-codes"]);
 
 async function checkedEmail(ctx: HookContext): Promise<string | undefined> {
@@ -91,10 +85,7 @@ function logLocked(db: Db, log: Logger, email: string, ip: string | undefined): 
   });
 }
 
-/**
- * A password check of our own (account deletion, the reauthentication for change email and unlink), counted like
- * sign-in: refused while the address is locked (`retryAfter` > 0), every check counts, the right password clears.
- */
+/** For our own checks (deletion, reauth), counted like sign-in */
 export async function checkCountedPassword(db: Db, log: Logger, email: string, verify: () => Promise<boolean>, ip?: string): Promise<{ ok: boolean; retryAfter: number }> {
   const { retryAfter, isLast } = takePasswordAttempt(db, email);
   if (retryAfter > 0) {
@@ -111,10 +102,10 @@ export async function checkCountedPassword(db: Db, log: Logger, email: string, v
   return { ok: false, retryAfter: 0 };
 }
 
-/** Requests whose try reached the limit, from the before hook to the after hook, which knows whether the password was wrong */
+/** Lets the after hook know which requests hit the limit */
 const lastAttempts = new WeakSet<Request>();
 
-/** Before hook: takes a try for the password check, and refuses the check of a locked address, even with the right password */
+/** Refuses a locked address even with the right password */
 export async function refuseLockedPassword(db: Db, log: Logger, ctx: HookContext): Promise<void> {
   const email = await checkedEmail(ctx);
   if (!email) {
@@ -130,7 +121,7 @@ export async function refuseLockedPassword(db: Db, log: Logger, ctx: HookContext
   }
 }
 
-/** After hook: a wrong password keeps its try, the right one gives all of them back, anything else its own */
+/** A wrong password keeps its try, the right one gives all tries back, and anything else gives back only its own */
 export async function settlePasswordAttempt(db: Db, log: Logger, ctx: HookContext): Promise<void> {
   const email = await checkedEmail(ctx);
   if (!email) {

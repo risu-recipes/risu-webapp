@@ -7,24 +7,20 @@ import { swipeAxis, swipeDirection, swipeOffset, swipeProgress, swipeSpeed } fro
 interface Swipe {
   offset: Movement;
   progress: number;
-  /** Let go, on its way out */
   isLeaving: boolean;
 }
 
-/**
- * Lets a toast be swiped away up, left or right with a finger or a pen. Returns the props for the toast; its looks while
- * it moves are in `toasts.css`. No toast times out while one is held.
- */
+/** Styles while moving are in toasts.css; no toast times out while one is held */
 export function useSwipeAway(toastKey: string) {
   const [swipe, setSwipe] = useState<Swipe | null>(null);
   const letGoRef = useRef<() => void>(undefined);
 
-  // The toast may be closed while it is held (its page is left)
+  // The toast may close while held (its page is left)
   useEffect(() => () => letGoRef.current?.(), []);
 
   const handlePointerDown = (event: ReactPointerEvent<HTMLElement>) => {
     if (event.pointerType === "mouse" || !event.isPrimary) return;
-    // A tap would focus the toast, and HeroUI keeps a focused one until something else is tapped
+    // HeroUI keeps a focused toast until something else is tapped
     event.preventDefault();
     const element = event.currentTarget;
     const { pointerId, clientX, clientY, timeStamp } = event;
@@ -32,7 +28,7 @@ export function useSwipeAway(toastKey: string) {
     let axis: SwipeAxis | null = null;
     const listeners = new AbortController();
 
-    // HeroUI stops the time for a mouse and the keyboard only
+    // HeroUI only pauses for mouse and keyboard
     toast.pauseAll();
     const letGo = () => {
       letGoRef.current = undefined;
@@ -47,7 +43,7 @@ export function useSwipeAway(toastKey: string) {
       points.push({ ...moved, time: move.timeStamp });
       if (!axis) {
         axis = swipeAxis(moved);
-        // From here on the events go to the toast, so a button the finger started on is not pressed
+        // Capture, so a button under the finger is not pressed
         if (axis) element.setPointerCapture(pointerId);
       }
       if (axis) setSwipe({ offset: swipeOffset(axis, moved), progress: swipeProgress(axis, moved), isLeaving: false });
@@ -73,14 +69,14 @@ export function useSwipeAway(toastKey: string) {
       setSwipe(null);
     };
 
-    // On the document: the finger soon leaves the small toast, and a button lets go of the pointer it gets
+    // On the document: the finger leaves the small toast, and buttons capture their pointer
     document.addEventListener("pointermove", handleMove, listeners);
     document.addEventListener("pointerup", handleUp, listeners);
     document.addEventListener("pointercancel", handleCancel, listeners);
   };
 
   return {
-    // While it goes down to the target: a button does not pass the event on
+    // Capture phase: buttons do not pass the event on
     "onPointerDownCapture": handlePointerDown,
     "data-swiping": (swipe && !swipe.isLeaving) || undefined,
     "data-swiped": swipe?.isLeaving ? (swipe.offset.x === 0 ? "up" : "sideways") : undefined,

@@ -5,7 +5,6 @@ import { placeholderIds } from "./placeholderIds";
 
 const WIDTHS = ["w-28", "w-24", "w-24", "w-26", "w-28", "w-24", "w-32", "w-28"];
 
-/** Placeholder groups of food chips ("What can I cook?"): a small heading and wrapping chips. */
 export const FoodChipsLoading: FC = () => {
   const { t } = useTranslation();
   return (

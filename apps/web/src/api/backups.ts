@@ -11,7 +11,7 @@ export async function createBackup(): Promise<Backup> {
   return (await request<{ backup: Backup }>("/admin/backups", { method: "POST" })).backup;
 }
 
-/** For a plain link: the browser streams the file to disk with the session cookie, instead of buffering it in memory. */
+/** For a plain link, so the browser streams to disk instead of buffering in memory */
 export function backupDownloadUrl(name: string): string {
   return `${apiBase}${backupPath(name)}`;
 }
@@ -24,7 +24,7 @@ export async function updateBackupSettings(patch: Partial<BackupSettings>): Prom
   return request<BackupSettingsInfo>("/admin/backups/settings", { method: "PATCH", body: patch });
 }
 
-/** The server restarts with the backup once it answered; every session has ended then */
+/** The server restarts afterwards and every session has ended */
 export async function restoreBackup(name: string): Promise<void> {
   await request(`${backupPath(name)}/restore`, { method: "POST" });
 }

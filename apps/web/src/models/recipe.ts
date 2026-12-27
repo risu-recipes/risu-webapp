@@ -9,13 +9,11 @@ export type IngredientCategory = RecipeInput["ingredientCategories"][number];
 export type StepCategory = RecipeInput["stepCategories"][number];
 export type RecipeSource = RecipeInput["sources"][number];
 
-/** A recipe as the API returns it, with its categories filled in */
 export type Recipe = ApiRecipe & { categories: RecipeCategory[] };
 
-/** An entry of a recipe list: no ingredients or steps */
+/** No ingredients or steps */
 export type RecipeOverview = RecipeSummary & { categories: RecipeCategory[] };
 
-/** What the editor works on: the fields the API takes when a recipe is saved */
 export type RecipeDraft = RecipeInput;
 
 export function getDefaultRecipe(language = "en"): RecipeDraft {
@@ -35,7 +33,7 @@ export function getDefaultRecipe(language = "en"): RecipeDraft {
         ingredients: [{ id: generateId(), name: "", amount: 1, unit: "" }],
       },
     ],
-    // Four is what most dishes feed; a recipe that makes 0 has nothing to scale by (see `scalingOf`)
+    // Four feeds most dishes; 0 has nothing to scale by (`scalingOf`)
     amountsTo: {
       amount: 4,
       unit: "",

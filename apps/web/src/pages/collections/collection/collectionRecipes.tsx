@@ -15,13 +15,10 @@ interface CollectionRecipesProps {
   categories: RecipeCategory[];
   viewerId?: string;
   selection: Selection<RecipeSummary>;
-  /** The button that ends selecting */
   stopRef: RefObject<HTMLButtonElement | null>;
-  /** Loads the collection again after several recipes were changed */
   onChanged: () => void;
 }
 
-/** The recipes of a collection in their order: a tap opens one, and holding one starts selecting. */
 export const CollectionRecipes: FC<CollectionRecipesProps> = ({ collection, categories, viewerId, selection, stopRef, onChanged }) => {
   const { t } = useTranslation("community");
   const { recipes, unavailableRecipeIds } = collection;

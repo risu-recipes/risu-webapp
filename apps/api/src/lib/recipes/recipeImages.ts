@@ -7,7 +7,6 @@ import { positionOf } from "../images/imageService";
 
 export type RecipeImageInfo = Pick<RecipeMeta, "hasCover" | "coverPosition" | "stepPictureIds" | "imageVersion">;
 
-/** What the images table says about the recipes, in one query for all of them */
 export function imageInfoFor(db: Db, recipeIds: string[]): Map<string, RecipeImageInfo> {
   const info = new Map<string, RecipeImageInfo>(recipeIds.map((id) => [id, { hasCover: false, coverPosition: centredPosition, stepPictureIds: [], imageVersion: 0 }]));
   if (recipeIds.length === 0) {

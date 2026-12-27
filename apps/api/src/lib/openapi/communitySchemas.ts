@@ -27,7 +27,7 @@ const communityRecipeSummarySchema = answer<CommunityRecipeSummary>()(
   recipeFieldsSchema.pick({ title: true, description: true, language: true, difficulty: true, prepTime: true, cookingTime: true }).extend({ ...communityRecipeMeta, ...pictures, totalTime: z.number().int(), createdAt: z.iso.datetime() })
 );
 
-/** `GET /api/v1/discover`: recipes of this server, and with `from` ones of other servers */
+/** With `from`, recipes of other servers */
 export const discoverPageSchema = pageOf("DiscoverPage", z.union([recipeSummarySchema, communityRecipeSummarySchema]));
 
 export const communityRecipeSchema = answer<CommunityRecipe>()(

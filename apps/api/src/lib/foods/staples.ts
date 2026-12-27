@@ -7,13 +7,12 @@ import { staples } from "../../db/schema";
 import { activeOwnerOf, ownedBy } from "../households/activeOwner";
 import { getCatalog } from "./catalog";
 
-/** The staples a user works with: their household's while they are in one, else their own; the defaults until changed */
+/** The household's staples while the user is in one, else their own; the defaults until changed */
 export function staplesOf(ctx: DbCtx, userId: string): Staples {
   const owner = activeOwnerOf(ctx.db, userId);
   return { foodIds: staplesOfOwner(ctx, owner), household: owner.ownerType === "household" };
 }
 
-/** The staples of a household or a user (the defaults until changed) */
 export function staplesOfOwner(ctx: DbCtx, owner: ActiveOwner): string[] {
   const row = ctx.db
     .select({ foodIds: staples.foodIds })

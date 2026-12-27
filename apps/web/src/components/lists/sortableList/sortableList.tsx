@@ -13,14 +13,9 @@ const MODIFIERS = [restrictToVerticalAxis, restrictToParentElement];
 
 interface SortableListProps<T> {
   "items": T[];
-  /** Stable and unique within the list */
   "getId": (item: T, index: number) => string;
-  /** What a row is called, for the handle and the screen reader */
   "getName": (item: T, index: number) => string;
-  /**
-   * A drop: the row at `from` now belongs at index `to`. A save that takes a while returns its promise (resolving to
-   * `false` when it failed): the row then stays where it was dropped until the new order arrives in `items`.
-   */
+  /** A slow save returns a promise (false on failure); the row stays where dropped until new items arrive */
   "onReorder": (from: number, to: number) => void | Promise<unknown>;
   "renderItem": (item: T, index: number, handle: ReactNode) => ReactNode;
   "as"?: "div" | "ul";
@@ -30,22 +25,17 @@ interface SortableListProps<T> {
   "itemAs"?: SortableItemProps["as"];
   "itemClassName"?: string;
   "itemRole"?: string;
-  /** Rows that stay where they are, after the sortable ones */
+  /** Rows fixed after the sortable ones */
   "footer"?: ReactNode;
 }
 
-/**
- * A list whose rows are reordered by dragging their handle (pointer, touch or keyboard: Space to pick up, arrows, Space to
- * drop, Escape to cancel). A drop reports one move; the caller saves it.
- */
+/** Keyboard: Space picks up and drops, arrows move, Escape cancels. A drop reports one move */
 export function SortableList<T>({ items: savedItems, getId, getName, onReorder, renderItem, as: Tag = "div", className, role, "aria-label": ariaLabel, itemAs, itemClassName, itemRole, footer }: SortableListProps<T>) {
   const { t } = useTranslation();
-  // A small distance so that a tap on the handle is not a drag
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
   const [dropped, setDropped] = useState<{ order: string[]; base: string } | null>(null);
   const savedIds = savedItems.map(getId);
   const savedKey = savedIds.join("\n");
-  // The saved order arriving ends the wait
   if (dropped && dropped.base !== savedKey) setDropped(null);
   const isShowingDrop = dropped !== null && dropped.base === savedKey;
   const ids = isShowingDrop ? dropped.order : savedIds;

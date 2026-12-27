@@ -3,11 +3,7 @@ import { parseUnit } from "@risu/shared/units";
 
 const maxAmount = 1_000_000;
 
-/**
- * An item typed into the input: "Milk", "2 eggs", "2 l milk" or "500g flour". A leading number is the
- * amount; the word after it, or glued to it, is the unit only when it is one we know, so "2 eggs" is
- * two of "eggs" and "3er Pack" stays as typed.
- */
+/** A leading number is the amount; the next word (or one glued to it) is the unit only if known */
 export function parseManualItem(text: string): ManualItemInput | null {
   const trimmed = text.trim();
   if (!trimmed) return null;
@@ -24,7 +20,6 @@ export function parseManualItem(text: string): ManualItemInput | null {
   return { name: match[2], amount, unit: "" };
 }
 
-/** The amount, or null when it is zero or out of range */
 function parseAmount(text: string): number | null {
   const amount = Number(text.replace(",", "."));
   return amount > 0 && amount <= maxAmount ? amount : null;

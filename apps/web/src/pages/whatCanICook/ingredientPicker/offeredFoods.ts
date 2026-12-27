@@ -8,7 +8,7 @@ export interface OfferedGroup {
   foods: FoodNameEntry[];
 }
 
-/** The suggested foods in their groups, each followed by the foods picked through the search that are not suggested; empty groups left out */
+/** Searched picks follow the suggested foods of their group; empty groups left out */
 export function offeredFoods(byId: ReadonlyMap<string, FoodNameEntry>, suggested: readonly string[], searched: readonly string[]): OfferedGroup[] {
   const parentOf = (id: string) => byId.get(id)?.parent;
   const foods = foodsOf(byId, [...new Set([...suggested, ...searched])]);

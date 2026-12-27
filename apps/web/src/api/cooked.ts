@@ -15,7 +15,7 @@ export function deleteCooked(recipeId: string, eventId: string): Promise<void> {
   return request(`/recipes/${encodeURIComponent(recipeId)}/cooked/${encodeURIComponent(eventId)}`, { method: "DELETE" });
 }
 
-/** What the viewer (`me`) or their household cooked from `from` (included) to `to` (not included), both ISO times */
+/** from inclusive, to exclusive, ISO times */
 export function getCookingHistory(from: string, to: string, scope: CookingScope): Promise<CookingHistory> {
   return request("/cooked", { query: { from, to, scope } });
 }

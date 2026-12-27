@@ -4,12 +4,11 @@ import { useTranslation } from "react-i18next";
 import { SearchFieldButton } from "./searchFieldButton";
 
 interface FilterSheetButtonProps {
-  /** Something in the sheet narrows the list: a dot says so, as nothing else on the page does */
+  /** The dot is the only sign that filters are on */
   isActive: boolean;
   onPress: () => void;
 }
 
-/** The button in the search field of a recipe list that opens its filter and sort sheet. */
 export const FilterSheetButton: FC<FilterSheetButtonProps> = ({ isActive, onPress }) => {
   const { t } = useTranslation("common");
   return (

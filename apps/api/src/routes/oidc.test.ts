@@ -35,7 +35,6 @@ function providerEnv(extra: Record<string, string> = {}): Record<string, string>
   };
 }
 
-/** A context whose instance already has an admin (unless `empty`), with the mock as its OIDC provider */
 async function setup(env: Record<string, string> = {}, options: { empty?: boolean } = {}) {
   test?.cleanup();
   test = createTestContext({ ...providerEnv(), ...env });
@@ -49,7 +48,6 @@ type App = Awaited<ReturnType<typeof setup>>;
 
 const newcomer: MockProfile = { sub: "sub-1", email: "new@example.com", name: "New Person" };
 
-/** The whole browser round trip: start the login, "authenticate" at the provider, come back to the callback */
 async function oidcLogin(app: App, profile: MockProfile, options: { inviteToken?: string; callbackHeaders?: Record<string, string> } = {}) {
   const start = await request(app, "/api/auth/sign-in/social", {
     body: { provider: "mock", callbackURL: "/home", newUserCallbackURL: "/welcome", errorCallbackURL: "/login-failed" },
@@ -64,7 +62,6 @@ async function oidcLogin(app: App, profile: MockProfile, options: { inviteToken?
   return { location, error: new URL(location, "https://x.example").searchParams.get("error"), cookie: cookieOf(callback), authorizationUrl: new URL(url) };
 }
 
-/** Starts linking the provider to the signed-in user and comes back from the provider */
 async function linkProvider(app: App, cookie: string, profile: MockProfile) {
   const start = await request(app, "/api/auth/link-social", { body: { provider: "mock", callbackURL: "/security", errorCallbackURL: "/security-failed" }, cookie });
   const state = new URL((await jsonOf(start)).url).searchParams.get("state")!;
@@ -98,7 +95,7 @@ describe("the login round trip", () => {
     expect(params.get("code_challenge_method")).toBe("S256");
     expect(params.get("code_challenge")).toBeTruthy();
     expect(params.get("scope")).toContain("openid");
-    // The code exchange used the matching verifier (the mock refuses it otherwise)
+    // The mock refuses a wrong verifier
     expect(mock.lastTokenRequest()?.get("code_verifier")).toBeTruthy();
   });
 
@@ -174,7 +171,6 @@ describe("usernames", () => {
     const usernames = test.ctx.db.$client.query("SELECT email, username FROM user ORDER BY created_at").all();
     expect(usernames).toContainEqual({ email: "new@example.com", username: "new-person" });
     expect(usernames).toContainEqual({ email: "other@example.com", username: "new-person2" });
-    // No usable letters in the name: the email's local part
     expect(usernames).toContainEqual({ email: "anon@example.com", username: "anon" });
   });
 });
@@ -263,7 +259,6 @@ describe("invites", () => {
     const app = await setup();
     const invite = inviteFor({ email: "meant@example.com" });
     expect((await oidcLogin(app, newcomer, { inviteToken: invite.token })).error).toBe("INVITE_REQUIRED");
-    // The failed attempt did not use it up
     expect((await oidcLogin(app, { sub: "sub-m", email: "Meant@Example.com" }, { inviteToken: invite.token })).error).toBeNull();
   });
 
@@ -335,7 +330,6 @@ describe("existing accounts", () => {
 
   it("links an unverified account once an admin marked its email verified (SSO-only instances without SMTP)", async () => {
     const app = await setup({ RISU_DEFAULTS_REGISTRATION: "closed", RISU_AUTH_PASSWORD_LOGIN: "false", ...trusted }, { empty: true });
-    // A password account made before password login was turned off
     const ada = { id: "ada" };
     test.ctx.db.$client.run("INSERT INTO user (id, name, username, email, role) VALUES ('ada', 'Ada', 'ada', 'ada@example.com', 'admin')");
     test.ctx.db.$client.run("INSERT INTO account (id, account_id, provider_id, user_id, password, created_at, updated_at) VALUES ('c1', 'ada', 'credential', 'ada', 'hash', 0, 0)");
@@ -391,7 +385,6 @@ describe("admin_group", () => {
     const later = await oidcLogin(app, { ...boss, groups: ["staff"] });
     expect(await meRole(app, later.cookie)).toBe("user");
     expect(userRow("boss@example.com")!.role).toBe("user");
-    // An invite is given on the word of an admin
     expect(findOpenInvite(test.ctx.db, new URL(link).searchParams.get("invite")!)).toBeNull();
   });
 
@@ -442,7 +435,6 @@ describe("the first account", () => {
     expect(await meRole(app, login.cookie)).toBe("admin");
     expect((await jsonOf(await request(app, "/api/v1/instance"))).needsSetup).toBe(false);
 
-    // From now on the normal rules apply
     const next = await oidcLogin(app, { sub: "sub-2", email: "second@example.com" });
     expect(next.error).toBe("REGISTRATION_CLOSED");
   });
@@ -452,7 +444,6 @@ describe("the first account", () => {
     const login = await oidcLogin(app, newcomer);
     expect(login.error).toBe("SETUP_REQUIRED");
     expect(userCount()).toBe(0);
-    // The setup page still works
     expect((await request(app, "/api/v1/setup", { body: { email: "admin@example.com", password: "correct horse battery" } })).status).toBe(201);
   });
 

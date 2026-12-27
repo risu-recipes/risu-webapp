@@ -9,7 +9,6 @@ import { andList, commaList } from "@/utils/lists";
 /** How many foods are named before "and 3 more" */
 const named = 3;
 
-/** What is in the pantry basics in one line, "Salt, black pepper, olive oil and 3 more"; undefined while they load */
 export function useStaplesSummary(foods: FoodIndex<FoodNameEntry> | null, staples: Staples | undefined): string | undefined {
   const { t, i18n } = useTranslation("home");
   if (!foods || !staples) return undefined;

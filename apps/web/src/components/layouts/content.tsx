@@ -3,16 +3,14 @@ import { PageFooter } from "../navigation/pageFooter/pageFooter";
 
 interface ContentProps {
   className?: string;
-  /** Keep a readable width on desktop (forms, lists, settings). */
   narrow?: boolean;
   /**
-   * End the page with the app footer (logo, name, version). Only for the pages that scroll to their end: not sheets or flows.
-   * The page above it is at least as tall as the screen, so the footer only shows on scrolling down, even under a short list.
+   * Only for pages that scroll to their end. The page body is at least screen-tall, so the footer only shows on
+   * scrolling down.
    */
   pageFooter?: boolean;
 }
 
-/** Padded, vertically stacked page body. */
 export const Content: FC<PropsWithChildren<ContentProps>> = ({
   children,
   className = "",
@@ -27,7 +25,7 @@ export const Content: FC<PropsWithChildren<ContentProps>> = ({
     >
       {pageFooter ? (
         <>
-          {/* An empty state keeps its own height here: grown to the screen-tall body it would push what follows it out of sight */}
+          {/* Grown to the screen-tall body, an empty state would push what follows out of sight */}
           <div className={`flex min-h-screen flex-col gap-3 [&_.page-state]:flex-none ${className}`} data-testid="page-body">
             {children}
           </div>

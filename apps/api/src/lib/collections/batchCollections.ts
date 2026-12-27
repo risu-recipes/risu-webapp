@@ -17,9 +17,9 @@ function start(tx: Tx, ownerId: string, { name, recipeIds }: BatchCollections["c
   return row;
 }
 
-/** Puts many recipes into the viewer's own collections, new ones included, and takes others out, all or nothing */
+/** All or nothing */
 export function batchCollections(ctx: ServiceCtx, viewer: { id: string }, changes: BatchCollections): BatchCollectionsResult {
-  // Taking a recipe out needs no right to read it: it may have turned private meanwhile
+  // Removing needs no read access: it may be private now
   readableHeads(ctx, viewer, idsIn(changes.create, changes.add));
   [...changes.add, ...changes.remove].forEach(({ id }) => ownedCollection(ctx, viewer, id));
   const { result, changed } = ctx.db.transaction((tx) => {

@@ -1,4 +1,3 @@
-/** Recipes of other servers, and the admin pages for the communities they come from. */
 const communities = {
   title: "Communities",
   link: {

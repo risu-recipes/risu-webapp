@@ -20,12 +20,10 @@ import { useCollectionActions } from "./useCollectionActions";
 
 interface CollectionBodyProps {
   collection: Collection;
-  /** The signed-in viewer, if any */
   viewerId?: string;
   onChanged: () => void;
 }
 
-/** An open collection to read. The owner adds recipes here and changes everything else in edit mode; others can save it. */
 export const CollectionBody: FC<CollectionBodyProps> = ({ collection, viewerId, onChanged }) => {
   const { t } = useTranslation("community");
   const navigate = useNavigate();

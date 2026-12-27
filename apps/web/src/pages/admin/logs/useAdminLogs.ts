@@ -10,10 +10,6 @@ import { DEFAULT_LOG_FILTERS, logFilterQuery } from "./utils/logFilters";
 export const LOGS_PAGE_SIZE = 50;
 export const LOGS_REFRESH_MS = 10_000;
 
-/**
- * The log entries of the admin: filters (the search loads as you type), paging, and an auto-refresh that reloads
- * the page every few seconds while keeping the list on screen.
- */
 export function useAdminLogs() {
   const [filters, setFilters] = useState<LogFilterState>(DEFAULT_LOG_FILTERS);
   const [page, setPage] = useState(1);
@@ -36,7 +32,6 @@ export function useAdminLogs() {
 
   return {
     filters,
-    /** Changes some filters and goes back to the first page */
     update: (patch: Partial<LogFilterState>) => {
       setFilters((current) => ({ ...current, ...patch }));
       setPage(1);
@@ -49,7 +44,6 @@ export function useAdminLogs() {
     retry,
     autoRefresh,
     setAutoRefresh,
-    /** Saves what the filters select, as of now */
     download: (format: LogDownloadFormat) => downloadLogs(logFilterQuery({ ...filters, search }, new Date()), format),
   };
 }

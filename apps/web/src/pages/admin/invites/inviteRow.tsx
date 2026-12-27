@@ -15,7 +15,6 @@ interface InviteRowProps {
 
 const STATUS_COLOR = { open: "success", used: "default", expired: "warning", revoked: "danger" } as const;
 
-/** One invite: who it is for, its status and date, and a revoke button while it is open. */
 export const InviteRow: FC<InviteRowProps> = ({ invite, isDisabled, onRevoke }) => {
   const { t } = useTranslation("admin");
   const { kind, iso } = inviteDate(invite);

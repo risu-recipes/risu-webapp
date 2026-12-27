@@ -12,26 +12,25 @@ import { CodedHttpException } from "../http/errors";
 import { every } from "../jobs/every";
 import { redirectTargetOf } from "./clients";
 
-/** Why a connection ended, for the log */
 export type RevokeReason = "disconnected" | "ended" | "revoked by the app" | "banned" | "logged out everywhere" | "password changed" | "code reused" | "refresh token reused";
 
-/** Deletes a connection; its tokens stop working with it (they only work at the MCP endpoint, which keeps no streams open) */
+/** Its tokens stop working too (only the MCP endpoint takes them, which keeps no streams open) */
 export function revokeGrant(ctx: ServiceCtx, grant: Pick<OAuthGrantRow, "id" | "userId" | "clientId">, reason: RevokeReason): void {
   ctx.db.delete(oauthGrants).where(eq(oauthGrants.id, grant.id)).run();
   ctx.log.info("mcp", "MCP access revoked", { userId: grant.userId, clientId: grant.clientId, reason });
 }
 
-/** Every connected AI of a user goes: a ban, a new password or "log out everywhere". Deleting the account removes them with it. */
+/** For a ban, a new password or "log out everywhere"; deleting the account removes the grants with it */
 export function revokeAllGrants(ctx: ServiceCtx, userId: string, reason: RevokeReason): void {
   for (const grant of ctx.db.select().from(oauthGrants).where(eq(oauthGrants.userId, userId)).all()) {
     revokeGrant(ctx, grant, reason);
   }
 }
 
-/** A connected AI that was not used for this long is disconnected; connecting again takes one step */
+/** Days unused before a connected AI is disconnected */
 export const grantIdleDays = 180;
 
-/** Deletes the grants nobody used for `grantIdleDays` (never used: counted from when they were made); returns how many */
+/** Grants that were never used count from their creation; returns how many were deleted */
 export function deleteIdleGrants(ctx: ServiceCtx, now = new Date()): number {
   const cutoff = daysFrom(now, -grantIdleDays).getTime();
   const idle = ctx.db
@@ -63,7 +62,7 @@ function toConnectedApp(row: OAuthGrantRow, client: Pick<OAuthClientRow, "name">
   };
 }
 
-/** The user's connected AIs, oldest first; ended ones are cleared away here, since nothing can use them any more */
+/** Oldest first; also clears ended ones */
 export function listGrants(ctx: DbCtx, userId: string, now = new Date()): ConnectedApp[] {
   ctx.db
     .delete(oauthGrants)
@@ -92,7 +91,7 @@ function findGrant(ctx: DbCtx, userId: string, id: string) {
   return found;
 }
 
-/** New permissions (and end, if given) without connecting again; tokens already out get them on their next request */
+/** Tokens already out get the change on their next request */
 export function updateGrant(ctx: ServiceCtx, user: AuthUser, id: string, input: GrantUpdate, now = new Date()): ConnectedApp {
   const { grant, client } = findGrant(ctx, user.id, id);
   assertMayGiveScopes(user, input.scopes);

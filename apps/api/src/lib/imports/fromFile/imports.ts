@@ -21,7 +21,7 @@ import { writeBundle } from "./writeBundle";
 
 const megabyte = 1024 * 1024;
 
-/** What one upload may unpack to and read, from the settings: pictures as large as an image upload, documents up to 64 MB */
+/** Pictures up to the upload limit, documents up to 64 MB */
 export function importLimits(config: AppContext["config"]): ImportLimits {
   return {
     documentBytes: 64 * megabyte,
@@ -38,7 +38,7 @@ export function importInfo(config: AppContext["config"], modules: ImportFormatMo
 const busy = () => new CodedHttpException(409, "import_busy", "Another import is still running");
 const unreadable = (message: string) => new CodedHttpException(422, "import_unreadable", message);
 
-/** The format that recognizes the file; throws 415 `unsupported_import` when none does */
+/** Throws 415 `unsupported_import` when no format recognizes the file */
 export async function detectFormat(file: ImportFile, modules: ImportFormatModule[] = importFormatModules): Promise<ImportFormatModule> {
   for (const module of modules) {
     if (await module.detect(file)) {
@@ -51,7 +51,7 @@ export async function detectFormat(file: ImportFile, modules: ImportFormatModule
   throw new CodedHttpException(415, "unsupported_import", "The file is none of the formats the import reads");
 }
 
-/** Opens the upload and reads it with its format; a damaged zip or a file with too much in it becomes 422 `import_unreadable` */
+/** Damaged zip or too much content gives 422 `import_unreadable` */
 async function withFile<T>(path: string, name: string, limits: ImportLimits, use: (file: ImportFile) => Promise<T>): Promise<T> {
   let file: ImportFile | undefined;
   try {
@@ -102,9 +102,8 @@ function ownedJob(ctx: ImportsCtx, user: AuthUser, id: string): ImportJobRecord 
 }
 
 /**
- * Takes the uploaded file (streamed to a folder of its own, never held in memory), recognizes its format and reads
- * what is in it. Nothing is saved yet: the answer is the preview, kept for an hour for `runImport`. It replaces an
- * earlier one that was not run; 409 `import_busy` while another upload of the user still arrives.
+ * Streams the file to disk and returns a preview kept for an hour; nothing is saved yet. Replaces an earlier
+ * preview that was not run; 409 `import_busy` while another upload still arrives
  */
 export async function uploadImport(ctx: AppContext, user: AuthUser, request: Request, fileName: string, modules: ImportFormatModule[] = importFormatModules): Promise<ImportPreview> {
   const preview = await ctx.imports.takeUpload(user.id, () => previewUpload(ctx, user, request, fileName, modules));
@@ -158,12 +157,12 @@ async function execute(ctx: AppContext, user: AuthUser, record: ImportJobRecord,
     }
   } finally {
     ctx.imports.removeFiles(record);
-    // A finished job stays an hour from now, so its summary can still be read
+    // Restart the hour so the summary stays readable
     record.createdAt = Date.now();
   }
 }
 
-/** Starts the import of a previewed file with the preview's choices; it runs on its own and `getImport` tells how far it got */
+/** Runs in the background; poll `getImport` */
 export function runImport(ctx: AppContext, user: AuthUser, id: string, options: ImportRunInput, modules: ImportFormatModule[] = importFormatModules): ImportJob {
   const record = ownedJob(ctx, user, id);
   if (ctx.imports.runningOf(user.id)) {
@@ -185,7 +184,6 @@ export function runImport(ctx: AppContext, user: AuthUser, id: string, options: 
   return toImportJob(record);
 }
 
-/** Throws away previews nobody ran, and their files, every few minutes */
 export function startImportCleanup(ctx: ImportsCtx, intervalMs = 10 * 60 * 1000): () => void {
   return every(ctx.log, { name: "Cleaning up import previews", area: "imports", intervalMs, run: () => ctx.imports.sweep() });
 }

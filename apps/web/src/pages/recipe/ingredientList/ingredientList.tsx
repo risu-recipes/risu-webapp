@@ -22,7 +22,6 @@ export const IngredientList: FC<IngredientListProps> = ({
   const { amountMultiplier } = progress;
   const unitSystem = useUnitSystem();
   const { t } = useTranslation("recipe");
-  // Opened from "What can I cook?": a marker for what you have, the pantry basics and what is missing
   const check = useHaveCheck();
 
   return (

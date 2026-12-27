@@ -14,11 +14,9 @@ interface SelectedRecipesBarProps {
   selection: Selection<RecipeSummary>;
   /** The collection the recipes can be taken out of; only given to its owner */
   ownCollectionId?: string;
-  /** Loads the collection again after a change */
   reload: () => void;
 }
 
-/** What can be done with the selected recipes of a collection, at the bottom of its page. */
 export const SelectedRecipesBar: FC<SelectedRecipesBarProps> = ({ selection, ownCollectionId, reload }) => {
   const { t } = useTranslation("selection");
   const actions = useBatchActions(selection.end, reload);

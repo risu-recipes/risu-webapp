@@ -48,7 +48,6 @@ describe("formatQuantity", () => {
   });
 
   it("names a known unit that is not converted in the app language", async () => {
-    // A German recipe read in English
     expect(formatQuantity(2, "EL", "original")).toBe("2 tbsp");
     expect(formatQuantity(3, "Zehen", "metric")).toBe("3 cloves");
     expect(formatQuantity(1, "Prise", "imperial")).toBe("1 pinch");

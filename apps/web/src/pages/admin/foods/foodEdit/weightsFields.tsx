@@ -16,7 +16,6 @@ interface WeightsFieldsProps {
   onChange: (patch: { weights?: WeightRow[]; density?: number | null }) => void;
 }
 
-/** Grams per piece, clove, bunch and so on (one row each), and grams per millilitre */
 export const WeightsFields: FC<WeightsFieldsProps> = ({ weights, density, onChange }) => {
   const { t } = useTranslation(["foods", "units"]);
   const unitName = (unit: CountUnitId) => t(`units:${unit}`, { count: 1 });

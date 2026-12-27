@@ -43,7 +43,6 @@ test("the add sheet offers recipes that fit the rules and that use up what the d
 
   await signInThroughUi(page, planner.email, planner.password);
 
-  /** Tomorrow's card, named like "Thu 24"; on a Sunday tomorrow is in the next week */
   const openTomorrow = async () => {
     await page.goto("/meal-plan");
     const tomorrow = addDays(today, 1);
@@ -77,7 +76,6 @@ test("the add sheet offers recipes that fit the rules and that use up what the d
     await day.getByRole("button", { name: /Add recipe for Dinner/ }).click();
     const dialog = page.getByRole("dialog");
     const fits = dialog.getByRole("list", { name: "Fits your rules" });
-    // The toast uses up mushrooms and parsley; the risotto is planned within the week
     await expect(fits.getByRole("button")).toHaveText([/Mushroom toast.*Shares mushrooms and parsley with/, /Tomato salad/]);
     await expect(dialog.getByRole("list", { name: "Uses what you're buying" })).toHaveCount(0);
     await expect(dialog.getByRole("list", { name: "Recipes" }).getByRole("button")).toHaveCount(3);

@@ -5,22 +5,18 @@ import type { TestUser } from "./authHelpers";
 import { expect } from "bun:test";
 import { jsonOf, request } from "./authHelpers";
 
-/**
- * Calls the API as a user (or as a visitor when `user` is undefined): `call(app, alice, "/recipes")`.
- * The path starts after `/api/v1`; the method is GET without a body and POST with one unless given.
- */
+/** `path` is after `/api/v1`; POST with a body, else GET */
 export function call(app: Hono<AppEnv>, user: Pick<TestUser, "cookie"> | undefined, path: string, options: { method?: string; body?: unknown; headers?: Record<string, string> } = {}) {
   return request(app, `/api/v1${path}`, { ...options, cookie: user?.cookie });
 }
 
-/** Creates a recipe through the API and checks that it worked; returns the saved recipe */
 export async function createRecipe(app: Hono<AppEnv>, user: Pick<TestUser, "cookie">, overrides: Record<string, unknown> = {}): Promise<Recipe> {
   const response = await call(app, user, "/recipes", { body: { title: "Soup", language: "en", ...overrides } });
   expect(response.status).toBe(201);
   return jsonOf(response);
 }
 
-/** Creates a public recipe with an ingredient and two steps (`s1` and `s2`), for tests about what others do with it */
+/** Steps are `s1` and `s2` */
 export function createPublicRecipe(app: Hono<AppEnv>, user: Pick<TestUser, "cookie">, title: string, overrides: Record<string, unknown> = {}): Promise<Recipe> {
   return createRecipe(app, user, {
     title,
@@ -32,7 +28,7 @@ export function createPublicRecipe(app: Hono<AppEnv>, user: Pick<TestUser, "cook
   });
 }
 
-/** Saves `recipe` with some fields changed; the rest is saved as it is in `recipe`, not as it is stored by now */
+/** Saves `recipe` as passed plus `changes`, not the stored state */
 export async function updateRecipe(app: Hono<AppEnv>, user: Pick<TestUser, "cookie">, recipe: Recipe, changes: Record<string, unknown>): Promise<void> {
   const response = await call(app, user, `/recipes/${recipe.id}`, { method: "PUT", body: { ...recipe, ...changes } });
   expect(response.status).toBe(200);

@@ -5,7 +5,6 @@ import { useShoppingListState } from "../hooks/useShoppingListState";
 
 const ShoppingListContext = createContext<ShoppingListState | null>(null);
 
-/** The shopping list is loaded once for the whole app: the pages, the tab badge and the add button share it */
 export const ShoppingListProvider: FC<PropsWithChildren> = ({ children }) => (
   <ShoppingListContext value={useShoppingListState()}>{children}</ShoppingListContext>
 );

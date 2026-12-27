@@ -7,19 +7,13 @@ import { PicturePositioner } from "./picturePositioner";
 
 interface PictureFieldProps extends Pick<ComponentProps<typeof PictureButtons>, "isPending" | "onPick" | "onRemove"> {
   texts: ComponentProps<typeof PictureButtons>["texts"] & { label: string };
-  /** The own picture as it will be saved, whole; null without one */
   src: string | null;
   position: PicturePosition;
-  /** Size of the picture here, and of the preview of it in lists */
   shapes: { frame: string; preview: string };
   onAdjust: (position: PicturePosition) => void;
 }
 
-/**
- * The picture of a form with its buttons: choose, change, remove, and adjust which part of it shows. Children are the
- * picture as it looks now, or what stands in for it. Stands right among the sections of the form, which are dimmed while
- * it is adjusted.
- */
+/** Must be among the form's sections, which are dimmed while adjusting */
 export const PictureField: FC<PropsWithChildren<PictureFieldProps>> = ({ texts, src, position, shapes, isPending, onPick, onRemove, onAdjust, children }) => {
   const [isAdjusting, setIsAdjusting] = useState(false);
   const sectionRef = useRef<HTMLElement>(null);
@@ -30,7 +24,7 @@ export const PictureField: FC<PropsWithChildren<PictureFieldProps>> = ({ texts, 
     focusAdjust();
   };
 
-  // Saving the form is done with it, too: what keeps it from being saved must not be dimmed
+  // Saving the form ends adjusting too: what blocks saving must not be dimmed
   useEffect(() => {
     const form = isAdjusting ? sectionRef.current?.closest("form") : null;
     if (!form) return;

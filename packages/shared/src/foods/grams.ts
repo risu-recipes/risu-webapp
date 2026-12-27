@@ -7,8 +7,8 @@ import { foodNameKey } from "./normalize";
 type Weighable = Pick<Food, "density" | "units"> & Partial<Pick<Food, "names">>;
 
 /**
- * What a small count unit weighs when the food does not say: a pinch or knife tip of anything in grams, a dash or
- * splash in millilitres (through the food's density, as water without one).
+ * Weights for foods that have none of their own for the unit. Millilitres go through the food's density, or as
+ * water without one.
  */
 const usualCountUnits: Partial<Record<CountUnitId, { grams: number } | { ml: number }>> = {
   pinch: { grams: 0.4 },
@@ -17,7 +17,7 @@ const usualCountUnits: Partial<Record<CountUnitId, { grams: number } | { ml: num
   splash: { ml: 10 },
 };
 
-/** A unit that is the food's own name ("1 Onion", "20 Basilikum") counts the food like pieces */
+/** "1 Onion", "20 Basilikum" count like pieces */
 function isOwnName(unit: string, food: Weighable): boolean {
   if (!food.names) return false;
   const key = foodNameKey(unit);
@@ -34,11 +34,7 @@ function gramsPerCountUnit(id: CountUnitId, food: Weighable): number | undefined
 
 const onePiece = { unit: "piece", factor: 1 } as const;
 
-/**
- * How many grams an amount of a food is: a weight directly, a volume through the food's density, a count unit
- * ("2 cloves", or "2" without a unit for pieces) through its weight per unit, a pinch or splash by its usual size.
- * Size words scale the unit ("1 heaped tbsp"). Null when it cannot be known.
- */
+/** Size words scale the unit; splashes and pinches use usual sizes. Null when unknown. */
 export function gramsOf(amount: number, unit: string, food: Weighable): number | null {
   if (!(amount > 0)) return null;
   const sized = unit.trim() ? (parseSizedUnit(unit) ?? (isOwnName(unit, food) ? onePiece : undefined)) : onePiece;
@@ -53,13 +49,12 @@ export function gramsOf(amount: number, unit: string, food: Weighable): number |
   return perUnit === undefined ? null : roundTo(amount * factor * perUnit, 1);
 }
 
-/** Units of a little seasoning or garnish */
 const smallUnits = new Set<string>(["pinch", "dash", "splash", "knifeTip", "tsp", "tbsp", "sprig"]);
 
-/** Amounts that say "a little" rather than how much, in English and German (compared by `foodNameKey`, dots as spaces) */
+/** "A little" amounts, compared by `foodNameKey` with dots as spaces */
 const vagueAmounts = new Set(["to taste", "some", "a bit", "bit", "a little", "little", "few", "a few", "as needed", "as required", "optional", "leaf", "leaves", "etwas", "wenig", "ein wenig", "bisschen", "ein bisschen", "nach geschmack", "nach belieben", "n b", "nb", "einige", "ein paar", "paar", "blatt", "blätter"]);
 
-/** Whether an ingredient's unit is a small measure (a pinch, a teaspoon, "to taste"), whose amount barely weighs */
+/** Pinch, teaspoon, "to taste": barely weighs */
 export function isSmallMeasure(unit: string): boolean {
   const sized = parseSizedUnit(unit);
   if (sized) return smallUnits.has(sized.unit);
@@ -67,18 +62,17 @@ export function isSmallMeasure(unit: string): boolean {
 }
 
 /**
- * Units that do not count when recipes are matched against what is at home: a teaspoon or less. Tablespoons and sprigs
- * count (cream, fresh herbs), unlike for nutrition (see `isSmallMeasure`).
+ * A teaspoon or less does not count when recipes are matched against what is at home. Unlike in
+ * `isSmallMeasure`, tablespoons and sprigs do count.
  */
 const smallMatchingUnits = new Set<string>(["pinch", "dash", "splash", "knifeTip", "tsp"]);
 
-/** Drops are no unit of their own, so they are told by the word */
+/** Drops are no unit, so matched by word */
 const dropWords = new Set(["drop", "drops", "tropfen"]);
 
-/** Leaves are counted (basil, sage), so "2 leaves" is not vague for matching */
+/** Leaves are counted, so "2 leaves" is not vague */
 const leafWords = new Set(["leaf", "leaves", "blatt", "blätter"]);
 
-/** Whether an ingredient's unit is too small to count when matching (a teaspoon, a pinch, a dash, drops, "to taste") */
 export function isSmallForMatching(unit: string): boolean {
   const sized = parseSizedUnit(unit);
   if (sized) return smallMatchingUnits.has(sized.unit);

@@ -63,7 +63,6 @@ describe("validateRecipe", () => {
       ...valid,
       stepCategories: [
         { name: "", steps: [step("a", { text: "Boil." }), step("b", { timer: { seconds: 60 } })] },
-        // The blank one is left out when saving
         { name: "Sauce", steps: [step("c"), step("d", { ingredientRefs: ["i1"] })] },
       ],
     };
@@ -89,7 +88,6 @@ describe("ingredientProblems", () => {
     const draft = { ...valid, ingredientCategories: [{ name: "", ingredients: [{ id: "a", name: "", amount: 1, unit: "" }, long, { id: "b", name: "", amount: 3, unit: "" }] }] };
     const byId = ingredientProblems(validateRecipe(payload, draft));
     expect([...byId.keys()]).toEqual(["long", "b"]);
-    // Only the first problem of an ingredient
     expect(byId.get("long")).toMatchObject({ key: "tooLong", max: 200 });
     expect(byId.get("b")?.key).toBe("ingredientNameRequired");
   });

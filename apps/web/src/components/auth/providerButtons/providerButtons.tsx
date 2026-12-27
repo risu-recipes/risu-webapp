@@ -8,7 +8,6 @@ interface ProviderButtonsProps {
   onSelect: (provider: { id: string; name: string }) => Promise<unknown>;
 }
 
-/** One "Continue with ..." button per login provider the instance offers */
 export const ProviderButtons: FC<ProviderButtonsProps> = ({ isDisabled, onSelect }) => {
   const { t } = useTranslation("auth");
   const { instance } = useInstance();

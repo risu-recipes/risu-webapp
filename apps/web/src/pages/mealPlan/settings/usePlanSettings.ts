@@ -8,8 +8,8 @@ import { apiErrorMessage } from "@/utils/apiErrorMessage";
 const isPlanChanged = (error: unknown) => isApiRequestError(error) && error.code === "plan_changed";
 
 /**
- * Changes to the plan's slots, fill days and using up ingredients; each tells the outcome and asks for the plan to load again when it worked.
- * `version` is the plan version on screen: the server refuses a removal of slots when the plan changed since, and the plan loads again.
+ * `version` is the plan version on screen: if the plan changed since, the server refuses to remove slots and the
+ * plan reloads
  */
 export function usePlanSettings(reload: () => void, version?: number) {
   const { t } = useTranslation("mealPlan");

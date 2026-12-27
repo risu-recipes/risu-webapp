@@ -7,7 +7,6 @@ import { RowsLoading } from "@/components/loading/rowsLoading";
 import { ErrorState } from "@/components/states/errorState/errorState";
 import { useMyShareLinks } from "./useMyShareLinks";
 
-/** `/settings/shared-links`: the secret links the user made, each with a revoke button. */
 export const SharedLinks: FC = () => {
   const { t } = useTranslation("sharing");
   const { links, error, retry, isPending, revoke } = useMyShareLinks();

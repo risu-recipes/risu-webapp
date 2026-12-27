@@ -11,7 +11,6 @@ interface EmptyCollectionsProps {
   onCreate: () => void;
 }
 
-/** Why no collection shows. Someone without any of their own can start one here. */
 export const EmptyCollections: FC<EmptyCollectionsProps> = ({ kind, search, onCreate }) => {
   const { t } = useTranslation("community");
   if (kind === "search") {

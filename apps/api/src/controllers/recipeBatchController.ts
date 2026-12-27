@@ -11,7 +11,7 @@ import { batchVisibility } from "../lib/recipes/batch/batchVisibility";
 import { readableRows } from "../lib/recipes/recipeRows";
 import { toManyRecipes } from "../lib/recipes/recipeView";
 
-/** A POST that changes nothing: the ids of a whole library do not fit into an address */
+/** POST although read-only: a whole library's ids do not fit in a URL */
 export function postBatchRead(ctx: AppContext) {
   return async (c: Context) => {
     const viewer = currentUser(c);

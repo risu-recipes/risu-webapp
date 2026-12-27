@@ -30,10 +30,7 @@ interface EntrySheetProps {
   onClose: () => void;
 }
 
-/**
- * What can be done with an entry: open its recipe, re-roll it (when a rule filled it), pick another, move it or clear the slot.
- * Its servings (what the shopping list starts at) and note can be changed here too.
- */
+/** Re-roll is for entries a rule filled; the servings are what the shopping list starts at */
 export const EntrySheet: FC<EntrySheetProps> = ({ entry, slot, isShared, onReroll, onSwap, onMove, onClear, onSaveDetails, isPending, onClose }) => {
   const { t } = useTranslation("mealPlan");
   const navigate = useNavigate();

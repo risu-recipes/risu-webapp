@@ -9,7 +9,6 @@ import { nutritionHighlights } from "@risu/shared/nutrition/highlights";
 import { mealShareOf, servingsFor } from "@risu/shared/nutrition/meals";
 import { roundKcal } from "@risu/shared/recipe";
 
-/** One line of the opened card: a nutrient against the day */
 export interface NutrientRow {
   key: TargetKey;
   grams: number;
@@ -17,14 +16,12 @@ export interface NutrientRow {
   percent: number;
   /** Coloured when the nutrient is a highlight */
   kind: NutritionHighlight["kind"] | null;
-  /** Sugar and saturated fat sit under carbs and fat */
   isPart: boolean;
 }
 
 /** More servings than this are not suggested: the card calls the recipe a light dish instead */
 export const maxSuggestedServings = 20;
 
-/** A number of servings (or of what the recipe makes) */
 export interface ServingsSuggestion {
   kind: "servings";
   /** In halves, at most `maxSuggestedServings` */
@@ -37,7 +34,6 @@ export interface ServingsSuggestion {
   percent: number;
 }
 
-/** A recipe that would need more than `maxSuggestedServings` */
 export interface LightDishSuggestion {
   kind: "light";
   /** As in `ServingsSuggestion`: null for servings, else the recipe's own word */
@@ -46,10 +42,6 @@ export interface LightDishSuggestion {
   kcal: number;
 }
 
-/**
- * How much of the recipe suits the person for its meal: a number of servings (`kind: "servings"`), or, when that would
- * be more than `maxSuggestedServings`, a light dish (`kind: "light"`) with the energy of one serving
- */
 export type ServingSuggestion = ServingsSuggestion | LightDishSuggestion;
 
 export interface NutritionComparison {
@@ -68,7 +60,6 @@ export interface NutritionComparison {
   rows: NutrientRow[];
 }
 
-/** The nutrients in the order of the card */
 export const nutrientRowKeys: { key: TargetKey; isPart: boolean }[] = [
   { key: "protein", isPart: false },
   { key: "carbs", isPart: false },
@@ -79,28 +70,21 @@ export const nutrientRowKeys: { key: TargetKey; isPart: boolean }[] = [
   { key: "salt", isPart: false },
 ];
 
-/**
- * Whole percent of `whole`, or the exact share when it is above 0 but rounds to 0, so `formatPercent` writes "<1%"
- * instead of "0%" for a light serving
- */
+/** Exact share when it would round to 0, so `formatPercent` writes "<1%" */
 export function percentOf(part: number, whole: number): number {
   if (!(whole > 0) || !(part > 0)) return 0;
   const percent = (part / whole) * 100;
   return Math.round(percent) || percent;
 }
 
-/**
- * Whether the values can be compared with a day: one serving, or one of what the recipe makes ("per loaf", "1 of 12
- * cookies"), which is a portion too. Only the whole recipe is shown without comparisons.
- */
+/** One serving or one unit of the yield is comparable; only the whole recipe is not */
 export function isComparable(nutrition: RecipeNutrition): boolean {
   return nutrition.per !== "recipe";
 }
 
 /**
- * What the nutrition card compares: the share of the day, the nutrient rows, the highlights and, with the person's own
- * day, how many servings (or of what the recipe makes) suit them for the recipe's meal: the largest share of the day
- * among its categories, else a main meal. Null when the values cannot be compared.
+ * How many servings suit a meal goes by the largest day share among the recipe's categories, else a main meal.
+ * Null when the values cannot be compared.
  */
 export function nutritionComparison(nutrition: RecipeNutrition, recipe: Pick<Recipe, "categories" | "amountsTo">, needs: DailyNeeds | null): NutritionComparison | null {
   if (!isComparable(nutrition)) return null;
@@ -129,9 +113,8 @@ export function nutritionComparison(nutrition: RecipeNutrition, recipe: Pick<Rec
 }
 
 /**
- * Names of the ingredients with an amount that have no food, when they are exactly the ones the estimate left out
- * (others can be left out for an unknown weight, which only the server knows); else an empty list. Small measures
- * ("1 pinch") without a food are not counted either way, so they are not named.
+ * Empty unless these are exactly the ingredients the estimate left out. Small measures without a food ("1
+ * pinch") are not counted, so they are not named.
  */
 export function leftOutIngredients(recipe: Pick<Recipe, "ingredientCategories" | "ingredientFoods">, nutrition: RecipeNutrition): string[] {
   const names = recipe.ingredientCategories

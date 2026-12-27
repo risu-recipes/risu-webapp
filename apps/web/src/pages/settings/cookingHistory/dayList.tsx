@@ -14,7 +14,6 @@ interface EntriesCardProps {
   label: string;
 }
 
-/** The rows of one day in a card */
 export const EntriesCard: FC<EntriesCardProps> = ({ entries, scope, label }) => (
   <Card className="list-card">
     <ul aria-label={label}>
@@ -31,7 +30,6 @@ interface DayListProps {
   scope: CookingScope;
 }
 
-/** The month's meals under a heading per day: "Today", "Yesterday" or the weekday and date. */
 export const DayList: FC<DayListProps> = ({ groups, today, scope }) => {
   const { t } = useTranslation("settings");
   return (

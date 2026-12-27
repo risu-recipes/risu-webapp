@@ -20,41 +20,38 @@ import { storeRecipe } from "../utils/storeRecipe";
 import { validateRecipe } from "../utils/validateRecipe";
 
 interface SaveRecipeInput {
-  /** Set when editing an existing recipe */
   recipeId?: string;
-  /** Marks every try to save a new recipe */
   createId: string;
   recipe: RecipeDraft;
-  /** The `updatedAt` of the recipe being edited; read once */
+  /** Read once */
   baseUpdatedAt?: string;
-  /** The backup the draft was restored from; it goes once the draft is saved */
+  /** Deleted once the draft is saved */
   restoredId?: string;
   photo: ReturnType<typeof usePhotoEditor>;
   stepPictures: ReturnType<typeof useStepPictures>;
-  /** What the steps show, which tells the steps that have a picture */
+  /** Tells which steps have a picture */
   pictures: StepPictureControls;
   leaveGuard: ReturnType<typeof useLeaveGuard>;
 }
 
-/** Saving the draft: what keeps it from being saved, the request, and the question when the recipe changed elsewhere meanwhile. */
 export function useSaveRecipe({ recipeId, createId, recipe, baseUpdatedAt, restoredId, photo, stepPictures, pictures, leaveGuard }: SaveRecipeInput) {
   const { t } = useTranslation("editor");
   const navigate = useNavigate();
   const { user } = useAuth();
-  // A live reload of the recipe must not move the base: the draft still starts from the old version, until the
-  // person chooses to save over a newer one. A restored draft brings the version it was started from
+  // A live reload must not move the base, as the draft still starts from the old version. Only saving over a newer
+  // one or restoring a draft changes it.
   const [base, setBase] = useState(baseUpdatedAt);
-  /** The recipe that changed elsewhere since the draft was started, so that saving was refused */
+  /** Set when saving was refused because the recipe changed elsewhere */
   const [conflictId, setConflictId] = useState<string | null>(null);
   const [problems, setProblems] = useState<RecipeProblem[]>([]);
   const [isSaving, setIsSaving] = useState(false);
   const isSavedRef = useRef(false);
   const isCompressing = photo.isCompressing || stepPictures.isCompressing;
 
-  // The same empty list, so nothing that shows problems renders again for a key press
+  // Same empty list, so problem views do not re-render on key presses
   const clearProblems = useCallback(() => setProblems((current) => (current.length > 0 ? [] : current)), []);
 
-  /** A newer version on the server refuses it, which opens the conflict question */
+  /** A newer server version refuses it and opens the conflict question */
   const submit = async (target: SaveTarget = recipeId ? { recipeId, baseUpdatedAt: base } : { createId }) => {
     if (isCompressing) return;
     const payload = buildSavePayload(recipe, (stepId) => pictures.srcFor(stepId) !== null);
@@ -67,7 +64,7 @@ export function useSaveRecipe({ recipeId, createId, recipe, baseUpdatedAt, resto
     try {
       setIsSaving(true);
       const result = await storeRecipe(target, payload, photo, stepPictures.changes);
-      // The draft stays as it is, so nothing typed is lost
+      // Draft stays, nothing lost
       if (result.hasConflict) {
         setConflictId(result.id);
         return;
@@ -77,7 +74,7 @@ export function useSaveRecipe({ recipeId, createId, recipe, baseUpdatedAt, resto
       isSavedRef.current = true;
       if (user) forgetSavedDraft(user.id, recipeId ? { recipeId, restoredId } : { createId, restoredId });
       if (recipeId) {
-        // Replace edit page with home so back from recipe goes to home (avoids [recipe, recipe] in history)
+        // Replaces the edit page, avoiding [recipe, recipe] in history
         navigate("/", { replace: true });
         navigate(`/recipe/${result.id}`);
       } else {
@@ -99,7 +96,6 @@ export function useSaveRecipe({ recipeId, createId, recipe, baseUpdatedAt, resto
   const conflict = {
     isOpen: conflictId !== null,
     keepEditing: () => setConflictId(null),
-    /** Saves this draft over the newer version */
     overwrite: async () => {
       if (!conflictId) return;
       setConflictId(null);
@@ -116,7 +112,7 @@ export function useSaveRecipe({ recipeId, createId, recipe, baseUpdatedAt, resto
         setIsSaving(false);
       }
     },
-    /** Drops this draft (it stays in the backups) and shows the newer version */
+    /** The draft stays in the backups */
     discard: () => {
       setConflictId(null);
       leaveGuard.allowLeaving();

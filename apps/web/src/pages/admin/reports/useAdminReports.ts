@@ -6,7 +6,7 @@ import { useAdminListPaging, useAdminListParams } from "../pagedList/useAdminLis
 export const REPORTS_PAGE_SIZE = 25;
 export type ReportTab = "open" | "closed";
 
-/** The report groups of one tab; tab and page live in the URL (`?filter=closed&page=2`), so going to a report and back keeps them. */
+/** Tab and page live in the URL (`?filter=closed&page=2`), so going back keeps them */
 export function useAdminReports() {
   // Open is what an address without a filter shows
   const params = useAdminListParams(["closed"]);

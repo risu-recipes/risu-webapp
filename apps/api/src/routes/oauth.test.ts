@@ -34,7 +34,6 @@ const verifier = "a-very-long-code-verifier-that-is-at-least-43-characters-long"
 const challenge = createHash("sha256").update(verifier).digest("base64url");
 const defaultScopes: ApiKeyScope[] = ["recipes:read", "recipes:write", "meal_plan:read", "shopping_list:read", "shopping_list:write"];
 
-/** A form post, as OAuth clients send to the token endpoint */
 function form(path: string, fields: Record<string, string>, headers: Record<string, string> = {}) {
   return app.request(path, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded", ...headers }, body: new URLSearchParams(fields).toString() });
 }
@@ -64,7 +63,6 @@ function authorizeUrl(clientId: string, overrides: Record<string, string | undef
   return `/oauth/authorize?${query}`;
 }
 
-/** Starts an authorization and returns the request id from the consent page address */
 async function startRequest(clientId: string): Promise<string> {
   const response = await app.request(authorizeUrl(clientId));
   expect(response.status).toBe(302);
@@ -76,7 +74,6 @@ async function startRequest(clientId: string): Promise<string> {
 const consentPost = (requestId: string, user: TestUser, body: unknown = { scopes: defaultScopes, days: 365 }, headers?: Record<string, string>) =>
   request(app, `/api/v1/oauth/requests/${requestId}/consent`, { body, cookie: user.cookie, headers });
 
-/** Registers, authorizes and consents; returns the code from the redirect */
 async function codeFor(user: TestUser, scopes: ApiKeyScope[] = defaultScopes, days = 365) {
   const clientId = await registerClient();
   const requestId = await startRequest(clientId);
@@ -89,7 +86,6 @@ async function codeFor(user: TestUser, scopes: ApiKeyScope[] = defaultScopes, da
 const exchange = (clientId: string, code: string, overrides: Record<string, string> = {}) =>
   form("/oauth/token", { grant_type: "authorization_code", code, client_id: clientId, redirect_uri: redirectUri, code_verifier: verifier, ...overrides });
 
-/** The whole flow: tokens for a fresh connection of `user` */
 async function connect(user: TestUser, scopes: ApiKeyScope[] = defaultScopes, days = 365) {
   const { clientId, code } = await codeFor(user, scopes, days);
   const response = await exchange(clientId, code);
@@ -106,7 +102,7 @@ async function callTool(token: string, name: string, args: Record<string, unknow
   return (await jsonOf(response)).result as { isError?: boolean; content: { text: string }[] };
 }
 
-/** Whether a token is taken at the MCP endpoint, the one place access tokens work */
+/** Access tokens only work at the MCP endpoint */
 const works = async (token: string) => (await mcp(token, "tools/list")).status === 200;
 
 const refresh = (clientId: string, refreshToken: string, extra: Record<string, string> = {}) =>
@@ -798,7 +794,6 @@ describe("with MCP turned off", () => {
     const alice = await createTestUser(test.ctx);
     const { clientId, accessToken, refreshToken } = await connect(alice);
     const requestId = await startRequest(clientId);
-    // The same database with MCP switched off in the config
     const off = { ...test.ctx, config: { ...test.ctx.config, mcp: { enabled: false } } };
     app = createApp(off);
     expect((await app.request("/.well-known/oauth-authorization-server")).status).toBe(404);

@@ -1,13 +1,12 @@
 import { ApiRequestError, isApiRequestError } from "@/api/client";
 
-/** What the server tells a banned person who entered the right password; null fields mean none was set */
+/** Told after a correct password; null fields mean none was set */
 export interface BanDetails {
   reason: string | null;
   /** ISO time */
   expiresAt: string | null;
 }
 
-/** A sign-in refused because the account is banned, with the reason and end date the admin set */
 export class BannedUserError extends ApiRequestError {
   readonly ban: BanDetails;
 
@@ -19,7 +18,6 @@ export class BannedUserError extends ApiRequestError {
 
 export type BanFields = { banReason?: unknown; banExpires?: unknown };
 
-/** Reads the ban fields of the server's refusal (`banReason`, `banExpires`) */
 export function banDetailsOf(body: BanFields): BanDetails {
   return {
     reason: typeof body.banReason === "string" && body.banReason ? body.banReason : null,
@@ -27,7 +25,6 @@ export function banDetailsOf(body: BanFields): BanDetails {
   };
 }
 
-/** The ban details a failed sign-in carries; undefined for any other error (or a ban told without details) */
 export function banOfError(error: unknown): BanDetails | undefined {
   return isApiRequestError(error) && error instanceof BannedUserError ? error.ban : undefined;
 }

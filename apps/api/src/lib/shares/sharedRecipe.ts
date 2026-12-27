@@ -6,7 +6,7 @@ import { recipeFoodFields } from "../foods/recipeNutrition";
 import { imageInfoFor } from "../recipes/recipeImages";
 import { shownNameOf } from "../users/owners";
 
-/** Image URLs of a shared recipe: under the token, so they need no account (the `v` busts caches like elsewhere) */
+/** Under the token, so no account needed; `v` busts caches */
 export function sharedImageUrls(token: string, info: { hasCover: boolean; stepPictureIds: string[]; imageVersion: number }) {
   const base = `/api/v1/shared/${encodeURIComponent(token)}/images`;
   const version = `?v=${info.imageVersion}`;
@@ -17,7 +17,7 @@ export function sharedImageUrls(token: string, info: { hasCover: boolean; stepPi
   };
 }
 
-/** The recipe as a link holder sees it: content and the owner's name, nothing personal and no ids */
+/** Nothing personal and no ids */
 export function toSharedRecipe(ctx: DbCtx, token: string, row: RecipeRow): SharedRecipe {
   const info = imageInfoFor(ctx.db, [row.id]).get(row.id)!;
   return {

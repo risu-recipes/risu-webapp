@@ -5,14 +5,13 @@ import { useAuthAction } from "@/hooks/auth/useAuthAction";
 import { assertSignedIn } from "@/utils/auth/authErrors";
 import { isCodeComplete } from "@/utils/auth/twoFactorCode";
 
-/** The second step of a sign-in: the code from the app, or a backup code, sent once it is complete. */
 export function useTwoFactor() {
   const { refresh } = useAuth();
   const { isPending, error, run, clearError } = useAuthAction();
   const [code, setCode] = useState("");
   const [isBackup, setIsBackup] = useState(false);
 
-  /** Sends the code; the page moves on when the session is read. A wrong code is cleared for the next try. */
+  /** A wrong code is cleared for the next try */
   const verify = async (value: string) => {
     if (!isCodeComplete(value, isBackup)) return;
     const done = await run(async () => {

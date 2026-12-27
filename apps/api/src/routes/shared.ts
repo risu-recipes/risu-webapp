@@ -5,10 +5,9 @@ import { getSharedCover, getSharedCoverThumb, getSharedRecipe, getSharedStepPict
 import { limitRequests } from "../lib/http/rateLimit";
 import { rateLimits } from "../lib/http/rateLimits";
 
-/** Open to everyone holding a token; no session is looked at */
 export function sharedRoutes(ctx: AppContext) {
   return new Hono<AppEnv>()
-    // A link handed to one person must not end up in search results when it leaks onto a crawled page
+    // A leaked link must not end up in search results
     .use("*", async (c, next) => {
       c.header("X-Robots-Tag", "noindex");
       await next();

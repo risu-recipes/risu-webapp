@@ -11,12 +11,12 @@ export interface TimeZoneOption {
   words: string[];
 }
 
-/** The time zone of this browser, e.g. "Europe/Berlin"; UTC when it cannot tell */
+/** UTC when the browser cannot tell */
 export function browserTimeZone(): string {
   return new Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
 }
 
-/** Minutes the zone is ahead of GMT at the given time; null for a zone this browser does not know */
+/** Null for a zone this browser does not know */
 export function offsetOf(timeZone: string, at: Date): number | null {
   try {
     const parts = new Intl.DateTimeFormat("en-US", { timeZone, timeZoneName: "shortOffset" }).formatToParts(at);
@@ -29,7 +29,6 @@ export function offsetOf(timeZone: string, at: Date): number | null {
   }
 }
 
-/** "GMT+1", "GMT-3:30", and "GMT" without a difference */
 export function gmtText(offset: number): string {
   if (offset === 0) return "GMT";
   const minutes = Math.abs(offset) % 60;
@@ -63,19 +62,14 @@ function labelOf(id: string, name: string, offset: number | null): string {
   return isPlainOffset(id) && offset !== null ? gmtText(offset) : withOffset(name, offset);
 }
 
-/** A time zone as it is shown: its city and the difference to GMT on that day, "Berlin (GMT+1)", and "UTC" */
 export function timeZoneLabel(id: string, language: Language, at = new Date()): string {
   return labelOf(id, cityOf(id, language), offsetOf(id, at));
 }
 
-/** Lower case without accents, so "zurich" finds "Zürich" */
 const fold = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 const wordsOf = (text: string) => fold(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 
-/**
- * Every time zone the browser knows plus UTC, by difference to GMT and then by name. `current` is always among them
- * under its own id, in place of an older or newer id for the same city. Cities of the same name get their region.
- */
+/** `current` keeps its own id, replacing other ids for that city. Same-named cities get their region */
 export function timeZoneOptions(current: string | undefined, language: Language, at = new Date()): TimeZoneOption[] {
   // Engines list only the canonical zones and leave out "UTC", which browserTimeZone answers on a UTC machine
   const ids = new Set([...(current ? [current] : []), ...Intl.supportedValuesOf("timeZone"), "UTC"]);
@@ -103,7 +97,7 @@ export function timeZoneOptions(current: string | undefined, language: Language,
 /** "GMT+5", "utc+5:30" or "+5" as "+5" and "+5:30"; undefined for anything else */
 const typedOffset = (word: string) => /^(?:gmt|utc)?([+\-−]\d{1,2}(?::\d{0,2})?)$/.exec(word)?.[1].replace("−", "-").replace(/^([+-])0(?=\d)/, "$1");
 
-/** Whether the typed text finds the zone: every word starts one of its words, or is its difference to GMT ("berlin", "new york", "GMT+1") */
+/** Every typed word starts a word of the zone or is its GMT offset */
 export function matchesTimeZone({ words, offset }: TimeZoneOption, typed: string): boolean {
   const gmt = offset === 0 ? "+0" : gmtText(offset).slice(3);
   return fold(typed)

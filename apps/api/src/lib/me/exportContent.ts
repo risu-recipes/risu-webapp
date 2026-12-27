@@ -6,10 +6,7 @@ import { ownedBy } from "../households/activeOwner";
 
 type ExportedCover = Pick<ExportedCollection, "coverFile" | "coverPosition">;
 
-/**
- * Only the user's own collections; entries are recipe ids, so other people's recipes show no content. `coverOf` names
- * the path of a collection's own cover picture in the zip, or null, and which part of it shows
- */
+/** Entries are ids, so others' content is not included; `coverOf` gives the zip path or null */
 export function exportCollections(db: Db, userId: string, coverOf: (collectionId: string) => ExportedCover): ExportedCollection[] {
   return db
     .select()
@@ -44,7 +41,7 @@ export function exportRatings(db: Db, userId: string): ExportedRating[] {
     .map((row) => ({ recipeId: row.recipeId, stars: row.stars, updatedAt: row.updatedAt.toISOString() }));
 }
 
-/** The user's own plan row, which stays untouched while they are in a household; emptied slots are not entries */
+/** The own plan (untouched while in a household); emptied slots are skipped */
 export function exportMealPlan(db: Db, userId: string): ExportedMealPlan | null {
   const plan = db
     .select()

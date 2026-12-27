@@ -19,7 +19,6 @@ interface ServerListProps {
   actions: Pick<ReturnType<typeof useCommunityPage>, "isPending" | "makeAdmin" | "remove">;
 }
 
-/** The servers of a community; on the admin server each other one has a sheet to make it the admin or remove it (both ask to confirm). */
 export const ServerList: FC<ServerListProps> = ({ community, actions }) => {
   const { t } = useTranslation("communities");
   const [selected, setSelected] = useState<{ server: CommunityMember; step: Step } | null>(null);

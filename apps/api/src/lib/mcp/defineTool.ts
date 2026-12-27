@@ -12,7 +12,6 @@ import { HTTPException } from "hono/http-exception";
 import { ZodError } from "zod";
 import { RateLimitedException } from "../http/errors";
 
-/** Who is calling: the user behind the API key and what that key may do */
 export interface McpCaller {
   ctx: AppContext;
   user: AuthUser;
@@ -22,7 +21,7 @@ export interface McpCaller {
 /** Structured content must be an object, so lists are wrapped (`{ items }`) */
 export type ToolData = Record<string, unknown>;
 
-/** The data for clients that read structured content, and a short text line plus the same data for the ones that only show text */
+/** Returns the data as structured content, and as text for clients that only show text */
 export function toolResult(summary: string, data: ToolData): CallToolResult {
   return { content: [{ type: "text", text: `${summary}\n${JSON.stringify(data)}` }], structuredContent: data };
 }
@@ -31,10 +30,7 @@ export function toolError(message: string): CallToolResult {
   return { isError: true, content: [{ type: "text", text: message }] };
 }
 
-/**
- * What a model may be told about a failure. Errors we raised on purpose (not found, forbidden, invalid) carry
- * their message; anything else is logged and stays generic, so internals do not leak.
- */
+/** Only deliberate errors expose messages; others are logged and generic, so nothing leaks */
 export function describeFailure(error: unknown, log: Logger): string {
   if (error instanceof ZodError) {
     return `Invalid input: ${error.issues.map((issue) => `${issue.path.join(".") || "input"}: ${issue.message}`).join("; ")}`;
@@ -55,13 +51,12 @@ function targetOf(args: unknown): { targetId?: string } {
   return typeof id === "string" ? { targetId: id } : {};
 }
 
-/** An id in the input of a tool; the description says which tool lists it */
+/** The description names the listing tool */
 export const idInput = (description: string) => idSchema.describe(description);
 
 interface ToolConfig<S extends z.ZodObject> {
   title: string;
   description: string;
-  /** The API key scope the tool needs */
   scope: ApiKeyScope;
   /** More scopes, for a tool that reads or writes in other areas too */
   alsoNeeds?: readonly ApiKeyScope[];
@@ -70,13 +65,13 @@ interface ToolConfig<S extends z.ZodObject> {
   readOnly: boolean;
   /** Whether a write can delete or overwrite something that was there before */
   destructive?: boolean;
-  /** Only for admins: checked on every call, since a key outlives a change of role */
+  /** Checked every call: keys outlive role changes */
   admin?: boolean;
-  /** Whether the tool reaches beyond this server (it fetches a web address), so a client can treat what comes back as foreign */
+  /** Fetches from the web, so results are foreign */
   openWorld?: boolean;
 }
 
-/** Registers a tool that checks the key's scope first and turns failures into tool errors */
+/** Checks the key scope; failures become tool errors */
 export function defineTool<S extends z.ZodObject>(
   server: McpServer,
   caller: McpCaller,

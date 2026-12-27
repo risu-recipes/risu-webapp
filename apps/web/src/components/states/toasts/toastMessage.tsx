@@ -7,7 +7,6 @@ interface ToastMessageProps {
   toast: ComponentProps<typeof Toast<ToastContentValue>>["toast"];
 }
 
-/** One message with the parts HeroUI shows by default, which can also be swiped away */
 export const ToastMessage: FC<ToastMessageProps> = ({ toast }) => {
   const { actionProps, description, indicator, isLoading, title, variant } = toast.content;
   const swipeProps = useSwipeAway(toast.key);

@@ -1,9 +1,5 @@
-/* ---------------------------------------------------------------------------
- * The meal plan: the days, the month, the rules and the recipe picker.
- * ------------------------------------------------------------------------ */
 @layer components {
-  /* A day is a card of slot rows; today is outlined in the accent colour, with a ring and not a thicker border, so its
-     content lines up with the other days. */
+  /* A ring, not a thicker border, so today's content lines up with the other days. */
   .plan-day[data-today="true"] {
     @apply ring-accent ring-2 outline-none;
   }
@@ -35,7 +31,6 @@
     @apply text-muted w-20 shrink-0 text-xs font-bold;
   }
 
-  /* Empty slot: a quiet button to add a recipe. */
   .plan-add {
     @apply font-medium;
     --button-fg: var(--muted);
@@ -71,17 +66,14 @@
     @apply bg-accent-foreground!;
   }
 
-  /* A planned meal in the month (also a cooked one in the cooking history). */
   .slot-dot {
     @apply size-1.5 rounded-full;
   }
 
-  /* A rule that cannot do its job; the card says why. */
   .rule-card[data-broken="true"] {
     @apply border-danger border;
   }
 
-  /* A row of the meal plan's recipe picker: picture, title and a line under it */
   .picker-row {
     @apply h-auto justify-start gap-3 px-1 py-2 text-start;
   }

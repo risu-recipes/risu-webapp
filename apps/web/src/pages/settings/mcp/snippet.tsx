@@ -9,7 +9,6 @@ interface SnippetProps {
   label: string;
 }
 
-/** A command or config to copy. */
 export const Snippet: FC<SnippetProps> = ({ text, label }) => {
   const { t } = useTranslation("integrations");
   return (

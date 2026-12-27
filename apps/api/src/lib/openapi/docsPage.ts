@@ -5,7 +5,6 @@ const escapeHtml = (text: unknown) =>
 
 const methods = ["get", "put", "post", "delete", "patch"] as const;
 
-/** `$ref`s point into components; the page shows the name instead of repeating the schema */
 function schemaText(schema: unknown): string {
   return JSON.stringify(schema, null, 2);
 }
@@ -46,7 +45,7 @@ details{border:1px solid #ddd;border-radius:6px;margin:.4rem 0;padding:.4rem .75
 .get{background:#2b7a3d}.post{background:#1d5fa8}.put{background:#a86b1d}.patch{background:#7a4aa8}.delete{background:#b02a2a}
 .meta{color:#555}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ddd;padding:.2rem .5rem;text-align:left}`;
 
-/** A self-contained page (no scripts, no external files) that lists every route of the document */
+/** No scripts, no external files */
 export function renderDocsPage(document: Json): string {
   const info = document.info as Json;
   const paths = document.paths as Record<string, Json>;

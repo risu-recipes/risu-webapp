@@ -7,7 +7,6 @@ interface ShoppingRowProps {
   name: string;
   /** Empty for none */
   amount: string;
-  /** Second line, e.g. where a merged amount comes from */
   note?: string;
   isChecked: boolean;
   /** What the row ticks: several items for a merged line */
@@ -18,10 +17,7 @@ interface ShoppingRowProps {
   end?: ReactNode;
 }
 
-/**
- * One row of the list: tapping it anywhere, but for its `end`, ticks it.
- * Memoized by content, as the list is a new object after every tick and its answer.
- */
+/** Memoized by content: the list is a new object after every tick */
 export const ShoppingRow = memo(({ name, amount, note, isChecked, itemIds, onToggle, end }: ShoppingRowProps) => (
   <div className="shopping-row">
     <Checkbox className="checkbox--row" aria-label={[name, amount, note].filter(Boolean).join(" ")} isSelected={isChecked} onChange={(checked) => onToggle(itemIds, checked)}>

@@ -13,7 +13,6 @@ interface JoinDialogProps {
   isPending: boolean;
 }
 
-/** Names what a household shares and asks to confirm before joining it. */
 export const JoinDialog: FC<JoinDialogProps> = ({ invite, isOpen, onOpenChange, onConfirm, isPending }) => {
   const { t } = useTranslation(["household", "common"]);
   return (

@@ -10,7 +10,6 @@ interface CreateHouseholdFormProps {
   onChanged: () => void;
 }
 
-/** Starts a household with the person as its manager. */
 export const CreateHouseholdForm: FC<CreateHouseholdFormProps> = ({ onChanged }) => {
   const { t } = useTranslation("household");
   const [name, setName] = useState("");

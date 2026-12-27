@@ -20,7 +20,7 @@ interface FilterSheetProps {
   setSort: (sort: SortConfig) => void;
   onReset: () => void;
   resultCount: number;
-  /** The labels the viewer can filter by; none for visitors, who cannot set any. */
+  /** None for visitors, who cannot set any */
   labels: Label[];
   /** Visitors only see public recipes, so there is nothing to choose. */
   showVisibility: boolean;

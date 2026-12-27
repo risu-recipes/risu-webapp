@@ -12,7 +12,6 @@ afterEach(() => {
   }
 });
 
-/** Just enough SMTP (no TLS, no auth) to receive one message */
 function startFakeSmtp(): { port: number; received: string[] } {
   const received: string[] = [];
   const server = Bun.listen<{ data: string; inData: boolean }>({

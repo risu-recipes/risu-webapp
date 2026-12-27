@@ -2,10 +2,8 @@ import type { KeyboardEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 
 /**
- * Moves on after an option of a combo box was picked: call `picked` in its `onSelectionChange` and put `inputProps` on
- * its `ComboInput`. `onPicked` runs in an effect, which is still part of the tap or key press (so a phone keeps its
- * keyboard open), but after react-aria is done with the option: it tells the focused field of a blur that never
- * happened, and a field focused before that would not open its own list. Tab goes on by itself, so a pick with it does not.
+ * `onPicked` runs in an effect: still part of the tap or key press, so a phone keeps its keyboard, but after
+ * react-aria, which reports a false blur to the focused field. A pick with Tab moves on by itself.
  */
 export function useAfterPick(onPicked: (() => void) | undefined) {
   const [picks, setPicks] = useState(0);

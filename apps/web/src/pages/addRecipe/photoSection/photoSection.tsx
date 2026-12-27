@@ -9,13 +9,13 @@ import { RecipePhoto } from "@/components/recipe/recipePhoto/recipePhoto";
 import { pictureSrc } from "@/utils/photos/photoEditor";
 
 interface PhotoSectionProps {
-  /** The recipe as saved (a new recipe has no cover yet), and its title as typed. */
+  /** A new recipe has no cover yet */
   cover: { id: string; hasCover: boolean; imageVersion: number };
   title: string;
   categories: RecipeCategory[];
-  /** Pending change of the cover, applied on save. */
+  /** Applied on save */
   photoChange?: PhotoChange;
-  /** Which part of the cover shows, with the pending change */
+  /** Includes the pending change */
   position: PicturePosition;
   isCompressing: boolean;
   onPick: (file: File) => void;
@@ -25,7 +25,6 @@ interface PhotoSectionProps {
 
 const shapes = { frame: "rounded-card h-44 w-full", preview: "size-16" };
 
-/** The cover with its buttons: "Add photo", or "Adjust" and "Change" with a sheet to choose another or remove it. */
 export const PhotoSection = memo(({
   cover,
   title,

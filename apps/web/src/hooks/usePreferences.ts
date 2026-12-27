@@ -5,7 +5,7 @@ import { updatePreferences } from "../api/me";
 import { useAuth } from "../contexts/authContext";
 import { apiErrorMessage } from "../utils/apiErrorMessage";
 
-/** Saves a preference of the signed-in user (theme, language, units); visitors keep theirs on the device only. */
+/** Visitors keep theirs on the device only */
 export function usePreferences() {
   const { t } = useTranslation("settings");
   const { user, refresh } = useAuth();

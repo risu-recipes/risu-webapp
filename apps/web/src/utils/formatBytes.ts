@@ -2,7 +2,7 @@ import { intlLocale } from "../i18n/i18n";
 
 const UNITS = ["B", "KB", "MB", "GB", "TB"];
 
-/** A size for people: "340 MB", "1.2 GB" (decimal comma in German), which stays on one line */
+/** E.g. "1.2 GB" (German decimal comma), kept on one line */
 export function formatBytes(bytes: number): string {
   let value = Math.max(0, bytes);
   let unit = 0;

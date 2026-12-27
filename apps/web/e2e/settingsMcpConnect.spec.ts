@@ -5,8 +5,7 @@ import { expect, request, test } from "@playwright/test";
 import { adminApi, createUser } from "./support/api";
 import { E2E_BASE_URL } from "./support/e2eEnv";
 
-// An MCP client as Claude would be one: it registers itself, opens the authorization page in the
-// browser and waits for the code on a loopback address. Builds on the instance the flow spec sets up.
+// Acts like Claude's MCP client: registers itself and takes the code on a loopback address
 const redirectUri = "http://127.0.0.1:47219/callback";
 const mcpHeaders = { Accept: "application/json, text/event-stream" };
 
@@ -39,7 +38,7 @@ test("an MCP client connects over OAuth with the permissions chosen on the conse
 
   const verifier = base64url(randomBytes(32));
   const challenge = base64url(createHash("sha256").update(verifier).digest());
-  // The browser ends at the client's loopback address; nothing listens there, so the page answers for it
+  // Nothing listens on the loopback address, so the page answers for it
   await page.route(`${redirectUri}**`, (route) => route.fulfill({ status: 200, contentType: "text/plain", body: "Back in the app" }));
 
   await test.step("the authorization page asks to log in first and names the client", async () => {
@@ -63,7 +62,7 @@ test("an MCP client connects over OAuth with the permissions chosen on the conse
     await page.getByRole("button", { name: "Allow", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Test AI is connected" })).toBeVisible();
     const returned = new URL((await back).url());
-    // The request goes out before the page arrives there; a later goto would interrupt that navigation
+    // Waits for the page to arrive, as a later `goto` would interrupt this navigation
     await page.waitForURL(`${redirectUri}**`);
     expect(returned.searchParams.get("state")).toBe("state-123");
     expect(returned.searchParams.get("iss")).toBe(E2E_BASE_URL);

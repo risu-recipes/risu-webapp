@@ -10,7 +10,6 @@ const scrollTo = vi.fn((options: ScrollToOptions) => {
   window.dispatchEvent(new Event("scroll"));
 });
 
-/** The user scrolls the page */
 const scrollBy = (top: number) => {
   offset = top;
   window.dispatchEvent(new Event("scroll"));
@@ -126,7 +125,6 @@ describe("useScrollRestoration", () => {
     const { getByText } = renderAt("/settings");
     scrollBy(640);
     act(() => getByText("Account").click());
-    // The browser scrolls only as far as the page reaches so far
     scrollTo.mockImplementation((options) => {
       offset = Math.min(options.top ?? 0, height.getMockImplementation()!() - 100);
       window.dispatchEvent(new Event("scroll"));

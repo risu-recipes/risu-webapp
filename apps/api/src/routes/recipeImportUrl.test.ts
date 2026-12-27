@@ -24,7 +24,7 @@ beforeAll(() => {
       const path = new URL(req.url).pathname;
       const html = { headers: { "content-type": "text/html" } };
       if (path === "/pancakes") {
-        // The picture of the fixture lives on its own host name, so serve a recipe that points at this server
+        // The fixture's picture is on another host, so point it at this server
         return new Response(fixture("sections.html").replace("https://example.test/cake.png", `${base}/cake.png`), html);
       }
       if (path === "/categorised") {

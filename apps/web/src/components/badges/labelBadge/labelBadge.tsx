@@ -4,11 +4,10 @@ import { labelVisual } from "@/utils/recipeUtils/labelVisual";
 
 interface LabelBadgeProps {
   label: Label;
-  /** Icon only, e.g. on recipe cards; the text stays for screen readers. */
+  /** The text stays for screen readers */
   iconOnly?: boolean;
 }
 
-/** A label of the admin's list: its icon in its colour, with its text. */
 export const LabelBadge: FC<LabelBadgeProps> = ({ label, iconOnly }) => {
   const visual = labelVisual(label.icon);
   return (

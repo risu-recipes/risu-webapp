@@ -9,10 +9,10 @@ import { ingredientFoodsOf, linksOf } from "./recipeFoods";
 
 type RecipeForNutrition = Pick<RecipeInput, "language" | "ingredientCategories" | "amountsTo">;
 
-/** The share of the ingredients, and of the known weight, that must be counted before an estimate is shown */
+/** Minimum share of the ingredients, and of the known weight, that must be counted before an estimate is shown */
 export const nutritionCoverage = 0.8;
 
-/** An ingredient without a food is weighed only when its unit is a weight ("200 g") */
+/** Without a food only weight units can be weighed */
 const unweighable: Pick<Food, "density" | "units"> = { density: null, units: {} };
 
 /** Energy under this many kcal is not worth a card (a cup of tea, a little stock) */
@@ -24,12 +24,8 @@ const roundValue = (key: NutrientKey, value: number) => {
 };
 
 /**
- * The recipe's nutrition from the per-100 g values of the foods its ingredients are linked to, or null when too
- * little is known. Only ingredients with an amount take part. One counts when its food has nutrition and its grams
- * are known. Shown when at least `nutritionCoverage` of those ingredients count and they make up at least that share
- * of the weight that can be told (unlinked ingredients weigh in only when measured by weight). A small measure that
- * cannot be counted (a pinch of an unlinked spice mix, a teaspoon of something without a known weight) is left out of
- * both, so a little seasoning does not hide the estimate.
+ * Null when too little is counted. Small measures that cannot be counted are ignored, and unlinked ingredients
+ * add to the known weight only when measured by weight
  */
 export function nutritionOf(catalog: Catalog, recipe: RecipeForNutrition, links = linksOf(catalog, recipe)): RecipeNutrition | null {
   const foods = new Map(links.map(({ ingredient, food }) => [ingredient, food]));
@@ -62,7 +58,6 @@ export function nutritionOf(catalog: Catalog, recipe: RecipeForNutrition, links 
   return { per, values, counted, total };
 }
 
-/** What a recipe answer says about its foods: each ingredient's food and the nutrition estimate */
 export function recipeFoodFields(catalog: Catalog, recipe: RecipeForNutrition): Pick<Recipe, "ingredientFoods" | "nutrition"> {
   const links = linksOf(catalog, recipe);
   return { ingredientFoods: ingredientFoodsOf(catalog, recipe, links), nutrition: nutritionOf(catalog, recipe, links) };

@@ -3,7 +3,7 @@ import type { AppContext, DbConfigCtx, DbCtx, ServiceCtx } from "../../context";
 import { backupSettingsSchema } from "@risu/shared/backup";
 import { deleteStored, hasStoredValues, readStored, writeStored } from "../instance/storedValue";
 
-/** What holds until an admin changes the settings in the app */
+/** The settings that apply until an admin changes them in the app */
 function fromConfig({ storage: { backups } }: Pick<AppContext["config"], "storage">): BackupSettings {
   return {
     scheduled: backups.scheduled,
@@ -19,7 +19,7 @@ export function readBackupSettings(ctx: DbConfigCtx): BackupSettings {
   return stored.success ? stored.data : fromConfig(ctx.config);
 }
 
-/** The same before the migrations ran: a new database has no table for them yet */
+/** Before migrations: a new database has no table yet */
 export function backupSettingsBeforeMigrating(ctx: DbConfigCtx): BackupSettings {
   return hasStoredValues(ctx) ? readBackupSettings(ctx) : fromConfig(ctx.config);
 }
@@ -28,14 +28,14 @@ export function updateBackupSettings(ctx: ServiceCtx, patch: Partial<BackupSetti
   const settings = { ...readBackupSettings(ctx), ...patch };
   writeStored(ctx, "backups", settings);
   if (patch.schedule || patch.scheduled) {
-    // A time that passed before the change is not made up for: the new schedule starts with its next run
+    // Missed times are not made up for
     startScheduleAt(ctx, now);
   }
   ctx.log.info("backups", "Changed the backup settings", { actorId, changes: patch });
   return settings;
 }
 
-/** Makes the settings and the schedule of one database those of another, also when nobody ever changed them */
+/** Copies the settings and schedule to another database, even if nobody ever changed them */
 export function copyBackupSettings(from: DbCtx, to: DbCtx): void {
   for (const key of ["backups", "backupsDueAfter"] as const) {
     const value = readStored(from, key);
@@ -47,7 +47,7 @@ export function copyBackupSettings(from: DbCtx, to: DbCtx): void {
   }
 }
 
-/** A run of the schedule up to here is done; null until the first one */
+/** null until the first run */
 export function scheduleStartedAt(ctx: DbCtx): Date | null {
   const value = readStored(ctx, "backupsDueAfter");
   return typeof value === "string" ? new Date(value) : null;

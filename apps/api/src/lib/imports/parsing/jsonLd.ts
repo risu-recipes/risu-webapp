@@ -2,7 +2,7 @@ import type { JsonObject } from "../../json";
 import { isObject } from "../../json";
 import { scriptsOf } from "./html";
 
-/** The JSON of every `<script type="application/ld+json">` block that parses; a broken block is skipped, not fatal */
+/** Broken blocks are skipped */
 export function jsonLdBlocks(html: string): unknown[] {
   const blocks: unknown[] = [];
   for (const script of scriptsOf(html)) {
@@ -19,7 +19,7 @@ export function jsonLdBlocks(html: string): unknown[] {
     try {
       blocks.push(JSON.parse(body));
     } catch {
-      // Sites with a stray comma or a raw line break in a string: the other blocks may still be fine
+      // Invalid JSON (stray comma, raw newline): skip this block only
     }
   }
   return blocks;
@@ -31,7 +31,7 @@ export function typesOf(node: JsonObject): string[] {
   return (Array.isArray(type) ? type : [type]).filter((entry): entry is string => typeof entry === "string").map((entry) => entry.replace(/^https?:\/\/schema\.org\//, ""));
 }
 
-/** Every node of the blocks (graphs, arrays, `mainEntity` included), and the nodes that have an `@id` by that id so references can be followed */
+/** Includes graphs and `mainEntity`; `byId` for references */
 export function collectNodes(blocks: unknown[]): { nodes: JsonObject[]; byId: Map<string, JsonObject> } {
   const nodes: JsonObject[] = [];
   const byId = new Map<string, JsonObject>();
@@ -48,7 +48,7 @@ export function collectNodes(blocks: unknown[]): { nodes: JsonObject[]; byId: Ma
     }
     nodes.push(value);
     const id = value["@id"];
-    // A node that only points at another ("@id" alone) must not hide the node it points at
+    // A bare "@id" reference must not hide its target
     if (typeof id === "string" && Object.keys(value).length > 1 && !byId.has(id)) {
       byId.set(id, value);
     }
@@ -61,7 +61,6 @@ export function collectNodes(blocks: unknown[]): { nodes: JsonObject[]; byId: Ma
   return { nodes, byId };
 }
 
-/** A `{ "@id": "..." }` reference replaced by the node it names, when there is one */
 export function follow(value: unknown, byId: Map<string, JsonObject>): unknown {
   if (isObject(value) && typeof value["@id"] === "string" && Object.keys(value).length === 1) {
     return byId.get(value["@id"]) ?? value;

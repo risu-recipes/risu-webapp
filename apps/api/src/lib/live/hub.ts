@@ -3,11 +3,10 @@ import type { Logger } from "../logging/logger";
 import { consoleLogger } from "../logging/logger";
 
 export const maxTopicsPerConnection = 20;
-/** Open connections one user may have (all tabs, devices and API keys together); a new one over it ends the oldest */
+/** Counts all tabs, devices and API keys of a user; a new connection over the limit ends the oldest */
 export const maxConnectionsPerUser = 20;
 export const defaultMaxConnections = 1000;
 
-/** The server as a whole has no room for another connection */
 export class LiveCapacityError extends Error {
   constructor() {
     super("Too many live connections");
@@ -22,20 +21,18 @@ export interface HubLimits {
 /** Who a connection belongs to, so it can be ended when that person's access changes */
 export interface LiveOwner {
   userId: string;
-  /** Set for connections signed in with a session */
   sessionId?: string;
-  /** Set for connections made with an API key */
   keyId?: string;
 }
 
 export interface Subscriber {
   onEvent: (event: LiveEvent) => void;
-  /** The hub shuts down, or the owner's access changed; the connection should end */
+  /** Hub shutdown or access change */
   onClose: () => void;
   owner?: LiveOwner;
 }
 
-/** In-process pub/sub by topic. One instance per server process. */
+/** One per server process */
 export function createHub(log: Logger = consoleLogger, limits: Partial<HubLimits> = {}) {
   const perUser = limits.perUser ?? maxConnectionsPerUser;
   const total = limits.total ?? defaultMaxConnections;
@@ -55,7 +52,7 @@ export function createHub(log: Logger = consoleLogger, limits: Partial<HubLimits
     topicsOf.delete(subscriber);
   }
 
-  /** Ends the matching connections right away, so nothing published afterwards reaches them */
+  /** Closed at once, so later publishes miss them */
   function closeWhere(matches: (owner: LiveOwner) => boolean): void {
     for (const subscriber of [...topicsOf.keys()]) {
       if (subscriber.owner && matches(subscriber.owner)) {
@@ -76,12 +73,12 @@ export function createHub(log: Logger = consoleLogger, limits: Partial<HubLimits
   }
 
   return {
-    /** Whether a connection of this owner would be refused: the server is full and ending the owner's oldest would not make room */
+    /** True if full and ending the owner's oldest would not help */
     isFullFor(owner?: LiveOwner): boolean {
       return topicsOf.size >= total && !(owner && ownCount(owner.userId) >= perUser);
     },
 
-    /** Listens to the topics until the returned function is called */
+    /** Returns unsubscribe */
     subscribe(topics: readonly string[], subscriber: Subscriber): () => void {
       const unique = [...new Set(topics)];
       if (unique.length > maxTopicsPerConnection) {
@@ -91,7 +88,7 @@ export function createHub(log: Logger = consoleLogger, limits: Partial<HubLimits
         subscriber.onClose();
         return () => {};
       }
-      // Oldest first: a Map keeps the order its keys were added in
+      // A Map keeps insertion order, so oldest first
       const userId = subscriber.owner?.userId;
       if (userId !== undefined) {
         const own = [...topicsOf.keys()].filter((other) => other.owner?.userId === userId);
@@ -112,7 +109,7 @@ export function createHub(log: Logger = consoleLogger, limits: Partial<HubLimits
       return () => remove(subscriber);
     },
 
-    /** Sends an event to everyone listening to the topic; one failing listener does not stop the others */
+    /** One failing listener does not stop the others */
     publish<T extends LiveEventType>(topic: string, type: T, payload: LiveEventPayloads[T]): LiveEvent {
       counter += 1;
       const event = { id: String(counter), topic, type, payload } as LiveEvent;
@@ -126,22 +123,20 @@ export function createHub(log: Logger = consoleLogger, limits: Partial<HubLimits
       return event;
     },
 
-    /** Ends every connection of a user (sessions and keys): they left a household, were banned or deleted, or logged out everywhere */
+    /** For users who left a household, were banned or deleted, or logged out everywhere */
     closeUser(userId: string): void {
       closeWhere((owner) => owner.userId === userId);
     },
 
-    /** Ends the connections of a session that was signed out or revoked */
     closeSession(sessionId: string): void {
       closeWhere((owner) => owner.sessionId === sessionId);
     },
 
-    /** Ends the connections of an API key that was revoked */
     closeKey(keyId: string): void {
       closeWhere((owner) => owner.keyId === keyId);
     },
 
-    /** Ends every connection; later subscriptions are closed right away */
+    /** Later subscriptions close at once */
     close(): void {
       closed = true;
       const all = [...topicsOf.keys()];

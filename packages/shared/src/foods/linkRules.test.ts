@@ -12,7 +12,6 @@ describe("which food an ingredient is", () => {
     expect(foodLinkOf(foods, { name: "Shallots", food: "red-onion" }, "en")).toMatchObject({ kind: "chosen", food: { id: "red-onion" } });
     expect(foodLinkOf(foods, { name: "2 red onions" }, "en")).toMatchObject({ kind: "matched", food: { id: "red-onion" }, spelling: "Red onions" });
     expect(foodLinkOf(foods, { name: "A splash of love" }, "en")).toEqual({ kind: "unlinked" });
-    // The amount and unit tell what an ambiguous word means
     expect(foodOfIngredient(foods, { name: "peppers", amount: 2, unit: "" }, "en")).toMatchObject({ food: { id: "bell-pepper" }, chosen: false });
   });
 
@@ -25,7 +24,7 @@ describe("which food an ingredient is", () => {
   it("stores a picked food only when the name does not match it anyway", () => {
     expect(foodChoiceFor(foods, { name: "Rote Zwiebel" }, "de", "red-onion")).toBeUndefined();
     expect(foodChoiceFor(foods, { name: "Shallot" }, "en", "red-onion")).toBe("red-onion");
-    // The amount and unit count too: two peppers are bell peppers
+    // Two peppers are bell peppers
     expect(foodChoiceFor(foods, { name: "pepper", amount: 2, unit: "" }, "en", "bell-pepper")).toBeUndefined();
     expect(foodChoiceFor(foods, { name: "pepper", amount: 1, unit: "tsp" }, "en", "bell-pepper")).toBe("bell-pepper");
   });
@@ -53,10 +52,9 @@ describe("what a chosen food becomes when the name changes", () => {
     ["red-onion", "Red onion", "Red oni", undefined],
     ["red-onion", "Red onion", "", undefined],
     ["red-onion", "Red onion", "Shallot", undefined],
-    // Chosen for a name that never mentioned it: stays while the name only grows
+    // A chosen food the name never mentioned stays while the name only grows
     ["red-onion", "Zwiebelchen", "Zwiebelchen, fein", "red-onion"],
     ["red-onion", "Zwiebelchen", "Zwiebelche", undefined],
-    // "No food" stays while the name only grows
     ["none", "pepper", "pepper, ground", "none"],
     ["none", "Onion", "Onion from the garden", "none"],
     ["none", "Onion", "Onio", undefined],

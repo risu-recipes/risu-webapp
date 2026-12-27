@@ -12,7 +12,7 @@ afterEach(() => {
   test?.cleanup();
 });
 
-/** Every method and path the app answers, without the middleware (`ALL`) and the HEAD and OPTIONS Hono adds */
+/** Without middleware (`ALL`) and the HEAD and OPTIONS Hono adds */
 function appRoutes(env: Record<string, string> = {}): string[] {
   test = createTestContext(env);
   const keys = createApp(test.ctx).routes.filter((route) => !["ALL", "HEAD", "OPTIONS"].includes(route.method)).map((route) => routeKey(route.method, route.path));

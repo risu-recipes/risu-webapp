@@ -5,31 +5,21 @@ import { useTranslation } from "react-i18next";
 import { ResponsiveDialog } from "@/components/dialogs/responsiveDialog/responsiveDialog";
 
 interface SecretSheetProps {
-  /** Title of the form step */
   title: string;
-  /** Title of the step that shows the secret */
   revealTitle: string;
   submitLabel: string;
-  /** The warning that the secret is not shown again */
   warning: string;
   /** Something of the sheet is running, the form or an action of `after` */
   isPending: boolean;
   isSubmitDisabled?: boolean;
-  /** The secret (or what holds it); while it is set the sheet shows it instead of the form */
+  /** While set, the sheet shows it instead of the form */
   reveal: ReactNode | null;
-  /** Sends the form; the page sets `reveal` when the secret was made */
   onSubmit: () => void | Promise<void>;
   onClose: () => void;
-  /** The fields of the form step */
   children?: ReactNode;
-  /** More content of the form step below the form (actions, history), outside of it */
   after?: ReactNode;
 }
 
-/**
- * Sheet that makes something with a secret (API key, MCP client key, webhook): the form first, and in the same
- * sheet, once it is made, the secret to copy with a Done button.
- */
 export const SecretSheet: FC<SecretSheetProps> = ({ title, revealTitle, submitLabel, warning, isPending, isSubmitDisabled, reveal, onSubmit, onClose, children, after }) => {
   const { t } = useTranslation("integrations");
   const formId = useId();
@@ -51,7 +41,7 @@ export const SecretSheet: FC<SecretSheetProps> = ({ title, revealTitle, submitLa
 
   const showsSecret = reveal !== null;
   return (
-    // The secret is shown only this once, so a tap beside the sheet, a swipe or Escape does not close it: only Done does
+    // The secret shows only once, so only Done closes: not an outside tap, swipe or Escape
     <ResponsiveDialog isOpen onOpenChange={(isOpen) => !isOpen && !showsSecret && onClose()} title={showsSecret ? revealTitle : title}>
       <ResponsiveDialog.Body className="flex flex-col gap-4">
         {showsSecret ? (

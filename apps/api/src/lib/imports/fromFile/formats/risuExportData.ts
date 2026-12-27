@@ -10,7 +10,7 @@ import { isObject } from "../../../json";
 import { emptyBundle, warn } from "../bundle";
 import { addRecipe } from "../recipeDraft";
 
-// The file is untrusted: every part is checked, and a part that does not fit is left out rather than failing all
+// Untrusted: an invalid part is left out instead of failing all
 const list = <T extends z.ZodType>(item: T) => z.array(z.unknown()).catch([]).transform((entries) => entries.flatMap((entry) => {
   const parsed = item.safeParse(entry);
   return parsed.success ? [parsed.data as z.output<T>] : [];
@@ -40,7 +40,7 @@ const itemSchema = z.object({
   checked: z.boolean().catch(false),
 });
 
-// The limits of the app, so what is imported can be edited and saved again
+// App limits, so imports can be saved again
 const rule = ruleInputSchema.shape;
 
 const planSchema = z.object({
@@ -91,7 +91,6 @@ const exportSchema = z.object({
 
 type ExportData = z.output<typeof exportSchema>;
 
-/** Whether a parsed `export.json` is that of a Risu export */
 export function isRisuExport(value: unknown): boolean {
   return isObject(value) && typeof value.formatVersion === "number" && Array.isArray(value.recipes) && typeof value.exportedAt === "string";
 }
@@ -128,10 +127,7 @@ function shoppingListOf(list: NonNullable<ExportData["shoppingList"]>): BundleSh
   };
 }
 
-/**
- * Reads the `export.json` of a Risu export into the bundle. `pictureAt` gives the reader of a picture path of the zip,
- * or null when the zip does not hold it.
- */
+/** `pictureAt` returns null for a picture missing from the zip */
 export async function readRisuExport(value: unknown, pictureAt: (path: string) => PictureSource | null): Promise<ImportBundle> {
   const data = exportSchema.parse(value);
   const profile = data.profile;
@@ -149,7 +145,7 @@ export async function readRisuExport(value: unknown, pictureAt: (path: string) =
     }
   }
 
-  // A picture the file names but does not hold is counted, so the summary can say it is missing
+  // Missing pictures are counted for the summary
   const picture = (path: string) => {
     const read = pictureAt(path);
     if (!read) {
@@ -193,7 +189,7 @@ export async function readRisuExport(value: unknown, pictureAt: (path: string) =
       bundle.references.otherEntries += 1;
     }
   }
-  // Stars on one's own recipes are part of the recipe; this list only holds those given to other people's
+  // Own stars are part of the recipe; this list is for others'
   bundle.references.otherEntries += data.ratings.length;
   bundle.references.savedRecipes = data.saved.length;
   bundle.references.savedCollections = data.savedCollections.length;

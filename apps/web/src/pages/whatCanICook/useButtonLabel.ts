@@ -20,10 +20,7 @@ interface Search {
   error: unknown;
 }
 
-/**
- * What the picker's button says: the count, or what is missing for one. It stays on the last count while a new one loads.
- * `picked` is undefined while it is not known what is picked.
- */
+/** Keeps the last count while a new one loads. `picked` is undefined while unknown. */
 export function useButtonLabel(start: FindStart, picked: number | undefined, { offer, isCurrent, error }: Search): FindButton {
   const { t } = useTranslation("find");
   const labelOf = useOfferLabel(start);

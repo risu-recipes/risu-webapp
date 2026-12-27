@@ -16,9 +16,9 @@ export function needsSetup(db: Db): boolean {
   return realUserCount(db) === 0;
 }
 
-/** Creating the first account: checks and creates under one lock, so concurrent requests make exactly one admin */
+/** Check and create under one lock: concurrent requests make exactly one admin */
 export function createSetup({ auth, db, config }: AppContext) {
-  // One process owns the database, so a promise chain is the lock
+  // One process owns the database, so a promise chain suffices
   let lock: Promise<unknown> = Promise.resolve();
 
   async function createFirstAdmin(input: FirstAdminInput) {
@@ -28,7 +28,7 @@ export function createSetup({ auth, db, config }: AppContext) {
     if (!needsSetup(db)) {
       throw new CodedHttpException(409, "conflict", "The instance is already set up");
     }
-    // The name shows on every public recipe, so the chosen username comes before a part of the email address
+    // Shown on public recipes, so prefer the username over part of the email
     const name = input.displayName || input.username || input.email.split("@")[0].slice(0, maxDisplayNameLength);
     const result = await runInSetupScope(() =>
       auth.api.signUpEmail({

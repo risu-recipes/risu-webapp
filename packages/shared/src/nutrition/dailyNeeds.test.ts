@@ -25,7 +25,7 @@ describe("dailyNeeds", () => {
   });
 
   it("uses the female constant and the middle of the two for average", () => {
-    // 10 × 60 + 6.25 × 165 − 5 × 40 = 1431.25, − 161 (female) or − 78 (average)
+    // 10 × 60 + 6.25 × 165 − 5 × 40 = 1431.25, − 161 or − 78
     expect(dailyNeeds(profile({ formula: "female", birthYear: 1986, heightCm: 165, weightKg: 60 }), 2026).restingKcal).toBe(1270);
     expect(dailyNeeds(profile({ formula: "average", birthYear: 1986, heightCm: 165, weightKg: 60 }), 2026).restingKcal).toBe(1350);
   });
@@ -48,7 +48,7 @@ describe("dailyNeeds", () => {
     [10, 1.1, 2630],
     [20, 1.2, 2870],
   ] as const)("changes the day by the goal %d%% (× %d)", (goalPercent, factor, kcal) => {
-    // 1740 × 1.375 = 2392.5 before the goal
+    // 2392.5 before the goal
     expect(dailyNeeds(profile({ goalPercent }), 2026)).toMatchObject({ goalFactor: factor, kcal });
     expect(goalFactorOf(goalPercent)).toBe(factor);
   });

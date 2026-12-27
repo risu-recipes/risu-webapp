@@ -8,7 +8,6 @@ import { readText, writeText } from "../utils/deviceStorage";
 import { FALLBACK_LANGUAGE, LANGUAGE_IDS } from "./languages";
 import { en } from "./locales/en";
 
-/** Where the chosen language is kept on the device. */
 export const LANGUAGE_STORAGE_KEY = "risu.language";
 
 const ZOD_LOCALES: Record<Language, () => Parameters<typeof z.config>[0]> = {
@@ -16,14 +15,13 @@ const ZOD_LOCALES: Record<Language, () => Parameters<typeof z.config>[0]> = {
   de: z.locales.de,
 };
 
-/** Keeps the page language and zod's messages in step with the app. */
 function applyLanguage(language: string) {
   const id = toLanguage(language);
   if (typeof document !== "undefined") document.documentElement.lang = id;
   z.config(ZOD_LOCALES[id]());
 }
 
-/** The supported language a tag like "de-AT" stands for; English for anything else. */
+/** English for anything unsupported */
 export function toLanguage(tag: string | undefined): Language {
   const base = tag?.split("-")[0];
   return LANGUAGE_IDS.find((id) => id === base) ?? FALLBACK_LANGUAGE;
@@ -33,7 +31,7 @@ i18next.on("languageChanged", applyLanguage);
 
 type Locale = typeof en;
 
-/** The other languages' texts, loaded the first time one is used; English is in the bundle as the fallback */
+/** Lazy loaded; English is bundled as fallback */
 const LOCALE_LOADERS: Record<
   Exclude<Language, typeof FALLBACK_LANGUAGE>,
   () => Promise<Locale>
@@ -59,8 +57,7 @@ const lazyLocales: BackendModule = {
   },
 };
 
-// Starts in a language chosen on this device, else the browser's; `useAppliedPreferences` may then switch to
-// the account's language or the instance default. Resolves once that language's texts are there
+// Device choice, else browser; `useAppliedPreferences` may switch later
 export const i18nReady = i18next
   .use(lazyLocales)
   .use(LanguageDetector)
@@ -80,43 +77,40 @@ export const i18nReady = i18next
     detection: {
       order: ["localStorage", "navigator"],
       lookupLocalStorage: LANGUAGE_STORAGE_KEY,
-      // Only a real choice is kept (`chooseLanguage`), so a guess from the browser can be told from it
+      // Only `chooseLanguage` stores, so a browser guess is told from a real choice
       caches: [],
     },
   });
 
 export { i18next as i18n };
 
-/** Switches the app language and keeps it on this device, where it wins over the instance default */
+/** The device choice wins over the instance default */
 export function chooseLanguage(language: string): Promise<unknown> {
   writeText(LANGUAGE_STORAGE_KEY, language);
   return i18next.changeLanguage(language);
 }
 
-/** Whether someone picked the app language on this device */
 export function hasChosenLanguage(): boolean {
   return readText(LANGUAGE_STORAGE_KEY) !== null;
 }
 
-/** The supported language of an id, or null for one the app is not translated into */
+/** Null if not translated */
 export function supportedLanguage(
   id: string | null | undefined
 ): Language | null {
   return LANGUAGE_IDS.find((language) => language === id) ?? null;
 }
 
-/** The current app language. */
 export function currentLanguage(): Language {
   return toLanguage(i18next.resolvedLanguage ?? i18next.language);
 }
 
-/** Locale for Intl formatting; English uses British dates ("14 Dec"). */
+/** English uses British dates ("14 Dec") */
 const INTL_LOCALES: Record<Language, string> = {
   en: "en-GB",
   de: "de-DE",
 };
 
-/** The locale numbers and dates are formatted with in the current language. */
 export function intlLocale(): string {
   return INTL_LOCALES[currentLanguage()];
 }

@@ -9,12 +9,10 @@ const TITLE_WIDTHS = ["w-3/5", "w-2/5", "w-1/2"];
 
 interface ResultRowsLoadingProps {
   count?: number;
-  /** Small lines under the title */
   lines?: 1 | 2;
   className?: string;
 }
 
-/** Placeholder rows of "What can I cook?" and of the recipe lists: a larger photo, a title and small lines, without a card. */
 export const ResultRowsLoading: FC<ResultRowsLoadingProps> = ({ count = 6, lines = 2, className }) => {
   const { t } = useTranslation();
   return (

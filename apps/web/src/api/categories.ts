@@ -5,7 +5,6 @@ export function listCategories(): Promise<Category[]> {
   return request("/categories");
 }
 
-/** With the number of recipes using each category (admins only) */
 export function listAdminCategories(): Promise<AdminCategory[]> {
   return request("/admin/categories");
 }

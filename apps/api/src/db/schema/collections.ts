@@ -3,7 +3,7 @@ import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlit
 import { user } from "./auth";
 import { recipes } from "./recipes";
 
-// Curation, not content: deleting the account deletes its collections
+// Deleting the account deletes its collections
 export const collections = sqliteTable(
   "collections",
   {
@@ -28,7 +28,6 @@ export const collections = sqliteTable(
 
 export type CollectionRow = typeof collections.$inferSelect;
 
-// Deleting the recipe removes its entries
 export const collectionRecipes = sqliteTable(
   "collection_recipes",
   {
@@ -46,8 +45,7 @@ export const collectionRecipes = sqliteTable(
   (table) => [primaryKey({ columns: [table.collectionId, table.recipeId] }), index("collection_recipes_recipe_idx").on(table.recipeId)]
 );
 
-// A reference to someone else's public collection, like saved recipes: no foreign key on the collection, the
-// entry outlives it and shows the snapshot when it is deleted or made private
+// No FK on the collection: the entry outlives it and shows the snapshot when deleted or private
 export const savedCollections = sqliteTable(
   "saved_collections",
   {

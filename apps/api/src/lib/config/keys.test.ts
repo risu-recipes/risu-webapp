@@ -16,7 +16,7 @@ function schemaLeaves(node: JsonNode, path: string[] = []): Array<[string, KeyKi
   if (node.type === "object" && node.properties) {
     return Object.entries(node.properties).flatMap(([key, child]) => schemaLeaves(child, [...path, key]));
   }
-  // OIDC providers are a list of objects, set with their own numbered variables (RISU_AUTH_OIDC_0_ID, ...)
+  // OIDC providers use numbered variables (RISU_AUTH_OIDC_0_ID, ...)
   if (node.type === "array" && node.items?.type === "object") {
     return [];
   }

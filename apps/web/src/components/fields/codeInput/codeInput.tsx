@@ -3,7 +3,6 @@ import { InputOTP } from "@heroui/react";
 import { TOTP_LENGTH } from "@/utils/auth/twoFactorCode";
 
 interface CodeInputProps {
-  /** Names the field for screen readers */
   label: string;
   value: string;
   onChange: (code: string) => void;
@@ -14,7 +13,6 @@ interface CodeInputProps {
   autoFocus?: boolean;
 }
 
-/** The six digits of an authenticator app, a box each. */
 export const CodeInput: FC<CodeInputProps> = ({ label, ...props }) => (
   <InputOTP
     maxLength={TOTP_LENGTH}

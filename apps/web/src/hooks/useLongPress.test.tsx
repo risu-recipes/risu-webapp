@@ -6,7 +6,7 @@ import { useLongPress } from "./useLongPress";
 const onLongPress = vi.fn();
 const onClick = vi.fn();
 
-/** The button keeps its presses to itself, as the ones of React Aria do */
+/** Like React Aria buttons, it keeps its presses to itself */
 const Area: FC = () => (
   <div {...useLongPress((target) => onLongPress(target.textContent))}>
     <button type="button" onClick={onClick} onPointerDown={(event) => event.stopPropagation()}>Soup</button>

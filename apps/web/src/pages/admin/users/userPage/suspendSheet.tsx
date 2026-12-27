@@ -14,11 +14,10 @@ interface SuspendSheetProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
   isPending: boolean;
-  /** Suspends and resolves with whether it worked: the sheet closes then, and stays open to try again after a failure */
+  /** Resolves false on failure; the sheet then stays open to try again */
   onSuspend: (duration: BanDuration, reason: string) => Promise<boolean>;
 }
 
-/** Suspends a user for a time with a reason they see; the sheet is the confirmation, with Cancel and a red Suspend. */
 export const SuspendSheet: FC<SuspendSheetProps> = ({ name, isAdmin, isOpen, onOpenChange, isPending, onSuspend }) => {
   const { t } = useTranslation("admin");
   const [duration, setDuration] = useState<BanDuration>("week");

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { admin } from "./support/accounts";
 
-// The first run of a fresh instance happens once, so the setup project runs this before every spec; a retry would find the instance already set up
+// Runs once before every spec; a retry would find the instance already set up
 test.describe.configure({ retries: 0 });
 
 test("a fresh instance leads to the setup, and the first account becomes the administrator", async ({ page }) => {

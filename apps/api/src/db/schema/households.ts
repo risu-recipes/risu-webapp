@@ -5,7 +5,6 @@ import { user } from "./auth";
 export const ownerTypes = ["user", "household"] as const;
 export type OwnerType = (typeof ownerTypes)[number];
 
-// Members share a meal plan and a shopping list
 export const households = sqliteTable("households", {
   id: text("id")
     .primaryKey()
@@ -25,7 +24,7 @@ export const householdMembers = sqliteTable(
     householdId: text("household_id")
       .notNull()
       .references(() => households.id, { onDelete: "cascade" }),
-    // Unique: a user belongs to at most one household
+    // Unique: one household per user
     userId: text("user_id")
       .primaryKey()
       .references(() => user.id, { onDelete: "cascade" }),
@@ -45,7 +44,7 @@ export const householdInvites = sqliteTable(
     householdId: text("household_id")
       .notNull()
       .references(() => households.id, { onDelete: "cascade" }),
-    // Only a hash of the token is stored, like instance invites
+    // Only the hash is stored
     tokenHash: text("token_hash").notNull(),
     // At most one of the two is set; neither means anyone with the link
     targetUserId: text("target_user_id").references(() => user.id, { onDelete: "cascade" }),

@@ -30,7 +30,6 @@ interface CookMenuProps {
   onKeepScreenOnChange: (keepScreenOn: boolean) => void;
 }
 
-/** The ⋯ of cooking mode: all ingredients, a timer of any length for the step shown, and whether the screen stays on */
 export const CookMenu: FC<CookMenuProps> = ({ isOpen, onOpenChange, onIngredients, stepNumber, onStartTimer, canKeepScreenOn, keepScreenOn, onKeepScreenOnChange }) => {
   const { t } = useTranslation("recipe");
   const text = useTimerText();

@@ -12,7 +12,6 @@ interface DaysFilterProps {
   onChange: (days: number | null) => void;
 }
 
-/** A filter with a number of days, such as "no repeats within 14 days". */
 export const DaysFilter: FC<DaysFilterProps> = ({ label, value, initial, onChange }) => {
   const { t } = useTranslation("mealPlan");
   return (

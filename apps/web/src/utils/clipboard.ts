@@ -1,6 +1,6 @@
 import { toast } from "@heroui/react";
 
-/** The old way, for pages opened over plain http (where `navigator.clipboard` does not exist) */
+/** For plain http, where `navigator.clipboard` does not exist */
 function copyWithTextarea(text: string): boolean {
   const field = document.createElement("textarea");
   field.value = text;
@@ -22,7 +22,6 @@ function copyWithTextarea(text: string): boolean {
   }
 }
 
-/** Puts the text on the clipboard; resolves with whether it worked */
 async function writeToClipboard(text: string): Promise<boolean> {
   try {
     if (navigator.clipboard?.writeText) {
@@ -35,7 +34,6 @@ async function writeToClipboard(text: string): Promise<boolean> {
   return copyWithTextarea(text);
 }
 
-/** Copies the text and tells the person how it went; resolves with whether it worked */
 export async function copyText(text: string, messages: { success: string; failure: string }): Promise<boolean> {
   const isCopied = await writeToClipboard(text);
   if (isCopied) toast.success(messages.success);
@@ -43,7 +41,7 @@ export async function copyText(text: string, messages: { success: string; failur
   return isCopied;
 }
 
-/** The text on the clipboard; null when it is empty, refused, or cannot be read here (over plain http) */
+/** Null when empty, refused, or unreadable (plain http) */
 export async function readClipboard(): Promise<string | null> {
   try {
     return (await navigator.clipboard.readText()).trim() || null;

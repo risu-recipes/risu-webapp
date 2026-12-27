@@ -10,7 +10,6 @@ interface SourcesFieldsProps {
   onChange: (sources: RecipeSource[]) => void;
 }
 
-/** Where the recipe comes from: names and links, any number of them. */
 export const SourcesFields: FC<SourcesFieldsProps> = ({ sources, onChange }) => {
   const { t } = useTranslation("editor");
   const updateSource = (index: number, patch: Partial<RecipeSource>) =>

@@ -7,10 +7,7 @@ import { useUnitSystem } from "@/hooks/useUnitSystem";
 
 const emptyList: Pick<ShoppingList, "recipes" | "manual"> = { recipes: [], manual: [] };
 
-/**
- * The list as one line per ingredient, amounts in the user's unit setting: by the food the server gave each item
- * (named in the app's language), else by name
- */
+/** Merges items by the food the server gave them, else by name; amounts are in the user's unit setting */
 export function useMergedList(list: ShoppingList | null): MergedList {
   const units = useUnitSystem();
   const { i18n } = useTranslation();

@@ -3,11 +3,7 @@ import type { AppEnv } from "../auth/types";
 import type { Logger } from "../logging/logger";
 import { createIpMatcher, resolveClientIp } from "./clientIp";
 
-/**
- * Puts the client's address on the request: the socket address, or `X-Forwarded-For` when that comes from a trusted
- * proxy. Behind a proxy nobody declared, every visitor has the proxy's address and shares its rate limits, which is
- * easy to miss, so the first such request is logged once.
- */
+/** Behind an undeclared proxy all visitors share rate limits, so the first such request is logged once */
 export function resolveClient(trustedProxies: readonly string[], log?: Logger): MiddlewareHandler<AppEnv> {
   const isTrustedProxy = createIpMatcher(trustedProxies);
   let warned = trustedProxies.length > 0;

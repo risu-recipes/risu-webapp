@@ -10,7 +10,7 @@ interface RecipeGoneProps {
   deleted: boolean;
 }
 
-/** Shown for a recipe the viewer cannot open: deleted, or not (or no longer) shared with them. */
+/** Shown when the recipe was deleted, or is not (or no longer) shared with the viewer */
 export const RecipeGone: FC<RecipeGoneProps> = ({ deleted }) => {
   const { t } = useTranslation(["recipe", "common"]);
   const texts = deleted ? "deleted" : "notAvailable";

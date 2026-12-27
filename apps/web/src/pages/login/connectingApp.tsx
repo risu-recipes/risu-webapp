@@ -23,7 +23,6 @@ export function useConnectingApp(requestId: string | null): ConnectRequest | nul
   return app && app.requestId === requestId ? app.request : null;
 }
 
-/** "Log in to connect <app>", with the app's tile beside this instance's logo */
 export const ConnectLoginHeader: FC<{ app: ConnectRequest }> = ({ app }) => {
   const { t } = useTranslation("integrations");
   const name = app.clientName;
@@ -37,7 +36,7 @@ export const ConnectLoginHeader: FC<{ app: ConnectRequest }> = ({ app }) => {
   );
 };
 
-/** "Not now? Cancel and go back to <app>": tells the app no and returns there */
+/** Tells the app no and returns there */
 export const ConnectCancel: FC<{ app: ConnectRequest; requestId: string }> = ({ app, requestId }) => {
   const { t } = useTranslation("integrations");
   const { isPending, run } = useToastAction();

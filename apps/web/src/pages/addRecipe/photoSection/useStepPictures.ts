@@ -8,16 +8,15 @@ import { compressRecipePhoto } from "@/utils/photos/compressImage";
 import { removalFor } from "@/utils/photos/photoEditor";
 
 export interface StepPictureEditor {
-  /** Pending changes by step id, applied on save. */
+  /** By step id, applied on save */
   changes: StepPictureChanges;
-  /** A picked picture is still being compressed. */
   isCompressing: boolean;
   pick: (stepId: string, file: File) => Promise<void>;
-  /** `hasStored`: the saved recipe has a picture for the step, so saving must delete it. */
+  /** `hasStored`: saving must delete the stored picture */
   remove: (stepId: string, hasStored: boolean) => void;
 }
 
-/** The step picture state of the recipe editor; like the cover, only the latest pick of a step applies. */
+/** Only the latest pick per step applies */
 export function useStepPictures(): StepPictureEditor {
   const [changes, setChanges] = useState<StepPictureChanges>({});
   const [compressing, setCompressing] = useState(0);
@@ -66,7 +65,7 @@ export function useStepPictures(): StepPictureEditor {
   return { changes, isCompressing: compressing > 0, pick, remove };
 }
 
-/** Starts a new pick or removal of the step's picture; an older pick that is still compressing then no longer applies */
+/** An older pick still compressing no longer applies */
 function startRequest(requests: Map<string, number>, stepId: string): number {
   const request = (requests.get(stepId) ?? 0) + 1;
   requests.set(stepId, request);

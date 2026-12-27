@@ -8,26 +8,22 @@ import { createHub } from "./hub";
 export const defaultHeartbeatMs = 25_000;
 export const reconnectHintMs = 3000;
 
-/** What a connection listens to; `accepts` drops events of those topics it may not see (an API key's scopes) */
+/** `accepts` filters events by API key scopes */
 export interface LiveListener {
   topics: string[];
   accepts?: (event: LiveEvent) => boolean;
-  /** Lets the hub end the connection when the owner's access changes (hub.closeUser and friends) */
+  /** Lets the hub end the connection when the owner's access changes, as in `hub.closeUser` */
   owner?: LiveOwner;
-  /** When the session or key the connection was made with expires; the connection ends then */
+  /** Session or key expiry; the connection ends then */
   endsAt?: Date | null;
 }
 
-/** Who opened the stream, as loadSession (lib/auth/sessionMiddleware.ts) already found them */
+/** As loadSession (lib/auth/sessionMiddleware.ts) found them */
 export type LiveViewer = Pick<AppEnv["Variables"], "user" | "session" | "apiKey">;
 
 export interface Live {
   hub: Hub;
-  /**
-   * The topics a viewer may listen to. The app wires resolveUserTopics (lib/auth) in here: the
-   * user's own and household topics, a 401 for visitors. Without topics the answer is 403.
-   * The default below is only for tests that do not care about users.
-   */
+  /** The app wires in resolveUserTopics (401 visitors, 403 without topics); the default is for tests */
   resolveTopics: (viewer: LiveViewer) => LiveListener;
   heartbeatMs: number;
 }

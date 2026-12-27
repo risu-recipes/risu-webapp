@@ -5,15 +5,12 @@ import { parseGroups, recordEmailVerified, recordGroups } from "./oidcScope";
 
 export type OidcProvider = ReturnType<typeof loadConfig>["auth"]["oidc"][number];
 
-/** The endpoint Better Auth sends the browser back to after the provider (the login itself starts with `POST /sign-in/social`) */
 const callbackPath = "/callback/:id";
 
-/** The provider id of an OAuth callback request; undefined for any other request */
 export function oidcProviderIdOf(context: { path?: string; params?: Record<string, string | undefined> } | null | undefined): string | undefined {
   return context?.path === callbackPath ? context.params?.id : undefined;
 }
 
-/** What Better Auth's `genericOAuth` plugin needs for the configured providers (discovery, PKCE, code flow) */
 export function genericOAuthConfigs(providers: readonly OidcProvider[]): GenericOAuthConfig[] {
   return providers.map((provider) => ({
     providerId: provider.id,
@@ -23,11 +20,11 @@ export function genericOAuthConfigs(providers: readonly OidcProvider[]): Generic
     clientSecret: provider.client_secret,
     scopes: [...provider.scopes],
     pkce: true,
-    // The subject is the stable identity; a provider that sends no `sub` falls back to its own `id`
+    // Falls back to `id` for providers without `sub`
     accountSubject: ({ profile }) => String(profile.sub ?? profile.id ?? ""),
     mapProfileToUser: (profile) => {
       recordEmailVerified(profile.email_verified);
-      // No claim at all (e.g. the "groups" scope was not requested) must not demote anybody
+      // A missing claim (scope not requested) must not demote anybody
       if (provider.admin_group && profile.groups !== undefined) {
         recordGroups(parseGroups(profile.groups));
       }
@@ -39,15 +36,10 @@ export function genericOAuthConfigs(providers: readonly OidcProvider[]): Generic
 export interface SignUpRequest {
   provider: Pick<OidcProvider, "allow_sign_up">;
   registration: RegistrationMode;
-  /** Whether the request carries an open invite that fits the provider's email */
   hasValidInvite: boolean;
 }
 
-/**
- * Whether an unknown person may get an account by logging in through a provider. A provider with
- * `allow_sign_up` is the admin's explicit choice and lets anyone in whatever the registration mode;
- * otherwise the instance's registration mode decides.
- */
+/** `allow_sign_up` admits anyone regardless of registration mode */
 export function mayOidcSignUp({ provider, registration, hasValidInvite }: SignUpRequest): boolean {
   if (provider.allow_sign_up || registration === "open") {
     return true;
@@ -55,7 +47,7 @@ export function mayOidcSignUp({ provider, registration, hasValidInvite }: SignUp
   return registration === "invite" && hasValidInvite;
 }
 
-/** The role an `admin_group` setting asks for, or undefined when roles are not managed by the provider (no group set, or no claim seen) */
+/** undefined when roles are not provider-managed (no group or no claim) */
 export function roleForGroups(adminGroup: string, groups: string[] | undefined): "admin" | "user" | undefined {
   if (!adminGroup || !groups) {
     return undefined;

@@ -17,7 +17,6 @@ afterEach(() => {
   }
 });
 
-/** A context on `dataDir` (a fresh one unless given) with a quiet logger that has no sink yet, like the server's */
 function start(env: Record<string, string> = {}, dataDir = mkdtempSync(join(tmpdir(), "risu-test-"))) {
   dataDirs.push(dataDir);
   const config = loadConfig({ RISU_SERVER_PUBLIC_URL: "https://recipes.example.com", RISU_STORAGE_DATA_DIR: dataDir, ...env });

@@ -14,7 +14,7 @@ describe("languageSelect", () => {
     render(<LanguageSelect />);
     await userEvent.click(screen.getByRole("button", { name: /Language/ }));
     await userEvent.click(await screen.findByRole("option", { name: "Deutsch" }));
-    // The German texts load in the background first
+    // German texts load in the background
     await waitFor(() => expect(i18n.resolvedLanguage).toBe("de"));
     expect(localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe("de");
   });

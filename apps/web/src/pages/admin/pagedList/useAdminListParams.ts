@@ -3,19 +3,15 @@ import { useSearchParams } from "react-router";
 import { pageCount } from "./paging";
 
 interface AdminListParams<F extends string> {
-  /** The search as it is in the URL */
   search: string;
   /** Unset for all entries */
   filter: F | undefined;
   page: number;
-  /** Puts a search, filter and page in the URL, replacing the entry */
+  /** Replaces the history entry */
   show: (search: string, filter: F | undefined, page: number) => void;
 }
 
-/**
- * Search, filter and page of an admin list, kept in the URL (`?q=mia&filter=suspended&page=2`, replaced on change), so
- * opening an entry and going back keeps them. The filter "all" is the same as none and stays out of the URL.
- */
+/** Kept in the URL (`?q=mia&filter=suspended&page=2`, replaced on change); "all" equals none and is left out */
 export function useAdminListParams<F extends string>(filters: readonly F[]): AdminListParams<F> {
   const [params, setParams] = useSearchParams();
   const rawFilter = params.get("filter");
@@ -41,14 +37,12 @@ interface ListPage<C> {
   page: number;
   pageSize: number;
   total: number;
-  /** How many entries each filter shows, for a list that tells it */
   counts?: C;
 }
 
 /**
- * The number of pages of the list shown, and its filter counts, which keep their last values while the next list loads
- * so the filter labels do not blink. A page past the end (an old link, or a delete that emptied the last page) moves
- * to the last page.
+ * Filter counts keep their last values while loading so labels don't blink; a page past the end moves to the
+ * last
  */
 export function useAdminListPaging<C, F extends string>(data: ListPage<C> | undefined, { search, filter, page, show }: AdminListParams<F>) {
   const [counts, setCounts] = useState<C>();

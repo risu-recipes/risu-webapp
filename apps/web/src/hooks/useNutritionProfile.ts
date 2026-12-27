@@ -7,21 +7,17 @@ import { useAuth } from "../contexts/authContext";
 import { sharedRequest } from "./sharedRequest";
 import { useAsync } from "./useAsync";
 
-// By the id of the person, shared by the recipe pages and the settings
+// Keyed by person id
 const sharedProfile = sharedRequest<string, NutritionProfile | null>(getNutritionProfile);
 
-/** Puts a saved profile (or null after removing it) in place of the loaded one, for every component that shows it */
+/** Replaces the loaded profile everywhere with a saved one, or with null after removing it */
 export const storeNutritionProfile = sharedProfile.store;
 
-/** Forgets the loaded profile, so a test starts without one */
 export const resetNutritionProfileCache = sharedProfile.refresh;
 
 const noProfile = () => Promise.resolve(null);
 
-/**
- * The signed-in person's daily needs and the day worked out from them (null for visitors and without a profile).
- * `isLoading` is true until the first answer.
- */
+/** Null for visitors and without a profile; `isLoading` until the first answer */
 export function useNutritionProfile() {
   const { user } = useAuth();
   const userId = user?.id;

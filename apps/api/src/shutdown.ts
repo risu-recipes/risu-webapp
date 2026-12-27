@@ -2,15 +2,14 @@ export interface ShutdownDeps {
   /** Stops background jobs, so none touches the database while it closes */
   stopJobs?: () => void;
   closeStreams: () => void;
-  /** Lets background work that writes to the database (webhook deliveries, an import) finish; awaited before the database closes */
+  /** Awaited before the database closes */
   stopWorkers?: () => Promise<unknown>;
   stopServer: (force?: boolean) => Promise<unknown>;
   closeDatabase: () => void;
-  /** How long to wait for open requests before cutting them off */
   graceMs?: number;
 }
 
-/** Ordered, once-only shutdown: stop jobs, end live streams, stop the server and the workers, then close the database */
+/** Order: stop jobs, end streams, stop server and workers, then close the database */
 export function createShutdown(deps: ShutdownDeps): () => Promise<void> {
   let running: Promise<void> | undefined;
   return () => {

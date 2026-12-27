@@ -21,7 +21,7 @@ async function setup(env: Record<string, string> = {}) {
 
 type App = Awaited<ReturnType<typeof setup>>;
 
-// Wrong passwords go to a new address each time: one address takes 10 before its own lockout (lib/auth/password/passwordLockout.ts)
+// New address per wrong password: one address takes 10 before lockout (passwordLockout.ts)
 function signIn(app: App, options: { peerIp?: string; forwardedFor?: string; password?: string } = {}) {
   const email = options.password ? "ada@example.com" : `guess-${crypto.randomUUID().slice(0, 8)}@example.com`;
   return request(app, "/api/auth/sign-in/email", {
@@ -54,7 +54,6 @@ describe("sign-in", () => {
     expect(wait).toBeGreaterThan(0);
     expect(wait).toBeLessThanOrEqual(rateLimits.signIn.window);
     expect(await jsonOf(blocked)).toMatchObject({ retryAfter: wait });
-    // Even the right password is refused while blocked
     expect((await signIn(app, { peerIp: "203.0.113.9", password: testPassword })).status).toBe(429);
   });
 
@@ -103,17 +102,14 @@ describe("the client address", () => {
   it("separates the clients behind a trusted proxy by X-Forwarded-For", async () => {
     const app = await setup({ RISU_SERVER_TRUSTED_PROXIES: "10.0.0.0/8" });
     const { max } = rateLimits.signIn;
-    // One client behind the proxy uses its budget up
     await statuses(max + 1, () => signIn(app, { peerIp: "10.0.0.5", forwardedFor: "198.51.100.1" }));
     expect((await signIn(app, { peerIp: "10.0.0.5", forwardedFor: "198.51.100.1" })).status).toBe(429);
-    // Another one is not affected, also not through another proxy address
     expect((await signIn(app, { peerIp: "10.0.0.5", forwardedFor: "198.51.100.2" })).status).toBe(401);
     expect((await signIn(app, { peerIp: "10.1.2.3", forwardedFor: "198.51.100.2, 10.0.0.5" })).status).toBe(401);
   });
 
   it("cannot be bypassed by a client prepending addresses behind a trusted proxy", async () => {
     const app = await setup({ RISU_SERVER_TRUSTED_PROXIES: "10.0.0.0/8" });
-    // The proxy appends the real client (198.51.100.1) to what the client sent
     const result = await statuses(rateLimits.signIn.max + 1, (index) => signIn(app, { peerIp: "10.0.0.5", forwardedFor: `6.6.6.${index}, 198.51.100.1` }));
     expect(result.at(-1)).toBe(429);
   });
@@ -215,7 +211,6 @@ describe("other routes", () => {
     expect(blocked.status).toBe(429);
     expect(await jsonOf(blocked)).toMatchObject({ error: "rate_limited" });
     expect(Number(blocked.headers.get("retry-after"))).toBeGreaterThan(0);
-    // Reading the status stays open
     expect((await request(app, "/api/v1/setup", { peerIp: "203.0.113.9" })).status).toBe(200);
   });
 

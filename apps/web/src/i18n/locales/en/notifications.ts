@@ -1,4 +1,3 @@
-/** The notifications page and what to be notified about. */
 const notifications = {
   title: "Notifications",
   unread_one: "{{count}} unread",

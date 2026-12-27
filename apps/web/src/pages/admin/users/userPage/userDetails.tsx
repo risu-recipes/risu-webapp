@@ -24,7 +24,6 @@ interface UserDetailsProps {
   onDeleted: () => void;
 }
 
-/** The user's header, the role, a card of access rows and the red delete row at the end. */
 export const UserDetails: FC<UserDetailsProps> = ({ user, isSelf, canResetPassword, emailEnabled, onChanged, onDeleted }) => {
   const { t } = useTranslation(["admin", "common"]);
   const actions = useUserActions(user, { onChanged, onDeleted });

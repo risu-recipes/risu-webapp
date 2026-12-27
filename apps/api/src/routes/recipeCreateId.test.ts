@@ -128,7 +128,6 @@ describe("creating a recipe with a create id", () => {
     await deleteAccount(test.ctx, alice.id);
     await deleteAccount(test.ctx, bob.id);
     await deleteAccount(test.ctx, carla.id);
-    // The household recipe went to Bob and then with him; both public ones are the deleted user's
     expect(stored().map((row) => row.createId)).toEqual([null, null]);
   });
 });

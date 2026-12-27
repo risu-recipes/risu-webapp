@@ -12,7 +12,6 @@ interface BannedNoticeProps {
   onBack?: () => void;
 }
 
-/** The account is suspended, with the reason and end date when the server told them. */
 export const BannedNotice: FC<BannedNoticeProps> = ({ ban, onBack }) => {
   const { t } = useTranslation("auth");
   return (

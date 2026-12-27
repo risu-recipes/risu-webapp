@@ -8,7 +8,7 @@ export interface TintChipProps {
   "data-ink": string;
 }
 
-/** Chip props that tint the icon, and the whole chip once selected (`.tint-chip` in tints.css). No tint is the neutral grey. */
+/** No tint is the neutral grey */
 export function tintChipProps(tint: TintId | null | undefined): TintChipProps {
   return {
     "className": "tint-chip",

@@ -13,7 +13,7 @@ import { openImportFile } from "../lib/imports/fromFile/importFile";
 import { openZip } from "../lib/zip/zipReader";
 import { testOrigin } from "./authHelpers";
 
-/** A zip in memory; a string entry is written as UTF-8, an object as JSON, and a name ending in `/` is a folder entry */
+/** Strings are written as UTF-8, objects as JSON; a name ending in / is a folder */
 export async function zipOf(entries: Record<string, string | Uint8Array | object>): Promise<Uint8Array> {
   const zip = new yazl.ZipFile();
   for (const [name, content] of Object.entries(entries)) {
@@ -32,7 +32,6 @@ export async function zipOf(entries: Record<string, string | Uint8Array | object
   return new Uint8Array(Buffer.concat(chunks));
 }
 
-/** Every entry of a zip in memory, by name */
 export async function unzip(bytes: Uint8Array): Promise<Map<string, Uint8Array>> {
   const zip = await openZip(bytes, { entries: 10_000, bytes: 500 * 1024 * 1024 });
   const result = new Map<string, Uint8Array>();
@@ -43,7 +42,6 @@ export async function unzip(bytes: Uint8Array): Promise<Map<string, Uint8Array>>
   return result;
 }
 
-/** Uploads a file to the import as the browser does: the bytes as the body, the name as a query parameter */
 export function uploadImport(app: Hono<AppEnv>, user: Pick<TestUser, "cookie"> | undefined, name: string, bytes: Uint8Array | string | ReadableStream) {
   const headers: Record<string, string> = { "origin": testOrigin, "content-type": "application/octet-stream" };
   if (user) {
@@ -54,15 +52,11 @@ export function uploadImport(app: Hono<AppEnv>, user: Pick<TestUser, "cookie"> |
 
 const megabyte = 1024 * 1024;
 
-/** The limits of the server's defaults, or tighter ones for a test */
 export function testLimits(overrides: Partial<ImportLimits> = {}): ImportLimits {
   return { documentBytes: 64 * megabyte, pictureBytes: 10 * megabyte, nestedZipBytes: 64 * megabyte, budget: { entries: 50_000, bytes: 2048 * megabyte }, ...overrides };
 }
 
-/**
- * Detects and reads `bytes` as an uploaded file called `name` would be: the module that recognizes it (or undefined)
- * and its bundle. Every picture is read too, so the test can check them; the file is closed afterwards.
- */
+/** Reads every picture too and closes the file afterwards */
 export async function readImport(name: string, bytes: Uint8Array | string, limits: ImportLimits = testLimits(), modules: ImportFormatModule[] = importFormatModules) {
   const dir = mkdtempSync(join(tmpdir(), "risu-import-"));
   const path = join(dir, "upload");

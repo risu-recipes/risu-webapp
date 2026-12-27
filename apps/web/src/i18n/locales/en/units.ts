@@ -1,4 +1,3 @@
-/** Unit names. */
 const units = {
   mg_one: "mg",
   mg_other: "mg",

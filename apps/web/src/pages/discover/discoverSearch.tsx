@@ -10,7 +10,6 @@ interface DiscoverSearchProps {
   value: string;
   onChange: (value: string) => void;
   placeholder: string;
-  /** Whether something in the sheet narrows the list */
   isFiltered: boolean;
   /** Hidden for collections, which have nothing to choose there */
   onOpenSheet?: () => void;

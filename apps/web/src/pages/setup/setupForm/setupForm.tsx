@@ -19,7 +19,6 @@ import { currentLanguage, i18n } from "@/i18n/i18n";
 import { hasErrors, validateMaxLength, validateRegisterForm } from "@/utils/validation";
 
 interface SetupFormProps {
-  /** The name the instance has until the admin changes it */
   defaultName: string;
 }
 

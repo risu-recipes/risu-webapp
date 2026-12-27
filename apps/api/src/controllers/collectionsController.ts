@@ -20,7 +20,7 @@ export function getCollectionContents(ctx: AppContext) {
   return (c: Context) => c.json({ items: ownCollectionContents(ctx, currentUser(c)) });
 }
 
-// Open to visitors; listPublicCollections decides whether they may see public content
+// listPublicCollections checks whether public content is allowed
 export function getPublicCollections(ctx: AppContext) {
   return (c: Context) => c.json(listPublicCollections(ctx, viewerOf(c), publicCollectionsQuerySchema.parse(c.req.query())));
 }

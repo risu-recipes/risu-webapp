@@ -5,7 +5,7 @@ import { User } from "lucide-react";
 import { initialsOf } from "./initials";
 
 interface UserAvatarProps {
-  /** The user's `image`; only pictures this server serves are shown, a provider's URL would load from outside */
+  /** Only pictures this server serves are shown; a provider's URL would load from outside */
   image?: string | null;
   name: string;
   size?: "sm" | "md" | "lg";

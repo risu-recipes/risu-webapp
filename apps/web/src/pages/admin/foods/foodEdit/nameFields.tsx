@@ -9,12 +9,11 @@ import { SpellingsField } from "./spellingsField";
 interface NameFieldsProps {
   names: FoodNames;
   onChange: (names: FoodNames) => void;
-  /** Says the language where nothing else does ("Name in German") */
+  /** e.g. "Name in German", where nothing else says the language */
   nameLabel: string;
   error?: NameError;
 }
 
-/** The names of a food in one language: name, plural and other spellings */
 export const NameFields: FC<NameFieldsProps> = ({ names, onChange, nameLabel, error }) => {
   const { t } = useTranslation("foods");
   const errorAt = (field: keyof FoodNames) => (error?.field === field ? error.message : undefined);

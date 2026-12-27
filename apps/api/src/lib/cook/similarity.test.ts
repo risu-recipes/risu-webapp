@@ -9,7 +9,7 @@ const parentOf = (id: string) => parents[id] ?? null;
 const recipe = (id: string, foods: string[], patch: Partial<ComparedRecipe> = {}): ComparedRecipe => ({ id, title: id, foods, categoryIds: [], totalTime: 0, ...patch });
 const ids = (found: { id: string }[]) => found.map(({ id }) => id);
 
-/** Recipes that make onions and garlic common, and have nothing else to do with the ones compared */
+/** Make onions and garlic common, unrelated to the recipes compared */
 const crowd = Array.from({ length: 40 }, (_, index) => recipe(`crowd-${index}`, ["onion", "garlic", `a-${index}`, `b-${index}`, `c-${index}`]));
 
 const noodles = recipe("noodles", ["miso", "noodles", "pork", "onion", "garlic"], { totalTime: 1200 });

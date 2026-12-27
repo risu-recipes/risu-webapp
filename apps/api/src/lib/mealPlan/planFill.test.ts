@@ -189,8 +189,7 @@ describe("using up ingredients", () => {
     const dates = ["2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18", "2026-12-19"];
     const placements = planFill({ dates, slotIds: ["lunch", "dinner"], rules: [rule({ slotIds: ["lunch", "dinner"], noRepeatDays: null })], taken: new Set(), planned: [{ date: monday, recipeId: "cream" }], candidates: ["cream", ...pool.map(({ recipeId }) => recipeId)].map((id) => candidate(id)), random: createRandom(3), useUp });
     const picks = placements.map((placement) => placement.recipeId);
-    // The recipes that share heavy cream or mushrooms come first, each once (lunch and dinner differ too); once all of
-    // them are planned the rule picks at random, as it does without the setting
+    // Sharing recipes first, each once; then random
     expect(picks.slice(0, 3).sort()).toEqual(["gratin", "pasta", "risotto"]);
   });
 
@@ -214,7 +213,7 @@ describe("using up ingredients", () => {
     const parentOf = (id: string) => parents.get(id) ?? null;
     const big: FillUseUp = { today: monday, foodsOf: (id) => recipeFoods.get(id) ?? [], foods: { keepsDaysOf: (id) => keepsDays.get(id), parentOf, staples: foodIds.filter((_, index) => index % 5 === 0) } };
     const dates = Array.from({ length: 7 }, (_, index) => `2026-12-${14 + index}`);
-    // The time this process worked, not the time that passed: another job on a busy machine must not fail this
+    // CPU time, so a busy machine does not fail this
     const started = process.cpuUsage();
     const placements = planFill({ dates, slotIds: ["breakfast", "lunch", "dinner"], rules: [rule({ slotIds: ["breakfast", "lunch", "dinner"], noRepeatDays: 14 })], taken: new Set(), planned: [], candidates: [...recipeFoods.keys()].map((id) => candidate(id)), random: createRandom(5), useUp: big });
     const { user, system } = process.cpuUsage(started);

@@ -30,7 +30,6 @@ interface NutrientRowsProps {
   values: Record<NutrientKey, number>;
 }
 
-/** One row per nutrient: name, a thin bar coloured by its highlight, and the grams; the share of the day is read out for the bar */
 export const NutrientRows: FC<NutrientRowsProps> = ({ rows, values }) => {
   const { t } = useTranslation("recipe");
   const grams = (value: number) => t("nutrition.grams", { value: formatNumber(value) });

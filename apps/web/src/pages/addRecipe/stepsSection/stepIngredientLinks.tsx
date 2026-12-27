@@ -6,13 +6,10 @@ import { createContext, use, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ingredientLabel, ingredientNamesOf, sameIngredientNames } from "../utils/editorInput";
 
-/**
- * The recipe's ingredients for the links of the steps. Only the links read them, so a step row does not render again
- * while an ingredient is typed in.
- */
+/** Only the links read them, so step rows skip rendering while ingredients are typed */
 export const StepIngredientsContext = createContext<IngredientName[]>([]);
 
-/** The ingredients as steps link them; the same list until an id or a name changes (not for an amount or a unit) */
+/** Same list until an id or name changes */
 export function useIngredientNames(groups: IngredientCategory[]): IngredientName[] {
   const names = useMemo(() => ingredientNamesOf(groups), [groups]);
   const [kept, setKept] = useState(names);
@@ -23,11 +20,10 @@ export function useIngredientNames(groups: IngredientCategory[]): IngredientName
 
 interface StepIngredientLinksProps {
   refs: string[];
-  /** Opens the sheet that links and unlinks ingredients */
   onOpen: () => void;
 }
 
-/** The step's linked ingredients as chips; one that was deleted from the recipe is left out, as on saving. */
+/** Deleted ingredients are left out, as on saving */
 export const StepIngredientLinks: FC<StepIngredientLinksProps> = ({ refs, onOpen }) => {
   const { t } = useTranslation("editor");
   const ingredients = use(StepIngredientsContext);

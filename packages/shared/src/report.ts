@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { pageFields } from "./schemaParts";
 
-/** What a report can name */
 export const reportTargetTypes = ["recipe", "user", "collection"] as const;
 export type ReportTargetType = (typeof reportTargetTypes)[number];
 
@@ -11,11 +10,11 @@ export type ReportReason = (typeof reportReasons)[number];
 export const reportStatuses = ["open", "resolved", "dismissed"] as const;
 export type ReportStatus = (typeof reportStatuses)[number];
 
-/** How a report was closed; `target_gone` is automatic (the owner deleted it or their account) */
+/** `target_gone` is automatic (target or account deleted) */
 export const reportResolutions = ["dismissed", "resolved", "made_private", "owner_suspended", "target_gone"] as const;
 export type ReportResolution = (typeof reportResolutions)[number];
 
-/** What an admin can do about the reports on something: `POST /api/v1/admin/reports/:id/<action>` */
+/** `POST /api/v1/admin/reports/:id/<action>` */
 export type ReportAction = "dismiss" | "resolve" | "make-private" | "suspend-owner";
 
 export const maxReportNoteLength = 500;
@@ -28,7 +27,7 @@ export const createReportSchema = z.strictObject({
 });
 export type CreateReportInput = z.output<typeof createReportSchema>;
 
-/** `closed` is resolved and dismissed together, as the Resolved tab shows them */
+/** `closed` = resolved + dismissed */
 export const reportStatusFilters = ["open", "resolved", "dismissed", "closed"] as const;
 export type ReportStatusFilter = (typeof reportStatusFilters)[number];
 
@@ -45,36 +44,36 @@ export type ReportActionInput = z.output<typeof reportActionSchema>;
 export interface ReportTargetOwner {
   id: string;
   username: string;
-  /** "Deleted user" once the account is gone */
+  /** "Deleted user" without account */
   displayName: string;
 }
 
-/** Reports of one target, as one row of the admin list */
+/** One per target in the admin list */
 export interface AdminReportGroup {
-  /** The newest report of the group: what the detail and the actions take */
+  /** The newest report of the group, which the detail page and the actions use */
   id: string;
   targetType: ReportTargetType;
   targetId: string;
-  /** The title now, or the one at the time of the report when it is gone */
+  /** Current, or as reported if gone */
   title: string;
   owner: ReportTargetOwner;
   /**
-   * Whether the target still exists and is public, so "open" and the actions make sense. Open reports of a target
-   * that turned private stay open with this false, until the target is public again, deleted, or an admin closes them
+   * Whether the target still exists and is public. Open reports of a target that turned private stay open with
+   * false.
    */
   available: boolean;
   status: ReportStatus;
   count: number;
   reasons: ReportReason[];
-  /** ISO time of the newest report */
+  /** ISO */
   latestAt: string;
 }
 
 export interface AdminReportEntry {
   id: string;
-  /** Null once the reporter deleted their account, and for a report from another server */
+  /** Null if account deleted or from another server */
   reporter: { id: string; username: string; displayName: string } | null;
-  /** The name of the server of a community it came from; null for a report from here */
+  /** Community server it came from; null if local */
   reporterServer: string | null;
   reason: ReportReason;
   note: string | null;
@@ -83,16 +82,16 @@ export interface AdminReportEntry {
 }
 
 export interface AdminReportDetail extends AdminReportGroup {
-  /** The reports of the same target that share the status of this one, newest first */
+  /** Same target and status, newest first */
   reports: AdminReportEntry[];
   resolution: ReportResolution | null;
   resolutionNote: string | null;
-  /** Null for open reports and automatic closes */
+  /** Null if open or auto-closed */
   resolvedBy: { id: string; displayName: string } | null;
   resolvedAt: string | null;
 }
 
-/** Answer of `POST /reports`: the reporter gets nothing about the target back */
+/** Reveals nothing about the target */
 export interface CreatedReport {
   id: string;
   createdAt: string;

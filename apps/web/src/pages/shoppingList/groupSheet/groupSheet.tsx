@@ -16,7 +16,6 @@ interface GroupSheetProps {
   onMultiplierChange: (multiplier: number) => void;
 }
 
-/** Sheet behind the ⋯ of a recipe on the list: the servings to shop for, which apply at once, and the red row that takes it off. */
 export const GroupSheet: FC<GroupSheetProps> = ({ group, isOpen, onOpenChange, onRemove, onMultiplierChange }) => {
   const { t } = useTranslation("shopping");
   const { amountsTo, recipeTitle } = group;

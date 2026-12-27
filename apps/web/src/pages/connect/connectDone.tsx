@@ -17,7 +17,6 @@ interface ConnectDoneProps {
   result: ConsentResult;
 }
 
-/** "Connected": what the app may now do and until when, then the browser goes back to the app by itself. */
 export const ConnectDone: FC<ConnectDoneProps> = ({ result }) => {
   const { t } = useTranslation("integrations");
   const name = result.clientName;

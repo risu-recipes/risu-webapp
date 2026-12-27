@@ -11,7 +11,6 @@ import { importFormatModules } from "./formats";
 
 const step = { steps: [{ text: "Cook" }] };
 
-/** One small file of every format, and what it must be recognized as */
 async function samples(): Promise<[string, Uint8Array | string, string][]> {
   const exportJson = { formatVersion: 2, exportedAt: "2026-12-01T00:00:00.000Z", recipes: [] };
   return [

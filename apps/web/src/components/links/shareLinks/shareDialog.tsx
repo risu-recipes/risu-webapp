@@ -9,7 +9,6 @@ interface ShareDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
-/** The recipe's share links in a sheet of their own, opened from the recipe's actions. */
 export const ShareDialog: FC<ShareDialogProps> = ({ recipeId, isOpen, onOpenChange }) => {
   const { t } = useTranslation("sharing");
   return (

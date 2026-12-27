@@ -6,11 +6,10 @@ import { formatDateTime } from "@/utils/dates/formatDate";
 import { useRestoring } from "./useRestoring";
 
 interface RestoringProps {
-  /** When the backup was made that the server restarts with */
   createdAt: string;
 }
 
-/** Takes the place of the page while the server restarts with a backup; goes on to the login by itself. */
+/** Goes on to login by itself */
 export const Restoring: FC<RestoringProps> = ({ createdAt }) => {
   const { t } = useTranslation(["admin", "common"]);
   const state = useRestoring();

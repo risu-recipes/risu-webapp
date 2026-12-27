@@ -1,8 +1,8 @@
 import { useEffect, useRef } from "react";
 
 /**
- * The form is locked while it is saved, which takes the focus away from a field someone pressed Enter in. When it is
- * unlocked again (the save failed) and nothing else has the focus, it goes to the button the ref is on.
+ * Saving locks the form, which takes the focus away. After a failed save it goes to the button with the ref,
+ * unless something else has it.
  */
 export function useFocusAfterSaving(isSaving: boolean) {
   const buttonRef = useRef<HTMLButtonElement>(null);

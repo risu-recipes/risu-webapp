@@ -17,7 +17,6 @@ interface ShoppingGroupProps {
   onOptions: (group: ShoppingRecipeGroup) => void;
 }
 
-/** Card with the open items of one recipe: its title (a link), the servings shopped for, and the ⋯ whose sheet changes them or removes the recipe. */
 export const ShoppingGroup: FC<ShoppingGroupProps> = ({ group, system, onToggle, onOptions }) => {
   const { t } = useTranslation("shopping");
   const { recipeTitle } = group;

@@ -6,10 +6,7 @@ const maxResults = 25;
 
 let folded: { food: UsdaFood; words: string[]; text: string }[] | undefined;
 
-/**
- * Searches the USDA reference list by name: every word typed must start a word of the entry ("hot pep" finds
- * "Peppers, hot chili"). Entries starting with the first word come first, then shorter names.
- */
+/** Every typed word must start a word of the entry; those starting with the first word come first */
 export function searchUsda(query: string): UsdaFood[] {
   folded ??= usdaFoods().foods.map((food) => {
     const text = foldText(food.name);

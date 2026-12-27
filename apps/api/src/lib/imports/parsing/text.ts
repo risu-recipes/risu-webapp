@@ -42,7 +42,7 @@ function fromCodePoint(code: number, fallback: string): string {
   return code > 0 && code <= 0x10FFFF && !(code >= 0xD800 && code <= 0xDFFF) ? String.fromCodePoint(code) : fallback;
 }
 
-/** Turns `&amp;`, `&#39;` and `&#x27;` into the characters; an entity we do not know stays as written */
+/** Unknown entities stay */
 export function decodeEntities(text: string): string {
   return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z][a-z0-9]*);/gi, (whole, body: string) => {
     if (body[0] === "#") {
@@ -53,10 +53,10 @@ export function decodeEntities(text: string): string {
   });
 }
 
-/** Many times what any field of a recipe holds, with room for its markup; the rest of a longer text is dropped unread */
+/** Far beyond any recipe field; the rest is dropped unread */
 const maxMarkupLength = 200_000;
 
-/** Text from a field that may hold HTML: line breaks kept for block tags, tags removed, entities decoded, spaces collapsed per line */
+/** Block tags become line breaks; tags removed, entities decoded, spaces collapsed */
 export function plainText(value: string): string {
   const withBreaks = value.slice(0, maxMarkupLength).replace(/<\s*br\s*\/?>|<\/\s*(?:p|li|div|h[1-6])\s*>/gi, "\n");
   return decodeEntities(withoutTags(withBreaks))
@@ -66,7 +66,6 @@ export function plainText(value: string): string {
     .join("\n");
 }
 
-/** One line of text: like `plainText`, with the line breaks turned into spaces */
 export function oneLine(value: string): string {
   return plainText(value).replace(/\n+/g, " ");
 }

@@ -14,7 +14,7 @@ import { DiscoverSearch } from "./discoverSearch";
 import { DiscoverSheet } from "./discoverSheet";
 import { useDiscoverFilter } from "./useDiscoverFilter";
 
-/** `/discover`: public recipes and collections of everyone. The start page of visitors when public content is on. */
+/** The start page of visitors when public content is on */
 export const Discover: FC = () => {
   const { t } = useTranslation("community");
   const { user } = useAuth();

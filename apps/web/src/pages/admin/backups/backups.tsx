@@ -15,7 +15,6 @@ import { RestoreDialog } from "./restoreDialog";
 import { Restoring } from "./restoring";
 import { useBackups } from "./useBackups";
 
-/** `/admin/backups`: make a backup of the database, download, restore or delete the copies, and set up the automatic ones. */
 export const Backups: FC = () => {
   const { t } = useTranslation("admin");
   const { backups, info, error, retry, isCreating, isRestoring, isSaving, isPending, create, restore, remove, changeSettings } = useBackups();

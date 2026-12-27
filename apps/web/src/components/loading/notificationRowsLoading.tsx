@@ -7,11 +7,9 @@ import { TextLine } from "./textLine";
 const TEXT_WIDTHS = ["w-4/5", "w-3/5", "w-2/3", "w-1/2"];
 
 interface NotificationRowsLoadingProps {
-  /** How many placeholder rows */
   count?: number;
 }
 
-/** Placeholder rows of the notification list: unread dot, avatar, two lines of text with the time, and the delete button. */
 export const NotificationRowsLoading: FC<NotificationRowsLoadingProps> = ({ count = 4 }) => {
   const { t } = useTranslation();
   return (

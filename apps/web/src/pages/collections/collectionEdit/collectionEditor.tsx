@@ -17,7 +17,7 @@ import { useCollectionEditor } from "./useCollectionEditor";
 
 const FORM_ID = "collection-edit-form";
 
-/** Edit mode of a collection: picture, name, description, who can see it and its recipes. Leaving with changes asks first. */
+/** Leaving with changes asks first */
 export const CollectionEditor: FC<{ collection: Collection }> = ({ collection }) => {
   const { t } = useTranslation(["community", "common"]);
   const categories = useCategories();

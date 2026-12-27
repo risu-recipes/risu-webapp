@@ -68,7 +68,6 @@ test("a user changes name, username and bio, the photo and the language, and eac
     await expect.poll(async () => (await me()).locale).toBe("de");
     await page.reload();
     await expect(page.getByRole("heading", { name: "Einstellungen" })).toBeVisible();
-    // Another device without a local choice gets the saved language
     await page.evaluate(() => localStorage.clear());
     await page.reload();
     await expect(page.getByRole("heading", { name: "Einstellungen" })).toBeVisible();

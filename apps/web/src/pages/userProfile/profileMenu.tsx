@@ -6,7 +6,6 @@ import { useTranslation } from "react-i18next";
 import { MenuSheet } from "@/components/dialogs/menuSheet/menuSheet";
 import { ReportSheet } from "@/components/dialogs/reportSheet/reportSheet";
 
-/** The ⋯ on somebody else's profile */
 export const ProfileMenu: FC<{ profile: UserProfile }> = ({ profile }) => {
   const { t } = useTranslation("userProfile");
   const reportSheet = useOverlayState();

@@ -7,39 +7,31 @@ import { ResponsiveDialog } from "../responsiveDialog/responsiveDialog";
 interface MenuItemBase {
   id: string;
   title: string;
-  /** A short line under the title, e.g. what a setting holds now */
   description?: string;
   icon: ReactNode;
   isDisabled?: boolean;
-  /** Red, in a card of its own at the end */
   isDanger?: boolean;
 }
 
 export type MenuSheetItem = MenuItemBase & (
-  /** Opens a page */
   | { href: string; onPress?: never; opensMore?: never } |
-  /** Does it at once, after the sheet closed; `opensMore` when that is another sheet (the row gets a chevron) */
+  /** opensMore shows a chevron: it opens another sheet */
   { onPress: () => void; opensMore?: boolean; href?: never }
 );
 
 interface MenuSheetProps {
-  /** Names the button and the sheet for screen readers, e.g. "Options for Soup" */
   label: string;
-  /** Shown as the sheet's heading: what the menu belongs to, for the ⋯ of a row. A page's own menu needs none. */
+  /** The sheet's heading, for the menu of a row; a page's own menu needs none */
   title?: string;
-  /** A line under the title */
   description?: string;
   items: MenuSheetItem[];
-  /** Before the ⋯, given what opens the sheet: a title that opens it as well */
   beforeButton?: (open: () => void) => ReactNode;
-  /** Another button than the ⋯ that opens the sheet, for an action that has to ask which one is meant */
   trigger?: (open: () => void) => ReactNode;
   size?: ComponentProps<typeof Button>["size"];
-  /** The ⋯ button, to give it the focus back */
   buttonRef?: RefObject<HTMLButtonElement | null>;
 }
 
-/** The ⋯ button of a page or a row, and the sheet of rows it opens. Every ⋯ opens a sheet, never a dropdown. Children (a switch) come above the rows and leave it open. */
+/** Every ⋯ opens a sheet, never a dropdown */
 export const MenuSheet: FC<PropsWithChildren<MenuSheetProps>> = ({ label, title, description: titleDescription, items, beforeButton, trigger, size, buttonRef, children }) => {
   const sheet = useOverlayState();
   const groups = [items.filter((item) => !item.isDanger), items.filter((item) => item.isDanger)].filter((group) => group.length > 0);

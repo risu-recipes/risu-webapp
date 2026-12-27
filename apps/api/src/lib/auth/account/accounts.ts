@@ -23,7 +23,6 @@ import { deletedUserId } from "./deletedUser";
 
 type Target = { id: string; role: string };
 
-/** Whether an admin other than `userId` is left who is not banned */
 export function otherActiveAdminExists(db: Reader, userId: string): boolean {
   const others = db
     .select()
@@ -33,7 +32,7 @@ export function otherActiveAdminExists(db: Reader, userId: string): boolean {
   return others.some((row) => !isBanned(row));
 }
 
-/** Throws 409 `last_admin` when `target` is an admin and no other active admin would be left */
+/** Throws 409 `last_admin` */
 export function assertNotLastAdmin(db: Reader, target: Target, what: string): void {
   if (isAdmin(target) && !otherActiveAdminExists(db, target.id)) {
     throw new CodedHttpException(409, "last_admin", `You cannot ${what} the last admin`);
@@ -42,30 +41,25 @@ export function assertNotLastAdmin(db: Reader, target: Target, what: string): vo
 
 type CleanupStep = (ctx: AppContext, userId: string) => Promise<void>;
 
-/**
- * What a user owns outside the auth tables, cleaned up before the account goes. Each step must be safe to run
- * for a user who has none of it.
- */
+/** Data outside the auth tables; each step must be safe for a user with none */
 const ownedDataSteps: CleanupStep[] = [
   async (ctx, userId) => {
     await ctx.images.remove({ kind: "avatar", userId });
   },
   removeRecipesOfUser,
-  // Saved entries and copies of their recipes show "Deleted user" from now on
   async (ctx, userId) => {
     anonymizeOwner(ctx.db, userId);
   },
-  // Their collections go with the account (curation, not content), their cover pictures here; entries of people who saved
-  // them show "Deleted user"
+  // Collection covers are removed here; savers' entries show "Deleted user"
   async (ctx, userId) => {
     await removeCollectionImagesOfUser(ctx, userId);
     anonymizeCollectionOwner(ctx.db, userId);
   },
-  // Reports about the user close, those about their remaining public recipes name "Deleted user"
+  // Reports about the user close; those on remaining public recipes name "Deleted user"
   async (ctx, userId) => {
     settleReportsOfUser(ctx, userId);
   },
-  // The household's list and plan stay with the household; only the user's own go
+  // Household list and plan stay with the household
   async (ctx, userId) => {
     const owner = { ownerType: "user", ownerId: userId } as const;
     deleteShoppingListsOf(ctx.db, owner);
@@ -74,12 +68,9 @@ const ownedDataSteps: CleanupStep[] = [
   },
 ];
 
-// The last-admin check and the deletion are apart by awaits, so two deletions (or a deletion and a demotion or
-// ban) running side by side could each still see the other admin; one at a time keeps the check true until the
-// change is written
+// Check and deletion are separated by awaits, so parallel removals could each still see the other admin
 let adminChanges: Promise<unknown> = Promise.resolve();
 
-/** Runs changes that may remove an admin (delete, demote, ban) one after the other */
 export function oneAdminChangeAtATime<T>(change: () => Promise<T>): Promise<T> {
   const run = adminChanges.then(change);
   adminChanges = run.catch(() => {});
@@ -87,10 +78,8 @@ export function oneAdminChangeAtATime<T>(change: () => Promise<T>): Promise<T> {
 }
 
 /**
- * Removes an account with everything that hangs off it. The one place account deletion goes through
- * (self-service and admin): the last active admin cannot be deleted, a household passes to its
- * longest-standing member, owned data goes through `ownedDataSteps`, and Better Auth's tables
- * (sessions, logins, two-factor setup, invites the user created) follow with the user row.
+ * The only path for account deletion: keeps a last admin, hands over households, runs `ownedDataSteps`, then the
+ * user row
  */
 export function deleteAccount(ctx: AppContext, userId: string): Promise<void> {
   return oneAdminChangeAtATime(() => deleteNow(ctx, userId));
@@ -109,13 +98,12 @@ async function deleteNow(ctx: AppContext, userId: string): Promise<void> {
     await step(ctx, userId);
   }
   const householdId = householdIdOf(db, userId);
-  // Their invites go with the account
   const goneInvites = openInviteIdsBy(db, userId);
   db.transaction((tx) => {
     if (householdId) {
       releaseRulesOf(tx, householdId, userId);
     }
-    // A household needs a manager: the longest-standing member takes over, an empty one goes away
+    // Longest-standing member takes over; an empty household is removed
     for (const household of tx.select().from(households).where(eq(households.managerUserId, userId)).all()) {
       const successor = successorOf(tx, household.id, userId);
       if (successor) {
@@ -129,9 +117,8 @@ async function deleteNow(ctx: AppContext, userId: string): Promise<void> {
   await internalAdapter.deleteUser(userId);
   deleteHouseholdInviteNotifications(ctx, goneInvites);
   ctx.live.hub.closeUser(userId);
-  // Other servers show their name on the public recipes that stay
   ctx.communities.recipesChanged();
-  // The others reload the member list, and a new manager gets the manager's controls
+  // Members reload; a new manager gets the controls
   if (householdId && db.select({ id: households.id }).from(households).where(eq(households.id, householdId)).get()) {
     publishHouseholdChanged(ctx, householdId);
   }

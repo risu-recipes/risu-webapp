@@ -1,6 +1,3 @@
-/* ---------------------------------------------------------------------------
- * Text: titles, labels, secondary text and links.
- * ------------------------------------------------------------------------ */
 @layer components {
   /* Titles: page (in the content), hero (recipe, login) and section (cards, lists, header). */
   .page-title {
@@ -16,7 +13,6 @@
     @apply font-display text-lg leading-snug font-bold tracking-tight;
   }
 
-  /* Title of a row or tile in a list (recipe card, meal, account). */
   .row-title {
     @apply text-base font-semibold;
   }
@@ -26,12 +22,10 @@
     @apply font-sans text-xs font-bold tracking-wider text-muted uppercase;
   }
 
-  /* Label of a form control that has no text field of its own (chips, ratings), set like a field label. */
   .field-label {
     @apply text-sm font-medium;
   }
 
-  /* Secondary text: descriptions, captions, durations. */
   .hint {
     @apply text-muted text-sm;
   }
@@ -41,7 +35,6 @@
     @apply text-foreground font-semibold;
   }
 
-  /* A link inside running text. */
   .text-link {
     @apply text-accent-ink font-semibold hover:underline;
   }

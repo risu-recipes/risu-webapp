@@ -11,10 +11,10 @@ import { publicWhere } from "../recipes/readerScopes";
 import { imageInfoFor } from "../recipes/recipeImages";
 import { ownersById, toOwner } from "../users/owners";
 
-/** What this server tells the others about its own recipes: only the public ones, and nothing about who sees or saved them */
+/** Only public recipes are shared, nothing about who sees or saved them */
 
 const batchSize = 500;
-/** Enough for the search of the others, and it keeps an entry below what they take */
+/** Enough for peers' search, keeps entries under their limit */
 const maxIngredientChars = 20_000;
 
 function ingredientNames(row: RecipeRow): string[] {
@@ -39,7 +39,6 @@ function categoryNamesFor({ db }: DbConfigCtx, recipeIds: string[]): Map<string,
   return names;
 }
 
-/** The fields the list and the whole recipe have in common */
 function sharedFields(ctx: DbConfigCtx, rows: RecipeRow[]) {
   const ids = rows.map((row) => row.id);
   const images = imageInfoFor(ctx.db, ids);
@@ -73,14 +72,14 @@ function toEntry({ row, fields }: ReturnType<typeof sharedFields>[number]): Peer
   const entry = {
     ...fields,
     ingredients: ingredientNames(row),
-    // Only of a recipe of another server: a copy of one from here is a recipe like any other, as in our own Discover
+    // Peer originals only; local copies are ordinary recipes, as in our Discover
     copyOf: row.basedOnPeerKey && row.basedOnRecipeId ? { key: row.basedOnPeerKey, recipeId: row.basedOnRecipeId } : null,
   };
-  // Of everything in the entry, so nothing that changes it (stars, a name, a renamed category) can be forgotten
+  // Hash of the whole entry, so no change (stars, names) is missed
   return { ...entry, version: createHash("sha256").update(JSON.stringify(entry)).digest("base64url").slice(0, 22) };
 }
 
-/** The list entries of every public recipe, by id; the newest ones when there are more than others list */
+/** Only the newest ones when there are more public recipes than other servers list */
 export function ownEntries(ctx: DbConfigCtx): Map<string, PeerRecipeEntry> {
   const entries = new Map<string, PeerRecipeEntry>();
   const ids = ctx.db.select({ id: recipes.id }).from(recipes).where(publicWhere(ctx.db)).orderBy(desc(recipes.createdAt), asc(recipes.id)).limit(maxPeerRecipes).all().map((row) => row.id);
@@ -93,9 +92,9 @@ export function ownEntries(ctx: DbConfigCtx): Map<string, PeerRecipeEntry> {
   return entries;
 }
 
-/** For one other server: a copy names its original only to servers that share a community with the one it is on */
+/** A copy's original is only named to servers that share a community with the server the original is on */
 export function entryFor(entry: PeerRecipeEntry, known: Set<string>): PeerRecipeEntry {
-  // Another version, so the entry is read again once they do share one
+  // Changed version, so it is re-read once they share one
   return entry.copyOf && !known.has(entry.copyOf.key) ? { ...entry, version: `${entry.version}-`, copyOf: null } : entry;
 }
 
@@ -103,7 +102,7 @@ const publicRow = (ctx: DbConfigCtx, id: string): RecipeRow | undefined => ctx.d
 
 export const isPublicHere = (ctx: DbConfigCtx, id: string): boolean => publicRow(ctx, id) !== undefined;
 
-/** The whole recipe; null when it is not public (any more) */
+/** null when not public (any more) */
 export function ownPeerRecipe(ctx: DbConfigCtx, id: string): PeerRecipe | null {
   const row = publicRow(ctx, id);
   if (!row) {

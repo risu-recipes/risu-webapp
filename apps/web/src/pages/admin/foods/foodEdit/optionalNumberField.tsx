@@ -6,14 +6,13 @@ import { fieldNumber } from "../utils/foodForm";
 
 interface OptionalNumberFieldProps {
   label: string;
-  /** Null shows an empty field */
   value: number | null;
   onChange: (value: number | null) => void;
   hint?: string;
   className?: string;
 }
 
-/** A number that may be unknown: emptying the field gives null. Takes "." and "," as the decimal separator */
+/** Empty gives null; "." and "," both work */
 export const OptionalNumberField: FC<OptionalNumberFieldProps> = ({ label, value, onChange, hint, className }) => (
   <NumberField className={className} formatOptions={NUMBER_FIELD_FORMAT} minValue={0} value={value ?? Number.NaN} onChange={(next) => onChange(fieldNumber(next))}>
     <Label>{label}</Label>

@@ -1,4 +1,3 @@
-/** Recipe list, search, filters and sorting. */
 const home = {
   search: {
     label: "Search recipes",

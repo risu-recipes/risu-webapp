@@ -14,15 +14,13 @@ interface PlanSheetsProps {
   sheet: PlanSheet;
   plan: MealPlanInfo;
   entries: EntryIndex;
-  /** The days `entries` covers */
   range: DateRange;
-  /** The days "add to shopping list" starts with */
   listRange: DateRange;
   actions: ReturnType<typeof useEntryActions>;
   onSheet: (sheet: PlanSheet) => void;
 }
 
-/** Whichever sheet is open on the plan page; the page keeps only which one. */
+/** The page keeps only which sheet is open */
 export const PlanSheets: FC<PlanSheetsProps> = ({ sheet, plan, entries, range, listRange, actions, onSheet }) => {
   const close = () => onSheet(null);
   const slotOf = (slotId: string) => plan.slots.find((slot) => slot.id === slotId);

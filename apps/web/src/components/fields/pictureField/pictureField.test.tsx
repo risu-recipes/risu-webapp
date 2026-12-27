@@ -22,7 +22,7 @@ const Field = () => {
   );
 };
 
-/** jsdom has no layout: the frame is 400 x 200, the preview a square, the picture 800 x 1000, so 300 px are cut off */
+/** jsdom has no layout: frame 400x200, square preview, picture 800x1000, so 300 px are cut off */
 function stubSizes() {
   vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(function (this: HTMLElement) {
     return this.getAttribute("role") === "slider" ? 400 : 64;

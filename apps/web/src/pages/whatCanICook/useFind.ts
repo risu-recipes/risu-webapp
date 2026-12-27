@@ -5,9 +5,7 @@ import { getCookResults, getSimilarRecipes } from "@/api/cook";
 import { offerOf } from "./offer";
 import { useSettledSearch } from "./useSettledSearch";
 
-/** What a search answered */
 export interface Found<T> {
-  /** What was searched for */
   ids: string[];
   results: T;
   /** Asked only when the library was searched and has no matches: what everyone's recipes have */
@@ -51,7 +49,6 @@ export function useFind(params: FindParams, isResults: boolean, refreshKey: numb
   return {
     matches: shownMatches,
     similar: shownSimilar,
-    /** The answer about the picked recipes, whatever the scope */
     foundSimilar: similar.results,
     /** How many match; undefined while the first search runs */
     count: shown?.matches,

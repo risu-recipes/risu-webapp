@@ -9,11 +9,9 @@ interface NewCollectionRowProps {
   isPending: boolean;
   /** Answers whether it worked */
   onCreate: (name: string) => Promise<boolean>;
-  /** Tells what stands in the name field, for a sheet with a button of its own that saves */
   onType?: (name: string) => void;
 }
 
-/** "New collection" at the end of the sheet: a button that turns into a name field. */
 export const NewCollectionRow: FC<NewCollectionRowProps> = ({ isPending, onCreate, onType }) => {
   const { t } = useTranslation("community");
   const [isOpen, setIsOpen] = useState(false);

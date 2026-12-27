@@ -3,13 +3,10 @@ import { z } from "zod";
 export const minUsernameLength = 3;
 export const maxUsernameLength = 30;
 
-/** Username of the reserved account that public recipes of deleted users move to */
+/** Reserved for deleted users' public recipes */
 export const deletedUsername = "deleted-user";
 
-/**
- * Names nobody can take: the app's top-level paths (a username may one day sit next to them in a URL),
- * the placeholder for deleted users, and names that would look official
- */
+/** Top-level paths (may share URLs), deleted-user placeholder, official-looking names */
 export const reservedUsernames: readonly string[] = [
   "add-recipe",
   "admin",
@@ -54,15 +51,14 @@ export const reservedUsernames: readonly string[] = [
   "users",
 ];
 
-/** What is wrong with a username, as a key the web translates; "" when it is fine */
+/** Translation key; "" = fine */
 export type UsernameIssue = "" | "tooShort" | "tooLong" | "invalid" | "reserved";
 
-/** Usernames are compared and stored in lower case */
 export function normalizeUsername(value: string): string {
   return value.trim().toLowerCase();
 }
 
-/** Checks the format of an already normalized username (uniqueness is the server's job) */
+/** Format of a normalized name; uniqueness is the server's job */
 export function usernameIssue(username: string): UsernameIssue {
   if (username.length < minUsernameLength) return "tooShort";
   if (username.length > maxUsernameLength) return "tooLong";
@@ -77,7 +73,7 @@ const issueMessages: Record<Exclude<UsernameIssue, "">, string> = {
   reserved: "This username is reserved",
 };
 
-/** A username in a request body: trimmed and lower-cased, then checked */
+/** Trimmed, lower-cased, checked */
 export const usernameSchema = z
   .string()
   .max(100)
@@ -94,10 +90,7 @@ function trimSeparators(value: string): string {
   return value.replace(/^[-_]+|[-_]+$/g, "");
 }
 
-/**
- * A username suggested by a person's name ("Jürgen Müller" becomes "juergen-mueller"); "" when the name has
- * nothing usable. Short ones get a "user-" prefix. It is not checked against reserved or taken names.
- */
+/** "Jürgen Müller" -> "juergen-mueller"; "" if nothing usable; short get "user-". Reserved and taken not checked. */
 export function usernameFromName(name: string): string {
   const slug = trimSeparators(
     name
@@ -112,14 +105,12 @@ export function usernameFromName(name: string): string {
   return cut.length < minUsernameLength ? `user-${cut}` : cut;
 }
 
-/** What `GET /api/v1/users/username-available` answers */
 export interface UsernameAvailability {
-  /** The username as it would be stored */
+  /** As stored */
   username: string;
   available: boolean;
-  /** Why not; null when available */
+  /** Null when available */
   reason: Exclude<UsernameIssue, ""> | "taken" | null;
 }
 
-/** Query of `GET /api/v1/users/username-available` */
 export const usernameAvailabilityQuerySchema = z.object({ username: z.string().max(100) });

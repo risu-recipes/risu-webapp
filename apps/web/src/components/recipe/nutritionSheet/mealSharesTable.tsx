@@ -7,11 +7,7 @@ import { categoryVisualOf } from "@/utils/recipeUtils/categoryVisual";
 import { NutritionRow } from "./nutritionRow";
 import { shareRows } from "./shareRows";
 
-/**
- * The server's categories with a share of the day, each as a pill in its colour, then everything else as a main meal;
- * left out while the list loads. Without categories (none has a share, or the list could not be loaded) only the main
- * meal row is left, which is still the share every recipe gets.
- */
+/** Categories with a share, then the main meal row, which stays if none or loading failed */
 export const MealSharesTable: FC = () => {
   const { t } = useTranslation("recipe");
   const { categories, isLoading } = useCategoryList();

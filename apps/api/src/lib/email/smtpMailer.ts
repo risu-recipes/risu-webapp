@@ -6,7 +6,7 @@ import { MailError } from "./mailer";
 
 const timeoutMs = 15_000;
 
-/** What nodemailer says went wrong, as a short code: the connection settings and credentials never end up in it */
+/** A short code, so connection settings and credentials never end up in it */
 function reasonOf(error: unknown): string {
   const code = (error as { code?: unknown } | null)?.code;
   return typeof code === "string" && /^[A-Z0-9_]{2,40}$/.test(code) ? code : "UNKNOWN";

@@ -8,9 +8,8 @@ import { imageKey } from "../storage/keys";
 export const imageNotFound = () => new CodedHttpException(404, "not_found", "Image not found");
 
 /**
- * The file of one image with its cache headers. `open` is for images anyone may load, which browsers
- * and proxies may keep for a day (not for good: a recipe made private should drop out of shared caches);
- * everything else stays private. Throws 404 when `allowed` is false.
+ * `open` images may be cached publicly, but only for a day, so a recipe made private drops out of shared caches.
+ * Throws 404 unless `allowed`
  */
 export async function sendImage(ctx: AppContext, c: Context, imageRef: ImageRef, allowed: boolean, open: boolean) {
   const row = allowed ? ctx.images.find(imageRef) : null;

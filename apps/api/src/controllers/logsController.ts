@@ -9,7 +9,7 @@ export function getLogs(ctx: AppContext) {
   return (c: Context) => c.json(listLogEntries(ctx.db, logListQuerySchema.parse(c.req.query())));
 }
 
-/** The matching entries as a file, oldest first: NDJSON (one JSON object per line) or the console's text lines */
+/** Oldest first: NDJSON or the console's text lines */
 export function getLogDownload(ctx: AppContext) {
   return (c: Context) => {
     const { format, ...filter } = logDownloadQuerySchema.parse(c.req.query());

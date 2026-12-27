@@ -12,7 +12,7 @@ import { toSharedRecipe } from "../lib/shares/sharedRecipe";
 import { createShareLink, listMyShareLinks, listShareLinks, resolveShare, revokeShareLink } from "../lib/shares/shareLinks";
 import { isSafeId } from "../lib/storage/keys";
 
-/** Sessions see the addresses of their links; API keys only with the write scope */
+/** API keys see link addresses only with the write scope */
 const listOptions = (c: Context): ShareLinkListOptions => {
   const key = c.get("apiKey");
   return { showsUrls: !key || hasScope(key.scopes, "share_links:write") };
@@ -46,7 +46,7 @@ export function getSharedRecipe(ctx: AppContext) {
   };
 }
 
-/** Images of a shared recipe: the token is the permission check, the recipe is never taken from the URL */
+/** The token is the permission check; the recipe id never comes from the URL */
 function serveShared(ctx: AppContext, ref: (c: Context, recipeId: string) => ImageRef) {
   return async (c: Context) => {
     const stepId = c.req.param("stepId");

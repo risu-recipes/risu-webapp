@@ -18,7 +18,6 @@ export function kindHasSubtitle(kind: NotificationKind): kind is (typeof KINDS_W
   return (KINDS_WITH_SUBTITLE as readonly NotificationKind[]).includes(kind);
 }
 
-/** The notification channels per kind, saved with each switch. */
 export function useNotificationPreferences() {
   const { t } = useTranslation("notifications");
   const { data, error, retry } = useAsync(getNotificationPreferences);

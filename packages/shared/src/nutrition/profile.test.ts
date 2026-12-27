@@ -74,7 +74,7 @@ describe("nutritionProfileSchema", () => {
     expect(nutritionProfileSchema.safeParse({ ...body, sex: "male" }).success).toBe(false);
     expect(nutritionProfileSchema.safeParse({ ...body, activity: "couch" }).success).toBe(false);
     expect(nutritionProfileSchema.safeParse({ ...body, goalPercent: "lose" }).success).toBe(false);
-    // The old keep, lose or gain is not taken any more
+    // Old values are refused
     expect(nutritionProfileSchema.safeParse({ ...body, goal: "keep" }).success).toBe(false);
   });
 });

@@ -21,7 +21,6 @@ interface DiscoverSheetProps {
   onChange: (patch: Partial<DiscoverFilter>) => void;
 }
 
-/** Sort, total time, difficulty and language of the public recipes, and which servers they come from. */
 export const DiscoverSheet: FC<DiscoverSheetProps> = ({ isOpen, onOpenChange, filter, communities, onChange }) => {
   const { t } = useTranslation(["community", "communities"]);
   const sorts = sortOptions(filter.search.trim() !== "").map((id) => ({ id, label: t(`discover.sort.${id}`) }));

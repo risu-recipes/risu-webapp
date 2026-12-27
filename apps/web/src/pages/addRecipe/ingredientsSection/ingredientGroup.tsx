@@ -14,9 +14,7 @@ import { useListEditing } from "../utils/useListEditing";
 import { IngredientLine } from "./ingredientLine";
 import { IngredientRow } from "./ingredientRow";
 
-/** What the rows of every group call */
 export interface IngredientHandlers {
-  /** Opens a new line at the end of a group */
   startLine: (groupIndex: number) => void;
   leaveLine: (id: string) => void;
   openSheet: (id: string) => void;
@@ -27,10 +25,9 @@ interface IngredientGroupProps {
   index: number;
   count: number;
   isNaming: boolean;
-  /** The ingredient whose line is open; always the last of its group */
+  /** The ingredient whose line is open for typing; always the last of its group */
   lineId: string | null;
   problems: Map<string, RecipeProblem>;
-  /** The same for every group */
   editing: GroupEditing<IngredientCategory>;
   handlers: IngredientHandlers;
   end?: ReactNode;

@@ -12,10 +12,9 @@ const positionColumns = ({ x, y }: PicturePosition) => ({ positionX: x, position
 
 export const positionOf = (row: { positionX: number; positionY: number }): PicturePosition => ({ x: row.positionX, y: row.positionY });
 
-/** Keeps the files in storage and their rows in the images table in step */
 export function createImageService(db: Db, storage: Storage) {
   return {
-    /** Stores or replaces one image; the row's updated time changes with it. Without a `position` it is centred, whatever the one before was */
+    /** Without `position` it is centred, not kept */
     async save(ref: ImageRef, bytes: Uint8Array, contentType: string, position: PicturePosition = centredPosition) {
       const path = imageKey(ref);
       await storage.put(path, bytes, contentType);
@@ -44,7 +43,7 @@ export function createImageService(db: Db, storage: Storage) {
       return db.select().from(images).where(eq(images.path, imageKey(ref))).get() ?? null;
     },
 
-    /** Which part of the image shows where it is cropped; the file and its version stay. False when there is no such image */
+    /** File and version stay; false if no such image */
     setPosition(ref: ImageRef, position: PicturePosition): boolean {
       return db.update(images).set(positionColumns(position)).where(eq(images.path, imageKey(ref))).returning({ id: images.id }).all().length > 0;
     },
@@ -55,7 +54,7 @@ export function createImageService(db: Db, storage: Storage) {
       db.delete(images).where(eq(images.path, path)).run();
     },
 
-    /** Copies the cover, thumbnail and step pictures into the folder of another recipe (editable copies); the files are independent afterwards */
+    /** Copies are independent afterwards */
     async copyRecipeImages(fromRecipeId: string, toRecipeId: string) {
       const rows = db.select().from(images).where(and(eq(images.ownerType, "recipe"), eq(images.ownerId, fromRecipeId))).all();
       for (const row of rows) {
@@ -72,13 +71,11 @@ export function createImageService(db: Db, storage: Storage) {
       }
     },
 
-    /** Deletes the recipe's whole folder (cover, thumbnail, step pictures) and its rows */
     async removeRecipeImages(recipeId: string) {
       await storage.deletePrefix(recipeFolder(recipeId));
       db.delete(images).where(and(eq(images.ownerType, "recipe"), eq(images.ownerId, recipeId))).run();
     },
 
-    /** Deletes the collection's cover picture and its thumbnail, with their rows */
     async removeCollectionImages(collectionId: string) {
       await storage.deletePrefix(collectionFolder(collectionId));
       db.delete(images).where(and(eq(images.ownerType, "collection"), eq(images.ownerId, collectionId))).run();

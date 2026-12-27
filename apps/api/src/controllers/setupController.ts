@@ -21,7 +21,6 @@ export function postSetup(ctx: AppContext, setup: Setup) {
     const body = setupBody.parse(await parseJsonBody(c));
     const { user, headers } = await setup.createFirstAdmin(body);
     ctx.log.info("startup", "Set up the instance with the first admin account", { userId: user.id, username: user.username });
-    // The new account is signed in right away
     for (const cookie of headers.getSetCookie()) {
       c.header("Set-Cookie", cookie, { append: true });
     }

@@ -11,18 +11,16 @@ export type PhotoSize = "thumb" | "full";
 interface RecipePhotoProps {
   recipe: Pick<RecipeMeta, "id" | "hasCover" | "coverPosition" | "imageVersion"> & { title: string };
   categories?: Category[];
-  /** Which stored size of the cover to show; "thumb" suits cards and lists. */
   size?: PhotoSize;
-  /** Shown instead of the stored cover: a photo picked but not saved yet; null for none. */
+  /** A photo not saved yet; null for none */
   src?: string | null;
-  /** Size and shape, e.g. "aspect-4/3 w-full rounded-card". */
   className?: string;
   iconClassName?: string;
-  /** Lazy by default; use "eager" for images in view on load. */
+  /** Use "eager" for images in view on load */
   loading?: "lazy" | "eager";
 }
 
-/** Recipe cover, or a placeholder tinted and iconed by the recipe's category; also when the picture cannot be loaded. */
+/** The placeholder also shows when the picture fails to load */
 export const RecipePhoto: FC<RecipePhotoProps> = ({
   recipe,
   categories,

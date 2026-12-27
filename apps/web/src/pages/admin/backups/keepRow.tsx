@@ -10,7 +10,6 @@ interface KeepRowProps {
   onChange: (value: number) => void;
 }
 
-/** How many copies of a kind are kept, with minus and plus. */
 export const KeepRow: FC<KeepRowProps> = ({ label, hint, value, max, onChange }) => {
   const hintId = useId();
   return (

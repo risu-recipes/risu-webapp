@@ -7,14 +7,12 @@ import { DayCard } from "../dayCard/dayCard";
 import { MonthCalendar } from "./monthCalendar";
 
 interface MonthViewProps {
-  /** A date in the month to show */
   shown: string;
   today: string;
   timezone: string;
   selectedDate: string;
   slots: MealPlanSlot[];
   entries: EntryIndex;
-  /** The days whose meals are known */
   loaded: DateRange;
   /** Stands in for the picked day while its meals are not there (loading, or failed) */
   fallback: ReactNode;
@@ -24,7 +22,7 @@ interface MonthViewProps {
   onOpen: (entry: MealPlanEntry) => void;
 }
 
-/** The month as a calendar with a dot per planned meal, and the picked day's meals below. The way to look back, too. */
+/** Also the way to look back */
 export const MonthView: FC<MonthViewProps> = ({ shown, today, timezone, selectedDate, slots, entries, loaded, fallback, onShow, onSelect, onAdd, onOpen }) => (
   <>
     <MonthCalendar shown={shown} today={today} timezone={timezone} selectedDate={selectedDate} slots={slots} entries={entries} loaded={loaded} onShow={onShow} onSelect={onSelect} />

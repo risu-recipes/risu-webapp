@@ -28,7 +28,7 @@ const foods: FoodNameEntry[] = [
 const list: FoodNamesList = { foods, ambiguous: testAmbiguous, hints: testHints };
 
 vi.mock("@/api/foods", () => ({ getFoodNames: mocks.getFoodNames }));
-// Called through, so the tests can tell whether a closed sheet worked out its options
+// Spied, so tests can tell a closed sheet computes no options
 vi.mock("./editorFoods", async (importOriginal) => {
   const original = await importOriginal<typeof import("./editorFoods")>();
   return { ...original, sheetOptionsFor: vi.fn(original.sheetOptionsFor) };
@@ -49,7 +49,6 @@ const Harness = ({ initial = {} }: { initial?: Partial<Ingredient> }) => {
 const field = () => screen.getByRole("combobox", { name: "Ingredient" }) as HTMLInputElement;
 const stored = () => JSON.parse(screen.getByTestId("ingredient").textContent ?? "{}") as { name: string; food: string };
 const picture = () => document.querySelector<HTMLElement>(".food-picture")!;
-/** Waits until the food list has loaded (the picture of a linked name shows then) */
 const loaded = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 async function openSheet() {
@@ -99,11 +98,10 @@ describe("food linking in the line of an ingredient", () => {
     await userEvent.type(field(), "oni");
     await screen.findAllByRole("option");
     await userEvent.keyboard("{ArrowDown}{Enter}");
-    // The number is selected, to be typed over
     const amount = screen.getByRole<HTMLInputElement>("textbox", { name: "Amount" });
     expect(document.activeElement).toBe(amount);
     expect([amount.selectionStart, amount.selectionEnd]).toEqual([0, amount.value.length]);
-    // Onion is what the name matches anyway, so nothing is stored: the recipe follows changes to the food list
+    // Onion is what the name matches anyway, so "auto" is stored and the link follows changes to the food list
     expect(stored()).toEqual({ name: "Onion", food: "auto" });
     await waitFor(() => expect(screen.queryByRole("option")).toBeNull());
     expect(picture().getAttribute("data-link")).toBe("matched");
@@ -136,7 +134,6 @@ describe("food linking in the line of an ingredient", () => {
     const option = await screen.findByRole("option", { name: /Shallot/ });
     expect(option.textContent).toContain("also Schalotte");
     await userEvent.click(option);
-    // The name matches the food by its German name, so the link is automatic
     expect(stored()).toEqual({ name: "Schalotte", food: "auto" });
   });
 
@@ -198,13 +195,11 @@ describe("food linking in the line of an ingredient", () => {
     expect(sheetOptionsFor).not.toHaveBeenCalled();
     const sheet = await openSheet();
     expect(sheetOptionsFor).toHaveBeenCalledTimes(1);
-    // Searching in the sheet leaves the options without a search alone
     await userEvent.type(within(sheet).getByRole("searchbox", { name: "Search foods" }), "gar");
     expect(sheetOptionsFor).toHaveBeenCalledTimes(1);
     // The first Escape clears the search, the second closes the sheet
     await userEvent.keyboard("{Escape}{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    // A sheet opened again starts without the search
     expect(within(await openSheet()).getByRole<HTMLInputElement>("searchbox", { name: "Search foods" }).value).toBe("");
   });
 
@@ -232,9 +227,7 @@ describe("food linking in the line of an ingredient", () => {
     expect(within(sheet).getByText("2 Red onion")).toBeTruthy();
     const current = within(sheet).getByRole("option", { name: /^Red onion/ });
     expect(current.textContent).toContain("Matched automatically");
-    // The family of the current food comes next
     expect(within(sheet).getByRole("option", { name: /^Onion$/ })).toBeTruthy();
-    // Already automatic, so there is nothing to go back to
     expect(within(sheet).queryByRole("option", { name: /Match automatically/ })).toBeNull();
     await userEvent.click(within(sheet).getByRole("option", { name: /Shallot/ }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -285,7 +278,6 @@ describe("food linking in the line of an ingredient", () => {
     expect(stored()).toEqual({ name: "Red onion, chopped", food: "red-onion" });
     await userEvent.clear(field());
     expect(stored().food).toBe("auto");
-    // Suggestions show again
     await userEvent.type(field(), "oni");
     expect((await screen.findAllByRole("option")).length).toBeGreaterThan(0);
   });

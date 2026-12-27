@@ -6,14 +6,9 @@ import { placeholderIds } from "./placeholderIds";
 const LABEL_WIDTHS = ["w-2/5", "w-1/3", "w-1/2", "w-2/5"];
 
 interface SwitchRowsLoadingProps {
-  /** How many placeholder rows */
   count?: number;
 }
 
-/**
- * The notification settings while they load: a card with the one "Emails" switch, then a card of rows with a label
- * and two switches under the column headers.
- */
 export const SwitchRowsLoading: FC<SwitchRowsLoadingProps> = ({ count = 4 }) => {
   const { t } = useTranslation();
   return (

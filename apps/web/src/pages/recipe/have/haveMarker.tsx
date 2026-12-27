@@ -6,7 +6,7 @@ import { aisleIcons } from "@/utils/foods/aisleIcons";
 
 const icons = { have: Check, staple: aisleIcons.pantry, missing: Plus } as const;
 
-/** The circle at the start of an ingredient row: you have it, it is one of the pantry basics, or it is missing */
+/** Have it, pantry basic, or missing */
 export const HaveMarker: FC<{ status: Exclude<HaveStatus, "neutral"> }> = ({ status }) => {
   const { t } = useTranslation("recipe");
   const Icon = icons[status];

@@ -21,7 +21,7 @@ export interface CatalogFood {
   deleted: boolean;
 }
 
-/** The food list as the server has it: the built-in file with the admins' changes and own foods laid over it */
+/** Built-in file overlaid with admin changes and own foods */
 export interface Catalog extends FoodIndex<Food> {
   /** Every food, deleted ones included, built-in ones in file order and then own ones */
   all: CatalogFood[];
@@ -30,12 +30,9 @@ export interface Catalog extends FoodIndex<Food> {
   foods: Food[];
   /** The id a food has now: old ids of merged foods point to the new one */
   resolveId: (id: string) => string;
-  /**
-   * The broader food of a linkable food, by its id now: a deleted food in between is skipped, so dark brown sugar stays
-   * a kind of sugar when brown sugar is deleted. Pass this one function as `ParentOf`, as pantry.ts remembers the families it worked out by it.
-   */
+  /** Skips deleted parents. Always pass this same function as `ParentOf`: pantry.ts caches families by it */
   parentOf: (foodId: string) => string | null;
-  /** Per language, which linkable food has a name (by `foodNameKey`), or is shown by it while it has none there; an ambiguous word belongs to "none" */
+  /** `foodNameKey` to food id, including shown names where a food has none; ambiguous words are "none" */
   nameOwners: Record<FoodLanguageCode, Map<string, string>>;
   /** Changes whenever the list does (the built-in file or an admin's change) and when the matching rules do */
   version: string;
@@ -91,7 +88,6 @@ export function buildCatalog(builtIn: BuiltInFoods, rows: FoodRow[]): Catalog {
   };
 }
 
-/** The `parentOf` of a catalog, worked out once for every linkable food (see `Catalog.parentOf`) */
 function parentsOf(all: CatalogFood[], byId: Map<string, Food>, resolveId: (id: string) => string): Catalog["parentOf"] {
   const any = new Map(all.map((entry) => [entry.food.id, entry.food]));
   const parents = new Map<string, string>();

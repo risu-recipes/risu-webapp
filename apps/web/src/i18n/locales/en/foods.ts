@@ -1,4 +1,3 @@
-/** Admin › Foods: the foods ingredients link to, their names, aisles, weights and nutrition. */
 const foods = {
   link: {
     title: "Foods",

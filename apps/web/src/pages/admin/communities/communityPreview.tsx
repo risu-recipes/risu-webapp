@@ -5,7 +5,6 @@ import { Server } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { hostOf } from "./utils/hostOf";
 
-/** The community an invite leads to: its name, what joining means and the servers in it. */
 export const CommunityPreview: FC<{ preview: Preview }> = ({ preview: { name, servers } }) => {
   const { t } = useTranslation("communities");
   return (

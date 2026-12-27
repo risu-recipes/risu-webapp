@@ -18,12 +18,11 @@ afterEach(() => {
 const kinds = () => listBackups(test.ctx).map((backup) => backup.kind);
 const at = (time: string) => new Date(`${time}:00Z`);
 
-/** Sets the file time of a backup, which is what the list and the check go by */
+/** The list and due check use file times */
 function age(name: string, time: Date): void {
   utimesSync(join(backupDirOf(test.ctx.config), name), time, time);
 }
 
-/** A scheduled backup that was made at `time` */
 async function madeAt(time: Date): Promise<string> {
   const backup = await makeScheduledBackup(test.ctx, time);
   age(backup!.name, time);
@@ -81,7 +80,7 @@ describe("isBackupDue", () => {
     const name = await madeAt(at("2026-12-24T03:00"));
     rmSync(join(backupDirOf(test.ctx.config), name));
     expect(isBackupDue(test.ctx, at("2026-12-24T10:00"))).toBe(false);
-    // As after restoring a backup from before
+    // As after restoring an older backup
     age((await createBackup(test.ctx, { prefix: "scheduled" })).name, at("2026-12-25T03:00"));
     expect(isBackupDue(test.ctx, at("2026-12-25T10:00"))).toBe(false);
   });
@@ -144,7 +143,7 @@ describe("makeScheduledBackup", () => {
     test = createTestContext({ RISU_STORAGE_BACKUPS_SCHEDULED_KEEP: "2" });
     await madeAt(at("2026-12-21T03:00"));
     await madeAt(at("2026-12-22T03:00"));
-    // One backup takes less than a megabyte here: there is room for it once one of the two old ones is gone
+    // Each backup is under 1 MB: room once one of the two old ones is gone
     const space = pretendFreeSpace(() => 202.5 - kinds().length);
     try {
       expect(await makeScheduledBackup(test.ctx)).not.toBeNull();
@@ -187,7 +186,7 @@ describe("startScheduledBackups", () => {
       expect(warnings()).toBe(1);
       tick(retryAfterMs);
       await waitFor(() => warnings() === 2);
-      // A clock that was years ahead and is right again does not hold it off for years
+      // A clock once years ahead must not block it for years
       setSystemTime(at("2020-01-01T10:00"));
       await waitFor(() => warnings() === 3);
     } finally {

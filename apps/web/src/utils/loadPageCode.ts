@@ -26,9 +26,8 @@ function mayReload(): boolean {
 }
 
 /**
- * Loads the code of a page someone opened. After a release, an open tab may ask for a file of the old version that
- * is gone: then the app reloads once to get the new version. Only when the server answers, as a reload without
- * it would replace the whole app with the browser's own error page.
+ * After a release an open tab may ask for a file that is gone, so the app reloads once. Only when the server
+ * answers, or the browser's error page would replace the app.
  */
 export async function loadPageCode<T>(load: () => Promise<T>): Promise<T> {
   try {

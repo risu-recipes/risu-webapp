@@ -1,11 +1,10 @@
 import type { NutrientKey } from "../foods/foodData";
 import type { ActivityLevel, NutritionFormula, NutritionProfileInput } from "./profile";
 
-/** The nutrients a day has a target for: everything but the energy */
 export type TargetKey = Exclude<NutrientKey, "kcal">;
 export type NutrientTargets = Record<TargetKey, number>;
 
-/** The EU reference intake of an adult (Regulation 1169/2011, Annex XIII), the "2,000 kcal day" on food labels */
+/** EU adult reference intake (Regulation 1169/2011, Annex XIII) */
 export const referenceDay: Record<NutrientKey, number> = {
   kcal: 2000,
   protein: 50,
@@ -17,29 +16,29 @@ export const referenceDay: Record<NutrientKey, number> = {
   salt: 6,
 };
 
-/** Mifflin-St Jeor: the constant after weight, height and age; "average" sits in the middle of the two */
+/** Mifflin-St Jeor constant; "average" is the midpoint */
 export const formulaConstants: Record<NutritionFormula, number> = { male: 5, female: -161, average: -78 };
 export const activityFactors: Record<ActivityLevel, number> = { sitting: 1.2, light: 1.375, active: 1.55, very: 1.725 };
-/** The goal's percentage as a factor: -10 is 0.9, 20 is 1.2 */
+/** -10 is 0.9, 20 is 1.2 */
 export const goalFactorOf = (goalPercent: number) => 1 + goalPercent / 100;
 
-/** Grams of protein per kg of body weight a day */
+/** g per kg body weight per day */
 const proteinPerKg = 0.8;
 
 export interface DailyNeeds {
-  /** Rounded to tens; null when the person gave their own number (and so are the factors) */
+  /** To tens; null with an own number (factors too) */
   restingKcal: number | null;
   activityFactor: number | null;
   goalFactor: number | null;
-  /** The energy of the day, rounded to tens (the person's own number as given) */
+  /** Rounded to tens (own number as given) */
   kcal: number;
-  /** Grams a day */
+  /** g per day */
   targets: NutrientTargets;
 }
 
 const roundToTen = (value: number) => Math.round(value / 10) * 10;
 
-/** Targets of a day of `kcal`: protein by the body weight (or the reference scaled), the rest from the EU reference */
+/** Protein by body weight (else scaled reference), rest from EU reference */
 function targetsOf(kcal: number, weightKg: number | null): NutrientTargets {
   const scale = kcal / referenceDay.kcal;
   return {
@@ -53,10 +52,7 @@ function targetsOf(kcal: number, weightKg: number | null): NutrientTargets {
   };
 }
 
-/**
- * The energy and nutrients of a person's day in `year` (the age is `year` minus the birth year). Expects a profile
- * that passed `nutritionProfileSchema`: either an own number or every body field.
- */
+/** `year` sets the age. Expects a profile that passed `nutritionProfileSchema`. */
 export function dailyNeeds(profile: NutritionProfileInput, year: number): DailyNeeds {
   if (profile.ownKcal !== null) {
     return { restingKcal: null, activityFactor: null, goalFactor: null, kcal: profile.ownKcal, targets: targetsOf(profile.ownKcal, profile.weightKg) };
@@ -72,7 +68,7 @@ export function dailyNeeds(profile: NutritionProfileInput, year: number): DailyN
   return { restingKcal: roundToTen(resting), activityFactor, goalFactor, kcal, targets: targetsOf(kcal, weightKg) };
 }
 
-/** The reference day in the shape of `dailyNeeds`, for comparing without a profile */
+/** Same shape as `dailyNeeds` */
 export const referenceNeeds: DailyNeeds = {
   restingKcal: null,
   activityFactor: null,

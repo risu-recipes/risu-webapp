@@ -45,7 +45,6 @@ async function createCollection(user: TestUser, name = "Dinners", extra: Record<
 
 const add = (user: TestUser, collection: { id: string }, recipe: { id: string }) => call(app, user, `/collections/${collection.id}/recipes/${recipe.id}`, { method: "PUT" });
 
-/** A public collection holding one public recipe, so it is listed for others */
 async function filledCollection(user: TestUser, name: string): Promise<Collection> {
   const collection = await createCollection(user, name, { visibility: "public" });
   await add(user, collection, await createPublicRecipe(app, user, `${name} recipe`));
@@ -150,7 +149,6 @@ describe("recipes in a collection", () => {
     for (const recipeIds of [[a.id, b.id], [a.id, a.id, b.id], [a.id, b.id, "nope"], [a.id, b.id, c.id, c.id]]) {
       expect((await call(app, owner, `/collections/${collection.id}/order`, { method: "PUT", body: { recipeIds } })).status).toBe(400);
     }
-    // New entries go to the end
     const d = await createPublicRecipe(app, owner, "D");
     expect(titles(await jsonOf(await add(owner, collection, d)))).toEqual(["C", "A", "B", "D"]);
   });
@@ -164,7 +162,7 @@ describe("recipes in a collection", () => {
     const saved = await jsonOf(await call(app, owner, `/collections/${collection.id}`, { method: "PATCH", body }));
     expect(saved).toMatchObject({ name: "Weeknights", visibility: "public" });
     expect(titles(saved)).toEqual(["Tart", "Cake", "Soup"]);
-    // The same again, as after an answer that got lost
+    // The same request again, as after an answer that got lost
     expect(titles(await jsonOf(await call(app, owner, `/collections/${collection.id}`, { method: "PATCH", body })))).toEqual(["Tart", "Cake", "Soup"]);
   });
 
@@ -255,7 +253,6 @@ describe("the collection's own cover picture", () => {
     expect(picture.status).toBe(200);
     expect(picture.headers.get("content-type")).toBe("image/webp");
     expect((await image(owner, collection, "cover-thumb")).status).toBe(200);
-    // Listed with it too
     const items = (await jsonOf(await call(app, owner, "/collections"))).items as CollectionSummary[];
     expect(items[0]).toMatchObject({ id: collection.id, hasCover: true, imageVersion: uploaded.imageVersion });
 
@@ -264,7 +261,6 @@ describe("the collection's own cover picture", () => {
     expect(await jsonOf(removed)).toMatchObject({ hasCover: false, imageVersion: 0 });
     expect(existsSync(coverFile(collection))).toBe(false);
     expect((await image(owner, collection)).status).toBe(404);
-    // Removing it again changes nothing
     expect((await call(app, owner, `/collections/${collection.id}/cover`, { method: "DELETE" })).status).toBe(200);
   });
 
@@ -431,7 +427,6 @@ describe("what a viewer sees", () => {
     expect(seen.recipeCount).toBe(1);
     expect(JSON.stringify(seen)).not.toContain(theirs.id);
     expect(((await jsonOf(await call(app, third, "/collections/public"))) as Page<CollectionSummary>).items[0].recipeCount).toBe(1);
-    // The owner of the collection sees it as an entry they cannot open
     expect((await reload(owner, collection)).unavailableRecipeIds).toEqual([theirs.id]);
     test.ctx.db.update(userTable).set({ banned: false }).where(eq(userTable.id, fan.id)).run();
     expect(titles(await reload(third, collection))).toEqual(["Theirs", "Own"]);
@@ -463,10 +458,8 @@ describe("what a viewer sees", () => {
     expect((await names(owner)).total).toBe(7);
     updateSettings(test.ctx, { publicContent: true });
     expect((await names(undefined)).total).toBe(3);
-    // A household member can open the household recipe
     createHousehold(test.ctx, [owner, fan]);
     expect((await names(fan)).names).toEqual(["Household", "One", "Three", "Two"]);
-    // The collection itself still opens by link
     expect((await call(app, fan, `/collections/${empty.id}`)).status).toBe(200);
   });
 
@@ -508,7 +501,7 @@ describe("what a viewer sees", () => {
     await createCollection(owner, "Hidden");
     await filledCollection(fan, "Fans");
     await call(app, owner, `/collections/${first.id}`, { method: "PATCH", body: { description: "touched" } });
-    // Changes within one millisecond tie, which would make the order depend on the ids
+    // Changes within one millisecond would tie and order by id
     test.ctx.db.update(collections).set({ updatedAt: new Date(Date.now() + 60_000) }).where(eq(collections.id, first.id)).run();
     const all = (await jsonOf(await call(app, fan, "/collections/public"))) as Page<CollectionSummary>;
     expect(all.items.map((item) => item.name)).toEqual(["First", "Fans"]);
@@ -565,13 +558,12 @@ describe("household collections", () => {
     expect(seen).toMatchObject({ name: "Christmas", visibility: "household", owner: { id: owner.id }, recipeCount: 2, saved: false, unavailableRecipeIds: [] });
     expect(titles(seen)).toEqual(["Roast", "Cookies"]);
     expect(JSON.stringify(seen)).not.toContain("Secret");
-    // Not in the household (also not the admin), signed out, even with the public content switch on: 404
+    // Also 404 for the admin and with public content on
     for (const viewer of [outsider, admin, undefined]) {
       expect((await call(app, viewer, `/collections/${collection.id}`)).status).toBe(404);
     }
     updateSettings(test.ctx, { publicContent: true });
     expect((await call(app, undefined, `/collections/${collection.id}`)).status).toBe(404);
-    // Read only for the members
     expect((await call(app, fan, `/collections/${collection.id}`, { method: "PATCH", body: { name: "Mine" } })).status).toBe(403);
     expect((await add(fan, collection, await createPublicRecipe(app, fan, "Mine"))).status).toBe(403);
     expect((await call(app, fan, `/collections/${collection.id}`, { method: "DELETE" })).status).toBe(403);
@@ -604,14 +596,12 @@ describe("household collections", () => {
     expect(await names(fan, "?source=household")).toEqual(["Christmas"]);
     expect(await names(fan, "?source=own")).toEqual(["Fan's"]);
     expect(await names(fan, "?source=saved")).toEqual([]);
-    // The owner lists it once, as their own
     expect(await names(owner)).toEqual(["Christmas", "Private one"]);
     expect(await names(owner, "?source=household")).toEqual([]);
     expect(await names(outsider)).toEqual([]);
     for (const viewer of [fan, outsider]) {
       expect(((await jsonOf(await call(app, viewer, "/collections/public"))) as Page<CollectionSummary>).items).toEqual([]);
     }
-    // It appears in the membership list of the add sheet for the owner only
     expect((((await jsonOf(await call(app, fan, `/recipes/${(await reload(owner, collection)).recipes[0].id}/collections`))).items) as CollectionMembership[]).map((item) => item.name)).toEqual(["Fan's"]);
   });
 
@@ -631,7 +621,6 @@ describe("household collections", () => {
     await call(app, owner, `/collections/${collection.id}`, { method: "PATCH", body: { visibility: "household" } });
     await call(app, owner, `/collections/${collection.id}`, { method: "PATCH", body: { name: "D" } });
     await call(app, owner, `/collections/${collection.id}`, { method: "PATCH", body: { visibility: "private" } });
-    // Private now and before: nothing to tell
     await call(app, owner, `/collections/${collection.id}`, { method: "PATCH", body: { name: "E" } });
     await call(app, owner, `/collections/${collection.id}`, { method: "PATCH", body: { visibility: "household" } });
     await call(app, owner, `/collections/${collection.id}`, { method: "DELETE" });
@@ -698,7 +687,6 @@ describe("saving", () => {
     expect((await list()).sort()).toEqual([["Mine", false], ["Theirs", true]]);
     expect(await list("?source=own")).toEqual([["Mine", false]]);
     expect(await list("?source=saved")).toEqual([["Theirs", true]]);
-    // It follows the owner's changes
     await call(app, owner, `/collections/${theirs.id}`, { method: "PATCH", body: { name: "Renamed" } });
     expect(await list("?source=saved")).toEqual([["Renamed", true]]);
     expect((await call(app, fan, `/collections/${theirs.id}/save`, { method: "DELETE" })).status).toBe(204);
@@ -716,7 +704,6 @@ describe("saving", () => {
     await call(app, owner, `/collections/${collection.id}`, { method: "PATCH", body: { name: "Secret plans" } });
     expect(await stubName()).toBe("Dinners");
     expect(test.ctx.db.select().from(savedCollections).get()!.name).toBe("Dinners");
-    // Public again, savers see the current name and keep it when it goes private once more
     await call(app, owner, `/collections/${collection.id}`, { method: "PATCH", body: { visibility: "public" } });
     await call(app, owner, `/collections/${collection.id}`, { method: "PATCH", body: { visibility: "private" } });
     expect(await stubName()).toBe("Secret plans");
@@ -748,7 +735,6 @@ describe("saving", () => {
     await call(app, owner, `/collections/${hidden.id}`, { method: "PATCH", body: { visibility: "public" } });
     loaded = await items();
     expect(loaded.filter((item) => !("available" in item)).map((item) => item.name).sort()).toEqual(["Hidden", "Kept"]);
-    // The owner's account goes: the entries stay as "Deleted user"
     await deleteAccount(test.ctx, owner.id);
     const after = await items();
     expect(after.every((item) => "available" in item && item.owner.displayName === "Deleted user")).toBe(true);

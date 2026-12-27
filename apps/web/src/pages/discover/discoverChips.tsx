@@ -18,7 +18,6 @@ interface DiscoverChipsProps {
   onChange: (patch: { view: "collections" } | { view: "recipes"; category?: string }) => void;
 }
 
-/** First the chips that switch to public collections and open "What can I cook?"; the others pick a category of public recipes. */
 export const DiscoverChips: FC<DiscoverChipsProps> = ({ view, category, categories, isSignedIn, onChange }) => {
   const { t } = useTranslation("community");
   const isCollections = view === "collections";

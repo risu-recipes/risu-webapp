@@ -3,17 +3,12 @@ import { Button, Card } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 
 interface SectionErrorProps {
-  /** What could not be loaded; a general text when left out */
   message?: string;
   onRetry: () => void;
-  /** `plain` has no card of its own, for a spot inside a card, a sheet or a dialog */
   variant?: "card" | "plain";
 }
 
-/**
- * Takes the place of a list, card or sheet body that could not be loaded (the counterpart of `SectionLoading`),
- * so an empty spot does not read as "there are none". Always offers to try again. A whole page uses `ErrorState`.
- */
+/** Shown when a list or card fails to load, so an empty spot does not read as "there are none" */
 export const SectionError: FC<SectionErrorProps> = ({ message, onRetry, variant = "card" }) => {
   const { t } = useTranslation();
   const content = (

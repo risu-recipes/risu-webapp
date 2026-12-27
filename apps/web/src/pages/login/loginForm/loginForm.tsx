@@ -19,7 +19,7 @@ interface LoginFormProps {
   view: LoginView;
 }
 
-/** Email and password; a second step follows for accounts with 2FA, otherwise the page itself moves on when the session is read. */
+/** A second step follows with 2FA, else the page moves on when the session is read */
 export const LoginForm: FC<LoginFormProps> = ({ signIn, returnTo, view }) => {
   const { t } = useTranslation(["auth", "common"]);
   const [email, setEmail] = useState("");

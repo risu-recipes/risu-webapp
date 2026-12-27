@@ -14,9 +14,9 @@ import { isPassedOn, peerError } from "./peerError";
 import { ownPeerKeys } from "./peerKeysStore";
 import { isAnswerOf, signedHeaders } from "./peerSignature";
 
-/** The longest answers: 200 list entries with long descriptions, or an overview of 10,000 recipes */
+/** Fits 200 long list entries or an overview of 10,000 recipes */
 const maxAnswerBytes = 16 * 1024 * 1024;
-/** Covers and step pictures are at most 800 pixels wide */
+/** Pictures are at most 800 px wide */
 const maxPictureBytes = 4 * 1024 * 1024;
 const pictureTypes = new Set(["image/webp", "image/jpeg", "image/png", "image/avif"]);
 
@@ -25,11 +25,11 @@ export interface PeerRequest {
   path: string;
   method?: "GET" | "POST";
   body?: unknown;
-  /** Half the time limit: somebody waits for this server's answer meanwhile, with the same limit */
+  /** Half the limit, as someone waits on us with the same limit */
   quick?: boolean;
 }
 
-/** A server in a community both are in: the request is signed for it, and only an answer signed with this key counts */
+/** Signed for this community; only answers signed with this key count */
 export interface PeerTarget {
   key: string;
   origin: string;
@@ -37,12 +37,12 @@ export interface PeerTarget {
 }
 
 export interface TransportDeps {
-  /** Replaces the real transport (createPinnedGet) in tests */
+  /** For tests */
   fetch?: (url: string, init: PinnedGetRequest) => Promise<Response>;
   lookup?: Lookup;
 }
 
-/** Read as fast as the browser takes it; when that goes away, reading stops */
+/** Backpressure from the browser; stops reading when it goes away */
 function streamOf(chunks: AsyncGenerator<Uint8Array>): ReadableStream<Uint8Array> {
   return new ReadableStream<Uint8Array>({
     async pull(controller) {
@@ -61,7 +61,7 @@ function streamOf(chunks: AsyncGenerator<Uint8Array>): ReadableStream<Uint8Array
 
 type TransportCtx = DbCtx & Pick<AppContext, "config">;
 
-/** How this server talks to others: signed, only to addresses it may call, with a time limit, and never reading more than it expects */
+/** Signed, allowed addresses only, time and size limits */
 export function createPeerTransport(ctx: TransportCtx, deps: TransportDeps = {}) {
   const { allow_insecure_targets: insecure, timeout_seconds: timeout } = ctx.config.communities;
   const policy = { allowPrivate: insecure, allowPublicHttp: insecure };
@@ -82,7 +82,7 @@ export function createPeerTransport(ctx: TransportCtx, deps: TransportDeps = {})
       response = await fetch(`${origin}${path}`, {
         method,
         ...(body ? { body } : {}),
-        // Without a length node:http sends the body in chunks, which some proxies refuse
+        // Without a length node:http sends chunked, which some proxies refuse
         headers: { "user-agent": `${branding.dockerImage}-communities`, ...(body ? { "content-type": "application/json", "content-length": String(Buffer.byteLength(body)) } : {}), ...signature },
         signal: AbortSignal.any([AbortSignal.timeout(timeout * (request.quick ? 500 : 1000)), closing.signal]),
       });
@@ -96,7 +96,7 @@ export function createPeerTransport(ctx: TransportCtx, deps: TransportDeps = {})
     return response;
   }
 
-  /** What the other server said; an answer that is none of ours (a proxy's error page) counts as no answer */
+  /** A non-protocol answer (proxy error page) counts as none */
   async function read(response: Response): Promise<unknown> {
     try {
       return JSON.parse(new TextDecoder().decode(await readCapped(response, maxAnswerBytes, () => peerError("server_unreachable"))));
@@ -111,10 +111,9 @@ export function createPeerTransport(ctx: TransportCtx, deps: TransportDeps = {})
   }
 
   return {
-    /** Cuts off every request; new ones fail at once */
     close: () => closing.abort(),
 
-    /** Asks another server and reads its answer. Only an address (a string) is asked without a signature, and may be anybody. Throws a PeerError */
+    /** A string address is asked unsigned and may be anyone. Throws PeerError */
     async ask<T extends z.ZodType>(to: PeerTarget | string, request: PeerRequest, schema: T): Promise<z.output<T>> {
       const response = await send(to, request);
       if (!response.ok) {
@@ -132,7 +131,6 @@ export function createPeerTransport(ctx: TransportCtx, deps: TransportDeps = {})
       return result.data;
     },
 
-    /** A picture as a stream, to pass it on without keeping it */
     async picture(to: PeerTarget, request: PeerRequest): Promise<{ contentType: string; body: ReadableStream<Uint8Array> }> {
       const response = await send(to, request);
       if (!response.ok) {

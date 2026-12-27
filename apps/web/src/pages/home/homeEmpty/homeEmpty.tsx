@@ -17,7 +17,6 @@ interface HomeEmptyProps {
   onResetFilters: () => void;
 }
 
-/** What the recipe list says when it has nothing to show, and what to do about it. */
 export const HomeEmpty: FC<HomeEmptyProps> = ({ kind, search, canAdd, onClearSearch, onResetFilters }) => {
   const { t } = useTranslation("home");
 
@@ -52,7 +51,7 @@ export const HomeEmpty: FC<HomeEmptyProps> = ({ kind, search, canAdd, onClearSea
   );
 };
 
-/** For a signed-in user without recipes: add one, import one, look around in Discover, and for the lone admin invite family. */
+/** The lone admin is also pointed to inviting family */
 const StartActions: FC = () => {
   const { t } = useTranslation("home");
   const { isAdmin } = useAuth();

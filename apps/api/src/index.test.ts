@@ -16,7 +16,6 @@ afterEach(() => {
 });
 
 it("keeps its files to itself, and logs an error nobody caught and stops in order instead of vanishing", async () => {
-  // Rejects a promise in the server's process once it listens, on a free port
   const preload = join(dir, "reject.ts");
   writeFileSync(preload, "const { serve } = Bun; Bun.serve = (options) => { setTimeout(() => void Promise.reject(new Error('forgotten')), 50); return serve({ ...options, port: 0 }); };");
   const server = Bun.spawn([process.execPath, "--preload", preload, join(import.meta.dirname, "index.ts")], {
@@ -28,7 +27,7 @@ it("keeps its files to itself, and logs an error nobody caught and stops in orde
   expect(await server.exited).toBe(1);
   expect(output).toContain("Stopping after an unexpected error");
   expect(output).toContain("forgotten");
-  // Nobody else on the host may read the database or its first scheduled backup
+  // No other host user may read the database or backups
   for (const file of ["risu.db", ...readdirSync(join(dir, "data", "backups")).map((name) => join("backups", name))]) {
     expect(statSync(join(dir, "data", file)).mode & 0o077).toBe(0);
   }
@@ -58,7 +57,7 @@ it("refuses to start on a data folder another server is using, and leaves that o
     const output = await new Response(second.stderr).text();
     expect(await second.exited).toBe(1);
     expect(output).toContain(`Another Risu server is using the data folder ${join(dir, "data")}`);
-    // It stopped before it touched anything: the first one's import file is still there
+    // The refused server stopped before touching anything: the first one's import file is still there
     expect(readdirSync(join(dir, "data", "imports"))).toEqual(["running-import.zip"]);
     expect(await isHealthy()).toBe(true);
   } finally {
@@ -67,7 +66,7 @@ it("refuses to start on a data folder another server is using, and leaves that o
   expect(await first.exited).toBe(0);
 }, 60_000);
 
-/** A change of the instance name whose last byte only comes with `finish`, which answers what the server said */
+/** The last byte is only sent on `finish` */
 function slowPatch(port: number, cookie: string, instanceName: string) {
   const body = JSON.stringify({ instanceName });
   const socket = connect(port, "127.0.0.1");
@@ -87,7 +86,7 @@ function slowPatch(port: number, cookie: string, instanceName: string) {
 }
 
 it("restores a backup: it starts again in place with the state of then, and nobody is signed in any more", async () => {
-  // A free port that stays the same over the restart, which the test has to find again
+  // The port must stay the same across the restart
   const probe = Bun.serve({ port: 0, fetch: () => new Response() });
   const { port } = probe;
   await probe.stop(true);
@@ -123,7 +122,7 @@ it("restores a backup: it starts again in place with the state of then, and nobo
     const { backup } = (await (await call("/api/v1/admin/backups", "POST")).json()) as { backup: { name: string } };
     await call("/api/v1/admin/settings", "PATCH", { instanceName: "After" });
 
-    // A change on its way when the server restarts: it is answered, so it has to be in the copy of the current state
+    // In flight during restart: it is answered, so must be in the backup
     const slow = slowPatch(port!, cookie, "Last");
     await slow.started;
     expect((await call(`/api/v1/admin/backups/${backup.name}/restore`, "POST")).status).toBe(202);
@@ -132,7 +131,6 @@ it("restores a backup: it starts again in place with the state of then, and nobo
     await until(async () => (await call("/api/v1/me")).status === 401);
     expect(await signIn()).toBe(200);
     expect(await instanceName()).toBe("Before");
-    // The way back is the copy made just before
     const { backups } = (await (await call("/api/v1/admin/backups")).json()) as { backups: { name: string; kind: string }[] };
     const current = backups.find(({ kind }) => kind === "restore")!;
     expect((await call(`/api/v1/admin/backups/${current.name}/restore`, "POST")).status).toBe(202);
@@ -143,7 +141,6 @@ it("restores a backup: it starts again in place with the state of then, and nobo
   } finally {
     server.kill();
   }
-  // Still the same process, which stops in order when told to
   expect(await server.exited).toBe(0);
   expect(await errors).toBe("");
 }, 90_000);

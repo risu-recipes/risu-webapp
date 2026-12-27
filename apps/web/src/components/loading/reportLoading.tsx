@@ -10,7 +10,6 @@ const EntryRow: FC = () => (
   </div>
 );
 
-/** The shape of the report page while it loads: target card with link row, the reports, three buttons. */
 export const ReportLoading: FC = () => {
   const { t } = useTranslation();
   return (

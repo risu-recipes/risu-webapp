@@ -22,7 +22,6 @@ function serve(status: number) {
   return server;
 }
 
-/** Runs the command like Docker does: its own process, the port from the environment */
 async function runHealthcheck(port: number) {
   const dataDir = mkdtempSync(join(tmpdir(), "risu-healthcheck-"));
   dataDirs.push(dataDir);

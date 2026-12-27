@@ -12,7 +12,7 @@ export function findCollection(db: Db, id: string): CollectionRow | undefined {
   return db.select().from(collections).where(eq(collections.id, id)).get();
 }
 
-/** The collection, or 404 when it is missing or the viewer may not open it (the same answer for both) */
+/** 404 for both missing and forbidden */
 export function readableCollection(ctx: DbConfigCtx, viewer: Viewer, id: string): CollectionRow {
   const row = findCollection(ctx.db, id);
   if (!row || !canRead(ctx, viewer, row)) {
@@ -21,7 +21,7 @@ export function readableCollection(ctx: DbConfigCtx, viewer: Viewer, id: string)
   return row;
 }
 
-/** For collections the viewer can open: 403 unless they own it */
+/** For viewable collections: 403 unless owner */
 export function ownedCollection(ctx: DbConfigCtx, viewer: { id: string }, id: string): CollectionRow {
   const row = readableCollection(ctx, viewer, id);
   if (row.ownerId !== viewer.id) {

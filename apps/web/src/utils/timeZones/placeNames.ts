@@ -2,10 +2,7 @@ import type { Language } from "@/i18n/languages";
 
 type Names = Partial<Record<Language, string>>;
 
-/**
- * Cities whose name is not simply the last part of the zone's id: renamed or accented ones (browsers still list some
- * under their old id), and the German names. `Intl` has no list of these, so they are kept here.
- */
+/** Renamed or accented cities (browsers list some old ids) and German names; `Intl` has no such list */
 export const cityNames: Record<string, Names> = {
   "Africa/Addis_Ababa": { de: "Addis Abeba" },
   "Africa/Algiers": { de: "Algier" },

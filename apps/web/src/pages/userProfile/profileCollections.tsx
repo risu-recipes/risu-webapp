@@ -7,10 +7,7 @@ import { CardGrid } from "@/components/lists/cardGrid/cardGrid";
 import { useAuth } from "@/contexts/authContext";
 import { useAsync } from "@/hooks/useAsync";
 
-/**
- * The public collections of one person, for their profile page: a titled grid, or nothing while there are
- * none (or they are loading or failed), so the profile has no empty section.
- */
+/** Renders nothing while empty, loading or failed */
 export const ProfileCollections: FC<{ ownerId: string }> = ({ ownerId }) => {
   const { t } = useTranslation("community");
   const { user } = useAuth();

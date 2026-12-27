@@ -17,7 +17,6 @@ describe("profileLink", () => {
   it("leads to the profile by username", () => {
     renderLink("u2", "leo");
     expect(screen.getByRole("link", { name: "Leo" }).getAttribute("href")).toBe("/u/leo");
-    // The one look of a link in running text
     expect(screen.getByRole("link", { name: "Leo" }).className).toBe("text-link");
   });
 

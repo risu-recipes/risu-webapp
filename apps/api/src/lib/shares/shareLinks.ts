@@ -14,15 +14,12 @@ import { editableRow } from "../recipes/recipeRows";
 
 const shareUrl = (ctx: DbConfigCtx, token: string) => appUrl(ctx.config, `/s/${token}`);
 
-/**
- * Whether a list shows the links' addresses: they open the recipe on their own, so not to an API key that may only read
- * share links (a key that may write them can make a link anyway)
- */
+/** URLs open the recipe on their own, so read-only API keys do not get them */
 export interface ShareLinkListOptions {
   showsUrls: boolean;
 }
 
-/** The link's address goes only to the person who made it. Only a revoked link has no token, and no list shows those */
+/** Only the person who made the link gets its URL. Only revoked links have no token, and no list shows those */
 function toShareLink(ctx: DbConfigCtx, viewer: { id: string }, row: ShareLinkRow, { showsUrls }: ShareLinkListOptions, now = new Date()): ShareLink {
   return {
     id: row.id,
@@ -34,10 +31,7 @@ function toShareLink(ctx: DbConfigCtx, viewer: { id: string }, row: ShareLinkRow
   };
 }
 
-/**
- * Any recipe of the owner can get a link, public ones too: it keeps working if the recipe turns private
- * later, and for a public one it is simply one more way in. At most `maxShareLinksPerRecipe` work at once.
- */
+/** Public recipes too: the link keeps working if they turn private */
 export function createShareLink(ctx: DbConfigCtx, viewer: { id: string }, recipeId: string, input: { expiresInDays?: number }): CreatedShareLink {
   editableRow(ctx, viewer, recipeId);
   const now = new Date();
@@ -62,7 +56,7 @@ export function createShareLink(ctx: DbConfigCtx, viewer: { id: string }, recipe
   return { link: toShareLink(ctx, viewer, row, { showsUrls: true }, now), token, url: shareUrl(ctx, token) };
 }
 
-/** The recipe's links that are not revoked, newest first */
+/** Unrevoked, newest first */
 export function listShareLinks(ctx: DbConfigCtx, viewer: { id: string }, recipeId: string, options: ShareLinkListOptions): ShareLink[] {
   editableRow(ctx, viewer, recipeId);
   return ctx.db
@@ -74,7 +68,7 @@ export function listShareLinks(ctx: DbConfigCtx, viewer: { id: string }, recipeI
     .map((row) => toShareLink(ctx, viewer, row, options));
 }
 
-/** All links of the user that are not revoked, with the recipe's title, for the settings page */
+/** Unrevoked only */
 export function listMyShareLinks(ctx: DbConfigCtx, userId: string, options: ShareLinkListOptions): MyShareLink[] {
   return ctx.db
     .select({ link: shareLinks, title: recipes.title })
@@ -86,7 +80,7 @@ export function listMyShareLinks(ctx: DbConfigCtx, userId: string, options: Shar
     .map(({ link, title }) => ({ ...toShareLink(ctx, { id: userId }, link, options), recipe: { id: link.recipeId, title } }));
 }
 
-/** Revoking twice is fine; a link that does not belong to the recipe is 404 */
+/** Idempotent; 404 for another recipe's link */
 export function revokeShareLink(ctx: DbConfigCtx, viewer: { id: string }, recipeId: string, linkId: string): void {
   editableRow(ctx, viewer, recipeId);
   const row = ctx.db
@@ -102,15 +96,12 @@ export function revokeShareLink(ctx: DbConfigCtx, viewer: { id: string }, recipe
   }
 }
 
-/** Moderation: every link of the recipe stops working */
+/** For moderation */
 export function revokeAllShareLinks(db: Db, recipeId: string): void {
   db.update(shareLinks).set({ revokedAt: new Date(), token: null }).where(and(eq(shareLinks.recipeId, recipeId), isNull(shareLinks.revokedAt))).run();
 }
 
-/**
- * The recipe a token opens, or 404 for every reason alike (unknown, revoked, expired, recipe gone,
- * owner banned), so the answer reveals nothing. Whether public content is on does not matter.
- */
+/** 404 for every reason alike, revealing nothing. Ignores the public content setting. */
 export function resolveShare(ctx: DbConfigCtx, token: string): RecipeRow {
   const found = ctx.db
     .select({ link: shareLinks, recipe: recipes, owner: userTable })

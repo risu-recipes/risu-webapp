@@ -1,13 +1,8 @@
-/* ---------------------------------------------------------------------------
- * The admin pages: the overview and the logs.
- * ------------------------------------------------------------------------ */
 @layer components {
-  /* Big number of the admin overview. */
   .stat-value {
     @apply font-display text-3xl font-bold tracking-tight;
   }
 
-  /* An entry of the admin logs: the trigger of an accordion item with the level, area, time and message. */
   .log-row {
     @apply items-start gap-3 px-4 py-3 text-start;
   }
@@ -16,7 +11,6 @@
     @apply text-foreground text-sm break-words;
   }
 
-  /* The details of a log entry: name and value pairs in small monospace text. */
   .log-fields {
     @apply border-border bg-surface-secondary rounded-control grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 border p-3 font-mono text-xs;
   }

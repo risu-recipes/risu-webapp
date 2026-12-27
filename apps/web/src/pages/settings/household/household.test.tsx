@@ -87,7 +87,6 @@ describe("household page", () => {
       expect(await screen.findByText("What a household shares")).toBeTruthy();
       expect(screen.getByText("Recipes set to Household")).toBeTruthy();
       expect(screen.getByRole("button", { name: "Create a household" })).toBeTruthy();
-      // Before creating, next to the button: the own list and plan are hidden, not lost
       const note = screen.getByText(/you share its meal plan and shopping list. Your own plan and list are hidden and come back when you leave/);
       expect(note.closest("form")?.contains(screen.getByRole("button", { name: "Create a household" }))).toBe(true);
     });

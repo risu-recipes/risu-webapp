@@ -1,6 +1,6 @@
 import type { ImageOwnerType } from "../../db/schema/images";
 
-/** What an image is, which decides where it lives (layout: docs/how-it-works.md, "Pictures") */
+/** Layout: docs/how-it-works.md, "Pictures" */
 export type ImageRef =
   | { kind: "cover" | "cover-thumb"; recipeId: string } |
   { kind: "step"; recipeId: string; stepId: string } |
@@ -9,7 +9,7 @@ export type ImageRef =
 
 const safeId = /^[\w-]+$/;
 
-/** Whether `id` may be part of a storage key; ids from URLs are checked with this first */
+/** Check ids from URLs with this first */
 export function isSafeId(id: string): boolean {
   return safeId.test(id);
 }
@@ -21,12 +21,10 @@ function checked(id: string): string {
   return id;
 }
 
-/** Folder holding everything of one recipe */
 export function recipeFolder(recipeId: string): string {
   return `recipes/${checked(recipeId)}`;
 }
 
-/** Folder holding the pictures of one collection */
 export function collectionFolder(collectionId: string): string {
   return `collections/${checked(collectionId)}`;
 }

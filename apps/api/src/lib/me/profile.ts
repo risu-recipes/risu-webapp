@@ -10,14 +10,14 @@ import { publishTimezoneChanged } from "../households/households";
 import { CodedHttpException } from "../http/errors";
 import { isUsernameTaken } from "../users/usernames";
 
-/** Writes the given user columns and returns the user as `GET /me` shows it */
+/** Returns the user as `GET /me` does */
 function updateUser(ctx: DbCtx, user: AuthUser, patch: Partial<typeof userTable.$inferInsert>): PublicUser {
   const row = ctx.db.update(userTable).set(patch).where(eq(userTable.id, user.id)).returning().get();
   return toPublicUser({ ...user, ...row });
 }
 
 export function updatePreferences(ctx: ServiceCtx, user: AuthUser, patch: z.output<typeof preferencesSchema>): PublicUser {
-  // One spelling per zone is stored: the runtime reads "eUrOpE/bErLiN" too, and every spelling would be a zone of its own to what keeps things per zone
+  // One spelling per zone: the runtime accepts any case
   const timezone = typeof patch.timezone === "string" ? timeZoneName(patch.timezone) : patch.timezone;
   const updated = updateUser(ctx, user, timezone === undefined ? patch : { ...patch, timezone });
   if (patch.timezone !== undefined) {
@@ -30,7 +30,7 @@ function usernameTaken(): CodedHttpException {
   return new CodedHttpException(409, "username_taken", "This username is taken");
 }
 
-/** A new username takes effect at once; links to the old one stop working (no redirects are kept) */
+/** Old username links stop working (no redirects) */
 export function updateProfile(ctx: DbCtx, user: AuthUser, patch: z.output<typeof profileSchema>): PublicUser {
   if (patch.username !== undefined && isUsernameTaken(ctx.db, patch.username, user.id)) {
     throw usernameTaken();

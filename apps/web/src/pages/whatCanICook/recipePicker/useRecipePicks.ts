@@ -29,7 +29,6 @@ interface RecipePicksOptions {
   isOpen: boolean;
 }
 
-/** The picked recipes of the address without the ones that are gone, and what the picker shows of them while the page is open */
 export function useRecipePicks(ids: readonly string[], { answer, hasFailed, isOpen }: RecipePicksOptions) {
   const [known, setKnown] = useState<Known>({ seen: [], gone: [] });
   if (answer && answer !== known.answer) setKnown(learnt(known, answer));
@@ -41,10 +40,8 @@ export function useRecipePicks(ids: readonly string[], { answer, hasFailed, isOp
   return {
     picked: ids.filter((id) => !isGone(id)),
     isGone,
-    /** Whether it is known which of the picks are there */
     isChecked: known.answer !== undefined || hasFailed || !ids.some((id) => arrivedWith.includes(id)),
     seen: known.seen.filter(({ id }) => !isGone(id)),
-    /** What was picked when the picker opened */
     first: first ?? ids,
   };
 }

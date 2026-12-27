@@ -11,7 +11,6 @@ type Json = Record<string, unknown>;
 
 export interface DocumentInfo {
   version: string;
-  /** Becomes the server URL when set */
   publicUrl?: string;
   title: string;
 }
@@ -35,7 +34,7 @@ export function operationIdOf(route: Pick<RouteDoc, "method" | "path">): string 
   return route.method.toLowerCase() + name.join("");
 }
 
-/** What zod writes that only adds noise: a random id as a default, the long date-time pattern, the safe integer ceiling */
+/** Strips zod noise: random id defaults, long date-time pattern, safe integer ceiling */
 function tidy(node: unknown): void {
   if (typeof node !== "object" || node === null) {
     return;
@@ -66,7 +65,6 @@ function inlineSchema(schema: ZodType, io: "input" | "output"): Json {
   return json;
 }
 
-/** Collects every body and answer schema once, under its name, for `components.schemas` */
 class SchemaBook {
   private readonly ids = new Map<ZodType, string>();
   private readonly used = new Set<string>();

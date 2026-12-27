@@ -1,4 +1,3 @@
-/** API keys, webhooks and the MCP connection in the settings. */
 const integrations = {
   copy: "Copy",
   copied: "Copied",

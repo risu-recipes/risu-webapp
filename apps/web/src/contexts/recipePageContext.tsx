@@ -4,9 +4,8 @@ import { createContext, use } from "react";
 
 interface RecipePageContextObject {
   recipe: Recipe;
-  /** Step progress and servings multiplier of the recipe. */
   progress: StepProgress;
-  /** Ready picture URLs by step id, for a recipe that is not read by its id (a shared one). */
+  /** By step id, for a recipe not read by its id (a shared one) */
   stepPictureUrls?: Record<string, string>;
 }
 
@@ -14,7 +13,6 @@ export const RecipePageContext = createContext<RecipePageContextObject | null>(
   null
 );
 
-/** The recipe on the recipe page together with its progress. */
 export function useRecipePage() {
   const context = use(RecipePageContext);
   if (!context) {

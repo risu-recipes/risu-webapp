@@ -8,10 +8,7 @@ import { useAsync } from "@/hooks/useAsync";
 import { useToastAction } from "@/hooks/useToastAction";
 import { apiErrorMessage } from "@/utils/apiErrorMessage";
 
-/**
- * The viewer's collections with whether each holds the recipe. A toggle shows at once and is undone with an error toast
- * when it fails; the list reloads quietly afterwards. Creating a new one reloads it too.
- */
+/** Toggles are optimistic, undone with a toast on failure */
 export function useRecipeCollections(recipeId: string) {
   const { t } = useTranslation("community");
   const { collections: liveVersion } = useLive();
@@ -19,10 +16,9 @@ export function useRecipeCollections(recipeId: string) {
   const { data, error, isLoading, retry, reload } = useAsync(load, liveVersion);
   const { isPending, run } = useToastAction();
   const failure = t("addToCollection.failed");
-  // A collection created by a "create and add" whose add failed; trying again reuses it instead of making a twin
+  // Kept when the add failed, so a retry reuses it instead of making a twin
   const createdRef = useRef<{ name: string; id: string } | null>(null);
-  // What the person chose per collection id, shown instead of the loaded value until a reload brings it; `saving`
-  // while its request runs
+  // The person's choice per collection id, shown instead of the loaded value until a reload brings it
   const [chosen, setChosen] = useState<Record<string, { value: boolean; saving: boolean }>>({});
   const [seenData, setSeenData] = useState(data);
   if (data !== seenData) {
@@ -37,7 +33,7 @@ export function useRecipeCollections(recipeId: string) {
   };
 
   const toggle = async (collection: CollectionMembership) => {
-    // A press on a row whose request is still running would race it
+    // Avoid racing a request that is still running
     if (chosen[collection.id]?.saving) return;
     const before = chosen[collection.id]?.value ?? collection.contains;
     setChosen((current) => ({ ...current, [collection.id]: { value: !before, saving: true } }));

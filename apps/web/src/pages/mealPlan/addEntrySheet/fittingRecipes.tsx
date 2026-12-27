@@ -14,15 +14,14 @@ interface FittingRecipesProps {
   onPick: (recipeId: string) => void;
 }
 
-/** "Fits your rules": the recipes the slot's rules allow, the first few until "Show all". */
 export const FittingRecipes: FC<FittingRecipesProps> = ({ fits: { matches, total }, isPending, isLoadingAll, onShowAll, onPick }) => {
   const { t } = useTranslation("mealPlan");
   const listRef = useRef<HTMLUListElement>(null);
   const isShort = matches.length <= matchesShown;
   const wasShortRef = useRef(isShort);
 
-  // The button is gone once all are shown: the focus goes on to the first row that is new, but stays where it is when
-  // the whole list comes back with the "Recipe" tab
+  // The button is gone once all are shown, so focus the first new row. Not when the whole list comes back with the
+  // "Recipe" tab.
   useEffect(() => {
     if (wasShortRef.current && !isShort) listRef.current?.children[matchesShown]?.querySelector("button")?.focus({ preventScroll: true });
     wasShortRef.current = isShort;

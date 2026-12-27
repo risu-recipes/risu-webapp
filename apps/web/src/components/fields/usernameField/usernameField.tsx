@@ -6,11 +6,9 @@ import { useTranslation } from "react-i18next";
 
 interface UsernameFieldProps {
   input: UsernameInput;
-  /** Help under the field; defaults to what the username is for */
   description?: string;
 }
 
-/** The username with an "@" in front and a live check whether it is taken. */
 export const UsernameField: FC<UsernameFieldProps> = ({ input, description }) => {
   const { t } = useTranslation();
   return (

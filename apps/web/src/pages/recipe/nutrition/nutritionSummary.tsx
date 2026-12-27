@@ -14,7 +14,7 @@ interface NutritionSummaryProps {
   info?: ReactNode;
 }
 
-/** The top of the card, the same closed and open: the calories, the share of the day, the suggested amount and the highlights */
+/** Looks the same whether the card is closed or open */
 export const NutritionSummary: FC<NutritionSummaryProps> = ({ kcal, comparison, dayKcal, info }) => {
   const { t } = useTranslation("recipe");
   const suggestion = comparison?.suggestion;

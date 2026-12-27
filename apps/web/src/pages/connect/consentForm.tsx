@@ -23,7 +23,6 @@ interface ConsentFormProps {
   onAllowed: (result: ConsentResult) => void;
 }
 
-/** What the app may do, area by area, and for how long; Allow sends the browser back to the app with a code. */
 export const ConsentForm: FC<ConsentFormProps> = ({ requestId, request, onAllowed }) => {
   const { t } = useTranslation("integrations");
   const { user } = useAuth();

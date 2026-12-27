@@ -15,7 +15,7 @@ let test: ReturnType<typeof createTestContext>;
 
 afterEach(() => test.cleanup());
 
-/** One recipe of every visibility for everybody, each also alone in a collection of the same id */
+/** Each recipe is also alone in a collection of the same id */
 async function seed() {
   const { db } = test.ctx;
   const [manager, member, suspendedMember] = [await createTestUser(test.ctx), await createTestUser(test.ctx), await createTestUser(test.ctx, { banned: true })];

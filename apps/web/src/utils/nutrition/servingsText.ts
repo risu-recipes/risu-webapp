@@ -9,10 +9,6 @@ export function formatServings(servings: number): string {
   return whole === 0 && half ? half : `${whole}${half}`;
 }
 
-/**
- * "Suggested: 1½ servings", or with the recipe's own word as written: "Suggested: 2 Burritos". For a light dish: "A light
- * dish: about 15 kcal a serving" ("each" with the recipe's own word).
- */
 export function suggestionText(t: TFunction<"recipe">, suggestion: ServingSuggestion): string {
   if (suggestion.kind === "light") return t(suggestion.unit ? "nutrition.lightEach" : "nutrition.lightServing", { kcal: formatWhole(suggestion.kcal) });
   const { servings, unit } = suggestion;

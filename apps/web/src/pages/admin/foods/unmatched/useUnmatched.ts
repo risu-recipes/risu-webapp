@@ -5,11 +5,7 @@ import { addFoodSpelling, getUnmatchedFoodNames, ignoreFoodName, unignoreFoodNam
 import { useAsync } from "@/hooks/useAsync";
 import { useToastAction } from "@/hooks/useToastAction";
 
-/**
- * The names that match no food and what the admin does with them: make one a spelling of a food, ignore it, or
- * bring an ignored one back. The list changes in place once the server agreed; bringing one back loads it again,
- * as only the server knows its recipe count.
- */
+/** Changes apply in place; restoring reloads the list, as only the server knows the recipe count */
 export function useUnmatched() {
   const { t } = useTranslation("foods");
   // A new refresh key loads again while the list stays on screen

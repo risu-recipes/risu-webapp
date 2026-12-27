@@ -10,7 +10,6 @@ export type LogAreaChoice = "all" | LogArea;
 
 export interface LogFilterState {
   search: string;
-  /** The least severe level shown */
   minLevel: LogLevelChoice;
   area: LogAreaChoice;
   range: LogTimeRange;
@@ -20,7 +19,7 @@ export const DEFAULT_LOG_FILTERS: LogFilterState = { search: "", minLevel: "all"
 
 const rangeMs: Record<Exclude<LogTimeRange, "all">, number> = { hour: 60 * 60 * 1000, day: dayMs, week: 7 * dayMs };
 
-/** The API filter for what the controls show; the time range ends now, so each reload moves it along */
+/** The time range ends now, so each reload moves it along */
 export function logFilterQuery(state: LogFilterState, now: Date): LogFilter {
   const search = state.search.trim();
   return {

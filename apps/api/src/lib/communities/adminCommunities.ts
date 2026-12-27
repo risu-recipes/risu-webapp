@@ -15,8 +15,6 @@ import { assertNotPassingOn, changeList, distribute, dropCommunity, listsOf, mem
 import { peerError } from "./peerError";
 import { ownPeerKeys } from "./peerKeysStore";
 
-/** What the admin of this server does with communities */
-
 function toMembers(ctx: ServiceCtx, list: MemberList): CommunityMember[] {
   const self = ownPeerKeys(ctx).publicKey;
   const known = new Map(ctx.db.select().from(peers).all().map((row) => [row.key, row]));
@@ -50,14 +48,14 @@ export function adminCommunities(ctx: ServiceCtx): AdminCommunities {
 
 const needsHttps = (ctx: ServiceCtx) => appOrigin(ctx.config).startsWith("http:") && !ctx.config.communities.allow_insecure_targets;
 
-/** Others refuse to call a plain http address on the internet, so there is no point in trying */
+/** Others refuse plain http on the internet */
 function assertHttps(ctx: ServiceCtx): void {
   if (needsHttps(ctx)) {
     throw new CodedHttpException(409, "community_needs_https", "Communities need an address with https (server.public_url)");
   }
 }
 
-/** Calls this server's own address the way others will. A guess: some networks cannot reach themselves from inside although others can */
+/** A guess: some networks cannot reach themselves although others can */
 export async function checkAddress(ctx: ServiceCtx): Promise<CommunityAddress> {
   const origin = appOrigin(ctx.config);
   if (needsHttps(ctx)) {
@@ -77,7 +75,7 @@ export function createCommunity(ctx: ServiceCtx, name: string, now = new Date())
   return toAdminCommunity(ctx, communityOrThrow(ctx, id));
 }
 
-/** The community when this server is its admin; 403 otherwise */
+/** 403 unless this server is the admin */
 function administered(ctx: ServiceCtx, id: string): Community {
   const community = communityOrThrow(ctx, id);
   if (community.list.admin !== ownPeerKeys(ctx).publicKey) {
@@ -100,7 +98,6 @@ export function inviteServer(ctx: ServiceCtx, id: string, label: string, created
 
 const isInviteToken = (token: string) => inviteTokenSchema.safeParse(token).success;
 
-/** The admin server and the token in an invite link; 409 for a link that is none */
 function readInviteLink(link: string): { origin: string; token: string } {
   const url = URL.canParse(link) ? new URL(link) : null;
   const token = url?.pathname.match(/^\/community\/([\w-]+)\/?$/)?.[1];
@@ -114,13 +111,12 @@ function askInvite(ctx: ServiceCtx, { origin, token }: { origin: string; token: 
   return ctx.communities.transport.ask(origin, { method: "POST", path: "/invite", body: { token } }, peerInviteSchema);
 }
 
-/** The name and the members, so the admin sees who will see the recipes of this server */
+/** So the admin sees who will see this server's recipes */
 export async function previewCommunity(ctx: ServiceCtx, link: string): Promise<CommunityPreview> {
   const invite = await askInvite(ctx, readInviteLink(link));
   return { name: invite.name, servers: invite.members.map((member) => ({ name: member.name, origin: member.origin, isAdmin: member.key === invite.admin })) };
 }
 
-/** Uses the invite. Returns the list this server is in */
 async function askToJoin(ctx: ServiceCtx, origin: string, invite: PeerInvite, token: string, own: PeerMember): Promise<{ list: MemberList } & Pick<Community, "signed" | "handovers">> {
   const { communityId, admin } = invite;
   const to = { key: admin, origin, communityId };
@@ -136,7 +132,7 @@ async function askToJoin(ctx: ServiceCtx, origin: string, invite: PeerInvite, to
       return joined;
     }
   } catch (error) {
-    // It may have let this server in, and only its answer got lost. The invite is used up then
+    // The server may have let us in although its answer got lost; the invite is used up then
     const lists = await ctx.communities.transport.ask(to, { path: "/members" }, peerListsSchema).catch(() => null);
     const joined = lists && read(lists);
     if (joined) {
@@ -155,10 +151,10 @@ export async function joinCommunity(ctx: ServiceCtx, link: string): Promise<Admi
   const id = invite.communityId;
   const known = findCommunity(ctx, id);
   if (known) {
-    // It may have been removed while it was offline, and not know it yet
+    // This server may have been removed while it was offline and not know it yet
     await refreshCommunity(ctx, known);
   }
-  // An invite for a server that already is a member is how it tells the others a new address
+  // Inviting an existing member is how a new address spreads
   const before = findCommunity(ctx, id);
   if (invite.admin === own.key || (before && memberOf(before.list, own.key)?.origin === own.origin)) {
     throw new CodedHttpException(409, "already_in_community", "This server already is in the community");
@@ -170,7 +166,7 @@ export async function joinCommunity(ctx: ServiceCtx, link: string): Promise<Admi
   const { list, signed, handovers } = await askToJoin(ctx, origin, invite, token, own);
   ctx.db.insert(communities).values({ id, ...signed, handovers }).onConflictDoUpdate({ target: communities.id, set: { ...signed, handovers } }).run();
   membersChanged(ctx);
-  // The others may have asked for the recipes before this server knew that it is in
+  // Others may have asked for recipes before this server knew it was in
   ctx.communities.recipesChanged();
   ctx.log.info("communities", `Joined the community ${list.name}`, { communityId: id });
   const community = communityOrThrow(ctx, id);
@@ -180,7 +176,7 @@ export async function joinCommunity(ctx: ServiceCtx, link: string): Promise<Admi
   return toAdminCommunity(ctx, community);
 }
 
-/** Waits until this server knows the current list, and who the admin is */
+/** Syncs the current list and admin first */
 async function beforeChange(ctx: ServiceCtx, id: string): Promise<void> {
   await ctx.communities.listsChecked(id);
   await settlePassingOn(ctx, id);
@@ -197,15 +193,13 @@ export async function removeServer(ctx: ServiceCtx, id: string, key: string): Pr
 }
 
 /**
- * Passes the admin role on. The new admin gets the list first and has to take it: a community whose admin does not
- * know of the role has none. What it answers is the list this server then stores as well (see `sendLists`). The list
- * must not change until then: the new admin would not take the change any more, and others would. When the answer gets
- * lost, that goes on until it is known who has the role (`settlePassingOn`).
+ * The new admin must accept the list first, else nobody has the role; its answer is stored. No list changes
+ * meanwhile, also while the answer is lost (`settlePassingOn`)
  */
 async function passOn(ctx: ServiceCtx, id: string, key: string, change: (list: MemberList) => MemberList): Promise<void> {
   assertNotPassingOn(ctx, id);
   const before = administered(ctx, id);
-  // One that is offline is found out here, where nothing is open yet. It also catches up on what it missed
+  // Detects an offline one before anything changes, and catches up on missed lists
   await sendLists(ctx, id, otherMember(ctx, before, key), listsOf(before));
   assertNotPassingOn(ctx, id);
   const community = administered(ctx, id);
@@ -220,7 +214,7 @@ async function passOn(ctx: ServiceCtx, id: string, key: string, change: (list: M
     passingOn.set(id, { to, lists, failedAt: Date.now() });
     throw error;
   }
-  // Gone when the list left this server out, which is how leaving ends
+  // Gone when the list left us out: that completes leaving
   if (findCommunity(ctx, id)?.list.admin === ownPeerKeys(ctx).publicKey) {
     throw peerError("server_unreachable");
   }
@@ -235,7 +229,7 @@ export async function makeServerAdmin(ctx: ServiceCtx, id: string, key: string):
   return toAdminCommunity(ctx, community);
 }
 
-/** The admin server passes the role on first, to the member that joined first; without it nobody could invite any more */
+/** An admin first passes the role to the oldest member, else nobody could invite */
 export async function leaveCommunity(ctx: ServiceCtx, id: string): Promise<void> {
   const { list } = communityOrThrow(ctx, id);
   await beforeChange(ctx, id);
@@ -245,7 +239,7 @@ export async function leaveCommunity(ctx: ServiceCtx, id: string): Promise<void>
   if (next && community.list.admin === self) {
     await passOn(ctx, id, next.admin, (current) => withoutMember(current, self)!);
   } else if (next) {
-    // The admin server takes this one off the list. When it does not answer now it finds out the next time it asks
+    // If the admin does not answer, it learns this the next time it asks
     const admin = memberOf(community.list, community.list.admin)!;
     await ctx.communities.transport.ask({ ...admin, communityId: id }, { method: "POST", path: "/leave", body: {} }, peerListsSchema.partial()).catch(() => {});
   }

@@ -9,7 +9,6 @@ import { remainingMs, timerProgress } from "@/utils/cookTimers/cookTimer";
 import { countdownText } from "@/utils/cookTimers/timerText";
 import { TimerDoneCard } from "./timerDoneCard";
 
-/** A timer of the step shown: the time left, a minute more, pause and stop, and how far it is */
 export const TimerCard: FC<{ timer: CookTimer; timers: CookTimers }> = ({ timer, timers }) => {
   const { t } = useTranslation("recipe");
   const text = useTimerText();

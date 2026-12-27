@@ -1,8 +1,4 @@
-/* ---------------------------------------------------------------------------
- * Lists: the card around them, their rows, reordering, and rows to check.
- * ------------------------------------------------------------------------ */
 @layer components {
-  /* Card whose content is a list of full-width rows. */
   .list-card {
     @apply gap-0 p-0;
   }
@@ -16,7 +12,6 @@
     @apply size-5;
   }
 
-  /* The chevron at the end of a row that leads somewhere. */
   .list-chevron {
     @apply ms-auto size-4 shrink-0 text-muted;
   }
@@ -26,12 +21,10 @@
     @apply text-muted truncate text-sm;
   }
 
-  /* A row inside a list (ingredients, shopping items, meals). */
   .list-row {
     @apply flex min-h-12 items-center gap-3 border-b border-separator last:border-b-0;
   }
 
-  /* A row that explains one thing: a muted icon and a line of text (what a household shares). */
   .info-row {
     @apply flex min-h-12 items-center gap-3 border-b border-separator px-4 py-3 last:border-b-0;
   }
@@ -46,7 +39,6 @@
     --button-fg: var(--accent-ink);
   }
 
-  /* Numbered circle of a step in a list or an explanation. */
   .step-number {
     @apply bg-accent text-accent-foreground flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold;
   }
@@ -128,7 +120,6 @@
     @apply pe-1.5;
   }
 
-  /* Checked rows are struck through and dimmed. */
   .checkbox--row[data-selected="true"] .checkbox__content {
     @apply text-muted line-through;
   }
@@ -204,8 +195,7 @@
     @apply end-2 top-2 size-6;
   }
 
-  /* Around items that are selected with a long press, see `useLongPress`: a held finger selects no text, and iOS shows no
-     preview of the link and does not pick it up. */
+  /* A held finger selects no text, and iOS shows no link preview (see `useLongPress`). */
   @media (pointer: coarse) {
     .long-press-area {
       @apply select-none;

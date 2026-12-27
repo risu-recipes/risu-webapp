@@ -1,7 +1,7 @@
 import type { Browser, Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
-// Without its code there is no app to tell that something is wrong, so index.html does it (see its second script)
+// With no app code, index.html reports the failure itself (its second script)
 test.describe("the app does not start", () => {
   const open = async (browser: Browser, locale: string): Promise<Page> => (await browser.newContext({ locale })).newPage();
 

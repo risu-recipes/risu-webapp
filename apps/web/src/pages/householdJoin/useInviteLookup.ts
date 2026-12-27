@@ -12,7 +12,7 @@ export type InviteLookup =
   { status: "error"; retry: () => void } |
   { status: "ready"; invite: ReceivedHouseholdInvite };
 
-/** What the invite link leads to. A link that is unknown, used, expired or for someone else is "invalid" (the server answers 404 for all of them). */
+/** Unknown, used, expired or for someone else is "invalid" (the server answers 404 for all) */
 export function useInviteLookup(token: string): InviteLookup {
   const load = useCallback(() => (token ? lookupInvite(token) : Promise.resolve(null)), [token]);
   const { data, error, isLoading, retry } = useAsync(load);

@@ -4,19 +4,14 @@ import { join, relative, resolve } from "node:path";
 import { webContentSecurityPolicy } from "./contentSecurityPolicy";
 import { cacheControl, isAppRoute, pickEncoding, resolveWebFile } from "./webFiles";
 
-// The app is never meant to be framed (the consent page for AI apps least of all), and no file should be sniffed
-// into another type. `frame-ancestors` is the modern form of X-Frame-Options; browsers that know it ignore the other.
+// Never framed, never sniffed. `frame-ancestors` supersedes X-Frame-Options.
 const fixedHeaders = {
   "X-Content-Type-Options": "nosniff",
   "X-Frame-Options": "DENY",
   "Referrer-Policy": "strict-origin-when-cross-origin",
 };
 
-/**
- * Serves the built web app from `webDir`: files as they are, and index.html for
- * app routes so the router can take over on a reload. Never answers /api, which
- * stays with the API (its 404s are JSON).
- */
+/** Never answers /api */
 export function serveWeb(webDir: string): MiddlewareHandler {
   const root = resolve(webDir);
   const indexPath = join(root, "index.html");

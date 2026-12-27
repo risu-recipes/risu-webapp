@@ -15,10 +15,7 @@ export interface LoginView {
   registerHint: RegisterHint;
 }
 
-/**
- * What the login page offers on this instance; `hasInvite` is an invite link in the address.
- * Closed registration wins over an invite, because the server refuses every sign-up then.
- */
+/** Closed registration wins over an invite: the server refuses every sign-up then */
 export function loginView(instance: LoginInstance, hasInvite: boolean): LoginView {
   const registerHint: RegisterHint =
     instance.registration === "closed" ? "closed" : instance.registration === "open" || hasInvite ? "link" : "inviteOnly";
@@ -35,22 +32,15 @@ export function loginView(instance: LoginInstance, hasInvite: boolean): LoginVie
 export type InviteState = "none" | "loading" | "valid" | "invalid";
 
 export type RegisterMode =
-  /** An invite is being checked */
   | "loading" |
-  /** Anyone may register */
   "open" |
-  /** A valid invite in the address */
   "invite" |
   /** The invite in the address is used up, expired or revoked */
   "inviteInvalid" |
-  /** Registration needs an invite and there is none */
   "inviteOnly" |
   "closed";
 
-/**
- * Which registration page to show: closed registration first (the server takes no invite then),
- * then an invite in the address, then the instance's mode.
- */
+/** Order: closed registration (no invite works then), invite in the address, instance's mode */
 export function registerMode(registration: PublicInstance["registration"], invite: InviteState): RegisterMode {
   if (registration === "closed") return "closed";
   if (invite === "loading") return "loading";

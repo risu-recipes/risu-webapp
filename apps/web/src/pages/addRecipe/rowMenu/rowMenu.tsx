@@ -6,21 +6,20 @@ import { MenuSheet } from "@/components/dialogs/menuSheet/menuSheet";
 import { getDisabledMoves } from "../utils/editorInput";
 
 interface RowMenuProps {
-  /** What the menu belongs to ("Step 2", "Curry"), for the button's name and the sheet's title */
+  /** e.g. "Step 2", "Curry"; used in button name and sheet title */
   name: string;
   index: number;
   count: number;
   onMove: (up: boolean) => void;
   removeLabel: string;
-  /** Left out where the row has to stay (the only group) */
+  /** Unset where the row must stay (the only group) */
   onRemove?: () => void;
-  /** What else can be done with the row, listed first */
+  /** Other actions of the row, listed before Remove */
   actions: MenuSheetItem[];
-  /** A title before the ⋯ that opens the menu as well */
+  /** A title before the ⋯ that also opens the menu */
   beforeButton?: ComponentProps<typeof MenuSheet>["beforeButton"];
 }
 
-/** The ⋯ of a step or a group: its own actions, move up and down (when there are several), delete. */
 export const RowMenu: FC<RowMenuProps> = ({ name, index, count, onMove, removeLabel, onRemove, actions, beforeButton }) => {
   const { t } = useTranslation("editor");
   const disabled = getDisabledMoves(index, count);

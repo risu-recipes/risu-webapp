@@ -31,11 +31,7 @@ function grouped(rows: JsonObject[], key: string): Map<string, JsonObject[]> {
 const byId = (rows: JsonObject[]) => new Map(rows.map((row) => [plainId(row.id), row]));
 const byPosition = (a: JsonObject, b: JsonObject) => (Number(a.position) || 0) - (Number(b.position) || 0);
 
-/**
- * A Mealie admin backup: `database.json` holds every table as rows (`{ table: [row, ...] }`), which are joined back
- * into Mealie's recipe JSON and read like an exported recipe. Only the recipe tables are used: the `users` table
- * (with password hashes) and everything else is never looked at or kept.
- */
+/** Rows are joined back into recipe JSON. Never reads `users` (password hashes) or other non-recipe tables */
 export async function mealieBackupRecipes(file: ImportFile, databaseEntry: string): Promise<ImportBundle> {
   const zip = file.zip!;
   const data = await file.entryJson(databaseEntry);
@@ -75,7 +71,7 @@ export async function mealieBackupRecipes(file: ImportFile, databaseEntry: strin
       tags: (recipeTags.get(id) ?? []).flatMap((link) => tags.get(plainId(link.tag_id)) ?? []),
       notes: notes.get(id) ?? [],
       settings: settings.get(id)?.[0] ?? null,
-      // Since v2 the last time it was made is kept per household; older backups still have it on the recipe
+      // Since v2 the last time it was made is kept per household; older backups have it on the recipe
       last_made: lastMade.get(id) ?? row.last_made,
     };
     const picture = `${prefix}data/recipes/${dashedId(row.id)}/images/original.webp`;

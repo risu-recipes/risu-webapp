@@ -8,7 +8,6 @@ interface FeatureOffProps {
   text: string;
 }
 
-/** An integrations page whose feature the admin switched off in the server config: its intro, greyed out, with a hint. */
 export const FeatureOff: FC<FeatureOffProps> = ({ title, text }) => {
   const { t } = useTranslation("integrations");
   return (

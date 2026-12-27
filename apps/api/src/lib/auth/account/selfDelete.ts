@@ -5,7 +5,7 @@ import { CodedHttpException, RateLimitedException } from "../../http/errors";
 import { reauthFailure } from "../password/reauth";
 import { deleteAccount } from "./accounts";
 
-/** The answer to someone who could not prove that the account is theirs (403 `reauth_required` tells the web to sign in again first) */
+/** 403 `reauth_required` tells the web to sign in again */
 function refusal(failure: ReauthFailure): Error {
   switch (failure.reason) {
     case "password_missing":
@@ -19,7 +19,6 @@ function refusal(failure: ReauthFailure): Error {
   }
 }
 
-/** Deletes the signed-in user's own account after proving it is them (see `reauthFailure`) */
 export async function deleteOwnAccount(
   ctx: AppContext,
   { user, session, password, ip }: { user: AuthUser; session: AuthSession; password?: string; ip?: string },

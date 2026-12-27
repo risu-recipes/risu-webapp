@@ -2,11 +2,7 @@ import type { DbCtx } from "../../../context";
 import { and, eq, like } from "drizzle-orm";
 import { twoFactor, user, verification } from "../../../db/schema";
 
-/**
- * Turns two-factor authentication off for an account without asking for a code or password: the
- * `reset-admin` command uses it for people who lost their authenticator and backup codes. Also forgets
- * the devices the user marked as trusted, so nothing of the old setup survives.
- */
+/** No password or code: for `reset-admin`. Also forgets trusted devices */
 export function disableTwoFactor(ctx: DbCtx, userId: string): void {
   ctx.db.transaction((tx) => {
     tx.delete(twoFactor).where(eq(twoFactor.userId, userId)).run();

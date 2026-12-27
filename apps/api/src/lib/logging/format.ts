@@ -24,7 +24,7 @@ function textValue(value: unknown): string {
   return JSON.stringify(value);
 }
 
-/** `2026-12-18T09:30:00.000Z INFO  auth Signed in userId=… username=ann`: one line, easy to read in a terminal */
+/** One line, e.g. `2026-12-18T09:30:00.000Z INFO auth Signed in username=ann` */
 export function formatText(record: LogRecord): string {
   const details = Object.entries(record.fields).map(([name, value]) => `${name}=${textValue(value)}`);
   // A message never breaks the one line per entry rule

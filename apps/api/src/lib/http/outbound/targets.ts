@@ -10,19 +10,14 @@ export class TargetError extends Error {
   }
 }
 
-/** Resolves a host name to all its addresses; injectable for tests */
 export type Lookup = (hostname: string) => Promise<string[]>;
 
 export const resolveHost: Lookup = async (hostname) => (await dnsLookup(hostname, { all: true })).map((entry) => entry.address);
 
-/** Addresses on the local network or this machine: allowed only with the switch of the feature that calls (`allow_private_targets` of webhooks and of the recipe import) */
+/** Local and private ranges: allowed only with the feature's `allow_private_targets` */
 const isPrivate = createIpMatcher(["10.0.0.0/8", "100.64.0.0/10", "127.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "198.18.0.0/15", "::1", "fc00::/7"]);
 
-/**
- * Never allowed: link-local and other cloud metadata addresses (169.254.169.254, AWS's fd00:ec2::254, Alibaba's
- * 100.100.100.200, Azure's host agent 168.63.129.16, which every Azure machine reaches although the address looks
- * public), unspecified, multicast, reserved, the old site-local IPv6 range and tunnels to IPv4 (NAT64, 6to4, Teredo)
- */
+/** Never allowed: link-local, cloud metadata (Azure's 168.63.129.16 looks public), reserved, tunnels to IPv4 */
 const isBlocked = createIpMatcher([
   "0.0.0.0/8",
   "169.254.0.0/16",
@@ -57,7 +52,6 @@ export function reachOf(address: string): Reach {
 }
 
 export interface TargetPolicy {
-  /** Addresses on this machine or the local network */
   allowPrivate: boolean;
   /** Plain http to addresses on the internet; webhooks insist on TLS, a page fetch does not */
   allowPublicHttp?: boolean;
@@ -98,7 +92,7 @@ function assertReach(reaches: Reach[], url: URL, policy: Policy): void {
   }
 }
 
-/** The part of the check that needs no network: for URLs given as an IP address. Host names pass here and are checked when sending */
+/** For IP literals; host names are checked when sending */
 export function checkTargetOffline(raw: string, policy: Policy): void {
   const url = parse(raw);
   const host = hostOf(url);
@@ -107,10 +101,7 @@ export function checkTargetOffline(raw: string, policy: Policy): void {
   }
 }
 
-/**
- * The full check, run right before every delivery, for clear errors (and the scheme rule). The name is resolved again
- * when connecting, so the transport (pinnedFetch.ts) checks the addresses it really connects to as well.
- */
+/** Run before every delivery; pinnedFetch.ts rechecks, as the name resolves again on connect */
 export async function checkTarget(raw: string, policy: Policy, lookup: Lookup = resolveHost): Promise<void> {
   const url = parse(raw);
   const host = hostOf(url);

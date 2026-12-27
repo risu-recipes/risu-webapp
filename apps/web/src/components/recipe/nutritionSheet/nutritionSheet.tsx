@@ -20,22 +20,20 @@ import { SuggestedMeal } from "./suggestedMeal";
 interface NutritionSheetProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
-  /** How the recipe on the page was added up; left out where there is no recipe (the settings) */
+  /** Left out where there is no recipe (settings) */
   recipe?: { nutrition: RecipeNutrition; leftOut: string[]; comparison: NutritionComparison | null };
   profile: NutritionProfileInput | null;
   needs: DailyNeeds | null;
   imperial: boolean;
-  /** Signed in: mentions that nutrition can be turned off */
   isSignedIn: boolean;
-  /** Opens the daily needs; left out on the page that is that place, and for visitors */
+  /** Left out on the daily needs page and for visitors */
   onEdit?: () => void;
 }
 
-/** "How these numbers work": the recipe's estimate, the person's day, servings, from when a nutrient is high, and the disclaimer */
 export const NutritionSheet: FC<NutritionSheetProps> = ({ isOpen, onOpenChange, recipe, profile, needs, imperial, isSignedIn, onEdit }) => {
   const { t } = useTranslation("recipe");
   const { instance } = useInstance();
-  // The category list is open to signed-in people, and to visitors while the server shows public content
+  // Visitors may list categories only while the server shows public content
   const canListCategories = isSignedIn || instance?.publicContent === true;
   const close = () => onOpenChange(false);
   const edit = onEdit && (() => {

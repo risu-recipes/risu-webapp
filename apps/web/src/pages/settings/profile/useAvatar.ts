@@ -6,7 +6,6 @@ import { apiErrorMessage } from "@/utils/apiErrorMessage";
 import { compressAvatar } from "@/utils/photos/compressImage";
 import { isRateLimited, retryWhen } from "@/utils/retryWait";
 
-/** Changes or removes the avatar of the signed-in user; the page shows the new one once the user is read again. */
 export function useAvatar() {
   const { t } = useTranslation("settings");
   const { refresh } = useAuth();

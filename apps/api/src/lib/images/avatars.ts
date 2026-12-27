@@ -4,7 +4,6 @@ import { eq } from "drizzle-orm";
 import { user as userTable } from "../../db/schema";
 import { processImage } from "./processImage";
 
-/** Stores the avatar and points the user's `image` at it; returns that URL */
 export async function setAvatar(ctx: ServiceCtx, userId: string, upload: Uint8Array): Promise<string> {
   const avatar = await processImage(upload, "avatar");
   const row = await ctx.images.save({ kind: "avatar", userId }, avatar, "image/webp");

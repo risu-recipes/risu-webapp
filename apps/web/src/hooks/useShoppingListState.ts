@@ -18,18 +18,17 @@ export interface ShoppingListState {
   isLoading: boolean;
   isError: boolean;
   retry: () => void;
-  /** Each change answers whether it was saved; a failure shows a toast and loads the list again */
+  /** True if saved; failure toasts and reloads */
   toggleItems: (ids: string[], checked: boolean) => Promise<boolean>;
-  /** `ingredientIds` adds only those (what is missing at home) */
+  /** `ingredientIds` limits to those (missing at home) */
   addRecipe: (recipeId: string, amountMultiplier: number, ingredientIds?: string[]) => Promise<boolean>;
-  /** Answers what was put on the list (to undo it with `takeBackRecipes`), or null when it failed */
+  /** What was added (for `takeBackRecipes`), null on failure */
   addRecipes: (recipeIds: string[]) => Promise<ShoppingAdded | null>;
   takeBackRecipes: (added: ShoppingAdded) => Promise<boolean>;
   addItem: (input: ManualItemInput) => Promise<boolean>;
-  /** Changes an item typed in by hand */
   editItem: (itemId: string, input: ManualItemInput) => Promise<boolean>;
   setServings: (groupId: string, amountMultiplier: number) => Promise<boolean>;
-  /** The removals answer what they took out (to undo it with `restore`), or null when they failed */
+  /** What was removed (for `restore`), null on failure */
   removeRecipe: (groupId: string) => Promise<ShoppingRemoved | null>;
   removeItem: (itemId: string) => Promise<ShoppingRemoved | null>;
   clearChecked: () => Promise<ShoppingRemoved | null>;
@@ -40,32 +39,28 @@ export interface ShoppingListState {
 type ListChange = (list: ShoppingList) => ShoppingList;
 
 interface SaveOptions {
-  /** What the request does to the list, to show it before the answer; a failure takes back only this one */
+  /** Shown before the answer; a failure takes back only this change */
   change?: ListChange;
-  /** The items or groups it changes, or "all": it is sent once the running changes of these are answered */
+  /** Item or group ids it changes, or "all"; it is sent once the running changes of these are answered */
   touches?: readonly string[] | "all";
-  /** Changes with the same key set the same thing: of those that wait in a row only the last is sent */
+  /** Of waiting changes with the same key only the last is sent */
   key?: string;
 }
 
 interface RunningChange extends SaveOptions {
   isWaiting: boolean;
   isReplaced: boolean;
-  /** Resolves once it is answered, whether it was saved or not */
+  /** Resolves whether saved or not */
   finished: Promise<void>;
 }
 
-/** Two requests of one item can overtake each other on a weak connection, so the later one has to wait for the earlier */
+/** Requests for one item can overtake each other on weak connections, so the later one waits */
 const mustWaitFor = (touches: SaveOptions["touches"], earlier: RunningChange) =>
   touches === "all" || earlier.touches === "all" || touches?.some((id) => earlier.touches?.includes(id));
 
 /**
- * The signed-in user's shopping list (their household's when they are in one). The list with the highest version
- * wins, so a late answer never puts back an older state. A tick or new servings show at once: such a change stays on top
- * of whatever list comes in until its own request is answered, as the answer to an earlier one does not know it yet.
- * Changes of the same item or group are sent one after the other, so the last one also reaches the server last.
- * It loads again when another device changed the list, after a reconnect and after a failed change. The live event of a
- * change of this device comes before its answer, so a new version is only looked at once no change is being saved.
+ * Highest version wins. Pending changes stay on top until answered, and go in order per item. A live event beats
+ * its own answer, so new versions are checked only when nothing is saving.
  */
 export function useShoppingListState(): ShoppingListState {
   const { user, isLoading: isAuthLoading } = useAuth();
@@ -78,9 +73,9 @@ export function useShoppingListState(): ShoppingListState {
     [isAuthLoading, userId, membership]
   );
   const { data, error, isLoading, retry, reload } = useAsync(load, shoppingListResyncs);
-  // The newest answer to a change of this device, until the next load brings a list at least as new
+  // Kept until a load brings a list at least as new
   const [answered, setAnswered] = useState<ShoppingList | null>(null);
-  /** The changes that are not answered yet, oldest first; the ref knows one before the next render does */
+  /** Unanswered changes, oldest first; the ref knows a change before the next render */
   const [pending, setPending] = useState<RunningChange[]>([]);
   const pendingRef = useRef<RunningChange[]>([]);
   // Another household has another list, whose versions are not comparable with the old one's
@@ -176,7 +171,7 @@ export function useShoppingListState(): ShoppingListState {
 
   const isError = error !== undefined;
   const isListLoading = isLoading && list === null;
-  // One value per change, so the consumers of the context do not render again with every live event
+  // Memoized so consumers do not re-render on every live event
   return useMemo<ShoppingListState>(
     () => ({
       list,

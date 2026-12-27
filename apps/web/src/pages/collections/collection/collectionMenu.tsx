@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next";
 import { MenuSheet } from "@/components/dialogs/menuSheet/menuSheet";
 
 interface CollectionMenuProps {
-  /** Title of the sheet */
   name: string;
   buttonRef: RefObject<HTMLButtonElement | null>;
   /** Each row shows only when it can be done: nothing to select in an empty collection, only a saved one can be removed, only the owner deletes */
@@ -14,7 +13,6 @@ interface CollectionMenuProps {
   onDelete?: () => void;
 }
 
-/** The ⋯ in the top bar of a collection */
 export const CollectionMenu: FC<CollectionMenuProps> = ({ name, buttonRef, onSelect, onUnsave, onReport, onDelete }) => {
   const { t } = useTranslation(["community", "selection"]);
   const items = [

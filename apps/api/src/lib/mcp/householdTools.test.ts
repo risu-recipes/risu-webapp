@@ -8,7 +8,6 @@ import { useMcpTestApp } from "../../test/mcpHelpers";
 const mcp = useMcpTestApp();
 const { toolData, toolError } = mcp;
 
-/** alice manages a household; bob has a key and is not in it yet */
 async function twoUsers() {
   const { alice, secret } = await mcp.setup();
   const bob = await createTestUser(mcp.test.ctx);
@@ -23,7 +22,6 @@ async function invite(secret: string, args: Record<string, unknown>): Promise<Cr
   return (await toolData<{ invite: CreatedHouseholdInvite }>(secret, "invite_to_household", args)).invite;
 }
 
-/** alice manages "Home" and bob has joined it */
 async function sharedHousehold() {
   const users = await twoUsers();
   await createHousehold(users.aliceKey);

@@ -14,7 +14,6 @@ const mocks = vi.hoisted(() => ({
   live: {} as LiveHandlers,
   getShoppingList: vi.fn(),
   checkItems: vi.fn(),
-  // Every row draws one checkbox
   rows: [] as string[],
 }));
 

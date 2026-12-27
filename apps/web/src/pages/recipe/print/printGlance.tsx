@@ -6,7 +6,6 @@ import { printMakes } from "./printLayout";
 
 const LEVELS = [1, 2, 3, 4, 5];
 
-/** The recipe's times and what it makes, as the print shows them (also in the running head of later pages). */
 export function usePrintGlance() {
   const { t } = useTranslation("recipe");
   const { recipe, progress } = useRecipePage();
@@ -16,7 +15,7 @@ export function usePrintGlance() {
   return { meta, makes, makesText };
 }
 
-/** Prep, cook, total, difficulty and makes; a value the recipe does not have leaves its cell out. */
+/** A missing value leaves its cell out */
 export const PrintGlance: FC = () => {
   const { t } = useTranslation("recipe");
   const { recipe } = useRecipePage();

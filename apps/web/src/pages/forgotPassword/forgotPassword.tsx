@@ -10,7 +10,7 @@ import { useInstance } from "@/hooks/useInstance";
 import { ForgotPasswordForm } from "./forgotPasswordForm/forgotPasswordForm";
 import { ForgotPasswordSent } from "./forgotPasswordSent/forgotPasswordSent";
 
-/** Asks for a reset mail; without email on the instance it points to the admin, who can send a link. */
+/** Without email on the instance it points to the admin, who can send a link */
 export const ForgotPassword: FC = () => {
   const { t } = useTranslation("auth");
   const { instance, isLoading } = useInstance();

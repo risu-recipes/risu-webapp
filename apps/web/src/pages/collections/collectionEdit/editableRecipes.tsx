@@ -23,7 +23,7 @@ interface EditableRecipesProps {
   onAdd: () => void;
 }
 
-/** The recipes in edit mode: a handle to move each and a × to take it out, both only in the draft. */
+/** Changes are only in the draft */
 export const EditableRecipes: FC<EditableRecipesProps> = ({ recipes, unavailableRecipeIds, categories, viewerId, isShared, onChange, onAdd }) => {
   const { t } = useTranslation("community");
   const sectionRef = useRef<HTMLElement>(null);

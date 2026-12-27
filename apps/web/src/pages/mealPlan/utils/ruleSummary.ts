@@ -6,7 +6,7 @@ import { weekdayName } from "@/utils/dates/dayLabels";
 import { slotLabel } from "./planEntries";
 import { difficultyCapId } from "./ruleForm";
 
-/** "Mon–Thu" for a run of three or more days in a row, the names joined otherwise ("Sat, Sun"); "Every day" for all */
+/** "Mon–Thu" for runs of three or more days, else "Sat, Sun"; "Every day" for all */
 export function weekdaysText(weekdays: number[]): string {
   const days = [...new Set(weekdays)].toSorted((a, b) => a - b);
   if (days.length === 7) return i18n.t("mealPlan:rules.everyDay");
@@ -21,7 +21,7 @@ export function slotsText(slotIds: string[], slots: MealPlanSlot[]): string {
     .join(", ");
 }
 
-/** What is wrong with a rule, if anything: the category or the label it uses was deleted */
+/** The category or label it uses was deleted */
 export function ruleProblem(rule: MealPlanRule, labels: Label[]): "label" | "category" | null {
   if (!rule.broken) return null;
   return rule.labelId && !labels.some((label) => label.id === rule.labelId) ? "label" : "category";
@@ -36,7 +36,6 @@ export interface RuleContext {
   viewerId?: string;
 }
 
-/** The filters of a rule as short texts for chips ("max 30 min", "label To try") */
 export function filterChips(rule: MealPlanRule, { categories, labels, householdName, viewerId }: RuleContext): { id: string; text: string }[] {
   const chips: { id: string; text: string }[] = [];
   const names = rule.categoryIds.map((id) => categories.find((category) => category.id === id)?.name).filter((name): name is string => name !== undefined);

@@ -11,7 +11,7 @@ import { createGiveWay } from "../../jobs/giveWay";
 import { savePicture } from "./importRun";
 import { titleKey } from "./ownTitles";
 
-/** Adds the recipes an existing collection does not hold yet, at its end and as far as it has room */
+/** Appends only as far as there is room */
 function addMissingRecipes(ctx: ServiceCtx, collectionId: string, recipeIds: string[]): void {
   const row = ctx.db.transaction((tx) => {
     const present = tx.select({ recipeId: collectionRecipes.recipeId, position: collectionRecipes.position }).from(collectionRecipes).where(eq(collectionRecipes.collectionId, collectionId)).all();
@@ -39,11 +39,7 @@ function insertCollection(ctx: ServiceCtx, ownerId: string, input: z.output<type
   });
 }
 
-/**
- * The collections of the file, private. One with the name of a collection the user already has (an earlier import of
- * the same file, or their own) is not made a second time: its recipes are added to that one instead, at the end, and
- * its picture is left alone. Only collections made new count as imported, and only they get the file's cover picture.
- */
+/** Same-named collections get the recipes appended, keep their picture and do not count as imported */
 export async function writeCollections(run: ImportRun, recipeIdOf: (key: string) => string | undefined): Promise<void> {
   const { ctx, user, bundle, summary, progress } = run;
   const owned = new Map(ctx.db.select({ id: collections.id, name: collections.name }).from(collections).where(eq(collections.ownerId, user.id)).all().map((row) => [titleKey(row.name), row.id]));

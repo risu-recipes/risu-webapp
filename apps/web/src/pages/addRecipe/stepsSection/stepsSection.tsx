@@ -16,9 +16,8 @@ import { StepIngredientsContext } from "./stepIngredientLinks";
 
 interface StepsSectionProps {
   stepCategories: StepCategory[];
-  /** The recipe's language, for reading the times in the steps */
+  /** For reading times in steps */
   language: string;
-  /** The recipe's ingredients, which steps link to */
   ingredients: IngredientName[];
   pictures: StepPictureControls;
   onChange: (patch: RecipePatch) => void;
@@ -27,7 +26,7 @@ interface StepsSectionProps {
 const newGroup = (): StepCategory => ({ name: "", steps: [] });
 const noGroups = [newGroup()];
 
-// Like the ingredients: stable handlers that change the groups as they are then, so unchanged groups and rows skip rendering
+// Stable handlers, so unchanged groups and rows skip rendering
 export const StepsSection = memo(({ stepCategories, language, ingredients, pictures, onChange }: StepsSectionProps) => {
   const { t } = useTranslation("editor");
   const groups = atLeastOne(stepCategories, noGroups);

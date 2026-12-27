@@ -33,7 +33,7 @@ const inCommunity = (server: TestServer) => server.ctx.db.select().from(communit
 const serverAction = (server: TestServer, id: string, key: string, action = "", method = "POST") => callAt(server, server.admin, `/admin/communities/${id}/servers/${key}${action}`, { method });
 const leave = (server: TestServer, id: string) => callAt(server, server.admin, `/admin/communities/${id}/leave`, { method: "POST" });
 
-/** As if every member had joined two hours ago, so a missing one is no longer taken for one that is just joining */
+/** Members joined two hours ago, so a missing one is not taken for one just joining */
 function joinedLongAgo(server: TestServer, id: string): void {
   const [row] = server.ctx.db.select().from(communities).where(eq(communities.id, id)).all();
   const list = row.list.replaceAll(/"joinedAt":"[^"]+"/g, `"joinedAt":"${new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString()}"`);
@@ -231,7 +231,6 @@ describe("the members of a community", () => {
     expect((await serverAction(jan, id, await keyOf(jan, id, "mia's kitchen"), "/make-admin")).status).toBe(200);
     expect(await adminOf(jan, id)).toBe("mia's kitchen");
     expect(await adminOf(mia, id)).toBe("mia's kitchen");
-    // The new admin already changed the list again, signed with its own key
     const lena = await network.add("lena");
     expect((await join(lena, await inviteLink(mia, id))).status).toBe(201);
     network.setOffline(paul, false);
@@ -267,10 +266,8 @@ describe("the members of a community", () => {
     let miaKey: string;
     let paulKey: string;
 
-    /** Mia hears that she has the role, and nobody hears from her */
     const loseMia = () => network.answerWith(async (url, pass) => {
       if (url.origin === mia.origin && url.pathname.endsWith("/members")) {
-        // The first request only sees whether she is there
         const answer = await pass();
         if (await adminOf(mia, id) === "mia's kitchen") {
           network.setOffline(mia);
@@ -287,7 +284,6 @@ describe("the members of a community", () => {
     });
 
     it("stay one community: the list does not change until she is back", async () => {
-      // Nobody hears it from her either
       network.setOffline(paul);
       network.setOffline(jan);
       expect(await statusAndError(await serverAction(jan, id, miaKey, "/make-admin"))).toEqual([502, "server_unreachable"]);
@@ -332,7 +328,6 @@ describe("the members of a community", () => {
     network.setOffline(mia);
     expect(await statusAndError(await serverAction(jan, id, await keyOf(jan, id, "mia's kitchen"), "/make-admin"))).toEqual([502, "server_unreachable"]);
     expect(await adminOf(jan, id)).toBe("jan's kitchen");
-    // It never got the role, so nothing is open
     expect((await serverAction(jan, id, await keyOf(jan, id, "paul's kitchen"), "/make-admin")).status).toBe(200);
   });
 
@@ -349,7 +344,7 @@ describe("the members of a community", () => {
     expect((await leave(mia, id)).status).toBe(204);
     network.setOffline(jan, false);
     await network.settle();
-    // It may be somebody who only just joined and has not stored the community yet
+    // The missing member may have just joined and not stored the community yet
     expect(await membersOf(jan, id)).toHaveLength(3);
     joinedLongAgo(jan, id);
     await jan.ctx.communities.checkAll();
@@ -379,7 +374,6 @@ describe("the members of a community", () => {
     const meanwhile: unknown[] = [];
     let asked = 0;
     network.answerWith(async (url) => {
-      // The first request only sees whether she is there
       if (url.host === "mia.example.org" && url.pathname.endsWith("/members") && ++asked === 2) {
         network.answerWith(undefined);
         meanwhile.push(await statusAndError(await serverAction(jan, id, paulKey, "", "DELETE")), await statusAndError(await join(lena, link)));
@@ -559,7 +553,6 @@ describe("requests of servers", () => {
     const to = { key: ownPeerKeys(jan.ctx).publicKey, origin: jan.origin, communityId: id };
     const ask = stranger.ctx.communities.transport.ask(to, { path: "/recipes" }, peerOverviewSchema);
     await expect(ask).rejects.toMatchObject({ code: "community_unknown" });
-    // The names and addresses of the members are for those who are, or were, in it
     await expect(stranger.ctx.communities.transport.ask(to, { path: "/members" }, peerListsSchema)).rejects.toMatchObject({ code: "community_unknown" });
   });
 

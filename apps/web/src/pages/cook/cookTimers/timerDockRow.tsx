@@ -9,7 +9,6 @@ import { endedAgoMs, extensionSeconds, remainingMs, timerProgress } from "@/util
 import { countdownText, elapsedClockText } from "@/utils/cookTimers/timerText";
 import { useEndedText } from "./useEndedText";
 
-/** One timer of another step: running (with its progress as the background), done (more time or stop), or missed */
 export const TimerDockRow: FC<{ entry: DockTimer; timers: CookTimers; onGoTo: () => void }> = ({ entry, timers, onGoTo }) => {
   const { t } = useTranslation("recipe");
   const text = useTimerText();

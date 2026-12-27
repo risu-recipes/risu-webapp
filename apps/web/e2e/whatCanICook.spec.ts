@@ -10,7 +10,7 @@ const newcomer = { name: "Noor", email: "noor@example.com", password: "empty-fri
 
 const grams = (...names: string[]) => names.map((name) => ({ name, amount: 200, unit: "g" }));
 
-/** Types into a food field and taps the suggestion (the list closes on scrolling, so it is hit where it is) */
+/** The list closes on scrolling, so tap the suggestion where it is */
 async function pickFood(page: Page, field: string, typed: string, name: string) {
   const input = page.getByRole("combobox", { name: field });
   await input.click();
@@ -23,7 +23,6 @@ async function pickFood(page: Page, field: string, typed: string, name: string) 
   await expect(input).toHaveValue("");
 }
 
-/** Checks in both languages and on small phones that the element is there and the page does not scroll sideways */
 async function expectNoSidewaysScroll(page: Page, locator: Locator) {
   const { width, height } = page.viewportSize()!;
   for (const language of ["de", "en"]) {
@@ -39,7 +38,6 @@ async function expectNoSidewaysScroll(page: Page, locator: Locator) {
   await page.setViewportSize({ width, height });
 }
 
-/** Turns the recipes from Discover on or off in the sheet behind the ⋯, and closes it */
 async function switchEveryone(page: Page, isOn: boolean) {
   await page.getByRole("button", { name: "More options" }).click();
   const sheet = page.getByRole("dialog");
@@ -80,7 +78,6 @@ test("what can I cook: tap the foods at home, see what is missing, and find reci
     await expect(page.getByRole("heading", { level: 1, name: "What can I cook?" })).toBeFocused();
     await expect(food(page, "Feta")).toBeVisible();
     await expect(page.getByRole("button", { name: "Pick an ingredient" })).toBeDisabled();
-    // Both tabs have the same field, so nothing below it moves when switching
     const foodField = await page.locator(".food-combo input").boundingBox();
     await page.getByRole("radio", { name: "Something like…" }).click();
     expect(await page.locator(".search-field__group").boundingBox()).toEqual(foodField);
@@ -89,7 +86,6 @@ test("what can I cook: tap the foods at home, see what is missing, and find reci
   });
 
   await test.step("every tap counts the recipes, and quick taps are all kept", async () => {
-    // One after the other in the page itself, faster than any finger
     await page.evaluate(() => {
       for (const name of ["Feta", "Spinach"]) [...document.querySelectorAll<HTMLElement>(".food-chip")].find((chip) => chip.textContent === name)?.click();
     });
@@ -212,7 +208,6 @@ test("what can I cook: tap the foods at home, see what is missing, and find reci
     await switchEveryone(phone, false);
     await phone.getByRole("button", { name: "Show 2 recipes from everyone" }).click();
     await expect(phone.getByRole("link", { name: /Spinach dip/ })).toBeVisible();
-    // From Discover everyone's recipes are included from the start, and back leads there again
     await phone.goto("/discover");
     await phone.getByRole("link", { name: "What can I cook?" }).click();
     await expect(phone).toHaveURL(/\/what-can-i-cook\?from=everyone$/);

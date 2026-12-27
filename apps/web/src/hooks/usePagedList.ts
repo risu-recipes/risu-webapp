@@ -16,7 +16,7 @@ interface Loaded<T> {
   error?: unknown;
 }
 
-/** `pageSize` items come with every "show more"; the route gives at most `maxPageSize` in one answer */
+/** The route gives at most `maxPageSize` per answer */
 interface PageSizes {
   pageSize: number;
   maxPageSize: number;
@@ -24,7 +24,7 @@ interface PageSizes {
 
 type LoadPage<T> = (page: number, pageSize: number, signal: AbortSignal) => Promise<Page<T>>;
 
-/** The first `pages` pages, in one request when the route gives that many items at once; what is over follows page by page */
+/** One request where the route allows, the rest page by page */
 async function loadFirstPages<T extends { id: string }>(load: LoadPage<T>, pages: number, { pageSize, maxPageSize }: PageSizes, signal: AbortSignal) {
   const atOnce = Math.max(1, Math.min(pages, Math.floor(maxPageSize / pageSize)));
   let { items, total } = await load(1, atOnce * pageSize, signal);
@@ -39,11 +39,8 @@ async function loadFirstPages<T extends { id: string }>(load: LoadPage<T>, pages
 }
 
 /**
- * A list read page by page: the first page loads when `key` changes (the key names the query, so a new
- * search starts over; answers of an older query are dropped), `loadMore` appends the next page. The one list
- * behind every "show more" button: Discover recipes and collections, the recipes of a profile.
- * How far it was read is kept per history entry (like `useProgressiveList` does), so going back to the page after opening
- * an item far down loads as many pages again, and the scroll position can be restored.
+ * `key` names the query: a change starts over and drops old answers. Pages read are kept per history entry, so
+ * going back reloads them and restores scroll.
  */
 export function usePagedList<T extends { id: string }>(key: string, { pageSize, maxPageSize }: PageSizes, loadPage: LoadPage<T>) {
   const { key: locationKey } = useLocation();
@@ -54,7 +51,7 @@ export function usePagedList<T extends { id: string }>(key: string, { pageSize, 
   loadRef.current = loadPage;
   const currentRef = useRef<{ key: string; attempt: number }>({ key, attempt });
   currentRef.current = { key, attempt };
-  // With the query: a history entry made by loading the app has the same key as any other such entry
+  // With the query: every entry made by loading the app has the same location key
   const entryKey = `${locationKey}:${key}`;
   const entryKeyRef = useRef(entryKey);
   entryKeyRef.current = entryKey;
@@ -77,7 +74,6 @@ export function usePagedList<T extends { id: string }>(key: string, { pageSize, 
   const isCurrent = state?.key === currentKey;
   const loadedPages = isCurrent && state.error === undefined ? state.page : 0;
 
-  // Only what "show more" added: the first page is what a list starts with anyway
   useEffect(() => {
     if (loadedPages > 1) rememberListCount(entryKey, loadedPages * pageSize);
   }, [entryKey, loadedPages, pageSize]);
@@ -108,7 +104,6 @@ export function usePagedList<T extends { id: string }>(key: string, { pageSize, 
     total,
     isLoading: !isCurrent,
     isError: isCurrent && state.error !== undefined,
-    /** Why the first page failed */
     error: isCurrent ? state.error : undefined,
     // Counted in pages, not items: dropped duplicates would otherwise keep "load more" forever
     hasMore: loadedPages > 0 && loadedPages * pageSize < total,

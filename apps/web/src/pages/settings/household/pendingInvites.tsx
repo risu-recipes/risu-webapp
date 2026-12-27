@@ -13,7 +13,6 @@ interface PendingInvitesProps {
   onRevoke: (id: string) => void | Promise<void>;
 }
 
-/** Invites nobody used yet: who each is for, when it was sent and expires, and a button to cancel it. */
 export const PendingInvites: FC<PendingInvitesProps> = ({ invites, isDisabled, onRevoke }) => {
   const { t } = useTranslation("household");
   return (

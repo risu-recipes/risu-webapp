@@ -4,11 +4,9 @@ import { useTranslation } from "react-i18next";
 import { placeholderIds } from "./placeholderIds";
 
 interface StatTilesLoadingProps {
-  /** How many placeholder tiles */
   count?: number;
 }
 
-/** Placeholder tiles for the admin overview's numbers. */
 export const StatTilesLoading: FC<StatTilesLoadingProps> = ({ count = 4 }) => {
   const { t } = useTranslation();
   return (

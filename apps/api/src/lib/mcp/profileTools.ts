@@ -53,7 +53,6 @@ const notificationPreferencesInput = notificationPreferencesPatchSchema.extend({
   ),
 });
 
-/** Your profile, preferences and notifications */
 export function registerProfileTools(server: McpServer, caller: McpCaller): void {
   registerAccountTools(server, caller);
   registerNotificationTools(server, caller);

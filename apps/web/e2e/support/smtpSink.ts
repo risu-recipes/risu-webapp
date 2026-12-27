@@ -6,14 +6,14 @@ export interface SinkMail {
   from: string;
   to: string[];
   subject: string;
-  /** The message as text, with quoted-printable decoded, so a link can be found in it */
+  /** Quoted-printable decoded */
   body: string;
 }
 
 export interface SmtpSink {
   port: number;
   mails: SinkMail[];
-  /** The first mail to the address (with a subject that matches, if given); waits until there is one */
+  /** Waits until there is one */
   waitForMail: (to: string, subject?: RegExp) => Promise<SinkMail>;
   close: () => Promise<void>;
 }
@@ -22,7 +22,6 @@ function decodeQuotedPrintable(text: string): string {
   return text.replace(/=\r?\n/g, "").replace(/=([0-9A-F]{2})/gi, (_, hex: string) => String.fromCharCode(Number.parseInt(hex, 16)));
 }
 
-/** Unfolds the header lines and reads the subject, which may be encoded as `=?UTF-8?Q?...?=` */
 function subjectOf(headers: string): string {
   const unfolded = headers.replace(/\r?\n[ \t]+/g, " ");
   const raw = /^subject: ?(.*)$/im.exec(unfolded)?.[1]?.trim() ?? "";
@@ -36,10 +35,7 @@ function parseMail(raw: string, from: string, to: string[]): SinkMail {
   return { from, to, subject: subjectOf(headers), body: decodeQuotedPrintable(raw.slice(split + 4)) };
 }
 
-/**
- * An SMTP server that keeps every message in memory, for the specs that need the app to send real mail.
- * It speaks just enough SMTP for nodemailer without TLS or login (`email.smtp.security: none`).
- */
+/** Speaks just enough SMTP for nodemailer without TLS or login */
 export async function startSmtpSink(): Promise<SmtpSink> {
   const mails: SinkMail[] = [];
   const server: Server = createServer((socket) => {

@@ -7,7 +7,7 @@ import { useToastAction } from "@/hooks/useToastAction";
 import { householdErrorMessage } from "@/utils/householdErrorMessage";
 import { isRateLimited, retryWhen } from "@/utils/retryWait";
 
-/** The open invites of the household, the one just created (its link is shown once), and revoking. */
+/** The new invite's link is shown only once */
 export function useHouseholdInvites(isOpen: boolean) {
   const { t } = useTranslation("household");
   const [created, setCreated] = useState<CreatedHouseholdInvite | null>(null);

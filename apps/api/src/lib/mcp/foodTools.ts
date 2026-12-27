@@ -12,7 +12,7 @@ import { linkIngredientFoods, listUnlinkedIngredients } from "../recipes/ingredi
 import { defineTool, idInput, toolResult } from "./defineTool";
 import { recipeId } from "./recipeTools";
 
-/** How the tools fit together, repeated in each description so a model sees it wherever it starts */
+/** Repeated in every description, so a model sees it anywhere */
 const workflow = "To link a whole library: list_unlinked_ingredients, then search_foods for the ones without a fitting candidate, then link_ingredient_foods.";
 
 const foodId = idInput("The id of a food, as search_foods returns it");
@@ -61,7 +61,6 @@ const createFoodInput = z.object({
   keepsDays: foodSchema.shape.keepsDays.optional().describe("Roughly how many days it keeps at home"),
 });
 
-/** Finding foods and linking the ingredients of your own recipes to them */
 export function registerFoodTools(server: McpServer, caller: McpCaller): void {
   const { ctx, user } = caller;
 
@@ -121,7 +120,6 @@ export function registerFoodTools(server: McpServer, caller: McpCaller): void {
   );
 }
 
-/** The admin's side: names no food matches, and adding spellings and foods for them */
 export function registerAdminFoodTools(server: McpServer, caller: McpCaller): void {
   const { ctx, user } = caller;
 

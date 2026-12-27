@@ -27,7 +27,6 @@ interface RecipeActionsProps {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
   onChanged: () => void;
-  /** Logs the recipe as cooked now */
   onCooked: () => Promise<void>;
   onDelete: () => void;
   onReport: () => void;
@@ -35,11 +34,7 @@ interface RecipeActionsProps {
 
 type Sheet = "share" | "collections" | "plan" | "visibility";
 
-/**
- * The sheet behind the recipe's ⋯ button: the daily actions as tiles (cooked, meal plan, collections, share), the viewer's
- * labels, then rows (who can see it, a copy, print, export) and at the end the red rows: delete (own), or remove (saved)
- * and report (others' public). Only what the viewer may use is shown.
- */
+/** Only what the viewer may use is shown */
 export const RecipeActions: FC<RecipeActionsProps> = ({ recipe, isOwner, isOpen, onOpenChange, onChanged, onCooked, onDelete, onReport }) => {
   const { t } = useTranslation(["recipe", "common", "community"]);
   const { labels } = useLabels();

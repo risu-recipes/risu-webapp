@@ -3,13 +3,12 @@ import { recipeVisibilities } from "@risu/shared/recipe";
 import { index, integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import { user } from "./auth";
 
-// Ingredients and steps are JSON: they are read and written with the recipe, and the ingredient
-// merge for the shopping list works on the parsed list. Full-text search has its own index (lib/recipes/search.ts).
+// Ingredients and steps are JSON, read and written with the recipe. Search has its own index (search.ts)
 export const recipes = sqliteTable(
   "recipes",
   {
     id: text("id").primaryKey(),
-    // No cascade: deleting an account moves its public recipes to the "deleted user" placeholder first
+    // No cascade: public recipes move to the "deleted user" first
     ownerId: text("owner_id")
       .notNull()
       .references(() => user.id),
@@ -27,16 +26,14 @@ export const recipes = sqliteTable(
     stepCategories: text("step_categories", { mode: "json" }).$type<RecipeInput["stepCategories"]>().notNull(),
     note: text("note").notNull(),
     sources: text("sources", { mode: "json" }).$type<RecipeInput["sources"]>().notNull(),
-    // Set on copies: what they were made from. No foreign keys, a copy outlives its original; the title and
-    // owner name are what the original showed when it was last readable
+    // No FKs, a copy outlives its original; title and owner name are as last readable
     basedOnRecipeId: text("based_on_recipe_id"),
     basedOnOwnerId: text("based_on_owner_id"),
     basedOnTitle: text("based_on_title"),
     basedOnOwnerName: text("based_on_owner_name"),
-    // The key of the server the original is on, for a copy of a recipe from a community; null for one from this server
+    // Community copies only; null for local originals
     basedOnPeerKey: text("based_on_peer_key"),
-    // What the client called this recipe when it created it (`recipeCreateSchema`): a repeated try is recognised by it.
-    // Null for copies, imports, and once the recipe has another owner; never shown to anybody
+    // Recognises a repeated create; null for copies, imports and after an owner change. Never shown
     createId: text("create_id"),
     createdAt: integer("created_at", { mode: "timestamp_ms" })
       .notNull()
@@ -50,8 +47,7 @@ export const recipes = sqliteTable(
 
 export type RecipeRow = typeof recipes.$inferSelect;
 
-// A reference to someone else's public recipe. No foreign key on the recipe: the entry outlives it and
-// shows the snapshot ("no longer available") when the owner deletes it or makes it private
+// No FK: the entry outlives the recipe and shows the snapshot when deleted or private
 export const savedRecipes = sqliteTable(
   "saved_recipes",
   {
@@ -65,13 +61,13 @@ export const savedRecipes = sqliteTable(
     savedAt: integer("saved_at", { mode: "timestamp_ms" })
       .notNull()
       .$defaultFn(() => new Date()),
-    // Set when the recipe is deleted, so the entry can tell that apart from a recipe that is only private now
+    // Distinguishes deleted from merely private
     recipeDeletedAt: integer("recipe_deleted_at", { mode: "timestamp_ms" }),
   },
   (table) => [primaryKey({ columns: [table.userId, table.recipeId] }), index("saved_recipes_recipe_idx").on(table.recipeId)]
 );
 
-// "Please make this public again", asked by someone who saved the recipe; the owner gets a notification
+// A saver asks the owner to make the recipe public again
 export const publicRequests = sqliteTable(
   "public_requests",
   {

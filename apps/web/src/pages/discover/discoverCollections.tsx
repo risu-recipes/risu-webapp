@@ -19,7 +19,6 @@ interface DiscoverCollectionsProps {
   onClear: () => void;
 }
 
-/** Public collections whose name holds the search, a page at a time. */
 export const DiscoverCollections: FC<DiscoverCollectionsProps> = ({ search, onClear }) => {
   const { user } = useAuth();
   const toggles = useSaveToggles();

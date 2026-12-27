@@ -2,7 +2,6 @@ import type { MealPlanEntry } from "@risu/shared/mealPlan";
 import type { FC } from "react";
 import { useTranslation } from "react-i18next";
 
-/** The title of a planned meal, with its note and whether its recipe is gone in lines below. */
 export const EntryText: FC<{ entry: MealPlanEntry }> = ({ entry }) => {
   const { t } = useTranslation("mealPlan");
   return (

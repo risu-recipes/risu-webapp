@@ -10,7 +10,6 @@ interface DiscoverEmptyProps {
   onClear: () => void;
 }
 
-/** What Discover says when the filter finds nothing, or when there is nothing public yet. */
 export const DiscoverEmpty: FC<DiscoverEmptyProps> = ({ kind, search, onClear }) => {
   const { t } = useTranslation("community");
   if (kind === "search") {

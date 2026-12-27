@@ -60,7 +60,6 @@ const ProfileContent: FC<{ username: string }> = ({ username }) => {
   );
 };
 
-/** `/u/:username`: the public profile of a user with their public recipes. */
 export const UserProfilePage: FC = () => {
   const { username = "" } = useParams();
   return <ProfileContent key={username} username={username} />;

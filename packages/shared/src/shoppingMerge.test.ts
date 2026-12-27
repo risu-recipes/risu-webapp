@@ -182,7 +182,7 @@ describe("mergeItems by food", () => {
     "garlic": shoppingFood("garlic", "produce", ["Garlic", "Garlic"]),
     "milk": shoppingFood("milk", "dairy", ["Milk", "Milk"]),
   };
-  // Stands in for the server's food of each item: the first word, lower case
+  // Fake food: first word, lower case
   const foodItem = (overrides: Partial<ShoppingItem>) => {
     const made = item(overrides);
     return { ...made, food: foods[made.name.toLowerCase().split(/[ ,]/)[0]] ?? null };
@@ -248,7 +248,7 @@ describe("mergeItems by food", () => {
 });
 
 describe("linesByAisle", () => {
-  // The unit stands in for the aisle of the item's food
+  // Unit stands in for the food's aisle
   const aisleItem = (overrides: Partial<ShoppingItem>) => {
     const made = item(overrides);
     return { ...made, food: made.unit ? shoppingFood(made.name, made.unit as FoodAisle, [made.name, made.name]) : null };

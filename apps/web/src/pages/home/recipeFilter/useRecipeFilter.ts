@@ -24,18 +24,17 @@ import { useFilterAddress } from "./useFilterAddress";
 export interface RecipeFilterState {
   filter: RecipeFilterData;
   sort: SortConfig;
-  /** What the search field shows; written to the URL shortly after typing stops (at once when cleared). */
+  /** Written to the URL after typing pauses, at once when cleared */
   searchText: string;
   setSearchText: (searchText: string) => void;
   setFilter: (filter: RecipeFilterData) => void;
   setSort: (sort: SortConfig) => void;
-  /** Clears the filter options and the sort; keeps the search, the category and the source chip. */
+  /** Keeps the search, category and source chip */
   reset: () => void;
-  /** The recipes matching the filter, in sort order. */
   result: RecipeOverview[];
 }
 
-/** Filter and sort of the recipe list. The URL is the source of truth, so reload and back/forward work. */
+/** The URL is the source of truth, so reload and back/forward work */
 export function useRecipeFilter(
   recipes: RecipeOverview[],
   categories: RecipeCategory[],

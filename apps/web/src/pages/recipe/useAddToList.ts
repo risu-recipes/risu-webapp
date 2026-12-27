@@ -6,7 +6,7 @@ import { useNavigate } from "react-router";
 import { useShoppingList } from "@/contexts/shoppingListContext";
 import { toastAction } from "@/utils/toastAction";
 
-/** Puts a recipe on the shopping list and says so with a way there; a failure is told by the list itself. */
+/** The list itself reports a failure, so there is no error toast here */
 export function useAddToList(recipeId: string) {
   const { t } = useTranslation("recipe");
   const { addRecipe } = useShoppingList();

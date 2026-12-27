@@ -18,21 +18,17 @@ interface EditorGroupProps {
   count: number;
   onMove: (up: boolean) => void;
   onRemove: () => void;
-  /** The name is a field right now: the group was just added, or "Rename group" was chosen */
+  /** The name is being typed: the group was just added, or "Rename group" was chosen */
   isNaming: boolean;
   onNamingChange: (isNaming: boolean) => void;
-  /** Without rows, Enter in the name field goes on to the first one, and deleting the group needs no question */
+  /** Without rows, Enter in the name goes to the first one, and delete needs no question */
   isEmpty: boolean;
   addLabel: string;
   onAdd: () => void;
-  /** Beside the add button (the last group has "Add group" there) */
   end?: ReactNode;
 }
 
-/**
- * A group of rows (ingredients or steps): its name with a ⋯ menu, the rows and the add button. A recipe's only group
- * shows no heading until it has a name.
- */
+/** A recipe's only group shows no heading until named */
 export const EditorGroup: FC<PropsWithChildren<EditorGroupProps>> = ({
   name,
   onNameChange,
@@ -119,7 +115,7 @@ export const EditorGroup: FC<PropsWithChildren<EditorGroupProps>> = ({
   );
 };
 
-/** "Add group", beside the last group's add button. When the only group has rows but no name, it asks whether to name that one or to add another. */
+/** If the only group has rows but no name, asks whether to name it or add another */
 export const AddGroupButton: FC<{ adding: GroupAdding }> = ({ adding: { nameOnly, addAnother } }) => {
   const { t } = useTranslation("editor");
   const button = (onPress: () => void) => (

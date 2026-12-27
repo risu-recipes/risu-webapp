@@ -10,7 +10,7 @@ interface BackupCodesDialogProps {
   onClose: () => void;
 }
 
-/** Shows freshly made backup codes, once. */
+/** Shown once */
 export const BackupCodesDialog: FC<BackupCodesDialogProps> = ({ codes, onClose }) => {
   const { t } = useTranslation("settings");
   return (

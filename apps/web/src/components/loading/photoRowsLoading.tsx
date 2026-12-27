@@ -7,23 +7,17 @@ import { TextLine } from "./textLine";
 const TITLE_WIDTHS = ["w-3/5", "w-2/5", "w-1/2", "w-2/3"];
 
 interface PhotoRowsLoadingProps {
-  /** How many placeholder rows */
   count?: number;
-  /** Frame the rows like the bordered list of a sheet, with the rows set in it */
   bordered?: boolean;
-  /** What stands before the text: a small photo (recipes) or a tick box (collections) */
   lead?: "photo" | "checkbox";
-  /** A stepper after the text, as on the recipes of the shopping list sheet */
   hasStepper?: boolean;
-  /** The "new" button that ends the list of collections */
   hasNewButton?: boolean;
 }
 
-/** Placeholder rows in sheets: a small photo or a tick box, a title and a small line. */
 export const PhotoRowsLoading: FC<PhotoRowsLoadingProps> = ({ count = 5, bordered = false, lead = "photo", hasStepper = false, hasNewButton = false }) => {
   const { t } = useTranslation();
   const isTick = lead === "checkbox";
-  // The recipe picker's rows are buttons, whose text is a size smaller than that of the rows of a bordered list
+  // Picker rows are buttons, with text a size smaller
   const titleHeight = bordered ? "h-6" : "h-5";
   return (
     <div role="status" aria-label={t("loading")} className={`flex flex-col ${bordered ? "border-border rounded-card border" : ""}`}>

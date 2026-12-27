@@ -5,7 +5,6 @@ import { useMcpTestApp } from "../../test/mcpHelpers";
 
 const mcp = useMcpTestApp();
 
-/** alice with a full key, and the admin as another user with a key of their own */
 async function twoUsers() {
   const { admin, alice, secret } = await mcp.setup();
   return { admin, alice, secret, other: await mcp.createKey(admin) };

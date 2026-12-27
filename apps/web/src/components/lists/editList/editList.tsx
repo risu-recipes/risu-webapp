@@ -5,25 +5,21 @@ import { Pencil, Plus } from "lucide-react";
 export interface EditListItem {
   id: string;
   name: string;
-  /** Second line under the name, e.g. how many recipes use it */
   description?: ReactNode;
-  /** Shown before the name; decorative, so it is hidden from screen readers */
+  /** Decorative, hidden from screen readers */
   icon: ReactNode;
-  /** Accessible name of the pencil, e.g. "Edit Soups" */
   editLabel: string;
 }
 
 interface EditListProps {
-  /** Accessible name of the list */
   label: string;
   items: EditListItem[];
   onSelect: (id: string) => void;
-  /** Text of the button below the list that adds an entry; lists whose entries come from elsewhere have none */
+  /** Lists filled from elsewhere have none */
   newLabel?: string;
   onNew?: () => void;
 }
 
-/** Card with a row per entry (icon, name, optional description and a pencil) that opens it, and a button for a new one. */
 export const EditList: FC<EditListProps> = ({ label, items, onSelect, newLabel, onNew }) => (
   <Card className="list-card">
     <ListBox aria-label={label}>

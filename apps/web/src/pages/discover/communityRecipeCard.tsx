@@ -19,7 +19,6 @@ interface CommunityRecipeCardProps {
   categories: RecipeCategory[];
 }
 
-/** A recipe of another server as a card or a row: photo, time, the stars it has there and the name of its server, with a button that saves a copy, or opens the one the viewer has. */
 export const CommunityRecipeCard: FC<CommunityRecipeCardProps> = ({ view, recipe, categories }) => {
   const { t } = useTranslation("communities");
   const copy = useCommunityCopy(recipe);

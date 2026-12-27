@@ -15,12 +15,10 @@ interface StepTimerSheetProps {
   onOpenChange: (isOpen: boolean) => void;
   stepNumber: number;
   timer: StepTimer | undefined;
-  /** The times the step's text names */
   found: EffectiveTimer[];
   onApply: (timer: StepTimer | undefined) => void;
 }
 
-/** A step's timer: from its text, a time of its own (one time or a range), or none */
 export const StepTimerSheet: FC<StepTimerSheetProps> = ({ isOpen, onOpenChange, stepNumber, timer, found, onApply }) => {
   const { t } = useTranslation("editor");
   const text = useTimerText();
@@ -30,7 +28,6 @@ export const StepTimerSheet: FC<StepTimerSheetProps> = ({ isOpen, onOpenChange, 
   const [minutes, setMinutes] = useState<OwnTimerMinutes>(() => ownMinutesOf(timer, found));
   const [error, setError] = useState<OwnTimerError | null>(null);
 
-  // Every opening starts from the step as it is now
   if (isOpen !== wasOpen) {
     setWasOpen(isOpen);
     if (isOpen) {

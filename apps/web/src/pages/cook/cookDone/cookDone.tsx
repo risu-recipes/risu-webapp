@@ -4,16 +4,13 @@ import { useTranslation } from "react-i18next";
 import { formatCookedDate } from "./cooked";
 
 interface CookDoneProps {
-  /** What the last step said. */
   lastStepText: string;
-  /** How often the viewer's household cooked it before, and when last (ISO time). */
   cookedCount: number;
   lastCookedAt: string | null;
   /** Without an account there is nothing to log. */
   canLogCooked: boolean;
 }
 
-/** The page after the last step. Its buttons are in `CookDoneActions`. */
 export const CookDone: FC<CookDoneProps> = ({
   lastStepText,
   cookedCount,

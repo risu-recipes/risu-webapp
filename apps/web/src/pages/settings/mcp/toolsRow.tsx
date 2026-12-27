@@ -10,7 +10,6 @@ const TOOL_GROUPS = ["recipes", "collections", "shoppingList", "mealPlan", "hous
 /** Only admins get the admin tools, so only they see them listed */
 const ADMIN_TOOL_GROUPS = ["admin"] as const;
 
-/** The row that opens the list of what a connected AI can do. */
 export const ToolsRow: FC = () => {
   const { t } = useTranslation("integrations");
   const { isAdmin } = useAuth();

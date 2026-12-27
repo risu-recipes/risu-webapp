@@ -40,10 +40,7 @@ function finalize(parsed: ReturnType<typeof configSchema.parse>, secret: string)
   };
 }
 
-/**
- * TZ is the container's own setting and may be a POSIX rule (UTC0, CET-1CEST) that the C library reads but Intl
- * does not, so only an IANA name such as Europe/Berlin becomes server.timezone.
- */
+/** TZ may be a POSIX rule Intl cannot read, so only IANA names become server.timezone */
 function withoutPosixTimeZone(env: Env, warn: (message: string) => void): Env {
   const tz = env.TZ;
   if (!tz || (!/^[+-]/.test(tz) && isTimeZone(tz))) {
@@ -54,8 +51,8 @@ function withoutPosixTimeZone(env: Env, warn: (message: string) => void): Env {
 }
 
 /**
- * Builds the configuration: defaults, then the YAML file, then RISU_* variables,
- * then their *_FILE variants. Throws a ConfigError naming every bad key.
+ * Later sources win: defaults, YAML file, RISU_* variables, then their *_FILE variants. The ConfigError names
+ * every bad key
  */
 export function loadConfig(givenEnv: Env = process.env, warn: (message: string) => void = (message) => consoleLogger.warn("config", message)): Readonly<Frozen<Config>> {
   const parsed = parseConfig(givenEnv, warn);
@@ -63,10 +60,7 @@ export function loadConfig(givenEnv: Env = process.env, warn: (message: string) 
   return deepFreeze(finalize(parsed, secret));
 }
 
-/**
- * The `server` section alone, for the container's health check. Unlike loadConfig it writes nothing: a missing auth
- * secret is the server's to create, and one made here could differ from the one a server starting at the same moment holds.
- */
+/** For the health check. Writes nothing: a secret made here could differ from the starting server's */
 export function loadServerConfig(givenEnv: Env = process.env, warn: (message: string) => void = () => {}): Readonly<Frozen<Config["server"]>> {
   return deepFreeze(parseConfig(givenEnv, warn).server);
 }
@@ -79,7 +73,7 @@ function parseConfig(givenEnv: Env, warn: (message: string) => void) {
   const fileValues = readConfigFile(explicitFile || join(dataDir, "config.yaml"), Boolean(explicitFile));
 
   const { merged, problems } = applyEnv(fileValues, env, prefix);
-  // server has a required key, so the section must exist for the error to name public_url
+  // So the error names public_url, not just server
   merged.server ??= {};
   const result = configSchema.safeParse(merged);
   if (!result.success) {

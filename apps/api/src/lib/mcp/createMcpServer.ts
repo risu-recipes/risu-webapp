@@ -28,12 +28,12 @@ const instructions =
   "These are not available here: share links, invite links (to sign up or to join a household), changing a user's role, " +
   "API keys, webhooks, the calendar feed link, the data export, deleting accounts, and downloading, restoring or deleting backups.";
 
-/** The recipe format as JSON Schema, so a model can write a recipe that create_recipe accepts */
+/** So a model can write recipes create_recipe accepts */
 function recipeFormat(): string {
   return JSON.stringify(z.toJSONSchema(recipeInputSchema, { io: "input" }), null, 2);
 }
 
-/** A server for one request (stateless): it only knows the caller, so a tool can never act for someone else */
+/** One per request, bound to the caller, so no acting for others */
 export function createMcpServer(caller: McpCaller): McpServer {
   const server = new McpServer({ name: branding.name.toLowerCase(), title: branding.name, version: appVersion }, { instructions });
   registerRecipeTools(server, caller);
@@ -45,7 +45,6 @@ export function createMcpServer(caller: McpCaller): McpServer {
   registerCommunityTools(server, caller);
   registerHouseholdTools(server, caller);
   registerProfileTools(server, caller);
-  // Other people do not even see the admin tools
   if (isAdmin(caller.user)) {
     registerAdminTools(server, caller);
   }

@@ -17,32 +17,27 @@ import { useFoodLink } from "./foods/useFoodLink";
 import { UnitInput } from "./unitInput";
 
 interface IngredientLineProps {
-  /** The line's element, for the group to put the focus in its first field */
   ref: RefObject<HTMLDivElement | null>;
   ingredient: Ingredient;
   onChange: (ingredient: Ingredient) => void;
-  /** Enter in the unit of a line that has a name, or a unit picked from the list: on to the next one */
+  /** Enter in the unit of a named line, or a picked unit */
   onNext: () => void;
-  /** The focus went elsewhere */
   onLeave: () => void;
 }
 
 /**
- * The line an ingredient is typed in: name, amount and unit. Enter goes from field to field and from the unit on to the
- * next line, so a phone without a Tab key types a whole recipe. Picking a food or a unit from its list moves on the same
- * way. Without a name it goes back to the name. The line stays the same element from line to line, so the next one keeps
- * the phone keyboard open.
+ * Enter goes field to field, then to the next line, for phones without Tab. The element is reused, so the phone
+ * keyboard stays open.
  */
 export const IngredientLine: FC<IngredientLineProps> = ({ ref, ingredient, onChange, onNext, onLeave }) => {
   const { t } = useTranslation("editor");
   const { foods } = useFoods();
   const link = useFoodLink(ingredient);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
-  // The food sheet takes the focus for a moment; the line is still being typed
+  // The food sheet takes the focus briefly; the line is still being typed
   const leaveIfClosed = useLeave(ref, () => !isSheetOpen && onLeave());
 
   const focus = (field: "name" | "amount" | "unit") => focusField(ref.current, `.ingredient-line__${field} input`);
-  /** Does `next`, unless the name is still missing */
   const moveOn = (next: () => void) => {
     if (ingredient.name.trim()) next();
     else focus("name");
@@ -53,7 +48,7 @@ export const IngredientLine: FC<IngredientLineProps> = ({ ref, ingredient, onCha
     moveOn(next);
   };
   const toNextLine = () => {
-    // Left before the line is blank again: a focused unit field that gets emptied opens its list
+    // Focus before blanking: an emptied, focused unit field opens its list
     focus("name");
     onNext();
   };

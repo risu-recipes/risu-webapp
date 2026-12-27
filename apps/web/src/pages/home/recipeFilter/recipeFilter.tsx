@@ -24,11 +24,10 @@ interface RecipeFilterProps {
   state: RecipeFilterState;
   allCategories: RecipeCategory[];
   isLoading: boolean;
-  /** The labels the viewer can filter by. */
   labels: Label[];
   /** Whether the viewer has recipes of their own to tell apart by who can see them. */
   isSignedIn: boolean;
-  /** Saved recipes that are gone and shown after the others; they count too. */
+  /** They count too */
   stubCount: number;
   /** There are no recipes at all: only the search is shown. */
   isEmpty: boolean;
@@ -40,7 +39,6 @@ interface RecipeFilterProps {
   selectButton?: ReactNode;
 }
 
-/** The chips before the categories that lead to the collections and to "What can I cook?" */
 const ViewChips: FC = () => (
   <>
     <CollectionsChip isSelected={false} />

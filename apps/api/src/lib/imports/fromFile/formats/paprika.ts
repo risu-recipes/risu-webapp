@@ -13,15 +13,8 @@ import { decodeText, parseJson } from "../importFile";
 import { addRecipe } from "../recipeDraft";
 import { freeTextSeconds, ingredientGroups, markdownHeading, stepGroups } from "./freeText";
 
-/*
- * Paprika Recipe Manager's export (`.paprikarecipes`): a zip of `<name>.paprikarecipe` entries, each a gzipped JSON
- * object; a single `.paprikarecipe` is one such entry on its own. Ingredients and directions are plain text, an
- * ingredient line ending in a colon is a heading, times are free text ("1 hr 20 min"), the photo is base64.
- * Sources: paprikaapp.com/help/v4/mac/editingrecipes/ (headings end with a colon), and the importers of Tandoor
- * (cookbook/integration/paprika.py) and Mealie (mealie/services/migrations/paprika.py, with its sample export in
- * tests/data/migrations/paprika.zip). Entry names may repeat and may sit in a folder (a zip made again on a Mac).
- * Dropped: nutritional info, the photo's address (never fetched) and Paprika's own ids and hashes.
- */
+/* `.paprikarecipes` is a zip of gzipped JSON entries (names may repeat or sit in folders); "x:" lines are
+   headings, photo is base64. Sources: paprikaapp.com/help, Tandoor and Mealie paprika importers */
 
 const isGzip = (bytes: Uint8Array) => bytes[0] === 0x1F && bytes[1] === 0x8B;
 
@@ -29,7 +22,7 @@ const recipeEntries = (file: ImportFile) => file.zip?.entries.filter((entry) => 
 
 const gunzipped = promisify(gunzip);
 
-/** The recipe in a gzipped entry and how many bytes it unpacked to; no recipe when the entry is damaged, too large or not JSON */
+/** No recipe if damaged, too large or not JSON; `size` is bytes unpacked */
 async function unpack(bytes: Uint8Array, maxBytes: number): Promise<{ recipe?: JsonObject; size: number }> {
   try {
     const unpacked = await gunzipped(bytes, { maxOutputLength: maxBytes });
@@ -44,7 +37,6 @@ async function unpack(bytes: Uint8Array, maxBytes: number): Promise<{ recipe?: J
 /** "Sauce:" is a heading, unless it starts with an amount ("2 cups:") */
 const colonHeading = (line: string) => (line.endsWith(":") && !/^\d/.test(line) ? line.slice(0, -1).trim() : markdownHeading(line));
 
-/** Directions are paragraphs (or lines) that may be numbered "1." */
 function directionsOf(text: unknown): string[] {
   if (typeof text !== "string") {
     return [];
@@ -105,7 +97,7 @@ export const paprika: ImportFormatModule = {
         categories: strings(recipe.categories),
         rating: recipe.rating,
         createdAt: recipe.created,
-        // Read again when the picture is needed, so the photos of all recipes are not held at once
+        // Reread on demand so all photos are not held at once
         cover: hasPhoto(recipe) ? async () => photoOf((await unpack(await source.read(), file.limits.documentBytes)).recipe ?? {}) : null,
       });
     }

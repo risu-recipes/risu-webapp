@@ -29,7 +29,6 @@ async function createCollection(user: TestUser, name: string, visibility = "priv
   return jsonOf(await call(app, user, "/collections", { body: { name, visibility } }));
 }
 
-/** Anna with two own collections, a public one of Mia's she saved and one Ben shares with her household; `hidden` is Mia's private one */
 async function setup() {
   await createTestUser(test.ctx);
   const [anna, ben, mia] = [await createTestUser(test.ctx), await createTestUser(test.ctx), await createTestUser(test.ctx)];

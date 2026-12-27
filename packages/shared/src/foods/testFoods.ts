@@ -11,7 +11,6 @@ const food = (id: string, en: Names, de: Names): MatchableFood => ({
   },
 });
 
-/** A small food list for tests of the matcher, the search and the link rules */
 export const testFoods: MatchableFood[] = [
   food("onion", ["Onion", "Onions", ["yellow onion"]], ["Zwiebel", "Zwiebeln"]),
   food("red-onion", ["Red onion", "Red onions", ["purple onion"]], ["Rote Zwiebel", "Rote Zwiebeln", ["Rotzwiebel"]]),
@@ -81,7 +80,6 @@ export const testFoods: MatchableFood[] = [
 
 export const testAmbiguous = { en: ["pepper", "cream", "coriander"], de: ["Pfeffer", "Paprika", "Koriander"] };
 
-/** What the ambiguous test words mean by how they are measured */
 export const testHints: FoodHints = {
   en: { pepper: { spice: "black-pepper", count: "bell-pepper" }, coriander: { spice: "ground-coriander", fresh: "cilantro" } },
   de: { Paprika: { spice: "paprika", count: "bell-pepper" }, Koriander: { spice: "ground-coriander", fresh: "cilantro" } },

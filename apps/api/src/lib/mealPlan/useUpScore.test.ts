@@ -18,7 +18,7 @@ describe("the window of a slot", () => {
 
 describe("fresh foods", () => {
   it("counts a food while the days since are fewer than its keeping days minus one", () => {
-    // spinach keeps 4 days: bought for the 23rd it counts on the 24th and 25th (1 and 2 days later), not on the 26th
+    // Spinach keeps 4 days: bought for the 23rd it counts on the 24th and 25th, not the 26th
     const window = [planned("2026-12-23", "r1", ["spinach"])];
     expect(freshFoodsFor(window, "2026-12-25", foods)).toEqual([{ foodId: "spinach", daysLeft: 1, dates: ["2026-12-23"] }]);
     expect(freshFoodsFor(window, "2026-12-26", foods)).toEqual([]);
@@ -71,7 +71,6 @@ describe("scoring a recipe", () => {
 
 describe("counting each food once", () => {
   it("counts a food of the recipe once when the window bought two of its kinds", () => {
-    // Onion and red onion were both bought; a recipe with onion uses one of them, not both
     const window = [planned("2026-12-24", "r1", ["onion", "red-onion"])];
     const keepsShort: UseUpFoods = { ...foods, keepsDaysOf: (id) => (id === "onion" || id === "red-onion" ? 7 : foods.keepsDaysOf(id)) };
     const score = useUpScore(["onion"], slotUseUp(window, "2026-12-25", keepsShort));
@@ -88,7 +87,7 @@ describe("counting each food once", () => {
 
 describe("ties", () => {
   it("takes scores that are equal on paper as equal, so fewer foods to buy decides", () => {
-    // Three foods with 1, 3 and 4 days left, or 1, 2 and 12: both 4 7/12, but the float sums differ in the last bit
+    // 1, 3, 4 days left or 1, 2, 12: both 4 7/12, but the float sums differ in the last bit
     const sum = (daysLeft: number[]) => daysLeft.reduce((total, days) => total + 1 + 1 / days, 0);
     const a = sum([1, 3, 4]);
     const b = sum([1, 2, 12]);

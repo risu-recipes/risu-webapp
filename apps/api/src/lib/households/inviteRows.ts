@@ -22,7 +22,7 @@ export function isOpenInvite(now: Date) {
   return and(isNull(householdInvites.usedAt), isNull(householdInvites.declinedAt), isNull(householdInvites.revokedAt), gt(householdInvites.expiresAt, now));
 }
 
-/** An open invite stops working when its creator no longer manages the household; answers the ids of the revoked invites */
+/** Invites of someone no longer managing are revoked; returns their ids */
 export function revokeOpenInvitesBy(db: Writer, householdId: string, userId: string, now = new Date()): string[] {
   return db
     .update(householdInvites)
@@ -33,7 +33,7 @@ export function revokeOpenInvitesBy(db: Writer, householdId: string, userId: str
     .map((row) => row.id);
 }
 
-/** Ids of the open invites a user created, in any household, read before they go with the user or the household */
+/** Call before the user or household is deleted, as the invites go with them */
 export function openInviteIdsBy(db: Reader, userId: string, now = new Date()): string[] {
   return db
     .select({ id: householdInvites.id })

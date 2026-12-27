@@ -10,7 +10,6 @@ interface CookIngredientsProps {
   onOpenChange: (isOpen: boolean) => void;
 }
 
-/** All ingredients at the chosen servings, for steps that do not list what they need. */
 export const CookIngredients: FC<CookIngredientsProps> = ({ recipe, isOpen, onOpenChange }) => {
   const { t } = useTranslation("recipe");
   const categories = recipe.ingredientCategories;

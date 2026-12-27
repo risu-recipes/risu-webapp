@@ -3,21 +3,17 @@ import { useLocation } from "react-router";
 import { rememberedListCount, rememberListCount } from "../utils/rememberedListCount";
 import { useEndReached } from "./useEndReached";
 
-/** How many cards the list renders first, and how many it adds each time the end comes near */
+/** First chunk size, and how many are added near the end */
 export const LIST_CHUNK = 30;
 
 /**
- * Renders a long, fully loaded list in chunks: the first `LIST_CHUNK` items, then `LIST_CHUNK` more each time the
- * returned `sentinel` ref (an element after the list) comes near the screen. A new `resetKey` (the filter, sort or
- * search) starts over. The count is kept per history entry in sessionStorage, so going back to the page after
- * opening an item deep in the list renders the same items again and the scroll position can be restored.
- * Without IntersectionObserver everything is rendered.
+ * Renders in `LIST_CHUNK` steps; put `sentinel` after the list. New `resetKey` starts over; count kept per
+ * history entry so scroll restores. All rendered without IntersectionObserver.
  */
 export function useProgressiveList(total: number, resetKey: string) {
   const { key: locationKey } = useLocation();
   const [state, setState] = useState(() => ({ resetKey, count: rememberedListCount(locationKey) ?? LIST_CHUNK }));
 
-  // Another filter, sort or search starts at the first chunk again
   if (state.resetKey !== resetKey) {
     setState({ resetKey, count: LIST_CHUNK });
   }

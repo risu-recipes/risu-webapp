@@ -23,10 +23,7 @@ const fieldOf: Partial<Record<keyof NutritionDraft, DraftField>> = {
   ownKcal: "ownKcal",
 };
 
-/**
- * The daily needs form: the draft, the errors of the last save, the day worked out live while the draft is complete,
- * and saving and removing (both replace the profile every recipe page shows).
- */
+/** Saving and removing both replace the profile every recipe page shows */
 export function useDailyNeedsForm(profile: NutritionProfile | null, imperial: boolean) {
   const { t } = useTranslation("settings");
   const { user } = useAuth();

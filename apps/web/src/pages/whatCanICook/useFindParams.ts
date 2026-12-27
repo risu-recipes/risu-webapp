@@ -8,16 +8,15 @@ interface FromPicker {
   fromPicker?: boolean;
 }
 
-/** What "What can I cook?" shows, from the address. Picks replace the entry, so back leaves the page; the results are an entry of their own */
+/** Picks replace the history entry, so back leaves the page; results are an entry of their own */
 export function useFindParams() {
   const { pathname, search, state } = useLocation();
   const navigate = useNavigate();
   const type = useNavigationType();
   const isResults = pathname === findResultsPath;
   const address = useMemo(() => findParamsOf(new URLSearchParams(search)), [search]);
-  // Whose recipes count is one setting for the picker and its results: going back or forward between them keeps it,
-  // and the entry arrived at, which was left before a change, takes it over below. For example: open the results from the
-  // picker, switch them to everyone's recipes, go back: the picker's address still says "mine" and is rewritten
+  // The picker and its results share one scope. Going back or forward can reach an entry with the old scope in its
+  // address, which is then rewritten.
   const [from, setFrom] = useState(address.from);
   if (type !== "POP" && address.from !== from) setFrom(address.from);
   const params = useMemo(() => ({ ...address, from }), [address, from]);

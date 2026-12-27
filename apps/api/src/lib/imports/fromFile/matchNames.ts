@@ -7,10 +7,7 @@ import { labelIconIds, tintIds } from "@risu/shared/visuals";
 import { createCategory, listCategories } from "../../categories/categories";
 import { createLabel, listLabels } from "../../labels/labels";
 
-/**
- * Ids of this server for names of the file, matched without case. A name the server lacks is created when `create`
- * makes it (only admins may), else it is counted in `missing`.
- */
+/** Case-insensitive; missing names are created with `create` (admins only), else counted in `missing` */
 function resolveNames(existing: { id: string; name: string }[], wanted: Iterable<string>, create: ((name: string) => string | null) | null) {
   const ids = new Map(existing.map((entry) => [entry.name.trim().toLowerCase(), entry.id]));
   let created = 0;
@@ -34,11 +31,11 @@ function resolveNames(existing: { id: string; name: string }[], wanted: Iterable
 }
 
 export interface NameMatches extends Pick<BundleLookups, "categoryIdOf" | "labelIdOf"> {
-  /** The category for a tag of another app, which never becomes a new one */
+  /** Tags never create categories */
   tagIdOf: (name: string) => string | undefined;
 }
 
-/** Matches the categories and labels of `recipes`, and of the plan's rules when it is imported. An admin's import creates what is missing */
+/** Includes the plan's rules when the plan is imported; an admin's import creates what is missing */
 export function matchNames({ ctx, user, bundle, options, summary }: ImportRun, recipes: BundleRecipe[]): NameMatches {
   const rules = options.planning ? (bundle.mealPlan?.rules ?? []) : [];
   const createNewCategory = (name: string) => {

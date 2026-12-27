@@ -1,4 +1,3 @@
-/** Settings and account. */
 const settings = {
   title: "Settings",
   sections: {

@@ -2,7 +2,6 @@ import type { ParentOf } from "@risu/shared/foods/pantry";
 import { maxSharedFoods } from "@risu/shared/cook";
 import { coveredBy, lineOf, sameFamily } from "@risu/shared/foods/pantry";
 
-/** What two recipes are compared by */
 export interface ComparedRecipe {
   id: string;
   title: string;
@@ -17,7 +16,7 @@ export interface SimilarRecipe {
   id: string;
   /** 0 to 1, a little more when it is like several of the picked recipes */
   score: number;
-  /** Its foods that the picked recipe it is most like uses too, rarest first, at most `maxSharedFoods`; of a food and its kind only one */
+  /** Shared with the most similar picked recipe, rarest first, max `maxSharedFoods`; one of a food and its kind */
   shares: string[];
 }
 
@@ -27,20 +26,20 @@ const categoryPart = 0.25;
 const timePart = 0.05;
 
 /**
- * What a recipe must reach to be listed. Foods alone get there with a good third of their weight in common; a rare
- * category (soup) gets there with a similar time; a common one (dinner), the same time and an onion do not.
+ * To be listed: foods alone need about a third of their weight in common; dinner, same time and an onion is not
+ * enough
  */
 export const similarThreshold = 0.25;
 
 /** What being like the other picked recipes as well adds, per recipe and at most */
 const severalPart = 0.1;
 
-/** As if so many more recipes used none of the foods, so a food that all of a handful of recipes share still says something */
+/** Imagined recipes without the foods, so a food all of a handful share still counts */
 const imaginedRecipes = 20;
 
 /**
- * How telling each food is, from 1 for one that hardly any recipe uses down to about 0.1 for one in every second recipe
- * (onions, garlic). A food counts as used where one of its kinds or a broader food of it is, as those match it too.
+ * 1 for a rare food, about 0.1 for one in every second recipe. A kind or broader food counts as use, as those
+ * match too
  */
 function foodWeights(recipes: readonly ComparedRecipe[], parentOf: ParentOf): (food: string) => number {
   const direct = new Map<string, number>();
@@ -62,7 +61,7 @@ function foodWeights(recipes: readonly ComparedRecipe[], parentOf: ParentOf): (f
   };
 }
 
-/** How telling a category is, from 1 for one no other recipe is in down to 0: the part of the other recipes that is not in it, squared so that broad ones (dinner) say little */
+/** 1 for a category no other recipe has, down to 0; squared so broad ones (dinner) say little */
 function categoryWeights(recipes: readonly ComparedRecipe[]): (categoryId: string) => number {
   const uses = new Map<string, number>();
   for (const { categoryIds } of recipes) {
@@ -78,7 +77,7 @@ function timeLikeness(a: number, b: number): number {
   return Math.max(0, 1 - Math.abs(Math.log2(a / b)));
 }
 
-/** The first foods to name, leaving out one that is a kind of a food named already, or the other way round ("onion, red onion") */
+/** Skips a food that is a kind of one already named, or the reverse ("onion, red onion") */
 function namedFoods(foods: readonly string[], parentOf: ParentOf): string[] {
   const named: string[] = [];
   for (const food of foods) {
@@ -88,18 +87,16 @@ function namedFoods(foods: readonly string[], parentOf: ParentOf): string[] {
 }
 
 /**
- * The recipes most like the picked ones, best first, those under `similarThreshold` left out. A recipe is compared with each picked one by
- * the foods they share (weighed by how telling each is, against all foods of both), the most telling category they
- * share, and how close their total times are. Its best comparison counts, plus a little for being like several.
- * With `listed` only recipes of those ids are answered; the others still say how telling foods and categories are.
+ * Best first, below `similarThreshold` left out. With `listed` only those ids are returned; the others still set
+ * the weights
  */
 export function rankSimilar(picked: readonly ComparedRecipe[], others: readonly ComparedRecipe[], parentOf: ParentOf, listed?: ReadonlySet<string>): SimilarRecipe[] {
   const all = [...picked, ...others];
   const weightOf = foodWeights(all, parentOf);
   const categoryWeightOf = categoryWeights(all);
-  // A recipe of which hardly anything is known is not the same as another just because its one onion is
+  // So hardly known recipes do not match on one onion alone
   const totalOf = (foods: readonly string[]) => Math.max(1, foods.reduce((sum, food) => sum + weightOf(food), 0));
-  // For each picked recipe, which of its foods every other food stands for, so comparing is only looking up
+  // Precomputed so comparing is only a lookup
   const everyFood = [...new Set(all.flatMap(({ foods }) => foods))];
   const picks = picked.map((recipe) => ({
     recipe,

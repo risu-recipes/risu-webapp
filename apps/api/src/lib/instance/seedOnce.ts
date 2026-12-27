@@ -3,10 +3,8 @@ import { eq } from "drizzle-orm";
 import { instanceSettings } from "../../db/schema";
 
 /**
- * Runs `seed` the first time only: the mark stays in the instance settings, so defaults an admin
- * deleted do not come back at the next start. `isEmpty` guards instances that already hold their own data.
- * Runs at startup, before the server takes requests. Mark and seed are one transaction, so a seed that
- * fails leaves no mark behind and runs again at the next start.
+ * The mark keeps defaults an admin deleted from coming back; `isEmpty` guards instances with their own data.
+ * Mark and seed are one transaction, so a failed seed runs again at the next start
  */
 export function seedOnce(db: Db, mark: string, isEmpty: (tx: Tx) => boolean, seed: (tx: Tx) => void): void {
   db.transaction((tx) => {

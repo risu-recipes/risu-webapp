@@ -9,7 +9,6 @@ interface SelectionHeaderProps {
   stopRef: RefObject<HTMLButtonElement | null>;
 }
 
-/** Stands in for what is above a list while its items are selected: end it, how many there are, and all or none. */
 export const SelectionHeader: FC<SelectionHeaderProps> = ({ selection, stopRef }) => {
   const { t } = useTranslation("selection");
   return (
@@ -17,7 +16,7 @@ export const SelectionHeader: FC<SelectionHeaderProps> = ({ selection, stopRef }
       <Button ref={stopRef} isIconOnly variant="ghost" aria-label={t("stop")} onPress={selection.end}>
         <X />
       </Button>
-      {/* Not a heading: the page keeps its name while the count changes */}
+      {/* Not a heading: the page name stays while the count changes */}
       <p role="status" className="selection-header__count">{t("count", { count: selection.selected.length })}</p>
       <Button variant="ghost" className="selection-header__all" onPress={selection.toggleAll}>
         {selection.isAllSelected ? t("none") : t("all")}

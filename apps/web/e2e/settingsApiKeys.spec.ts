@@ -3,7 +3,6 @@ import { admin } from "./support/accounts";
 import { E2E_BASE_URL } from "./support/e2eEnv";
 import { signInThroughUi } from "./support/ui";
 
-// Builds on the instance and the administrator the flow spec sets up
 test("create an API key, call the API with it, and revoke it", async ({ page }) => {
   await signInThroughUi(page, admin.email, admin.password);
   await page.goto("/settings/api-keys");

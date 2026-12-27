@@ -5,7 +5,7 @@ import { rateRecipe, unrateRecipe } from "@/api/ratings";
 import { copyRecipe } from "@/api/saved";
 import { useToastAction } from "@/hooks/useToastAction";
 
-/** What a viewer does with someone else's public recipe: copy it (owners copy their own too), rate it. `onChanged` runs after the server took a change. */
+/** Owners copy their own too; `onChanged` runs after the server took a change */
 export function useRecipeCommunity(recipe: Recipe, onChanged: () => void) {
   const { t } = useTranslation("recipe");
   const navigate = useNavigate();

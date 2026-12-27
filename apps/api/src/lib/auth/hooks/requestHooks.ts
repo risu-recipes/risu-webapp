@@ -13,13 +13,12 @@ import { requireReauth } from "../password/reauth";
 import { refuseUnlinkingLastUsable } from "./lastLogin";
 import { carryInviteThroughOidc, refuseReservedEmail, refuseUninvitedSignUp, signUpPath } from "./signUpRules";
 
-/** Ways of Better Auth that would get around ours */
 function refuseUnusedRoutes(ctx: HookContext): void {
-  // The bare password check is served over HTTP but counts nothing towards the lockout; nothing here uses it
+  // Refused because it skips the password lockout and nothing here uses it
   if (ctx.path === "/verify-password") {
     throw new APIError("NOT_FOUND");
   }
-  // A posted ID token signs in without the callback, where the registration, invite and setup rules run
+  // A posted ID token skips the callback and its registration, invite and setup rules
   if ((ctx.path === "/sign-in/social" || ctx.path === "/link-social") && ctx.body?.idToken) {
     throw new APIError("BAD_REQUEST", { message: "Sign in through the provider's login page", code: "ID_TOKEN_SIGN_IN_DISABLED" });
   }
@@ -31,8 +30,8 @@ function emailTakenByOther(db: Db, email: string, userId: string): boolean {
 }
 
 /**
- * Without mail Better Auth answers success for a taken address and changes nothing, so the person would think it
- * worked; with mail it sends nothing either way, and the address's owner is not told about the attempt
+ * Without mail Better Auth reports success for a taken address but changes nothing, so the person would think it
+ * worked. With mail it also sends nothing, and the owner of the address is not told
  */
 async function refuseTakenEmail({ db, mailer }: AuthDeps, ctx: HookContext): Promise<void> {
   const userId = (await getSessionFromCtx(ctx))?.user.id;
@@ -41,7 +40,6 @@ async function refuseTakenEmail({ db, mailer }: AuthDeps, ctx: HookContext): Pro
   }
 }
 
-/** Runs before every request Better Auth answers: first the rules for all of them, then those of one route */
 export function beforeRequest(deps: AuthDeps) {
   const { config, db, log } = deps;
   return createAuthMiddleware(async (ctx) => {
@@ -71,18 +69,18 @@ export function beforeRequest(deps: AuthDeps) {
 
 const logOutEverywherePaths = new Set(["/revoke-other-sessions", "/revoke-sessions"]);
 
-/** Runs after every request, whether it worked or was refused */
+/** Also runs after refused requests */
 export function afterRequest({ db, log, hooks }: AuthDeps) {
   return createAuthMiddleware(async (ctx) => {
     await settlePasswordAttempt(db, log, ctx);
-    // Before explainBan, which throws its own refusal
+    // Before explainBan, which throws
     await logAuthOutcome(log, db, ctx);
     explainBan(db, ctx);
     const session = ctx.context.session;
     if (!session || ctx.context.returned instanceof APIError) {
       return;
     }
-    // Logging out everywhere also takes the API keys, so a leaked key goes with a leaked session
+    // Also revokes API keys, which may have leaked with the session
     if (logOutEverywherePaths.has(ctx.path)) {
       hooks.loggedOutEverywhere?.(session.user.id);
     }

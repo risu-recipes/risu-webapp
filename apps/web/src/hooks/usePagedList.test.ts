@@ -13,7 +13,7 @@ const pageOf = (ids: string[], page: number, total: number) => ({ items: ids.map
 const ids = (items: { id: string }[]) => items.map((item) => item.id);
 const sizes = { pageSize: 2, maxPageSize: 10 };
 
-/** The page as the history entry `entry`: a new one for a page just opened, the same again for coming back to it */
+/** A new `entry` is a freshly opened page, the same one is coming back to it */
 const onEntry = (entry: string) => ({
   wrapper: ({ children }: { children: ReactNode }) => createElement(MemoryRouter, { initialEntries: [{ pathname: "/list", key: entry }] }, children),
 });
@@ -110,10 +110,8 @@ describe("usePagedList", () => {
 
   describe("coming back to the page", () => {
     const letters = ["a", "b", "c", "d", "e", "f", "g"];
-    /** Seven items, read like the server does */
     const serve = async (page: number, pageSize: number) => ({ items: letters.slice((page - 1) * pageSize, page * pageSize).map((id) => ({ id })), total: letters.length, page, pageSize });
 
-    /** Opens the list on a history entry and taps "show more" twice */
     const readThreePages = async (entry: string, pageSizes = sizes) => {
       const first = renderList(loadPage, "q", entry, pageSizes);
       await waitFor(() => expect(first.result.current.isLoading).toBe(false));

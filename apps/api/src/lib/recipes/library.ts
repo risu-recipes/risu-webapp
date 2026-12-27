@@ -9,11 +9,7 @@ import { libraryWhere } from "./readerScopes";
 import { narrowByQuery, pageOf } from "./recipeList";
 import { availableSavedIds, stubsFor } from "./saved";
 
-/**
- * `scope=all`: the viewer's own recipes and the ones they saved, for the main list. `source` narrows it to
- * `own` or `saved`. Saved recipes that are gone or no longer public follow the real ones as stubs,
- * but only while no filter or search narrows the list (a stub has nothing they could match).
- */
+/** Stubs of gone saved recipes follow only while unfiltered (nothing to match them on) */
 export function listLibrary(ctx: ServiceCtx, viewer: { id: string } | null, query: RecipeListQuery): Page<RecipeSummary | RecipeStub> {
   if (!viewer) {
     throw new CodedHttpException(401, "unauthorized", "Sign in first");
@@ -37,11 +33,7 @@ export function listLibrary(ctx: ServiceCtx, viewer: { id: string } | null, quer
   return { items: [...real.items, ...fromStubs], total: real.total + stubs.length, page: query.page, pageSize: query.pageSize };
 }
 
-/**
- * The whole library in one go, for the home list (`GET /library`): the viewer's own recipes, the household's
- * (Household and Public ones of its members) and the saved ones, all as summaries, plus the stubs of saved
- * recipes that are gone. The browser filters, searches and sorts, so nothing is paged or narrowed here.
- */
+/** `GET /library`: the browser filters and sorts, so nothing is paged or narrowed */
 export function wholeLibrary(ctx: ServiceCtx, viewer: { id: string }): { recipes: RecipeSummary[]; stubs: RecipeStub[] } {
   const everything = { ...recipeListQuerySchema.parse({}), sort: "newest" as const, pageSize: Number.MAX_SAFE_INTEGER, page: 1 };
   const { items } = pageOf(ctx, viewer, everything, libraryWhere(ctx, viewer.id));

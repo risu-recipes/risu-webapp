@@ -2,20 +2,15 @@ import type { ParentOf } from "@risu/shared/foods/pantry";
 import { daysBetween } from "@risu/shared/calendarDate";
 import { alwaysThere, lineOf } from "@risu/shared/foods/pantry";
 
-/**
- * Foods that keep longer than this (pasta, rice, salt) are no reason to cook something soon, so they never count as
- * shared. They still count as bought for "+N to buy".
- */
+/** Foods keeping longer than this never count as shared, but still count as bought for "+N to buy". */
 export const longKeeperDays = 30;
 
-/** A recipe planned before the slot, with the foods it counts (see `isCountedLine`) */
 export interface PlannedFoods {
   date: string;
   recipeId: string;
   foodIds: readonly string[];
 }
 
-/** What scoring needs to know about the foods */
 export interface UseUpFoods {
   /** How many days a food keeps at home; null when unknown (then it never counts as shared) */
   keepsDaysOf: (foodId: string) => number | null | undefined;
@@ -24,7 +19,6 @@ export interface UseUpFoods {
   staples: readonly string[];
 }
 
-/** A food bought for an earlier day that is still fresh on the slot's day */
 export interface FreshFood {
   foodId: string;
   /** Days it still keeps after the slot's day, at least 1; fewer means it should be used sooner */
@@ -33,32 +27,25 @@ export interface FreshFood {
   dates: string[];
 }
 
-/**
- * The window of a slot: the recipes planned from today up to the day before the slot. The slot's own day does not
- * count, and neither do past days, since nobody knows what was really eaten then.
- */
+/** Recipes planned from today up to the day before the slot; past days are not known to be eaten. */
 export function plannedWindow<T extends { date: string }>(planned: readonly T[], today: string, slotDate: string): T[] {
   return planned.filter((entry) => entry.date >= today && entry.date < slotDate);
 }
 
-/** Foods that differ by less than this score the same (scores are sums of fractions, so floats may differ in the last bit) */
+/** Scores this close count as equal: they are sums of fractions, so floats may differ in the last bit */
 const scoreTolerance = 1e-9;
 
-/** Long keepers and foods of unknown keeping: what was bought for an earlier day is still there */
 const keepsLong = (foodId: string, foods: UseUpFoods) => {
   const keeps = foods.keepsDaysOf(foodId);
   return keeps === null || keeps === undefined || keeps > longKeeperDays;
 };
 
-/** Every food the staples stand for (see `stapleCovers`): the staples, their broader foods, and water */
+/** The staples, their broader foods, and water (see `stapleCovers`) */
 function stapleCoverage(foods: UseUpFoods): Set<string> {
   return new Set([...alwaysThere, ...foods.staples.flatMap((staple) => lineOf(staple, foods.parentOf))]);
 }
 
-/**
- * The foods of the window that are still fresh on `slotDate`: a food of day d counts on day D while D - d is less
- * than its keeping days minus one (a day of margin). Long keepers, foods of unknown keeping and staples are left out.
- */
+/** A food of day d counts on day D while D - d < keeping days - 1 (a day of margin). */
 export function freshFoodsFor(window: readonly PlannedFoods[], slotDate: string, foods: UseUpFoods, staples = stapleCoverage(foods)): FreshFood[] {
   const fresh = new Map<string, FreshFood>();
   for (const entry of window) {
@@ -79,12 +66,10 @@ export function freshFoodsFor(window: readonly PlannedFoods[], slotDate: string,
   return [...fresh.values()];
 }
 
-/** What scoring for one slot needs, worked out once for all candidates (see `slotUseUp`) */
 export interface SlotUseUp {
   fresh: readonly FreshFood[];
   /** The fresh foods of a food's family (see `sameFamily`), the most urgent first */
   sharesOf: (foodId: string) => readonly FreshFood[];
-  /** Whether a food is there on the slot's day: a staple stands for it, or the window bought it and still has it */
   isCovered: (foodId: string) => boolean;
 }
 
@@ -100,7 +85,7 @@ export function slotUseUp(window: readonly PlannedFoods[], slotDate: string, foo
   for (const food of fresh) {
     for (const member of lineOf(food.foodId, parentOf)) freshByLine.set(member, [...(freshByLine.get(member) ?? []), food]);
   }
-  // A fresh food bought for an earlier day is gone by the slot's day once it no longer keeps; long keepers stay
+  // Foods that no longer keep are gone; long keepers stay
   const bought = new Set([...fresh.map((food) => food.foodId), ...window.flatMap((entry) => entry.foodIds).filter((id) => keepsLong(id, foods))]);
   const boughtLines = new Set([...bought].flatMap((id) => lineOf(id, parentOf)));
   const shares = new Map<string, readonly FreshFood[]>();
@@ -120,7 +105,6 @@ export function slotUseUp(window: readonly PlannedFoods[], slotDate: string, foo
     isCovered: (foodId) => {
       let found = covered.get(foodId);
       if (found === undefined) {
-        // A staple that is this food or a kind of it, or a bought food of its family (see `coveredBy`)
         found = staples.has(foodId) || boughtLines.has(foodId) || lineOf(foodId, parentOf).some((id) => bought.has(id));
         covered.set(foodId, found);
       }
@@ -129,20 +113,15 @@ export function slotUseUp(window: readonly PlannedFoods[], slotDate: string, foo
   };
 }
 
-/** How well a recipe uses up what was bought for the days before */
 export interface UseUpScore {
-  /**
-   * Higher is better: each of its foods that shares a fresh food counts 1, plus more the sooner that food must be used
-   * (1 / days left). A food counts once, and a fresh food once.
-   */
+  /** Each food sharing a fresh food counts 1 + 1 / days left; each food and fresh food only once */
   score: number;
-  /** The fresh foods it shares, the most urgent first */
+  /** Most urgent first */
   shared: string[];
-  /** The days those foods were bought for, earliest first */
+  /** The days the shared foods were bought for, earliest first */
   days: string[];
 }
 
-/** The share part of the score (see `UseUpScore`) */
 export function shareScore(foodIds: readonly string[], slot: SlotUseUp): UseUpScore {
   const used = new Set<string>();
   const sharing: FreshFood[] = [];
@@ -160,20 +139,14 @@ export function shareScore(foodIds: readonly string[], slot: SlotUseUp): UseUpSc
   };
 }
 
-/** A recipe's counted foods that neither the staples nor what the window bought and still has on the slot's day cover */
+/** Counted foods covered by neither staples nor still-fresh purchases */
 export const toBuyOf = (foodIds: readonly string[], slot: SlotUseUp): number => [...new Set(foodIds)].filter((id) => !slot.isCovered(id)).length;
 
-/** Higher first; scores within a rounding error are equal */
 export const compareScores = (a: number, b: number): number => (Math.abs(a - b) < scoreTolerance ? 0 : b - a);
 
-/** Better first: the higher score, then fewer foods to buy */
 export const compareUseUp = (a: Pick<UseUpScore, "score"> & { toBuy: number }, b: Pick<UseUpScore, "score"> & { toBuy: number }): number => compareScores(a.score, b.score) || a.toBuy - b.toBuy;
 
-/**
- * The best candidates for a slot: scored against the window, only those that share at least one fresh food, best
- * first (ties keep the given order). Recipes already planned in the window, or in `samePlanned` (on the slot's own
- * day), are left out: they share everything and need nothing, so they would always win.
- */
+/** Ties keep the given order. Recipes in the window or `samePlanned` are left out: they would always win. */
 export function rankByUseUp<T extends { id: string; foodIds: readonly string[] }>(candidates: readonly T[], window: readonly PlannedFoods[], slotDate: string, foods: UseUpFoods, samePlanned: readonly string[] = []): (UseUpScore & { toBuy: number; candidate: T })[] {
   const slot = slotUseUp(window, slotDate, foods);
   if (slot.fresh.length === 0) return [];

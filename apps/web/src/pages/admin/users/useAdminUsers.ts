@@ -7,10 +7,6 @@ import { useAdminListPaging, useAdminListParams } from "../pagedList/useAdminLis
 
 export const USERS_PAGE_SIZE = 25;
 
-/**
- * The user list of the admin: a search that loads as you type, a filter (all, admins, suspended) and paging, all in
- * the URL (see `useAdminListParams`).
- */
 export function useAdminUsers() {
   const params = useAdminListParams(userFilters);
   const { search, filter, page, show } = params;

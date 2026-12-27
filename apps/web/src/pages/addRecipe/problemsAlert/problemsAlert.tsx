@@ -7,7 +7,6 @@ interface ProblemsAlertProps {
   problems: RecipeProblem[];
 }
 
-/** What keeps the recipe from being saved, one line per problem. */
 export const ProblemsAlert: FC<ProblemsAlertProps> = ({ problems }) => {
   const { t } = useTranslation("editor");
   return (

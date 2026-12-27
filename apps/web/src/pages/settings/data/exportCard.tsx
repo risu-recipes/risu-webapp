@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { exportMyData } from "@/api/me";
 import { useToastAction } from "@/hooks/useToastAction";
 
-/** Downloads everything the signed-in user owns as one zip with the pictures, named by the server. */
+/** The server names the zip */
 export const ExportCard: FC = () => {
   const { t } = useTranslation("settings");
   const { isPending, run } = useToastAction();

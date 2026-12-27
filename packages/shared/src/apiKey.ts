@@ -21,7 +21,7 @@ export const apiKeyScopes = [
 
 export type ApiKeyScope = (typeof apiKeyScopes)[number];
 
-/** Scopes only admins can put on a key; they also need the admin role whenever the key is used */
+/** Admin only, and the admin role is checked on every use */
 export const adminScopes = ["admin:read", "admin:write"] as const satisfies readonly ApiKeyScope[];
 
 export function isAdminScope(scope: ApiKeyScope): boolean {
@@ -31,16 +31,12 @@ export function isAdminScope(scope: ApiKeyScope): boolean {
 export const apiKeyScopeSchema = z.enum(apiKeyScopes);
 
 export const apiKeyNameMaxLength = 60;
-/** Keys a user may have at once, like the caps on webhooks and collections */
 export const maxApiKeysPerUser = 50;
 
-/** Every key starts with this, so scanners and people can tell what it is */
+/** Lets scanners and people tell what it is */
 export const apiKeyPrefix = "risu_";
 
-/**
- * Body of `POST /api/v1/api-keys`; `expiresAt` must lie in the future. It is optional, except on keys with admin
- * scopes: a leaked admin key should not stay valid for good.
- */
+/** Keys with admin scopes must expire: a leaked one should not stay valid for good */
 export const apiKeyInputSchema = z
   .object({
     name: z.string().trim().min(1).max(apiKeyNameMaxLength),
@@ -57,7 +53,7 @@ export const apiKeyInputSchema = z
 
 export type ApiKeyInput = z.output<typeof apiKeyInputSchema>;
 
-/** What the list shows: never the secret, only the start of it so keys can be told apart */
+/** Never the secret, only its start so keys can be told apart */
 export interface ApiKey {
   id: string;
   name: string;
@@ -69,7 +65,7 @@ export interface ApiKey {
   createdAt: string;
 }
 
-/** Answer of `POST /api/v1/api-keys`: the only time the secret is ever visible */
+/** The only time the secret is visible */
 export interface CreatedApiKey {
   key: ApiKey;
   secret: string;

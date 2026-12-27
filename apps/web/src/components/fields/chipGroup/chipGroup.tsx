@@ -5,12 +5,10 @@ type ChipProps = Omit<ComponentProps<typeof ToggleButton>, "id" | "children" | "
 
 export interface ChipOption {
   id: string;
-  /** The text; for an icon-only chip it is the name for screen readers */
+  /** For an icon-only chip it is the screen reader name */
   label: string;
   icon?: ReactNode;
-  /** Only the icon is drawn */
   isIconOnly?: boolean;
-  /** Extra props for this one chip (a class, data attributes) */
   chipProps?: ChipProps;
 }
 
@@ -24,35 +22,25 @@ interface Single {
   selectionMode: "single";
   /** An id that is not among the options selects none */
   value: string;
-  /** Gets "" when the chosen chip is pressed again and `allowEmpty` is set */
+  /** Gets "" when the chosen chip is pressed again and allowEmpty is set */
   onChange: (id: string) => void;
   allowEmpty?: boolean;
 }
 
-/**
- * - wrap: chips flow over several lines (the default)
- * - scroll: one row that scrolls sideways, running to the screen edges
- * - even: one row, the chips spread over the full width (the seven weekdays)
- * - segmented: one joined bar filling the width
- * - grid: icon buttons in equal columns (see `columns`)
- */
+/** wrap is the default; scroll runs to the screen edges; even spreads one row over the full width */
 type Layout = "wrap" | "scroll" | "even" | "segmented" | "grid";
 
 type ChipGroupProps = (Multiple | Single) & {
-  /** Names the group for screen readers, and is the heading unless `isLabelHidden` */
+  /** Also the heading unless isLabelHidden */
   label: string;
   isLabelHidden?: boolean;
-  /** "field" is the label of a form field; "section" the small uppercase heading of a sheet */
   heading?: "field" | "section";
   options: ChipOption[];
   layout?: Layout;
-  /** Tailwind grid columns for the grid layout, e.g. "grid-cols-5" */
   columns?: string;
   size?: ComponentProps<typeof ToggleButtonGroup>["size"];
   isDisabled?: boolean;
-  /** Shown under the chips: a hint or the error */
   note?: ReactNode;
-  /** In the scrolling row before the chips (a button that is not one of the options) */
   leading?: ReactNode;
 };
 
@@ -64,7 +52,6 @@ const GROUP_CLASS: Record<Layout, string | undefined> = {
   grid: undefined,
 };
 
-/** Chips of which one or any number can be on. */
 export function ChipGroup(props: ChipGroupProps) {
   const { label, isLabelHidden, heading = "field", options, layout = "wrap", columns, size, isDisabled, note, leading } = props;
   const isJoined = layout === "segmented";

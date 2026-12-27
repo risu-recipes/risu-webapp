@@ -6,9 +6,8 @@ interface EmailFieldProps {
   value: string;
   onChange: (value: string) => void;
   error: string;
-  /** Defaults to "Email" in the app language. */
   label?: string;
-  /** The address is fixed (an invite is for one address); shown, not editable */
+  /** Read-only because an invite is for one fixed address */
   isReadOnly?: boolean;
   description?: string;
 }

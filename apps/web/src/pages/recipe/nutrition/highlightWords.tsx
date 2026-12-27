@@ -3,7 +3,7 @@ import type { FC } from "react";
 import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
 
-/** The highlights as small coloured words, "High protein · High salt": green for good, orange to watch */
+/** Green for good, orange to watch */
 export const HighlightWords: FC<{ highlights: NutritionHighlight[] }> = ({ highlights }) => {
   const { t } = useTranslation("recipe");
   return (

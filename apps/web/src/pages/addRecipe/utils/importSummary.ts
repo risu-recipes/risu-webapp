@@ -2,17 +2,16 @@ import type { Ingredient, RecipeCategory } from "@/models/recipe";
 import { currentLanguage, i18n } from "@/i18n/i18n";
 import { andList } from "@/utils/lists";
 
-/** An ingredient without amount shows as "to taste". */
 export function hasNoAmount(ingredient: Pick<Ingredient, "amount">): boolean {
   return !ingredient.amount;
 }
 
-/** Named ingredients without an amount; unnamed rows are empty, not missing. */
+/** Unnamed rows are empty, not missing */
 export function findIngredientsWithoutAmount(ingredients: Ingredient[]): Ingredient[] {
   return ingredients.filter((i) => i.name && hasNoAmount(i));
 }
 
-/** One line on what was read from the import, e.g. "Read 3 ingredients and 1 step. Category Dinner matched." */
+/** e.g. "Read 3 ingredients and 1 step. Category Dinner matched." */
 export function buildImportSummary(
   ingredientCount: number,
   stepCount: number,

@@ -8,7 +8,7 @@ interface EntryPhotoProps {
   className: string;
 }
 
-/** The cover of a planned recipe, or the icon of its category: the plan only knows category ids, so they are resolved here. */
+/** The plan only knows category ids, so they are resolved here */
 export const EntryPhoto: FC<EntryPhotoProps> = ({ recipe, className }) => {
   const categories = useCategories();
   return <RecipePhoto recipe={recipe} categories={withCategories(categories)(recipe).categories} className={className} />;

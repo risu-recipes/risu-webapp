@@ -1,4 +1,4 @@
-/** The event the Print entry sends; the recipe page's print layout draws itself and then opens the print dialog. */
+/** The print layout draws itself, then opens the print dialog */
 export const PRINT_REQUEST_EVENT = "risu:print-recipe";
 
 export function requestPrint(): void {

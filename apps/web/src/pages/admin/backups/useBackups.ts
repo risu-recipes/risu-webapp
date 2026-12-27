@@ -7,10 +7,9 @@ import { useBackupSettings } from "./useBackupSettings";
 
 const failureText = (error: unknown, fallback: string) => apiErrorMessage(error, fallback, { conflict: "admin:backups.errors.running" });
 
-/** The connection ended or a proxy gave up waiting: the server may well go on with it */
+/** Connection or proxy timed out: the server may still go on with it */
 const isUnanswered = (error: unknown) => isApiRequestError(error) && ((error.status === 0 && navigator.onLine) || [502, 503, 504].includes(error.status));
 
-/** The backups of the instance: the list, making, restoring and deleting one, and the settings of the automatic ones. */
 export function useBackups() {
   const { t } = useTranslation("admin");
   const creating = useToastAction(failureText);
@@ -18,7 +17,7 @@ export function useBackups() {
   const { isPending, run } = useToastAction(failureText);
   const { data, error, retry, reload, settings, isSaving, change } = useBackupSettings();
 
-  /** Somebody else may have deleted the backup meanwhile, or it went to make room for a newer one */
+  /** It may have been deleted or rotated out meanwhile */
   const reloadWhenGone = (failure: unknown): never => {
     if (isApiRequestError(failure) && failure.status === 404) reload();
     throw failure;
@@ -36,7 +35,7 @@ export function useBackups() {
     create: async () => {
       if (await creating.run(createBackup, { success: t("backups.created"), failure: t("backups.errors.other") })) reload();
     },
-    /** Answers whether the server restarts with it now, as far as anyone can tell */
+    /** True if the server now restarts with it, as far as can be told */
     restore: (name: string) =>
       restoring.run(async () => {
         try {

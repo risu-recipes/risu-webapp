@@ -14,7 +14,6 @@ interface AvatarEditorProps {
   name: string;
 }
 
-/** The avatar with the buttons to change or remove it. */
 export const AvatarEditor: FC<AvatarEditorProps> = ({ image, name }) => {
   const { t } = useTranslation("settings");
   const { isPending, pick, remove } = useAvatar();

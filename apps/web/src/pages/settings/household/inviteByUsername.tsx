@@ -11,7 +11,6 @@ interface InviteByUsernameProps {
   onInvite: (username: string) => Promise<boolean>;
 }
 
-/** Finds people by the start of their username or part of their name as you type, and invites one of them. */
 export const InviteByUsername: FC<InviteByUsernameProps> = ({ isPending, onInvite }) => {
   const { t } = useTranslation("household");
   const [value, setValue] = useState("");

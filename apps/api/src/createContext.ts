@@ -35,27 +35,27 @@ interface ContextOverrides {
   communities?: CommunityServiceDeps;
   /** False for tools that must not change the schema: they check `migration.pending` instead */
   migrate?: boolean;
-  /** The server's logger (index.ts makes it before the context, to log start-up problems); one is made from the config otherwise */
+  /** Built in index.ts to log start-up problems; else made from the config */
   log?: Logger;
-  /** What `ctx.restart` does; nothing in the command line tools */
+  /** Unset in the command line tools */
   restart?: AppContext["restart"];
-  /** Tests only: a cheaper password hash (see `AuthHooks.passwordHasher`) */
+  /** Tests only: cheaper password hash */
   passwordHasher?: AuthHooks["passwordHasher"];
 }
 
-/** The version that used the database last, before the migrations ran; null for a new one */
+/** null for a new database */
 function versionBeforeUpdate(ctx: DbCtx): string | null {
   const version = hasStoredValues(ctx) ? readStored(ctx, "appVersion") : undefined;
   return typeof version === "string" ? version : null;
 }
 
-/** Opens the database, applies pending migrations and wires storage and services; throws `DatabaseRefusedError` for a newer database */
+/** Throws `DatabaseRefusedError` for a newer database */
 export function createContext(config: Config, overrides: ContextOverrides = {}): { ctx: AppContext; migration: ReturnType<typeof runMigrations> } {
   const log = overrides.log ?? createLogger({ level: config.server.log_level, format: config.server.log_format });
   const db = openDatabase(config.storage.database_file);
   let migration: ReturnType<typeof runMigrations>;
   try {
-    // Before anything is read: a newer version may keep it in another way
+    // Before any read: a newer version may store it differently
     assertNotNewer(db, backupDirOf(config));
     if (overrides.migrate === false) {
       migration = { pending: pendingMigrations(db) };
@@ -68,12 +68,12 @@ export function createContext(config: Config, overrides: ContextOverrides = {}):
     closeDatabase(db);
     throw error;
   }
-  // A database that still waits for migrations may not have the table yet
+  // The table may not exist while migrations are pending
   if (migration.pending === 0 || overrides.migrate !== false) {
     const retention = retentionOf(config);
-    // The store only prunes while it writes, so a lowered limit (or keep_entries 0) applies at start as well
+    // The store prunes only on writes, so apply a lowered limit (or keep_entries 0) at start
     pruneLogEntries(db, retention);
-    // Added after the pruning: it also stores what was logged before it, like the config warnings and the start line
+    // Added after pruning; also stores earlier entries (config warnings, start line)
     log.addSink(createLogStore(db, retention));
   }
   if (overrides.migrate !== false) {
@@ -82,7 +82,7 @@ export function createContext(config: Config, overrides: ContextOverrides = {}):
   }
   const storage = createDiskStorage(config.storage.images_dir);
   const mailer = overrides.mailer ?? createMailer(config.email, log);
-  // The auth hooks need the finished context (live and mailer), which needs auth
+  // Auth hooks need the finished context (live, mailer), which needs auth
   let ready: AppContext | undefined;
   const hooks: AuthHooks = {
     inviteAccepted: (inviteId, userId) => ready && notifyInstanceInviteAccepted(ready, inviteId, userId),
@@ -93,8 +93,8 @@ export function createContext(config: Config, overrides: ContextOverrides = {}):
         revokeAllGrants(ready, userId, "logged out everywhere");
       }
     },
-    // A password that leaked may have been used to connect an AI; API keys stay as they are
     passwordHasher: overrides.passwordHasher,
+    // A leaked password may have been used to connect an AI, so a change ends those connections; API keys are kept
     passwordChanged: (userId) => ready && revokeAllGrants(ready, userId, "password changed"),
   };
   const auth = createAuth({ config, db, mailer, log, hooks });

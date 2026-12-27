@@ -51,7 +51,6 @@ const taken = (...path: (string | number)[]) => new ApiRequestError(409, "food_n
 
 const row = (language: string) => screen.getByRole("option", { name: new RegExp(`^${language}`) });
 
-/** Opens the sheet of a language and gives it back */
 const openNames = async (language: string) => {
   fireEvent.click(await screen.findByRole("option", { name: new RegExp(`^${language}`) }));
   return screen.findByRole("dialog", { name: language });

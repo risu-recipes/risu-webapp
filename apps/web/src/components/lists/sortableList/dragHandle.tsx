@@ -4,14 +4,13 @@ import { GripVertical } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 interface DragHandleProps {
-  /** What the row is called, for the handle's name */
   name: string;
   attributes: DraggableAttributes;
   listeners: DraggableSyntheticListeners;
   setActivatorRef: (element: HTMLElement | null) => void;
 }
 
-/** The grip that starts a drag; only it listens, so the rest of the row scrolls and taps as usual. */
+/** Only the grip listens, so the row still scrolls and taps */
 export const DragHandle: FC<DragHandleProps> = ({ name, attributes, listeners, setActivatorRef }) => {
   const { t } = useTranslation();
   return (

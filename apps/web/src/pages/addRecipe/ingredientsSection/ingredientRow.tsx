@@ -11,25 +11,19 @@ import { useFoods } from "./foods/foodsContext";
 
 interface IngredientRowProps {
   ingredient: Ingredient;
-  /** The drag handle that moves the row */
   handle: ReactNode;
-  /** What a refused save found wrong with this ingredient */
   problem?: RecipeProblem;
-  /** The same function for every row, so the other rows skip rendering */
+  /** Same function for every row, so others skip rendering */
   onOpen: (id: string) => void;
 }
 
-/**
- * An ingredient as plain text: amount and unit as they were typed, the name (grey while it links to no food) and the
- * note under it. Tapping it opens the ingredient's sheet.
- */
 export const IngredientRow = memo(({ ingredient, handle, problem, onOpen }: IngredientRowProps) => {
   const { t } = useTranslation(["editor", "common"]);
   const { foods, language } = useFoods();
   const { id, name, amount, unit, info, food } = ingredient;
-  // Matched only when the line or the list changes; until the list is there every name counts as linked
+  // Until the list loads every name counts as linked
   const isUnlinked = useMemo(() => foods !== null && linkedFoodOf(linkOf(foods, { name, amount, unit, food }, language)) === null, [foods, name, amount, unit, food, language]);
-  // As many decimals as the amount's field takes
+  // Same decimals as the amount field
   const quantity = [amount > 0 && formatNumber(amount, 3), unit.trim()].filter(Boolean).join(" ");
 
   return (

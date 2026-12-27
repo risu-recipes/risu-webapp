@@ -6,7 +6,6 @@ import { signInThroughUi } from "./support/ui";
 // A retry would find the recipe already made, so it can only fail again
 test.describe.configure({ retries: 0 });
 
-// The instance and its administrator come from the setup project (instance.setup.ts)
 test("cook up a recipe and shop for it", async ({ page }) => {
   test.setTimeout(90_000);
 

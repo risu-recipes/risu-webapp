@@ -7,10 +7,8 @@ import { currentLanguage, hasChosenLanguage, i18n, supportedLanguage, toLanguage
 import { browserTimeZone } from "@/utils/timeZones/timeZones";
 
 /**
- * Once signed in, the theme and language saved with the account win over what this device had.
- * Without a language of the account or one chosen on this device, the admin's default language applies
- * (to visitors and new accounts alike), in place of the browser's.
- * An account without a time zone gets this browser's, so a personal meal plan does not run on the server's.
+ * Account theme and language win over the device's. Admin default language replaces the browser's if none is
+ * set. An account without a time zone gets the browser's, else meal plans use the server's
  */
 export function useAppliedPreferences() {
   const { user, isLoading, refresh } = useAuth();
@@ -34,7 +32,7 @@ export function useAppliedPreferences() {
   }, [locale, isLoading, instanceDefault]);
 
   useEffect(() => {
-    // Once per account and page load: a failed save is tried again at the next start, not in a loop
+    // A failed save is retried at the next start, not in a loop
     if (!userId || !needsTimeZone || triedTimeZoneRef.current === userId) return;
     triedTimeZoneRef.current = userId;
     updatePreferences({ timezone: browserTimeZone() }).then(refresh).catch((error: unknown) => console.error(error));

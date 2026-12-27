@@ -26,7 +26,6 @@ interface RecipePickerProps {
   onSearch: (search: string) => void;
 }
 
-/** The viewer's library as small pictures to tap, and a search in it */
 export const RecipePicker: FC<RecipePickerProps> = ({ picked, onPick, seen, first, isChecked, search, onSearch }) => {
   const { t } = useTranslation("find");
   const { recipes, isLoading, isError, retry } = useLibrary();
@@ -34,7 +33,8 @@ export const RecipePicker: FC<RecipePickerProps> = ({ picked, onPick, seen, firs
   const searchRef = useRef<HTMLDivElement>(null);
   useBlurOnScroll(searchRef);
   const shown = recipesToPick(recipes, { seen, first }, search);
-  // Someone else's picked recipe comes before the library, which would move under the finger when it arrived later
+  // Waits for a picked recipe of someone else: it is listed first and would shift the list under the finger if it
+  // arrived later
   const isWaiting = isLoading || (!isChecked && picked.some((id) => !recipes.some((recipe) => recipe.id === id)));
   const list = useProgressiveList(shown.length, search);
 

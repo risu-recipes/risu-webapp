@@ -10,7 +10,6 @@ interface CookControlsProps {
   onNext: () => void;
 }
 
-/** The back and next buttons under a step */
 export const CookControls: FC<CookControlsProps> = ({ isFirst, isLast, onPrevious, onNext }) => {
   const { t } = useTranslation("recipe");
 

@@ -17,7 +17,7 @@ interface SlotRowProps {
   onOpen: (entry: MealPlanEntry) => void;
 }
 
-/** One meal of a day: the slot's name and its entry, or a quiet button to add one. A past day only shows what was planned. */
+/** A past day only shows what was planned */
 export const SlotRow: FC<SlotRowProps> = ({ date, isPast, slot, entry, onAdd, onOpen }) => {
   const { t } = useTranslation("mealPlan");
   const name = slotLabel(slot);

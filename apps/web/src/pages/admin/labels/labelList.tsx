@@ -10,7 +10,6 @@ interface LabelListProps {
   onNew: () => void;
 }
 
-/** Card with a row per label, alphabetically (its icon in its colour, without a tile, and its text), and the button for a new one. */
 export const LabelList: FC<LabelListProps> = ({ labels, onSelect, onNew }) => {
   const { t } = useTranslation("labels");
   const items = labels.map((label) => {

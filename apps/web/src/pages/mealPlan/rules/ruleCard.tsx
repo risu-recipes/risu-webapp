@@ -13,7 +13,6 @@ interface RuleCardProps {
   context: RuleContext;
 }
 
-/** A rule in the list: its name, when it applies, its filters, how many recipes match and what is wrong with it. */
 export const RuleCard: FC<RuleCardProps> = ({ rule, slots, context }) => {
   const { t } = useTranslation("mealPlan");
   const problem = ruleProblem(rule, context.labels);

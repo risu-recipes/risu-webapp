@@ -12,10 +12,7 @@ import { clearingError, useAccountUpdate, WEAK_PASSWORD_CODES, WRONG_PASSWORD_CO
 interface PasswordModalProps {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
-  /**
-   * Whether the current password is asked: it changes the password of an account that has one. Without it the
-   * modal adds a password to an account that signs in through a provider only (the server asks for a recent sign-in).
-   */
+  /** Without it the modal adds a password to a provider-only account (server wants a recent sign-in) */
   askCurrent: boolean;
   /** After the password was added, so the page shows "change password" from now on */
   onSet?: () => void;
@@ -23,7 +20,6 @@ interface PasswordModalProps {
 
 const NO_ERRORS = { current: "", new: "", confirm: "" };
 
-/** Changes the password, or adds one to an account that has none. */
 export const PasswordModal: FC<PasswordModalProps> = ({ isOpen, onOpenChange, askCurrent, onSet }) => {
   const { t } = useTranslation("settings");
   const [currentPassword, setCurrentPassword] = useState("");

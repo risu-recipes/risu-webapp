@@ -6,40 +6,36 @@ import { withoutBlankIngredients } from "../utils/editorRecipe";
 import { applyRecipeJson, recipeToJson, withoutCodeFence } from "../utils/recipeJson";
 
 interface JsonViewInput {
-  /** The form's recipe, which the JSON shows and is merged into */
+  /** Shown as JSON and merged into */
   recipe: RecipeDraft;
   allCategories: RecipeCategory[];
-  /** Opens in the JSON view; read once */
+  /** Read once */
   startInJson: boolean;
-  /** Puts the recipe of a valid JSON into the form */
   onApply: (recipe: RecipeDraft) => void;
-  /** Takes the picture of a recipe read from a web page as the cover */
+  /** For a recipe read from a web page */
   onCover: (picture: File) => void;
 }
 
 interface ViewState {
-  /** The import view, opened from the form */
+  /** The import view was opened from the form */
   jsonView?: boolean;
-  /** The JSON as text, opened from the import view */
+  /** The JSON text was opened from the import view */
   jsonText?: boolean;
 }
 
-/** The import view in place of the form, and behind it the recipe as JSON text. */
 export function useJsonView({ recipe, allCategories, startInJson, onApply, onCover }: JsonViewInput) {
   const navigate = useNavigate();
   const location = useLocation();
-  /** The JSON being edited; null while the form is shown. */
+  /** Null while the form shows */
   const [json, setJson] = useState<string | null>(() => (startInJson ? recipeToJson(recipe) : null));
   const [jsonError, setJsonError] = useState("");
-  /** What an applied JSON brought in, for the summary of what to check. */
   const [imported, setImported] = useState<RecipeDraft>();
 
-  // The text has a history entry of its own as well, so back goes text, import view, form
+  // The text has its own history entry: back goes text, import view, form
   const viewState = location.state as ViewState | null;
   const isText = json !== null && viewState?.jsonText === true;
 
-  // The view opened from the form has a history entry of its own (same route, a flag in the history state), so
-  // the browser's back button closes the view instead of leaving the editor. The editor stays mounted throughout.
+  // Own history entry (same route, state flag), so browser back closes the view, not the editor, which stays mounted
   const isJsonEntry = viewState?.jsonView === true;
   const wasJsonEntryRef = useRef(false);
 
@@ -48,7 +44,7 @@ export function useJsonView({ recipe, allCategories, startInJson, onApply, onCov
     setJsonError("");
   };
 
-  // The entry went away (browser back, or `hideJson` below): the JSON edits go with it
+  // Entry gone (browser back or `hideJson`): drop the JSON edits
   useEffect(() => {
     if (wasJsonEntryRef.current && !isJsonEntry) dropJson();
     wasJsonEntryRef.current = isJsonEntry;
@@ -60,7 +56,7 @@ export function useJsonView({ recipe, allCategories, startInJson, onApply, onCov
     navigate(`${location.pathname}${location.search}`, { state: { jsonView: true } });
   };
 
-  /** Shows the JSON as text: what was edited before, else the recipe; or an empty field to paste into. */
+  /** Edited text, else the recipe; empty `text` to paste into */
   const showText = (text = json?.trim() ? json : recipeToJson(recipe)) => {
     setJson(text);
     navigate(`${location.pathname}${location.search}`, { state: { ...viewState, jsonText: true } });
@@ -70,12 +66,12 @@ export function useJsonView({ recipe, allCategories, startInJson, onApply, onCov
     showText(options?.isEmpty ? "" : undefined);
   };
 
-  /** Back from the text to the import view; its edits stay until that is left. */
+  /** The edits stay until the import view is left */
   const hideText = () => navigate(-1);
 
-  /** Back to the form, dropping the JSON edits; the form keeps its state. */
+  /** Drops the JSON edits; the form keeps its state */
   const hideJson = () => {
-    // Going back through the history keeps the entries in step; the effect above drops the JSON
+    // History back keeps entries in step; the effect above drops the JSON
     if (isJsonEntry) navigate(-1);
     else dropJson();
   };
@@ -85,7 +81,7 @@ export function useJsonView({ recipe, allCategories, startInJson, onApply, onCov
     setJsonError("");
   };
 
-  /** Puts JSON text into the form and closes the view; false (and the view stays) when it is invalid. */
+  /** False (view stays) when invalid */
   const applyJson = (text: string, summarize: boolean): boolean => {
     const result = applyRecipeJson(recipe, text, allCategories);
     if (!result.success) {
@@ -95,25 +91,23 @@ export function useJsonView({ recipe, allCategories, startInJson, onApply, onCov
     const applied = withoutBlankIngredients(result.recipe);
     if (summarize) setImported(applied);
     onApply(applied);
-    // Pop the entries of the views, so a later back leaves the editor instead of reopening them
+    // Pop the view entries, so a later back does not reopen them
     const entries = Number(isJsonEntry) + Number(isText);
     if (entries > 0) navigate(-entries);
     dropJson();
     return true;
   };
 
-  /** Puts the JSON into the form; stays in the JSON view when it is invalid. */
   const previewJson = () => {
     applyJson(withoutCodeFence(json ?? ""), json !== recipeToJson(recipe));
   };
 
-  /** The text of a file or an AI answer goes straight into the form, or is shown as text with what is wrong. */
   const importText = (text: string) => {
     const recipeText = withoutCodeFence(text);
     if (!applyJson(recipeText, true)) showText(recipeText);
   };
 
-  /** A recipe read from a web page goes the way of "Preview recipe", and its picture becomes the cover, as if it was picked. Nothing is saved. */
+  /** Like "Preview recipe", with the picture as cover. Nothing is saved. */
   const importFromUrl = (result: ImportedRecipeResult): Promise<boolean> => {
     if (!applyJson(JSON.stringify(result.recipe), true)) return Promise.resolve(false);
     if (result.cover) {

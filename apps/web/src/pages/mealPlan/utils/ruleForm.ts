@@ -16,10 +16,9 @@ export interface RuleForm {
   notCookedDays: number | null;
 }
 
-/** What a filter starts at when it is switched on */
 export const filterDefaults = { maxTotalMinutes: 30, noRepeatDays: 14, notCookedDays: 30 } as const;
 
-/** The difficulties a rule can cap at, as the API's 1 to 5 scale ("hard" is the top, so no cap) */
+/** API scale 1 to 5 ("hard" is the top, so no cap) */
 export const difficultyCaps = [
   { id: "easy", value: 2 },
   { id: "medium", value: 3 },
@@ -44,9 +43,8 @@ export function emptyRuleForm(firstSlotId: string | undefined): RuleForm {
 }
 
 /**
- * The editable fields of a rule. A broken rule loses the categories and label deleted since: the form cannot
- * show them and the API refuses to save them. Only broken rules are touched, so a list that failed to load
- * cannot strip a healthy rule.
+ * A broken rule loses its deleted categories and label, which the API refuses. Healthy rules are left alone, so
+ * a list that failed to load cannot strip them.
  */
 export function ruleToForm(rule: MealPlanRule, known: { categoryIds: readonly string[]; labelIds: readonly string[] }): RuleForm {
   const { name, slotIds, weekdays, categoryIds, labelId, labelScope, maxTotalMinutes, maxDifficulty, noRepeatDays, notCookedDays } = rule;
@@ -59,7 +57,7 @@ export function ruleToForm(rule: MealPlanRule, known: { categoryIds: readonly st
   };
 }
 
-/** Whether two forms say the same; the order in which slots, days and categories were picked means nothing */
+/** Order of slots, days and categories is ignored */
 export function isSameRuleForm(a: RuleForm, b: RuleForm): boolean {
   const comparable = (form: RuleForm) =>
     JSON.stringify({ ...form, slotIds: [...form.slotIds].sort(), weekdays: [...form.weekdays].sort(), categoryIds: [...form.categoryIds].sort() });
@@ -93,8 +91,8 @@ export function toRuleInput(form: RuleForm): RuleInput {
 export type PreviewFilters = Omit<RuleFilters, "name">;
 
 /**
- * The filters for the live count. The count ignores slots and weekdays, but the API wants some, so an
- * unfinished form sends placeholders. An existing rule sends its id, so "only mine" counts its creator's labels.
+ * The count ignores slots and weekdays but the API wants some; `ruleId` makes "only mine" count its creator's
+ * labels
  */
 export function previewFilters(form: RuleForm, fallbackSlotId: string, ruleId?: string): PreviewFilters {
   const { name: _name, ...filters } = toRuleInput(form);

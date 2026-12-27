@@ -5,12 +5,11 @@ interface SelectionBarButtonProps {
   icon: ReactNode;
   label: string;
   isDisabled: boolean;
-  /** What was started here is still running, after its sheet has closed */
+  /** The action started here is still running after its sheet closed */
   isPending?: boolean;
   onPress: () => void;
 }
 
-/** A button of the bar for the selected items: like a tab on phones, with its text beside the icon on wide screens */
 export const SelectionBarButton: FC<SelectionBarButtonProps> = ({ icon, label, isDisabled, isPending, onPress }) => (
   <Button variant="ghost" className="selection-bar__item" isDisabled={isDisabled} isPending={isPending} onPress={onPress}>
     {icon}

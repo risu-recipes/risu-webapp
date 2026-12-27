@@ -13,7 +13,7 @@ import { recipeFileName } from "@/utils/recipeUtils/exportImportUtils";
 import { toRecipeInput } from "@/utils/recipeUtils/recipeInput";
 import { undoToast } from "@/utils/undoToast";
 
-/** What the actions sheet does to a recipe; `onChanged` runs after the server took a change. */
+/** `onChanged` runs after the server took a change */
 export function useRecipeActions(recipe: Recipe, onChanged: () => void) {
   const { t } = useTranslation("recipe");
   const { isPending, run } = useToastAction((error, fallback) => (isApiRequestError(error) && error.code === "recipe_changed" ? t("actions.changedElsewhere") : apiErrorMessage(error, fallback)));

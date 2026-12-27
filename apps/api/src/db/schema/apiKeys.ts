@@ -2,8 +2,7 @@ import type { ApiKeyScope } from "@risu/shared/apiKey";
 import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import { user } from "./auth";
 
-// Personal API keys. Only a hash of the secret is stored (the secret is long and random, so a plain SHA-256 is enough);
-// `prefix` is the visible start of it. Revoking deletes the row.
+// Only a SHA-256 is stored (the secret is long and random). Revoking deletes the row
 export const apiKeys = sqliteTable(
   "api_keys",
   {

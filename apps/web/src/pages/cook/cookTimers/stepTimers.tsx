@@ -6,12 +6,10 @@ import { TimerOffer } from "./timerOffer";
 
 interface StepTimersProps {
   stepId: string;
-  /** The timers the step offers (its own time, or the times in its text) */
   offers: EffectiveTimer[];
   timers: CookTimers;
 }
 
-/** Under the step's title: an offer for each of its times, or the timer started from it; then timers added from the menu */
 export const StepTimers: FC<StepTimersProps> = ({ stepId, offers, timers }) => {
   const started = timers.timers.filter((timer) => timer.stepId === stepId);
   const added = started.filter((timer) => timer.offer === undefined || timer.offer >= offers.length);

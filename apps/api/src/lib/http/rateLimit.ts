@@ -18,11 +18,8 @@ export interface RateRule {
 const secondsLeft = (windowStart: number, windowMs: number, now: number) => Math.max(1, Math.ceil((windowStart + windowMs - now) / 1000));
 
 /**
- * Counts one request for `key` in the `rate_limit` table (the one Better Auth uses too, our keys start
- * with "risu:"). Fixed windows: `lastRequest` holds the start of the current window, which begins with the
- * first request and ends `window` seconds later however many requests came in. A window that moved with
- * every request would never end for a client polling steadily, which then hits `max` sooner or later.
- * Runs in one transaction, so concurrent requests cannot slip past `max`.
+ * Uses Better Auth's `rate_limit` table ("risu:" keys). Windows are fixed from the first request, as a moving
+ * one never ends for steady polling. One transaction, so `max` holds
  */
 export function consumeRateLimit(db: Db, key: string, rule: RateRule, now = Date.now()): { allowed: true } | { allowed: false; retryAfter: number } {
   const windowMs = rule.window * 1000;
@@ -46,7 +43,7 @@ export function consumeRateLimit(db: Db, key: string, rule: RateRule, now = Date
   });
 }
 
-/** The seconds until `key` may ask again, or undefined while its next request would pass. Counts nothing */
+/** Seconds to wait, undefined if allowed. Counts nothing */
 export function rateLimitWait(db: Reader, key: string, rule: RateRule, now = Date.now()): number | undefined {
   const windowMs = rule.window * 1000;
   const row = db.select().from(rateLimit).where(eq(rateLimit.key, key)).get();
@@ -56,13 +53,13 @@ export function rateLimitWait(db: Reader, key: string, rule: RateRule, now = Dat
   return secondsLeft(row.lastRequest, windowMs, now);
 }
 
-/** The rate limit key part for the request's client address. Without a known address everyone shares one bucket, which is the safe side */
+/** Unknown addresses share one bucket, the safe side */
 export function clientSubject(c: { get: (key: "clientIp") => string | undefined }): string {
   const ip = c.get("clientIp");
   return ip ? rateLimitSubject(ip) : "unknown";
 }
 
-/** Limits a route per signed-in user (mount it after requireUser); answers 429 like limitRequests */
+/** Mount after requireUser */
 export function limitPerUser(ctx: DbConfigCtx, name: string, rule: RateRule): MiddlewareHandler<AppEnv> {
   return async (c, next) => {
     const user = c.get("user");
@@ -73,7 +70,7 @@ export function limitPerUser(ctx: DbConfigCtx, name: string, rule: RateRule): Mi
   };
 }
 
-/** Limits a route per client address; answers 429 `rate_limited` with `Retry-After` when `auth.rate_limit.enabled` is on and the client is over `rule` */
+/** 429 with `Retry-After`; only when `auth.rate_limit.enabled` */
 export function limitRequests(ctx: DbConfigCtx, name: string, rule: RateRule): MiddlewareHandler<AppEnv> {
   return async (c, next) => {
     limitAction(ctx, `${name}:${clientSubject(c)}`, rule);
@@ -81,11 +78,7 @@ export function limitRequests(ctx: DbConfigCtx, name: string, rule: RateRule): M
   };
 }
 
-/**
- * For a download the web app follows as a plain link, where the browser would show a refusal as its own failed download:
- * answers what `limitRequests` with the same name and rule would say to the client's next request, without counting it.
- * 204, or the same 429 `rate_limited`. The guards mounted before it answer as they do for the download.
- */
+/** For plain-link downloads: 204 or 429 up front without counting, as a refusal would look like a failed download */
 export function answerRateLimit(ctx: DbConfigCtx, name: string, rule: RateRule): Handler<AppEnv> {
   return (c) => {
     const wait = ctx.config.auth.rate_limit.enabled ? rateLimitWait(ctx.db, `risu:${name}:${clientSubject(c)}`, rule) : undefined;
@@ -96,7 +89,7 @@ export function answerRateLimit(ctx: DbConfigCtx, name: string, rule: RateRule):
   };
 }
 
-/** Limits visitors per client address over all routes that use this together; signed-in users and API keys pass */
+/** One budget per address; signed-in users and API keys pass */
 export function limitVisitors(ctx: DbConfigCtx): MiddlewareHandler<AppEnv> {
   return async (c, next) => {
     if (!c.get("user")) {
@@ -106,7 +99,7 @@ export function limitVisitors(ctx: DbConfigCtx): MiddlewareHandler<AppEnv> {
   };
 }
 
-/** Counts one action for `key` (an account, a household, an address) and throws 429 `rate_limited` when it is over `rule` */
+/** Throws 429 `rate_limited` */
 export function limitAction(ctx: DbConfigCtx, key: string, rule: RateRule, message?: string): void {
   if (!ctx.config.auth.rate_limit.enabled) {
     return;

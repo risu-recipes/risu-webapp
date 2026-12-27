@@ -17,7 +17,6 @@ afterEach(() => {
   rmSync(dir, { recursive: true, force: true });
 });
 
-/** A copy of the real migrations folder with `extra` more migrations on top */
 function folderWithExtra(extra: number): string {
   const folder = join(dir, `migrations-${extra}`);
   cpSync(migrationsFolder, folder, { recursive: true });
@@ -34,7 +33,6 @@ function folderWithExtra(extra: number): string {
   return folder;
 }
 
-/** A copy of the real migrations folder with the given SQL files on top (statements split like drizzle-kit does) */
 function folderWithSql(name: string, files: string[][]): string {
   const folder = join(dir, name);
   cpSync(migrationsFolder, folder, { recursive: true });
@@ -87,7 +85,7 @@ describe("runMigrations", () => {
     expect(tables(db)).toContain("extra1");
 
     const copy = openDatabase(result.backupFile!);
-    // The copy is named after the schema version it holds, the number of migrations before the new one
+    // Named after the schema version it holds (migrations before the new one)
     const applied = JSON.parse(readFileSync(join(migrationsFolder, "meta", "_journal.json"), "utf8")).entries.length;
     expect(result.backupFile).toMatch(new RegExp(`pre-migration-.*-v${applied}\\.db$`));
     expect(tables(copy)).not.toContain("extra1");
@@ -169,7 +167,7 @@ describe("runMigrations", () => {
       `The database before migrating is saved at ${copy}: stop the app`
     );
     expect(existsSync(copy)).toBe(true);
-    // The migrations are committed: a restart (Docker makes one by itself) finds nothing pending and must refuse as well
+    // Migrations are committed: a restart (Docker restarts by itself) must refuse too
     let failure: unknown;
     try {
       runMigrations(db, options({ folder: join(dir, "broken") }));

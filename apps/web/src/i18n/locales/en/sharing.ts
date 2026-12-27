@@ -1,6 +1,5 @@
 import { branding } from "@risu/shared/branding";
 
-/** Share links: the sheet of a recipe, the list in the settings and the public page. */
 const sharing = {
   sheet: {
     title: "Share link",

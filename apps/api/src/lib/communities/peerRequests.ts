@@ -15,19 +15,16 @@ import { peerError } from "./peerError";
 import { ownPeerKeys } from "./peerKeysStore";
 import { answerHeader, readSignature, signatureHeaders } from "./peerSignature";
 
-/** What other servers ask of this one */
-
-/** Set by the middleware below on every signed request */
 export interface PeerEnv {
   Variables: {
-    /** The key that signed the request, and the community it names. Not necessarily a member of it */
+    /** Not necessarily a member */
     signer: { key: string; communityId: string };
     community: Community;
     member: PeerMember;
   };
 }
 
-/** The request is signed by the key it names; 401 otherwise. The answer is signed as well, also when it is a refusal. Whether that key may do what it asks is for the next step */
+/** 401 unless signed by the named key; refusals are signed too. Authorisation comes later */
 export function requireSignature(ctx: AppContext): MiddlewareHandler<PeerEnv> {
   return async (c, next) => {
     const { headers } = c.req.raw;
@@ -42,7 +39,6 @@ export function requireSignature(ctx: AppContext): MiddlewareHandler<PeerEnv> {
   };
 }
 
-/** Both servers are in the community */
 export function requireMember(ctx: AppContext): MiddlewareHandler<PeerEnv> {
   return async (c, next) => {
     const { key, communityId } = c.get("signer");
@@ -57,7 +53,7 @@ export function requireMember(ctx: AppContext): MiddlewareHandler<PeerEnv> {
   };
 }
 
-/** The lists for a server that may have missed some. Also for one that was a member: that is how it finds out that it is none any more */
+/** Also for former members: that is how they learn they are out */
 export function listsFor(ctx: ServiceCtx, c: Context<PeerEnv>): SignedMemberList[] {
   const { key, communityId } = c.get("signer");
   const community = findCommunity(ctx, communityId);
@@ -67,7 +63,7 @@ export function listsFor(ctx: ServiceCtx, c: Context<PeerEnv>): SignedMemberList
   return listsOf(community);
 }
 
-/** The community an open invite is for. This server still has to be its admin: the role may have passed on since */
+/** The admin role may have passed on since the invite */
 function invitedTo(ctx: ServiceCtx, token: string): { inviteId: string; community: Community } {
   const invite = findOpenCommunityInvite(ctx, token);
   const community = invite && findCommunity(ctx, invite.communityId);
@@ -83,9 +79,8 @@ export function describeInvite(ctx: ServiceCtx, token: string): PeerInvite {
 }
 
 /**
- * Lets a server in. Its address is called back first and has to answer with the key that signed the request, so nobody
- * joins under the address of somebody else, or with one that others cannot reach. It takes the place of a server that was
- * at this address before, which is itself after it was set up again without its data.
+ * Calls the address back to verify the key, so nobody joins under another's or an unreachable address. Replaces
+ * a previous server there (reinstalled without data)
  */
 export async function acceptJoin(ctx: ServiceCtx, signer: { key: string; communityId: string }, { token, origin, name }: z.output<typeof peerJoinRequestSchema>): Promise<SignedMemberList[]> {
   const askedAt = Date.now();
@@ -98,7 +93,7 @@ export async function acceptJoin(ctx: ServiceCtx, signer: { key: string; communi
   if (info?.key !== signer.key) {
     throw peerError("address_not_reachable");
   }
-  // Nobody waits for the answer any more. The invite would be used up by a server that does not know it is in
+  // The caller has given up; the invite would be spent on a server that does not know it is in
   if (Date.now() - askedAt > ctx.config.communities.timeout_seconds * 900) {
     throw peerError("server_unreachable");
   }
@@ -124,7 +119,7 @@ export async function acceptJoin(ctx: ServiceCtx, signer: { key: string; communi
   return listsOf(changed);
 }
 
-/** Sends the changed list to the other members. Not awaited by the request that changed it */
+/** Not awaited by the request */
 export function tellMembers(ctx: ServiceCtx, communityId: string): void {
   void runLogged(ctx.log, { name: "Sending the member list of a community", area: "communities", run: () => distribute(ctx, communityId) });
 }

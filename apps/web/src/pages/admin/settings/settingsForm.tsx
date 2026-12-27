@@ -19,7 +19,7 @@ interface SettingsFormProps {
   onSaved: (settings: AdminSettings) => void;
 }
 
-/** The editable instance settings with the save bar. The draft starts from `saved`; remount it to start over. */
+/** The draft starts from `saved`; remount to start over */
 export const SettingsForm: FC<SettingsFormProps> = ({ saved, onSaved }) => {
   const { t } = useTranslation("admin");
   const { draft, update, isDirty, isPending, nameError, discard, save, sendTest } = useAdminSettings(saved, onSaved);

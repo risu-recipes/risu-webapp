@@ -16,7 +16,6 @@ import { z } from "zod";
 
 const names = new Map<z.ZodType, string>();
 
-/** Gives a schema its name in `components.schemas` (otherwise the document derives one from the route) */
 export function named<T extends z.ZodType>(name: string, schema: T): T {
   names.set(schema, name);
   return schema;
@@ -26,10 +25,7 @@ export function schemaName(schema: z.ZodType): string | undefined {
   return names.get(schema);
 }
 
-/**
- * `named` for an answer that has a type in `packages/shared`: the compiler refuses a schema that lacks a field of `T` or
- * has another type for it, so the document cannot fall behind. Written `answer<ShareLink>()("ShareLink", z.object(...))`.
- */
+/** The compiler checks the schema against `T`, so the document cannot fall behind. */
 export function answer<T>() {
   return <S extends z.ZodType<T>>(name: string, schema: S): S => named(name, schema);
 }
@@ -166,10 +162,9 @@ export function pageOf<T extends z.ZodType>(name: string, item: T) {
 
 export const recipePageSchema = pageOf("RecipePage", recipeSummarySchema);
 
-/** `GET /api/v1/recipes`: with `scope=all`, saved recipes that are gone or private come as stubs after the recipes */
+/** With `scope=all`, gone or private saved recipes follow as stubs */
 export const libraryPageSchema = pageOf("LibraryPage", z.union([recipeSummarySchema, recipeStubSchema]));
 
-/** `GET /api/v1/library` */
 export const wholeLibrarySchema = named("Library", z.object({ recipes: z.array(recipeSummarySchema), stubs: z.array(recipeStubSchema) }));
 
 export const userProfileSchema = answer<UserProfile>()(

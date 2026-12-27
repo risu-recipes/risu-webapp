@@ -12,7 +12,6 @@ interface HouseholdNoneProps {
   onChanged: () => void;
 }
 
-/** Without a household: invitations that wait, what a household shares, and a form to start one. */
 export const HouseholdNone: FC<HouseholdNoneProps> = ({ onChanged }) => {
   const { t } = useTranslation("household");
   const { invites, error, retry, reload } = useReceivedInvites();

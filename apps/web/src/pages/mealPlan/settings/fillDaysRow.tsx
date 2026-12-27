@@ -9,7 +9,6 @@ interface FillDaysRowProps {
   onChange: (days: number) => void;
 }
 
-/** How many days ahead the rules fill each day, with minus and plus. */
 export const FillDaysRow: FC<FillDaysRowProps> = ({ fillDays, isDisabled, onChange }) => {
   const { t } = useTranslation("mealPlan");
   return (

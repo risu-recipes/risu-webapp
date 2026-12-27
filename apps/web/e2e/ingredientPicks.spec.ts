@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { admin } from "./support/accounts";
 import { signInThroughUi } from "./support/ui";
 
-/** Taps an option once the list takes taps, where it is; `locator.tap()` scrolls to try again, which closes the list */
+/** locator.tap() scrolls to retry, which closes the list */
 async function tapOption(page: Page, name: string | RegExp) {
   const option = page.getByRole("option", { name, exact: true }).first();
   await expect(option).toBeVisible();

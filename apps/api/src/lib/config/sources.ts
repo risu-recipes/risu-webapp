@@ -16,7 +16,7 @@ export class ConfigError extends Error {
 const trueValues = new Set(["true", "1", "yes", "on"]);
 const falseValues = new Set(["false", "0", "no", "off"]);
 
-/** Turns an environment string into the value its key expects; throws a message naming the variable */
+/** Throws a message naming the variable */
 export function coerce(value: string, kind: KeyKind, name: string): unknown {
   switch (kind) {
     case "number": {
@@ -81,7 +81,7 @@ export function readConfigFile(path: string, required: boolean): RawObject {
   return parsed as RawObject;
 }
 
-/** The value of NAME, or the content of the file NAME_FILE points to (which wins); undefined when neither is set */
+/** The file that NAME_FILE points to wins over NAME */
 function readVariable(env: Env, name: string, problems: string[]): string | undefined {
   const file = env[`${name}_FILE`];
   if (file) {
@@ -109,7 +109,7 @@ function applyKey(target: RawObject, key: ConfigKey, env: Env, problems: string[
   }
 }
 
-/** RISU_AUTH_OIDC_<index>_<FIELD> into providers[index], on top of what the file already has */
+/** Merges over providers from the file */
 function applyOidc(target: RawObject, env: Env, prefix: string, problems: string[]): void {
   const pattern = new RegExp(`^${prefix}AUTH_OIDC_(\\d+)_([A-Z_]+?)(_FILE)?$`);
   const existing = (target.auth as RawObject | undefined)?.oidc;
@@ -147,23 +147,18 @@ function applyOidc(target: RawObject, env: Env, prefix: string, problems: string
     }
   }
   if (seen.size > 0) {
-    // Array.from visits holes (map skips them), so a provider numbered from 1 gets a named error, not "received undefined"
+    // Array.from visits holes, so a gap gets a named error
     setPath(target, ["auth", "oidc"], Array.from(providers, (provider) => provider ?? {}));
   }
 }
 
-/**
- * The variables with the prefix that set nothing. A mistyped name would otherwise be ignored without a word, and a
- * switch somebody believes to be off (password login, MCP, registration) stays on.
- */
+/** Catches typos, or a switch meant to be off stays on */
 function unknownVariables(env: Env, prefix: string): string[] {
   const known = new Set(configKeys.flatMap((key) => [key.env, key.ruleEnv ?? key.env]).flatMap((name) => [name, `${name}_FILE`]));
-  // Not settings: where the file is, the version the image was built as, and what the end to end tests pass along
-  // applyOidc names the unknown ones among a provider's own settings
+  // Not settings (config path, image version, e2e). Unknown provider fields are reported by applyOidc
   const provider = new RegExp(`^${prefix}AUTH_OIDC_\\d+_[A-Z_]+$`);
-  // Kubernetes gives every pod such names for a service called "risu" (RISU_SERVICE_HOST, RISU_PORT_3000_TCP_ADDR,
-  // also RISU_WEB_SERVICE_PORT for "risu-web"), and so does a linked Docker container. A bare ..._PORT only counts
-  // with the address such a variable holds, so a mistyped port setting is still caught
+  // Kubernetes and Docker links create these for services named "risu". A bare ..._PORT only counts with its address
+  // variable, so port typos are caught
   const stem = prefix.replace(/_$/, "");
   const serviceLink = new RegExp(`^${stem}(_[A-Z0-9]+)*_(SERVICE_(HOST|PORT)(_[A-Z0-9_]+)?|PORT_\\d+_(TCP|UDP|SCTP)(_(PROTO|PORT|ADDR))?)$`);
   const servicePort = new RegExp(`^${stem}(_[A-Z0-9]+)*_PORT$`);
@@ -175,7 +170,6 @@ function unknownVariables(env: Env, prefix: string): string[] {
     .map((name) => `${name}: no setting has this name (see docs/configuration.md for the names)`);
 }
 
-/** Layers the environment (and *_FILE variants) over the file values */
 export function applyEnv(base: RawObject, env: Env, prefix: string): { merged: RawObject; problems: string[] } {
   const merged = structuredClone(base);
   const problems: string[] = [];

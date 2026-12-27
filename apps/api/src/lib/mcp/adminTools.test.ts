@@ -20,7 +20,6 @@ const adminTools = [
   "resolve_report",
 ];
 
-/** A public recipe of `owner` that someone else reported; returns the id the report tools take */
 async function reportedRecipe(secret: string, owner: TestUser) {
   const recipe = await createRecipe(t.app, owner, recipeBody({ visibility: "public" }));
   const reporter = await createTestUser(t.test.ctx);

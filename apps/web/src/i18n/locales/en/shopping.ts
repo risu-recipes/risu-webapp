@@ -1,4 +1,3 @@
-/** Shopping list and the "add to shopping list" button. */
 const shopping = {
   title: "Shopping list",
   householdTitle: "{{name}} shopping list",

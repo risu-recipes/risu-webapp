@@ -4,7 +4,6 @@ import type { TestUser } from "./authHelpers";
 import sharp from "sharp";
 import { testOrigin } from "./authHelpers";
 
-/** A JPEG of `width` x `height` with GPS coordinates and, optionally, an EXIF orientation */
 export async function photoWithGps(width = 200, height = 100, orientation?: number): Promise<Uint8Array> {
   const buffer = await sharp({ create: { width, height, channels: 3, background: { r: 200, g: 80, b: 40 } } })
     .jpeg()
@@ -26,7 +25,7 @@ export async function metadataOf(bytes: Uint8Array) {
   return sharp(bytes).metadata();
 }
 
-/** Sends the bytes as a picture to a path after `/api/v1`, as a user or, when `user` is undefined, as a visitor */
+/** `path` starts after `/api/v1`; without a `user` the picture is sent as a visitor */
 export function uploadPicture(app: Hono<AppEnv>, user: Pick<TestUser, "cookie"> | undefined, path: string, bytes: Uint8Array) {
   const headers = { "origin": testOrigin, "content-type": "image/jpeg", ...(user ? { cookie: user.cookie } : {}) };
   return app.request(`/api/v1${path}`, { method: "PUT", headers, body: bytes });

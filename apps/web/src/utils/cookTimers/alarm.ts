@@ -18,7 +18,6 @@ export function unlockAlarm() {
 const BEEPS = [0, 0.2, 0.4];
 const BEEP_LENGTH = 0.12;
 
-/** One burst of the alarm: three short beeps, and a buzz where the phone can vibrate. Called again and again while a timer rings. */
 export function playAlarm() {
   if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") navigator.vibrate([150, 50, 150, 50, 150]);
   if (!context || context.state !== "running") return;

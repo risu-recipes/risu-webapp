@@ -12,7 +12,6 @@ import { withCategories } from "@/utils/recipeUtils/recipeCategories";
 import { formatSetDuration } from "@/utils/recipeUtils/recipeFacts";
 import { getTotalTime } from "@/utils/recipeUtils/recipeHelpers";
 
-/** How many shared foods a row names */
 const foodsShown = 3;
 
 interface IdeaRowProps {
@@ -23,7 +22,6 @@ interface IdeaRowProps {
   onPick: (recipeId: string) => void;
 }
 
-/** A recipe offered for the slot, with what it shares with the days before and what is left to buy, or its time. */
 export const IdeaRow: FC<IdeaRowProps> = ({ idea: { recipe: summary, useUp }, isBest, isPending, onPick }) => {
   const { t } = useTranslation("mealPlan");
   const recipe = withCategories(useCategories())(summary);
@@ -48,7 +46,6 @@ export const IdeaRow: FC<IdeaRowProps> = ({ idea: { recipe: summary, useUp }, is
   );
 };
 
-/** "Shares cream, parsley with Thu" */
 const SharesLine: FC<{ useUp: Omit<MealPlanSuggestion, "recipe"> }> = ({ useUp }) => {
   const { t, i18n } = useTranslation("mealPlan");
   const { foods } = useFoodIndex();

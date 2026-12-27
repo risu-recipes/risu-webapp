@@ -16,10 +16,7 @@ interface Viewer {
   membership: number;
 }
 
-/**
- * The recipe list as it was last loaded in this session, so coming back to it shows it at once while it is loaded
- * again (`useLibrary`). A recipe read elsewhere meanwhile, as its page does after a save, is put into it (`useRecipe`).
- */
+/** Shown at once while reloading (`useLibrary`); `useRecipe` puts recipes read elsewhere into it */
 let remembered: { viewer: Viewer; body: string; library: Library } | null = null;
 
 export function rememberedLibrary({ userId, membership }: Viewer): Library | undefined {
@@ -28,7 +25,6 @@ export function rememberedLibrary({ userId, membership }: Viewer): Library | und
   return viewer.userId === userId && viewer.membership === membership ? library : undefined;
 }
 
-/** Forgets the list, so a test starts without one */
 export function forgetLibrary() {
   remembered = null;
 }
@@ -41,7 +37,7 @@ function remember(viewer: Viewer, library: Library, body = JSON.stringify(librar
 
 export async function loadLibrary(viewer: Viewer): Promise<Library> {
   const library = viewer.userId ? await listLibrary() : { recipes: await listAllDiscover(), stubs: NO_STUBS };
-  // Mostly nothing changed: the object on screen is then kept, so no card is drawn again
+  // Keep the object on screen if nothing changed, so no card is redrawn
   const body = JSON.stringify(library);
   const known = rememberedLibrary(viewer);
   if (known && remembered?.body === body) return known;
@@ -49,7 +45,7 @@ export async function loadLibrary(viewer: Viewer): Promise<Library> {
   return library;
 }
 
-/** Puts a recipe that was just read into the list; one the list does not have only when it is the viewer's own */
+/** A recipe the list lacks is added only if it is the viewer's own */
 export function rememberRecipe(recipe: Recipe, userId?: string) {
   if (!remembered || remembered.viewer.userId !== userId) return;
   const { recipes, stubs } = remembered.library;

@@ -13,7 +13,6 @@ interface OpenInvitesProps {
   onRevoke: (id: string) => Promise<unknown>;
 }
 
-/** Invites no server used yet: who each is for, when it expires, and a button to take it back. */
 export const OpenInvites: FC<OpenInvitesProps> = ({ invites, isDisabled, onRevoke }) => {
   const { t } = useTranslation("communities");
   return (

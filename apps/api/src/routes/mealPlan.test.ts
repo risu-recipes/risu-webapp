@@ -150,7 +150,6 @@ describe("the plan and its slots", () => {
     expect(result.slots.map((slot) => [slot.name, slot.key])).toEqual([["Snack", null], ["Dinner", "dinner"], ["Brunch", null]]);
     expect(result.slots[1].id).toBe(slots.dinner);
     expect(all).toHaveLength(3);
-    // the lunch slot is gone with its entry
     expect(await entriesOf(alice, "2026-12-01", "2026-12-31")).toEqual([]);
   });
 
@@ -174,7 +173,6 @@ describe("the plan and its slots", () => {
       { id: slots.lunch, name: "Lunch" },
       { id: slots.breakfast, name: "Breakfast" },
     ];
-    // another device adds a snack slot and plans something in it
     const added = await ok<MealPlanInfo>(alice, "/slots", "PUT", { slots: [...[...stale].reverse(), { name: "Snack" }], baseVersion: version });
     const snack = added.slots.find((slot) => slot.name === "Snack")!;
     await putEntry(alice, "2026-12-01", snack.id, { title: "Apples" });
@@ -185,7 +183,6 @@ describe("the plan and its slots", () => {
     expect((await view(alice)).plan.slots.map((slot) => slot.name)).toEqual(["Breakfast", "Lunch", "Dinner", "Snack"]);
     expect((await entriesOf(alice, "2026-12-01", "2026-12-01")).map((entry) => entry.title)).toEqual(["Apples"]);
 
-    // a stale reorder that keeps every slot still goes through, and so does a removal at the current version
     const reordered = await ok<MealPlanInfo>(alice, "/slots", "PUT", { slots: [...stale, { id: snack.id, name: "Snack" }], baseVersion: version });
     expect(reordered.slots.map((slot) => slot.name)).toEqual(["Dinner", "Lunch", "Breakfast", "Snack"]);
     await ok(alice, "/slots", "PUT", { slots: stale, baseVersion: reordered.version });
@@ -226,7 +223,6 @@ describe("using up ingredients", () => {
     expect((await view(alice)).plan.useUpIngredients).toBe(true);
     expect(await ok<MealPlanInfo>(alice, "/settings", "PATCH", { useUpIngredients: false })).toMatchObject({ useUpIngredients: false, fillDays: 7 });
     expect((await callMealPlan(alice, "/settings", "PATCH", { useUpIngredients: "yes" })).status).toBe(400);
-    // The household shares it
     createHousehold(test.ctx, [alice, bob]);
     await ok(alice, "/settings", "PATCH", { useUpIngredients: false });
     expect((await view(bob)).plan.useUpIngredients).toBe(false);
@@ -244,7 +240,6 @@ describe("using up ingredients", () => {
     await putEntry(alice, "2026-12-23", slots.dinner, { recipeId: soup.id });
     await putEntry(alice, "2026-12-24", slots.dinner, { recipeId: sauce.id });
     const { suggestions: found } = await suggestions(alice, "2026-12-25");
-    // The planned recipes are not suggested again, and the salad shares nothing
     expect(found.map(({ recipe, ...rest }) => ({ id: recipe.id, title: recipe.title, ...rest }))).toEqual([
       { id: pasta.id, title: "Mushroom pasta", shared: ["heavy-cream", "parsley"], days: ["2026-12-23", "2026-12-24"], toBuy: 1 },
       { id: gratinRecipe.id, title: "Gratin", shared: ["leek"], days: ["2026-12-23"], toBuy: 1 },
@@ -272,10 +267,8 @@ describe("using up ingredients", () => {
     at("2026-12-20T10:00:00Z");
     await putEntry(alice, "2026-12-22", slots.dinner, { recipeId: soup.id });
     at("2026-12-23T10:00:00Z");
-    // The soup was on a day that is over
     expect((await suggestions(alice, "2026-12-24")).suggestions).toEqual([]);
     await putEntry(alice, "2026-12-24", slots.lunch, { recipeId: soup.id });
-    // Not the slot's own day, nor today or days before it
     expect((await suggestions(alice, "2026-12-24")).suggestions).toEqual([]);
     expect((await suggestions(alice, "2026-12-23")).suggestions).toEqual([]);
     expect((await suggestions(alice, "2026-12-25")).suggestions).toHaveLength(1);
@@ -292,7 +285,6 @@ describe("using up ingredients", () => {
     const shared = await createRecipeForFour(bob, { title: "Household gratin", visibility: "household", ingredientCategories: gratin });
     await putEntry(alice, "2026-12-23", slots.dinner, { recipeId: soup.id });
     expect((await suggestions(bob, "2026-12-24")).suggestions.map((suggestion) => suggestion.recipe.id)).toEqual([shared.id]);
-    // Someone outside the household gets nothing of it
     const carol = await createTestUser(test.ctx);
     expect((await suggestions(carol, "2026-12-24")).suggestions).toEqual([]);
   });
@@ -307,7 +299,6 @@ describe("using up ingredients", () => {
     const pie = await createRecipeForFour(carol, { title: "Leek pie", visibility: "public", ingredientCategories: gratin });
     expect((await request(app, `/api/v1/recipes/${pie.id}/save`, { method: "PUT", cookie: bob.cookie })).status).toBeLessThan(300);
     await putEntry(alice, "2026-12-23", slots.dinner, { recipeId: soup.id });
-    // Bob saved it, Alice never did: the answer carries the recipe, so her sheet needs nothing of her own library
     const [found] = (await suggestions(alice, "2026-12-24")).suggestions;
     expect(found.recipe).toMatchObject({ id: pie.id, title: "Leek pie" });
     test.ctx.db.update(userTable).set({ banned: true }).where(eq(userTable.id, carol.id)).run();
@@ -324,9 +315,9 @@ describe("using up ingredients", () => {
     const tomatoSalad = await createRecipeForFour(alice, { title: "Tomato salad", ingredientCategories: lines(["Tomatoes", 3, ""], ["Cucumber", 1, ""]) });
     await createRecipeForFour(alice, { title: "Rice bowl", ingredientCategories: lines(["Rice", 150, "g"], ["Water", 300, "ml"], ["Ice cubes", 4, ""]) });
     await putEntry(alice, "2026-12-23", slots.dinner, { recipeId: soup.id });
-    // Cherry tomatoes at home stand for tomatoes, water and rice are always there, ice cubes keep for no known time
+    // Ice cubes have no known keeping
     expect((await suggestions(alice, "2026-12-24")).suggestions).toEqual([]);
-    // Tomatoes at home do not stand for cherry tomatoes: those still have to be used up, by a recipe with either
+    // Tomatoes do not stand for cherry tomatoes
     expect((await staples(["tomato"])).status).toBe(200);
     const pasta = await createRecipeForFour(alice, { title: "Cherry tomato pasta", ingredientCategories: lines(["Cherry tomatoes", 250, "g"], ["Spaghetti", 200, "g"]) });
     const bruschetta = await createRecipeForFour(alice, { title: "Bruschetta", ingredientCategories: lines(["Cherry tomatoes", 200, "g"], ["Baguette", 1, ""]) });
@@ -351,10 +342,9 @@ describe("using up ingredients", () => {
     await newRule(alice, rule(slots.dinner, { noRepeatDays: 7 }));
     await ok(alice, "/settings", "PATCH", { fillDays: 2 });
     await putEntry(alice, "2026-12-24", slots.dinner, { recipeId: sauce.id });
-    // The 24th is today there, so it gets no suggestions; the 25th uses up the sauce's cream and parsley
     expect((await suggestions(alice, "2026-12-24")).suggestions).toEqual([]);
     expect((await suggestions(alice, "2026-12-25")).suggestions.map((suggestion) => suggestion.recipe.id)).toEqual([pasta.id]);
-    // The daily job fills the 25th with it: a few runs show it is not luck
+    // Several seeds show it is not luck
     for (let seed = 1; seed <= 4; seed += 1) {
       test.ctx.db.update(mealPlans).set({ lastFilledOn: null }).run();
       test.ctx.db.delete(mealPlanEntries).where(eq(mealPlanEntries.date, "2026-12-25")).run();
@@ -376,7 +366,6 @@ describe("using up ingredients", () => {
     await putEntry(alice, "2026-12-24", slots.lunch, { recipeId: pasta.id });
     for (let round = 0; round < 4; round += 1) {
       const result = await ok<MealPlanFillResult>(alice, "/fill", "POST", { from: "2026-12-24", to: "2026-12-24", regenerate: true });
-      // The pasta shares the most, but it is already the day's lunch
       expect(result.entries.find((entry) => entry.date === "2026-12-24" && entry.slotId === slots.dinner)?.title).toBe("Parsley potatoes");
     }
   });
@@ -391,11 +380,10 @@ describe("using up ingredients", () => {
     await createRecipeForFour(alice, { title: "Salad", ingredientCategories: salad });
     await newRule(alice, rule(slots.dinner, { noRepeatDays: 7 }));
     await putEntry(alice, "2026-12-23", slots.dinner, { recipeId: sauce.id });
-    // The fill picks at random among equals, so a few rounds show it is not luck
+    // Random among equals, so several rounds
     for (let round = 0; round < 5; round += 1) {
       const result = await ok<MealPlanFillResult>(alice, "/fill", "POST", { from: "2026-12-24", to: "2026-12-25", regenerate: true });
       expect(result.filled).toBe(2);
-      // The pasta uses the cream and parsley of the 23rd, the risotto the mushrooms the pasta needs on the 24th
       expect(result.entries.filter((entry) => entry.date > "2026-12-23").map((entry) => [entry.date, entry.title])).toEqual([["2026-12-24", "Mushroom pasta"], ["2026-12-25", "Risotto"]]);
     }
   });
@@ -424,13 +412,11 @@ describe("recipes that fit the rules of a slot", () => {
   const matches = (user: TestUser, date: string, slotId: string, rest = "") => ok<MealPlanMatches>(user, `/matches?date=${date}&slotId=${slotId}${rest}`);
   const titlesOf = (result: MealPlanMatches) => result.matches.map((match) => match.recipe.title);
   const lines = (...names: string[]) => [{ name: "", ingredients: names.map((name, index) => ({ id: `i${index}`, name, amount: 200, unit: "g" })) }];
-  // 2026-12-25 is a Friday
   const friday = "2026-12-25";
 
   beforeEach(() => setSystemTime(new Date("2026-12-23T10:00:00Z")));
   afterEach(restoreClock);
 
-  /** Without the rules a new plan starts with */
   async function planOf(user: TestUser) {
     const slots = await slotIds(user);
     test.ctx.db.delete(mealPlanRules).run();
@@ -444,7 +430,6 @@ describe("recipes that fit the rules of a slot", () => {
     expect((await callMealPlan(alice, `/matches?date=soon&slotId=${slots.dinner}`)).status).toBe(400);
     expect((await callMealPlan(alice, `/matches?date=${friday}`)).status).toBe(400);
     expect((await callMealPlan(alice, `/matches?date=${friday}&slotId=${slots.dinner}&limit=0`)).status).toBe(400);
-    // Someone else's slot is not one of your plan
     expect((await callMealPlan(bob, `/matches?date=${friday}&slotId=${slots.dinner}`)).status).toBe(400);
   });
 
@@ -459,11 +444,9 @@ describe("recipes that fit the rules of a slot", () => {
     await createRecipeForFour(alice, { title: "Cake", cookingTime: 1200 });
     await request(app, `/api/v1/recipes/${cooked.id}/cooked`, { method: "POST", cookie: alice.cookie, body: {} });
     await putEntry(alice, "2026-12-27", slots.lunch, { recipeId: planned.id });
-    // Without a rule for the slot nothing fits
     expect(await matches(alice, friday, slots.dinner)).toEqual({ matches: [], total: 0 });
     await newRule(alice, rule(slots.dinner, { weekdays: [5], categoryIds: [soup.id], maxTotalMinutes: 30, noRepeatDays: 7, notCookedDays: 7 }));
     expect(titlesOf(await matches(alice, friday, slots.dinner))).toEqual(["Leek soup"]);
-    // Not on a Saturday, nor for lunch
     expect((await matches(alice, "2026-12-26", slots.dinner)).total).toBe(0);
     expect((await matches(alice, friday, slots.lunch)).total).toBe(0);
   });
@@ -503,7 +486,6 @@ describe("recipes that fit the rules of a slot", () => {
     const some = await matches(alice, friday, slots.dinner, "&limit=2");
     expect(some.total).toBe(5);
     expect(some.matches).toEqual(all.matches.slice(0, 2));
-    // Today there is nothing to use up yet, and never while the setting is off
     expect((await matches(alice, "2026-12-23", slots.dinner)).matches.every((match) => match.useUp === null)).toBe(true);
     await ok(alice, "/settings", "PATCH", { useUpIngredients: false });
     expect((await matches(alice, friday, slots.dinner)).matches.every((match) => match.useUp === null)).toBe(true);
@@ -524,7 +506,6 @@ describe("recipes that fit the rules of a slot", () => {
       const found = await matches(member, friday, slots.dinner);
       expect(titlesOf(found).sort()).toEqual(["Bob household", "Carol public"]);
       expect(found.total).toBe(2);
-      // Each of them can be planned
       for (const match of found.matches) await putEntry(member, "2026-12-28", slots.lunch, { recipeId: match.recipe.id });
     }
     test.ctx.db.update(userTable).set({ banned: true }).where(eq(userTable.id, carol.id)).run();
@@ -642,7 +623,6 @@ describe("entries", () => {
     expect((await callMealPlan(alice, `/entries/${entry.id}`, "DELETE")).status).toBe(204);
     expect(await entriesOf(alice, "2026-12-16", "2026-12-16")).toEqual([]);
     expect((await callMealPlan(alice, `/entries/${entry.id}`, "PATCH", { note: "x" })).status).toBe(404);
-    // a new entry can go there again
     await putEntry(alice, "2026-12-16", slots.dinner, { title: "Pizza" });
     expect(await entriesOf(alice, "2026-12-16", "2026-12-16")).toHaveLength(1);
   });
@@ -722,7 +702,6 @@ describe("rules", () => {
     const annas = await newRule(alice, body);
     expect(annas.createdByName).toEqual(expect.any(String));
     expect(annas.createdByName).not.toBe("");
-    // Without the rule id the preview counts the viewer's labels; with it, the creator's, as the fill does
     expect(await ok(bob, "/rules/preview", "POST", body)).toEqual({ matchCount: 1 });
     expect(await ok(bob, "/rules/preview", "POST", { ...body, ruleId: annas.id })).toEqual({ matchCount: 0 });
     expect((await callMealPlan(bob, "/rules/preview", "POST", { ...body, ruleId: "missing" })).status).toBe(404);
@@ -859,7 +838,6 @@ describe("filling", () => {
     await createRecipeForFour(alice, { title: "Mine" });
     await newRule(alice, rule(slots.dinner));
     expect((await ok<MealPlanFillResult>(alice, "/fill", "POST", { from: "2026-12-14", to: "2026-12-14" })).entries.map((entry) => entry.title)).toEqual(["Mine"]);
-    // saving the public recipe adds it to the pool
     await request(app, `/api/v1/recipes/${pub.id}/save`, { method: "PUT", cookie: alice.cookie });
     expect(await ok(alice, "/rules/preview", "POST", rule(slots.dinner))).toEqual({ matchCount: 2 });
   });
@@ -912,12 +890,10 @@ describe("the daily fill", () => {
     const noon = new Date("2026-12-16T12:00:00Z");
     expect(runDailyFill(test.ctx, noon, createRandom(1))).toBe(1);
     expect((await entriesOf(alice, "2026-12-16", "2026-12-20")).map((entry) => [entry.date, entry.title === "Restaurant"])).toEqual([["2026-12-16", false], ["2026-12-17", true], ["2026-12-18", false]]);
-    // later the same day: nothing, even after someone emptied a slot
     const [first] = await entriesOf(alice, "2026-12-16", "2026-12-16");
     await ok(alice, `/entries/${first.id}`, "DELETE");
     expect(runDailyFill(test.ctx, new Date("2026-12-16T22:00:00Z"), createRandom(2))).toBe(0);
     expect(await entriesOf(alice, "2026-12-16", "2026-12-16")).toEqual([]);
-    // the next day adds the new day at the end
     expect(runDailyFill(test.ctx, new Date("2026-12-17T01:00:00Z"), createRandom(3))).toBe(1);
     expect((await entriesOf(alice, "2026-12-17", "2026-12-20")).map((entry) => entry.date)).toEqual(["2026-12-17", "2026-12-18", "2026-12-19"]);
     expect((await entriesOf(alice, "2026-12-17", "2026-12-17"))[0].id).toBe(manual.id);
@@ -942,7 +918,6 @@ describe("the daily fill", () => {
     // 12:00 UTC on the 16th is already the 17th, 02:00, on Kiritimati (UTC+14)
     runDailyFill(test.ctx, new Date("2026-12-16T12:00:00Z"), createRandom(1));
     expect((await entriesOf(alice, "2026-12-15", "2026-12-18")).map((entry) => entry.date)).toEqual(["2026-12-17"]);
-    // for the same instant UTC users are still on the 16th
     const bob = await createTestUser(test.ctx);
     await planWithRule(bob);
     await ok(bob, "/settings", "PATCH", { fillDays: 1 });
@@ -1164,7 +1139,6 @@ describe("adding a range to the shopping list", () => {
     const monday = { from: "2026-12-14", to: "2026-12-14" };
     const week = { from: "2026-12-14", to: "2026-12-20" };
 
-    /** Bread for four on Monday and Thursday, Monday already on the list and bought */
     async function mondayOnList() {
       const { alice } = await setup();
       const slots = await slotIds(alice);

@@ -15,7 +15,6 @@ interface JoinSheetProps {
   onJoined: (community: AdminCommunity) => void;
 }
 
-/** Takes an invite link and shows which servers are in the community before this one joins. */
 export const JoinSheet: FC<JoinSheetProps> = ({ isOpen, onOpenChange, onJoined }) => {
   const { t } = useTranslation("communities");
   const [link, setLink] = useState("");

@@ -9,7 +9,6 @@ export interface RecipeProgress {
   amountMultiplier: number;
 }
 
-/** The progress by recipe id */
 const storageKey = "risu.stepProgress";
 
 export const defaultRecipeProgress: RecipeProgress = {
@@ -31,7 +30,6 @@ export function getRecipeStepProgress(recipeId: string): RecipeProgress {
   return { ...defaultRecipeProgress, ...stored };
 }
 
-/** Forgets the progress of every recipe on this device; for sign-out */
 export function clearStepProgress() {
   removeStored(storageKey);
 }

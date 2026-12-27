@@ -12,7 +12,6 @@ interface SlotIdeasProps {
   onPick: (recipeId: string) => void;
 }
 
-/** What is offered for the slot, and the heading of all recipes that follow; nothing when there are no ideas. */
 export const SlotIdeas: FC<SlotIdeasProps> = ({ slotIdeas: { ideas, isLoadingAll, loadAll }, isHidden, isPending, onPick }) => {
   const { t } = useTranslation("mealPlan");
   if (!ideas) return null;

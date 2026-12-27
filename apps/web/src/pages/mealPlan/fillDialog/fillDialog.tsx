@@ -18,7 +18,7 @@ interface FillDialogProps {
   onClose: () => void;
 }
 
-/** Fills the empty slots of the days from the rules, or starts over with the slots the rules filled. Without rules it leads to making one. */
+/** Without rules it leads to making one */
 export const FillDialog: FC<FillDialogProps> = ({ range, isPending, onFill, onClose }) => {
   const { t } = useTranslation(["mealPlan", "common"]);
   // Without rules nothing can fill the plan; until they are known (or when they cannot be loaded) filling is offered

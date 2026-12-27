@@ -25,10 +25,7 @@ import { rateLimits } from "../lib/http/rateLimits";
 /** No registration or token request comes near this */
 const maxOAuthBodyBytes = 64 * 1024;
 
-/**
- * The OAuth authorization server for MCP clients (metadata, registration, authorize, token, revoke) at the root,
- * where clients look for it. Apps in a browser call these from another origin and send no cookies, so any origin may.
- */
+/** At the root, where clients look. Browser apps call cross-origin without cookies, so any origin may. */
 export function oauthRoutes(ctx: AppContext) {
   const anyOrigin = cors({ origin: "*", allowMethods: ["GET", "POST", "OPTIONS"], allowHeaders: ["Content-Type", "Authorization", "MCP-Protocol-Version"] });
   const limitBody = bodyLimit({ maxSize: maxOAuthBodyBytes, onError: (c) => c.json({ error: "invalid_request", error_description: "The request body is too large" }, 413) });
@@ -46,7 +43,7 @@ export function oauthRoutes(ctx: AppContext) {
     .post("/oauth/revoke", postRevoke(ctx));
 }
 
-/** What the web app's connect pages and Settings > Connect an AI call; sessions only (keys are kept out by access.ts) */
+/** Sessions only (keys are kept out by access.ts) */
 export function oauthAppRoutes(ctx: AppContext) {
   return new Hono<AppEnv>()
     .get("/requests/:id", getConnectRequest(ctx))

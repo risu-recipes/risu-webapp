@@ -1,9 +1,6 @@
 import { CodedHttpException } from "../http/errors";
 
-/**
- * Saves pictures of something that may be deleted while their files are written: the deletion then missed them, so
- * they go again and the answer is 404.
- */
+/** If the owner was deleted while files were written, remove them again and answer 404 */
 export async function saveForOwner(save: () => Promise<void>, owner: { name: string; exists: () => boolean; removeImages: () => Promise<void> }): Promise<void> {
   await save();
   if (!owner.exists()) {

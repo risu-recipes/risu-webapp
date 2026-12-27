@@ -13,7 +13,6 @@ import { LogFilters } from "./logFilters";
 import { LogRow } from "./logRow";
 import { useAdminLogs } from "./useAdminLogs";
 
-/** `/admin/logs`: the recent log entries of the server, filtered and searched, newest first. */
 export const Logs: FC = () => {
   const { t } = useTranslation("admin");
   const { filters, update, page, setPage, pages, data, error, retry, autoRefresh, setAutoRefresh, download } = useAdminLogs();

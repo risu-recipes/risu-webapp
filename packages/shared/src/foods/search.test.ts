@@ -54,7 +54,7 @@ describe("searching foods many times", () => {
     searchFoods(many, "r", { language: "en" });
     const started = performance.now();
     for (const text of ["r", "re", "red", "red o", "red on", "red oni", "red onio", "red onion"]) searchFoods(many, text, { language: "en", limit: 6 });
-    // Generous for slow machines: folding every name on each search took several times this
+    // Folding every name per search took several times this
     expect(performance.now() - started).toBeLessThan(250);
   });
 });

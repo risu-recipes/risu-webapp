@@ -5,14 +5,11 @@ import { apiErrorMessage } from "@/utils/apiErrorMessage";
 import { isBannedError } from "@/utils/auth/authErrors";
 
 interface Options {
-  /** Stay pending after a success; the page leaves (or the auth state changes) by itself */
+  /** Stay pending after a success, as the page leaves or the auth state changes by itself */
   keepPending?: boolean;
 }
 
-/**
- * Runs an auth action (sign-in, sign-up, reset) with one pending state and an error message
- * to show in the form. A second call while one runs is ignored.
- */
+/** A second call while one runs is ignored */
 export function useAuthAction({ keepPending = true }: Options = {}) {
   const { t } = useTranslation("auth");
   const [isPending, setIsPending] = useState(false);
@@ -20,7 +17,7 @@ export function useAuthAction({ keepPending = true }: Options = {}) {
   const [isBanned, setIsBanned] = useState(false);
   const [failure, setFailure] = useState<unknown>(null);
 
-  /** Resolves with whether the action succeeded; `fallback` is the message for errors without one of their own */
+  /** `fallback` is for errors without their own message */
   const run = async (action: () => Promise<unknown>, fallback?: string): Promise<boolean> => {
     if (isPending) return false;
     setIsPending(true);
@@ -44,7 +41,7 @@ export function useAuthAction({ keepPending = true }: Options = {}) {
   return {
     isPending,
     error,
-    /** What was thrown, for callers that treat some errors differently */
+    /** For callers that treat some errors differently */
     failure,
     isBanned,
     run,

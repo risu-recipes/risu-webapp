@@ -10,7 +10,6 @@ interface ConflictDialogProps {
   onDiscard: () => void;
 }
 
-/** The recipe was saved elsewhere while it was edited here: save over it, or drop this draft and see the newer one. */
 export const ConflictDialog: FC<ConflictDialogProps> = ({ isOpen, isSaving, onKeepEditing, onOverwrite, onDiscard }) => {
   const { t } = useTranslation("editor");
   return (

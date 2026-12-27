@@ -2,7 +2,7 @@ import { activityLevels, nutritionFormulas } from "@risu/shared/nutrition/profil
 import { integer, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { user } from "./auth";
 
-// A person's daily needs, visible to them alone; the body fields are null when they gave their own number
+// Private to the user; the body fields are null when they entered their own number
 export const nutritionProfiles = sqliteTable("nutrition_profiles", {
   userId: text("user_id")
     .primaryKey()

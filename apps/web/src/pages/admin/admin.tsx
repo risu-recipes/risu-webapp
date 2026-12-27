@@ -19,7 +19,6 @@ const Stat: FC<{ label: string; value: string }> = ({ label, value }) => (
   </Card>
 );
 
-/** `/admin`: counts of the instance and the way to each admin page. */
 export const Admin: FC = () => {
   const { t } = useTranslation(["admin", "settings", "foods", "communities"]);
   const { data, error, retry } = useAsync(getOverview);

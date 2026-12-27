@@ -13,7 +13,6 @@ interface BodyFieldsProps {
   onChange: (patch: Partial<NutritionDraft>) => void;
 }
 
-/** Born in, height and weight in one row; feet, inches and pounds with imperial units */
 export const BodyFields: FC<BodyFieldsProps> = ({ draft, errors, imperial, onChange }) => {
   const { t } = useTranslation("settings");
   const [year] = useState(() => new Date().getFullYear());

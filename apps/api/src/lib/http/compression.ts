@@ -1,16 +1,10 @@
 import { gzipSync } from "node:zlib";
 import { compress } from "hono/compress";
 
-/**
- * Compresses every JSON answer for clients that take gzip, away from the main thread. Pictures, zips and event streams
- * go out as they are, and so does what is compressed already (see `negotiateJson`).
- */
+/** Off the main thread. Pictures, zips, event streams and already compressed bodies pass through */
 export const compressJsonAnswers = compress({ encoding: "gzip", contentTypeFilter: /^application\/json/ });
 
-/**
- * Whether an `Accept-Encoding` header takes a content coding: listed (gzip also as x-gzip) or `*`, without `q=0`. An
- * explicit `gzip;q=0` wins over `*`.
- */
+/** Accepts `x-gzip` and `*`, rejects `q=0`; explicit `gzip;q=0` beats `*` */
 export function acceptsEncoding(header: string | undefined, coding: "gzip" | "br"): boolean {
   if (!header) return false;
   const names = coding === "gzip" ? ["gzip", "x-gzip"] : [coding];
@@ -25,7 +19,7 @@ export function acceptsEncoding(header: string | undefined, coding: "gzip" | "br
   return star;
 }
 
-/** A JSON body as bytes, plain and gzip-compressed, for answers that are large and the same for many requests */
+/** For large answers shared by many requests */
 export interface CompressedJson {
   json: Uint8Array<ArrayBuffer>;
   gzip: Uint8Array<ArrayBuffer>;
@@ -36,10 +30,7 @@ export function compressJson(value: unknown): CompressedJson {
   return { json, gzip: new Uint8Array(gzipSync(json)) };
 }
 
-/**
- * The bytes and headers to send a compressed JSON body with: gzip when the request takes it, plain otherwise. Both
- * name `Accept-Encoding` in `Vary`, so a cache keeps them apart.
- */
+/** Gzip if accepted; `Vary: Accept-Encoding` in both cases so caches keep them apart */
 export function negotiateJson(body: CompressedJson, acceptEncoding: string | undefined): { bytes: Uint8Array<ArrayBuffer>; headers: Record<string, string> } {
   const gzip = acceptsEncoding(acceptEncoding, "gzip");
   return {

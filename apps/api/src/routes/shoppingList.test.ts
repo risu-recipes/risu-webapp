@@ -35,7 +35,6 @@ async function ok<T = ShoppingList>(user: TestUser, path: string, method: string
   return (await jsonOf(response)) as T;
 }
 
-/** Bread for four, with an ingredient without an amount and one that does not scale */
 const createRecipeForFour = (user: TestUser, overrides: Record<string, unknown> = {}) =>
   createRecipe(app, user, {
     title: "Bread",
@@ -145,7 +144,6 @@ describe("adding a recipe", () => {
     expect(second.recipes[0].items.map((item) => [item.ingredientId, item.checked])).toEqual([["flour", true], ["egg", false]]);
     const row = test.ctx.db.select().from(shoppingListRecipes).where(eq(shoppingListRecipes.id, group.id)).get()!;
     expect(row.planEntryIds).toEqual(["e1"]);
-    // Salt is still missing from the group
     expect(row.partial).toBe(true);
     await ok(alice, "/recipes", "POST", { recipeId: recipe.id, ingredientIds: ["salt"] });
     expect(test.ctx.db.select().from(shoppingListRecipes).where(eq(shoppingListRecipes.id, group.id)).get()?.partial).toBe(false);
@@ -224,11 +222,9 @@ describe("adding a recipe", () => {
     expect(list.recipes[0].items[0].food).toEqual({ id: "red-onion", aisle: "produce", names: { en: { name: "Red onion", plural: "Red onions" }, de: { name: "Rote Zwiebel", plural: "Rote Zwiebeln" } } });
     const renamed = ingredients.map((ingredient) => (ingredient.id === "a" ? { ...ingredient, name: "Lauch" } : ingredient));
     await updateRecipe(app, alice, recipe, { ingredientCategories: [{ name: "", ingredients: renamed }] });
-    // The item keeps its name, which is matched in the recipe's language now
     expect((await getList(alice)).recipes[0].items.map((item) => [item.name, item.food?.id ?? null])).toEqual([["Schalotten", "shallot"], ["Zwiebel", null], ["Mehl", "flour"]]);
     const withManual = await ok<ShoppingList>(alice, "/items", "POST", { name: "Milk" });
     expect(withManual.manual.map((item) => item.food?.aisle ?? null)).toEqual(["dairy"]);
-    // Never stored with the snapshot, so a removal hands back only what the list keeps
     const removal = await ok<ShoppingRemoval>(alice, `/recipes/${list.recipes[0].id}`, "DELETE");
     expect(removal.removed.recipes[0].items.every((item) => !("food" in item))).toBe(true);
   });
@@ -238,7 +234,7 @@ describe("adding a recipe", () => {
     const manual = async (name: string) => (await ok<ShoppingList>(alice, "/items", "POST", { name })).manual.at(-1)?.food?.id ?? null;
     expect(await manual("Zwiebeln")).toBe("onion");
     expect(await manual("Toilet paper")).toBeNull();
-    // "Chips" means several foods in English, which is looked in first without a language; in German it is crisps
+    // "Chips" is several foods in English, tried first without a language; in German it is crisps
     expect(await manual("Chips")).toBeNull();
     test.ctx.db.update(user).set({ locale: "de" }).where(eq(user.id, alice.id)).run();
     expect(await manual("Chips")).toBe("potato-chips");

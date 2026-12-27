@@ -28,7 +28,6 @@ interface PickerScreenProps {
   menu: ReactNode;
 }
 
-/** Tapping the foods at home or the recipes one knows, with a button that counts what they find */
 export const PickerScreen: FC<PickerScreenProps> = ({ address: { params, set, showResults }, pickedCount, recipePicks, onPick, find, foodIndex, refreshKey, menu }) => {
   const { t } = useTranslation("find");
   const categories = useCategories();

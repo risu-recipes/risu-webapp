@@ -8,10 +8,9 @@ interface RecipeWithFoods {
   ingredientFoods: Record<string, { id: string; image: string | null }>;
 }
 
-/** Letters only (digits count as amounts in ingredient names), different on each run so a retry starts unmatched again */
+/** Letters only: digits count as amounts in ingredient names. Differs per run so a retry starts unmatched */
 const runLetters = () => [...Date.now().toString(26)].map((digit) => String.fromCharCode(97 + Number.parseInt(digit, 26))).join("");
 
-// Builds on the instance and the administrator the setup project makes
 test("the admin links an ingredient name that matches no food", async ({ page }) => {
   test.setTimeout(120_000);
 
@@ -74,7 +73,7 @@ test("the admin links an ingredient name that matches no food", async ({ page })
     await page.getByRole("option", { name: new RegExp(own) }).click();
     await page.getByRole("option", { name: /^German/ }).click();
     const sheet = page.getByRole("dialog", { name: "German" });
-    // The name of the built-in onion: the server refuses it, and the page leads back to the language
+    // Built-in food name, so the server refuses it
     await sheet.getByRole("textbox", { name: "Name" }).fill("Zwiebel");
     await sheet.getByRole("button", { name: "Done" }).click();
     await page.getByRole("button", { name: "Save" }).click();

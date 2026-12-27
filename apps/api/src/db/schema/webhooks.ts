@@ -13,10 +13,10 @@ export const webhooks = sqliteTable(
       .references(() => user.id, { onDelete: "cascade" }),
     url: text("url").notNull(),
     events: text("events", { mode: "json" }).$type<WebhookEvent[]>().notNull(),
-    // Kept as is: the signature is computed with it on every delivery, so a hash would not do
+    // Stored plain: needed to sign every delivery
     secret: text("secret").notNull(),
     active: integer("active", { mode: "boolean" }).notNull().default(true),
-    // Set when too many deliveries failed in a row; the owner switches it on again
+    // Set after too many failed deliveries in a row; the owner must switch the webhook on again
     disabledReason: text("disabled_reason").$type<"failures">(),
     consecutiveFailures: integer("consecutive_failures").notNull().default(0),
     createdAt: integer("created_at", { mode: "timestamp_ms" })
@@ -26,8 +26,7 @@ export const webhooks = sqliteTable(
   (table) => [index("webhooks_user_idx").on(table.userId)]
 );
 
-// The queue and the history in one table: pending rows are what the worker picks up (also after a restart),
-// finished rows are kept for the latest few per webhook
+// Queue and history: the worker picks up pending rows (also after restart), a few finished ones are kept
 export const webhookDeliveries = sqliteTable(
   "webhook_deliveries",
   {

@@ -18,7 +18,6 @@ import { useCookKeys } from "../useCookKeys";
 import { useCookLeave } from "./useCookLeave";
 import { useWakeLock } from "./useWakeLock";
 
-/** What differs when cook mode is not opened for a recipe read by its id (a shared one). */
 export interface CookOptions {
   /** Where closing goes; the recipe page when left out. */
   closeTo?: string;
@@ -30,7 +29,6 @@ export interface CookOptions {
   canLogCooked?: boolean;
 }
 
-/** The state of one cook mode run: which step, going next / back, timers, finishing and logging "cooked it" */
 export function useCookSession(recipe: Recipe, options: CookOptions = {}) {
   const { t } = useTranslation("recipe");
   const { id } = recipe;
@@ -49,15 +47,13 @@ export function useCookSession(recipe: Recipe, options: CookOptions = {}) {
   const steps = flattenSteps(recipe);
   const current = clampStepIndex(progress.current, steps.length);
   const isLast = current === steps.length - 1;
-  // Opening cook mode again after the last step starts over, instead of on the finished last step. While a timer of
-  // that session still runs (a reload on the finished screen) it opens on the finished screen instead, timers kept.
+  // Reopening after the last step starts over, unless a timer of that session still runs
   const [opening] = useState(() => {
     const isFinished = isCookingFinished(progress.done, steps.length);
     const keepsTimers = isFinished && hasRunningTimers(getCookTimers(progressKey), Date.now());
     return { startsOver: isFinished && !keepsTimers, isDone: keepsTimers };
   });
   const { startsOver } = opening;
-  /** The screen after the last step. */
   const [isDone, setIsDone] = useState(opening.isDone);
   const timers = useCookTimers(progressKey, { startsOver, stepIds: steps.map(({ step }) => step.id) });
   const leave = useCookLeave(timers.activeCount, timers.clear);

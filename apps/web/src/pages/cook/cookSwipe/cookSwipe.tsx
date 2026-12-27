@@ -22,11 +22,7 @@ const variants = {
 
 const reducedVariants = { enter: {}, center: {}, exit: {} };
 
-/**
- * The area between the progress bar and the buttons. A step and the finished
- * page both live in it: it can be dragged sideways to change pages, and scrolls
- * when the page is long.
- */
+/** Draggable sideways to change pages; scrolls when long */
 export const CookSwipe: FC<CookSwipeProps> = ({
   position,
   direction,

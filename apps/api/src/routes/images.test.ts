@@ -41,7 +41,6 @@ async function setup() {
   return { admin, owner, member, other, banned };
 }
 
-/** A recipe with the steps `s1` and `s2`, which can take a picture; returns its id */
 async function createRecipeWithSteps(user: TestUser, visibility: string): Promise<string> {
   return (await createRecipe(app, user, { visibility, stepCategories: [{ steps: [{ id: "s1", text: "Boil" }, { id: "s2", text: "Stir" }] }] })).id;
 }
@@ -128,7 +127,7 @@ describe("cover upload", () => {
     const lowered = await uploadCover("1", new Uint8Array(2 * 1024 * 1024));
     expect(lowered.status).toBe(413);
     expect(await jsonOf(lowered)).toMatchObject({ error: "image_too_large", message: "The file is larger than 1 MB" });
-    // Over the default 10 MB but under a raised limit, so it reaches the decoder, which refuses zeros as not an image
+    // Zeros over the default 10 MB reach the decoder under the raised limit
     expect((await uploadCover("20", new Uint8Array(11 * 1024 * 1024))).status).toBe(415);
   });
 

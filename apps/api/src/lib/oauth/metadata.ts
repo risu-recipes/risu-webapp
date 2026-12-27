@@ -4,12 +4,12 @@ import { appOrigin } from "../config/appUrl";
 
 type Config = Pick<AppContext["config"], "server" | "mcp" | "api">;
 
-/** Connecting an AI needs MCP, and MCP needs API access: its tokens go through the same gate as API keys */
+/** MCP needs API access: its tokens go through the same gate as API keys */
 export function isOAuthEnabled(config: Pick<Config, "mcp" | "api">): boolean {
   return config.mcp.enabled && config.api.enabled;
 }
 
-/** The addresses of the OAuth flow; the instance itself is the issuer (`public_url` has no path) */
+/** The instance itself is the issuer (`public_url` has no path) */
 export function oauthUrls(config: Pick<Config, "server">) {
   const issuer = appOrigin(config);
   return {
@@ -18,10 +18,8 @@ export function oauthUrls(config: Pick<Config, "server">) {
     token: `${issuer}/oauth/token`,
     register: `${issuer}/oauth/register`,
     revoke: `${issuer}/oauth/revoke`,
-    /** The protected resource: the MCP endpoint */
     resource: `${issuer}/api/v1/mcp`,
     resourceMetadata: `${issuer}/.well-known/oauth-protected-resource/api/v1/mcp`,
-    /** The pages of the web app, on the same host */
     consentPage: (requestId: string) => `/connect?request=${encodeURIComponent(requestId)}`,
     errorPage: (reason: string) => `/connect/error?reason=${encodeURIComponent(reason)}`,
   };
@@ -58,7 +56,6 @@ export function protectedResourceMetadata(config: Config, resourceName: string) 
   };
 }
 
-/** What a 401 of the MCP endpoint carries, so a client finds where to log in */
 export function wwwAuthenticate(config: Pick<Config, "server">, error?: "invalid_token"): string {
   return `Bearer resource_metadata="${oauthUrls(config).resourceMetadata}"${error ? `, error="${error}"` : ""}`;
 }

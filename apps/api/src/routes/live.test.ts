@@ -28,7 +28,6 @@ function appWith(live: Parameters<typeof createLive>[0] = {}) {
   return { app: createApp({ ...test.ctx, live: liveService }), live: liveService };
 }
 
-/** Reads from the stream until the text contains `needle` */
 async function readUntil(reader: { read: () => Promise<{ done: boolean; value?: Uint8Array }> }, needle: string): Promise<string> {
   const decoder = new TextDecoder();
   let text = "";
@@ -237,7 +236,6 @@ describe("GET /api/v1/live with the app's own topic resolver", () => {
       await readUntil(readers[i]!, "hello");
     }
     expect(test.ctx.live.hub.connectionCount).toBe(20);
-    // The first stream was ended by the server
     let done = false;
     while (!done) {
       done = (await readers[0]!.read()).done;
@@ -367,7 +365,7 @@ describe("GET /api/v1/live ends when access changes", () => {
     return reader;
   }
 
-  /** Whether the stream finishes on its own; heartbeats keep coming while it stays open */
+  /** Heartbeats keep coming while open */
   async function ends(reader: Awaited<ReturnType<typeof open>>): Promise<boolean> {
     for (let i = 0; i < 20; i++) {
       const { done } = await reader.read();

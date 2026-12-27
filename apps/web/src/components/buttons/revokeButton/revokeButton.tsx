@@ -4,9 +4,9 @@ import { useState } from "react";
 import { ConfirmDialog } from "@/components/dialogs/confirmDialog/confirmDialog";
 
 interface RevokeButtonProps {
-  /** The button text, also the confirm button of the dialog */
+  /** Also the dialog's confirm button */
   label: string;
-  /** Names the button where the row has no visible name (a list across recipes) */
+  /** For rows without a visible name */
   ariaLabel?: string;
   title: string;
   text: string;
@@ -14,7 +14,6 @@ interface RevokeButtonProps {
   onRevoke: () => void | Promise<void>;
 }
 
-/** The small red button of a row that takes back an invite or a link; it asks before it acts. */
 export const RevokeButton: FC<RevokeButtonProps> = ({ label, ariaLabel, title, text, isDisabled, onRevoke }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [isPending, setIsPending] = useState(false);

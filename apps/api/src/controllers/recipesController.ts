@@ -23,22 +23,19 @@ import { getRecipe } from "../lib/recipes/recipeView";
 import { saveRecipe, unsaveRecipe } from "../lib/recipes/saved";
 
 export function getRecipes(ctx: AppContext) {
-  // Open to visitors, but only for scope=public: the rest of the permission checks live in listRecipes
+  // Visitors only get scope=public; listRecipes checks the rest
   return (c: Context) => {
     const query = recipeListQuerySchema.parse(c.req.query());
     return c.json(query.scope === "all" ? listLibrary(ctx, viewerOf(c), query) : listRecipes(ctx, viewerOf(c), query));
   };
 }
 
-/**
- * The home list in one response: own, household and saved recipes plus the stubs of gone saved ones. Large, and loaded
- * again at every start, so it is compressed and not sent at all while nothing changed.
- */
+/** Large and loaded at every start, so compressed and not resent while unchanged */
 export function getLibrary(ctx: AppContext) {
   return (c: Context) => sendRevalidatedJson(c, wholeLibrary(ctx, currentUser(c)));
 }
 
-/** Open to visitors: whether they may read the recipe is up to the permission module */
+/** The permission module decides what visitors may read */
 export function getOneRecipe(ctx: AppContext) {
   return (c: Context) => c.json(getRecipe(ctx, viewerOf(c), pathParam(c, "id")));
 }
@@ -49,13 +46,13 @@ export function postRecipe(ctx: AppContext) {
     const viewer = currentUser(c);
     const input = recipeInputSchema.parse(body);
     const { createId } = recipeCreateSchema.parse(body);
-    // No await from here on, so of two tries at the same time the second finds the recipe of the first
+    // No await from here on, so a concurrent retry finds the first one's recipe
     const existing = createId && findCreatedRecipe(ctx, viewer, createId);
     return existing ? c.json(existing) : c.json(createRecipe(ctx, viewer, input, createId), 201);
   };
 }
 
-/** Reads a recipe from a web page and returns it for the editor; nothing is saved */
+/** Nothing is saved; the editor gets the recipe */
 export function postImportUrl(ctx: AppContext) {
   const importer = createRecipeImporter(ctx);
   return async (c: Context) => {
@@ -118,7 +115,6 @@ export function removeRecipe(ctx: AppContext) {
   };
 }
 
-// The image routes answer with the updated recipe, which carries the new image version
 export function putCover(ctx: AppContext) {
   return async (c: Context) => {
     await setCover(ctx, currentUser(c), pathParam(c, "id"), await readUpload(c.req.raw, ctx.config.storage.max_upload_mb));

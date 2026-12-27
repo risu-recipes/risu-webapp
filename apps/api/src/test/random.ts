@@ -1,4 +1,4 @@
-/** A small seedable generator (mulberry32) returning numbers in [0, 1), so fills can be tested with fixed seeds */
+/** Seedable generator (mulberry32), numbers in [0, 1) */
 export function createRandom(seed: number): () => number {
   let state = seed >>> 0;
   return () => {

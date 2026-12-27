@@ -27,24 +27,21 @@ afterEach(() => {
 });
 
 const pending = () => `${databaseFile}.restore`;
-/** What a restore leaves next to the database */
 const leftovers = () => readdirSync(test.dataDir).filter((name) => name.includes(".restore"));
 
 const backupFile = (name: string) => join(backupDirOf(test.ctx.config), name);
 
-/** The whole restore, as the server does it before it restarts */
 async function restore(name: string, actorId: string): Promise<void> {
   (await restoreBackup(test.ctx, name, actorId)).finish();
 }
 
-/** Changes a backup file by hand */
 function edit(name: string, sql: string): void {
   const file = new Database(backupFile(name));
   file.run(sql);
   file.close();
 }
 
-/** Damages a page nothing reads while the backup is migrated and completed, so only a check of the whole file finds it */
+/** Damages a page nothing reads, so only a full check finds it */
 function breakPage(name: string): void {
   const file = new Database(backupFile(name));
   const { rootpage } = file.query("SELECT rootpage FROM sqlite_master WHERE type = 'index' AND tbl_name = 'share_links' LIMIT 1").get() as { rootpage: number };
@@ -72,7 +69,7 @@ describe("restoreBackup", () => {
 
     const { backup: chosen, finish } = await restoreBackup(test.ctx, name, admin.id);
     expect(chosen.name).toBe(name);
-    // Written while the last requests end: part of the copy
+    // Written during shutdown: in the copy
     const last = await createTestUser(test.ctx);
     expect(leftovers()).toEqual(["risu.db.restore.tmp"]);
     finish();
@@ -83,7 +80,6 @@ describe("restoreBackup", () => {
     copy.close();
     expect(listBackups(test.ctx).map((backup) => backup.kind).toSorted()).toEqual(["manual", "restore"]);
     expect(leftovers()).toEqual(["risu.db.restore"]);
-    // The running server still has everything
     expect(test.ctx.db.select().from(user).where(eq(user.id, later.id)).get()).toBeDefined();
     await restored((db) => {
       expect(db.select({ id: user.id }).from(user).where(eq(user.id, admin.id)).all()).toHaveLength(1);
@@ -92,7 +88,6 @@ describe("restoreBackup", () => {
       expect(Date.parse(readStored({ db }, "restoredAt") as string)).toBeGreaterThan(0);
       expect(db.select().from(logEntries).all().at(-1)).toMatchObject({ area: "backups", message: "Backup restored", fields: { name, actorId: admin.id, stateBefore: current.name } });
     });
-    // The backup itself stays as it was
     const backup = new Database(backupFile(name), { readonly: true });
     expect(backup.query("SELECT 1 FROM session").all()).not.toEqual([]);
     backup.close();
@@ -268,7 +263,7 @@ describe("applyPendingRestore", () => {
     const target = join(test.dataDir, "other.db");
     test.ctx.db.update(instanceSettings).set({ value: "\"Later\"" }).where(eq(instanceSettings.key, "instanceName")).run();
     await restore(name, admin.id);
-    // The files of a server that was killed: the open database here has its changes in the journal
+    // Like a killed server: changes are still in the journal
     copyFileSync(databaseFile, target);
     copyFileSync(`${databaseFile}-wal`, `${target}-wal`);
     copyFileSync(pending(), `${target}.restore`);

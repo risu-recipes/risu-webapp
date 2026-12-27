@@ -9,14 +9,13 @@ import { getCatalog } from "../foods/catalog";
 import { recipeFoodFields } from "../foods/recipeNutrition";
 import { ownCopiesOf } from "../recipes/ownCopies";
 
-/** This server's categories by the names other servers may have for them */
 export function localCategories(db: Db) {
   const rows = db.select({ id: categories.id, name: categories.name }).from(categories).all().map((row) => ({ id: row.id, aliases: categoryAliases(row.name) }));
   const idOf = (name: string) => rows.find(({ aliases }) => aliases.includes(name.trim().toLowerCase()))?.id;
   return {
-    /** Lower case; none for a category that does not exist */
+    /** Lower case; empty for unknown ids */
     namesOf: (id: string): string[] => rows.find((row) => row.id === id)?.aliases ?? [],
-    /** The ones there are here, and the names of the others */
+    /** Local ids, plus names with no local category */
     match(names: string[]): Pick<CommunityRecipeMeta, "categoryIds" | "otherCategories"> {
       const ids = names.map(idOf);
       return { categoryIds: [...new Set(ids.filter((id) => id !== undefined))], otherCategories: names.filter((_, index) => ids[index] === undefined) };
@@ -24,7 +23,7 @@ export function localCategories(db: Db) {
   };
 }
 
-/** Where the browser finds the pictures: on this server, which asks for them (see `communityPicture`) */
+/** Served via this server (`communityPicture`) */
 export function peerImageUrls(key: string, info: { id: string; hasCover: boolean; stepPictureIds: string[]; imageVersion: number }) {
   const base = `/api/v1/communities/servers/${key}/recipes/${encodeURIComponent(info.id)}/images`;
   const version = `?v=${info.imageVersion}`;
@@ -46,7 +45,7 @@ export function toCommunityRecipe(ctx: DbCtx, viewer: Viewer, server: CommunityS
     totalTime: recipe.prepTime + recipe.cookingTime,
     ...localCategories(ctx.db).match(names),
     ...peerImageUrls(server.key, recipe),
-    // Matched here: the other server's own foods mean nothing to this one
+    // Matched here: foreign food ids mean nothing
     ...recipeFoodFields(getCatalog(ctx), recipe),
   };
 }

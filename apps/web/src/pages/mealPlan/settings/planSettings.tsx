@@ -22,7 +22,6 @@ import { usePlanSettings } from "./usePlanSettings";
 /** The sheet's subject: a slot to rename, or `null` for a new one; unset while it is closed */
 type NameSheet = MealPlanSlot | null | undefined;
 
-/** `/meal-plan/settings`: the meal slots, the planning card (how far ahead, using up ingredients, time zone) and the calendar feed. */
 export const PlanSettings: FC = () => {
   const { t } = useTranslation("mealPlan");
   const { plan, error, retry, reload } = usePlanInfo();

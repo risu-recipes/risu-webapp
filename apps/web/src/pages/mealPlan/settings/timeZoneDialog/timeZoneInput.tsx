@@ -3,7 +3,7 @@ import { Input } from "@heroui/react";
 import { use } from "react";
 import { ComboBoxStateContext } from "react-aria-components";
 
-/** The input of the time zone field: its text is selected on focus, ready to type over, and Enter takes the first match of what was typed */
+/** Text is selected on focus; Enter takes the first match */
 export const TimeZoneInput: FC = () => {
   const state = use(ComboBoxStateContext);
   // The state as last rendered: when Enter reaches this handler, the combo box has already picked the highlighted zone or put the old one back

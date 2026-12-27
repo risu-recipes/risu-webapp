@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { useLoginPath } from "@/hooks/auth/useLoginPath";
 
-/** On a recipe a visitor can read: what an account adds, with the way to log in and come back. */
 export const VisitorLoginTile: FC = () => {
   const { t } = useTranslation();
   const loginPath = useLoginPath();

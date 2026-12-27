@@ -6,14 +6,12 @@ export interface FlatStep {
   step: Step;
 }
 
-/** All steps of a recipe in order, so progress can be tracked by a single index. */
 export function flattenSteps(recipe: Recipe): FlatStep[] {
   return recipe.stepCategories.flatMap((category) =>
     category.steps.map((step) => ({ group: category.name, step }))
   );
 }
 
-/** Flat index of the first step of each group. */
 export function getGroupOffsets(stepCategories: StepCategory[]): number[] {
   let offset = 0;
   return stepCategories.map((category) => {
@@ -23,10 +21,7 @@ export function getGroupOffsets(stepCategories: StepCategory[]): number[] {
   });
 }
 
-/**
- * Flat indexes where a later group of steps begins (never 0), for marking the
- * gaps between groups. Empty groups are skipped.
- */
+/** The first group's index 0 is not included; empty groups are skipped */
 export function getGroupStarts(stepCategories: StepCategory[]): Set<number> {
   const offsets = getGroupOffsets(stepCategories);
   return new Set(
@@ -34,12 +29,10 @@ export function getGroupStarts(stepCategories: StepCategory[]): Set<number> {
   );
 }
 
-/** Keeps a step index inside 0 to stepCount - 1 (0 when there are no steps). */
 export function clampStepIndex(index: number, stepCount: number): number {
   return Math.max(0, Math.min(index, stepCount - 1));
 }
 
-/** Whether every step is done, i.e. the last cooking session was finished. */
 export function isCookingFinished(done: number[], stepCount: number): boolean {
   return stepCount > 0 && Array.from({ length: stepCount }, (_, index) => index).every((index) => done.includes(index));
 }
@@ -55,7 +48,6 @@ export function getStepState(
   return progress.current === index ? "current" : "upcoming";
 }
 
-/** Whether a segment of the cook mode progress bar is filled: reached or done. */
 export function isSegmentFilled(
   index: number,
   progress: { current: number; done: number[] }

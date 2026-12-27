@@ -34,7 +34,6 @@ const reportInput = createReportSchema.extend({
   note: createReportSchema.shape.note.describe("Optional details for the admins"),
 });
 
-/** What everyone on this instance shares: Discover, public profiles and reports */
 export function registerCommunityTools(server: McpServer, caller: McpCaller): void {
   const { ctx, user } = caller;
 

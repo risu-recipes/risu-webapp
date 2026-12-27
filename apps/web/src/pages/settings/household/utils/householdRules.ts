@@ -1,9 +1,6 @@
 import type { Household, HouseholdMember } from "@risu/shared/household";
 
-/**
- * What leaving does to the viewer's household: a manager with other members must hand over first,
- * the last member takes the household (with its list and plan) along, anyone else just leaves.
- */
+/** A manager with other members must hand over first; the last member deletes the household */
 export type LeaveOutcome = "handOverFirst" | "deletesHousehold" | "leaves";
 
 export function leaveOutcome(household: Household): LeaveOutcome {
@@ -13,12 +10,11 @@ export function leaveOutcome(household: Household): LeaveOutcome {
 
 export const isManager = (household: Household): boolean => household.role === "manager";
 
-/** Whether the viewer may manage this member: only a manager, and never themselves */
 export function canManageMember(household: Household, member: HouseholdMember, viewerId: string): boolean {
   return isManager(household) && member.userId !== viewerId;
 }
 
-/** The household's members for the list: the viewer first, the manager next, the rest by join date (as the server sorts them) */
+/** Viewer first, manager next, the rest by join date (as the server sorts them) */
 export function sortMembers(members: HouseholdMember[], viewerId: string): HouseholdMember[] {
   const rank = (member: HouseholdMember) => (member.userId === viewerId ? 0 : member.role === "manager" ? 1 : 2);
   return members

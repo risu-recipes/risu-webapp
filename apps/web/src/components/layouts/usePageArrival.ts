@@ -5,7 +5,7 @@ import { i18n } from "@/i18n/i18n";
 /** How long a page may take (its code, its data) before its heading counts as missing */
 const headingWait = 5000;
 
-/** Names the browser tab after the heading and moves focus to it, unless focus is already somewhere inside */
+/** Focus is not moved if it is already inside */
 export function arriveAt(heading: HTMLElement, root: HTMLElement, moveFocus: boolean): void {
   const title = heading.textContent?.trim();
   if (title) document.title = `${title} · ${i18n.t("common:appName")}`;
@@ -15,11 +15,7 @@ export function arriveAt(heading: HTMLElement, root: HTMLElement, moveFocus: boo
   heading.focus({ preventScroll: true });
 }
 
-/**
- * After every change of page: names the browser tab after the page's main heading, and moves focus to that
- * heading so a screen reader announces the new page. Focus stays where it is on the first page, and when the
- * new page already put it somewhere inside (an autofocused field).
- */
+/** Focus moves to the heading so screen readers announce the page */
 export function usePageArrival(main: React.RefObject<HTMLElement | null>): void {
   const { pathname } = useLocation();
   const isFirstRef = useRef(true);
@@ -36,7 +32,7 @@ export function usePageArrival(main: React.RefObject<HTMLElement | null>): void 
       arriveAt(found, root, moveFocus);
       return;
     }
-    // A lazy page or one that loads its data shows the heading later
+    // Lazy or data-loading pages show the heading later
     const observer = new MutationObserver(() => {
       const heading = root.querySelector("h1");
       if (!heading) return;

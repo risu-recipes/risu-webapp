@@ -10,7 +10,6 @@ interface CollectionFieldsProps {
   autoFocus?: boolean;
 }
 
-/** Name and description of a collection, for a new one and in edit mode. */
 export const CollectionFields: FC<CollectionFieldsProps> = ({ name, description, onChange, autoFocus }) => {
   const { t } = useTranslation("community");
   return (

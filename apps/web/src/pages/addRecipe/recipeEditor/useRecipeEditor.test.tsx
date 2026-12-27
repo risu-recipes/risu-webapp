@@ -8,7 +8,7 @@ import { renderHookWithProviders } from "@/test/renderWithProviders";
 import { backupRecipe, getBackupDrafts } from "@/utils/recipeUtils/recipeBackups";
 import { noPictures, useRecipeEditor } from "./useRecipeEditor";
 
-// The real editor hook with its real photo, validation and save steps; only the API, the image compression and the toast are faked
+// Real hook and steps; only API, compression and toast are faked
 const mocks = vi.hoisted(() => ({
   createRecipe: vi.fn(),
   updateRecipe: vi.fn(),
@@ -80,7 +80,6 @@ describe("useRecipeEditor saving", () => {
     expect(editor.editor().problems.map((problem) => problem.key)).toContain("titleRequired");
     expect(mocks.createRecipe).not.toHaveBeenCalled();
     expect(editor.router.state.location.pathname).toBe("/add-recipe");
-    // Typing clears the list so it does not stay behind a fixed field
     act(() => editor.editor().update({ title: "Curry" }));
     expect(editor.editor().problems).toEqual([]);
   });

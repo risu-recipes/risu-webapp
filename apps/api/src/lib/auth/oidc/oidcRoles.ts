@@ -7,8 +7,8 @@ import { otherActiveAdminExists } from "../account/accounts";
 import { roleForGroups } from "./oidc";
 
 /**
- * Makes the user's role follow the provider's groups when `admin_group` is set: in the group means admin,
- * not in it means user, whose open invites are revoked. The last admin is never demoted, so a wrong group setting cannot lock everybody out.
+ * Demoting also revokes their invites. The last admin is never demoted, so a wrong group cannot lock everyone
+ * out
  */
 export function syncAdminGroup(db: Db, log: Logger, userId: string, adminGroup: string, groups: string[] | undefined): void {
   const role = roleForGroups(adminGroup, groups);

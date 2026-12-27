@@ -24,7 +24,6 @@ const ProgressRow: FC<ProgressRowProps> = ({ label, done, total }) => {
   );
 };
 
-/** How far the running import got: recipes, and pictures when the file has any. */
 export const ImportProgress: FC<{ progress: Progress | null }> = ({ progress }) => {
   const { t } = useTranslation("settings");
   const recipes = progress?.recipes ?? { done: 0, total: 0 };

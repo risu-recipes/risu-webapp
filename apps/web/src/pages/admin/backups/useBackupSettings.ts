@@ -6,21 +6,18 @@ import { listBackups, updateBackupSettings } from "@/api/backups";
 import { useAsync } from "@/hooks/useAsync";
 import { apiErrorMessage } from "@/utils/apiErrorMessage";
 
-/** Changes that go to the server together */
 interface Batch {
   patch: Partial<BackupSettings>;
-  /** Whether they were saved */
   result: Promise<boolean>;
 }
 
 /**
- * The list of backups with the settings of the automatic ones, which are saved with each change. A change shows at once.
- * One made while another is being saved waits and is sent after it, together with the others that wait, so none is lost
- * and no control has to be disabled meanwhile (a disabled one loses the focus).
+ * Changes show at once; ones made during a save are batched and sent after, so controls stay enabled (disabled
+ * loses focus)
  */
 export function useBackupSettings() {
   const { t } = useTranslation("admin");
-  /** How many changes were saved so far: a list asked for before the last one may not have it yet */
+  /** A list requested before the last save may not include it */
   const savesRef = useRef(0);
   const load = useCallback(async () => {
     const saves = savesRef.current;
@@ -62,7 +59,6 @@ export function useBackupSettings() {
     reload,
     settings: data && { ...(isSavedNewer ? saved.settings : data.settings), ...draft },
     isSaving,
-    /** Answers whether it was saved */
     change: (patch: Partial<BackupSettings>): Promise<boolean> => {
       setDraft((current) => ({ ...current, ...patch }));
       setIsSaving(true);

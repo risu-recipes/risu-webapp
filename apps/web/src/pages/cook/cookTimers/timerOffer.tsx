@@ -5,7 +5,7 @@ import { Timer } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useTimerText } from "@/hooks/useTimerText";
 
-/** "Start 15 min timer" under a step's title; a range is named whole ("10–15 min") and starts at its shorter end */
+/** A range is named whole ("10–15 min") and starts at its shorter end */
 export const TimerOffer: FC<{ timer: EffectiveTimer; onStart: () => void }> = ({ timer, onStart }) => {
   const { t } = useTranslation("recipe");
   const text = useTimerText();

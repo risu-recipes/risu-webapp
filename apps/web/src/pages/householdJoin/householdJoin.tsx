@@ -12,7 +12,6 @@ import { JoinExplanation } from "../settings/household/joinExplanation";
 import { useHouseholdActions } from "../settings/household/useHouseholdActions";
 import { useInviteLookup } from "./useInviteLookup";
 
-/** `/household/join?token=`: reads what the invite link leads to, explains what is shared and joins on confirmation. */
 export const HouseholdJoin: FC = () => {
   const { t } = useTranslation(["household", "common"]);
   const navigate = useNavigate();

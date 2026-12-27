@@ -5,10 +5,10 @@ Which component to use for what in the web app. The rules behind them (HeroUI fi
 
 ## Rows and lists
 
-- **A row in a list card that leads somewhere** (settings, admin, a sheet's menu): `SettingsRow` inside a `ListBox`, with icon,
-  title, optional description, an optional `end` (a count, a chip) and the chevron. A row that opens a page gets `href` (it is
-  a link then: address on hover, new tab), one that acts here gets `onPress`. A row of another kind that also leads somewhere
-  draws its chevron with the `.list-chevron` class.
+- **A row in a list card that leads somewhere** (settings, admin, a sheet's menu): `SettingsRow` inside a `ListBox`,
+  with icon, title, optional description, an optional `end` (a count, a chip) and the chevron. A row that opens a page
+  gets `href`, which makes it a link (address on hover, open in new tab). A row that acts in place gets `onPress`. Other
+  kinds of rows that lead somewhere draw their chevron with the `.list-chevron` class.
 - **A list whose order the user can change:** `SortableList`, with a drag handle at the start of each row (`renderItem` gets
   it). It works with a mouse, touch (Firefox on Android too) and the keyboard (Space, arrows, Space), with screen reader
   announcements in both languages. Don't build up and down buttons; where a row has a menu or a sheet of its own, "Move up"
@@ -16,27 +16,29 @@ Which component to use for what in the web app. The rules behind them (HeroUI fi
 - **A long list that is fully loaded** (client-side filtering): drawn in chunks with `useProgressiveList` (`hooks/`). An
   `IntersectionObserver` sentinel after the `CardGrid` adds the next chunk; no "load more" button.
 - **A paged list** (admin) ends with the `Pager` (`pages/admin/pagedList`), which hides itself on a single page. A "show more" list ends with `LoadMore`.
-- **Recipes of My recipes and Discover** stand in `RecipeItems`, as a list or as cards (`useRecipeView`), and wait with
-  `RecipeItemsLoading`. One recipe is a `RecipeRow` or a `RecipeTile`, which take the same facts; the pages use them through
-  `RecipeCard` and `DiscoverRecipeCard`, which choose the facts.
-- **Selecting several entries of a list** is built from `components/lists/selection`: `useSelection` (what is selected, as an
-  entry in the history), `SelectButton`, `SelectionHeader` with the count, `useHoldToSelect` (the entry carries
+- **Recipes in My recipes and Discover** are shown in `RecipeItems`, as a list or as cards (`useRecipeView`), and use
+  `RecipeItemsLoading` while loading. One recipe is a `RecipeRow` or a `RecipeTile`, which take the same facts; the
+  pages use them through `RecipeCard` and `DiscoverRecipeCard`, which choose the facts.
+- **Selecting several entries of a list** is built from `components/lists/selection`: `useSelection` (what is selected,
+  as an entry in the history), `SelectButton`, `SelectionHeader` with the count, `useHoldToSelect` (the entry carries
   `data-select-id`) and `useBatchRun` for one request with its message and undo. The entries are the same rows and cards
   with `onToggle` or `check`, which makes each one checkbox (`SelectCheck`). Pass the same function each time, or a tap
-  draws the whole list again. What is done with recipes is in `components/recipe/recipeBatch`.
-- **Holding something with a finger** is `useLongPress` on the element around it, with the class `long-press-area`: no click,
-  link menu or text selection follows, and a scroll is no long press. There is always a button for the same.
+  draws the whole list again. Batch actions on recipes are in `components/recipe/recipeBatch`.
+- **Holding something with a finger** uses `useLongPress` on the surrounding element, with the class `long-press-area`.
+  No click, link menu or text selection follows, and scrolling does not count as a long press. There is always a button
+  that does the same.
 - **Another large row that opens a recipe** (the results of "What can I cook?", a saved recipe that is gone) is a
   `RecipeRowLink` in a `.list-row`, with a picture sized by `recipeRowPhoto`. Lists with a smaller picture draw a row of their
   own: a collection (`CollectionRecipeRow`), the meal plan's add sheet (`RecipePicker`, `IdeaRow`) and the cooking history
   (`CookingRow`).
-- **A search field** is a `SearchBox` (its label is the placeholder, too, unless it gets one); a filter button goes inside it as
-  a child (`FilterSheetButton`, with a dot while a filter is on). One that lives in the URL uses `useUrlSearchText` (typing pauses, then the URL; cleared at once).
+- **A search field** is a `SearchBox` (its label is the placeholder, too, unless it gets one); a filter button goes
+  inside it as a child (`FilterSheetButton`, with a dot while a filter is on). A search kept in the URL uses
+  `useUrlSearchText`: the URL updates after a pause in typing, and clearing applies at once.
 
 ## Form controls
 
-- **The six-digit code** of an authenticator app is a `CodeInput`, choosing a password the `NewPasswordFields` (one password
-  alone, like the current one, is a `PasswordField`).
+- **The six-digit code** of an authenticator app uses `CodeInput`. Choosing a password uses `NewPasswordFields`; a
+  single password, like the current one, is a `PasswordField`.
 - **One of several named options in a select** is an `OptionSelect`. The language, the aisle (with icons) and the draft to
   restore (none chosen at first) have selects of their own.
 - **One of a few options behind a row or button** (language, theme, who can see a recipe) is a `ChoiceSheet`: a tap chooses
@@ -44,17 +46,20 @@ Which component to use for what in the web app. The rules behind them (HeroUI fi
 - **One of two to four options in view** is a `SegmentedControl`; with a heading of its own a `ChipGroup layout="segmented"`.
 - **A setting that is on or off** is a `SwitchRow`, in cards, forms and sheets alike.
 
-- **The picture of a form** (recipe, collection) is a `PictureField` with `usePhotoEditor`: choose, change, remove, and adjust
-  which part shows. It stands right among the sections of the form, which are dimmed while it is adjusted. Wherever a cover
-  is drawn, it gets `style={objectPosition(coverPosition)}`; `RecipePhoto`, `RecipeTile` and `CollectionCover` do so.
+- **The picture of a form** (recipe, collection) is a `PictureField` with `usePhotoEditor`: choose, change, remove, and
+  adjust which part shows. It sits among the sections of the form, which are dimmed while the picture is being adjusted.
+  Wherever a cover is drawn, it gets `style={objectPosition(coverPosition)}`; `RecipePhoto`, `RecipeTile` and
+  `CollectionCover` do so.
 
 ## Buttons and chips
 
-- **Icon buttons side by side** are 12 px apart through one rule in `heroui.css`: put them in a `flex` row without a gap of its
-  own (a row that holds more takes `gap-3` or more). Only controls that are one thing (the stars, a joined group) are closer.
-- **A `⋯` button** is a `MenuSheet`: it always opens a sheet of `SettingsRow`s, on every page and row, never a dropdown. A
-  button that has to ask which of two things is meant ("Add group") opens the same sheet through `trigger`. A switch goes above
-  the rows as its children. The recipe page and cooking mode have sheets of their own, as they hold more than that.
+- **Icon buttons side by side** are 12 px apart through one rule in `heroui.css`: put them in a `flex` row without a gap
+  of its own (a row that holds more takes `gap-3` or more). Only controls that act as one unit (the stars, a joined
+  group) sit closer together.
+- **A `⋯` button** is a `MenuSheet`: it always opens a sheet of `SettingsRow`s, on every page and row, never a dropdown.
+  A button that has to ask which of two things is meant ("Add group") opens the same sheet through `trigger`. A switch
+  goes above the rows, passed as children. The recipe page and cooking mode have their own sheets because they hold more
+  than that.
 - **Rows of toggle buttons** (one or many on, wrapping, a scrolling row, the weekdays, an icon grid) are the `ChipGroup`; don't
   build a `ToggleButtonGroup` by hand. The labels of recipes as chips to choose from are `LabelOptions`, which uses it
   (`isOneLine` for one row that scrolls). Labels and categories keep their own colour and icon wherever they show, also
@@ -76,17 +81,17 @@ Which component to use for what in the web app. The rules behind them (HeroUI fi
 
 - **Size:** a bottom sheet never grows past the visible area (a rule in `heroui.css` caps it by the visual viewport, so the
   phone keyboard does not push its title and first field off screen). Don't set a height on a sheet; its body scrolls.
-- **Closing** a `ResponsiveDialog` by a swipe, Escape or a tap behind it leaves the field being typed in first, so a number
-  field hands over what was typed. A form still drops it, as nothing is kept before its Save. The `onOpenChange` of a form that
-  asks before losing changes only runs then; `Cancel` closes without asking.
-- **A sheet of a row that another person's change can move or remove** is kept by the page, not by the row.
+- **Closing** a `ResponsiveDialog` by a swipe, Escape or a tap behind it first blurs the field being typed in, so a
+  number field hands over what was typed. A form still discards it, as nothing is kept before Save. The `onOpenChange`
+  of a form that asks before losing changes runs only on these three ways of closing; `Cancel` closes without asking.
+- **A sheet for a row that another person's change can move or remove** is owned by the page, not by the row.
 - **A line under the title** (what the sheet is about, "For your 2 own recipes") is the `description` of a
   `ResponsiveDialog` or a `ChoiceSheet`.
 - **Footers** dismiss with `ResponsiveDialog.Cancel` (tertiary, "Cancel"). Buttons in a footer or a page's `ActionFooter` get
   their size from `heroui.css`; don't pass `size`.
-- **Every "are you sure?"** is the one `ConfirmDialog`: a title, a body, and optionally a typed name to confirm (`typedName`), a
-  third button (`extraAction`), a custom cancel label and a status ("danger" red, "warning" amber, "accent" neutral). With
-  `staysWhilePending` it cannot be left while its action runs (restoring a backup).
+- **Every "are you sure?"** is the one `ConfirmDialog`: a title, a body, and optionally a typed name to confirm
+  (`typedName`), a third button (`extraAction`), a custom cancel label and a status ("danger" red, "warning" amber,
+  "accent" neutral). With `staysWhilePending` it cannot be closed while its action runs (restoring a backup).
   `DeleteDialog`, `DiscardDialog`, `ConflictDialog` and `ReportActionDialog` are thin uses of it; don't build another
   `AlertDialog` by hand. Revoking an invite or a link is a `RevokeButton`, which asks first.
 - **A link or code just made** (invite, share and reset links) is a `CreatedLinkCard` (copy field, optional Close, and the
@@ -94,28 +99,29 @@ Which component to use for what in the web app. The rules behind them (HeroUI fi
 
 ## Text, headings and boxes
 
-- **A page that has nothing to show** (empty, not found, gone, private) is a `PageState`: icon, title, one line and buttons.
-  One that could not be loaded is an `ErrorState`, which has "Try again" and a way back; a part of a page is a `SectionError`.
+- **A page that has nothing to show** (empty, not found, gone, private) is a `PageState`: icon, title, one line and
+  buttons. A page that could not be loaded is an `ErrorState`, which has "Try again" and a way back. A part of a page
+  that could not be loaded is a `SectionError`.
 - **A message inside a page, form or sheet** is a `Notice` (danger, warning, success or plain); don't write a raw `Alert`. The
   small lock line under the logs is a `LockNote`.
-- **A short message about what was just done or failed** is HeroUI's `toast()` (for actions through `useToastAction`), drawn by
-  `Toasts` (`states/toasts`). Its button is an icon made with `toastAction(icon, name, onPress)`, so the message and the icon
-  have to say what it does; one that takes the action back is `undoToast`.
+- **A short message about what was just done or failed** is HeroUI's `toast()` (for actions through `useToastAction`),
+  drawn by `Toasts` (`states/toasts`). Its button is an icon made with `toastAction(icon, name, onPress)`, so the
+  message and the icon have to say what it does. A toast that can undo the action is `undoToast`.
 - **Text that comes from outside** (an app's name on the connect pages) is wrapped in `<bdi>`, so right-to-left text cannot
   reorder the words around it. A string with the name is a `Trans` with a `<name>` tag.
 - **A link inside running text** uses the `.text-link` class.
-- **A part of a page or sheet with a small heading** (usually over a card) is a `Section`: its label is an `h2`, in a sheet
-  an `h3` (`level={3}`), and `isFlush` where no card stands below it. A heading that shares its line with something else, or
-  stands between controls, is a `.section-label` by hand. The label of a control inside a form
-  that has no text field of its own (chips, rating) is a `.field-label`, set like the label of a text field, so a form has one
-  label style.
+- **A part of a page or sheet with a small heading** (usually over a card) is a `Section`: its label is an `h2`, in a
+  sheet an `h3` (`level={3}`), and `isFlush` where no card stands below it. For a heading that shares its line with
+  something else, or sits between controls, use the `.section-label` class by hand. The label of a control inside a form
+  that has no text field of its own (chips, rating) is a `.field-label`, set like the label of a text field, so a form
+  has one label style.
 - **A sub-page** puts its intro in `SubPage`'s `intro` prop, not in a heading of its own (the title is in the top bar).
 - **A box** is a `Card` (`list-card` for rows), not a bordered `div`.
 
 ## Page frame
 
-- **A page of the main navigation** stands in the route group with `handle={{ hasTabBar: true }}` in `pages/router.tsx`; that
-  is all it needs for the tab bar.
+- **A page of the main navigation** goes in the route group with `handle={{ hasTabBar: true }}` in `pages/router.tsx`;
+  that is all it needs for the tab bar.
 - **The mobile tab bar** is `position: fixed` at the bottom of the screen with a fixed height (`--tab-bar-height` plus the safe
   area), and `.app-column--tab-bar` leaves that room under the page. Don't size it with `dvh` or make it `sticky` inside a
   dvh-high column: with a retracting browser toolbar (Firefox on Android) it jumps and leaves a gap.

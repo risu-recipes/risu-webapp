@@ -18,7 +18,6 @@ interface ConnectedAppsProps {
   connected: ReturnType<typeof useConnectedApps>;
 }
 
-/** The AIs connected over OAuth, each opening a sheet to change what it may do or to disconnect it. Nothing while there is none. */
 export const ConnectedApps: FC<ConnectedAppsProps> = ({ connected: { apps, error, retry, isPending, update, disconnect } }) => {
   const { t } = useTranslation("integrations");
   const [now] = useState(() => new Date());

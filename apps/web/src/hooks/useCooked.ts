@@ -12,24 +12,20 @@ import { useAsync } from "./useAsync";
 
 export interface Cooked {
   events: CookedEvent[];
-  /** Logs it as cooked now; a failure is left to the caller */
+  /** Failure is left to the caller */
   cookedNow: () => Promise<void>;
-  /** Deletes one of the viewer's own entries from the history; a failure is toasted. Answers whether it worked */
+  /** Own entries only; failure is toasted. True if it worked */
   remove: (event: Pick<CookedEvent, "id">) => Promise<boolean>;
 }
 
-/**
- * The "cooked it" entries of a recipe (the viewer's and their household's), and a way to add one now: a toast tells it with
- * an Undo button, so a wrong tap does not stay in the counts, and the recipe's ⋯ says so for the rest of the local day.
- * Without an account there are none to load.
- */
+/** Own and household "cooked it" entries; adding offers Undo against wrong taps. None without an account. */
 export function useCooked(recipeId: string, enabled: boolean): Cooked {
   const version = recipeVersionOf(useLive(), recipeId);
   const load = useCallback(
     (): Promise<CookedEvent[]> => (enabled ? listCooked(recipeId) : Promise.resolve([])),
     [recipeId, enabled]
   );
-  // `reload` shows the own changes without waiting for the live channel, which may be down
+  // `reload` shows own changes even when the live channel is down
   const { data, reload } = useAsync(load, version);
 
   const removeEntry = useCallback(async (eventId: string, failure: "recipe:cooked.undoFailed" | "recipe:cooked.removeFailed"): Promise<boolean> => {

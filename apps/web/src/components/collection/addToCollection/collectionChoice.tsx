@@ -8,7 +8,6 @@ interface CollectionChoiceProps {
   onToggle: () => void;
 }
 
-/** One collection of the sheet: ticked when it holds the recipe. */
 export const CollectionChoice: FC<CollectionChoiceProps> = ({ collection, onToggle }) => {
   const { t } = useTranslation(["community", "common"]);
   return (

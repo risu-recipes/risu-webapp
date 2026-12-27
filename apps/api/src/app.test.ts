@@ -29,7 +29,7 @@ describe("GET /api/v1/health", () => {
     const response = await app.request("/api/v1/health");
     expect(response.status).toBe(503);
     expect(await response.json()).toMatchObject({ status: "error", database: "error" });
-    // cleanup closes it again, which SQLite allows
+    // SQLite allows closing twice
   });
 
   it("answers 404 for unknown routes", async () => {

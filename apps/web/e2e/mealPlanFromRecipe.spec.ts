@@ -9,7 +9,6 @@ const dayFrom = (offset: number) => {
   return day.toLocaleDateString("sv");
 };
 
-// Builds on the instance and the administrator the flow spec sets up
 test("plan a recipe from its own page", async ({ page }) => {
   test.setTimeout(90_000);
 
@@ -23,7 +22,6 @@ test("plan a recipe from its own page", async ({ page }) => {
   await test.step("the recipe menu plans it for a day and slot", async () => {
     await page.goto(`/recipe/${recipeId}`);
     await page.getByRole("button", { name: "More" }).click();
-    // The labels scroll sideways in their own row, up to the edges of the sheet, and the sheet itself does not
     const labels = page.getByRole("dialog").locator(".scroll-row");
     await expect(labels).toBeVisible();
     const sizes = await labels.evaluate((row) => {

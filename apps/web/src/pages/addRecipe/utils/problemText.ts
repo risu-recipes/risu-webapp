@@ -1,7 +1,7 @@
 import type { TFunction } from "i18next";
 import type { RecipeProblem } from "./validateRecipe";
 
-/** What is wrong with an ingredient, for its own row: which part of it, without repeating which ingredient */
+/** Shown in the ingredient's own row, so it does not say which ingredient */
 export function problemText({ key, path, max }: RecipeProblem, t: TFunction<["editor", "common"]>): string {
   if (key === "ingredientNameRequired") return t("editor:ingredients.nameMissing");
   const parts: Record<string, string> = { name: t("editor:ingredients.name"), unit: t("editor:ingredients.unit"), amount: t("editor:ingredients.amount"), info: t("editor:ingredients.note") };

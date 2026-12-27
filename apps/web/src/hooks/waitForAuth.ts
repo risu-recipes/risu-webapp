@@ -1,5 +1,5 @@
 /**
- * What a `useAsync` load returns while the session is still being read: a promise that never settles, so the
- * hook keeps loading, and runs the load again (a new identity) once the viewer is known.
+ * Never settles, so `useAsync` keeps loading while the session is read; once the viewer is known, `load` has a
+ * new identity and runs again
  */
 export const waitForAuth = () => new Promise<never>(() => {});

@@ -12,7 +12,6 @@ import { refreshSavedTitles } from "../saved";
 import { idsIn } from "./changeLinks";
 import { markUpdated } from "./markUpdated";
 
-/** Sets who can see many of the viewer's own recipes, all or nothing */
 export function batchVisibility(ctx: ServiceCtx, viewer: { id: string }, { changes }: BatchVisibility): BatchVisibilityResult {
   const heads = editableHeads(ctx, viewer, idsIn(changes));
   const wanted = new Map<string, RecipeVisibility>(changes.flatMap(({ visibility, recipeIds }) => recipeIds.map((id) => [id, visibility] as const)));
@@ -24,7 +23,7 @@ export function batchVisibility(ctx: ServiceCtx, viewer: { id: string }, { chang
       tx.update(recipes).set({ visibility }).where(inArray(recipes.id, idsWhere(after, visibility))).run();
     }
     markUpdated(tx, changed.map((head) => head.id));
-    // Those who saved a recipe see the current title again once it is public
+    // Savers see the current title again once public
     refreshSavedTitles(tx, idsWhere(after, "public"));
   });
   publishRecipesChanged(ctx, viewer.id, changed.map((head) => ({ id: head.id, visibilities: [head.visibility, after(head)] })));

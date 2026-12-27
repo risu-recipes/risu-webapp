@@ -3,12 +3,12 @@ import { branding } from "@risu/shared/branding";
 export type KeyKind = "string" | "number" | "boolean" | "list";
 
 export interface ConfigKey {
-  /** Dotted path in config.yaml, e.g. server.public_url */
+  /** e.g. server.public_url */
   path: string;
   kind: KeyKind;
-  /** Environment variable; defaults to the prefix + the path in capitals */
+  /** Defaults to prefix + path in capitals */
   env: string;
-  /** The name by the rule, for a key that is usually set with a standard variable (TZ); it wins over that one */
+  /** The prefixed name of a key that is usually set with a standard variable (TZ); it wins over that one */
   ruleEnv?: string;
 }
 
@@ -73,7 +73,7 @@ export const configKeys: ConfigKey[] = definitions.map(([path, kind, env]) => ({
   ...(env ? { ruleEnv: envName(path) } : {}),
 }));
 
-/** Fields of one OIDC provider; env vars are RISU_AUTH_OIDC_<index>_<FIELD> */
+/** RISU_AUTH_OIDC_<index>_<FIELD> */
 export const oidcFields: Array<{ field: string; kind: KeyKind }> = [
   { field: "id", kind: "string" },
   { field: "name", kind: "string" },

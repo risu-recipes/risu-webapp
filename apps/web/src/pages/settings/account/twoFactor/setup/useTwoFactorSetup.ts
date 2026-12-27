@@ -6,10 +6,7 @@ import { useAuth } from "@/contexts/authContext";
 import { useAuthAction } from "@/hooks/auth/useAuthAction";
 import { useBack } from "@/hooks/useBack";
 
-/**
- * Setting up two-factor: the password starts it (secret and backup codes), the first valid code turns it on.
- * Once on, the backup codes get a step of their own (`isOn`) until `finish` leaves the page.
- */
+/** The first valid code turns it on; backup codes then show (`isOn`) until `finish` */
 export function useTwoFactorSetup() {
   const { t } = useTranslation("settings");
   // Going back instead of on to the page it came from: Back there must not open the setup again

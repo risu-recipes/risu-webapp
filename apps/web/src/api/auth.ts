@@ -13,10 +13,10 @@ interface AuthResult<T> {
   error: { status: number; message?: string; code?: string; retryAfter?: unknown } | null;
 }
 
-/** Better Auth answers with `{data, error}`; this makes it throw the same error as the rest of the API */
+/** Makes Better Auth's {data, error} throw like the rest of the API */
 function unwrap<T>({ data, error }: AuthResult<T>): T {
   if (error) {
-    // Like `request`: a refusal may mean the session ended elsewhere
+    // A refusal may mean the session ended elsewhere
     if (error.status === 401 || error.status === 403) reportSessionRejected();
     throw toRequestError(error.status, { message: error.message, code: error.code, retryAfter: error.retryAfter });
   }
@@ -37,7 +37,6 @@ export async function signInWithEmail(email: string, password: string): Promise<
   return { twoFactorRequired: data.twoFactorRedirect === true };
 }
 
-/** The second step of a sign-in that answered `twoFactorRequired`; a backup code works in place of the app's code */
 export async function verifyTwoFactor(code: string, kind: "totp" | "backup"): Promise<void> {
   const body = { code: code.trim() };
   unwrap(kind === "totp" ? await authClient.twoFactor.verifyTotp(body) : await authClient.twoFactor.verifyBackupCode(body));
@@ -48,7 +47,7 @@ export async function signUpWithEmail(input: { name: string; username: string; e
   try {
     unwrap(await authClient.signUp.email(input, fetchOptions));
   } catch (error) {
-    // A closed registration and a missing or wrong invite are both a plain 403 without a code
+    // Closed registration and a bad invite are both a plain 403 without code
     if (error instanceof ApiRequestError && error.status === 403 && !error.code) {
       throw new ApiRequestError(403, "INVITE_REQUIRED", error.message);
     }
@@ -56,10 +55,7 @@ export async function signUpWithEmail(input: { name: string; username: string; e
   }
 }
 
-/**
- * Starts a login at an OIDC provider; the browser leaves for the provider's page. A failure comes back
- * to the login page with `?error=`, keeping the way back and the invite for another try.
- */
+/** Failures return to the login page with ?error=, keeping returnTo and invite */
 export async function signInWithProvider(providerId: string, inviteToken?: string, returnTo = "/"): Promise<void> {
   const origin = window.location.origin;
   const fetchOptions = inviteToken ? { headers: { [inviteHeader]: inviteToken } } : undefined;
@@ -71,17 +67,16 @@ export async function signOutOfSession(): Promise<void> {
   unwrap(await authClient.signOut());
 }
 
-/** The mailed link leads to `/reset-password/:token` (the server builds it) */
+/** The server builds the /reset-password/:token link */
 export async function requestPasswordReset(email: string): Promise<void> {
   unwrap(await authClient.requestPasswordReset({ email, redirectTo: `${window.location.origin}/reset-password` }));
 }
 
-/** Sets a new password from a reset link; the token comes from the address */
 export async function resetPassword(token: string, newPassword: string): Promise<void> {
   unwrap(await authClient.resetPassword({ token, newPassword }));
 }
 
-/** Mails the link that verifies the address again; it leads back to the account page. The server allows a few per address and hour */
+/** The server allows only a few per address and hour */
 export async function sendVerificationEmail(email: string): Promise<void> {
   unwrap(await authClient.sendVerificationEmail({ email, callbackURL: "/settings/account" }));
 }
@@ -91,8 +86,8 @@ export async function changePassword(currentPassword: string, newPassword: strin
 }
 
 /**
- * The server wants proof of identity: the current password for an account with one, else a session
- * that is not older than 10 minutes (it answers `REAUTH_REQUIRED` otherwise).
+ * Needs the current password, or for an account without one a session under 10 minutes old (else
+ * `REAUTH_REQUIRED`)
  */
 export async function changeEmail(newEmail: string, currentPassword?: string): Promise<void> {
   // The client's types do not know the field the server added
@@ -100,12 +95,11 @@ export async function changeEmail(newEmail: string, currentPassword?: string): P
 }
 
 export interface TwoFactorSetup {
-  /** The `otpauth://` link for the QR code */
   totpURI: string;
   backupCodes: string[];
 }
 
-/** Starts setting up 2FA: hands out the secret and the backup codes; it is on once `confirmTwoFactor` accepts a code */
+/** 2FA is only on once confirmTwoFactor accepts a code */
 export async function startTwoFactor(password: string): Promise<TwoFactorSetup> {
   const data = unwrap(await authClient.twoFactor.enable({ password }));
   if (data.method !== "totp") throw new ApiRequestError(0, "network", "The server did not start an authenticator set-up");
@@ -120,7 +114,6 @@ export async function turnOffTwoFactor(password: string): Promise<void> {
   unwrap(await authClient.twoFactor.disable({ password }));
 }
 
-/** Replaces the backup codes; the old ones stop working */
 export async function newBackupCodes(password: string): Promise<string[]> {
   return unwrap(await authClient.twoFactor.generateBackupCodes({ password })).backupCodes;
 }
@@ -136,15 +129,14 @@ export async function listLinkedAccounts(): Promise<LinkedAccount[]> {
   return unwrap(await authClient.listAccounts()).map(({ id, providerId, accountId }) => ({ id, providerId, accountId }));
 }
 
-/** Leaves for the provider's page to link it to the signed-in account */
 export async function linkProvider(providerId: string): Promise<void> {
   const callbackURL = `${window.location.origin}/settings/account/linked`;
   unwrap(await authClient.linkSocial({ provider: providerId, callbackURL, errorCallbackURL: callbackURL }));
 }
 
 /**
- * `id` is the id of the linked account (`LinkedAccount.id`), not the provider's. Like `changeEmail`, it needs the
- * current password for an account with one, else a session from the last 10 minutes (`REAUTH_REQUIRED`).
+ * `id` is `LinkedAccount.id`, not the provider's. Needs the current password, or for an account without one a
+ * session under 10 minutes old (else `REAUTH_REQUIRED`)
  */
 export async function unlinkProvider(id: string, currentPassword?: string): Promise<void> {
   // The client's types do not know the field the server added
@@ -173,7 +165,6 @@ const toSessionInfo = ({ id, token, userAgent, createdAt, updatedAt }: {
   updatedAt: new Date(updatedAt).toISOString(),
 });
 
-/** The signed-in sessions of the account and which one this browser uses */
 export async function listSessions(): Promise<{ sessions: SessionInfo[]; currentId: string | null }> {
   const [sessions, current] = await Promise.all([authClient.listSessions(), authClient.getSession()]);
   return { sessions: unwrap(sessions).map(toSessionInfo), currentId: current.data?.session.id ?? null };

@@ -13,11 +13,9 @@ interface DaySectionProps {
   profile: NutritionProfileInput | null;
   needs: DailyNeeds | null;
   imperial: boolean;
-  /** Opens the daily needs, to set them up or change them; left out where that is not possible */
   onEdit?: () => void;
 }
 
-/** "Your day" of the explanation: the person's calculation step by step, their own number, or what is used without one */
 export const DaySection: FC<DaySectionProps> = ({ profile, needs, imperial, onEdit }) => {
   const { t } = useTranslation(["recipe", "settings"]);
   const [year] = useState(() => new Date().getFullYear());

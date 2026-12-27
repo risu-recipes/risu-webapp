@@ -13,10 +13,6 @@ import { useFind } from "./useFind";
 import { useFindParams } from "./useFindParams";
 import { usePicking } from "./usePicking";
 
-/**
- * "What can I cook?": recipes for the foods at home, or ones like recipes you know, for someone signed in. The picker and
- * its results are two screens; what is picked and found lives here, so it stays while going from one to the other.
- */
 export const WhatCanICook: FC = () => {
   const address = useFindParams();
   const { params, isResults, set, pick } = address;

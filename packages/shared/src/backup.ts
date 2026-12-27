@@ -6,15 +6,14 @@ import { atLeastOneField } from "./schemaParts";
 export const backupKinds = ["manual", "auto", "scheduled", "restore"] as const;
 export type BackupKind = (typeof backupKinds)[number];
 
-/** An entry of `GET /api/v1/admin/backups`; `name` is the file name and the id in the download, restore and delete URLs */
+/** `name` is the file name and the id in download, restore and delete URLs */
 export interface Backup {
   name: string;
-  /** `auto` copies are made before a migration at startup, `scheduled` ones by the schedule, `restore` ones before a backup is restored */
+  /** `auto`: before a startup migration; `restore`: before a backup is restored */
   kind: BackupKind;
-  /** The version of the app whose data it holds: for an `auto` copy the one from before the update; null when that is unknown */
+  /** For an `auto` copy the version before the update; null when unknown */
   version: string | null;
   sizeBytes: number;
-  /** ISO time the file was written */
   createdAt: string;
 }
 
@@ -34,31 +33,25 @@ const scheduleSchema: z.ZodType<BackupSchedule, BackupSchedule> = z.discriminate
   z.strictObject({ every: z.literal("month"), day: z.number().int().min(1).max(31).describe("The last day in a month that is shorter"), time: timeSchema }),
 ]);
 
-/** What the server backs up on its own. An admin changes it in the app; `storage.backups.*` holds until then. */
+/** `storage.backups.*` holds until an admin changes it in the app */
 export const backupSettingsSchema = z.strictObject({
   scheduled: z.boolean(),
   schedule: scheduleSchema,
-  /** Scheduled copies kept */
   scheduledKeep: z.number().int().min(1).max(maxScheduledBackups),
-  /** Whether the database is copied before an update migrates it */
   beforeUpdate: z.boolean(),
-  /** Copies from before an update kept */
   updateKeep: z.number().int().min(1).max(maxUpdateBackups),
 });
 
 export type BackupSettings = z.infer<typeof backupSettingsSchema>;
 
-/** PATCH body: any subset, at least one field */
 export const backupSettingsPatchSchema = backupSettingsSchema.partial().refine(...atLeastOneField);
 
-/** The answer of `PATCH /api/v1/admin/backups/settings`, and part of the list */
 export interface BackupSettingsInfo {
   settings: BackupSettings;
-  /** The server's time zone (`server.timezone`), which the schedule goes by */
+  /** `server.timezone`, which the schedule goes by */
   timeZone: string;
 }
 
-/** The answer of `GET /api/v1/admin/backups` */
 export interface BackupList extends BackupSettingsInfo {
   backups: Backup[];
 }
@@ -70,7 +63,7 @@ const patterns: Record<BackupKind, RegExp> = {
   restore: /^pre-restore-[\w.-]{1,100}\.db$/,
 };
 
-/** The kind of backup a file name stands for; null for any other name, so it is never served, restored or deleted */
+/** Null for other names, so they are never served, restored or deleted */
 export function backupKindOf(name: string): BackupKind | null {
   if (name.includes("..")) {
     return null;

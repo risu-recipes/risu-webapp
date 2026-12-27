@@ -19,17 +19,16 @@ import { backupDirOf, backupPath, whileAlone, writeBackup } from "./backups";
 import { copyBackupSettings } from "./backupSettings";
 import { backupFileName } from "./fileName";
 
-/** The file itself when the configured one is a link to it, so the link stays */
+/** Resolves a symlinked database, so the link stays */
 const realFile = (databaseFile: string) => (existsSync(databaseFile) ? realpathSync(databaseFile) : databaseFile);
-/** The database a restore left ready next to the current one; the next start puts it in its place */
+/** The restored database, which the next start puts in place of the current one */
 const pendingFile = (databaseFile: string) => `${realFile(databaseFile)}.restore`;
-/** Until it is checked and complete it has this name, which no start looks at */
+/** Draft name no start looks at */
 const draftFile = (databaseFile: string) => `${realFile(databaseFile)}.restore.tmp`;
 
-/** Whether a restored database waits for the next start, which then replaces the current one */
 export const isRestorePending = (databaseFile: string): boolean => existsSync(pendingFile(databaseFile));
 
-/** SQLite keeps recent changes in these two next to a database, and would add those of another one to it */
+/** SQLite would apply these journals to another database */
 function removeJournals(file: string): void {
   rmSync(`${file}-wal`, { force: true });
   rmSync(`${file}-shm`, { force: true });
@@ -40,22 +39,19 @@ function removeDatabase(file: string): void {
   removeJournals(file);
 }
 
-/** What must not come back with the database of then */
+/** What must not come back with the older database */
 function dropPassing(db: Db): void {
-  // Sessions, reset links and devices without a second factor that ended or were used since would work again
+  // Keeping these would revive ended sessions, used reset links and removed trusted devices
   db.delete(session).run();
   db.delete(verification).run();
-  // An AI that was disconnected since would be connected again; the others hold newer tokens, which it does not know
+  // Keeping these would reconnect AIs that were disconnected since; the others hold newer tokens anyway
   db.delete(oauthRequests).run();
   db.delete(oauthGrants).run();
-  // What was still to be sent then was sent long ago
+  // Deliveries that were pending in the backup were sent long ago
   db.delete(webhookDeliveries).where(eq(webhookDeliveries.status, "pending")).run();
 }
 
-/**
- * Makes the database of a backup one the server can start on: everything that can fail does so here, while the server
- * still runs on its own. Throws when it cannot.
- */
+/** Everything that can fail happens here, while the server still runs. Throws on failure */
 function prepare(ctx: ServiceCtx, db: Db, now: Date, entry: { name: string; actorId: string; stateBefore: string }): void {
   const [check] = db.$client.query("PRAGMA quick_check(1)").values();
   if (check?.[0] !== "ok") {
@@ -71,20 +67,20 @@ function prepare(ctx: ServiceCtx, db: Db, now: Date, entry: { name: string; acto
     throw new CodedHttpException(422, "backup_without_admin", "The backup has no admin who could sign in");
   }
   dropPassing(db);
-  // These belong to the backups in the folder, which stay: with fewer to keep, newer ones would be deleted
+  // Keep current settings: a lower retention would delete newer backups
   copyBackupSettings(ctx, { db });
   writeStored({ db }, "appVersion", appVersion);
-  // Tells open apps that what they hold is from another state (see the hello of the live channel)
+  // Tells open apps their state is stale (live hello)
   writeStored({ db }, "restoredAt", now.toISOString());
-  // The log goes back with the rest, so the new one has to say where it comes from
+  // The log rolls back too, so record the restore
   db.insert(logEntries).values({ time: new Date(), level: "info", area: "backups", message: "Backup restored", fields: entry }).run();
-  // Everything into the one file that gets renamed; this fails when something of it would stay in a journal
+  // All into one file for the rename; fails if a journal would remain
   if (db.$client.query("PRAGMA journal_mode = DELETE").values()[0]?.[0] !== "delete") {
     throw new Error("The restored database could not be closed");
   }
 }
 
-/** The code of SQLite or of the file system; Drizzle wraps the error of a migration into one without a code */
+/** SQLite or fs code; Drizzle wraps migration errors without one */
 function codeOf(error: unknown): string {
   for (let current = error; current instanceof Error; current = current.cause) {
     if ("code" in current && typeof current.code === "string") {
@@ -94,7 +90,7 @@ function codeOf(error: unknown): string {
   return "";
 }
 
-/** The answer to a failed restore; only what is wrong with the backup itself may say so, or somebody deletes a good one */
+/** Only blame the backup when it is at fault, or a good one gets deleted */
 function restoreError(error: unknown): unknown {
   if (error instanceof DatabaseRefusedError && error.reason === "newer") {
     return new CodedHttpException(422, "backup_newer", "The backup was made by a newer version of the app");
@@ -112,19 +108,15 @@ function restoreError(error: unknown): unknown {
 }
 
 interface Restore {
-  /** The backup the server goes back to */
   backup: Backup;
   /**
-   * Copies the current state (pre-restore-<time>_<version>.db) and leaves the restored database for the next start.
-   * To be called when nothing writes any more, right before the database closes: what is written later is in neither.
+   * Saves pre-restore-<time>_<version>.db and stages the restore. Call once writes stopped: later writes are
+   * lost
    */
   finish: () => void;
 }
 
-/**
- * Gets a backup ready to replace the database. The caller then restarts the server with `finish` as its last step, and
- * it starts with the backup (`applyPendingRestore`). When this throws, nothing changed.
- */
+/** Caller restarts with `finish` last (see `applyPendingRestore`). Nothing changes if this throws */
 export function restoreBackup(ctx: ServiceCtx, name: string, actorId: string, now = new Date()): Promise<Restore> {
   return whileAlone(ctx, async () => {
     const { path, backup } = backupPath(ctx, name);
@@ -137,7 +129,7 @@ export function restoreBackup(ctx: ServiceCtx, name: string, actorId: string, no
     removeDatabase(draft);
     try {
       await copyFile(path, draft);
-      // A copy has the mode of the backup, which may come from elsewhere: nobody else may read it, and the app has to write
+      // The backup's mode may be anything: owner read and write only
       chmodSync(draft, 0o600);
       const db = openDatabase(draft);
       try {
@@ -163,16 +155,13 @@ function finishRestore(ctx: ServiceCtx, name: string, now: Date): void {
     writeBackup(ctx, { prefix: "pre-restore", now });
     renameSync(draft, pendingFile(databaseFile));
   } catch (error) {
-    // Without the copy there is no way back, so the server starts with the current database again
+    // No copy means no way back, so keep the current database
     ctx.log.error("backups", "Backup not restored: the current state could not be copied", { name, error });
     removeDatabase(draft);
   }
 }
 
-/**
- * Puts the database a restore left ready in the place of the current one; before the database is opened. Cut off
- * halfway, the next start does it again: the old journals go first, so they never meet the restored database.
- */
+/** Runs before the database opens; safe to repeat if interrupted: old journals go first */
 export function applyPendingRestore(databaseFile: string): boolean {
   removeDatabase(draftFile(databaseFile));
   if (!isRestorePending(databaseFile)) {

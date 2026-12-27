@@ -8,7 +8,6 @@ import { apiErrorMessage } from "@/utils/apiErrorMessage";
 
 const ALREADY_SENT = { recipe: "report.alreadySent", collection: "report.alreadySentCollection", user: "report.alreadySentProfile" } as const satisfies Record<ReportTargetType, string>;
 
-/** Sends a report about a recipe, a collection or a person, or about a recipe of the server with `serverKey`; resolves with whether it went through. The failure is told in a toast. */
 export function useReport(targetId: string, targetType: ReportTargetType = "recipe", serverKey?: string) {
   const { t } = useTranslation("recipe");
   const { isPending, run } = useToastAction((error, fallback) =>

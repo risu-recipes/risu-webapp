@@ -14,7 +14,6 @@ import { searchRecipes } from "@/utils/recipeUtils/searchRecipes";
 import { SlotIdeas } from "./slotIdeas";
 
 interface RecipePickerProps {
-  /** What to offer for the slot above all recipes */
   slotIdeas: ReturnType<typeof useSlotIdeas>;
   /** A household plan: private recipes can't be picked */
   isShared: boolean;
@@ -22,11 +21,7 @@ interface RecipePickerProps {
   onPick: (recipeId: string) => void;
 }
 
-/**
- * Search field, then the recipes that fit the slot's rules, the ones that use up what the days before buy, and all
- * recipes of the library (own, saved, household); pressing one picks it. While searching only the matches of the
- * search show. Placeholders stand in until everything is there, so nothing moves under the finger.
- */
+/** While searching only matches show; placeholders until all is loaded, so nothing moves under the finger */
 export const RecipePicker: FC<RecipePickerProps> = ({ slotIdeas, isShared, isPending, onPick }) => {
   const { t } = useTranslation("mealPlan");
   const { recipes, isLoading, isError, retry } = useLibrary();

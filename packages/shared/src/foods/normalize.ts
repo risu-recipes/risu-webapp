@@ -2,22 +2,19 @@ import type { FoodLanguage } from "./foodLanguage";
 import { foldText } from "../text";
 import { FRACTION_CHARS, UNIT_ALIASES } from "../units";
 
-/** What food names are compared by: folded (see `foldText`) and with single spaces, so "Crème  fraîche" is "creme fraiche" */
+/** Folded and with single spaces, so "Crème fraîche" becomes "creme fraiche" */
 export const foodNameKey = (text: string): string => foldText(text).trim().replace(/\s+/g, " ");
 
-/** Whether two texts are the same food name: no two foods may have one, and a food has each name once */
+/** No two foods may share one */
 export const sameFoodName = (a: string, b: string): boolean => foodNameKey(a) === foodNameKey(b);
 
-/** Numbers, fractions and ranges ("2", "1/2", "1,5", "½", "2-3") */
+/** "2", "1/2", "1,5", "½", "2-3" */
 const numberPattern = new RegExp(String.raw`\d+(?:[.,/]\d+)?|[${FRACTION_CHARS}]`, "g");
 
-/** Words that join or stand between two foods; kept as tokens so the matcher can see them */
+/** Kept as tokens for the matcher */
 const joinSymbols = /[&/+]/g;
 
-/**
- * The words of a name: folded, without numbers, parentheses or what follows a comma ("red onions, finely chopped").
- * With `acrossCommas` the words after commas stay ("boneless, skinless chicken breast").
- */
+/** Folded, without numbers, parentheses or text after a comma (kept with `acrossCommas`) */
 export function nameWords(text: string, { acrossCommas = false } = {}): string[] {
   const folded = foldText(text).replace(/\([^)]*\)?|\[[^\]]*\]?/g, " ");
   const beforeComma = folded.split(/[,;:]/)[0];
@@ -31,10 +28,8 @@ export function nameWords(text: string, { acrossCommas = false } = {}): string[]
     .filter(Boolean);
 }
 
-/** The single-word unit spellings ("cloves", "EL", "Dose"), which may stand before a food in its name */
 export const unitWords = new Set(Object.values(UNIT_ALIASES).flat().filter((alias) => !alias.includes(" ")).map(foldText));
 
-/** Words a language may write before or after a food without changing which food it is */
 export interface WordSets {
   preparation: Set<string>;
   filler: Set<string>;
@@ -60,10 +55,7 @@ export function wordSetsOf(language: FoodLanguage): WordSets {
 
 export const isIn = (set: Set<string>, word: string, language: FoodLanguage) => set.has(word) || set.has(language.modifierStem(word));
 
-/**
- * The name without what only says how much or how it is prepared: units, articles and "of" at the start
- * ("a pinch of salt", "2 cloves of garlic", "eine Prise Salz"), and preparation and filler words anywhere.
- */
+/** Drops leading units, articles and "of", and preparation and filler words anywhere */
 export function coreWords(words: string[], language: FoodLanguage, sets: WordSets): string[] {
   let start = 0;
   while (start < words.length - 1 && (unitWords.has(words[start]) || isIn(sets.filler, words[start], language) || sets.tail.has(words[start]) || (sets.barrier.has(words[start]) && !["&", "/"].includes(words[start])))) {
@@ -72,7 +64,7 @@ export function coreWords(words: string[], language: FoodLanguage, sets: WordSet
   return words.slice(start).filter((word) => !isIn(sets.preparation, word, language) && !isIn(sets.filler, word, language));
 }
 
-/** The key a name or a run of words is looked up by: words before the last one in their modifier form */
+/** Words before the last one are in their modifier form */
 export function keyOf(words: string[], language: FoodLanguage): string {
   return words.map((word, index) => (index < words.length - 1 ? language.modifierStem(word) : word)).join(" ");
 }

@@ -11,12 +11,11 @@ interface PicturePositionerProps {
   src: string;
   position: PicturePosition;
   shapes: { frame: string; preview: string };
-  /** After each move, so saving the form in between keeps what is shown; Cancel goes back to the first one */
+  /** Reported after each move, so saving the form keeps what is shown; Cancel restores the starting position */
   onChange: (position: PicturePosition) => void;
   onClose: () => void;
 }
 
-/** Drag the picture inside its frame (or move it with the arrow keys) to choose which part shows, with a preview of it in lists. */
 export const PicturePositioner: FC<PicturePositionerProps> = ({ src, position, shapes, onChange, onClose }) => {
   const { t } = useTranslation("common");
   const [initial] = useState(position);
@@ -24,7 +23,7 @@ export const PicturePositioner: FC<PicturePositionerProps> = ({ src, position, s
   const pictureRef = useRef<HTMLImageElement>(null);
   const previewRef = useRef<HTMLImageElement>(null);
   const { shown, isDragging, handlers } = usePositionDrag({ position, frameRef, pictureRef, previewRef, onChange });
-  // The button that was pressed to get here is gone
+  // The pressed button is gone, so move focus here
   useEffect(() => frameRef.current?.focus({ preventScroll: true }), []);
 
   const style = objectPosition(shown);
@@ -58,7 +57,6 @@ export const PicturePositioner: FC<PicturePositionerProps> = ({ src, position, s
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <img ref={previewRef} src={src} alt="" className={`photo rounded-control shrink-0 ${shapes.preview}`} style={style} />
         <span className="hint whitespace-nowrap">{t("adjustPicture.inLists")}</span>
-        {/* On a line of their own where the screen is too narrow for all of it */}
         <div className="ms-auto flex gap-3">
           <Button variant="tertiary" onPress={cancel}>{t("actions.cancel")}</Button>
           <Button variant="primary" onPress={onClose}>{t("adjustPicture.done")}</Button>

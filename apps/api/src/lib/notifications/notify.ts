@@ -12,7 +12,6 @@ import { channelsFor } from "./preferences";
 
 type MailParts = { kind: Extract<MailKind, `notify${string}`>; values: Record<string, string>; path: string };
 
-/** Which mail a notification becomes, what it says and which page of the app it leads to */
 export function mailParts<K extends NotificationKind>(kind: K, data: NotificationDataOf[K]): MailParts {
   const d = data as Record<string, string | undefined>;
   switch (kind) {
@@ -34,11 +33,7 @@ export function mailParts<K extends NotificationKind>(kind: K, data: Notificatio
   }
 }
 
-/**
- * The one way to tell people something. Each recipient gets an in-app notification and/or an email as their
- * preferences say (in-app on and email off until they change it; email also needs SMTP and a confirmed address). Banned users, the
- * "deleted user" placeholder and unknown ids get nothing. Mail failures are logged, never thrown.
- */
+/** In-app and/or email per preferences (in-app on, email off by default). Mail failures never throw. */
 export function notify<K extends NotificationKind>(ctx: NotifyCtx, userIds: string[], kind: K, data: NotificationDataOf[K]): void {
   const ids = [...new Set(userIds)].filter((id) => id !== deletedUserId);
   if (ids.length === 0) {
@@ -52,7 +47,8 @@ export function notify<K extends NotificationKind>(ctx: NotifyCtx, userIds: stri
       ctx.db.insert(notifications).values({ userId: recipient.id, kind, data }).run();
       publishUnread(ctx, recipient.id);
     }
-    // Not to an address nobody confirmed: it may be a stranger's, and part of the text (a household's name) is the sender's
+    // Not to an unconfirmed address: it may be a stranger's, and the sender chose part of the text (a household's
+    // name)
     if (email && ctx.mailer.enabled && recipient.emailVerified) {
       const parts = mailParts(kind, data);
       const link = appUrl(ctx.config, parts.path);

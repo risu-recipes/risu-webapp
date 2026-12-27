@@ -1,4 +1,4 @@
-/** Escapes `\`, `%` and `_` for a LIKE pattern used with `escape '\'`, so they match literally (`_` is common in usernames) */
+/** For LIKE with `escape '\'` */
 export function escapeLike(text: string): string {
   return text.replaceAll(/[\\%_]/g, (char) => `\\${char}`);
 }

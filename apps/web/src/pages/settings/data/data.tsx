@@ -8,7 +8,6 @@ import { SettingsRow } from "@/components/lists/settingsRow/settingsRow";
 import { copyAiInstructions } from "@/utils/recipeUtils/aiInstructions";
 import { ExportCard } from "./exportCard";
 
-/** `/settings/data`: export the own data, and the ways to bring recipes in (a file, or one recipe). */
 export const Data: FC = () => {
   const { t } = useTranslation("settings");
   return (

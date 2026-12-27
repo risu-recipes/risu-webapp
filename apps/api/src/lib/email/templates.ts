@@ -186,7 +186,7 @@ const copy: Record<AppLocale, Record<MailKind, Copy> & { linkFallback: string; r
   },
 };
 
-/** A placeholder nobody has a value for stays as it is, so a typing mistake shows in the tests and is no gap in the mail */
+/** Unknown placeholders stay, so typos show in tests instead of leaving a gap */
 function fill(template: string, values: Record<string, string | number>): string {
   return template.replaceAll(/\{(\w+)\}/g, (placeholder, key: string) => String(values[key] ?? placeholder));
 }
@@ -198,7 +198,6 @@ function escapeHtml(value: string): string {
 interface RenderInput {
   locale: AppLocale;
   instanceName: string;
-  /** Filled into the sentences, e.g. `days` or `newEmail` */
   values?: Record<string, string | number>;
   link?: string;
 }

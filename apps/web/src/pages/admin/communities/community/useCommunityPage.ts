@@ -8,7 +8,7 @@ import { useAsync } from "@/hooks/useAsync";
 import { useToastAction } from "@/hooks/useToastAction";
 import { apiErrorMessage } from "@/utils/apiErrorMessage";
 
-/** One community with everything its admin can do; each change tells its outcome in a toast and answers whether it worked. */
+/** Changes toast and answer whether they worked */
 export function useCommunityPage(id: string) {
   const { t } = useTranslation("communities");
   const navigate = useNavigate();
@@ -22,7 +22,7 @@ export function useCommunityPage(id: string) {
     return isDone;
   };
 
-  /** `nextAdmin` is who takes over when this is the admin server: without its answer nobody can leave */
+  /** `nextAdmin` takes over from the admin server: nobody can leave without that answer */
   const leave = (community: AdminCommunity, nextAdmin: string | undefined) =>
     run(
       async () => {

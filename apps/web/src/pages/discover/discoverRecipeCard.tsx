@@ -19,11 +19,10 @@ interface DiscoverRecipeCardProps {
   recipe: RecipeSummary;
   categories: RecipeCategory[];
   isSaved: boolean;
-  /** Given when the viewer can save the recipe (not for visitors, own or household recipes): the bookmark opens the "Save to" sheet and this hears each change of the saved state */
+  /** Unset for visitors, own and household recipes; hears each change of the saved state */
   onSavedChange?: (saved: boolean) => void;
 }
 
-/** A public (or household) recipe as a card or a row: photo, time, owner, a house for household ones and the community rating, with a bookmark that opens the "Save to" sheet. */
 export const DiscoverRecipeCard: FC<DiscoverRecipeCardProps> = ({ view, recipe, categories, isSaved, onSavedChange }) => {
   const { t } = useTranslation("community");
   const [isSheetOpen, setIsSheetOpen] = useState(false);

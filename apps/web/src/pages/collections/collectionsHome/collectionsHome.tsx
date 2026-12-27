@@ -21,7 +21,6 @@ import { CollectionsToolbar } from "./collectionsToolbar";
 import { EmptyCollections } from "./emptyCollections";
 import { useCollections } from "./useCollections";
 
-/** The recipe list with its first chip on: my collections and the ones I saved. */
 export const CollectionsHome: FC = () => {
   const { t } = useTranslation(["community", "selection"]);
   const { user } = useAuth();

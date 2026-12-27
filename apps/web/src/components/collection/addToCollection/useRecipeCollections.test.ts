@@ -67,7 +67,6 @@ describe("useRecipeCollections", () => {
     await act(async () => expect(await result.current.createAndAdd("Summer")).toBe(true));
     expect(mocks.createCollection).toHaveBeenCalledTimes(1);
     expect(mocks.addCollectionRecipe).toHaveBeenLastCalledWith("c2", "r1");
-    // Done with it: the same name again is a new collection
     await act(async () => void (await result.current.createAndAdd("Summer")));
     expect(mocks.createCollection).toHaveBeenCalledTimes(2);
   });

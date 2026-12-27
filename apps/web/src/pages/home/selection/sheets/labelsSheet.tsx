@@ -9,7 +9,6 @@ import { idsOf } from "../selectionParts";
 
 type LabelsSheetProps = Pick<TickSheetProps, "isPending" | "onApply" | "onCancel"> & { recipes: RecipeOverview[] };
 
-/** The viewer's own labels on the selected recipes */
 export const LabelsSheet: FC<LabelsSheetProps> = ({ recipes, ...sheet }) => {
   const { labels } = useLabels();
   const options = sortLabels(labels).map((label) => {

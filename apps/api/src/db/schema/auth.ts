@@ -3,8 +3,7 @@ import { planViews, themes, userRoles } from "@risu/shared/user";
 import { relations, sql } from "drizzle-orm";
 import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
-// Generated with `auth generate`, then adjusted: `role` is typed and never null.
-// `units`, `theme`, `showNutrition` and `planView` (additionalFields in createAuth.ts) are typed too. When auth plugins change, regenerate and re-apply that.
+// From `auth generate`, then adjusted (role not null, typed additionalFields); re-apply after regenerating
 export const user = sqliteTable("user", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),

@@ -10,7 +10,6 @@ function chunk(type: string, data: Buffer): Buffer {
   return Buffer.concat([length, body, checksum]);
 }
 
-/** A solid orange PNG, small but a real image the browser can decode */
 export function solidPng(size = 16): Buffer {
   const header = Buffer.alloc(13);
   header.writeUInt32BE(size, 0);

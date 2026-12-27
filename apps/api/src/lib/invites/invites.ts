@@ -8,7 +8,6 @@ import { invites } from "../../db/schema";
 import { appUrl } from "../config/appUrl";
 import { hashToken, newToken } from "../crypto/tokens";
 
-/** A new invite as created; the controller adds whether the mail went out */
 export type NewInvite = Omit<CreatedInvite, "emailStatus">;
 
 export const defaultInviteDays = 7;
@@ -62,12 +61,10 @@ export function listInvites(db: Db, status?: InviteStatus, now = new Date()): Ad
   return status ? all.filter((invite) => invite.status === status) : all;
 }
 
-/** The invite behind a token, whatever became of it */
 export function findInviteByToken(db: Db, token: string): InviteRow | null {
   return db.select().from(invites).where(eq(invites.tokenHash, hashToken(token))).get() ?? null;
 }
 
-/** The invite behind a token if it can still be used, else null */
 export function findOpenInvite(db: Db, token: string, now = new Date()): InviteRow | null {
   const row = findInviteByToken(db, token);
   return row && inviteStatus(row, now) === "open" ? row : null;
@@ -76,7 +73,7 @@ export function findOpenInvite(db: Db, token: string, now = new Date()): InviteR
 /** For `where`: the invites `inviteStatus` calls open */
 const isOpen = (now: Date) => and(isNull(invites.usedAt), isNull(invites.revokedAt), gt(invites.expiresAt, now));
 
-/** Marks an open invite as used; false when it was used, revoked or expired in the meantime */
+/** False if used, revoked or expired meanwhile */
 export function claimInvite(db: Db, id: string, now = new Date()): boolean {
   const claimed = db
     .update(invites)
@@ -91,7 +88,7 @@ export function setInviteUser(db: Db, id: string, userId: string): void {
   db.update(invites).set({ usedBy: userId }).where(eq(invites.id, id)).run();
 }
 
-/** Revokes an invite that is still open; `invite` is null when it does not exist, `revoked` false when it was not open */
+/** `invite` null if unknown, `revoked` false if not open */
 export function revokeInvite(db: Db, id: string, now = new Date()): { invite: InviteRow | null; revoked: boolean } {
   const changed = db
     .update(invites)
@@ -102,7 +99,7 @@ export function revokeInvite(db: Db, id: string, now = new Date()): { invite: In
   return { invite: db.select().from(invites).where(eq(invites.id, id)).get() ?? null, revoked: changed.length === 1 };
 }
 
-/** Revokes the open invites of someone who is no admin any more, or is suspended; returns how many there were */
+/** For demoted or suspended admins; returns the count */
 export function revokeInvitesOf(db: Writer, userId: string, now = new Date()): number {
   return db
     .update(invites)

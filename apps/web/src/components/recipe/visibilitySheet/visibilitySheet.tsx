@@ -8,13 +8,11 @@ import { useVisibilityHint } from "@/hooks/useVisibilityHint";
 interface VisibilitySheetProps {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Null when several recipes differ */
   value: RecipeVisibility | null;
   description?: string;
   onChange: (visibility: RecipeVisibility) => void;
 }
 
-/** Who can see one or several own recipes, each choice with what it means here. */
 export const VisibilitySheet: FC<VisibilitySheetProps> = ({ isOpen, ...props }) => {
   const { t } = useTranslation(["recipe", "common"]);
   const hintFor = useVisibilityHint(isOpen);

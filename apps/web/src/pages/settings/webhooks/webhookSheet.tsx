@@ -16,7 +16,6 @@ import { draftOf, emptyWebhookDraft, validateWebhookDraft } from "./utils/webhoo
 import { WebhookFields } from "./webhookFields";
 
 interface WebhookSheetProps {
-  /** The saved webhook to edit; not set for a new one */
   webhook?: Webhook;
   /** Its recent deliveries; undefined while they load */
   deliveries?: WebhookDelivery[];
@@ -24,9 +23,7 @@ interface WebhookSheetProps {
   onRetryDeliveries: () => void;
   now: Date;
   isPending: boolean;
-  /** The signing secret to show: of the webhook just added, or a new one for a saved webhook */
   secret: string | null;
-  /** Adds or saves the webhook; true when it worked */
   onSubmit: (draft: WebhookDraft) => Promise<boolean>;
   onTest: () => Promise<unknown>;
   onRegenerate: () => void;
@@ -34,10 +31,6 @@ interface WebhookSheetProps {
   onClose: () => void;
 }
 
-/**
- * Address and events of a webhook, in one sheet for adding and for editing a saved one (with the on/off switch,
- * test, new secret, delete and recent deliveries). A secret that was made shows in the same sheet to copy.
- */
 export const WebhookSheet: FC<WebhookSheetProps> = ({ webhook, deliveries, isDeliveriesError, onRetryDeliveries, now, isPending, secret, onSubmit, onTest, onRegenerate, onDelete, onClose }) => {
   const { t } = useTranslation("integrations");
   const [draft, setDraft] = useState<WebhookDraft>(() => (webhook ? draftOf(webhook) : emptyWebhookDraft));

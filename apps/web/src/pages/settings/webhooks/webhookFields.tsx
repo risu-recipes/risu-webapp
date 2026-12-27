@@ -11,7 +11,6 @@ interface WebhookFieldsProps {
   error: WebhookFormError | null;
 }
 
-/** The address and the events of a webhook, for the sheet that adds a webhook and edits one. */
 export const WebhookFields: FC<WebhookFieldsProps> = ({ draft, onChange, error }) => {
   const { t } = useTranslation("integrations");
   const urlError = error === "urlRequired" || error === "urlInvalid" ? error : null;

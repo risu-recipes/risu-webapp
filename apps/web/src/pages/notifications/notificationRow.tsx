@@ -24,7 +24,6 @@ interface NotificationRowProps {
 type LinkAction = Extract<NotificationAction, "openReports" | "openWebhooks" | "openDiscover">;
 const isLinkAction = (action: NotificationAction): action is LinkAction => action === "openReports" || action === "openWebhooks" || action === "openDiscover";
 
-/** One notification: who and what, when, and the buttons its kind offers. */
 export const NotificationRow: FC<NotificationRowProps> = ({ notification, actions, now }) => {
   const { t } = useTranslation("notifications");
   const [isJoining, setIsJoining] = useState(false);

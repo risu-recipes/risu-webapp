@@ -10,7 +10,7 @@ import { FoodAvatar } from "@/components/recipe/foodAvatar/foodAvatar";
 
 const maxSuggestions = 6;
 
-/** The list is searched and ordered here, so the combo box shows it as it is */
+/** Searched and ordered here, so the combo box must not filter */
 const showAll = () => true;
 
 interface FoodComboProps {
@@ -19,12 +19,11 @@ interface FoodComboProps {
   exclude: readonly string[];
   label: string;
   placeholder: string;
-  /** At the start of the field */
   icon: LucideIcon;
   onPick: (foodId: string) => void;
 }
 
-/** A field that suggests foods while typing (at most six, the most used first) and empties after a pick */
+/** At most six, the most used first; empties after a pick */
 export const FoodCombo: FC<FoodComboProps> = ({ foods, exclude, label, placeholder, icon: Icon, onPick }) => {
   const { t, i18n } = useTranslation("find");
   const language = i18n.language;
@@ -38,7 +37,7 @@ export const FoodCombo: FC<FoodComboProps> = ({ foods, exclude, label, placehold
     setText("");
   };
   const handleKey = (event: KeyboardEvent<HTMLInputElement>) => {
-    // Enter takes the first suggestion unless one was chosen with the arrow keys (the combo box picks that one)
+    // Enter takes the first suggestion unless the arrow keys chose one (the combo box picks that one)
     if (event.key === "Enter" && text.trim() && suggestions.length > 0 && !event.currentTarget.getAttribute("aria-activedescendant")) {
       event.preventDefault();
       pick(suggestions[0].food.id);

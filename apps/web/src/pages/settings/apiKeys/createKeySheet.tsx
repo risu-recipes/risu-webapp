@@ -18,7 +18,6 @@ interface CreateKeySheetProps {
   onClose: () => void;
 }
 
-/** Name, permissions and lifetime of a new API key, then the key to copy, in the same sheet. */
 export const CreateKeySheet: FC<CreateKeySheetProps> = ({ isPending, created, onCreate, onClose }) => {
   const { t } = useTranslation("integrations");
   const [name, setName] = useState("");

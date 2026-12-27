@@ -12,7 +12,6 @@ import { DEFAULT_SHARE_DAYS, shareExpiryDays } from "./shareLinkInfo";
 import { ShareLinkRow } from "./shareLinkRow";
 import { useRecipeShareLinks } from "./useRecipeShareLinks";
 
-/** The body of the share dialog: make a link, copy it once, revoke the ones that exist. */
 export const ShareLinks: FC<{ recipeId: string }> = ({ recipeId }) => {
   const { t } = useTranslation("sharing");
   const { links, error, retry, isPending, created, dismissCreated, create, revoke } = useRecipeShareLinks(recipeId);

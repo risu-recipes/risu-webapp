@@ -12,7 +12,7 @@ interface EndReachedOptions {
   step: number;
 }
 
-/** Calls `onReached` when the element with the returned ref (put it after the list) comes near the screen. */
+/** Put the returned ref after the list */
 export function useEndReached({ isActive, onReached, step }: EndReachedOptions) {
   const [end, setEnd] = useState<Element | null>(null);
 

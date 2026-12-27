@@ -12,7 +12,6 @@ import { linkableUsername, ownerColumns } from "../users/owners";
 import { emitCooked } from "../webhooks/events";
 import { readableRow } from "./recipeRows";
 
-/** Whose "cooked it" counts for a viewer: their own and their household members' */
 export function cookerIdsOf(db: Db, userId: string): string[] {
   const household = householdIdOf(db, userId);
   if (!household) {
@@ -21,7 +20,7 @@ export function cookerIdsOf(db: Db, userId: string): string[] {
   return memberIdsOfHousehold(db, household);
 }
 
-/** Latest cooked time of each recipe (ISO), for the viewer and their household, in one query; recipes never cooked are missing */
+/** ISO; recipes never cooked are missing */
 export function lastCookedFor(db: Db, viewer: Viewer, recipeIds: string[]): Map<string, string> {
   if (!viewer || recipeIds.length === 0) {
     return new Map();
@@ -35,12 +34,11 @@ export function lastCookedFor(db: Db, viewer: Viewer, recipeIds: string[]): Map<
   return new Map(rows.flatMap((row) => (row.last ? [[row.recipeId, new Date(row.last).toISOString()] as const] : [])));
 }
 
-/** Tells the viewer's devices and their household's to reload the recipe */
 function publishCookedChanged(ctx: ServiceCtx, userId: string, recipeId: string): void {
   tellDevices(ctx, { userIds: [userId], householdId: householdIdOf(ctx.db, userId) }, { resource: "recipe", id: recipeId });
 }
 
-/** Allows a little clock difference between the device and the server */
+/** Clock difference between device and server */
 const futureToleranceMs = 60_000;
 
 export function logCooked(ctx: ServiceCtx, viewer: { id: string }, recipeId: string, cookedAt: string | undefined): CookedEvent {
@@ -56,7 +54,7 @@ export function logCooked(ctx: ServiceCtx, viewer: { id: string }, recipeId: str
   return { id: row.id, recipeId: row.recipeId, userId: row.userId, userName: shownName(cook), username: linkableUsername(cook), cookedAt: row.cookedAt.toISOString(), own: true };
 }
 
-/** The viewer's own history of the recipe and their household members', latest first */
+/** Latest first */
 export function listCooked(ctx: ServiceCtx, viewer: { id: string }, recipeId: string): CookedEvent[] {
   readableRow(ctx, viewer, recipeId);
   const rows = ctx.db
@@ -78,7 +76,7 @@ export function listCooked(ctx: ServiceCtx, viewer: { id: string }, recipeId: st
   }));
 }
 
-/** Only your own entries can be deleted; a household member's is visible but 403 */
+/** A household member's entry is visible but 403 */
 export function deleteCooked(ctx: ServiceCtx, viewer: { id: string }, recipeId: string, eventId: string): void {
   readableRow(ctx, viewer, recipeId);
   const event = ctx.db.select().from(cookedEvents).where(and(eq(cookedEvents.id, eventId), eq(cookedEvents.recipeId, recipeId))).get();

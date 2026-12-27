@@ -25,7 +25,6 @@ interface LabelFilterProps {
   onChange: (patch: { labelId?: string | null; labelScope?: RuleInput["labelScope"] }) => void;
 }
 
-/** Only recipes with a label and, once one is chosen, whose labels count (anyone in the household, or only mine). */
 export const LabelFilter: FC<LabelFilterProps> = ({ labels, labelId, labelScope, householdName, creator, onChange }) => {
   const { t } = useTranslation("mealPlan");
   return (

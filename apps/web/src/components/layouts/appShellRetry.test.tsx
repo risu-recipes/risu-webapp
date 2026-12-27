@@ -16,7 +16,6 @@ vi.mock("../navigation/tabBar", () => ({ TabBar: () => null }));
 it("brings a visitor of a private instance to the login after an offline start", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   mocks.getMe.mockRejectedValueOnce(new Error("offline")).mockResolvedValue(null);
-  // Slower than the session, which must not decide alone
   mocks.getInstance.mockRejectedValueOnce(new Error("offline")).mockImplementation(async () => {
     await new Promise((resolve) => setTimeout(resolve, 20));
     return testInstance({ publicContent: false });

@@ -91,7 +91,6 @@ describe("GET /discover", () => {
     expect(titles(await discover(leo)).sort()).toEqual(["Anna household", "Anna public"]);
     expect(titles(await discover(anna)).sort()).toEqual(["Leo household"]);
     expect(titles(await discover(mia)).sort()).toEqual(["Anna public"]);
-    // Search narrows them too; a member's profile still only shows the public ones
     expect(titles(await discover(leo, "?q=household")).sort()).toEqual(["Anna household"]);
     updateSettings(test.ctx, { publicContent: true });
     expect(titles(await discover(undefined))).toEqual(["Anna public"]);
@@ -280,7 +279,6 @@ describe("search", () => {
     expect(titles(await library("?scope=all&q=soup")).toSorted()).toEqual(["Family soup", "Leo's soup", "Secret soup"]);
     expect(titles(await library("?scope=all&q=soup&sort=relevance")).toSorted()).toEqual(["Family soup", "Leo's soup", "Secret soup"]);
     expect(titles(await library("?scope=mine&q=soup")).toSorted()).toEqual(["Family soup", "Secret soup"]);
-    // Without a search the stub of the deleted saved recipe is listed
     expect(titles(await library("?scope=all"))).toContain("Lost soup");
   });
 
@@ -302,7 +300,6 @@ describe("search", () => {
     expect(titles(await discover(leo, "?q=soup&sort=relevance"))[0]).toBe("Soup soup soup");
     expect(titles(await discover(leo, "?q=soup&sort=newest"))).toEqual(["Dinner", "Soup soup soup"]);
     expect(titles(await discover(leo, "?q=soup&sort=rating"))).toEqual(["Dinner", "Soup soup soup"]);
-    // Without a search, relevance is just newest
     expect(titles(await discover(leo, "?sort=relevance"))).toEqual(["Dinner", "Soup soup soup"]);
   });
 
@@ -318,7 +315,6 @@ describe("search", () => {
     created.forEach((recipe, index) => {
       test.ctx.db.update(recipes).set({ createdAt: new Date(Date.UTC(2026, 0, 1 + (index % 3))) }).where(eq(recipes.id, recipe.id)).run();
     });
-    // The per-recipe bm25 lookup the joined ranking replaced
     const expected = (
       test.ctx.db.$client
         .query(
@@ -334,7 +330,6 @@ describe("search", () => {
     }
     expect(ids).toEqual(expected);
     expect(ids[0]).toBe(created[2].id);
-    // Equal rank: the newer "soup" first
     expect(ids.indexOf(created[5].id)).toBeLessThan(ids.indexOf(created[0].id));
   });
 
@@ -479,7 +474,7 @@ describe("index sync", () => {
     expect(rows()).toEqual(pairs([soup.id, bread.id]));
     expect((await call(app, anna, `/recipes/${bread.id}`, { method: "DELETE" })).status).toBe(204);
     expect(rows()).toEqual(pairs([soup.id]));
-    // A row number that became free is given to the next recipe without mixing the two up
+    // A freed row number is reused without mixing the two up
     const cake = await createPublicRecipe(app, anna, "Cake");
     expect(rows()).toEqual(pairs([soup.id, cake.id]));
     expect(titles(await discover(viewer, "?q=cake"))).toEqual(["Cake"]);

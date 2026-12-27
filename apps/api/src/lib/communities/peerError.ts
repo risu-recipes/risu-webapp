@@ -2,7 +2,7 @@ import type { ErrorCode } from "@risu/shared/errors";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { CodedHttpException } from "../http/errors";
 
-/** What went wrong with another server. An HTTP error of ours at the same time, so a route that asks one needs no translation */
+/** Also an HTTP error, so routes need no translation */
 export class PeerError extends CodedHttpException {}
 
 const statusOf: Partial<Record<ErrorCode, ContentfulStatusCode>> = {
@@ -27,5 +27,5 @@ export function peerError(code: ErrorCode): PeerError {
   return new PeerError(statusOf[code] ?? 409, code, messages[code] ?? "The other server refused this");
 }
 
-/** The answers of another server a person can do something about; anything else it says is its own trouble */
+/** Errors a person can act on; the rest are the other server's trouble */
 export const isPassedOn = (code: ErrorCode): boolean => messages[code] !== undefined;

@@ -21,10 +21,6 @@ import { verificationErrorMessage } from "./verificationErrorMessage";
 
 type Sheet = "email" | "password" | "setPassword" | "delete";
 
-/**
- * `/settings/account`: one row each for email, password, two-factor, linked sign-ins and devices, which open their sheet
- * or page; deleting the account is the red row at the end.
- */
 export const Account: FC = () => {
   const { t } = useTranslation("settings");
   const { user } = useAuth();

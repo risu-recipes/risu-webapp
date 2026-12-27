@@ -4,7 +4,7 @@ import { saveBlob } from "@/utils/download/saveBlob";
 import { recipeFileName } from "@/utils/recipeUtils/exportImportUtils";
 import { withCategories } from "@/utils/recipeUtils/recipeCategories";
 
-/** Saves one file: a single recipe like the export of its own page, several as a list of the same */
+/** One recipe exports like its own page, several as a list */
 export async function exportRecipes(recipeIds: string[], categories: Category[]): Promise<void> {
   const recipes = (await readRecipes(recipeIds)).map(withCategories(categories));
   const [first] = recipes;

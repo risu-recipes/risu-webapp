@@ -12,21 +12,19 @@ import { CodedHttpException } from "../http/errors";
 import { findClient, maxRedirectUriLength, redirectMatches, redirectTargetOf } from "./clients";
 import { isOAuthEnabled, oauthUrls } from "./metadata";
 
-/** Time to log in (with a second factor or at a provider) and choose before the request runs out */
+/** Leaves time to log in (second factor or provider) and choose */
 export const requestLifetimeMs = 30 * 60 * 1000;
-/** Codes are exchanged by the app right away; the spec allows at most 10 minutes */
+/** The spec allows at most 10 minutes */
 export const codeLifetimeMs = 10 * 60 * 1000;
 
 /** An S256 challenge is a base64url SHA-256: 43 characters without padding */
 const s256Challenge = /^[\w-]{43}$/;
 
 export type AuthorizeOutcome =
-  /** Something is wrong with the request: our page explains, and the browser stays here */
   | { kind: "errorPage"; reason: ConnectErrorReason } |
-  /** On to the consent page */
   { kind: "consent"; to: string };
 
-/** The redirect URI with the OAuth answer added; `iss` lets the app check who answered (RFC 9207) */
+/** `iss` lets the app check who answered (RFC 9207) */
 function redirectWith(ctx: ServiceCtx, redirectUri: string, params: Record<string, string | null | undefined>): string {
   const url = new URL(redirectUri);
   for (const [name, value] of Object.entries(params)) {
@@ -44,10 +42,8 @@ const sameResource = (a: string, b: string) => a.replace(/\/+$/, "") === b.repla
 export const maxStateLength = 1024;
 
 /**
- * `GET /oauth/authorize`: checks what the app sent and keeps it as a request, then the browser goes on to the consent
- * page. Nothing wrong is sent back to the app: anyone can register a client with any https address, so an automatic
- * redirect from here would make this server an open redirector (RFC 9700 4.11.2). Only the person's own Allow or
- * Cancel on the consent page sends the browser to the app. A spec-following client never sees the error page.
+ * Errors never redirect to the app: anyone can register any https URI, so that would be an open redirector (RFC
+ * 9700 4.11.2).
  */
 export function startAuthorization(ctx: ServiceCtx, query: Record<string, string | undefined>, now = new Date()): AuthorizeOutcome {
   const urls = oauthUrls(ctx.config);
@@ -83,7 +79,7 @@ export function startAuthorization(ctx: ServiceCtx, query: Record<string, string
   return { kind: "consent", to: urls.consentPage(id) };
 }
 
-/** A request that still waits for the consent, with its client; the pages show "expired" for anything else */
+/** Only requests still awaiting consent; pages show "expired" otherwise */
 function openRequest(ctx: DbConfigCtx, id: string, now: Date) {
   if (!isOAuthEnabled(ctx.config)) {
     throw new CodedHttpException(404, "mcp_disabled", "Connecting AIs is turned off on this server");
@@ -105,10 +101,7 @@ export function connectRequest(ctx: DbConfigCtx, id: string, now = new Date()): 
   return { clientName, redirectHost: redirectTargetOf(request.redirectUri) };
 }
 
-/**
- * The person allowed access: the request gets their choice and a code, and the browser goes back to the app with
- * it. Only admins may allow admin scopes; whether they are still admins is checked again whenever the scopes are used.
- */
+/** Only admins may allow admin scopes; admin status is rechecked on every use. */
 export function consent(ctx: ServiceCtx, id: string, user: AuthUser, input: ConsentInput, now = new Date()): ConsentResult {
   const { request, clientName } = openRequest(ctx, id, now);
   assertMayGiveScopes(user, input.scopes);
@@ -133,7 +126,7 @@ export function consent(ctx: ServiceCtx, id: string, user: AuthUser, input: Cons
   };
 }
 
-/** Cancel: the request goes, and the app hears `access_denied`. Works signed out too (the login page offers it). */
+/** Works signed out too, as the login page also offers Cancel */
 export function deny(ctx: ServiceCtx, id: string, userId: string | undefined, now = new Date()): DenyResult {
   const { request } = openRequest(ctx, id, now);
   ctx.db.delete(oauthRequests).where(eq(oauthRequests.id, id)).run();
@@ -143,10 +136,7 @@ export function deny(ctx: ServiceCtx, id: string, userId: string | undefined, no
 
 export type CodeRequest = OAuthRequestRow & { userId: string; scopes: ApiKeyScope[] };
 
-/**
- * Marks the code used, so it works once, and returns its request. A code that comes back after it was used gives
- * `reused` with the connection it made, which then ends (OAuth 2.1 4.1.3: someone else has the code).
- */
+/** Single use. A reused code returns `reused`, the grant to end (OAuth 2.1 4.1.3). */
 export function takeCode(ctx: DbCtx, code: string, now = new Date()): { request: CodeRequest } | { reused: string | null } | null {
   const codeHash = hashToken(code);
   const row = ctx.db

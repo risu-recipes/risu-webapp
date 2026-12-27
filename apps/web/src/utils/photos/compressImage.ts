@@ -8,7 +8,7 @@ const AVATAR_MAX_BYTES = 100_000;
 const MIN_QUALITY = 0.4;
 const QUALITY_STEP = 0.1;
 
-/** Scales the size down to fit the longer side into `max`; never scales up. */
+/** Never scales up */
 export function fitWithin(
   width: number,
   height: number,
@@ -21,7 +21,6 @@ export function fitWithin(
   };
 }
 
-/** The qualities to try in order, from `start` down to the minimum. */
 export function qualitySteps(start: number): number[] {
   const steps: number[] = [];
   for (let quality = start; quality >= MIN_QUALITY - 1e-9; quality -= QUALITY_STEP) {
@@ -35,10 +34,7 @@ type PhotoFormat = "image/webp" | "image/jpeg";
 const WEBP: PhotoFormat = "image/webp";
 const JPEG: PhotoFormat = "image/jpeg";
 
-/**
- * The format to encode in: WebP, unless the browser handed back something else
- * for it (WebKit can't encode WebP from a canvas and silently returns PNG).
- */
+/** WebKit can't encode WebP from a canvas and silently returns PNG */
 export function resolveFormat(requested: PhotoFormat, producedType: string): PhotoFormat {
   return requested === WEBP && producedType !== WEBP ? JPEG : requested;
 }
@@ -53,10 +49,7 @@ function canvasToBlob(canvas: HTMLCanvasElement, format: PhotoFormat, quality: n
   });
 }
 
-/**
- * Encodes the canvas as WebP, or as JPEG where WebP isn't available, lowering
- * the quality until the result is at most `maxBytes`.
- */
+/** WebP, else JPEG, lowering quality until at most `maxBytes` */
 export async function encodeCanvas(
   canvas: HTMLCanvasElement,
   quality: number,
@@ -75,7 +68,6 @@ export async function encodeCanvas(
   throw new Error(i18n.t("editor:photo.errors.tooLarge"));
 }
 
-/** Decodes the file, applying its EXIF orientation where the browser lets us ask for it. */
 async function decodeImage(file: File): Promise<ImageBitmap> {
   try {
     try {
@@ -88,7 +80,7 @@ async function decodeImage(file: File): Promise<ImageBitmap> {
   }
 }
 
-/** Draws the source scaled down to `maxSide` onto a white canvas (JPEG has no alpha). */
+/** White canvas, as JPEG has no alpha */
 function drawScaled(source: ImageBitmap, maxSide: number): HTMLCanvasElement {
   const { width, height } = fitWithin(source.width, source.height, maxSide);
   const canvas = document.createElement("canvas");
@@ -118,15 +110,12 @@ async function compressImage(file: File, maxSide: number, quality: number, maxBy
   return encodeCanvas(canvas, quality, maxBytes);
 }
 
-/**
- * The photo to upload, scaled down and compressed to a WebP or JPEG. The server makes the small
- * size for lists itself.
- */
+/** The server makes the small list size itself */
 export function compressRecipePhoto(file: File): Promise<Blob> {
   return compressImage(file, FULL_MAX_SIDE, FULL_QUALITY, FULL_MAX_BYTES);
 }
 
-/** The avatar to upload: at most 256 pixels on the longer side, which is all the app ever shows */
+/** At most 256px, all the app ever shows */
 export function compressAvatar(file: File): Promise<Blob> {
   return compressImage(file, AVATAR_MAX_SIDE, FULL_QUALITY, AVATAR_MAX_BYTES);
 }

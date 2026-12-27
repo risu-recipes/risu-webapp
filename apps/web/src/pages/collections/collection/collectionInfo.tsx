@@ -14,7 +14,6 @@ interface CollectionInfoProps {
   isOwner: boolean;
 }
 
-/** What a collection is: its picture, name and description, and a line with how many recipes, who can see it, whose it is and whether the viewer saved it. */
 export const CollectionInfo: FC<CollectionInfoProps> = ({ collection, categories, isOwner }) => {
   const { t } = useTranslation("community");
   const { owner } = collection;

@@ -17,7 +17,6 @@ import { Pager } from "../pagedList/pager";
 import { FoodRow } from "./foodRow";
 import { useAdminFoods } from "./useAdminFoods";
 
-/** `/admin/foods`: search and page through the foods, open one to change it, or go to the names that match none. */
 export const Foods: FC = () => {
   const { t } = useTranslation("foods");
   const { language, search, setSearch, isSearch, filter, setFilter, counts, unmatched, page, setPage, pages, data, error, retry } = useAdminFoods();
@@ -28,7 +27,7 @@ export const Foods: FC = () => {
 
   return (
     <SubPage title={t("list.title")} backTo="/admin">
-      {/* `contents` keeps the layout as if the search field stood here alone */}
+      {/* `contents` keeps the layout as if the search field stood alone */}
       <div ref={searchRef} className="contents">
         <SearchBox label={t("list.search")} value={search} onChange={setSearch} maxLength={maxSearchLength} />
       </div>

@@ -1,10 +1,7 @@
 import { Buffer } from "node:buffer";
 import { inflateRawSync } from "node:zlib";
 
-/**
- * The entries of a zip by name, read from its central directory (stored or deflated entries, no zip64): enough to
- * look into the data export without a zip library in the web app.
- */
+/** Reads the central directory; stored or deflated entries, no zip64 */
 export function unzipEntries(zip: Buffer): Map<string, Buffer> {
   const end = zip.lastIndexOf(Buffer.from([0x50, 0x4B, 0x05, 0x06]));
   if (end < 0) throw new Error("Not a zip file");

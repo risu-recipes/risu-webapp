@@ -40,7 +40,7 @@ export interface BackupSummary {
   timestamp: number;
 }
 
-/** The stored backups of the account; corrupt or unreadable storage counts as no backups. */
+/** Corrupt or unreadable storage counts as no backups */
 function readBackups(userId: string): BackupRecipe[] {
   const stored = readJson(backupKey(userId));
   if (!Array.isArray(stored)) return [];
@@ -56,16 +56,13 @@ function readBackups(userId: string): BackupRecipe[] {
   );
 }
 
-/**
- * Adds a backup: one per saved recipe, and one per title among new recipes; only the newest `MAX_SIZE` stay.
- */
+/** One per saved recipe and per new title; only the newest `MAX_SIZE` stay */
 export function upsertBackup(backups: BackupRecipe[], added: BackupRecipe): BackupRecipe[] {
   const { recipeId, recipe } = added;
   const others = backups.filter((b) => (recipeId ? b.recipeId !== recipeId : b.recipeId !== null || b.recipe.title !== recipe.title));
   return [...others, added].slice(-MAX_SIZE);
 }
 
-/** Summaries of the backups that fit the editor (the same saved recipe, or new ones), newest first. */
 export function listBackups(backups: BackupRecipe[], recipeId: string | null): BackupSummary[] {
   return backups
     .filter((b) => b.recipeId === recipeId)
@@ -73,7 +70,6 @@ export function listBackups(backups: BackupRecipe[], recipeId: string | null): B
     .sort((a, b) => b.timestamp - a.timestamp);
 }
 
-/** e.g. "Pancakes - 5 minutes ago". */
 export function formatBackupLabel(
   backup: Pick<BackupSummary, "title" | "timestamp">,
   now: number = Date.now()
@@ -82,12 +78,11 @@ export function formatBackupLabel(
   return i18n.t("editor:restore.backupLabel", { title: backup.title.trim() || i18n.t("editor:restore.untitled"), when });
 }
 
-/** The stored backups that fit the editor (the same saved recipe, or new ones), with their drafts. */
 export function getBackupDrafts(userId: string, recipeId: string | null): BackupRecipe[] {
   return readBackups(userId).filter((b) => b.recipeId === recipeId);
 }
 
-/** The backups that would change the recipe being edited; one that merges into the same recipe is not worth offering. */
+/** One that merges into the same recipe is not worth offering */
 export function changingBackups(backups: BackupRecipe[], current: RecipeDraft): BackupRecipe[] {
   const now = JSON.stringify(current);
   return backups.filter((b) => JSON.stringify(mergeBackup(current, b.recipe)) !== now);
@@ -97,7 +92,7 @@ export function recoverRecipe(userId: string, id: string): RecipeDraft | undefin
   return readBackups(userId).find((b) => b.id === id)?.recipe;
 }
 
-/** Stores a backup and returns its id; `replaces` is the one made earlier of the same draft, whose title may have changed since */
+/** `replaces` is the earlier backup of the same draft, whose title may have changed */
 export function backupRecipe(userId: string, draft: Omit<BackupRecipe, "id" | "timestamp">, replaces?: string): string {
   const id = generateId();
   const backups = upsertBackup(readBackups(userId).filter((b) => b.id !== replaces), { ...draft, id, timestamp: Date.now() });
@@ -106,9 +101,8 @@ export function backupRecipe(userId: string, draft: Omit<BackupRecipe, "id" | "t
 }
 
 /**
- * Once the draft is saved, the backup it came from has nothing left to bring back, and neither has any draft of the saved
- * recipe: all of them are older than what was just saved, and would be offered as unsaved work again. What else is left
- * of a new recipe's tries is the start of another one: saved under the same id it would replace the recipe just saved
+ * Older drafts of a saved recipe would be offered as unsaved work again. Other backups of a new recipe go too:
+ * saved under the same id, they would replace it.
  */
 export function forgetSavedDraft(userId: string, { recipeId, createId, restoredId }: SavedDraft) {
   const left = readBackups(userId)
@@ -117,7 +111,6 @@ export function forgetSavedDraft(userId: string, { recipeId, createId, restoredI
   writeJson(backupKey(userId), left);
 }
 
-/** Makes the draft of a saved recipe that is gone one of a new recipe, so a new recipe offers it too */
 export function detachBackup(userId: string, id: string) {
   writeJson(backupKey(userId), readBackups(userId).map((b) => (b.id === id ? { ...b, recipeId: null } : b)));
 }
@@ -126,16 +119,11 @@ export function removeBackup(userId: string, id: string) {
   writeJson(backupKey(userId), readBackups(userId).filter((b) => b.id !== id));
 }
 
-/** Drops every backup on this device, of every account; for sign-out */
 export function clearRecipeBackups() {
   for (const key of storedKeys(backupKeyPrefix)) removeStored(key);
 }
 
-/**
- * Puts a backed up recipe into the recipe being edited. Fields the backup
- * lacks stay as they are; language and visibility always stay those of the
- * current recipe.
- */
+/** Missing fields stay; language and visibility always stay the current ones */
 export function mergeBackup(current: RecipeDraft, backup: Partial<RecipeDraft>): RecipeDraft {
   return normalizeIngredientRefs({
     ...current,
@@ -146,7 +134,6 @@ export function mergeBackup(current: RecipeDraft, backup: Partial<RecipeDraft>):
   });
 }
 
-/** The whole draft for a new recipe, with its own language and visibility; `blank` fills in what the backup lacks */
 export function takeOverDraft(blank: RecipeDraft, backup: RecipeDraft): RecipeDraft {
   return mergeBackup({ ...blank, language: backup.language, visibility: backup.visibility }, backup);
 }

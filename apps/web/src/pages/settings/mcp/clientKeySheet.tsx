@@ -13,7 +13,6 @@ interface ClientKeySheetProps {
   onClose: () => void;
 }
 
-/** The permission fields of the consent page for a key, then the JSON config holding the key, in the same sheet. */
 export const ClientKeySheet: FC<ClientKeySheetProps> = ({ url, onClose }) => {
   const { t } = useTranslation("integrations");
   const { secret, isPending, createKey } = useMcpKey();

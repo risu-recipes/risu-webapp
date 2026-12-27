@@ -10,7 +10,6 @@ interface PlanSwitchProps {
   onChange: (isSelected: boolean) => void;
 }
 
-/** A plan setting that is on or off, as a row of the planning card. */
 export const PlanSwitch: FC<PlanSwitchProps> = ({ label, hint, isSelected, isDisabled, onChange }) => (
   <div className="list-row min-h-14 px-4 py-2.5">
     <SwitchRow

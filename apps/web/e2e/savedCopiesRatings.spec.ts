@@ -12,7 +12,6 @@ async function makePrivate(api: APIRequestContext, id: string): Promise<void> {
   expect(response.ok(), "make the recipe private").toBe(true);
 }
 
-// Builds on the instance and the administrator the flow spec sets up
 test("save, rate, copy and report recipes of others, ask for one that went private, and see one that was deleted", async ({ page }) => {
   test.setTimeout(120_000);
 
@@ -57,7 +56,6 @@ test("save, rate, copy and report recipes of others, ask for one that went priva
     await expect(sheet.getByRole("checkbox", { name: /Ramen nights e2e/ })).toBeChecked();
     await sheet.getByRole("button", { name: "Done", exact: true }).click();
     await expect(sheet).toBeHidden();
-    // The header shows the bookmark filled while the recipe is saved
     await expect(bookmark.locator("svg")).toHaveAttribute("fill", "currentColor");
 
     await page.goto("/");

@@ -8,11 +8,10 @@ interface NewPasswordFieldsProps {
   confirmPassword: string;
   onConfirmPasswordChange: (password: string) => void;
   errors: { password: string; confirmPassword: string };
-  /** For an account that has a password already: the labels say that it is a new one */
+  /** The account already has a password, so the labels say "new password" */
   isReset?: boolean;
 }
 
-/** Choosing a password: the password with what it needs, and the same again against typos. */
 export const NewPasswordFields: FC<NewPasswordFieldsProps> = ({ password, onPasswordChange, confirmPassword, onConfirmPasswordChange, errors, isReset }) => {
   const { t } = useTranslation("auth");
   return (

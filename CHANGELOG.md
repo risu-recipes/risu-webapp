@@ -9,22 +9,22 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - Discover can be filtered by total time and difficulty, and sorted by the quickest first.
 
 ### Changed
-- The meal plan is one list of days from today on: more load as you scroll down, and a line marks where a week starts. The month is a calendar now, and the way to look back at past days. The setting "Show past days" is gone, and `showPastDays` from the API.
-- The meal plan switches between the list and the month with a button beside its settings, and opens the way you left it, on every device.
-- The search in Discover finds recipes by their category too, also by one that only another server has.
-- An AI that plans a private recipe in a household asks to share it, instead of planning only its name.
-- Meal plan rules, foods, the server settings, the profile and the daily needs ask before unsaved changes are lost.
-- A new API key or webhook secret stays on screen until "Done", so a tap beside it does not lose it.
-- When the app takes long to load, it says that it is still loading instead of that it could not start.
+- The meal plan is now one list of days starting today. More days load as you scroll down, and a line marks where each week starts. The month view is now a calendar, and it is where you look back at past days. The "Show past days" setting has been removed, as has `showPastDays` in the API.
+- A button next to the meal plan settings switches between the list and the month. The meal plan opens in the view you last used, on every device.
+- Search in Discover also finds recipes by category, including categories that only exist on another server.
+- When an AI adds a private recipe to a household meal plan, it asks to share the recipe instead of adding only its name.
+- Meal plan rules, foods, server settings, the profile and daily needs now ask before discarding unsaved changes.
+- A new API key or webhook secret stays on screen until you press "Done", so an accidental tap outside no longer closes it.
+- When the app is slow to load, it now says it is still loading instead of saying it could not start.
 
 ### Fixed
-- The source of a recipe opens its website again instead of "not found".
+- A recipe's source link opens the website again instead of showing "not found".
 - Times such as "1-1/2 hours", "1h30", "2:30 minutes" and "1,000 seconds" become timers of the right length.
-- Scaled spoon amounts are closer: half as much again of ¼ tsp is ⅜ tsp, not ¼ tsp.
+- Scaled spoon amounts are more accurate: 1.5 times ¼ tsp is now ⅜ tsp, not ¼ tsp.
 - Tiny amounts no longer show as 0.
-- Tapping an item on the shopping list twice quickly on a slow connection ends as tapped last.
-- Steps, timers and "cooked today" of one account no longer show to the next one on the same device after a session expired.
-- On an iPhone held sideways, nothing is under the notch any more, and tapping a field does not zoom in.
+- Tapping a shopping list item twice quickly on a slow connection now keeps the result of the last tap.
+- After a session expires, one account's steps, timers and "cooked today" no longer show to the next account on the same device.
+- On an iPhone held sideways, nothing sits under the notch any more, and tapping a field no longer zooms in.
 
 ## [0.5.0] - 2026-12-26
 
@@ -40,15 +40,15 @@ works, but it has not been used for long yet, so keep backups.
 - Cooking mode with step timers, a history of what you cooked, unit conversion and printing.
 
 ### Foods and nutrition
-- About 1000 built-in foods in English and German that ingredients link to on their own.
+- About 1000 built-in foods in English and German that ingredients link to automatically.
 - An estimate of the nutrition per serving, compared with your own daily needs if you set them.
 
 ### Household
 - A shared shopping list, sorted by aisle and updated live on every device.
-- A shared meal plan that rules can fill, with a calendar feed.
+- A shared meal plan that can be filled by rules, with a calendar feed.
 
 ### Communities (experimental)
-- Servers can form a community and see each other's public recipes in Discover, with copies that name where they came from.
+- Servers can form a community and see each other's public recipes in Discover, and copies show where they came from.
 
 ### Accounts and administration
 - Sign-in with email and password or OIDC, two-factor codes, invites, and `reset-admin` for lockouts.

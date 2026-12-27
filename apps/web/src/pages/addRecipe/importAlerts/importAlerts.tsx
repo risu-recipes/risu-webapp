@@ -9,14 +9,12 @@ import {
 } from "../utils/importSummary";
 
 interface ImportAlertsProps {
-  /** The recipe as imported: the summary says what was read. */
   imported: RecipeDraft;
-  /** The recipe being edited: the warning goes once every amount is filled. */
+  /** The warning goes once every amount is filled */
   recipe: RecipeDraft;
   allCategories: RecipeCategory[];
 }
 
-/** What an import brought into the editor, and what to check before saving. */
 export const ImportAlerts: FC<ImportAlertsProps> = ({
   imported,
   recipe,

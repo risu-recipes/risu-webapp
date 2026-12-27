@@ -7,12 +7,11 @@ import { useTranslation } from "react-i18next";
 const WHOLE_NUMBER: Intl.NumberFormatOptions = { useGrouping: false, maximumFractionDigits: 0 };
 
 interface MealShareFieldProps {
-  /** Null shows an empty field */
   value: number | null;
   onChange: (value: number | null) => void;
 }
 
-/** "Share of the day" in whole percent from 1 to 100; emptying the field gives null */
+/** Whole percent 1 to 100; empty gives null */
 export const MealShareField: FC<MealShareFieldProps> = ({ value, onChange }) => {
   const { t } = useTranslation("categories");
   return (

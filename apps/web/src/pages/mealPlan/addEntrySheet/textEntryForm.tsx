@@ -9,7 +9,7 @@ interface TextEntryFormProps {
   onSubmit: (title: string) => void;
 }
 
-/** A meal that is not a recipe ("leftovers", "eating out"): one line of text. */
+/** e.g. "leftovers", "eating out" */
 export const TextEntryForm: FC<TextEntryFormProps> = ({ isPending, onSubmit }) => {
   const { t } = useTranslation("mealPlan");
   const [text, setText] = useState("");

@@ -9,21 +9,16 @@ import { compressRecipePhoto } from "../utils/photos/compressImage";
 import { removalFor } from "../utils/photos/photoEditor";
 import { isSamePosition } from "../utils/photos/picturePosition";
 
-/** Its change is pending until the form is saved */
 interface PhotoEditor extends CoverChange {
-  /** Which part of the cover shows, with the pending change */
+  /** Which part of the cover shows, including the pending change */
   position: PicturePosition;
-  /** A picked photo is still being compressed. */
   isCompressing: boolean;
   pick: (file: File) => Promise<void>;
   remove: () => void;
   adjust: (position: PicturePosition) => void;
 }
 
-/**
- * The photo state of a form with a cover: the recipe editor and the collection. Only the latest pick applies: removing
- * the photo or leaving drops a pick that is still compressing.
- */
+/** Only the latest pick applies: removing or leaving drops one still compressing */
 export function usePhotoEditor({ hasCover, coverPosition }: { hasCover: boolean; coverPosition: PicturePosition }): PhotoEditor {
   const [photoChange, setPhotoChange] = useState<PhotoChange>();
   const [adjusted, setAdjusted] = useState<PicturePosition>();

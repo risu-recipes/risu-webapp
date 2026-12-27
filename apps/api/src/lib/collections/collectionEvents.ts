@@ -6,10 +6,7 @@ import { householdIdOf, memberIdsOfHousehold } from "../households/membership";
 import { tellDevices } from "../live/tellDevices";
 import { collectionSavers } from "./savedCollections";
 
-/**
- * Tells the owner's and the savers' open devices to reload the collection, and the owner's household when the
- * collection is or (`before`: the visibility it had) was shared with it, so it also disappears there
- */
+/** Reloads owner's and savers' devices, plus the household if shared now or `before` */
 export function publishCollectionChanged(ctx: ServiceCtx, collection: Pick<CollectionRow, "id" | "ownerId" | "visibility">, before?: CollectionRow["visibility"]): void {
   const isShared = collection.visibility === "household" || before === "household";
   tellDevices(
@@ -19,7 +16,7 @@ export function publishCollectionChanged(ctx: ServiceCtx, collection: Pick<Colle
   );
 }
 
-/** Tells everyone who sees one of the owner's collections once that they changed; without an id they load all of them again */
+/** Notifies each viewer once; without an id they reload all */
 export function publishCollectionsChanged(ctx: ServiceCtx, ownerId: string, changed: Pick<CollectionRow, "id" | "visibility">[]): void {
   if (changed.length === 0) {
     return;
@@ -30,7 +27,7 @@ export function publishCollectionsChanged(ctx: ServiceCtx, ownerId: string, chan
   tellDevices(ctx, { userIds: [ownerId, ...members, ...savers] }, { resource: "collection" });
 }
 
-/** Marks the collection as changed and tells who sees it; nothing when it was deleted in the meantime */
+/** No-op if deleted meanwhile */
 export function touchAndPublish(ctx: ServiceCtx, id: string): void {
   const row = ctx.db.update(collections).set({ updatedAt: new Date() }).where(eq(collections.id, id)).returning().get();
   if (row) {

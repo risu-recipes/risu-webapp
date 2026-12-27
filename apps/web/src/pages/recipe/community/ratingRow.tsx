@@ -9,7 +9,7 @@ interface RatingRowProps {
   onChanged: () => void;
 }
 
-/** The viewer's own stars on someone else's public recipe: set, change, or tap the same ones to remove. */
+/** Tap the same stars to remove */
 export const RatingRow: FC<RatingRowProps> = ({ recipe, onChanged }) => {
   const { t } = useTranslation("recipe");
   const { isPending, rate } = useRecipeCommunity(recipe, onChanged);

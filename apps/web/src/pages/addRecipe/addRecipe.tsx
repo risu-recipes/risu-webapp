@@ -19,14 +19,14 @@ import { DeletedRecipe } from "./deletedRecipe/deletedRecipe";
 import { RecipeEditor } from "./recipeEditor/recipeEditor";
 import { buildEditRecipe } from "./utils/editorRecipe";
 
-/** Loads what the editor starts from (the recipe to edit, or a blank one) and guards who may edit. */
+/** Loads the recipe or a blank one, and guards who may edit */
 export const AddRecipe: FC = () => {
   const { id: recipeId } = useParams();
   const [searchParams] = useSearchParams();
   const { user, isLoading: isAuthLoading } = useAuth();
   const { draftId } = (useLocation().state ?? {}) as NewRecipeState;
 
-  // The session may still turn out to need a login, so only the recipe's own wait shows the editor's frame in grey
+  // The session may still need a login, so only the recipe's own wait shows the grey frame
   if (isAuthLoading) {
     return <PageLoading />;
   }
@@ -34,7 +34,7 @@ export const AddRecipe: FC = () => {
   if (!recipeId) {
     const initialRecipe = getDefaultRecipe(currentLanguage());
     const draft = user && draftId ? recoverRecipe(user.id, draftId) : undefined;
-    // The key starts a fresh editor when the route changes from editing a recipe to a new one (or another recipe)
+    // The key gives a fresh editor when the route changes to a new or other recipe
     return <RecipeEditor key="new" initialRecipe={initialRecipe} draft={draft && takeOverDraft(initialRecipe, draft)} draftId={draft && draftId} startInJson={searchParams.has("import")} />;
   }
 

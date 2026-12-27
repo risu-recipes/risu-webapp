@@ -4,10 +4,7 @@ import { getCollection } from "@/api/collections";
 import { useLive } from "@/contexts/liveContext";
 import { useAsync } from "@/hooks/useAsync";
 
-/**
- * One collection, kept up to date by the live channel: changes of it and of recipes (a new title or photo).
- * A 404 is what the API answers for a collection that is gone or private to someone else
- */
+/** Updated live; a 404 means gone or private to someone else */
 export function useCollection(id: string) {
   const { collections, recipes } = useLive();
   const load = useCallback(() => getCollection(id), [id]);

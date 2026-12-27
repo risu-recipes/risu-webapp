@@ -7,13 +7,10 @@ const TITLE_WIDTHS = ["w-2/5", "w-1/2", "w-1/3", "w-3/5"];
 const TEXT_WIDTHS = ["w-1/4", "w-1/3", "w-1/4", "w-2/5"];
 
 interface EditListLoadingProps {
-  /** How many placeholder rows */
   count?: number;
-  /** Whether the list has a button for a new entry below its rows */
   hasNewButton?: boolean;
 }
 
-/** Placeholder in the shape of an `EditList` (categories, labels, connected AIs): rows with an icon tile, two lines and a pencil, and the new button. */
 export const EditListLoading: FC<EditListLoadingProps> = ({ count = 4, hasNewButton = true }) => {
   const { t } = useTranslation();
   return (

@@ -15,10 +15,8 @@ interface SettledSearchOptions {
 }
 
 /**
- * Runs a search that changes with every tap, for the picker's count and for the results. `key` holds everything the
- * search depends on, null while there is nothing to search for. While a changed search waits or loads the last results stay
- * (`isCurrent` is false then), so neither the count nor the list flickers; answers of an older search are dropped. A
- * failed search runs again when the device is back online.
+ * `key` is null when there is nothing to search. The last results stay while a new search loads (`isCurrent` is
+ * false then), and answers of older searches are dropped.
  */
 export function useSettledSearch<T>(key: string | null, load: (key: string) => Promise<T>, { isUrgent, refreshKey }: SettledSearchOptions) {
   const settled = useDebouncedValue(key, settleMs, (value) => value === null || isUrgent);
@@ -26,7 +24,6 @@ export function useSettledSearch<T>(key: string | null, load: (key: string) => P
   const { data, error, retry } = useAsync(run, refreshKey);
   const [last, setLast] = useState<T>();
   if (data !== undefined && data !== last) setLast(data);
-  // The first search after an empty start has nothing older to show
   if (key === null && last !== undefined) setLast(undefined);
   const isSettled = settled === key;
   const hasFailed = isSettled && error !== undefined;

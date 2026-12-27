@@ -7,10 +7,7 @@ import { useInstance } from "./useInstance";
 
 const none: CommunityName[] = [];
 
-/**
- * The communities this server is in; empty for visitors, while loading and when they cannot be loaded (only a filter goes
- * missing then). Asked for once `isNeeded`.
- */
+/** Empty for visitors, while loading and on failure */
 export function useCommunities(isNeeded = true): CommunityName[] {
   const { user } = useAuth();
   const { instance } = useInstance();

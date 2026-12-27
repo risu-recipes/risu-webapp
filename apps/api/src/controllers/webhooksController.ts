@@ -37,7 +37,6 @@ export function removeWebhook(ctx: AppContext) {
   };
 }
 
-/** Webhooks switched off in the config answer 404 everywhere */
 export function requireWebhooksEnabled(ctx: AppContext) {
   return async (_c: Context, next: () => Promise<void>) => {
     assertEnabled(ctx);

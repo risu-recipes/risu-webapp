@@ -1,13 +1,8 @@
-/* ---------------------------------------------------------------------------
- * Recipes: the start page's filter, cards and rows, and the recipe page.
- * ------------------------------------------------------------------------ */
 @layer components {
-  /* Small dot on the corner of the filter button while a filter is active. */
   .filter-active-dot {
     @apply bg-accent absolute end-1 top-1 size-2 rounded-full;
   }
 
-  /* Round button in the corner of a card photo (save). */
   .photo-action {
     @apply bg-surface/80 absolute top-2 right-2 backdrop-blur-sm;
   }
@@ -70,12 +65,10 @@
     @apply mx-0 size-5;
   }
 
-  /* A box on the recipe page with a line of text and a button (log in to do more). */
   .stat-tile {
     @apply rounded-card px-2.5 py-2;
   }
 
-  /* Step marker on the recipe page: upcoming, current (data-state) and done. */
   .step-dot {
     @apply border-strong-border rounded-full border-2 text-xs font-bold;
     --button-fg: var(--muted);
@@ -93,7 +86,6 @@
     }
   }
 
-  /* "More like this" at the end of a recipe: cards in a row that scrolls sideways. */
   .more-card {
     @apply block w-37;
   }

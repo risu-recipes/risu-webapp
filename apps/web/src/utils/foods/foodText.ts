@@ -4,10 +4,9 @@ import { namesIn, shownLanguageOf } from "@risu/shared/foods/search";
 
 type NamedFood = Pick<FoodNameEntry, "names">;
 
-/** A food's name for a chip: the plural ("Eggs", "Tomatoes") in the language */
 export const foodChipName = (food: NamedFood, language: string): string => namesIn(food.names, language).plural;
 
-/** A food's name inside a sentence: the plural ("eggs"), lowercase unless its language writes nouns with a capital ("Eier") */
+/** Plural, lowercase unless the language capitalizes nouns ("Eier") */
 export function foodInText(food: NamedFood, language: string): string {
   const name = foodChipName(food, language);
   // The language the name is in: the food may not be translated into the one asked for
@@ -15,7 +14,6 @@ export function foodInText(food: NamedFood, language: string): string {
   return hasCapitalNouns ? name : name.charAt(0).toLowerCase() + name.slice(1);
 }
 
-/** The foods of the ids that the list has, in order */
 export function foodsOf<T>(byId: ReadonlyMap<string, T> | undefined, ids: readonly string[]): T[] {
   return byId ? ids.flatMap((id) => (byId.has(id) ? [byId.get(id)!] : [])) : [];
 }

@@ -4,7 +4,6 @@ import { Copy } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { copyText } from "@/utils/clipboard";
 
-/** The address of the MCP server with the button that copies it, which is all most AI apps need. */
 export const ServerAddress: FC<{ url: string }> = ({ url }) => {
   const { t } = useTranslation("integrations");
   return (

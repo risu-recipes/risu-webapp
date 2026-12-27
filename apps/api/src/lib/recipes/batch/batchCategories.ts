@@ -25,7 +25,6 @@ function assertCategoryLimit(tx: Tx, recipeIds: string[]): void {
   }
 }
 
-/** Puts many of the viewer's own recipes into categories and takes them out of others, all or nothing */
 export function batchCategories(ctx: ServiceCtx, viewer: { id: string }, changes: BatchLinks): BatchLinksResult {
   const heads = editableHeads(ctx, viewer, idsIn(changes.add, changes.remove));
   assertCategoriesExist(ctx.db, changes.add.map((change) => change.id));

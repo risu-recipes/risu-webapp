@@ -8,7 +8,6 @@ interface ProfileHeaderProps {
   profile: UserProfile;
 }
 
-/** Avatar, name, bio, member since and the number of public recipes. */
 export const ProfileHeader: FC<ProfileHeaderProps> = ({ profile }) => {
   const { t } = useTranslation(["userProfile", "common"]);
   return (

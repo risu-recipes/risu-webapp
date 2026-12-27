@@ -9,7 +9,6 @@ import { ErrorState } from "@/components/states/errorState/errorState";
 import { useAsync } from "@/hooks/useAsync";
 import { SettingsForm } from "./settingsForm";
 
-/** `/admin/settings`: instance name, default language, registration, public content and the email status. */
 export const AdminSettings: FC = () => {
   const { t } = useTranslation("admin");
   const { data, error, retry } = useAsync(getAdminSettings);

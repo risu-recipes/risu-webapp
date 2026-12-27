@@ -23,7 +23,6 @@ interface IngredientsSectionProps {
   /** What a refused save found, by ingredient id */
   problems: Map<string, RecipeProblem>;
   onChange: (patch: RecipePatch) => void;
-  /** Drops the line that was left blank */
   onDropBlank: () => void;
   /** What the open sheet would change; null once it is saved or cancelled */
   onPending: (patch: RecipePatch | null) => void;
@@ -34,9 +33,8 @@ const noGroups = [newGroup()];
 const hasNoRows = ({ ingredients }: IngredientCategory) => ingredients.every(isBlankIngredient);
 
 /**
- * The ingredients by group. The last row of a group may be a line to type in (`useIngredientLine`), every other row
- * opens the sheet (`useIngredientSheet`), and both change the groups through `setGroups`. Its handlers work on the
- * groups as they are when the change applies, so they stay the same and an unchanged group (and its rows) skips rendering.
+ * A group's last row may be a line (`useIngredientLine`), others open the sheet. Handlers act on the latest
+ * groups, so they stay stable and unchanged groups skip rendering.
  */
 export const IngredientsSection = memo(({ ingredientCategories, amountsTo, language, problems, onChange, onDropBlank, onPending }: IngredientsSectionProps) => {
   const { t } = useTranslation("editor");

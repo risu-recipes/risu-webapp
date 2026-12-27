@@ -139,7 +139,6 @@ describe("request", () => {
   });
 
   describe("without an answer", () => {
-    /** Never answers, but ends with its signal, as the real one does */
     const silentFetch = (_url: string, { signal }: RequestInit) =>
       new Promise((_, reject) => signal?.addEventListener("abort", () => reject(signal.reason)));
 

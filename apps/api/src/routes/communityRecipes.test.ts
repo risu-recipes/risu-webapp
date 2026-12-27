@@ -14,7 +14,6 @@ import { metadataOf, photoWithGps, uploadPicture } from "../test/images";
 let network: TestNetwork;
 let jan: TestServer;
 let mia: TestServer;
-/** Somebody on Jan's server, and somebody on Mia's */
 let anna: TestUser;
 let tom: TestUser;
 let id: string;
@@ -35,7 +34,6 @@ const found = async (query: string, user: Pick<TestUser, "cookie"> | undefined =
 const pathOf = ({ server, id: recipeId }: Pick<CommunityRecipeSummary, "server" | "id">) => `/communities/servers/${server.key}/recipes/${recipeId}`;
 const categoryId = (server: TestServer, name: string) => server.ctx.db.select().from(categories).where(eq(categories.name, name)).get()!.id;
 
-/** The only recipe of Mia's server as Anna finds it */
 async function theOne(): Promise<CommunityRecipeSummary> {
   await network.settle();
   const { items } = await discover(jan, anna, `from=${id}`);
@@ -183,7 +181,6 @@ describe("a recipe of another server", () => {
     expect(opened).toMatchObject({ id: recipe.id, title: "Miso ramen", note: "Hot!", ownerName: "tom", owner: { displayName: "tom" }, stepPictureUrls: {}, server: { name: "mia's kitchen" } });
     expect(opened.stepCategories[0].steps.map(({ text }) => text)).toEqual(["Boil", "Stir"]);
     expect(Object.keys(opened.ingredientFoods)).toEqual(["i1"]);
-    // Nothing about people or places there but the name
     expect(JSON.stringify(opened)).not.toContain(tom.id);
     expect(JSON.stringify(jan.ctx.db.select().from(peerRecipes).all())).not.toContain("Boil");
   });
@@ -238,7 +235,6 @@ describe("a recipe of another server", () => {
     const cover = (await theOne()).coverUrl!.replace("/api/v1", "");
     network.setOffline(mia);
     expect((await callAt(jan, anna, cover)).status).toBe(502);
-    // That made this server look again
     await jan.ctx.communities.readWaiting();
     network.setOffline(mia, false);
     network.requests.length = 0;
@@ -387,10 +383,9 @@ describe("a copy of a recipe of another server", () => {
     expect(await found("from=here", other)).toEqual(["Ramen by Anna"]);
     expect(titles((await discover(mia, mia.admin)).items)).toEqual(["Miso ramen"]);
     expect(titles((await discover(paul, paul.admin)).items)).toEqual(["Miso ramen"]);
-    // Also without the original in the list: it is hidden after a week without an answer
+    // The original is hidden after a week without an answer
     paul.ctx.db.update(peers).set({ failingSince: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000) }).where(eq(peers.key, (await theOne()).server.key)).run();
     expect(titles((await discover(paul, paul.admin)).items)).toEqual(["Ramen by Anna"]);
-    // Without the original it is all there is
     await callAt(mia, tom, `/recipes/${original.id}`, { method: "DELETE" });
     await network.settle();
     expect(titles((await discover(paul, paul.admin)).items)).toEqual(["Ramen by Anna"]);
@@ -446,7 +441,6 @@ describe("a report about a recipe of another server", () => {
     expect(JSON.stringify(detail)).not.toContain(anna.username);
     const { items: notifications } = await jsonOf(await callAt(mia, mia.admin, "/notifications"));
     expect(notifications.map(({ kind }: { kind: string }) => kind)).toContain("report_new");
-    // Acting on it takes the recipe out of the other servers' lists
     expect((await callAt(mia, mia.admin, `/admin/reports/${items[0].id}/make-private`, { method: "POST" })).status).toBe(200);
     await network.settle();
     expect(await found("from=everywhere")).toEqual([]);

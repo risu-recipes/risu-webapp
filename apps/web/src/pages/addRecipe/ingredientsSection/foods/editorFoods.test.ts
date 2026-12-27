@@ -16,15 +16,14 @@ describe("editorFoods", () => {
     expect(linkOf(foods, { name: "Red onion", food: "garlic" }, "en")).toMatchObject({ kind: "chosen", food: { id: "garlic" } });
     expect(linkOf(foods, { name: "Red onion", food: "none" }, "en")).toEqual({ kind: "none" });
     expect(linkOf(foods, { name: "A splash of love" }, "en")).toEqual({ kind: "unlinked" });
-    // A name with more than one meaning stays unlinked, unless the amount and unit tell which one
+    // Unless amount and unit settle it
     expect(linkOf(foods, { name: "cream" }, "en")).toEqual({ kind: "unlinked" });
     expect(linkOf(foods, { name: "pepper", amount: 100, unit: "g" }, "en")).toEqual({ kind: "unlinked" });
     expect(linkOf(foods, { name: "pepper" }, "en")).toMatchObject({ kind: "matched", food: { id: "black-pepper" } });
     expect(linkOf(foods, { name: "pepper", amount: 1, unit: "tsp" }, "en")).toMatchObject({ kind: "matched", food: { id: "black-pepper" } });
     expect(linkOf(foods, { name: "peppers", amount: 2, unit: "" }, "en")).toMatchObject({ kind: "matched", food: { id: "bell-pepper" } });
-    // A chosen food the list no longer has counts as automatic, like on the server
+    // A chosen food that the list no longer has counts as automatic, as on the server
     expect(linkOf(foods, { name: "Red onion", food: "gone-food" }, "en")).toMatchObject({ kind: "matched", food: { id: "red-onion" } });
-    // Without the list nothing is linked, but "No food" still shows
     expect(linkOf(null, { name: "Red onion" }, "en")).toEqual({ kind: "unlinked" });
     expect(linkOf(null, { name: "Red onion", food: "none" }, "en")).toEqual({ kind: "none" });
   });
@@ -55,7 +54,6 @@ describe("editorFoods", () => {
     expect(options[1]).toBe("onion");
     expect(options).toContain("spring-onion");
     expect(options.length).toBeLessThanOrEqual(6);
-    // Without a current food: the foods the words of the name find ("pepper" has more than one meaning)
     expect(ids(sheetOptionsFor(foods, { name: "pepper" }, "en", null))).toContain("black-pepper");
   });
 });

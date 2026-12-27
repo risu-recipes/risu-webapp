@@ -5,11 +5,10 @@ import { Link } from "react-router";
 import { AuthPage } from "@/components/auth/authPage/authPage";
 
 interface LinkExpiredProps {
-  /** An invite link (ask for a new invite) or a reset link (ask for a new one) */
   kind: "invite" | "reset";
 }
 
-/** An invite or reset link that was used, has expired or never worked */
+/** Used, expired or never valid */
 export const LinkExpired: FC<LinkExpiredProps> = ({ kind }) => {
   const { t } = useTranslation("auth");
   return (

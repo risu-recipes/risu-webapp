@@ -90,7 +90,6 @@ describe("reset-admin <email>", () => {
     expect(await response.json()).not.toHaveProperty("twoFactorRedirect");
     expect(row("SELECT two_factor_enabled AS on_ FROM user WHERE id = ?", admin.id)).toEqual({ on_: 0 });
     expect(row("SELECT count(*) AS n FROM two_factor WHERE user_id = ?", admin.id)).toEqual({ n: 0 });
-    // The session from before is gone; only the one from the sign-in above is left
     expect((await request(createApp(test.ctx), "/api/v1/me", { cookie: admin.cookie })).status).toBe(401);
   });
 

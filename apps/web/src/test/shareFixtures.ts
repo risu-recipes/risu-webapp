@@ -1,6 +1,5 @@
 import type { SharedRecipe } from "@risu/shared/share";
 
-/** A recipe as someone with its share link gets it: two steps, the second with a picture */
 export function makeSharedRecipe(patch: Partial<SharedRecipe> = {}): SharedRecipe {
   return {
     title: "Plum cake",

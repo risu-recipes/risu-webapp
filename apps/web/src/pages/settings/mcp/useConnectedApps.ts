@@ -4,7 +4,6 @@ import { disconnectApp, listConnectedApps, updateConnectedApp } from "@/api/oaut
 import { useAsync } from "@/hooks/useAsync";
 import { useToastAction } from "@/hooks/useToastAction";
 
-/** The AIs connected over OAuth: the list, changing what one may do, disconnecting one. */
 export function useConnectedApps() {
   const { t } = useTranslation("integrations");
   const { isPending, run } = useToastAction();

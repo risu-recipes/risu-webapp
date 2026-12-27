@@ -5,27 +5,23 @@ import { ResponsiveDialog } from "../responsiveDialog/responsiveDialog";
 export interface Choice<Id extends string> {
   id: Id;
   label: string;
-  /** A short line under the label, where the choice needs one */
   description?: string;
-  /** The language the label is written in (each language is named in itself) */
+  /** Language of the label (each language is named in itself) */
   lang?: string;
 }
 
 interface ChoiceSheetProps<Id extends string> {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
-  /** The sheet's title, also the name of the list */
+  /** Also the name of the list */
   title: string;
-  /** A line under the title, e.g. what the choice is about */
   description?: string;
   options: Choice<Id>[];
-  /** Null while nothing is chosen yet */
   value: Id | null;
-  /** Called with the new choice; the sheet closes right after */
+  /** The sheet closes right after */
   onChange: (id: Id) => void;
 }
 
-/** A small sheet with one choice out of a few (language, theme, units, who can see a recipe): a tap chooses and closes it. */
 export function ChoiceSheet<Id extends string>({ isOpen, onOpenChange, title, description, options, value, onChange }: ChoiceSheetProps<Id>) {
   const choose = (keys: "all" | Set<Key>) => {
     const [next] = keys === "all" ? [] : keys;

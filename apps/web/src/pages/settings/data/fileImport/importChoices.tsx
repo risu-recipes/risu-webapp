@@ -25,7 +25,6 @@ interface ChoiceRowProps {
   onChange: (value: boolean) => void;
 }
 
-/** A row of the list with an icon, its text and a switch on the right */
 const ChoiceRow: FC<ChoiceRowProps> = ({ icon, title, description, isSelected, isDisabled, onChange }) => (
   <div className="info-row">
     {icon}
@@ -33,10 +32,7 @@ const ChoiceRow: FC<ChoiceRowProps> = ({ icon, title, description, isSelected, i
   </div>
 );
 
-/**
- * What a file holds and what of it to import: recipes always, the rest by switch (only what the file has), what to
- * do with recipes the user already has, and that everything arrives private.
- */
+/** Recipes are always imported; everything arrives private */
 export const ImportChoices: FC<ImportChoicesProps> = ({ preview, choices, onChange, isDisabled }) => {
   const { t } = useTranslation("settings");
   const { counts, offers } = preview;

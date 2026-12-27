@@ -16,7 +16,6 @@ import { useInvites } from "./useInvites";
 
 const FILTERS: InviteFilter[] = ["all", ...inviteStatuses];
 
-/** `/admin/invites`: create invite links, list them by status, revoke open ones. */
 export const Invites: FC = () => {
   const { t } = useTranslation("admin");
   const { instance } = useInstance();

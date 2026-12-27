@@ -4,11 +4,9 @@ import { useTranslation } from "react-i18next";
 import { CardGrid } from "./cardGrid";
 
 interface CardGridLoadingProps {
-  /** How many placeholder cards; enough to fill the first screen */
   count?: number;
 }
 
-/** Placeholder cards in the shape of the recipe and collection cards while a card grid loads. */
 export const CardGridLoading: FC<CardGridLoadingProps> = ({ count = 6 }) => {
   const { t } = useTranslation();
   return (

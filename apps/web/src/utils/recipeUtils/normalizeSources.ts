@@ -1,6 +1,5 @@
 import type { RecipeSource } from "@/models/recipe";
 
-/** Coerces unknown input into a clean list of sources, dropping invalid entries. */
 export function normalizeSources(value: unknown): RecipeSource[] {
   if (!Array.isArray(value)) return [];
 
@@ -25,7 +24,6 @@ export function parseHttpUrl(url: string): URL | null {
   }
 }
 
-/** Text shown for a source: its name, else the host of a link or the raw text. */
 export function getSourceLabel(source: RecipeSource): string {
   return source.name || parseHttpUrl(source.url)?.hostname || source.url;
 }

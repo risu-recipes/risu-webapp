@@ -1,7 +1,7 @@
 import { integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import { user } from "./auth";
 
-// One row per setting, the value as JSON; validated with instanceSettingsSchema on the way in and out
+// Value is JSON, validated with instanceSettingsSchema both ways
 export const instanceSettings = sqliteTable("instance_settings", {
   key: text("key").primaryKey(),
   value: text("value").notNull(),
@@ -13,7 +13,7 @@ export const invites = sqliteTable(
     id: text("id")
       .primaryKey()
       .$defaultFn(() => crypto.randomUUID()),
-    // Only a hash of the token is stored; the link is shown once, when the invite is created
+    // Only the hash is stored; the link is shown once, when the invite is created
     tokenHash: text("token_hash").notNull(),
     email: text("email"),
     createdBy: text("created_by")

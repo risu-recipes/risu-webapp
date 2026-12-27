@@ -13,7 +13,6 @@ interface NutritionDetailsProps {
   onAbout: () => void;
 }
 
-/** What the opened card adds: a row per nutrient, and how many ingredients the estimate is from */
 export const NutritionDetails: FC<NutritionDetailsProps> = ({ nutrition, comparison, onAbout }) => {
   const { t } = useTranslation("recipe");
   return (

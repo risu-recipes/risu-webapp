@@ -10,17 +10,16 @@ interface StepLinksSheetProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
   stepNumber: number;
-  /** The ids of the ingredients the step links */
   refs: string[];
   onApply: (refs: string[]) => void;
 }
 
-/** Ticks the ingredients a step uses; cooking mode shows them with the step */
+/** Cooking mode shows the ticked ingredients with the step */
 export const StepLinksSheet: FC<StepLinksSheetProps> = ({ isOpen, onOpenChange, ...content }) => {
   const { t } = useTranslation("editor");
   return (
     <ResponsiveDialog isOpen={isOpen} onOpenChange={onOpenChange} title={t("steps.linksTitle", { number: content.stepNumber })}>
-      {/* Its own component, so it starts from the step as it is on every opening */}
+      {/* Own component, so every opening starts from the current step */}
       <LinksContent {...content} onClose={() => onOpenChange(false)} />
     </ResponsiveDialog>
   );
@@ -40,7 +39,7 @@ const LinksContent: FC<Omit<StepLinksSheetProps, "isOpen" | "onOpenChange"> & { 
                 <ListBox
                   aria-label={t("steps.linksTitle", { number: stepNumber })}
                   selectionMode="multiple"
-                  // Escape closes the sheet; it would first untick everything
+                  // Else Escape would untick everything before closing
                   escapeKeyBehavior="none"
                   selectedKeys={chosen}
                   onSelectionChange={(keys) => setChosen(changedRefs(chosen, keys === "all" ? ingredients.map(({ id }) => id) : [...keys].map(String)))}

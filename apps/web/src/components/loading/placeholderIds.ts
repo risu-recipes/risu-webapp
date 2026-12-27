@@ -1,2 +1,2 @@
-/** Keys for `count` placeholder items; they never reorder, so a plain number is as stable as any key. */
+/** Placeholders never reorder, so index keys are stable */
 export const placeholderIds = (count: number): string[] => Array.from({ length: count }, (_, index) => `placeholder-${index}`);

@@ -1,6 +1,6 @@
 import type { FoodLanguage } from "./foodLanguage";
 
-/** Ä, Ö and Ü in a plural (Äpfel, Nüsse) go back to A, O and U for the singular */
+/** Umlaut plurals (Äpfel, Nüsse) revert for the singular */
 const withoutUmlaut = (word: string) => word.replace(/ä(?=[^äöü]*$)/, "a").replace(/ö(?=[^äöü]*$)/, "o").replace(/ü(?=[^äöü]*$)/, "u");
 
 /** "Zwiebeln" -> Zwiebel, "Tomaten" -> Tomate, "Eier" -> Ei, "Äpfel" -> Apfel, "Nüsse" -> Nuss, "Chilis" -> Chili */
@@ -16,7 +16,7 @@ function singulars(word: string): string[] {
   return [...new Set(forms)];
 }
 
-/** "rote", "roten", "roter", "rotes" -> rot; short words stay */
+/** "roten", "rotes" -> rot; short words stay */
 function modifierStem(word: string): string {
   const match = /^(.{3,}?)(?:em|en|er|es|e)$/.exec(word);
   return match ? match[1] : word;

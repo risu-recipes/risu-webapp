@@ -6,11 +6,10 @@ import { useAsync } from "@/hooks/useAsync";
 interface QrCodeProps {
   /** What the code holds, e.g. an `otpauth://` link */
   value: string;
-  /** Describes the picture for screen readers */
   label: string;
 }
 
-/** A QR code, drawn in the browser; the secret in it never leaves the page. */
+/** Drawn in the browser; the secret never leaves the page */
 export const QrCode: FC<QrCodeProps> = ({ value, label }) => {
   const render = useCallback(() => QRCode.toDataURL(value, { margin: 0, width: 200, errorCorrectionLevel: "M" }), [value]);
   const { data } = useAsync(render);

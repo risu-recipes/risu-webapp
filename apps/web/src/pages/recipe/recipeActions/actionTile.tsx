@@ -10,7 +10,7 @@ interface ActionTileProps {
   onPress: () => void;
 }
 
-/** One of the daily actions at the top of the recipe's sheet. Put them side by side in `.action-tiles`. */
+/** Side by side in `.action-tiles` */
 export const ActionTile: FC<ActionTileProps> = ({ icon, title, note, isDisabled, onPress }) => (
   <Button variant="secondary" className="action-tile" isDisabled={isDisabled} onPress={onPress}>
     {icon}

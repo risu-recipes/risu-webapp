@@ -11,7 +11,7 @@ export function getWebhook(id: string): Promise<WebhookDetail> {
   return request(webhookPath(id));
 }
 
-/** The answer holds the signing secret, which is never shown again */
+/** The signing secret is never shown again */
 export function createWebhook(input: WebhookInput): Promise<CreatedWebhook> {
   return request("/webhooks", { method: "POST", body: input });
 }
@@ -28,7 +28,6 @@ export function regenerateWebhookSecret(id: string): Promise<CreatedWebhook> {
   return request(`${webhookPath(id)}/regenerate-secret`, { method: "POST" });
 }
 
-/** Sends a ping once and answers with how it went */
 export async function sendTestWebhook(id: string): Promise<WebhookDelivery> {
   return (await request<{ delivery: WebhookDelivery }>(`${webhookPath(id)}/test`, { method: "POST" })).delivery;
 }

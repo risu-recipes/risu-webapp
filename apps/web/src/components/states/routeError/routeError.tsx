@@ -13,12 +13,11 @@ export function isChunkLoadError(error: unknown): boolean {
   return error instanceof Error && /dynamically imported module|module script failed|Unable to preload CSS/i.test(error.message);
 }
 
-/** A failed page stays failed until the app loads again, but reloading without a server ends on the browser's error page */
+/** Reloading with no server would end on the browser's error page */
 async function reloadWhenReachable(): Promise<void> {
   if (await isServerReachable()) window.location.reload();
 }
 
-/** A page that failed while showing: in the app's frame and language, with a way to try again. */
 export const RouteError: FC = () => {
   const { t } = useTranslation();
   const error = useRouteError();
@@ -48,6 +47,6 @@ export const RouteError: FC = () => {
       </PageState>
     );
   }
-  // Navigating again clears the error and shows the page anew
+  // Navigating again clears the error
   return <ErrorState onRetry={() => void navigate(`${pathname}${search}`, { replace: true })} />;
 };

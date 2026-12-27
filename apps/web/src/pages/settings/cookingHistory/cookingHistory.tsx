@@ -23,7 +23,6 @@ import { useCookingHistory } from "./useCookingHistory";
 const isView = (value: string | null): value is HistoryView => historyViews.includes(value as HistoryView);
 const isScope = (value: string | null): value is CookingScope => cookingScopes.includes(value as CookingScope);
 
-/** `/settings/cooking-history`: what was cooked in a month, as a list by day or a calendar, for the viewer or their household. */
 export const CookingHistory: FC = () => {
   const { t } = useTranslation("settings");
   const [params, setParams] = useSearchParams();

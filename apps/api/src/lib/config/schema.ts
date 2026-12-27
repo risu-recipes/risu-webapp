@@ -8,7 +8,7 @@ import { z } from "zod";
 import { isIpOrCidr } from "../http/clientIp";
 import { logFormats } from "../logging/format";
 
-// Optional text keys use an empty string as "not set", like the config reference says
+// Empty string means unset
 const text = z.string().default("");
 
 const oidcProvider = z.strictObject({
@@ -32,16 +32,16 @@ export const configSchema = z.strictObject({
   server: z.strictObject({
     port: z.number().int().min(1).max(65535).default(3000),
     host: z.string().min(1).default("0.0.0.0"),
-    // Better Auth takes a path in its base URL as its own base path, so /api/auth would answer 404
+    // Better Auth treats a URL path as its base path, so /api/auth would 404
     public_url: z.url({ protocol: /^https?$/ }).refine((url) => new URL(url).pathname === "/", "must not contain a path (sub-paths are not supported)"),
     web_dir: text,
     trusted_proxies: z.array(z.string().refine(isIpOrCidr, "must be an IP address or a CIDR range")).default([]),
     timezone: z.string().refine(isTimeZone, "unknown time zone").default("UTC"),
-    // Open live (server-sent events) connections of all users together; one user may have 20 (lib/live/hub.ts)
+    // All users together; per user 20 (lib/live/hub.ts)
     max_live_connections: z.number().int().min(1).max(100_000).default(1000),
     log_level: z.enum(logLevels).default("info"),
     log_format: z.enum(logFormats).default("text"),
-    // What the admin logs page can show; 0 entries keeps nothing in the database (the console still gets everything)
+    // 0 entries keeps none in the database (console unaffected)
     log_keep_days: z.number().int().min(1).max(365).default(14),
     log_keep_entries: z.number().int().min(0).max(1_000_000).default(10_000),
   }),
@@ -50,9 +50,9 @@ export const configSchema = z.strictObject({
     database_file: z.string().min(1).optional(),
     images_dir: z.string().min(1).optional(),
     max_upload_mb: z.number().positive().default(10),
-    // One file of an import from a file (a whole export with its pictures); only that route takes bodies this large
+    // Per import file; only that route takes bodies this large
     max_import_mb: z.number().positive().max(100_000).default(defaultMaxImportMb),
-    // What holds until an admin changes the backup settings in the app, so the limits are those of the app
+    // Applies until an admin changes the backup settings in the app, so the limits are the same as there
     backups: z.strictObject({
       keep: z.number().int().min(0).max(maxUpdateBackups).default(5),
       scheduled: z.boolean().default(true),
@@ -69,7 +69,7 @@ export const configSchema = z.strictObject({
     }).prefault({}),
     rate_limit: z.strictObject({
       enabled: z.boolean().default(true),
-      // Every other limit is fixed in code (lib/http/rateLimits.ts); these two depend on how the instance is used
+      // Other limits are fixed (rateLimits.ts)
       api_key_per_minute: z.number().int().min(1).max(10_000).default(120),
       uploads_per_10_minutes: z.number().int().min(1).max(1000).default(30),
     }).prefault({}),
@@ -89,7 +89,7 @@ export const configSchema = z.strictObject({
     from: text,
   }).prefault({}),
   defaults: z.strictObject({
-    // The same rules as the admin settings; a value they refuse would be stored and then break /instance
+    // Same rules as admin settings, else /instance breaks
     instance_name: instanceSettingsSchema.shape.instanceName.default(branding.name),
     language: instanceSettingsSchema.shape.defaultLanguage.default("en"),
     registration: instanceSettingsSchema.shape.registration.default("invite"),
@@ -102,7 +102,7 @@ export const configSchema = z.strictObject({
   }).prefault({}),
   communities: z.strictObject({
     enabled: z.boolean().default(true),
-    /** Plain http and addresses on the local network, for a home network and for trying it out */
+    /** Allows http and LAN addresses */
     allow_insecure_targets: z.boolean().default(false),
     timeout_seconds: z.number().positive().default(10),
   }).prefault({}),

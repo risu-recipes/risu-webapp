@@ -5,15 +5,13 @@ import { addIngredientLine, blankLineOf } from "../utils/ingredientGroups";
 import { newIngredient } from "../utils/newIngredient";
 
 /**
- * Which ingredient is open as a line to type in; at most one, the last of its group. What is typed is in the recipe right
- * away (the amount once its field is left, which saving does too), so saving, the unsaved changes and the backup need
- * nothing special. Leaving a line closes it: a filled one is a
- * plain row then, a blank one goes.
+ * The line is the group's last ingredient; typed values are in the recipe at once (amount on blur or save).
+ * Leaving closes it; a blank one goes.
  */
 export function useIngredientLine(groups: IngredientCategory[], setGroups: ListChange<IngredientCategory>, onDropBlank: () => void) {
-  // A new recipe comes with a blank ingredient, ready to type in
+  // A new recipe starts with a blank line
   const [lineId, setLineId] = useState(() => blankLineOf(groups));
-  // The line as of now: leaving is noticed a moment later, when the next line may be open already
+  // Leaving is noticed a moment late, when the next line may already be open, so this holds the current one
   const lineRef = useRef(lineId);
 
   const startLine = useCallback((groupIndex: number) => {

@@ -13,10 +13,9 @@ export type BackupSchedule =
   /** A `day` the month does not have means its last one */
   { every: "month"; day: number; time: string };
 
-/** No schedule waits longer than this for its next day (the 31st to the 31st) */
+/** Longest wait between scheduled days (the 31st to the 31st) */
 const maxDaysApart = 31;
 
-/** The times of a day it runs at, in order */
 export function backupTimes(schedule: BackupSchedule): string[] {
   if (schedule.every !== "hours") {
     return [schedule.time];
@@ -43,7 +42,7 @@ function runsAround(schedule: BackupSchedule, date: string, timeZone: string): D
   return runsOn(schedule, date) ? backupTimes(schedule).map((time) => instantInZone(date, time, timeZone)) : [];
 }
 
-/** The first run after `now`; null when there is none (a week without days) */
+/** Null for a week without days */
 export function nextBackupRun(schedule: BackupSchedule, now: Date, timeZone: string): Date | null {
   const today = dateInZone(now, timeZone);
   for (let days = 0; days <= maxDaysApart; days++) {
@@ -55,7 +54,6 @@ export function nextBackupRun(schedule: BackupSchedule, now: Date, timeZone: str
   return null;
 }
 
-/** The last run up to `now` */
 export function lastBackupRun(schedule: BackupSchedule, now: Date, timeZone: string): Date | null {
   const today = dateInZone(now, timeZone);
   for (let days = 0; days <= maxDaysApart; days++) {

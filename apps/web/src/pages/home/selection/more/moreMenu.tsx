@@ -20,7 +20,6 @@ interface MoreMenuProps {
 
 const named = (recipes: RecipeOverview[]) => recipes.map(({ title, owner }) => ({ title, ownerName: owner.displayName }));
 
-/** The last button of the bar: the shopping list, who can see the recipes, the export and deleting them. */
 export const MoreMenu: FC<MoreMenuProps> = ({ parts, actions }) => {
   const { t } = useTranslation(["selection", "recipe", "common"]);
   const { all, own, saved, household } = parts;

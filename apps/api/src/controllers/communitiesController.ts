@@ -20,7 +20,7 @@ export function getCommunityRecipe(ctx: AppContext) {
   };
 }
 
-/** Passes the picture through: the other server never sees who looks at it, and this one keeps nothing. The browser may, as for our own (the address changes with the picture) */
+/** Proxied so the other server never sees the viewer and nothing is stored; the browser may cache it */
 function passPicture(ctx: AppContext, picture: (c: Context) => string) {
   return async (c: Context) => {
     const { contentType, body } = await communityPicture(ctx, ...recipeOf(c), picture(c));

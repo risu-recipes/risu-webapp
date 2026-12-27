@@ -8,11 +8,7 @@ interface WithIngredientsAndSteps {
   stepCategories?: (Omit<StepCategory, "steps"> & { steps: (Omit<Step, "id"> & { id?: string })[] })[];
 }
 
-/**
- * The id if it is set, valid and not taken yet, else a new one; the id counts as taken afterwards. An id the API
- * would refuse ("flour 1" from a hand-written import) is replaced, and `renamed` remembers the first replacement
- * so links to it follow.
- */
+/** Invalid or taken ids are replaced; `renamed` keeps the first replacement so links follow */
 function uniqueId(id: string | undefined, taken: Set<string>, renamed?: Map<string, string>): string {
   const valid = id !== undefined && itemIdPattern.test(id);
   const result = valid && !taken.has(id) ? id : generateId();
@@ -22,10 +18,8 @@ function uniqueId(id: string | undefined, taken: Set<string>, renamed?: Map<stri
 }
 
 /**
- * Makes ingredient links reliable: gives every ingredient an id of its own
- * (a copied one gets a new id; links stay on the first), turns position refs
- * like "$.3" (4th ingredient overall) into ids, and drops refs that point at
- * no ingredient. Steps get unique ids too (a step picture hangs on its id).
+ * Gives every ingredient and step a unique id (links stay on the first copy), turns position refs like "$.3"
+ * (4th ingredient overall) into ids, and drops refs to no ingredient
  */
 export function normalizeIngredientRefs<T extends WithIngredientsAndSteps>(
   recipe: T

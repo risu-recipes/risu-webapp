@@ -8,7 +8,6 @@ interface BackupStepProps {
   codes: string[];
 }
 
-/** The last step, once two-factor is on: the backup codes, to copy or download before leaving the page. */
 export const BackupStep: FC<BackupStepProps> = ({ codes }) => {
   const { t } = useTranslation("settings");
   return (

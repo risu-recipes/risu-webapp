@@ -10,7 +10,6 @@ interface RecipeOwnerProps {
   owner: Owner;
 }
 
-/** "by <name>" under the title of someone else's recipe; the name leads to their profile. */
 export const RecipeOwner: FC<RecipeOwnerProps> = ({ owner }) => {
   const { t } = useTranslation("recipe");
   const path = profilePath(owner);

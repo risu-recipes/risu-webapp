@@ -3,33 +3,27 @@ import { Description, Label, ListBox } from "@heroui/react";
 import { ChevronRight } from "lucide-react";
 
 type SettingsRowProps = {
-  /** Stable key of the row; the title may change while it is busy. */
+  /** Stable key; the title may change while busy */
   "id": string;
   "title": string;
   "description"?: string;
   "icon"?: ReactNode;
-  /** Before the chevron, e.g. a count */
   "end"?: ReactNode;
-  /** When the row says more than its title, e.g. "Notifications, 3 new" */
   "aria-label"?: string;
   "variant"?: "default" | "danger";
-  /** A row that does its thing at once (print, mark as cooked) shows no chevron */
+  /** For rows that act at once (print, mark as cooked) instead of opening a page */
   "hideChevron"?: boolean;
   "isDisabled"?: boolean;
 } & ({
-  /** A row that opens a page is a link, so it shows its address and opens in a new tab like one */
+  /** A link, so it can open in a new tab */
   href: string;
   onPress?: never;
 } | {
-  /** A row that does something here (opens a sheet, logs out) */
   onPress: () => void;
   href?: never;
 });
 
-/**
- * A row of a list card that leads somewhere: icon, title with description, chevron. Put it in a `ListBox`.
- * Give it `href` to open a page; `AppShell` routes such links inside the app.
- */
+/** Put it in a ListBox; AppShell routes href links inside the app */
 export const SettingsRow: FC<SettingsRowProps> = ({
   id,
   title,

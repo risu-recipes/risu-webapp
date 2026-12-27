@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useRecipePage } from "@/contexts/recipePageContext";
 import { getGroupOffsets } from "@/utils/recipeUtils/stepUtils";
 
-/** Step groups, numbered continuously across the groups. */
+/** Numbered continuously across groups */
 export const PrintSteps: FC = () => {
   const { t } = useTranslation("recipe");
   const { recipe } = useRecipePage();

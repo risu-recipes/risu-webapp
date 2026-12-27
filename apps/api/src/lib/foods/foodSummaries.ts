@@ -6,7 +6,6 @@ import { mapNames, searchFoods, searchNameAndWords } from "@risu/shared/foods/se
 import { getCatalog } from "./catalog";
 import { foodUsage } from "./recipeFoods";
 
-/** A food as the food tools show it: its name in each language it has one in, its aisle and its broader food */
 export interface FoodSummary {
   id: string;
   names: ByFoodLanguage<string>;

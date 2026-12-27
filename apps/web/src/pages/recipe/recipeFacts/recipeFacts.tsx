@@ -12,7 +12,7 @@ interface RecipeFactsProps {
   children?: ReactNode;
 }
 
-/** The line under the title: "20 min › · Easy · ★ 4.0"; what is not filled in or not rated is left out. */
+/** What is not filled in or rated is left out */
 export const RecipeFacts: FC<RecipeFactsProps> = ({ recipe, isOwner, children }) => {
   const { t } = useTranslation("recipe");
   const { prep, cook, total, level, rating: ownRating } = formatRecipeMeta(recipe);

@@ -8,7 +8,6 @@ interface TodayButtonProps {
   todayCard: HTMLElement | null;
 }
 
-/** Floats above the days once today's card is out of sight, and leads back up to it. */
 export const TodayButton: FC<TodayButtonProps> = ({ todayCard }) => {
   const { t } = useTranslation("mealPlan");
   const [isAway, setIsAway] = useState(false);

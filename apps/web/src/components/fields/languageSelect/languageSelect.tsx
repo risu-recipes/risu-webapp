@@ -7,11 +7,11 @@ import { LANGUAGE_IDS, LANGUAGES } from "@/i18n/languages";
 
 interface LanguageSelectProps {
   className?: string;
-  /** A language other than the app's (the instance default), with the change handler; shown with this visible label */
+  /** A language other than the app's (the instance default) */
   choice?: { value: string; onChange: (language: string) => void; label: string };
 }
 
-/** The app language by default; kept on this device and used instead of the browser's. */
+/** Kept on this device and used instead of the browser's */
 export const LanguageSelect: FC<LanguageSelectProps> = ({ className, choice }) => {
   const { t } = useTranslation();
   return (

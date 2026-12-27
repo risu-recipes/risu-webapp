@@ -3,7 +3,6 @@ import { disableCalendarFeed, getCalendarFeed, renewCalendarFeed } from "@/api/m
 import { useAsync } from "@/hooks/useAsync";
 import { useToastAction } from "@/hooks/useToastAction";
 
-/** The calendar feed link of the plan: its state, and turning it on, renewing it and turning it off */
 export function useCalendarFeed() {
   const { t } = useTranslation("mealPlan");
   const { data: feed, error, isLoading, retry, reload } = useAsync(getCalendarFeed);

@@ -14,10 +14,7 @@ interface UnmatchedItemProps {
   onIgnore: () => Promise<unknown>;
 }
 
-/**
- * One name that matches no food: opens to the suggested food, if any, and the ways to deal with it. A name too long
- * for a spelling can only become a new food (its name cut to fit) or be ignored.
- */
+/** A name too long for a spelling can only become a new food (name cut to fit) or be ignored */
 export const UnmatchedItem: FC<UnmatchedItemProps> = ({ item, isPending, onAddSpelling, onChooseFood, onIgnore }) => {
   const { t } = useTranslation("foods");
   const newFood = `/admin/foods/new?${new URLSearchParams({ name: item.name, language: item.language })}`;

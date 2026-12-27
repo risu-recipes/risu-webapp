@@ -2,7 +2,6 @@ import type { FC } from "react";
 import { Card, Skeleton } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 
-/** The shape of the user page while it loads: the header, the role control and the card of access rows. */
 export const UserLoading: FC = () => {
   const { t } = useTranslation();
   return (

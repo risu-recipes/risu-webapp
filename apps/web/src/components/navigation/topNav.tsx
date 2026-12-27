@@ -23,7 +23,6 @@ const TopNavItem: FC<{ item: NavItem; count: number }> = ({ item, count }) => {
   );
 };
 
-/** Top navigation bar on desktop. */
 export const TopNav: FC = () => {
   const { t } = useTranslation();
   const isVisitor = useIsVisitor();
@@ -33,7 +32,7 @@ export const TopNav: FC = () => {
   return (
     <header className="top-nav">
       <div className="top-nav__inner">
-        {/* The label is hidden at some widths, and the logo has an empty alt, so the link names itself */}
+        {/* The link names itself: the label is hidden at some widths and the logo has empty alt */}
         <Link to="/" aria-label={t("appName")} className="flex items-center gap-2.5">
           <img src="/logo.svg" alt="" className="size-9" />
           <span className="top-nav__label section-title">

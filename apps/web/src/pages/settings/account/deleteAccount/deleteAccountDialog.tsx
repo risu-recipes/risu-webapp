@@ -17,10 +17,7 @@ interface DeleteAccountDialogProps {
   hasPassword: boolean;
 }
 
-/**
- * Confirms deleting the own account: typing the username guards against a slip, and the server still asks for proof
- * that it is the owner (the password, or for provider-only accounts a fresh login).
- */
+/** The server still asks for proof: the password, or a fresh login for provider-only accounts */
 export const DeleteAccountDialog: FC<DeleteAccountDialogProps> = ({ isOpen, onOpenChange, hasPassword }) => {
   const { t } = useTranslation(["settings", "common"]);
   const { user } = useAuth();

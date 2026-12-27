@@ -3,27 +3,27 @@ import type { ImportWarningCode } from "@risu/shared/import";
 import type { EntrySourceType, RuleLabelScope } from "@risu/shared/mealPlan";
 import type { RecipeInput } from "@risu/shared/recipe";
 
-/** Reads the bytes of one picture of the file; throws when it cannot (the import then counts it as unreadable) */
+/** Throws when unreadable */
 export type PictureSource = () => Promise<Uint8Array>;
 
-/** A recipe's fields as the API takes them, without what the import decides itself (owner, visibility, categories, rating) */
+/** Leaves out what the import decides itself: owner, visibility, categories and rating */
 export type RecipeFields = Omit<RecipeInput, "visibility" | "categoryIds" | "rating" | "language"> & { language: string | undefined };
 
 export interface BundleRecipe {
-  /** The recipe's id in the file; collections, history and the plan refer to it */
+  /** Id in the file, referenced by collections, history and plan */
   key: string;
   fields: RecipeFields;
-  /** Category names, matched by name on this server (and created there by an admin) */
+  /** Matched by name; an admin's import creates them */
   categories: string[];
-  /** Tags or keywords of the other app: categories where this server has one of the name, else dropped */
+  /** Kept only where a category of that name exists */
   tags: string[];
-  /** Label texts (only the Risu export has labels) */
+  /** Only the Risu export has labels */
   labels: string[];
-  /** The stars the user gave it, 1 to 5 */
+  /** 1 to 5 */
   rating: number | null;
   createdAt: Date | null;
   cover: PictureSource | null;
-  /** Which part of the cover shows where it is cropped; only the Risu export has it */
+  /** Risu export only */
   coverPosition?: PicturePosition;
   /** By the step's id in `fields` */
   stepPictures: Record<string, PictureSource>;
@@ -32,9 +32,8 @@ export interface BundleRecipe {
 export interface BundleCollection {
   name: string;
   description: string;
-  /** Keys of recipes in the file, in order */
   recipeKeys: string[];
-  /** Its own cover picture; only the Risu export has them */
+  /** Risu export only */
   cover?: PictureSource | null;
   coverPosition?: PicturePosition;
 }
@@ -47,7 +46,6 @@ export interface BundleCooked {
 export interface BundleMealPlan {
   fillDays: number;
   useUpIngredients: boolean;
-  /** In their order */
   slots: { key: string; name: string; mealSlot: string | null }[];
   rules: {
     name: string;
@@ -78,23 +76,18 @@ export interface BundleShoppingList {
   manual: BundleShoppingItem[];
 }
 
-/**
- * What every format module reads its file into. Everything after reading (preview, duplicates, writing, summary)
- * works on this alone, so a new format is one module that fills it.
- */
+/** Each format reads into this; all later steps use only it */
 export interface ImportBundle {
-  /** Who made the export and when, when the file says so */
   source: { name: string | null; exportedAt: string | null };
   recipes: BundleRecipe[];
   collections: BundleCollection[];
   cooked: BundleCooked[];
-  /** The personal meal plan and shopping list; only the Risu export has them */
+  /** Risu export only */
   mealPlan: BundleMealPlan | null;
   shoppingList: BundleShoppingList | null;
-  /** What the file names but cannot be imported, because it belongs to other people */
+  /** Belongs to other people, so not imported */
   references: { savedRecipes: number; savedCollections: number; otherEntries: number };
   warnings: Partial<Record<ImportWarningCode, number>>;
-  /** What `addRecipe` keeps to stay fast and within limits */
   tally: {
     /** The keys given out so far, each with the last number added to it to tell repeats apart */
     keys: Map<string, number>;
@@ -103,15 +96,14 @@ export interface ImportBundle {
   };
 }
 
-/** What the keys and names of a file stand for on this server; undefined for what it does not have */
+/** Undefined for unknown keys and names */
 export interface BundleLookups {
-  /** Undefined for a recipe that is not in the file (someone else's) */
   recipeIdOf: (key: string) => string | undefined;
   categoryIdOf: (name: string) => string | undefined;
   labelIdOf: (text: string) => string | undefined;
 }
 
-/** The file holds more than one import takes; the user reads that the file cannot be read */
+/** The user is told the file cannot be read */
 export class BundleTooLargeError extends Error {
   constructor(message: string) {
     super(message);

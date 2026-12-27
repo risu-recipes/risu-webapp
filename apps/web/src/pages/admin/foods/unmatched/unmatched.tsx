@@ -12,7 +12,6 @@ import { FoodPickerSheet } from "../foodPicker/foodPickerSheet";
 import { UnmatchedItem } from "./unmatchedItem";
 import { useUnmatched } from "./useUnmatched";
 
-/** `/admin/foods/unmatched`: ingredient names that match no food, most common first, to link or ignore one by one */
 export const Unmatched: FC = () => {
   const { t, i18n } = useTranslation("foods");
   const { list, error, retry, isPending, addSpelling, ignore, unignore } = useUnmatched();

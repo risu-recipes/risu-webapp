@@ -83,7 +83,7 @@ describe("Paprika", () => {
     const zipped = (length: number) => zipOf(Object.fromEntries(Array.from({ length: 5 }, (_, index) => [`${index}.paprikarecipe`, padded(length)])));
     const limits = () => testLimits({ documentBytes: 100_000, budget: { entries: 100, bytes: 300_000 } });
     expect((await readImport("x.paprikarecipes", await zipped(50_000), limits())).bundle!.recipes).toHaveLength(5);
-    // Entries over the size of a document are not kept, but unpacking them counts as well
+    // Oversized entries are dropped but still count against the unpack budget
     for (const length of [90_000, 200_000]) {
       await expect(readImport("x.paprikarecipes", await zipped(length), limits())).rejects.toThrow("unpack to more");
     }

@@ -5,9 +5,8 @@ import { selectionIdOf } from "@/utils/selectingState";
 type ParamsUpdate = URLSearchParams | ((current: URLSearchParams) => URLSearchParams);
 
 /**
- * The part of the address the filter is kept in; writing it replaces the history entry. Selecting recipes has an entry of
- * its own, so a filter changed there would be gone with it: it is taken over into the entry that ending it leads back to.
- * A link leaves the selection too, but has an address of its own.
+ * Writing it replaces the history entry. Selecting recipes has its own entry, so a filter changed there is also
+ * carried to the entry that ending it returns to.
  */
 export function useFilterAddress(): [URLSearchParams, (next: ParamsUpdate) => void] {
   const { search, state } = useLocation();

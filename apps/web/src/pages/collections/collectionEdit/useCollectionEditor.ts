@@ -11,10 +11,7 @@ import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { hasCoverChange, saveCover } from "@/utils/photos/photoEditor";
 import { draftOf, patchOf } from "./collectionDraft";
 
-/**
- * The changes to a collection until they are saved together. `collection` is read once: a change made elsewhere
- * meanwhile does not touch the draft, and saving sends only what was changed here, so it is not undone either.
- */
+/** `collection` is read once; only local changes are sent, so changes made elsewhere are not undone */
 export function useCollectionEditor(collection: Collection) {
   const { t } = useTranslation("community");
   const [saved, setSaved] = useState(collection);
@@ -40,8 +37,8 @@ export function useCollectionEditor(collection: Collection) {
     if (picture.isCompressing) return;
     const isDone = await run(async () => {
       if (hasPatch) {
-        // When only the picture fails, the next try sends just that. The answer may hold changes made elsewhere, so the
-        // draft goes on from it as well
+        // If only the picture fails, the next try sends just that; the draft goes on from the answer, which may hold
+        // others' changes
         const answer = await updateCollection(collection.id, patch);
         setSaved(answer);
         setDraft(draftOf(answer));

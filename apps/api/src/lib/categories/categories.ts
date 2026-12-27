@@ -21,7 +21,7 @@ function findRow(db: Db, id: string): CategoryRow {
   return row;
 }
 
-/** Names are unique ignoring case; `exceptId` lets a category keep its own name */
+/** Case-insensitive; `exceptId` lets a category keep its name */
 function assertNameFree(db: Db, name: string, exceptId?: string): void {
   const taken = db
     .select({ id: categories.id, name: categories.name })
@@ -75,10 +75,7 @@ export function updateCategory(ctx: ServiceCtx, id: string, patch: CategoryPatch
   return toAdminCategory(ctx.db, id);
 }
 
-/**
- * Removes the category from every recipe that has it (the join rows cascade) and says how many those were.
- * Meal plan rules that name the category keep the id; the meal plan shows them as broken (healthOf in lib/mealPlan/pool.ts).
- */
+/** Meal plan rules keep the id and show as broken (healthOf in pool.ts) */
 export function deleteCategory(ctx: ServiceCtx, id: string): DeletedCategory {
   findRow(ctx.db, id);
   const affectedRecipes = toAdminCategory(ctx.db, id).recipeCount;

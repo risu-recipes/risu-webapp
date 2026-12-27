@@ -8,7 +8,7 @@ function streamOf(text: string): ReadableStream<Uint8Array> {
   return new Blob([text]).stream();
 }
 
-/** A picture that sends a first chunk and then fails, as a file read that hits EACCES halfway would */
+/** Fails after a first chunk, like EACCES halfway */
 function brokenStream(): ReadableStream<Uint8Array> {
   let sent = false;
   return new ReadableStream<Uint8Array>({

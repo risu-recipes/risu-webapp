@@ -34,7 +34,7 @@ const useUp = async (options?: Parameters<typeof request>[2]) => {
   }
 };
 
-/** What visitors may read of the public content. Pictures are not counted, and the username check has a limit of its own */
+/** Pictures are not counted; the username check has its own limit */
 const publicRoutes = routeRegistry
   .filter((route) => route.auth === "optional" && !route.path.startsWith("/api/v1/images/") && route.path !== "/api/v1/users/username-available")
   .map((route) => route.path.replace("/api/v1", ""));

@@ -1,7 +1,4 @@
-/* ---------------------------------------------------------------------------
- * Loading: the spinners (PageLoading, SectionLoading, InlineLoading and pending
- * buttons) appear only after a short wait, so quick loads do not flicker.
- * ------------------------------------------------------------------------ */
+/* Spinners appear only after a short wait, so quick loads do not flicker. */
 @keyframes loading-appear {
   from {
     opacity: 0;
@@ -22,13 +19,11 @@
     animation: loading-appear 150ms ease-out 300ms both;
   }
 
-  /* Takes the place of a card or list while it loads. */
   .section-loading {
     @apply flex min-h-32 w-full items-center justify-center py-8;
   }
 
-  /* A pending button shows the same spinner as everywhere else before its label
-     (icon-only buttons instead of their icon), at the inline size and in the text colour. */
+  /* A pending button shows the spinner before its label, an icon-only button instead of its icon. */
   .button[data-pending="true"]::before {
     content: "";
     @apply size-4 shrink-0;

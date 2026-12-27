@@ -13,7 +13,7 @@ import { applyRecipePatch } from "./recipePatch";
 import { updateRecipe } from "./recipes";
 import { getRecipe } from "./recipeView";
 
-/** An ingredient of one of the caller's recipes that links to no food and was not set to "No food" */
+/** Links to no food and was not set to "No food" either */
 export interface UnlinkedIngredient {
   recipeId: string;
   recipeTitle: string;
@@ -24,7 +24,7 @@ export interface UnlinkedIngredient {
   candidates: FoodSummary[];
 }
 
-/** Unlinked ingredients of the viewer's own recipes, oldest recipe first, one page at a time */
+/** Own recipes, oldest first */
 export function listUnlinkedIngredients(ctx: ServiceCtx, viewer: { id: string }, query: { recipeId?: string; page: number; pageSize: number }): Page<UnlinkedIngredient> {
   const catalog = getCatalog(ctx);
   const own = eq(recipes.ownerId, viewer.id);
@@ -35,7 +35,6 @@ export function listUnlinkedIngredients(ctx: ServiceCtx, viewer: { id: string },
     .orderBy(asc(recipes.createdAt), asc(recipes.id))
     .all();
   if (query.recipeId && rows.length === 0) {
-    // Someone else's recipe reads as missing too, as with the other recipe tools
     getRecipe(ctx, viewer, query.recipeId);
     throw new CodedHttpException(403, "forbidden", "Only the owner's own recipes are listed");
   }
@@ -60,18 +59,17 @@ export function listUnlinkedIngredients(ctx: ServiceCtx, viewer: { id: string },
   return { items, total: unlinked.length, page: query.page, pageSize: query.pageSize };
 }
 
-/** Which food each listed ingredient should have: a food id, "none", or "auto" for matching by the name again */
+/** A food id, "none", or "auto" to match by name again */
 export interface IngredientLinksInput {
   recipeId: string;
   links: { ingredientId: string; food: string }[];
-  /** The `updatedAt` the caller read; the change is refused when the recipe changed since */
+  /** The change is refused when the recipe changed since */
   baseUpdatedAt?: string;
 }
 
 /**
- * Links ingredients of a recipe the viewer may change, leaving every other ingredient as it is. A food the line
- * already matches on its own is stored as automatic, as the editor does, so the recipe follows later list changes.
- * Returns each listed ingredient's food afterwards (null without one).
+ * Leaves other ingredients as they are. A food the line already matches on its own is stored as automatic.
+ * Returns each listed ingredient's food, or null
  */
 export async function linkIngredientFoods(ctx: ServiceCtx, viewer: { id: string }, input: IngredientLinksInput): Promise<{ updatedAt: string; links: Record<string, LinkedFood | null> }> {
   const recipe = getRecipe(ctx, viewer, input.recipeId);

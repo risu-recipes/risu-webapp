@@ -9,13 +9,13 @@ function toProfile({ userId: _userId, updatedAt, ...fields }: Row): NutritionPro
   return { ...fields, updatedAt: updatedAt.toISOString() };
 }
 
-/** The person's own daily needs, or null when they never set them. Only ever read for the signed-in person */
+/** Only ever read for the signed-in person */
 export function getNutritionProfile({ db }: DbCtx, userId: string): NutritionProfile | null {
   const row = db.select().from(nutritionProfiles).where(eq(nutritionProfiles.userId, userId)).get();
   return row ? toProfile(row) : null;
 }
 
-/** Replaces the whole profile. An own number counts as it is, so it has no goal */
+/** Replaces the whole profile. A daily number the person set themselves has no goal */
 export function setNutritionProfile({ db }: DbCtx, userId: string, input: NutritionProfileInput): NutritionProfile {
   const values = { ...input, goalPercent: input.ownKcal === null ? input.goalPercent : null, updatedAt: new Date() };
   const row = db

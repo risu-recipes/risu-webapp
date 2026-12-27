@@ -4,15 +4,14 @@ import { Ellipsis, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 interface CookHeaderProps {
-  /** 1-based number of the step shown, and how many there are. */
+  /** 1-based */
   current: number;
   total: number;
-  /** Opens the menu (all ingredients, a timer for the step, keep the screen on); left out when it would be empty */
+  /** Left out when the menu would be empty */
   onMenu?: () => void;
   onClose: () => void;
 }
 
-/** Close, where we are, and the menu. */
 export const CookHeader: FC<CookHeaderProps> = ({ current, total, onMenu, onClose }) => {
   const { t } = useTranslation("recipe");
   return (

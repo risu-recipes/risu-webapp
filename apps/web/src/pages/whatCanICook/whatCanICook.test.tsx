@@ -54,7 +54,6 @@ const staples = { foodIds: ["salt", "black-pepper", "olive-oil"], household: fal
 const picker = "/what-can-i-cook";
 const renderAt = (route: string) => renderWithProviders(<WhatCanICook />, { route });
 const food = (name: string) => screen.findByRole("button", { name });
-/** The switch in the sheet behind the ⋯ */
 const everyoneSwitch = async () => {
   await userEvent.click(screen.getByRole("button", { name: "More options" }));
   return within(await screen.findByRole("dialog")).getByRole("switch", { name: "Include recipes from Discover" }) as HTMLInputElement;

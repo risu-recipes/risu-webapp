@@ -8,7 +8,6 @@ import { runInSetupScope } from "../lib/auth/setup/setupScope";
 export const testOrigin = "https://recipes.example.com";
 export const testPassword = "correct horse battery";
 
-/** The `Cookie` header value for the Set-Cookie headers of a response */
 export function cookieOf(response: Response | Headers): string {
   const headers = response instanceof Response ? response.headers : response;
   return headers
@@ -23,17 +22,15 @@ export interface TestUserOptions {
   role?: "admin" | "user";
   banned?: boolean;
   banExpires?: Date;
-  /** Marks the address confirmed, as the verification link would */
   emailVerified?: boolean;
 }
 
-/** Creates an account through Better Auth and signs it in; returns the cookie to send */
 export async function createTestUser(ctx: AppContext, options: TestUserOptions = {}) {
   const email = options.email ?? `user${crypto.randomUUID().slice(0, 8)}@example.com`;
-  // Sign-up is closed on an empty instance, so tests open the setup scope like the setup flow does
+  // Sign-up is closed on an empty instance, so tests open the setup scope like the setup does
   await runInSetupScope(() => ctx.auth.api.signUpEmail({ body: { email, password: testPassword, name: email.split("@")[0] } }));
   const { id, username } = ctx.db.select({ id: userTable.id, username: userTable.username }).from(userTable).where(eq(userTable.email, email)).get()!;
-  // Sign in before banning: banned users cannot sign in
+  // Signs in before banning, as banned users cannot sign in
   const signedIn = await ctx.auth.api.signInEmail({ body: { email, password: testPassword }, returnHeaders: true });
   if (options.role || options.banned || options.emailVerified) {
     ctx.db
@@ -50,7 +47,6 @@ export interface RequestOptions {
   body?: unknown;
   cookie?: string;
   headers?: Record<string, string>;
-  /** The address of the direct peer, as the server would report it */
   peerIp?: string;
 }
 
@@ -69,12 +65,10 @@ export function request(app: Hono<AppEnv>, path: string, options: RequestOptions
   }, { peerIp: options.peerIp });
 }
 
-/** Like `request`, as a program that sends an API key or access token instead of a session cookie */
 export function requestWithKey(app: Hono<AppEnv>, secret: string, path: string, options: Pick<RequestOptions, "method" | "body"> = {}) {
   return request(app, path, { ...options, headers: { authorization: `Bearer ${secret}` } });
 }
 
-/** The parsed JSON body of a response, loosely typed for assertions */
 export async function jsonOf(response: Response): Promise<any> {
   return response.json();
 }

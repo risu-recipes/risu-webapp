@@ -44,7 +44,7 @@ const MoreRow: FC<{ recipeId: string }> = ({ recipeId }) => {
   );
 };
 
-/** "More like this" at the end of a recipe page: a row of similar recipes, loaded only when someone gets near it */
+/** Loaded only when someone gets near */
 export const MoreLikeThis: FC<{ recipeId: string }> = ({ recipeId }) => {
   const { ref, isNear } = useNearScreen();
   return isNear ? <MoreRow recipeId={recipeId} /> : <div ref={ref} aria-hidden />;

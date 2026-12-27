@@ -1,23 +1,38 @@
 /**
- * What a `changed` event says to load again. A name missing here does not compile, on either side.
- *
- * `household` means its settings, roles or members, or its manager's time zone: the client reloads the household and the
- * meal plan. Topics are chosen when a connection opens, so `householdMembership` goes to the user topic of the people who
- * joined or left: their client reloads everything that depends on the household, empties the shopping list and
- * reconnects. `householdInvites` only means the list of received invites changed.
+ * Says what to load again. `household` covers settings, roles, members and the manager's time zone.
+ * `householdMembership` goes to people who joined or left: they reload everything of the household and reconnect.
  */
-export type LiveResource = "recipe" | "collection" | "categories" | "labels" | "shoppingList" | "mealPlan" | "household" | "householdMembership" | "householdInvites" | "notifications";
+export type LiveResource =
+  "recipe" |
+  "collection" |
+  "categories" |
+  "labels" |
+  "shoppingList" |
+  "mealPlan" |
+  "household" |
+  "householdMembership" |
+  "householdInvites" |
+  "notifications";
 
-// Events pushed to open devices over the live channel (GET /api/v1/live); extend the payload map for new types
 export interface LiveEventPayloads {
   /**
-   * First event of every connection: the topics it listens to, which build of the app the server runs, and when its
-   * database was last replaced by a backup (what a client loaded before that is from another state)
+   * `restoredAt` is when a backup last replaced the database; anything a client loaded before that is out of
+   * date
    */
   hello: { topics: string[]; version: string; restoredAt: string | null };
-  /** Shared data changed; the client should reload `resource` */
-  changed: { resource: LiveResource; id?: string; /** Of the data, when it has one: older than what the client holds can be ignored */ version?: number; /** For `notifications`: the user's unread count, so the badge needs no reload */ unread?: number; /** For a `recipe`: it was deleted */ deleted?: boolean; /** For a `recipe` without an `id` (many changed at once): the ones that were deleted */ deletedIds?: string[] };
-  /** Sent regularly, so a client notices a connection that died without an error */
+  changed: {
+    resource: LiveResource;
+    id?: string;
+    /** Version of the data, when it has one; clients ignore one older than theirs */
+    version?: number;
+    /** For `notifications`: the unread count, so the badge needs no reload */
+    unread?: number;
+    /** For a `recipe`: it was deleted */
+    deleted?: boolean;
+    /** For a `recipe` event without an `id` (many changed at once): the ones that were deleted */
+    deletedIds?: string[];
+  };
+  /** Lets clients notice silently dead connections */
   ping: Record<string, never>;
 }
 
@@ -31,14 +46,14 @@ export type LiveEvent = {
 
 export type LiveEventOf<T extends LiveEventType> = Extract<LiveEvent, { type: T }>;
 
-/** Topic anyone may listen to, also used for tests until auth decides who sees what */
+/** Open to anyone; the default when nothing says who may see what, as in tests */
 export const publicTopic = "public";
-/** Every signed-in connection listens to this one: categories, labels and other instance-wide data */
+/** Every signed-in connection: instance-wide data */
 export const instanceTopic = "instance";
 export const householdTopic = (householdId: string) => `household:${householdId}`;
 export const userTopic = (userId: string) => `user:${userId}`;
 
-/** Parses the `data` of a live message; null when it is not a known event */
+/** Null for unknown events */
 export function parseLiveEvent(data: string): LiveEvent | null {
   let value: unknown;
   try {

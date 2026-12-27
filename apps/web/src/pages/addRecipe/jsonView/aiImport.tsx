@@ -6,13 +6,12 @@ import { readClipboard } from "@/utils/clipboard";
 import { copyAiInstructions } from "@/utils/recipeUtils/aiInstructions";
 
 interface AiImportProps {
-  /** Gets what the AI answered, from the clipboard */
+  /** From the clipboard */
   onAnswer: (text: string) => void;
-  /** The clipboard cannot be read here: the answer has to be pasted into a field */
+  /** Clipboard unreadable: paste into a field */
   onPasteByHand: () => void;
 }
 
-/** Import with any AI chat in two steps: copy the instructions for it, then paste its answer. */
 export const AiImport: FC<AiImportProps> = ({ onAnswer, onPasteByHand }) => {
   const { t } = useTranslation("editor");
 

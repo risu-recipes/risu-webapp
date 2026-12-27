@@ -3,31 +3,27 @@ import { FRACTION_CHARS, FRACTION_GLYPHS } from "../units";
 import { durationUnits } from "./durationLanguage";
 import { durationLanguages } from "./languages";
 
-/** A duration found in a text: its length, the longer end of a range ("10–15 minutes"), and where it stands */
 export interface DurationMatch {
   seconds: number;
-  /** Only for a range: the longer end, always more than `seconds` */
+  /** Range end, always more than `seconds` */
   maxSeconds?: number;
-  /** Offsets in the text: `text.slice(start, end)` is what was found */
   start: number;
   end: number;
 }
 
 interface Candidate extends DurationMatch {
-  /** The seconds of the smallest unit used, so "1 hour 20 minutes" can be joined and "20 minutes 1 hour" not */
+  /** Smallest unit used in seconds: "1 hour 20 minutes" can join, "20 minutes 1 hour" not */
   unit: number;
 }
 
 const fractionClass = `[${FRACTION_CHARS}]`;
-/** "1/2", with the slash of the keyboard or the typographic one */
 const SLASH = String.raw`[\/\u2044]`;
-/** "1:30": hours and minutes, or minutes and seconds */
 const CLOCK = String.raw`\d{1,3}:[0-5]\d`;
-/** What may follow a whole number: "1½", "1-½", "1 1/2" and "1-1/2" */
+/** "1½", "1-½", "1 1/2", "1-1/2" */
 const PART = String.raw`(?:\s*|-)${fractionClass}|(?:\s+\d+|-[1-7])${SLASH}\d+`;
 const DIGITS = String.raw`${CLOCK}|\d+(?:[.,]\d+)?(?:${PART})?|\d+${SLASH}\d+|${fractionClass}`;
 const NUMERIC = new RegExp(String.raw`^(?:(\d+(?:[.,]\d+)?)(?:(?:\s*|-)(${fractionClass})|(?:\s+|-)(\d+)${SLASH}(\d+))?|(\d+)${SLASH}(\d+)|(${fractionClass}))$`, "u");
-/** "1.000" or "1,000": a thousand, not one with three decimals */
+/** "1.000" or "1,000" is a thousand, not three decimals */
 const THOUSANDS = /^[1-9]\d{0,2}[.,]\d{3}$/;
 const DASH = "[-\u2013\u2014]";
 /** No word may run into a match; a number only touches a unit, not the rest of another number ("1h30min", "1:30") */
@@ -36,7 +32,7 @@ const NUMBER_START = String.raw`(?<!\p{N}|\p{N}[.,:\/\u2044])`;
 const WORD_END = String.raw`(?![\p{L}\p{N}])`;
 
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
-/** An alternation of words, longest first, so "fünfzehn" is not read as "fünf" */
+/** Longest first, so "fünfzehn" is not read as "fünf" */
 const anyOf = (words: string[]) => [...words].sort((a, b) => b.length - a.length).map(escape).join("|");
 const anyPhrase = (phrases: string[]) => phrases.map((phrase) => `(?:${phrase})`).join("|") || "(?!)";
 
@@ -69,7 +65,7 @@ function compile(language: DurationLanguage): Compiled {
   const gap = String.raw`(?:\s*-\s*|${fillers}\s+|(?<=[\d${FRACTION_CHARS}]))`;
   const unitTail = String.raw`(${unit})(?:\s+(?:${andAHalf}))?`;
   const rangeWords = language.rangeWords.length > 0 ? String.raw`|\s+(?:${anyOf(language.rangeWords)})\s+` : "";
-  // "1h30" and "1h 30m" are clear; "2 h 30" may go on as "30 g butter", so what follows must end the time
+  // "2 h 30" may go on as "30 g butter", so what follows must end the time
   const hourUnit = String.raw`(?:(?:${anyOf(language.units.hour)})${WORD_END}|(?:${anyOf(language.abbreviations.hour)})(?!\p{L})\.?)`;
   const space = String.raw`[^\S\r\n]`;
   const timeEnd = String.raw`(?=${space}*(?:$|[\r\n.,;!?)])${language.afterTime.length > 0 ? String.raw`|${space}+(?:${anyOf(language.afterTime)})${WORD_END}` : ""})`;
@@ -107,7 +103,7 @@ interface Amount {
 
 function numericValue(text: string, unit: DurationUnit): number | null {
   if (text.includes(":")) {
-    // "1:30 hours" and "2:30 minutes" count on in the next smaller unit, which seconds do not have
+    // "1:30 hours" counts on in the next smaller unit; seconds have none
     const [whole, sixtieths] = text.split(":").map(Number);
     return unit === "second" ? null : whole + sixtieths / 60;
   }
@@ -148,7 +144,7 @@ function amountOf(raw: string, unit: DurationUnit, { language, fractions, andAHa
 
 type Groups = RegExpExecArray & { indices: [number, number][] };
 
-/** The unit word in a match and its length; the half that may follow the unit ("an hour and a half") adds to the amount */
+/** `half` is the one after the unit ("an hour and a half") */
 function unitAt(match: Groups, group: number, compiledLanguage: Compiled): { unit: DurationUnit; word: string; half: number } | null {
   const word = match[group].toLowerCase().replace(/\.$/, "");
   const unit = compiledLanguage.unitOf.get(word);
@@ -187,10 +183,8 @@ function rangeCandidates(text: string, pattern: RegExp, compiledLanguage: Compil
   return found;
 }
 
-/** "1h30" and "2 Std 30": minutes after the hours without their unit */
 function bareMinuteCandidates(text: string, { bareMinutes }: Compiled): Candidate[] {
   return [...text.matchAll(bareMinutes)].map((match) => {
-    // The minutes are in the group of the way they are written
     const [, hours, ...written] = match;
     const minutes = written.find((group) => group !== undefined);
     return { seconds: Number(hours) * durationUnits.hour + Number(minutes) * durationUnits.minute, start: match.index, end: match.index + match[0].length, unit: durationUnits.minute };
@@ -206,9 +200,8 @@ function wordCandidates(text: string, compiledLanguage: Compiled): Candidate[] {
 }
 
 /**
- * The longest candidates that do not overlap, in text order; on a tie the one found first (the preferred language).
- * Linear in the text: a picked candidate is at least as long as every later one, so one that overlaps a later one
- * covers its first or its last character, and looking at those two is enough.
+ * Ties go to the first found (preferred language). Linear: a picked one is at least as long as later ones, so
+ * any overlap covers the later one's first or last character.
  */
 function pickLongest(candidates: Candidate[]): Candidate[] {
   const byLength = [...candidates].sort((a, b) => b.end - b.start - (a.end - a.start) || a.start - b.start);
@@ -222,7 +215,7 @@ function pickLongest(candidates: Candidate[]): Candidate[] {
   return picked.sort((a, b) => a.start - b.start);
 }
 
-/** Joins neighbours the gap between which `joins` accepts, by `combine` (which may refuse with null) */
+/** `combine` may refuse to join two neighbours by returning null */
 function joinNeighbours(found: Candidate[], text: string, joins: RegExp, combine: (a: Candidate, b: Candidate) => Candidate | null): Candidate[] {
   const result: Candidate[] = [];
   for (const candidate of found) {
@@ -239,12 +232,11 @@ function joinParts(found: Candidate[], text: string, languages: DurationLanguage
   const rangeWords = languages.flatMap((language) => language.rangeWords);
   const compoundGap = new RegExp(String.raw`^\s*(?:(?:${anyOf(compoundWords) || "(?!)"})\s+)?$`, "iu");
   const rangeGap = new RegExp(String.raw`^(?:\s*${DASH}\s*|\s+(?:${anyOf(rangeWords) || "(?!)"})\s+)$`, "iu");
-  // "1 hour 20 minutes": larger unit first, each part a single time
+  // Larger unit first, each part a single time
   const compounds = joinNeighbours(found, text, compoundGap, (a, b) =>
     a.maxSeconds === undefined && b.maxSeconds === undefined && b.unit < a.unit
       ? { seconds: a.seconds + b.seconds, start: a.start, end: b.end, unit: b.unit }
       : null);
-  // "1 hour to 1½ hours"
   return joinNeighbours(compounds, text, rangeGap, (a, b) =>
     a.maxSeconds === undefined && b.maxSeconds === undefined && b.seconds > a.seconds
       ? { seconds: a.seconds, maxSeconds: b.seconds, start: a.start, end: b.end, unit: Math.min(a.unit, b.unit) }
@@ -252,16 +244,15 @@ function joinParts(found: Candidate[], text: string, languages: DurationLanguage
 }
 
 export interface FindDurationsOptions {
-  /** The languages to look in; all registered ones when left out */
+  /** All when left out */
   languages?: DurationLanguage[];
-  /** A language code (a recipe's `language`) whose reading wins when two languages read the same words differently */
+  /** Language code whose reading wins when two languages read the same words differently */
   preferred?: string;
 }
 
 /**
- * The durations a text names ("simmer for 10–15 minutes", "1 Stunde und 20 Minuten"), in text order. Vague ones ("a few
- * minutes") and words that only look like one ("minute steak") are left out. Every language is tried, as a recipe's
- * language does not say which language its text is in for sure.
+ * In text order, without vague ones ("a few minutes"). Every language is tried, as a recipe's `language` does
+ * not reliably tell the language of its text.
  */
 export function findDurations(text: string, { languages = durationLanguages, preferred }: FindDurationsOptions = {}): DurationMatch[] {
   const ordered = [...languages].sort((a, b) => Number(b.code === preferred) - Number(a.code === preferred));
@@ -276,8 +267,8 @@ export function findDurations(text: string, { languages = durationLanguages, pre
     ];
   });
   const notBefore = ordered.flatMap((language) => language.notBefore);
-  // Checked for every language: "minute steak" is a German unit word before an English noun too
-  // Sticky, so each look starts at the candidate's end without copying the rest of the text
+  // Checked for every language, as "minute steak" is also a German unit word before an English noun. Sticky, so it
+  // can test at an offset without copying the text.
   const noun = notBefore.length > 0 ? new RegExp(String.raw`\s+(?:${anyOf(notBefore)})${WORD_END}`, "iuy") : null;
   const isBeforeNoun = (candidate: Candidate) => {
     if (!noun) return false;

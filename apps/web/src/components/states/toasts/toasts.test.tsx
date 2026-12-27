@@ -13,13 +13,12 @@ const isOpen = (text: string) => screen.queryByText(text)?.closest("[data-slot=t
 const advance = (ms: number) => act(() => vi.advanceTimersByTime(ms));
 
 let clock = 0;
-/** One event of a finger; a real one carries its time, which decides whether it was a flick */
+/** A real event carries its time, which decides whether it was a flick */
 const finger = (type: "pointerDown" | "pointerMove" | "pointerUp" | "pointerCancel", target: Element, x = 0, y = 0, pointerType = "touch") => {
   const event = createEvent[type](target, { pointerId: 1, isPrimary: true, pointerType, button: 0, clientX: x, clientY: y });
   Object.defineProperty(event, "timeStamp", { value: clock });
   fireEvent(target, event);
 };
-/** Drags slowly, in steps of 10 px and 100 ms */
 const drag = (target: Element, { x = 0, y = 0 }) => {
   finger("pointerDown", target);
   const steps = Math.max(Math.abs(x), Math.abs(y)) / 10;

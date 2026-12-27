@@ -21,7 +21,6 @@ interface CollectionsToolbarProps {
   selectionHeader?: ReactNode;
 }
 
-/** Search, the compass, and the chips of the collections view of the recipe list. */
 export const CollectionsToolbar: FC<CollectionsToolbarProps> = ({ search, onSearchChange, source, onSourceChange, hasHousehold, isEmpty, selectionHeader }) => {
   const { t } = useTranslation("community");
   const viewChips = (

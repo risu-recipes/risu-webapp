@@ -17,7 +17,6 @@ interface ConnectedAppSheetProps {
   onClose: () => void;
 }
 
-/** Sheet to change what a connected AI may do and until when, without connecting it again, or to disconnect it. */
 export const ConnectedAppSheet: FC<ConnectedAppSheetProps> = ({ app, isPending, onSave, onDisconnect, onClose }) => {
   const { t } = useTranslation(["integrations", "common"]);
   const choice = useAccessChoice({ access: accessOfScopes(app.scopes), ends: "unchanged", currentEnd: app.expiresAt });

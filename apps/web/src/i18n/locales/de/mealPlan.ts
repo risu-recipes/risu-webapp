@@ -1,7 +1,6 @@
 import type en from "../en/mealPlan";
 import type { Translation } from "@/i18n/translation";
 
-/** Essensplan: Liste der Tage und Monat, Einträge, Regeln, Plan-Einstellungen. */
 const mealPlan: Translation<typeof en> = {
   title: "Essensplan",
   householdTitle: "Essensplan {{name}}",

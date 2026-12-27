@@ -2,7 +2,7 @@ import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { user } from "./auth";
 import { recipes } from "./recipes";
 
-// "Cooked it" history. No household here: what counts for one is what its present members cooked.
+// No household column: a household's history is its present members' events
 export const cookedEvents = sqliteTable(
   "cooked_events",
   {

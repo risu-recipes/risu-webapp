@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next";
 import { formatNumber, formatPercent } from "@/utils/numberUtils";
 import { NutritionRow } from "./nutritionRow";
 
-/** From when a nutrient is called high, in the colours of the card's highlights: "High salt, over 1.8 g" */
 export const HighLimits: FC = () => {
   const { t } = useTranslation("recipe");
   const rows = highlightRules.map((rule) => ({

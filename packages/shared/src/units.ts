@@ -1,8 +1,4 @@
-/**
- * Every unit the app knows, how recipes write them (English and German), and conversion between
- * metric and US customary ("imperial") units. Measures (weight and volume) convert; counted units
- * ("pinch", "clove") and unknown ones never change. The names shown to people live in the web's i18n.
- */
+/** Unit spellings (en, de) and metric/imperial conversion; counts and unknowns never convert */
 
 export type MeasureUnitId =
   | "mg" | "g" | "kg" |
@@ -20,16 +16,13 @@ export type UnitId = MeasureUnitId | CountUnitId;
 
 export type Dimension = "mass" | "volume";
 
-/**
- * metric and imperial units convert to the other system; spoons are used the
- * same way in both, so they stay as written.
- */
+/** Spoons are alike in both systems, so stay as written */
 export type MeasureSystem = "metric" | "imperial" | "spoon";
 
 export interface MeasureUnit {
   dimension: Dimension;
   system: MeasureSystem;
-  /** How many grams (mass) or millilitres (volume) one unit is. */
+  /** Grams or ml per unit */
   factor: number;
 }
 
@@ -78,10 +71,7 @@ export function isMeasureUnit(id: UnitId): id is MeasureUnitId {
   return Object.hasOwn(MEASURE_UNITS, id);
 }
 
-/**
- * How units are written in recipes, in English and German. Matched after
- * lowercasing, without dots and with single spaces (see `parseUnit`).
- */
+/** Matched lowercase, without dots, single spaces (see `parseUnit`) */
 export const UNIT_ALIASES: Record<UnitId, string[]> = {
   mg: ["mg", "milligram", "milligrams", "milligramm"],
   g: ["g", "gr", "gram", "grams", "gramm", "gramme", "grammes"],
@@ -115,10 +105,7 @@ export const UNIT_ALIASES: Record<UnitId, string[]> = {
   container: ["container", "containers", "tub", "tubs", "becher"],
 };
 
-/**
- * Spellings whose case matters: in US recipes "t" is a teaspoon and "T" a
- * tablespoon. Checked before lowercasing.
- */
+/** US: "t" teaspoon, "T" tablespoon. Checked before lowercasing. */
 export const CASE_SENSITIVE_ALIASES: Record<string, UnitId> = {
   t: "tsp",
   T: "tbsp",
@@ -128,15 +115,12 @@ export const CASE_SENSITIVE_ALIASES: Record<string, UnitId> = {
 
 const ALIAS_TO_UNIT = new Map<string, UnitId>(UNIT_IDS.flatMap((id) => UNIT_ALIASES[id].map((alias) => [alias, id] as const)));
 
-/** Lowercase, without dots, with single spaces: "Fl. Oz." -> "fl oz". */
+/** "Fl. Oz." -> "fl oz" */
 function normalize(text: string): string {
   return text.toLowerCase().replaceAll(".", " ").replace(/\s+/g, " ").trim();
 }
 
-/**
- * The unit a recipe means by `text`, e.g. "EL", "tbsp." or "Tablespoons" -> "tbsp". Undefined for an
- * empty or unknown unit, which then stays as written.
- */
+/** "EL", "tbsp." -> "tbsp"; undefined if unknown (stays as written) */
 export function parseUnit(text: string): UnitId | undefined {
   const trimmed = text.trim().replace(/\.$/, "");
   // hasOwn: a unit such as "constructor" must not find Object.prototype members
@@ -145,8 +129,8 @@ export function parseUnit(text: string): UnitId | undefined {
 }
 
 /**
- * Words before a unit that make it bigger or smaller ("1 heaped tbsp", "1 gehäufter EL", "a generous splash"), as a
- * factor. Only weighing reads them: the unit stays as written on screen. Matched after lowercasing.
+ * Words before a unit that change its size ("heaped"), as a factor. Only used for weighing: on screen the unit
+ * stays as written.
  */
 export const UNIT_SIZE_WORDS: Record<string, number> = {
   heaped: 1.5,
@@ -191,22 +175,16 @@ export const UNIT_SIZE_WORDS: Record<string, number> = {
   kleines: 0.75,
 };
 
-/**
- * Words that mean one of the thing itself ("1 vanilla bean", "2 stalks of celery", "1 Schote"), weighed like a piece.
- * Not spellings of "piece" in `UNIT_ALIASES`, so the recipe keeps showing them as written.
- */
+/** One of the thing, weighed like a piece. Not "piece" aliases, so shown as written. */
 export const PIECE_WORDS = new Set(["bean", "beans", "pod", "pods", "stalk", "stalks", "stick", "sticks", "knob", "knobs", "head", "heads", "ear", "ears", "fillet", "fillets", "wheel", "ball", "balls", "bulb", "bulbs", "root", "roots", "sheet", "sheets", "schote", "schoten", "stange", "stangen", "stiel", "stiele", "knolle", "knollen", "kopf", "köpfe", "kugel", "kugeln", "filet", "filets", "platte", "platten", "rolle", "rollen"]);
 
 export interface SizedUnit {
   unit: UnitId;
-  /** From the size words before it, 1 without */
+  /** 1 without size words */
   factor: number;
 }
 
-/**
- * The unit a recipe means for weighing, with the size words before it: "heaped tbsp" -> tbsp × 1.5, "1 kleine" ->
- * piece × 0.75, "Bean" -> piece. Undefined for an empty or unknown unit.
- */
+/** "heaped tbsp" -> tbsp × 1.5, "Bean" -> piece; undefined if unknown */
 export function parseSizedUnit(text: string): SizedUnit | undefined {
   const plain = parseUnit(text);
   if (plain) return { unit: plain, factor: 1 };
@@ -220,7 +198,6 @@ export function parseSizedUnit(text: string): SizedUnit | undefined {
   return unit && { unit, factor };
 }
 
-/** How amounts are shown: as the recipe has them, or converted to one system. */
 export type UnitSystem = (typeof unitSystems)[number];
 
 export const unitSystems = ["original", "metric", "imperial"] as const;
@@ -230,23 +207,20 @@ export interface ConvertedQuantity {
   unit: MeasureUnitId;
 }
 
-/** Rounded to `digits` decimals (1: tenths, as grams and nutrition values are kept) */
+/** `digits` decimals */
 export function roundTo(value: number, digits: number): number {
   const factor = 10 ** digits;
   return Math.round(value * factor) / factor;
 }
 
 export interface ConvertOptions {
-  /** The amount is not the author's: scaled to other servings or added up from several items */
+  /** Scaled or summed, not the author's */
   adjusted?: boolean;
 }
 
 /**
- * The amount in `system` with the unit that fits its size (1500 g -> 1.5 kg), or undefined when it stays
- * exactly as written: counted and unknown units (pinch, piece, ...) always do; an amount the author wrote
- * does in the original view, in a unit that is already in `system`, and for spoons (the same in both
- * systems). Adjusted amounts stay in the author's system in the original view, and spoons stay spoons
- * except in the imperial view, which has cups for them.
+ * Picks the unit that fits the size. Undefined when the amount stays as written: counted and unknown units,
+ * spoons, and the author's own amounts already in `system`. Adjusted spoons become cups only in the imperial view.
  */
 export function convertQuantity(amount: number, unit: string, system: UnitSystem, options: ConvertOptions = {}): ConvertedQuantity | undefined {
   if (!(amount > 0)) {
@@ -264,15 +238,12 @@ export function convertQuantity(amount: number, unit: string, system: UnitSystem
   return fromBase(amount * from.factor, from.dimension, target, { precise: target === from.system });
 }
 
-/** The system an amount in `own` is shown in: the author's in the original view, spoons stay spoons in the metric one */
+/** The original view keeps the author's system; spoons stay spoons in the metric view */
 export function targetSystem(own: MeasureSystem, view: UnitSystem): MeasureSystem {
   return view === "original" || (own === "spoon" && view === "metric") ? own : view;
 }
 
-/**
- * Grams or millilitres (`base`) in the units of `system` that fit their size, rounded as a cook would.
- * `precise` rounds less (10.5 g stays, 124 g does not become 125 g), for amounts that were metric to begin with.
- */
+/** From g or ml, rounded as a cook would. `precise` rounds less, for originally metric amounts. */
 export function fromBase(base: number, dimension: Dimension, system: MeasureSystem, { precise = false } = {}): ConvertedQuantity {
   if (system === "metric") {
     return toMetric(base, dimension, precise);
@@ -280,7 +251,6 @@ export function fromBase(base: number, dimension: Dimension, system: MeasureSyst
   return dimension === "volume" ? toVolume(base, system === "spoon" ? SPOONS : IMPERIAL_VOLUMES) : toOunces(base);
 }
 
-/** Grams or millilitres, rounded as a cook would write them. */
 function roundMetric(value: number, precise: boolean): number {
   if (value < (precise ? 100 : 10)) {
     return roundTo(value, 1);
@@ -301,11 +271,11 @@ function toMetric(base: number, dimension: Dimension, precise: boolean): Convert
   if (rounded < 1 && dimension === "mass") {
     return { amount: Math.max(roundMetric(base * 1000, precise), 0.1), unit: "mg" };
   }
-  // Never rounds a positive amount down to nothing
+  // Positive never rounds to 0
   return { amount: rounded || Math.max(roundTo(base, 2), 0.01), unit: small };
 }
 
-/** The parts of a whole each imperial unit is measured in. */
+/** Allowed fractions per imperial unit */
 const FRACTIONS: Partial<Record<MeasureUnitId, number[]>> = {
   tsp: [1 / 8, 1 / 4, 1 / 3, 3 / 8, 1 / 2, 2 / 3, 3 / 4],
   // A third is one teaspoon, so whole teaspoons stay exact
@@ -318,8 +288,8 @@ const FRACTIONS: Partial<Record<MeasureUnitId, number[]>> = {
 };
 
 /**
- * `value` rounded to the nearest part the unit is measured in, e.g. 1.48 cups -> 1 1/2, and up when it is right
- * between two. From 10 on, whole numbers. Never rounds a positive amount down to nothing; nothing stays nothing.
+ * For example 1.48 cups becomes 1 1/2. Ties round up, amounts from 10 on are whole, and a positive amount never
+ * becomes 0.
  */
 export function roundToFraction(value: number, unit: MeasureUnitId): number {
   if (!(value > 0)) {
@@ -335,14 +305,14 @@ export function roundToFraction(value: number, unit: MeasureUnitId): number {
   return nearest > 0 ? nearest : parts[0];
 }
 
-/** Volume units from small to large, each with how many of the previous one fill it (4 tbsp make 1/4 cup). */
+/** Ordered from small to large; `from` is how many of the previous unit fill this one (4 tbsp make 1/4 cup) */
 const SPOONS: { unit: MeasureUnitId; from: number }[] = [
   { unit: "tsp", from: 0 },
   { unit: "tbsp", from: 3 },
 ];
 const IMPERIAL_VOLUMES: { unit: MeasureUnitId; from: number }[] = [...SPOONS, { unit: "cup", from: 4 }, { unit: "quart", from: 4 }, { unit: "gallon", from: 4 }];
 
-/** Starts at the smallest unit and steps up while the rounded amount fills the next one (3 tsp -> 1 tbsp). */
+/** Step up while it fills the next unit (3 tsp -> 1 tbsp) */
 function toVolume(base: number, units: { unit: MeasureUnitId; from: number }[]): ConvertedQuantity {
   let index = 0;
   let amount = roundToFraction(base / MEASURE_UNITS[units[0].unit].factor, units[0].unit);
@@ -353,7 +323,7 @@ function toVolume(base: number, units: { unit: MeasureUnitId; from: number }[]):
   return { amount, unit: units[index].unit };
 }
 
-/** Ounces, pounds from 16 oz on. Below a quarter ounce in decimals, as 1 g is far from the smallest fraction. */
+/** lb from 16 oz; below 1/4 oz decimals, as 1 g is far below the smallest fraction */
 function toOunces(base: number): ConvertedQuantity {
   const ounces = base / MEASURE_UNITS.oz.factor;
   if (ounces < 1 / 4) {
@@ -363,7 +333,7 @@ function toOunces(base: number): ConvertedQuantity {
   return amount >= 16 ? { amount: roundToFraction(base / MEASURE_UNITS.lb.factor, "lb"), unit: "lb" } : { amount, unit: "oz" };
 }
 
-/** Every fraction that is one character, with its value: what amounts and times may be written with */
+/** Single-character fractions in amounts and times */
 export const FRACTION_GLYPHS: Record<string, number> = {
   "¼": 1 / 4,
   "½": 1 / 2,
@@ -385,16 +355,12 @@ export const FRACTION_GLYPHS: Record<string, number> = {
   "⅞": 7 / 8,
 };
 
-/** The same characters in a row, for the brackets of a regular expression */
+/** For regex character classes */
 export const FRACTION_CHARS = Object.keys(FRACTION_GLYPHS).join("");
 
-/** The ones amounts are rounded to and shown with */
 const KITCHEN_FRACTIONS = ["⅛", "¼", "⅓", "⅜", "½", "⅔", "¾"];
 
-/**
- * A kitchen fraction, e.g. 1.5 -> "1 ½", 0.75 -> "¾"; other numbers as `formatNumber` writes them
- * (the web passes its locale-aware one).
- */
+/** 1.5 -> "1 ½", 0.75 -> "¾"; else `formatNumber` */
 export function formatFraction(value: number, formatNumber: (value: number) => string = String): string {
   const whole = Math.floor(value);
   const part = value - whole;

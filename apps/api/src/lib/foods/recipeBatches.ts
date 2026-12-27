@@ -6,7 +6,7 @@ export const recipeBatchSize = 500;
 
 const columns = { id: recipes.id, ownerId: recipes.ownerId, visibility: recipes.visibility, language: recipes.language, ingredientCategories: recipes.ingredientCategories };
 
-/** Every recipe in id order, `recipeBatchSize` at a time with what matching needs, so a scan of all of them never holds all at once */
+/** In batches, so a full scan never holds every recipe */
 export function* recipesInBatches(db: Db | Tx) {
   let after = "";
   for (;;) {

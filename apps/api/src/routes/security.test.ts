@@ -10,7 +10,7 @@ import { cookieOf, createTestUser, jsonOf, request, requestWithKey, testPassword
 import { createTestContext } from "../test/createTestContext";
 import { startMockOidc } from "../test/mockOidc";
 
-// What the security page uses: Better Auth's own routes under /api/auth, exercised here as the web calls them
+// Better Auth routes under /api/auth, called as the web does
 
 let test: ReturnType<typeof createTestContext>;
 let app: ReturnType<typeof createApp>;
@@ -64,7 +64,6 @@ describe("active sessions", () => {
     const twoHours = 2 * 60 * 60 * 1000;
     test.ctx.db.$client.query("UPDATE session SET updated_at = updated_at - ?, expires_at = expires_at - ? WHERE user_id = ?").run(twoHours, twoHours, ada.id);
     expect((await request(app, "/api/v1/me", { cookie: ada.cookie })).status).toBe(200);
-    // Signing up and signing in each made a session; the one in use is the latest
     const row = test.ctx.db.$client.query("SELECT max(updated_at) AS updated_at FROM session WHERE user_id = ?").get(ada.id) as { updated_at: number };
     expect(Date.now() - row.updated_at).toBeLessThan(60 * 1000);
   });
@@ -247,7 +246,6 @@ describe("changing the email", () => {
     expect(taken.status).toBe(422);
     expect((await jsonOf(taken)).code).toBe("USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL");
     expect((await jsonOf(await request(app, "/api/v1/me", { cookie: ada.cookie }))).user.email).toBe("ada@example.com");
-    // Without the right password nothing is told
     expect((await api("/change-email", { body: { newEmail: "bob@example.com", currentPassword: "wrong guess" }, cookie: ada.cookie })).status).toBe(403);
   });
 
@@ -440,7 +438,6 @@ describe("linked accounts", () => {
     const refused = await api("/unlink-account", { body: { accountId: credential.id, currentPassword: testPassword }, cookie: ada.cookie });
     expect(refused.status).toBe(400);
     expect((await jsonOf(refused)).code).toBe("LAST_LOGIN_METHOD");
-    // The dropped provider itself may go, the password stays
     expect((await api("/unlink-account", { body: { accountId: "gone-1", currentPassword: testPassword }, cookie: ada.cookie })).status).toBe(200);
   });
 

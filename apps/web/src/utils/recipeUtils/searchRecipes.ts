@@ -10,10 +10,7 @@ export interface PickerOption {
   isPrivate: boolean;
 }
 
-/**
- * Recipes whose title contains the text, by title; every recipe for an empty text. In a household plan
- * private recipes come last, marked. Capped, the list is for picking one by typing.
- */
+/** Household plan: private recipes last, marked. Capped, as it is for picking by typing */
 export function searchRecipes(recipes: RecipeOverview[], text: string, isShared = false): PickerOption[] {
   const hasSearched = textSearch(text);
   return recipes

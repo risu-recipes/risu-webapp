@@ -6,7 +6,6 @@ import { isChunkLoadError, RouteError } from "./routeError";
 
 let failures = 0;
 
-/** Throws `failures` times, then shows itself */
 const Flaky = ({ error }: { error: Error }) => {
   if (failures > 0) {
     failures -= 1;

@@ -10,13 +10,11 @@ import { shareLinkTiming } from "./shareLinkInfo";
 
 interface ShareLinkRowProps {
   link: ShareLink;
-  /** The recipe's title, where the list does not belong to one recipe */
   title?: string;
   isDisabled: boolean;
   onRevoke: () => void | Promise<void>;
 }
 
-/** One share link: when it was made and how long it works, with a button to copy it again (while it works) and one to revoke it. */
 export const ShareLinkRow: FC<ShareLinkRowProps> = ({ link, title, isDisabled, onRevoke }) => {
   const { t } = useTranslation("sharing");
   const { url } = link;

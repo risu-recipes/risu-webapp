@@ -11,13 +11,12 @@ import { CollectionBody } from "./collectionBody";
 import { CollectionMissing } from "./collectionMissing";
 import { useCollection } from "./useCollection";
 
-/** Whether the collection is one the viewer saved, which is the only way to still know of a private one */
+/** Checks the viewer's saved collections, the only way to still know of a private one */
 const MissingForUser: FC<{ id: string }> = ({ id }) => {
   const { items } = useCollections();
   return <CollectionMissing id={id} isSaved={items.some((item) => item.id === id)} />;
 };
 
-/** `/collections/:id` */
 export const CollectionPage: FC = () => {
   const { t } = useTranslation("community");
   const { id = "" } = useParams();

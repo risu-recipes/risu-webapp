@@ -12,11 +12,10 @@ interface LeaveCommunityProps {
   onLeave: (community: AdminCommunity, nextAdmin: string | undefined) => void;
 }
 
-/** The button to leave, with what it means: who becomes the admin, or that the community is gone with its last server. */
 export const LeaveCommunity: FC<LeaveCommunityProps> = ({ community, isPending, onLeave }) => {
   const { t } = useTranslation("communities");
   const [isOpen, setIsOpen] = useState(false);
-  // The others come by the day they joined
+  // Members are ordered by join date, so this is the other server that has been in it longest
   const next = community.members.find((member) => !member.isSelf);
   const nextAdmin = community.isAdmin ? next?.name : undefined;
   return (

@@ -3,7 +3,7 @@ import type { AppEnv } from "../lib/auth/types";
 import { Hono } from "hono";
 import { getAvatar, getCollectionCover, getCollectionCoverThumb, getCover, getCoverThumb, getStepPicture } from "../controllers/imagesController";
 
-/** Images are never static files: every request goes through the permission check */
+/** Never static files: every request is permission checked */
 export function imageRoutes(ctx: AppContext) {
   return new Hono<AppEnv>()
     .get("/recipes/:id/cover", getCover(ctx))

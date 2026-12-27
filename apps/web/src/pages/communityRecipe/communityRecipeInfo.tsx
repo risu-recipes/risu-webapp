@@ -12,7 +12,7 @@ interface CommunityRecipeInfoProps {
   remote: Pick<CommunityRecipe, "ownerName" | "server" | "otherCategories">;
 }
 
-/** Title, who made it on which server (only names, there is no profile to open), facts, description, categories and sources. */
+/** Only names of maker and server: there is no profile to open */
 export const CommunityRecipeInfo: FC<CommunityRecipeInfoProps> = ({ recipe, remote }) => {
   const { t } = useTranslation("communities");
   return (

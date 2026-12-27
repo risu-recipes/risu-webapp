@@ -10,16 +10,13 @@ export interface StepGroup {
 }
 
 const maxDepth = 6;
-/** Far more than a recipe has. Without an end, a page could keep the server busy with text that never becomes a step */
+/** Caps work on text that never becomes a step */
 const maxVisited = 5000;
 const maxCharacters = 1_000_000;
 
 const asList = (value: unknown): unknown[] => (Array.isArray(value) ? value : value === undefined || value === null ? [] : [value]);
 
-/**
- * The steps of `recipeInstructions` in groups by section: plain text, a list, or sections and steps that may point at
- * each other by `@id`. Each section and step of the page is read once, so sections that list themselves come to an end.
- */
+/** Text, lists, or `@id` linked sections; each is read once, so self-references end */
 export function readInstructions(value: unknown, byId: Map<string, JsonObject>): StepGroup[] {
   const groups: StepGroup[] = [];
   const seen = new Set<JsonObject>();

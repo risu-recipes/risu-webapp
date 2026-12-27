@@ -25,12 +25,12 @@ interface BasicsSectionProps {
   difficulty: number;
   visibility: RecipeDraft["visibility"];
   allCategories: RecipeCategory[];
-  /** Why the title can't be saved yet; empty when it is fine. */
+  /** Why the title cannot be saved yet; empty when it is fine */
   titleError?: string;
   onChange: (patch: RecipePatch) => void;
 }
 
-// Memoized with the fields it shows, so typing elsewhere in the form does not render it again
+// Memoized so typing elsewhere does not re-render it
 export const BasicsSection = memo(({
   title,
   description,

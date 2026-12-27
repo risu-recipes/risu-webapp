@@ -71,7 +71,6 @@ const McpPage: FC = () => {
   );
 };
 
-/** `/settings/mcp`: the connected AIs, the address of the MCP server to connect another, and how that goes in common AI clients. */
 export const Mcp: FC = () => {
   const { t } = useTranslation("integrations");
   const { instance } = useInstance();

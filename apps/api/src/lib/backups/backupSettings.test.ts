@@ -12,7 +12,7 @@ afterEach(() => {
   test.cleanup();
 });
 
-/** Makes the database look like one from before the last migration, whose tables are all there already */
+/** Makes the database look as it did before the last migration, though its tables already exist */
 function forgetLastMigration(): void {
   test.ctx.db.$client.run("DELETE FROM __drizzle_migrations WHERE created_at = (SELECT max(created_at) FROM __drizzle_migrations)");
 }
@@ -40,7 +40,7 @@ describe("backup settings", () => {
 
   it("decide whether the database is copied before an update", () => {
     test = createTestContext();
-    // The last migration fails on a database that has it already, but the copy is made before
+    // The last migration fails when already applied, but the copy is made first
     const startAfterUpdate = () => {
       forgetLastMigration();
       try {
@@ -51,7 +51,7 @@ describe("backup settings", () => {
     startAfterUpdate();
     expect(listBackups(test.ctx)).toEqual([]);
     updateBackupSettings(test.ctx, { beforeUpdate: true }, "admin");
-    // The copy names the version from before, not the one that starts
+    // The copy is named after the old version
     writeStored(test.ctx, "appVersion", "0.0.9");
     startAfterUpdate();
     expect(listBackups(test.ctx)).toEqual([expect.objectContaining({ kind: "auto", version: "0.0.9" })]);

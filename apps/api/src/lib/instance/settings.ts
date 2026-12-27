@@ -21,7 +21,7 @@ function fromConfig(config: Source["config"]): InstanceSettings {
   };
 }
 
-/** The current settings; settings never stored yet are seeded from config.defaults.* on first read */
+/** Unset settings are seeded from `config.defaults.*` on first read */
 export function readSettings({ db, config }: Source): InstanceSettings {
   const rows = db.select().from(instanceSettings).all();
   const stored = new Map(rows.map((row) => [row.key, row.value]));
@@ -37,10 +37,7 @@ export function readSettings({ db, config }: Source): InstanceSettings {
   return instanceSettingsSchema.parse(merged);
 }
 
-/**
- * Also renames the default categories and labels nobody renamed when the language changes. Logs which settings an
- * admin changed and to what (none of them is secret), so "who opened registration" has an answer.
- */
+/** A language change renames untouched defaults. Changes are logged (none secret) */
 export function updateSettings(source: Source & ServiceCtx, patch: Partial<InstanceSettings>, actorId?: string): InstanceSettings {
   const current = readSettings(source);
   const changes = Object.fromEntries(Object.entries(patch).filter(([key, value]) => current[key as keyof InstanceSettings] !== value));

@@ -12,7 +12,6 @@ interface PlanHeaderProps {
   onViewChange: (view: PlanView) => void;
 }
 
-/** The page title, named after the household when the plan is shared, the button that switches between the list of days and the month, and the gear that opens the plan's settings. */
 export const PlanHeader: FC<PlanHeaderProps> = ({ plan, view, onViewChange }) => {
   const { t } = useTranslation("mealPlan");
   const other = view === "week" ? "month" : "week";

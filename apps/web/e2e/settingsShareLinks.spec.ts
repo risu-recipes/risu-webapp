@@ -4,7 +4,6 @@ import { addFirstStepPicture, adminApi, createRecipe } from "./support/api";
 import { solidPng } from "./support/png";
 import { signInThroughUi } from "./support/ui";
 
-// Builds on the instance and the administrator the flow spec sets up
 test("share a private recipe with a link, read it logged out with its step picture, copy it again, then revoke it", async ({ page, browser }) => {
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
 

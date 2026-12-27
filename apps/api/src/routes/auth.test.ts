@@ -56,7 +56,6 @@ describe("/api/auth", () => {
     await createTestUser(test.ctx);
     const app = createApp(test.ctx);
     const response = await request(app, "/api/auth/sign-up/email", { body: { email: "sneaky@example.com", password: testPassword, name: "S", role: "admin" } });
-    // Either refused outright or created without the role
     if (response.ok) {
       const me = await request(app, "/api/v1/me", { cookie: cookieOf(response) });
       expect((await jsonOf(me)).user.role).toBe("user");
@@ -118,7 +117,6 @@ describe("/api/auth", () => {
       expect(shared.status).toBe(200);
       expect(shared.headers.get("cache-control")).toContain("public");
       expect(shared.headers.getSetCookie()).toEqual([]);
-      // The answer that says "nothing changed" is kept by caches as well
       age();
       const unchanged = await request(app, "/api/v1/openapi.json", { cookie: user.cookie, headers: { "if-none-match": shared.headers.get("etag")! } });
       expect(unchanged.status).toBe(304);

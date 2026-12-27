@@ -3,7 +3,6 @@ import { Skeleton } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 import { placeholderIds } from "./placeholderIds";
 
-/** Placeholder pictures with a title in three columns (the recipes to pick from in "What can I cook?"). */
 export const PhotoTilesLoading: FC = () => {
   const { t } = useTranslation();
   return (

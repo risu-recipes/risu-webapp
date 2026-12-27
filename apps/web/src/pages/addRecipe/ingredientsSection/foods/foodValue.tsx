@@ -6,7 +6,6 @@ import { FoodAvatar } from "@/components/recipe/foodAvatar/foodAvatar";
 import { linkedFoodOf } from "./editorFoods";
 import { useFoods } from "./foodsContext";
 
-/** The food an ingredient links to, before the chevron of its row: picture and name, or that there is none */
 export const FoodValue: FC<{ link: FoodLink }> = ({ link }) => {
   const { t } = useTranslation("editor");
   const { language } = useFoods();

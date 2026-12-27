@@ -12,7 +12,7 @@ interface StubCardProps {
   view?: RecipeView;
 }
 
-/** A saved recipe that is deleted or private now; it opens the page where the viewer can ask for it back or remove it. */
+/** Deleted or private now; its page lets the viewer ask for it back or remove it */
 export const StubCard: FC<StubCardProps> = ({ stub, view = "cards" }) => {
   const { t } = useTranslation("home");
   const by = <span className="truncate">{t("recipeCard.by", { name: ownerName(stub.owner.id, stub.owner.displayName) })}</span>;

@@ -2,7 +2,6 @@ import { addDays, datesBetween, isoWeekday } from "@risu/shared/calendarDate";
 
 // Weeks and months of calendar dates ("2026-12-19"), which carry no time and no zone
 
-/** The Monday of the week the date is in */
 export function weekStart(date: string): string {
   return addDays(date, 1 - isoWeekday(date));
 }
@@ -26,7 +25,6 @@ export function lastOfMonth(date: string): string {
   return addDays(shiftMonth(date, 1), -1);
 }
 
-/** Whole weeks, Monday to Sunday, that cover the month: the 35 or 42 days a month view shows */
 export function monthGrid(date: string): string[] {
   return datesBetween(weekStart(firstOfMonth(date)), addDays(weekStart(lastOfMonth(date)), 6));
 }

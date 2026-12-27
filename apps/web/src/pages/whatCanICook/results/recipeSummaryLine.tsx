@@ -8,7 +8,6 @@ import { withCategories } from "@/utils/recipeUtils/recipeCategories";
 /** How many of the picked recipes show their picture */
 const picturesShown = 2;
 
-/** The picked recipes in one line: their pictures and "Like Miso ramen +1" */
 export const RecipeSummaryLine: FC<{ picked: RecipeSummary[] }> = ({ picked }) => {
   const { t } = useTranslation("find");
   const categories = useCategories();

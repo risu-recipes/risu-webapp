@@ -156,7 +156,7 @@ describe("POST /api/v1/me/delete", () => {
   const deleteMe = (cookie: string | undefined, body?: unknown) => request(createApp(test.ctx), "/api/v1/me/delete", { method: "POST", body: body ?? {}, cookie });
   const countOf = (sql: string, ...params: string[]) => (test.ctx.db.$client.query(sql).get(...params) as { n: number }).n;
 
-  /** A signed-in user who has no password, like one who came in through OIDC */
+  /** Like an OIDC user */
   async function createPasswordlessUser() {
     const user = await createTestUser(test.ctx);
     test.ctx.db.$client.run("DELETE FROM account WHERE user_id = ?", [user.id]);

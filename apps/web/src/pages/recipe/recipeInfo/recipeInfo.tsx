@@ -19,11 +19,9 @@ interface RecipeInfoProps {
   recipe: Recipe;
   /** How often it was cooked; shown to signed-in viewers */
   cooked: Cooked;
-  /** Reloads the recipe after the viewer changed something on it. */
   onChanged: () => void;
 }
 
-/** Title, owner, the line of facts, description, categories and labels, sources, and the viewer's own rating of someone else's recipe. */
 export const RecipeInfo: FC<RecipeInfoProps> = ({ recipe, cooked, onChanged }) => {
   const { user } = useAuth();
   const { labels } = useLabels();

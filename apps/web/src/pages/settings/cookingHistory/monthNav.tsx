@@ -14,7 +14,7 @@ interface MonthNavProps {
   onThisMonth: () => void;
 }
 
-/** Arrows to the previous and next month around the month's name, which leads back to this month. There are no months ahead. */
+/** The month name leads back to this month; there are no months ahead */
 export const MonthNav: FC<MonthNavProps> = ({ month, today, canGoNext, onPrevious, onNext, onThisMonth }) => {
   const { t } = useTranslation("settings");
   const label = monthLabel(monthAnchor(month), today);

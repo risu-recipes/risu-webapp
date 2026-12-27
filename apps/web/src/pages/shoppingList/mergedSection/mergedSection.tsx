@@ -14,14 +14,9 @@ interface MergedSectionProps {
   aisles: AisleLines[];
   system: UnitSystem;
   onToggle: (itemIds: string[], checked: boolean) => void;
-  /** Opens the sheet of a manual item */
   onEdit: (line: MergedLine) => void;
 }
 
-/**
- * The merged view: one line per food (or per name, for what is no food) with the recipes it comes from, grouped by the
- * aisle of the shop. The items typed in by hand are among them, where their food is, and can be changed there.
- */
 export const MergedSection: FC<MergedSectionProps> = ({ aisles, ...props }) => (
   <div className="flex flex-col gap-4">
     {aisles.map((group) => (

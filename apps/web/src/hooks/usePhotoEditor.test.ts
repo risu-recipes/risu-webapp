@@ -18,7 +18,6 @@ const photo = new Blob(["full"], { type: "image/webp" });
 const without = { hasCover: false, coverPosition: { x: 50, y: 50 } };
 const withCover = { hasCover: true, coverPosition: { x: 50, y: 80 } };
 
-/** A compression that finishes when `finish` is called. */
 function deferred() {
   let finish!: (value: Blob) => void;
   const promise = new Promise<Blob>((resolve) => {

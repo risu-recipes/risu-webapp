@@ -1,4 +1,3 @@
-/** Discover and collections. */
 const community = {
   discover: {
     title: "Discover",

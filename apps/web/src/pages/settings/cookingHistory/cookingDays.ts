@@ -6,7 +6,7 @@ import { localDay } from "@/utils/dates/localDay";
 export const historyViews = ["list", "calendar"] as const;
 export type HistoryView = (typeof historyViews)[number];
 
-/** The most meals a calendar day shows as dots; the label still carries the full count */
+/** The label still carries the full count */
 export const maxDots = 3;
 
 const monthPattern = /^\d{4}-(?:0[1-9]|1[0-2])$/;
@@ -17,7 +17,7 @@ export function monthFromParam(param: string | null, today: string): string {
   return param !== null && monthPattern.test(param) && param <= current ? param : current;
 }
 
-/** The API range of a month, as the device's time zone draws it: from the first instant included, to the next month's not */
+/** In the device's time zone: `from` inclusive, `to` the next month's start, exclusive */
 export function monthRange(month: string): { from: string; to: string } {
   const [year, number] = month.split("-").map(Number);
   return { from: new Date(year, number - 1, 1).toISOString(), to: new Date(year, number, 1).toISOString() };
@@ -26,7 +26,6 @@ export function monthRange(month: string): { from: string; to: string } {
 /** "2026-12-01" for "2026-12" */
 export const monthAnchor = (month: string) => `${month}-01`;
 
-/** The month one step on, as "2026-11" */
 export const shiftMonthKey = (month: string, step: number) => shiftMonth(monthAnchor(month), step).slice(0, 7);
 
 export interface DayGroup {
@@ -61,7 +60,10 @@ export function dayName(day: string, today: string): DayName {
   return { kind: "date", day };
 }
 
-/** The day the calendar lists first: the picked one while it is in the month and not ahead of today, else today, else the last day with cooking, else the first of the month */
+/**
+ * The picked day if it is in the month and not in the future, else today, else the last day with cooking, else
+ * the first of the month
+ */
 export function selectedDay(picked: string | null, month: string, today: string, groups: DayGroup[]): string {
   const usable = (day: string) => day.slice(0, 7) === month && day <= today;
   if (picked !== null && usable(picked)) return picked;

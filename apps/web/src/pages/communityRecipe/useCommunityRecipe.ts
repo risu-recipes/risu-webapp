@@ -5,7 +5,6 @@ import { useAsync } from "@/hooks/useAsync";
 import { useCategories } from "@/hooks/useCategories";
 import { communityToRecipe } from "@/utils/recipeUtils/communityRecipe";
 
-/** The recipe of another server the address names, as it is there right now, and ready for the parts of the recipe page. */
 export function useCommunityRecipe() {
   const { key = "", id = "" } = useParams();
   const categories = useCategories();

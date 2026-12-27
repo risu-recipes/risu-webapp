@@ -4,8 +4,8 @@ import { actOnReport } from "@/api/adminReports";
 import { useToastAction } from "@/hooks/useToastAction";
 
 /**
- * Acts on a report group; a toast tells the outcome, `onDone` runs after a success and `onFailed` after a
- * failure (a conflict usually means the group changed meanwhile, so the caller loads it again).
+ * `onFailed` runs after a failure: a conflict usually means the group changed meanwhile, so the caller reloads
+ * it
  */
 export function useReportAction(reportId: string, onDone: () => void, onFailed: () => void) {
   const { t } = useTranslation("admin");

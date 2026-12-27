@@ -8,20 +8,14 @@ import { isBanned } from "../auth/permissions";
 import { householdIdOf } from "../households/membership";
 import { readSettings } from "../instance/settings";
 
-/** What decides who may read something: recipes and collections have both */
 export interface SharedItem {
   ownerId: string;
   visibility: RecipeVisibility;
 }
 
 /**
- * Decides who may read a recipe or a collection. Lists have the same rule as SQL and must agree with it: `readerScopes.ts`
- * and `recipeList.ts` in `lib/recipes`, `collections.ts` and `collectionView.ts` in `lib/collections`. It is: the owner; members of the owner's household for
- * Household ones; anyone for Public ones, visitors only while the admin allows public content, unless the
- * owner is banned (the "deleted user" placeholder, banned so it cannot sign in, counts as active).
- * Admins get no extra access: their screens show counts only.
- *
- * Returns a check for many of them: the viewer's household, the setting and each owner are looked up once.
+ * Who may read a recipe or collection. Lists apply the same rule as SQL and must agree: `readerScopes.ts`,
+ * `recipeList.ts`, `collections.ts`, `collectionView.ts`. Admins get no extra access
  */
 export function readerFor(ctx: DbConfigCtx, viewer: Viewer): (item: SharedItem) => boolean {
   let publicContent: boolean | undefined;

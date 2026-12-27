@@ -124,7 +124,7 @@ describe("cooking history page", () => {
     const grid = await screen.findByRole("group", { name: "Days of the month" });
     const first = within(grid).getByRole("button", { name: /5 meals cooked/ });
     expect(first.querySelectorAll(".slot-dot")).toHaveLength(3);
-    // Today is selected by default, and has nothing on it unless it is the first
+    // Today is selected by default, and is empty unless it is the first
     if (today !== 1) expect(screen.getByText("Nothing cooked on this day.")).toBeTruthy();
     fireEvent.click(first);
     expect(await screen.findByRole("link", { name: /Cake/ })).toBeTruthy();

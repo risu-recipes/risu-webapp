@@ -50,12 +50,12 @@ import { shoppingListRoutes } from "./routes/shoppingList";
 import { userRoutes } from "./routes/users";
 import { webhookRoutes } from "./routes/webhooks";
 
-/** Only the upload of an import file may be larger than an image upload */
+/** Only import files may exceed the image upload size */
 const importUploadPath = "/api/v1/me/imports";
 
 const megabytes = (value: number) => Math.ceil(value * 1024 * 1024);
 
-/** What the server accepts at all (Bun's `maxRequestBodySize`): the larger of an image upload and an import file */
+/** Bun's `maxRequestBodySize`: the larger of image upload and import file */
 export function maxBodyBytes(config: AppContext["config"]): number {
   return megabytes(Math.max(config.storage.max_upload_mb, config.storage.max_import_mb) + 1);
 }
@@ -66,25 +66,22 @@ export function createApp(ctx: AppContext): Hono<AppEnv> {
     throw new Error(`server.web_dir (RISU_SERVER_WEB_DIR): no index.html in ${web_dir}`);
   }
   const app = new Hono<AppEnv>();
-  // Better Auth answers in its own format; everything else of ours uses the shared error shape
   app.use("*", strictTransportSecurity(ctx.config.server.public_url));
   app.use("*", resolveClient(ctx.config.server.trusted_proxies, ctx.log));
   if (ctx.log.isEnabled("debug")) {
     app.use("*", logRequests(ctx.log));
   }
-  // The admin plugin's own HTTP routes (set-role, remove-user, impersonate-user, ...) would skip every rule in
-  // lib/admin; we only call them in-process through ctx.auth.api
+  // The admin plugin's HTTP routes would skip the rules in lib/admin; only call them via ctx.auth.api
   app.all("/api/auth/admin/*", (c) => c.notFound());
-  // The server takes bodies as large as an import file; everywhere else the image upload stays the most
+  // Only the import upload may exceed the image upload limit
   app.use("*", limitOtherBodies(megabytes(ctx.config.storage.max_upload_mb + 1), [importUploadPath], ctx.config.storage.max_upload_mb));
   app.use("/api/auth/*", jsonBodyLimit(maxAuthBodyBytes));
   app.on(["GET", "POST"], "/api/auth/*", authHandler(ctx));
   app.route("/", oauthRoutes(ctx));
   app.use("/api/v1/*", compressJsonAnswers);
-  // Form-like bodies (urlencoded, multipart, text/plain) need no CORS preflight, so a page on a sibling
-  // subdomain could post them with the session cookie; only the instance's own origin may send them
+  // Form-like bodies need no CORS preflight: a sibling subdomain could post them with the session cookie
   app.use("/api/v1/*", csrf({ origin: appOrigin(ctx.config) }));
-  // MCP reads its body with the same limit itself, so a client gets a JSON-RPC error (controllers/mcpController.ts)
+  // MCP applies the same limit itself, to answer with a JSON-RPC error
   app.use("/api/v1/*", limitJsonBodies(maxJsonBodyBytes, ["/api/v1/mcp"], [importUploadPath]));
   app.use("/api/v1/mcp", mcpAuthChallenge(ctx));
   app.use("/api/v1/*", loadSession(ctx));
@@ -135,6 +132,7 @@ export function createApp(ctx: AppContext): Hono<AppEnv> {
   }
 
   app.notFound(notFoundHandler);
+  // Better Auth answers in its own error format; all other routes use the shared one
   app.onError(createErrorHandler(ctx.log));
   return app;
 }

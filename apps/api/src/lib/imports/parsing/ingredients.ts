@@ -8,7 +8,6 @@ export interface ParsedIngredient {
   info?: string;
 }
 
-// A mixed number ("1 1/2", "1½"), a fraction, a decimal or a lone glyph, from the start of the text
 const quantity = new RegExp(`^(\\d+\\s+\\d+/\\d+|\\d+\\s*[${FRACTION_CHARS}]|\\d+/\\d+|\\d+(?:[.,]\\d+)?|[${FRACTION_CHARS}])`);
 // "2-3", "2 to 3" and "2 bis 3": the second number is dropped
 const rangeEnd = new RegExp(`^\\s*(?:[-\\u2013\\u2014]|to|bis)\\s*(?:\\d+\\s+\\d+/\\d+|\\d+\\s*[${FRACTION_CHARS}]|\\d+/\\d+|\\d+(?:[.,]\\d+)?|[${FRACTION_CHARS}])`, "i");
@@ -32,7 +31,7 @@ function numberOf(text: string): number | undefined {
 
 const round = (value: number) => Math.round(value * 1000) / 1000;
 
-/** The first comma outside brackets, which separates the ingredient from how it is prepared */
+/** Separates ingredient from preparation */
 function topLevelComma(text: string): number {
   let depth = 0;
   for (let index = 0; index < text.length; index++) {
@@ -48,10 +47,7 @@ function topLevelComma(text: string): number {
   return -1;
 }
 
-/**
- * Splits "1 1/2 cups flour, sifted" into amount, unit and name (and info). Only a leading number counts as an amount,
- * and a unit only when the app knows it ("2 large eggs" stays two of "large eggs"). Anything else is kept whole as the name.
- */
+/** Only a leading number is an amount, only known units count; the rest stays in the name */
 export function parseIngredient(raw: string): ParsedIngredient {
   const text = oneLine(raw);
   const whole: ParsedIngredient = { name: text, amount: 0, unit: "" };
@@ -71,7 +67,6 @@ export function parseIngredient(raw: string): ParsedIngredient {
   rest = rest.trim();
 
   let unit = "";
-  // "200g" glued to the number, "fl oz" as two words, then one word
   const glued = /^([^\d\s.,()]+)\.?(?=\s|$)/.exec(rest);
   const twoWords = /^(\S+\s+\S+?)\.?(?=\s|$)/.exec(rest);
   const known = (candidate: string | undefined) => (candidate ? parseUnit(candidate) : undefined);

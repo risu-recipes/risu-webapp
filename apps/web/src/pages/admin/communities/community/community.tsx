@@ -16,7 +16,6 @@ import { OpenInvites } from "./openInvites";
 import { ServerList } from "./serverList";
 import { useCommunityPage } from "./useCommunityPage";
 
-/** `/admin/communities/:id`: the servers of a community, inviting and removing them (on its admin server) and leaving. */
 export const Community: FC = () => {
   const { t } = useTranslation("communities");
   const { id = "" } = useParams();

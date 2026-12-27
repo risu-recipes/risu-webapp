@@ -12,7 +12,6 @@ export interface SortableItemProps {
   as?: "div" | "li";
   className?: string;
   role?: string;
-  /** The row's content; place the handle where it should stand */
   children: (handle: ReactNode) => ReactNode;
 }
 
@@ -25,13 +24,12 @@ interface HandleState {
 
 const HandleContext = createContext<HandleState | null>(null);
 
-/** The handle of the item around it, read from the context so it follows the drag even inside a row that skips rendering */
+/** Read from context so it follows the drag inside a memoized row */
 const ItemHandle: FC = () => {
   const state = use(HandleContext);
   return state && <DragHandle {...state} />;
 };
 
-/** One row of a `SortableList`: moves with the drag and hands its content the drag handle. */
 export function SortableItem({ id, name, as: Tag = "div", className, role, children }: SortableItemProps) {
   const { t } = useTranslation();
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
@@ -39,7 +37,7 @@ export function SortableItem({ id, name, as: Tag = "div", className, role, child
     attributes: { roleDescription: t("reorder.roleDescription") },
   });
   const state = useMemo(() => ({ name, attributes, listeners, setActivatorRef: setActivatorNodeRef }), [name, attributes, listeners, setActivatorNodeRef]);
-  // The same element on every render, so a memoized row is not rendered again just for the handle
+  // Stable element so a memoized row is not rerendered
   const handle = useMemo(() => <ItemHandle />, []);
   return (
     <Tag ref={setNodeRef as (element: HTMLElement | null) => void} style={{ transform: CSS.Translate.toString(transform), transition }} className={`sortable-item ${className ?? ""}`} role={role} data-dragging={isDragging || undefined}>

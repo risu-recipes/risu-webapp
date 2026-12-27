@@ -2,13 +2,13 @@ import type { MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { errorResponse } from "./errors";
 
-/** No JSON body of ours comes near this; file uploads are not JSON and stop at their own limit */
+/** File uploads have their own limit */
 export const maxJsonBodyBytes = 1024 * 1024;
 
-/** Sign-in, sign-up and the other Better Auth requests are tiny; they are open to anyone, so they get less */
+/** Auth requests are tiny and open to anyone */
 export const maxAuthBodyBytes = 64 * 1024;
 
-/** Refuses a request body over `maxBytes` with 413; without it Bun reads bodies of up to 128 MB */
+/** 413 over `maxBytes`; otherwise Bun reads up to 128 MB */
 export function jsonBodyLimit(maxBytes: number) {
   return bodyLimit({
     maxSize: maxBytes,
@@ -16,11 +16,7 @@ export function jsonBodyLimit(maxBytes: number) {
   });
 }
 
-/**
- * `jsonBodyLimit` for every body except a POST to one of `exact` (the import upload, which reads its body itself with
- * a higher limit). The server's own `maxRequestBodySize` is as high as that route needs, so this keeps the rest lower.
- * Pictures (`image/*` bodies) stop at `imageMaxMb` with the answer of the picture uploads, `image_too_large`.
- */
+/** Skips POSTs to `exact` (they limit themselves); pictures over `imageMaxMb` get `image_too_large` */
 export function limitOtherBodies(maxBytes: number, exact: readonly string[], imageMaxMb?: number): MiddlewareHandler {
   const limit = jsonBodyLimit(maxBytes);
   const imageLimit = imageMaxMb === undefined
@@ -37,17 +33,13 @@ export function limitOtherBodies(maxBytes: number, exact: readonly string[], ima
   };
 }
 
-/** Whether a body of this content type may end up in `c.req.json()`, which parses whatever it is given */
+/** `c.req.json()` parses any body, so these types count as JSON */
 export function isJsonLikeBody(contentType: string | undefined): boolean {
   const type = contentType?.split(";")[0]?.trim().toLowerCase() ?? "";
   return type === "" || type.startsWith("text/") || type === "application/json" || type.endsWith("+json");
 }
 
-/**
- * `jsonBodyLimit` for JSON (and untyped or text) bodies only, so file uploads keep their own limits. Routes under
- * `skip` (and everything below them) read their bodies themselves, as does a POST to exactly one of `skipPost` (the
- * import upload: its `/run` below it is plain JSON and keeps the limit).
- */
+/** JSON, text and untyped bodies only. `skip` covers subpaths; `skipPost` only the exact path, not `/run` */
 export function limitJsonBodies(maxBytes: number, skip: readonly string[] = [], skipPost: readonly string[] = []): MiddlewareHandler {
   const limit = jsonBodyLimit(maxBytes);
   const skipped = (method: string, path: string) => skip.some((prefix) => path === prefix || path.startsWith(`${prefix}/`)) || (method === "POST" && skipPost.includes(path));

@@ -1,5 +1,4 @@
-// better-auth names test and build tools as optional peers. pnpm would link the workspace's own copies to it, and the
-// production image would ship them (vitest, vite, esbuild, drizzle-kit); the API uses none of them at runtime
+// better-auth's optional test/build peers would ship in the production image; the API uses none
 const unusedPeers = ["vitest", "drizzle-kit", "react", "react-dom"];
 
 module.exports = {

@@ -20,13 +20,10 @@ import { ShowNutritionCard } from "./showNutritionCard";
 import { useDailyNeedsForm } from "./useDailyNeedsForm";
 
 interface LayoutProps {
-  /** The save bar, for the daily needs */
   footer: ReactNode;
-  /** The daily needs section's content */
   children: ReactNode;
 }
 
-/** The page around the daily needs: the switch on top, then the section and its save bar while nutrition is shown at all */
 const NutritionLayout: FC<LayoutProps> = ({ footer, children }) => {
   const { t } = useTranslation("settings");
   const { user } = useAuth();
@@ -60,7 +57,6 @@ const Footer: FC<{ isPending?: boolean; isDisabled?: boolean }> = ({ isPending, 
   );
 };
 
-/** The loaded page: the form, the explanation and removing the details */
 const DailyNeedsPage: FC<{ profile: NutritionProfile | null; imperial: boolean }> = ({ profile, imperial }) => {
   const { t } = useTranslation("settings");
   const back = useBack("/settings");
@@ -111,7 +107,6 @@ const DailyNeedsPage: FC<{ profile: NutritionProfile | null; imperial: boolean }
   );
 };
 
-/** `/settings/nutrition`: whether recipes show nutrition, and the optional daily needs they compare with. */
 export const NutritionSettings: FC = () => {
   const { user } = useAuth();
   const { profile, isLoading, error, retry } = useNutritionProfile();

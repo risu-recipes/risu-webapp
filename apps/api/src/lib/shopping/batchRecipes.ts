@@ -8,7 +8,6 @@ import { shoppingListItems, shoppingListRecipes } from "../../db/schema";
 import { readableRows } from "../recipes/recipeRows";
 import { buyableIngredients, change, insertLines, linesMissingFrom, putRecipeGroup } from "./shoppingList";
 
-/** Puts on the list what it lacks of the recipe: all of it, the lines a partial group is missing, or nothing */
 function addMissing(tx: Tx, listId: string, recipe: RecipeRow): ShoppingAdded {
   const group = tx.select().from(shoppingListRecipes).where(and(eq(shoppingListRecipes.listId, listId), eq(shoppingListRecipes.recipeId, recipe.id))).get();
   if (!group) {
@@ -22,17 +21,14 @@ function addMissing(tx: Tx, listId: string, recipe: RecipeRow): ShoppingAdded {
   return { groupIds: [], itemIds: insertLines(tx, listId, group.id, missing, start) };
 }
 
-/**
- * Adds many recipes in one change. Unlike adding a single one again, what is on the list already stays as it is, ticks and
- * servings included: nobody looks through a large selection for it.
- */
+/** Unlike a single re-add, existing entries stay as they are, ticks and servings included */
 export function batchAddRecipes(ctx: ServiceCtx, viewer: { id: string }, recipeIds: string[]): BatchShoppingResult {
   const rows = readableRows(ctx, viewer, recipeIds);
   const { list, result } = change(ctx, viewer.id, (tx, listId) => rows.map((recipe) => addMissing(tx, listId, recipe)));
   return { list, added: { groupIds: result.flatMap((added) => added.groupIds), itemIds: result.flatMap((added) => added.itemIds) } };
 }
 
-/** Takes off the list what a batch put on it; what is gone from it by now is skipped */
+/** Skips what is already gone */
 export function undoBatchAdd(ctx: ServiceCtx, viewer: { id: string }, added: ShoppingAdded): ShoppingList {
   return change(ctx, viewer.id, (tx, listId) => {
     tx.delete(shoppingListRecipes).where(and(eq(shoppingListRecipes.listId, listId), inArray(shoppingListRecipes.id, added.groupIds))).run();

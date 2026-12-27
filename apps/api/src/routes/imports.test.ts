@@ -304,8 +304,7 @@ describe("GET /me/imports/:id and POST /me/imports/:id/run", () => {
       read: async (file) => {
         const count = (reads.get(file.name) ?? 0) + 1;
         reads.set(file.name, count);
-        // The run of the first file (its second read, after the preview) waits; keyed on the name, as the run opens
-        // its file before reading and the next upload may read first
+        // Block the run's second read (after preview); keyed on name since the next upload may read first
         if (file.name === "a.slow" && count === 2) {
           await gate;
         }
@@ -330,7 +329,6 @@ describe("one user, several uploads", () => {
   it("takes one upload at a time, so parallel ones do not pile up on the disk", async () => {
     const { alice, bob } = await users();
     const file = JSON.stringify([risuRecipe("Soup")]);
-    // The first upload stays open until the others are answered
     let finish = () => {};
     const started = Promise.withResolvers<void>();
     const slowFile = new ReadableStream({
@@ -354,7 +352,6 @@ describe("one user, several uploads", () => {
     finish();
     expect((await first).status).toBe(201);
     expect(readdirSync(test.ctx.imports.root)).toHaveLength(2);
-    // The next one replaces the preview
     expect((await uploadImport(app, alice, "b.json", file)).status).toBe(201);
     expect(readdirSync(test.ctx.imports.root)).toHaveLength(2);
   });
@@ -451,7 +448,6 @@ describe("adding a format", () => {
     const { alice } = await users();
     await createRecipe(app, alice, { title: "Known" });
     const user = await authUser(alice);
-    // A made-up format: one recipe title per line, in a file that starts with "RECIPES"
     const lines: ImportFormatModule = {
       id: "lines",
       detect: async (file) => !file.zip && (await file.text()).startsWith("RECIPES\n"),
@@ -524,7 +520,6 @@ describe("round trip", () => {
     const list = (await jsonOf(await call(app, bob, "/shopping-list"))) as { manual: { name: string }[]; recipes: { recipeTitle: string; recipeId: string | null }[] };
     expect(list.manual).toMatchObject([{ name: "Milk" }]);
     expect(list.recipes).toMatchObject([{ recipeTitle: "Soup", recipeId: mine.find((recipe) => recipe.title === "Soup")!.id }]);
-    // Alice's recipes are untouched and still hers
     expect(test.ctx.db.select().from(recipes).where(eq(recipes.ownerId, alice.id)).all()).toHaveLength(2);
   });
 
@@ -546,7 +541,6 @@ describe("round trip", () => {
     expect(again.summary!.imported).toMatchObject({ recipes: 0, collections: 0 });
     expect((await bobsCollections()).map((entry) => [entry.name, entry.recipeCount])).toEqual([["Breakfast", 2]]);
 
-    // Copies made by a later import go into the same collection, after what it holds
     const copies = await run(bob, (await preview(bob, "export.zip", zip)).id, { duplicates: "copy" });
     expect(copies.summary!.imported).toMatchObject({ recipes: 2, collections: 0 });
     const [breakfast] = await bobsCollections();
@@ -587,7 +581,6 @@ describe("round trip", () => {
     const mine = await recipesOf(bob);
     const list = (await jsonOf(await call(app, bob, "/shopping-list"))) as { manual: { name: string }[]; recipes: { recipeId: string | null; partial: boolean }[] };
     expect(list.manual.map((item) => item.name)).toEqual(["Wine"]);
-    // The group held only some of its lines, and still does
     expect(list.recipes).toMatchObject([{ recipeId: mine[0].id, partial: true }]);
     const plan = (await jsonOf(await call(app, bob, "/meal-plan?from=2026-12-01&to=2026-12-31"))) as { plan: { fillDays: number; slots: { id: string; name: string }[] }; entries: { title: string; recipeId: string | null; note: string }[] };
     expect(plan.plan).toMatchObject({ fillDays: 3, slots: [{ name: "Supper" }] });

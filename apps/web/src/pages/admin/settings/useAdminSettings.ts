@@ -6,7 +6,6 @@ import { saveAdminSettings, sendTestEmail } from "@/api/admin";
 import { useToastAction } from "@/hooks/useToastAction";
 import { settingsPatch, validateInstanceName } from "./utils/settingsForm";
 
-/** The draft of the instance settings with saving, discarding and the test email. */
 export function useAdminSettings(saved: AdminSettings, onSaved: (settings: AdminSettings) => void) {
   const { t } = useTranslation("admin");
   const toInstance = ({ instanceName, defaultLanguage, registration, publicContent }: AdminSettings): InstanceSettings => ({

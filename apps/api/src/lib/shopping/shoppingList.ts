@@ -28,7 +28,7 @@ function toGroup(row: ShoppingListRecipeRow, items: ShoppingListItemRow[]): Stor
   return { ...group, addedAt: addedAt.toISOString(), items: items.filter((item) => item.listRecipeId === row.id).map(toItem) };
 }
 
-/** The list as it is stored (the data export reads it so); answers add the foods with `withFoods` */
+/** As stored (used by the data export); `withFoods` adds the foods */
 export function readList(db: Reader, listId: string): StoredShoppingList {
   const list = db.select().from(shoppingLists).where(eq(shoppingLists.id, listId)).get()!;
   const groups = db.select().from(shoppingListRecipes).where(eq(shoppingListRecipes.listId, listId)).orderBy(asc(shoppingListRecipes.position)).all();
@@ -52,7 +52,6 @@ export function getShoppingList(ctx: ServiceCtx, userId: string): ShoppingList {
   return withFoods(ctx, userId, readList(ctx.db, activeListFor(ctx, userId).id));
 }
 
-/** Runs one change in a transaction, counts the version up, tells the other devices and returns the new list */
 export function change<T>(ctx: ServiceCtx, userId: string, run: (tx: Tx, listId: string) => T): { list: ShoppingList; result: T } {
   const row = activeListFor(ctx, userId);
   const result = ctx.db.transaction((tx) => {
@@ -77,7 +76,6 @@ const nextPosition = (tx: Tx, table: typeof shoppingListRecipes | typeof shoppin
   return (row?.max ?? -1) + 1;
 };
 
-/** What a removal took out: the given groups with all their items, plus the other given items */
 function removedOf(tx: Tx, listId: string, groupIds: string[], itemIds: string[]): ShoppingRemoved {
   const groups = tx.select().from(shoppingListRecipes).where(and(eq(shoppingListRecipes.listId, listId), inArray(shoppingListRecipes.id, groupIds))).all();
   const items = tx.select().from(shoppingListItems).where(eq(shoppingListItems.listId, listId)).orderBy(asc(shoppingListItems.position)).all();
@@ -99,14 +97,13 @@ function removeAndReport(ctx: ServiceCtx, userId: string, pick: (tx: Tx, listId:
   return { list, removed: result };
 }
 
-/** The ingredients that go on the list: a row left without a name is nothing to buy */
+/** A row without a name is nothing to buy */
 export function buyableIngredients(recipe: Pick<RecipeRow, "ingredientCategories">) {
   return recipe.ingredientCategories.flatMap((group) => group.ingredients).filter((ingredient) => ingredient.name.trim() !== "");
 }
 
 type Ingredient = ReturnType<typeof buyableIngredients>[number];
 
-/** Returns the ids of the new lines */
 export function insertLines(tx: Tx, listId: string, groupId: string, ingredients: readonly Ingredient[], start: number): string[] {
   if (ingredients.length === 0) {
     return [];
@@ -132,11 +129,7 @@ export function insertLines(tx: Tx, listId: string, groupId: string, ingredients
     .map((row) => row.id);
 }
 
-/**
- * Adds the recipe as one group with all its lines, replacing the group the same recipe already has on the list; returns
- * its id. The new group still knows the planned meals the old one counted: the servings chosen now stand for them too,
- * as when the servings are changed on the list, so adding those days again does not add the meals on top.
- */
+/** Replaces the recipe's group. Keeps its counted plan entries, so those days are not added twice. */
 export function putRecipeGroup(tx: Tx, listId: string, recipe: RecipeRow, amountMultiplier: number, planEntryIds: string[] = []): string {
   const replaced = tx
     .delete(shoppingListRecipes)
@@ -153,7 +146,6 @@ export function putRecipeGroup(tx: Tx, listId: string, recipe: RecipeRow, amount
   return group.id;
 }
 
-/** The lines of the recipe the group does not have yet, and the next free position in it */
 export function linesMissingFrom(tx: Tx, groupId: string, ingredients: readonly Ingredient[]): { missing: Ingredient[]; start: number } {
   const items = tx.select({ ingredientId: shoppingListItems.ingredientId, position: shoppingListItems.position }).from(shoppingListItems).where(eq(shoppingListItems.listRecipeId, groupId)).all();
   const present = new Set(items.map((item) => item.ingredientId));
@@ -161,9 +153,8 @@ export function linesMissingFrom(tx: Tx, groupId: string, ingredients: readonly 
 }
 
 /**
- * Puts only some lines of a recipe on the list ("Add 2 missing"). A group the recipe already has keeps its ticks,
- * servings and plan entries and gets the lines it lacks; otherwise a new group holds only those lines, marked partial
- * so that a later full add or merge adds the rest.
+ * Existing groups keep ticks, servings and plan entries; new ones are marked partial so a full add completes
+ * them.
  */
 function putRecipeLines(tx: Tx, listId: string, recipe: RecipeRow, amountMultiplier: number, ingredientIds: readonly string[]): void {
   const all = buyableIngredients(recipe);
@@ -185,11 +176,7 @@ function putRecipeLines(tx: Tx, listId: string, recipe: RecipeRow, amountMultipl
   }
 }
 
-/**
- * Adding a recipe again replaces its entry (fresh snapshot, nothing checked), as the list did before. With
- * `ingredientIds` only those lines are added (see `putRecipeLines`); ids that are not lines of the recipe are refused
- * before anything changes.
- */
+/** Re-adding replaces the entry; unknown `ingredientIds` are refused before any change. */
 export function addRecipe(ctx: ServiceCtx, userId: string, input: z.output<typeof addRecipeSchema>): ShoppingList {
   const recipe = readableRow(ctx, { id: userId }, input.recipeId);
   const { ingredientIds } = input;
@@ -204,9 +191,8 @@ export function addRecipe(ctx: ServiceCtx, userId: string, input: z.output<typeo
 }
 
 /**
- * Adds the servings to the group the recipe already has: its multiplier grows and the items that scale are
- * unticked, as more of them is needed now. A partial group gets the lines it lacks first. With no servings to add
- * the group only remembers the plan entries. False when the recipe is not on the list yet.
+ * Raises the multiplier and unticks the items that scale, as more of them is needed. A multiplier of 0 only
+ * records the plan entries. False when the recipe is not on the list
  */
 function growRecipeGroup(tx: Tx, listId: string, recipe: RecipeRow, amountMultiplier: number, planEntryIds: string[]): boolean {
   const group = tx.select().from(shoppingListRecipes).where(and(eq(shoppingListRecipes.listId, listId), eq(shoppingListRecipes.recipeId, recipe.id))).get();
@@ -227,9 +213,8 @@ function growRecipeGroup(tx: Tx, listId: string, recipe: RecipeRow, amountMultip
 }
 
 /**
- * Several recipes in one change (one version, one live event); the caller has checked that the user may read
- * them. A recipe already on the list is replaced, or with `merge` gets the new servings added to it. A multiplier of
- * 0 adds nothing to buy: the recipe's group, if it has one, only remembers the plan entries.
+ * One version and event; caller checks read access. `merge` adds servings; multiplier 0 only records plan
+ * entries.
  */
 export function addRecipes(ctx: ServiceCtx, userId: string, items: { recipe: RecipeRow; amountMultiplier: number; planEntryIds?: string[] }[], options: { merge?: boolean } = {}): ShoppingList {
   return change(ctx, userId, (tx, listId) => {
@@ -269,7 +254,7 @@ export function addManualItem(ctx: ServiceCtx, userId: string, input: z.output<t
   return addManualItems(ctx, userId, [input]);
 }
 
-/** Several items in one change (one version, one live event), in the given order */
+/** One version and live event */
 export function addManualItems(ctx: ServiceCtx, userId: string, inputs: z.output<typeof manualItemSchema>[]): ShoppingList {
   return change(ctx, userId, (tx, listId) => {
     const first = nextPosition(tx, shoppingListItems, listId, sql`${shoppingListItems.listRecipeId} is null`);
@@ -297,7 +282,7 @@ export function editManualItem(ctx: ServiceCtx, userId: string, itemId: string, 
   }).list;
 }
 
-/** Deleting the last item of a recipe takes the recipe off the list too */
+/** The last item takes its recipe off too */
 export function deleteItem(ctx: ServiceCtx, userId: string, itemId: string): ShoppingRemoval {
   return removeAndReport(ctx, userId, (tx, listId) => {
     const item = findItem(tx, listId, itemId);
@@ -306,7 +291,7 @@ export function deleteItem(ctx: ServiceCtx, userId: string, itemId: string): Sho
   });
 }
 
-/** Unknown ids are skipped: another member may have deleted the item a moment ago */
+/** Unknown ids are skipped: another member may have just deleted the item */
 export function checkItems(ctx: ServiceCtx, userId: string, ids: string[], checked: boolean): ShoppingList {
   return change(ctx, userId, (tx, listId) => {
     tx.update(shoppingListItems)
@@ -316,7 +301,7 @@ export function checkItems(ctx: ServiceCtx, userId: string, ids: string[], check
   }).list;
 }
 
-/** Checked items go; a recipe left without open items (also one that had none) goes with them */
+/** Recipes left without open items go too */
 export function clearChecked(ctx: ServiceCtx, userId: string): ShoppingRemoval {
   return removeAndReport(ctx, userId, (tx, listId) => {
     const items = tx.select().from(shoppingListItems).where(eq(shoppingListItems.listId, listId)).all();
@@ -333,11 +318,7 @@ export function clearAll(ctx: ServiceCtx, userId: string): ShoppingRemoval {
   }));
 }
 
-/**
- * Undo: puts back what a removal returned, with the same ids. It is idempotent (ids already there are
- * skipped), so a second press changes nothing, and what no longer fits (an item of a recipe that is gone,
- * a recipe that was added again meanwhile) is left out.
- */
+/** Undo with the same ids. Idempotent; what no longer fits is left out. */
 export function restoreRemoved(ctx: ServiceCtx, userId: string, removed: ShoppingRemoved): ShoppingList {
   const canRead = readerFor(ctx, { id: userId });
   return change(ctx, userId, (tx, listId) => {
@@ -346,7 +327,7 @@ export function restoreRemoved(ctx: ServiceCtx, userId: string, removed: Shoppin
       if (group.recipeId && onList.has(group.recipeId)) {
         continue;
       }
-      // The payload comes from the client: link only a recipe the user may read, as a deleted one is not linked either
+      // Client payload: link only a recipe the user may read
       const recipe = group.recipeId === null ? undefined : tx.select({ ownerId: recipes.ownerId, visibility: recipes.visibility }).from(recipes).where(eq(recipes.id, group.recipeId)).get();
       const { items: _items, addedAt, ...fields } = group;
       tx.insert(shoppingListRecipes)

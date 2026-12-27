@@ -11,7 +11,6 @@ interface ClientKeyProps {
   url: string;
 }
 
-/** For MCP clients that cannot log in by themselves: the example config and a button that opens the sheet to make a key. */
 export const ClientKey: FC<ClientKeyProps> = ({ url }) => {
   const { t } = useTranslation("integrations");
   const [adding, setAdding] = useState(false);

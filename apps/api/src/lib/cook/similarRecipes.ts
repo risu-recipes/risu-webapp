@@ -25,10 +25,7 @@ function categoriesByRecipe(db: Db): Map<string, string[]> {
   return categories;
 }
 
-/**
- * The recipes most like the picked ones (see `rankSimilar`), with the foods they share. Picked recipes the viewer may
- * not read are left out as if they did not exist. Visitors compare public recipes, while the admin allows public content.
- */
+/** Picked recipes the viewer may not read are left out as if missing; visitors need public content allowed */
 export function similarRecipes(ctx: ServiceCtx, viewer: Viewer, query: SimilarQuery): SimilarRecipes {
   assertCanBrowse(ctx, viewer);
   if (!viewer && query.scope === "mine") {
@@ -38,7 +35,7 @@ export function similarRecipes(ctx: ServiceCtx, viewer: Viewer, query: SimilarQu
   const picked = parseSimilarPicks(query.recipes).filter((id) => readable.has(id));
   if (picked.length === 0) return { picked: [], matches: [] };
 
-  // How telling a food is comes from every recipe in reach, so a recipe is as similar in one scope as in the other
+  // Weighed over every recipe in reach, so similarity does not depend on the scope
   const rows = recipesInScope(ctx, viewer, "everyone");
   const listed = query.scope === "everyone" ? undefined : new Set(recipesInScope(ctx, viewer, query.scope).map((row) => row.id));
   const { parentOf } = getCatalog(ctx);

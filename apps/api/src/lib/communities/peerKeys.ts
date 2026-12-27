@@ -2,7 +2,7 @@ import { Buffer } from "node:buffer";
 import { createPrivateKey, createPublicKey, generateKeyPairSync, sign, verify } from "node:crypto";
 
 export interface PeerKeys {
-  /** Raw, base64url: what other servers know this one by */
+  /** Raw, base64url; the server's identity to others */
   publicKey: string;
   /** PKCS#8 DER, base64url; never leaves this server */
   privateKey: string;
@@ -18,7 +18,7 @@ export function signText(privateKey: string, text: string): string {
   return sign(null, Buffer.from(text), key).toString("base64url");
 }
 
-/** False for anything that is not a good signature, also for a key or signature that cannot be read */
+/** False also for unreadable keys or signatures */
 export function isSignedBy(publicKey: string, text: string, signature: string): boolean {
   try {
     const key = createPublicKey({ key: { kty: "OKP", crv: "Ed25519", x: publicKey }, format: "jwk" });

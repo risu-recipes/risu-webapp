@@ -8,14 +8,11 @@ test("an invited person registers through the link and lands signed in", async (
 
   await page.goto(link);
   await expect(page.getByRole("heading", { name: /Ada invited you to/ })).toBeVisible();
-  // The invite is for one address
   await expect(page.getByLabel("Email")).toHaveValue("leo@example.com");
   await expect(page.getByLabel("Email")).not.toBeEditable();
 
   await page.getByLabel("Name", { exact: true }).fill("Leo");
-  // Suggested from the name
   await expect(page.getByLabel("Username")).toHaveValue("leo");
-  // No divider line between the "@" and the name
   await expect(page.locator("[data-slot=input-group-prefix]")).toHaveCSS("border-right-width", "0px");
   await page.getByLabel("Password", { exact: true }).fill("plum-cake-2027");
   await page.getByLabel("Repeat password").fill("plum-cake-2027");

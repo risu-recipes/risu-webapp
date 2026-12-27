@@ -36,7 +36,7 @@ async function setup() {
 const report = (user: TestUser | undefined, targetId: string, extra: Record<string, unknown> = {}) =>
   call(app, user, "/reports", { body: { targetType: "recipe", targetId, reason: "spam", ...extra } });
 
-/** Reports filed within one millisecond tie; this gives them distinct times in the order they were filed */
+/** Reports within one millisecond tie; space them in filing order */
 function spaceOut(): void {
   test.ctx.db.select().from(reports).all().forEach((row, index) => {
     test.ctx.db.update(reports).set({ createdAt: new Date(Date.now() - 100_000 + index * 1000) }).where(eq(reports.id, row.id)).run();
@@ -264,11 +264,9 @@ describe("reporting collections", () => {
     await reportCollection(ben, brunch.id);
     expect((await call(app, owner, `/collections/${weeknights.id}`, { method: "PATCH", body: { visibility: "private" } })).status).toBe(200);
     expect((await call(app, owner, `/collections/${brunch.id}`, { method: "DELETE" })).status).toBe(204);
-    // A rename while private stays the owner's
     expect((await call(app, owner, `/collections/${weeknights.id}`, { method: "PATCH", body: { name: "Secret plans" } })).status).toBe(200);
     expect((await openList(admin)).items).toMatchObject([{ targetId: weeknights.id, title: "Weeknights", available: false, status: "open" }]);
     expect((await openList(admin, "?status=resolved")).items).toMatchObject([{ targetId: brunch.id, title: "Brunch", available: false }]);
-    // Only the reporter of the deleted one hears about it
     expect(test.ctx.db.select({ userId: notifications.userId }).from(notifications).where(eq(notifications.kind, "report_resolved")).all()).toEqual([{ userId: ben.id }]);
     expect((await call(app, owner, `/collections/${weeknights.id}`, { method: "PATCH", body: { visibility: "public" } })).status).toBe(200);
     expect((await openList(admin)).items).toMatchObject([{ targetId: weeknights.id, title: "Secret plans", available: true }]);
@@ -348,7 +346,6 @@ describe("admin actions", () => {
     // The login page shows the ban reason to the banned person, so the note must not become it
     const row = test.ctx.db.select().from(userTable).where(eq(userTable.id, owner.id)).get()!;
     expect(row).toMatchObject({ banned: true, banReason: null });
-    // Banning ends the owner's sessions
     expect((await call(app, owner, "/recipes")).status).toBe(401);
   });
 
@@ -357,7 +354,6 @@ describe("admin actions", () => {
     createHousehold(test.ctx, [{ id: ben.id }, { id: owner.id }]);
     const recipe = await createPublicRecipe(app, owner, "Plum cake");
     await report(anna, recipe.id);
-    // Hiding the recipe keeps the report open; leaving then hands the recipe to the manager
     await updateRecipe(app, owner, recipe, { visibility: "household" });
     await deleteAccount(test.ctx, owner.id);
     expect(test.ctx.db.select().from(recipes).where(eq(recipes.id, recipe.id)).get()).toMatchObject({ ownerId: ben.id });
@@ -421,9 +417,7 @@ describe("reports that close by themselves", () => {
     expect(closed.items).toMatchObject([{ targetId: curry.id, title: "Green curry", available: false }]);
     const detail: AdminReportDetail = await jsonOf(await call(app, admin, `/admin/reports/${closed.items[0]!.id}`));
     expect(detail).toMatchObject({ resolution: "target_gone", resolvedBy: null });
-    // Making it private is no news for the reporter
     expect(test.ctx.db.select({ userId: notifications.userId }).from(notifications).where(eq(notifications.kind, "report_resolved")).all()).toEqual([{ userId: ben.id }]);
-    // Nothing to act on while it is private, but the admin can still close the reports
     const openId = (await openList(admin)).items[0]!.id;
     expect((await call(app, admin, `/admin/reports/${openId}/make-private`, { method: "POST" })).status).toBe(409);
     expect((await call(app, admin, `/admin/reports/${openId}/dismiss`, { method: "POST" })).status).toBe(200);

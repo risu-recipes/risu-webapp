@@ -18,12 +18,10 @@ interface StepGroupProps {
   index: number;
   count: number;
   isNaming: boolean;
-  /** Flat index of the group's first step */
   offset: number;
-  /** The recipe's language, for reading the times in the steps */
+  /** For reading times in steps */
   language: string;
   pictures: StepPictureControls;
-  /** The same for every group */
   editing: GroupEditing<StepCategory>;
   end?: ReactNode;
 }

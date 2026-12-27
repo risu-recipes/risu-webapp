@@ -4,14 +4,10 @@ import { useEffect, useRef } from "react";
 
 interface WorkingStateProps {
   title: string;
-  /** Buttons below the text, once waiting is not all there is to do */
   actions?: ReactNode;
 }
 
-/**
- * Takes the place of a page while the server does something long that was asked for: a large spinner, what it does, and
- * a text that may change meanwhile. It starts at its heading for screen readers, as what had the focus is gone.
- */
+/** Starts at its heading for screen readers, as the focused element is gone */
 export const WorkingState: FC<PropsWithChildren<WorkingStateProps>> = ({ title, actions, children }) => {
   const headingRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => headingRef.current?.focus(), []);

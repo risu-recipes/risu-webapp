@@ -14,7 +14,7 @@ interface TimeZoneFieldProps {
   onChange: (timeZone: string) => void;
 }
 
-/** Every time zone by its difference to GMT, to scroll through or to find by typing a city, a region or "GMT+1" */
+/** Sorted by GMT offset; search by city, region or "GMT+1" */
 export const TimeZoneField: FC<TimeZoneFieldProps> = ({ label, current, value, onChange }) => {
   const { t, i18n } = useTranslation("common");
   const language = toLanguage(i18n.language);

@@ -10,18 +10,14 @@ import { StepText } from "./stepText";
 interface CookStepProps {
   group: string;
   text: string;
-  /** The step's timers: the times found in the text are underlined */
   offers: EffectiveTimer[];
-  /** The offers and timers, under the title */
   timers?: ReactNode;
-  /** The step's own picture, if it has one. */
   pictureUrl: string | null;
   ingredients: Ingredient[];
   amountMultiplier: number;
   unitSystem: UnitSystem;
 }
 
-/** One step: its group, text, timers, picture and the ingredients it needs. */
 export const CookStep: FC<CookStepProps> = ({
   group,
   text,

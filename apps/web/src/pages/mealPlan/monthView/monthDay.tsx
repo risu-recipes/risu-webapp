@@ -12,11 +12,10 @@ interface MonthDayProps {
   today: string;
   slots: MealPlanSlot[];
   entries: EntryIndex;
-  /** The days whose meals are known */
   loaded: DateRange;
 }
 
-/** A day of the calendar: its number and a dot for each planned slot. Past days are quieter. */
+/** Past days are quieter */
 export const MonthDay: FC<MonthDayProps> = ({ date, today, slots, entries, loaded }) => {
   const { t } = useTranslation("mealPlan");
   const day = date.toString();

@@ -22,7 +22,6 @@ export function getCookKeyAction(
   return null;
 }
 
-/** Arrow keys change steps, Escape leaves cooking mode. */
 export function useCookKeys(handlers: CookKeyHandlers) {
   const handlersRef = useRef(handlers);
   handlersRef.current = handlers;

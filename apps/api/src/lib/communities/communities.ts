@@ -9,25 +9,23 @@ import { readMemberList } from "./memberList";
 import { PeerError } from "./peerError";
 import { ownPeerKeys } from "./peerKeysStore";
 
-/** A community this server is in, with its member list read */
 export interface Community {
   id: string;
   list: MemberList;
-  /** What the admin server signed last */
   signed: SignedMemberList;
-  /** The lists that passed the admin role on, oldest first */
+  /** Admin handovers, oldest first */
   handovers: SignedMemberList[];
-  /** The keys of servers that were in it. They may ask for the list, as one that was offline has to find out that it is not in any more */
+  /** Former members' keys: an offline one must still be able to learn it was removed */
   former: string[];
 }
 
-/** Null for a list this version cannot read: one community must not take the whole server down */
+/** null for unreadable lists: one community must not take the server down */
 function toCommunity(row: CommunityRow): Community | null {
   const list = readMemberList(row.list);
   return list && { id: row.id, list, signed: { list: row.list, signature: row.signature }, handovers: row.handovers, former: row.former };
 }
 
-/** Oldest first; none while communities are switched off */
+/** Oldest first; empty when communities are off */
 export function listCommunities({ db, config }: DbConfigCtx): Community[] {
   return config.communities.enabled ? db.select().from(communities).orderBy(asc(communities.createdAt), asc(communities.id)).all().flatMap((row) => toCommunity(row) ?? []) : [];
 }
@@ -37,7 +35,7 @@ export function findCommunity({ db }: DbCtx, id: string): Community | undefined 
   return (row && toCommunity(row)) ?? undefined;
 }
 
-/** 404 when this server is not in it */
+/** 404 if this server is not in it */
 export function communityOrThrow(ctx: DbCtx, id: string): Community {
   const community = findCommunity(ctx, id);
   if (!community) {
@@ -50,15 +48,14 @@ export const memberOf = (list: MemberList, key: string): PeerMember | undefined 
 
 export const othersIn = (ctx: DbCtx, list: MemberList): PeerMember[] => list.members.filter((member) => member.key !== ownPeerKeys(ctx).publicKey);
 
-/** Another server, and the communities to ask it in, oldest first. Each has the address its list names, which may be an old one */
+/** Communities oldest first; each lists an address that may be outdated */
 export interface PeerContact extends PeerMember {
   shared: Pick<PeerTarget, "communityId" | "origin">[];
 }
 
 /**
- * Asks in the communities both servers are in, one after the other: the other one may have left some of them while the
- * list here still has it, or only one list has its new address. `onUnknown` hears where the other one does not know this
- * one, and says whether to ask there again. Throws a PeerError when all fail.
+ * Tries each shared community: it may have left some or moved. `onUnknown` returns whether to retry one that
+ * does not know us. Throws PeerError if all fail
  */
 export async function inShared<T>({ key, shared }: PeerContact, ask: (to: PeerTarget) => Promise<T>, onUnknown?: (communityId: string) => Promise<boolean>): Promise<T> {
   const silent = new Set<string>();
@@ -82,14 +79,14 @@ export async function inShared<T>({ key, shared }: PeerContact, ask: (to: PeerTa
       if (error.code === "server_unreachable") {
         silent.add(origin);
       }
-      // One that does not answer everywhere may still be in: that it left has to be certain
+      // "Not a member" must be certain, so unreachable wins
       failure = failure?.code === "server_unreachable" ? failure : error;
     }
   }
   throw failure ?? new Error("A contact without a community");
 }
 
-/** Every other server this one shares a community with, once each however many they share */
+/** Each other server once, however many communities are shared */
 export function listPeers(ctx: DbConfigCtx): Map<string, PeerContact> {
   const found = new Map<string, PeerContact>();
   for (const { id, list } of listCommunities(ctx)) {
@@ -105,19 +102,15 @@ export function listPeers(ctx: DbConfigCtx): Map<string, PeerContact> {
   return found;
 }
 
-/** The keys of all servers a member shares a community with, as far as this one can know */
+/** As far as this server knows */
 export const serversKnownTo = (ctx: DbConfigCtx, key: string): Set<string> => new Set(listCommunities(ctx).filter(({ list }) => memberOf(list, key)).flatMap(({ list }) => list.members.map((member) => member.key)));
 
-/** What a server calls itself now, or was called when it joined */
 export function serverNamesByKey(ctx: DbConfigCtx): Map<string, string> {
   const current = new Map(ctx.db.select({ key: peers.key, name: peers.name }).from(peers).all().map((row) => [row.key, row.name]));
   return new Map([...listPeers(ctx)].map(([key, peer]) => [key, current.get(key) ?? peer.name]));
 }
 
-/**
- * After a member list changed: a row for every server there is to ask now, and none for the others, whose recipes go
- * with it. Returns the new ones.
- */
+/** Keeps `peers` rows in step with member lists (recipes go with removed rows). Returns new keys */
 export function settlePeers(ctx: DbConfigCtx): string[] {
   const keys = [...listPeers(ctx).keys()];
   return ctx.db.transaction((tx) => {

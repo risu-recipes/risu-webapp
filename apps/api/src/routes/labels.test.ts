@@ -209,16 +209,13 @@ describe("labelling recipes", () => {
     const secret = await createRecipe(app, alice, { visibility: "private" });
     expect((await putLabels(bob, shared.id, [first.id])).status).toBe(200);
     expect((await getRecipe(bob, shared.id)).labelIds).toEqual([first.id]);
-    // Personal: the owner does not see Bob's label
     expect((await getRecipe(alice, shared.id)).labelIds).toEqual([]);
-    // Someone outside the household cannot read it, so it is a 404 and not a hint that it exists
+    // 404 so it does not reveal that it exists
     expect((await putLabels(carol, shared.id, [first.id])).status).toBe(404);
     expect((await putLabels(bob, secret.id, [first.id])).status).toBe(404);
-    // Bob's label is found in his household list, and only his
     const ids = async (user: TestUser) => ((await jsonOf(await request(app, `/api/v1/recipes?scope=household&label=${first.id}`, { cookie: user.cookie }))).items as { id: string }[]).map((item) => item.id);
     expect(await ids(bob)).toEqual([shared.id]);
     expect(await ids(alice)).toEqual([]);
-    // Once Bob leaves the household the recipe is closed to him again
     leaveHousehold(test.ctx, bob);
     expect((await putLabels(bob, shared.id, [])).status).toBe(404);
   });
@@ -235,7 +232,7 @@ describe("privacy of labels", () => {
     for (const { id } of [shared, pub]) {
       await putLabels(alice, id, [first.id]);
     }
-    // Bob has no right to label Alice's recipes, so put one in directly to prove it would stay hidden
+    // Inserted directly to prove it would stay hidden
     test.ctx.db.insert(userRecipeLabels).values({ userId: bob.id, recipeId: shared.id, labelId: second.id }).run();
 
     for (const { id } of [shared, pub]) {
@@ -263,7 +260,6 @@ describe("privacy of labels", () => {
     const ids = async (user: TestUser | undefined, query: string) => ((await jsonOf(await request(app, `/api/v1/recipes${query}`, { cookie: user?.cookie }))).items as { id: string }[]).map((item) => item.id);
     expect(await ids(alice, `?label=${first.id}`)).toEqual([labelled.id]);
     expect(await ids(alice, `?label=${first.id}&category=nope`)).toEqual([]);
-    // Alice's label never selects anything for Bob
     expect(await ids(bob, `?scope=household&label=${first.id}`)).toEqual([]);
     expect(await ids(undefined, `?scope=public&label=${first.id}`)).toEqual([]);
   });

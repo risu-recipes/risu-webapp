@@ -1,40 +1,38 @@
 import { z } from "zod";
 
-/** Which Mifflin-St Jeor formula: the female one, the male one, or the middle of the two */
 export const nutritionFormulas = ["female", "male", "average"] as const;
 export type NutritionFormula = (typeof nutritionFormulas)[number];
 
 export const activityLevels = ["sitting", "light", "active", "very"] as const;
 export type ActivityLevel = (typeof activityLevels)[number];
 
-/** The goal as a share of the day: negative to lose, positive to gain, 0 to keep the weight */
+/** Percent of the day's energy: negative to lose weight, positive to gain, 0 to keep it */
 export const goalPercentSteps = [-20, -10, 0, 10, 20] as const;
 export type GoalPercent = (typeof goalPercentSteps)[number];
 export const goalPercentRange = { min: -20, max: 20, step: 10 } as const;
 
-/** The formula is made for adults, so a birth year must give an age in this range in the current year */
+/** The formula is made for adults, so the birth year must give an age in this range */
 export const nutritionAgeRange = { min: 18, max: 110 } as const;
 export const heightRangeCm = { min: 100, max: 250 } as const;
 export const weightRangeKg = { min: 30, max: 300 } as const;
 export const ownKcalRange = { min: 800, max: 6000 } as const;
 
-/** The fields the calculation needs unless the person gives their own number */
+/** Needed without an own number */
 export const bodyFields = ["formula", "birthYear", "heightCm", "weightKg", "activity", "goalPercent"] as const;
 
-/** Birth years that give an adult age in `year`: the oldest first */
+/** Birth years that give an age within `nutritionAgeRange` in `year` */
 export function birthYearRange(year: number): { min: number; max: number } {
   return { min: year - nutritionAgeRange.max, max: year - nutritionAgeRange.min };
 }
 
-/** Error messages are codes the web app translates per field */
+/** Codes the web translates per field */
 export const nutritionProfileErrors = { required: "required", range: "range" } as const;
 
 const range = (schema: z.ZodNumber, { min, max }: { min: number; max: number }) => schema.min(min, nutritionProfileErrors.range).max(max, nutritionProfileErrors.range);
 
 /**
- * Body of `PUT /api/v1/me/nutrition-profile`, replacing what was there. With `ownKcal` the body fields may be null (the
- * ones given still count: the weight sets the protein, but the own number has no goal); without it they are all
- * needed. The birth year is checked against the current year.
+ * With `ownKcal` body fields may be null (weight still sets protein, goal is ignored). Birth year is checked
+ * against the current year.
  */
 export const nutritionProfileSchema = z
   .strictObject({
@@ -61,14 +59,14 @@ export const nutritionProfileSchema = z
         if (profile[field] === null) ctx.addIssue({ code: "custom", path: [field], message: nutritionProfileErrors.required });
       }
     },
-    // Also when a field failed, so a form gets every missing field at once
+    // Run even if a field failed, to report all missing ones at once
     { when: () => true }
   );
 
 export type NutritionProfileInput = z.output<typeof nutritionProfileSchema>;
 
-/** What `GET /api/v1/me/nutrition-profile` returns; only the person can read it */
+/** `GET /api/v1/me/nutrition-profile`; private */
 export interface NutritionProfile extends NutritionProfileInput {
-  /** ISO time */
+  /** ISO */
   updatedAt: string;
 }

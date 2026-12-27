@@ -8,7 +8,6 @@ import { copyCommunityRecipe } from "@/api/communities";
 import { toastAction } from "@/utils/toastAction";
 import { useToastAction } from "./useToastAction";
 
-/** The viewer's copy of a recipe of another server: saves one as an own recipe and says so with a way there, or opens the one there is. */
 export function useCommunityCopy({ server, id, myCopyId }: Pick<CommunityRecipeMeta, "server" | "id" | "myCopyId">) {
   const { t } = useTranslation("communities");
   const navigate = useNavigate();

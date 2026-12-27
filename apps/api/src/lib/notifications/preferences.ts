@@ -8,7 +8,7 @@ import { isAdmin } from "@risu/shared/user";
 import { and, eq, inArray } from "drizzle-orm";
 import { notificationPreferences, webhooks } from "../../db/schema";
 
-/** The channels of each user for one kind; users without a stored choice get the defaults */
+/** Users without a stored choice get the defaults */
 export function channelsFor(db: Db, userIds: string[], kind: NotificationKind): Map<string, NotificationChannels> {
   const rows = db.select().from(notificationPreferences).where(and(eq(notificationPreferences.kind, kind), inArray(notificationPreferences.userId, userIds))).all();
   const stored = new Map(rows.map((row) => [row.userId, { inApp: row.inApp, email: row.email }]));
@@ -24,10 +24,7 @@ function hasWebhook(db: Db, userId: string): boolean {
   return db.select({ id: webhooks.id }).from(webhooks).where(eq(webhooks.userId, userId)).limit(1).get() !== undefined;
 }
 
-/**
- * The channels of every kind that applies to the user. The settings screen leaves out paused webhooks for someone
- * without a webhook and communities where they are switched off; `allKinds` keeps them (the data export carries every choice).
- */
+/** `allKinds` also keeps kinds the settings screen hides (the data export carries every choice). */
 export function getPreferences(ctx: ServiceCtx, user: Pick<AuthUser, "id" | "role">, { allKinds = false }: { allKinds?: boolean } = {}): NotificationPreferences {
   const kinds: NotificationPreferences["kinds"] = {};
   const isUsed: Partial<Record<NotificationKind, boolean>> = { webhook_paused: hasWebhook(ctx.db, user.id), community_joined: ctx.config.communities.enabled };

@@ -2,7 +2,7 @@ import type { DbCtx } from "../../context";
 import { eq } from "drizzle-orm";
 import { instanceSettings } from "../../db/schema";
 
-/** Values the server keeps in `instance_settings` next to the settings of ./settings.ts, which has its own keys */
+/** Other keys in `instance_settings` than those of ./settings.ts */
 type StoredKey = "appVersion" | "backups" | "backupsDueAfter" | "peerKeys" | "restoredAt";
 
 export function readStored({ db }: DbCtx, key: StoredKey): unknown {

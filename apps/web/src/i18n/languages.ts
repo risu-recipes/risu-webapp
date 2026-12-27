@@ -1,7 +1,4 @@
-/**
- * The languages the app is translated into; English is the fallback. Adding
- * one means an entry here and a folder in `locales` with every namespace.
- */
+/** English is the fallback. A new one needs an entry here and a `locales` folder with every namespace */
 export const LANGUAGES = {
   en: "English",
   de: "Deutsch",

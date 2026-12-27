@@ -28,7 +28,6 @@ const renderPage = (path = "/s/tok") =>
     </MemoryRouter>
   );
 
-/** The buttons on the photo, next to the "Shared by" chip */
 const photoBar = () => screen.getByText("Shared by Jan").closest("div")!;
 
 describe("shared recipe page", () => {

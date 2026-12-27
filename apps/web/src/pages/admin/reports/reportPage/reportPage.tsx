@@ -23,7 +23,6 @@ import { useReportAction } from "./useReportAction";
 const TARGET_ICONS: Record<AdminReportDetail["targetType"], LucideIcon> = { recipe: ChefHat, collection: FolderHeart, user: User };
 const LIST_PATH = "/admin/reports";
 
-/** The target of the reports: icon, title, a line on what and whose it is, and the way to open it. */
 const TargetCard: FC<{ report: AdminReportDetail }> = ({ report }) => {
   const { t } = useTranslation("admin");
   const Icon = TARGET_ICONS[report.targetType];
@@ -53,11 +52,10 @@ const TargetCard: FC<{ report: AdminReportDetail }> = ({ report }) => {
   );
 };
 
-/** `/admin/reports/:id`: the reports of one target with the actions an admin has on it. */
 export const ReportPage: FC = () => {
   const { t } = useTranslation("admin");
   const { id = "" } = useParams();
-  // Back to the list entry the admin came from, so its filter and scroll stay and no second list entry piles up
+  // Back to the list entry the admin came from: filter and scroll stay, no second history entry
   const back = useBack(LIST_PATH);
   const load = useCallback(() => getReport(id), [id]);
   const { data, error, retry } = useAsync(load);

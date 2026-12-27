@@ -13,10 +13,7 @@ function safeDecode(value: string): string {
   }
 }
 
-/**
- * The values of a route pattern's parameters in a path (`/users/:id/ban` and `/users/u1/ban` give `{ id: "u1" }`).
- * A middleware cannot ask Hono for the params of the handler that ran after it, so they are read from the path.
- */
+/** Middleware cannot get the later handler's params, so they are read from the path */
 export function paramsOf(pattern: string, path: string): Record<string, string> {
   const names = pattern.split("/");
   const values = path.split("/");
@@ -30,18 +27,12 @@ export function paramsOf(pattern: string, path: string): Record<string, string> 
   return params;
 }
 
-/**
- * Requests that come on a timer: the container's health check (every 30 s) and the logs page refreshing itself. At
- * debug they would push everything else out of the kept entries, and the logs page would mostly show itself.
- */
+/** Timer requests (health check, logs page refresh) would push out other kept entries at debug */
 function isPolling(method: string, path: string): boolean {
   return path === "/api/v1/health" || (method === "GET" && path === "/api/v1/admin/logs");
 }
 
-/**
- * One debug line per request. The route pattern stands in for the path, which can carry tokens (share links,
- * reset links, calendar feeds), and the query string is left out for the same reason.
- */
+/** Route pattern and no query: paths can carry tokens (share, reset, calendar links) */
 export function logRequests(log: Logger): MiddlewareHandler<AppEnv> {
   return async (c, next) => {
     if (isPolling(c.req.method, c.req.path)) {
@@ -53,7 +44,7 @@ export function logRequests(log: Logger): MiddlewareHandler<AppEnv> {
   };
 }
 
-/** Every change an admin made through the REST API: who, which route, on what id. Mounted behind `requireAdmin` */
+/** Mount behind `requireAdmin` */
 export function logAdminActions(log: Logger): MiddlewareHandler<AppEnv> {
   return async (c, next) => {
     await next();

@@ -16,7 +16,7 @@ interface ConnectErrorProps {
   reason: ConnectErrorReason;
 }
 
-/** "The app can't connect": why, the other reasons this page shows, and the way back to the app. Never sends the browser to the app. */
+/** Never sends the browser to the app */
 export const ConnectError: FC<ConnectErrorProps> = ({ reason }) => {
   const { t } = useTranslation("integrations");
   const { instance } = useInstance();
@@ -54,7 +54,7 @@ export const ConnectError: FC<ConnectErrorProps> = ({ reason }) => {
 
 const isReason = (value: string | null): value is ConnectErrorReason => (connectErrorReasons as readonly (string | null)[]).includes(value);
 
-/** `/connect/error?reason=`: where the server sends the browser when it must not go back to the app */
+/** Where the server sends the browser when it must not go back to the app */
 export const ConnectErrorPage: FC = () => {
   const [params] = useSearchParams();
   const reason = params.get("reason");

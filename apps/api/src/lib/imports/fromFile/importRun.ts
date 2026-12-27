@@ -4,14 +4,11 @@ import type { AuthUser } from "../../auth/types";
 import type { ImportBundle, PictureSource } from "./bundle";
 import { assertRoomFor } from "../../storage/freeSpace";
 
-/** One import while it runs: what it reads and what it reports, handed from step to step */
 export interface ImportRun {
   ctx: ServiceCtx;
   user: AuthUser;
   bundle: ImportBundle;
-  /** The choices of the preview */
   options: ImportRunInput;
-  /** Counted up as things are saved, for the page that shows how far it is */
   progress: ImportProgress;
   summary: ImportSummary;
   maxPictureBytes: number;
@@ -27,8 +24,8 @@ export function emptySummary(): ImportSummary {
 }
 
 /**
- * Reads one picture of the file and saves it, and counts it; one that is unreadable or too large is left out. Ends the
- * import when the disk is nearly full: the space that is left is for the database.
+ * Unreadable or too large pictures are skipped; ends the import when disk is nearly full, saving room for the
+ * database
  */
 export async function savePicture({ ctx, maxPictureBytes, progress, summary }: ImportRun, read: PictureSource, save: (bytes: Uint8Array) => Promise<void>): Promise<void> {
   const bytes = await read().catch(() => null);

@@ -28,7 +28,7 @@ afterEach(() => {
 
 const as = (cookie: string) => (path: string, method = "GET", body?: unknown) => request(app, path, { method, body, cookie });
 
-// Every row has a body slot: bun reads a callback with more parameters than a row has values as a done callback
+// Every row needs a body slot, or bun reads the extra parameter as a done callback
 const adminEndpoints: [string, string, unknown][] = [
   ["GET", "/api/v1/admin/overview", undefined],
   ["GET", "/api/v1/admin/settings", undefined],
@@ -360,7 +360,7 @@ describe("the invites an admin made", () => {
 describe("two admins acting on each other at once", () => {
   const activeAdmins = () => (test.ctx.db.$client.query("SELECT count(*) AS n FROM user WHERE role = 'admin' AND banned = 0").get() as { n: number }).n;
 
-  // Straight through lib/admin: over HTTP the role guard of the second request usually runs after the first write
+  // Via lib/admin: over HTTP the role guard usually runs after the first write
   const settled = async (changes: Promise<unknown>[]) => (await Promise.allSettled(changes)).map((result) => result.status);
 
   it("cannot both demote each other", async () => {
@@ -482,20 +482,17 @@ describe("reset links and sessions", () => {
 
     const key = createApiKey(test.ctx.db, user.id, { name: "Script", scopes: ["recipes:read"] });
     const token = link.split("/").pop()!;
-    // Not in the database, so not in its backups either
     expect(JSON.stringify(test.ctx.db.select().from(verification).all())).not.toContain(token);
     const reset = await request(app, "/api/auth/reset-password", { body: { token, newPassword: "a brand new password" } });
     expect(reset.status).toBe(200);
     // A reset is about the password; API keys keep working
     expect((await requestWithKey(app, key.secret, "/api/v1/recipes")).status).toBe(200);
-    // Old sessions are gone, the old password no longer works, the new one does
     expect((await as(user.cookie)("/api/v1/me")).status).toBe(401);
     expect((await request(app, "/api/auth/sign-in/email", { body: { email: "forgot@example.com", password: testPassword } })).status).toBe(401);
     const signIn = await request(app, "/api/auth/sign-in/email", { body: { email: "forgot@example.com", password: "a brand new password" } });
     expect(signIn.status).toBe(200);
     expect((await as(cookieOf(signIn))("/api/v1/me")).status).toBe(200);
 
-    // A reset link works once
     expect((await request(app, "/api/auth/reset-password", { body: { token, newPassword: "another new password" } })).status).toBe(400);
   });
 

@@ -6,7 +6,7 @@ import { eq } from "drizzle-orm";
 import { user } from "../../db/schema";
 import { clientIpHeader } from "../http/clientIpHeader";
 
-/** Who an email address belongs to, as an id and a username: the address itself is never logged */
+/** The email address is never logged */
 export function accountOf(db: Db, email: unknown): { userId?: string; username?: string } {
   if (typeof email !== "string" || !email) {
     return {};
@@ -15,7 +15,7 @@ export function accountOf(db: Db, email: unknown): { userId?: string; username?:
   return row ? { userId: row.id, username: row.username } : {};
 }
 
-/** The client address our own handler resolved (lib/auth/authHandler.ts) */
+/** Resolved by lib/auth/authHandler.ts */
 export function clientIpOf(ctx: HookContext): string | undefined {
   return (ctx.request?.headers ?? ctx.headers)?.get(clientIpHeader) ?? undefined;
 }
@@ -42,10 +42,7 @@ function methodOf(path: string, params: Record<string, string> | undefined): { m
   return undefined;
 }
 
-/**
- * After hook: logs sign-ins, failed sign-ins, sign-ups and password and two-factor changes with the user's id and
- * username and the client address. Passwords, codes, tokens and email addresses are never part of an entry.
- */
+/** Never logs passwords, codes, tokens or email addresses */
 export async function logAuthOutcome(log: Logger, db: Db, ctx: HookContext): Promise<void> {
   const returned = ctx.context.returned;
   const ip = clientIpOf(ctx);
@@ -78,7 +75,7 @@ export async function logAuthOutcome(log: Logger, db: Db, ctx: HookContext): Pro
     return;
   }
   if (method && signedIn) {
-    // Better Auth makes the session before its two-factor hook takes it back and asks for a code
+    // Better Auth creates the session before its two-factor hook revokes it
     if (method.method === "password" && signedIn.twoFactorEnabled) {
       log.info("auth", "Password accepted, waiting for the second step", { userId: signedIn.userId, username: signedIn.username, ip });
       return;

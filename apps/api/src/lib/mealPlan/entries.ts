@@ -26,7 +26,6 @@ function addedByOf(person: OwnerRow | undefined): MealPlanEntry["addedBy"] {
   return person ? { userId: person.id, displayName: shownName(person), username: linkableUsername(person) } : null;
 }
 
-/** Entries with the live facts of their recipes, as one viewer may see them */
 function toEntries(ctx: ServiceCtx, viewerId: string, rows: MealPlanEntryRow[]): MealPlanEntry[] {
   const found = recipeRowsById(ctx.db, rows.map((row) => row.recipeId));
   const recipeIds = [...found.keys()];
@@ -77,7 +76,7 @@ export function getPlanView(ctx: ServiceCtx, userId: string, from: string, to: s
   return { plan: toPlanInfo(ctx, plan), from, to, entries: entriesIn(ctx, userId, plan, from, to) };
 }
 
-/** A recipe in a shared plan must be readable by every member (404 for the adder, 400 for the others), not just the adder */
+/** Every member must be able to read it (404 for the adder, 400 for others) */
 function recipeForPlan(ctx: ServiceCtx, plan: MealPlanRow, userId: string, recipeId: string): RecipeRow {
   const row = readableRow(ctx, { id: userId }, recipeId);
   if (memberIdsOfOwner(ctx.db, plan).some((memberId) => !canRead(ctx, { id: memberId }, row))) {
@@ -105,7 +104,7 @@ const contentOf = (ctx: ServiceCtx, plan: MealPlanRow, userId: string, input: { 
 /** What a slot holds when nobody has put anything in it, or somebody emptied it on purpose */
 const emptied = { cleared: true, recipeId: null, title: "", servings: null, note: "", sourceType: "manual" as const, ruleId: null, ruleName: null, addedBy: null };
 
-/** Puts a recipe or text into a slot, replacing what is there (a recipe, a text, or the mark of an emptied slot) */
+/** Replaces what is there */
 export function addEntry(ctx: ServiceCtx, userId: string, input: EntryInput): MealPlanEntry {
   const plan = planFor(ctx, userId);
   assertSlot(ctx.db, plan.id, input.slotId);
@@ -122,7 +121,7 @@ export function addEntry(ctx: ServiceCtx, userId: string, input: EntryInput): Me
   return toEntries(ctx, userId, [row])[0];
 }
 
-/** Moves an entry into another slot. What is there goes to the old place (swap), an emptied mark too */
+/** Swaps with what is there, emptied marks too */
 function moveEntry(tx: Tx, plan: MealPlanRow, entry: MealPlanEntryRow, date: string, slotId: string): void {
   if (entry.date === date && entry.slotId === slotId) {
     return;
@@ -132,7 +131,7 @@ function moveEntry(tx: Tx, plan: MealPlanRow, entry: MealPlanEntryRow, date: str
     tx.delete(mealPlanEntries).where(eq(mealPlanEntries.id, target.id)).run();
   }
   tx.update(mealPlanEntries).set({ date, slotId, touched: true }).where(eq(mealPlanEntries.id, entry.id)).run();
-  // The old place never goes back to "free": rules would refill it right after the move
+  // Never leave "free", or rules would refill it
   if (target && !target.cleared) {
     tx.insert(mealPlanEntries).values({ ...target, date: entry.date, slotId: entry.slotId, touched: true, updatedAt: new Date() }).run();
   } else {
@@ -162,7 +161,7 @@ export function patchEntry(ctx: ServiceCtx, userId: string, id: string, patch: E
   return toEntries(ctx, userId, [findEntry(ctx.db, plan, id)])[0];
 }
 
-/** Empties the slot; the mark stays so the daily fill does not refill it the next night. Idempotent */
+/** The mark stops the daily fill refilling it. Idempotent */
 export function clearEntry(ctx: ServiceCtx, userId: string, id: string): void {
   const plan = planFor(ctx, userId);
   const row = ctx.db.select().from(mealPlanEntries).where(and(eq(mealPlanEntries.id, id), eq(mealPlanEntries.planId, plan.id))).get();
@@ -176,7 +175,7 @@ export function clearEntry(ctx: ServiceCtx, userId: string, id: string): void {
   markPlanChanged(ctx, plan);
 }
 
-/** Picks another recipe for the slot from what the rules for it match (not the current one); 409 when there is none */
+/** Never the current one; 409 when none */
 export function rerollEntry(ctx: ServiceCtx, userId: string, id: string, random: () => number = Math.random): MealPlanEntry {
   const plan = planFor(ctx, userId);
   const entry = findEntry(ctx.db, plan, id);

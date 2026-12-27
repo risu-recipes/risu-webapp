@@ -25,10 +25,7 @@ interface StaplesSheetProps {
   onClose: () => void;
 }
 
-/**
- * "Pantry basics": the foods that count as there in every search, changed here and saved with Done or when the sheet
- * is dismissed; Cancel leaves them as they were
- */
+/** Saved with Done or on dismiss; Cancel discards */
 export const StaplesSheet: FC<StaplesSheetProps> = ({ staples, foods, onSave, onClose }) => {
   const { t, i18n } = useTranslation("home");
   const [foodIds, setFoodIds] = useState(staples.foodIds);

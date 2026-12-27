@@ -13,7 +13,7 @@ import { recipeHeadsById } from "./recipeRows";
 
 const peerRecipeKey = (peerKey: string, recipeId: string) => `${peerKey}/${recipeId}`;
 
-/** Which originals on other servers the viewer can open: those Discover can show, for signed-in people */
+/** Only those Discover can show, to signed-in users */
 function listedOnPeers({ db, config }: DbConfigCtx, viewer: Viewer, copies: Pick<RecipeRow, "basedOnRecipeId" | "basedOnPeerKey">[]): Set<string> {
   const fromPeers = copies.filter((copy) => copy.basedOnPeerKey);
   if (!viewer || !config.communities.enabled || fromPeers.length === 0) {
@@ -30,20 +30,17 @@ function listedOnPeers({ db, config }: DbConfigCtx, viewer: Viewer, copies: Pick
   return new Set(rows.map((row) => peerRecipeKey(row.peerKey, row.recipeId)));
 }
 
-/**
- * The "based on" of copies, for all `rows` at once. While the original is readable for the viewer, title and
- * owner are its current ones; afterwards (deleted, private, or the viewer lost access) the saved snapshot.
- */
+/** Current title and owner while readable, else the saved snapshot */
 export function originsFor(ctx: DbConfigCtx, viewer: Viewer, rows: Pick<RecipeRow, "id" | "basedOnRecipeId" | "basedOnOwnerId" | "basedOnOwnerName" | "basedOnTitle" | "basedOnPeerKey">[]): Map<string, RecipeOrigin | null> {
   const result = new Map<string, RecipeOrigin | null>(rows.map((row) => [row.id, null]));
   const copies = rows.filter((row) => row.basedOnRecipeId);
   if (copies.length === 0) {
     return result;
   }
-  // The id of a recipe on another server says nothing here, even when a recipe of ours has the same
+  // Ids from another server may collide with ours
   const originals = recipeHeadsById(ctx.db, copies.filter((row) => !row.basedOnPeerKey).map((row) => row.basedOnRecipeId));
   const listed = listedOnPeers(ctx, viewer, copies);
-  // The snapshot's owner too: their account may still exist after the original went away
+  // Snapshot owners too: their account may outlive the original
   const owners = ownersById(ctx.db, [...[...originals.values()].map((row) => row.ownerId), ...copies.map((copy) => copy.basedOnOwnerId)]);
   const canRead = readerFor(ctx, viewer);
   for (const copy of copies) {

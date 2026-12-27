@@ -15,7 +15,7 @@ afterEach(() => i18n.changeLanguage("en"));
 describe("the schedule in words", () => {
   it("is short for the row", () => {
     expect([hours, day, week, everyDay, month].map(scheduleValue)).toEqual(["Every 6 hours", "Daily at 03:00", "Mon and Thu, 03:00", "Daily at 03:00", "Monthly on day 1"]);
-    // The names of more days do not fit
+    // More day names do not fit
     expect(scheduleValue({ every: "week", weekdays: [1, 3, 5], time: "03:00" })).toBe("3 days, 03:00");
   });
 

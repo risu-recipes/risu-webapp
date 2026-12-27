@@ -12,10 +12,7 @@ const COMPRESSIBLE = /\.(?:js|css|html|svg|json)$/;
 // Below this, compressing saves less than the extra header costs
 const MIN_BYTES = 1024;
 
-/**
- * Writes a .br and a .gz copy next to every text asset of the build. The
- * API (see apps/api/src/lib/web) sends them to browsers that accept them.
- */
+/** The API (apps/api/src/lib/web) serves these to browsers that accept them */
 export function precompress(): Plugin {
   let outDir = "dist";
   return {

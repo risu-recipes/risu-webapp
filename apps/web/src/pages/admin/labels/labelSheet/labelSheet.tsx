@@ -22,7 +22,6 @@ interface LabelSheetProps {
   onClose: () => void;
 }
 
-/** Sheet to create a label, or to edit or delete an existing one. */
 export const LabelSheet: FC<LabelSheetProps> = ({ label, isPending, onSave, onDelete, onClose }) => {
   const { t } = useTranslation(["labels", "common"]);
   const [text, setText] = useState(label?.text ?? "");

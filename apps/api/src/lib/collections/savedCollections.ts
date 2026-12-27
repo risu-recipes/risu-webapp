@@ -14,7 +14,7 @@ import { ownerOf, ownerOrFallback, ownersById, shownNameOf } from "../users/owne
 import { readableCollection } from "./collectionAccess";
 import { toCollectionSummaries } from "./collectionView";
 
-/** Only someone else's public collection can be saved: 404 when the viewer cannot open it, 400 otherwise */
+/** 404 if not viewable, 400 if it cannot be saved otherwise */
 export function saveCollection(ctx: ServiceCtx, viewer: { id: string }, collectionId: string): void {
   const row = readableCollection(ctx, viewer, collectionId);
   if (row.ownerId === viewer.id) {
@@ -32,13 +32,13 @@ export function saveCollection(ctx: ServiceCtx, viewer: { id: string }, collecti
   tellDevices(ctx, { userIds: [viewer.id] }, { resource: "collection", id: collectionId });
 }
 
-/** Idempotent; also removes entries of collections that are gone */
+/** Idempotent; also removes entries of gone collections */
 export function unsaveCollection(ctx: ServiceCtx, viewer: { id: string }, collectionId: string): void {
   ctx.db.delete(savedCollections).where(and(eq(savedCollections.userId, viewer.id), eq(savedCollections.collectionId, collectionId))).run();
   tellDevices(ctx, { userIds: [viewer.id] }, { resource: "collection", id: collectionId });
 }
 
-/** Which of these collections the user saved, whether they can still open them or not */
+/** Includes collections the user can no longer open */
 export function savedCollectionIdsOf(db: Db, userId: string, collectionIds: string[]): Set<string> {
   const rows = db.select({ id: savedCollections.collectionId }).from(savedCollections).where(and(eq(savedCollections.userId, userId), inArray(savedCollections.collectionId, collectionIds))).all();
   return new Set(rows.map((row) => row.id));
@@ -48,12 +48,11 @@ export function removeSavedCollections(db: Writer, userId: string, collectionIds
   db.delete(savedCollections).where(and(eq(savedCollections.userId, userId), inArray(savedCollections.collectionId, collectionIds))).run();
 }
 
-/** The user ids that saved the collection, so their devices reload when it changes */
 export function collectionSavers(db: Db, collectionId: string): string[] {
   return db.select({ userId: savedCollections.userId }).from(savedCollections).where(eq(savedCollections.collectionId, collectionId)).all().map((row) => row.userId);
 }
 
-/** Keeps the name that saved entries show once the collection is gone or private */
+/** Saved entries show this name once the collection is gone or private */
 export function refreshSavedName(db: Writer, collectionId: string, name: string): void {
   db.update(savedCollections).set({ name }).where(eq(savedCollections.collectionId, collectionId)).run();
 }
@@ -62,14 +61,12 @@ function savedEntriesOf(db: Db, userId: string): SavedCollectionRow[] {
   return db.select().from(savedCollections).where(eq(savedCollections.userId, userId)).orderBy(desc(savedCollections.savedAt)).all();
 }
 
-/** The collections that saved entries still lead to and the user can open, by id */
 function openRowsOf(ctx: ServiceCtx, userId: string, entries: SavedCollectionRow[]): Map<string, CollectionRow> {
   const canRead = readerFor(ctx, { id: userId });
   const rows = ctx.db.select().from(collections).where(inArray(collections.id, entries.map((entry) => entry.collectionId))).all();
   return new Map(rows.filter((row) => row.ownerId !== userId && canRead(row)).map((row) => [row.id, row]));
 }
 
-/** The user's saved collections: the ones they can still open as summaries, the rest as stubs */
 export function savedCollectionItems(ctx: ServiceCtx, userId: string): { available: CollectionSummary[]; stubs: CollectionStub[] } {
   const entries = savedEntriesOf(ctx.db, userId);
   const open = openRowsOf(ctx, userId, entries);
@@ -87,7 +84,7 @@ export function savedCollectionItems(ctx: ServiceCtx, userId: string): { availab
   };
 }
 
-/** The user's saved collections for the personal export: references with the stored name, never the recipes */
+/** References and stored names only, never recipes */
 export function exportSavedCollections(ctx: ServiceCtx, userId: string): ExportedSavedCollection[] {
   const entries = savedEntriesOf(ctx.db, userId);
   const open = openRowsOf(ctx, userId, entries);
@@ -100,7 +97,7 @@ export function exportSavedCollections(ctx: ServiceCtx, userId: string): Exporte
   }));
 }
 
-/** Account deletion: saved entries of the user's collections show "Deleted user" from now on */
+/** Saved entries show "Deleted user" from now on */
 export function anonymizeCollectionOwner(db: Db, userId: string): void {
   db.update(savedCollections).set({ ownerId: deletedUserId, ownerName: deletedUserName }).where(eq(savedCollections.ownerId, userId)).run();
 }

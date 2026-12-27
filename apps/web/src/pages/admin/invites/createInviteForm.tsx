@@ -14,7 +14,6 @@ interface CreateInviteFormProps {
   onCreate: (email: string, expiresInDays: number) => Promise<boolean>;
 }
 
-/** Email (optional) and expiry of a new invite link. */
 export const CreateInviteForm: FC<CreateInviteFormProps> = ({ isPending, onCreate }) => {
   const { t } = useTranslation("admin");
   const { instance } = useInstance();

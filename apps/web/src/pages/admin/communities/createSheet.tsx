@@ -15,7 +15,6 @@ interface CreateSheetProps {
   onCreated: (community: AdminCommunity) => void;
 }
 
-/** The name of a new community, with whether others can reach this server at all. */
 export const CreateSheet: FC<CreateSheetProps> = ({ isOpen, onOpenChange, onCreated }) => {
   const { t } = useTranslation("communities");
   const [name, setName] = useState("");

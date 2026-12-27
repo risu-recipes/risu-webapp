@@ -11,7 +11,7 @@ export function newerList(held: ShoppingList | null, latest: ShoppingList | null
   return held;
 }
 
-/** Sets the checked flag of items, for the display until the server has answered */
+/** For display until the server answers */
 export function withItemsChecked(list: ShoppingList, ids: string[], checked: boolean): ShoppingList {
   const set = new Set(ids);
   const update = <T extends { id: string }>(item: T): T => (set.has(item.id) ? { ...item, checked } : item);
@@ -22,7 +22,7 @@ export function withItemsChecked(list: ShoppingList, ids: string[], checked: boo
   };
 }
 
-/** Sets the servings multiplier of a group, for the display until the server has answered */
+/** For display until the server answers */
 export function withGroupMultiplier(list: ShoppingList, groupId: string, amountMultiplier: number): ShoppingList {
   return { ...list, recipes: list.recipes.map((group) => (group.id === groupId ? { ...group, amountMultiplier } : group)) };
 }
@@ -32,10 +32,7 @@ export interface ShoppingListView {
   checked: ShoppingRecipeGroup[];
 }
 
-/**
- * Splits the groups into the open and the checked items. A group without items in a view is left
- * out of that view.
- */
+/** A group without items in a view is left out of it */
 export function splitGroups(groups: ShoppingRecipeGroup[]): ShoppingListView {
   const active: ShoppingRecipeGroup[] = [];
   const checked: ShoppingRecipeGroup[] = [];
@@ -48,15 +45,13 @@ export function splitGroups(groups: ShoppingRecipeGroup[]): ShoppingListView {
   return { active, checked };
 }
 
-/** Number of items that are not ticked off yet */
 export function countOpenItems(list: ShoppingList | null): number {
   if (!list) return 0;
   const items = [...list.recipes.flatMap((group) => group.items), ...list.manual];
   return items.filter((item) => !item.checked).length;
 }
 
-// Floating-point multipliers (desiredAmount / baseAmount) can drift slightly,
-// so compare with a small tolerance instead of strict equality.
+// Float multipliers (desired / base) drift, so compare with a tolerance
 const MULTIPLIER_EPSILON = 1e-6;
 
 interface AddButtonStateInput {
@@ -66,7 +61,6 @@ interface AddButtonStateInput {
   isSaving: boolean;
 }
 
-// Label (in the app language) and disabled state of the "add to shopping list" button.
 export function getAddButtonState({
   existing,
   amountMultiplier,

@@ -14,7 +14,6 @@ interface DetailsFieldsProps {
   onChange: (patch: Partial<NutritionDraft>) => void;
 }
 
-/** "From my details": formula, year of birth, height, weight, activity and goal */
 export const DetailsFields: FC<DetailsFieldsProps> = ({ draft, errors, imperial, onChange }) => {
   const { t } = useTranslation("settings");
   const errorOf = (field: "formula" | "activity") => errors[field] && t(`nutrition.errors.${field}.required`);

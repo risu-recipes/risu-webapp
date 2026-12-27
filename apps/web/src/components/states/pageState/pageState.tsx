@@ -4,14 +4,10 @@ import type { FC, PropsWithChildren, ReactNode } from "react";
 interface PageStateProps {
   icon: LucideIcon;
   title: string;
-  /** Buttons or links below the text. */
   actions?: ReactNode;
 }
 
-/**
- * Centered full-page message with an icon; the base of not-found, error and empty states.
- * It fills the free height of a page, but not on pages with the app footer (see `Content`).
- */
+/** Fills the free height, except on pages with the app footer (see Content) */
 export const PageState: FC<PropsWithChildren<PageStateProps>> = ({
   icon: Icon,
   title,

@@ -22,7 +22,6 @@ type PeerContext = Context<PeerEnv>;
 const recipeNotFound = () => new CodedHttpException(404, "not_found", "Recipe not found");
 const ownName = (ctx: AppContext) => ownEntry(ctx, new Date()).name;
 
-/** Every answer names the version of the format */
 const say = (c: Context, answer: object) => c.json({ protocol: peerProtocol, ...answer });
 
 export function getPeerInfo(ctx: AppContext) {
@@ -47,8 +46,8 @@ export function getMembers(ctx: AppContext) {
 }
 
 /**
- * Answers with this server's lists, so the sender catches up when it was the one that missed something. The lists come
- * first and whether the sender is a member after: it may be in the community only since a list this server missed.
+ * Answers with this server's lists so the sender can catch up. The lists are applied before the membership
+ * check, as the sender may have joined in one we missed
  */
 export function postMembers(ctx: AppContext) {
   return async (c: PeerContext) => {
@@ -57,7 +56,7 @@ export function postMembers(ctx: AppContext) {
     if (applyLists(ctx, communityId, lists).becameAdmin) {
       tellMembers(ctx, communityId);
     }
-    // Nothing left to answer with when the lists left this server out
+    // Empty when the lists removed this server
     return say(c, { lists: listsFor(ctx, c) });
   };
 }

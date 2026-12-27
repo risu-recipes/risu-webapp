@@ -70,7 +70,7 @@ const LoadedRecipe: FC<{ recipe: Recipe; remote: CommunityRecipe }> = ({ recipe,
   );
 };
 
-/** `/communities/:key/recipe/:id`: a recipe of another server. Its text and pictures come from there through this server while it is open. */
+/** Text and pictures come through this server while it is open */
 export const CommunityRecipeRoute: FC = () => {
   const { serverKey, remote, recipe, error, isLoading, retry } = useCommunityRecipe();
   if (isLoading) return <RecipeLoading />;

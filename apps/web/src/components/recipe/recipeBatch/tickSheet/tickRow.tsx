@@ -7,13 +7,11 @@ interface TickRowProps {
   name: string;
   icon?: ReactNode;
   tick: Tick;
-  /** How many of the recipes have it, out of how many */
   holding: number;
   total: number;
   onTap: () => void;
 }
 
-/** A category, label or collection: ticked when all recipes have it, a dash when only some do, and how many at the end. */
 export const TickRow: FC<TickRowProps> = ({ name, icon, tick, holding, total, onTap }) => {
   const { t } = useTranslation("selection");
   const share = tick === "some" ? t("sheet.some", { holding, total }) : total === 2 ? t("sheet.both") : t("sheet.all", { total });

@@ -4,12 +4,8 @@ import { i18n } from "../i18n/i18n";
 import { errorMessage } from "./errorMessage";
 import { retryWhen } from "./retryWait";
 
-/**
- * The one map from error codes (ours from `@risu/shared/errors` and Better Auth's) to message keys. A code that is
- * not here is either in `genericErrorCodes` or has no text yet and gets the action's own fallback.
- */
+/** Error codes (ours and Better Auth's) to message keys; others get the action's fallback */
 export const errorMessageKeys = {
-  // Better Auth
   INVALID_EMAIL_OR_PASSWORD: "auth:errors.invalidCredential",
   INVALID_PASSWORD: "auth:errors.wrongPassword",
   WRONG_PASSWORD: "auth:errors.wrongPassword",
@@ -37,7 +33,6 @@ export const errorMessageKeys = {
   LAST_LOGIN_METHOD: "settings:linked.lastWay",
   // No answer at all
   network: "auth:errors.network",
-  // Ours
   wrong_password: "auth:errors.wrongPassword",
   reauth_required: "auth:errors.requiresRecentLogin",
   rate_limited: "auth:errors.tooManyRequests",
@@ -89,11 +84,7 @@ export const errorMessageKeys = {
   address_not_reachable: "communities:errors.addressNotReachable",
 } as const;
 
-/**
- * Our codes that deliberately have no text here: a field shows its own error (`validation_failed`), the screen
- * reacts to the code itself (`unauthorized`, `recipe_changed`, `plan_changed`, `share_link_limit`, `email_not_verified`),
- * the live connection tries again by itself (`server_busy`), or nothing more useful can be said than the action's own failure text.
- */
+/** No text on purpose: a field or screen handles these, or the action's own fallback says enough */
 export const genericErrorCodes: readonly ErrorCode[] = [
   "unauthorized",
   "validation_failed",
@@ -116,11 +107,8 @@ export type ErrorMessageOverrides = Partial<Record<string, string>>;
 const isKnownCode = (code: string): code is keyof typeof errorMessageKeys => Object.hasOwn(errorMessageKeys, code);
 
 /**
- * A message in the app language for a failed request, from its code; the server's own message is English and
- * technical, so it is never shown. A code without a text gets `fallback`, which says what the action was
- * (always pass one: "Could not save", not a generic "Something went wrong"). A 429 without a code is a rate limit,
- * and an error that is not a failed request keeps its own message. `overrides` gives codes another text on one
- * screen, by message key.
+ * The server's own message is technical English, so it is never shown. A 429 without a code is a rate limit; an
+ * error that is not a failed request keeps its own message.
  */
 export function apiErrorMessage(error: unknown, fallback: string, overrides?: ErrorMessageOverrides): string {
   if (!isApiRequestError(error)) return errorMessage(error, fallback);

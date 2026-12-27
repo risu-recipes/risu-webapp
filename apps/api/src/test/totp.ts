@@ -15,12 +15,10 @@ function base32Decode(text: string): Buffer {
   return Buffer.from(bytes);
 }
 
-/** The shared secret (base32) of an `otpauth://` URI */
 export function secretOfUri(uri: string): string {
   return new URL(uri).searchParams.get("secret")!;
 }
 
-/** The 6-digit TOTP code (RFC 6238, SHA-1, 30 seconds) an authenticator app shows for the secret at `at` */
 export function totpCode(secret: string, at = Date.now()): string {
   const counter = Buffer.alloc(8);
   counter.writeBigUInt64BE(BigInt(Math.floor(at / 30_000)));
@@ -30,7 +28,7 @@ export function totpCode(secret: string, at = Date.now()): string {
   return String(binary % 1_000_000).padStart(6, "0");
 }
 
-/** A code that is wrong now, and one period before and after (the server accepts those too) */
+/** A code that is also wrong one period before and after, as the server accepts those too */
 export function wrongCode(secret: string): string {
   const valid = new Set([-30_000, 0, 30_000].map((shift) => totpCode(secret, Date.now() + shift)));
   return ["000000", "111111", "222222"].find((candidate) => !valid.has(candidate))!;

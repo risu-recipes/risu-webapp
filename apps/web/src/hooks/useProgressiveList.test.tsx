@@ -6,7 +6,7 @@ import { LIST_CHUNK, useProgressiveList } from "./useProgressiveList";
 
 type Callback = (entries: { isIntersecting: boolean }[]) => void;
 
-/** The observers that are watching now: the hook makes a new one whenever it renders more */
+/** The hook makes a new observer whenever it renders more */
 let observers: { callback: Callback; disconnect: () => void; live: boolean }[] = [];
 
 class FakeObserver {
@@ -22,7 +22,6 @@ class FakeObserver {
   }
 }
 
-/** The end of the list comes near the screen */
 const reachEnd = () => act(() => observers.filter((observer) => observer.live).forEach((observer) => observer.callback([{ isIntersecting: true }])));
 
 let go: ReturnType<typeof useNavigate>;

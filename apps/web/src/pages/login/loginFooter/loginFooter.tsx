@@ -8,7 +8,6 @@ interface LoginFooterProps {
   inviteToken?: string;
 }
 
-/** Under the login: how to get an account, the way to browse without one, and why there is no password form */
 export const LoginFooter: FC<LoginFooterProps> = ({ view, inviteToken }) => {
   const { t } = useTranslation("auth");
   const registerTo = inviteToken ? `/register?invite=${encodeURIComponent(inviteToken)}` : "/register";

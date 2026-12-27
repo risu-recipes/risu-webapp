@@ -1,6 +1,5 @@
 import type { Collection, CollectionSummary } from "@risu/shared/collection";
 
-/** A collection summary as the API returns it, for tests */
 export function makeCollectionSummary(patch: Partial<CollectionSummary> = {}): CollectionSummary {
   return {
     id: "c1",
@@ -20,7 +19,6 @@ export function makeCollectionSummary(patch: Partial<CollectionSummary> = {}): C
   };
 }
 
-/** An open collection, with its recipes */
 export function makeCollection(patch: Partial<Collection> = {}): Collection {
   return { ...makeCollectionSummary(), recipes: [], unavailableRecipeIds: [], ...patch, recipeCount: patch.recipes?.length ?? patch.recipeCount ?? 0 };
 }

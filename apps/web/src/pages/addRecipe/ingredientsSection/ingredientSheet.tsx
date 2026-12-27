@@ -26,32 +26,29 @@ const FORM_ID = "ingredient-form";
 
 interface IngredientSheetProps {
   isOpen: boolean;
-  /** Read once; the sheet keeps its own copy until Save */
+  /** Read once; the sheet keeps a copy until Save */
   initial: Ingredient;
-  /** Every change before Save, for the unsaved changes and the backup of the recipe */
+  /** For unsaved changes and the backup */
   onDraft: (ingredient: Ingredient) => void;
   onSave: (ingredient: Ingredient) => void;
   onDelete: () => void;
   onClose: () => void;
-  /** The sheet is off the screen, so the focus can go elsewhere */
+  /** Sheet is gone, so focus can move elsewhere */
   onClosed: () => void;
 }
 
-/** Tells when the sheet's content is gone, after its closing animation */
+/** Calls `onClosed` when the sheet's content unmounts, after the closing animation */
 const Closed: FC<{ onClosed: () => void }> = ({ onClosed }) => {
   const latestRef = useRef(onClosed);
   useEffect(() => {
     latestRef.current = onClosed;
   });
-  // A moment later: the dialog keeps the focus inside until it is gone
+  // Deferred: the dialog traps focus until it is gone
   useEffect(() => () => queueMicrotask(() => latestRef.current()), []);
   return null;
 };
 
-/**
- * Everything about one ingredient: name, amount, unit, note, its food and whether it scales. Nothing changes in the
- * recipe before Save, except Delete.
- */
+/** Nothing changes in the recipe before Save, except Delete */
 export const IngredientSheet: FC<IngredientSheetProps> = ({ isOpen, initial, onDraft, onSave, onDelete, onClose, onClosed }) => {
   const { t } = useTranslation(["editor", "common"]);
   const { foods } = useFoods();
@@ -61,11 +58,11 @@ export const IngredientSheet: FC<IngredientSheetProps> = ({ isOpen, initial, onD
   const formRef = useRef<HTMLFormElement>(null);
   const link = useFoodLink(ingredient);
 
-  // As of this moment: closing the sheet leaves the field being typed in, whose number arrives just before
+  // Kept current: closing blurs the field, whose number arrives just before
   const latestRef = useRef(initial);
   const [isAsking, setIsAsking] = useState(false);
 
-  /** A swipe, Escape or a tap beside the sheet; Cancel discards without a question */
+  /** A swipe, Escape or an outside tap ends up here; Cancel discards without asking */
   const dismiss = () => {
     if (isSameIngredient(latestRef.current, initial)) onClose();
     else setIsAsking(true);
@@ -80,7 +77,7 @@ export const IngredientSheet: FC<IngredientSheetProps> = ({ isOpen, initial, onD
 
   const save = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    // The sheet sits inside the recipe's form as far as React is concerned: this must not save the recipe
+    // React treats the sheet as inside the recipe form: this must not submit it
     event.stopPropagation();
     if (!ingredient.name.trim()) {
       setIsNameMissing(true);

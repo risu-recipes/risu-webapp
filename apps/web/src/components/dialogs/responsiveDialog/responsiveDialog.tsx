@@ -12,23 +12,16 @@ interface ResponsiveDialogProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
   title: ReactNode;
-  /** A line under the title, e.g. what the sheet is about */
   description?: string;
-  /** The title only names the dialog for screen readers; nothing is drawn above the body (a sheet of actions) */
   isTitleHidden?: boolean;
-  /** Content next to the title, e.g. a reset button. */
   headerEnd?: ReactNode;
   size?: "sm" | "md" | "lg";
   children: ReactNode;
 }
 
 /**
- * Dialog that slides up from the bottom on mobile and is a centered modal on
- * desktop. Put content in `ResponsiveDialog.Body` and actions in
- * `ResponsiveDialog.Footer` (with `ResponsiveDialog.Cancel` as its dismiss button); they must stay direct
- * children of the dialog.
- * For a form, put it inside the body and point the footer's submit button at
- * it: `<Button type="submit" form="form-id">`.
+ * Body and Footer must stay direct children. For a form, put it in Body and point the Footer button at it:
+ * `<Button type="submit" form="form-id">`.
  */
 const ResponsiveDialogRoot: FC<ResponsiveDialogProps> = ({
   isOpen,
@@ -48,15 +41,15 @@ const ResponsiveDialogRoot: FC<ResponsiveDialogProps> = ({
     isOpenRef.current = isOpen;
   }, [isOpen]);
 
-  /** A swipe down, Escape or a tap behind the dialog; its own buttons close it without coming here */
+  /** The dialog's own buttons do not go through here */
   const dismiss = () => {
     const backdrop = backdropRef.current;
     commitFocusedField(backdrop);
     onOpenChange(false);
-    // It may stay open (to ask first): then it goes back up from where the finger left it
+    // If it stays open (to ask first), slide it back up
     requestAnimationFrame(() => isOpenRef.current && resetDrag(backdrop));
   };
-  // While it still opens (a double tap on its button) this waits until it is open
+  // If it is still opening (double tap), the close waits
   const handleOpenChange = (open: boolean) => (open ? onOpenChange(true) : closeAfterEnter(backdropRef.current, dismiss));
 
   const content = isDesktop ? (
@@ -125,7 +118,6 @@ const Footer: FC<PropsWithChildren<SlotProps>> = ({ className, children }) =>
     <Drawer.Footer className={className}>{children}</Drawer.Footer>
   );
 
-/** The dismiss button of a footer, the same in every dialog and sheet. */
 const Cancel: FC<{ onPress: () => void }> = ({ onPress }) => {
   const { t } = useTranslation();
   return (

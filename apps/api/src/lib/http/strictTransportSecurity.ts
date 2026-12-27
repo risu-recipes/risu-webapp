@@ -2,11 +2,7 @@ import type { MiddlewareHandler } from "hono";
 
 const hstsValue = "max-age=31536000";
 
-/**
- * HSTS makes browsers refuse plain http for this host from then on, so it is only sent when the instance is
- * known to be served over https: the public URL is https, or this very request came in over https. A
- * self-hosted instance on plain http never gets it.
- */
+/** HSTS blocks plain http for good, so it is sent only when the public URL or the request is https */
 export function strictTransportSecurity(publicUrl: string): MiddlewareHandler {
   const publicIsHttps = new URL(publicUrl).protocol === "https:";
   return async (c, next) => {

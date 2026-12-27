@@ -7,7 +7,7 @@ import { signInThroughUi } from "./support/ui";
 const mona = { name: "Mona", email: "mona@example.com", password: "lemon-tart-2027" };
 const nils = { name: "Nils", email: "nils@example.com", password: "plum-cake-2027" };
 
-// The manager's zone is 14 hours ahead of UTC and the other member's 11 hours behind it, so the dates of the two never agree
+// Zones 25 hours apart, so their dates never agree
 const managerZone = "Pacific/Kiritimati";
 const memberZone = "Pacific/Pago_Pago";
 const dateIn = (timeZone: string) => new Date().toLocaleDateString("sv", { timeZone });
@@ -127,7 +127,6 @@ test("two household members share one meal plan in the manager's time zone, and 
     await expect(nilsPage.getByRole("button", { name: /Mona pancakes/ })).toHaveCount(0);
     await expect(nilsPage.getByRole("button", { name: /Nils soup/ })).toHaveCount(0);
     await expect(nilsPage.getByRole("button", { name: /Nils solo dinner/ })).toBeVisible();
-    // Mona keeps the household plan with both meals
     await page.goto("/meal-plan");
     await expect(todayCard(page).getByRole("button", { name: /Mona pancakes/ })).toBeVisible();
     await expect(todayCard(page).getByRole("button", { name: /Nils soup/ })).toBeVisible();

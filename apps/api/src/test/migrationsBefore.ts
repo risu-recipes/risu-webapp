@@ -3,7 +3,7 @@ import { cpSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { migrationsFolder } from "../db/migrate";
 
-/** A copy of the real migrations in `dir`, up to and not including the one whose tag ends with `tagSuffix` */
+/** Excludes the migration whose tag ends with tagSuffix */
 export function migrationsBefore(dir: string, tagSuffix: string): string {
   const folder = join(dir, `before${tagSuffix}`);
   cpSync(migrationsFolder, folder, { recursive: true });
@@ -18,7 +18,7 @@ export function migrationsBefore(dir: string, tagSuffix: string): string {
   return folder;
 }
 
-/** Inserts a row with `values`, filling the other required columns with empty text or 0, whatever the table looks like at that point */
+/** Fills other required columns with empty text or 0, whatever the table looks like at that point */
 export function insertRow(db: Db, table: string, values: Record<string, string | number>): void {
   const columns = db.$client.query(`SELECT name, type, "notnull" AS required, dflt_value AS fallback FROM pragma_table_info('${table}')`).all() as Array<{ name: string; type: string; required: number; fallback: string | null }>;
   const row: Record<string, string | number> = {};

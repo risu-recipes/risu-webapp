@@ -17,11 +17,9 @@ import {
 
 interface LinkedAccountsProps {
   accounts: LinkedAccount[];
-  /** Called after an account was unlinked, to load the list again */
   onChanged: () => void;
 }
 
-/** The ways to log in: the password, and each provider of the instance with a link or unlink button. */
 export const LinkedAccounts: FC<LinkedAccountsProps> = ({
   accounts,
   onChanged,

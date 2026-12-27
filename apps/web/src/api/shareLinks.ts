@@ -19,7 +19,7 @@ export async function listMyShareLinks(): Promise<MyShareLink[]> {
   return (await request<{ items: MyShareLink[] }>("/me/share-links")).items;
 }
 
-/** The recipe behind a link, without a session; rejects with a 404 once the link is dead */
+/** Needs no session; 404 once the link is dead */
 export function getSharedRecipe(token: string, signal?: AbortSignal): Promise<SharedRecipe> {
   return request(`/shared/${encodeURIComponent(token)}`, { signal });
 }

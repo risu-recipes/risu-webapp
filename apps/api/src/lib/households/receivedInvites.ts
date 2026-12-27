@@ -17,10 +17,7 @@ import { householdIdOf } from "./membership";
 
 type Invitee = Pick<AuthUser, "id" | "email" | "emailVerified">;
 
-/**
- * Whether the invite is meant for this user: targeted at them, or open to anyone with the link. One sent to an
- * address that had no account yet needs that address verified, or whoever signed up with it first could take it.
- */
+/** Email invites without an account need a verified address, or anyone could sign up with it first */
 function isFor(invite: HouseholdInviteRow, user: Invitee): boolean {
   if (invite.targetUserId) {
     return invite.targetUserId === user.id;
@@ -32,10 +29,7 @@ function notFound(): CodedHttpException {
   return new CodedHttpException(404, "not_found", "Invite not found or no longer valid");
 }
 
-/**
- * An open invite the user may act on; wrong user, used, expired and unknown all look the same. Only someone whose
- * own address it is learns that confirming the address is what is missing.
- */
+/** Wrong user, used, expired and unknown look alike; only the address owner is told to confirm it */
 function usableInvite(row: HouseholdInviteRow | undefined, user: Invitee, now: Date): HouseholdInviteRow {
   if (!row || inviteStatus(row, now) !== "open") {
     throw notFound();
@@ -59,8 +53,8 @@ function toReceived(db: Db, row: HouseholdInviteRow): ReceivedHouseholdInvite | 
 }
 
 /**
- * Open invites aimed at the user (by id or email); link-only invites are not listed, they are used with their token.
- * An email invite can reach a member of the same household (the manager is not told it is theirs), so those are left out.
+ * Leaves out link-only invites, and email invites that reached a member of the same household (the manager is
+ * not told whose address it is)
  */
 export function listReceivedInvites(db: Db, user: Invitee, now = new Date()): ReceivedHouseholdInvite[] {
   const byEmail = user.emailVerified ? and(isNull(householdInvites.targetUserId), eq(householdInvites.targetEmail, user.email.toLowerCase())) : undefined;
@@ -79,7 +73,7 @@ function findByToken(db: Db, token: string): HouseholdInviteRow | undefined {
   return db.select().from(householdInvites).where(eq(householdInvites.tokenHash, hashToken(token))).get();
 }
 
-/** What a link leads to, so the person can read what they join before confirming */
+/** So the person sees what they join before confirming */
 export function previewInvite(db: Db, user: Invitee, token: string, now = new Date()): ReceivedHouseholdInvite {
   const received = toReceived(db, usableInvite(findByToken(db, token), user, now));
   if (!received) {

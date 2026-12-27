@@ -6,7 +6,6 @@ const matcher = createFoodMatcher(testFoods, testAmbiguous, testHints);
 
 /** [ingredient name, recipe language, food id or null] */
 const cases: [string, string, string | null][] = [
-  // English: names, plurals and other spellings
   ["Onion", "en", "onion"],
   ["onions", "en", "onion"],
   ["⅜ onion", "en", "onion"],
@@ -46,14 +45,14 @@ const cases: [string, string, string | null][] = [
   ["creme fraiche", "en", "creme-fraiche"],
   ["cream of tartar", "en", "cream-of-tartar"],
   ["heavy cream", "en", "heavy-cream"],
-  // Garlic cloves are garlic, cloves alone are the spice
+  // Cloves alone are the spice
   ["garlic cloves", "en", "garlic"],
   ["3 cloves garlic, minced", "en", "garlic"],
   ["2 cloves of garlic", "en", "garlic"],
   ["cloves", "en", "cloves"],
   ["a pinch of salt", "en", "salt"],
   ["salt", "en", "salt"],
-  // The food is the last noun: careful rather than eager
+  // The food is the last noun, so "chicken stock" is not chicken
   ["chicken stock", "en", "chicken-stock"],
   ["chicken stock cube", "en", null],
   ["onion soup", "en", null],
@@ -64,7 +63,6 @@ const cases: [string, string, string | null][] = [
   ["juice of 1 lemon", "en", null],
   ["zest of a lemon", "en", null],
   ["lemon juice", "en", null],
-  // Ambiguous words link to nothing
   ["pepper", "en", null],
   ["Pepper, freshly ground", "en", null],
   ["cream", "en", null],
@@ -74,7 +72,6 @@ const cases: [string, string, string | null][] = [
   ["   ", "en", null],
   ["A splash of love", "en", null],
 
-  // German: names, plurals, spellings and inflected adjectives
   ["Zwiebel", "de", "onion"],
   ["Zwiebeln", "de", "onion"],
   ["Rote Zwiebeln", "de", "red-onion"],
@@ -113,7 +110,7 @@ const cases: [string, string, string | null][] = [
   ["Zwiebelsuppe", "de", null],
   ["Sahne", "de", "heavy-cream"],
 
-  // "Fresh" and "frisch" can be part of a name: the whole phrase is tried before the word is left out
+  // The whole phrase is tried before "fresh"/"frisch" is dropped
   ["Fresh pasta", "en", "fresh-pasta"],
   ["200 g fresh pasta", "en", "fresh-pasta"],
   ["fresh tuna", "en", "tuna-steak"],
@@ -151,7 +148,7 @@ const cases: [string, string, string | null][] = [
   ["Thymian getrocknet", "de", null],
   ["geraspelte Kokosnuss", "de", null],
 
-  // A count unit before a food is a unit: "3 cloves garlic" is garlic, not the spice
+  // "cloves" here is a unit, not the spice
   ["3 cloves garlic", "en", "garlic"],
   ["3 cloves of garlic", "en", "garlic"],
   ["2 cloves garlic, minced", "en", "garlic"],
@@ -170,7 +167,7 @@ const cases: [string, string, string | null][] = [
   ["2 slices salmon", "en", "salmon"],
   ["2 Scheiben Lachs", "de", "salmon"],
 
-  // An ambiguous word never links on its own, but a longer name that contains it does
+  // But a longer name containing it links
   ["pepper", "en", null],
   ["freshly ground pepper", "en", null],
   ["black pepper", "en", "black-pepper"],
@@ -181,7 +178,7 @@ const cases: [string, string, string | null][] = [
   ["rote Paprika", "de", "red-bell-pepper"],
   ["saure Sahne", "de", "sour-cream"],
 
-  // The other language when the recipe's own does not know the name
+  // Falls back to the other language when the recipe's own does not know the name
   ["Zwiebeln", "en", "onion"],
   ["onions", "de", "onion"],
   ["Frühlingszwiebeln", "en", "spring-onion"],
@@ -217,9 +214,8 @@ describe("matching ingredient names to foods", () => {
   });
 });
 
-/** Names as recipes write them: alternatives, slashes, parentheses, commas, hyphens and missing spaces */
 const writtenCases: [string, string, string | null][] = [
-  // Alternatives: the first one that is a food
+  // First one that is a food
   ["peanuts or walnuts", "en", "peanut"],
   ["butter or good olive oil", "en", "butter"],
   ["Pinienkerne oder Mandelstifte", "de", "pine-nuts"],
@@ -227,7 +223,7 @@ const writtenCases: [string, string, string | null][] = [
   ["peruvian cheese or goat cheese", "en", "goat-cheese"],
   ["small red onion or half a big red onion", "en", "red-onion"],
   ["unicorn dust or maple syrup", "en", "maple-syrup"],
-  // Slashes: only when all the parts that are foods are the same food
+  // Only when all food parts are the same food
   ["marraqueta/bread", "en", "bread"],
   ["lomo / sirloin-steak", "en", "sirloin-steak"],
   ["sausages / hotdogs", "en", "sausage"],
@@ -238,21 +234,19 @@ const writtenCases: [string, string, string | null][] = [
   ["cinnamon & sugar", "en", null],
   ["butter and maple syrup", "en", null],
   ["Butter und Ahornsirup", "de", null],
-  // Parentheses are left out
   ["zigeunersauce (paprika sauce nach ungarischer art)", "de", "zigeunersauce"],
   ["active malt (or honey)", "en", "active-malt"],
-  // Commas: the whole name when the part before the first comma is nothing
+  // Whole name when the part before the first comma is nothing
   ["boneless, skinless chicken breast", "en", "chicken-breast"],
   ["chicken breast, boneless, skinless", "en", "chicken-breast"],
   ["boneless, skinless", "en", null],
-  // Hyphens are spaces; a name typed without spaces counts as a whole only
+  // A name without spaces counts only as a whole
   ["sirloin-steak", "en", "sirloin-steak"],
   ["coconutmilk", "en", "coconut-milk"],
   ["salmonfilet", "en", "salmon-fillet"],
   ["salmonfilets", "en", "salmon-fillet"],
   ["coconutmilkpowder", "en", null],
   ["redonionsoup", "en", null],
-  // Sizes and amounts
   ["thumb of ginger", "en", "ginger"],
   ["a thumb ginger", "en", "ginger"],
   ["a piece of ginger", "en", "ginger"],
@@ -264,7 +258,6 @@ const writtenCases: [string, string, string | null][] = [
   ["1 mittelgroße Zwiebel", "de", "onion"],
   ["eine halbe Zitrone", "de", "lemon"],
   ["ein Stück Ingwer", "de", "ginger"],
-  // A trailing "light" when the rest is a food
   ["gouda light", "en", "gouda"],
   ["Gouda fettarm", "de", "gouda"],
   ["light", "en", null],
@@ -276,7 +269,6 @@ describe("names as recipes write them", () => {
   });
 });
 
-/** [ingredient name, recipe language, amount, unit, food id or null] */
 const hintCases: [string, string, number | undefined, string | undefined, string | null][] = [
   ["pepper", "en", undefined, undefined, "black-pepper"],
   ["pepper", "en", 1, "pinch", "black-pepper"],

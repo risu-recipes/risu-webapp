@@ -1,6 +1,5 @@
 import { useCallback, useSyncExternalStore } from "react";
 
-/** Whether the given CSS media query currently matches. */
 export const useMediaQuery = (query: string): boolean => {
   const subscribe = useCallback(
     (callback: () => void) => {

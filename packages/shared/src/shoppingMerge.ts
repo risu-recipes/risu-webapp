@@ -6,10 +6,9 @@ import { namesIn } from "./foods/search";
 import { normalizeText } from "./shopping";
 import { convertQuantity, fromBase, isMeasureUnit, MEASURE_UNITS, parseUnit, targetSystem } from "./units";
 
-/** The user's unit setting */
 export type MergeUnits = UnitSystem;
 
-/** The amount as shown: scaled with the recipe's servings unless the ingredient opts out */
+/** Scaled unless the ingredient opts out */
 export function scaledAmount(item: Pick<ShoppingItem, "amount" | "scales">, multiplier: number): number | null {
   if (item.amount === null) {
     return null;
@@ -17,7 +16,7 @@ export function scaledAmount(item: Pick<ShoppingItem, "amount" | "scales">, mult
   return item.scales ? roundAmount(item.amount * multiplier) : item.amount;
 }
 
-/** Whether the shown amount differs from the recipe's, so its unit is picked by size (see `convertQuantity`) */
+/** When true, the unit is picked by the size of the amount (see `convertQuantity`) */
 export function isAdjusted(item: Pick<ShoppingItem, "scales">, multiplier: number): boolean {
   return item.scales && multiplier !== 1;
 }
@@ -30,15 +29,14 @@ export interface MergedPart {
   unit: string;
 }
 
-/** An amount of a line in one unit */
 export interface MergedAmount {
   amount: number | null;
   unit: string;
-  /** The amount was converted or its unit picked by its size; `unit` is then a unit id (`MeasureUnitId`) */
+  /** The amount was converted or its unit picked by size; `unit` is then a `MeasureUnitId` */
   converted: boolean;
 }
 
-/** The food a line stands for, with its names in the language the list is shown in */
+/** Named in the list's language */
 export interface MergedFood {
   id: string;
   aisle: FoodAisle;
@@ -47,33 +45,33 @@ export interface MergedFood {
 }
 
 /**
- * One line on the list: one or more items of the same ingredient (the same food, else the same name). The amounts that
- * can be added up are; `amount` is the first of them and `more` holds those in units that do not add up with it.
+ * Items of the same food, else of the same name. `amount` is the first sum, and `more` holds amounts in units
+ * that do not add up with it.
  */
 export interface MergedLine extends MergedAmount {
-  /** Stable while the same items are on the line, usable as a React key */
+  /** Stable for the same items (React key) */
   key: string;
-  /** The food's name (its plural for more than one piece) when the line has a food, else the item's name */
+  /** Food name (plural if >1), else item name */
   name: string;
-  /** Amounts in other units than `amount`'s ("2 + 200 g"); empty when everything adds up */
+  /** E.g. "2 + 200 g" */
   more: MergedAmount[];
   /** Null when the line's items are no food */
   food: MergedFood | null;
   checked: boolean;
   manual: boolean;
-  /** Every item behind the line, to check them all at once */
+  /** To check all at once */
   itemIds: string[];
-  /** One entry per item, to show where the amount comes from */
+  /** Shows where the amount comes from */
   parts: MergedPart[];
 }
 
 export interface MergedList {
   lines: MergedLine[];
-  /** Manual items, one line each: they are never merged with each other or with recipe items */
+  /** Never merged */
   manual: MergedLine[];
 }
 
-/** Avoids 0.1 + 0.2 showing as 0.30000000000000004 */
+/** Avoids 0.30000000000000004 */
 function roundAmount(value: number): number {
   return Math.round(value * 1e6) / 1e6;
 }
@@ -82,16 +80,15 @@ interface Entry {
   item: ShoppingItem;
   recipeTitle: string | null;
   amount: number | null;
-  /** Scaled to other servings than the recipe's */
+  /** True when the amount was scaled to other servings than the recipe's */
   adjusted: boolean;
 }
 
 type System = MergeUnits;
 
 /**
- * Which items can be added up. Measures merge within a family whose units convert exactly: metric
- * weight, metric volume, imperial weight, imperial volume, spoons. With `metric` or `imperial` the two
- * systems join (1 lb + 200 g). Counted units merge under any spelling ("piece" and "Stueck").
+ * Measures merge only within a family that converts exactly; `metric` or `imperial` joins both systems (1 lb +
+ * 200 g). Counted units merge under any spelling.
  */
 function unitKind(unit: string, system: System): string {
   const id = parseUnit(unit);
@@ -105,13 +102,12 @@ function unitKind(unit: string, system: System): string {
   return system === "original" || own === "spoon" ? `${dimension}:${own}` : dimension;
 }
 
-/** The amount and unit of several items of one kind, with the unit picked by the total's size */
+/** Unit picked by the total's size */
 function sumOf(entries: Entry[], system: System): { amount: number; unit: string; converted: boolean } {
   const first = entries[0];
   const sum = (factor: (entry: Entry) => number) => roundAmount(entries.reduce((total, entry) => total + (entry.amount ?? 0) * factor(entry), 0));
   const measure = entries.map((entry) => parseUnit(entry.item.unit)).filter((id): id is MeasureUnitId => id !== undefined && isMeasureUnit(id));
   if (measure.length !== entries.length) {
-    // Counted and unknown units: one kind has one unit
     return { amount: sum(() => 1), unit: first.item.unit, converted: false };
   }
   const factorOf = (entry: Entry) => MEASURE_UNITS[parseUnit(entry.item.unit) as MeasureUnitId].factor;
@@ -125,11 +121,10 @@ function sumOf(entries: Entry[], system: System): { amount: number; unit: string
   return { ...fromBase(total, dimension, target, { precise }), converted: true };
 }
 
-/** The amount of items of one unit kind (see `unitKind`) */
 function amountOf(entries: Entry[], system: System): MergedAmount {
   const first = entries[0];
   if (first.amount === null) {
-    // Only items without an amount share a kind (see lineOf)
+    // Only amountless items share this kind (see lineOf)
     return { amount: null, unit: first.item.unit, converted: false };
   }
   if (entries.length === 1) {
@@ -139,7 +134,7 @@ function amountOf(entries: Entry[], system: System): MergedAmount {
   return sumOf(entries, system);
 }
 
-/** Whether an amount counts more than one whole thing ("3", "3 pieces"), so the food's plural fits */
+/** True for more than one whole piece, where the food's plural fits */
 function countsMore(amount: MergedAmount): boolean {
   return amount.amount !== null && amount.amount > 1 && (amount.unit.trim() === "" || parseUnit(amount.unit) === "piece");
 }
@@ -148,20 +143,19 @@ function lineOf(entries: Entry[], key: string, manual: boolean, system: System, 
   const parts = entries.map(({ item, recipeTitle, amount }) => ({ itemId: item.id, recipeTitle, amount, unit: item.unit }));
   const kinds = new Map<string, Entry[]>();
   for (const entry of entries) {
-    // Items without an amount only join each other: "to taste" has nothing to add up
+    // Amountless items only join each other
     const kind = entry.amount === null ? "none" : unitKind(entry.item.unit, system);
     kinds.set(kind, [...(kinds.get(kind) ?? []), entry]);
   }
   const amounts = [...kinds.values()].map((same) => amountOf(same, system));
-  // "To taste" next to an amount says nothing more about what to buy
+  // Drop "to taste" beside an amount
   const shown = amounts.some((amount) => amount.amount !== null) ? amounts.filter((amount) => amount.amount !== null) : amounts.slice(0, 1);
   const [first, ...more] = shown;
-  // Manual items keep the name they were typed with; their food only says where they are in the shop
+  // Manual items keep their typed name; food only sets the aisle
   const name = food && !manual ? (shown.some(countsMore) ? food.plural : food.name) : entries[0].item.name;
   return { key, name, ...first, more, food, checked: entries[0].item.checked, manual, itemIds: entries.map((entry) => entry.item.id), parts };
 }
 
-/** The item's food with its names in `language` */
 function mergedFoodOf(item: ShoppingItem, language: string | undefined): MergedFood | null {
   if (!item.food) return null;
   const { id, aisle, names } = item.food;
@@ -169,14 +163,8 @@ function mergedFoodOf(item: ShoppingItem, language: string | undefined): MergedF
 }
 
 /**
- * The list as the web shows it: the same ingredient of several recipes on one line. Items are the same ingredient
- * when they are the same food (the server works out each item's `food`: "2 onions", "1 onion, diced" and "Zwiebel");
- * items without a food are when their names are the same (without case and extra spaces). The food's names are
- * shown in `language` (the app's). The amounts of a line are added up where their units allow (see `unitKind`) and
- * listed side by side where they do not. Checked and open items never share a line, so ticking a line ticks exactly
- * its items. With `units` set to metric or imperial the amounts are converted first (spoons, counted and unknown
- * units stay as written); manual items are never converted or merged, and keep their own name. Items stay stored per
- * recipe; this is display only.
+ * Display only. Merges by food, else name; checked and open never share a line. `units` converts first; manual
+ * items are never converted or merged.
  */
 export function mergeItems(list: ShoppingGroups, options: { units?: MergeUnits; language?: string } = {}): MergedList {
   const system = options.units ?? "original";
@@ -198,13 +186,12 @@ export function mergeItems(list: ShoppingGroups, options: { units?: MergeUnits; 
   };
 }
 
-/** The lines of one aisle */
 export interface AisleLines {
   aisle: FoodAisle;
   lines: MergedLine[];
 }
 
-/** The lines by the aisle of their food, aisles in the order of `foodAisles`; lines without a food go under "other" */
+/** In `foodAisles` order; no food goes under "other" */
 export function linesByAisle(lines: MergedLine[]): AisleLines[] {
   const byAisle = new Map<FoodAisle, MergedLine[]>();
   for (const line of lines) {

@@ -22,7 +22,6 @@ import { findByUsername, inviteUserColumns, toInviteUser } from "./invitees";
 import { inviteStatus, isOpenInvite } from "./inviteRows";
 import { householdIdOf } from "./membership";
 
-/** The people invites by user are for, by id */
 function inviteUsersOf(db: Db, rows: HouseholdInviteRow[]): Map<string, HouseholdInviteUser> {
   const ids = [...new Set(rows.flatMap((row) => (row.targetUserId && !row.targetEmail ? [row.targetUserId] : [])))];
   const users = db.select(inviteUserColumns).from(userTable).where(inArray(userTable.id, ids)).all();
@@ -30,7 +29,7 @@ function inviteUsersOf(db: Db, rows: HouseholdInviteRow[]): Map<string, Househol
 }
 
 function toInvite(invite: HouseholdInviteRow, users: Map<string, HouseholdInviteUser>, now: Date): HouseholdInvite {
-  // An email invite stores the account it resolved to; the manager must not learn which account an address belongs to
+  // The manager must not learn which account an address belongs to
   const targetUserId = invite.targetEmail ? null : invite.targetUserId;
   return {
     id: invite.id,
@@ -53,7 +52,7 @@ function hasOpenInvite(db: Db, householdId: string, userId: string, now: Date, {
   return open !== undefined;
 }
 
-/** An account that has not confirmed the address may not be its owner, so an invite to it waits for whoever confirms it */
+/** Unconfirmed accounts may not own the address, so the invite waits for whoever confirms it */
 function confirmedAccountWith(db: Db, email: string) {
   return db
     .select({ id: userTable.id })
@@ -77,10 +76,7 @@ function targetOf(ctx: ServiceCtx, managerId: string, input: z.output<typeof cre
   return input.email ? confirmedAccountWith(db, input.email.toLowerCase()) : undefined;
 }
 
-/**
- * `requireTarget` is set for API keys: a link invite lets whoever holds it join and see the household's data,
- * so a key may only invite a named person
- */
+/** `requireTarget` for API keys: a link invite gives anyone holding it the household data */
 export function createHouseholdInvite(
   ctx: ServiceCtx,
   managerId: string,
@@ -92,26 +88,23 @@ export function createHouseholdInvite(
   }
   const { db } = ctx;
   const household = requireManagedHousehold(db, managerId);
-  // Without mail nobody's address is confirmed, so whoever signs up with (or switches to) the address first could take it
+  // Without mail no address is confirmed, so anyone could claim it first
   if (input.email && !ctx.mailer.enabled) {
     throw new CodedHttpException(409, "email_not_configured", "Invites by email need email to be set up on this server. Create an invite link instead.");
   }
   const email = input.email?.toLowerCase();
   const target = targetOf(ctx, managerId, input);
-  // Counted before the checks below, so trying out people costs from the same budget; and per person as well, as a
-  // new household would start a new budget
+  // Limited before the checks, so probing costs budget; also per person, as a new household resets it
   limitAction(ctx, `household-invite:user:${managerId}`, rateLimits.householdInvite);
   limitAction(ctx, `household-invite:${household.id}`, rateLimits.householdInvite);
   const isMember = target !== undefined && householdIdOf(db, target.id) === household.id;
-  // Every invite notifies (and may email) the person, so repeating one by email must not flood them. One by name
-  // after one by email is told: it is refused the second time, and the one by email may be taken back
+  // Repeats by email must not flood the person; a name invite after an email one errors on the second try
   const isRepeat = email !== undefined && target !== undefined && hasOpenInvite(db, household.id, target.id, now);
-  // By email the manager must not learn whether the address has an account or whose it is: the invite is made either
-  // way, and only someone who can use it hears about it
+  // By email, never reveal whether the address has an account: invite either way
   if (!email && isMember) {
     throw new CodedHttpException(409, "conflict", "This person is already in your household");
   }
-  // An invite by email does not count here: the answer would tell the manager which account the address belongs to
+  // Email invites do not count: the answer would reveal the account behind the address
   if (!email && target !== undefined && hasOpenInvite(db, household.id, target.id, now, { byNameOnly: true })) {
     throw new CodedHttpException(409, "conflict", "This person already has an open invite to your household");
   }
@@ -121,7 +114,7 @@ export function createHouseholdInvite(
     .values({
       householdId: household.id,
       tokenHash: hashToken(token),
-      // Bind to the account the address belongs to now, so changing an unverified email later cannot take the invite
+      // Bound now, so changing an unverified email later cannot take the invite
       targetUserId: target?.id ?? null,
       targetEmail: email ?? null,
       createdBy: managerId,
@@ -140,7 +133,6 @@ export function createHouseholdInvite(
   return { ...toInvite(row, inviteUsersOf(db, [row]), now), token, link };
 }
 
-/** The household's invites that are still open, newest first */
 export function listHouseholdInvites(ctx: ServiceCtx, managerId: string, now = new Date()): HouseholdInvite[] {
   const household = requireManagedHousehold(ctx.db, managerId);
   const rows = ctx.db

@@ -16,25 +16,25 @@ import { findWebhook, toDelivery } from "./webhooks";
 const bannedRecheckMs = 10 * 60 * 1000;
 const pollMs = 5000;
 const batchSize = 20;
-/** Of one webhook in one batch: the next batch waits for the slowest receiver, so one with many deliveries must not fill it */
+/** Per webhook: a batch waits for its slowest receiver */
 const batchPerWebhook = 3;
-/** How long shutdown waits for deliveries in flight; what is not done by then stays pending and is sent after the restart */
+/** Unfinished deliveries stay pending and are sent after restart */
 export const stopTimeoutMs = 5000;
 
 export interface WebhookServiceDeps {
-  /** Replaces the real transport (createPinnedFetch) in tests */
+  /** Replaces the real transport in tests */
   fetch?: (url: string, init: PinnedRequest) => Promise<Response>;
   lookup?: Lookup;
   now?: () => Date;
-  /** Send right after an event instead of waiting for the next poll; tests turn it off and call `processDue` */
+  /** Send right after an event; tests turn it off and call `processDue` */
   autoRun?: boolean;
 }
 
 export interface WebhookEmit {
   event: WebhookEvent;
-  /** Whose webhooks get it: the users the change concerns, never anyone else */
+  /** Only the users the change concerns */
   userIds: readonly string[];
-  /** The `data` of the payload: ids and the minimum a receiver needs to fetch the rest */
+  /** Ids and the minimum needed to fetch the rest */
   data: WebhookPayload["data"];
 }
 
@@ -56,12 +56,11 @@ export function createWebhookService(ctx: NotifyCtx, deps: WebhookServiceDeps = 
     return db.insert(webhookDeliveries).values({ webhookId, event, payload: JSON.stringify(payload), nextAttemptAt: at, createdAt: at }).returning().get();
   }
 
-  /** When to try again after the given number of attempts */
   function retryAt(attempts: number): Date {
     return new Date(now().getTime() + retryDelaysSeconds[Math.min(attempts, retryDelaysSeconds.length) - 1]! * 1000);
   }
 
-  /** Sends a delivery once and records the outcome; `once` (the test button) never retries or counts towards the pause */
+  /** `once` (test button) never retries or counts towards the pause */
   async function run(hook: WebhookRow, delivery: WebhookDeliveryRow, once = false): Promise<WebhookDeliveryRow> {
     const result = await attempt(transport, hook, delivery, now());
     const attempts = delivery.attempts + 1;
@@ -89,12 +88,12 @@ export function createWebhookService(ctx: NotifyCtx, deps: WebhookServiceDeps = 
     return updated;
   }
 
-  /** The deliveries to look at next: the oldest due of every webhook first, then the second of each, and so on */
+  /** Round robin: each webhook's oldest first, then each second one */
   function dueBatch(): WebhookDeliveryRow[] {
     const ranked = db
       .select({ id: webhookDeliveries.id, rank: sql<number>`row_number() over (partition by ${webhookDeliveries.webhookId} order by ${webhookDeliveries.nextAttemptAt}, ${webhookDeliveries.createdAt})`.as("rank") })
       .from(webhookDeliveries)
-      // Pings belong to the test button, which sends them itself, once
+      // The test button sends pings itself
       .where(and(eq(webhookDeliveries.status, "pending"), ne(webhookDeliveries.event, "ping"), lte(webhookDeliveries.nextAttemptAt, now())))
       .as("ranked");
     return db
@@ -108,13 +107,12 @@ export function createWebhookService(ctx: NotifyCtx, deps: WebhookServiceDeps = 
   }
 
   /**
-   * Decides what happens to each delivery of the batch and writes it down, before anything is sent: a delivery to send
-   * counts its attempt and gets the time of the next one. So nothing is sent (over and over) while the database cannot
-   * be written, and a crash halfway does not send it again at once. Returns the ones to send, as they were before.
+   * Records attempt and next time before sending, so nothing repeats if the DB is read-only or we crash. Returns
+   * the old rows.
    */
   function claim(due: WebhookDeliveryRow[]): { hook: WebhookRow; delivery: WebhookDeliveryRow }[] {
     return db.transaction((tx) => {
-      // The webhooks and their owners of the whole batch in two queries, not two per delivery
+      // Two queries per batch, not per delivery
       const hooks = new Map(tx.select().from(webhooks).where(inArray(webhooks.id, due.map((delivery) => delivery.webhookId))).all().map((hook) => [hook.id, hook]));
       const owners = new Map(tx.select().from(userTable).where(inArray(userTable.id, [...hooks.values()].map((hook) => hook.userId))).all().map((owner) => [owner.id, owner]));
       return due.flatMap((delivery) => {
@@ -144,7 +142,7 @@ export function createWebhookService(ctx: NotifyCtx, deps: WebhookServiceDeps = 
     await sendDue();
   }
 
-  /** Sends everything that is due; calls overlap safely (a second call waits for the running one) */
+  /** A second call waits for the running one */
   function processDue(): Promise<void> {
     const mine: Promise<void> = (running ?? Promise.resolve()).then(sendDue).finally(() => {
       // A call chained behind this one may still be sending; forgetting it would let the next call run beside it
@@ -157,7 +155,7 @@ export function createWebhookService(ctx: NotifyCtx, deps: WebhookServiceDeps = 
   }
 
   return {
-    /** Queues the event for every active webhook of the users that wants it (banned users' webhooks are skipped) */
+    /** Banned users' webhooks are skipped */
     emit(emit: WebhookEmit): void {
       if (!ctx.config.webhooks.enabled || emit.userIds.length === 0) {
         return;
@@ -178,7 +176,7 @@ export function createWebhookService(ctx: NotifyCtx, deps: WebhookServiceDeps = 
       }
     },
 
-    /** The test button: one ping, sent right away without retries; the result is returned and shows up in the history */
+    /** Sends one ping right away, without retries; it also shows up in the history */
     async sendTest(userId: string, webhookId: string): Promise<WebhookDelivery> {
       const hook = findWebhook(ctx, userId, webhookId);
       const delivery = enqueue(hook.id, "ping", { id: hook.id, message: "ping" });
@@ -187,7 +185,7 @@ export function createWebhookService(ctx: NotifyCtx, deps: WebhookServiceDeps = 
 
     processDue,
 
-    /** Starts the worker: also picks up whatever was still pending when the server last stopped */
+    /** Also picks up what was pending at the last stop */
     start(): void {
       if (timer || !ctx.config.webhooks.enabled) {
         return;
@@ -197,7 +195,7 @@ export function createWebhookService(ctx: NotifyCtx, deps: WebhookServiceDeps = 
       void processDue().catch(logFailure);
     },
 
-    /** Picks up nothing new and waits for the deliveries in flight, at most `timeoutMs` */
+    /** Waits for in-flight deliveries, at most `timeoutMs` */
     async stop(timeoutMs = stopTimeoutMs): Promise<void> {
       stopping = true;
       clearInterval(timer);

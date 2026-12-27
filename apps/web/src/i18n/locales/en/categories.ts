@@ -1,4 +1,3 @@
-/** Category admin page. */
 const categories = {
   title: "Categories",
   listLabel: "Categories",
@@ -34,7 +33,6 @@ const categories = {
     delete: "Delete",
     save: "Save",
   },
-  /** Second line of a category row. */
   hint: {
     recipes_one: "{{count}} recipe",
     recipes_other: "{{count}} recipes",

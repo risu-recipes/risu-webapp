@@ -7,12 +7,11 @@ export function totpSecretOf(totpUri: string): string {
   }
 }
 
-/** The secret in groups of four, easier to type from the screen: "JBSW Y3DP" */
+/** Easier to type from the screen */
 export function groupSecret(secret: string): string {
   return secret.replaceAll(/\s+/g, "").replaceAll(/(.{4})(?=.)/g, "$1 ");
 }
 
-/** One code per line, for the copy button and the downloaded file */
 export function backupCodesText(codes: string[]): string {
   return `${codes.join("\n")}\n`;
 }

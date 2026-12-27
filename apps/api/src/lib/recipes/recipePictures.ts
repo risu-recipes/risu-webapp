@@ -9,13 +9,12 @@ import { emitRecipeEvent } from "../webhooks/events";
 import { publishRecipeChanged } from "./recipeEvents";
 import { editableRow, findRecipeRow } from "./recipeRows";
 
-/** Open devices reload the recipe and the owner's webhooks get `recipe.updated`, as for a change of the text */
+/** Reloads devices and sends `recipe.updated` webhooks */
 function picturesChanged(ctx: ServiceCtx, row: Parameters<typeof emitRecipeEvent>[2] & { visibility: RecipeVisibility }): void {
   publishRecipeChanged(ctx, row, [row.visibility]);
   emitRecipeEvent(ctx, "recipe.updated", row);
 }
 
-/** The cover and its thumbnail */
 const processedCover = (upload: Uint8Array) => processWithThumb(upload, "cover", "cover-thumb");
 
 async function storeCover(ctx: ServiceCtx, recipeId: string, [cover, thumb]: Uint8Array[], position?: PicturePosition): Promise<void> {
@@ -23,7 +22,7 @@ async function storeCover(ctx: ServiceCtx, recipeId: string, [cover, thumb]: Uin
   await ctx.images.save({ kind: "cover-thumb", recipeId }, thumb!, "image/webp");
 }
 
-/** For the import: a recipe it just made gets the picture of the file */
+/** For the import: gives a recipe it just made the picture of the file */
 export async function saveRecipeCover(ctx: ServiceCtx, recipeId: string, picture: Uint8Array, position?: PicturePosition): Promise<void> {
   await storeCover(ctx, recipeId, await processedCover(picture), position);
 }
@@ -36,7 +35,7 @@ export async function saveRecipeStepPicture(ctx: ServiceCtx, recipeId: string, s
 export async function setCover(ctx: ServiceCtx, viewer: { id: string }, recipeId: string, upload: Uint8Array): Promise<void> {
   editableRow(ctx, viewer, recipeId);
   const pictures = await processedCover(upload);
-  // The recipe may have been deleted while the image was being processed; saving then would leave orphans
+  // May have been deleted during processing; saving would leave orphans
   const row = editableRow(ctx, viewer, recipeId);
   await saveForOwner(() => storeCover(ctx, recipeId, pictures), {
     name: "Recipe",
@@ -53,7 +52,6 @@ export async function removeCover(ctx: ServiceCtx, viewer: { id: string }, recip
   picturesChanged(ctx, row);
 }
 
-/** Which part of the cover shows where it is cropped */
 export function setCoverPosition(ctx: ServiceCtx, viewer: { id: string }, recipeId: string, position: PicturePosition): void {
   const row = editableRow(ctx, viewer, recipeId);
   if (!ctx.images.setPosition({ kind: "cover", recipeId }, position)) {
@@ -75,7 +73,7 @@ function assertStepExists(row: WithSteps, stepId: string): void {
 export async function setStepPicture(ctx: ServiceCtx, viewer: { id: string }, recipeId: string, stepId: string, upload: Uint8Array): Promise<void> {
   assertStepExists(editableRow(ctx, viewer, recipeId), stepId);
   const picture = await processImage(upload, "step");
-  // Checked again: the recipe or the step may be gone by the time the picture is ready
+  // Checked again: may be gone after processing
   const row = editableRow(ctx, viewer, recipeId);
   assertStepExists(row, stepId);
   const ref = { kind: "step", recipeId, stepId } as const;
@@ -87,7 +85,6 @@ export async function setStepPicture(ctx: ServiceCtx, viewer: { id: string }, re
       const current = findRecipeRow(ctx.db, recipeId);
       return current !== undefined && hasStep(current, stepId);
     },
-    // The other pictures stay, unless the whole recipe is gone
     removeImages: () => (findRecipeRow(ctx.db, recipeId) ? ctx.images.remove(ref) : ctx.images.removeRecipeImages(recipeId)),
   });
   picturesChanged(ctx, row);

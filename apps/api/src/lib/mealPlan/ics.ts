@@ -7,7 +7,7 @@ export function escapeText(text: string): string {
   return text.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r\n|\r|\n/g, "\\n");
 }
 
-/** Folds a content line at 75 octets (never inside a multi-byte character); continuation lines start with a space */
+/** Folds at 75 octets without splitting characters; continuations start with a space */
 export function foldLine(line: string): string[] {
   const lines: string[] = [];
   let current = "";
@@ -30,9 +30,9 @@ export function foldLine(line: string): string[] {
 
 export interface IcsEvent {
   uid: string;
-  /** When the event last changed: stable, so the feed (and its ETag) only changes with the plan */
+  /** Stable, so the feed and ETag change only with the plan */
   stamp: Date;
-  /** Counts up with every change, so calendar apps replace their copy */
+  /** Must rise with each change so calendars replace their copy */
   sequence: number;
   /** `YYYY-MM-DD`: all-day event */
   date: string;
@@ -44,7 +44,7 @@ export interface IcsEvent {
 const compact = (date: string) => date.replaceAll("-", "");
 const utcStamp = (date: Date) => date.toISOString().replace(/[-:]|\.\d{3}/g, "");
 
-/** A VCALENDAR with one all-day VEVENT per event, CRLF line ends */
+/** All-day events, CRLF line ends */
 export function buildCalendar(options: { name: string; timezone: string; productId: string; events: IcsEvent[] }): string {
   const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", `PRODID:${options.productId}`, "CALSCALE:GREGORIAN", "METHOD:PUBLISH", `X-WR-CALNAME:${escapeText(options.name)}`, `X-WR-TIMEZONE:${options.timezone}`];
   for (const event of options.events) {

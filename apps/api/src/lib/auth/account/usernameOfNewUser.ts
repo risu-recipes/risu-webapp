@@ -3,10 +3,7 @@ import { normalizeUsername, usernameIssue } from "@risu/shared/username";
 import { APIError } from "better-auth/api";
 import { generateUsername, isUsernameTaken } from "../../users/usernames";
 
-/**
- * The username a new account gets: the one chosen at sign-up after checking it, or one made from the name
- * (provider logins, API sign-ups without one). The unique index stays the last word when two sign-ups race.
- */
+/** Chosen at sign-up, else made from the name. The unique index settles races */
 export function newUsername(db: Db, user: { name: string; email: string; username?: unknown }): string {
   if (typeof user.username !== "string" || user.username.trim() === "") {
     return generateUsername(db, user.name, user.email);

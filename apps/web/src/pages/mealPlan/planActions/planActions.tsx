@@ -10,7 +10,6 @@ interface PlanActionsProps {
   onAddToList: () => void;
 }
 
-/** The row above the days: filling the coming days, with the rules beside it, and adding to the shopping list. */
 export const PlanActions: FC<PlanActionsProps> = ({ isDisabled, onFill, onAddToList }) => {
   const { t } = useTranslation("mealPlan");
   return (

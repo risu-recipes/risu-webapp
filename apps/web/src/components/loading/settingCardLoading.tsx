@@ -3,7 +3,6 @@ import { Card, Skeleton } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 import { TextLine } from "./textLine";
 
-/** Placeholder for the card of a single setting: a title, a hint of three lines and a button (two-factor). */
 export const SettingCardLoading: FC = () => {
   const { t } = useTranslation();
   return (

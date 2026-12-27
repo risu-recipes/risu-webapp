@@ -1,7 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-/** Fake sentinel whose release listeners can be fired like the browser does. */
 function createSentinel() {
   const listeners: Array<() => void> = [];
   const sentinel = {

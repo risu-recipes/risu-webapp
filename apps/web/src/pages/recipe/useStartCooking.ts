@@ -1,8 +1,8 @@
 import { useNavigate, useSearchParams } from "react-router";
 
 /**
- * Opens cooking mode from the page of a recipe. The page's own history entry gets the steps tab first: leaving cooking
- * mode goes back to that entry and finds the steps open, instead of putting the recipe into the history a second time.
+ * Sets the steps tab on the page's history entry first, so leaving cooking mode returns to the open steps
+ * without a second entry
  */
 export function useStartCooking(cookPath: string): () => void {
   const navigate = useNavigate();

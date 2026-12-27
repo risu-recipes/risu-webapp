@@ -12,10 +12,7 @@ import { setRecipeCategories } from "./recipeLinks";
 import { readableRow } from "./recipeRows";
 import { getRecipe } from "./recipeView";
 
-/**
- * A copy of someone else's recipe points at it. A copy of your own keeps the origin your recipe had (none for
- * your own originals), so a title you only ever used in private never shows up as "based on".
- */
+/** Copying your own keeps its origin, so a private title never shows up as "based on". */
 function originOf(original: RecipeRow, viewerId: string, ownerName: string): Pick<RecipeRow, "basedOnRecipeId" | "basedOnOwnerId" | "basedOnTitle" | "basedOnOwnerName" | "basedOnPeerKey"> {
   if (original.ownerId === viewerId) {
     return { basedOnRecipeId: original.basedOnRecipeId, basedOnOwnerId: original.basedOnOwnerId, basedOnTitle: original.basedOnTitle, basedOnOwnerName: original.basedOnOwnerName, basedOnPeerKey: original.basedOnPeerKey };
@@ -23,11 +20,7 @@ function originOf(original: RecipeRow, viewerId: string, ownerName: string): Pic
   return { basedOnRecipeId: original.id, basedOnOwnerId: original.ownerId, basedOnTitle: original.title, basedOnOwnerName: ownerName, basedOnPeerKey: null };
 }
 
-/**
- * An editable copy: a new private recipe of the viewer with the same content, categories and its own copies of
- * the image files, so the original can go without breaking it. Own recipes, other people's public ones and the
- * Household ones of the viewer's household can be copied (`readableRow` already holds back the rest). Labels, rating and cooked history are personal and stay behind.
- */
+/** A new private copy with its own image files. Labels, rating and cooked history stay behind. */
 export async function copyRecipe(ctx: ServiceCtx, viewer: { id: string }, recipeId: string): Promise<Recipe> {
   const original = readableRow(ctx, viewer, recipeId);
   if (original.ownerId !== viewer.id && original.visibility === "private") {

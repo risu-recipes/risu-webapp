@@ -10,7 +10,7 @@ import { useSignIn } from "@/hooks/auth/useSignIn";
 import { useInstance } from "@/hooks/useInstance";
 import { SetupForm } from "./setupForm/setupForm";
 
-/** First run: creates the administrator account (or, with password login off, the first provider sign-in becomes it) */
+/** With password login off, the first provider sign-in becomes the admin */
 export const Setup: FC = () => {
   const { t } = useTranslation("auth");
   const { instance, isLoading } = useInstance();
@@ -18,7 +18,6 @@ export const Setup: FC = () => {
 
   if (isLoading) return <PageLoading />;
   if (!instance) return <ErrorState onRetry={() => window.location.reload()} />;
-  // Nothing to set up once an account exists
   if (!instance.needsSetup) return <Navigate to="/" replace />;
 
   if (!instance.passwordLogin) {

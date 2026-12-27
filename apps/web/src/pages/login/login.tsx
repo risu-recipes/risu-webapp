@@ -19,7 +19,7 @@ import { ConnectCancel, ConnectLoginHeader, useConnectingApp } from "./connectin
 import { LoginFooter } from "./loginFooter/loginFooter";
 import { LoginForm } from "./loginForm/loginForm";
 
-/** Log in with a password and/or a provider; also where a banned account is told so. */
+/** A banned account is told so here, too */
 export const Login: FC = () => {
   const { t } = useTranslation("auth");
   const [searchParams] = useSearchParams();
@@ -29,7 +29,6 @@ export const Login: FC = () => {
   const { instance, isLoading } = useInstance();
   const { isBanned: isSessionBanned } = useAuth();
   const signIn = useSignIn(inviteToken, returnTo);
-  // Sent here from the consent page of an AI app: say which app waits
   const connectRequestId = connectRequestIdOf(returnTo);
   const connectingApp = useConnectingApp(connectRequestId);
   useOidcErrorToast();

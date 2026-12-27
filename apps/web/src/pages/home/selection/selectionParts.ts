@@ -4,15 +4,12 @@ export interface SelectionParts {
   all: RecipeOverview[];
   /** The viewer's own, which only they can sort into categories, share and delete */
   own: RecipeOverview[];
-  /** Other people's that the viewer saved */
   saved: RecipeOverview[];
-  /** Other people's that are there for the household */
   household: RecipeOverview[];
   /** The ones the viewer can put labels on; the server has the same rule (`canLabel`) */
   labelable: RecipeOverview[];
 }
 
-/** What can be done with which of the selected recipes */
 export function partsOf(selected: RecipeOverview[], viewerId: string | undefined): SelectionParts {
   const own = selected.filter((recipe) => recipe.owner.id === viewerId);
   const others = selected.filter((recipe) => recipe.owner.id !== viewerId);

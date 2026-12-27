@@ -12,7 +12,7 @@ interface NutritionFieldsProps {
   onFillFromUsda: () => void;
 }
 
-/** The eight values per 100 g, each may stay empty, and the button that fills them in from the USDA list */
+/** Per 100 g, each may be empty */
 export const NutritionFields: FC<NutritionFieldsProps> = ({ nutrition, onChange, onFillFromUsda }) => {
   const { t } = useTranslation("foods");
   return (

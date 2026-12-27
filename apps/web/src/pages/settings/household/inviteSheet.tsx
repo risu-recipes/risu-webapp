@@ -22,11 +22,7 @@ interface InviteSheetProps {
   onOpenChange: (open: boolean) => void;
 }
 
-/**
- * Invite someone by username (they are notified), by email (they find it in their settings) or with a link anyone
- * can use once; lists what is still open. Without email on the server email invites are not offered: nobody's
- * address is confirmed then.
- */
+/** Without email on the server there are no email invites: nobody's address is confirmed then */
 export const InviteSheet: FC<InviteSheetProps> = ({ householdName, isOpen, onOpenChange }) => {
   const { t } = useTranslation("household");
   const { instance } = useInstance();

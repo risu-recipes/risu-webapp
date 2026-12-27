@@ -1,10 +1,7 @@
 import type { FC } from "react";
 import { useState } from "react";
 
-/**
- * Tells a screen reader which step is shown now: the focus stays on "Next step", so nothing else would. Nothing is said
- * before the first change, as arriving on the page is announced already.
- */
+/** The focus stays on "Next step", so nothing else announces the step; silent until the first change */
 export const StepAnnouncement: FC<{ text: string }> = ({ text }) => {
   const [first] = useState(text);
   const [hasChanged, setHasChanged] = useState(false);

@@ -21,7 +21,6 @@ export function stubSortableLayout(): () => void {
   };
 }
 
-/** Picks the row up by its handle, moves it `steps` places (negative is up) and drops it, as a keyboard user does */
 export async function dragWithKeyboard(handle: HTMLElement, steps: number) {
   // The keyboard sensor starts listening for arrows one tick after the pick-up
   const tick = () => new Promise((resolve) => setTimeout(resolve, 20));

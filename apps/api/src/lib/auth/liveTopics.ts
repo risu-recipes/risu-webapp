@@ -5,11 +5,7 @@ import { householdIdOf } from "../households/membership";
 import { keyMaySee, topicsForKey } from "../live/keyScopes";
 import { assertActiveUser } from "./permissions";
 
-/**
- * Live topics for a viewer: the user's own, their household's, and the instance-wide one. Visitors get 401. An API
- * key only hears about resources its scopes can read (lib/live/keyScopes.ts); sessions hear everything. The
- * viewer comes from loadSession, so the route's access check (lib/apiKeys/access.ts) already ran.
- */
+/** User, household and instance topics; visitors get 401. API keys only hear what their scopes can read */
 export function resolveUserTopics(db: Db) {
   return ({ user: viewer, session, apiKey }: LiveViewer): LiveListener => {
     const user = assertActiveUser(viewer);

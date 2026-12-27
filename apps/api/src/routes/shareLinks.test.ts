@@ -37,7 +37,6 @@ async function setup() {
   return { admin, owner, other };
 }
 
-/** A recipe with a rating of the owner, an ingredient and two steps, to see what a link shows of it */
 const createFullRecipe = (user: TestUser, title = "Soup", visibility = "private") => createPublicRecipe(app, user, title, { visibility, rating: 4 });
 
 async function share(user: TestUser, recipe: Recipe, body: unknown = {}): Promise<CreatedShareLink> {
@@ -152,7 +151,6 @@ describe("creating, listing and revoking", () => {
     const refused = await call(app, owner, `/recipes/${recipe.id}/share-links`, { body: {} });
     expect(refused.status).toBe(409);
     expect((await jsonOf(refused)).error).toBe("share_link_limit");
-    // Other recipes have their own allowance
     await share(owner, other);
     await call(app, owner, `/recipes/${recipe.id}/share-links/${links[0]!.link.id}`, { method: "DELETE" });
     await share(owner, recipe);
@@ -188,7 +186,7 @@ describe("the token", () => {
     const { owner } = await setup();
     const recipe = await createFullRecipe(owner);
     const created = await share(owner, recipe);
-    // A link whose maker is not the viewer (the recipe's owner always makes them; this guards the rule itself)
+    // Normally only the recipe's owner makes links; a link of someone else guards the rule itself
     const maker = await createTestUser(test.ctx);
     test.ctx.db.update(shareLinks).set({ createdBy: maker.id }).where(eq(shareLinks.id, created.link.id)).run();
     const list = (await jsonOf(await call(app, owner, `/recipes/${recipe.id}/share-links`))).items as ShareLink[];
@@ -304,7 +302,6 @@ describe("images through the link", () => {
       expect(again.status).toBe(304);
       expect(again.headers.get("x-robots-tag")).toBe("noindex");
     }
-    // Not the cover of a recipe's own URL without access
     expect((await call(app, undefined, `/images/recipes/${recipe.id}/cover`)).status).toBe(404);
   });
 
@@ -359,12 +356,11 @@ describe("rate limit", () => {
     expect(blocked.status).toBe(429);
     expect(blocked.headers.get("retry-after")).not.toBeNull();
     expect(await jsonOf(blocked)).toMatchObject({ error: "rate_limited" });
-    // Other clients and the image bucket are not affected
     expect((await get("", "203.0.113.8")).status).toBe(200);
     expect((await get("/images/cover", "203.0.113.7")).status).toBe(404);
   });
 
-  // The image limit is middleware on `/:token/images/*`; it must also cover the step pictures one segment deeper
+  // The `/:token/images/*` limit must also cover step pictures a segment deeper
   it("counts every image path in one bucket and blocks step pictures too", async () => {
     test.cleanup();
     start({ RISU_AUTH_RATE_LIMIT_ENABLED: "true" });
@@ -378,7 +374,6 @@ describe("rate limit", () => {
     for (const path of paths) {
       expect((await get(path, "203.0.113.9")).status).toBe(429);
     }
-    // The recipe itself has its own bucket
     expect((await get("", "203.0.113.9")).status).toBe(200);
   });
 });

@@ -10,7 +10,6 @@ const step = (patch: Partial<Step> = {}): Step => ({ id: "s1", text: "Fry for on
 const ingredients = [{ id: "i1", name: "Rice" }, { id: "i2", name: "Milk" }, { id: "i3", name: "" }];
 const pictures = { srcFor: vi.fn<(id: string) => string | null>(() => null), pick: vi.fn(), remove: vi.fn() };
 
-/** The row with the step kept in state, as the editor does; `changes` sees every new step */
 function Editor({ initial, changes, names = ingredients }: { initial: Step; changes: (step: Step) => void; names?: typeof ingredients }) {
   const [current, setCurrent] = useState(initial);
   const change = (_index: number, next: Step) => {
@@ -71,7 +70,6 @@ describe("step row", () => {
     expect(within(sheet).getByRole("heading", { name: "Timer for step 2" })).toBeTruthy();
     expect((within(sheet).getByRole("radio", { name: "From the text: 10–15 min" }) as HTMLInputElement).checked).toBe(true);
     await userEvent.click(within(sheet).getByRole("radio", { name: "My own time" }));
-    // The fields start with the time of the text
     const from = within(sheet).getByRole("textbox", { name: "From, minutes" });
     const to = within(sheet).getByRole("textbox", { name: "To, minutes" });
     expect((from as HTMLInputElement).value).toBe("10");
@@ -130,7 +128,6 @@ describe("step row", () => {
     expect(changes).toHaveBeenLastCalledWith(expect.objectContaining({ timer: { seconds: 1500 } }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 
-    // Taking the own time away leaves nothing behind, so a time typed later becomes a timer again
     sheet = await openSheet("Own timer 25 min, change");
     await userEvent.click(within(sheet).getByRole("radio", { name: "No timer" }));
     await userEvent.click(within(sheet).getByRole("button", { name: "Done" }));

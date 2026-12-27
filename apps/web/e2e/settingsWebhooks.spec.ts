@@ -10,7 +10,6 @@ interface Received {
   body: string;
 }
 
-// Builds on the instance and the administrator the flow spec sets up
 test("add a webhook that points at a local receiver and send a test", async ({ page }) => {
   const received: Received[] = [];
   const receiver = createServer((request, response) => {
@@ -71,7 +70,6 @@ test("add a webhook that points at a local receiver and send a test", async ({ p
       await renewed.getByRole("button", { name: "Done" }).click();
       await page.getByRole("button", { name: `http://127.0.0.1:${port}/hook` }).click();
       const remove = sheet.getByRole("button", { name: "Delete webhook", exact: true });
-      // The sheet scrolls here, which must not squash its buttons
       expect((await remove.boundingBox())?.height).toBeGreaterThanOrEqual(36);
       await remove.click();
       await page.getByRole("alertdialog", { name: "Delete this webhook?" }).getByRole("button", { name: "Delete webhook", exact: true }).click();

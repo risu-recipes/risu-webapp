@@ -13,7 +13,6 @@ interface RenameDialogProps {
   onChanged: () => void;
 }
 
-/** Changes the household's name. */
 export const RenameDialog: FC<RenameDialogProps> = ({ name, isOpen, onOpenChange, onChanged }) => {
   const { t } = useTranslation(["household", "common"]);
   const [value, setValue] = useState(name);

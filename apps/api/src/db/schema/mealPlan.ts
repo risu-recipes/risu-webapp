@@ -6,8 +6,7 @@ import { index, integer, real, sqliteTable, text, uniqueIndex } from "drizzle-or
 import { user } from "./auth";
 import { ownerTypes } from "./households";
 
-// Like shopping lists the owner is a user or a household, so ownerId has no foreign key: account deletion and
-// household removal delete the plan themselves. A user's own plan stays untouched while they are in a household.
+// No ownerId FK (user or household): deletion code removes plans. A user's own plan survives joining a household
 export const mealPlans = sqliteTable(
   "meal_plans",
   {
@@ -19,9 +18,9 @@ export const mealPlans = sqliteTable(
     fillDays: integer("fill_days").notNull().default(defaultFillDays),
     /** Filling prefers recipes that use fresh foods of the days before */
     useUpIngredients: integer("use_up_ingredients", { mode: "boolean" }).notNull().default(true),
-    /** The plan's local date of the last daily fill, so the job runs once per day and zone */
+    /** Local date of the last daily fill, so it runs once per day */
     lastFilledOn: text("last_filled_on"),
-    /** Counts up with every change, so clients can drop stale responses */
+    /** Lets clients drop stale responses */
     version: integer("version").notNull().default(0),
     createdAt: integer("created_at", { mode: "timestamp_ms" })
       .notNull()
@@ -46,8 +45,7 @@ export const mealPlanSlots = sqliteTable(
   (table) => [index("meal_plan_slots_plan_idx").on(table.planId)]
 );
 
-// Category, label and slot ids are JSON lists: a rule reads and writes them as one, and a deleted category or
-// label must leave the rule behind (flagged), not delete or silently widen it
+// JSON id lists: a deleted category or label stays in the rule (flagged), so it is not silently widened
 export const mealPlanRules = sqliteTable(
   "meal_plan_rules",
   {
@@ -67,7 +65,7 @@ export const mealPlanRules = sqliteTable(
     maxDifficulty: integer("max_difficulty"),
     noRepeatDays: integer("no_repeat_days"),
     notCookedDays: integer("not_cooked_days"),
-    /** No foreign key: the rule outlives its creator's account (their label scope then matches nothing) */
+    /** No FK: the rule outlives its creator (their labels then match nothing) */
     createdBy: text("created_by"),
     position: integer("position").notNull(),
     createdAt: integer("created_at", { mode: "timestamp_ms" })
@@ -77,8 +75,7 @@ export const mealPlanRules = sqliteTable(
   (table) => [index("meal_plan_rules_plan_idx").on(table.planId)]
 );
 
-// One row per date and slot. `recipeId` has no foreign key: the entry outlives the recipe and shows its title.
-// `cleared` marks a slot someone emptied on purpose, which rules do not refill; it holds no recipe and no text.
+// No recipeId FK: the entry outlives the recipe. `cleared`: emptied on purpose, rules do not refill it
 export const mealPlanEntries = sqliteTable(
   "meal_plan_entries",
   {
@@ -95,7 +92,7 @@ export const mealPlanEntries = sqliteTable(
       .references(() => mealPlanSlots.id, { onDelete: "cascade" }),
     cleared: integer("cleared", { mode: "boolean" }).notNull().default(false),
     recipeId: text("recipe_id"),
-    /** The recipe's title when planned, or the manual text */
+    /** Recipe title when planned, or manual text */
     title: text("title").notNull().default(""),
     servings: real("servings"),
     note: text("note").notNull().default(""),
@@ -103,12 +100,12 @@ export const mealPlanEntries = sqliteTable(
     ruleId: text("rule_id"),
     ruleName: text("rule_name"),
     addedBy: text("added_by"),
-    /** Someone changed a rule's pick (servings, note) or moved it, so regenerating keeps it */
+    /** Edited or moved rule picks survive regenerating */
     touched: integer("touched", { mode: "boolean" }).notNull().default(false),
     createdAt: integer("created_at", { mode: "timestamp_ms" })
       .notNull()
       .$defaultFn(() => new Date()),
-    /** Last change, so calendar apps see an event changed (DTSTAMP, SEQUENCE) */
+    /** For DTSTAMP and SEQUENCE in calendar feeds */
     updatedAt: integer("updated_at", { mode: "timestamp_ms" })
       .notNull()
       .default(sql`0`)
@@ -123,8 +120,8 @@ export type MealPlanSlotRow = typeof mealPlanSlots.$inferSelect;
 export type MealPlanRuleRow = typeof mealPlanRules.$inferSelect;
 export type MealPlanEntryRow = typeof mealPlanEntries.$inferSelect;
 
-// One secret feed link per user, not per plan: the feed shows the plan the user currently sees. The token is
-// stored encrypted (key derived from the auth secret) so the link can be shown again, plus a hash for the lookup.
+// One link per user, showing their current plan. Token encrypted (key from the auth secret) to show again, hashed for
+// lookup
 export const calendarFeeds = sqliteTable(
   "calendar_feeds",
   {

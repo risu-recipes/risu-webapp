@@ -7,7 +7,7 @@ const LATE_MS = 30_000;
 
 const dayIn = (timezone: string) => toCalendarDate(fromAbsolute(Date.now() - LATE_MS, timezone)).toString();
 
-/** Calls `onChange` when a new day starts in the time zone while the page is open, or is found when it is looked at again. */
+/** Also fires when the new day is noticed as the page is looked at again */
 export function useDayChange(timezone: string | undefined, onChange: () => void) {
   useEffect(() => {
     if (!timezone) return;

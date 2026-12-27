@@ -1,7 +1,7 @@
 # Coding guidelines
 
-How code is written in this project. The rules are binding, for people and for AI assistants (`CLAUDE.md` and
-`AGENTS.md` point here).
+How code is written in this project. The rules apply to every change, also to those made with AI assistants (`CLAUDE.md`
+and `AGENTS.md` point here).
 
 ## Where to change what
 
@@ -20,11 +20,12 @@ Paths of the web app start at `apps/web/src`, those of the API at `apps/api/src`
 | Who may see something | `lib/permissions/reader.ts` | The same rule for lists: `readerScopes.ts` and `recipeList.ts` in `lib/recipes`, `collections.ts` and `collectionView.ts` in `lib/collections`; pictures: `lib/images/imageAccess.ts` |
 | When a webhook is sent | `lib/webhooks/events.ts` | Sending: `service.ts`, `attempt.ts` and `outcome.ts` there; `docs/webhooks.md` |
 
-`pnpm typecheck` finds most forgotten places. These it does not, and what is missing there is lost without an error:
+`pnpm typecheck` finds most places you forgot. It misses the following, and whatever is missing there is lost without an
+error:
 
-- A field of a recipe: the
-  import from a web page (`toRecipeJson.ts`), and the rules and the example for AIs. One that lists do not need is left out
-  of `RecipeSummary`, and then of `summaryOf` (`utils/recipeUtils/library.ts`) as well.
+- A field of a recipe: the import from a web page (`toRecipeJson.ts`), and the rules and the example for AIs. If lists
+  do not need the field, leave it out of `RecipeSummary`, and then out of `summaryOf` (`utils/recipeUtils/library.ts`)
+  as well.
 - A filter: `applyRecipeFilter` (it narrows nothing) and `filterAndSortToSearchParams` (it is gone after a reload).
 
 ## UI: HeroUI first
@@ -36,35 +37,36 @@ Paths of the web app start at `apps/web/src`, those of the API at `apps/api/src`
   it says which component is used for what, and most things exist.
 - If HeroUI gets close but not exact, accept the small difference. Consistency matters more than matching a mockup
   pixel for pixel.
-- How things look (radius, height, colors, borders, shadows) is set once, globally: through the theme variables or a rule
-  in `@layer components` in `apps/web/src/styles` (see "Styles" below). If a look should change, change it there for every
+- How things look (radius, height, colors, borders, shadows) is set once, globally: through the theme variables or a
+  rule in `@layer components` in `apps/web/src/styles` (see "Styles" below). To change a look, change it there for every
   instance, not on one component.
 - Inline Tailwind classes are for layout (flex, grid, gap, spacing, width, position). Use them for looks only when nothing
   else makes sense, and use as few as possible. Something styled the same way twice becomes a global rule or a shared
   component.
 - Use the theme colors (`bg-surface`, `text-muted`, `text-accent`, ...), never hex values in components.
-- The app itself and [screens.md](screens.md) are the reference for how a screen looks and works. A mockup is a proposal
-  until it is built. Shared parts (button sizes, segmented control, danger styles, stepper, recipe card, list rows, sheet)
+- The app itself is the reference for how a screen looks and works. A mockup is a proposal until it is built.
+  Shared parts (button sizes, segmented control, danger styles, stepper, recipe card, list rows, sheet)
   map to one component or global rule each.
 - Every page has one `h1` with its name. `AppShell` names the browser tab after it and moves focus to it after a change of
   page, so don't set `document.title` or move focus on arrival yourself.
 - Every back button goes back through `useBack(parent)` (`PageHeader` and `SubPage` use it, with `backTo` as the parent):
   to the previous page when the app has one, so its search and filters stay, else to the logical parent (home by default).
   Don't navigate to a fixed path.
-- After an update of the server, `useAppUpdate` (in `AppShell`) loads the app again right after a change of page. So nothing
-  a person would miss may live only in memory across pages; a message on screen (a toast with "Undo") holds it back.
+- After an update of the server, `useAppUpdate` (in `AppShell`) loads the app again right after a change of page. So
+  nothing a person would miss may live only in memory across pages. A message on screen (a toast with "Undo") delays the
+  reload.
 - Loading data: `useAsync` for one request (a `load` that waits for the session returns `waitForAuth()`), `usePagedList`
-  plus `LoadMore` for every "show more" list, `sharedRequest` for data many components need (the categories, the instance)
-  so it is asked for once. No data library. After a change of your own call its `reload` (it keeps the
-  data on screen, `retry` does not); don't count reloads by hand. A hook that reloads on a live event keys on the counter of
-  its own data; a recipe on `recipeVersionOf(live, id)`, so another recipe changing leaves it alone.
+  plus `LoadMore` for every "show more" list, `sharedRequest` for data many components need (the categories, the
+  instance) so it is asked for once. No data library. After a change of your own call its `reload` (it keeps the data on
+  screen, `retry` does not); don't count reloads by hand. A hook that reloads on a live event keys on the counter of its
+  own data. For a single recipe, use `recipeVersionOf(live, id)`, so a change to another recipe leaves it alone.
 - Never leave a place empty while it loads or after it failed: see "Loading states" in
   [ui-components.md](ui-components.md) and "Errors" below.
 
 ## Styles
 
-`apps/web/src/styles` has one file per topic. `global.css` only imports them; the order matters, since of two rules of the
-same weight the later one wins.
+`apps/web/src/styles` has one file per topic. `global.css` only imports them. The order matters: of two rules with the
+same specificity, the later one wins.
 
 - `theme.css`: the colours, radii and fonts of both themes, and the plain elements (`body`, headings).
 - What every page shares: `heroui.css` (HeroUI's own classes), `text.css` (titles, labels, hints, links), `tints.css`
@@ -74,29 +76,29 @@ same weight the later one wins.
   `foods.css` (food pictures and fields), `mealPlan.css`, `find.css` ("What can I cook?"), `settings.css` (also codes and
   links to copy, and connecting apps), `admin.css`. The print layout stays with its page (`pages/recipe/print/print.css`).
 
-A new rule goes to the part of the app it belongs to, beside the rules of the same thing; once a second part uses it, it moves
-to a shared file. A HeroUI class changed for the whole app goes to `heroui.css`, one changed inside a component of ours to
-that component's file (`.have-card .button`). Within a file the general rule comes before its variants, and a comment stands
-right above the rule it explains. A new part of the app gets its own file once it has more than a few rules, imported last.
+A new rule goes into the file for its part of the app, next to related rules. Once a second part uses it, move it to a
+shared file. A HeroUI class changed for the whole app goes to `heroui.css`. One changed only inside one of our
+components goes to that component's file (`.have-card .button`). Within a file the general rule comes before its
+variants, and a comment stands right above the rule it explains. A new part of the app gets its own file once it has
+more than a few rules, imported last.
 
 ## Errors
 
-- A page that throws while showing ends in `RouteError` (`components/states/routeError`), the
-  `errorElement` around every route: the translated error screen with "Try again" inside the
-  app's frame, or "Reload" when the page's code of an older release is gone (`loadPageCode` first reloads once by itself,
-  and only when the server answers; code fetched ahead in the background never does). Above the providers and
-  the router, `AppErrorBoundary` (`components/states/appErrorBoundary`) catches what the router cannot: a plain
-  "Reload" screen that needs only the i18n instance.
-- In a form, a server error that belongs to a field shows only at that field (and clears when the
-  field is edited, or the form cannot be sent again); any other error is a toast only. A change
-  that needs a recent login offers "Log in again" (`utils/auth/reauth`). The account dialogs get
-  this from `useAccountUpdate`. A form that sets its field errors on submit is a HeroUI `Form` with
-  `validationBehavior="aria"` (a plain `<form>` or the native default lets a field marked invalid block the next submit,
-  also after the person fixed it).
+- A page that throws while rendering ends in `RouteError` (`components/states/routeError`), the `errorElement` around
+  every route: the translated error screen with "Try again" inside the app's frame, or "Reload" when the page's code of
+  an older release is gone (`loadPageCode` first reloads once by itself, and only when the server answers; code fetched
+  ahead in the background never does). Above the providers and the router, `AppErrorBoundary`
+  (`components/states/appErrorBoundary`) catches what the router cannot: a plain "Reload" screen that needs only the
+  i18n instance.
+- In a form, a server error that belongs to a field shows only at that field. It must clear when the field is edited, or
+  the form cannot be sent again. Any other error is only a toast. A change that needs a recent login offers "Log in
+  again" (`utils/auth/reauth`). The account dialogs get this from `useAccountUpdate`. A form that sets its field errors
+  on submit is a HeroUI `Form` with `validationBehavior="aria"` (a plain `<form>` or the native default lets a field
+  marked invalid block the next submit, also after the person fixed it).
 - Loading has a matching error state: `ErrorState` for a whole page (with "Try again" and a way back), `SectionError`
   (`components/states/sectionError`, message and "Try again") for a list, card or sheet body that could not be loaded.
   Never leave a section empty or without a retry when its request failed. The one exception is "More like this" on the
-  recipe page, which stays away: it is an extra at the end of the page that nobody misses or waits for.
+  recipe page, which is simply left out: it is an extra at the end of the page that nobody misses or waits for.
 - A screen that needs one recipe (the recipe page, cook mode, the editor) is wrapped in `RecipeGate`
   (`components/recipe/recipeGate`): it covers loading, not found (the screen may pass its own element), private and
   failed, and hands the loaded recipe to its children.
@@ -115,21 +117,21 @@ right above the rule it explains. A new part of the app gets its own file once i
 - Move logic out of components: calculations, formatting, filtering, sorting and
   validation go into pure functions in `utils/` (the API: `lib/`) and get unit tests;
   state and data loading go into hooks (`useLibrary`, `useRecipe`).
-- One exported component per file. A small once-used helper (about 5 to 15 lines) may
-  stay in its parent's file.
-- Lint refuses functions of more than 200 lines or 30 branches. That is generous: long is fine where splitting would only
-  hide the order of things. One that has to be over it turns the rule off with the reason next to it.
-- Keep the current style: function components typed as `FC`, named exports, camelCase
-  folders and files (`pageHeader/pageHeader.tsx`), a folder per component or page with its
-  sub-parts and tests next to it. Direct imports, no barrel `index.ts` files. What is more than one folder up is
-  imported with `@/` (`@/utils/...`, from `src`); lint checks it.
+- One exported component per file. A small helper used only once (about 5 to 15 lines) may stay in its parent's file.
+- Lint refuses functions of more than 200 lines or 30 branches. That is generous: long is fine where splitting would
+  only hide the order of things. A function that has to exceed it disables the rule, with the reason next to it.
+- Keep the current style: function components typed as `FC`, named exports, camelCase folders and files
+  (`pageHeader/pageHeader.tsx`), a folder per component or page with its sub-parts and tests next to it. Direct imports,
+  no barrel `index.ts` files. Anything more than one folder up is imported with `@/` (`@/utils/...`, from `src`); lint
+  checks this.
 - Nest by feature (`pages/mealPlan/rules/...`); cross-cutting UI stays in `components/`, in a folder by kind (`dialogs`,
   `buttons`, `fields`, `lists`, `recipe`, `collection`, `links`, `states`, `badges`, `navigation`, `layouts`, `auth`, `loading`).
   Nest a `utils/`, `hooks/` or (API) `lib/` domain once it has 3 or more files.
-- Where a file of the web app goes depends on who uses it: one page: in that page's folder (its pure helpers beside
-  it, in a `utils/` there once there are three); one component: beside it; several pages: `components/`, `hooks/` or `utils/`. These shared folders never import
-  from `pages/` (a lint rule). When a second page needs something, move it; when only one is left, move it back.
-  The skeletons in `components/loading/` stay together as one set.
+- Where a file of the web app goes depends on who uses it. Used by one page, it goes in that page's folder (its pure
+  helpers beside it, in a `utils/` there once there are three). Used by one component, it goes beside it. Used by
+  several pages, it goes in `components/`, `hooks/` or `utils/`. These shared folders never import from `pages/` (a lint
+  rule). When a second page needs something, move it; when only one is left, move it back. The skeletons in
+  `components/loading/` stay together as one set.
 - A button inside a `SearchBox` (like a filter button) is a `SearchFieldButton`: a plain
   `Button` there picks up the clear button's behaviour and focuses and empties the search.
   A search above a list uses `useBlurOnScroll`, so dragging the list closes the keyboard.
@@ -151,11 +153,11 @@ right above the rule it explains. A new part of the app gets its own file once i
   resources. Domain logic lives in `lib/<domain>/` (`mealPlan/`, `recipes/`, `households/`), with its
   permission checks beside it (`recipes/permissions.ts`). Who may read a recipe or a collection is one rule for both,
   in `permissions/reader.ts`; `recipes/readerScopes.ts` is the same rule for lists, as SQL.
-- Where to look: `<domain>Rows.ts` or `...View.ts` read and shape the data, `...Events.ts` tell devices and webhooks, the
-  rest is named after what it does. Transports (`mcp/`, `controllers/`, `openapi/`) use the domains, never the other way
-  round. `lib/auth/` has the guards and the session at the top, and `account/`, `password/`, `oidc/`, `setup/` and `hooks/`
-  (what runs around Better Auth) below. `lib/imports/` has `fromLink/` (a web page) and `fromFile/` (exports of Risu and other
-  apps, one module per format); how both read ingredients, times and schema.org data is in `parsing/`.
+- Where to look: `<domain>Rows.ts` or `...View.ts` read and shape the data, `...Events.ts` tell devices and webhooks,
+  the rest is named after what it does. Transports (`mcp/`, `controllers/`, `openapi/`) use the domains, never the other
+  way around. `lib/auth/` has the guards and the session at the top, and `account/`, `password/`, `oidc/`, `setup/` and
+  `hooks/` (what runs around Better Auth) below. `lib/imports/` has `fromLink/` (a web page) and `fromFile/` (exports of
+  Risu and other apps, one module per format); how both read ingredients, times and schema.org data is in `parsing/`.
 - Look for a helper before writing one: `users/owners.ts` (what people are called), `households/membership.ts` and
   `activeOwner.ts` (whose plan, list and staples), `live/tellDevices.ts`, `crypto/tokens.ts`, `config/appUrl.ts`,
   `http/` (`pathParam`, `parseJsonBody`, limits), `json.ts` (JSON others wrote), and in `packages/shared` `schemaParts.ts`
@@ -196,25 +198,23 @@ right above the rule it explains. A new part of the app gets its own file once i
   the local zone, or names a zone itself; daylight saving days are tested with fixed dates in
   `Europe/Berlin` (2026-03-29, 2026-10-25).
 - API tests: `createTestContext` copies a migrated database and uses a cheap password hash, so
-  a test does not pay for 30 migrations or scrypt. New tests use `call` and `createRecipe`
+  a test does not pay for 50 migrations or scrypt. New tests use `call` and `createRecipe`
   (`src/test/apiHelpers.ts`) and `createHousehold` (`src/test/householdHelpers.ts`). Code only tests use lives in `src/test`. Do not sleep to get a later timestamp: `tick()` moves the clock
   (and the file calls `afterEach(restoreClock)`), mails are awaited with `test.mail.settled()`,
   and background work with `waitFor`/`flush` (`src/test/timing.ts`).
 - Web tests: new page and hook tests use `renderWithProviders` / `renderHookWithProviders`
   (`src/test/renderWithProviders.tsx`) and mock only `api/*`. Older tests move over when they
   are touched anyway.
-- E2E: the `setup` project creates the administrator before the other projects, so a spec
-  runs alone. A spec that needs mail starts its own server and SMTP sink
-  (`e2e/support/mailInstance.ts`, `smtpSink.ts`). A test runs on the
-  phone project, and on the desktop one too when it is tagged `@desktop`; the desktop layout has its own few journeys in
-  `desktop.spec.ts`. CI retries a failed test
-  once and lists the ones that passed only on the retry (`e2e/support/flakyReporter.ts`).
+- E2E: the `setup` project creates the administrator before the other projects, so a spec can run alone. A spec that
+  needs mail starts its own server and SMTP sink (`e2e/support/ownInstance.ts`, `smtpSink.ts`). A test runs on the
+  phone project, and also on the desktop one when tagged `@desktop`. The desktop layout has a few journeys of its own in
+  `desktop.spec.ts`. CI retries a failed test once and lists the ones that passed only on the retry
+  (`e2e/support/flakyReporter.ts`).
 
 ## Internationalization
 
-- English is the source; German uses the informal "du". All user-facing text goes through
-  i18next; no hard-coded strings in components. The one exception is `index.html`: what it says when the app does not
-  start is there in every language.
+- English is the source; German uses the informal "du". All user-facing text goes through i18next; no hard-coded strings
+  in components. The one exception is `index.html`, which holds its "app did not start" message in every language.
 - Translate whole sentences with placeholders, never assemble them from fragments. Plurals
   use `_one` / `_other`.
 - Pure functions don't return English text; they return a key or descriptor that a
@@ -229,6 +229,7 @@ right above the rule it explains. A new part of the app gets its own file once i
 
 - Comment only what the code cannot say: a non-obvious why, an outside constraint, a
   gotcha. Never narrate what the code does; prefer clearer names.
+- Keep comments short, one line where possible.
 - No em dashes in code, comments, commits, docs or UI copy.
 
 ## Checks

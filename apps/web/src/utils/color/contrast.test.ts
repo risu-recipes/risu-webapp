@@ -8,7 +8,6 @@ import { contrastRatio, INK, inkOn, luminance, parseHex } from "./contrast";
 /** WCAG's lowest contrast for normal text. */
 const MIN_TEXT_CONTRAST = 4.5;
 
-/** Like CSS `color-mix(in oklab, a <share>%, b)`. */
 function mixOklab(a: string, b: string, share: number): string {
   const toOklab = (hex: string) => {
     const [r, g, bl] = parseHex(hex).map((channel) => {
@@ -42,7 +41,6 @@ function mixOklab(a: string, b: string, share: number): string {
   return `#${hex.join("")}`;
 }
 
-/** A custom property of a theme block in theme.css, e.g. the light `--background`. */
 function themeVar(theme: "light" | "dark", name: string, value = "#[\\da-f]{6}"): string {
   const start = themeCss.indexOf(theme === "light" ? ":root,\n  .light," : ".dark,\n  [data-theme=\"dark\"] {");
   const block = themeCss.slice(start, themeCss.indexOf("\n  }", start));

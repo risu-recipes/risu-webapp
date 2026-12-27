@@ -1,4 +1,3 @@
-/** Login, registration and password reset. */
 const auth = {
   backToLogin: "Back to log in",
   browse: "Just browsing? <goto>See recipes without an account</goto>",
@@ -107,7 +106,6 @@ const auth = {
   errors: {
     signInFailed: "Failed to log in",
     providerFailed: "Failed to log in with {{name}}",
-    /** What the server answered, by meaning. */
     wrongPassword: "Wrong password",
     invalidCredential: "Wrong email or password",
     emailInUse: "An account with this email already exists",

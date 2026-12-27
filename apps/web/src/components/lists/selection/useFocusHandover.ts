@@ -1,15 +1,12 @@
 import { useEffect, useRef } from "react";
 
 const checkMs = 50;
-/** Long enough for a sheet to close, which holds the focus until it is gone */
+/** Long enough for a sheet to close and release focus */
 const waitMs = 1000;
 
 const isFocusLost = () => document.activeElement === null || document.activeElement === document.body;
 
-/**
- * The buttons that start and stop selecting take each other's place, so the focus would be lost with the one that was
- * pressed. Gives it to the one that is there now, unless it is somewhere else by then.
- */
+/** Start and stop buttons replace each other, so hand focus to the new one unless it moved elsewhere */
 export function useFocusHandover(isSelecting: boolean) {
   const startRef = useRef<HTMLButtonElement>(null);
   const stopRef = useRef<HTMLButtonElement>(null);

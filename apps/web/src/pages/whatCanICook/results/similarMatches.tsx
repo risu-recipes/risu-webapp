@@ -12,7 +12,6 @@ interface SimilarMatchesProps {
   foodsById: ReadonlyMap<string, FoodNameEntry>;
 }
 
-/** The recipes like the picked ones, most similar first, with the foods they share */
 export const SimilarMatches: FC<SimilarMatchesProps> = ({ matches, foodsById }) => {
   const { t, i18n } = useTranslation("find");
   const categories = useCategories();

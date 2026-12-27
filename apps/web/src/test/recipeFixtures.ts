@@ -3,7 +3,6 @@ import type { Recipe, RecipeOverview } from "../models/recipe";
 import { getDefaultRecipe } from "../models/recipe";
 import { summaryOf } from "../utils/recipeUtils/library";
 
-/** A recipe as the API returns it, for tests; every field can be overridden */
 export function makeRecipe(patch: Partial<Recipe> = {}): Recipe {
   return {
     ...getDefaultRecipe(),
@@ -30,7 +29,6 @@ export function makeRecipe(patch: Partial<Recipe> = {}): Recipe {
   };
 }
 
-/** An entry of a recipe list, for tests */
 export function makeOverview(patch: Partial<RecipeOverview> = {}): RecipeOverview {
   return { ...summaryOf(makeRecipe()), categories: [], ...patch };
 }

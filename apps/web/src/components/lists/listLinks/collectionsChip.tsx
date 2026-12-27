@@ -5,15 +5,12 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 
 interface CollectionsChipProps {
-  /** On: the list shows collections, and pressing it goes back to the recipes */
   isSelected: boolean;
-  /** "Collections" when left out */
   label?: string;
-  /** Switches the recipe list (`/?view=collections`) when left out */
+  /** Switches /?view=collections when left out */
   onToggle?: () => void;
 }
 
-/** The first chip of the recipe list and of Discover: switches between recipes and collections */
 export const CollectionsChip: FC<CollectionsChipProps> = ({ isSelected, label, onToggle }) => {
   const { t } = useTranslation("community");
   const navigate = useNavigate();

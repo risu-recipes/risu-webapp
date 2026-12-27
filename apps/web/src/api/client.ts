@@ -1,11 +1,7 @@
 import type { ApiErrorIssue } from "@risu/shared/errors";
 import { isApiError } from "@risu/shared/errors";
 
-/**
- * A failed request, whoever answered: our API (`{error, message, issues}`) or Better Auth
- * (`{message, code}`). `code` is our `ErrorCode` or Better Auth's code (e.g. `INVALID_EMAIL_OR_PASSWORD`);
- * `network` with status 0 means the server could not be reached.
- */
+/** code is our ErrorCode or Better Auth's; "network" with status 0 means unreachable */
 export class ApiRequestError extends Error {
   readonly status: number;
   readonly code: string | undefined;
@@ -27,16 +23,13 @@ export function isApiRequestError(error: unknown): error is ApiRequestError {
   return error instanceof ApiRequestError;
 }
 
-/** Seconds from a `Retry-After` header (or Better Auth's `retryAfter` in the body); only whole positive delays count */
+/** Only whole positive delays count; Better Auth puts retryAfter in the body */
 export function parseRetryAfter(value: unknown): number | undefined {
   const seconds = typeof value === "number" ? value : typeof value === "string" && value.trim() ? Number(value) : Number.NaN;
   return Number.isFinite(seconds) && seconds > 0 ? Math.ceil(seconds) : undefined;
 }
 
-/**
- * Turns an error body of either format into an `ApiRequestError`. `headers` gives the wait of a 429; Better Auth
- * answers are read through its client, which only passes the body, so the server repeats the wait there (`retryAfter`).
- */
+/** Better Auth's client only passes the body, so the server repeats the 429 wait there (retryAfter) */
 export function toRequestError(status: number, body: unknown, fallbackMessage = `Request failed (${status})`, headers?: Headers): ApiRequestError {
   const fromBody = typeof body === "object" && body !== null ? (body as { retryAfter?: unknown }).retryAfter : undefined;
   const retryAfter = parseRetryAfter(headers?.get("Retry-After")) ?? parseRetryAfter(fromBody);
@@ -56,7 +49,7 @@ type QueryValue = string | number | boolean | undefined;
 
 interface RequestOptions {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
-  /** JSON-encoded, except a `Blob`, which is sent as it is with its own type (uploads) */
+  /** JSON-encoded, except a Blob, sent as is */
   body?: unknown;
   query?: Record<string, QueryValue>;
   signal?: AbortSignal;
@@ -101,11 +94,7 @@ async function readBody(response: Response): Promise<unknown> {
 
 let sessionRejected: (() => void) | null = null;
 
-/**
- * Called when the API refuses a request (401, 403) or the live stream gives up: the session may have ended
- * elsewhere (logged out on another device, expired, suspended). The auth context reads the session again then.
- * Returns the unsubscribe.
- */
+/** Fires on 401/403 or when the live stream gives up, as the session may have ended */
 export function onSessionRejected(handler: () => void): () => void {
   sessionRejected = handler;
   return () => {
@@ -117,7 +106,6 @@ export function reportSessionRejected(): void {
   sessionRejected?.();
 }
 
-/** Whatever keeps an answer from arriving is one error, except that the caller gave up (`AbortError`) */
 async function orNetworkError<T>(answer: Promise<T>): Promise<T> {
   try {
     return await answer;
@@ -129,10 +117,9 @@ async function orNetworkError<T>(answer: Promise<T>): Promise<T> {
 
 let runningWrites = 0;
 
-/** Whether something is still being sent (an upload goes on after its page was left); loading the app again would end it */
+/** True while something is still being sent; reloading the app would end it */
 export const isWriting = (): boolean => runningWrites > 0;
 
-/** Fetches with the session's cookie and hands a good answer to `read`; any other one is thrown as an `ApiRequestError` */
 export async function send<T>(url: string, init: RequestInit, read: (response: Response) => Promise<T>): Promise<T> {
   const isWrite = (init.method ?? "GET") !== "GET";
   if (isWrite) runningWrites++;
@@ -146,10 +133,10 @@ export async function send<T>(url: string, init: RequestInit, read: (response: R
   }
 }
 
-/** How long a read may take: a connection that died without an error would keep a page on its placeholders for minutes */
+/** A silently dead connection would keep a page loading for minutes */
 export const readLimitMs = 30_000;
 
-/** A signal that ends with the caller's or after `readLimitMs`. Joined by hand, as `AbortSignal.any` needs Safari 17.4 */
+/** Ends with the caller's signal or after `readLimitMs`. Joined by hand, as `AbortSignal.any` needs Safari 17.4 */
 function limitedSignal(caller?: AbortSignal) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(new DOMException("No answer in time", "TimeoutError")), readLimitMs);
@@ -163,15 +150,11 @@ function limitedSignal(caller?: AbortSignal) {
   return { signal: controller.signal, release };
 }
 
-/** Like `request`, for a write whose status says more than that it worked (200 or 201) */
 export function requestWithStatus<T>(path: string, options: RequestOptions): Promise<{ status: number; data: T }> {
   return send(withQuery(path, options.query), requestInit(options), async (response) => ({ status: response.status, data: (await readBody(response)) as T }));
 }
 
-/**
- * One call to `/api/v1`; resolves with the parsed JSON (undefined for an empty answer) or rejects with an
- * `ApiRequestError`. Only reads have a time limit: a write that is given up may still have been saved.
- */
+/** Only reads time out: an abandoned write may still have been saved */
 export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const url = withQuery(path, options.query);
   const read = (response: Response) => readBody(response) as Promise<T>;

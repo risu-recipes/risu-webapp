@@ -16,14 +16,11 @@ export interface TestServer extends TestContext {
   name: string;
   origin: string;
   app: Hono<AppEnv>;
-  /** The first user of a server is its admin */
   admin: TestUser;
 }
 
-/** `pass` lets the app of the server answer */
 type Answer = (url: URL, pass: () => Promise<Response>) => Response | undefined | Promise<Response | undefined>;
 
-/** Several servers in one process that reach each other by their addresses, as over the internet */
 export function createNetwork() {
   const servers = new Map<string, TestServer>();
   const offline = new Set<string>();
@@ -42,14 +39,13 @@ export function createNetwork() {
     if (!replaced) {
       return pass();
     }
-    // Still an answer of the server at that address, so it is signed with its key
+    // Signed with that server's key
     const headers = new Headers(replaced.headers);
     headers.set(...answerHeader(ownPeerKeys(server.ctx), new Headers(init.headers)));
     return new Response(replaced.body, { status: replaced.status, headers });
   };
 
   return {
-    /** Every request between servers so far, like `POST mia.example.org/changed` */
     requests,
     async add(name: string, env: Record<string, string> = {}): Promise<TestServer> {
       const origin = `https://${name}.example.org`;
@@ -65,11 +61,10 @@ export function createNetwork() {
         offline.delete(server.origin);
       }
     },
-    /** Answers for a server instead of its app, e.g. as a newer version; undefined lets the app answer */
+    /** Answers in place of the server's app, such as a newer version would; undefined lets the app answer */
     answerWith(replacement: Answer | undefined): void {
       answer = replacement;
     },
-    /** What the background work does by itself on a real server: everybody reads what changed at everybody else */
     async settle(): Promise<void> {
       for (const server of servers.values()) {
         await server.ctx.communities.checkAll();
@@ -83,7 +78,7 @@ export function createNetwork() {
 
 export type TestNetwork = ReturnType<typeof createNetwork>;
 
-/** `call` as from the web app of that server: a request without a body needs the right origin */
+/** A request without a body needs the right origin */
 export const callAt = (server: TestServer, user: Pick<TestUser, "cookie"> | undefined, path: string, options: { method?: string; body?: unknown } = {}) => call(server.app, user, path, { ...options, headers: { origin: server.origin } });
 
 export async function createCommunity(server: TestServer, name = "Family kitchen"): Promise<AdminCommunity> {
@@ -101,7 +96,7 @@ export async function inviteLink(server: TestServer, communityId: string): Promi
 export const join = (server: TestServer, link: string) => callAt(server, server.admin, "/admin/communities/join", { body: { link } });
 export const preview = async (server: TestServer, link: string): Promise<CommunityPreview> => jsonOf(await callAt(server, server.admin, "/admin/communities/preview", { body: { link } }));
 
-/** A community of these servers, the first one its admin; everybody has read everybody's recipes */
+/** The first server is the admin; everybody has read everybody's recipes */
 export async function connect(network: TestNetwork, [admin, ...others]: [TestServer, ...TestServer[]], name?: string): Promise<string> {
   const { id } = await createCommunity(admin, name);
   for (const server of others) {

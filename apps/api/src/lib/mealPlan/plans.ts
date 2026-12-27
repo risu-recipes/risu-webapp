@@ -18,9 +18,8 @@ import { markPlanChanged } from "./planEvents";
 const defaultSlotNames: Record<MealSlot, string> = { breakfast: "Breakfast", lunch: "Lunch", dinner: "Dinner" };
 
 /**
- * First use of a plan: the three default slots, and one rule per slot from the categories named like it
- * ("Dinner" or "Abendessen" for dinner), so a plan with the default categories fills right away. A slot without
- * such a category gets no rule: a rule without categories would take every recipe.
+ * Each default slot gets a rule from the categories named like it. A slot without such a category gets no rule,
+ * since a rule without categories would take every recipe
  */
 function createPlan(db: Db, owner: ActiveOwner, userId: string): MealPlanRow {
   return db.transaction((tx) => {
@@ -47,19 +46,19 @@ function createPlan(db: Db, owner: ActiveOwner, userId: string): MealPlanRow {
   });
 }
 
-/** The plan a user works on (their household's, else their own; created on first use) */
+/** Household's, else own; created on first use */
 export function planFor(ctx: DbCtx, userId: string): MealPlanRow {
   const owner = activeOwnerOf(ctx.db, userId);
   return ctx.db.select().from(mealPlans).where(ownedBy(mealPlans, owner)).get() ?? createPlan(ctx.db, owner, userId);
 }
 
-/** A household's plan runs on its manager's time zone, a personal one on the user's own; the server's when they have none */
+/** Manager's or user's zone, else the server's */
 export function timezoneOf(ctx: DbConfigCtx, plan: ActiveOwner): string {
   const row =
     plan.ownerType === "household"
       ? ctx.db.select({ timezone: userTable.timezone }).from(households).innerJoin(userTable, eq(userTable.id, households.managerUserId)).where(eq(households.id, plan.ownerId)).get()
       : ctx.db.select({ timezone: userTable.timezone }).from(userTable).where(eq(userTable.id, plan.ownerId)).get();
-  // A zone the runtime does not know (stored before validation, or dropped from ICU) would make every date call throw
+  // An unknown zone (old data or ICU change) would make date calls throw
   return row?.timezone && isTimeZone(row.timezone) ? row.timezone : ctx.config.server.timezone;
 }
 
@@ -67,7 +66,6 @@ export function slotsOf(db: Reader, planId: string): MealPlanSlotRow[] {
   return db.select().from(mealPlanSlots).where(eq(mealPlanSlots.planId, planId)).orderBy(asc(mealPlanSlots.position)).all();
 }
 
-/** 400 for a slot the plan does not have */
 export function assertSlot(db: Reader, planId: string, slotId: string): void {
   if (!slotsOf(db, planId).some((slot) => slot.id === slotId)) {
     throw new CodedHttpException(400, "validation_failed", "Unknown slot");
@@ -93,8 +91,8 @@ export function toPlanInfo(ctx: DbConfigCtx, plan: MealPlanRow, now = new Date()
 }
 
 /**
- * Replaces the slot list: kept slots are renamed and reordered, new ones added, missing ones removed with their entries.
- * A list read before the plan changed may lack a slot someone else just added, so it may not remove slots.
+ * Slots missing from the list are removed with their entries. A list read before the plan changed may lack a
+ * slot someone just added, so it may not remove any
  */
 export function updateSlots(ctx: ServiceCtx, userId: string, input: z.output<typeof slotsSchema>): MealPlanInfo {
   const plan = planFor(ctx, userId);
@@ -116,7 +114,7 @@ export function updateSlots(ctx: ServiceCtx, userId: string, input: z.output<typ
         throw new CodedHttpException(400, "validation_failed", "Unknown or repeated slot id");
       }
       kept.add(slot.id);
-      // A renamed default slot is no longer "Breakfast" to the clients
+      // A renamed default slot loses its key
       tx.update(mealPlanSlots)
         .set({ name: slot.name, position, key: slot.name === current.name ? current.key : null })
         .where(eq(mealPlanSlots.id, slot.id))
@@ -146,7 +144,7 @@ export function updateSettings(ctx: ServiceCtx, userId: string, patch: z.output<
   return toPlanInfo(ctx, planFor(ctx, userId));
 }
 
-/** Plans go with their owner (rules, slots and entries cascade); no foreign key points at the owner */
+/** No foreign key to the owner; the rest cascades */
 export function deleteMealPlansOf(db: Writer, owner: ActiveOwner): void {
   db.delete(mealPlans).where(ownedBy(mealPlans, owner)).run();
 }

@@ -1,7 +1,6 @@
 import type { Notification } from "@risu/shared/notification";
 import type { ReportReason, ReportResolution } from "@risu/shared/report";
 
-/** A button under a notification; the component knows what each does */
 export type NotificationAction = "makePublic" | "dismiss" | "accept" | "decline" | "openReports" | "openWebhooks" | "openDiscover" | "delete";
 
 export interface NotificationView {
@@ -15,7 +14,6 @@ export interface NotificationView {
     "text.webhook_paused" |
     "text.community_joined";
   values: Record<string, string>;
-  /** For a sentence with a number in it */
   count?: number;
   /** Placeholders that hold a key of `notifications` to translate first (e.g. the reason of a report) */
   translated: Record<string, `reasons.${ReportReason}`>;
@@ -24,7 +22,7 @@ export interface NotificationView {
   actions: NotificationAction[];
 }
 
-/** What a notification says and offers, as keys and values the component translates. */
+/** As keys and values the component translates */
 export function describeNotification(notification: Notification): NotificationView {
   switch (notification.kind) {
     case "public_request":

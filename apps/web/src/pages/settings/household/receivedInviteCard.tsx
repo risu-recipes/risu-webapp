@@ -12,7 +12,6 @@ interface ReceivedInviteCardProps {
   onChanged: () => void;
 }
 
-/** An invitation to a household: accepting asks for confirmation first, declining does not. */
 export const ReceivedInviteCard: FC<ReceivedInviteCardProps> = ({ invite, onChanged }) => {
   const { t } = useTranslation("household");
   const [isConfirming, setIsConfirming] = useState(false);

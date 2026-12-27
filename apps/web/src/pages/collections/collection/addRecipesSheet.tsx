@@ -17,12 +17,11 @@ interface AddRecipesSheetProps {
   /** Recipe ids the collection holds already: ticked and not changeable here */
   presentIds: string[];
   isPending: boolean;
-  /** Gets the recipes in the order they were ticked; the sheet closes itself when it resolves with true */
+  /** In the order ticked; the sheet closes itself when it resolves true */
   onAdd: (recipes: RecipeOverview[]) => Promise<boolean>;
   onClose: () => void;
 }
 
-/** Sheet of the owner's collection: tick any number of recipes of the library (own, saved, household) and add them at once. */
 export const AddRecipesSheet: FC<AddRecipesSheetProps> = ({ presentIds, isPending, onAdd, onClose }) => {
   const { t } = useTranslation("community");
   const { recipes, isLoading, isError, retry } = useLibrary();

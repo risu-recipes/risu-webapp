@@ -5,17 +5,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { neighbourOfIngredient, placeOfIngredient, removeIngredient, saveIngredient } from "../utils/ingredientGroups";
 
 interface OpenedIngredient {
-  /** Counts the openings, so every one starts with fresh fields */
+  /** Each opening starts with fresh fields */
   key: number;
   ingredient: Ingredient;
   groupIndex: number;
 }
 
-/**
- * The sheet of one ingredient. It works on its own copy; `onPending` hears of every change so that the recipe counts as
- * changed, and Save puts it into the recipe. After a delete the focus goes to the neighbouring row, or to the group's
- * add button; otherwise the dialog itself gives it back to the row.
- */
+/** Works on a copy until Save. After delete, focus goes to the neighbour row or add button. */
 export function useIngredientSheet(groups: IngredientCategory[], setGroups: ListChange<IngredientCategory>, onPending: (patch: RecipePatch | null) => void) {
   const [opened, setOpened] = useState<OpenedIngredient | null>(null);
   const [isOpen, setIsOpen] = useState(false);
@@ -53,7 +49,7 @@ export function useIngredientSheet(groups: IngredientCategory[], setGroups: List
     close();
   };
 
-  /** Selects the element to focus once the sheet is gone; null when the dialog gives the focus back itself */
+  /** Selects the element to focus once the sheet is gone; null when the dialog restores the focus itself */
   const takeFocusAfter = useCallback(() => {
     const selector = focusAfterRef.current;
     focusAfterRef.current = null;

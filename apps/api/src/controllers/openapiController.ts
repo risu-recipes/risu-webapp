@@ -8,13 +8,13 @@ import { renderDocsPage } from "../lib/openapi/docsPage";
 import { routeRegistry } from "../lib/openapi/routeRegistry";
 import { appVersion } from "../lib/version";
 
-/** The page is static HTML with inline styles: nothing else may load, frame it or be submitted from it */
+/** Static page with inline styles: no other loads, framing or form posts */
 const docsPageHeaders = {
   "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
   "X-Content-Type-Options": "nosniff",
 };
 
-/** The document only depends on the code, so it is built once; clients may keep it for an hour */
+/** Depends only on the code, so built once */
 export function createOpenApi(ctx: AppContext) {
   const document = buildDocument(routeRegistry, { title: branding.name, version: appVersion, publicUrl: ctx.config.server.public_url });
   const json = JSON.stringify(document);

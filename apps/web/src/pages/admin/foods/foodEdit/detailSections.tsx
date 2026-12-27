@@ -11,7 +11,7 @@ import { WeightsFields } from "./weightsFields";
 interface SectionProps {
   id: string;
   title: string;
-  /** One line of what the section holds, shown while it is closed too */
+  /** Shown while closed too */
   summary: string;
   children: ReactNode;
 }
@@ -39,7 +39,6 @@ interface DetailSectionsProps {
   onFillFromUsda: () => void;
 }
 
-/** The parts of a food most people leave alone, closed with a line each: weights, nutrition, how long it keeps, sources */
 export const DetailSections: FC<DetailSectionsProps> = ({ form, onChange, onFillFromUsda }) => {
   const { t } = useTranslation(["foods", "units"]);
   const weight = weightsSummary(form);

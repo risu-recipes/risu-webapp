@@ -9,23 +9,19 @@ import { notBannedNow } from "../auth/permissions";
 import { householdMembersOf } from "../households/membership";
 import { availableSavedIds } from "./saved";
 
-/**
- * The reader rules as SQL, for lists: which recipes a viewer may see in a scope. `readerFor` checks one recipe;
- * these narrow a query to the same recipes.
- */
+/** The reader rules as SQL; must match `readerFor`. */
 
-/** What the members of a household share: their Household recipes, and their Public ones as everyone sees them (see `publicWhere`) */
+/** Household recipes, and Public ones by the `publicWhere` rules */
 export function sharedByMembers(db: Db, memberIds: string[] | ReturnType<typeof memberIdsQuery>): SQL | undefined {
   return and(inArray(recipes.ownerId, memberIds), or(eq(recipes.visibility, "household"), publicWhere(db)));
 }
 
-/** What the members of the viewer's household share; undefined without one */
+/** Undefined without a household */
 export function householdWhere(db: Db, viewerId: string): SQL | undefined {
   const members = householdMembersOf(db, viewerId);
   return members ? sharedByMembers(db, members) : undefined;
 }
 
-/** The library: the viewer's own recipes, the household's (see `householdWhere`) and the public ones they saved */
 export function libraryWhere(ctx: ServiceCtx, viewerId: string): SQL | undefined {
   return or(
     eq(recipes.ownerId, viewerId),
@@ -34,7 +30,7 @@ export function libraryWhere(ctx: ServiceCtx, viewerId: string): SQL | undefined
   );
 }
 
-/** Every Public recipe of an owner who is not banned (the "deleted user" placeholder is banned, but its recipes stay) */
+/** The "deleted user" placeholder is banned, but its recipes stay */
 export function publicWhere(db: Db): SQL | undefined {
   const activeOwners = db.select({ id: userTable.id }).from(userTable).where(or(notBannedNow(), eq(userTable.id, deletedUserId)));
   return and(eq(recipes.visibility, "public"), inArray(recipes.ownerId, activeOwners));

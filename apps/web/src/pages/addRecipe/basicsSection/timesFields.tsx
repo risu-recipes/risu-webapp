@@ -22,7 +22,7 @@ interface MinutesFieldProps {
   onChange: (seconds: number) => void;
 }
 
-/** Minutes input that keeps the value in seconds, with "min" inside the field. */
+/** Keeps the value in seconds */
 const MinutesField: FC<MinutesFieldProps> = ({ label, seconds, onChange }) => {
   const { t } = useTranslation("editor");
   return (
@@ -41,7 +41,7 @@ const MinutesField: FC<MinutesFieldProps> = ({ label, seconds, onChange }) => {
   );
 };
 
-/** Prep and cook time and the difficulty in its three levels; pressing the chosen level again clears it. */
+/** Pressing the chosen difficulty again clears it */
 export const TimesFields: FC<TimesFieldsProps> = ({ prepTime, cookingTime, difficulty, onChange }) => {
   const { t } = useTranslation(["editor", "common"]);
   return (

@@ -31,19 +31,17 @@ import { noPictures, useRecipeEditor } from "./useRecipeEditor";
 const FORM_ID = "recipe-form";
 
 interface RecipeEditorProps {
-  /** Set when editing an existing recipe. */
   recipeId?: string;
-  /** Read once; the editor owns the state from then on. */
+  /** Read once */
   initialRecipe: RecipeDraft;
-  /** A draft that was not saved, to go on with instead of `initialRecipe`. Read once. */
+  /** An unsaved draft to go on with instead of `initialRecipe`. Read once. */
   draft?: RecipeDraft;
-  /** The backup `draft` was taken from, which goes once the recipe is saved. */
+  /** Removed once the recipe is saved */
   draftId?: string;
-  /** The saved recipe's cover and step pictures; a new recipe has none. */
+  /** New recipes have none */
   savedPictures?: SavedPictures;
-  /** The `updatedAt` of the recipe being edited, so saving cannot overwrite a newer version. */
+  /** The `updatedAt` of the recipe being edited, so saving cannot overwrite a newer version */
   baseUpdatedAt?: string;
-  /** Opens in the JSON view, to import a recipe. */
   startInJson?: boolean;
 }
 
@@ -62,9 +60,9 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({ recipeId, initialRecipe, d
   const rowProblems = useMemo(() => ingredientProblems(problems), [problems]);
   const ingredientNames = useIngredientNames(recipe.ingredientCategories);
 
-  // With unsaved changes the leave guard holds this and asks first, as for any other way out
+  // The leave guard asks first when unsaved
   const close = useBack(recipeId ? `/recipe/${recipeId}` : "/");
-  // Opened from the form, the JSON view goes back to it; opened as the import page, it leaves like the close button
+  // Back to the form if opened from it, else leaves like close
   const leaveJson = editor.isJsonEntry || !startInJson ? editor.hideJson : close;
 
   return (
@@ -170,7 +168,7 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({ recipeId, initialRecipe, d
         <ActionFooter>
           {editor.isText
             ? (
-                // Another key from the save button: the click that applies the JSON must not land on a submit button
+                // Distinct key: the click applying the JSON must not hit a submit button
                 <>
                   <Button key="cancel" variant="tertiary" onPress={editor.hideText}>
                     {t("page.cancelImport")}

@@ -4,13 +4,12 @@ import { authenticateKey } from "../apiKeys/apiKeys";
 import { isOAuthEnabled } from "../oauth/metadata";
 import { authenticateAccessToken, looksLikeAccessToken } from "../oauth/tokens";
 
-/** The one resource OAuth tokens are issued for (RFC 8707 / the MCP spec: a token works only where it was meant to) */
+/** Tokens work only for this resource (RFC 8707, MCP spec) */
 export const isOAuthResourcePath = (path: string) => path === "/api/v1/mcp" || path.startsWith("/api/v1/mcp/");
 
 /**
- * The user and scopes behind a bearer secret: an API key anywhere, or the access token of a connected AI at the MCP
- * endpoint. Both come out the same, so the MCP tools check them alike. Tokens stop working while connecting AIs is off.
- * API keys are looked up first: the prefix only tells which other table to try, since an older key may start like a token.
+ * API keys work anywhere, OAuth tokens only at MCP. Keys are looked up first: an older key may start like a
+ * token
  */
 export function authenticateBearer(ctx: DbConfigCtx, secret: string, path: string): KeyAuth | null {
   const key = authenticateKey(ctx.db, secret);

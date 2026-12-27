@@ -8,7 +8,6 @@ interface WeekLineProps {
   today: string;
 }
 
-/** The dashed line above the first day of a week, with the week's dates; the one after the running week says so. */
 export const WeekLine: FC<WeekLineProps> = ({ monday, today }) => {
   const { t } = useTranslation("mealPlan");
   const range = rangeLabel(monday, addDays(monday, 6));

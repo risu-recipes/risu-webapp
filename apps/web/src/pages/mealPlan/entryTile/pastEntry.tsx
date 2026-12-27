@@ -4,7 +4,6 @@ import { Link } from "react-router";
 import { EntryPicture } from "./entryPicture";
 import { EntryText } from "./entryText";
 
-/** A meal of a past day: it leads to its recipe, and cannot be changed any more. */
 export const PastEntry: FC<{ entry: MealPlanEntry }> = ({ entry }) => {
   const content = (
     <>

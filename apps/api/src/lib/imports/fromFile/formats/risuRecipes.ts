@@ -6,7 +6,6 @@ import { isObject, objects } from "../../../json";
 import { emptyBundle, warn } from "../bundle";
 import { addRecipe } from "../recipeDraft";
 
-/** The shape of the editor's JSON import (and of the AI instructions): a title and ingredient or step groups */
 function isRecipe(value: unknown): value is JsonObject {
   return isObject(value) && typeof value.title === "string" && (Array.isArray(value.ingredientCategories) || Array.isArray(value.stepCategories)) && value.formatVersion === undefined;
 }
@@ -18,7 +17,6 @@ function recipesOf(value: unknown): unknown[] | undefined {
   return Array.isArray(value) && value.length > 0 && value.some(isRecipe) ? value : undefined;
 }
 
-/** A category as a plain name, or as an object named by `name` or `label` */
 function categoryNameOf(category: unknown): string[] {
   if (typeof category === "string") {
     return [category];
@@ -30,7 +28,7 @@ function categoryNameOf(category: unknown): string[] {
 /** An empty info does not hide a filled description */
 const infoOf = ({ info, description }: JsonObject) => (typeof info === "string" && info.trim() === "" ? description : (info ?? description));
 
-/** Like the editor: an AI may write `description` for an ingredient's info, and a category may be named by `label` */
+/** AIs may write `description` for `info`, `label` for a category name, as in the editor */
 function draftOf(recipe: JsonObject): RecipeDraft {
   return {
     ...recipe,
@@ -45,9 +43,8 @@ function draftOf(recipe: JsonObject): RecipeDraft {
 }
 
 /**
- * One recipe or a list of recipes as JSON, in the format of the recipe editor's import. The editor has a reader of its own
- * (`recipeSchema.ts` in the web app): it is strict and says what is wrong, while this one takes what it can, so one bad
- * recipe does not stop a file of hundreds. What both must read alike is in `testRecipeJson.ts` (packages/shared).
+ * Lenient unlike the editor's `recipeSchema.ts`, so one bad recipe does not stop a file. Shared cases:
+ * `testRecipeJson.ts`
  */
 export const risuRecipes: ImportFormatModule = {
   id: "risu-recipes",
@@ -61,7 +58,7 @@ export const risuRecipes: ImportFormatModule = {
         warn(bundle, "recipe_unreadable");
         continue;
       }
-      // Ids of categories belong to the server the JSON came from; only names can be matched here
+      // Category ids are per server; only names match
       const categories = (Array.isArray(entry.categories) ? entry.categories : []).flatMap(categoryNameOf).slice(0, 20);
       addRecipe(bundle, draftOf(entry), { categories, rating: entry.rating });
     }

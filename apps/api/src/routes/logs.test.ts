@@ -24,7 +24,6 @@ afterEach(() => {
 
 const base = "/api/v1/admin/logs";
 
-/** An admin and a user, then a clean table with known entries at known times */
 async function setup() {
   const admin = await createTestUser(test.ctx, { role: "admin" });
   const user = await createTestUser(test.ctx);

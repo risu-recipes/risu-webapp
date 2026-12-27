@@ -15,10 +15,7 @@ import { LANGUAGE_IDS, LANGUAGES } from "@/i18n/languages";
 type Theme = (typeof themes)[number];
 type Picker = "language" | "theme" | "units";
 
-/**
- * Language, theme and (with an account) units as rows showing their value; each opens a small sheet to choose.
- * Language and theme are kept on this device; with an account every choice is also saved with it.
- */
+/** Language and theme are kept on the device; with an account every choice is saved there too */
 export const AppSettings: FC = () => {
   const { t } = useTranslation(["settings", "common"]);
   const { user, save } = usePreferences();

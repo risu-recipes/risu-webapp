@@ -14,7 +14,6 @@ import { UserRow } from "./userRow";
 
 const withCount = (label: string, count?: number) => (count === undefined ? label : `${label} ${count}`);
 
-/** `/admin/users`: search and page through the users, open one to manage it on its own page. */
 export const Users: FC = () => {
   const { t } = useTranslation("admin");
   const { user: me } = useAuth();

@@ -8,10 +8,7 @@ import { leaveSignedOut } from "@/utils/auth/leaveSignedOut";
 import { logInAgain } from "@/utils/auth/reauth";
 import { deleteFailure } from "./deleteFailure";
 
-/**
- * Deleting the own account: a wrong password or a too old session for the dialog to show (with the way to log in
- * again), any other failure as a toast.
- */
+/** Wrong password and stale session show in the dialog, other failures as a toast */
 export function useDeleteAccount() {
   const [isPending, setIsPending] = useState(false);
   const [failure, setFailure] = useState<DeleteFailure | null>(null);

@@ -13,7 +13,7 @@ export const notifications = sqliteTable(
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
     kind: text("kind", { enum: notificationKinds }).notNull(),
-    // Ids plus the texts to show; no foreign keys, the notification outlives what it points at
+    // No FKs: notifications outlive what they point at
     data: text("data", { mode: "json" }).$type<NotificationData>().notNull(),
     createdAt: integer("created_at", { mode: "timestamp_ms" })
       .notNull()
@@ -25,7 +25,7 @@ export const notifications = sqliteTable(
 
 export type NotificationRow = typeof notifications.$inferSelect;
 
-// Only kinds the user changed have a row; the rest use the defaults
+// Only changed kinds have a row; others use defaults
 export const notificationPreferences = sqliteTable(
   "notification_preferences",
   {

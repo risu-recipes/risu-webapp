@@ -6,7 +6,7 @@ import { getIngredientImage } from "@/utils/foods/getIngredientImage";
 
 interface IngredientImageProps {
   ingredient: Ingredient;
-  /** The food the ingredient is linked to: its picture, or its aisle's icon while there is none. Without a food there is only the neutral icon */
+  /** The food's picture, else its aisle's icon; without a food only the neutral icon */
   food?: Pick<LinkedFood, "image" | "aisle">;
 }
 

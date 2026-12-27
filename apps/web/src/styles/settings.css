@@ -1,6 +1,3 @@
-/* ---------------------------------------------------------------------------
- * Settings and signing in: the notification switches, links and codes to copy, connecting an AI app.
- * ------------------------------------------------------------------------ */
 @layer components {
   /* A row of the notification settings: the event, then a compact switch under "App" and one under "Email". */
   .channel-row {
@@ -11,12 +8,10 @@
     @apply justify-self-center;
   }
 
-  /* The column headers above the switches, set like a section label. */
   .channel-row--head {
     @apply text-muted min-h-0 py-2.5 text-xs font-bold tracking-wider uppercase;
   }
 
-  /* A link or code in one line with a copy button beside it. */
   .copy-field {
     @apply border-border bg-surface-secondary rounded-control flex items-center gap-2 border py-1 ps-3 pe-1;
   }
@@ -39,12 +34,10 @@
     @apply rounded-card mx-auto w-fit bg-white p-3;
   }
 
-  /* One backup code. */
   .code-tile {
     @apply border-border bg-surface-secondary rounded-control border px-3 py-2 text-center font-mono text-sm;
   }
 
-  /* A block of code or config to copy. */
   .code-snippet {
     @apply border-border bg-surface-secondary rounded-control border p-3 font-mono text-xs break-all whitespace-pre-wrap;
   }

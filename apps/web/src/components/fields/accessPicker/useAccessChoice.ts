@@ -10,20 +10,17 @@ import { presetOf, withPreset } from "./accessPreset";
 export interface AccessChoiceStart {
   access: AreaAccess;
   ends: AccessEndsChoice;
-  /** The end a connection has now (null for never), for "As before" */
+  /** null means never; used for "As before" */
   currentEnd?: string | null;
 }
 
-/**
- * What someone picks for a connected AI or a key: access per area and when it ends. The scopes never hold admin
- * scopes for someone who is not an admin, and admin scopes need an end, as the API requires.
- */
+/** Non-admins never get admin scopes, and admin scopes need an end, as the API requires */
 export function useAccessChoice(start: AccessChoiceStart) {
   const { isAdmin } = useAuth();
   const [access, setAccess] = useState(start.access);
-  // What "Custom" goes back to after a preset was tried; without an own choice yet it starts from what is on
+  // What "Custom" goes back to after a preset was tried
   const [custom, setCustom] = useState(() => (presetOf(start.access) === "custom" ? start.access : null));
-  // "Custom" was pressed and nothing changed yet, so the levels are still those of a preset
+  // "Custom" was pressed but nothing changed yet, so the levels still match a preset
   const [isCustomPressed, setIsCustomPressed] = useState(false);
   const [ends, setEnds] = useState<AccessEndsChoice>(start.ends);
   const scopes = scopesOfAccess(isAdmin ? access : { ...access, admin: "off" });
@@ -50,12 +47,11 @@ export function useAccessChoice(start: AccessChoiceStart) {
     ends,
     setEnds,
     currentEnd: start.currentEnd,
-    /** The days picked, or undefined to keep the current end */
+    /** undefined keeps the current end */
     days: ends === "unchanged" ? undefined : ends,
     scopes,
     adminNeedsEnd,
     isEmpty: scopes.length === 0,
-    /** Nothing stops saving the choice */
     isValid: scopes.length > 0 && !adminNeedsEnd,
   };
 }

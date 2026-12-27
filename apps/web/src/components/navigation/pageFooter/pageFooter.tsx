@@ -2,11 +2,7 @@ import type { FC } from "react";
 import { useTranslation } from "react-i18next";
 import { useInstance } from "@/hooks/useInstance";
 
-/**
- * The end of a page: the logo, the app's name and the release the server runs, small and muted.
- * It gives the last item of a list room above the mobile tab bar. The version is left out until the
- * instance info has loaded (or when the server cannot be asked), so nothing but that text arrives later.
- */
+/** The version is left out until instance info loads; gives the last list item room above the tab bar */
 export const PageFooter: FC = () => {
   const { t } = useTranslation();
   const { instance } = useInstance();

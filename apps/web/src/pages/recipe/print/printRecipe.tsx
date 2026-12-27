@@ -7,10 +7,8 @@ import { imagesReady, PRINT_REQUEST_EVENT } from "./printRequest";
 import { PrintSheet } from "./printSheet";
 
 /**
- * The recipe laid out for paper, the only thing a print shows. Nothing is drawn until the recipe is printed the first
- * time; from then on it stays, hidden on screen, because Chrome on Android sends `afterprint` before it captures the page.
- * Every print measures again which layout fits (the side column version is drawn off screen and compared with a page):
- * the Print entry measures first, waits for the logo and then opens the dialog; Ctrl+P measures during `beforeprint`.
+ * Stays mounted after the first print, as Chrome on Android sends `afterprint` before it captures the page.
+ * Every print, Ctrl+P included, measures again which layout fits.
  */
 export const PrintRecipe: FC = () => {
   const [layout, setLayout] = useState<PrintLayout | null>(null);

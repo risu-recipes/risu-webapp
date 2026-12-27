@@ -1,10 +1,7 @@
-/** How long a close may wait for the enter animations at most, so a sheet can always be closed */
+/** The longest a close waits for the enter animations, so a sheet can always be closed */
 const MAX_WAIT_MS = 1000;
 
-/**
- * The running animations of an overlay's own parts: the backdrop's fade, the sheet's slide, and anything still marked
- * `data-entering`. Animations deeper inside (a loading pulse that never ends) are left out.
- */
+/** Leaves out deeper animations, such as a loading pulse that never ends */
 export function enterAnimations(backdrop: Element): Animation[] {
   if (typeof backdrop.getAnimations !== "function") return [];
   return backdrop.getAnimations({ subtree: true }).filter((animation) => {
@@ -19,10 +16,8 @@ const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() 
 const timeout = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /**
- * Calls `close` once the overlay has finished opening: at once when nothing is animating, else after its enter
- * animations ended (or after about a second). React Aria waits for the running animations before it removes a
- * closing overlay, and when one of them is cancelled midway (a close during the fade-in) it never does: the sheet
- * then stays on screen and no tap or Escape closes it.
+ * React Aria waits for running animations before it removes a closing overlay, and never removes it if one is
+ * cancelled midway. So the close waits until opening is done.
  */
 export function closeAfterEnter(backdrop: Element | null, close: () => void): void {
   if (!backdrop || enterAnimations(backdrop).length === 0) {

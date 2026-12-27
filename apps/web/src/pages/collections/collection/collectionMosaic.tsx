@@ -10,7 +10,7 @@ interface CollectionMosaicProps {
   categories: RecipeCategory[];
 }
 
-/** The first recipes of a collection as a picture: a single tile for one recipe, four for more. */
+/** A single tile for one recipe, four for more */
 export const CollectionMosaic: FC<CollectionMosaicProps> = ({ recipes, categories }) => {
   if (recipes.length === 0) {
     return (

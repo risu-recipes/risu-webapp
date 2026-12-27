@@ -8,7 +8,6 @@ interface PickCaptionProps {
   count: number | undefined;
 }
 
-/** The line above the button: "3 picked." for foods, "2 picked. Matched by ingredients, style and time." for recipes, or what to do */
 export const PickCaption: FC<PickCaptionProps> = ({ start, count }) => {
   const { t } = useTranslation("find");
   const key = start === "foods" ? "have" : "like";

@@ -39,7 +39,6 @@ const acceptInput = acceptHouseholdInviteSchema.extend({
   confirm: acceptHouseholdInviteSchema.shape.confirm.describe("Must be true: send it only after the user agreed to join and share their shopping list and meal plan"),
 });
 
-/** Your household: members, invites and the household manager */
 export function registerHouseholdTools(server: McpServer, caller: McpCaller): void {
   registerHouseholdReads(server, caller);
   registerHouseholdChanges(server, caller);

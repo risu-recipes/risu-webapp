@@ -3,10 +3,7 @@ import * as api from "@/api/household";
 import { useToastAction } from "@/hooks/useToastAction";
 import { householdErrorMessage } from "@/utils/householdErrorMessage";
 
-/**
- * Every change of the household as one call that tells the outcome in a toast and answers whether it worked.
- * `onChanged` runs after each success so the page loads the new state.
- */
+/** `onChanged` runs after each success so the page loads the new state */
 export function useHouseholdActions(onChanged: () => void) {
   const { t } = useTranslation("household");
   const { isPending, run } = useToastAction(householdErrorMessage);

@@ -12,13 +12,13 @@ export const categories = sqliteTable(
     name: text("name").notNull(),
     icon: text("icon").$type<CategoryIconId>().notNull(),
     tint: text("tint").$type<TintId>(),
-    /** Whole percent of a person's day one meal of this category is (1 to 100); null for categories that are not a meal */
+    /** Percent of daily intake per meal (1 to 100); null if not a meal */
     mealShare: integer("meal_share"),
     createdAt: integer("created_at", { mode: "timestamp_ms" })
       .notNull()
       .$defaultFn(() => new Date()),
   },
-  // SQLite's lower() only folds ASCII; the lib checks the rest before it inserts
+  // SQLite's lower() folds only ASCII; the lib checks the rest
   (table) => [uniqueIndex("categories_name_unique").on(sql`lower(${table.name})`)]
 );
 

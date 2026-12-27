@@ -13,7 +13,6 @@ interface ApiKeyRowProps {
   onRevoke: () => void;
 }
 
-/** One key: name, the start of its secret, when it was made, last used and expires, and a revoke button. */
 export const ApiKeyRow: FC<ApiKeyRowProps> = ({ apiKey, now, isDisabled, onRevoke }) => {
   const { t } = useTranslation("integrations");
   const used = apiKey.lastUsedAt ? t("apiKeys.lastUsed", { time: formatRelativeTime(apiKey.lastUsedAt, now) }) : t("apiKeys.neverUsed");

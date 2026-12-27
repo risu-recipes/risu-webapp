@@ -4,10 +4,7 @@ import { cappedChunks, declaredSize } from "../../http/cappedBody";
 import { CodedHttpException } from "../../http/errors";
 import { assertRoomFor } from "../../storage/freeSpace";
 
-/**
- * Streams the request body into `path`, chunk by chunk, and stops as soon as it is over `maxMegabytes`
- * (`storage.max_import_mb`; the error names that limit) or the disk is nearly full. Returns the size.
- */
+/** Stops over `maxMegabytes` (`storage.max_import_mb`, named in the error) or on a nearly full disk; returns size */
 export async function saveUpload(request: Request, path: string, maxMegabytes: number): Promise<number> {
   const tooLarge = () => new CodedHttpException(413, "import_too_large", `The file is larger than ${maxMegabytes} MB`);
   const dir = dirname(path);
@@ -15,15 +12,15 @@ export async function saveUpload(request: Request, path: string, maxMegabytes: n
   let length = 0;
   try {
     for await (const chunk of cappedChunks(request, maxMegabytes * 1024 * 1024, tooLarge)) {
-      // Room for all that is still to come, as far as the request says how much; other uploads arrive at the same time
+      // Reserve the declared remainder, as other uploads arrive too
       assertRoomFor(Math.max(declaredSize(request) - length, chunk.byteLength), dir);
       length += chunk.byteLength;
-      // Awaited: `flush` does not report a write that failed
+      // Await: `flush` does not report failed writes
       await sink.write(chunk);
       await sink.flush();
     }
   } catch (error) {
-    // It may fail for the same reason, which is told already
+    // Closing may fail for the same reason as the write, which is reported already
     await Promise.resolve(sink.end()).catch(() => {});
     await rm(path, { force: true });
     throw error;

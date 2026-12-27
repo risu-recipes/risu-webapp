@@ -24,7 +24,7 @@ describe("the migration that adds the create id of recipes and drops the househo
     runMigrations(db, { ...options, folder: migrationsBefore(dir, "_recipe_create_id") });
     const all = (query: string) => db.$client.query(query).all() as Record<string, unknown>[];
     insertRow(db, "user", { id: "u1", name: "Ann", email: "ann@example.com", username: "ann" });
-    // Two recipes of one owner: without a create id they do not count as the same
+    // Without a create id they are not duplicates
     for (const id of ["r1", "r2"]) {
       insertRow(db, "recipes", { id, owner_id: "u1", title: `Soup ${id}`, visibility: "private", amounts_to: "{}", ingredient_categories: "[]", step_categories: "[]", sources: "[]", created_at: 5, updated_at: 7 });
     }

@@ -15,14 +15,12 @@ import { planFor, slotsOf, timezoneOf, toPlanInfo } from "./plans";
 import { fillRulesOf, loadCandidates } from "./pool";
 import { useUpFor } from "./useUp";
 
-/** How far around a fill the plan is read for the no-repeat filter; the longest no-repeat setting is a year */
+/** For the no-repeat filter (max setting one year) */
 const repeatWindowDays = 366;
 
 /**
- * Fills the free slots of `from` to `to` (both included) from the plan's rules. Manual entries and earlier fills are
- * left alone, so running it again changes nothing. A slot someone emptied stays empty in the daily fill, and is free
- * again when a person asks for the fill (`isAskedFor`). `regenerate` also frees the slots rules filled; manual
- * entries and rule picks someone edited or moved stay. Returns how many entries were created.
+ * Running it again changes nothing. Slots someone emptied stay empty unless a person asked for the fill
+ * (`isAskedFor`); `regenerate` also refills rule picks nobody edited or moved
  */
 export function fillRange(ctx: ServiceCtx, plan: MealPlanRow, from: string, to: string, options: { isAskedFor?: boolean; regenerate?: boolean; random?: () => number; now?: Date } = {}): number {
   const { db } = ctx;
@@ -54,24 +52,19 @@ export function fillRange(ctx: ServiceCtx, plan: MealPlanRow, from: string, to: 
   return created;
 }
 
-/** Using up for a fill up to `to`: the foods of the candidates and of what is planned from today on */
+/** Foods of candidates and of plans from today */
 function useUpForFill(ctx: ServiceCtx, plan: MealPlanRow, candidates: readonly Candidate[], to: string, now = new Date()): FillUseUp {
   const today = dateInZone(now, timezoneOf(ctx, plan));
   const planned = plannedRecipesOf(ctx.db, plan.id, { from: today, to });
   return useUpFor(ctx, plan, [...candidates.map((candidate) => candidate.id), ...planned.map((entry) => entry.recipeId)], now);
 }
 
-/** Today and the days after it, as many as the plan looks ahead */
 export function defaultFillRange(ctx: ServiceCtx, plan: MealPlanRow, now = new Date()): { from: string; to: string } {
   const from = dateInZone(now, timezoneOf(ctx, plan));
   return { from, to: addDays(from, plan.fillDays - 1) };
 }
 
-/**
- * The daily job: for every plan whose local day has not been filled yet, fills the next `fillDays` days. The day
- * is the plan's own (in its time zone), so each plan is filled shortly after its midnight, however
- * often this runs. A user's own plan is skipped while they are in a household. Returns the plans it filled.
- */
+/** Fills each plan once per local day in its time zone; skips personal plans of household members */
 export function runDailyFill(ctx: ServiceCtx, now = new Date(), random?: () => number): number {
   let filled = 0;
   for (const plan of ctx.db.select().from(mealPlans).all()) {
@@ -93,18 +86,18 @@ export function runDailyFill(ctx: ServiceCtx, now = new Date(), random?: () => n
   return filled;
 }
 
-/** Runs the daily fill now and then every `intervalMs`; returns the function that stops it */
+/** Returns the stop function */
 export function startDailyFill(ctx: ServiceCtx, intervalMs = 60 * 60 * 1000): () => void {
   const run = () => {
     const started = Date.now();
     const filled = runDailyFill(ctx);
-    // It runs every hour and usually has nothing to do, which is only worth a line at debug
+    // Runs every hour and usually fills nothing, which is only worth a line at debug
     ctx.log.log(filled > 0 ? "info" : "debug", "meal_plan", "Daily meal plan fill done", { filled, durationMs: Date.now() - started });
   };
   return every(ctx.log, { name: "Daily meal plan fill", area: "meal_plan", intervalMs, run });
 }
 
-/** What `POST /meal-plan/fill` and the MCP tool do: fill the given range (default: today and the next days) and return it with the plan */
+/** For `POST /meal-plan/fill` and MCP; default today and the next days */
 export function fillPlan(ctx: ServiceCtx, userId: string, input: FillInput): MealPlanFillResult {
   const plan = planFor(ctx, userId);
   const { from, to } = input.from !== undefined && input.to !== undefined ? { from: input.from, to: input.to } : defaultFillRange(ctx, plan);

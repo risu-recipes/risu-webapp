@@ -8,11 +8,9 @@ import { ManualLineRow } from "./manualLineRow";
 interface ManualSectionProps {
   lines: MergedLine[];
   onToggle: (itemIds: string[], checked: boolean) => void;
-  /** Opens the sheet of an item */
   onEdit: (line: MergedLine) => void;
 }
 
-/** The items typed in by hand, in a group of their own. */
 export const ManualSection: FC<ManualSectionProps> = ({ lines, onToggle, onEdit }) => {
   const { t } = useTranslation("shopping");
   return (

@@ -19,28 +19,27 @@ const FORM_ID = "backup-schedule-form";
 const KINDS = ["hours", "day", "week", "month"] as const;
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7];
 const MONTH_DAYS = Array.from({ length: 31 }, (_, index) => String(index + 1));
-/** From here on, not every month has the day */
+/** From this day on, some months lack it */
 const FIRST_MISSING_DAY = 29;
 
 interface ScheduleSheetProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
   schedule: BackupSchedule;
-  /** The server's, which the times are in */
+  /** Server time zone of the times */
   timeZone: string;
   isPending: boolean;
-  /** Answers whether it was saved; the sheet closes then */
+  /** True if saved; the sheet then closes */
   onSave: (schedule: BackupSchedule) => Promise<boolean>;
 }
 
-/** When the scheduled backup runs: every few hours, daily, weekly or monthly, with what that means in words. */
 export const ScheduleSheet: FC<ScheduleSheetProps> = ({ isOpen, onOpenChange, schedule, timeZone, isPending, onSave }) => {
   const { t, i18n } = useTranslation(["admin", "common"]);
   const [draft, setDraft] = useState(() => draftOf(schedule));
   const update = (patch: Partial<ScheduleDraft>) => setDraft({ ...draft, ...patch });
   const next = scheduleOf(draft);
 
-  // Closed while it was saving, the sheet may be open again by the time the answer comes
+  // The sheet may be reopened before the answer comes
   const isShownRef = useRef(true);
   useEffect(() => {
     isShownRef.current = true;

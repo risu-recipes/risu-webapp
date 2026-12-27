@@ -16,10 +16,8 @@ import { plannedWindow, rankByUseUp } from "./useUpScore";
 type UseUpFacts = NonNullable<MealPlanMatches["matches"][number]["useUp"]>;
 
 /**
- * The recipes the plan's rules allow for one slot of a day: the pool the fill picks from (see `slotPool`), without the
- * recipe the slot holds, and in a household only those every member may read, as only they can be planned. With "Use up
- * ingredients" on, those that share fresh foods with the days before come first, best first as in `suggestionsFor`; the
- * others follow with the ones cooked or planned longest ago first.
+ * The recipes the fill could pick for the slot (see `slotPool`), without the one it holds and only those every
+ * member may read. Those that use up fresh foods come first, then the ones unused for longest
  */
 export function matchesFor(ctx: ServiceCtx, viewer: { id: string }, { date, slotId, limit }: MatchesQuery, now = new Date()): MealPlanMatches {
   const plan = planFor(ctx, viewer.id);
@@ -45,7 +43,7 @@ export function matchesFor(ctx: ServiceCtx, viewer: { id: string }, { date, slot
   };
 }
 
-/** What the recipes of the pool use up of the days before `date`, best first; only those that share something */
+/** Only recipes sharing something, best first */
 function useUpFactsOf(ctx: ServiceCtx, plan: MealPlanRow, pool: readonly Candidate[], date: string, planned: readonly PlannedRecipe[], now: Date): Map<string, UseUpFacts> {
   const window = plannedWindow(planned, dateInZone(now, timezoneOf(ctx, plan)), date);
   if (window.length === 0) return new Map();

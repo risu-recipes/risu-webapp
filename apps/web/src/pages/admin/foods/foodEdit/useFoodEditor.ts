@@ -13,18 +13,14 @@ import { toFoodInput } from "../utils/foodForm";
 const isNameTaken = (error: unknown): error is ApiRequestError => isApiRequestError(error) && error.code === "food_name_taken";
 
 interface FoodEditorOptions {
-  /** Another food has some of the names that were sent: the names card says which */
+  /** Names taken by another food; the names card says which */
   onNameTaken: (issues: ApiErrorIssue[], input: FoodInput) => void;
-  /** Restoring or resetting answered the food as it is now */
   onReplaced: (food: AdminFood) => void;
-  /** Runs before the page is left after saving or deleting */
+  /** Before leaving after save or delete */
   beforeLeaving: () => void;
 }
 
-/**
- * Saving, deleting, restoring and resetting a food (`foodId` unset for a new one). Saving and deleting go back to
- * where the admin came from (the list or "Not matched yet"); restoring and resetting stay and show the new state.
- */
+/** `foodId` unset for new. Save and delete go back; restore and reset stay. */
 export function useFoodEditor(foodId: string | undefined, { onNameTaken, onReplaced, beforeLeaving }: FoodEditorOptions) {
   const { t } = useTranslation("foods");
   const back = useBack("/admin/foods");

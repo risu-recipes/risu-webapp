@@ -16,10 +16,7 @@ import { useAsync } from "@/hooks/useAsync";
 import { emptyFoodForm, foodToForm } from "../utils/foodForm";
 import { FoodEditForm } from "./foodEditForm";
 
-/**
- * `/admin/foods/:id` changes a food; `/admin/foods/new` adds one. `?name=` fills in the name (from "Not matched yet"
- * or the recipe editor), in `?language=` when given, else in the app language.
- */
+/** `new` adds one; `?name=` prefills the name, in `?language=` else the app language */
 export const FoodEdit: FC = () => {
   const { id } = useParams();
   const [params] = useSearchParams();
@@ -27,7 +24,7 @@ export const FoodEdit: FC = () => {
   const language = foodLanguageOf(i18n.language);
   const load = useCallback(() => (id ? getAdminFood(id) : Promise.resolve(undefined)), [id]);
   const { data, error, isLoading, retry } = useAsync(load);
-  // Restoring and resetting answer the food as it is now; the form starts over from it
+  // The form restarts from the restored or reset food
   const [replaced, setReplaced] = useState<{ food: AdminFood; version: number }>();
   const food = replaced?.food.food.id === id ? replaced?.food : data;
 
@@ -41,7 +38,7 @@ export const FoodEdit: FC = () => {
   }
 
   const nameLanguage = foodLanguages.find((code) => code === params.get("language")) ?? language;
-  // An ingredient name can be longer than a food's name may be
+  // Ingredient names can be longer than food names
   const initial = food ? foodToForm(food.food) : emptyFoodForm((params.get("name") ?? "").trim().slice(0, maxFoodNameLength), nameLanguage);
   return (
     <FoodEditForm

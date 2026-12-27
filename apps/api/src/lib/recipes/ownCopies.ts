@@ -3,7 +3,7 @@ import type { Viewer } from "../auth/permissions";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { recipes } from "../../db/schema";
 
-/** A recipe of this server (`peerKey` null), or of another one in a community */
+/** `peerKey` null: this server */
 interface Original {
   peerKey: string | null;
   recipeId: string;
@@ -11,7 +11,7 @@ interface Original {
 
 const keyOf = ({ peerKey, recipeId }: Original) => `${peerKey ?? ""}/${recipeId}`;
 
-/** Finds the id of the copy the viewer made of each of these recipes, the newest one when there are several; null without one */
+/** Newest copy when there are several; null without one */
 export function ownCopiesOf(db: Db, viewer: Viewer, originals: Original[]): (original: Original) => string | null {
   const copies = new Map<string, string>();
   if (viewer && originals.length > 0) {

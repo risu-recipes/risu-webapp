@@ -19,21 +19,19 @@ import { StepTimerSheet } from "./stepTimerSheet";
 
 interface StepRowProps {
   step: Step;
-  /** The drag handle that moves the row */
   handle: ReactNode;
-  /** Index within the group, for moving */
+  /** Within the group, for moving */
   index: number;
   count: number;
-  /** Number shown to the user, counted across groups like the recipe view and cook mode */
+  /** Counted across groups, like recipe view and cook mode */
   number: number;
-  /** The recipe's language, for reading the times in the text */
+  /** For reading times in the text */
   language: string;
   pictures: StepPictureControls;
-  /** The list's handlers, the same for every row, so the other rows skip rendering */
+  /** Same for every row, so others skip rendering */
   handlers: RowEditing<Step>;
 }
 
-/** A step: its text, and under it only what is set (picture, timers, linked ingredients). Setting them is in its ⋯ menu. */
 export const StepRow = memo(({ step, handle, index, count, number, language, pictures, handlers }: StepRowProps) => {
   const { t } = useTranslation("editor");
   const { onChange, onMove, onRemove, onEnter } = rowHandlersAt(index, handlers);

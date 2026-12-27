@@ -15,13 +15,12 @@ import { revokeGrant } from "./grants";
 import { OAuthError } from "./oauthError";
 import { noteCodeGrant, takeCode } from "./requests";
 
-/** An access token lives an hour (never past the end of the access); the app gets a new one with its refresh token */
+/** Access tokens never outlive the connection's own end date */
 export const accessTokenLifetimeMs = 60 * 60 * 1000;
 
 /**
- * How long the refresh token just replaced still gives the new pair: two parts of one app (two Claude Code windows
- * sharing stored tokens) may refresh at the same moment, and both should end up with the same working pair.
- * Later, that token or any older one coming back means it leaked, and the connection ends.
+ * Two parts of one app may refresh at the same moment, so the token just replaced still gives the new pair for
+ * this long. After that, seeing it again means it leaked
  */
 export const refreshGraceMs = 30 * 1000;
 
@@ -36,7 +35,6 @@ export interface TokenResponse {
   scope: string;
 }
 
-/** Whether a bearer secret has the shape of an access token (as opposed to an API key) */
 export const looksLikeAccessToken = (secret: string) => secret.startsWith(accessTokenPrefix);
 
 const invalidGrant = (description: string) => new OAuthError("invalid_grant", description);
@@ -50,9 +48,8 @@ export function verifiesChallenge(verifier: string | undefined, challenge: strin
 }
 
 /**
- * The secrets of a token pair. After a refresh they are derived from the refresh token it replaced with a key from
- * the server secret, so the same old token gives the same pair again within the grace, and nobody can work out a
- * pair from a leaked old token without the server. The first pair of a connection is random.
+ * After a refresh the pair is derived from the old token and the server secret: the same old token gives the
+ * same pair within the grace, and nobody can work it out without the server
  */
 function pairSecrets(secret: string, previousRefreshToken?: string) {
   if (!previousRefreshToken) {
@@ -63,7 +60,6 @@ function pairSecrets(secret: string, previousRefreshToken?: string) {
   return { access: derive("access"), refresh: derive("refresh") };
 }
 
-/** A token pair; the access token never outlives the access itself */
 function newTokens(ctx: ServiceCtx, grantEndsAt: Date | null, now: Date, previousRefreshToken?: string) {
   const secrets = pairSecrets(ctx.config.auth.secret, previousRefreshToken);
   const accessToken = `${accessTokenPrefix}${secrets.access}`;
@@ -98,11 +94,7 @@ export interface CodeExchange {
   code_verifier?: string;
 }
 
-/**
- * `grant_type=authorization_code`. The code is used up on the first try whatever happens next, so a wrong verifier
- * cannot be retried, and a code that comes back ends the connection it made. Connecting an app again replaces what
- * it was allowed before and its old tokens.
- */
+/** The code is used up even on failure; a reused code ends its connection. Reconnecting replaces old tokens. */
 export function exchangeCode(ctx: ServiceCtx, params: CodeExchange, now = new Date()): TokenResponse {
   if (!params.code || !params.client_id || !params.redirect_uri) {
     throw new OAuthError("invalid_request", "code, client_id, redirect_uri and code_verifier are required");
@@ -137,7 +129,7 @@ export function exchangeCode(ctx: ServiceCtx, params: CodeExchange, now = new Da
     .onConflictDoUpdate({ target: [oauthGrants.userId, oauthGrants.clientId], set: { ...values, createdAt: now, lastUsedAt: null } })
     .returning()
     .get();
-  // Connecting again starts over: the tokens the earlier connection replaced no longer mean anything
+  // Reconnecting starts over: retired tokens no longer matter
   ctx.db.delete(oauthRetiredRefreshTokens).where(eq(oauthRetiredRefreshTokens.grantId, grant.id)).run();
   noteCodeGrant(ctx, request.id, grant.id);
   ctx.db.update(oauthClients).set({ connectedAt: now }).where(eq(oauthClients.id, request.clientId)).run();
@@ -150,7 +142,6 @@ export interface RefreshParams {
   scope?: string;
 }
 
-/** The connection a refresh token belongs to, and when it was replaced if it is no longer the current one */
 function grantOfRefreshToken(ctx: DbCtx, hash: string): { grant: OAuthGrantRow; retiredAt?: Date } | undefined {
   const grant = ctx.db.select().from(oauthGrants).where(eq(oauthGrants.refreshTokenHash, hash)).get();
   if (grant) {
@@ -166,13 +157,11 @@ function grantOfRefreshToken(ctx: DbCtx, hash: string): { grant: OAuthGrantRow; 
 }
 
 /**
- * `grant_type=refresh_token`, with rotation: both tokens are replaced, and the replaced refresh token is remembered.
- * The token replaced last gives the same new pair for `refreshGraceMs` (two refreshes at once both work). Any other
- * replaced token, or that one later, ends the connection: only a leaked copy would still be sent (RFC 9700 4.14.2).
- * A `scope` may only name scopes the connection has.
+ * Rotates both tokens. Within `refreshGraceMs` the last replaced one repeats the pair; other reuse ends the
+ * connection (RFC 9700 4.14.2).
  */
 export function refreshTokens(ctx: ServiceCtx, params: RefreshParams, ip: string | undefined, now = new Date()): TokenResponse {
-  // Anyone can send made-up tokens, so those only go to the debug log; a real token used wrongly is worth a warning
+  // Made-up tokens only go to the debug log; misuse of a real one is a warning
   const refused = (reason: string, grant?: OAuthGrantRow) => {
     ctx.log.log(grant ? "warn" : "debug", "mcp", "Refused an MCP refresh token", { reason, clientId: params.client_id, grantId: grant?.id, ip });
     return invalidGrant("The refresh token is invalid or expired");
@@ -189,7 +178,7 @@ export function refreshTokens(ctx: ServiceCtx, params: RefreshParams, ip: string
     throw refused("other client", grant);
   }
   const tokens = newTokens(ctx, grant.expiresAt, now, params.refresh_token);
-  // Another part of the app refreshed with this token a moment ago: the pair it got is the one derived here
+  // Another part of the app refreshed with this token a moment ago, and the pair it got is the one derived here
   const isJustReplaced = retiredAt && now.getTime() - retiredAt.getTime() <= refreshGraceMs && tokens.columns.refreshTokenHash === grant.refreshTokenHash;
   if (retiredAt && !isJustReplaced) {
     revokeGrant(ctx, grant, "refresh token reused");
@@ -219,7 +208,7 @@ export function refreshTokens(ctx: ServiceCtx, params: RefreshParams, ip: string
   return tokenResponse(tokens, grant, now);
 }
 
-/** RFC 7009: either token of a connection ends the whole connection. Unknown tokens, and other clients' tokens, are not an error. */
+/** RFC 7009: either token ends the connection. Unknown or other clients' tokens are no error. */
 export function revokeToken(ctx: ServiceCtx, token: string | undefined, clientId: string | undefined): void {
   if (!token) {
     throw new OAuthError("invalid_request", "token is required");
@@ -235,10 +224,7 @@ export function revokeToken(ctx: ServiceCtx, token: string | undefined, clientId
   }
 }
 
-/**
- * The user behind an access token, as for an API key: the connection's id stands in for the key id (rate limit)
- * and its scopes are read now, so a change in the settings applies to tokens already out.
- */
+/** The grant id stands in for the key id (rate limit); scopes are read now. */
 export function authenticateAccessToken(db: Db, secret: string, now = new Date()): KeyAuth | null {
   if (!looksLikeAccessToken(secret)) {
     return null;

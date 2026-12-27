@@ -11,7 +11,6 @@ import { freeTextSeconds } from "./freeText";
 
 /** Reads one recipe in Mealie's JSON; see mealie.ts for the formats and sources */
 
-/** A field in either key style: `recipe_ingredient` or `recipeIngredient` */
 export function field(recipe: JsonObject, snake: string): unknown {
   if (recipe[snake] !== undefined) {
     return recipe[snake];
@@ -65,7 +64,6 @@ function amountsOf(recipe: JsonObject): { amount: number; unit: string } {
   return quantity > 0 ? { amount: quantity, unit: yieldText || "servings" } : yieldOf(yieldText);
 }
 
-/** Adds one recipe in Mealie's JSON (from a zip, or rebuilt from a backup's tables) */
 export function addMealieRecipe(bundle: ImportBundle, recipe: JsonObject, options: { key: string; cover: (() => Promise<Uint8Array>) | null }): void {
   const settings = field(recipe, "settings");
   const noAmounts = isObject(settings) && (settings.disable_amount === true || settings.disableAmount === true);
@@ -111,7 +109,7 @@ export function addMealieRecipe(bundle: ImportBundle, recipe: JsonObject, option
     createdAt: field(recipe, "created_at") ?? field(recipe, "date_added"),
     cover: options.cover,
   });
-  // The key the bundle gave the recipe, which differs from the one asked for when that was taken already
+  // Use `added.key` below: it differs from the requested key if that was taken
   const lastMade = new Date(text(field(recipe, "last_made")));
   if (added && !Number.isNaN(lastMade.getTime()) && lastMade.getTime() <= Date.now()) {
     bundle.cooked.push({ recipeKey: added.key, cookedAt: lastMade });

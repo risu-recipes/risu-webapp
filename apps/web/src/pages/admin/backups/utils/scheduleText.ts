@@ -12,7 +12,7 @@ const sorted = (weekdays: readonly number[]) => weekdays.toSorted((a, b) => a - 
 /** The names of more do not fit next to the title on a phone */
 const MAX_NAMED_DAYS = 2;
 
-/** The schedule in a few words, for the end of a row: "Mon and Thu, 03:00" */
+/** e.g. "Mon and Thu, 03:00" */
 export function scheduleValue(schedule: BackupSchedule): string {
   const { time } = schedule;
   switch (schedule.every) {
@@ -30,7 +30,7 @@ export function scheduleValue(schedule: BackupSchedule): string {
   }
 }
 
-/** The schedule as a sentence: "Every Monday and Thursday at 03:00" */
+/** e.g. "Every Monday and Thursday at 03:00" */
 export function scheduleSentence(schedule: BackupSchedule): string {
   const { time } = schedule;
   switch (schedule.every) {
@@ -47,7 +47,7 @@ export function scheduleSentence(schedule: BackupSchedule): string {
   }
 }
 
-/** When the next one is made, by the server's clock like the schedule itself: "Next: tomorrow, 03:00". Empty in a zone this browser does not know. */
+/** By the server's clock. Empty in a zone this browser does not know. */
 export function nextRunText(schedule: BackupSchedule, timeZone: string, now = new Date()): string {
   const run = offsetOf(timeZone, now) === null ? null : nextBackupRun(schedule, now, timeZone);
   if (!run) return "";
@@ -58,12 +58,12 @@ export function nextRunText(schedule: BackupSchedule, timeZone: string, now = ne
   return i18n.t("admin:backups.schedule.next.later", { day: fullDayLabel(date), time });
 }
 
-/** The time zone of the server when its clocks show another time than here: "Berlin (GMT+1)" */
+/** Names the server's zone only when its clock differs from here, e.g. "Berlin (GMT+1)" */
 export function otherZone(timeZone: string, language: Language, now = new Date()): string {
   return offsetOf(timeZone, now) === offsetOf(browserTimeZone(), now) ? "" : timeZoneLabel(timeZone, language, now);
 }
 
-/** How far back the kept ones go: "About 7 days back" */
+/** e.g. "About 7 days back" */
 export function reachText(schedule: BackupSchedule, keep: number): string {
   const { unit, count } = backupReach(schedule, keep);
   return i18n.t(`admin:backups.automatic.reach.${unit}`, { count });

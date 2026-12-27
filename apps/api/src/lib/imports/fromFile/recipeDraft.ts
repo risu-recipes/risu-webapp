@@ -6,10 +6,7 @@ import { stepTimerSchema } from "@risu/shared/stepTimer";
 import { isObject, objects } from "../../json";
 import { BundleTooLargeError, warn } from "./bundle";
 
-/**
- * A recipe as a format module reads it: loosely typed, any field may be missing or too long. The lists may also be
- * of the wrong shape when a format passes the file's object on as it is; `finishRecipe` checks them.
- */
+/** Loosely typed; lists may even have the wrong shape, which `finishRecipe` checks */
 export interface RecipeDraft {
   title: unknown;
   description?: unknown;
@@ -44,7 +41,7 @@ export interface DraftStep {
   timer?: unknown;
 }
 
-/** A finished recipe, and what became of the step ids of the file (pictures hang on them) */
+/** Includes the step id mapping for pictures */
 export interface FinishedRecipe {
   fields: RecipeFields;
   stepIds: Map<string, string>;
@@ -67,7 +64,7 @@ function number(value: unknown, min: number, max: number): number {
 
 const whole = (value: unknown, min: number, max: number) => Math.round(number(value, min, max));
 
-/** Keeps an id of the file when it is usable and not taken yet, so steps keep their pictures and references */
+/** Keeps usable unused file ids, so step pictures and references survive */
 function idPicker(prefix: string) {
   const used = new Set<string>();
   let counter = 0;
@@ -85,10 +82,7 @@ function idPicker(prefix: string) {
   };
 }
 
-/**
- * Turns what a format read into fields the API accepts: text is plain and clipped to the limits, numbers are in
- * range, ids are safe and unique, empty rows are dropped. Null when there is no title or the result still fails.
- */
+/** Plain clipped text, clamped numbers, safe unique ids, no empty rows; null without title or if still invalid */
 export function finishRecipe(draft: RecipeDraft): FinishedRecipe | null {
   const title = line(draft.title, recipeLimits.title);
   if (title === "") {
@@ -160,25 +154,25 @@ export function finishRecipe(draft: RecipeDraft): FinishedRecipe | null {
       .filter((source) => source.name !== "" || source.url !== "")
       .slice(0, recipeLimits.sources),
   };
-  // The same check the API applies when the recipe is saved, so what goes on can be saved as it is
+  // The same check as on save
   const checked = recipeInputSchema.safeParse({ ...fields, language: fields.language ?? "en" });
   return checked.success ? { fields, stepIds } : null;
 }
 
-/** Times given in minutes (Tandoor, Mealie's database) as seconds */
+/** Minutes to seconds (Tandoor, Mealie database) */
 export const minutes = (value: unknown) => whole(value, 0, maxSeconds / 60) * 60;
 
-/** A date of the file, or null when it is missing, unreadable or in the future */
+/** Null if missing, unreadable or future */
 export function dateOf(value: unknown, now = new Date()): Date | null {
   if (typeof value !== "string" && typeof value !== "number") {
     return null;
   }
-  // "2012-09-05 13:03:36" (Paprika) and "2021-05-23T17:10:25+0000" (Nextcloud Cookbook) as well as ISO
+  // Also Paprika ("2012-09-05 13:03:36") and Nextcloud ("+0000") forms
   const date = new Date(typeof value === "string" ? value.trim().replace(/^(\d{4}-\d{2}-\d{2}) (\d)/, "$1T$2").replace(/([+-]\d{2})(\d{2})$/, "$1:$2") : value);
   return Number.isNaN(date.getTime()) || date.getTime() > now.getTime() ? null : date;
 }
 
-/** Stars 1 to 5 from a number of the file (Paprika and Mealie use 0 for none); null for none */
+/** Paprika and Mealie use 0 for none */
 export function starsOf(value: unknown): number | null {
   const stars = typeof value === "number" ? Math.round(value) : typeof value === "string" ? Math.round(Number(value)) : Number.NaN;
   return Number.isFinite(stars) && stars >= 1 ? Math.min(5, stars) : null;
@@ -188,24 +182,23 @@ export interface RecipeExtras {
   /** The recipe's id in the file; made up from the position when the format has none */
   key?: string;
   categories?: string[];
-  /** Tags and keywords of other apps: they become categories only where this server has one of that name */
+  /** Only become categories that already exist */
   tags?: string[];
   labels?: string[];
   rating?: unknown;
   createdAt?: unknown;
   cover?: PictureSource | null;
   coverPosition?: PicturePosition;
-  /** By the step id the draft gave */
   stepPictures?: Record<string, PictureSource>;
 }
 
 const cleanNames = (names: string[] | undefined, max: number) => [...new Set((names ?? []).map((name) => line(name, max)).filter((name) => name !== ""))].slice(0, recipeLimits.categories);
 
-/** One file: far more than a cookbook, but its preview and its recipes still fit in memory */
+/** Far beyond a cookbook, but still fits in memory */
 export const maxBundleRecipes = 20_000;
 const maxBundleCharacters = 256 * 1024 * 1024;
 
-/** `wanted`, or with "-2", "-3" and so on when it is taken already */
+/** Adds "-2", "-3" and so on if taken */
 function uniqueKey(keys: ImportBundle["tally"]["keys"], wanted: string): string {
   let number = keys.get(wanted);
   if (number === undefined) {
@@ -221,10 +214,7 @@ function uniqueKey(keys: ImportBundle["tally"]["keys"], wanted: string): string 
   return key;
 }
 
-/**
- * Finishes the draft and adds it to the bundle; a draft that cannot become a recipe is counted as unreadable instead.
- * Throws a BundleTooLargeError when the file has more than one import takes.
- */
+/** Invalid drafts are counted as unreadable; throws BundleTooLargeError past the limits */
 export function addRecipe(bundle: ImportBundle, draft: RecipeDraft, extras: RecipeExtras = {}): BundleRecipe | null {
   const finished = finishRecipe(draft);
   if (!finished) {

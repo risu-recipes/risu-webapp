@@ -13,7 +13,7 @@ interface PrintSheetProps {
   layout: PrintLayout;
 }
 
-/** The printed recipe: no photo and no rating; amounts as chosen on the recipe page. */
+/** No photo, no rating */
 export const PrintSheet: FC<PrintSheetProps> = ({ layout }) => {
   const { t } = useTranslation("recipe");
   const { recipe } = useRecipePage();

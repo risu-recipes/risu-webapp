@@ -18,11 +18,7 @@ interface UnavailableRecipeProps {
   id: string;
 }
 
-/**
- * A recipe that cannot be opened. A saved one stays in the list: the viewer can ask its owner to make it
- * public again (unless it was deleted), or remove it. Anything else was deleted or is not shared with the viewer; the API answers
- * 404 for both, so only a live delete event tells it was deleted.
- */
+/** The API answers 404 for deleted and unshared alike; only a live delete event tells it was deleted */
 export const UnavailableRecipe: FC<UnavailableRecipeProps> = ({ id }) => {
   const { t } = useTranslation("recipe");
   const { entry, error, retry, isLoading, isPending, hasAsked, ask, remove } = useSavedEntry(id);

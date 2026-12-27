@@ -21,7 +21,6 @@ afterEach(() => {
 
 const count = (table: string) => (test.ctx.db.$client.query(`SELECT count(*) AS n FROM ${table}`).get() as { n: number }).n;
 
-/** Every row that still holds `userId` in a text column, as `table.column` */
 function rowsNaming(userId: string): string[] {
   const db = test.ctx.db.$client;
   const tables = db.query("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE 'recipe_search%'").all() as Array<{ name: string }>;
@@ -34,7 +33,6 @@ function rowsNaming(userId: string): string[] {
   });
 }
 
-/** A user with something in every part of the app, made through the API */
 async function busyUser(): Promise<{ user: TestUser; friend: TestUser }> {
   await createTestUser(test.ctx);
   const user = await createTestUser(test.ctx);
@@ -65,7 +63,6 @@ async function busyUser(): Promise<{ user: TestUser; friend: TestUser }> {
   await mine("/shopping-list/items", "POST", { name: "Milk" });
   const plan = await mine("/meal-plan?from=2026-12-01&to=2026-12-07", "GET");
   await mine("/meal-plan/entries", "POST", { date: "2026-12-02", slotId: plan.plan.slots[0].id, title: "Pancakes" });
-  // A household with the friend, and an invite from the user to someone else
   await mine("/household", "POST", { name: "Home" });
   const invite = await mine("/household/invites", "POST", { userId: friend.id });
   await theirs(`/household/invites/${invite.invite.id}/accept`, "POST", { confirm: true });

@@ -7,10 +7,10 @@ import { redactFields } from "./redact";
 
 export type LogFields = Record<string, unknown>;
 
-/** Receives every entry at or above the level, after redaction (the database store is one) */
+/** Gets entries after redaction */
 export type LogSink = (record: LogRecord) => void;
 
-/** How many entries the logger holds for its first sink, so the config warnings and the start line reach the database store */
+/** Held for the first sink, so startup lines reach the database */
 export const maxEarlyRecords = 100;
 
 type Write = (area: LogArea, message: string, fields?: LogFields) => void;
@@ -24,14 +24,14 @@ export interface Logger {
   log: (level: LogLevel, area: LogArea, message: string, fields?: LogFields) => void;
   /** Whether entries of this level are written at all, to skip building details nobody sees */
   isEnabled: (level: LogLevel) => boolean;
-  /** The first sink also gets the entries logged before it was added (at most maxEarlyRecords) */
+  /** The first sink also gets the early entries */
   addSink: (sink: LogSink) => void;
 }
 
 export interface LoggerOptions {
   level?: LogLevel;
   format?: LogFormat;
-  /** Where a formatted line goes; by default debug and info to stdout, warn and error to stderr */
+  /** Default: debug and info to stdout, warn and error to stderr */
   print?: (line: string, level: LogLevel) => void;
   now?: () => Date;
 }
@@ -40,7 +40,7 @@ export function printToConsole(line: string, level: LogLevel): void {
   (isLogLevelAtLeast(level, "warn") ? process.stderr : process.stdout).write(`${line}\n`);
 }
 
-/** Entries below `level` are dropped before anything else happens: neither printed nor stored */
+/** Lower levels are neither printed nor stored */
 export function createLogger(options: LoggerOptions = {}): Logger {
   const level = options.level ?? "info";
   const format = options.format ?? "text";
@@ -91,5 +91,5 @@ export function createLogger(options: LoggerOptions = {}): Logger {
   };
 }
 
-/** For code that runs outside a server context (the config loader, tests of single functions): prints only */
+/** Prints only; for code without a server context */
 export const consoleLogger = createLogger();

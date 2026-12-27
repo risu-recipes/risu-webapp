@@ -5,10 +5,7 @@ import { replacePlan } from "../../mealPlan/replacePlan";
 import { replaceList } from "../../shopping/replaceList";
 import { publishShoppingChanged } from "../../shopping/shoppingEvents";
 
-/**
- * The meal plan and shopping list of a Risu export replace the user's own (not their household's, which belongs to
- * all members). Recipes of other people stay in them by title.
- */
+/** Replaces the user's own, never the household's. Others' recipes stay as titles */
 export function writePlanning({ ctx, user, bundle, summary }: ImportRun, lookups: BundleLookups): void {
   const { plan, list } = ctx.db.transaction((tx) => ({
     plan: bundle.mealPlan && replacePlan(tx, user.id, bundle.mealPlan, lookups),

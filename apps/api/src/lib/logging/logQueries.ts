@@ -13,7 +13,6 @@ export function toLogEntry(row: LogEntryRow): LogEntry {
   return { id: row.id, time: row.time.toISOString(), level: row.level, area: row.area, message: row.message, fields: row.fields };
 }
 
-/** The where clause for the filters both the list and the download take */
 export function logFilterWhere(filter: LogFilter): SQL | undefined {
   const pattern = filter.q ? `%${escapeLike(filter.q.toLowerCase())}%` : undefined;
   return and(
@@ -26,7 +25,6 @@ export function logFilterWhere(filter: LogFilter): SQL | undefined {
   );
 }
 
-/** One page of the kept entries, newest first */
 export function listLogEntries(db: Db, query: LogListQuery): Page<LogEntry> {
   const where = logFilterWhere(query);
   const total = db.select({ value: count() }).from(logEntries).where(where).get()?.value ?? 0;
@@ -43,7 +41,7 @@ export function listLogEntries(db: Db, query: LogListQuery): Page<LogEntry> {
 
 const downloadBatch = 500;
 
-/** The matching entries as lines, oldest first, read in batches so a large log never sits in memory at once */
+/** Oldest first, batched to save memory */
 export function* logLines(db: Db, filter: LogFilter, format: "ndjson" | "text"): Generator<string> {
   const where = logFilterWhere(filter);
   let after = 0;

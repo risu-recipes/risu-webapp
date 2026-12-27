@@ -6,12 +6,11 @@ import { communityRoutes } from "./registry/community";
 import { kitchenRoutes } from "./registry/kitchen";
 import { recipeRoutes } from "./registry/recipes";
 
-/** Every public route of the API; `routeRegistry.test.ts` fails when a route of the app is missing here */
+/** `routeRegistry.test.ts` fails when a route is missing here */
 export const routeRegistry: RouteDoc[] = [...accountRoutes, ...recipeRoutes, ...kitchenRoutes, ...communityRoutes, ...serverRoutes, ...adminRoutes, ...adminCommunityRoutes];
 
 const peer = "Servers of a community talk to each other, described in docs/communities.md";
 
-/** Routes the registry leaves out on purpose, with the reason */
 export const ignoredRoutes: Record<string, string> = {
   "GET /api/auth/*": "Better Auth (sign-in, sessions, 2FA, OIDC) answers in its own format",
   "POST /api/auth/*": "Better Auth (sign-in, sessions, 2FA, OIDC) answers in its own format",

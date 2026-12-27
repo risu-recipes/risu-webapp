@@ -3,10 +3,7 @@ import { useTranslation } from "react-i18next";
 import { saveCollection, unsaveCollection } from "@/api/collections";
 import { useToastAction } from "@/hooks/useToastAction";
 
-/**
- * Save buttons on the collections of a list that is not reloaded after each press: what the person chose is
- * remembered here and wins over the loaded value.
- */
+/** The list is not reloaded after a press, so the choice is kept here and wins over the loaded value */
 export function useSaveToggles() {
   const { t } = useTranslation("community");
   const { isPending, run } = useToastAction();

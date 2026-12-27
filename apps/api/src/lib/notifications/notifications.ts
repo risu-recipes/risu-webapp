@@ -29,7 +29,6 @@ export function listNotifications(ctx: ServiceCtx, userId: string, options: { un
   return { items: rows.map(toNotification), total, page: options.page, pageSize: options.pageSize, unread: unreadCount(ctx.db, userId) };
 }
 
-/** The user's devices update their badge; returns the count */
 export function publishUnread(ctx: NotifyCtx, userId: string): number {
   const unread = unreadCount(ctx.db, userId);
   tellDevices(ctx, { userIds: [userId] }, { resource: "notifications", unread });
@@ -42,7 +41,7 @@ function assertOwn(ctx: ServiceCtx, userId: string, id: string): void {
   }
 }
 
-/** Idempotent; returns the new unread count */
+/** Idempotent */
 export function markRead(ctx: ServiceCtx, userId: string, id: string, now = new Date()): number {
   assertOwn(ctx, userId, id);
   ctx.db.update(notifications).set({ readAt: now }).where(and(eq(notifications.id, id), isNull(notifications.readAt))).run();
@@ -60,10 +59,7 @@ export function deleteNotification(ctx: ServiceCtx, userId: string, id: string):
   return publishUnread(ctx, userId);
 }
 
-/**
- * Takes away the invite notifications of household invites that can no longer be used (revoked, declined, used or
- * gone), so nobody is left with Accept and Decline buttons that only fail; the badges of the people concerned update.
- */
+/** Removes notifications of dead invites, whose Accept and Decline buttons would only fail */
 export function deleteHouseholdInviteNotifications(ctx: ServiceCtx, inviteIds: string[]): void {
   if (inviteIds.length === 0) {
     return;

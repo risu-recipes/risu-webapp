@@ -10,10 +10,6 @@ import { useToastAction } from "@/hooks/useToastAction";
 import { apiErrorMessage } from "@/utils/apiErrorMessage";
 import { askedRecently } from "@/utils/recipeUtils/savedRequest";
 
-/**
- * The saved entry of a recipe that cannot be opened (gone, or no longer public), with the two things
- * to do about it: ask its owner to make it public again, or remove it from the saved recipes.
- */
 export function useSavedEntry(recipeId: string) {
   const { t } = useTranslation("recipe");
   const { user } = useAuth();

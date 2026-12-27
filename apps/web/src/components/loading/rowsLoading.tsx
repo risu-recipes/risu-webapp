@@ -7,9 +7,7 @@ import { TextLine } from "./textLine";
 const TITLE_WIDTHS = ["w-2/5", "w-1/2", "w-1/3", "w-3/5"];
 const TEXT_WIDTHS = ["w-3/5", "w-2/5", "w-1/2", "w-1/3"];
 
-/** What stands at the start of a row. */
 export type RowLead = "none" | "icon" | "small-icon" | "avatar" | "handle";
-/** What stands at the end of a row. */
 export type RowTrailing = "none" | "chevron" | "chip" | "button" | "chip-and-button" | "icon-button" | "icon-buttons";
 
 const LEADS: Record<RowLead, ReactNode> = {
@@ -17,7 +15,6 @@ const LEADS: Record<RowLead, ReactNode> = {
   "icon": <Skeleton className="size-5 shrink-0 rounded-control" />,
   "small-icon": <Skeleton className="size-4 shrink-0 rounded-control" />,
   "avatar": <Skeleton className="size-10 shrink-0 rounded-3xl" />,
-  // The grip to drag a row, in its 44 px touch target
   "handle": <div className="flex size-11 shrink-0 items-center justify-center"><Skeleton className="h-5 w-4 rounded-control" /></div>,
 };
 
@@ -41,30 +38,21 @@ const TRAILING: Record<RowTrailing, ReactNode> = {
   ),
 };
 
-/** Row padding: `normal` is the usual row, `dense` fits an avatar and two lines, `tight` a row with a drag handle. */
+/** dense fits an avatar and two lines; tight is for rows with a drag handle */
 const PADDING = { normal: "px-4 py-3", dense: "px-4 py-2", tight: "px-1" } as const;
 
 interface RowsLoadingProps {
-  /** How many placeholder rows */
   count?: number;
-  /** `separated`: rows with a line between them, as in a plain list; `menu`: rows set in the card with a gap, as in a list of links */
+  /** separated has lines between rows; menu has a gap, like a list of links */
   variant?: "separated" | "menu";
-  /** What stands before the text */
   lead?: RowLead;
-  /** Whether the row has a title line; a row that is only a small line (a share link) has none */
   hasTitle?: boolean;
-  /** How many small lines follow the title line */
   lines?: number;
-  /** What stands after the text */
   trailing?: RowTrailing;
-  /** The row's padding, for lists whose rows are tighter than usual */
   padding?: keyof typeof PADDING;
 }
 
-/**
- * Placeholder rows in a list card while the list loads. The props describe the real row (what stands before and after
- * the text, how many lines it has) so that the card has the height of the real one; match the most common row.
- */
+/** Props describe the most common real row so the card keeps the real height */
 export const RowsLoading: FC<RowsLoadingProps> = ({ count = 4, variant = "separated", lead = "none", hasTitle = true, lines = 1, trailing = "none", padding = "normal" }) => {
   const { t } = useTranslation();
   const isMenu = variant === "menu";

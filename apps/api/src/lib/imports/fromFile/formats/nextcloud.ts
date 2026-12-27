@@ -10,15 +10,8 @@ import { emptyBundle, warn } from "../bundle";
 import { addRecipe } from "../recipeDraft";
 import { ingredientGroups, markdownHeading, stepGroups } from "./freeText";
 
-/*
- * Nextcloud Cookbook keeps each recipe as a folder in the user's files: `recipe.json` (schema.org Recipe) and the
- * picture as `full.jpg` (plus `thumb.jpg`, `thumb16.jpg`). Downloading the recipe folder from Nextcloud Files gives a
- * zip of those folders; the root folder's name is translated and can be chosen, so recipes are found at any depth.
- * Sources: github.com/nextcloud/cookbook lib/Helper/ImageService/ImageSize.php (file names), lib/Helper/Filter/JSON/*
- * (how recipe.json is stored: ISO durations, keywords as a comma list, instructions as strings), and
- * src/components/RecipeView/RecipeIngredient.vue ("## " starts an ingredient heading).
- * Dropped: keywords, tools, nutrition and the `image` address (a link to the original site, never fetched).
- */
+/* Each recipe is a folder with `recipe.json` and `full.jpg`; the root folder name varies, so any depth. `image`
+   URLs are never fetched. Source: github.com/nextcloud/cookbook */
 
 const lines = (value: unknown): string[] => (Array.isArray(value) ? value : typeof value === "string" ? value.split("\n") : []).flatMap((entry) => (typeof entry === "string" ? [entry] : isObject(entry) && typeof (entry.text ?? entry.name) === "string" ? [String(entry.text ?? entry.name)] : []));
 

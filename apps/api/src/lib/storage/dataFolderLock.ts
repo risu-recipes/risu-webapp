@@ -20,13 +20,8 @@ function isBusy(error: unknown): boolean {
 }
 
 /**
- * Takes the data folder for this server, until `release` or the end of the process, and throws a
- * `DataFolderInUseError` when another server has it. Two servers on one folder delete each other's import files,
- * both run the backups and send the webhooks, and an old version would write into a database the new one migrated.
- *
- * The lock is a write lock on an empty SQLite file of its own (the database stays open to the CLI commands). The
- * system holds it, so it also counts between containers that share the folder, and nothing stale is left when
- * the process is killed.
+ * A write lock on an empty SQLite file, since two servers on one folder corrupt each other's work. The system
+ * holds it, also across containers, and nothing stale survives a kill.
  */
 export function lockDataFolder(dataDir: string): { release: () => void } {
   mkdirSync(dataDir, { recursive: true });

@@ -7,7 +7,7 @@ import { useToastAction } from "@/hooks/useToastAction";
 import { localDay } from "@/utils/dates/localDay";
 import { apiKeyBody } from "../utils/apiKeyForm";
 
-/** Makes the key for an MCP client that cannot log in by itself; its secret is kept while the sheet that made it is open, since it cannot be read again. */
+/** The secret is kept only while the sheet is open, since it cannot be read again */
 export function useMcpKey() {
   const { t } = useTranslation("integrations");
   const [secret, setSecret] = useState<string | null>(null);

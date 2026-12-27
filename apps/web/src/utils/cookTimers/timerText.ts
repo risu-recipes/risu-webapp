@@ -1,7 +1,4 @@
-/**
- * A length of time in the units it reads best in: "45 s", "15 min", "2½ min", "1 min 15 s", "2 h", "1 h 30 min".
- * `value` is a number or a whole number with "½"; the component puts the words around it.
- */
+/** `value` is a number or a whole number with "½" */
 export type DurationParts =
   | { kind: "seconds"; value: string } |
   { kind: "minutes"; value: string } |
@@ -29,7 +26,7 @@ export function durationParts(totalSeconds: number): DurationParts {
 
 const twoDigits = (value: number) => String(value).padStart(2, "0");
 
-/** A countdown: "09:50", "1:02:03"; seconds are rounded up, so it shows 00:00 only once the time is up */
+/** Seconds round up, so 00:00 shows only once the time is up */
 export function countdownText(ms: number): string {
   const total = Math.ceil(Math.max(0, ms) / 1000);
   const hours = Math.floor(total / 3600);
@@ -52,13 +49,12 @@ export function isMinuteRange(seconds: number, maxSeconds: number): boolean {
   return seconds % 60 === 0 && maxSeconds % 60 === 0 && maxSeconds < 3600;
 }
 
-/** A piece of a step's text: plain, or a time cooking mode offers a timer for */
 export interface TextPiece {
   text: string;
   isTime: boolean;
 }
 
-/** The text cut at the given places (sorted, not overlapping), so the times can be marked */
+/** Places must be sorted and not overlap */
 export function splitAtTimes(text: string, places: { start?: number; end?: number }[]): TextPiece[] {
   const pieces: TextPiece[] = [];
   let at = 0;

@@ -2,9 +2,8 @@ import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { user } from "./auth";
 import { recipes } from "./recipes";
 
-// Links are looked up by the token's SHA-256. The token itself is kept so its owner can copy the link
-// again (it is cleared when the link is revoked); it is only ever shown to them. Opens are not counted,
-// so there is no last-used time.
+// Looked up by the SHA-256. The token itself is kept so its owner can copy the link again, and cleared on revoke.
+// Opens are not tracked
 export const shareLinks = sqliteTable(
   "share_links",
   {

@@ -12,7 +12,7 @@ export function exportNotifications({ db }: DbCtx, userId: string): Notification
   return db.select().from(notifications).where(eq(notifications.userId, userId)).orderBy(desc(notifications.createdAt), desc(notifications.id)).all().map(toNotification);
 }
 
-/** The reports the user sent; who handled them and the moderators' notes are theirs, not the reporter's */
+/** Who handled a report and the moderators' notes are left out: they are not the reporter's data */
 export function exportReports({ db }: DbCtx, userId: string): ExportedReport[] {
   return db
     .select()
@@ -35,12 +35,12 @@ export function exportReports({ db }: DbCtx, userId: string): ExportedReport[] {
     }));
 }
 
-/** Without the signing secrets: whoever holds the file could sign events as this server */
+/** No secrets: the file holder could sign events as this server */
 export function exportWebhooks(ctx: DbConfigCtx, userId: string): ExportedWebhook[] {
   return listWebhooks(ctx, userId).map(({ id, url, events, active, disabledReason, createdAt }) => ({ id, url, events, active, disabledReason, createdAt }));
 }
 
-/** Without the links themselves: whoever holds the file could open the recipes with them */
+/** No links: the file holder could open the recipes */
 export function exportShareLinks(ctx: DbConfigCtx, userId: string): ExportedShareLink[] {
   return listMyShareLinks(ctx, userId, { showsUrls: false }).map(({ url: _url, ...link }) => link);
 }

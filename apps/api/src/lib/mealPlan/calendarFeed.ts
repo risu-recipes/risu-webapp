@@ -19,20 +19,20 @@ import { decryptToken, encryptToken } from "./feedToken";
 import { buildCalendar } from "./ics";
 import { slotsOf, timezoneOf } from "./plans";
 
-/** The feed shows a week back and, as far as a plan can fill ahead, four weeks forward */
+/** Forward as far as a plan can fill */
 export const feedDaysBack = 7;
 export const feedDaysAhead = 28;
 
 const feedUrl = (ctx: DbConfigCtx, token: string) => appUrl(ctx.config, `/api/v1/calendar/${token}.ics`);
 
-/** Off, or on with the link. A feed made under another auth secret cannot be read any more and counts as off */
+/** A feed under another auth secret counts as off */
 export function getCalendarFeed(ctx: DbConfigCtx, userId: string): CalendarFeed {
   const row = ctx.db.select().from(calendarFeeds).where(eq(calendarFeeds.userId, userId)).get();
   const token = row ? decryptToken(ctx.config.auth.secret, row.tokenCipher) : null;
   return row && token ? { enabled: true, url: feedUrl(ctx, token), createdAt: row.createdAt.toISOString() } : { enabled: false, url: null, createdAt: null };
 }
 
-/** Creates the feed link, or renews it (the old link stops working at once) */
+/** The old link stops working at once */
 export function renewCalendarFeed(ctx: DbConfigCtx, userId: string): CalendarFeed {
   const token = newToken();
   const values = { userId, tokenHash: hashToken(token), tokenCipher: encryptToken(ctx.config.auth.secret, token), createdAt: new Date() };
@@ -50,12 +50,7 @@ export interface RenderedFeed {
   etag: string;
 }
 
-/**
- * The feed of the token's owner, or null for an unknown, renewed or unreadable token, a banned user (deleted users take their
- * feed row with them). It shows the plan the owner currently sees, and only what the owner may read: entries of
- * recipes they cannot open are left out, manual entries show their text, in the owner's language. The ETag is a
- * hash of the body, so it changes with anything the calendar shows (entries, recipe titles, the moving date window).
- */
+/** Null for unknown, stale or banned. Shows only what the owner may read; ETag hashes the body */
 export function renderCalendarFeed(ctx: DbConfigCtx, token: string, now = new Date()): RenderedFeed | null {
   const feed = ctx.db.select().from(calendarFeeds).where(eq(calendarFeeds.tokenHash, hashToken(token))).get();
   const owner = feed ? ctx.db.select().from(userTable).where(eq(userTable.id, feed.userId)).get() : undefined;

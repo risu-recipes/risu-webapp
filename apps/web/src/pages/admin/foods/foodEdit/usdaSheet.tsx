@@ -15,13 +15,13 @@ import { formatNumber } from "@/utils/numberUtils";
 import { usdaFigures } from "../utils/foodForm";
 
 interface UsdaSheetProps {
-  /** What the search starts with, the food's English name */
+  /** The food's English name */
   initialText: string;
   onPick: (result: UsdaFood) => void;
   onClose: () => void;
 }
 
-/** "Fill in from USDA": searches the USDA reference list and gives back the food picked, with its nutrition per 100 g */
+/** Nutrition is per 100 g */
 export const UsdaSheet: FC<UsdaSheetProps> = ({ initialText, onPick, onClose }) => {
   const { t } = useTranslation("foods");
   const [text, setText] = useState(initialText);

@@ -15,30 +15,28 @@ import { useFoods } from "./foodsContext";
 
 interface FoodNameFieldProps {
   ingredient: Ingredient;
-  /** How the ingredient is linked, as the picture shows it (matched after a short pause while typing) */
+  /** As the picture shows it (matched after a typing pause) */
   link: FoodLink;
-  /** The name a suggestion was just picked for: no suggestions until it is typed on, so the list closes */
+  /** The name of the suggestion just picked. It gets no suggestions until it is typed on, so the list closes. */
   pickedName: string | null;
   label: string;
-  /** Shows the label above the field instead of only naming it */
+  /** Shows the label above the field; otherwise it only names the field for screen readers */
   isLabelShown?: boolean;
   placeholder?: string;
   className?: string;
-  /** Shown under the field, which is marked invalid */
+  /** Also marks the field invalid */
   error?: string;
-  /** A new name: the caller applies the link rules (a choice goes back to automatic once the name drops it) */
+  /** The caller applies the link rules (a choice goes back to automatic once the name drops it) */
   onNameChange: (name: string) => void;
-  /** A picked suggestion: the completed name and the food to store with it */
   onPick: (name: string, food: string | undefined) => void;
-  /** After a pick by tap or Enter: the caller moves the focus on */
+  /** After a tap or Enter pick: move the focus on */
   onPicked: () => void;
-  /** Opens the food sheet from the picture in the field; without it there is no picture */
+  /** Without it there is no picture */
   onOpenSheet?: () => void;
   /** Enter, unless the user arrowed into the suggestions to pick one */
   onEnter?: (e: KeyboardEvent) => void;
 }
 
-/** The searched text in a food name, bold ("Red **oni**on") */
 function highlighted(name: string, typed: string): ReactNode {
   const query = typed.trim().toLowerCase();
   const at = query ? name.toLowerCase().indexOf(query) : -1;
@@ -52,19 +50,18 @@ function highlighted(name: string, typed: string): ReactNode {
   );
 }
 
-/** The list is searched and ordered here, so the combo box shows it as it is */
+/** Searched and ordered here; the combo box must not filter */
 const showAll = () => true;
 
 /**
- * The ingredient name: free text that suggests foods after typing (at most six, none highlighted on its own), with
- * the linked food's picture inside on the left. Picking never takes away text: it completes the word being typed, or
- * only links the food when more was typed. A pick then moves on, see `onPicked`.
+ * At most six suggestions, none auto-highlighted. Picking never removes text: it completes the word, or only
+ * links if more was typed, then `onPicked`.
  */
 export const FoodNameField: FC<FoodNameFieldProps> = ({ ingredient, link, pickedName, label, isLabelShown, placeholder, className, error, onNameChange, onPick, onPicked, onOpenSheet, onEnter }) => {
   const { t } = useTranslation("editor");
   const { foods, language } = useFoods();
   const { picked, inputProps } = useAfterPick(onPicked);
-  // Searched only when the name, its food or the list changes, not when another row is typed in
+  // Searched only when this row or the list changes
   const { name, food } = ingredient;
   const suggestions = useMemo(() => (pickedName === name ? [] : suggestionsFor(foods, { name, food }, language)), [foods, name, food, language, pickedName]);
   return (

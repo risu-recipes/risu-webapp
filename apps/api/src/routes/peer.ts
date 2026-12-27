@@ -7,7 +7,7 @@ import { jsonBodyLimit, maxJsonBodyBytes } from "../lib/http/jsonBodyLimit";
 import { limitRequests } from "../lib/http/rateLimit";
 import { rateLimits } from "../lib/http/rateLimits";
 
-/** What the servers of a community ask each other (docs/communities.md). No session and no API key counts here, only signatures */
+/** Server-to-server (docs/communities.md): only signatures count, no sessions or API keys */
 export function peerRoutes(ctx: AppContext) {
   const open = limitRequests(ctx, "peer-open", rateLimits.peerOpen);
   const signed = requireSignature(ctx);

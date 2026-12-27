@@ -7,7 +7,7 @@ import { Notice } from "@/components/states/notice/notice";
 import { useAsync } from "@/hooks/useAsync";
 import { hostOf } from "./utils/hostOf";
 
-/** Whether other servers can reach this one, checked when it shows. A failed check says nothing: joining checks it again. */
+/** A failed check is silent: joining checks again */
 export const AddressCheck: FC = () => {
   const { t } = useTranslation("communities");
   const { data, isLoading } = useAsync(checkCommunityAddress);

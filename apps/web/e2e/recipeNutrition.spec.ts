@@ -83,7 +83,7 @@ test("the recipe page estimates nutrition per serving, suggests servings from a 
     await page.getByRole("option", { name: /^Activity/ }).click();
     await page.getByRole("dialog", { name: "How active are you?" }).getByRole("option", { name: /^A bit active/ }).click();
     await expect(page.getByText("About 2,390 kcal", { exact: true })).toBeVisible();
-    // The goal slider moves in steps of 10% with the keyboard, keeping the weight in the middle
+    // The slider moves in 10% steps by keyboard
     const goal = page.getByRole("slider", { name: "Goal" });
     await expect(goal).toHaveAttribute("aria-valuetext", "Keep weight");
     await goal.focus();
@@ -92,7 +92,6 @@ test("the recipe page estimates nutrition per serving, suggests servings from a 
     await expect(page.getByText("About 2,150 kcal", { exact: true })).toBeVisible();
     await page.keyboard.press("ArrowRight");
     await expect(page.getByText("About 2,390 kcal", { exact: true })).toBeVisible();
-    // The own number replaces the details while it is chosen; the details stay for when they are chosen again
     await page.getByRole("radio", { name: "My own number" }).click();
     await expect(page.getByRole("textbox", { name: "Daily calories" })).toBeVisible();
     await expect(page.getByRole("textbox", { name: "Born in" })).toBeHidden();

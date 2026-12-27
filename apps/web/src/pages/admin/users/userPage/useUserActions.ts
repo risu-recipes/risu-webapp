@@ -8,10 +8,7 @@ import { banUser, createResetLink, deleteUser, logOutUserEverywhere, markEmailVe
 import { useToastAction } from "@/hooks/useToastAction";
 import { banExpiresAt } from "./banDuration";
 
-/**
- * What an admin can do to one user. Each action tells its outcome in a toast and resolves with whether it worked;
- * `onChanged` runs after one that succeeded (the user loads again), `onDeleted` after the user is gone.
- */
+/** `onChanged` runs after a success (user reloads), `onDeleted` after the user is gone */
 export function useUserActions(user: AdminUser, { onChanged, onDeleted }: { onChanged: () => void; onDeleted: () => void }) {
   const { t } = useTranslation("admin");
   const { isPending, run } = useToastAction();

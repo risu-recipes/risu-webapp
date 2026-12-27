@@ -9,10 +9,8 @@ import { looksLikeAccessToken } from "../oauth/tokens";
 import { authenticateBearer, isOAuthResourcePath } from "./bearer";
 
 /**
- * Puts the user of the request on it (null for visitors); the guards in permissions.ts decide what that allows.
- * An `Authorization: Bearer risu_...` header (an API key, or at the MCP endpoint the access token of a connected AI) authenticates as
- * its user and wins over a cookie; a bad key is a 401 instead of falling back to the session, and so is any key while `api.enabled` is off. Which
- * routes a key may reach is access.ts.
+ * null for visitors. A bearer key or AI token wins over a cookie; bad or disabled keys 401, no fallback.
+ * access.ts limits routes
  */
 export function loadSession(ctx: AppContext): MiddlewareHandler<AppEnv> {
   return async (c, next) => {
@@ -26,9 +24,8 @@ export function loadSession(ctx: AppContext): MiddlewareHandler<AppEnv> {
         if (looksLikeAccessToken(secret) && !isOAuthResourcePath(c.req.path)) {
           throw new CodedHttpException(401, "unauthorized", "Access tokens of connected AIs only work at the MCP endpoint; use an API key here");
         }
-        // Anyone can send made-up keys and tokens, and an app sends an expired access token once before it refreshes:
-        // they are limited per address, and logged at debug only, so they cannot push the entries that matter out of
-        // the admin log
+        // Anyone can send junk tokens (apps send expired ones once): rate limit, log at debug so the admin log is not
+        // flooded
         limitAction(ctx, `bearer-refused:${clientSubject(c)}`, rateLimits.refusedBearer);
         if (looksLikeAccessToken(secret)) {
           ctx.log.debug("auth", "Refused an invalid or expired access token", { ip: c.get("clientIp") });
@@ -48,13 +45,11 @@ export function loadSession(ctx: AppContext): MiddlewareHandler<AppEnv> {
     c.set("session", result?.session ?? null);
     c.set("apiKey", null);
     await next();
-    // An answer that says it is the same for everybody (a public picture, the API description) may be kept by a shared
-    // cache with all its headers: it must not carry one person's login. The session itself has moved; the cookie goes
-    // out with the next move, which is long before it would end
+    // Public responses may be shared-cached with all headers, so no login cookie; it goes with the next response
     if (/\bpublic\b/i.test(c.res.headers.get("Cache-Control") ?? "")) {
       return;
     }
-    // Better Auth moves the session's end on use; the cookie has to move with it or the browser drops it after `session_days`
+    // Move the cookie with the session's extended end, or the browser drops it after `session_days`
     for (const cookie of headers.getSetCookie()) {
       c.header("Set-Cookie", cookie, { append: true });
     }

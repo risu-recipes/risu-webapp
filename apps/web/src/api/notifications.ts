@@ -12,7 +12,6 @@ export async function getUnreadCount(): Promise<number> {
   return (await request<{ unread: number }>("/notifications/unread-count")).unread;
 }
 
-/** The mutations answer with the unread count that is left */
 export async function markNotificationRead(id: string): Promise<number> {
   return (await request<{ unread: number }>(`${notificationPath(id)}/read`, { method: "POST" })).unread;
 }
@@ -29,7 +28,7 @@ export function getNotificationPreferences(): Promise<NotificationPreferences> {
   return request("/notifications/preferences");
 }
 
-/** Changes the given kinds and channels; the rest stays as it is */
+/** Other kinds and channels stay as they are */
 export function patchNotificationPreferences(kinds: z.input<typeof notificationPreferencesPatchSchema>["kinds"]): Promise<NotificationPreferences> {
   return request("/notifications/preferences", { method: "PATCH", body: { kinds } });
 }

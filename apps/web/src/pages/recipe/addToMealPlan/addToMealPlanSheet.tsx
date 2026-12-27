@@ -13,7 +13,6 @@ interface AddToMealPlanSheetProps {
   onOpenChange: (isOpen: boolean) => void;
 }
 
-/** Sheet from the recipe's menu: pick a day and a slot and the recipe goes into the meal plan there. */
 export const AddToMealPlanSheet: FC<AddToMealPlanSheetProps> = ({ recipeId, isOpen, onOpenChange }) => {
   const { t } = useTranslation("recipe");
   return (

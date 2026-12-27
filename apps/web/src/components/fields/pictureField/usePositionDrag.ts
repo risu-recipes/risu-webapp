@@ -13,7 +13,7 @@ interface PositionDragInput {
 
 const sizeOf = (element: HTMLElement) => ({ width: element.clientWidth, height: element.clientHeight });
 
-/** Moves a picture in its frame with a finger, the mouse or the arrow keys. Reports a drag when it ends, `shown` follows it meanwhile. */
+/** Reports a drag when it ends; shown follows it meanwhile */
 export function usePositionDrag({ position, frameRef, pictureRef, previewRef, onChange }: PositionDragInput) {
   const [dragged, setDragged] = useState<PicturePosition | null>(null);
   const startRef = useRef<{ pointerId: number; x: number; y: number } | null>(null);
@@ -21,7 +21,7 @@ export function usePositionDrag({ position, frameRef, pictureRef, previewRef, on
   const at = (event: PointerEvent): PicturePosition => {
     const start = startRef.current;
     const [frame, picture, preview] = [frameRef.current, pictureRef.current, previewRef.current];
-    // Without a size the picture has not loaded yet
+    // No size yet: the picture has not loaded
     if (!start || !frame || !preview || !picture?.naturalWidth) return position;
     return movedPosition(
       position,

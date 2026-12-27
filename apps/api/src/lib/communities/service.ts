@@ -20,27 +20,24 @@ const hourMs = 60 * 60 * 1000;
 const checkEveryMs = hourMs;
 /** "Something changed" goes out at most this often */
 export const tellEveryMs = 60 * 1000;
-/** After the first change, so that saving a recipe and then its picture is one message */
+/** Delay after the first change, so recipe and picture are one message */
 const tellAfterMs = 5 * 1000;
 /** A server that says "something changed" is read at most this often */
 const readEveryMs = 60 * 1000;
-/** How old our own list may get without a change we know of (somebody was renamed, a ban ended) */
+/** Max age of our entries, for unannounced changes (renames, ended bans) */
 const maxEntriesAgeMs = 60 * 1000;
 /** Servers asked at the same time */
 const parallel = 5;
-/** Someone who just joined may not have stored the community yet when it is asked for the first time */
+/** A new joiner may not have stored the community yet */
 const joinGraceMs = hourMs;
 
 export interface CommunityServiceDeps extends TransportDeps {
   now?: () => Date;
-  /** Talk to others when something changes instead of waiting to be called; tests turn it off and call `tellOthers` and `readWaiting` */
+  /** Act on changes without being called; tests turn it off */
   autoRun?: boolean;
 }
 
-/**
- * Keeps the recipe lists of the other servers and this one in step. Works on its own in the background; without a
- * community it does nothing.
- */
+/** Background sync of recipe lists; idle without a community */
 export function createCommunityService(base: NotifyCtx, deps: CommunityServiceDeps = {}) {
   const now = deps.now ?? (() => new Date());
   const autoRun = deps.autoRun ?? true;
@@ -57,17 +54,17 @@ export function createCommunityService(base: NotifyCtx, deps: CommunityServiceDe
   let listsReady: Promise<void> = Promise.resolve();
   const runId = crypto.randomUUID();
   const passingOn = new Map<string, PassingOn>();
-  /** Communities this server is the admin of, and where nobody answered when it started */
+  /** Administered communities where nobody answered at start */
   const unanswered = new Set<string>();
   const ctx = { ...base, communities: { transport, syncSoon, runId, passingOn } };
-  /** A server that says "something changed" all the time must not keep this one busy */
+  /** A chatty server must not keep this one busy */
   const heard = createSpacer(readEveryMs, (key) => syncSoon([key]));
 
   const isNew = ({ joinedAt }: Pick<PeerMember, "joinedAt">) => now().getTime() - Date.parse(joinedAt) < joinGraceMs;
 
   /**
-   * It does not know this server in the community. Either it missed the list with this one, and catches up now: then true.
-   * Or it left while the admin server did not answer, and comes off the list.
+   * Unknown there: either it missed our list and now caught up (true), or it left while the admin was away and
+   * is removed
    */
   async function catchUp(key: string, communityId: string): Promise<boolean> {
     const known = findCommunity(ctx, communityId);
@@ -100,7 +97,7 @@ export function createCommunityService(base: NotifyCtx, deps: CommunityServiceDe
       if (!(error instanceof PeerError)) {
         throw error;
       }
-      // Cut off by our own stop, which says nothing about the other server
+      // Our own stop says nothing about the peer
       if (stopped) {
         return;
       }
@@ -109,7 +106,7 @@ export function createCommunityService(base: NotifyCtx, deps: CommunityServiceDe
         if (isNew(peer)) {
           return;
         }
-        // It left all of them, and the admin server has not taken it off the list yet
+        // It left everything; the admin has not removed it yet
         db.delete(peerRecipes).where(eq(peerRecipes.peerKey, peer.key)).run();
       }
       db.update(peers)
@@ -119,7 +116,7 @@ export function createCommunityService(base: NotifyCtx, deps: CommunityServiceDe
     }
   }
 
-  /** Reads from every server in line; one that is put in line again meanwhile is read again */
+  /** A server queued again meanwhile is read again */
   async function readAll(): Promise<void> {
     while (waiting.size > 0) {
       const keys = [...waiting].slice(0, parallel);
@@ -133,7 +130,7 @@ export function createCommunityService(base: NotifyCtx, deps: CommunityServiceDe
   function readWaiting(): Promise<void> {
     reading ??= runLogged(log, { name: "Reading the recipes of other servers", area: "communities", run: readAll }).finally(() => {
       reading = undefined;
-      // Put in line in the moment between the last look and this one
+      // Queued between the last check and now
       if (autoRun && waiting.size > 0) {
         void readWaiting();
       }
@@ -151,7 +148,6 @@ export function createCommunityService(base: NotifyCtx, deps: CommunityServiceDe
     }
   }
 
-  /** Tells every other server that something changed here; they ask what */
   function tellOthers(): Promise<void> {
     return runLogged(log, { name: "Telling other servers of a change", area: "communities", run: tellAll });
   }
@@ -168,7 +164,7 @@ export function createCommunityService(base: NotifyCtx, deps: CommunityServiceDe
     await Promise.all(listCommunities(ctx).map((community) => refreshCommunity(ctx, community)));
   }
 
-  /** Until somebody answered, this server cannot know whether it went back to a backup */
+  /** Until someone answers, we cannot tell if this server was restored from backup */
   async function checkAfterStart(): Promise<void> {
     await Promise.all(listCommunities(ctx).map(async (community) => {
       if (!(await refreshCommunity(ctx, community)) && community.list.admin === ownPeerKeys(ctx).publicKey) {
@@ -177,7 +173,10 @@ export function createCommunityService(base: NotifyCtx, deps: CommunityServiceDe
     }));
   }
 
-  /** Before a change of the list. Asks once more when nobody answered at the start (the network may not have been up yet), then it goes on: the others may all be gone */
+  /**
+   * Retries once if nobody answered at start (network may not have been up), then proceeds: the others may be
+   * gone
+   */
   async function listsChecked(id: string): Promise<void> {
     await listsReady;
     const community = unanswered.has(id) ? findCommunity(ctx, id) : undefined;
@@ -194,7 +193,7 @@ export function createCommunityService(base: NotifyCtx, deps: CommunityServiceDe
     }
   }
 
-  /** Catches everything a message did not reach: member lists first, as they say whom to ask */
+  /** Member lists first, as they say whom to ask */
   async function checkAll(): Promise<void> {
     await checkLists();
     await readEverybody();
@@ -207,15 +206,14 @@ export function createCommunityService(base: NotifyCtx, deps: CommunityServiceDe
     runId,
     passingOn,
     syncSoon,
-    /** Another server says that its recipes changed */
     changedAt: (key: string): void => (autoRun ? heard.call(key) : syncSoon([key])),
-    /** Once the lists were compared with the others after the start. Before, a server that went back to a backup would sign a change of an old list */
+    /** Before this, a restored server would sign changes to an old list */
     listsChecked,
     readWaiting,
     tellOthers,
     checkAll,
 
-    /** Our own list as others get it. Kept for a moment: after a change every member asks for it at the same time */
+    /** Cached briefly: all members ask at once after a change */
     entries(): Map<string, PeerRecipeEntry> {
       const at = now().getTime();
       if (!own || at - own.at > maxEntriesAgeMs) {
@@ -224,7 +222,7 @@ export function createCommunityService(base: NotifyCtx, deps: CommunityServiceDe
       return own.entries;
     },
 
-    /** Call after a public recipe changed, or stopped being public */
+    /** Also call this when a recipe stops being public */
     recipesChanged(): void {
       own = undefined;
       if (autoRun && !stopped && telling === undefined && listPeers(ctx).size > 0) {
@@ -239,14 +237,14 @@ export function createCommunityService(base: NotifyCtx, deps: CommunityServiceDe
       }
       listsReady = checkLogged(checkAfterStart);
       checking = listsReady.then(() => checkLogged(readEverybody));
-      // Those that could not reach this server while it was off learn that it is back
+      // Tells those who could not reach us while off
       void tellOthers();
       checks = setInterval(() => {
         checking = checkLogged(checkAll);
       }, checkEveryMs);
     },
 
-    /** Cuts off what is still asked, so nothing is written once the database is closed */
+    /** Aborts requests so nothing writes after the database closes */
     async stop(): Promise<void> {
       stopped = true;
       clearInterval(checks);

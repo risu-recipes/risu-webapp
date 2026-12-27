@@ -21,7 +21,7 @@ import shopping from "./shopping";
 import units from "./units";
 import userProfile from "./userProfile";
 
-/** All English namespaces; the other languages follow this shape. */
+/** The other languages follow this shape */
 export const en = {
   common,
   recipe,

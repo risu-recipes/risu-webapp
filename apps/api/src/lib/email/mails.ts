@@ -41,13 +41,12 @@ export function sendTestMail(env: MailEnv, input: { to: string; userLocale?: str
   return env.mailer.sendMail({ to: input.to, ...mailTemplates.test(look(env, input.userLocale)) });
 }
 
-/** One mail for a notification the user turned email on for; what is in it comes from `mailParts` (`notifications/notify.ts`) */
 export function sendNotificationMail(env: MailEnv, input: { to: string; userLocale?: string | null; mail: Omit<Parameters<typeof mailTemplates.notification>[0], "locale" | "instanceName"> }) {
   const mail = mailTemplates.notification({ ...look(env, input.userLocale), ...input.mail });
   return env.mailer.sendMail({ to: input.to, ...mail });
 }
 
-/** For mails someone waits on: 502 `email_failed`, with the reason the mailer gave; `what` is "The test email" and the like */
+/** For mails someone waits on: 502 `email_failed`; `what` is "The test email" and the like */
 export function mailFailure(what: string, error: unknown): CodedHttpException {
   return new CodedHttpException(502, "email_failed", `${what} could not be sent (${error instanceof MailError ? error.reason : "UNKNOWN"})`);
 }

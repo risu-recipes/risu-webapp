@@ -22,7 +22,6 @@ const StepTitle: FC<{ step: number; title: string }> = ({ step, title }) => (
   </div>
 );
 
-/** The two steps before it is on: scan the code, enter the first code. The backup codes come after (`BackupStep`). */
 export const SetupCards: FC<SetupCardsProps> = ({ setup, code, onCodeChange, isPending, hasError }) => {
   const { t } = useTranslation("settings");
   return (

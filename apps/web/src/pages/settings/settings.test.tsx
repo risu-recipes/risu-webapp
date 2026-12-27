@@ -31,7 +31,6 @@ vi.mock("@/api/me", () => ({ updatePreferences: mocks.updatePreferences }));
 vi.mock("@/hooks/useInstance", () => ({ useInstance: () => ({ instance: mocks.instance, isLoading: false, isError: false }) }));
 vi.mock("react-router", async (importOriginal) => ({ ...(await importOriginal<object>()), useNavigate: () => mocks.navigate }));
 
-// AppShell gives HeroUI's link rows the app's router
 const renderSettings = () =>
   render(
     <MemoryRouter>
@@ -71,7 +70,6 @@ describe("settings", () => {
     const profile = screen.getByRole("link", { name: /Ada/ });
     expect(profile.getAttribute("href")).toBe("/settings/profile");
     expect(profile.textContent).toContain("@ada");
-    // No second row for the profile
     expect(screen.queryByRole("option", { name: "Profile" })).toBeNull();
     expect(screen.getByRole("option", { name: /^Language/ }).textContent).toContain("English");
     expect(screen.getByRole("option", { name: /^Theme/ }).textContent).toContain("System");
@@ -98,7 +96,6 @@ describe("settings", () => {
       fireEvent.click(row);
       expect(mocks.navigate.mock.lastCall?.[0]).toBe(path);
     }
-    // The notification settings are behind the gear of the notifications page
     expect(screen.queryByRole("option", { name: "Notification settings" })).toBeNull();
   });
 

@@ -11,11 +11,10 @@ interface LabelOptionsProps {
   labels: Label[];
   value: string[];
   onChange: (ids: string[]) => void;
-  /** One row that scrolls sideways instead of several lines (the recipe's actions sheet) */
   isOneLine?: boolean;
 }
 
-/** The labels as chips; any number can be on, none means no filtering by label. */
+/** None on means no label filter */
 export const LabelOptions: FC<LabelOptionsProps> = ({ title, labels, value, isDisabled, onChange, isOneLine }) => (
   <ChipGroup
     heading="section"

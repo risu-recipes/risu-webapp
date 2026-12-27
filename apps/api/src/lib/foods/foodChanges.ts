@@ -4,25 +4,16 @@ import { runLogged } from "../jobs/every";
 import { invalidateCatalog } from "./catalog";
 import { refreshRecipeFoods } from "./recipeFoods";
 
-/**
- * When recipes are matched again after an admin's change: once no change came for `quietMs`, so a burst (an AI adding
- * spellings one call at a time) is matched once, but at the latest `maxWaitMs` after the first change of a burst.
- * Tests shorten them.
- */
+/** Rematch after `quietMs` without changes, so a burst matches once, at latest `maxWaitMs` after the first */
 export const recipeFoodsRefreshTiming = { quietMs: 5000, maxWaitMs: 60_000 };
 
-/** How long to wait from `now` before matching again, for a burst that started at `firstChangeAt` */
 export function refreshDelay(firstChangeAt: number, now: number, timing = recipeFoodsRefreshTiming): number {
   return Math.max(0, Math.min(timing.quietMs, firstChangeAt + timing.maxWaitMs - now));
 }
 
 const pending = new WeakMap<Db, { timer: ReturnType<typeof setTimeout>; firstChangeAt: number }>();
 
-/**
- * After an admin changed the food list: the next read builds the catalog again, and recipes are matched against it a
- * little later (see `recipeFoodsRefreshTiming`). Whatever reads `recipe_foods` calls `refreshRecipeFoods` first, so it
- * never sees rows of the old list.
- */
+/** Rematches later; readers of `recipe_foods` call `refreshRecipeFoods` first, so never see old rows */
 export function foodListChanged(ctx: NotifyCtx): void {
   invalidateCatalog(ctx);
   const before = pending.get(ctx.db);

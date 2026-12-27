@@ -2,7 +2,7 @@ import type { Collection, CollectionVisibility } from "@risu/shared/collection";
 import type { RecipeSummary } from "@risu/shared/recipe";
 import type { CollectionPatch } from "@/api/collections";
 
-/** What the edit mode of a collection changes, besides its picture; nothing of it is saved before Save */
+/** Nothing is saved before Save */
 export interface CollectionDraft {
   name: string;
   description: string;
@@ -21,8 +21,8 @@ function recipesPatch(saved: Collection, draft: CollectionDraft): CollectionPatc
   const [before, after] = [entryIdsOf(saved), entryIdsOf(draft)];
   const add = after.filter((id) => !before.includes(id));
   const remove = before.filter((id) => !after.includes(id));
-  // The order without saying one: what stays, then what was added. Entries that cannot be opened do not count: they
-  // are listed last here, whatever their place is
+  // The order when none was chosen: what stays, then what was added. Unavailable entries do not count, as they are
+  // always listed last here.
   const order = draft.recipes.map((recipe) => recipe.id);
   const withoutOrder = [...saved.recipes.map((recipe) => recipe.id).filter((id) => order.includes(id)), ...add];
   const hasNewOrder = withoutOrder.some((id, index) => id !== order[index]);
@@ -30,7 +30,7 @@ function recipesPatch(saved: Collection, draft: CollectionDraft): CollectionPatc
   return { ...(add.length > 0 && { add }), ...(remove.length > 0 && { remove }), ...(hasNewOrder && { order }) };
 }
 
-/** Only what is different from the saved collection; empty when nothing is */
+/** Only what differs from the saved collection */
 export function patchOf(saved: Collection, draft: CollectionDraft): CollectionPatch {
   const name = draft.name.trim();
   const description = draft.description.trim();

@@ -4,11 +4,7 @@ import { APIError, isAPIError } from "better-auth/api";
 import { eq } from "drizzle-orm";
 import { user } from "../../db/schema";
 
-/**
- * After hook of the password sign-in: Better Auth refuses a banned account with a fixed message, and only once the
- * password was right (its ban check runs when the session is made). This adds the reason and the end date the admin
- * set, so the person learns them and someone guessing passwords learns nothing.
- */
+/** Adds reason and end date only after a correct password, so guessers learn nothing */
 export function explainBan(db: Db, ctx: HookContext): void {
   const returned = ctx.context.returned;
   if (ctx.path !== "/sign-in/email" || !isAPIError(returned) || returned.body?.code !== "BANNED_USER" || typeof ctx.body?.email !== "string") {

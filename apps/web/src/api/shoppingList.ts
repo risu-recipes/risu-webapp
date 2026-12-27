@@ -9,17 +9,16 @@ export function getShoppingList(): Promise<ShoppingList> {
   return request(base);
 }
 
-/** `ingredientIds` adds only those ingredients; all of them when left out */
+/** All ingredients when ingredientIds is left out */
 export function addRecipeToList(recipeId: string, amountMultiplier: number, ingredientIds?: string[]): Promise<ShoppingList> {
   return request(`${base}/recipes`, { method: "POST", body: ingredientIds ? { recipeId, amountMultiplier, ingredientIds } : { recipeId, amountMultiplier } });
 }
 
-/** Recipes that are on the list already stay as they are; the answer holds what was put on it */
+/** Recipes already on the list stay as they are; the answer holds what was added */
 export function addRecipesToList(recipeIds: string[]): Promise<BatchShoppingResult> {
   return request(`${base}/recipes/batch`, { method: "POST", body: { recipeIds } });
 }
 
-/** Takes off the list what `addRecipesToList` put on it (undo) */
 export function takeBackRecipes(added: ShoppingAdded): Promise<ShoppingList> {
   return request(`${base}/recipes/batch/undo`, { method: "POST", body: added });
 }
@@ -40,12 +39,11 @@ export function clearChecked(): Promise<ShoppingRemoval> {
   return request(`${base}/clear-checked`, { method: "POST" });
 }
 
-/** Puts back what a removal took out (undo) */
 export function restoreRemoved(removed: ShoppingRemoved): Promise<ShoppingList> {
   return request(`${base}/restore`, { method: "POST", body: { removed } });
 }
 
-/** An item typed in by hand; without an amount it is null */
+/** `amount` is null when the item has none */
 export type ManualItemInput = z.output<typeof manualItemSchema>;
 
 export function addManualItem(input: ManualItemInput): Promise<ShoppingList> {
@@ -56,7 +54,6 @@ export function editManualItem(id: string, input: ManualItemInput): Promise<Shop
   return request(`${base}/items/${encodeURIComponent(id)}`, { method: "PATCH", body: input });
 }
 
-/** Takes everything off the list; the answer holds what to put back */
 export function clearList(): Promise<ShoppingRemoval> {
   return request(`${base}/clear`, { method: "POST" });
 }

@@ -5,11 +5,10 @@ export interface RecordingMailer extends Mailer {
   sent: MailMessage[];
   /** Makes the next `sendMail` fail with this reason */
   failNext: (reason?: string) => void;
-  /** Resolves when every mail the app started sending has been handled (the app does not wait for its mails) */
+  /** The app does not wait for its mails; this resolves once all are handled */
   settled: () => Promise<void>;
 }
 
-/** Keeps messages in memory instead of sending them; tests read `sent` */
 export function createRecordingMailer(enabled: boolean): RecordingMailer {
   const sent: MailMessage[] = [];
   let failure: string | undefined;

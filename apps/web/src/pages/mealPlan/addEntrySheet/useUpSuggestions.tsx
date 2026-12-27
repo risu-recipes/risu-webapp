@@ -12,7 +12,7 @@ interface UseUpSuggestionsProps {
   onPick: (recipeId: string) => void;
 }
 
-/** "Uses what you're buying": recipes that share fresh foods with the days before. */
+/** Recipes sharing fresh foods with the days before */
 export const UseUpSuggestions: FC<UseUpSuggestionsProps> = ({ suggestions, isPending, onPick }) => {
   const { t } = useTranslation("mealPlan");
   const [showsHint, setShowsHint] = useState(false);

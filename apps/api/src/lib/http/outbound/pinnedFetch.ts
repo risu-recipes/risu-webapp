@@ -12,11 +12,7 @@ type Policy = TargetPolicy;
 
 type LookupCallback = (error: NodeJS.ErrnoException | null, address: string | LookupAddress[], family?: number) => void;
 
-/**
- * A `lookup` for node:http that resolves the name itself and hands the socket only addresses that pass the target
- * check. The check runs at the moment of connecting, so a name that answers differently the second time (DNS
- * rebinding) cannot lead the request to an address the check never saw.
- */
+/** Checks addresses at connect time, so DNS rebinding cannot slip past */
 export function vettedLookup(policy: Policy, resolve: Lookup) {
   return (hostname: string, options: LookupOptions, callback: LookupCallback): void => {
     resolve(hostname)
@@ -45,11 +41,7 @@ export interface PinnedRequest {
   redirect?: "manual";
 }
 
-/**
- * Wraps the response callback of node:http. What it throws would otherwise be an error nobody caught, which stops the
- * server: `Response` refuses a status outside 200 to 599 (some sites answer programs with 999), and a header it cannot
- * hold. Here it fails this one request.
- */
+/** A throw here would crash the server: `Response` refuses statuses like 999 and some headers */
 function answering(reject: (error: unknown) => void, handle: (response: IncomingMessage) => void) {
   return (response: IncomingMessage): void => {
     try {
@@ -61,11 +53,7 @@ function answering(reject: (error: unknown) => void, handle: (response: Incoming
   };
 }
 
-/**
- * Sends a webhook request over node:http(s) with the vetted lookup. The URL keeps its host name, so the Host header
- * and the TLS server name (SNI and certificate check) stay the name, while the socket goes to the vetted address.
- * Redirects are never followed. Only the status comes back; the body is thrown away.
- */
+/** Keeps the host name for Host and SNI while connecting to the vetted address. No redirects, body discarded */
 export function createPinnedFetch(policy: Policy, resolve: Lookup) {
   const lookup = vettedLookup(policy, resolve);
   return (url: string, init: PinnedRequest): Promise<Response> =>
@@ -83,14 +71,14 @@ export function createPinnedFetch(policy: Policy, resolve: Lookup) {
 }
 
 export interface PinnedGetRequest {
-  /** GET unless something is sent (servers of a community post to each other) */
+  /** Default GET */
   method?: string;
   body?: string;
   headers: Record<string, string>;
   signal?: AbortSignal;
 }
 
-/** The decoder for a `Content-Encoding`, or undefined for plain bytes; an encoding we do not know is refused by the caller */
+/** Undefined for plain; unknown encodings must be refused by the caller */
 function decoderFor(encoding: string | undefined) {
   switch (encoding?.trim().toLowerCase()) {
     case undefined:
@@ -109,11 +97,7 @@ function decoderFor(encoding: string | undefined) {
   }
 }
 
-/**
- * A request over node:http(s) with the vetted lookup, like createPinnedFetch, but the response comes back whole: status,
- * headers and a body stream (decoded when the server compressed it). Redirects are never followed; the caller
- * checks the next address and asks again. The caller reads only as much of the body as it accepts and cancels the rest.
- */
+/** Like createPinnedFetch with a decoded body stream. No redirects; caller checks each hop and caps reading */
 export function createPinnedGet(policy: Policy, resolve: Lookup) {
   const lookup = vettedLookup(policy, resolve);
   return (url: string, init: PinnedGetRequest): Promise<Response> =>

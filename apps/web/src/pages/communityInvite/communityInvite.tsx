@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { SubPage } from "@/components/layouts/subPage/subPage";
 import { CopyField } from "@/components/links/copyField/copyField";
 
-/** `/community/:token`: what someone sees who opens the invite link of a community in the browser. It is meant to be pasted on their own server. */
+/** The link is meant to be pasted on their own server */
 export const CommunityInvite: FC = () => {
   const { t } = useTranslation(["communities", "common"]);
   return (

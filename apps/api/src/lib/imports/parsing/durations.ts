@@ -2,7 +2,7 @@ const pattern = /^P(?:(\d+(?:[.,]\d+)?)Y)?(?:(\d+(?:[.,]\d+)?)M)?(?:(\d+(?:[.,]\
 
 const seconds = [365 * 86400, 30 * 86400, 7 * 86400, 86400, 3600, 60, 1];
 
-/** An ISO 8601 duration such as PT1H30M or P1DT2H in seconds; undefined for anything else (and for zero or nothing) */
+/** Seconds; undefined for invalid or zero */
 export function parseIsoDuration(value: unknown): number | undefined {
   if (typeof value !== "string") {
     return undefined;

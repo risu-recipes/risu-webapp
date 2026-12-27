@@ -17,7 +17,6 @@ interface TwoFactorSectionProps {
 
 type Prompt = "turnOff" | "newCodes" | null;
 
-/** Whether two-factor is on, with the way to set it up, or rows to renew the backup codes and (in red) turn it off. */
 export const TwoFactorSection: FC<TwoFactorSectionProps> = ({ hasPassword }) => {
   const { t } = useTranslation("settings");
   const navigate = useNavigate();

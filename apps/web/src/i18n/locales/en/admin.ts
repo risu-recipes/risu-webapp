@@ -1,4 +1,3 @@
-/** Admin screens. */
 const admin = {
   title: "Admin",
   overview: {

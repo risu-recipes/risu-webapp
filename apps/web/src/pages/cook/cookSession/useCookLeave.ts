@@ -1,10 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useBlocker } from "react-router";
 
-/**
- * Leaving cooking mode stops its timers, so while any runs, every way out asks first: the close button, Escape and the
- * back gesture (navigations, held by the router) and "Cooked it" (asked before it is logged, through `guard`).
- */
+/** Leaving stops the timers, so while any runs every way out asks first: close, Escape, back gesture, "Cooked it" */
 export function useCookLeave(activeCount: number, stopTimers: () => void) {
   const allowedRef = useRef(false);
   const [pending, setPending] = useState<(() => void) | null>(null);
@@ -17,10 +14,7 @@ export function useCookLeave(activeCount: number, stopTimers: () => void) {
 
   return {
     isAsking: blocker.state === "blocked" || pending !== null,
-    /**
-     * Runs `action` at once, or once the person agreed to stop the timers. The action does not leave by itself: it calls
-     * `release` when it is sure to leave ("Cooked it" once it is logged), so the timers stay when it fails.
-     */
+    /** `action` calls `release` itself once sure to leave, so timers stay when it fails */
     guard: (action: () => void) => {
       if (activeCount > 0) setPending(() => action);
       else action();

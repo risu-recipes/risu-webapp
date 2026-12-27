@@ -18,7 +18,6 @@ export function saveAdminSettings(patch: Partial<InstanceSettings>): Promise<Adm
   return request("/admin/settings", { method: "PATCH", body: patch });
 }
 
-/** Sends a mail to the signed-in admin; resolves with the address it went to */
 export async function sendTestEmail(): Promise<string> {
   return (await request<{ sentTo: string }>("/admin/settings/test-email", { method: "POST" })).sentTo;
 }

@@ -10,7 +10,6 @@ interface CookProgressProps {
   hasTimer?: (index: number) => boolean;
 }
 
-/** One bar segment per step, with a dot between step groups and above steps with a timer. */
 export const CookProgress: FC<CookProgressProps> = ({ stepCount, groupStarts, isFilled, hasTimer }) => (
   <div className="mt-2.5 flex items-center gap-1" aria-hidden="true">
     {Array.from({ length: stepCount }, (_, index) => (

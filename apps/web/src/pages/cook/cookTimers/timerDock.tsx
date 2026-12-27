@@ -17,7 +17,7 @@ const order = (timers: CookTimers) => (a: DockTimer, b: DockTimer) => {
   return isDone(b) - isDone(a) || remainingMs(a.timer, timers.now) - remainingMs(b.timer, timers.now);
 };
 
-/** Above the buttons: the timers of the other steps; tapping one goes to its step */
+/** Timers of the other steps */
 export const TimerDock: FC<{ entries: DockTimer[]; timers: CookTimers; onGoTo: (stepIndex: number) => void }> = ({ entries, timers, onGoTo }) => {
   if (entries.length === 0) return null;
   return (

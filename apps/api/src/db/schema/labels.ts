@@ -10,7 +10,7 @@ export const labels = sqliteTable(
     id: text("id")
       .primaryKey()
       .$defaultFn(() => crypto.randomUUID()),
-    // Set on the default labels only, so a later language change can translate the ones nobody renamed
+    // Set on default labels only, so a language change can translate unrenamed ones
     key: text("key").$type<DefaultLabelKey>(),
     text: text("text").notNull(),
     color: text("color").$type<TintId>().notNull(),
@@ -22,7 +22,7 @@ export const labels = sqliteTable(
   (table) => [uniqueIndex("labels_key_unique").on(table.key)]
 );
 
-// Personal: a row says that this user put this label on this recipe, nobody else sees it
+// Private to the user who put the label
 export const userRecipeLabels = sqliteTable(
   "user_recipe_labels",
   {

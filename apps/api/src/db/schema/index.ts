@@ -6,7 +6,7 @@ export * from "./communities";
 export * from "./cooked";
 export * from "./foods";
 export * from "./households";
-// Every schema file is exported here so the connection knows all tables; add new files below
+// Export every schema file so the connection knows all tables
 export * from "./images";
 export * from "./instance";
 export * from "./labels";

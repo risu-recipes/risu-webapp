@@ -9,7 +9,7 @@ interface IngredientPlace {
   index: number;
 }
 
-/** Where an ingredient stands; undefined when it is gone */
+/** Undefined when gone */
 export function placeOfIngredient(groups: Groups, id: string): IngredientPlace | undefined {
   for (const [groupIndex, { ingredients }] of groups.entries()) {
     const index = ingredients.findIndex((ingredient) => ingredient.id === id);
@@ -18,7 +18,6 @@ export function placeOfIngredient(groups: Groups, id: string): IngredientPlace |
   return undefined;
 }
 
-/** The groups with the ingredient of the same id replaced */
 export function saveIngredient(groups: Groups, ingredient: Ingredient): Groups {
   const place = placeOfIngredient(groups, ingredient.id);
   if (!place) return groups;
@@ -34,7 +33,7 @@ export function removeIngredient(groups: Groups, id: string): Groups {
   return updateAt(groups, place.groupIndex, (group) => ({ ...group, ingredients: group.ingredients.filter((ingredient) => ingredient.id !== id) }));
 }
 
-/** A new line at the end of a group; a line left blank elsewhere goes. A recipe without groups gets its first one. */
+/** A blank line elsewhere goes; a recipe without groups gets its first */
 export function addIngredientLine(groups: Groups, groupIndex: number, line: Ingredient): Groups {
   if (groups.length === 0) return [{ name: "", ingredients: [line] }];
   return groups.map((group, index) => {
@@ -44,7 +43,7 @@ export function addIngredientLine(groups: Groups, groupIndex: number, line: Ingr
   });
 }
 
-/** The ingredient that takes the focus once `id` is deleted: the next in its group, else the one before */
+/** Next in its group, else the one before */
 export function neighbourOfIngredient(groups: Groups, id: string): string | undefined {
   const place = placeOfIngredient(groups, id);
   if (!place) return undefined;
@@ -52,7 +51,6 @@ export function neighbourOfIngredient(groups: Groups, id: string): string | unde
   return (ingredients[place.index + 1] ?? ingredients[place.index - 1])?.id;
 }
 
-/** The blank line a new recipe starts with, ready to type in */
 export function blankLineOf(groups: Groups): string | null {
   return groups.map((group) => group.ingredients.at(-1)).find((last) => last && isBlankIngredient(last))?.id ?? null;
 }

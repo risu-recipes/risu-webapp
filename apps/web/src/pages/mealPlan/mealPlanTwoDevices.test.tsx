@@ -50,7 +50,7 @@ describe("the meal plan edited from two devices", () => {
     const { result } = renderPlan();
     await waitFor(() => expect(result.current.view?.plan.version).toBe(1));
 
-    // This device saves an entry: the load that follows is slow (it will show version 2)
+    // This device saves: the load after it is slow and will show version 2
     const afterOwnEdit = deferred<MealPlanView>();
     mocks.api.getMealPlan.mockReturnValueOnce(afterOwnEdit.promise);
     await act(() => result.current.actions.place({ date: "2026-12-16", slotId: "dinner" }, { title: "Soup" }));

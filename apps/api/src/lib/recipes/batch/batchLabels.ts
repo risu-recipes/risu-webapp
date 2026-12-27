@@ -9,7 +9,6 @@ import { readableHeads } from "../recipeRows";
 import { savedIdsOf } from "../saved";
 import { changeLinks, idsIn } from "./changeLinks";
 
-/** Puts the viewer's own labels on many recipes and takes others off, all or nothing */
 export function batchLabels(ctx: ServiceCtx, viewer: { id: string }, changes: BatchLinks): BatchLinksResult {
   const recipeIds = idsIn(changes.add, changes.remove);
   const saved = savedIdsOf(ctx.db, viewer.id, recipeIds);
@@ -24,7 +23,7 @@ export function batchLabels(ctx: ServiceCtx, viewer: { id: string }, changes: Ba
     }, changes);
   });
   if (result.added.length + result.removed.length > 0) {
-    // Only the user's other devices care: nobody else sees these labels
+    // Only the user's own devices are told, as nobody else sees these labels
     tellDevices(ctx, { userIds: [viewer.id] }, { resource: "recipe" });
   }
   return result;

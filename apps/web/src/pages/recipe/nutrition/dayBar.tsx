@@ -10,7 +10,6 @@ interface DayBarProps {
   dayKcal: number;
 }
 
-/** The share of the day's energy as a thin accent bar; with the person's own day, a mark where their meal ends (named for screen readers, and in the info sheet) */
 export const DayBar: FC<DayBarProps> = ({ comparison, dayKcal }) => {
   const { t } = useTranslation("recipe");
   const { meal, percent } = comparison;

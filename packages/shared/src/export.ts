@@ -12,30 +12,22 @@ import type { StoredShoppingGroups } from "./shopping";
 import type { PublicUser } from "./user";
 import type { Webhook } from "./webhook";
 
-/**
- * Counts up when the shape of the export changes in a way readers must handle. 2: a zip with `export.json` and the
- * picture files (1 was the JSON alone, with links to the pictures on the server)
- */
+/** Bump on breaking changes. 2 is a zip with pictures, 1 was JSON with picture links */
 export const exportFormatVersion = 2;
 
-/** Name of the JSON document inside the export zip */
 export const exportJsonName = "export.json";
 
-/**
- * A recipe of the export: the recipe as the API shows it to its owner, plus where its pictures are in the zip. What the
- * server works out from its food list (each ingredient's food, the nutrition) is left out; an ingredient keeps its `food`.
- */
+/** As the owner sees it, plus picture paths in the zip; no derived food data or nutrition */
 export type ExportedRecipe = Omit<Recipe, "lastCookedAt" | "saved" | "nutrition" | "ingredientFoods" | "myCopyId"> & {
-  /** Path of the cover inside the zip, or null */
   coverFile: string | null;
-  /** Step id to the path of its picture inside the zip */
+  /** Step id to path in the zip */
   stepPictureFiles: Record<string, string>;
 };
 
 export interface ExportedCookedEvent {
   id: string;
   recipeId: string;
-  /** ISO time */
+  /** ISO */
   cookedAt: string;
 }
 
@@ -44,31 +36,29 @@ export interface ExportedCollection {
   name: string;
   description: string;
   visibility: CollectionVisibility;
-  /** ISO time */
+  /** ISO */
   createdAt: string;
-  /** In the collection's order; recipes of other people appear as ids only */
+  /** Other people's recipes appear as ids only */
   recipeIds: string[];
-  /** Path of its own cover picture inside the zip; null without one */
   coverFile: string | null;
-  /** Which part of that picture shows where it is cropped */
   coverPosition: PicturePosition;
 }
 
-/** A reference to someone else's collection the user saved: its name and owner as last seen, no recipes */
+/** Someone else's saved collection, name and owner as last seen */
 export interface ExportedSavedCollection {
   collectionId: string;
   name: string;
   owner: RecipeOwner;
-  /** Whether the user can still open it (it is still public and its owner still here) */
+  /** Whether the user can still open it: it is public and its owner still exists */
   available: boolean;
-  /** ISO time */
+  /** ISO */
   savedAt: string;
 }
 
 export interface ExportedRating {
   recipeId: string;
   stars: number;
-  /** ISO time */
+  /** ISO */
   updatedAt: string;
 }
 
@@ -78,14 +68,14 @@ export interface ExportedPlanEntry {
   slotId: string;
   /** The recipe's title when planned, or the manual text */
   title: string;
-  /** Null for a manual text */
+  /** Null for manual text */
   recipeId: string | null;
   servings: number | null;
   note: string;
   source: { type: EntrySourceType; ruleName: string | null };
 }
 
-/** The user's own plan (not their household's): slots, fill rules and what is planned */
+/** Personal plan, not the household's */
 export interface ExportedMealPlan {
   fillDays: number;
   useUpIngredients: boolean;
@@ -94,64 +84,63 @@ export interface ExportedMealPlan {
   entries: ExportedPlanEntry[];
 }
 
-/** A report the user sent; the moderators' own notes stay on the server */
+/** Without moderators' notes */
 export interface ExportedReport {
   id: string;
   targetType: ReportTargetType;
   targetId: string;
-  /** The title or name as it was when reported */
+  /** As it was when reported */
   targetTitle: string;
   targetOwnerName: string;
   reason: ReportReason;
   note: string | null;
   status: ReportStatus;
   resolution: ReportResolution | null;
-  /** ISO times */
+  /** ISO */
   createdAt: string;
   resolvedAt: string | null;
 }
 
-/** A webhook without its signing secret and delivery history */
+/** No signing secret or delivery history */
 export type ExportedWebhook = Pick<Webhook, "id" | "url" | "events" | "active" | "disabledReason" | "createdAt">;
 
-/** `export.json` of `GET /api/v1/me/export`: everything the signed-in user owns, and nothing of anyone else's */
+/** `GET /api/v1/me/export`: all the user owns, nothing of others */
 export interface UserExport {
   formatVersion: typeof exportFormatVersion;
-  /** ISO time */
+  /** ISO */
   exportedAt: string;
   profile: PublicUser;
-  /** Path of the avatar inside the zip, when the user uploaded one */
+  /** Path inside the zip; null unless the user uploaded an avatar */
   avatarFile: string | null;
   recipes: ExportedRecipe[];
-  /** Categories the exported recipes are in; recipes refer to them by id */
+  /** Those of the exported recipes */
   categories: Category[];
-  /** Labels the user put on recipes (their own or saved ones) */
+  /** Includes labels the user put on saved recipes */
   labels: Label[];
   labelAssignments: { recipeId: string; labelId: string }[];
-  /** Only the user's own entries, not their household's */
+  /** Not the household's */
   cooked: ExportedCookedEvent[];
-  /** References to other people's public recipes, not their content */
+  /** References only, no content */
   saved: SavedRecipe[];
-  /** The personal list (recipe groups and manual items); null when there is none. A household list belongs to the household and is not included */
+  /** Personal list only, not the household's; null if none */
   shoppingList: StoredShoppingGroups | null;
   household: { name: string; role: "manager" | "member" } | null;
-  /** The user's own collections */
   collections: ExportedCollection[];
-  /** References to other people's collections the user saved, newest first */
+  /** Newest first */
   savedCollections: ExportedSavedCollection[];
-  /** The stars the user gave, to their own and other people's recipes */
+  /** Given to own and others' recipes */
   ratings: ExportedRating[];
-  /** The kinds that apply to the user and the channels they chose (or the defaults) */
+  /** Applicable kinds, chosen or default channels */
   notificationPreferences: NotificationPreferences["kinds"];
-  /** The daily needs the user set for nutrition; null when they never did */
+  /** Null if never set */
   nutritionProfile: NutritionProfile | null;
-  /** The personal plan; null when the user never opened it. A household plan belongs to the household and is not included */
+  /** Personal only; null if never opened */
   mealPlan: ExportedMealPlan | null;
-  /** The user's notifications, newest first */
+  /** Newest first */
   notifications: Notification[];
-  /** Reports the user sent, newest first */
+  /** Newest first */
   reports: ExportedReport[];
   webhooks: ExportedWebhook[];
-  /** Share links that still work or ran out; revoked ones are left out. Without the links themselves (see `ExportedShareLink`) */
+  /** Working or expired, not revoked, without URLs */
   shareLinks: ExportedShareLink[];
 }

@@ -12,7 +12,6 @@ interface HouseholdSettingsProps {
   onChanged: () => void;
 }
 
-/** The household's name, which its manager changes in a dialog. */
 export const HouseholdSettings: FC<HouseholdSettingsProps> = ({ household, onChanged }) => {
   const { t } = useTranslation("household");
   const [isRenaming, setIsRenaming] = useState(false);

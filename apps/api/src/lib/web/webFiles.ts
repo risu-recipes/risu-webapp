@@ -2,7 +2,7 @@ import { existsSync, statSync } from "node:fs";
 import { join, normalize, sep } from "node:path";
 import { acceptsEncoding } from "../http/compression";
 
-// Vite names built files <name>-<8 character hash>.<ext>, so their content never changes
+// Vite hashed names, so content never changes
 const hashedAsset = /^assets\/.+-[\w-]{8}\.\w+$/;
 
 export function cacheControl(relativePath: string): string {
@@ -16,7 +16,7 @@ function isFile(path: string): boolean {
   return existsSync(path) && statSync(path).isFile();
 }
 
-/** The file inside `root` for a URL path, or undefined (also for paths that climb out of root) */
+/** Undefined also for paths climbing out of root */
 export function resolveWebFile(root: string, urlPath: string): string | undefined {
   let decoded: string;
   try {
@@ -31,7 +31,6 @@ export function resolveWebFile(root: string, urlPath: string): string | undefine
   return path.startsWith(root + sep) && isFile(path) ? path : undefined;
 }
 
-/** Picks a precompressed copy (.br, then .gz) the client accepts, if the build has one */
 export function pickEncoding(path: string, acceptEncoding: string): { path: string; encoding?: "br" | "gzip" } {
   if (acceptsEncoding(acceptEncoding, "br") && isFile(`${path}.br`)) {
     return { path: `${path}.br`, encoding: "br" };
@@ -42,7 +41,6 @@ export function pickEncoding(path: string, acceptEncoding: string): { path: stri
   return { path };
 }
 
-/** Whether a missing path should show the app (a page navigation) rather than a 404 */
 export function isAppRoute(urlPath: string, accept: string): boolean {
   return accept.includes("text/html") && !urlPath.startsWith("/assets/");
 }

@@ -91,7 +91,6 @@ test("make the first collection, then select collections and the recipes in one"
     const listBefore = await list.boundingBox();
     await longPress(page, link(page, "Picked soup"));
     await expect(count(page, 1)).toBeVisible();
-    // The header of the selection takes exactly the place of "Add recipes" and does not cover the list's border
     const listNow = await list.boundingBox();
     expect(listNow!.y).toBe(listBefore!.y);
     const header = await page.locator(".selection-header").boundingBox();

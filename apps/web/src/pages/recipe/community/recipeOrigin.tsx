@@ -11,7 +11,7 @@ interface RecipeOriginProps {
   origin: Origin;
 }
 
-/** "Based on <title> by <name>" under the title of a copy; the title leads to the original while it can still be opened, the name to the owner's profile. */
+/** The title links while the original can be opened */
 export const RecipeOrigin: FC<RecipeOriginProps> = ({ origin }) => {
   const { t } = useTranslation("recipe");
   // People of another server have no account here, only a name

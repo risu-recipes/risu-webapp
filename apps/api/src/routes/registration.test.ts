@@ -61,7 +61,6 @@ describe("registration mode open", () => {
     expect((await signUp(app, "carol@example.com", tokenOf(link))).status).toBe(200);
     const carol = test.ctx.db.$client.query("SELECT id FROM user WHERE email = 'carol@example.com'").get() as { id: string };
     expect(test.ctx.db.$client.query("SELECT used_by FROM invites WHERE id = ?").get(id)).toEqual({ used_by: carol.id });
-    // The used invite does not claim a second person, who still signs up while it is open
     expect((await signUp(app, "dan@example.com", tokenOf(link))).status).toBe(200);
     expect(test.ctx.db.$client.query("SELECT used_by FROM invites WHERE id = ?").get(id)).toEqual({ used_by: carol.id });
   });
@@ -142,7 +141,6 @@ describe("registration mode invite", () => {
     const app = await setup();
     const { link } = createInvite(test.ctx, { createdBy: adminId, email: "Meant@Example.com" });
     expect((await signUp(app, "other@example.com", tokenOf(link))).status).toBe(403);
-    // The failed attempt does not use the invite up
     expect((await signUp(app, "MEANT@example.com", tokenOf(link))).status).toBe(200);
   });
 
@@ -172,7 +170,6 @@ describe("registration mode invite", () => {
     const good = await app.request(`/api/v1/invites/${tokenOf(link)}`);
     const inviter = test.ctx.db.$client.query("SELECT name FROM user WHERE id = ?").get(adminId) as { name: string };
     expect(await jsonOf(good)).toEqual({ valid: true, email: "meant@example.com", invitedBy: inviter.name });
-    // A display name is what others see, so it is what the invited person sees
     test.ctx.db.$client.run("UPDATE user SET display_name = 'Anna' WHERE id = ?", [adminId]);
     expect((await jsonOf(await app.request(`/api/v1/invites/${tokenOf(link)}`))).invitedBy).toBe("Anna");
     const bad = await app.request("/api/v1/invites/nope");

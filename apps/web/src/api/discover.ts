@@ -6,12 +6,11 @@ import { request } from "./client";
 
 type DiscoverParams = Partial<Omit<DiscoverQuery, "page" | "pageSize">> & { page?: number; pageSize?: number };
 
-/** Public recipes of everyone; `q` searches title, description, ingredients and category names. With `from` also ones of other servers */
 export function listDiscover(query: DiscoverParams = {}, signal?: AbortSignal): Promise<Page<DiscoverRecipe>> {
   return request("/discover", { query, signal });
 }
 
-/** Every page of Discover, for the visitor home page. By date, as a rating given between two pages would shift the others */
+/** By date: a rating between two pages would shift rating order */
 export async function listAllDiscover(): Promise<RecipeSummary[]> {
   const recipes: RecipeSummary[] = [];
   for (let page = 1; ; page++) {

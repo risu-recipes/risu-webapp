@@ -3,7 +3,6 @@ import { admin } from "./support/accounts";
 import { adminApi, createRecipe, patchSettings } from "./support/api";
 import { expectFilterButtonInsideSearch, signInThroughUi } from "./support/ui";
 
-// Builds on the instance and the administrator the flow spec sets up
 test("find, open, cook, share and delete a recipe", async ({ page }) => {
   test.setTimeout(120_000);
 
@@ -71,7 +70,6 @@ test("find, open, cook, share and delete a recipe", async ({ page }) => {
     await expect(page.getByRole("heading", { name: "Pasta e2e" })).toBeVisible();
     await expect(page.getByText("1 lb")).toBeVisible();
     await page.getByRole("button", { name: "Increase" }).click();
-    // A scaled amount is rounded and named like a converted one
     await expect(page.getByText("1 ½ lb")).toBeVisible();
 
     await page.goto("/settings");
@@ -94,7 +92,6 @@ test("find, open, cook, share and delete a recipe", async ({ page }) => {
     await expect(page.getByText(/^Cooked \d/)).toHaveCount(0);
     await markCooked();
     await expect(page.getByText("Cooked 1×")).toBeVisible();
-    // The ⋯ sheet does not count it a second time
     await page.getByRole("button", { name: "More" }).click();
     await expect(page.getByRole("dialog").getByRole("button", { name: "Cooked", exact: true })).toBeDisabled();
     await page.keyboard.press("Escape");
@@ -135,7 +132,6 @@ test("find, open, cook, share and delete a recipe", async ({ page }) => {
     await page.getByRole("listbox", { name: "Who can see it" }).getByRole("option", { name: /^Household/ }).click();
     await expect.poll(async () => (await (await api.get(`/api/v1/recipes/${pastaId}`)).json()).visibility).toBe("household");
     await expect(page.getByRole("dialog")).toHaveCount(0);
-    // A tap on the page behind the sheet closes it
     await page.getByRole("button", { name: "More" }).click();
     await expect(page.getByRole("option", { name: /^Visibility/ })).toContainText("Household");
     await page.mouse.click(195, 60);
@@ -143,7 +139,7 @@ test("find, open, cook, share and delete a recipe", async ({ page }) => {
   });
 
   await test.step("a double tap on the button opens the sheet and closes it again, and it never gets stuck", async () => {
-    // The second tap lands on the backdrop while the sheet still slides in; React Aria once left it stuck in its exit
+    // React Aria once left a sheet stuck in its exit when tapped while sliding in
     for (let round = 0; round < 5; round++) {
       await page.getByRole("button", { name: "More" }).click();
       await page.getByRole("dialog").waitFor({ state: "attached" });
@@ -181,7 +177,7 @@ test("find, open, cook, share and delete a recipe", async ({ page }) => {
   });
 
   await test.step("clean up", async () => {
-    // The other specs expect the instance as the setup left it
+    // Restore the instance for other specs
     for (const recipe of ((await (await api.get("/api/v1/recipes?scope=mine&pageSize=200")).json()) as { items: { id: string; title: string }[] }).items) {
       if (recipe.title.endsWith("e2e")) await api.delete(`/api/v1/recipes/${recipe.id}`);
     }

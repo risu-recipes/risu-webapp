@@ -9,7 +9,7 @@ export const errorCodes = [
   "rate_limited",
   "payload_too_large",
   "internal",
-  // Specific causes the web reacts to, on top of the plain status codes above
+  // Causes the web reacts to, beyond the plain status codes above
   "email_not_configured",
   "email_failed",
   "wrong_password",
@@ -23,85 +23,70 @@ export const errorCodes = [
   "image_too_large",
   "recipe_not_shared",
   "insufficient_scope",
-  /** A recipe has as many working share links as it may have */
   "share_link_limit",
-  /** The recipe changed since the editor read it (its `baseUpdatedAt` is out of date) */
+  /** The recipe changed since the editor read it, so its `baseUpdatedAt` is out of date */
   "recipe_changed",
-  /** One of the recipes of a batch is gone, or was never there for the viewer; nothing was changed */
+  /** A batch recipe is gone or not visible; nothing changed */
   "recipes_gone",
-  /** The same for the collections of a batch */
+  /** Same for collections */
   "collections_gone",
-  /** A collection would hold more recipes than it can */
   "collection_full",
   /** The meal plan changed since the client read it, and the change would have removed slots */
   "plan_changed",
   /** A household invite is for the user's email address, which they have not confirmed yet */
   "email_not_verified",
-  /** Someone else has the username */
   "username_taken",
-  /** Connecting AIs over OAuth is turned off (MCP or the API is off in the config) */
+  /** Connecting AIs is off, because MCP or the API is off in the config */
   "mcp_disabled",
-  /** Registration is closed, so an invite could not be used */
+  /** Invite unusable: registration is closed */
   "registration_closed",
-  /** The link of a recipe import is not a web address */
+  /** Recipe import: not a web address */
   "invalid_url",
-  /** The link of a recipe import points at an address the server may not call (this machine, the local network, metadata) */
+  /** Recipe import: the link points to this machine, the local network or a metadata address */
   "blocked_target",
-  /** The website of a recipe import does not exist: its host name does not resolve */
+  /** Recipe import: the host name does not resolve */
   "site_not_found",
-  /** The site of a recipe import refuses automated requests (401, 403, 429, 451 or a bot challenge) */
+  /** Recipe import: the site refuses automated requests (401, 403, 429, 451 or a bot challenge) */
   "site_refused",
-  /** The site of a recipe import has no page at the address (404, 410) */
+  /** Recipe import: the site has no such page (404, 410) */
   "page_not_found",
-  /** The site of a recipe import answered with a server error (5xx) */
+  /** Recipe import: the site answered with a server error (5xx) */
   "site_error",
-  /** The site of a recipe import did not answer in time */
   "site_timeout",
-  /** The page of a recipe import is larger than the server reads */
   "page_too_large",
-  /** The link of a recipe import leads to something other than a web page (a PDF, a picture) */
+  /** Recipe import: the link leads to something else, like a PDF or a picture */
   "not_a_web_page",
-  /** The page of a recipe import could not be read for another reason: the connection failed, too many redirects, an unexpected status */
+  /** Recipe import: the connection failed, there were too many redirects or the status was unexpected */
   "unreachable",
-  /** The page loaded, but it has no recipe in a form Risu can read */
+  /** No readable recipe on the page */
   "no_recipe_found",
-  /** The file of an import from a file is none of the formats the server reads */
   "unsupported_import",
-  /** The file of an import is of a known kind but damaged, or unpacks to more than the server allows */
+  /** Damaged, or unpacks too large */
   "import_unreadable",
-  /** The file of an import is larger than `storage.max_import_mb` */
+  /** Over `storage.max_import_mb` */
   "import_too_large",
-  /** Another import of the user is still running */
   "import_busy",
-  /** The server's disk is nearly full, so it takes no large files and makes no backups */
+  /** The disk is nearly full, so the server takes no large files and makes no backups */
   "storage_full",
-  /** The backup to restore was made by a newer version of the app, whose database this one cannot read */
+  /** From a newer app version */
   "backup_newer",
-  /** The backup to restore is damaged or not a database of the app */
   "backup_unreadable",
-  /** Nobody could manage the server with the backup to restore: it has no admin in it */
+  /** The backup has no admin in it, so nobody could manage the server after restoring it */
   "backup_without_admin",
-  /** As many live connections are open as the server takes (`server.max_live_connections`); clients try again by themselves */
+  /** `server.max_live_connections` reached; clients retry */
   "server_busy",
-  /** Another server of a community does not answer */
   "server_unreachable",
-  /** Another server of a community runs a version this one does not understand, or the other way round */
+  /** Another server of the community runs a version this one does not understand, or the other way round */
   "server_needs_update",
-  /** The server asked is not in the community the request names */
   "community_unknown",
-  /** The invite to a community was used, has expired or never existed */
   "community_invite_invalid",
-  /** This server already is in the community */
   "already_in_community",
-  /** The admin role of the community is being passed on, and the new admin has not answered yet */
+  /** The admin role is being passed on, and the new admin has not answered yet */
   "community_admin_changing",
-  /** The community has as many servers as it can have */
   "community_full",
-  /** Communities need an address with https, and `server.public_url` has none */
+  /** `server.public_url` is not https */
   "community_needs_https",
-  /** The community's admin server could not reach this server at its address */
   "address_not_reachable",
-  /** Another food already has one of the names or spellings of a food an admin saves */
   "food_name_taken",
 ] as const;
 
@@ -112,12 +97,12 @@ export interface ApiErrorIssue {
   message: string;
 }
 
-/** Body of every error response of our own routes (`/api/v1/*`) */
+/** Error body of our own routes */
 export interface ApiError {
   error: ErrorCode;
-  /** For people, in English; clients decide on `error` */
+  /** English, for people; clients use `error` */
   message?: string;
-  /** Which fields were wrong, for `validation_failed`, or which names are taken, for `food_name_taken` */
+  /** For `validation_failed` (fields) and `food_name_taken` (names) */
   issues?: ApiErrorIssue[];
 }
 
@@ -128,7 +113,6 @@ export function isApiError(value: unknown): value is ApiError {
   return (errorCodes as readonly unknown[]).includes((value as { error?: unknown }).error);
 }
 
-/** The error body as a schema, for the API documentation and for checking answers */
 export const apiErrorSchema = z.object({
   error: z.enum(errorCodes),
   message: z.string().optional(),

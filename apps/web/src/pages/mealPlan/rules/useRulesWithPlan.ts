@@ -1,7 +1,7 @@
 import { usePlanInfo } from "../usePlanInfo";
 import { useRules } from "./useRules";
 
-/** The rules and the plan they fill, for the pages that need both: one failure is a failure of the page. */
+/** The page needs both, so if one fails to load the page shows the error */
 export function useRulesWithPlan() {
   const { rules, error: rulesError, retry: retryRules } = useRules();
   const { plan, error: planError, retry: retryPlan } = usePlanInfo();

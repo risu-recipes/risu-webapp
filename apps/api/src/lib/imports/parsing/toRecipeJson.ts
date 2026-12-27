@@ -38,7 +38,6 @@ export interface Category {
 const clip = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 1).trimEnd()}\u2026` : text);
 const asList = (value: unknown): unknown[] => (Array.isArray(value) ? value : value === undefined || value === null ? [] : [value]);
 
-/** "4 servings", "Serves 4", 6, ["4", "4 servings"], "12 muffins": the amount and what it is of */
 export function yieldOf(value: unknown): { amount: number; unit: string } {
   const parsed = asList(value)
     .map((entry) => {
@@ -64,7 +63,6 @@ export function yieldOf(value: unknown): { amount: number; unit: string } {
   return { amount: best.amount, unit: clip(best.unit || "servings", recipeLimits.unit) };
 }
 
-/** The address of the first picture, as an absolute URL */
 export function imageUrlOf(found: FoundRecipe, pageUrl: string): string | undefined {
   const candidates = asList(follow(found.node.image, found.byId)).map((entry) => follow(entry, found.byId));
   for (const candidate of candidates) {
@@ -98,7 +96,7 @@ function categoryIdsOf(found: FoundRecipe, categories: Category[]): string[] {
   return [...new Set(ids)].slice(0, recipeLimits.categories);
 }
 
-/** Turns the schema.org Recipe into the recipe JSON the editor's import takes (see utils/recipeUtils/recipeSchema in the web app) */
+/** Format of utils/recipeUtils/recipeSchema in the web app */
 export function toRecipeJson(found: FoundRecipe, page: Page, categories: Category[]): ImportedRecipeJson {
   const { node } = found;
   const rawIngredients = asList(node.recipeIngredient ?? node.ingredients).filter((entry): entry is string => typeof entry === "string" && entry.trim() !== "");

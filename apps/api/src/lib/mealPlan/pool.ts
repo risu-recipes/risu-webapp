@@ -12,10 +12,7 @@ import { sharedByMembers } from "../recipes/readerScopes";
 import { availableSavedIds } from "../recipes/saved";
 import { timezoneOf } from "./plans";
 
-/**
- * The recipes a plan may pick: its members' own (for a household only those they share, see `sharedByMembers`) and
- * the public recipes they saved, with the facts the rules look at.
- */
+/** Members' own (households: `sharedByMembers`) and public recipes they saved */
 export function loadCandidates(ctx: ServiceCtx, plan: MealPlanRow): Candidate[] {
   const { db } = ctx;
   const memberIds = memberIdsOfOwner(db, plan);
@@ -58,7 +55,6 @@ export function loadCandidates(ctx: ServiceCtx, plan: MealPlanRow): Candidate[] 
   }));
 }
 
-/** The ids of the recipes a plan may pick (see `loadCandidates`), without what the rules look at */
 export function candidateIdsOf(ctx: ServiceCtx, plan: MealPlanRow, memberIds = memberIdsOfOwner(ctx.db, plan)): string[] {
   const owned = ctx.db
     .select({ id: recipes.id })
@@ -69,7 +65,6 @@ export function candidateIdsOf(ctx: ServiceCtx, plan: MealPlanRow, memberIds = m
   return [...new Set([...owned, ...memberIds.flatMap((id) => availableSavedIds(ctx, id))])];
 }
 
-/** The ids all the readers may read, in their order */
 export function readableIds(ctx: ServiceCtx, ids: readonly string[], readers: readonly ReturnType<typeof readerFor>[]): string[] {
   const readable = new Set<string>();
   for (let start = 0; start < ids.length; start += recipeBatchSize) {
@@ -81,7 +76,6 @@ export function readableIds(ctx: ServiceCtx, ids: readonly string[], readers: re
   return ids.filter((id) => readable.has(id));
 }
 
-/** The ids of categories and labels that still exist */
 export function existingIds(db: Db): { categories: Set<string>; labels: Set<string> } {
   return { categories: new Set(db.select({ id: categories.id }).from(categories).all().map((row) => row.id)), labels: new Set(db.select({ id: labels.id }).from(labels).all().map((row) => row.id)) };
 }

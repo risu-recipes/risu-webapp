@@ -17,15 +17,12 @@ interface AuthContextObject {
   userLoggedIn: boolean;
   isLoading: boolean;
   isAdmin: boolean;
-  /** The server refuses the session because the account is banned */
   isBanned: boolean;
-  /** The session could not be read (no connection, a server error), so it is unknown whether anyone is signed in */
+  /** No connection or server error, so sign-in state is unknown */
   loadFailed: boolean;
-  /** Loads the user again, after a sign-in or a change of the account; null when nobody is signed in */
+  /** null when signed out */
   refresh: () => Promise<PublicUser | null>;
-  /** Reads the session again after it failed, showing the loading state meanwhile */
   retry: () => Promise<void>;
-  /** Ends the session and reloads the app at the start page */
   signOut: () => Promise<void>;
 }
 
@@ -51,11 +48,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loadFailed, setLoadFailed] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const userRef = useRef<PublicUser | null>(null);
-  /** Somebody was signed in here and is not any more */
   const hasEndedRef = useRef(false);
 
   const keepUser = useCallback((next: PublicUser | null) => {
-    // The same account read again keeps its object, so a recheck does not re-render every consumer
+    // Keep the object for the same account, so a recheck does not rerender consumers
     if (next && userRef.current && JSON.stringify(next) === JSON.stringify(userRef.current)) return;
     if (!next && userRef.current) hasEndedRef.current = true;
     // Before anything reads what the device holds
@@ -64,7 +60,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(next);
   }, []);
 
-  // Reads can overtake each other: an answer is dropped once the one of a later read is in
+  // Reads can overtake: drop answers older than the latest one received
   const startedReadsRef = useRef(0);
   const shownReadRef = useRef(0);
   const isOvertaken = useCallback((read: number) => {
@@ -79,12 +75,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const next = await getMe();
       if (isOvertaken(read)) return userRef.current;
       if (next && userRef.current && next.id !== userRef.current.id) {
-        // Another tab signed in as someone else: nothing loaded for the first account may stay on screen
+        // Another tab signed in as someone else: drop everything loaded
         window.location.reload();
         return userRef.current;
       }
       if (next && hasEndedRef.current) {
-        // What was loaded in the session before may belong to someone else, or to the state before a backup was restored
+        // Loaded data may belong to someone else, or predate a restored backup
         window.location.reload();
         return next;
       }
@@ -94,13 +90,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } catch (error) {
       console.error(error);
       if (isOvertaken(read)) return userRef.current;
-      // A banned account is told so by a 403; no other answer of /me is
+      // Only a banned account gets a 403 from /me
       if (isApiRequestError(error) && error.status === 403) {
         keepUser(null);
         setIsBanned(true);
         setLoadFailed(false);
       } else {
-        // Turning a signed-in user into a visitor over a hiccup would hide their recipes, so the last answer stays
+        // Keep the last answer: a hiccup must not hide a user's recipes
         setLoadFailed(true);
       }
     }
@@ -117,14 +113,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     void refresh();
   }, [refresh]);
 
-  // A signed-in user whose request is refused may have lost the session elsewhere: reading it again turns them into
-  // a visitor (the route then sends them to the login, keeping the page) or shows the banned notice
+  // A refused request may mean the session ended elsewhere, so read it again
   const recheckingRef = useRef(false);
   useEffect(() => onSessionRejected(() => {
     if (!userRef.current || recheckingRef.current) return;
     recheckingRef.current = true;
     void refresh().then((next) => {
-      // With public content on, the route guard lets a visitor stay on the page, so say what happened
+      // With public content a visitor stays on the page, so say what happened
       if (next || userRef.current) return;
       toast.danger(i18n.t("auth:errors.sessionEnded"), {
         actionProps: toastAction(LogIn, i18n.t("common:actions.logIn"), () => window.location.assign(loginPath(`${window.location.pathname}${window.location.search}`))),
@@ -139,7 +134,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     leaveSignedOut();
   }, []);
 
-  // "Back" can bring this page out of the browser's cache as it was left, with all that was loaded then
+  // The bfcache can restore this page with stale data
   useEffect(() => onPageRestored(() => void refresh()), [refresh]);
 
   const value = useMemo(

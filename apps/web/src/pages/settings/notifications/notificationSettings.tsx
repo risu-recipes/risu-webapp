@@ -14,10 +14,6 @@ import { applicableKinds, kindHasSubtitle, useNotificationPreferences } from "./
 
 const CHANNELS: (keyof NotificationChannels)[] = ["inApp", "email"];
 
-/**
- * `/settings/notifications` (the gear of the notifications page): one "Emails" switch for every mail, then each event
- * with a switch for the app and one for email.
- */
 export const NotificationSettings: FC = () => {
   const { t } = useTranslation("notifications");
   const { preferences, error, retry, isPending, toggle, setAllEmail } = useNotificationPreferences();

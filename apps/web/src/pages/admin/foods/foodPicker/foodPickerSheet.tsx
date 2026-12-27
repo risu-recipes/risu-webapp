@@ -14,15 +14,14 @@ import { aisleIcons } from "@/utils/foods/aisleIcons";
 const RESULT_LIMIT = 30;
 
 interface FoodPickerSheetProps {
-  /** A food not to offer, like the one being edited when choosing what it is part of */
+  /** e.g. the food being edited, when choosing its parent */
   excludeId?: string;
-  /** What the search starts with */
   initialText?: string;
   onPick: (food: FoodNameEntry) => void;
   onClose: () => void;
 }
 
-/** A sheet that searches every food (in every language, by name and spelling) and gives back the one picked */
+/** Searches every food in every language, by name and spelling */
 export const FoodPickerSheet: FC<FoodPickerSheetProps> = ({ excludeId, initialText = "", onPick, onClose }) => {
   const { t, i18n } = useTranslation("foods");
   const language = foodLanguageOf(i18n.language);

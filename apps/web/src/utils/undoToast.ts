@@ -5,7 +5,7 @@ import { toastAction } from "./toastAction";
 
 const undoTimeout = 6000;
 
-/** Tells what was just done, with an Undo button that takes it back. Answers how to close it, for a page that is left */
+/** Returns how to close it, for when the page is left */
 export function undoToast(message: string, onUndo: () => void, show: typeof toast | typeof toast.success = toast): () => void {
   const id = show(message, {
     timeout: undoTimeout,

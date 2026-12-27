@@ -1,12 +1,12 @@
 import { z } from "zod";
 import { findDurations } from "./duration/findDurations";
 
-/** The longest timer a step can have: a day */
+/** The longest timer is a day */
 export const maxTimerSeconds = 24 * 60 * 60;
 
 const timerSeconds = z.number().int().min(1).max(maxTimerSeconds);
 
-/** A time of the step's own, instead of the one its text names: one time, or a range ("10–15 minutes") */
+/** The step's own time or range, used instead of the one its text names */
 export const ownTimerSchema = z
   .object({
     seconds: timerSeconds.describe("Seconds the timer runs, 1 to 86400"),
@@ -18,31 +18,27 @@ export const ownTimerSchema = z
   });
 export type OwnTimer = z.output<typeof ownTimerSchema>;
 
-/** The value of a step's `timer` that turns its timer off, also when the text names a time */
+/** Off even if the text names a time */
 export const timerOff = "off";
 
-/**
- * A step's timer in cooking mode. Left out, cooking mode finds the times its text names ("simmer 10–15 minutes");
- * an object is a time of its own; "off" means no timer, whatever the text says.
- */
+/** Left out, cooking mode uses the times found in the step's text */
 export const stepTimerSchema = z
   .union([z.literal(timerOff), ownTimerSchema])
   .describe("Left out: the times named in the text become timers in cooking mode. An object: one timer of this length instead. \"off\": no timer.");
 export type StepTimer = z.output<typeof stepTimerSchema>;
 
-/** A timer cooking mode offers for a step */
 export interface EffectiveTimer {
   seconds: number;
   maxSeconds?: number;
-  /** "text" when it was found in the step's text, with where (for underlining); "own" for the step's own time */
+  /** "text" carries its position, for underlining */
   source: "text" | "own";
   start?: number;
   end?: number;
 }
 
 /**
- * The timers of a step: its own time, none when it is off, else the times its text names (those of more than a day
- * are left out, a range end past a day is dropped). `language` is the recipe's, which wins when languages disagree.
+ * The step's own time, none when it is off, else the times in its text. Times over a day are left out, and
+ * `language` wins when languages disagree.
  */
 export function stepTimers(step: { text: string; timer?: StepTimer }, language?: string): EffectiveTimer[] {
   if (step.timer === timerOff) return [];

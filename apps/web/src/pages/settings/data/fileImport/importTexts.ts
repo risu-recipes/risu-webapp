@@ -9,7 +9,7 @@ type SettingsT = TFunction<"settings">;
 
 const isKnownFormat = (id: string): id is (typeof importFormats)[number] => (importFormats as readonly string[]).includes(id);
 
-/** The name of a format of the import; a format this app does not know yet (a newer server) is called "Recipes" */
+/** An unknown format (newer server) is called "Recipes" */
 export function formatName(t: SettingsT, id: string): string {
   return t(`fileImport.formats.${isKnownFormat(id) ? id : "other"}`);
 }
@@ -21,7 +21,7 @@ const fileEndings: Partial<Record<string, string>> = {
   "paprika": ".paprikarecipes",
 };
 
-/** The formats a server reads, as one list for a sentence: "Risu export (.zip), Mealie and Tandoor" */
+/** e.g. "Risu export (.zip), Mealie and Tandoor" */
 export function formatList(t: SettingsT, ids: string[]): string {
   return andList([...new Set(ids.map((id) => {
     const ending = isKnownFormat(id) ? fileEndings[id] : undefined;

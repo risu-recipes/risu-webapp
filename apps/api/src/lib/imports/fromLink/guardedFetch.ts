@@ -19,7 +19,6 @@ export interface FetchedBody {
   /** The address after redirects */
   url: string;
   contentType: string;
-  /** The whole `Content-Type` header, for its charset */
   contentTypeHeader: string;
   bytes: Uint8Array;
 }
@@ -41,13 +40,12 @@ function asImportError(error: unknown): RecipeImportError {
   return new RecipeImportError("unreachable", "The page could not be reached");
 }
 
-/** Statuses with which a site turns away requests that do not come from a browser it trusts */
+/** Statuses with which sites turn away requests that do not come from a trusted browser */
 const refusingStatuses = new Set([401, 403, 429, 451]);
 
-/** A RecipeImportError for an answer that is neither a success nor a redirect */
 function statusError(response: Response): RecipeImportError {
   const { status } = response;
-  // Bot protection (Cloudflare and the like) answers with a challenge page instead of the content
+  // Bot protection (Cloudflare etc.) answers with a challenge page
   if (refusingStatuses.has(status) || (status === 503 && response.headers.has("cf-mitigated"))) {
     return new RecipeImportError("site_refused", `The site refuses automated requests (status ${status})`);
   }
@@ -63,9 +61,8 @@ function statusError(response: Response): RecipeImportError {
 const tooLarge = () => new RecipeImportError("page_too_large", "The page is too large to read");
 
 /**
- * Gets a document from a link that has not been trusted: the address is checked before every hop (also after each
- * redirect), the transport checks the addresses it really connects to, and time, size and content type are limited.
- * Every failure is a RecipeImportError.
+ * For untrusted links: checks every hop and connected address, limits time, size and type. Throws
+ * RecipeImportError
  */
 export async function guardedGet(
   start: string,
@@ -117,7 +114,7 @@ export async function guardedGet(
     throw asImportError(error);
   } finally {
     clearTimeout(timer);
-    // Whatever is still open (a body we stopped reading, a hung connection) ends here
+    // Ends unread bodies and hung connections
     abort.abort();
   }
 }

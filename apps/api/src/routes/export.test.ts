@@ -118,7 +118,7 @@ describe("GET /me/export content", () => {
     expect(data).toMatchObject({ formatVersion: exportFormatVersion, recipes: [], categories: [], labels: [], labelAssignments: [], cooked: [], saved: [], shoppingList: null, household: null, collections: [], savedCollections: [], ratings: [], mealPlan: null, avatarFile: null, notifications: [], reports: [], webhooks: [], shareLinks: [], nutritionProfile: null });
     expect(data.notificationPreferences).toMatchObject({ household_invite: { inApp: true, email: false } });
     expect(data.notificationPreferences).not.toHaveProperty("report_new");
-    // The settings screen hides paused webhooks without a webhook, the export still carries the choice
+    // The export keeps the choice the settings screen hides
     expect(data.notificationPreferences).toMatchObject({ webhook_paused: { inApp: true, email: false } });
     expect(new Date(data.exportedAt).getTime()).toBeGreaterThan(Date.now() - 60_000);
     expect(data.profile).toMatchObject({ id: alice.id, email: alice.email, units: "original", theme: "system" });
@@ -199,7 +199,7 @@ describe("GET /me/export content", () => {
     expect(many.used).toBe(few.used);
     const { lastCookedAt: _cooked, saved: _saved, nutrition: _nutrition, ingredientFoods: _foods, myCopyId: _copy, ...one } = (await jsonOf(await call(app, alice, `/recipes/${many.data.recipes[0].id}`))) as Record<string, unknown>;
     expect(many.data.recipes[0]).toMatchObject(one);
-    // The linked foods and the estimate are worked out from the server's food list, not data of the user's
+    // Derived from the server's food list, not user data
     expect(many.data.recipes[0]).not.toHaveProperty("nutrition");
     expect(many.data.recipes[0]).not.toHaveProperty("ingredientFoods");
   });
@@ -247,7 +247,7 @@ describe("GET /me/export account data", () => {
     expect(data.webhooks).toEqual([{ id: webhook.webhook.id, url: "https://hooks.example.com/in", events: ["recipe.created"], active: true, disabledReason: null, createdAt: expect.any(String) }]);
     expect(JSON.stringify(data)).not.toContain(webhook.secret);
     expect(data.shareLinks).toMatchObject([{ recipeId: recipe.id }]);
-    // Whoever holds the file must not be able to open the recipe with it
+    // The file must not open the recipe
     expect(data.shareLinks[0]).not.toHaveProperty("url");
     expect(JSON.stringify(data)).not.toContain(token);
     expect((await exportOf(bob)).reports).toEqual([]);
@@ -267,7 +267,6 @@ describe("GET /me/export privacy", () => {
     await call(app, alice, `/recipes/${bobPublic.id}/save`, { method: "PUT" });
 
     const text = JSON.stringify(await exportOf(alice));
-    // The saved reference names the public recipe and its owner, as the saved list does anywhere else
     for (const secret of [bob.email, "Bob private", "bobs-secret-note", "bobs-public-note", "Bobs item", bobPrivate.id]) {
       expect(text).not.toContain(secret);
     }
@@ -365,7 +364,6 @@ describe("GET /me/export planning and community data", () => {
 
     const { mealPlan } = await exportOf(alice);
     expect(mealPlan!.slots.map((slot) => slot.name)).toEqual(view.plan.slots.map((slot) => slot.name));
-    // A new plan starts with default rules; the one added here comes last
     expect(mealPlan!.rules.at(-1)).toMatchObject({ name: "Quick", slotIds: [breakfast!.id], weekdays: [1, 2], maxTotalMinutes: 20 });
     expect(mealPlan!.entries).toEqual([{ date: "2026-12-15", slotId: dinner!.id, title: "Pasta", recipeId: recipe.id, servings: 3, note: "Extra cheese", source: { type: "manual", ruleName: null } }]);
   });

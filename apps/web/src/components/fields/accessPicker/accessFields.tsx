@@ -11,16 +11,11 @@ import { accessPresets } from "./accessPreset";
 
 interface AccessFieldsProps {
   choice: AccessChoice;
-  /** Heading over the areas */
   label?: ReactNode;
   isDisabled?: boolean;
 }
 
-/**
- * A preset for all areas at once, the areas with Off / Read / Edit, the admin area in its own card for admins, what the
- * levels allow, and when access ends.
- * The same fields on the consent page, for a connected AI in the settings, and for API keys.
- */
+/** Shared by the consent page, connected AI settings and API keys */
 export const AccessFields: FC<AccessFieldsProps> = ({ choice, label, isDisabled }) => {
   const { t } = useTranslation("integrations");
   const { isAdmin } = useAuth();

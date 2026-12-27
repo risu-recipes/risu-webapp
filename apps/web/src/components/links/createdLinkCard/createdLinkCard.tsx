@@ -7,17 +7,13 @@ interface CreatedLinkCardProps {
   /** Names the card and the link field */
   title: string;
   link: string;
-  /** What to do with the link, below the warning */
   hint?: string;
-  /** False for a link its owner can copy again later (share links): no warning that it is shown once */
+  /** False for share links, which can be copied again: no "shown once" warning */
   isShownOnce?: boolean;
-  /** Shows a Close button when set */
   onClose?: () => void;
-  /** More content below the link field (mail notices) */
   children?: ReactNode;
 }
 
-/** A new link (invite, share or reset link): the warning that it is shown once, the link to copy and an optional Close. */
 export const CreatedLinkCard: FC<CreatedLinkCardProps> = ({ title, link, hint, isShownOnce = true, onClose, children }) => {
   const { t } = useTranslation();
   return (

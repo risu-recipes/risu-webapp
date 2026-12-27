@@ -11,7 +11,6 @@ test("signing in asks for the authenticator code", async ({ page }) => {
   await createUser(admin, user);
   await admin.dispose();
 
-  // Turn 2FA on through the API: enabling hands out the secret, the first valid code confirms it
   const api = await signedInApi(user.email, user.password);
   const enabled = await api.post("/api/auth/two-factor/enable", { data: { password: user.password } });
   expect(enabled.ok()).toBe(true);

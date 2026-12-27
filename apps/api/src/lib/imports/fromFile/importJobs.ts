@@ -8,10 +8,8 @@ export const importJobLifetimeMs = 60 * 60 * 1000;
 export interface ImportJobRecord {
   id: string;
   ownerId: string;
-  /** The folder of the job in `<data_dir>/imports`, holding the uploaded file */
   dir: string;
   file: string;
-  /** The format module that recognized the file */
   formatId: string;
   createdAt: number;
   state: ImportState;
@@ -22,10 +20,7 @@ export interface ImportJobRecord {
   finished: Promise<void> | null;
 }
 
-/**
- * The imports in progress. Nothing of it is in the database: the uploaded file lives in a folder of its own below
- * `<data_dir>/imports`, the preview and progress in memory. A restart forgets them, and the folder is emptied then.
- */
+/** Memory and `<data_dir>/imports` only; a restart forgets jobs and empties the folder */
 export function createImportJobs(dataDir: string) {
   const root = join(dataDir, "imports");
   const jobs = new Map<string, ImportJobRecord>();
@@ -36,13 +31,12 @@ export function createImportJobs(dataDir: string) {
 
   return {
     root,
-    /** Removes what an earlier run of the server left behind; called at startup */
+    /** Called at startup */
     clearLeftovers(): void {
       rmSync(root, { recursive: true, force: true });
     },
-    /** Aborted when the server stops: a run ends after the recipe it is writing */
+    /** Aborted when the server stops: a run then ends after the recipe it is writing */
     stopSignal: stopping.signal,
-    /** Asks running imports to end and waits for them, at most `timeoutMs` */
     async stop(timeoutMs = 5000): Promise<void> {
       stopping.abort();
       const runs = [...jobs.values()].flatMap((record) => (record.state === "running" && record.finished ? [record.finished] : []));
@@ -50,10 +44,7 @@ export function createImportJobs(dataDir: string) {
       await Promise.race([Promise.all(runs), new Promise((resolve) => (timer = setTimeout(resolve, timeoutMs)))]);
       clearTimeout(timer);
     },
-    /**
-     * Runs `take` unless the user is uploading already (null then). A file may be hundreds of megabytes, so only one
-     * at a time per user stays on the disk.
-     */
+    /** Null if already uploading: one large file per user on disk */
     async takeUpload<T>(ownerId: string, take: () => Promise<T>): Promise<T | null> {
       if (uploading.has(ownerId)) {
         return null;
@@ -65,7 +56,6 @@ export function createImportJobs(dataDir: string) {
         uploading.delete(ownerId);
       }
     },
-    /** A new folder for an upload */
     newDir(id: string): string {
       const dir = join(root, id);
       mkdirSync(dir, { recursive: true });
@@ -89,9 +79,9 @@ export function createImportJobs(dataDir: string) {
         }
       }
     },
-    /** The uploaded file is no longer needed once a run ended; the summary stays until the job expires */
+    /** The uploaded file is not needed after a run; the summary stays until the job expires */
     removeFiles,
-    /** Throws away jobs older than the lifetime that are not running, with their files */
+    /** Running jobs are spared */
     sweep(now = Date.now()): void {
       for (const record of jobs.values()) {
         if (record.state !== "running" && now - record.createdAt > importJobLifetimeMs) {

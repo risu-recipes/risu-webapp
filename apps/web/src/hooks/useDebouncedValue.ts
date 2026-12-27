@@ -1,9 +1,6 @@
 import { useEffect, useState } from "react";
 
-/**
- * The value, but only once it has stayed the same for `delayMs` (for search fields that load as you type).
- * A value `settlesAtOnce` accepts (a cleared search) is taken right away.
- */
+/** A value `settlesAtOnce` accepts (a cleared search) is taken right away */
 export function useDebouncedValue<T>(value: T, delayMs = 300, settlesAtOnce?: (value: T) => boolean): T {
   const [debounced, setDebounced] = useState(value);
   const isImmediate = settlesAtOnce?.(value) ?? false;

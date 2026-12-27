@@ -7,7 +7,7 @@ import { toRecipeJson, yieldOf } from "./toRecipeJson";
 
 /** The largest page the import reads (see guardedFetch.ts) */
 const pageBytes = 3 * 1024 * 1024;
-/** Each of these takes milliseconds; read the careless way they took minutes, so a slow machine cannot blur the difference */
+/** Careless parsing took minutes, so slow machines still pass */
 const budgetMs = 5000;
 
 function within(work: () => unknown): void {

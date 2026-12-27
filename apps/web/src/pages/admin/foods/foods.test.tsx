@@ -74,7 +74,7 @@ describe("foods", () => {
     expect(unmatched.getAttribute("href")).toBe("/admin/foods/unmatched");
     expect(unmatched.textContent).toContain("Ingredient names that match no food");
     expect(screen.getByRole("link", { name: "Add food" }).getAttribute("href")).toBe("/admin/foods/new");
-    // Loaded once per visit, not again with another filter
+    // The count of unmatched names loads once per visit, not again with another filter
     fireEvent.click(screen.getByRole("radio", { name: "Own 2" }));
     await waitFor(() => expect(mocks.listAdminFoods).toHaveBeenCalledWith(expect.objectContaining({ filter: "own" })));
     expect(mocks.getUnmatchedFoodNameCount).toHaveBeenCalledTimes(1);
@@ -98,7 +98,7 @@ describe("foods", () => {
     const { router } = renderFoods();
     const search = await screen.findByRole("searchbox", { name: "Search foods" });
     fireEvent.change(search, { target: { value: "zwie" } });
-    // The field shows the text at once; the address and the request follow after the pause
+    // Address and request follow after the pause
     expect((search as HTMLInputElement).value).toBe("zwie");
     expect(router.state.location.search).toBe("");
     await waitFor(() => expect(mocks.listAdminFoods).toHaveBeenLastCalledWith(expect.objectContaining({ q: "zwie" })));

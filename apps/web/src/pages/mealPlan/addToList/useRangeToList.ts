@@ -7,7 +7,6 @@ import { useAsync } from "@/hooks/useAsync";
 import { useToastAction } from "@/hooks/useToastAction";
 import { isRangeValid, plannedRecipes, servingsOverrides } from "../utils/rangeToList";
 
-/** The dates to shop for, the recipes planned in them with the servings to shop for, and the call that puts them on the list */
 export function useRangeToList(initial: DateRange) {
   const { t } = useTranslation("mealPlan");
   const [from, setFrom] = useState(initial.from);
@@ -41,7 +40,6 @@ export function useRangeToList(initial: DateRange) {
     setServings: (recipeId: string, servings: number) => setChosen((current) => ({ ...current, [recipeId]: servings })),
     result,
     isPending,
-    /** Answers whether it worked */
     submit: () =>
       run(
         async () => {

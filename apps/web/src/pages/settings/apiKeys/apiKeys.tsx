@@ -79,7 +79,7 @@ const ApiKeysPage: FC = () => {
   );
 };
 
-/** `/settings/api-keys`: keys that let other apps act as the user, each shown once when made. */
+/** Each key is shown only once */
 export const ApiKeys: FC = () => {
   const { t } = useTranslation("integrations");
   const { instance } = useInstance();

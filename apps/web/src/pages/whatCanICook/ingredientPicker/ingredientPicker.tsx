@@ -25,11 +25,10 @@ interface IngredientPickerProps {
   refreshKey: number;
 }
 
-/** The foods recipes use most as chips to tap, in groups, and a search for any other food */
 export const IngredientPicker: FC<IngredientPickerProps> = ({ foods, error, onRetry, picked, onPick, refreshKey }) => {
   const { t, i18n } = useTranslation("find");
   const suggestions = useAsync(getCookSuggestions, refreshKey);
-  // Every food picked while this is open stays where it is, so one tapped by mistake can be tapped again
+  // Foods picked while open stay in place, so a mistaken tap can be undone
   const [seen, setSeen] = useState(picked);
   if (picked.some((id) => !seen.includes(id))) setSeen([...new Set([...seen, ...picked])]);
 

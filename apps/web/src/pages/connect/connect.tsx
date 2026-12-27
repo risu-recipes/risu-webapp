@@ -11,7 +11,7 @@ import { ConnectDone } from "./connectDone";
 import { ConnectError } from "./connectError";
 import { ConsentForm } from "./consentForm";
 
-/** `/connect?request=`: an AI app asks for access. Signed-out visitors log in first (the guard sends them). */
+/** Signed-out visitors are sent to log in first by the guard */
 export const Connect: FC = () => {
   const [params] = useSearchParams();
   const requestId = params.get("request") ?? "";

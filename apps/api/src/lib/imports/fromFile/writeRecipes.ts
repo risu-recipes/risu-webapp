@@ -11,10 +11,7 @@ import { pictureCount } from "./bundle";
 import { savePicture } from "./importRun";
 import { ownTitles, titleKey } from "./ownTitles";
 
-/**
- * The recipes of the file that are saved, after the choice about duplicates. For those the user already has, `recipeIds`
- * gets the recipe they have, so a collection of the file still gets it.
- */
+/** Duplicates map to the existing recipe in `recipeIds`, so collections still get it */
 export function chooseRecipes({ ctx, user, bundle, options, summary }: ImportRun, recipeIds: Map<string, string>): BundleRecipe[] {
   if (options.duplicates !== "skip") {
     return bundle.recipes;
@@ -32,7 +29,6 @@ export function chooseRecipes({ ctx, user, bundle, options, summary }: ImportRun
 
 const known = (ids: (string | undefined)[]): string[] => [...new Set(ids.filter((id) => id !== undefined))];
 
-/** The cover (and its thumbnail) and the step pictures, through the same processing as uploads */
 async function savePictures(run: ImportRun, recipe: BundleRecipe, recipeId: string): Promise<void> {
   if (recipe.cover) {
     await savePicture(run, recipe.cover, (bytes) => saveRecipeCover(run.ctx, recipeId, bytes, recipe.coverPosition));
@@ -42,7 +38,7 @@ async function savePictures(run: ImportRun, recipe: BundleRecipe, recipeId: stri
   }
 }
 
-/** Saves the recipes, always private, with their pictures, categories and labels. Returns the new ids by the key of the file */
+/** Always private; returns new ids by file key */
 export async function writeRecipes(run: ImportRun, recipes: BundleRecipe[], names: NameMatches): Promise<Map<string, string>> {
   const { ctx, user, options, summary, progress } = run;
   const fallbackLanguage = (user.locale as string | null | undefined) || readSettings(ctx).defaultLanguage;
@@ -53,7 +49,7 @@ export async function writeRecipes(run: ImportRun, recipes: BundleRecipe[], name
   const giveWay = createGiveWay();
   for (const [index, recipe] of recipes.entries()) {
     await giveWay();
-    // Only here, so a recipe is never left without its pictures
+    // Checked only here, so no recipe is left without pictures
     run.stopSignal.throwIfAborted();
     const categoryIds = known([...recipe.categories.map(names.categoryIdOf), ...recipe.tags.map(names.tagIdOf)]).slice(0, recipeLimits.categories);
     const input = recipeInputSchema.safeParse({ ...recipe.fields, language: recipe.fields.language ?? fallbackLanguage, visibility: "private", rating: options.history ? recipe.rating : null, categoryIds });

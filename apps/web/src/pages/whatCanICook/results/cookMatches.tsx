@@ -18,10 +18,10 @@ interface CookMatchesProps {
   have: readonly string[];
 }
 
-/** How many missing foods a row names; the others are counted. A row that misses this much takes more than one line where it has to */
+/** A row names this many missing foods and counts the rest; it may wrap to show them */
 const missingNamed = 3;
 
-/** The recipes for the picked foods in one list: ready to cook first, then what misses one food, then two; or the closest when there are none of these */
+/** Ready to cook first, then missing one, then two; the closest only if none of these */
 export const CookMatches: FC<CookMatchesProps> = ({ results, foodsById, have }) => {
   const { t, i18n } = useTranslation("find");
   const categories = useCategories();

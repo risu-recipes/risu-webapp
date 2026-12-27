@@ -12,7 +12,6 @@ interface ImportRefusedProps {
   info: ImportInfo | undefined;
 }
 
-/** Why the chosen file was not taken: not a format the server reads, damaged, too large (for the server or for what is in front of it), or the request failed. */
 export const ImportRefused: FC<ImportRefusedProps> = ({ error, info }) => {
   const { t } = useTranslation("settings");
   const max = info?.maxSizeMb ?? defaultMaxImportMb;

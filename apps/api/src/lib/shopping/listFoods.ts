@@ -9,10 +9,9 @@ import { eq, inArray } from "drizzle-orm";
 import { recipes, user as userTable } from "../../db/schema";
 import { getCatalog } from "../foods/catalog";
 
-/** The list as it is stored, before the foods are worked out */
+/** Before the foods are worked out */
 export type StoredShoppingList = Omit<ShoppingList, "recipes" | "manual"> & { recipes: StoredShoppingGroup[]; manual: StoredShoppingItem[] };
 
-/** What an item needs of its recipe: the language and the ingredients by id */
 interface ItemRecipe {
   language: string;
   ingredients: Map<string, Ingredient>;
@@ -25,11 +24,8 @@ const shoppingFoodOf = (food: Food): ShoppingFood => ({
 });
 
 /**
- * The list as the API answers it: each item with the food it stands for (see `foodOfIngredient`), from the food list
- * as it is now. A recipe's item follows its ingredient's `food` while the recipe still has the ingredient under the
- * same name, and is matched in the recipe's language; otherwise, and for manual items, its name is matched in the
- * language of the user who asks (in every language when they have none set). The items stay a snapshot: the food only
- * tells the client which line an item joins and where it is in the shop.
+ * Adds the food each item stands for. A recipe's item follows its ingredient's `food` while the names match;
+ * otherwise the name is matched in the recipe's language, and for manual items in the user's (or in all)
  */
 export function withFoods(ctx: DbCtx, userId: string, list: StoredShoppingList): ShoppingList {
   const catalog = getCatalog(ctx);

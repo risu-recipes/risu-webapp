@@ -36,10 +36,6 @@ const ChooseButton: FC<{ label: string; onSelect: (file: File) => void; variant?
   </FileTrigger>
 );
 
-/**
- * `/settings/data/import`: bring recipes in from a file. Choose a file, see what is in it and choose what to take,
- * watch it import, then read what came in and what was left out. A file of no known format says which ones are.
- */
 export const FileImport: FC = () => {
   const { t } = useTranslation("settings");
   const navigate = useNavigate();

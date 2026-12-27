@@ -8,12 +8,11 @@ import { withSpelling } from "../utils/foodNamesForm";
 
 interface SpellingsFieldProps {
   spellings: string[];
-  /** One of them cannot be used */
   error?: string;
   onChange: (spellings: string[]) => void;
 }
 
-/** Other spellings of a name as tags, each removable, and a field that adds one (Enter, the button or leaving the field) */
+/** Leaving the field adds too */
 export const SpellingsField: FC<SpellingsFieldProps> = ({ spellings, error, onChange }) => {
   const { t } = useTranslation("foods");
   const [text, setText] = useState("");

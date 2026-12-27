@@ -21,10 +21,7 @@ function routerFor(element: ReactNode, { route = "/", path = "*", otherRoutes = 
   );
 }
 
-/**
- * Renders what a page needs around it: a data router (and the English texts, which setupTests turns on).
- * Test the page with its real hooks and mock only `api/*`. Returns the router, whose `state.location` tells where a navigation went.
- */
+/** Test pages with real hooks, mock only the api modules. `router.state.location` shows navigation */
 export function renderWithProviders(ui: ReactElement, { route, path, otherRoutes, ...options }: ProviderOptions & Omit<RenderOptions, "wrapper"> = {}) {
   const router = routerFor(ui, { route, path, otherRoutes });
   return { router, ...render(<RouterProvider router={router} />, options) };
@@ -33,7 +30,6 @@ export function renderWithProviders(ui: ReactElement, { route, path, otherRoutes
 const HookSlotContext = createContext<ReactNode>(null);
 const Slot = () => use(HookSlotContext);
 
-/** The hook version: the hook runs inside the same router. Navigations show in `router.state.location` */
 export function renderHookWithProviders<Result, Props>(hook: (props: Props) => Result, { route, path, otherRoutes, ...options }: ProviderOptions & Omit<RenderHookOptions<Props>, "wrapper"> = {}) {
   // The router sits outside the wrapper, which renders again with the hook; a router made there would start over each time
   let router!: ReturnType<typeof routerFor>;

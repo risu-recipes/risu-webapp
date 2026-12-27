@@ -1,4 +1,4 @@
-/** Runs something per key at once, but again only after `everyMs`. Calls meanwhile become one, at the end of that time */
+/** Runs per key at once, then at most every `everyMs`; extra calls merge into one */
 export function createSpacer(everyMs: number, run: (key: string) => void, now: () => number = Date.now) {
   const last = new Map<string, number>();
   const later = new Map<string, ReturnType<typeof setTimeout>>();
@@ -21,7 +21,7 @@ export function createSpacer(everyMs: number, run: (key: string) => void, now: (
 
   return {
     call,
-    /** It ran for another reason, which counts as well */
+    /** Runs for other reasons count too */
     ran: (key: string): void => void last.set(key, now()),
     stop(): void {
       later.forEach((timer) => clearTimeout(timer));

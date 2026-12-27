@@ -13,15 +13,14 @@ import { CollectionCover } from "../collectionCover/collectionCover";
 
 interface CollectionCardProps {
   collection: CollectionListItem;
-  /** Whose collections are not named; the card says "by <name>" for everyone else's. */
+  /** The viewer's own collections show no "by <name>" */
   viewerId?: string;
-  /** Shown on someone else's collection; without it there is no save button (visitors cannot save). */
+  /** No save button without it (visitors) */
   onToggleSave?: (collection: CollectionListItem) => void;
-  /** While collections are selected: a tap selects the collection instead of opening it */
+  /** In selection mode a tap selects instead of opening */
   check?: SelectCheckState;
 }
 
-/** Cover, name and who it is by of a collection, with a save button on other people's. */
 export const CollectionCard: FC<CollectionCardProps> = ({ collection, viewerId, onToggleSave, check }) => {
   const { t } = useTranslation("community");
   const stub = isStub(collection);

@@ -3,7 +3,6 @@ import type { MealPlanEntry, MealPlanInfo, MealPlanRule, MealPlanView, PlanHouse
 /** The household of a shared plan; pass it as `makePlan({ household: planHousehold })` */
 export const planHousehold: PlanHousehold = { id: "h1", name: "Home", manager: { userId: "manager", displayName: "Mona" } };
 
-/** A plan with the three default slots, as the API returns it for a user without a household */
 export function makePlan(patch: Partial<MealPlanInfo> = {}): MealPlanInfo {
   return {
     id: "plan1",
@@ -22,7 +21,6 @@ export function makePlan(patch: Partial<MealPlanInfo> = {}): MealPlanInfo {
   };
 }
 
-/** An entry with a recipe, by hand; every field can be overridden */
 export function makeEntry(patch: Partial<MealPlanEntry> = {}): MealPlanEntry {
   return {
     id: "e1",

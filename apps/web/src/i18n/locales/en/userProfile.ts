@@ -1,4 +1,3 @@
-/** The public profile page of a user. */
 const userProfile = {
   title: "Profile",
   options: "Profile options",

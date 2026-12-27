@@ -34,8 +34,7 @@ afterEach(() => {
 const flushMail = () => test.mail.settled();
 
 async function people() {
-  // The first account of a fresh instance is the admin
-  // Mails go to confirmed addresses only
+  // The first account is the admin; mail only goes to confirmed addresses
   const admin = await createTestUser(test.ctx, { emailVerified: true });
   const owner = await createTestUser(test.ctx, { emailVerified: true });
   const fan = await createTestUser(test.ctx, { emailVerified: true });
@@ -75,7 +74,7 @@ describe("triggers", () => {
     const { owner, fan } = await people();
     const recipe = await createPublicRecipe(app, owner, "Plum cake");
     await call(app, fan, `/recipes/${recipe.id}/save`, { method: "PUT" });
-    // Not available anymore, so the fan may ask (a deleted recipe cannot come back, so it is made private here)
+    // The recipe is made private, not deleted: nobody can ask for a deleted recipe back
     test.ctx.db.$client.query("UPDATE recipes SET visibility = 'private' WHERE id = ?").run(recipe.id);
     expect((await call(app, fan, `/saved/${recipe.id}/request-public`, { method: "POST" })).status).toBe(201);
     const [item] = (await listOf(owner)).items;
@@ -106,7 +105,6 @@ describe("triggers", () => {
     expect((await listOf(fan)).items).toHaveLength(0);
     await call(app, owner, "/household/invites", { body: { email: fan.email } });
     expect((await listOf(fan)).items.map((item) => item.kind)).toEqual(["household_invite"]);
-    // An account that has not confirmed the address may not own it
     expect((await call(app, owner, "/household/invites", { body: { email: unconfirmed.email } })).status).toBe(201);
     expect((await listOf(unconfirmed)).items).toHaveLength(0);
   });
@@ -133,12 +131,11 @@ describe("triggers", () => {
     expect((await call(app, owner, "/household/invites", { body: { userId: fan.id } })).status).toBe(409);
     expect((await listOf(fan)).items).toHaveLength(1);
     expect((await jsonOf(await call(app, owner, "/household/invites"))).invites).toHaveLength(1);
-    // Once it is declined (or revoked or expired), a new one may go out; the declined one's notification is gone
     expect((await call(app, fan, `/household/invites/${first.id}/decline`, { method: "POST" })).status).toBe(204);
     expect((await listOf(fan)).items).toHaveLength(0);
     expect((await call(app, owner, "/household/invites", { body: { userId: fan.id } })).status).toBe(201);
     expect((await listOf(fan)).items).toHaveLength(1);
-    // By email the manager is not told that the person already has one, but the person is not told twice
+    // The manager is not told that the person already has an invite, and the person is not told twice
     expect((await call(app, owner, "/household/invites", { body: { email: fan.email } })).status).toBe(201);
     expect((await listOf(fan)).items).toHaveLength(1);
     expect((await jsonOf(await call(app, owner, "/household/invites"))).invites).toHaveLength(2);
@@ -168,7 +165,6 @@ describe("triggers", () => {
     expect((await call(app, owner, "/household/manager", { body: { userId: fan.id } })).status).toBeLessThan(300);
     expect((await listOf(carol)).items).toEqual([]);
 
-    // The manager's account goes, and with it the invites they sent
     const pending = (await jsonOf(await call(app, fan, "/household/invites", { body: { userId: dave.id } }))).invite as { id: string };
     expect(pending.id).toBeTruthy();
     expect(await unread(dave)).toBe(1);
@@ -233,7 +229,6 @@ describe("preferences", () => {
     const { owner } = await people();
     const before: NotificationPreferences = await jsonOf(await call(app, owner, "/notifications/preferences"));
     expect(before.kinds.webhook_paused).toBeUndefined();
-    // A choice made before the first webhook is kept and shows once there is one
     const saved = await setPreferences(owner, { webhook_paused: { email: true } });
     expect(saved.kinds.webhook_paused).toBeUndefined();
     test.ctx.db.insert(webhooks).values({ userId: owner.id, url: "https://hooks.example.com/risu", events: ["recipe.created"], secret: "s" }).run();
@@ -272,7 +267,6 @@ describe("preferences", () => {
 describe("email", () => {
   async function inviteWithEmail(prefs: { email?: boolean; inApp?: boolean }, locale?: string) {
     const { owner, fan } = await people();
-    // Sign-up sends verification mails too
     test.mail.sent.length = 0;
     if (locale) {
       test.ctx.db.update(userTable).set({ locale }).where(eq(userTable.id, fan.id)).run();

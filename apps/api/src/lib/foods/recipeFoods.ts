@@ -24,7 +24,6 @@ interface Link {
   chosen: boolean;
 }
 
-/** The food of each linked ingredient (see `foodOfIngredient`) */
 export function linksOf(catalog: Catalog, recipe: RecipeIngredients): Link[] {
   return recipe.ingredientCategories.flatMap((group) =>
     group.ingredients.flatMap((ingredient) => {
@@ -34,15 +33,11 @@ export function linksOf(catalog: Catalog, recipe: RecipeIngredients): Link[] {
   );
 }
 
-/** `ingredientFoods` of a recipe the API returns */
 export function ingredientFoodsOf(catalog: Catalog, recipe: RecipeIngredients, links = linksOf(catalog, recipe)): Record<string, LinkedFood> {
   return Object.fromEntries(links.map(({ ingredient, food, chosen }) => [ingredient.id, { id: food.id, name: foodNameIn(food, recipe.language), image: foodPictureName(food), aisle: food.aisle, chosen }]));
 }
 
-/**
- * The recipe as it is stored: a chosen food the server does not know (from an import, another server, or deleted
- * since) is dropped, so the ingredient is matched by its name again; an old id of a merged food becomes the new one.
- */
+/** Unknown chosen foods are dropped so the name is matched again; merged ids become new ones */
 export function withKnownFoods<T extends RecipeIngredients>(catalog: Catalog, recipe: T): T {
   const known = (ingredient: Ingredient): Ingredient => {
     if (ingredient.food === undefined || ingredient.food === noFood) return ingredient;
@@ -53,10 +48,7 @@ export function withKnownFoods<T extends RecipeIngredients>(catalog: Catalog, re
   return { ...recipe, ingredientCategories: recipe.ingredientCategories.map((group) => ({ ...group, ingredients: group.ingredients.map(known) })) };
 }
 
-/**
- * The recipe's rows of `recipe_foods`: one per food, its grams added up (null when one of its amounts does not tell),
- * and `small` when none of its lines counts for matching (see `isCountedLine`)
- */
+/** One row per food; grams null if any amount is unknown, `small` if no line counts (`isCountedLine`) */
 export function recipeFoodRows(catalog: Catalog, recipeId: string, recipe: RecipeIngredients) {
   const grams = new Map<string, number | null>();
   const counted = new Set<string>();
@@ -76,10 +68,7 @@ export function writeRecipeFoods(tx: Tx, catalog: Catalog, recipeId: string, rec
   if (rows.length > 0) tx.insert(recipeFoods).values(rows).run();
 }
 
-/**
- * What saving a recipe needs of the foods: the recipe as it is stored (see `withKnownFoods`), the catalog it was
- * checked against (for the answer), and `write`, which rebuilds its `recipe_foods` rows inside the save's transaction
- */
+/** `recipe` is what gets stored; `write` must run inside the save transaction */
 export function recipeFoodsForSave<T extends RecipeIngredients>(ctx: DbCtx, recipe: T): { catalog: Catalog; recipe: T; write: (tx: Tx, recipeId: string) => void } {
   const catalog = getCatalog(ctx);
   const known = withKnownFoods(catalog, recipe);
@@ -87,13 +76,11 @@ export function recipeFoodsForSave<T extends RecipeIngredients>(ctx: DbCtx, reci
 }
 
 interface FoodUsage {
-  /** How many recipes use each food */
   uses: Map<string, number>;
-  /** Changes with the food list and with the counts */
   version: string;
 }
 
-/** Worked out once per database and catalog, until a recipe changes */
+/** Cached until a recipe changes */
 const usageCache = new WeakMap<Db, FoodUsage & { catalogVersion: string }>();
 
 /** Call after a recipe changed (saved, deleted, made private): `foodUsage` counts again on its next read */
@@ -101,10 +88,7 @@ export function foodUsesChanged({ db }: DbCtx): void {
   usageCache.delete(db);
 }
 
-/**
- * How many recipes use each food, for the order of suggestions. Like "Not matched yet", private and household
- * recipes count only once at least `privateNameMinPeople` people use the food, so the numbers tell nothing about one person.
- */
+/** Private and household recipes count only from `privateNameMinPeople` users, so counts reveal no one */
 export function foodUsage(ctx: DbCtx): FoodUsage {
   const catalog = getCatalog(ctx);
   const cached = usageCache.get(ctx.db);
@@ -133,15 +117,9 @@ export const foodsMatchedKey = "foodsMatchedVersion";
 /** Goes up whenever `recipeFoodRows` stores something new, so every recipe's rows are built again */
 const recipeFoodRowsVersion = 3;
 
-/** What `foodsMatchedKey` holds once the rows are built for the catalog */
 export const matchedValueOf = (catalog: Catalog) => `${catalog.version}/${recipeFoodRowsVersion}`;
 
-/**
- * Matches every recipe again when the food list changed since the rows were built: after an update brings a new
- * built-in list (the first time, this fills `recipe_foods` for recipes that existed before foods), and after an
- * admin changed a food (a moment later, see `foodListChanged`). Code that reads `recipe_foods` calls it first; it
- * returns at once when the rows are current. Returns how many recipes were matched; 0 when nothing changed.
- */
+/** Call before reading `recipe_foods`; rematches all if the food list changed. Returns how many recipes */
 export function refreshRecipeFoods(ctx: DbCtx): number {
   const { db } = ctx;
   const catalog = getCatalog(ctx);
@@ -164,11 +142,7 @@ export function refreshRecipeFoods(ctx: DbCtx): number {
   return matched;
 }
 
-/**
- * The foods each recipe counts for matching against what is at home (rows that are not `small`), in the order of the
- * rows. Matches the recipes again first when the food list changed; a caller that already did (see
- * `refreshRecipeFoods`) passes `refreshed`.
- */
+/** Non-`small` foods per recipe in row order; pass `refreshed` if `refreshRecipeFoods` already ran */
 export function countedFoodsOf(ctx: DbCtx, recipeIds: readonly string[], refreshed = false): Map<string, string[]> {
   if (!refreshed) refreshRecipeFoods(ctx);
   const foods = new Map<string, string[]>();

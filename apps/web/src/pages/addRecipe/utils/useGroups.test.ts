@@ -30,7 +30,6 @@ describe("useGroups", () => {
     expect(result.current.adding.nameOnly).not.toBeNull();
     act(() => result.current.adding.addAnother!());
     expect(result.current.groups).toEqual([{ name: "", lines: ["Flour"] }, newGroup()]);
-    // Its name field is open, ready to type
     expect(result.current.naming).toBe(1);
   });
 

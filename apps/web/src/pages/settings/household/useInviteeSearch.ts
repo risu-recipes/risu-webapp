@@ -12,10 +12,7 @@ interface Answer {
   failed: boolean;
 }
 
-/**
- * Searches people to invite as the person types (debounced), from 2 characters on. While a new search runs, the
- * last results stay so the list does not flicker.
- */
+/** Debounced, from 2 characters on; old results stay during a new search to avoid flicker */
 export function useInviteeSearch(typed: string) {
   const cleaned = inviteeSearchTerm(typed);
   const term = cleaned.length >= minInviteeSearchLength ? cleaned : "";

@@ -5,20 +5,15 @@ import yazl from "yazl";
 
 export interface ZipFileEntry {
   path: string;
-  /** Opened only when the zip reaches the entry, so a large export never holds more than one file open; null writes an empty file */
+  /** Opened lazily, so only one file is open at a time; null writes an empty file */
   open: () => Promise<ReadableStream<Uint8Array> | null>;
 }
 
-/**
- * A zip that is written while it is read: `documents` are compressed, `files` (pictures, already compressed) are
- * stored as they are. Nothing but the documents is held in memory. A file that fails to open or breaks off while
- * it is read ends the download with that error.
- */
+/** Streamed; `files` (pictures) are stored uncompressed. A failing file errors the download. */
 export function zipStream(documents: { path: string; text: string }[], files: ZipFileEntry[]): ReadableStream<Uint8Array> {
   const zip = new yazl.ZipFile();
   const output = zip.outputStream as PassThrough;
-  // yazl neither listens for errors of the sources it pipes nor has a listener of its own: without these an
-  // unreadable picture would crash the process or leave the download hanging
+  // yazl does not handle source errors: without this an unreadable picture crashes or hangs
   const fail = (error: unknown) => {
     if (!output.destroyed) output.destroy(error instanceof Error ? error : new Error(String(error)));
   };

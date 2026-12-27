@@ -10,7 +10,7 @@ const owner = { name: "Admin Mailer", email: "mailer.admin@example.com", passwor
 const user = { name: "Fay Forgetful", email: "fay@example.com", password: "old-password-2027" };
 const newPassword = "lentil-salad-2027";
 
-// Needs a server that can send mail, which the shared one cannot (see support/ownInstance.ts): this spec starts its own, with an SMTP sink.
+// Needs its own server with mail (see support/ownInstance.ts)
 test.describe("forgot password by email", () => {
   let sink: SmtpSink;
   let instance: OwnInstance;
@@ -53,7 +53,6 @@ test.describe("forgot password by email", () => {
       expect(mail.from).toBe("risu@example.com");
       link = new RegExp(`${instance.baseURL.replace(/[.:/]/g, "\\$&")}/reset-password/[\\w.~-]+`).exec(mail.body)?.[0] ?? "";
       expect(link).not.toBe("");
-      // Nothing went to the unknown address
       expect(sink.mails.filter((item) => item.to.includes("nobody@example.com"))).toEqual([]);
     });
 

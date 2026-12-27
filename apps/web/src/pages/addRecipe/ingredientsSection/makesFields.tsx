@@ -13,7 +13,6 @@ interface MakesFieldsProps {
   onChange: (patch: RecipePatch) => void;
 }
 
-/** What the amounts are for: "Makes 4 servings" */
 export const MakesFields: FC<MakesFieldsProps> = ({ amountsTo, onChange }) => {
   const { t } = useTranslation("editor");
   return (

@@ -3,7 +3,6 @@ import { makeSharedRecipe } from "./shareFixtures";
 
 const server = { key: "mias-key", name: "Mia's kitchen" };
 
-/** A recipe of another server as Discover lists it */
 export function makeCommunitySummary(patch: Partial<CommunityRecipeSummary> = {}): CommunityRecipeSummary {
   return {
     id: "m1",
@@ -28,7 +27,6 @@ export function makeCommunitySummary(patch: Partial<CommunityRecipeSummary> = {}
   };
 }
 
-/** The same recipe opened */
 export function makeCommunityRecipe(patch: Partial<CommunityRecipe> = {}): CommunityRecipe {
   return {
     ...makeSharedRecipe({ title: "Miso ramen", owner: { displayName: "Tom" } }),

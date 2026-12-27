@@ -1,6 +1,6 @@
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 
-/** An error of the OAuth endpoints, which answer in the format of RFC 6749 (`error`, `error_description`) instead of ours */
+/** OAuth endpoints answer in the RFC 6749 error format instead of ours */
 export class OAuthError extends Error {
   constructor(
     readonly code: string,

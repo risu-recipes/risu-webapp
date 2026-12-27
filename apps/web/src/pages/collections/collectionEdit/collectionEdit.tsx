@@ -10,7 +10,6 @@ import { useAuth } from "@/contexts/authContext";
 import { useCollection } from "../collection/useCollection";
 import { CollectionEditor } from "./collectionEditor";
 
-/** `/collections/:id/edit`: the owner changes everything about a collection and saves it at once. */
 export const CollectionEdit: FC = () => {
   const { t } = useTranslation(["community", "common"]);
   const { id = "" } = useParams();
@@ -29,7 +28,7 @@ export const CollectionEdit: FC = () => {
     );
   }
   if (isError) return <ErrorState onRetry={retry} />;
-  // The page itself says that a collection is gone, and shows someone else's
+  // The page itself handles a gone or foreign collection
   if (isMissing || !collection || collection.owner.id !== user?.id) return <Navigate to={page} replace />;
   return <CollectionEditor key={collection.id} collection={collection} />;
 };

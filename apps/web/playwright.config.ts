@@ -23,14 +23,12 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
   projects: [
-    // Creates the administrator of the fresh instance; every other project waits for it, so a spec also runs alone
+    // Other projects depend on this, so a spec also runs alone
     { name: "setup", testMatch: /.*\.setup\.ts/, use: { ...devices["Pixel 7"], launchOptions } },
     // The app is phone-first: a spec runs here unless it says otherwise
     { name: "mobile", testIgnore: [/.*\.setup\.ts/, "desktop.spec.ts"], dependencies: ["setup"], use: { ...devices["Pixel 7"], launchOptions } },
-    // Only tests tagged @desktop; those outside desktop.spec.ts run on both
     { name: "desktop", grep: /@desktop/, testIgnore: /.*\.setup\.ts/, dependencies: ["setup"], use: { ...devices["Desktop Chrome"], launchOptions } },
   ],
-  // The real API serving the built web app, as in the Docker image
   webServer: {
     command: "pnpm --filter @risu/web build && bun src/index.ts",
     cwd: path.resolve(import.meta.dirname, "../api"),

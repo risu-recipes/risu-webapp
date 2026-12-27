@@ -88,21 +88,17 @@ export function loadAdminUser(ctx: AppContext, id: string): AdminUser {
   return toAdminUser(row, recipeCountsByUser(ctx.db, [id]).get(id) ?? 0);
 }
 
-/*
- * Role, ban and sign-out changes are made here rather than through Better Auth's admin endpoints: those want the
- * browser session of an admin, and an API key has none. Callers check the admin role (the admin routes and the
- * admin MCP tools), and the steps match what the endpoints do: update the user, end the sessions on a ban.
- */
+/* Not Better Auth's admin endpoints: they need a browser session, which API keys lack. Callers check the admin
+   role */
 
-/** An invite lets a new person in on the word of an admin, so it does not outlast their being one */
+/** Invites do not outlast their sender being admin */
 function logRevokedInvites(ctx: AppContext, userId: string, count: number, reason: "role changed" | "banned"): void {
   if (count > 0) {
     ctx.log.info("admin", "Open invites of a user revoked", { userId, count, reason });
   }
 }
 
-// The last-admin check and the write run in one synchronous transaction, and one admin change at a time, so two
-// admins demoting or banning each other at once cannot both pass the check
+// Synchronous transaction, one admin change at a time: two admins cannot demote or ban each other past the check
 export function changeRole(ctx: AppContext, targetId: string, role: UserRole): Promise<AdminUser> {
   return oneAdminChangeAtATime(async () => {
     const revokedInvites = ctx.db.transaction((tx) => {
@@ -139,11 +135,10 @@ export function banUser(ctx: AppContext, actorId: string, targetId: string, opti
     logRevokedInvites(ctx, targetId, revokedInvites, "banned");
     const { internalAdapter } = await ctx.auth.$context;
     await internalAdapter.deleteUserSessions(targetId);
-    // API keys stay (they work again when the ban ends), but their connections must not keep listening meanwhile.
-    // Connected AIs go: they were allowed in a consent the person would have to give again
+    // API keys stay for after the ban, but streams close; AI grants need fresh consent, so they go
     ctx.live.hub.closeUser(targetId);
     revokeAllGrants(ctx, targetId, "banned");
-    // Their public recipes leave the lists of other servers, and come back after the ban
+    // Banned users' public recipes leave peers' lists until unbanned
     ctx.communities.recipesChanged();
     return loadAdminUser(ctx, targetId);
   });
@@ -157,10 +152,7 @@ export async function unbanUser(ctx: AppContext, targetId: string): Promise<Admi
   return loadAdminUser(ctx, targetId);
 }
 
-/**
- * For instances without SMTP, where nobody can confirm an address: an OIDC login only links to an account whose
- * email is verified, so in SSO-only mode an unverified password account could not sign in at all.
- */
+/** Without SMTP nobody can confirm an address, and OIDC only links verified emails (SSO-only would be locked out) */
 export async function markEmailVerified(ctx: AppContext, targetId: string): Promise<AdminUser> {
   findUser(ctx, targetId);
   const { internalAdapter } = await ctx.auth.$context;
@@ -168,11 +160,7 @@ export async function markEmailVerified(ctx: AppContext, targetId: string): Prom
   return loadAdminUser(ctx, targetId);
 }
 
-/**
- * For someone who lost the authenticator and the backup codes: their two-factor setup and trusted devices are removed
- * and the next login asks for the password only. Logged in the auth log. Not for the admin's own account, which has the
- * account settings (and could otherwise lower its own protection with a stolen session alone).
- */
+/** For a lost authenticator. Not on one's own account: a stolen session alone could lower protection */
 export function turnOffTwoFactor(ctx: AppContext, actorId: string, targetId: string): AdminUser {
   assertNotSelf(actorId, targetId, "turn off two-factor authentication for");
   const target = findUser(ctx, targetId);
@@ -189,10 +177,7 @@ export async function removeUser(ctx: AppContext, actorId: string, targetId: str
   await deleteAccount(ctx, targetId);
 }
 
-/**
- * "Log out everywhere" for a user: their sessions, API keys, connected AIs and calendar feed link, which whoever had the
- * account may have copied. Their webhooks stay
- */
+/** Also revokes AI grants and the calendar feed link, which may have been copied. Webhooks stay */
 export async function revokeSessions(ctx: AppContext, targetId: string): Promise<void> {
   findUser(ctx, targetId);
   const { internalAdapter } = await ctx.auth.$context;
@@ -211,7 +196,7 @@ export async function createResetLink(ctx: AppContext, targetId: string): Promis
   if (!link) {
     throw new Error("Better Auth made no reset link");
   }
-  // With the link an admin could set a password and sign in as the user, so with email it goes to the user only
+  // With email, only the user gets the link: else an admin could sign in as them
   if (ctx.mailer.enabled) {
     try {
       await sendResetPasswordMail(ctx, { to: target.email, userLocale: target.locale, link: link.url });

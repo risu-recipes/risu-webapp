@@ -8,10 +8,7 @@ import { gramsOf } from "./grams";
 import { createFoodMatcher } from "./matcher";
 import { foldedFoodNames, foodLanguageOf, foodNameIn, foodPictureName, mapNames, searchFoods } from "./search";
 
-/*
- * What adding a food language takes: its code and how it writes ingredient names, nothing else. French stands in for
- * it here; the foods have names in it only where someone translated them.
- */
+/* French stands in for a new language */
 vi.mock("./foodLanguage", async (importOriginal) => ({ ...(await importOriginal<object>()), foodLanguages: ["en", "de", "fr"] }));
 vi.mock("./languages", async (importOriginal) => {
   const { foodMatchLanguages } = await importOriginal<typeof import("./languages")>();
@@ -53,10 +50,9 @@ describe("a third food language", () => {
   it("is matched by its own words and names, and last by the name shown in place of a missing one", () => {
     const matcher = createFoodMatcher(foods);
     expect(matcher.match("2 gros oignons émincé", "fr")).toEqual({ foodId: "onion", spelling: "Oignons", language: "fr" });
-    // Another language than the recipe's still links, as between English and German
     expect(matcher.match("reblochon frais", "en")).toMatchObject({ foodId: "reblochon", language: "fr" });
     expect(matcher.match("Garlic", "fr")).toEqual({ foodId: "garlic", spelling: "Garlic", language: "en" });
-    // "gousses" is a word of French only, "Garlic" the name shown there
+    // "gousses" is French only; "Garlic" is the name shown there
     expect(matcher.match("garlic gousses", "fr")).toMatchObject({ foodId: "garlic" });
     expect(matcher.match("garlic gousses", "de")).toBeNull();
   });
@@ -70,7 +66,7 @@ describe("a third food language", () => {
 
   it("is checked and saved like the others", () => {
     expect(foodListProblems([onion, food("shallot", { en: ["Shallot"], fr: ["Oignon"] })])).toEqual(["\"oignon\" (fr) is a name of onion and shallot"]);
-    // The names' type knows only the real languages
+    // The type knows only real languages
     const names = { fr: { name: "Reblochon" }, en: { name: "" } } as unknown as FoodInput["names"];
     expect(foodInputSchema.parse({ names }).names).toEqual({ fr: { name: "Reblochon", plural: "Reblochon", spellings: [] } });
     expect(gramsOf(2, "Oignons", { ...onion, units: { piece: 110 } })).toBe(220);

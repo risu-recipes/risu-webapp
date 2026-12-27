@@ -8,13 +8,13 @@ import { ownedBy } from "../households/activeOwner";
 
 const isMealSlot = (key: string | null): key is (typeof mealSlots)[number] => key !== null && (mealSlots as readonly string[]).includes(key);
 
-/** The user's own plan; one made here has no slots or rules yet, as those of the file follow */
+/** A new one has no slots or rules; those come from the file */
 function personalPlan(tx: Tx, userId: string): MealPlanRow {
   const owner = { ownerType: "user", ownerId: userId } as const;
   return tx.select().from(mealPlans).where(ownedBy(mealPlans, owner)).get() ?? tx.insert(mealPlans).values(owner).returning().get();
 }
 
-/** Replaces the slots, rules and entries of the user's own plan; returns it with how many entries it now has */
+/** Returns the plan and its entry count */
 export function replacePlan(tx: Tx, userId: string, plan: BundleMealPlan, lookups: BundleLookups): { row: MealPlanRow; entries: number } {
   const row = personalPlan(tx, userId);
   // Slots go first: their entries go with them

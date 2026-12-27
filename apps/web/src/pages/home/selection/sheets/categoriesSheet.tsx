@@ -8,7 +8,7 @@ import { idsOf } from "../selectionParts";
 
 type CategoriesSheetProps = Pick<TickSheetProps, "isPending" | "onApply" | "onCancel"> & { recipes: RecipeOverview[] };
 
-/** The categories of the viewer's own recipes among the selected ones */
+/** Changes only the viewer's own recipes among the selected ones */
 export const CategoriesSheet: FC<CategoriesSheetProps> = ({ recipes, ...sheet }) => {
   const options = useCategories().map((category) => {
     const visual = categoryVisualOf(category);

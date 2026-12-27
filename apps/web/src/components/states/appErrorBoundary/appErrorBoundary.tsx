@@ -11,9 +11,8 @@ interface AppErrorBoundaryProps {
 }
 
 /**
- * The last net, above the providers and the router: an error there (the router itself, a provider, the
- * language root) would otherwise leave a blank page. It needs no router and no React context, only
- * the i18n instance, so it also works when those are what broke. Errors inside a page end in `RouteError`.
+ * Catches errors above the providers and the router, so it relies on neither, only on the i18n instance. Errors
+ * inside a page end in `RouteError`.
  */
 export class AppErrorBoundary extends Component<AppErrorBoundaryProps, { error: unknown }> {
   override state: { error: unknown } = { error: null };

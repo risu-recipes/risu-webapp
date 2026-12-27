@@ -15,7 +15,7 @@ interface CommunityRecipeActionsProps {
   onReport: () => void;
 }
 
-/** The sheet behind the ⋯ button of a recipe of another server. Everything else (planning, collections, the shopping list) needs an own copy. */
+/** Everything else (planning, collections, shopping list) needs an own copy */
 export const CommunityRecipeActions: FC<CommunityRecipeActionsProps> = ({ title, copy, isOpen, onOpenChange, onReport }) => {
   const { t } = useTranslation(["communities", "recipe"]);
   const then = (action: () => void) => () => {

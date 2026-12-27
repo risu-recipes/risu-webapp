@@ -38,7 +38,7 @@ export function mmToPx(mm: number): number {
   return (mm / MM_PER_INCH) * CSS_PX_PER_INCH;
 }
 
-/** The side column layout when the whole recipe fits on one page, else the stacked one that flows over pages. */
+/** Side column when everything fits one page, else stacked over pages */
 export function decidePrintLayout(sideHeightPx: number, pageHeightPx: number): PrintLayout {
   return sideHeightPx <= pageHeightPx ? "side" : "stacked";
 }
@@ -47,7 +47,7 @@ export function printPageHeightPx(paper: PaperSize = paperForLocale(typeof navig
   return mmToPx(printHeightMm(paper));
 }
 
-/** What "Makes" shows: the servings now chosen, and the recipe's own amount when that differs ("scaled from"). A recipe without servings is scaled by a factor. */
+/** Servings chosen, plus the recipe's own when different; without servings, scaled by a factor */
 export function printMakes(amountsTo: Recipe["amountsTo"], amountMultiplier: number): { count: number; text: string; unit: string; isFactor: boolean; scaledFrom?: string } | null {
   const { base, isFactor } = scalingOf(amountsTo);
   const scaled = Math.abs(amountMultiplier - 1) > 1e-9;
@@ -68,8 +68,8 @@ export function cssString(text: string): string {
 }
 
 /**
- * The running head of the stacked layout's later pages: the title on the left and what it makes and its time on the
- * right, in the page margin boxes (Chromium; other browsers leave it out). The first page has the full header instead.
+ * Repeats title and details on later pages through the page margin boxes (Chromium only); the first page has the
+ * full header
  */
 export function runningHeadCss(title: string, detail: string): string {
   return [

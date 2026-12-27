@@ -1,9 +1,6 @@
 import antfu from "@antfu/eslint-config";
 
-/**
- * Shared rules for every package. Pass `{ react: true }` for the web app, and `{ typeAware: true }` for the rules that
- * need type information (slower; the web app leaves them out, as nearly every hit there is a `navigate()`).
- */
+/** `typeAware` is slower; the web app leaves it off, nearly every hit there is a `navigate()` */
 export function createConfig({ typeAware = false, ...options } = {}) {
   return antfu({
     stylistic: { indent: 2, quotes: "double", semi: true },
@@ -14,7 +11,7 @@ export function createConfig({ typeAware = false, ...options } = {}) {
       "no-alert": "off",
       ...(options.react ? { "react/exhaustive-deps": "error" } : {}),
 
-      // Generous on purpose, a long function may be the clearest one. One with a reason to be over it says so where it turns the rule off
+      // Generous on purpose; a longer function says why where it turns the rule off
       "max-lines-per-function": ["error", { max: 200, skipBlankLines: true, skipComments: true }],
       "complexity": ["error", 30],
 

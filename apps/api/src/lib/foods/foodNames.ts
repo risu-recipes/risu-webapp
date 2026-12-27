@@ -11,7 +11,6 @@ export function foodNamesListEtag(ctx: DbCtx): string {
   return `"${foodUsage(ctx).version}"`;
 }
 
-/** `GET /api/v1/foods`: every food that can be linked, with how many recipes use it */
 export function foodNamesList(ctx: DbCtx): FoodNamesList {
   const catalog = getCatalog(ctx);
   const { uses } = foodUsage(ctx);
@@ -22,10 +21,9 @@ export function foodNamesList(ctx: DbCtx): FoodNamesList {
   };
 }
 
-/** The last list sent per database, as bytes: built and compressed once for each ETag, not on every request */
+/** Built and compressed once per ETag */
 const encodedLists = new WeakMap<Db, { etag: string; body: CompressedJson }>();
 
-/** The food names list encoded for sending (plain and gzip), with its ETag */
 export function encodedFoodNamesList(ctx: DbCtx): { body: CompressedJson; etag: string } {
   const etag = foodNamesListEtag(ctx);
   const cached = encodedLists.get(ctx.db);

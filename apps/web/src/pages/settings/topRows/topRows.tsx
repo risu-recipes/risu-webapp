@@ -5,7 +5,6 @@ import { useTranslation } from "react-i18next";
 import { SettingsRow } from "@/components/lists/settingsRow/settingsRow";
 import { useUnreadNotifications } from "@/hooks/useUnreadNotifications";
 
-/** The card at the top of the settings, for what is looked at rather than set: the notifications with the unread count, the cooking history and, for admins, the admin area. */
 export const TopRows: FC<{ isAdmin: boolean }> = ({ isAdmin }) => {
   const { t } = useTranslation("settings");
   const unread = useUnreadNotifications();

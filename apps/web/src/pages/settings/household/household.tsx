@@ -8,7 +8,6 @@ import { useHousehold } from "@/hooks/useHousehold";
 import { HouseholdNone } from "./householdNone";
 import { HouseholdView } from "./householdView";
 
-/** `/settings/household`: start a household or answer an invitation; or, in one, see its members and manage it. */
 export const HouseholdPage: FC = () => {
   const { t } = useTranslation("household");
   const { user } = useAuth();

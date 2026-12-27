@@ -7,5 +7,5 @@ import { risuRecipes } from "./risuRecipes";
 import { schemaOrg } from "./schemaOrg";
 import { tandoor } from "./tandoor";
 
-/** Every format the import reads, tried in this order; the first whose `detect` says yes reads the file. A new format is one module and one entry here. */
+/** Tried in order; the first `detect` wins */
 export const importFormatModules: ImportFormatModule[] = [risuExport, risuRecipes, schemaOrg, nextcloud, mealie, tandoor, paprika];

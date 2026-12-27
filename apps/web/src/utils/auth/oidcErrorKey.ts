@@ -1,7 +1,4 @@
-/**
- * Codes Better Auth (and our own sign-up rules) put in `?error=` when a provider login fails, by message
- * key. Better Auth writes its own reasons in snake case ("account not linked" becomes account_not_linked).
- */
+/** `?error=` codes of a failed provider login; Better Auth writes its reasons in snake case */
 const OIDC_ERROR_KEYS = {
   account_not_linked: "auth:oidcErrors.accountNotLinked",
   signup_disabled: "auth:oidcErrors.signupDisabled",
@@ -19,7 +16,7 @@ type OidcErrorCode = keyof typeof OIDC_ERROR_KEYS;
 
 const isKnownCode = (code: string): code is OidcErrorCode => Object.hasOwn(OIDC_ERROR_KEYS, code);
 
-/** The message key for the `error` a provider login came back with; unknown codes get a general one */
+/** Unknown codes get a general key */
 export function oidcErrorKey(code: string) {
   return isKnownCode(code) ? OIDC_ERROR_KEYS[code] : "auth:oidcErrors.failed";
 }

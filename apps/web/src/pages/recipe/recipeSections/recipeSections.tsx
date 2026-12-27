@@ -12,7 +12,6 @@ import { parseRecipeTab } from "../recipeTab";
 import { ResetSteps } from "../steps/resetSteps";
 import { Steps } from "../steps/steps";
 
-/** Ingredients and steps: tabs on small screens, side by side from lg. */
 export const RecipeSections: FC = () => {
   const { t } = useTranslation("recipe");
   const { recipe } = useRecipePage();

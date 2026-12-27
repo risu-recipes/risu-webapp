@@ -27,12 +27,11 @@ export function findOpenCommunityInvite({ db }: DbConfigCtx, token: string, now 
   return db.select().from(communityInvites).where(and(eq(communityInvites.tokenHash, hashToken(token)), isOpen(now))).get();
 }
 
-/** Marks it as used; false when somebody else was faster */
+/** False if already claimed */
 export function claimCommunityInvite({ db }: DbConfigCtx, id: string, now = new Date()): boolean {
   return db.update(communityInvites).set({ usedAt: now }).where(and(eq(communityInvites.id, id), isOpen(now))).returning({ id: communityInvites.id }).all().length === 1;
 }
 
-/** The link stops working */
 export function deleteCommunityInvite({ db }: DbConfigCtx, communityId: string, id: string): void {
   if (db.delete(communityInvites).where(and(eq(communityInvites.communityId, communityId), eq(communityInvites.id, id))).returning({ id: communityInvites.id }).all().length === 0) {
     throw new CodedHttpException(404, "not_found", "Invite not found");

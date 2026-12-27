@@ -6,10 +6,7 @@ import { cmOf, feetAndInches, kgOf, poundsOf } from "@/utils/nutrition/bodyUnits
 export const nutritionModes = ["details", "own"] as const;
 export type NutritionMode = (typeof nutritionModes)[number];
 
-/**
- * What the daily needs form holds; numbers are NaN while a field is empty. Height and weight are kept in both unit
- * systems. The fields of the way not chosen stay as typed, so switching back brings them back.
- */
+/** Numbers are NaN while a field is empty. Fields of the mode not chosen stay as typed. */
 export interface NutritionDraft {
   mode: NutritionMode;
   formula: NutritionFormula | null;
@@ -66,10 +63,7 @@ function weightOf(draft: NutritionDraft, imperial: boolean): number | null {
 
 const fieldOfPath: Record<string, DraftField> = { formula: "formula", birthYear: "birthYear", heightCm: "height", weightKg: "weight", activity: "activity", ownKcal: "ownKcal" };
 
-/**
- * The profile to save, in metric (feet, inches and pounds converted), or what is wrong per field, checked with the
- * shared schema the API uses. Only the chosen way counts: the own number alone, or the details without it.
- */
+/** Saved in metric, checked with the API's shared schema. Only the chosen mode's fields count. */
 export function checkDraft(draft: NutritionDraft, imperial: boolean): DraftCheck {
   const ownKcal = orNull(draft.ownKcal);
   if (draft.mode === "own" && ownKcal === null) return { errors: { ownKcal: "required" } };

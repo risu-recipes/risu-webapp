@@ -17,7 +17,7 @@ describe("top nav", () => {
     );
     const home = screen.getByRole("link", { name: branding.name });
     expect(home.getAttribute("href")).toBe("/");
-    // The CSS hides the text label at some widths, which jsdom does not apply, so the name must not depend on it
+    // jsdom does not apply the CSS that hides the label, so the name must not depend on it
     expect(home.getAttribute("aria-label")).toBe(branding.name);
     expect(home.querySelector("img")?.getAttribute("alt")).toBe("");
   });

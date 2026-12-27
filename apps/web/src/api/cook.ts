@@ -2,22 +2,20 @@ import type { CookResults, CookScope, CookSuggestions, SimilarRecipes } from "@r
 import type { Staples } from "@risu/shared/foods/pantry";
 import { request } from "./client";
 
-/** Recipes for the foods you have, grouped by how many foods they miss */
 export function getCookResults(foodIds: readonly string[], scope: CookScope): Promise<CookResults> {
   return request("/cook", { query: { foods: foodIds.join(","), scope } });
 }
 
-/** The foods recipes use most, for starting a search */
 export function getCookSuggestions(): Promise<CookSuggestions> {
   return request("/cook/suggestions");
 }
 
-/** The recipes most like the given ones; visitors get public ones, while they may see any */
+/** Visitors get public recipes, and only while public content is allowed */
 export function getSimilarRecipes(recipeIds: readonly string[], options: { scope?: CookScope; limit?: number } = {}): Promise<SimilarRecipes> {
   return request("/cook/similar", { query: { recipes: recipeIds.join(","), ...options } });
 }
 
-/** The pantry basics: the household's while you are in one */
+/** The pantry basics; the household's while the user is in one */
 export function getStaples(): Promise<Staples> {
   return request("/staples");
 }

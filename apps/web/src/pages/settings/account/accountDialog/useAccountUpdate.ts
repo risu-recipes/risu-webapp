@@ -8,10 +8,9 @@ import { apiErrorMessage } from "@/utils/apiErrorMessage";
 import { isReauthError, logInAgain } from "@/utils/auth/reauth";
 import { toastAction } from "@/utils/toastAction";
 
-/** How an update went: done, or failed with the field the error belongs to (none when it was told in a toast) */
+/** `field` is unset when the failure was told in a toast */
 export type UpdateOutcome<F extends string> = { done: true } | { done: false; field?: F; message: string };
 
-/** Error codes of a wrong current password and of a new password the server refuses */
 export const WRONG_PASSWORD_CODES = ["INVALID_PASSWORD", "WRONG_PASSWORD", "wrong_password"];
 export const WEAK_PASSWORD_CODES = ["PASSWORD_TOO_SHORT", "PASSWORD_TOO_LONG"];
 
@@ -24,9 +23,8 @@ export function clearingError<E extends Record<string, string>>(field: keyof E, 
 }
 
 /**
- * Runs a sensitive account update with a pending state. An error whose code is listed in `fieldCodes` belongs to
- * that field and is only returned, for the form to show there; any other is a toast, with "Log in again" when the
- * server wants a recent login.
+ * `fieldCodes` errors are only returned for the form; others toast, with "Log in again" if a recent login is
+ * needed
  */
 export function useAccountUpdate<F extends string = never>(fieldCodes: Partial<Record<F, readonly string[]>> = {}) {
   const { t } = useTranslation("settings");

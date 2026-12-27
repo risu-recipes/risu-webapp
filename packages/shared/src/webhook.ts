@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { atLeastOneField } from "./schemaParts";
 
-/** What a webhook can subscribe to; `ping` is only ever sent by the test button */
+/** `ping` is only sent by the test button */
 export const webhookEvents = ["recipe.created", "recipe.updated", "recipe.deleted", "recipe.cooked", "shopping_list.changed", "meal_plan.changed"] as const;
 export type WebhookEvent = (typeof webhookEvents)[number];
 export type WebhookDeliveryEvent = WebhookEvent | "ping";
@@ -20,10 +20,9 @@ const webhookFieldsSchema = z.object({
   active: z.boolean(),
 });
 
-/** Body of `POST /api/v1/webhooks` */
 export const webhookInputSchema = webhookFieldsSchema.partial({ active: true });
 
-/** Body of `PATCH /api/v1/webhooks/:id`; turning `active` on again also clears an automatic pause */
+/** `active: true` also clears an automatic pause */
 export const webhookPatchSchema = webhookFieldsSchema.partial().refine(...atLeastOneField);
 
 export type WebhookInput = z.output<typeof webhookInputSchema>;
@@ -35,12 +34,12 @@ export interface WebhookDelivery {
   id: string;
   event: WebhookDeliveryEvent;
   status: WebhookDeliveryStatus;
-  /** How many times we tried to send it */
+  /** Send attempts */
   attempts: number;
-  /** Status code of the last answer; null when there was none */
+  /** Null without an answer */
   httpStatus: number | null;
   durationMs: number | null;
-  /** Why the last attempt failed, e.g. `timeout`, `blocked_target`, `http_500` */
+  /** E.g. `timeout`, `blocked_target`, `http_500` */
   error: string | null;
   createdAt: string;
   finishedAt: string | null;
@@ -51,14 +50,14 @@ export interface Webhook {
   url: string;
   events: WebhookEvent[];
   active: boolean;
-  /** `failures` when it was switched off after too many failed deliveries in a row */
+  /** Auto-off after repeated failures */
   disabledReason: "failures" | null;
   consecutiveFailures: number;
   lastDelivery: WebhookDelivery | null;
   createdAt: string;
 }
 
-/** Answer of `POST /api/v1/webhooks` and of `.../regenerate-secret`: the only time the secret is visible */
+/** The only time the secret is visible */
 export interface CreatedWebhook {
   webhook: Webhook;
   secret: string;
@@ -69,21 +68,20 @@ export interface WebhookDetail {
   deliveries: WebhookDelivery[];
 }
 
-/** One of `data.recipes`: what a receiver needs to fetch the rest */
+/** Enough to fetch the rest */
 export interface WebhookRecipe {
   id: string;
   title: string;
   visibility: string;
 }
 
-/** A change to more recipes than this comes as several requests */
+/** More come as several requests */
 export const maxWebhookRecipes = 500;
 
-/** What a receiver gets as the request body */
 export interface WebhookPayload {
   event: WebhookDeliveryEvent;
   occurredAt: string;
-  /** `recipe.created`, `recipe.updated` and `recipe.deleted` have `recipes`, also for a single one; every other event an `id` */
+  /** `recipe.created/updated/deleted` use `recipes`, even for one; others `id` */
   data: { id: string; [key: string]: unknown } | { recipes: WebhookRecipe[] };
 }
 
@@ -94,5 +92,5 @@ export const webhookHeaders = {
   signature: "x-webhook-signature",
 } as const;
 
-/** Receivers should refuse requests whose timestamp is older than this (replay protection) */
+/** Replay protection: refuse older timestamps */
 export const webhookToleranceSeconds = 300;
