@@ -9,7 +9,7 @@ import type { RecipeDraft } from "@/models/recipe";
 import { toast } from "@heroui/react";
 import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import { getRecipe } from "@/api/recipes";
 import { useAuth } from "@/contexts/authContext";
 import { apiErrorMessage } from "@/utils/apiErrorMessage";
@@ -37,6 +37,7 @@ interface SaveRecipeInput {
 export function useSaveRecipe({ recipeId, createId, recipe, baseUpdatedAt, restoredId, photo, stepPictures, pictures, leaveGuard }: SaveRecipeInput) {
   const { t } = useTranslation("editor");
   const navigate = useNavigate();
+  const { fromRecipe = false } = (useLocation().state ?? {}) as { fromRecipe?: boolean };
   const { user } = useAuth();
   // A live reload must not move the base, as the draft still starts from the old version. Only saving over a newer
   // one or restoring a draft changes it.
@@ -73,13 +74,9 @@ export function useSaveRecipe({ recipeId, createId, recipe, baseUpdatedAt, resto
       leaveGuard.allowLeaving();
       isSavedRef.current = true;
       if (user) forgetSavedDraft(user.id, recipeId ? { recipeId, restoredId } : { createId, restoredId });
-      if (recipeId) {
-        // Replaces the edit page, avoiding [recipe, recipe] in history
-        navigate("/", { replace: true });
-        navigate(`/recipe/${result.id}`);
-      } else {
-        navigate(`/recipe/${result.id}`, { replace: true });
-      }
+      // Back to the page the editor was opened from, so the history does not hold the recipe twice
+      if (fromRecipe) navigate(-1);
+      else navigate(`/recipe/${result.id}`, { replace: true });
     } catch (error) {
       console.error(error);
       toast.danger(apiErrorMessage(error, t("page.saveFailed")));

@@ -55,7 +55,7 @@ export const RecipeHero: FC<RecipeHeroProps> = ({ recipe, coverUrl, onMore, acti
               isIconOnly
               variant="secondary"
               aria-label={t("hero.edit")}
-              onPress={() => navigate(`/edit/${recipe.id}`)}
+              onPress={() => navigate(`/edit/${recipe.id}`, { state: { fromRecipe: true } })}
             >
               <Pencil />
             </Button>

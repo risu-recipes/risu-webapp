@@ -120,6 +120,17 @@ describe("useRecipeEditor saving", () => {
     expect(editor.editor().isSaving).toBe(false);
   });
 
+  it("goes back to the recipe it was opened from, so the page before that is one more step back", async () => {
+    const editor = renderEditor(filled(), "r1");
+    await act(() => editor.router.navigate("/?q=curry", { replace: true }));
+    await act(() => editor.router.navigate("/recipe/r1"));
+    await act(() => editor.router.navigate("/edit/r1", { state: { fromRecipe: true } }));
+    await editor.save();
+    await waitFor(() => expect(editor.router.state.location.pathname).toBe("/recipe/r1"));
+    await act(() => editor.router.navigate(-1));
+    expect(editor.router.state.location.search).toBe("?q=curry");
+  });
+
   it("asks what to do when the recipe changed elsewhere, and saves over it on request", async () => {
     mocks.updateRecipe.mockRejectedValueOnce(new ApiRequestError(409, "recipe_changed", "changed"));
     mocks.getRecipe.mockResolvedValue({ updatedAt: "2026-02-02T00:00:00.000Z" });
