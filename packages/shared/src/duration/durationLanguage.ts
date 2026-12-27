@@ -12,6 +12,8 @@ export interface DurationLanguage {
   abbreviations: Record<DurationUnit, string[]>;
   /** Number words ("two", "anderthalb") */
   numbers: Record<string, number>;
+  /** A number word after these is only the end of a bigger number ("one hundred twenty") */
+  notAfter: string[];
   /** Count as one ("an hour"); `articleUnits` limits units ("a second" is an ordinal) */
   articles: string[];
   articleUnits: DurationUnit[];

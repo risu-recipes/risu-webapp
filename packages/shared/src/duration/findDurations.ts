@@ -34,6 +34,8 @@ const WORD_END = String.raw`(?![\p{L}\p{N}])`;
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 /** Longest first, so "fünfzehn" is not read as "fünf" */
 const anyOf = (words: string[]) => [...words].sort((a, b) => b.length - a.length).map(escape).join("|");
+/** Words of a number may be parted by a line break. Bounded, so long runs of spaces stay fast to search */
+const anyNumber = (words: string[]) => anyOf(words).replaceAll(" ", String.raw`\s{1,3}`);
 const anyPhrase = (phrases: string[]) => phrases.map((phrase) => `(?:${phrase})`).join("|") || "(?!)";
 
 interface Compiled {
@@ -58,7 +60,8 @@ function compile(language: DurationLanguage): Compiled {
   const andAHalf = anyPhrase(language.andAHalf);
   // An abbreviation may touch the next number ("1h30min")
   const unit = String.raw`(?:(?:${anyOf(words)})${WORD_END}|(?:${anyOf(abbreviations)})(?!\p{L})\.?)`;
-  const count = String.raw`(?:${NUMBER_START}(?:${DIGITS})|${START}(?:${anyOf(Object.keys(language.numbers))})${WORD_END})(?:[\s-]+(?:${andAHalf}))?`;
+  const notAfter = language.notAfter.length > 0 ? String.raw`(?<!${START}(?:${anyNumber(language.notAfter)})[\s-]{1,3})` : "";
+  const count = String.raw`(?:${NUMBER_START}(?:${DIGITS})|${START}${notAfter}(?:${anyNumber(Object.keys(language.numbers))})${WORD_END})(?:[\s-]+(?:${andAHalf}))?`;
   const amount = String.raw`(?:${START}(?:${anyPhrase(language.fractions.map(({ phrase }) => phrase))})${WORD_END}|${count}|${START}(?:${anyOf(language.articles)})${WORD_END})`;
   const fillers = language.fillers.length > 0 ? String.raw`(?:\s+(?:${anyOf(language.fillers)}))?` : "";
   // A number may touch its unit ("10min"), a word may not ("a h")

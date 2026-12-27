@@ -43,6 +43,7 @@ export const de: DurationLanguage = {
     fünfzig: 50,
     sechzig: 60,
   },
+  notAfter: [],
   articles: ["ein", "eine", "einer", "einen", "einem"],
   articleUnits: ["second", "minute", "hour"],
   fractions: [

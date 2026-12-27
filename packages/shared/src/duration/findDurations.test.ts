@@ -28,6 +28,13 @@ const cases: [text: string, expected: Expected[]][] = [
   ["Fry for one minute.", [["one minute", 60]]],
   ["Cook for twelve minutes", [["twelve minutes", 720]]],
   ["Cook for forty-five minutes", [["forty-five minutes", 2700]]],
+  ["Bake twenty-five minutes", [["twenty-five minutes", 1500]]],
+  ["Bake Thirty five minutes", [["Thirty five minutes", 2100]]],
+  ["Bake twenty\nfive minutes", [["twenty\nfive minutes", 1500]]],
+  ["Bake twenty to twenty-five minutes", [["twenty to twenty-five minutes", 1200, 1500]]],
+  ["Bake ninety minutes", [["ninety minutes", 5400]]],
+  ["Cook one hundred twenty minutes", []],
+  ["Cook one hundred and five minutes", []],
   ["Let it rest for an hour.", [["an hour", 3600]]],
   ["Wait a minute", [["a minute", 60]]],
   ["Rest for half an hour", [["half an hour", 1800]]],
@@ -198,7 +205,7 @@ describe("findDurations", () => {
     // Comparing each with every other one took 20 seconds
     expect(findDurations("1h".repeat(100_000))).toHaveLength(100_000);
     expect(findDurations("1 minute steak ".repeat(10_000))).toEqual([]);
-    for (const text of ["1h30 ", "1-", "1:30", "2 h 30 ", "half-", "1 ", "and a half "]) findDurations(text.repeat(20_000));
+    for (const text of [" ", "hundred ", "1h30 ", "1-", "1:30", "2 h 30 ", "half-", "1 ", "and a half "]) findDurations(text.repeat(20_000));
     expect(performance.now() - started).toBeLessThan(5000);
   });
 
@@ -217,6 +224,7 @@ describe("findDurations", () => {
       units: { second: ["seconden", "seconde"], minute: ["minuten", "minuut"], hour: ["uren", "uur"] },
       abbreviations: { second: ["sec"], minute: ["min"], hour: ["u"] },
       numbers: { twee: 2, tien: 10 },
+      notAfter: [],
       articles: ["een"],
       articleUnits: ["minute", "hour"],
       fractions: [{ phrase: String.raw`een\s+half`, value: 0.5 }],

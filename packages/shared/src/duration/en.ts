@@ -1,5 +1,36 @@
 import type { DurationLanguage } from "./durationLanguage";
 
+const small = {
+  one: 1,
+  two: 2,
+  three: 3,
+  four: 4,
+  five: 5,
+  six: 6,
+  seven: 7,
+  eight: 8,
+  nine: 9,
+  ten: 10,
+  eleven: 11,
+  twelve: 12,
+  thirteen: 13,
+  fourteen: 14,
+  fifteen: 15,
+  sixteen: 16,
+  seventeen: 17,
+  eighteen: 18,
+  nineteen: 19,
+};
+const tens = { twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
+/** "twenty-five" and "twenty five" */
+const combined = Object.fromEntries(
+  Object.entries(tens).flatMap(([ten, value]) =>
+    Object.entries(small)
+      .filter(([, one]) => one < 10)
+      .flatMap(([word, one]) => [[`${ten}-${word}`, value + one], [`${ten} ${word}`, value + one]])
+  )
+);
+
 export const en: DurationLanguage = {
   code: "en",
   units: {
@@ -12,27 +43,8 @@ export const en: DurationLanguage = {
     minute: ["mins", "min"],
     hour: ["hrs", "hr", "h"],
   },
-  numbers: {
-    "one": 1,
-    "two": 2,
-    "three": 3,
-    "four": 4,
-    "five": 5,
-    "six": 6,
-    "seven": 7,
-    "eight": 8,
-    "nine": 9,
-    "ten": 10,
-    "eleven": 11,
-    "twelve": 12,
-    "fifteen": 15,
-    "twenty": 20,
-    "thirty": 30,
-    "forty": 40,
-    "forty-five": 45,
-    "fifty": 50,
-    "sixty": 60,
-  },
+  numbers: { ...small, ...tens, ...combined },
+  notAfter: ["hundred", "hundred and", "thousand", "thousand and"],
   articles: ["a", "an"],
   articleUnits: ["minute", "hour"],
   fractions: [
