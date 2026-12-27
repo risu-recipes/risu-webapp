@@ -98,15 +98,15 @@ describe("the setup", () => {
     test?.cleanup();
     test = createTestContext();
     current = createApp(test.ctx);
-    const response = await request(current, "/api/v1/setup", { body: { email: "jan@example.com", password: testPassword, displayName: "Jan N", username: "Jan" } });
+    const response = await request(current, "/api/v1/setup", { body: { email: "ada@example.com", password: testPassword, displayName: "Ada L", username: "Ada" } });
     expect(response.status).toBe(201);
-    expect((await jsonOf(response)).user).toMatchObject({ username: "jan", displayName: "Jan N" });
+    expect((await jsonOf(response)).user).toMatchObject({ username: "ada", displayName: "Ada L" });
 
     test.cleanup();
     test = createTestContext();
     current = createApp(test.ctx);
-    const generated = await request(current, "/api/v1/setup", { body: { email: "jan@example.com", password: testPassword, displayName: "Jan Naubert" } });
-    expect((await jsonOf(generated)).user.username).toBe("jan-naubert");
+    const generated = await request(current, "/api/v1/setup", { body: { email: "ada@example.com", password: testPassword, displayName: "Ada Lovelace" } });
+    expect((await jsonOf(generated)).user.username).toBe("ada-lovelace");
   });
 
   it("refuses a reserved username", async () => {

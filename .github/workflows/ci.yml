@@ -21,7 +21,7 @@ concurrency:
 jobs:
   checks:
     name: ✅ Checks
-    runs-on: ${{ vars.CI_RUNS_ON || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 20
 
     steps:
@@ -29,9 +29,6 @@ jobs:
 
       - name: 📦 Setup pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-        with:
-          # Per job: the self-hosted runners share one home folder, and two jobs installing into ~/setup-pnpm collide
-          dest: ${{ runner.temp }}/setup-pnpm
 
       - name: 🎯 Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -66,7 +63,7 @@ jobs:
 
   e2e:
     name: 🎭 End-to-end tests
-    runs-on: ${{ vars.CI_RUNS_ON || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 30
 
     steps:
@@ -74,9 +71,6 @@ jobs:
 
       - name: 📦 Setup pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-        with:
-          # Per job: the self-hosted runners share one home folder, and two jobs installing into ~/setup-pnpm collide
-          dest: ${{ runner.temp }}/setup-pnpm
 
       - name: 🎯 Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -98,13 +92,9 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-chromium-${{ hashFiles('pnpm-lock.yaml') }}
 
-      # Also on a cache hit: --with-deps installs the system libraries, which the cache does not hold (self-hosted runners have them)
+      # Also on a cache hit: --with-deps installs the system libraries, which the cache does not hold
       - name: 🌐 Install Playwright browser
-        run: pnpm --filter @risu/web exec playwright install ${{ runner.environment == 'github-hosted' && '--with-deps' || '' }} chromium
-
-      # The self-hosted runners share one machine, so two runs at once need ports of their own (the app's and the next one)
-      - name: 🔌 Choose a port
-        run: echo "RISU_E2E_PORT=$((20000 + GITHUB_RUN_ID % 5000 * 2))" >> "$GITHUB_ENV"
+        run: pnpm --filter @risu/web exec playwright install --with-deps chromium
 
       # Playwright's webServer builds the web app, then starts the API serving it
       - name: 🎭 Run e2e tests
@@ -120,10 +110,9 @@ jobs:
 
   docker:
     name: 🐳 Docker build
-    runs-on: ${{ vars.CI_RUNS_ON || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      # Per run: the self-hosted runners share one Docker, and two runs must not test each other's image
       IMAGE: risu:ci-${{ github.run_id }}
 
     steps:
@@ -162,7 +151,7 @@ jobs:
   docker-multiarch:
     name: 🐳 Multi-arch build
     if: github.event_name == 'workflow_dispatch'
-    runs-on: ${{ vars.CI_RUNS_ON || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 60
 
     steps:
@@ -183,22 +172,16 @@ jobs:
 
   workflows:
     name: 🔍 Workflow files
-    runs-on: ${{ vars.CI_RUNS_ON || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 20
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # actionlint installs itself with npm, which self-hosted runners do not have
-      - name: 🟢 Set up Node
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: "24"
-
       - name: 🔍 actionlint
         uses: raven-actions/actionlint@b2c081142d48083ced1b35912160cab58b91b816 # v2.3.0
         with:
-          # No Python in the workflows, and pyflakes would need pipx, which self-hosted runners do not have
+          # No Python in the workflows
           pyflakes: false
 
       # The install scripts run as root on other people's machines

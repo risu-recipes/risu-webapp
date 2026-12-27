@@ -72,11 +72,11 @@ describe("setup page", () => {
 
   it("suggests the username from the name, else from the email, and takes a typed one", async () => {
     renderPage();
-    await userEvent.type(screen.getByLabelText("Email"), "jan.n@example.com");
+    await userEvent.type(screen.getByLabelText("Email"), "ada.l@example.com");
     const username = screen.getByLabelText("Username") as HTMLInputElement;
-    expect(username.value).toBe("jan-n");
-    await userEvent.type(screen.getByLabelText("Name"), "Jan Naubert");
-    expect(username.value).toBe("jan-naubert");
+    expect(username.value).toBe("ada-l");
+    await userEvent.type(screen.getByLabelText("Name"), "Ada Lovelace");
+    expect(username.value).toBe("ada-lovelace");
     await userEvent.clear(username);
     await userEvent.type(username, "Admin");
     await userEvent.type(screen.getByLabelText("Password"), "correct-horse-battery");
