@@ -14,7 +14,7 @@ interface PlanSheetsProps {
   sheet: PlanSheet;
   plan: MealPlanInfo;
   entries: EntryIndex;
-  /** The days in view */
+  /** The days `entries` covers */
   range: DateRange;
   /** The days "add to shopping list" starts with */
   listRange: DateRange;
@@ -49,7 +49,7 @@ export const PlanSheets: FC<PlanSheetsProps> = ({ sheet, plan, entries, range, l
     case "add":
       return <AddEntrySheet place={sheet.place} slot={slotOf(sheet.place.slotId)} isShared={plan.household !== null} suggestsUseUp={plan.useUpIngredients} isSwap={sheet.replaces !== undefined} isPending={actions.isPending} onPlace={(content) => actions.place(sheet.place, content)} onClose={close} />;
     case "move":
-      return <MoveSheet entry={sheet.entry} slots={plan.slots} entries={entries} range={range} isPending={actions.isPending} onMove={(place) => actions.move(sheet.entry, place)} onClose={close} />;
+      return <MoveSheet entry={sheet.entry} today={plan.today} slots={plan.slots} entries={entries} range={range} isPending={actions.isPending} onMove={(place) => actions.move(sheet.entry, place)} onClose={close} />;
     case "fill":
       return <FillDialog range={sheet.range} isPending={actions.isPending} onFill={(range, regenerate) => actions.fill(range, regenerate)} onClose={close} />;
     case "list":

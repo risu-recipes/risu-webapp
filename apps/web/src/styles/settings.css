@@ -104,4 +104,21 @@
       @apply bg-danger/15 text-danger;
     }
   }
+
+  /* Day of the cooking history's month; the dots below the number are the meals cooked that day. */
+  .calendar-day {
+    @apply aspect-square h-auto w-full min-w-0 flex-col gap-0.5 p-0 text-sm font-semibold;
+  }
+
+  .calendar-day[data-outside="true"] {
+    @apply opacity-50;
+  }
+
+  .calendar-day[data-today="true"] {
+    @apply border-accent text-accent-ink border-2;
+  }
+
+  .calendar-day[data-selected="true"] {
+    @apply border-foreground border-2;
+  }
 }

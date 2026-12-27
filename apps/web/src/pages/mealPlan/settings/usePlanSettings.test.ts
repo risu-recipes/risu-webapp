@@ -5,7 +5,6 @@ import { usePlanSettings } from "./usePlanSettings";
 
 const mocks = vi.hoisted(() => ({
   saveFillDays: vi.fn(),
-  saveShowPastDays: vi.fn(),
   saveSlots: vi.fn(),
   saveUseUpIngredients: vi.fn(),
   toast: { success: vi.fn(), danger: vi.fn() },

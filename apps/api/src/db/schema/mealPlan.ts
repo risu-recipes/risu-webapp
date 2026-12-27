@@ -17,7 +17,6 @@ export const mealPlans = sqliteTable(
     ownerType: text("owner_type", { enum: ownerTypes }).notNull(),
     ownerId: text("owner_id").notNull(),
     fillDays: integer("fill_days").notNull().default(defaultFillDays),
-    showPastDays: integer("show_past_days", { mode: "boolean" }).notNull().default(false),
     /** Filling prefers recipes that use fresh foods of the days before */
     useUpIngredients: integer("use_up_ingredients", { mode: "boolean" }).notNull().default(true),
     /** The plan's local date of the last daily fill, so the job runs once per day and zone */

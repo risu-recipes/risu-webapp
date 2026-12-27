@@ -49,7 +49,7 @@ export const slotsSchema = z.strictObject({
 
 /** Body of `PATCH /api/v1/meal-plan/settings` */
 export const planSettingsSchema = z
-  .strictObject({ fillDays: z.number().int().min(1).max(maxFillDays), showPastDays: z.boolean(), useUpIngredients: z.boolean() })
+  .strictObject({ fillDays: z.number().int().min(1).max(maxFillDays), useUpIngredients: z.boolean() })
   .partial()
   .refine(...atLeastOneField);
 
@@ -209,8 +209,6 @@ export interface MealPlanInfo {
   /** Today in that zone */
   today: string;
   fillDays: number;
-  /** Whether the plan shows and goes back to days before today; off by default */
-  showPastDays: boolean;
   /** Whether filling prefers recipes that use fresh foods of the days before; on by default */
   useUpIngredients: boolean;
   slots: MealPlanSlot[];

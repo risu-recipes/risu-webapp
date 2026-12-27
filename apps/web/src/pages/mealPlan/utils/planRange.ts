@@ -1,56 +1,48 @@
+import type { MealPlanView } from "@risu/shared/mealPlan";
 import type { PlanView } from "@risu/shared/user";
-import { addDays } from "@risu/shared/calendarDate";
-import { isInMonth, lastOfMonth, monthGrid, shiftMonth, weekDays, weekStart } from "@/utils/dates/calendar";
+import { addDays, datesBetween } from "@risu/shared/calendarDate";
+import { maxRangeDays, rangeFits } from "@risu/shared/mealPlan";
+import { firstOfMonth, lastOfMonth, weekStart } from "@/utils/dates/calendar";
 
 export interface DateRange {
   from: string;
   to: string;
 }
 
-/** The days a view shows around the anchor date; what the API is asked for */
-export function viewRange(view: PlanView, anchor: string): DateRange {
-  const days = view === "week" ? weekDays(anchor) : monthGrid(anchor);
-  return { from: days[0], to: days[days.length - 1] };
+/** The days of the list: from today to the Sunday of the last of `weeks` weeks, the running one included */
+export function listRange(today: string, weeks: number): DateRange {
+  return { from: today, to: addDays(weekStart(today), 7 * weeks - 1) };
 }
 
-/** The anchor one week or month further (or back, with -1) */
-export function shiftAnchor(view: PlanView, anchor: string, step: 1 | -1): string {
-  return view === "week" ? addDays(anchor, 7 * step) : shiftMonth(anchor, step);
+export function monthRange(date: string): DateRange {
+  return { from: firstOfMonth(date), to: lastOfMonth(date) };
 }
 
-/** The last day the week or month around the anchor shows */
-function viewEnd(view: PlanView, anchor: string): string {
-  return view === "week" ? addDays(weekStart(anchor), 6) : lastOfMonth(anchor);
+/** Today and the days after it, `days` in all */
+export function comingDays(today: string, days: number): DateRange {
+  return { from: today, to: addDays(today, days - 1) };
 }
 
-/**
- * Whether the arrow back may go to the previous week or month. `floor` is the first day the plan shows (today while
- * past days are hidden), or null when there is no limit.
- */
-export function canShiftBack(view: PlanView, anchor: string, floor: string | null): boolean {
-  return floor === null || viewEnd(view, shiftAnchor(view, anchor, -1)) >= floor;
+/** The days "Fill" fills: as many as the plan fills ahead, or what is left of the month; null for a month that is over */
+export function fillRange(view: PlanView, today: string, fillDays: number, shownMonth: string): DateRange | null {
+  if (view === "week") return comingDays(today, fillDays);
+  const { from, to } = monthRange(shownMonth);
+  return to < today ? null : { from: from < today ? today : from, to };
 }
 
-/** Whether the week or month around the anchor lies wholly before `floor` */
-export function isBeforeFloor(view: PlanView, anchor: string, floor: string | null): boolean {
-  return floor !== null && viewEnd(view, anchor) < floor;
+/** The days "Add to shopping list" starts with: the next seven, or the picked day of the month unless it is past */
+export function shoppingRange(view: PlanView, today: string, selectedDate: string): DateRange {
+  return view === "month" && selectedDate >= today ? { from: selectedDate, to: selectedDate } : comingDays(today, 7);
 }
 
-/** The day of the month view's list: the picked one, moved to `floor` (or the month's first day) when it is before it */
-export function pickableDate(date: string, anchor: string, floor: string | null): string {
-  if (floor === null || date >= floor) return date;
-  return isInMonth(floor, anchor) ? floor : anchor;
+/** The range in parts that are each short enough for one request */
+export function requestRanges({ from, to }: DateRange): DateRange[] {
+  if (rangeFits({ from, to })) return [{ from, to }];
+  return [comingDays(from, maxRangeDays), ...requestRanges({ from: addDays(from, maxRangeDays), to })];
 }
 
-/** The part of the range from today on, where filling makes sense; null when it is all in the past */
-export function futureRange(range: DateRange, today: string): DateRange | null {
-  const from = range.from < today ? today : range.from;
-  return from > range.to ? null : { from, to: range.to };
-}
-
-/** The days "add to shopping list" starts with: the shown week from today on (all of it when it is past), or the selected day of the month view */
-export function shoppingRange(view: PlanView, anchor: string, today: string, selectedDate: string): DateRange {
-  if (view === "month") return { from: selectedDate, to: selectedDate };
-  const week = viewRange("week", anchor);
-  return futureRange(week, today) ?? week;
+/** The days of `range`, from its first one on, whose meals are loaded; the others are still on their way */
+export function loadedDays(range: DateRange, view: Pick<MealPlanView, "from" | "to">): string[] {
+  if (view.from > range.from || view.to < range.from) return [];
+  return datesBetween(range.from, view.to < range.to ? view.to : range.to);
 }

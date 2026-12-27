@@ -20,7 +20,7 @@ export function replacePlan(tx: Tx, userId: string, plan: BundleMealPlan, lookup
   // Slots go first: their entries go with them
   tx.delete(mealPlanSlots).where(eq(mealPlanSlots.planId, row.id)).run();
   tx.delete(mealPlanRules).where(eq(mealPlanRules.planId, row.id)).run();
-  tx.update(mealPlans).set({ fillDays: plan.fillDays, showPastDays: plan.showPastDays, useUpIngredients: plan.useUpIngredients }).where(eq(mealPlans.id, row.id)).run();
+  tx.update(mealPlans).set({ fillDays: plan.fillDays, useUpIngredients: plan.useUpIngredients }).where(eq(mealPlans.id, row.id)).run();
   const slotIds = new Map<string, string>();
   for (const [position, slot] of plan.slots.entries()) {
     const created = tx.insert(mealPlanSlots).values({ planId: row.id, name: slot.name, key: isMealSlot(slot.mealSlot) ? slot.mealSlot : null, position }).returning().get();

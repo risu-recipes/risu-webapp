@@ -10,7 +10,7 @@ import { useAsync } from "@/hooks/useAsync";
 import { rangeLabel } from "@/utils/dates/dayLabels";
 
 interface FillDialogProps {
-  /** The days that can be filled: from today on; null when it is all in the past */
+  /** The days to fill, none before today; null when the month shown is over */
   range: DateRange | null;
   isPending: boolean;
   /** Answers whether it worked; the dialog closes then */

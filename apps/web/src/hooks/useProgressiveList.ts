@@ -1,12 +1,10 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useLocation } from "react-router";
 import { rememberedListCount, rememberListCount } from "../utils/rememberedListCount";
+import { useEndReached } from "./useEndReached";
 
 /** How many cards the list renders first, and how many it adds each time the end comes near */
 export const LIST_CHUNK = 30;
-
-/** Start loading the next chunk this far before the end of the list reaches the screen */
-const LOAD_AHEAD = "800px 0px";
 
 /**
  * Renders a long, fully loaded list in chunks: the first `LIST_CHUNK` items, then `LIST_CHUNK` more each time the
@@ -18,7 +16,6 @@ const LOAD_AHEAD = "800px 0px";
 export function useProgressiveList(total: number, resetKey: string) {
   const { key: locationKey } = useLocation();
   const [state, setState] = useState(() => ({ resetKey, count: rememberedListCount(locationKey) ?? LIST_CHUNK }));
-  const [sentinel, setSentinel] = useState<Element | null>(null);
 
   // Another filter, sort or search starts at the first chunk again
   if (state.resetKey !== resetKey) {
@@ -32,20 +29,8 @@ export function useProgressiveList(total: number, resetKey: string) {
     rememberListCount(locationKey, state.count);
   }, [locationKey, state.count]);
 
-  // A new observer reports the current state at once, so a chunk that still leaves the end on screen asks for the next one
-  useEffect(() => {
-    if (!canObserve || !sentinel || !hasMore) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          setState((current) => ({ ...current, count: current.count + LIST_CHUNK }));
-        }
-      },
-      { rootMargin: LOAD_AHEAD }
-    );
-    observer.observe(sentinel);
-    return () => observer.disconnect();
-  }, [canObserve, sentinel, hasMore, count]);
+  const showMore = useCallback(() => setState((current) => ({ ...current, count: current.count + LIST_CHUNK })), []);
+  const sentinelRef = useEndReached({ isActive: hasMore, onReached: showMore, step: count });
 
-  return { count, hasMore, sentinelRef: setSentinel };
+  return { count, hasMore, sentinelRef };
 }

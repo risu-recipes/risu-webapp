@@ -22,7 +22,7 @@ import { usePlanSettings } from "./usePlanSettings";
 /** The sheet's subject: a slot to rename, or `null` for a new one; unset while it is closed */
 type NameSheet = MealPlanSlot | null | undefined;
 
-/** `/meal-plan/settings`: the meal slots, the planning card (how far ahead, using up ingredients, past days, time zone) and the calendar feed. */
+/** `/meal-plan/settings`: the meal slots, the planning card (how far ahead, using up ingredients, time zone) and the calendar feed. */
 export const PlanSettings: FC = () => {
   const { t } = useTranslation("mealPlan");
   const { plan, error, retry, reload } = usePlanInfo();
@@ -64,11 +64,10 @@ export const PlanSettings: FC = () => {
           <Card className="list-card">
             <FillDaysRow fillDays={plan.fillDays} isDisabled={settings.isPending} onChange={(days) => void settings.changeFillDays(days)} />
             <PlanSwitch label={t("settings.useUp.label")} hint={t("settings.useUp.hint")} isSelected={plan.useUpIngredients} isDisabled={settings.isPending} onChange={(useUp) => void settings.changeUseUp(useUp)} />
-            <PlanSwitch label={t("settings.showPastDays")} isSelected={plan.showPastDays} isDisabled={settings.isPending} onChange={(show) => void settings.changeShowPastDays(show)} />
             <TimeZoneRow plan={plan} onChanged={reload} />
           </Card>
         ) : (
-          <RowsLoading count={4} trailing="button" padding="dense" />
+          <RowsLoading count={3} trailing="button" padding="dense" />
         )}
       </Section>
       <Section label={t("settings.feed.title")}>

@@ -45,7 +45,6 @@ const rule = ruleInputSchema.shape;
 
 const planSchema = z.object({
   fillDays: z.number().int().min(1).max(maxFillDays).catch(defaultFillDays),
-  showPastDays: z.boolean().catch(false),
   useUpIngredients: z.boolean().catch(true),
   slots: list(z.object({ id, name: z.string().min(1).max(maxSlotNameLength), key: z.string().nullish().catch(null), position: z.number().int().catch(0) })).transform((slots) => slots.sort((a, b) => a.position - b.position).slice(0, maxSlots)),
   rules: list(z.object({
@@ -104,7 +103,6 @@ function shoppingItem(item: z.output<typeof itemSchema>): BundleShoppingItem {
 function mealPlanOf(plan: NonNullable<ExportData["mealPlan"]>, categoryNames: Map<string, string>, labelTexts: Map<string, string>): BundleMealPlan {
   return {
     fillDays: plan.fillDays,
-    showPastDays: plan.showPastDays,
     useUpIngredients: plan.useUpIngredients,
     slots: plan.slots.map((slot) => ({ key: slot.id, name: slot.name, mealSlot: slot.key ?? null })),
     rules: plan.rules.map((rule) => ({

@@ -272,18 +272,17 @@ function registerPlanSettingsTools(server: McpServer, caller: McpCaller): void {
     "update_meal_plan_settings",
     {
       title: "Change the meal plan settings",
-      description: "Changes how many days the daily fill plans ahead (today included), whether the plan shows days before today, and whether filling prefers recipes that use up fresh ingredients of the days before. Send at least one field.",
+      description: "Changes how many days the daily fill plans ahead (today included), and whether filling prefers recipes that use up fresh ingredients of the days before. Send at least one field.",
       scope: "meal_plan:write",
       input: z.strictObject({
         fillDays: planSettingsSchema.shape.fillDays.describe("Days the daily fill plans, today included"),
-        showPastDays: planSettingsSchema.shape.showPastDays.describe("Whether the plan shows and goes back to days before today; off by default"),
         useUpIngredients: planSettingsSchema.shape.useUpIngredients.describe("Whether filling prefers, among the recipes a rule allows, ones that use fresh ingredients of the days before; on by default"),
       }),
       readOnly: false,
     },
     (input) => {
       const plan = updateSettings(ctx, user.id, planSettingsSchema.parse(input));
-      return toolResult(`The daily fill plans ${plan.fillDays} days; past days are ${plan.showPastDays ? "shown" : "hidden"}; using up ingredients is ${plan.useUpIngredients ? "on" : "off"}`, { ...plan });
+      return toolResult(`The daily fill plans ${plan.fillDays} days; using up ingredients is ${plan.useUpIngredients ? "on" : "off"}`, { ...plan });
     }
   );
 }

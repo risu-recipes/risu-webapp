@@ -9,7 +9,7 @@ import { dragWithKeyboard, stubSortableLayout } from "@/test/sortableLayout";
 import { PlanSettings } from "./planSettings";
 
 const mocks = vi.hoisted(() => ({
-  api: { saveSlots: vi.fn(), saveFillDays: vi.fn(), saveShowPastDays: vi.fn(), saveUseUpIngredients: vi.fn(), getCalendarFeed: vi.fn(), renewCalendarFeed: vi.fn(), disableCalendarFeed: vi.fn() },
+  api: { saveSlots: vi.fn(), saveFillDays: vi.fn(), saveUseUpIngredients: vi.fn(), getCalendarFeed: vi.fn(), renewCalendarFeed: vi.fn(), disableCalendarFeed: vi.fn() },
   plan: { plan: undefined as unknown, error: undefined as unknown, retry: vi.fn(), reload: vi.fn() },
   toast: { success: vi.fn(), danger: vi.fn() },
   copy: vi.fn(),
@@ -37,7 +37,6 @@ describe("meal plan settings", () => {
     mocks.plan = { plan: makePlan(), error: undefined, retry: vi.fn(), reload: vi.fn() };
     mocks.api.saveSlots.mockResolvedValue({});
     mocks.api.saveFillDays.mockResolvedValue({});
-    mocks.api.saveShowPastDays.mockResolvedValue({});
     mocks.api.saveUseUpIngredients.mockResolvedValue({});
     mocks.api.getCalendarFeed.mockResolvedValue({ enabled: false, url: null, createdAt: null });
     mocks.api.renewCalendarFeed.mockResolvedValue({ enabled: true, url: "https://recipes.example.org/calendar/abc.ics", createdAt: "2026-12-16T10:00:00.000Z" });
@@ -147,15 +146,6 @@ describe("meal plan settings", () => {
     await waitFor(() => expect(mocks.api.saveFillDays).toHaveBeenCalledWith(8));
   });
 
-  it("turns showing past days on and off, off by default", async () => {
-    renderPage();
-    const toggle = screen.getByRole("switch", { name: "Show past days" }) as HTMLInputElement;
-    expect(toggle.checked).toBe(false);
-    await userEvent.click(toggle);
-    await waitFor(() => expect(mocks.api.saveShowPastDays).toHaveBeenCalledWith(true));
-    expect(mocks.plan.reload).toHaveBeenCalled();
-  });
-
   it("shows using up ingredients in the planning card, on for a new plan, and turns it off", async () => {
     renderPage();
     const toggle = screen.getByRole("switch", { name: "Use up ingredients" }) as HTMLInputElement;
@@ -168,12 +158,6 @@ describe("meal plan settings", () => {
     mocks.plan.plan = makePlan({ useUpIngredients: false });
     renderPage();
     expect((screen.getByRole("switch", { name: "Use up ingredients" }) as HTMLInputElement).checked).toBe(false);
-  });
-
-  it("shows the setting as on when the plan shows past days", () => {
-    mocks.plan.plan = makePlan({ showPastDays: true });
-    renderPage();
-    expect((screen.getByRole("switch", { name: "Show past days" }) as HTMLInputElement).checked).toBe(true);
   });
 
   describe("time zone", () => {

@@ -355,19 +355,23 @@ Sheet from the ⋯
 
 `/meal-plan`
 
-- A week or a month of the household's plan, else the own one. The button beside the title switches between them; the
-  choice is kept with the account, so each person has their own on every device. It is live. Which day is today comes from the time zone
-  of the plan, not from the device.
-- While "Show past days" is off, the week starts today and there is no way back to earlier weeks; the month greys them
-  out.
+- The household's plan, else the own one, as a list of days or as a month. The button beside the title switches between
+  them; the choice is kept with the account, so each person has their own on every device. It is live. Which day is today
+  comes from the time zone of the plan, not from the device.
+- The list starts today and has no end: more days load on scrolling down. A dashed line with the dates marks where a
+  week starts, and "Today" leads back up.
+- The month is a calendar with a dot per planned meal, and the meals of the picked day below it. It is the way to look
+  back: past days show what was planned, and nothing in them can be changed. No meal can be moved to one.
+- Going back from a recipe shows the same days of the list, or the same month and day, again. A page left open overnight
+  moves on to the new day by itself.
 - The picture of a meal opens the recipe, the rest of the row a sheet with servings, note, swap, move, clear and, for
   meals of a rule, "Re-roll". Servings that are not changed follow the recipe. Moving to a slot that is taken swaps the
   two.
 - A recipe that is gone keeps its title in the plan.
 
-**Fill** fills the empty slots of the days shown, from today on, also cleared ones. "Regenerate" also replaces what
-rules filled, unless it was changed or moved. Without rules it leads to making one. When nothing was filled, the message
-leads to the rules.
+**Fill** fills the empty slots of the coming days, as many as "Plan ahead" says, or of what is left of the month shown,
+also cleared ones. "Regenerate" also replaces what rules filled, unless it was changed or moved. Without rules it leads
+to making one. When nothing was filled, the message leads to the rules.
 
 **Add a recipe:**
 
@@ -379,7 +383,7 @@ leads to the rules.
   "Use up ingredients" on.
 - Both stay away when empty and while searching.
 
-**Add to shopping list** starts with the shown week from today on, or with the selected day of the month, 62 days at
+**Add to shopping list** starts with the next seven days, or with the selected day of the month, 62 days at
 most. The servings can be changed per recipe: the number is the total for those days, and what meals of those days
 already put on the list is not added again. Afterwards it says what was left out and why: texts, recipes that are not
 available, and meals that are on the list already.

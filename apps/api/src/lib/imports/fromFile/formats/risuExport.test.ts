@@ -36,6 +36,7 @@ const exportJson = {
   shoppingList: { recipes: [{ recipeId: "r1", recipeTitle: "Risotto", amountMultiplier: 2, amountsTo: { amount: 2, unit: "plates" }, items: [{ ingredientId: "i1", name: "Rice", amount: 1, unit: "cup", scales: true, checked: false }] }], manual: [{ ingredientId: null, name: "Wine", amount: null, unit: "", scales: false, checked: true }] },
   mealPlan: {
     fillDays: 5,
+    // A setting plans had once; exports from then still have it
     showPastDays: true,
     slots: [{ id: "sl1", name: "Dinner", key: "dinner", position: 0 }],
     rules: [{ name: "Rice night", slotIds: ["sl1"], weekdays: [3], categoryIds: ["c1"], labelId: "l1", labelScope: "own", maxTotalMinutes: 30, maxDifficulty: null, noRepeatDays: 7, notCookedDays: null }],
@@ -67,7 +68,7 @@ describe("Risu export", () => {
     expect(bundle!.cooked).toEqual([{ recipeKey: "r1", cookedAt: new Date("2026-11-01T18:00:00.000Z") }]);
     // Others' recipes in the collection, history and ratings, and the saved references, stay on the old server
     expect(bundle!.references).toEqual({ savedRecipes: 1, savedCollections: 1, otherEntries: 3 });
-    expect(bundle!.mealPlan).toMatchObject({ fillDays: 5, showPastDays: true, slots: [{ key: "sl1", mealSlot: "dinner" }], rules: [{ categoryNames: ["Dinner"], labelText: "Favourite" }], entries: [{ recipeKey: "r1", slotKey: "sl1", sourceType: "rule" }] });
+    expect(bundle!.mealPlan).toMatchObject({ fillDays: 5, slots: [{ key: "sl1", mealSlot: "dinner" }], rules: [{ categoryNames: ["Dinner"], labelText: "Favourite" }], entries: [{ recipeKey: "r1", slotKey: "sl1", sourceType: "rule" }] });
     expect(bundle!.shoppingList).toMatchObject({ recipes: [{ recipeKey: "r1", amountMultiplier: 2, partial: false }], manual: [{ name: "Wine", checked: true }] });
     // Notifications, reports, webhooks and share links belong to the old server and are not read
     expect(JSON.stringify(bundle)).not.toContain("hooks.example.com");

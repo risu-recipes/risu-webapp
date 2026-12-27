@@ -1,4 +1,4 @@
-/** Meal plan: week and month view, entries, rules, plan settings. */
+/** Meal plan: the list of days and the month, entries, rules, plan settings. */
 const mealPlan = {
   title: "Meal plan",
   /** Title of a plan shared with a household. */
@@ -7,15 +7,19 @@ const mealPlan = {
   todayName: "{{date}}, today",
   /** The button beside the title, named after what it switches to */
   view: {
-    show: { week: "Show week", month: "Show month" },
+    show: { week: "Show list", month: "Show month" },
   },
-  nav: {
-    previous: { week: "Previous week", month: "Previous month" },
-    next: { week: "Next week", month: "Next month" },
-    jumpToToday: "{{range}}, go to today",
+  /** The list of the days from today on */
+  days: {
+    /** At the line where the week after the running one starts; later weeks only have their dates */
+    nextWeek: "Next week · {{range}}",
+    /** The button that leads back up */
+    today: "Today",
   },
   month: {
-    grid: "Days of the month",
+    calendar: "Planned meals",
+    previous: "Previous month",
+    next: "Next month",
     legend: "Meals",
     dayLabel_one: "{{date}}, {{count}} meal planned",
     dayLabel_other: "{{date}}, {{count}} meals planned",
@@ -23,6 +27,8 @@ const mealPlan = {
   slot: {
     add: "Add",
     addFor: "Add recipe for {{slot}} on {{date}}",
+    /** An empty slot of a past day */
+    nothing: "Nothing planned",
   },
   entry: {
     openRecipe: "Open {{title}}",
@@ -77,6 +83,7 @@ const mealPlan = {
   moveSheet: {
     title: "Move {{title}}",
     day: "Day",
+    past: "Pick today or a later day.",
     slot: "Meal",
     move: "Move",
     swap: "Swap",
@@ -88,7 +95,7 @@ const mealPlan = {
     group: "Fill the plan",
     title: "Fill the plan",
     range: "Fill the empty slots from {{range}} with recipes picked by your rules.",
-    past: "These days are in the past. Go to a week that has not passed yet.",
+    past: "This month is over. Go to one that is not over yet.",
     hint: "Your own entries stay as they are. Regenerate also replaces what the rules filled before, unless you edited or moved it.",
     fillEmpty: "Fill empty slots",
     regenerate: "Regenerate",
@@ -233,7 +240,6 @@ const mealPlan = {
       label: "Use up ingredients",
       hint: "Prefers recipes that share fresh ingredients",
     },
-    showPastDays: "Show past days",
     timezone: {
       title: "Time zone",
       hint: "Decides when a day starts, when the daily fill runs and when the calendar feed shows meals. It was set from your device when you first signed in.",

@@ -1,21 +1,22 @@
 import type en from "../en/mealPlan";
 import type { Translation } from "@/i18n/translation";
 
-/** Essensplan: Wochen- und Monatsansicht, Einträge, Regeln, Plan-Einstellungen. */
+/** Essensplan: Liste der Tage und Monat, Einträge, Regeln, Plan-Einstellungen. */
 const mealPlan: Translation<typeof en> = {
   title: "Essensplan",
   householdTitle: "Essensplan {{name}}",
   todayName: "{{date}}, heute",
   view: {
-    show: { week: "Woche anzeigen", month: "Monat anzeigen" },
+    show: { week: "Liste anzeigen", month: "Monat anzeigen" },
   },
-  nav: {
-    previous: { week: "Vorherige Woche", month: "Vorheriger Monat" },
-    next: { week: "Nächste Woche", month: "Nächster Monat" },
-    jumpToToday: "{{range}}, zu heute springen",
+  days: {
+    nextWeek: "Nächste Woche · {{range}}",
+    today: "Heute",
   },
   month: {
-    grid: "Tage des Monats",
+    calendar: "Geplante Mahlzeiten",
+    previous: "Vorheriger Monat",
+    next: "Nächster Monat",
     legend: "Mahlzeiten",
     dayLabel_one: "{{date}}, {{count}} Mahlzeit geplant",
     dayLabel_other: "{{date}}, {{count}} Mahlzeiten geplant",
@@ -23,6 +24,7 @@ const mealPlan: Translation<typeof en> = {
   slot: {
     add: "Hinzufügen",
     addFor: "Rezept hinzufügen für {{slot}} am {{date}}",
+    nothing: "Nichts geplant",
   },
   entry: {
     openRecipe: "{{title}} öffnen",
@@ -74,6 +76,7 @@ const mealPlan: Translation<typeof en> = {
   moveSheet: {
     title: "{{title}} verschieben",
     day: "Tag",
+    past: "Wähle heute oder einen späteren Tag.",
     slot: "Mahlzeit",
     move: "Verschieben",
     swap: "Tauschen",
@@ -85,7 +88,7 @@ const mealPlan: Translation<typeof en> = {
     group: "Plan füllen",
     title: "Plan füllen",
     range: "Die leeren Slots von {{range}} mit Rezepten aus deinen Regeln füllen.",
-    past: "Diese Tage liegen in der Vergangenheit. Wechsle zu einer Woche, die noch nicht vorbei ist.",
+    past: "Dieser Monat ist vorbei. Wechsle zu einem, der noch nicht vorbei ist.",
     hint: "Deine eigenen Einträge bleiben, wie sie sind. Neu erzeugen ersetzt auch, was Regeln zuvor gefüllt haben, außer du hast es bearbeitet oder verschoben.",
     fillEmpty: "Leere Slots füllen",
     regenerate: "Neu erzeugen",
@@ -229,7 +232,6 @@ const mealPlan: Translation<typeof en> = {
       label: "Zutaten aufbrauchen",
       hint: "Bevorzugt Rezepte, die frische Zutaten teilen",
     },
-    showPastDays: "Vergangene Tage anzeigen",
     timezone: {
       title: "Zeitzone",
       hint: "Bestimmt, wann ein Tag beginnt, wann die tägliche Befüllung läuft und wann der Kalender-Feed Mahlzeiten zeigt. Sie wurde bei deiner ersten Anmeldung von deinem Gerät übernommen.",

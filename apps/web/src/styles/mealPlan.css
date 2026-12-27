@@ -1,11 +1,34 @@
 /* ---------------------------------------------------------------------------
- * The meal plan: the week, the month, the rules and the recipe picker.
+ * The meal plan: the days, the month, the rules and the recipe picker.
  * ------------------------------------------------------------------------ */
 @layer components {
   /* A day is a card of slot rows; today is outlined in the accent colour, with a ring and not a thicker border, so its
-     content lines up with the other days. The week opens scrolled to it; the margin keeps it clear of the fixed tab bar. */
+     content lines up with the other days. */
   .plan-day[data-today="true"] {
-    @apply ring-accent ring-2 scroll-mt-4 scroll-mb-24 md:scroll-mb-4;
+    @apply ring-accent ring-2 outline-none;
+  }
+
+  /* Where a new week starts between two days: its dates in the middle of a dashed line. */
+  .week-line {
+    @apply text-muted flex items-center gap-3 px-1 py-1 text-xs font-semibold;
+  }
+
+  .week-line::before,
+  .week-line::after {
+    @apply border-muted/50 flex-1 border-t border-dashed;
+    content: "";
+  }
+
+  /* The way back up to today floats above the days, clear of the tab bar on phones and inside the page's column on wide screens. */
+  .plan-to-today {
+    @apply border-border fixed right-5 z-10 border shadow-lg md:right-[max(1.25rem,calc(50vw-19.75rem))];
+    bottom: calc(var(--tab-bar-height) + env(safe-area-inset-bottom, 0px) + 0.75rem);
+  }
+
+  @media (min-width: 48rem) {
+    .plan-to-today {
+      bottom: 1.5rem;
+    }
   }
 
   .plan-slot-label {
@@ -18,23 +41,37 @@
     --button-fg: var(--muted);
   }
 
-  /* Day of the month view; the dots below the number show which slots are planned. */
-  .calendar-day {
-    @apply aspect-square h-auto w-full min-w-0 flex-col gap-0.5 p-0 text-sm font-semibold;
+  /* The month of the plan: as wide as the page, its days with a row of dots below the number. */
+  .plan-calendar.calendar {
+    @apply w-full max-w-none;
   }
 
-  .calendar-day[data-outside="true"] {
-    @apply opacity-50;
+  .plan-calendar .calendar__header {
+    @apply pb-2;
   }
 
-  .calendar-day[data-today="true"] {
-    @apply border-accent text-accent-ink border-2;
+  .plan-calendar .calendar__nav-button {
+    @apply rounded-control size-10;
   }
 
-  .calendar-day[data-selected="true"] {
-    @apply border-foreground border-2;
+  .plan-calendar .calendar__cell {
+    @apply rounded-control aspect-auto h-12 flex-col gap-0.5 font-semibold;
   }
 
+  .plan-calendar .calendar__cell[data-past="true"] {
+    @apply text-muted;
+  }
+
+  .plan-calendar .calendar__cell[data-selected="true"] {
+    @apply text-accent-foreground;
+  }
+
+  /* In their own colours the dots would be lost on the accent colour. */
+  .plan-calendar .calendar__cell[data-selected="true"] .slot-dot {
+    @apply bg-accent-foreground!;
+  }
+
+  /* A planned meal in the month (also a cooked one in the cooking history). */
   .slot-dot {
     @apply size-1.5 rounded-full;
   }

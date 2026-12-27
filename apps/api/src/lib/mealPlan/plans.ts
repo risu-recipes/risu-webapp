@@ -89,7 +89,7 @@ function planHousehold(db: Reader, householdId: string): PlanHousehold | null {
 export function toPlanInfo(ctx: DbConfigCtx, plan: MealPlanRow, now = new Date()): MealPlanInfo {
   const household = plan.ownerType === "household" ? planHousehold(ctx.db, plan.ownerId) : null;
   const timezone = timezoneOf(ctx, plan);
-  return { id: plan.id, version: plan.version, household, timezone, today: dateInZone(now, timezone), fillDays: plan.fillDays, showPastDays: plan.showPastDays, useUpIngredients: plan.useUpIngredients, slots: slotsOf(ctx.db, plan.id).map(toSlot) };
+  return { id: plan.id, version: plan.version, household, timezone, today: dateInZone(now, timezone), fillDays: plan.fillDays, useUpIngredients: plan.useUpIngredients, slots: slotsOf(ctx.db, plan.id).map(toSlot) };
 }
 
 /**

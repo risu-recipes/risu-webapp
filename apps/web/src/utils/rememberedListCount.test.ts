@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { clearDeviceData } from "./clearDeviceData";
 import { rememberedListCount, rememberListCount } from "./rememberedListCount";
+import { rememberedPlanMonth } from "./rememberedPlanMonth";
 
 describe("the remembered list count", () => {
   beforeEach(() => sessionStorage.clear());
@@ -24,6 +25,7 @@ describe("the remembered list count", () => {
 
   it("goes with the account at sign-out, as it names what was searched for", () => {
     rememberListCount("entry-1:{\"q\":\"birthday\"}", 60);
+    rememberedPlanMonth.remember("entry-1", { picked: "2026-12-03" });
     clearDeviceData();
     expect(sessionStorage.length).toBe(0);
   });

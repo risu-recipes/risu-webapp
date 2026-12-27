@@ -175,7 +175,7 @@ Skeletons:
 - `PhotoRowsLoading`: rows in sheets with a small photo (recipe picker, add to shopping list,
   which also has `hasStepper`) or a tick box (`lead="checkbox"` with `hasNewButton`, add to
   collection); `bordered` frames them like the sheet's list.
-- `PlanLoading`: the meal plan week (day cards with meal slots).
+- `PlanLoading`: the days of the meal plan (day cards with meal slots).
 - `ShoppingLoading`: the shopping list (add field and cards of item rows).
 - `HeaderGridLoading`: a header above recipes; `variant="profile"` (centred avatar, grid of
   cards) or `"collection"` (picture, name, rows).

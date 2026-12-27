@@ -13,6 +13,8 @@ import { entryAt, moveOutcome, slotLabel } from "../utils/planEntries";
 
 interface MoveSheetProps {
   entry: MealPlanEntry;
+  /** The first day to move to: past days do not change any more */
+  today: string;
   slots: MealPlanSlot[];
   /** The entries in view, to tell what the target holds (the plan swaps with it) */
   entries: EntryIndex;
@@ -25,11 +27,12 @@ interface MoveSheetProps {
 }
 
 /** Sheet to move an entry to another day and slot; an occupied target swaps places with it. */
-export const MoveSheet: FC<MoveSheetProps> = ({ entry, slots, entries, range, isPending, onMove, onClose }) => {
+export const MoveSheet: FC<MoveSheetProps> = ({ entry, today, slots, entries, range, isPending, onMove, onClose }) => {
   const { t } = useTranslation(["mealPlan", "common"]);
   const [date, setDate] = useState(entry.date);
   const [slotId, setSlotId] = useState(entry.slotId);
-  const isValid = isCalendarDate(date);
+  const isPast = isCalendarDate(date) && date < today;
+  const isValid = isCalendarDate(date) && !isPast;
   const outcome = isValid ? moveOutcome(entries, range, entry, date, slotId) : "same";
   const occupant = isValid ? entryAt(entries, date, slotId) : undefined;
 
@@ -42,8 +45,9 @@ export const MoveSheet: FC<MoveSheetProps> = ({ entry, slots, entries, range, is
       <ResponsiveDialog.Body className="flex flex-col gap-4">
         <TextField fullWidth value={date} onChange={setDate} isInvalid={!isValid}>
           <Label>{t("moveSheet.day")}</Label>
-          <Input type="date" />
+          <Input type="date" min={today} />
         </TextField>
+        {isPast && <p className="text-danger text-sm">{t("moveSheet.past")}</p>}
         <ChipGroup
           selectionMode="single"
           label={t("moveSheet.slot")}

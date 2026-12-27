@@ -1,0 +1,1 @@
+ALTER TABLE `meal_plans` DROP COLUMN `show_past_days`;

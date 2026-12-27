@@ -566,7 +566,6 @@ describe("round trip", () => {
       shoppingList: { recipes: [{ recipeId: "r1", recipeTitle: "Risotto", amountMultiplier: 1, amountsTo: { amount: 2, unit: "plates" }, partial: true, items: [{ ingredientId: "i1", name: "Rice", amount: 1, unit: "cup", scales: true, checked: false }] }], manual: [{ ingredientId: null, name: "Wine", amount: null, unit: "", scales: false, checked: false }] },
       mealPlan: {
         fillDays: 3,
-        showPastDays: true,
         slots: [{ id: "sl1", name: "Supper", key: null, position: 0 }],
         rules: [],
         entries: [
@@ -590,8 +589,8 @@ describe("round trip", () => {
     expect(list.manual.map((item) => item.name)).toEqual(["Wine"]);
     // The group held only some of its lines, and still does
     expect(list.recipes).toMatchObject([{ recipeId: mine[0].id, partial: true }]);
-    const plan = (await jsonOf(await call(app, bob, "/meal-plan?from=2026-12-01&to=2026-12-31"))) as { plan: { fillDays: number; showPastDays: boolean; slots: { id: string; name: string }[] }; entries: { title: string; recipeId: string | null; note: string }[] };
-    expect(plan.plan).toMatchObject({ fillDays: 3, showPastDays: true, slots: [{ name: "Supper" }] });
+    const plan = (await jsonOf(await call(app, bob, "/meal-plan?from=2026-12-01&to=2026-12-31"))) as { plan: { fillDays: number; slots: { id: string; name: string }[] }; entries: { title: string; recipeId: string | null; note: string }[] };
+    expect(plan.plan).toMatchObject({ fillDays: 3, slots: [{ name: "Supper" }] });
     expect(plan.entries.map((entry) => [entry.title, entry.recipeId, entry.note])).toEqual([["Risotto", mine[0].id, ""], ["Someone's stew", null, "At Carla's"]]);
   });
 

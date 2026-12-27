@@ -18,7 +18,6 @@ import {
   replaceRule,
   rerollEntry,
   saveFillDays,
-  saveShowPastDays,
   saveSlots,
   saveUseUpIngredients,
 } from "./mealPlan";
@@ -46,8 +45,6 @@ describe("meal plan api", () => {
   it("patches one setting at a time", async () => {
     await saveFillDays(5);
     expect(mocks.request).toHaveBeenLastCalledWith("/meal-plan/settings", { method: "PATCH", body: { fillDays: 5 } });
-    await saveShowPastDays(true);
-    expect(mocks.request).toHaveBeenLastCalledWith("/meal-plan/settings", { method: "PATCH", body: { showPastDays: true } });
     await saveUseUpIngredients(true);
     expect(mocks.request).toHaveBeenLastCalledWith("/meal-plan/settings", { method: "PATCH", body: { useUpIngredients: true } });
   });

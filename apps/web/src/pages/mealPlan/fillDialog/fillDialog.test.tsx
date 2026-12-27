@@ -28,7 +28,7 @@ describe("fill dialog", () => {
   it("cannot fill days that are past", async () => {
     render(<FillDialog range={null} isPending={false} onFill={onFill} onClose={vi.fn()} />);
     expect((await screen.findByRole("button", { name: "Fill empty slots" })).hasAttribute("disabled")).toBe(true);
-    expect(screen.getByText(/in the past/)).toBeTruthy();
+    expect(screen.getByText(/This month is over/)).toBeTruthy();
   });
 
   it("leads to a new rule when there is none to fill with", async () => {

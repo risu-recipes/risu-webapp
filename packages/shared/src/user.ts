@@ -37,7 +37,7 @@ export const deletedUserName = "Deleted user";
 export const themes = ["system", "light", "dark"] as const;
 export type Theme = (typeof themes)[number];
 
-/** What the meal plan page shows: the days of a week, or a month */
+/** How the meal plan shows: the days from today on, week by week, or a month as a calendar */
 export const planViews = ["week", "month"] as const;
 export type PlanView = (typeof planViews)[number];
 

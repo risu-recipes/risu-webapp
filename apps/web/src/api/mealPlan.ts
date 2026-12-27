@@ -34,10 +34,6 @@ export function saveFillDays(fillDays: number): Promise<MealPlanInfo> {
   return request(`${base}/settings`, { method: "PATCH", body: { fillDays } });
 }
 
-export function saveShowPastDays(showPastDays: boolean): Promise<MealPlanInfo> {
-  return request(`${base}/settings`, { method: "PATCH", body: { showPastDays } });
-}
-
 export function saveUseUpIngredients(useUpIngredients: boolean): Promise<MealPlanInfo> {
   return request(`${base}/settings`, { method: "PATCH", body: { useUpIngredients } });
 }

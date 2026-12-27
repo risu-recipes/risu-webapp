@@ -1,21 +1,13 @@
-import { readRecord, removeStored, writeJson } from "./deviceStorage";
+import { entryMemory } from "./entryMemory";
 
-const STORAGE_KEY = "risu.listCount";
-const MAX_REMEMBERED = 30;
-
-const readRemembered = () => readRecord<number>(STORAGE_KEY, "session");
+const memory = entryMemory<number>("risu.listCount");
 
 /**
- * How many items a list showed, by the history entry it is on (`entryKey`, the key of the location, with the query for
- * a list read page by page), so going back to the page after opening an item deep in the list shows the same items again
- * and the scroll position can be restored. Without storage a list starts at its beginning again, which is fine.
+ * How many items a list showed, by the history entry it is on (with the query for a list read page by page), so going
+ * back to the page after opening an item deep in the list shows the same items again and the scroll position can be restored.
  */
-export const rememberedListCount = (entryKey: string): number | undefined => readRemembered()[entryKey];
-
-export function rememberListCount(entryKey: string, count: number) {
-  const entries = Object.entries({ ...readRemembered(), [entryKey]: count });
-  writeJson(STORAGE_KEY, Object.fromEntries(entries.slice(-MAX_REMEMBERED)), "session");
-}
+export const rememberedListCount = memory.read;
+export const rememberListCount = memory.remember;
 
 /** For sign-out: the entries name what was searched for and whose profiles were opened */
-export const clearListCounts = () => removeStored(STORAGE_KEY, "session");
+export const clearListCounts = memory.clear;

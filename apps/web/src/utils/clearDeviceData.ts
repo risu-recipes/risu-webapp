@@ -4,6 +4,7 @@ import { clearCookedToday } from "./recipeUtils/cookedToday";
 import { clearRecipeBackups } from "./recipeUtils/recipeBackups";
 import { clearStepProgress } from "./recipeUtils/storeStepProgression";
 import { clearListCounts } from "./rememberedListCount";
+import { rememberedPlanMonth } from "./rememberedPlanMonth";
 
 /** The id of the account that was signed in here last, also after its session ended */
 const accountKey = "risu.account";
@@ -14,6 +15,7 @@ function clearSharedStores() {
   clearCookTimers();
   clearCookedToday();
   clearListCounts();
+  rememberedPlanMonth.clear();
 }
 
 /**

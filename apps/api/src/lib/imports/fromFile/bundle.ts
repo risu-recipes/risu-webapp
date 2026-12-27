@@ -46,7 +46,6 @@ export interface BundleCooked {
 
 export interface BundleMealPlan {
   fillDays: number;
-  showPastDays: boolean;
   useUpIngredients: boolean;
   /** In their order */
   slots: { key: string; name: string; mealSlot: string | null }[];

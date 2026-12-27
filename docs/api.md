@@ -435,15 +435,13 @@ Setting the meal slots (`PUT /api/v1/meal-plan/slots`) takes an optional `baseVe
 list that leaves out a slot (which deletes it with its entries) is refused with `409 plan_changed` when the plan changed
 since, because the slot may be one someone else just added. Renames, reorders and new slots go through either way.
 
-`PATCH /api/v1/meal-plan/settings` takes `fillDays` (1 to 28), `showPastDays` (boolean, off by default; whether
-clients show days before today and let people go back to earlier weeks and months) and/or `useUpIngredients` (boolean,
-on by default). `showPastDays` is a hint for clients: the plan, its entries and the fill work the same either way. With
+`PATCH /api/v1/meal-plan/settings` takes `fillDays` (1 to 28) and/or `useUpIngredients` (boolean, on by default). With
 `useUpIngredients` on, filling (now and daily) goes through the days in date order and, among the recipes a rule allows
 for a slot, keeps only those with the best use-up score against what is planned from today up to the day before (see
 the score below; fewest foods to buy breaks ties, and scores that differ only by rounding count as equal). Recipes
 planned from today up to the slot's day, including what this fill put there, get no such preference. When none shares
-anything the rule picks as before. Re-rolling one entry stays random. All
-three are returned with the plan as `fillDays`, `showPastDays` and `useUpIngredients`, and go through export and import (an export without `useUpIngredients` imports it as on).
+anything the rule picks as before. Re-rolling one entry stays random. Both
+are returned with the plan, and go through export and import (an export without `useUpIngredients` imports it as on).
 
 The plan is answered with its `timezone` and `today`, the date in that zone, which the daily fill, the suggestions and the
 calendar feed go by. A personal plan uses the account's time zone (`PATCH /api/v1/me/preferences`), a household's plan that
