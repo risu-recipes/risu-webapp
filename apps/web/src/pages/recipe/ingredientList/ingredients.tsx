@@ -10,6 +10,7 @@ import {
   scalingOf,
   servingsToMultiplier,
 } from "@/utils/recipeUtils/ingredientAmount";
+import { ingredientGroupKey } from "@/utils/recipeUtils/ingredientGroupKey";
 import { RecipeNutrition } from "../nutrition/recipeNutrition";
 import { IngredientList } from "./ingredientList";
 
@@ -51,8 +52,7 @@ export const Ingredients: FC = () => {
       </div>
       {ingredientCategories.map((category) => (
         <IngredientList
-          // Groups have no id, and unnamed groups share the name "": the first ingredient's id tells them apart
-          key={category.ingredients[0]?.id ?? `empty-${category.name}`}
+          key={ingredientGroupKey(category)}
           title={ingredientCategories.length > 1 ? category.name : undefined}
           ingredients={category.ingredients}
         />

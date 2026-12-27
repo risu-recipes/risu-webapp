@@ -28,15 +28,16 @@ export const PlanSheets: FC<PlanSheetsProps> = ({ sheet, plan, entries, range, l
   switch (sheet?.type) {
     case "menu": {
       const { entry } = sheet;
-      const then = (action: () => Promise<boolean>) => () => void action().then(close);
+      // Stays open after a failure, so an unsaved note is kept
+      const closeAfter = (action: Promise<boolean>) => void action.then((done) => done && close());
       return (
         <EntrySheet
           entry={entry}
           slot={slotOf(entry.slotId)}
           isShared={plan.household !== null}
-          onReroll={then(() => actions.reroll(entry))}
-          onClear={then(() => actions.clear(entry))}
-          onSaveDetails={(details) => void actions.saveDetails(entry, details).then((done) => done && close())}
+          onReroll={() => closeAfter(actions.reroll(entry))}
+          onClear={() => closeAfter(actions.clear(entry))}
+          onSaveDetails={(details) => closeAfter(actions.saveDetails(entry, details))}
           isPending={actions.isPending}
           onSwap={() => onSheet({ type: "add", place: { date: entry.date, slotId: entry.slotId }, replaces: entry })}
           onMove={() => onSheet({ type: "move", entry })}

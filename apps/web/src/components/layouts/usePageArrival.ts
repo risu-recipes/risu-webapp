@@ -27,19 +27,21 @@ export function usePageArrival(main: React.RefObject<HTMLElement | null>): void 
     const root = main.current;
     if (!root) return;
 
-    const found = root.querySelector("h1");
+    // A page may show an empty heading until its data is there
+    const findHeading = () => [...root.querySelectorAll("h1")].find((heading) => heading.textContent?.trim());
+    const found = findHeading();
     if (found) {
       arriveAt(found, root, moveFocus);
       return;
     }
     // Lazy or data-loading pages show the heading later
     const observer = new MutationObserver(() => {
-      const heading = root.querySelector("h1");
+      const heading = findHeading();
       if (!heading) return;
       observer.disconnect();
       arriveAt(heading, root, moveFocus);
     });
-    observer.observe(root, { childList: true, subtree: true });
+    observer.observe(root, { childList: true, characterData: true, subtree: true });
     const timer = window.setTimeout(() => observer.disconnect(), headingWait);
     return () => {
       observer.disconnect();

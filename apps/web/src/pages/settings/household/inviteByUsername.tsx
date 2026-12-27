@@ -20,7 +20,7 @@ export const InviteByUsername: FC<InviteByUsernameProps> = ({ isPending, onInvit
 
   const invite = async (username: string) => {
     setInviting(username);
-    if (await onInvite(username)) setValue("");
+    if (await onInvite(username)) setValue((current) => (current === value ? "" : current));
     setInviting(undefined);
   };
 

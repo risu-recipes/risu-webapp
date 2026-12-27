@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { AddItemForm } from "./addItemForm";
@@ -23,6 +23,16 @@ describe("addItemForm", () => {
     expect(onAdd).toHaveBeenCalledTimes(1);
     finish(true);
     await waitFor(() => expect(field().value).toBe(""));
+  });
+
+  it("keeps the next item when it is typed while the first is saving", async () => {
+    let finish = (_saved: boolean) => {};
+    render(<AddItemForm onAdd={() => new Promise<boolean>((resolve) => (finish = resolve))} />);
+    await userEvent.type(field(), "Milk{Enter}");
+    await userEvent.clear(field());
+    await userEvent.type(field(), "Eggs");
+    await act(async () => finish(true));
+    expect(field().value).toBe("Eggs");
   });
 
   it("keeps the text when the item could not be saved", async () => {

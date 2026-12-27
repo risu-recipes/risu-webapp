@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useRecipePage } from "@/contexts/recipePageContext";
 import { useUnitSystem } from "@/hooks/useUnitSystem";
 import { formatIngredientAmount } from "@/utils/recipeUtils/ingredientAmount";
+import { ingredientGroupKey } from "@/utils/recipeUtils/ingredientGroupKey";
 
 /** Amounts scaled to the servings chosen on the page */
 export const PrintIngredients: FC = () => {
@@ -15,7 +16,7 @@ export const PrintIngredients: FC = () => {
       <h2 className="print-heading">{t("sections.ingredients")}</h2>
       <div className="print-groups">
         {recipe.ingredientCategories.map((category) => (
-          <div key={category.ingredients[0]?.id ?? `empty-${category.name}`} className="print-group">
+          <div key={ingredientGroupKey(category)} className="print-group">
             {category.name && <div className="print-label print-group-label">{category.name}</div>}
             {category.ingredients.map((ingredient) => (
               <div key={ingredient.id} className="print-ingredient">

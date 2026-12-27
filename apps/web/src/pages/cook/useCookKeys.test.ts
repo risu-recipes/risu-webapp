@@ -51,6 +51,14 @@ describe("useCookKeys", () => {
     expect(second.onNext).toHaveBeenCalledTimes(1);
   });
 
+  it.each(["altKey", "ctrlKey", "metaKey"])("leaves arrows with %s to the browser", (modifier) => {
+    const handlers = { onNext: vi.fn(), onPrevious: vi.fn(), onClose: vi.fn() };
+    const { unmount } = renderHook(() => useCookKeys(handlers));
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true, [modifier]: true }));
+    expect(handlers.onPrevious).not.toHaveBeenCalled();
+    unmount();
+  });
+
   it("leaves the keys to an open sheet while paused", () => {
     const handlers = { onNext: vi.fn(), onPrevious: vi.fn(), onClose: vi.fn(), isPaused: true };
     const { unmount } = renderHook(() => useCookKeys(handlers));

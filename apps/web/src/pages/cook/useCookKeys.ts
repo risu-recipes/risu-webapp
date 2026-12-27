@@ -28,7 +28,8 @@ export function useCookKeys(handlers: CookKeyHandlers) {
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (handlersRef.current.isPaused) return;
+      // With a modifier the key belongs to the browser: Alt+Left goes back a page
+      if (handlersRef.current.isPaused || event.altKey || event.ctrlKey || event.metaKey) return;
       const target = event.target as HTMLElement;
       const action = getCookKeyAction(
         event.key,

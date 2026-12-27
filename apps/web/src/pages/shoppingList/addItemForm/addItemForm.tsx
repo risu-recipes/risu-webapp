@@ -24,7 +24,8 @@ export const AddItemForm: FC<AddItemFormProps> = ({ onAdd }) => {
     if (!item || isAdding) return;
     setIsAdding(true);
     try {
-      if (await onAdd(item)) setText("");
+      // The field stays open while saving, so keep what was typed since
+      if (await onAdd(item)) setText((current) => (current === text ? "" : current));
     } finally {
       setIsAdding(false);
     }

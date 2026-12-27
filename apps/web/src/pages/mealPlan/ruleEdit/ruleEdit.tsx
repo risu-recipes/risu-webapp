@@ -1,4 +1,5 @@
 import type { FC } from "react";
+import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 import { SubPage } from "@/components/layouts/subPage/subPage";
 import { FormLoading } from "@/components/loading/formLoading";
@@ -12,6 +13,7 @@ import { emptyRuleForm, ruleToForm } from "../utils/ruleForm";
 import { RuleEditForm } from "./ruleEditForm";
 
 export const RuleEdit: FC = () => {
+  const { t } = useTranslation("mealPlan");
   const { id } = useParams();
   const { rules, plan, isError, retry } = useRulesWithPlan();
   const { user } = useAuth();
@@ -22,7 +24,7 @@ export const RuleEdit: FC = () => {
   if (isError) return <ErrorState onRetry={retry} />;
   if (!rules || !plan || categoriesLoading || labelsLoading) {
     return (
-      <SubPage pageFooter={false} title="" backTo="/meal-plan/rules">
+      <SubPage pageFooter={false} title={t(id ? "rules.form.editTitle" : "rules.form.newTitle")} backTo="/meal-plan/rules">
         <FormLoading fields={4} isCard={false} />
       </SubPage>
     );
