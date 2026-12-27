@@ -23,7 +23,7 @@ export async function batchDelete(ctx: ServiceCtx, viewer: { id: string }, recip
   ctx.db.transaction((tx) => {
     markSavedRecipesDeleted(tx, ownIds);
     tx.delete(recipes).where(inArray(recipes.id, ownIds)).run();
-    removeSavedEntries(tx, viewer.id, others);
+    removeSavedEntries(ctx, tx, viewer, others);
   });
   ownIds.forEach((id) => closeReportsOfRecipe(ctx, id));
   if (own.length > 0) {

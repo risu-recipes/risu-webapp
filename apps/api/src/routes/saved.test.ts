@@ -393,6 +393,19 @@ describe("labels on saved recipes", () => {
     await call(app, fan, `/recipes/${recipe.id}/save`, { method: "PUT" });
     expect((await jsonOf(await call(app, fan, `/recipes/${recipe.id}`))).labelIds).toEqual([]);
   });
+
+  it("stay when the saver may still label the recipe as a household member", async () => {
+    const { admin, owner, fan } = await setup();
+    createHousehold(test.ctx, [owner, fan]);
+    const labels = await jsonOf(await call(app, admin, "/labels"));
+    const labelId = (labels.items ?? labels)[0].id as string;
+    const recipe = await createPublicRecipe(app, owner, "Soup");
+    await call(app, fan, `/recipes/${recipe.id}/save`, { method: "PUT" });
+    await call(app, fan, `/recipes/${recipe.id}/labels`, { method: "PUT", body: { labelIds: [labelId] } });
+    test.ctx.db.update(recipes).set({ visibility: "household" }).where(eq(recipes.id, recipe.id)).run();
+    await call(app, fan, `/recipes/${recipe.id}/save`, { method: "DELETE" });
+    expect((await jsonOf(await call(app, fan, `/recipes/${recipe.id}`))).labelIds).toEqual([labelId]);
+  });
 });
 
 describe("canLabel", () => {

@@ -14,7 +14,8 @@ import { tellDevices } from "../live/tellDevices";
 import { notify } from "../notifications/notify";
 import { readerFor } from "../permissions/reader";
 import { ownerOrFallback, ownersById, shownNameOf } from "../users/owners";
-import { findRecipeRow, readableRow, recipeHeadsById } from "./recipeRows";
+import { canLabel } from "./permissions";
+import { findRecipeRow, readableRow, recipeHeadsById, recipeRowsById } from "./recipeRows";
 
 const requestPauseMs = publicRequestDays * dayMs;
 
@@ -49,17 +50,20 @@ export function saveRecipe(ctx: ServiceCtx, viewer: { id: string }, recipeId: st
 
 /** Idempotent; also works for recipes that are gone, and removes the labels the user had put on the recipe */
 export function unsaveRecipe(ctx: ServiceCtx, viewer: { id: string }, recipeId: string): void {
-  const isOwner = findRecipeRow(ctx.db, recipeId)?.ownerId === viewer.id;
-  ctx.db.transaction((tx) => removeSavedEntries(tx, viewer.id, [recipeId], { keepLabels: isOwner }));
+  ctx.db.transaction((tx) => removeSavedEntries(ctx, tx, viewer, [recipeId]));
   publishSavedChanged(ctx, viewer.id, recipeId);
 }
 
-/** Also removes the user's labels on them */
-export function removeSavedEntries(tx: Writer, userId: string, recipeIds: string[], options: { keepLabels?: boolean } = {}): void {
-  tx.delete(savedRecipes).where(and(eq(savedRecipes.userId, userId), inArray(savedRecipes.recipeId, recipeIds))).run();
-  if (!options.keepLabels) {
-    tx.delete(userRecipeLabels).where(and(eq(userRecipeLabels.userId, userId), inArray(userRecipeLabels.recipeId, recipeIds))).run();
-  }
+/** Also removes the user's labels, except on recipes they may label without saving them */
+export function removeSavedEntries(ctx: ServiceCtx, tx: Writer, viewer: { id: string }, recipeIds: string[]): void {
+  const mayRead = readerFor(ctx, viewer);
+  const rows = recipeRowsById(ctx.db, recipeIds);
+  const unlabelled = recipeIds.filter((id) => {
+    const row = rows.get(id);
+    return !row || !mayRead(row) || !canLabel(viewer, row);
+  });
+  tx.delete(savedRecipes).where(and(eq(savedRecipes.userId, viewer.id), inArray(savedRecipes.recipeId, recipeIds))).run();
+  tx.delete(userRecipeLabels).where(and(eq(userRecipeLabels.userId, viewer.id), inArray(userRecipeLabels.recipeId, unlabelled))).run();
 }
 
 /** Title shown once gone or private. Only updated while savers can see it, so private renames do not leak. */
