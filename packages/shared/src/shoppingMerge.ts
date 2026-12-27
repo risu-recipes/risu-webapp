@@ -92,6 +92,10 @@ type System = MergeUnits;
  */
 function unitKind(unit: string, system: System): string {
   const id = parseUnit(unit);
+  // "2 eggs" and "1 piece" count the same
+  if (unit.trim() === "") {
+    return "count:piece";
+  }
   if (!id) {
     return `unit:${normalizeText(unit)}`;
   }
@@ -99,7 +103,8 @@ function unitKind(unit: string, system: System): string {
     return `count:${id}`;
   }
   const { dimension, system: own } = MEASURE_UNITS[id];
-  return system === "original" || own === "spoon" ? `${dimension}:${own}` : dimension;
+  // Spoons stay spoons in metric, but become cups in imperial
+  return system === "original" || targetSystem(own, system) === "spoon" ? `${dimension}:${own}` : dimension;
 }
 
 /** Unit picked by the total's size */

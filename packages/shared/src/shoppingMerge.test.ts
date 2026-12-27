@@ -155,6 +155,16 @@ describe("mergeItems with a units setting", () => {
     expect(mergeItems(written, { units: "metric" }).lines[0]).toMatchObject({ amount: 1500, unit: "g", converted: false });
   });
 
+  it("adds spoons to cups in imperial", () => {
+    const list = { recipes: [group("A", [item({ name: "Milk", amount: 1, unit: "cup" })]), group("B", [item({ name: "Milk", amount: 2, unit: "tbsp" })]), group("C", [item({ name: "Milk", amount: 2, unit: "tbsp" })])], manual: [] };
+    expect(mergeItems(list, { units: "imperial" }).lines[0]).toMatchObject({ amount: 1.25, unit: "cup", more: [] });
+  });
+
+  it("adds counts without a unit to pieces", () => {
+    const list = { recipes: [group("A", [item({ name: "Egg", amount: 2, unit: "" })]), group("B", [item({ name: "Egg", amount: 1, unit: "Stück" })])], manual: [] };
+    expect(mergeItems(list).lines[0]).toMatchObject({ amount: 3, more: [] });
+  });
+
   it("merges spoons only with spoons, and manual items stay as typed", () => {
     const list = { recipes: [group("A", [item({ name: "Oil", amount: 1, unit: "tbsp" })]), group("B", [item({ name: "Oil", amount: 100, unit: "ml" })])], manual: [item({ name: "Flour", amount: 1, unit: "lb" })] };
     const merged = mergeItems(list, { units: "metric" });
