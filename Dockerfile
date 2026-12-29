@@ -41,7 +41,7 @@ ENV NODE_ENV=production \
 WORKDIR /app
 COPY --from=api /out/api ./api
 COPY --from=web /repo/apps/web/dist ./web
-# `docker exec <container> reset-admin` for people who are locked out (see README)
+# `docker exec <container> reset-admin` for people who are locked out (see docs/self-hosting.md)
 RUN printf '#!/bin/sh\ncd /app/api && exec bun src/cli/resetAdmin.ts "$@"\n' > /usr/local/bin/reset-admin \
     && chmod 755 /usr/local/bin/reset-admin
 # The image's `bun` user has uid/gid 1000

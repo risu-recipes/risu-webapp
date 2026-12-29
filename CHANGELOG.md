@@ -5,6 +5,12 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-29
+
+### Added
+- Demo mode for a public demo: the whole app can be used, but nothing is saved (`demo.enabled`).
+- One command installs and updates Risu with Docker (`packaging/docker.sh`, see the README).
+
 ## [1.0.0] - 2026-12-27
 
 The first stable release of Risu, and the first one published from this public repository. What Risu can do is

@@ -40,8 +40,8 @@ export const AppSettings: FC = () => {
         options={LANGUAGE_IDS.map((id) => ({ id, label: LANGUAGES[id], lang: id }))}
         value={language}
         onChange={(locale: Language) => {
-          void chooseLanguage(locale);
-          void save({ locale });
+          // A refused save is told in the new language, whose texts load first
+          void chooseLanguage(locale).finally(() => save({ locale }));
         }}
       />
       <ChoiceSheet

@@ -254,6 +254,7 @@ export const publicInstanceSchema = answer<PublicInstance>()(
     oidcProviders: z.array(z.object({ id: z.string(), name: z.string(), icon: z.string() })),
     version: z.string().describe("The release the server runs, e.g. `1.0.0`"),
     build: z.string().describe("Tells one build of the web app from another"),
+    demo: z.object({ email: z.string(), password: z.string() }).nullable().describe("The login of a public demo; null unless `demo.enabled`"),
   })
 );
 

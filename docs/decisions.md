@@ -27,7 +27,7 @@ These choices were made on purpose. Each one comes with its reason. If one chang
 - **TheMealDB is only queried for foods in the food list,** never for text somebody typed. The server keeps no copies of
   its pictures, because its terms do not allow collecting them.
 - **Every open tab keeps a connection for live updates.** Without HTTPS a browser allows six per server, so the seventh
-  tab does not load. HTTP/2 has no such limit (see the reverse proxy section in the README).
+  tab does not load. HTTP/2 has no such limit (see the reverse proxy section in [self-hosting.md](self-hosting.md)).
 - **Pictures are uploaded, never linked.** A picture on another site tells that site who looks at the recipe, and it
   bypasses the permission check.
 - **Reports stay open when the owner makes the content private.** Otherwise hiding it briefly would get rid of them.
@@ -39,6 +39,19 @@ These choices were made on purpose. Each one comes with its reason. If one chang
 - **Deleting a recipe does not say who saved it.**
 - **The owner's rating and the community rating of a recipe stay separate.** The first is the owner's note on their
   recipe, the second is what others think of it.
+
+## Demo mode
+
+- **It is a server setting, not a user role.** A role would touch permissions, the admin pages and sign-in for every
+  self-hoster. One guard before all routes also covers routes added later.
+- **A refused change is answered with `409`,** not `403`: the web app takes a `401` or `403` as a sign that the session
+  may have ended.
+- **The demo account has no password lockout.** Its login is public, so anyone could lock out everyone else. The limit
+  per visitor address stays.
+- **The list of signed-in devices holds only the visitor's own session.** Everybody shares one account, so the full list
+  would show other visitors' tokens and addresses.
+- **The admin area is left out.** Reading alone is enough to download backups and logs, should the public login ever
+  belong to an admin.
 
 ## Communities
 

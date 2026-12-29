@@ -1,6 +1,6 @@
 import type { PublicInstance } from "@risu/shared/instance";
 
-type LoginInstance = Pick<PublicInstance, "passwordLogin" | "needsSetup" | "emailEnabled" | "publicContent" | "registration" | "oidcProviders">;
+type LoginInstance = Pick<PublicInstance, "passwordLogin" | "needsSetup" | "emailEnabled" | "publicContent" | "registration" | "oidcProviders" | "demo">;
 
 export type RegisterHint = "link" | "inviteOnly" | "closed";
 
@@ -23,7 +23,7 @@ export function loginView(instance: LoginInstance, hasInvite: boolean): LoginVie
     showPasswordForm: instance.passwordLogin,
     showProviders: instance.oidcProviders.length > 0,
     showForgotLink: instance.passwordLogin && instance.emailEnabled,
-    showAdminResetHint: instance.passwordLogin && !instance.emailEnabled,
+    showAdminResetHint: instance.passwordLogin && !instance.emailEnabled && !instance.demo,
     showBrowseLink: instance.publicContent,
     registerHint,
   };

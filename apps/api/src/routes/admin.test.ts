@@ -101,6 +101,7 @@ describe("instance and settings", () => {
       oidcProviders: [],
       version: appVersion,
       build: appVersion, // no built web app in tests
+      demo: null,
     });
   });
 

@@ -40,12 +40,14 @@ async function refuseTakenEmail({ db, mailer }: AuthDeps, ctx: HookContext): Pro
   }
 }
 
+const demoEmailOf = ({ demo }: AuthDeps["config"]) => (demo.enabled ? demo.email : undefined);
+
 export function beforeRequest(deps: AuthDeps) {
   const { config, db, log } = deps;
   return createAuthMiddleware(async (ctx) => {
     refuseUnusedRoutes(ctx);
     refuseUnvalidatedUserFields(ctx.path, ctx.body);
-    await refuseLockedPassword(db, log, ctx);
+    await refuseLockedPassword(db, log, ctx, demoEmailOf(config));
     refuseTooManyMailRequests(db, config.auth.rate_limit.enabled, ctx);
     switch (ctx.path) {
       case "/sign-in/social":
@@ -70,9 +72,9 @@ export function beforeRequest(deps: AuthDeps) {
 const logOutEverywherePaths = new Set(["/revoke-other-sessions", "/revoke-sessions"]);
 
 /** Also runs after refused requests */
-export function afterRequest({ db, log, hooks }: AuthDeps) {
+export function afterRequest({ config, db, log, hooks }: AuthDeps) {
   return createAuthMiddleware(async (ctx) => {
-    await settlePasswordAttempt(db, log, ctx);
+    await settlePasswordAttempt(db, log, ctx, demoEmailOf(config));
     // Before explainBan, which throws
     await logAuthOutcome(log, db, ctx);
     explainBan(db, ctx);

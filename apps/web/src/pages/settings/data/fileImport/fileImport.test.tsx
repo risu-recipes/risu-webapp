@@ -90,6 +90,15 @@ describe("fileImport", () => {
     expect(screen.getByRole("button", { name: "Choose another file" })).toBeTruthy();
   });
 
+  it("does not call the file unreadable when a demo refuses it", async () => {
+    mocks.uploadImport.mockRejectedValue(new ApiRequestError(409, "demo_read_only", "No"));
+    renderPage();
+    await screen.findByText(/Files up to 50 MB/);
+    await chooseFile();
+    expect(await screen.findByText("This is a demo, you can't do that.")).toBeTruthy();
+    expect(screen.queryByText("The file could not be read")).toBeNull();
+  });
+
   it("tells the server's limit when the server found the file too large", async () => {
     mocks.uploadImport.mockRejectedValue(new ApiRequestError(413, "import_too_large", "The file is larger than 50 MB"));
     renderPage();

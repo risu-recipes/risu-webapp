@@ -39,6 +39,9 @@ async function main() {
   for (const warning of configWarnings) {
     log.warn("config", warning);
   }
+  if (config.demo.enabled) {
+    log.warn("config", "Demo mode is on: nobody can save anything");
+  }
 
   // Uncaught errors are logged and stop the server in order
   let shutdown = async () => {};
@@ -97,7 +100,7 @@ async function main() {
       log.error("startup", "Starting failed", { error });
     }
     if (isRestored) {
-      log.error("startup", `This was the first start with a restored backup. The state before it is the newest pre-restore-... file in ${backupDirOf(config)}; the README says under "Restore" how to put it back by hand.`);
+      log.error("startup", `This was the first start with a restored backup. The state before it is the newest pre-restore-... file in ${backupDirOf(config)}; docs/self-hosting.md says under "Restore" how to put it back by hand.`);
     }
     process.exit(1);
   }
