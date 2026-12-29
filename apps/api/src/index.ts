@@ -100,7 +100,7 @@ async function main() {
       log.error("startup", "Starting failed", { error });
     }
     if (isRestored) {
-      log.error("startup", `This was the first start with a restored backup. The state before it is the newest pre-restore-... file in ${backupDirOf(config)}; the README says under "Restore" how to put it back by hand.`);
+      log.error("startup", `This was the first start with a restored backup. The state before it is the newest pre-restore-... file in ${backupDirOf(config)}; docs/self-hosting.md says under "Restore" how to put it back by hand.`);
     }
     process.exit(1);
   }
