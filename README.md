@@ -39,6 +39,16 @@ of its own domain; sub-paths are not supported.
 
 To install on Proxmox or without Docker, see [Proxmox and Debian](#proxmox-and-debian).
 
+To try it at home without a domain, this writes a `compose.yaml` into `~/risu` and starts Risu at the address of the
+machine on port 3000. Run it again to update:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/risu-recipes/risu-webapp/main/packaging/docker.sh | sh
+```
+
+Options go after `sh -s --`, for example `sh -s -- --port 8080 --public-url https://recipes.example.com` (`--help` lists
+them all). To set it up yourself, behind a reverse proxy:
+
 1. Save this as `compose.yaml` (also in this repository as [compose.example.yaml](compose.example.yaml)):
 
    ```yaml

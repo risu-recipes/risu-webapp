@@ -5,6 +5,9 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- One command installs and updates Risu with Docker (`packaging/docker.sh`, see the README).
+
 ## [1.0.0] - 2026-12-27
 
 The first stable release of Risu, and the first one published from this public repository. What Risu can do is

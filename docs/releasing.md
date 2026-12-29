@@ -33,7 +33,11 @@ The tag starts `.github/workflows/release.yml`:
 
 The first time, set the package to public (repository > Packages > the image > Package settings) so people can pull it.
 
-## Proxmox
+## Install scripts
+
+`packaging/docker.sh` installs Risu with Docker. `https://risu-recipes.org/install.sh` redirects to it (`docker/Caddyfile`
+in the website's repository). People run it from `main`, so a change affects everybody as soon as it is merged. Its path
+and its options cannot change freely.
 
 `packaging/proxmox.sh` creates a container and runs `packaging/install.sh` in it. People run both from `main`, so a change
 affects everybody as soon as it is merged. An update (`risu update`) starts with the scripts of the installed version,

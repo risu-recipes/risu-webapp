@@ -136,6 +136,9 @@ jobs:
       - name: 🩺 Start the image and wait for its health check
         run: .github/scripts/smoke-test-image.sh "$IMAGE"
 
+      - name: 🐚 Install it with the script people pipe into sh
+        run: .github/scripts/test-docker-install.sh "$IMAGE"
+
       # What the release offers for installs without Docker (packaging/), installed and updated in a Debian with systemd
       - name: 📦 Pack the archive, install it and update it
         run: |
