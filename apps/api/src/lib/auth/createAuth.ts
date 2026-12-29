@@ -31,7 +31,9 @@ export function createAuth(deps: AuthDeps) {
   const { public_url } = config.server;
   const mailEnv = { db, config, mailer };
 
-  return betterAuth({
+  let isSetUp = false;
+
+  const auth = betterAuth({
     secret: config.auth.secret,
     baseURL: public_url,
     basePath: "/api/auth",
@@ -129,9 +131,10 @@ export function createAuth(deps: AuthDeps) {
     plugins: [
       admin({ defaultRole: "user", adminRoles: ["admin"] }),
       twoFactor({
-        // Read per request so an admin's new instance name shows up
+        // Read per request so an admin's new instance name shows up. Better Auth also reads it while it is set up, when
+        // a database with pending migrations has no settings yet
         get issuer() {
-          return readSettings({ db, config }).instanceName;
+          return isSetUp ? readSettings({ db, config }).instanceName : undefined;
         },
         accountLockout: twoFactorLockout,
       }),
@@ -140,4 +143,6 @@ export function createAuth(deps: AuthDeps) {
     hooks: { before: beforeRequest(deps), after: afterRequest(deps) },
     databaseHooks: databaseHooks(deps),
   });
+  isSetUp = true;
+  return auth;
 }
