@@ -167,6 +167,23 @@ describe("settings", () => {
     localStorage.clear();
   });
 
+  it("saves the language only once it has loaded, so a refusal is told in it", async () => {
+    let loaded = () => {};
+    const change = vi.spyOn(i18n, "changeLanguage").mockReturnValue(new Promise<never>((resolve) => {
+      loaded = resolve as () => void;
+    }));
+    renderSettings();
+    fireEvent.click(screen.getByRole("option", { name: /^Language/ }));
+    const sheet = await screen.findByRole("listbox", { name: "Language" });
+    fireEvent.click(await within(sheet).findByRole("option", { name: "Deutsch" }));
+    expect(change).toHaveBeenCalledWith("de");
+    expect(mocks.updatePreferences).not.toHaveBeenCalled();
+    loaded();
+    await waitFor(() => expect(mocks.updatePreferences).toHaveBeenCalledWith({ locale: "de" }));
+    change.mockRestore();
+    localStorage.clear();
+  });
+
   it("logs out", () => {
     renderSettings();
     fireEvent.click(screen.getByRole("option", { name: "Log out" }));

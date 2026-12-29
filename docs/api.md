@@ -32,7 +32,8 @@ over OAuth (`risu_at_...`) work only at the MCP endpoint (see [MCP](mcp.md#conne
    While `api.enabled` is off on the server, every key gets `401`. The public instance info at `/api/v1/instance` says
    `apiEnabled`, `mcpEnabled`, `webhooksEnabled` and `communitiesEnabled`, and the settings grey out or hide what is
    off. There, `publicUrl` is the configured address and `version` is the release the server runs (the one the web app
-   shows in its page footer).
+   shows in its page footer). `demo` is `null`, or on a server in [demo mode](configuration.md#demo-mode) the public
+   login as `email` and `password`.
 3. Send it as a bearer token:
 
 ```sh

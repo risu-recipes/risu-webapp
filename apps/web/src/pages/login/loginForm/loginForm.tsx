@@ -17,13 +17,14 @@ interface LoginFormProps {
   signIn: ReturnType<typeof useSignIn>;
   returnTo?: string;
   view: LoginView;
+  initial?: { email: string; password: string };
 }
 
 /** A second step follows with 2FA, else the page moves on when the session is read */
-export const LoginForm: FC<LoginFormProps> = ({ signIn, returnTo, view }) => {
+export const LoginForm: FC<LoginFormProps> = ({ signIn, returnTo, view, initial }) => {
   const { t } = useTranslation(["auth", "common"]);
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const [email, setEmail] = useState(initial?.email ?? "");
+  const [password, setPassword] = useState(initial?.password ?? "");
   const [errors, setErrors] = useState({ email: "", password: "" });
   const { refresh } = useAuth();
   const navigate = useNavigate();

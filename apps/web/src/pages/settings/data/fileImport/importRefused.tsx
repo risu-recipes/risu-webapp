@@ -16,6 +16,10 @@ export const ImportRefused: FC<ImportRefusedProps> = ({ error, info }) => {
   const { t } = useTranslation("settings");
   const max = info?.maxSizeMb ?? defaultMaxImportMb;
   const code = isApiRequestError(error) ? error.code : undefined;
+  // The file was never looked at, so no heading about it
+  if (code === "demo_read_only") {
+    return <Notice status="danger">{apiErrorMessage(error, t("fileImport.otherError"))}</Notice>;
+  }
   if (code === "import_too_large") {
     return <Notice status="danger" title={t("fileImport.tooLargeTitle")}>{t("fileImport.tooLargeText", { max })}</Notice>;
   }

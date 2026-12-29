@@ -125,6 +125,22 @@ describe("login page", () => {
     expect(screen.getByText("Password login is turned off on this server")).toBeTruthy();
   });
 
+  it("starts with the demo's login filled in, ready to send", async () => {
+    mocks.instance = testInstance({ demo: { email: "demo@example.com", password: "demo-password" } });
+    mocks.signInWithEmail.mockResolvedValue({ twoFactorRequired: false });
+    renderLogin();
+    expect(screen.getByLabelText("Email")).toHaveProperty("value", "demo@example.com");
+    expect(screen.getByLabelText("Password")).toHaveProperty("value", "demo-password");
+    await userEvent.click(screen.getByRole("button", { name: "Log in" }));
+    expect(mocks.signInWithEmail).toHaveBeenCalledWith("demo@example.com", "demo-password");
+  });
+
+  it("starts empty outside a demo", () => {
+    renderLogin();
+    expect(screen.getByLabelText("Email")).toHaveProperty("value", "");
+    expect(screen.getByLabelText("Password")).toHaveProperty("value", "");
+  });
+
   it("signs in and reads the session", async () => {
     mocks.signInWithEmail.mockResolvedValue({ twoFactorRequired: false });
     renderLogin();

@@ -4,9 +4,19 @@ import type { AppEnv } from "./types";
 import { clientIpHeader } from "../http/clientIpHeader";
 import { runInOidcScope } from "./oidc/oidcScope";
 
+/** Everyone shares a demo's account, so the full list would show other visitors' tokens and addresses */
+async function ownSessionOnly(ctx: AppContext, c: Context<AppEnv>) {
+  // A refresh here would not reach the browser's cookie
+  const found = await ctx.auth.api.getSession({ headers: c.req.raw.headers, query: { disableRefresh: true } });
+  return found ? c.json([found.session]) : c.json({ code: "UNAUTHORIZED", message: "Unauthorized" }, 401);
+}
+
 /** Better Auth only sees the client IP from clientIpMiddleware.ts, so a spoofed X-Forwarded-For cannot fool it */
 export function authHandler(ctx: AppContext) {
   return (c: Context<AppEnv>) => {
+    if (ctx.config.demo.enabled && c.req.method === "GET" && c.req.path === "/api/auth/list-sessions") {
+      return ownSessionOnly(ctx, c);
+    }
     const headers = new Headers(c.req.raw.headers);
     headers.delete(clientIpHeader);
     const ip = c.get("clientIp");

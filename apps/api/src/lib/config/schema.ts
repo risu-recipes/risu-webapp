@@ -95,6 +95,12 @@ export const configSchema = z.strictObject({
     registration: instanceSettingsSchema.shape.registration.default("invite"),
     public_content: z.boolean().default(false),
   }).prefault({}),
+  // A public demo: everything can be read, nothing saved
+  demo: z.strictObject({
+    enabled: z.boolean().default(false),
+    email: z.email().or(z.literal("")).default(""),
+    password: passwordSchema.or(z.literal("")).default(""),
+  }).prefault({}),
   api: z.strictObject({ enabled: z.boolean().default(true), docs_enabled: z.boolean().default(true) }).prefault({}),
   mcp: z.strictObject({ enabled: z.boolean().default(true) }).prefault({}),
   recipes: z.strictObject({
@@ -114,5 +120,10 @@ export const configSchema = z.strictObject({
 }).superRefine((config, ctx) => {
   if (config.email.smtp.host && !config.email.from) {
     ctx.addIssue({ code: "custom", path: ["email", "from"], message: "required when email.smtp.host is set" });
+  }
+  for (const key of ["email", "password"] as const) {
+    if (config.demo.enabled && !config.demo[key]) {
+      ctx.addIssue({ code: "custom", path: ["demo", key], message: "required when demo.enabled is on" });
+    }
   }
 });

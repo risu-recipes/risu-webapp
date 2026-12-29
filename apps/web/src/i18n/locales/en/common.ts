@@ -6,6 +6,8 @@ const common = {
   or: "or",
   /** Owner of recipes whose owner deleted their account */
   deletedUser: "Deleted user",
+  /** `demo.enabled`: nothing can be saved */
+  demoReadOnly: "This is a demo, you can't do that.",
   handle: "@{{username}}",
   loadMore: "Show more",
   /** What was loaded before stays */

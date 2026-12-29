@@ -9,6 +9,8 @@ import { buildVersion } from "../lib/web/buildVersion";
 
 export function getInstance(ctx: AppContext) {
   const build = buildVersion(ctx.config.server.web_dir);
+  const { enabled, email, password } = ctx.config.demo;
+  const demo = enabled ? { email, password } : null;
   return (c: Context) => {
     const instance: PublicInstance = {
       ...readSettings(ctx),
@@ -23,6 +25,7 @@ export function getInstance(ctx: AppContext) {
       oidcProviders: ctx.config.auth.oidc.map(({ id, name, icon }) => ({ id, name, icon })),
       version: appVersion,
       build,
+      demo,
     };
     return c.json(instance);
   };

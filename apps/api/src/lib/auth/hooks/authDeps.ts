@@ -14,7 +14,7 @@ export interface AuthHooks {
 }
 
 export interface AuthDeps {
-  config: Pick<AppContext["config"], "auth" | "server" | "defaults" | "email">;
+  config: Pick<AppContext["config"], "auth" | "server" | "defaults" | "email" | "demo">;
   db: Db;
   mailer: Mailer;
   log: Logger;

@@ -9,6 +9,7 @@ import { apiKeyAccess } from "./lib/apiKeys/access";
 import { authHandler } from "./lib/auth/authHandler";
 import { loadSession } from "./lib/auth/sessionMiddleware";
 import { appOrigin } from "./lib/config/appUrl";
+import { refuseDemoWrites } from "./lib/demo/demoGuard";
 import { resolveClient } from "./lib/http/clientIpMiddleware";
 import { compressJsonAnswers } from "./lib/http/compression";
 import { createErrorHandler, notFoundHandler } from "./lib/http/errors";
@@ -68,6 +69,9 @@ export function createApp(ctx: AppContext): Hono<AppEnv> {
   const app = new Hono<AppEnv>();
   app.use("*", strictTransportSecurity(ctx.config.server.public_url));
   app.use("*", resolveClient(ctx.config.server.trusted_proxies, ctx.log));
+  if (ctx.config.demo.enabled) {
+    app.use("*", refuseDemoWrites());
+  }
   if (ctx.log.isEnabled("debug")) {
     app.use("*", logRequests(ctx.log));
   }
@@ -87,12 +91,18 @@ export function createApp(ctx: AppContext): Hono<AppEnv> {
   app.use("/api/v1/*", loadSession(ctx));
   app.use("/api/v1/*", apiKeyAccess);
   app.route("/api/v1/health", healthRoutes(ctx));
-  app.route("/api/v1/live", liveRoutes(ctx));
+  // Nothing changes in a demo, and its one account would soon reach the limit of connections
+  if (!ctx.config.demo.enabled) {
+    app.route("/api/v1/live", liveRoutes(ctx));
+  }
   app.route("/api/v1/setup", setupRoutes(ctx));
   app.route("/api/v1/me", meRoutes(ctx));
   app.route("/api/v1/instance", instanceRoutes(ctx));
   app.route("/api/v1/invites", inviteRoutes(ctx));
-  app.route("/api/v1/admin", adminRoutes(ctx));
+  // Reading is enough to download backups and logs, should a demo's public login ever belong to an admin
+  if (!ctx.config.demo.enabled) {
+    app.route("/api/v1/admin", adminRoutes(ctx));
+  }
   app.route("/api/v1/api-keys", apiKeyRoutes(ctx));
   app.route("/api/v1/images", imageRoutes(ctx));
   app.route("/api/v1/discover", discoverRoutes(ctx));

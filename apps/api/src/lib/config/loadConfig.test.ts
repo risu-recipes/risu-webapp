@@ -292,6 +292,14 @@ describe("validation", () => {
     expect(loadConfig(minimal()).auth.initial_admin).toEqual({ email: "", password: "" });
   });
 
+  it("has the demo mode off unless it gets the login it shows", () => {
+    expect(loadConfig(minimal()).demo).toEqual({ enabled: false, email: "", password: "" });
+    const login = { RISU_DEMO_EMAIL: "demo@example.com", RISU_DEMO_PASSWORD: "demo-password" };
+    expect(loadConfig({ ...minimal(), RISU_DEMO_ENABLED: "true", ...login }).demo).toEqual({ enabled: true, email: "demo@example.com", password: "demo-password" });
+    expect(problemsOf({ ...minimal(), RISU_DEMO_ENABLED: "true", RISU_DEMO_PASSWORD: "demo-password" })).toContain("demo.email (RISU_DEMO_EMAIL)");
+    expect(problemsOf({ ...minimal(), RISU_DEMO_ENABLED: "true", RISU_DEMO_EMAIL: "demo@example.com" })).toContain("demo.password (RISU_DEMO_PASSWORD)");
+  });
+
   it("rejects an out-of-range port", () => {
     expect(problemsOf({ ...minimal(), RISU_SERVER_PORT: "70000" })).toContain("server.port (RISU_SERVER_PORT)");
   });

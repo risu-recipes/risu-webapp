@@ -66,7 +66,7 @@ const signInPath = "/sign-in/email";
 // `currentPassword`, or `password` for 2FA
 const sessionPasswordPaths = new Set(["/change-password", "/two-factor/enable", "/two-factor/disable", "/two-factor/get-totp-uri", "/two-factor/generate-backup-codes"]);
 
-async function checkedEmail(ctx: HookContext): Promise<string | undefined> {
+async function addressOf(ctx: HookContext): Promise<string | undefined> {
   if (ctx.path === signInPath) {
     return typeof ctx.body?.email === "string" ? ctx.body.email : undefined;
   }
@@ -74,6 +74,12 @@ async function checkedEmail(ctx: HookContext): Promise<string | undefined> {
     return (ctx.context.session ?? (await getSessionFromCtx(ctx)))?.user.email;
   }
   return undefined;
+}
+
+/** `exemptEmail` is never counted: a demo's login is public, so anyone could lock it */
+async function checkedEmail(ctx: HookContext, exemptEmail: string | undefined): Promise<string | undefined> {
+  const email = await addressOf(ctx);
+  return email && exemptEmail && keyOf(email) === keyOf(exemptEmail) ? undefined : email;
 }
 
 function logLocked(db: Db, log: Logger, email: string, ip: string | undefined): void {
@@ -106,8 +112,8 @@ export async function checkCountedPassword(db: Db, log: Logger, email: string, v
 const lastAttempts = new WeakSet<Request>();
 
 /** Refuses a locked address even with the right password */
-export async function refuseLockedPassword(db: Db, log: Logger, ctx: HookContext): Promise<void> {
-  const email = await checkedEmail(ctx);
+export async function refuseLockedPassword(db: Db, log: Logger, ctx: HookContext, exemptEmail?: string): Promise<void> {
+  const email = await checkedEmail(ctx, exemptEmail);
   if (!email) {
     return;
   }
@@ -122,8 +128,8 @@ export async function refuseLockedPassword(db: Db, log: Logger, ctx: HookContext
 }
 
 /** A wrong password keeps its try, the right one gives all tries back, and anything else gives back only its own */
-export async function settlePasswordAttempt(db: Db, log: Logger, ctx: HookContext): Promise<void> {
-  const email = await checkedEmail(ctx);
+export async function settlePasswordAttempt(db: Db, log: Logger, ctx: HookContext, exemptEmail?: string): Promise<void> {
+  const email = await checkedEmail(ctx, exemptEmail);
   if (!email) {
     return;
   }

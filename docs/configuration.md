@@ -270,6 +270,26 @@ screens.
 | `communities.allow_insecure_targets` | `RISU_COMMUNITIES_ALLOW_INSECURE_TARGETS` | `false` | Allow servers in a community with a plain `http://` address or one on the local network, for example two servers at home. Off (the default) allows only `https://` on the internet. Over `http://` anyone on the network path can read the recipes (the member list and all requests stay signed). Link-local and cloud metadata addresses and other reserved ranges are always blocked, as for webhooks |
 | `communities.timeout_seconds` | `RISU_COMMUNITIES_TIMEOUT_SECONDS` | `10` | How long to wait for another server |
 
+## Demo mode
+
+A public demo: the whole app can be used, but nothing is saved.
+
+| Key | Env | Default | Description |
+|---|---|---|---|
+| `demo.enabled` | `RISU_DEMO_ENABLED` | `false` | Refuses every change with `409` (code `demo_read_only`), for everyone, admins included. Signing in and out and reading still work, except the data export |
+| `demo.email` | `RISU_DEMO_EMAIL` | - required with `demo.enabled` | Email address of the demo account |
+| `demo.password` | `RISU_DEMO_PASSWORD` | - required with `demo.enabled` | Its password, 8 to 128 characters (use `_FILE`) |
+
+The login is public: the login page starts filled in with it, and `/api/v1/instance` gives it to anyone who asks. Never
+use a password you use elsewhere.
+
+Prepare the account before you turn the mode on, as nothing can be changed afterwards. It must exist by then, and it
+should not be an admin. Leave it without API keys, calendar feed, share links, webhooks and connected apps, since every
+visitor can see them.
+
+While the mode is on, the admin area is not available, live updates are off, the demo account is not locked after wrong
+passwords, and the list of signed-in devices holds only the visitor's own. Sign-in through a provider does not work.
+
 ## Without Docker
 
 An install with the script for Proxmox or Debian (see the [README](../README.md#proxmox-and-debian)) reads

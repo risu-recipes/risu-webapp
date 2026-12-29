@@ -7,6 +7,7 @@ const common: Translation<typeof en> = {
   language: "Sprache",
   or: "oder",
   deletedUser: "Gelöschter Nutzer",
+  demoReadOnly: "Das ist eine Demo, das geht hier nicht.",
   handle: "@{{username}}",
   loadMore: "Mehr anzeigen",
   loadMoreFailed: "Mehr konnte nicht geladen werden. Bitte versuch es noch einmal.",
