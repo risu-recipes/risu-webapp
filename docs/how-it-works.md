@@ -67,7 +67,7 @@ and for the reasons behind some choices [decisions.md](decisions.md).
 - Admins see how many recipes somebody has, but not the private ones. However, a backup holds everybody's data, and the
   database is not encrypted.
 - The last admin cannot be deleted, demoted or suspended, and admins cannot suspend or delete themselves.
-- If nobody can sign in any more, use the `reset-admin` command in the container (see the [README](../README.md)).
+- If nobody can sign in any more, use the `reset-admin` command in the container (see [self-hosting.md](self-hosting.md#locked-out)).
 
 ## Who can see what
 

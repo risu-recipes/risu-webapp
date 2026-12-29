@@ -27,7 +27,7 @@ These choices were made on purpose. Each one comes with its reason. If one chang
 - **TheMealDB is only queried for foods in the food list,** never for text somebody typed. The server keeps no copies of
   its pictures, because its terms do not allow collecting them.
 - **Every open tab keeps a connection for live updates.** Without HTTPS a browser allows six per server, so the seventh
-  tab does not load. HTTP/2 has no such limit (see the reverse proxy section in the README).
+  tab does not load. HTTP/2 has no such limit (see the reverse proxy section in [self-hosting.md](self-hosting.md)).
 - **Pictures are uploaded, never linked.** A picture on another site tells that site who looks at the recipe, and it
   bypasses the permission check.
 - **Reports stay open when the owner makes the content private.** Otherwise hiding it briefly would get rid of them.

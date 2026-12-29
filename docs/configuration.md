@@ -272,7 +272,7 @@ screens.
 
 ## Without Docker
 
-An install with the script for Proxmox or Debian (see the [README](../README.md#proxmox-and-debian)) reads
+An install with the script for Proxmox or Debian (see [self-hosting.md](self-hosting.md#proxmox-and-debian)) reads
 `/var/lib/risu/config.yaml`; that folder is its data folder. The systemd service runs as the user `risu` and sets
 `server.web_dir` and `storage.data_dir` itself.
 

@@ -30,7 +30,7 @@ project:
   and contain everyone's data, including private recipes.
 - Admins can manage accounts, download backups and read the database file on the host. They cannot open other users'
   private recipes in the app. Choose admins accordingly.
-- Do not put the database on a network share (see the README).
+- Do not put the database on a network share (see [self-hosting.md](docs/self-hosting.md#do-not-put-the-database-on-a-network-share)).
 - Webhooks cannot reach local addresses unless you turn on `webhooks.allow_private_targets` (off by default). Every
   user can create webhooks, not only admins. While the setting is on, any account on your instance can make the server
   send requests into your local network (a router, a NAS, Home Assistant) and see from the delivery log whether
