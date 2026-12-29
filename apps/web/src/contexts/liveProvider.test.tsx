@@ -1,8 +1,10 @@
+import type { PublicInstance } from "@risu/shared/instance";
 import type { LiveResource } from "@risu/shared/live";
 import type { LiveHandlers } from "../hooks/useLiveEvents";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { reportSessionRejected } from "../api/client";
+import { testInstance } from "../test/instanceFixtures";
 import { forgetServerVersion, isAppOutdated } from "../utils/serverVersion";
 import { LiveProvider, useLive } from "./liveContext";
 
@@ -12,10 +14,12 @@ const mocks = vi.hoisted(() => ({
   useLiveEvents: vi.fn(),
   handlers: undefined as LiveHandlers | undefined,
   getUnreadCount: vi.fn(),
+  instance: null as PublicInstance | null,
 }));
 
 vi.mock("../api/notifications", () => ({ getUnreadCount: mocks.getUnreadCount }));
 
+vi.mock("../hooks/useInstance", () => ({ useInstance: () => ({ instance: mocks.instance }) }));
 vi.mock("./authContext", () => ({ useAuth: () => ({ ...mocks.auth, refresh: mocks.refresh }) }));
 vi.mock("../hooks/useLiveEvents", () => ({
   useLiveEvents: (handlers: LiveHandlers, options: unknown) => {
@@ -41,6 +45,7 @@ describe("liveProvider", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.auth = { userLoggedIn: true, isLoading: false };
+    mocks.instance = null;
     mocks.getUnreadCount.mockReturnValue(new Promise(() => {}));
   });
 
@@ -65,6 +70,17 @@ describe("liveProvider", () => {
     expect(mocks.useLiveEvents).toHaveBeenLastCalledWith(expect.objectContaining({ enabled: true }));
     expect(mocks.getUnreadCount).not.toHaveBeenCalled();
     mocks.auth = { userLoggedIn: false, isLoading: false };
+    rerender(<LiveProvider><Probe /></LiveProvider>);
+    expect(mocks.useLiveEvents).toHaveBeenLastCalledWith(expect.objectContaining({ enabled: false }));
+  });
+
+  it("stops as soon as the instance says it is a demo, and does not wait to learn that it is none", () => {
+    const { rerender } = render(<LiveProvider><Probe /></LiveProvider>);
+    expect(mocks.useLiveEvents).toHaveBeenLastCalledWith(expect.objectContaining({ enabled: true }));
+    mocks.instance = testInstance();
+    rerender(<LiveProvider><Probe /></LiveProvider>);
+    expect(mocks.useLiveEvents).toHaveBeenLastCalledWith(expect.objectContaining({ enabled: true }));
+    mocks.instance = testInstance({ demo: { email: "demo@example.com", password: "demo-password" } });
     rerender(<LiveProvider><Probe /></LiveProvider>);
     expect(mocks.useLiveEvents).toHaveBeenLastCalledWith(expect.objectContaining({ enabled: false }));
   });

@@ -3,6 +3,7 @@ import type { FC, PropsWithChildren } from "react";
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { reportSessionRejected } from "../api/client";
 import { getUnreadCount } from "../api/notifications";
+import { useInstance } from "../hooks/useInstance";
 import { useLiveEvents } from "../hooks/useLiveEvents";
 import { noteServerVersion } from "../utils/serverVersion";
 import { useAuth } from "./authContext";
@@ -99,9 +100,10 @@ export function withResyncs(state: LiveState, hellos: number): LiveState {
   return next;
 }
 
-/** Opens while the session is still loading, so data is not loaded twice. The server refuses visitors. */
+/** Opens while the session and the instance are still loading, so data is not loaded twice. The server refuses visitors. */
 export const LiveProvider: FC<PropsWithChildren> = ({ children }) => {
   const { userLoggedIn, isLoading: isAuthLoading, refresh } = useAuth();
+  const { instance } = useInstance();
   const [state, setState] = useState(initialState);
   const [hellos, setHellos] = useState(0);
   const hellosRef = useRef(0);
@@ -136,7 +138,7 @@ export const LiveProvider: FC<PropsWithChildren> = ({ children }) => {
   }, [refresh]);
   // Topics are chosen when a connection opens, so a new membership needs a new one. A refused stream is often an
   // ended session, which the auth context checks.
-  useLiveEvents({ changed: onChanged, hello: onHello }, { enabled: userLoggedIn || isAuthLoading, connection: state.membership, onGiveUp: reportSessionRejected });
+  useLiveEvents({ changed: onChanged, hello: onHello }, { enabled: (userLoggedIn || isAuthLoading) && !instance?.demo, connection: state.membership, onGiveUp: reportSessionRejected });
   // Loaded at sign-in and after a reconnect; events carry it otherwise
   const isUnreadUnknown = userLoggedIn && state.unreadNotifications === null;
   useEffect(() => {

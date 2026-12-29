@@ -88,6 +88,8 @@ export const errorCodes = [
   "community_needs_https",
   "address_not_reachable",
   "food_name_taken",
+  /** `demo.enabled`: nothing can be saved */
+  "demo_read_only",
 ] as const;
 
 export type ErrorCode = (typeof errorCodes)[number];

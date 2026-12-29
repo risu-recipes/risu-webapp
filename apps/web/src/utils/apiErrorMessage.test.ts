@@ -26,6 +26,10 @@ describe("apiErrorMessage", () => {
     expect(apiErrorMessage(failure(409, "registration_closed"), "x")).toContain("Registration is closed");
   });
 
+  it("says that a demo saves nothing", () => {
+    expect(apiErrorMessage(failure(409, "demo_read_only"), "x")).toBe("This is a demo, you can't do that.");
+  });
+
   it("names a wrong password the same for our codes and Better Auth's", () => {
     for (const code of ["wrong_password", "INVALID_PASSWORD", "WRONG_PASSWORD"]) {
       expect(apiErrorMessage(failure(400, code), "x")).toBe("Wrong password");

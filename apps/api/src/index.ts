@@ -39,6 +39,9 @@ async function main() {
   for (const warning of configWarnings) {
     log.warn("config", warning);
   }
+  if (config.demo.enabled) {
+    log.warn("config", "Demo mode is on: nobody can save anything");
+  }
 
   // Uncaught errors are logged and stop the server in order
   let shutdown = async () => {};

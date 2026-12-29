@@ -52,6 +52,8 @@ export interface PublicInstance extends InstanceSettings {
   version: string;
   /** The web build the server has; an open app compares it to notice an update */
   build: string;
+  /** The login of a public demo, so public on purpose; null unless `demo.enabled` */
+  demo: { email: string; password: string } | null;
 }
 
 /** SMTP status for admin settings; never credentials */

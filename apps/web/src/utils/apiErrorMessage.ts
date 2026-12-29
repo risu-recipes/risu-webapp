@@ -82,6 +82,7 @@ export const errorMessageKeys = {
   community_full: "communities:errors.full",
   community_needs_https: "communities:errors.needsHttps",
   address_not_reachable: "communities:errors.addressNotReachable",
+  demo_read_only: "common:demoReadOnly",
 } as const;
 
 /** No text on purpose: a field or screen handles these, or the action's own fallback says enough */

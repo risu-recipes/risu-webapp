@@ -20,7 +20,7 @@ import {
   unlinkProvider,
   verifyTwoFactor,
 } from "./auth";
-import { onSessionRejected } from "./client";
+import { ApiRequestError, onSessionRejected } from "./client";
 
 const mocks = vi.hoisted(() => ({
   signInEmail: vi.fn(),
@@ -276,6 +276,17 @@ describe("auth client", () => {
       mocks.getSession.mockResolvedValue(ok(null));
       await expect(listSessions()).rejects.toMatchObject({ status: 401 });
       expect(rejected).toHaveBeenCalledTimes(1);
+      stop();
+    });
+
+    it("keeps the session when a demo refuses a password change", async () => {
+      const rejected = vi.fn();
+      const stop = onSessionRejected(rejected);
+      mocks.changePassword.mockResolvedValue(fail(409, "This is a demo, you can't do that.", "demo_read_only"));
+      const refused = changePassword("old-password", "new-password");
+      await expect(refused).rejects.toBeInstanceOf(ApiRequestError);
+      await expect(refused).rejects.toMatchObject({ status: 409, code: "demo_read_only" });
+      expect(rejected).not.toHaveBeenCalled();
       stop();
     });
 

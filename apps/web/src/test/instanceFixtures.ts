@@ -17,6 +17,7 @@ export function testInstance(overrides: Partial<PublicInstance> = {}): PublicIns
     oidcProviders: [],
     version: "1.0.0",
     build: "1.0.0+0123456789ab",
+    demo: null,
     ...overrides,
   };
 }

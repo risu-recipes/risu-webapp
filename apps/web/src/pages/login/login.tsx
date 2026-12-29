@@ -58,7 +58,7 @@ export const Login: FC = () => {
       ) : (
         <>
           {signIn.error && <Notice status="danger">{signIn.error}</Notice>}
-          {view.showPasswordForm && <LoginForm signIn={signIn} returnTo={returnTo} view={view} />}
+          {view.showPasswordForm && <LoginForm signIn={signIn} returnTo={returnTo} view={view} initial={instance.demo ?? undefined} />}
           {view.showPasswordForm && view.showProviders && <OrDivider />}
           {view.showProviders && <ProviderButtons isDisabled={signIn.isLoading} onSelect={signIn.signInWithOidc} />}
         </>

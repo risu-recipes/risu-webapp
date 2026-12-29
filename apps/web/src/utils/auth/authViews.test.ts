@@ -8,6 +8,7 @@ const instance = {
   publicContent: true,
   registration: "open" as const,
   oidcProviders: [{ id: "google", name: "Google", icon: "globe" }],
+  demo: null,
 };
 
 describe("loginView", () => {
@@ -26,6 +27,12 @@ describe("loginView", () => {
     const view = loginView({ ...instance, emailEnabled: false }, false);
     expect(view.showForgotLink).toBe(false);
     expect(view.showAdminResetHint).toBe(true);
+  });
+
+  it("sends nobody of a demo to the admin", () => {
+    const demo = { email: "demo@example.com", password: "demo-password" };
+    expect(loginView({ ...instance, demo }, false).showAdminResetHint).toBe(false);
+    expect(loginView({ ...instance, demo, emailEnabled: false }, false).showAdminResetHint).toBe(false);
   });
 
   it("has no password form, forgot link or hint when password login is off", () => {

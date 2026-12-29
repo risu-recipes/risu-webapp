@@ -5,6 +5,9 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- Demo mode for a public demo: the whole app can be used, but nothing is saved (`demo.enabled`).
+
 ## [1.0.0] - 2026-12-27
 
 The first stable release of Risu, and the first one published from this public repository. What Risu can do is

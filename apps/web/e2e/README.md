@@ -37,6 +37,8 @@ then click through the screens. Rate limiting is off for the e2e server, since e
 admin's reset link is mailed instead of shown. The spec therefore starts a second server (`support/ownInstance.ts`) with
 SMTP pointed at a small in-process sink (`support/smtpSink.ts`) and reads the link from the mail.
 
+`demo.spec.ts` prepares an account on a server of its own, then starts it again in demo mode on the same data folder.
+
 `communities.spec.ts` starts a second server too and connects the shared one to it. It talks to the second one over the
 API only, as both share the cookies of `localhost`.
 
