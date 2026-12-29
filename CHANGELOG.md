@@ -5,6 +5,10 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- `email.from` has to be a valid address, such as `Recipes <recipes@example.com>`. Some malformed ones, for example an
+  address in quotes, were repaired before; sending a mail with them now fails.
+
 ## [1.1.0] - 2026-12-29
 
 ### Added
