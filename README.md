@@ -8,7 +8,7 @@
 
 Collect recipes, plan the week and shop from one list, together with the people you cook with.
 
-[Website](https://risu-recipes.org) · [Install](https://risu-recipes.org/en/install/) · [Docs](https://risu-recipes.org/en/docs/) · [What's new](https://risu-recipes.org/en/changelog/)
+[Website](https://risu-recipes.org) · [**Live demo**](https://demo.risu-recipes.org) · [Install](https://risu-recipes.org/en/install/) · [Docs](https://risu-recipes.org/en/docs/) · [What's new](https://risu-recipes.org/en/changelog/)
 
 [![Latest release](https://img.shields.io/github/v/release/risu-recipes/risu-webapp?label=release&color=f0a53a)](https://github.com/risu-recipes/risu-webapp/releases)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-6b7280)](LICENSE)
@@ -51,7 +51,10 @@ AI assistant type up the card in your grandmother's handwriting. Then the week b
 
 ## Get started
 
-You need a computer or server with Docker. This sets up Risu and tells you where to open it:
+Want to look first? The [live demo](https://demo.risu-recipes.org) is the real app with sample recipes; nothing you do in
+it is saved.
+
+For your own Risu you need a computer or server with Docker. This sets it up and tells you where to open it:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/risu-recipes/risu-webapp/main/packaging/docker.sh | sh
