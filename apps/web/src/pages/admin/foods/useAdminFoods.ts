@@ -1,5 +1,4 @@
 import type { AdminFoodFilter } from "@risu/shared/foods/foodApi";
-import { adminFoodFilters } from "@risu/shared/foods/foodApi";
 import { foodLanguageOf } from "@risu/shared/foods/search";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
@@ -10,10 +9,13 @@ import { useAdminListPaging, useAdminListParams } from "../pagedList/useAdminLis
 
 export const FOODS_PAGE_SIZE = 50;
 
+/** Foods that are not checked yet have a page of their own */
+export const foodListFilters = ["all", "own", "changed", "deleted"] as const satisfies AdminFoodFilter[];
+
 export function useAdminFoods() {
   const { i18n } = useTranslation();
   const language = foodLanguageOf(i18n.language);
-  const params = useAdminListParams(adminFoodFilters);
+  const params = useAdminListParams(foodListFilters);
   const { search: urlSearch, filter, page, show } = params;
   const query = urlSearch.trim();
   const load = useCallback(() => listAdminFoods({ q: query || undefined, filter, language, page, pageSize: FOODS_PAGE_SIZE }), [query, filter, language, page]);
@@ -29,7 +31,7 @@ export function useAdminFoods() {
     setSearch: setSearchText,
     isSearch: query !== "",
     filter: filter ?? "all",
-    setFilter: (next: AdminFoodFilter) => show(urlSearch, next, 1),
+    setFilter: (next: (typeof foodListFilters)[number]) => show(urlSearch, next, 1),
     counts,
     unmatched: unmatched?.count,
     page,

@@ -525,14 +525,29 @@ into a line, named in the app's language, and sorts the lines by the food's aisl
 `GET /api/v1/foods` (signed in, or a key with `recipes:read`) answers the food names the editor matches and suggests
 with:
 
-`{ "foods": [{ "id", "names": { "en": {...}, "de": {...} }, "parent", "image", "aisle", "uses" }], "ambiguous": { "en": [...], "de": [...] }, "hints": { "en": { "pepper": { "spice": "black-pepper", "count": "bell-pepper" } }, "de": {...} } }`
+`{ "foods": [{ "id", "names": { "en": {...}, "de": {...} }, "parent", "image", "aisle", "contains", "uses" }], "ambiguous": { "en": [...], "de": [...] }, "hints": { "en": { "pepper": { "spice": "black-pepper", "count": "bell-pepper" } }, "de": {...} } }`
 
 - Each language has `name`, `plural` and `spellings`.
 - `hints` says what an ambiguous word means for a line measured without an amount or by the pinch or spoon (`spice`), by
   the bunch, sprig or handful (`fresh`) or counted (`count`).
+- `contains` lists allergens and animal products (see [what foods contain](#what-foods-contain)), or is `null` when the
+  food is not checked yet.
 - `uses` counts the recipes linked to the food (public ones, and private ones once at least three people use the food).
 
 It sends an `ETag`; ask again with `If-None-Match` for a `304`. As gzip it has about 50 KB instead of 290 KB.
+
+#### What foods contain
+
+`contains` lists the allergens and animal products in a food: `gluten`, `nuts`, `peanuts`, `soy`, `sesame`, `celery`,
+`mustard`, `lupin`, `sulphites`, `meat`, `fish`, `crustaceans`, `molluscs`, `milk`, `egg`, `honey` and `otherAnimal` (such as
+gelatine or lard).
+
+- An empty list means the food has none of them.
+- `null` on a food itself (`food.contains` under `/admin/foods/<id>`) means the same as its broader food, over both levels,
+  also when that one is deleted. In lists the value is already worked out, and `null` means nobody has checked the food yet.
+- The built-in list says what the usual product is made of, not what it may have traces of.
+- For a changed built-in food, `null` or the built-in value keeps following the built-in list, so corrections in an update
+  still arrive.
 
 #### Food names
 
@@ -556,14 +571,14 @@ language at every food right away, labelled with the name the browser uses for i
 
 Admins manage the list under `/api/v1/admin/foods` (`admin:read` to read, `admin:write` to change):
 
-- `GET /admin/foods?q=&filter=all|own|changed|deleted&language=&page=&pageSize=` lists foods in the admin's language,
-  with `counts` for the four filters. Search covers every language; `alsoKnownAs` is the name a food was found by when
-  it is not the shown one.
+- `GET /admin/foods?q=&filter=all|own|changed|deleted|unchecked&language=&page=&pageSize=` lists foods in the admin's
+  language, with `counts` for each filter (`unchecked` has the foods whose `contains` is `null`). Search covers every
+  language; `alsoKnownAs` is the name a food was found by when it is not the shown one.
 - `GET /admin/foods/<id>` answers `{ "food", "status": "builtIn"|"changed"|"own", "deleted", "builtIn", "parent" }` (`builtIn` is
   the shipped version of a built-in food, to compare with; `parent` is the broader food as a list row, also when it is deleted).
 - `POST /admin/foods` adds a food and `PUT /admin/foods/<id>` changes one. The fields are `names` (see [food
-  names](#food-names); one language is enough), `parent`, `aisle`, `units`, `density`, `nutrition`, `keepsDays`,
-  `source` and `image`.
+  names](#food-names); one language is enough), `parent`, `aisle`, [`contains`](#what-foods-contain), `units`, `density`,
+  `nutrition`, `keepsDays`, `source` and `image`.
   - A name or spelling another food already has is refused with `409 food_name_taken`, whose `issues` have the `path` of
     each such name in the body (`["names", "de", "spellings", 0]`).
   - The `parent` must be a food that can be linked (a deleted one stays while it is not changed). A food can be at most

@@ -20,6 +20,7 @@ const AdminCategories = lazyPage(() => import("./admin/categories/categories"), 
 const AdminLabels = lazyPage(() => import("./admin/labels/labels"), "AdminLabels");
 const AdminFoods = lazyPage(() => import("./admin/foods/foods"), "Foods");
 const AdminFood = lazyPage(() => import("./admin/foods/foodEdit/foodEdit"), "FoodEdit");
+const AdminUncheckedFoods = lazyPage(() => import("./admin/foods/unchecked/unchecked"), "Unchecked");
 const AdminUnmatchedFoods = lazyPage(() => import("./admin/foods/unmatched/unmatched"), "Unmatched");
 const AdminSettings = lazyPage(() => import("./admin/settings/adminSettings"), "AdminSettings");
 const AdminBackups = lazyPage(() => import("./admin/backups/backups"), "Backups");
@@ -120,6 +121,7 @@ export const routes = createRoutesFromElements(
       <Route path="/admin/foods" element={<AdminFoods />} />
       <Route path="/admin/foods/new" element={<AdminFood />} />
       <Route path="/admin/foods/unmatched" element={<AdminUnmatchedFoods />} />
+      <Route path="/admin/foods/unchecked" element={<AdminUncheckedFoods />} />
       <Route path="/admin/foods/:id" element={<AdminFood />} />
       <Route path="/admin/reports" element={<AdminReports />} />
       <Route path="/admin/reports/:id" element={<AdminReport />} />

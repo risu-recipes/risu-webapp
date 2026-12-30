@@ -46,6 +46,35 @@ describe("the food catalog", () => {
     expect(versions.size).toBe(4);
   });
 
+  describe("contents", () => {
+    const dairy = readFoodsFile(JSON.stringify({
+      version: 1,
+      foods: [{ ...food("cheese", "Cheese", "Käse"), contains: ["milk"] }, { ...food("brie", "Brie", "Brie"), parent: "cheese" }, { ...food("vegan-brie", "Vegan brie", "Veganer Brie"), parent: "cheese", contains: [] }, food("kale", "Kale", "Grünkohl")],
+      aliases: { "old-brie": "brie" },
+    }));
+
+    it("are a food's own, else those of the food it is a kind of, else not checked", () => {
+      const catalog = buildCatalog(dairy, []);
+      expect(["cheese", "brie", "old-brie", "vegan-brie", "kale", "nothing"].map(catalog.containsOf)).toEqual([["milk"], ["milk"], ["milk"], [], null, null]);
+    });
+
+    it("still come from a deleted parent", () => {
+      expect(buildCatalog(dairy, [row({ id: "cheese", deleted: true })]).containsOf("brie")).toEqual(["milk"]);
+    });
+
+    it("stay the built-in ones for a food an admin changed before foods had contents", () => {
+      const { contains: _contains, ...old } = food("cheese", "Good cheese", "Guter Käse");
+      const catalog = buildCatalog(dairy, [row({ id: "cheese", data: old as Food }), row({ id: "own", kind: "own", data: { ...old, id: "own" } as Food })]);
+      expect(catalog.byId.get("cheese")?.contains).toEqual(["milk"]);
+      expect(catalog.byId.get("own")?.contains).toBeNull();
+    });
+
+    it("end when old data makes two foods each other's parent", () => {
+      const circle = [row({ id: "a", kind: "own", data: { ...food("a", "A", "A"), parent: "b" } }), row({ id: "b", kind: "own", data: { ...food("b", "B", "B"), parent: "a" } })];
+      expect(buildCatalog(dairy, circle).containsOf("a")).toBeNull();
+    });
+  });
+
   describe("families", () => {
     const sugars = readFoodsFile(JSON.stringify({
       version: 1,

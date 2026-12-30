@@ -54,6 +54,7 @@ const names = inputNamesSchema.extend({
 const createFoodInput = z.object({
   names: z.partialRecord(z.enum(foodLanguages), names).describe("Names by language; one language is enough, and only one you know the name in"),
   aisle: z.enum(foodAisles).describe("The shopping list aisle"),
+  contains: foodSchema.shape.contains.describe("The allergens and animal products it contains; [] for none of them; left out, those of its parent count, or the food waits for an admin to check it. Leave out if you are not sure"),
   parent: foodIdSchema.optional().describe("A broader food it is a kind of (onion for red onion), from search_foods"),
   units: foodUnitsSchema.optional().describe("Grams per count unit, such as {\"piece\": 150}"),
   density: foodSchema.shape.density.optional().describe("Grams per millilitre"),

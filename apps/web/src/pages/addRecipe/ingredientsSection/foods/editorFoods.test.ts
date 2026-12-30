@@ -6,7 +6,7 @@ import { i18n } from "@/i18n/i18n";
 import { foodLabel, linkOf, maxSuggestions, sheetOptionsFor, suggestionsFor } from "./editorFoods";
 
 const parents: Record<string, string> = { "red-onion": "onion", "spring-onion": "onion" };
-const entries: FoodNameEntry[] = testFoods.map((food) => ({ ...food, parent: parents[food.id] ?? null, image: null, aisle: "other", uses: food.id === "spring-onion" ? 9 : 0 }));
+const entries: FoodNameEntry[] = testFoods.map((food) => ({ ...food, parent: parents[food.id] ?? null, image: null, aisle: "other", contains: null, uses: food.id === "spring-onion" ? 9 : 0 }));
 const foods = foodIndexOf({ foods: entries, ambiguous: testAmbiguous, hints: testHints });
 const ids = (list: { food: { id: string } }[]) => list.map(({ food }) => food.id);
 

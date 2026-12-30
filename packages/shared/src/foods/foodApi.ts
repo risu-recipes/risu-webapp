@@ -1,9 +1,11 @@
 import type { Page } from "../page";
+import type { FoodContent } from "./contents";
 import type { AmbiguousWords, Food, FoodAisle, FoodHints } from "./foodData";
 import type { ByFoodLanguage, FoodLanguageCode } from "./foodLanguage";
 import type { MatchableFood } from "./matcher";
 import { z } from "zod";
 import { maxSearchLength, pageFields } from "../schemaParts";
+import { sortContents } from "./contents";
 import { foodAisles, foodSchema, foodUnitsSchema, nutritionSchema } from "./foodData";
 import { fallbackFoodLanguage, foodLanguages } from "./foodLanguage";
 import { sameFoodName } from "./normalize";
@@ -13,6 +15,8 @@ export interface FoodNameEntry extends MatchableFood {
   parent: string | null;
   image: string | null;
   aisle: FoodAisle;
+  /** Its own or its parent's; null is not checked yet */
+  contains: FoodContent[] | null;
   /** Recipes using it (private ones count from 3 people up), for suggestion order */
   uses: number;
 }
@@ -28,7 +32,7 @@ export interface FoodNamesList {
 export const foodStatuses = ["builtIn", "changed", "own"] as const;
 export type FoodStatus = (typeof foodStatuses)[number];
 
-export const adminFoodFilters = ["all", "own", "changed", "deleted"] as const;
+export const adminFoodFilters = ["all", "own", "changed", "deleted", "unchecked"] as const;
 export type AdminFoodFilter = (typeof adminFoodFilters)[number];
 
 export const maxAdminFoodPageSize = 200;
@@ -48,6 +52,8 @@ export interface AdminFoodSummary {
   /** Set when found by another name than the shown one */
   alsoKnownAs?: string;
   aisle: FoodAisle;
+  /** Its own or its parent's; null is not checked yet */
+  contains: FoodContent[] | null;
   status: FoodStatus;
   deleted: boolean;
 }
@@ -89,6 +95,7 @@ export const foodInputSchema = z
     names: z.partialRecord(z.enum(foodLanguages), inputNamesSchema),
     parent: foodSchema.shape.parent,
     aisle: z.enum(foodAisles).default("other"),
+    contains: foodSchema.shape.contains,
     units: foodUnitsSchema.default({}),
     density: foodSchema.shape.density,
     nutrition: nutritionSchema.nullable().default(null),
@@ -106,7 +113,7 @@ export const foodInputSchema = z
       else if (own.plural || spellings.length > 0) ctx.addIssue({ code: "custom", path: ["names", language, "name"], message: "A plural or spelling needs a name in the same language" });
     }
     if (Object.keys(names).length === 0 && ctx.issues.length === 0) ctx.addIssue({ code: "custom", path: ["names"], message: "A food needs a name in at least one language" });
-    return { ...input, names };
+    return { ...input, names, contains: input.contains && sortContents(input.contains) };
   });
 export type FoodInput = z.output<typeof foodInputSchema>;
 
