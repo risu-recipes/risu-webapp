@@ -421,6 +421,8 @@ A link alone, to a page with readable recipe data, is read without AI and does n
 | `ai_unreachable` | 422 | No connection, or no answer within 5 minutes |
 | `ai_model_refused` | 422 | The model does not exist or does not take this request |
 | `ai_failed` | 422 | The answer could not be used |
+| `unsupported_image` | 415 | A file is no picture or PDF, or the model cannot read it |
+| `image_too_large` | 413 | A photo has too many pixels |
 
 A link in the text can also fail with the errors of `import-url`. Admins set the provider with
 `GET`, `PUT` and `DELETE /api/v1/admin/ai` and list its models with `POST /api/v1/admin/ai/models`, both only with a
