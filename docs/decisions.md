@@ -25,7 +25,14 @@ These choices were made on purpose. Each one comes with its reason. If one chang
 - **No service worker, and so no offline mode.** Without offline reading it adds nothing, and serving an old app after
   an update, or a cached server response, would be worse than not having one.
 - **TheMealDB is only queried for foods in the food list,** never for text somebody typed. The server keeps no copies of
-  its pictures, because its terms do not allow collecting them.
+  its pictures, because its terms do not allow collecting them. The same goes for the pictures of its recipes.
+- **A food contains what the usual product is made of,** not what one kind of it might. Filled pasta and stock can be
+  bought with or without meat, so they suit vegetarians. The app does not remind anybody to read the packaging.
+- **An ingredient nobody knows suits everyone,** whatever the diet or allergy. Most recipes have one, and it is rarely
+  the problem; leaving them all out would leave the meal plan empty.
+- **"Gluten-free", "vegan" and the like in an ingredient's name are taken at their word.**
+- **Diets and allergies belong to an account.** There are none for people without one, and no choice of who eats a meal:
+  the whole household always counts. Whoever cooks for a guest adds it to their own.
 - **Every open tab keeps a connection for live updates.** Without HTTPS a browser allows six per server, so the seventh
   tab does not load. HTTP/2 has no such limit (see the reverse proxy section in [self-hosting.md](self-hosting.md)).
 - **AI is off until an admin adds a key,** and everything works without it: people can then use their own AI chat with
@@ -72,10 +79,22 @@ These choices were made on purpose. Each one comes with its reason. If one chang
   nothing is left behind when a recipe is withdrawn.
 - **Recipes from other servers are only for people with an account,** even where visitors can see public content. The
   other servers agreed to share with this server, not with the internet.
-- **Only recipes on your own server can be planned, shopped for or collected.** Otherwise a plan would depend on another
-  server being online.
+- **A plan keeps a whole copy of a recipe from elsewhere.** Otherwise it would depend on another server being online or a
+  source staying set up. The copy belongs to the plan: putting it among somebody's recipes would fill their list with
+  things they never chose. Collections still take only recipes on your own server.
+- **Half of a rule's picks come from Discover when it is on,** however many recipes are there. Drawn from one pool, a
+  source with hundreds of recipes would push out the ones people saved.
 - **A server that has been out of contact for a week disappears from Discover.** A list of recipes nobody can open helps
   no one.
+
+## Recipe sources
+
+- **No source is set up at first.** The admin enters a key of their own, because the terms of TheMealDB are between them
+  and TheMealDB.
+- **The whole list is read once a day** instead of asking the source for every search. Search and filters work as for
+  other recipes, and nothing typed leaves the server.
+- **There is one format for other websites,** not one adapter per recipe API. A small script can turn any list into it.
+- **What a source does not tell is not guessed.** Recipes without a time never match a time filter.
 
 ## Code
 

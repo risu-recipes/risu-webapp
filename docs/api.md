@@ -44,13 +44,13 @@ curl -H "Authorization: Bearer risu_..." https://recipes.example.com/api/v1/reci
 
 | Scope | Allows |
 |---|---|
-| `recipes:read` | Reading recipes, collections, saved recipes, the library, discover, what you can cook, similar recipes, images, categories, labels, public profiles and the recipes of other servers in a community |
-| `recipes:write` | Creating, changing and deleting recipes and collections, uploads, ratings, cooked entries, saving, reporting a recipe or collection, copying and reporting a recipe of another server |
+| `recipes:read` | Reading recipes, collections, saved recipes, the library, discover, what you can cook, similar recipes, what in a recipe does not suit your diet and allergies, images, categories, labels, public profiles and the recipes of other servers in a community and of recipe sources |
+| `recipes:write` | Creating, changing and deleting recipes and collections, uploads, ratings, cooked entries, saving, reporting a recipe or collection, copying and reporting a recipe of another server, copying one of a recipe source |
 | `share_links:read`, `share_links:write` | Listing your share links, and creating and revoking them. A share link is a public URL, so `recipes:write` does not include it, and a list shows each link's `url` (to copy it again) only to a key that has `share_links:write` as well; with `share_links:read` alone `url` is `null` |
 | `shopping_list:read`, `shopping_list:write` | The shopping list and the pantry basics (staples). Putting a recipe on the list (`POST /shopping-list/recipes` and `/recipes/batch`) needs `recipes:read` as well: the answer holds its title and ingredients. Putting the planned recipes on it (`POST /meal-plan/shopping-list`) needs `meal_plan:read` and `recipes:read` as well |
-| `meal_plan:read`, `meal_plan:write` | The meal plan (not the calendar feed link, which is a secret). The recipes that fit a slot need `recipes:read` as well. The plan shows title, time, servings and categories of the recipes in it, also of one a key puts there by its id |
-| `household:read`, `household:write` | Your household, its members and invites (joining by an invite link stays in the browser) |
-| `profile:read`, `profile:write` | Your profile (with your username), avatar, preferences (time zone included, which also decides what today is in the meal plan of a household you manage: the web app sets it from the browser at first sign-in) and daily needs for nutrition, and checking whether a username is free |
+| `meal_plan:read`, `meal_plan:write` | The meal plan (not the calendar feed link, which is a secret). The recipes that fit a slot need `recipes:read` as well. The plan shows whose diet or allergies a recipe does not suit, and title, time, servings and categories of the recipes in it, also of one a key puts there by its id |
+| `household:read`, `household:write` | Your household, its members with their diet and allergies, and invites (joining by an invite link stays in the browser) |
+| `profile:read`, `profile:write` | Your profile (with your username), avatar, preferences (time zone included, which also decides what today is in the meal plan of a household you manage: the web app sets it from the browser at first sign-in) daily needs for nutrition, diet and allergies, and checking whether a username is free |
 | `notifications:read`, `notifications:write` | Your notifications and their settings |
 | `admin:read`, `admin:write` | The admin area. Only admins can create keys with these scopes, such keys must have an expiry, and the admin role is checked on every request |
 
@@ -62,7 +62,7 @@ Routes with `null` there are session only. A key is refused on them whatever its
 - sign-in, password and two-factor
 - account deletion, the data export and the import from a file
 - the calendar feed link, webhooks and key management
-- in the admin area: changing a user's role, creating sign-up invites, everything about communities, changing the
+- in the admin area: changing a user's role, creating sign-up invites, everything about communities and recipe sources, changing the
   instance settings (reading them takes `admin:read`), password reset links, marking an email as verified, deleting
   users, and everything about backups except the list and the log download
 
@@ -149,7 +149,8 @@ Admins read the server's recent log entries (see [configuration](configuration.m
   `q`, the best match comes first (`relevance`). It leaves out the caller's own recipes (they are in the library) and
   also returns the household-visibility recipes of the other members of the caller's household (members only).
 - `GET /discover?from=` says whose recipes to list: `here` (the default, this server's), `everywhere`, or the id of a community
-  from `GET /communities` for those of its other servers. See [Communities](#communities).
+  from `GET /communities` for those of its other servers, or the key of a recipe source. See [Communities](#communities)
+  and [Recipe sources](#recipe-sources).
 - `GET /collections?source=own|saved|household` (default: all three merged). Household collections of other members
   are listed even when empty.
 - Labels and copies work on household recipes of other members. Saving a recipe or a collection, reporting and
@@ -290,6 +291,7 @@ Besides these, `export.json` has:
 - your `webhooks` (address, events and state, never the signing secret)
 - your `shareLinks` (without the links themselves, so whoever holds the file cannot open your recipes with them)
 - your `nutritionProfile` (the daily needs below, or `null`)
+- your `dietaryNeeds` ([diet and allergies](#diet-and-allergies))
 
 `GET /api/v1/me/export/check` (session only) says whether an export would start now, without counting against that
 limit: 204, or the `429 rate_limited` the export would answer. The web app asks it before it follows the export link, so
@@ -550,6 +552,21 @@ or the admin area, and it goes when the account is deleted.
   50 g scaled by the day), carbs 260 g, sugar 90 g, fat 70 g and saturated fat 20 g scaled by kcal / 2000, fibre
   30 g, salt 6 g. Without a profile the EU reference day of 2,000 kcal is used.
 
+### Diet and allergies
+
+`GET /api/v1/me/dietary-needs` answers `{ "dietaryNeeds": { "diet", "avoids" } }`. `PUT` replaces them with
+`{ "diet", "avoids" }` and answers the same; a field left out goes back to its default (`profile:read` and
+`profile:write` for keys).
+
+- `diet` is `vegan`, `vegetarian`, `pescetarian` or `null` (no special diet, the default).
+- `avoids` lists [contents](#what-foods-contain) the person must not or does not want to eat, none by default.
+- Your household can read them (`dietaryNeeds` of each member in `GET /api/v1/household`). They are never in `GET /me`,
+  public profiles or the admin area.
+- A recipe read with `GET /recipes/<id>`, also one of another server, has `unsuitable`: the contents in it that do not
+  suit you. It is empty for visitors, and lists (summaries) do not have it.
+- What a recipe contains is read from the names of its ingredients. One the food list does not know, or whose food has
+  `contains: null`, counts as suitable. The other server never learns what you do not eat.
+
 The shopping list (`GET /shopping-list` and the responses to its changes) gives each item its `food`:
 `{ "id", "aisle", "names": { "en": { "name", "plural" }, "de": {...} } }` (see [food names](#food-names)), or `null` for
 no food. The server works it out from the food list as it is at that moment:
@@ -565,14 +582,29 @@ into a line, named in the app's language, and sorts the lines by the food's aisl
 `GET /api/v1/foods` (signed in, or a key with `recipes:read`) answers the food names the editor matches and suggests
 with:
 
-`{ "foods": [{ "id", "names": { "en": {...}, "de": {...} }, "parent", "image", "aisle", "uses" }], "ambiguous": { "en": [...], "de": [...] }, "hints": { "en": { "pepper": { "spice": "black-pepper", "count": "bell-pepper" } }, "de": {...} } }`
+`{ "foods": [{ "id", "names": { "en": {...}, "de": {...} }, "parent", "image", "aisle", "contains", "uses" }], "ambiguous": { "en": [...], "de": [...] }, "hints": { "en": { "pepper": { "spice": "black-pepper", "count": "bell-pepper" } }, "de": {...} } }`
 
 - Each language has `name`, `plural` and `spellings`.
 - `hints` says what an ambiguous word means for a line measured without an amount or by the pinch or spoon (`spice`), by
   the bunch, sprig or handful (`fresh`) or counted (`count`).
+- `contains` lists allergens and animal products (see [what foods contain](#what-foods-contain)), or is `null` when the
+  food is not checked yet.
 - `uses` counts the recipes linked to the food (public ones, and private ones once at least three people use the food).
 
-It sends an `ETag`; ask again with `If-None-Match` for a `304`. As gzip it has about 50 KB instead of 290 KB.
+It sends an `ETag`; ask again with `If-None-Match` for a `304`. As gzip it has about 55 KB instead of 315 KB.
+
+#### What foods contain
+
+`contains` lists the allergens and animal products in a food: `gluten`, `nuts`, `peanuts`, `soy`, `sesame`, `celery`,
+`mustard`, `lupin`, `sulphites`, `meat`, `fish`, `crustaceans`, `molluscs`, `milk`, `egg`, `honey` and `otherAnimal` (such as
+gelatine or lard).
+
+- An empty list means the food has none of them.
+- `null` on a food itself (`food.contains` under `/admin/foods/<id>`) means the same as its broader food, over both levels,
+  also when that one is deleted. In lists the value is already worked out, and `null` means nobody has checked the food yet.
+- The built-in list says what the usual product is made of, not what it may have traces of.
+- For a changed built-in food, `null` or the built-in value keeps following the built-in list, so corrections in an update
+  still arrive.
 
 #### Food names
 
@@ -596,14 +628,14 @@ language at every food right away, labelled with the name the browser uses for i
 
 Admins manage the list under `/api/v1/admin/foods` (`admin:read` to read, `admin:write` to change):
 
-- `GET /admin/foods?q=&filter=all|own|changed|deleted&language=&page=&pageSize=` lists foods in the admin's language,
-  with `counts` for the four filters. Search covers every language; `alsoKnownAs` is the name a food was found by when
-  it is not the shown one.
+- `GET /admin/foods?q=&filter=all|own|changed|deleted|unchecked&language=&page=&pageSize=` lists foods in the admin's
+  language, with `counts` for each filter (`unchecked` has the foods whose `contains` is `null`). Search covers every
+  language; `alsoKnownAs` is the name a food was found by when it is not the shown one.
 - `GET /admin/foods/<id>` answers `{ "food", "status": "builtIn"|"changed"|"own", "deleted", "builtIn", "parent" }` (`builtIn` is
   the shipped version of a built-in food, to compare with; `parent` is the broader food as a list row, also when it is deleted).
 - `POST /admin/foods` adds a food and `PUT /admin/foods/<id>` changes one. The fields are `names` (see [food
-  names](#food-names); one language is enough), `parent`, `aisle`, `units`, `density`, `nutrition`, `keepsDays`,
-  `source` and `image`.
+  names](#food-names); one language is enough), `parent`, `aisle`, [`contains`](#what-foods-contain), `units`, `density`,
+  `nutrition`, `keepsDays`, `source` and `image`.
   - A name or spelling another food already has is refused with `409 food_name_taken`, whose `issues` have the `path` of
     each such name in the body (`["names", "de", "spellings", 0]`).
   - The `parent` must be a food that can be linked (a deleted one stays while it is not changed). A food can be at most
@@ -634,6 +666,11 @@ It answers `{ "scope", "items", "totals": { "meals", "recipes" } }`, latest firs
 `cook` (`userId`, `name`, `username`, `own`) and the `recipe` as a list summary. Entries of recipes you cannot read are
 left out (and not counted), so a household member's private recipe never shows up.
 
+`POST /api/v1/cooked` (`recipes:write`) with `{ "serverKey", "recipeId", "cookedAt" }` logs a recipe of another server or
+a source that you cooked without a copy; `serverKey` is the `key` of its `server`. It has to be in Discover or in your
+plan, else `404`. The answer is `{ "id", "cookedAt" }`, and `DELETE /api/v1/cooked/:id` takes the entry back. In the
+history its `recipe` has a `server`, as in Discover.
+
 Setting the meal slots (`PUT /api/v1/meal-plan/slots`) takes an optional `baseVersion`: the plan `version` you read. A
 list that leaves out a slot (which deletes it with its entries) is refused with `409 plan_changed` when the plan changed
 since, because the slot may be one someone else just added. Renames, reorders and new slots go through either way.
@@ -652,20 +689,41 @@ the calendar feed go by. A personal plan uses the account's time zone (`PATCH /a
 plan uses that of its manager, named in `household.manager` (`userId`, `displayName`); without a manager it uses the
 server's.
 
+A rule only picks recipes that suit the [diet and allergies](#diet-and-allergies) of everyone in the plan. Its own `diet`
+and `avoids` come on top. With `ignoreDietaryNeeds: true` only its own two count. An entry has `unsuitableFor`, a list of
+`{ "userId", "displayName", "contents" }`: whom the recipe does not suit, and why. It is empty for a pick of a rule that
+ignores dietary needs. Planning such a recipe by hand is not refused.
+
+With `includeDiscover: true` a rule also picks recipes from Discover that nobody in the plan saved.
+
+To plan a recipe of another server or a source, send its `server.key` as `serverKey` beside the `recipeId`. The plan then
+keeps a copy of it, which stays when the server or source is gone, until no meal uses it. Such an entry has
+`recipeId: null` and a `copy`: `{ "id", "server", "recipeId", "myCopyId" }`. That server is
+asked first; when you joined or left a household in the meantime, the answer is `409 plan_changed` and nothing is planned.
+
+- `GET /api/v1/meal-plan/recipes/:id` (`meal_plan:read` and `recipes:read`) with the id of the `copy` is the whole recipe. `isInDiscover` is
+  false when its server or source is gone or no longer has it.
+- `GET /api/v1/meal-plan/recipes/:id/images/cover`, `/cover-thumb` and `/steps/:stepId` are its pictures. They are not kept
+  but passed on, so they go with the server or website they are on.
+- `POST /api/v1/meal-plan/recipes/:id/copy` (`recipes:write` and `meal_plan:read`) makes a private recipe of your own out of it.
+
+The `servings` of an entry whose recipe gives none (`amountsTo.amount` 0) say how often it is made: 1 unless set.
+
 `POST /api/v1/meal-plan/shopping-list` (`shopping_list:write`, `meal_plan:read` and `recipes:read`) takes
 `{ "from", "to", "servings" }` and puts the recipes planned in those days (62 at most) on the shopping list, each scaled
 to the servings of its entries. It answers `{ "list", "added", "skipped" }`. An entry is counted once: one that an
 earlier call put on the list comes back in `skipped` with the reason `counted`.
 
 `servings` is optional, a list of `{ "recipeId", "servings" }`: the total servings to shop for of that recipe over the
-whole range. Entries of the recipe that are already counted stand for their planned servings (their own, else the
-recipe's), and only what the number has beyond them is added. If they cover the number, nothing is added, and the other
+whole range (for a `copy`, `recipeId` is the id of the copy). Entries of the recipe that are already counted stand for
+their planned servings (their own, else the recipe's), and only what the number has beyond them is added. If they cover the number, nothing is added, and the other
 entries of the recipe in the range are then counted and `skipped` as well. `added` names per recipe the `servings` this
 call put on the list and their `amountMultiplier`.
 
 `GET /api/v1/meal-plan/matches?date=2026-12-25&slotId=...&limit=5` (`meal_plan:read` and `recipes:read`) answers
 `{ "matches": [{ "recipe", "useUp" }], "total" }`: the recipes the plan's rules allow for that slot and day, exactly
-what the fill picks from (categories, label, time, difficulty, no repeats, not cooked recently), as recipe summaries.
+what the fill picks from (categories, label, time, difficulty, diets and allergies, no repeats, not cooked
+recently), as recipe summaries. One with a `server` is from another server or a source.
 
 - The recipe the slot holds is left out, and so are recipes a member of the household may not read.
 - While the plan uses up ingredients, the recipes that share fresh foods with the days before come first, scored as
@@ -678,7 +736,7 @@ what the fill picks from (categories, label, time, difficulty, no repeats, not c
 `GET /api/v1/meal-plan/suggestions?date=2026-12-25` (`meal_plan:read`) answers
 `{ "suggestions": [{ "recipe", "shared", "days", "toBuy" }] }`: at most three recipes that use up what the days before
 buy. They are recipes the plan may pick (own, saved, household; in a household plan no private recipes, and recipes
-another member saved too) and that you may read, each as a recipe summary like the lists have.
+another member saved too) that suit everyone's diet and allergies and that you may read, each as a recipe summary like the lists have.
 
 It looks at the recipes planned from today up to the day before `date` (not that day, and nothing for today or earlier;
 today is the plan's, in its time zone). A food of such a day counts while it is still fresh on `date`: the days between
@@ -849,6 +907,18 @@ Recipes of other servers in the [communities](communities.md) this one is in. Th
 `/api/v1/peer` is where the servers talk to each other. It is not for scripts: its requests are signed by a server, it takes
 neither keys nor sessions, and it changes with the format.
 
+### Recipe sources
+
+Recipes from outside Risu that an admin brought into Discover; see [recipe sources](recipe-sources.md). They need an account.
+
+- `GET /sources` lists the ones shown (`recipes:read`). `GET /discover?from=<key>` lists the recipes of one, and
+  `from=everywhere` includes them all.
+- Their recipes look like those of other servers: in `GET /discover` they have a `server`, whose `key` starts with `source.`.
+- `GET /sources/:key/recipes/:id` is the whole recipe. `originalUrl` is its page at the source, or `null`.
+- `POST …/copy` makes a private recipe of your own out of it, with its pictures (`recipes:write`, `201` with the recipe).
+- Session only, for admins: `GET` and `POST /admin/sources`, `POST /admin/sources/preview` (what an address offers, without
+  adding it), and `GET`, `PATCH` and `DELETE /admin/sources/:key`. The API key is never sent back, only `hasApiKey`.
+
 ## Errors
 
 Every error of `/api/v1` has the same shape:
@@ -870,6 +940,7 @@ There are also codes for specific causes the web app reacts to:
 | Accounts and households | `email_not_configured`, `email_failed`, `wrong_password`, `reauth_required`, `last_admin`, `already_in_household`, `manager_must_hand_over`, `own_account`, `email_not_verified`, `username_taken`, `registration_closed` |
 | Recipes, sharing and pictures | `recipe_not_shared`, `unsupported_image`, `image_too_large`, `share_link_limit`, `recipe_changed`, `recipes_gone`, `collections_gone`, `collection_full`, `plan_changed` |
 | Other servers and communities | `server_unreachable`, `server_needs_update` (both `502`), `community_invite_invalid`, `already_in_community`, `community_admin_changing`, `community_full`, `community_needs_https`, `community_unknown`, `address_not_reachable` |
+| Recipe sources | `source_unreachable`, `source_unreadable` (both `502`), `source_key_refused`, `source_exists` |
 | MCP | `mcp_disabled` |
 | Import from a file | `unsupported_import`, `import_unreadable`, `import_too_large`, `import_busy`, `storage_full` (`507`, also for a backup) |
 | Restoring a backup | `backup_newer`, `backup_unreadable`, `backup_without_admin` (`422`) |
@@ -901,6 +972,7 @@ Per user:
 
 - reports, "make public" requests, copies of recipes of other servers (20 a minute)
 - checking the address, looking at an invite and joining for communities (20 a minute together)
+- reading a recipe source: looking at, adding or changing one (20 a minute)
 - picture uploads (30 per 10 minutes by default, `auth.rate_limit.uploads_per_10_minutes`)
 - the webhook test button (10 a minute)
 - the recipe import from a link (10 a minute)

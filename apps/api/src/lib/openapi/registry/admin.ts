@@ -43,7 +43,7 @@ const foodStatus = z.enum(foodStatuses).describe("Built in, built in with an adm
 const foodLanguage = z.enum(foodLanguages);
 const adminFoodSummary = answer<AdminFoodSummary>()(
   "AdminFoodSummary",
-  z.object({ id: z.string(), names: z.partialRecord(foodLanguage, z.object({ name: z.string() })), alsoKnownAs: z.string().optional().describe("The name a search found it by, when it is not the one in `language`"), aisle: z.enum(foodAisles), status: foodStatus, deleted: z.boolean() })
+  z.object({ id: z.string(), names: z.partialRecord(foodLanguage, z.object({ name: z.string() })), alsoKnownAs: z.string().optional().describe("The name a search found it by, when it is not the one in `language`"), aisle: z.enum(foodAisles), contains: foodSchema.shape.contains.describe("Its own allergens and animal products or its broader food's; null when it is not checked yet"), status: foodStatus, deleted: z.boolean() })
 );
 const adminFood = answer<AdminFood>()(
   "AdminFood",

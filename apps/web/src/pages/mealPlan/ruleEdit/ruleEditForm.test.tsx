@@ -45,6 +45,16 @@ describe("rule editor", () => {
     expect(mocks.api.previewRule).toHaveBeenLastCalledWith(expect.objectContaining({ categoryIds: ["c1"] }), expect.anything());
   });
 
+  it("also picks from Discover once switched on", async () => {
+    renderForm("r1");
+    const discover = await screen.findByRole<HTMLInputElement>("switch", { name: "Recipes from Discover" });
+    expect(discover.checked).toBe(false);
+    await userEvent.click(discover);
+    await waitFor(() => expect(mocks.api.previewRule).toHaveBeenLastCalledWith(expect.objectContaining({ includeDiscover: true }), expect.anything()), { timeout: 2000 });
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(mocks.api.replaceRule).toHaveBeenCalledWith("r1", expect.objectContaining({ includeDiscover: true }));
+  });
+
   it("previews an existing rule by its id, so another member's \"only mine\" counts their labels", async () => {
     renderForm("r1");
     expect(await screen.findByText("23 recipes match")).toBeTruthy();

@@ -10,11 +10,13 @@ import type {
   MealPlanRule,
   MealPlanSuggestions,
   MealPlanView,
+  PlannedRecipeView,
   PlanToListInput,
   PlanToListResult,
   RuleFilters,
   RuleInput,
 } from "@risu/shared/mealPlan";
+import type { Recipe } from "@risu/shared/recipe";
 import { request } from "./client";
 
 const base = "/meal-plan";
@@ -104,4 +106,16 @@ export function renewCalendarFeed(): Promise<CalendarFeed> {
 
 export function disableCalendarFeed(): Promise<void> {
   return request(`${base}/calendar-feed`, { method: "DELETE" });
+}
+
+const plannedRecipe = (id: string) => `${base}/recipes/${encodeURIComponent(id)}`;
+
+/** The plan's copy of a recipe from another server or a source */
+export function getPlannedRecipe(id: string): Promise<PlannedRecipeView> {
+  return request(plannedRecipe(id));
+}
+
+/** Makes it a private recipe of the viewer */
+export function copyPlannedRecipe(id: string): Promise<Recipe> {
+  return request(`${plannedRecipe(id)}/copy`, { method: "POST" });
 }

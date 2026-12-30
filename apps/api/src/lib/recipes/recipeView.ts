@@ -9,6 +9,7 @@ import type { RecipeLinks } from "./recipeLinks";
 import { asc, eq, getTableColumns, inArray } from "drizzle-orm";
 import { recipes, user as userTable } from "../../db/schema";
 import { getCatalog } from "../foods/catalog";
+import { unsuitableForViewer } from "../foods/dietaryNeeds";
 import { recipeFoodFields } from "../foods/recipeNutrition";
 import { readerFor } from "../permissions/reader";
 import { ownerColumns, ownersById, toOwner } from "../users/owners";
@@ -71,6 +72,7 @@ function toRecipes(ctx: ServiceCtx, viewer: Viewer, rows: RecipeRow[], catalog: 
   const owners = ownersById(ctx.db, rows.map((row) => row.ownerId));
   const summaries = toSummaries(ctx, viewer, rows.map((recipe) => ({ recipe, owner: owners.get(recipe.ownerId)! })));
   const myCopyOf = ownCopiesOf(ctx.db, viewer, rows.map((row) => ({ peerKey: null, recipeId: row.id })));
+  const unsuitableFor = unsuitableForViewer(ctx, viewer, catalog);
   return rows.map((row, index) => ({
     ...summaries[index],
     // Null for one's own recipe: a household recipe can become the viewer's own after they copied it
@@ -80,6 +82,7 @@ function toRecipes(ctx: ServiceCtx, viewer: Viewer, rows: RecipeRow[], catalog: 
     note: row.note,
     sources: row.sources,
     ...recipeFoodFields(catalog, row),
+    unsuitable: unsuitableFor(row),
   }));
 }
 

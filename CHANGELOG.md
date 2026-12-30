@@ -6,6 +6,18 @@ and versions follow [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Foods say which allergens and animal products they contain. Admins can change this on a food's page, and see which foods
+  are not checked yet.
+- Everyone can set their diet and allergies under Settings › Diet & allergies. Meal plan rules leave out what somebody in
+  the household can't eat, planned meals that don't suit everyone are marked, and recipes show what in them does not suit
+  you. The members of a household see each other's diet and allergies.
+- Admins can bring the recipes of TheMealDB, or of any website that offers them in Risu's format, into Discover (Settings ›
+  Admin › Recipe sources, see docs/recipe-sources.md). Nothing is read until a source is added.
+- Recipes from Discover can be planned without saving them, also those of other servers and recipe sources, and a meal plan
+  rule can pick from them ("Recipes from Discover"). The plan keeps a copy, so the meal stays when the server or source is
+  gone. After cooking such a recipe you can save it or just mark it as cooked.
+- A recipe that gives no servings can be planned and shopped for more than once at a time.
+- A meal plan rule can ask for a diet, leave out more contents, or ignore everyone's dietary needs.
 - Import with AI: a recipe from photos, a PDF, a text, an idea or a page without recipe data. An admin turns it on with a
   key for OpenAI, Anthropic or Google Gemini, or with an own server such as Ollama, and sets who can use it and how
   often. Without a key, people can use their own AI chat as before.
@@ -14,6 +26,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - The + asks how to add a recipe: manually, from a link or with AI.
 
 ### Changed
+- Cooking mode's last screen no longer repeats the last step.
 - `email.from` has to be a valid address, such as `Recipes <recipes@example.com>`. Some malformed ones, for example an
   address in quotes, were repaired before; sending a mail with them now fails.
 

@@ -1,15 +1,18 @@
 import type { MealPlanEntry } from "@risu/shared/mealPlan";
 import { describe, expect, it } from "vitest";
+import { plannedCopy } from "@/test/mealPlanFixtures";
 import { isRangeValid, plannedRecipes, presetRange, servingsOverrides } from "./rangeToList";
 
 const entry = (id: string, date: string, recipeId: string | null, servings: number | null = null, recipeServings = 4): MealPlanEntry => ({
+  unsuitableFor: [],
   id,
   date,
   slotId: "dinner",
   title: `Title ${recipeId}`,
   recipeId,
+  copy: null,
   available: true,
-  recipe: recipeId ? { title: `Title ${recipeId}`, totalTime: 0, difficulty: 1, servings: recipeServings, hasCover: false, coverPosition: { x: 50, y: 50 }, imageVersion: 0, categoryIds: [] } : null,
+  recipe: recipeId ? { title: `Title ${recipeId}`, totalTime: 0, difficulty: 1, servings: recipeServings, hasCover: false, coverThumbUrl: null, coverPosition: { x: 50, y: 50 }, imageVersion: 0, categoryIds: [] } : null,
   servings,
   note: "",
   source: { type: "manual", ruleId: null, ruleName: null },
@@ -41,7 +44,7 @@ describe("isRangeValid", () => {
 describe("plannedRecipes", () => {
   it("skips texts and unavailable recipes and keeps date order", () => {
     const rows = plannedRecipes([entry("e1", "2026-12-18", "b"), entry("e2", "2026-12-16", "a"), entry("e3", "2026-12-17", null), { ...entry("e4", "2026-12-17", "c"), recipe: null, available: false }]);
-    expect(rows.map((row) => row.recipeId)).toEqual(["a", "b"]);
+    expect(rows.map((row) => row.id)).toEqual(["a", "b"]);
   });
 
   it("starts at the entry's servings or the recipe's", () => {
@@ -50,10 +53,15 @@ describe("plannedRecipes", () => {
     expect(recipes.defaultServings).toBe(6);
   });
 
-  it("knows whether the recipe says what it makes, since without that there is nothing to scale", () => {
-    const [known, unknown] = plannedRecipes([entry("e1", "2026-12-16", "a"), entry("e2", "2026-12-17", "b", null, 0)]);
-    expect(known.hasServings).toBe(true);
-    expect(unknown.hasServings).toBe(false);
+  it("counts how often a recipe without servings is made", () => {
+    const [once, more] = plannedRecipes([entry("e1", "2026-12-16", "a", null, 0), entry("e2", "2026-12-17", "b", 1.5, 0), entry("e3", "2026-12-18", "b", null, 0)]);
+    expect(once).toMatchObject({ defaultServings: 1, recipeServings: 0 });
+    expect(more).toMatchObject({ defaultServings: 2.5, recipeServings: 0 });
+  });
+
+  it("has a row for the plan's copy of a recipe from elsewhere", () => {
+    const copied = { ...entry("e1", "2026-12-16", "a"), recipeId: null, copy: plannedCopy };
+    expect(plannedRecipes([copied, { ...copied, id: "e2", date: "2026-12-17" }])).toMatchObject([{ id: "copy1", defaultServings: 8 }]);
   });
 
   it("adds up a recipe planned more than once, as the API does", () => {

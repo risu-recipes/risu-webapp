@@ -11,7 +11,7 @@ const household: Translation<typeof en> = {
   joined: "Beigetreten am {{date}}",
   manager: "Verwalter",
   managerOnly: "Nur der Verwalter kann Mitglieder einladen oder entfernen.",
-  shares: "Mitglieder teilen sich den Essensplan, die Einkaufsliste und Rezepte, die auf Haushalt gestellt sind.",
+  shares: "Mitglieder teilen sich den Essensplan, die Einkaufsliste und Rezepte, die auf Haushalt gestellt sind. Sie sehen gegenseitig ihre Ernährung und Allergien.",
   rename: {
     row: "Name",
     title: "Haushalt umbenennen",
@@ -107,6 +107,7 @@ const household: Translation<typeof en> = {
   join: {
     title: "Dem Haushalt \"{{name}}\" von {{inviter}} beitreten?",
     sharedRecipes: "Rezepte, die du auf Haushalt stellst, sind für sie sichtbar. Private Rezepte bleiben privat.",
+    sharedDiet: "Deine Ernährung und Allergien sind für sie sichtbar, damit der Essensplan auch zu dir passt.",
     members_one: "Der Haushalt hat {{count}} Mitglied.",
     members_other: "Der Haushalt hat {{count}} Mitglieder.",
     confirm: "Haushalt beitreten",

@@ -1,3 +1,4 @@
+import type { DietaryNeeds } from "./foods/dietaryNeeds";
 import { z } from "zod";
 import { idSchema } from "./schemaParts";
 import { normalizeUsername } from "./username";
@@ -58,6 +59,7 @@ export interface HouseholdMember {
   /** Only avatars this server serves */
   avatarUrl: string | null;
   role: HouseholdRole;
+  dietaryNeeds: DietaryNeeds;
   /** ISO */
   joinedAt: string;
 }

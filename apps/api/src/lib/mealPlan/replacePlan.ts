@@ -43,6 +43,10 @@ export function replacePlan(tx: Tx, userId: string, plan: BundleMealPlan, lookup
       maxDifficulty: rule.maxDifficulty,
       noRepeatDays: rule.noRepeatDays,
       notCookedDays: rule.notCookedDays,
+      diet: rule.diet,
+      avoids: rule.avoids,
+      ignoreDietaryNeeds: rule.ignoreDietaryNeeds,
+      includeDiscover: rule.includeDiscover,
       createdBy: userId,
       position,
     }).run();

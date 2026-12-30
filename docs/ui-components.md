@@ -29,8 +29,10 @@ Which component to use for what in the web app. The rules behind them (HeroUI fi
   that does the same.
 - **Another large row that opens a recipe** (the results of "What can I cook?", a saved recipe that is gone) is a
   `RecipeRowLink` in a `.list-row`, with a picture sized by `recipeRowPhoto`. Lists with a smaller picture draw a row of their
-  own: a collection (`CollectionRecipeRow`), the meal plan's add sheet (`RecipePicker`, `IdeaRow`) and the cooking history
+  own: a collection (`CollectionRecipeRow`), the meal plan's add sheet (`PickerRow`) and the cooking history
   (`CookingRow`).
+- **Where a recipe from elsewhere is** is a `ServerName`: the name of the server or source with its icon. Its key, page and
+  picture come from `utils/recipeUtils/discoverRecipe.ts`.
 - **A search field** is a `SearchBox` (its label is the placeholder, too, unless it gets one); a filter button goes
   inside it as a child (`FilterSheetButton`, with a dot while a filter is on). A search kept in the URL uses
   `useUrlSearchText`: the URL updates after a pause in typing, and clearing applies at once.
@@ -44,6 +46,11 @@ Which component to use for what in the web app. The rules behind them (HeroUI fi
 - **A small whole number to set in a row of a card** (how many backups to keep, the monthly AI limit) is a `NumberRow`.
 - **One of a few options behind a row or button** (language, theme, who can see a recipe) is a `ChoiceSheet`: a tap chooses
   and closes it.
+- **A value of a form that is chosen in a sheet** (what a food contains, the diet of a rule) is a `SheetField`: it looks like
+  a field and opens the sheet.
+- **One of a few options in view, each with a line of explanation,** is a `ChoiceList`; the diet is a `DietChoice`. What foods
+  contain is chosen with `ContentChips` and written with `contentsLine` or `contentsInText` (`utils/foods/contentText`).
+  `UnsuitableMark` warns of contents that do not suit somebody.
 - **One of two to four options in view** is a `SegmentedControl`; with a heading of its own a `ChipGroup layout="segmented"`.
 - **A setting that is on or off** is a `SwitchRow`, in cards, forms and sheets alike.
 

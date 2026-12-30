@@ -5,7 +5,7 @@ import { ApiRequestError } from "@/api/client";
 import { useEntryActions } from "./useEntryActions";
 
 const mocks = vi.hoisted(() => ({
-  api: { addEntry: vi.fn(), deleteEntry: vi.fn(), fillPlan: vi.fn(), patchEntry: vi.fn(), rerollEntry: vi.fn() },
+  api: { addEntry: vi.fn(), copyPlannedRecipe: vi.fn(), deleteEntry: vi.fn(), fillPlan: vi.fn(), patchEntry: vi.fn(), rerollEntry: vi.fn() },
   toast: Object.assign(vi.fn(), { success: vi.fn(), danger: vi.fn() }),
   navigate: vi.fn(),
 }));
@@ -55,6 +55,14 @@ describe("useEntryActions", () => {
     await act(() => result.current.clear(entry));
     expect(mocks.toast.danger).toHaveBeenCalled();
     expect(reload).not.toHaveBeenCalled();
+  });
+
+  it("loads the plan again after saving a copy, so it is not offered twice", async () => {
+    mocks.api.copyPlannedRecipe.mockResolvedValue({ id: "mine" });
+    const { result } = renderHook(() => useEntryActions(reload));
+    expect(await result.current.saveCopy("copy1")).toEqual({ id: "mine" });
+    expect(mocks.api.copyPlannedRecipe).toHaveBeenCalledWith("copy1");
+    expect(reload).toHaveBeenCalledOnce();
   });
 
   it("explains a re-roll without another recipe", async () => {

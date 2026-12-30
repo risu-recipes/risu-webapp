@@ -10,6 +10,7 @@ import { cookedEvents, householdMembers, households, labels, shoppingLists, user
 import { toPublicUser } from "../auth/account/publicUser";
 import { listCategories } from "../categories/categories";
 import { exportSavedCollections } from "../collections/savedCollections";
+import { getDietaryNeeds } from "../foods/dietaryNeeds";
 import { ownedBy } from "../households/activeOwner";
 import { positionOf } from "../images/imageService";
 import { getPreferences } from "../notifications/preferences";
@@ -18,7 +19,7 @@ import { listSaved } from "../recipes/saved";
 import { readList } from "../shopping/shoppingList";
 import { imageKey } from "../storage/keys";
 import { exportNotifications, exportReports, exportShareLinks, exportWebhooks } from "./exportAccount";
-import { exportCollections, exportMealPlan, exportRatings } from "./exportContent";
+import { exportCollections, exportCookedElsewhere, exportMealPlan, exportRatings } from "./exportContent";
 import { getNutritionProfile } from "./nutritionProfile";
 
 export interface ExportFile {
@@ -41,7 +42,7 @@ function fileOf(ref: ImageRef, files: ExportFile[]): string {
 
 function exportedRecipe(full: Recipe, files: ExportFile[]): ExportedRecipe {
   // Derived on read, so not exported
-  const { lastCookedAt: _lastCookedAt, saved: _saved, nutrition: _nutrition, ingredientFoods: _ingredientFoods, myCopyId: _myCopyId, ...recipe } = full;
+  const { lastCookedAt: _lastCookedAt, saved: _saved, nutrition: _nutrition, ingredientFoods: _ingredientFoods, unsuitable: _unsuitable, myCopyId: _myCopyId, ...recipe } = full;
   return {
     ...recipe,
     coverFile: recipe.hasCover ? fileOf({ kind: "cover", recipeId: recipe.id }, files) : null,
@@ -101,6 +102,7 @@ export function buildUserExport(ctx: ServiceCtx, user: AuthUser, now = new Date(
     labels: usedLabels.map((row) => ({ id: row.id, text: row.text, color: row.color, icon: row.icon })),
     labelAssignments: assignments,
     cooked,
+    cookedElsewhere: exportCookedElsewhere(db, user.id),
     saved: listSaved(ctx, user.id),
     shoppingList: list && { recipes: list.recipes, manual: list.manual },
     household: household ? { name: household.name, role: household.manager === user.id ? "manager" : "member" } : null,
@@ -113,6 +115,7 @@ export function buildUserExport(ctx: ServiceCtx, user: AuthUser, now = new Date(
     ratings: exportRatings(db, user.id),
     notificationPreferences: getPreferences(ctx, user, { allKinds: true }).kinds,
     nutritionProfile: getNutritionProfile(ctx, user.id),
+    dietaryNeeds: getDietaryNeeds(db, user.id),
     mealPlan: exportMealPlan(db, user.id),
     notifications: exportNotifications(ctx, user.id),
     reports: exportReports(ctx, user.id),

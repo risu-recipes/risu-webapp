@@ -128,6 +128,7 @@ const recipe: Translation<typeof en> = {
   sources: {
     label: "Quelle:",
   },
+  unsuitable: "Passt nicht zu dir:",
   stats: {
     time: "Zeit",
     prep: "Vorbereitung",
@@ -298,6 +299,7 @@ const recipe: Translation<typeof en> = {
     cookedTimes_one: "Du hast das {{count}} Mal gekocht · zuletzt am {{date}}",
     cookedTimes_other: "Du hast das {{count}} Mal gekocht · zuletzt am {{date}}",
     neverCooked: "Du hast das noch nicht gekocht",
+    notInRecipes: "Hat es geschmeckt? Es ist noch nicht in deinen Rezepten.",
     cookedIt: "Gekocht",
     close: "Schließen",
     more: "Mehr",

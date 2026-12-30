@@ -550,6 +550,7 @@ describe("the recipe", () => {
       imageVersion: 0,
       categoryIds: [],
       ingredientFoods: expect.any(Object),
+      unsuitable: [],
       nutrition: null,
       myCopyId: null,
       labelIds: [],

@@ -1,5 +1,5 @@
 import type { FC } from "react";
-import type { useCommunityCopy } from "@/hooks/useCommunityCopy";
+import type { CommunityCopy } from "@/hooks/useCommunityCopy";
 import { Card, ListBox } from "@heroui/react";
 import { BookCheck, BookCopy, Flag, Printer } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -9,13 +9,14 @@ import { requestPrint } from "../recipe/print/printRequest";
 
 interface CommunityRecipeActionsProps {
   title: string;
-  copy: ReturnType<typeof useCommunityCopy>;
+  copy: CommunityCopy;
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
-  onReport: () => void;
+  /** Missing for a recipe source: nobody there would get a report */
+  onReport: (() => void) | undefined;
 }
 
-/** Everything else (planning, collections, shopping list) needs an own copy */
+/** Everything else (collections, shopping list, sharing) needs an own copy */
 export const CommunityRecipeActions: FC<CommunityRecipeActionsProps> = ({ title, copy, isOpen, onOpenChange, onReport }) => {
   const { t } = useTranslation(["communities", "recipe"]);
   const then = (action: () => void) => () => {
@@ -32,11 +33,13 @@ export const CommunityRecipeActions: FC<CommunityRecipeActionsProps> = ({ title,
             <SettingsRow id="print" icon={<Printer />} title={t("recipe:print.menuRow")} hideChevron onPress={then(requestPrint)} />
           </ListBox>
         </Card>
-        <Card className="list-card">
-          <ListBox aria-label={t("recipe.report")}>
-            <SettingsRow id="report" variant="danger" icon={<Flag />} title={t("recipe.report")} onPress={then(onReport)} />
-          </ListBox>
-        </Card>
+        {onReport && (
+          <Card className="list-card">
+            <ListBox aria-label={t("recipe.report")}>
+              <SettingsRow id="report" variant="danger" icon={<Flag />} title={t("recipe.report")} onPress={then(onReport)} />
+            </ListBox>
+          </Card>
+        )}
       </ResponsiveDialog.Body>
     </ResponsiveDialog>
   );

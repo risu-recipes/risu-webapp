@@ -1,5 +1,6 @@
 import type { Staples } from "@risu/shared/foods/pantry";
 import type { MealPlanMatches, MealPlanSuggestions } from "@risu/shared/mealPlan";
+import type { RouteOptions } from "../routeDoc";
 import { staplesInputSchema } from "@risu/shared/foods/pantry";
 import {
   entryInputSchema,
@@ -17,11 +18,14 @@ import {
 import { batchShoppingSchema, maxBatchShopping, shoppingAddedSchema } from "@risu/shared/recipeBatch";
 import { addRecipeSchema, checkItemsSchema, manualItemPatchSchema, manualItemSchema, recipeServingsSchema, restoreSchema } from "@risu/shared/shopping";
 import { z } from "zod";
+import { discoverRecipeSchema, plannedRecipeSchema } from "../communitySchemas";
 import { tagged } from "../routeDoc";
-import { answer, anyObject, named, recipeSummarySchema } from "../schemas";
+import { answer, anyObject, named, recipeSchema } from "../schemas";
 
 const shopping = tagged("Shopping list");
 const plan = tagged("Meal plan");
+
+const picture: RouteOptions = { contentType: "image/*" };
 
 const shoppingList = named("ShoppingList", z.object({
   id: z.string(),
@@ -34,9 +38,9 @@ const removal = named("ShoppingRemoval", z.object({ list: shoppingList, removed:
 const rules = named("MealPlanRules", z.object({ rules: z.array(anyObject) }));
 const staples = answer<Staples>()("Staples", z.object({ foodIds: z.array(z.string()), household: z.boolean().describe("The list belongs to your household") }));
 const useUpFields = { shared: z.array(z.string()), days: z.array(z.string()), toBuy: z.number().int() };
-const suggestions = answer<MealPlanSuggestions>()("MealPlanSuggestions", z.object({ suggestions: z.array(z.object({ recipe: recipeSummarySchema, ...useUpFields })) }));
+const suggestions = answer<MealPlanSuggestions>()("MealPlanSuggestions", z.object({ suggestions: z.array(z.object({ recipe: discoverRecipeSchema, ...useUpFields })) }));
 const matches = answer<MealPlanMatches>()("MealPlanMatches", z.object({
-  matches: z.array(z.object({ recipe: recipeSummarySchema, useUp: z.object(useUpFields).nullable().describe("What it uses up of the days before; null when it shares nothing or the plan does not use up ingredients") })),
+  matches: z.array(z.object({ recipe: discoverRecipeSchema, useUp: z.object(useUpFields).nullable().describe("What it uses up of the days before; null when it shares nothing or the plan does not use up ingredients") })),
   total: z.number().int().describe("How many recipes match in all, also beyond `limit`"),
 }));
 
@@ -63,7 +67,7 @@ export const kitchenRoutes = [
   shopping.put("/api/v1/staples", "Set the pantry basics", "session", { description: "Replaces the list; food ids the food list does not have are dropped.", body: staplesInputSchema, response: staples }),
   plan.get("/api/v1/meal-plan", "Get the plan for a date range", "session", { description: "Your plan, or the household's while you are in one. `plan.timezone` decides `plan.today`: your own time zone, or for a household's plan that of its manager (`plan.household.manager`); the server's when none is set.", query: rangeQuerySchema, response: anyObject }),
   plan.get("/api/v1/meal-plan/suggestions", "Recipes that use what you buy for the days before a slot", "session", {
-    description: "Up to 3 recipes the plan may pick and you may read that share fresh foods with the recipes planned from today up to the day before `date`, best first, as summaries.",
+    description: "Up to 3 recipes the plan may pick and you may read that share fresh foods with the recipes planned from today up to the day before `date`, best first, as summaries. When a rule includes Discover, recipes nobody saved count too; those from elsewhere have a `server`.",
     query: suggestionsQuerySchema,
     response: suggestions,
   }),
@@ -80,10 +84,15 @@ export const kitchenRoutes = [
   plan.post("/api/v1/meal-plan/rules/preview", "Preview which recipes a rule matches", "session", { body: rulePreviewSchema, response: anyObject }),
   plan.put("/api/v1/meal-plan/rules/:id", "Replace a rule", "session", { body: ruleInputSchema, response: anyObject }),
   plan.delete("/api/v1/meal-plan/rules/:id", "Delete a rule", "session"),
-  plan.post("/api/v1/meal-plan/entries", "Put a recipe on a day", "session", { body: entryInputSchema, response: anyObject, status: 201 }),
+  plan.post("/api/v1/meal-plan/entries", "Put a recipe on a day", "session", { description: "Send a `title`, or a `recipeId`. For a recipe of another server or a source add its `server.key` as `serverKey`: the plan keeps a whole copy (`copy` in the entry), also when the original goes away. That server is asked first, so the answer can take a moment.", body: entryInputSchema, response: anyObject, status: 201 }),
   plan.patch("/api/v1/meal-plan/entries/:id", "Change an entry", "session", { body: entryPatchSchema, response: anyObject }),
   plan.delete("/api/v1/meal-plan/entries/:id", "Delete an entry", "session"),
   plan.post("/api/v1/meal-plan/entries/:id/reroll", "Pick another recipe for a generated entry", "session", { response: anyObject }),
+  plan.get("/api/v1/meal-plan/recipes/:id", "Get a recipe the plan keeps a copy of", "session", { description: "`:id` is the `copy.id` of an entry. For everyone who uses the plan, as long as a meal has the recipe. An API key needs `recipes:read` as well.", response: plannedRecipeSchema }),
+  plan.post("/api/v1/meal-plan/recipes/:id/copy", "Copy a planned recipe into your own", "session", { description: "A private copy. An API key needs `recipes:write` and `meal_plan:read`.", response: recipeSchema, status: 201 }),
+  plan.get("/api/v1/meal-plan/recipes/:id/images/cover", "Cover image of a planned recipe", "session", { ...picture, description: "Fetched from where the recipe is from; this server keeps none." }),
+  plan.get("/api/v1/meal-plan/recipes/:id/images/cover-thumb", "Cover thumbnail of a planned recipe", "session", picture),
+  plan.get("/api/v1/meal-plan/recipes/:id/images/steps/:stepId", "Step picture of a planned recipe", "session", picture),
   plan.post("/api/v1/meal-plan/fill", "Fill empty slots from the rules", "session", { body: fillSchema, bodyOptional: true, response: anyObject }),
   plan.get("/api/v1/meal-plan/calendar-feed", "Get the calendar feed link", "session", {
     description: "The feed link is a secret that shows the plan without a login, so API keys cannot read or renew it.",

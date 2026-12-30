@@ -1,3 +1,5 @@
+import type { DiscoverRecipe } from "./community";
+import type { FoodContent } from "./foods/contents";
 import type { FoodAisle, NutrientKey } from "./foods/foodData";
 import type { PicturePosition } from "./image";
 import { z } from "zod";
@@ -211,6 +213,8 @@ export interface RecipeMeta {
   ingredientFoods: Record<string, LinkedFood>;
   /** Per serving if known; null when too little is known */
   nutrition: RecipeNutrition | null;
+  /** What in it does not suit the viewer's diet and allergies; empty for visitors */
+  unsuitable: FoodContent[];
   /** Newest; null if none, for visitors and own recipes */
   myCopyId: string | null;
 }
@@ -289,7 +293,7 @@ export interface SavedRecipe {
 export type Recipe = RecipeInput & RecipeMeta;
 
 /** Without page-only fields */
-export type RecipeSummary = Omit<Recipe, "ingredientCategories" | "stepCategories" | "note" | "sources" | "ingredientFoods" | "nutrition" | "myCopyId">;
+export type RecipeSummary = Omit<Recipe, "ingredientCategories" | "stepCategories" | "note" | "sources" | "ingredientFoods" | "nutrition" | "unsuitable" | "myCopyId">;
 
 /** `all`: own and saved (gone ones as stubs) */
 export const recipeScopes = ["mine", "household", "public", "all"] as const;
@@ -334,7 +338,10 @@ export const recipeListQuerySchema = z.object({
 /** `GET /api/v1/discover`; default sort: `discoverSortOf` */
 export const discoverQuerySchema = recipeListQuerySchema.omit({ scope: true, source: true }).extend({
   sort: z.enum(recipeSorts).optional(),
-  /** `everywhere` adds community servers; a community id means only its others. Visitors get `here`. */
+  /**
+   * `everywhere` adds community servers and recipe sources; a community id or a source's key means only its
+   * recipes. Visitors get `here`.
+   */
   from: z.union([z.enum(["here", "everywhere"]), idSchema]).default("here"),
 });
 export type DiscoverQuery = z.output<typeof discoverQuerySchema>;
@@ -350,6 +357,10 @@ export type RecipeListQuery = z.output<typeof recipeListQuerySchema>;
 export const cookedInputSchema = z.object({
   cookedAt: z.iso.datetime({ offset: true }).optional(),
 });
+
+/** For `POST /api/v1/cooked`: a recipe of another server or a source, cooked without a copy */
+export const cookedElsewhereInputSchema = z.object({ serverKey: z.string().min(1).max(100), recipeId: idSchema, cookedAt: cookedInputSchema.shape.cookedAt });
+export type CookedElsewhereInput = z.infer<typeof cookedElsewhereInputSchema>;
 
 /** A recipe's history holds the entries of the viewer and their household members */
 export interface CookedEvent {
@@ -382,13 +393,13 @@ export const cookingHistoryQuerySchema = z
   .refine((query) => (Date.parse(query.to) - Date.parse(query.from)) / dayMs <= maxCookingHistoryDays, `At most ${maxCookingHistoryDays} days`);
 export type CookingHistoryQuery = z.infer<typeof cookingHistoryQuerySchema>;
 
-/** Readable recipes only */
+/** Only recipes the viewer can still open */
 export interface CookingHistoryEntry {
   id: string;
   /** ISO */
   cookedAt: string;
   cook: { userId: string; name: string; username: string | null; own: boolean };
-  recipe: RecipeSummary;
+  recipe: DiscoverRecipe;
 }
 
 export type CookingHistory = {

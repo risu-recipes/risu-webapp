@@ -16,7 +16,7 @@ let other: TestUser;
 
 beforeEach(async () => {
   ai = createFakeAi();
-  test = createTestContext({}, {}, {}, ai.deps);
+  test = createTestContext({}, {}, {}, {}, ai.deps);
   app = createApp(test.ctx);
   const admin = await createTestUser(test.ctx, { role: "admin" });
   user = await createTestUser(test.ctx);

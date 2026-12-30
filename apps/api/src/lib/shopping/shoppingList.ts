@@ -11,6 +11,7 @@ import { recipes, shoppingListItems, shoppingListRecipes, shoppingLists } from "
 import { householdOfOwner } from "../households/activeOwner";
 import { CodedHttpException } from "../http/errors";
 import { readerFor } from "../permissions/reader";
+import { isOutsideRef } from "../recipes/recipeRef";
 import { readableRow } from "../recipes/recipeRows";
 import { activeListFor } from "./activeList";
 import { withFoods } from "./listFoods";
@@ -42,10 +43,10 @@ export function readList(db: Reader, listId: string): StoredShoppingList {
   };
 }
 
-/** The meal plan entries already counted on the list, by recipe */
+/** The meal plan entries already counted on the list, by `refOf` the recipe */
 export function countedEntryIds(ctx: ServiceCtx, userId: string): Map<string, Set<string>> {
   const groups = ctx.db.select().from(shoppingListRecipes).where(eq(shoppingListRecipes.listId, activeListFor(ctx, userId).id)).all();
-  return new Map(groups.flatMap((group) => (group.recipeId ? [[group.recipeId, new Set(group.planEntryIds)] as const] : [])));
+  return new Map(groups.flatMap(({ recipeId, outsideRef, planEntryIds }) => (recipeId || outsideRef ? [[(recipeId ?? outsideRef)!, new Set(planEntryIds)] as const] : [])));
 }
 
 export function getShoppingList(ctx: ServiceCtx, userId: string): ShoppingList {
@@ -129,17 +130,24 @@ export function insertLines(tx: Tx, listId: string, groupId: string, ingredients
     .map((row) => row.id);
 }
 
+/** `id` is a `refOf`, so a recipe from elsewhere can be listed too */
+export type ListedRecipe = Pick<RecipeRow, "id" | "title" | "amountsTo" | "ingredientCategories">;
+
+const groupOf = (listId: string, { id }: ListedRecipe) => and(eq(shoppingListRecipes.listId, listId), eq(isOutsideRef(id) ? shoppingListRecipes.outsideRef : shoppingListRecipes.recipeId, id));
+
+const groupColumnsOf = ({ id, title, amountsTo }: ListedRecipe) => ({ ...(isOutsideRef(id) ? { outsideRef: id } : { recipeId: id }), recipeTitle: title, amountsTo });
+
 /** Replaces the recipe's group. Keeps its counted plan entries, so those days are not added twice. */
-export function putRecipeGroup(tx: Tx, listId: string, recipe: RecipeRow, amountMultiplier: number, planEntryIds: string[] = []): string {
+export function putRecipeGroup(tx: Tx, listId: string, recipe: ListedRecipe, amountMultiplier: number, planEntryIds: string[] = []): string {
   const replaced = tx
     .delete(shoppingListRecipes)
-    .where(and(eq(shoppingListRecipes.listId, listId), eq(shoppingListRecipes.recipeId, recipe.id)))
+    .where(groupOf(listId, recipe))
     .returning({ planEntryIds: shoppingListRecipes.planEntryIds })
     .all();
   const counted = [...new Set([...replaced.flatMap((group) => group.planEntryIds), ...planEntryIds])];
   const group = tx
     .insert(shoppingListRecipes)
-    .values({ listId, recipeId: recipe.id, recipeTitle: recipe.title, amountMultiplier, amountsTo: recipe.amountsTo, planEntryIds: counted, position: nextPosition(tx, shoppingListRecipes, listId) })
+    .values({ listId, ...groupColumnsOf(recipe), amountMultiplier, planEntryIds: counted, position: nextPosition(tx, shoppingListRecipes, listId) })
     .returning()
     .get();
   insertLines(tx, listId, group.id, buyableIngredients(recipe), 0);
@@ -156,14 +164,14 @@ export function linesMissingFrom(tx: Tx, groupId: string, ingredients: readonly 
  * Existing groups keep ticks, servings and plan entries; new ones are marked partial so a full add completes
  * them.
  */
-function putRecipeLines(tx: Tx, listId: string, recipe: RecipeRow, amountMultiplier: number, ingredientIds: readonly string[]): void {
+function putRecipeLines(tx: Tx, listId: string, recipe: ListedRecipe, amountMultiplier: number, ingredientIds: readonly string[]): void {
   const all = buyableIngredients(recipe);
   const wanted = all.filter((ingredient) => ingredientIds.includes(ingredient.id));
-  const group = tx.select().from(shoppingListRecipes).where(and(eq(shoppingListRecipes.listId, listId), eq(shoppingListRecipes.recipeId, recipe.id))).get();
+  const group = tx.select().from(shoppingListRecipes).where(groupOf(listId, recipe)).get();
   if (!group) {
     const created = tx
       .insert(shoppingListRecipes)
-      .values({ listId, recipeId: recipe.id, recipeTitle: recipe.title, amountMultiplier, amountsTo: recipe.amountsTo, partial: wanted.length < all.length, position: nextPosition(tx, shoppingListRecipes, listId) })
+      .values({ listId, ...groupColumnsOf(recipe), amountMultiplier, partial: wanted.length < all.length, position: nextPosition(tx, shoppingListRecipes, listId) })
       .returning()
       .get();
     insertLines(tx, listId, created.id, wanted, 0);
@@ -194,8 +202,8 @@ export function addRecipe(ctx: ServiceCtx, userId: string, input: z.output<typeo
  * Raises the multiplier and unticks the items that scale, as more of them is needed. A multiplier of 0 only
  * records the plan entries. False when the recipe is not on the list
  */
-function growRecipeGroup(tx: Tx, listId: string, recipe: RecipeRow, amountMultiplier: number, planEntryIds: string[]): boolean {
-  const group = tx.select().from(shoppingListRecipes).where(and(eq(shoppingListRecipes.listId, listId), eq(shoppingListRecipes.recipeId, recipe.id))).get();
+function growRecipeGroup(tx: Tx, listId: string, recipe: ListedRecipe, amountMultiplier: number, planEntryIds: string[]): boolean {
+  const group = tx.select().from(shoppingListRecipes).where(groupOf(listId, recipe)).get();
   if (!group) {
     return false;
   }
@@ -204,8 +212,7 @@ function growRecipeGroup(tx: Tx, listId: string, recipe: RecipeRow, amountMultip
     insertLines(tx, listId, group.id, missing, start);
   }
   tx.update(shoppingListRecipes).set({ planEntryIds: [...new Set([...group.planEntryIds, ...planEntryIds])], partial: false }).where(eq(shoppingListRecipes.id, group.id)).run();
-  // Without servings nothing scales, so a second range has nothing to add
-  if (group.amountsTo.amount > 0 && amountMultiplier > 0) {
+  if (amountMultiplier > 0) {
     tx.update(shoppingListRecipes).set({ amountMultiplier: Math.min(maxMultiplier, group.amountMultiplier + amountMultiplier) }).where(eq(shoppingListRecipes.id, group.id)).run();
     tx.update(shoppingListItems).set({ checked: false }).where(and(eq(shoppingListItems.listRecipeId, group.id), eq(shoppingListItems.scales, true))).run();
   }
@@ -216,7 +223,7 @@ function growRecipeGroup(tx: Tx, listId: string, recipe: RecipeRow, amountMultip
  * One version and event; caller checks read access. `merge` adds servings; multiplier 0 only records plan
  * entries.
  */
-export function addRecipes(ctx: ServiceCtx, userId: string, items: { recipe: RecipeRow; amountMultiplier: number; planEntryIds?: string[] }[], options: { merge?: boolean } = {}): ShoppingList {
+export function addRecipes(ctx: ServiceCtx, userId: string, items: { recipe: ListedRecipe; amountMultiplier: number; planEntryIds?: string[] }[], options: { merge?: boolean } = {}): ShoppingList {
   return change(ctx, userId, (tx, listId) => {
     for (const item of items) {
       const merged = options.merge && growRecipeGroup(tx, listId, item.recipe, item.amountMultiplier, item.planEntryIds ?? []);
@@ -324,9 +331,10 @@ export function clearAll(ctx: ServiceCtx, userId: string): ShoppingRemoval {
 export function restoreRemoved(ctx: ServiceCtx, userId: string, removed: ShoppingRemoved): ShoppingList {
   const canRead = readerFor(ctx, { id: userId });
   return change(ctx, userId, (tx, listId) => {
-    const onList = new Set(tx.select({ recipeId: shoppingListRecipes.recipeId }).from(shoppingListRecipes).where(eq(shoppingListRecipes.listId, listId)).all().map((row) => row.recipeId));
+    const onList = new Set(tx.select({ recipeId: shoppingListRecipes.recipeId, outsideRef: shoppingListRecipes.outsideRef }).from(shoppingListRecipes).where(eq(shoppingListRecipes.listId, listId)).all().map((row) => row.recipeId ?? row.outsideRef));
     for (const group of removed.recipes) {
-      if (group.recipeId && onList.has(group.recipeId)) {
+      const ref = group.recipeId ?? group.outsideRef;
+      if (ref && onList.has(ref)) {
         continue;
       }
       // Client payload: link only a recipe the user may read

@@ -141,6 +141,13 @@ describe("GET /me/export content", () => {
     expect(profile).not.toHaveProperty("goal");
   });
 
+  it("holds the diet and allergies", async () => {
+    const { alice } = await setup();
+    expect((await exportOf(alice)).dietaryNeeds).toEqual({ diet: null, avoids: [] });
+    await call(app, alice, "/me/dietary-needs", { method: "PUT", body: { diet: "vegan", avoids: ["nuts"] } });
+    expect((await exportOf(alice)).dietaryNeeds).toEqual({ diet: "vegan", avoids: ["nuts"] });
+  });
+
   it("holds every own recipe in full, whatever its visibility, with its pictures and collection covers as files in the zip", async () => {
     const { alice } = await setup();
     const categories = (await jsonOf(await call(app, alice, "/categories"))) as { id: string }[];
@@ -197,11 +204,12 @@ describe("GET /me/export content", () => {
     const many = statements();
     expect(many.data.recipes).toHaveLength(11);
     expect(many.used).toBe(few.used);
-    const { lastCookedAt: _cooked, saved: _saved, nutrition: _nutrition, ingredientFoods: _foods, myCopyId: _copy, ...one } = (await jsonOf(await call(app, alice, `/recipes/${many.data.recipes[0].id}`))) as Record<string, unknown>;
+    const { lastCookedAt: _cooked, saved: _saved, nutrition: _nutrition, ingredientFoods: _foods, unsuitable: _unsuitable, myCopyId: _copy, ...one } = (await jsonOf(await call(app, alice, `/recipes/${many.data.recipes[0].id}`))) as Record<string, unknown>;
     expect(many.data.recipes[0]).toMatchObject(one);
     // Derived from the server's food list, not user data
     expect(many.data.recipes[0]).not.toHaveProperty("nutrition");
     expect(many.data.recipes[0]).not.toHaveProperty("ingredientFoods");
+    expect(many.data.recipes[0]).not.toHaveProperty("unsuitable");
   });
 
   it("holds the labels used, own cooked history, saved references and the personal shopping list", async () => {
@@ -360,12 +368,12 @@ describe("GET /me/export planning and community data", () => {
     await call(app, alice, "/meal-plan/entries", { body: { date: "2026-12-15", slotId: dinner!.id, recipeId: recipe.id, servings: 3, note: "Extra cheese" } });
     const removed = (await jsonOf(await call(app, alice, "/meal-plan/entries", { body: { date: "2026-12-16", slotId: dinner!.id, title: "Gone" } }))) as { id: string };
     await call(app, alice, `/meal-plan/entries/${removed.id}`, { method: "DELETE" });
-    expect((await call(app, alice, "/meal-plan/rules", { body: { name: "Quick", slotIds: [breakfast!.id], weekdays: [1, 2], maxTotalMinutes: 20 } })).status).toBe(201);
+    expect((await call(app, alice, "/meal-plan/rules", { body: { name: "Quick", slotIds: [breakfast!.id], weekdays: [1, 2], maxTotalMinutes: 20, diet: "vegan", avoids: ["nuts"], ignoreDietaryNeeds: true } })).status).toBe(201);
 
     const { mealPlan } = await exportOf(alice);
     expect(mealPlan!.slots.map((slot) => slot.name)).toEqual(view.plan.slots.map((slot) => slot.name));
-    expect(mealPlan!.rules.at(-1)).toMatchObject({ name: "Quick", slotIds: [breakfast!.id], weekdays: [1, 2], maxTotalMinutes: 20 });
-    expect(mealPlan!.entries).toEqual([{ date: "2026-12-15", slotId: dinner!.id, title: "Pasta", recipeId: recipe.id, servings: 3, note: "Extra cheese", source: { type: "manual", ruleName: null } }]);
+    expect(mealPlan!.rules.at(-1)).toMatchObject({ name: "Quick", slotIds: [breakfast!.id], weekdays: [1, 2], maxTotalMinutes: 20, diet: "vegan", avoids: ["nuts"], ignoreDietaryNeeds: true });
+    expect(mealPlan!.entries).toEqual([{ date: "2026-12-15", slotId: dinner!.id, title: "Pasta", recipeId: recipe.id, servings: 3, note: "Extra cheese", copy: null, source: { type: "manual", ruleName: null } }]);
   });
 
   it("leaves out the household's plan, but still exports the personal one of a member", async () => {

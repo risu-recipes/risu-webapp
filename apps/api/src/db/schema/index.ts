@@ -5,6 +5,7 @@ export * from "./categories";
 export * from "./collections";
 export * from "./communities";
 export * from "./cooked";
+export * from "./dietaryNeeds";
 export * from "./foods";
 export * from "./households";
 // Export every schema file so the connection knows all tables
@@ -21,4 +22,5 @@ export * from "./recipes";
 export * from "./reports";
 export * from "./shareLinks";
 export * from "./shopping";
+export * from "./sources";
 export * from "./webhooks";

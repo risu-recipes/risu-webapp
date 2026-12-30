@@ -1,7 +1,10 @@
+import type { FoodContent } from "@risu/shared/foods/contents";
+import { animalContents, sortContents } from "@risu/shared/foods/contents";
 import { foodListProblems } from "@risu/shared/foods/foodData";
 import { createFoodMatcher } from "@risu/shared/foods/matcher";
 import { describe, expect, it } from "bun:test";
 import { builtInFoods, readFoodsFile, usdaFoods } from "./builtInFoods";
+import { buildCatalog } from "./catalog";
 
 describe("the built-in food files", () => {
   it("are in the format of the food data, with unique ids and names and parents that exist", () => {
@@ -55,6 +58,71 @@ describe("the built-in food files", () => {
     const a = readFoodsFile(JSON.stringify({ version: 1, foods: [] }));
     const b = readFoodsFile(JSON.stringify({ version: 2, foods: [] }));
     expect(a.hash).not.toBe(b.hash);
+  });
+});
+
+describe("what the built-in foods contain", () => {
+  const { foods, containsOf } = buildCatalog(builtInFoods(), []);
+  const idsWithout = (picked: typeof foods, ...contents: FoodContent[]) => picked.filter((food) => !contents.some((content) => containsOf(food.id)?.includes(content))).map((food) => food.id);
+  const inAisle = (aisle: string) => foods.filter((food) => food.aisle === aisle);
+  /** By the name alone: each English name and spelling that ends in one of the words, or is one */
+  const named = (...words: string[]) => foods.filter((food) => [food.names.en!.name, ...food.names.en!.spellings].some((name) => words.some((word) => ` ${name.toLowerCase()}`.endsWith(` ${word}`))));
+
+  it("is known for every food, each content once and in one order", () => {
+    expect(foods.filter((food) => containsOf(food.id) === null).map((food) => food.id)).toEqual([]);
+    for (const { id, contains } of foods) {
+      if (contains) expect([id, contains]).toEqual([id, sortContents(contains)]);
+    }
+  });
+
+  it("is only said again where it differs from the food's parent", () => {
+    expect(foods.filter((food) => food.parent && food.contains && food.contains.join() === containsOf(food.parent)?.join()).map((food) => food.id)).toEqual([]);
+  });
+
+  it("fits the aisle", () => {
+    expect(idsWithout(inAisle("meat"), "meat")).toEqual([]);
+    expect(idsWithout(inAisle("fish"), "fish", "crustaceans", "molluscs")).toEqual([]);
+    expect(idsWithout(inAisle("bakery"), "gluten").sort()).toEqual(["corn-tortilla", "taco-shells"]);
+    const plants = [...inAisle("produce"), ...inAisle("spices")].filter((food) => food.id !== "furikake");
+    expect(idsWithout(plants, ...animalContents).length).toBe(plants.length);
+  });
+
+  it("fits the name", () => {
+    expect(idsWithout(named("cheese", "yogurt", "cream"), "milk").sort()).toEqual(["balsamic-glaze", "coconut-cream", "coconut-yogurt", "plant-cream"]);
+    expect(idsWithout(named("flour", "bread", "pasta", "noodles"), "gluten").sort()).toEqual([
+      "buckwheat-flour",
+      "chickpea-flour",
+      "coconut-flour",
+      "glass-noodles",
+      "gluten-free-flour",
+      "glutinous-rice-flour",
+      "ground-almonds",
+      "ground-hazelnuts",
+      "masa-harina",
+      "precooked-corn-flour",
+      "rice-flour",
+      "rice-noodles",
+      "tapioca",
+    ]);
+    expect(idsWithout(named("soy sauce", "tofu", "soybeans", "soy milk"), "soy")).toEqual([]);
+    expect(idsWithout(named("mustard", "mayonnaise"), "mustard")).toEqual([]);
+    expect(idsWithout(named("wine"), "sulphites").sort()).toEqual(["mirin", "sake", "shaoxing-wine"]);
+    expect(idsWithout(named("sausage", "ham", "bacon", "beef", "pork", "chicken", "chicken stock"), "meat")).toEqual([]);
+  });
+
+  it.each([
+    ["soy-sauce", ["gluten", "soy"]],
+    ["tamari", ["soy"]],
+    ["worcestershire-sauce", ["gluten", "fish"]],
+    ["gelatin", ["otherAnimal"]],
+    ["rice-noodles", []],
+    ["oat-milk", ["gluten"]],
+    ["pesto", ["nuts", "milk"]],
+    ["red-onion", []],
+    ["creamed-horseradish", ["sulphites", "milk"]],
+    ["mayonnaise", ["mustard", "egg"]],
+  ] as [string, FoodContent[]][])("of %s is %j", (id, expected) => {
+    expect(containsOf(id)).toEqual(expected);
   });
 });
 

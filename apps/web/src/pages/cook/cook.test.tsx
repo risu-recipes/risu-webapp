@@ -112,7 +112,7 @@ describe("cook mode", () => {
     await next();
     await next();
     expect(screen.getByRole("heading", { name: "Last step done" })).toBeTruthy();
-    await waitFor(() => expect(screen.getAllByText("Add the flour.")).toHaveLength(1));
+    await waitFor(() => expect(screen.queryByText("Add the flour.")).toBeNull());
     expect(screen.getByText("You cooked this 1 time · last on 24 Nov 2025")).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Cooked it" }));
     expect(mocks.cookedNow).toHaveBeenCalledTimes(1);

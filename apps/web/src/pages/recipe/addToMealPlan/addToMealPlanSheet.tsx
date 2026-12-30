@@ -1,4 +1,5 @@
 import type { FC } from "react";
+import type { PickedRecipe } from "@/pages/mealPlan/useEntryActions";
 import { Button, Input, Label, TextField } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 import { ResponsiveDialog } from "@/components/dialogs/responsiveDialog/responsiveDialog";
@@ -7,24 +8,23 @@ import { SectionError } from "@/components/states/sectionError/sectionError";
 import { slotLabel } from "@/pages/mealPlan/utils/planEntries";
 import { useAddToMealPlan } from "./useAddToMealPlan";
 
-interface AddToMealPlanSheetProps {
-  recipeId: string;
+interface AddToMealPlanSheetProps extends PickedRecipe {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
 }
 
-export const AddToMealPlanSheet: FC<AddToMealPlanSheetProps> = ({ recipeId, isOpen, onOpenChange }) => {
+export const AddToMealPlanSheet: FC<AddToMealPlanSheetProps> = ({ recipeId, serverKey, isOpen, onOpenChange }) => {
   const { t } = useTranslation("recipe");
   return (
     <ResponsiveDialog isOpen={isOpen} onOpenChange={onOpenChange} title={t("addToPlan.title")}>
-      {isOpen && <AddToMealPlanContent recipeId={recipeId} onDone={() => onOpenChange(false)} />}
+      {isOpen && <AddToMealPlanContent picked={{ recipeId, serverKey }} onDone={() => onOpenChange(false)} />}
     </ResponsiveDialog>
   );
 };
 
-const AddToMealPlanContent: FC<{ recipeId: string; onDone: () => void }> = ({ recipeId, onDone }) => {
+const AddToMealPlanContent: FC<{ picked: PickedRecipe; onDone: () => void }> = ({ picked, onDone }) => {
   const { t } = useTranslation(["recipe", "common"]);
-  const plan = useAddToMealPlan(recipeId);
+  const plan = useAddToMealPlan(picked);
 
   const handleAdd = async () => {
     if (await plan.add()) onDone();

@@ -23,7 +23,7 @@ let site: ReturnType<typeof Bun.serve>;
 
 beforeEach(async () => {
   ai = createFakeAi();
-  test = createTestContext({ RISU_RECIPES_IMPORT_ALLOW_PRIVATE_TARGETS: "true" }, {}, {}, ai.deps);
+  test = createTestContext({ RISU_RECIPES_IMPORT_ALLOW_PRIVATE_TARGETS: "true" }, {}, {}, {}, ai.deps);
   app = createApp(test.ctx);
   admin = await createTestUser(test.ctx, { role: "admin" });
   user = await createTestUser(test.ctx);

@@ -112,6 +112,11 @@ export const configSchema = z.strictObject({
     allow_insecure_targets: z.boolean().default(false),
     timeout_seconds: z.number().positive().default(10),
   }).prefault({}),
+  sources: z.strictObject({
+    /** Allows http and LAN addresses */
+    allow_insecure_targets: z.boolean().default(false),
+    timeout_seconds: z.number().positive().default(20),
+  }).prefault({}),
   webhooks: z.strictObject({
     enabled: z.boolean().default(true),
     allow_private_targets: z.boolean().default(false),

@@ -12,6 +12,8 @@ import { useUnitSystem } from "@/hooks/useUnitSystem";
 import { getStepIngredients, isSegmentFilled } from "@/utils/recipeUtils/stepUtils";
 import { CookControls } from "../cookControls/cookControls";
 import { CookDone } from "../cookDone/cookDone";
+import { CookedTimes } from "../cookDone/cookedTimes";
+import { SaveCookedCopy } from "../cookDone/saveCookedCopy";
 import { CookDoneActions } from "../cookDoneActions/cookDoneActions";
 import { CookHeader } from "../cookHeader/cookHeader";
 import { CookIngredients } from "../cookIngredients/cookIngredients";
@@ -84,12 +86,11 @@ export const CookSession: FC<{ recipe: Recipe; options?: CookOptions }> = ({ rec
         >
           {isDone
             ? (
-                <CookDone
-                  lastStepText={step.text}
-                  cookedCount={session.stats.count}
-                  lastCookedAt={session.stats.lastCookedAt}
-                  canLogCooked={session.canLogCooked}
-                />
+                <CookDone>
+                  {options?.elsewhere
+                    ? <SaveCookedCopy copy={options.elsewhere.copy} />
+                    : session.canLogCooked && <CookedTimes {...session.stats} />}
+                </CookDone>
               )
             : (
                 <CookStep

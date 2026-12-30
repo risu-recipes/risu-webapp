@@ -85,6 +85,24 @@ describe("nutrition profile tools", () => {
   });
 });
 
+describe("dietary needs tools", () => {
+  it("sets and reads the diet and allergies, and shows them to the household", async () => {
+    const { secret, alice } = await mcp.setup();
+    expect(await toolData(secret, "get_dietary_needs")).toEqual({ dietaryNeeds: { diet: null, avoids: [] } });
+    const dietaryNeeds = { diet: "vegetarian", avoids: ["nuts"] };
+    expect(await toolData(secret, "set_dietary_needs", dietaryNeeds)).toEqual({ dietaryNeeds });
+    await toolData(secret, "create_household", { name: "Home" });
+    expect((await toolData(secret, "get_household")).household).toMatchObject({ members: [{ userId: alice.id, dietaryNeeds }] });
+  });
+
+  it("needs known contents and the profile scopes", async () => {
+    const { secret, alice } = await mcp.setup();
+    await toolError(secret, "set_dietary_needs", { avoids: ["cilantro"] });
+    const readOnly = await mcp.createKey(alice, ["profile:read"]);
+    expect(await toolError(readOnly, "set_dietary_needs", { diet: "vegan" })).toContain("profile:write");
+  });
+});
+
 describe("notification tools", () => {
   it("lists notifications with paging and the unread filter", async () => {
     const { bobKey } = await bobWithNotifications(3);

@@ -1,8 +1,7 @@
 import type { FC } from "react";
 import { buttonVariants, Card, ListBox } from "@heroui/react";
-import { adminFoodFilters } from "@risu/shared/foods/foodApi";
 import { maxSearchLength } from "@risu/shared/schemaParts";
-import { Plus, SearchX } from "lucide-react";
+import { Plus, SearchX, SquareCheckBig } from "lucide-react";
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -15,7 +14,7 @@ import { ErrorState } from "@/components/states/errorState/errorState";
 import { useBlurOnScroll } from "@/hooks/useBlurOnScroll";
 import { Pager } from "../pagedList/pager";
 import { FoodRow } from "./foodRow";
-import { useAdminFoods } from "./useAdminFoods";
+import { foodListFilters, useAdminFoods } from "./useAdminFoods";
 
 export const Foods: FC = () => {
   const { t } = useTranslation("foods");
@@ -36,13 +35,14 @@ export const Foods: FC = () => {
         label={t("list.filter.label")}
         value={filter}
         onChange={setFilter}
-        options={adminFoodFilters.map((id) => ({ id, label: counts ? t(`list.filterCount.${id}`, { count: counts[id] }) : t(`list.filter.${id}`) }))}
+        options={foodListFilters.map((id) => ({ id, label: counts ? t(`list.filterCount.${id}`, { count: counts[id] }) : t(`list.filter.${id}`) }))}
       />
 
-      {unmatched !== undefined && (
+      {counts && (
         <Card className="list-card">
-          <ListBox aria-label={t("unmatched.title")}>
-            <SettingsRow id="unmatched" href="/admin/foods/unmatched" icon={<SearchX />} title={t("list.unmatched", { count: unmatched })} description={t("list.unmatchedDescription")} />
+          <ListBox aria-label={t("list.toDo")}>
+            {unmatched !== undefined && <SettingsRow id="unmatched" href="/admin/foods/unmatched" icon={<SearchX />} title={t("list.unmatched", { count: unmatched })} description={t("list.unmatchedDescription")} />}
+            <SettingsRow id="unchecked" href="/admin/foods/unchecked" icon={<SquareCheckBig />} title={t("list.unchecked", { count: counts.unchecked })} description={t("list.uncheckedDescription")} />
           </ListBox>
         </Card>
       )}

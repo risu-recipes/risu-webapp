@@ -7,7 +7,7 @@ import { Buffer } from "node:buffer";
 import { branding } from "@risu/shared/branding";
 import { isApiError } from "@risu/shared/errors";
 import { peerAnswerSchema, peerProtocol } from "@risu/shared/peer";
-import { cappedChunks, readCapped } from "../http/cappedBody";
+import { cappedStream, readCapped } from "../http/cappedBody";
 import { createPinnedGet } from "../http/outbound/pinnedFetch";
 import { checkTarget, resolveHost } from "../http/outbound/targets";
 import { isPassedOn, peerError } from "./peerError";
@@ -40,23 +40,6 @@ export interface TransportDeps {
   /** For tests */
   fetch?: (url: string, init: PinnedGetRequest) => Promise<Response>;
   lookup?: Lookup;
-}
-
-/** Backpressure from the browser; stops reading when it goes away */
-function streamOf(chunks: AsyncGenerator<Uint8Array>): ReadableStream<Uint8Array> {
-  return new ReadableStream<Uint8Array>({
-    async pull(controller) {
-      const { done, value } = await chunks.next();
-      if (done) {
-        controller.close();
-      } else {
-        controller.enqueue(value);
-      }
-    },
-    async cancel() {
-      await chunks.return(undefined);
-    },
-  });
 }
 
 type TransportCtx = DbCtx & Pick<AppContext, "config">;
@@ -141,7 +124,7 @@ export function createPeerTransport(ctx: TransportCtx, deps: TransportDeps = {})
         await response.body?.cancel();
         throw peerError("not_found");
       }
-      return { contentType, body: streamOf(cappedChunks(response, maxPictureBytes, () => peerError("server_unreachable"))) };
+      return { contentType, body: cappedStream(response, maxPictureBytes, () => peerError("server_unreachable")) };
     },
   };
 }

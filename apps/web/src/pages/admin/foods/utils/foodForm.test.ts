@@ -8,6 +8,7 @@ const onion: Food = {
   names: { en: { name: "onion", plural: "onions", spellings: ["brown onion"] }, de: { name: "Zwiebel", plural: "Zwiebeln", spellings: [] } },
   parent: null,
   aisle: "produce",
+  contains: ["celery"],
   units: { piece: 150, slice: 10 },
   density: null,
   nutrition: { kcal: 40, protein: 1.1, fat: 0.1, saturatedFat: null, carbs: 9.3, sugar: 4.2, fibre: 1.7, salt: 0 },
@@ -32,7 +33,7 @@ describe("foodForm", () => {
     // What the server makes of it is the food again
     const { names, ...rest } = foodInputSchema.parse(input);
     expect(names).toEqual(onion.names);
-    expect(rest).toEqual({ parent: null, aisle: "produce", units: onion.units, density: null, nutrition: onion.nutrition, keepsDays: 30, source: "usda:170000", image: "Onion" });
+    expect(rest).toEqual({ parent: null, aisle: "produce", contains: ["celery"], units: onion.units, density: null, nutrition: onion.nutrition, keepsDays: 30, source: "usda:170000", image: "Onion" });
   });
 
   it("leaves out a plural that only repeats the name, empty spellings and empty weights", () => {

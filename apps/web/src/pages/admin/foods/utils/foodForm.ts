@@ -1,3 +1,4 @@
+import type { FoodContent } from "@risu/shared/foods/contents";
 import type { FoodInput } from "@risu/shared/foods/foodApi";
 import type { Food, FoodAisle, FoodNames, FoodUnits, NutrientKey, Nutrition } from "@risu/shared/foods/foodData";
 import type { ByFoodLanguage, FoodLanguageCode } from "@risu/shared/foods/foodLanguage";
@@ -19,6 +20,8 @@ export interface FoodForm {
   names: ByFoodLanguage<FoodNames>;
   parent: string | null;
   aisle: FoodAisle;
+  /** Null for what the built-in version or the parent contains */
+  contains: FoodContent[] | null;
   weights: WeightRow[];
   density: number | null;
   nutrition: Nutrition;
@@ -32,7 +35,7 @@ export const emptyNutrition = (): Nutrition => Object.fromEntries(nutrientKeys.m
 /** `name` (from "Not matched yet") goes into the language it was found in */
 export function emptyFoodForm(name = "", language: FoodLanguageCode = "en"): FoodForm {
   const names = name.trim() ? { [language]: { ...emptyNames(), name: name.trim() } } : {};
-  return { names, parent: null, aisle: "other", weights: [], density: null, nutrition: emptyNutrition(), keepsDays: null, source: "", image: "" };
+  return { names, parent: null, aisle: "other", contains: null, weights: [], density: null, nutrition: emptyNutrition(), keepsDays: null, source: "", image: "" };
 }
 
 export function foodToForm(food: Food): FoodForm {
@@ -42,6 +45,7 @@ export function foodToForm(food: Food): FoodForm {
     names: mapNames(food.names, tidyNames),
     parent: food.parent,
     aisle: food.aisle,
+    contains: food.contains,
     weights,
     density: food.density,
     nutrition: { ...emptyNutrition(), ...food.nutrition },
@@ -62,6 +66,7 @@ export function toFoodInput(form: FoodForm): FoodInput {
     names: mapNames(form.names, tidyNames),
     parent: form.parent,
     aisle: form.aisle,
+    contains: form.contains,
     units: unitsOf(form.weights),
     density: form.density && form.density > 0 ? form.density : null,
     nutrition: hasNutrition ? { ...form.nutrition } : null,

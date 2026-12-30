@@ -10,12 +10,14 @@ DELETE /api/v1/admin/foods/:id -> admin:write
 DELETE /api/v1/admin/foods/ignored -> admin:write
 DELETE /api/v1/admin/invites/:id -> admin:write
 DELETE /api/v1/admin/labels/:id -> admin:write
+DELETE /api/v1/admin/sources/:key -> closed
 DELETE /api/v1/admin/users/:id -> closed
 DELETE /api/v1/api-keys/:id -> closed
 DELETE /api/v1/collections/:id -> recipes:write
 DELETE /api/v1/collections/:id/cover -> recipes:write
 DELETE /api/v1/collections/:id/recipes/:recipeId -> recipes:write
 DELETE /api/v1/collections/:id/save -> recipes:write
+DELETE /api/v1/cooked/:id -> recipes:write
 DELETE /api/v1/household/invites/:id -> household:write
 DELETE /api/v1/household/members/:userId -> household:write
 DELETE /api/v1/me/avatar -> profile:write
@@ -55,6 +57,8 @@ GET /api/v1/admin/overview -> admin:read
 GET /api/v1/admin/reports -> admin:read
 GET /api/v1/admin/reports/:id -> admin:read
 GET /api/v1/admin/settings -> admin:read
+GET /api/v1/admin/sources -> closed
+GET /api/v1/admin/sources/:key -> closed
 GET /api/v1/admin/users -> admin:read
 GET /api/v1/admin/users/:id -> admin:read
 GET /api/v1/ai -> closed
@@ -94,6 +98,7 @@ GET /api/v1/labels -> recipes:read
 GET /api/v1/library -> recipes:read
 GET /api/v1/live -> any_read
 GET /api/v1/me -> profile:read
+GET /api/v1/me/dietary-needs -> profile:read
 GET /api/v1/me/export -> closed
 GET /api/v1/me/export/check -> closed
 GET /api/v1/me/imports -> closed
@@ -103,6 +108,10 @@ GET /api/v1/me/share-links -> share_links:read
 GET /api/v1/meal-plan -> meal_plan:read
 GET /api/v1/meal-plan/calendar-feed -> closed
 GET /api/v1/meal-plan/matches -> meal_plan:read and recipes:read
+GET /api/v1/meal-plan/recipes/:id -> meal_plan:read and recipes:read
+GET /api/v1/meal-plan/recipes/:id/images/cover -> meal_plan:read and recipes:read
+GET /api/v1/meal-plan/recipes/:id/images/cover-thumb -> meal_plan:read and recipes:read
+GET /api/v1/meal-plan/recipes/:id/images/steps/:stepId -> meal_plan:read and recipes:read
 GET /api/v1/meal-plan/rules -> meal_plan:read
 GET /api/v1/meal-plan/suggestions -> meal_plan:read
 GET /api/v1/notifications -> notifications:read
@@ -130,6 +139,11 @@ GET /api/v1/shared/:token/images/cover -> open
 GET /api/v1/shared/:token/images/cover-thumb -> open
 GET /api/v1/shared/:token/images/steps/:stepId -> open
 GET /api/v1/shopping-list -> shopping_list:read
+GET /api/v1/sources -> recipes:read
+GET /api/v1/sources/:key/recipes/:id -> recipes:read
+GET /api/v1/sources/:key/recipes/:id/images/cover -> recipes:read
+GET /api/v1/sources/:key/recipes/:id/images/cover-thumb -> recipes:read
+GET /api/v1/sources/:key/recipes/:id/images/steps/:stepId -> recipes:read
 GET /api/v1/staples -> shopping_list:read
 GET /api/v1/users/:id/profile -> recipes:read
 GET /api/v1/users/by-username/:username/profile -> recipes:read
@@ -140,6 +154,7 @@ PATCH /api/v1/admin/backups/settings -> closed
 PATCH /api/v1/admin/categories/:id -> admin:write
 PATCH /api/v1/admin/labels/:id -> admin:write
 PATCH /api/v1/admin/settings -> closed
+PATCH /api/v1/admin/sources/:key -> closed
 PATCH /api/v1/collections/:id -> recipes:write
 PATCH /api/v1/household -> household:write
 PATCH /api/v1/me/preferences -> profile:write
@@ -173,6 +188,8 @@ POST /api/v1/admin/reports/:id/make-private -> admin:write
 POST /api/v1/admin/reports/:id/resolve -> admin:write
 POST /api/v1/admin/reports/:id/suspend-owner -> admin:write
 POST /api/v1/admin/settings/test-email -> admin:write
+POST /api/v1/admin/sources -> closed
+POST /api/v1/admin/sources/preview -> closed
 POST /api/v1/admin/users/:id/ban -> admin:write
 POST /api/v1/admin/users/:id/reset-link -> closed
 POST /api/v1/admin/users/:id/revoke-sessions -> admin:write
@@ -187,6 +204,7 @@ POST /api/v1/collections/batch/delete -> recipes:write
 POST /api/v1/collections/batch/visibility -> recipes:write
 POST /api/v1/communities/servers/:key/recipes/:id/copy -> recipes:write
 POST /api/v1/communities/servers/:key/recipes/:id/report -> recipes:write
+POST /api/v1/cooked -> recipes:write
 POST /api/v1/household -> household:write
 POST /api/v1/household/invites -> household:write
 POST /api/v1/household/invites/:id/accept -> household:write
@@ -203,6 +221,7 @@ POST /api/v1/meal-plan/calendar-feed -> closed
 POST /api/v1/meal-plan/entries -> meal_plan:write
 POST /api/v1/meal-plan/entries/:id/reroll -> meal_plan:write
 POST /api/v1/meal-plan/fill -> meal_plan:write
+POST /api/v1/meal-plan/recipes/:id/copy -> recipes:write and meal_plan:read
 POST /api/v1/meal-plan/rules -> meal_plan:write
 POST /api/v1/meal-plan/rules/preview -> meal_plan:read
 POST /api/v1/meal-plan/shopping-list -> shopping_list:write and meal_plan:read and recipes:read
@@ -239,6 +258,7 @@ POST /api/v1/shopping-list/recipes -> shopping_list:write and recipes:read
 POST /api/v1/shopping-list/recipes/batch -> shopping_list:write and recipes:read
 POST /api/v1/shopping-list/recipes/batch/undo -> shopping_list:write
 POST /api/v1/shopping-list/restore -> shopping_list:write
+POST /api/v1/sources/:key/recipes/:id/copy -> recipes:write
 POST /api/v1/webhooks -> closed
 POST /api/v1/webhooks/:id/regenerate-secret -> closed
 POST /api/v1/webhooks/:id/test -> closed
@@ -251,6 +271,7 @@ PUT /api/v1/collections/:id/order -> recipes:write
 PUT /api/v1/collections/:id/recipes/:recipeId -> recipes:write
 PUT /api/v1/collections/:id/save -> recipes:write
 PUT /api/v1/me/avatar -> profile:write
+PUT /api/v1/me/dietary-needs -> profile:write
 PUT /api/v1/me/nutrition-profile -> profile:write
 PUT /api/v1/meal-plan/rules/:id -> meal_plan:write
 PUT /api/v1/meal-plan/slots -> meal_plan:write

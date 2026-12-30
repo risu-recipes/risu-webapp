@@ -22,3 +22,21 @@ export const cookedEvents = sqliteTable(
   },
   (table) => [index("cooked_events_recipe_idx").on(table.recipeId, table.cookedAt), index("cooked_events_user_idx").on(table.userId)]
 );
+
+/** Cooked without saving a copy. No FK to the recipe: its server or source may drop it, but it was cooked */
+export const cookedElsewhere = sqliteTable(
+  "cooked_elsewhere",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    peerKey: text("peer_key").notNull(),
+    recipeId: text("recipe_id").notNull(),
+    title: text("title").notNull(),
+    cookedAt: integer("cooked_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [index("cooked_elsewhere_user_idx").on(table.userId, table.cookedAt)]
+);

@@ -2,6 +2,7 @@ import type { AppContext } from "../context";
 import type { AppEnv } from "../lib/auth/types";
 import { Hono } from "hono";
 import { deleteEntry, deleteFeed, getFeed, getMatches, getPlan, getRules, getSuggestions, patchOneEntry, patchSettings, postEntry, postFeed, postFill, postReroll, postRule, postRulePreview, postToShoppingList, putRule, putSlots, removeRule } from "../controllers/mealPlanController";
+import { getPlannedCover, getPlannedCoverThumb, getPlannedRecipe, getPlannedStepPicture, postPlannedCopy } from "../controllers/plannedRecipesController";
 import { requireUser } from "../lib/auth/permissions";
 
 export function mealPlanRoutes(ctx: AppContext) {
@@ -21,6 +22,11 @@ export function mealPlanRoutes(ctx: AppContext) {
     .patch("/entries/:id", patchOneEntry(ctx))
     .delete("/entries/:id", deleteEntry(ctx))
     .post("/entries/:id/reroll", postReroll(ctx))
+    .get("/recipes/:id", getPlannedRecipe(ctx))
+    .post("/recipes/:id/copy", postPlannedCopy(ctx))
+    .get("/recipes/:id/images/cover", getPlannedCover(ctx))
+    .get("/recipes/:id/images/cover-thumb", getPlannedCoverThumb(ctx))
+    .get("/recipes/:id/images/steps/:stepId", getPlannedStepPicture(ctx))
     .post("/fill", postFill(ctx))
     .get("/calendar-feed", getFeed(ctx))
     .post("/calendar-feed", postFeed(ctx))

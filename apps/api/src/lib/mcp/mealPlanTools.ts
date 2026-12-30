@@ -42,6 +42,10 @@ const ruleFilters = {
   maxDifficulty: rule.maxDifficulty.describe("Highest difficulty from 0 to 5; null for any"),
   noRepeatDays: rule.noRepeatDays.describe("Skip recipes planned within this many days before or after the date; null to allow repeats"),
   notCookedDays: rule.notCookedDays.describe("Skip recipes cooked in the last this many days; null for no limit"),
+  diet: rule.diet.describe("Only recipes that fit this diet; null for any. Comes on top of the diets and allergies of everyone in the plan, which always count"),
+  avoids: rule.avoids.describe("Only recipes without any of these contents, also on top of everyone's own"),
+  ignoreDietaryNeeds: rule.ignoreDietaryNeeds.describe("Whether the rule ignores everyone's diets and allergies and only follows its own diet and avoids; off by default. Ask the user before you switch it on"),
+  includeDiscover: rule.includeDiscover.describe("Whether the rule also picks recipes from Discover that nobody in the plan saved, from this server, other servers and recipe sources; off by default. Those from elsewhere have no labels, and some have no time or difficulty: filters for these leave them out"),
 };
 const ruleName = rule.name.describe("A short name, like \"Quick dinners\"");
 const ruleInput = z.strictObject({ name: ruleName, ...ruleFilters });
@@ -51,7 +55,7 @@ const planToListInput = z.strictObject({
   from: planToList.from.describe("The first date, like 2026-12-14"),
   to: planToList.to.describe("The last date, included; at most 61 days after from (62 days in all)"),
   servings: planToList.servings.describe(
-    "Per recipe, the total servings to shop for over the whole range instead of the planned ones (each entry counts its own servings or the recipe's). Entries of the range that are on the list already count towards it, so only the rest is added"
+    "Per recipe (recipeId, or the copy.id of an entry with a recipe from elsewhere), the total servings to shop for over the whole range instead of the planned ones (each entry counts its own servings or the recipe's). Entries of the range that are on the list already count towards it, so only the rest is added"
   ),
 });
 
@@ -71,7 +75,7 @@ function registerPlanReads(server: McpServer, caller: McpCaller): void {
     "get_meal_plan",
     {
       title: "Get the meal plan",
-      description: "Returns your meal plan (your household's while you are in one) for a range of dates, both ends included, at most 62 days: the slots (breakfast, dinner ...) and the entries with their recipe or text.",
+      description: "Returns your meal plan (your household's while you are in one) for a range of dates, both ends included, at most 62 days: the slots (breakfast, dinner ...) and the entries with their recipe or text. unsuitableFor names who can't eat a planned recipe and what it contains that they avoid.",
       scope: "meal_plan:read",
       input: rangeQuerySchema,
       readOnly: true,
@@ -117,15 +121,16 @@ function registerEntryTools(server: McpServer, caller: McpCaller): void {
       title: "Add a meal plan entry",
       description:
         "Puts a recipe (recipeId) or a free text (title) into a slot on a date, replacing what the slot holds. Slot ids come from get_meal_plan. " +
+        "For a recipe of another server or a source, as in the matches of list_meal_plan_matches, send its server.key as serverKey too: the plan then keeps its own copy (copy in the entry). " +
         "Optionally add servings (what the shopping list starts at; without it the recipe's own servings count) and a note. " +
-        "Never plan an existing recipe as text. A household plans only recipes all its members can see: for private ones ask the user once whether to share them, then set their visibility to household with update_recipe and add them.",
+        "Never plan an existing recipe as text. A household plans only recipes all its members can see: for private ones ask the user once whether to share them, then set their visibility to household with update_recipe and add them. unsuitableFor in the answer names who can't eat it: tell the user.",
       scope: "meal_plan:write",
       input: entryInputSchema,
       readOnly: false,
       destructive: true,
     },
-    (input) => {
-      const entry = addEntry(ctx, user.id, input);
+    async (input) => {
+      const entry = await addEntry(ctx, user.id, input);
       return toolResult(`Planned ${entry.recipe?.title ?? entry.title} on ${entry.date}`, { ...entry });
     }
   );
@@ -141,8 +146,8 @@ function registerEntryTools(server: McpServer, caller: McpCaller): void {
       input: moveInput,
       readOnly: false,
     },
-    ({ id, ...patch }) => {
-      const entry = patchEntry(ctx, user.id, id, patch);
+    async ({ id, ...patch }) => {
+      const entry = await patchEntry(ctx, user.id, id, patch);
       return toolResult(`Moved the entry to ${entry.date}`, { ...entry });
     }
   );
@@ -158,8 +163,8 @@ function registerEntryTools(server: McpServer, caller: McpCaller): void {
       input: detailsInput,
       readOnly: false,
     },
-    ({ id, ...details }) => {
-      const entry = patchEntry(ctx, user.id, id, details);
+    async ({ id, ...details }) => {
+      const entry = await patchEntry(ctx, user.id, id, details);
       return toolResult(`Updated the entry on ${entry.date}`, { ...entry });
     }
   );
@@ -194,8 +199,8 @@ function registerEntryTools(server: McpServer, caller: McpCaller): void {
       readOnly: false,
       destructive: true,
     },
-    (input) => {
-      const result = fillPlan(ctx, user.id, input);
+    async (input) => {
+      const result = await fillPlan(ctx, user.id, input);
       return toolResult(`Filled ${result.filled} slots from ${result.from} to ${result.to}`, { ...result });
     }
   );
@@ -212,8 +217,8 @@ function registerEntryTools(server: McpServer, caller: McpCaller): void {
       readOnly: false,
       destructive: true,
     },
-    ({ id }) => {
-      const entry = rerollEntry(ctx, user.id, id);
+    async ({ id }) => {
+      const entry = await rerollEntry(ctx, user.id, id);
       return toolResult(`Planned ${entry.title} instead`, { ...entry });
     }
   );
@@ -313,7 +318,7 @@ function registerRuleTools(server: McpServer, caller: McpCaller): void {
     "create_meal_plan_rule",
     {
       title: "Create a meal plan rule",
-      description: "Adds a rule that fills slots on chosen weekdays with recipes that pass its filters. Filters left out allow anything. A plan holds at most 30 rules.",
+      description: "Adds a rule that fills slots on chosen weekdays with recipes that pass its filters and suit the diets and allergies of everyone in the plan. Filters left out allow anything. A plan holds at most 30 rules.",
       scope: "meal_plan:write",
       input: ruleInput,
       readOnly: false,

@@ -49,7 +49,7 @@ export const AddEntrySheet: FC<AddEntrySheetProps> = ({ place, slot, isShared, s
             { id: "text", label: t("addSheet.text") },
           ]}
         />
-        {source === "recipe" ? <RecipePicker slotIdeas={slotIdeas} isShared={isShared} isPending={isPending} onPick={(recipeId) => void choose({ recipeId })} /> : <TextEntryForm isPending={isPending} onSubmit={(title) => void choose({ title })} />}
+        {source === "recipe" ? <RecipePicker slotIdeas={slotIdeas} isShared={isShared} isPending={isPending} onPick={(picked) => void choose(picked)} /> : <TextEntryForm isPending={isPending} onSubmit={(title) => void choose({ title })} />}
       </ResponsiveDialog.Body>
     </ResponsiveDialog>
   );

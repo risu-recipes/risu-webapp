@@ -7,7 +7,7 @@ import { foodNameIn } from "@risu/shared/foods/search";
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { eq } from "drizzle-orm";
 import { createApp } from "../app";
-import { instanceSettings, recipeFoods } from "../db/schema";
+import { foods as foodRows, instanceSettings, recipeContents, recipeFoods } from "../db/schema";
 import { builtInFoods } from "../lib/foods/builtInFoods";
 import { getCatalog } from "../lib/foods/catalog";
 import { foodListChanged, recipeFoodsRefreshTiming } from "../lib/foods/foodChanges";
@@ -70,7 +70,7 @@ describe("the food names list", () => {
     const list = (await jsonOf(response)) as FoodNamesList;
     expect(list.foods.length).toBe(builtInFoods().foods.length);
     const first = builtInFoods().foods[0];
-    expect(list.foods[0]).toEqual({ id: first.id, names: first.names, parent: first.parent, image: first.image, aisle: first.aisle, uses: 0 });
+    expect(list.foods[0]).toEqual({ id: first.id, names: first.names, parent: first.parent, image: first.image, aisle: first.aisle, contains: getCatalog(test.ctx).containsOf(first.id), uses: 0 });
     expect(list.ambiguous).toEqual(builtInFoods().ambiguous);
   });
 
@@ -128,6 +128,30 @@ describe("the food names list", () => {
 
   it("needs an account", async () => {
     expect((await call(app, undefined, "/foods")).status).toBe(401);
+  });
+});
+
+describe("what a recipe contains", () => {
+  const contentsOf = (recipeId: string) => {
+    refreshRecipeFoods(test.ctx);
+    return test.ctx.db.select().from(recipeContents).where(eq(recipeContents.recipeId, recipeId)).all().map((row) => row.content).sort();
+  };
+
+  it("is stored when the recipe is saved, changed or copied, and goes with it", async () => {
+    const recipe = await createRecipe(app, alice, { visibility: "public", ingredientCategories: ingredients({ name: "walnut bread" }) });
+    expect(contentsOf(recipe.id)).toEqual(["gluten", "nuts"]);
+    const copy = (await jsonOf(await call(app, admin, `/recipes/${recipe.id}/copy`, { method: "POST" }))) as Recipe;
+    expect(contentsOf(copy.id)).toEqual(["gluten", "nuts"]);
+    expect((await call(app, alice, `/recipes/${recipe.id}`, { method: "PUT", body: { title: "Toast", language: "en", ingredientCategories: ingredients({ name: "butter" }) } })).status).toBe(200);
+    expect(contentsOf(recipe.id)).toEqual(["milk"]);
+    expect((await call(app, alice, `/recipes/${recipe.id}`, { method: "DELETE" })).status).toBe(204);
+    expect(contentsOf(recipe.id)).toEqual([]);
+  });
+
+  it("follows an admin's change of a food", async () => {
+    const recipe = await createRecipe(app, alice, { ingredientCategories: ingredients({ name: "butter" }) });
+    await putFood(builtInFoods().foods.find((food) => food.id === "butter")!, { contains: ["milk", "soy"] });
+    expect(contentsOf(recipe.id)).toEqual(["milk", "soy"]);
   });
 });
 
@@ -211,7 +235,7 @@ describe("admin foods", () => {
     const page = (await jsonOf(await call(app, admin, "/admin/foods?language=de&pageSize=200"))) as AdminFoodPage;
     const all = builtInFoods().foods;
     expect(page.total).toBe(all.length);
-    expect(page.counts).toEqual({ all: all.length, own: 0, changed: 0, deleted: 0 });
+    expect(page.counts).toEqual({ all: all.length, own: 0, changed: 0, deleted: 0, unchecked: 0 });
     const germanNames = page.items.map((item) => item.names.de!.name);
     expect(germanNames).toEqual([...germanNames].sort(new Intl.Collator("de", { sensitivity: "base" }).compare));
     const food = all[0];
@@ -248,6 +272,36 @@ describe("admin foods", () => {
     expect(names.foods.map((food) => food.id)).toContain(created.food.id);
     const own = (await jsonOf(await call(app, admin, "/admin/foods?filter=own"))) as AdminFoodPage;
     expect(own.items.map((item) => item.id)).toEqual([created.food.id]);
+  });
+
+  it("take what they contain from their parent until they say it themselves, and are not checked without either", async () => {
+    const { food: top } = await createOwn({ en: { name: "Zzyzx top" } });
+    const { food: child } = await createOwn({ en: { name: "Zzyzx child" } }, top!.id);
+    const unchecked = async () => ((await jsonOf(await call(app, admin, "/admin/foods?filter=unchecked"))) as AdminFoodPage);
+    const page = await unchecked();
+    expect(page.items.map((item) => [item.id, item.contains])).toEqual([[child!.id, null], [top!.id, null]]);
+    expect(page.counts.unchecked).toBe(2);
+
+    expect((await putFood(top!, { contains: ["milk", "gluten"] })).status).toBe(200);
+    expect((await unchecked()).total).toBe(0);
+    const listed = async (id: string) => ((await jsonOf(await call(app, alice, "/foods"))) as FoodNamesList).foods.find((food) => food.id === id)?.contains;
+    expect(await listed(child!.id)).toEqual(["gluten", "milk"]);
+    const shown = (await jsonOf(await call(app, admin, `/admin/foods/${child!.id}`))) as AdminFood;
+    expect([shown.food.contains, shown.parent?.contains]).toEqual([null, ["gluten", "milk"]]);
+
+    expect((await putFood(child!, { contains: [] })).status).toBe(200);
+    expect(await listed(child!.id)).toEqual([]);
+    expect((await putFood(child!, { contains: ["cheese"] as never })).status).toBe(400);
+  });
+
+  it("keep getting corrections of the built-in contents while an admin has not changed them", async () => {
+    const butter = builtInFoods().foods.find((food) => food.id === "butter")!;
+    const stored = () => test.ctx.db.select().from(foodRows).where(eq(foodRows.id, "butter")).get()?.data?.contains;
+    expect((await putFood(butter, { keepsDays: 77 })).status).toBe(200);
+    expect(stored()).toBeNull();
+    expect(((await jsonOf(await call(app, admin, "/admin/foods/butter"))) as AdminFood).food.contains).toEqual(["milk"]);
+    expect((await putFood(butter, { contains: ["soy"] })).status).toBe(200);
+    expect(stored()).toEqual(["soy"]);
   });
 
   it("refuses a name another food has", async () => {
@@ -371,6 +425,18 @@ describe("admin foods", () => {
     const shown = (await jsonOf(await call(app, admin, `/admin/foods/${child!.id}`))) as AdminFood;
     expect([shown.food.parent, shown.parent, shown.status]).toEqual([null, null, "own"]);
     expect((await putFood(shown.food, { keepsDays: 5 })).status).toBe(200);
+  });
+
+  it("keep what the foods below a deleted own food contain, and let a built-in one still follow the built-in list", async () => {
+    const { food: parent } = await createOwn({ en: { name: "Zzyzx root" } });
+    await putFood(parent!, { contains: ["milk"] });
+    const { food: child } = await createOwn({ en: { name: unknownName } }, parent!.id);
+    const builtInChild = builtInFoods().foods.find((food) => food.parent === null && food.contains?.length && !builtInFoods().foods.some((other) => other.parent === food.id))!;
+    expect((await putFood(builtInChild, { parent: parent!.id })).status).toBe(200);
+    expect((await call(app, admin, `/admin/foods/${parent!.id}`, { method: "DELETE" })).status).toBe(204);
+    const stored = (id: string) => test.ctx.db.select().from(foodRows).where(eq(foodRows.id, id)).get()!.data!;
+    expect(stored(child!.id)).toMatchObject({ parent: null, contains: ["milk"] });
+    expect(stored(builtInChild.id)).toMatchObject({ parent: null, contains: null });
   });
 
   it("refuse a parent that makes a food or the foods below it more than two levels deep, or a cycle", async () => {

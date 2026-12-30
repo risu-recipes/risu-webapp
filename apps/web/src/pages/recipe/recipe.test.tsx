@@ -168,6 +168,15 @@ describe("recipeView", () => {
     expect(screen.queryByTestId("page-footer")).toBeNull();
   });
 
+  it("warns of what does not suit the viewer, and says nothing when all of it does", () => {
+    const { unmount } = renderPage();
+    expect(screen.queryByText("Does not suit you:")).toBeNull();
+    unmount();
+    loaded({ ...soup, unsuitable: ["meat", "sesame"] });
+    renderPage();
+    expect(screen.getByText("Does not suit you:").parentElement!.textContent).toBe("Does not suit you:Meat, sesame");
+  });
+
   it("does not repeat \"servings\" as the unit next to the servings stepper, but names other units", () => {
     renderPage();
     expect(screen.getByRole("textbox", { name: "Servings" })).toBeTruthy();

@@ -36,7 +36,7 @@ const handOverInput = handOverSchema.extend({ userId: memberId });
 
 const acceptInput = acceptHouseholdInviteSchema.extend({
   id: receivedInviteId,
-  confirm: acceptHouseholdInviteSchema.shape.confirm.describe("Must be true: send it only after the user agreed to join and share their shopping list and meal plan"),
+  confirm: acceptHouseholdInviteSchema.shape.confirm.describe("Must be true: send it only after the user agreed to join, share their shopping list and meal plan, and show the members their diet and allergies"),
 });
 
 export function registerHouseholdTools(server: McpServer, caller: McpCaller): void {
@@ -54,7 +54,7 @@ function registerHouseholdReads(server: McpServer, caller: McpCaller): void {
     "get_household",
     {
       title: "Get your household",
-      description: "Returns your household with its members (userId, name, role) and your own role, or null when you are not in one.",
+      description: "Returns your household with its members (userId, name, role, diet and allergies) and your own role, or null when you are not in one.",
       scope: "household:read",
       input: z.object({}),
       readOnly: true,
@@ -244,7 +244,7 @@ function registerInviteTools(server: McpServer, caller: McpCaller): void {
     "accept_household_invite",
     {
       title: "Accept a household invite",
-      description: "Joins the household of an invite you received. Ask the user first: members share the shopping list and the meal plan. You cannot join while you are in a household.",
+      description: "Joins the household of an invite you received. Ask the user first: members share the shopping list and the meal plan and see each other's diet and allergies. You cannot join while you are in a household.",
       scope: "household:write",
       input: acceptInput,
       readOnly: false,
