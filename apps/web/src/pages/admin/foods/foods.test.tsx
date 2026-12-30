@@ -1,5 +1,5 @@
 import type { AdminFoodPage, AdminFoodSummary } from "@risu/shared/foods/foodApi";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { i18n } from "@/i18n/i18n";
 import { renderWithProviders } from "@/test/renderWithProviders";
@@ -83,10 +83,14 @@ describe("foods", () => {
   });
 
   it("shows the foods nobody has checked, or that there are none left", async () => {
+    const { router } = renderFoods();
+    fireEvent.click(await screen.findByRole("radio", { name: "Not checked 4" }));
+    await waitFor(() => expect(mocks.listAdminFoods).toHaveBeenLastCalledWith(expect.objectContaining({ filter: "unchecked" })));
+    expect(router.state.location.search).toBe("?filter=unchecked");
+    cleanup();
     mocks.listAdminFoods.mockResolvedValue(page([]));
     renderFoods("/admin/foods?filter=unchecked");
     expect(await screen.findByText("Every food is checked")).toBeTruthy();
-    expect(mocks.listAdminFoods).toHaveBeenLastCalledWith(expect.objectContaining({ filter: "unchecked" }));
   });
 
   it("still shows the list when the names without a food cannot be counted", async () => {

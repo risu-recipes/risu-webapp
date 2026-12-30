@@ -7,7 +7,7 @@ import { useAsync } from "@/hooks/useAsync";
 import { useUrlSearchText } from "@/hooks/useUrlSearchText";
 import { useAdminListPaging, useAdminListParams } from "../pagedList/useAdminListParams";
 
-export const FOODS_PAGE_SIZE = 50;
+const FOODS_PAGE_SIZE = 50;
 
 export const foodListFilters = ["all", "unchecked", "own", "changed", "deleted"] as const satisfies AdminFoodFilter[];
 

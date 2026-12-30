@@ -17,7 +17,7 @@ import { recipesLine } from "./utils/sourceSummary";
 export const Sources: FC = () => {
   const { t } = useTranslation("sources");
   const navigate = useNavigate();
-  const { data, error, retry } = useAsync(listAdminSources);
+  const { data, error, retry, reload } = useAsync(listAdminSources);
   const [isAdding, setIsAdding] = useState(false);
 
   if (error) return <ErrorState onRetry={retry} />;
@@ -46,7 +46,7 @@ export const Sources: FC = () => {
           {addButton}
         </>
       )}
-      <AddSourceSheet isOpen={isAdding} onOpenChange={setIsAdding} onAdded={(key) => navigate(`/admin/sources/${key}`)} />
+      <AddSourceSheet isOpen={isAdding} onOpenChange={setIsAdding} onAdded={(key, isLate) => (isLate ? reload() : navigate(`/admin/sources/${key}`))} />
     </SubPage>
   );
 };

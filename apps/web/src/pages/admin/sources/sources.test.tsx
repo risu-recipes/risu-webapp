@@ -85,4 +85,30 @@ describe("adding a source", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(mocks.api.createSource).not.toHaveBeenCalled();
   });
+
+  it("starts empty when opened again, without the API key typed before", async () => {
+    sheet = await openSheet();
+    await userEvent.click(sheet.getByRole("radio", { name: "Other address" }));
+    await type("API key", "secret");
+    await press("Cancel");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await userEvent.click(screen.getByRole("button", { name: "Add source" }));
+    sheet = within(await screen.findByRole("dialog", { name: "Add source" }));
+    expect(sheet.getByRole<HTMLInputElement>("textbox", { name: "API key" }).value).toBe("");
+    expect(sheet.getByRole("radio", { name: "TheMealDB" }).getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("stays on the list and shows the source there when it is added after the sheet was closed", async () => {
+    let answer!: (source: ReturnType<typeof makeSource>) => void;
+    mocks.api.createSource.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    sheet = await openSheet();
+    await type("API key", "12345");
+    await press("Add source");
+    await press("Cancel");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    mocks.api.listAdminSources.mockResolvedValue([makeSource()]);
+    answer(makeSource());
+    expect(await screen.findByRole("option", { name: /TheMealDB/ })).toBeTruthy();
+    expect(screen.queryByText("Source page")).toBeNull();
+  });
 });
