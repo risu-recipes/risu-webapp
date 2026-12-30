@@ -12,4 +12,8 @@ describe("languageName", () => {
     await i18n.changeLanguage("de");
     expect(["en", "de", "fr"].map(languageName)).toEqual(["Englisch", "Deutsch", "Französisch"]);
   });
+
+  it("shows a code that is no language as it is", () => {
+    expect(languageName("en-12")).toBe("en-12");
+  });
 });
