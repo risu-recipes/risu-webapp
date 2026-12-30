@@ -4,6 +4,7 @@ import type { PlanOptionsState } from "../planOptions/usePlanOptions";
 import { Button, TextArea, TextField } from "@heroui/react";
 import { aiImportLimits } from "@risu/shared/ai";
 import { ArrowUp, Plus, Square } from "lucide-react";
+import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { ActionFooter } from "@/components/layouts/actionFooter/actionFooter";
 import { isPlainEnter } from "@/pages/addRecipe/utils/editorInput";
@@ -13,6 +14,8 @@ import { attachToChat, sendToAi, setChatText, stopAi, useChat } from "@/utils/ai
 import { AttachedFiles } from "./attachedFiles";
 import { AttachedRecipeChip } from "./attachedRecipeChip";
 import { placeholderOf } from "./placeholderOf";
+
+const doubleTapMs = 500;
 
 interface ComposerProps {
   ai: Extract<AiAvailability, { available: true }>;
@@ -39,6 +42,15 @@ export const Composer: FC<ComposerProps> = ({ ai, filesRef, planning, isUsedUp }
     const isAnswered = await sendToAi(text, { files: { count: files.length, load: () => filesToSend(files.map(({ file }) => file)) } });
     // Otherwise they stay, to try again
     if (isAnswered) clear();
+  };
+
+  // Send and Stop share a place, so the second tap of a double tap would take back the first
+  const pressedRef = useRef({ isStop: false, at: 0 });
+  const press = (isStop: boolean) => {
+    if (pressedRef.current.isStop !== isStop && Date.now() - pressedRef.current.at < doubleTapMs) return;
+    pressedRef.current = { isStop, at: Date.now() };
+    if (isStop) stopAi();
+    else void send();
   };
 
   const pick = (event: ChangeEvent<HTMLInputElement>) => {
@@ -73,8 +85,8 @@ export const Composer: FC<ComposerProps> = ({ ai, filesRef, planning, isUsedUp }
             <TextArea rows={1} className="chat-input" placeholder={placeholder} enterKeyHint="send" onKeyDown={sendOnEnter} />
           </TextField>
           {waiting
-            ? <Button isIconOnly variant="secondary" aria-label={t("chat.stop")} onPress={stopAi}><Square /></Button>
-            : <Button isIconOnly variant="primary" aria-label={t("chat.send")} isDisabled={!canSend} onPress={() => void send()}><ArrowUp /></Button>}
+            ? <Button isIconOnly variant="secondary" aria-label={t("chat.stop")} onPress={() => press(true)}><Square /></Button>
+            : <Button isIconOnly variant="primary" aria-label={t("chat.send")} isDisabled={!canSend} onPress={() => press(false)}><ArrowUp /></Button>}
         </div>
       </div>
     </ActionFooter>

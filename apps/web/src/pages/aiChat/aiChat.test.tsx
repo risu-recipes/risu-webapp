@@ -120,6 +120,24 @@ describe("aI chat", () => {
     expect(screen.queryByText("Thinking…")).toBeNull();
   });
 
+  it("ignores the second tap of a double tap, as Send and Stop share a place", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      mocks.chatWithAi.mockReturnValue(new Promise(() => {}));
+      await renderChat();
+      await userEvent.type(await field(), "Soup");
+      await userEvent.dblClick(button("Send"));
+      expect(screen.getByText("Thinking…")).toBeTruthy();
+      vi.advanceTimersByTime(1000);
+      await userEvent.dblClick(button("Stop"));
+      expect((await field()).value).toBe("Soup");
+      expect(screen.queryByText("Thinking…")).toBeNull();
+      expect(mocks.chatWithAi).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("saves a new recipe once and then links to it", async () => {
     mocks.chatWithAi.mockResolvedValueOnce(answer({ recipe: { content: mine.content, isNew: true } }));
     mocks.createRecipe.mockRejectedValueOnce(new ApiRequestError(0, "network", "lost"));
