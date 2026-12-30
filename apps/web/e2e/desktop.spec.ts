@@ -26,7 +26,7 @@ test.describe("on a desktop screen", { tag: "@desktop" }, () => {
     await signInThroughUi(page, person.email, person.password);
     await expect(topBar(page).getByRole("link", { name: "Plan" })).toBeVisible();
     await expect(topBar(page).getByRole("link", { name: "Settings" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Add recipe" })).toBeVisible();
+    await expect(topBar(page).getByRole("button", { name: "Add recipe" })).toBeVisible();
     await expect(page.locator(".tab-bar")).toBeHidden();
   });
 

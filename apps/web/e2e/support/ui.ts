@@ -15,7 +15,8 @@ async function fillInLogin(page: Page, email: string, password: string): Promise
 
 /** Through the sheet behind the + */
 export async function chooseHowToAdd(page: Page, way: "Manually" | "Import from link" | "Import with AI"): Promise<void> {
-  await page.getByRole("button", { name: "Add recipe" }).click();
+  // An empty recipe list has the same button once more
+  await page.getByRole("button", { name: "Add recipe" }).first().click();
   await page.getByRole("dialog", { name: "Add recipe" }).getByRole("option", { name: way }).click();
 }
 

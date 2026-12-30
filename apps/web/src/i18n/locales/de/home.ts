@@ -43,7 +43,6 @@ const home: Translation<typeof en> = {
       description: "Füge dein erstes Rezept hinzu.",
       descriptionVisitor: "Bisher hat niemand ein Rezept geteilt.",
       add: "Rezept hinzufügen",
-      import: "Rezept importieren",
       discover: "Entdecken öffnen",
       invite: "Familie einladen",
     },

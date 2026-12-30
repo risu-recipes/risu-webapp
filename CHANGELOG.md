@@ -25,7 +25,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
   you save it.
 - Fill the meal plan with AI: say what you feel like, and it suggests meals from your recipes and Discover that follow your
   rules and suit everyone in the household. Swap single meals, then add them all with one tap; undo brings the old plan back.
-- The + asks how to add a recipe: manually, from a link or with AI.
+- The + asks how to add a recipe: manually, from a link or with AI. So does "Add recipe" on the empty recipe list.
 
 ### Changed
 - Cooking mode's last screen no longer repeats the last step.

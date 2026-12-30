@@ -4,6 +4,7 @@ import { Button, buttonVariants } from "@heroui/react";
 import { ChefHat, Search, SlidersHorizontal } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
+import { AddRecipeMenu } from "@/components/navigation/addRecipeMenu";
 import { PageState } from "@/components/states/pageState/pageState";
 import { useAuth } from "@/contexts/authContext";
 import { useStartHints } from "./useStartHints";
@@ -58,12 +59,7 @@ const StartActions: FC = () => {
   const hints = useStartHints(true, isAdmin);
   return (
     <>
-      <Link to="/add-recipe" className={buttonVariants({ variant: "primary" })}>
-        {t("empty.none.add")}
-      </Link>
-      <Link to="/add-recipe?import" className={buttonVariants({ variant: "secondary" })}>
-        {t("empty.none.import")}
-      </Link>
+      <AddRecipeMenu trigger={(open) => <Button variant="primary" onPress={open}>{t("empty.none.add")}</Button>} />
       {hints.hasDiscover && (
         <Link to="/discover" className={buttonVariants({ variant: "secondary" })}>
           {t("empty.none.discover")}
