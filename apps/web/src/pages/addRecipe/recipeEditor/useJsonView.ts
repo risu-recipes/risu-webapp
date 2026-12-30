@@ -2,6 +2,7 @@ import type { ImportedRecipeResult } from "@risu/shared/recipe";
 import type { RecipeCategory, RecipeDraft } from "@/models/recipe";
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
+import { coverFile } from "../utils/coverFile";
 import { withoutBlankIngredients } from "../utils/editorRecipe";
 import { applyRecipeJson, recipeToJson, withoutCodeFence } from "../utils/recipeJson";
 
@@ -56,14 +57,14 @@ export function useJsonView({ recipe, allCategories, startInJson, onApply, onCov
     navigate(`${location.pathname}${location.search}`, { state: { jsonView: true } });
   };
 
-  /** Edited text, else the recipe; empty `text` to paste into */
+  /** Edited text, else the recipe */
   const showText = (text = json?.trim() ? json : recipeToJson(recipe)) => {
     setJson(text);
     navigate(`${location.pathname}${location.search}`, { state: { ...viewState, jsonText: true } });
   };
-  const editJson = (options?: { isEmpty: boolean }) => {
+  const editJson = () => {
     setJsonError("");
-    showText(options?.isEmpty ? "" : undefined);
+    showText();
   };
 
   /** The edits stay until the import view is left */
@@ -110,10 +111,8 @@ export function useJsonView({ recipe, allCategories, startInJson, onApply, onCov
   /** Like "Preview recipe", with the picture as cover. Nothing is saved. */
   const importFromUrl = (result: ImportedRecipeResult): Promise<boolean> => {
     if (!applyJson(JSON.stringify(result.recipe), true)) return Promise.resolve(false);
-    if (result.cover) {
-      const bytes = Uint8Array.from(atob(result.cover.data), (char) => char.charCodeAt(0));
-      onCover(new File([bytes], "cover", { type: result.cover.contentType }));
-    }
+    const cover = coverFile(result);
+    if (cover) onCover(cover);
     return Promise.resolve(true);
   };
 

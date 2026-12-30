@@ -16,6 +16,7 @@ const CollectionPage = lazyPage(() => import("./collections/collection/collectio
 const CollectionEdit = lazyPage(() => import("./collections/collectionEdit/collectionEdit"), "CollectionEdit");
 const Discover = lazyPage(() => import("./discover/discover"), "Discover");
 const Admin = lazyPage(() => import("./admin/admin"), "Admin");
+const AdminAi = lazyPage(() => import("./admin/ai/adminAi"), "AdminAi");
 const AdminCategories = lazyPage(() => import("./admin/categories/categories"), "AdminCategories");
 const AdminLabels = lazyPage(() => import("./admin/labels/labels"), "AdminLabels");
 const AdminFoods = lazyPage(() => import("./admin/foods/foods"), "Foods");
@@ -34,6 +35,7 @@ const Invites = lazyPage(() => import("./admin/invites/invites"), "Invites");
 const Users = lazyPage(() => import("./admin/users/users"), "Users");
 const AdminUserPage = lazyPage(() => import("./admin/users/userPage/userPage"), "UserPage");
 const AddRecipe = lazyPage(() => import("./addRecipe/addRecipe"), "AddRecipe");
+const ImportWithAi = lazyPage(() => import("./importWithAi/importWithAi"), "ImportWithAi");
 const CommunityCook = lazyPage(() => import("./communityRecipe/communityCook"), "CommunityCook");
 const CommunityInvite = lazyPage(() => import("./communityInvite/communityInvite"), "CommunityInvite");
 const CommunityRecipeRoute = lazyPage(() => import("./communityRecipe/communityRecipe"), "CommunityRecipeRoute");
@@ -135,6 +137,7 @@ export const routes = createRoutesFromElements(
       <Route path="/admin/communities/:id" element={<AdminCommunity />} />
       <Route path="/admin/sources" element={<AdminSources />} />
       <Route path="/admin/sources/:key" element={<AdminSource />} />
+      <Route path="/admin/ai" element={<AdminAi />} />
       <Route path="/admin/backups" element={<AdminBackups />} />
       <Route path="/admin/logs" element={<AdminLogs />} />
       <Route path="/admin/settings" element={<AdminSettings />} />
@@ -149,6 +152,7 @@ export const routes = createRoutesFromElements(
       <Route path="/communities/:key/recipe/:id/cook" element={<CommunityCook />} />
       <Route path="/community/:token" element={<CommunityInvite />} />
       <Route path="/add-recipe" element={<AddRecipe />} />
+      <Route path="/add-recipe/ai" element={<ImportWithAi />} />
       <Route path="/edit/:id" element={<AddRecipe />} />
       <Route path="/login" element={<Login />} />
       <Route path="/login/2fa" element={<TwoFactor />} />

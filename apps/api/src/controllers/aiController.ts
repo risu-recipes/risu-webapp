@@ -1,0 +1,54 @@
+import type { Context } from "hono";
+import type { AppContext } from "../context";
+import type { AppEnv } from "../lib/auth/types";
+import { aiConnectionSchema, aiSettingsSchema } from "@risu/shared/ai";
+import { aiAvailability, requireAi } from "../lib/ai/access";
+import { importWithAi } from "../lib/ai/import/importWithAi";
+import { readImportForm } from "../lib/ai/import/readImportForm";
+import { adminAi, connectionFrom, readAiSetup, removeAi, saveAiSettings } from "../lib/ai/settings";
+import { currentUser } from "../lib/auth/permissions";
+import { parseJsonBody } from "../lib/http/parseBody";
+import { createRecipeImporter } from "../lib/imports/fromLink/createRecipeImporter";
+
+export function getAdminAi(ctx: AppContext) {
+  return (c: Context) => c.json(adminAi(ctx));
+}
+
+export function putAdminAi(ctx: AppContext) {
+  return async (c: Context<AppEnv>) => {
+    const input = aiSettingsSchema.parse(await parseJsonBody(c));
+    // The test question may take minutes, as a server at home loads its model first
+    c.env?.answersLate?.();
+    return c.json(await saveAiSettings(ctx, input));
+  };
+}
+
+export function postAiModels(ctx: AppContext) {
+  return async (c: Context) => {
+    const input = aiConnectionSchema.parse(await parseJsonBody(c));
+    return c.json({ models: await ctx.ai.listModels(connectionFrom(input, readAiSetup(ctx)?.connection)) });
+  };
+}
+
+export function deleteAdminAi(ctx: AppContext) {
+  return (c: Context) => {
+    removeAi(ctx);
+    return c.body(null, 204);
+  };
+}
+
+export function getAi(ctx: AppContext) {
+  return (c: Context) => c.json(aiAvailability(ctx, currentUser(c).id));
+}
+
+export function postAiImport(ctx: AppContext) {
+  const importer = createRecipeImporter(ctx);
+  return async (c: Context<AppEnv>) => {
+    const user = currentUser(c);
+    // Before reading megabytes of photos
+    const reads = requireAi(ctx, user.id);
+    const input = await readImportForm(c.req.raw, reads);
+    c.env?.answersLate?.();
+    return c.json(await importWithAi(ctx, importer, user, input, c.req.raw.signal));
+  };
+}

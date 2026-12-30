@@ -2,7 +2,7 @@ import { Buffer } from "node:buffer";
 import { createCipheriv, createDecipheriv, hkdfSync, randomBytes } from "node:crypto";
 
 /** Each purpose has a key of its own, made from the auth secret. Do not rename one: stored values need it */
-export type EncryptionPurpose = "calendar-feed" | "source-api-key";
+export type EncryptionPurpose = "calendar-feed" | "source-api-key" | "ai-key";
 
 const keyFor = (secret: string, purpose: EncryptionPurpose) => Buffer.from(hkdfSync("sha256", secret, "", purpose, 32));
 

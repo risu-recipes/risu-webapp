@@ -133,7 +133,7 @@ async function main() {
     // Import file size; other routes keep smaller limits in app.ts (Bun default 128 MB)
     maxRequestBodySize: maxBodyBytes(config),
     // lib/http/clientIp.ts needs the peer to decide whether to trust X-Forwarded-For
-    fetch: (request, bunServer) => app.fetch(request, { peerIp: bunServer.requestIP(request)?.address }),
+    fetch: (request, bunServer) => app.fetch(request, { peerIp: bunServer.requestIP(request)?.address, answersLate: () => bunServer.timeout(request, 0) }),
   });
   // Peers call back, so start only once listening
   ctx.communities.start();

@@ -2,6 +2,7 @@ import type { AppContext } from "./context";
 import type { AppEnv } from "./lib/auth/types";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import { aiImportLimits } from "@risu/shared/ai";
 import { Hono } from "hono";
 import { csrf } from "hono/csrf";
 import { mcpAuthChallenge } from "./controllers/oauthController";
@@ -18,6 +19,7 @@ import { strictTransportSecurity } from "./lib/http/strictTransportSecurity";
 import { logRequests } from "./lib/logging/httpLog";
 import { serveWeb } from "./lib/web/serveWeb";
 import { adminRoutes } from "./routes/admin";
+import { aiRoutes } from "./routes/ai";
 import { apiKeyRoutes } from "./routes/apiKeys";
 import { calendarRoutes } from "./routes/calendar";
 import { categoryRoutes } from "./routes/categories";
@@ -52,14 +54,15 @@ import { sourceRoutes } from "./routes/sources";
 import { userRoutes } from "./routes/users";
 import { webhookRoutes } from "./routes/webhooks";
 
-/** Only import files may exceed the image upload size */
+/** These limit themselves: they may exceed the image upload size */
 const importUploadPath = "/api/v1/me/imports";
+const aiImportPath = "/api/v1/ai/import";
 
 const megabytes = (value: number) => Math.ceil(value * 1024 * 1024);
 
-/** Bun's `maxRequestBodySize`: the larger of image upload and import file */
+/** Bun's `maxRequestBodySize`: the largest of image upload, import file and photos for AI */
 export function maxBodyBytes(config: AppContext["config"]): number {
-  return megabytes(Math.max(config.storage.max_upload_mb, config.storage.max_import_mb) + 1);
+  return megabytes(Math.max(config.storage.max_upload_mb, config.storage.max_import_mb, aiImportLimits.totalMb) + 1);
 }
 
 export function createApp(ctx: AppContext): Hono<AppEnv> {
@@ -78,8 +81,7 @@ export function createApp(ctx: AppContext): Hono<AppEnv> {
   }
   // The admin plugin's HTTP routes would skip the rules in lib/admin; only call them via ctx.auth.api
   app.all("/api/auth/admin/*", (c) => c.notFound());
-  // Only the import upload may exceed the image upload limit
-  app.use("*", limitOtherBodies(megabytes(ctx.config.storage.max_upload_mb + 1), [importUploadPath], ctx.config.storage.max_upload_mb));
+  app.use("*", limitOtherBodies(megabytes(ctx.config.storage.max_upload_mb + 1), [importUploadPath, aiImportPath], ctx.config.storage.max_upload_mb));
   app.use("/api/auth/*", jsonBodyLimit(maxAuthBodyBytes));
   app.on(["GET", "POST"], "/api/auth/*", authHandler(ctx));
   app.route("/", oauthRoutes(ctx));
@@ -114,6 +116,7 @@ export function createApp(ctx: AppContext): Hono<AppEnv> {
   app.route("/api/v1/sources", sourceRoutes(ctx));
   app.route("/api/v1/library", libraryRoutes(ctx));
   app.route("/api/v1/recipes", recipeRoutes(ctx));
+  app.route("/api/v1/ai", aiRoutes(ctx));
   app.route("/api/v1/cooked", cookingHistoryRoutes(ctx));
   app.route("/api/v1/cook", cookRoutes(ctx));
   app.route("/api/v1/shared", sharedRoutes(ctx));

@@ -17,7 +17,7 @@ export interface ImportedRecipeJson {
   rating: number;
   prepTime: number;
   cookingTime: number;
-  ingredientCategories: { name: string; ingredients: { id: string; name: string; amount: number; unit: string; info?: string }[] }[];
+  ingredientCategories: { name: string; ingredients: { id: string; name: string; amount: number; unit: string; info?: string; scales?: boolean }[] }[];
   amountsTo: { amount: number; unit: string };
   stepCategories: { name: string; steps: { id: string; text: string; ingredientRefs: string[] }[] }[];
   note: string;

@@ -35,6 +35,15 @@ These choices were made on purpose. Each one comes with its reason. If one chang
   the whole household always counts. Whoever cooks for a guest adds it to their own.
 - **Every open tab keeps a connection for live updates.** Without HTTPS a browser allows six per server, so the seventh
   tab does not load. HTTP/2 has no such limit (see the reverse proxy section in [self-hosting.md](self-hosting.md)).
+- **AI is off until an admin adds a key,** and everything works without it: people can then use their own AI chat with
+  instructions to copy. Risu brings no key and sends nothing to a provider before.
+- **No SDKs of the AI providers.** Each is a small adapter over plain HTTP (`apps/api/src/lib/ai/providers`), so one
+  guarded connection carries all of them, and a fourth provider or a local server needs no new dependency.
+- **The AI limit counts requests, not tokens or money.** A message or an import is one request, however many photos it
+  has. Failed ones do not count; an answer without a recipe and a cancelled request do, as the provider was asked.
+- **Only an overloaded AI provider is asked again,** at most twice. After a reached limit another try would only use up
+  more of it, which hurts most on a free account.
+- **AI texts go into the normal checks.** Nothing an AI answers is saved without the person seeing it first.
 - **Pictures are uploaded, never linked.** A picture on another site tells that site who looks at the recipe, and it
   bypasses the permission check.
 - **Reports stay open when the owner makes the content private.** Otherwise hiding it briefly would get rid of them.

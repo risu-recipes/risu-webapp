@@ -18,6 +18,10 @@ and versions follow [Semantic Versioning](https://semver.org/).
   gone. After cooking such a recipe you can save it or just mark it as cooked.
 - A recipe that gives no servings can be planned and shopped for more than once at a time.
 - A meal plan rule can ask for a diet, leave out more contents, or ignore everyone's dietary needs.
+- Import with AI: a recipe from photos, a PDF, a text, an idea or a page without recipe data. An admin turns it on with a
+  key for OpenAI, Anthropic or Google Gemini, or with an own server such as Ollama, and sets who can use it and how
+  often. Without a key, people can use their own AI chat as before.
+- The + asks how to add a recipe: manually, from a link or with AI. So does "Add recipe" on the empty recipe list.
 - The squirrel in the logo at the top left looks up when you hover over it.
 
 ### Changed

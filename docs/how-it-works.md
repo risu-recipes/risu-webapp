@@ -67,6 +67,9 @@ and for the reasons behind some choices [decisions.md](decisions.md).
   the instance, backups and logs.
 - Admins see how many recipes somebody has, but not the private ones. However, a backup holds everybody's data, and the
   database is not encrypted.
+- Admins can turn on AI with an API key of OpenAI, Anthropic or Google Gemini, or with the address of an own server that
+  speaks the OpenAI format. They choose the model, who can use it and how many requests each person has per month (in
+  the server's time zone), and see how many each person used, but not for what.
 - The last admin cannot be deleted, demoted or suspended, and admins cannot suspend or delete themselves.
 - If nobody can sign in any more, use the `reset-admin` command in the container (see [self-hosting.md](self-hosting.md#locked-out)).
 
@@ -122,7 +125,11 @@ Recipes and collections have one of three visibilities. New ones are private.
   counted units ("1 can") and units the app does not know stay as written. An amount that was converted, scaled or added
   up gets the unit that fits its size (1500 g becomes 1.5 kg); any other stays exactly as the author wrote it. Visitors
   see it as written.
-- **Import:** a recipe can come from a web page or as JSON. Both only fill in the editor; nothing is saved yet. Many
+- **Import:** a recipe can come from a web page or as JSON. Both only fill in the editor; nothing is saved yet. With AI it
+  can also come from photos, a PDF, a text or an idea, and from pages without readable recipe data. The editor then
+  also says what the AI had to estimate. Texts and photos go to the provider the admin chose and are not kept by Risu; a
+  link whose page has readable recipe data is read without AI. Without a key on the server, the same page gives
+  instructions to copy into any AI chat and takes its answer. Many
   recipes can also be imported at once from a file of another app or another Risu server. Those are saved as private.
 
 ## Copies, saved recipes and share links
@@ -355,7 +362,10 @@ and the migrations in `apps/api/drizzle` run at every start. Useful to know befo
 - **Planned recipes from elsewhere** (`planned_recipes` in `mealPlan.ts`) hold the whole recipe, once per plan. Entries
   point at it. Cooked entries of such recipes are in `cooked_elsewhere`, by server and recipe id.
 - **Secrets:** API keys, invites and the tokens of connected AIs are stored as hashes only. The link of the calendar
-  feed is encrypted with the server's secret, and share links are stored readable, so that both can be copied again.
+  feed is encrypted with the server's secret, and share links are stored readable, so that both can be copied again. The
+  key of the AI provider is encrypted the same way and never leaves the API again.
+- **AI** (`ai.ts`): who may use it when it is not for everyone, and the number of requests per person and month. The
+  provider, model and key are a row of the instance settings. No question or answer is stored.
 - **Communities** (`communities.ts`): the signed member lists, the servers in them and their recipe lists, with a
   full-text index like that of the own recipes. The lists can be read again at any time; the server's key pair, a row of
   the instance settings, cannot be replaced.

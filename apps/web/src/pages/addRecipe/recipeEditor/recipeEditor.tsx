@@ -1,3 +1,4 @@
+import type { AiEstimate } from "@risu/shared/ai";
 import type { FC } from "react";
 import type { SavedPictures } from "./useRecipeEditor";
 import type { RecipeDraft } from "@/models/recipe";
@@ -16,6 +17,7 @@ import { ConflictDialog } from "../conflictDialog/conflictDialog";
 import { DetailsSection } from "../detailsSection/detailsSection";
 import { EditorActions } from "../editorActions/editorActions";
 import { EditorSection } from "../editorSection/editorSection";
+import { EstimatedNotice } from "../estimatedNotice/estimatedNotice";
 import { ImportAlerts } from "../importAlerts/importAlerts";
 import { IngredientsSection } from "../ingredientsSection/ingredientsSection";
 import { ImportView } from "../jsonView/importView";
@@ -36,6 +38,10 @@ interface RecipeEditorProps {
   initialRecipe: RecipeDraft;
   /** An unsaved draft to go on with instead of `initialRecipe`. Read once. */
   draft?: RecipeDraft;
+  /** Set as the photo, like one picked in the form. Read once. */
+  cover?: File;
+  /** What an AI made up in `draft`; only for one read on `/add-recipe/ai` */
+  estimated?: AiEstimate[];
   /** Removed once the recipe is saved */
   draftId?: string;
   /** New recipes have none */
@@ -45,9 +51,9 @@ interface RecipeEditorProps {
   startInJson?: boolean;
 }
 
-export const RecipeEditor: FC<RecipeEditorProps> = ({ recipeId, initialRecipe, draft, draftId, savedPictures = noPictures, baseUpdatedAt, startInJson }) => {
+export const RecipeEditor: FC<RecipeEditorProps> = ({ recipeId, initialRecipe, draft, cover, estimated, draftId, savedPictures = noPictures, baseUpdatedAt, startInJson }) => {
   const { t } = useTranslation("editor");
-  const editor = useRecipeEditor({ recipeId, initialRecipe, draft, draftId, savedPictures, baseUpdatedAt, startInJson });
+  const editor = useRecipeEditor({ recipeId, initialRecipe, draft, cover, draftId, savedPictures, baseUpdatedAt, startInJson });
   const { recipe, update, photo, json, problems } = editor;
   const saveButtonRef = useFocusAfterSaving(editor.isSaving);
   const isJsonView = json !== null;
@@ -102,12 +108,14 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({ recipeId, initialRecipe, d
         <Content narrow>
           {editor.isText
             ? <JsonText value={json} onChange={editor.changeJson} error={editor.jsonError} />
-            : <ImportView onImportUrl={editor.importFromUrl} onImportText={editor.importText} onEditJson={editor.editJson} />}
+            // The offered page is the one that shows this editor, so it would not open
+            : <ImportView onImportUrl={editor.importFromUrl} onImportText={editor.importText} onEditJson={editor.editJson} canUseAi={!recipeId && !estimated} />}
         </Content>
       )}
       <Form id={FORM_ID} validationBehavior="aria" onSubmit={editor.save} inert={editor.isSaving} className={isJsonView ? "hidden" : "contents"}>
         <Content narrow>
           {problems.length > 0 && <ProblemsAlert problems={problems} />}
+          {!!estimated?.length && !editor.isReplaced && <EstimatedNotice estimated={estimated} />}
           {editor.imported && (
             <ImportAlerts imported={editor.imported} recipe={recipe} allCategories={allCategories} />
           )}

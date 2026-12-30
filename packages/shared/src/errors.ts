@@ -95,6 +95,24 @@ export const errorCodes = [
   "source_key_refused",
   /** The source was added before */
   "source_exists",
+  /** No AI is set up, it is off, or this person may not use it */
+  "ai_unavailable",
+  /** The person's requests of this month are used up */
+  "ai_limit_reached",
+  "ai_key_refused",
+  /** The account at the provider has no credit left or reached its spending limit */
+  "ai_out_of_credit",
+  /** The provider is overloaded; Risu tried again before it gave up */
+  "ai_busy",
+  /** The key reached a limit of the provider, such as the requests per minute or day of a free account */
+  "ai_rate_limited",
+  /** Any other fault at the provider */
+  "ai_provider_error",
+  "ai_unreachable",
+  /** The model does not exist or does not take such a request */
+  "ai_model_refused",
+  /** The AI declined or gave no usable answer */
+  "ai_failed",
   /** `demo.enabled`: nothing can be saved */
   "demo_read_only",
 ] as const;

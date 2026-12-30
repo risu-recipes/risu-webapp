@@ -1,3 +1,4 @@
+import type { Sharp } from "sharp";
 import type { ImageRef } from "../storage/keys";
 import sharp from "sharp";
 import { CodedHttpException } from "../http/errors";
@@ -9,7 +10,13 @@ export const maxWholeDecodePixels = 25_000_000;
 
 type Variant = ImageRef["kind"];
 
-const sizes: Record<Variant, { width: number; height: number; fit: "inside" | "cover" }> = {
+interface Size {
+  width: number;
+  height: number;
+  fit: "inside" | "cover";
+}
+
+const sizes: Record<Variant, Size> = {
   "cover": { width: 800, height: 800, fit: "inside" },
   "cover-thumb": { width: 320, height: 320, fit: "inside" },
   "step": { width: 800, height: 800, fit: "inside" },
@@ -25,7 +32,17 @@ const unsupported = () => new CodedHttpException(415, "unsupported_image", "The 
 
 /** Applies EXIF orientation and drops all metadata (GPS included) */
 export function processImage(input: Uint8Array, variant: Variant): Promise<Uint8Array> {
-  return inTurn(() => convert(input, variant));
+  return inTurn(() =>
+    convert(input, sizes[variant], (picture) => picture.webp({ quality: variant === "cover-thumb" || variant === "collection-cover-thumb" ? 75 : 80 }))
+  );
+}
+
+/** Small print stays readable, and AI providers scale larger pictures down anyway */
+const readingSize: Size = { width: 2000, height: 2000, fit: "inside" };
+
+/** For AI: a JPEG, which every provider takes, without the metadata of the photo */
+export function processForReading(input: Uint8Array): Promise<Uint8Array> {
+  return inTurn(() => convert(input, readingSize, (picture) => picture.flatten({ background: "#ffffff" }).jpeg({ quality: 85 })));
 }
 
 /** Thumbnail comes from the result, so the upload is decoded once */
@@ -43,8 +60,7 @@ function inTurn<T>(work: () => Promise<T>): Promise<T> {
   return turn;
 }
 
-async function convert(input: Uint8Array, variant: Variant): Promise<Uint8Array> {
-  const size = sizes[variant];
+async function convert(input: Uint8Array, size: Size, encode: (picture: Sharp) => Sharp): Promise<Uint8Array> {
   try {
     const source = sharp(input, { limitInputPixels: maxInputPixels, failOn: "error" });
     const { format, width, height, isProgressive } = await source.metadata();
@@ -55,11 +71,7 @@ async function convert(input: Uint8Array, variant: Variant): Promise<Uint8Array>
       throw new CodedHttpException(413, "image_too_large", "The image has too many pixels");
     }
     // sharp writes no metadata unless asked to, so nothing of the original survives
-    const output = await source
-      .rotate()
-      .resize({ width: size.width, height: size.height, fit: size.fit, withoutEnlargement: variant !== "avatar" })
-      .webp({ quality: variant === "cover-thumb" || variant === "collection-cover-thumb" ? 75 : 80 })
-      .toBuffer();
+    const output = await encode(source.rotate().resize({ ...size, withoutEnlargement: size.fit === "inside" })).toBuffer();
     return new Uint8Array(output);
   } catch (error) {
     if (error instanceof CodedHttpException) {

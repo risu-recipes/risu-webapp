@@ -28,11 +28,12 @@ describe("homeEmpty", () => {
     mocks.getOverview.mockResolvedValue({ users: 3 });
   });
 
-  it("invites a user without recipes to add or import one", async () => {
+  it("asks a user without recipes how to add one", async () => {
     renderEmpty();
     expect(screen.getByRole("heading", { name: "No recipes yet" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Add recipe" }).getAttribute("href")).toBe("/add-recipe");
-    expect(screen.getByRole("link", { name: "Import a recipe" }).getAttribute("href")).toBe("/add-recipe?import");
+    await userEvent.click(screen.getByRole("button", { name: "Add recipe" }));
+    expect(await screen.findByRole("dialog", { name: "Add recipe" })).toBeTruthy();
+    await userEvent.keyboard("{Escape}");
     // Discover is empty, a member is not alone: nothing more is offered
     await waitFor(() => expect(mocks.listDiscover).toHaveBeenCalledWith({ from: "everywhere", pageSize: 1 }));
     expect(screen.queryByRole("link", { name: "Browse Discover" })).toBeNull();
@@ -60,20 +61,19 @@ describe("homeEmpty", () => {
     expect(screen.queryByRole("link", { name: "Invite your family" })).toBeNull();
   });
 
-  it("keeps add and import when the look-ups fail", async () => {
+  it("keeps adding when the look-ups fail", async () => {
     mocks.isAdmin = true;
     mocks.listDiscover.mockRejectedValue(new Error("down"));
     mocks.getOverview.mockRejectedValue(new Error("down"));
     renderEmpty();
     await waitFor(() => expect(mocks.getOverview).toHaveBeenCalled());
-    expect(screen.getByRole("link", { name: "Add recipe" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Import a recipe" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Add recipe" })).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Browse Discover" })).toBeNull();
   });
 
   it("offers visitors no way to add a recipe", () => {
     renderEmpty({ canAdd: false });
-    expect(screen.queryByRole("link", { name: "Add recipe" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Add recipe" })).toBeNull();
     expect(mocks.listDiscover).not.toHaveBeenCalled();
   });
 

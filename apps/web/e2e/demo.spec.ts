@@ -6,6 +6,7 @@ import path from "node:path";
 import { expect, test } from "@playwright/test";
 import { createRecipe, signedInApi } from "./support/api";
 import { startOwnInstance } from "./support/ownInstance";
+import { chooseHowToAdd } from "./support/ui";
 
 const demo = { email: "demo@example.com", password: "demo-password" };
 const refusal = "This is a demo, you can't do that.";
@@ -59,7 +60,7 @@ test("opens signed in with one press", async ({ page }) => {
 
 test("keeps what was typed when saving is refused", async ({ page }) => {
   await enterDemo(page);
-  await page.getByRole("link", { name: "Add recipe" }).click();
+  await chooseHowToAdd(page, "Manually");
   await page.getByLabel("Title").fill("Test soup");
   await page.getByLabel("Ingredient", { exact: true }).first().fill("Water");
   await page.getByRole("button", { name: "Add step", exact: true }).click();

@@ -401,6 +401,7 @@ const admin: Translation<typeof en> = {
       imports: "Importe",
       communities: "Communitys",
       sources: "Rezeptquellen",
+      ai: "KI",
     },
     time: "Zeitraum",
     ranges: {

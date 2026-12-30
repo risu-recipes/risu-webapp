@@ -58,6 +58,10 @@ export const rateLimits = {
   sourceRead: { window: 60, max: 20 },
   /** Per user: each import fetches a page (and a picture) from the internet */
   recipeImportUrl: { window: 60, max: 10 },
+  /** Per user: each one asks the AI provider, which may take minutes and costs money */
+  ai: { window: 60, max: 10 },
+  /** Per admin: each one asks the provider or an address they entered */
+  aiSetup: { window: 60, max: 20 },
 } satisfies Record<string, RateRule>;
 
 /** Admin-set in `auth.rate_limit`; fixed windows match the setting names */

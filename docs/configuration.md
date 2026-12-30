@@ -102,7 +102,7 @@ Planned for later (S3 option): `storage.driver` (`disk` / `s3`), `storage.s3.end
 
 | Key | Env | Default | Description |
 |---|---|---|---|
-| `auth.secret` | `RISU_AUTH_SECRET` | generated | At least 32 random characters; signs sessions. If unset, a random secret is generated on first start and saved as `/data/secret`. Changing it signs everyone out and makes existing calendar feed links unreadable: they stop working and show as off until a new link is created |
+| `auth.secret` | `RISU_AUTH_SECRET` | generated | At least 32 random characters; signs sessions. If unset, a random secret is generated on first start and saved as `/data/secret`. Changing it signs everyone out and makes existing calendar feed links unreadable: they stop working and show as off until a new link is created. The key of the AI provider has to be entered again too |
 | `auth.session_days` | `RISU_AUTH_SESSION_DAYS` | `30` | How long a login lasts without being used. Each day the app is used moves the end, so people who use it at least once in that time stay signed in |
 | `auth.password_login` | `RISU_AUTH_PASSWORD_LOGIN` | `true` | Allow email + password login. Turn off for SSO-only instances (see the note on existing accounts below) |
 | `auth.initial_admin.email` | `RISU_AUTH_INITIAL_ADMIN_EMAIL` | empty | Creates the first admin on first start instead of the setup page |

@@ -9,8 +9,8 @@ export interface RouteOptions {
   description?: string;
   /** Query string; every key becomes a parameter */
   query?: ZodType;
-  /** `image` and `file` are raw bytes as the body */
-  body?: ZodType | "image" | "file";
+  /** `image` and `file` are raw bytes as the body, `form` is `multipart/form-data` with `text` and `files` */
+  body?: ZodType | "image" | "file" | "form";
   /** A missing body reads as `{}` */
   bodyOptional?: boolean;
   /** Main success shape; without one the answer is described as a plain JSON object */

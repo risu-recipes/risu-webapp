@@ -1,4 +1,5 @@
 import type { Db } from "./db/connection";
+import type { AiService } from "./lib/ai/service";
 import type { Auth } from "./lib/auth/createAuth";
 import type { CommunityService } from "./lib/communities/service";
 import type { loadConfig } from "./lib/config/loadConfig";
@@ -22,6 +23,7 @@ export interface AppContext {
   webhooks: WebhookService;
   communities: CommunityService;
   sources: SourceService;
+  ai: AiService;
   log: Logger;
   imports: ImportJobs;
   /** Restarts after pending answers are sent; `beforeClosing` runs once nothing uses the database */

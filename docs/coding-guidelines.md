@@ -175,10 +175,11 @@ more than a few rules, imported last.
 - Errors carry an `ErrorCode` beside the English message (throw `CodedHttpException`, not Hono's plain one);
   the web app shows them translated.
 - Anything the server fetches from a link a user gave (webhook targets, recipe import, servers in a community, recipe
-  sources) goes through `lib/http/outbound/`: `targets.ts` checks the address (never metadata or reserved ranges, local ones only when
-  the feature's `allow_private_targets` switch is on) and `pinnedFetch.ts` connects only to the addresses that passed, so
-  DNS rebinding cannot lead it inward. Redirects are never followed by the transport: the caller checks each next
-  address itself (see `lib/imports/fromLink/guardedFetch.ts`) and limits time, size and content type. Don't call `fetch` on a user's URL.
+  sources) goes through `lib/http/outbound/`: `targets.ts` checks the address (never metadata or reserved ranges, local
+  ones only when the feature's `allow_private_targets` switch is on, or for the AI server an admin enters) and `pinnedFetch.ts`
+  connects only to the addresses that passed, so DNS rebinding cannot lead it inward. Redirects are never followed by
+  the transport: the caller checks each next address itself (see `lib/imports/fromLink/guardedFetch.ts`) and limits
+  time, size and content type. Don't call `fetch` on a user's URL.
 - Public endpoints live under `/api/v1` and follow REST conventions.
 
 ## Testing

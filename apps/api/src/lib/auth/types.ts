@@ -11,7 +11,11 @@ export type HookContext = Parameters<Parameters<typeof createAuthMiddleware>[0]>
 /** Filled by middleware for every /api/v1 request */
 export interface AppEnv {
   /** Direct peer address (`server.requestIP`) */
-  Bindings: { peerIp?: string };
+  Bindings: {
+    peerIp?: string;
+    /** Keeps a connection open that stays quiet for longer than the server's idle timeout */
+    answersLate?: () => void;
+  };
   Variables: {
     user: AuthUser | null;
     session: AuthSession | null;

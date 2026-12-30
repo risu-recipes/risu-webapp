@@ -5,6 +5,9 @@ const FULL_MAX_BYTES = 500_000;
 const FULL_QUALITY = 0.8;
 const AVATAR_MAX_SIDE = 256;
 const AVATAR_MAX_BYTES = 100_000;
+/** Small print stays readable; the server shrinks to the same size */
+const READING_MAX_SIDE = 2000;
+const READING_MAX_BYTES = 1_800_000;
 const MIN_QUALITY = 0.4;
 const QUALITY_STEP = 0.1;
 
@@ -118,4 +121,9 @@ export function compressRecipePhoto(file: File): Promise<Blob> {
 /** At most 256px, all the app ever shows */
 export function compressAvatar(file: File): Promise<Blob> {
   return compressImage(file, AVATAR_MAX_SIDE, FULL_QUALITY, AVATAR_MAX_BYTES);
+}
+
+/** A photo of a page, for AI to read */
+export function compressForReading(file: File): Promise<Blob> {
+  return compressImage(file, READING_MAX_SIDE, FULL_QUALITY, READING_MAX_BYTES);
 }

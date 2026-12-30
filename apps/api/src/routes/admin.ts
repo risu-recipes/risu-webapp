@@ -5,6 +5,7 @@ import { getAdminCommunities, getAdminCommunity, getCommunityAddress, postCommun
 import { getOverview, getSettings, patchSettings, postTestEmail } from "../controllers/adminController";
 import { deleteSource, getAdminSource, getAdminSources, patchSource, postSource, postSourcePreview } from "../controllers/adminSourcesController";
 import { deleteUser, getUser, getUsers, postBan, postResetLink, postRevokeSessions, postTurnOffTwoFactor, postUnban, postVerifyEmail, putRole } from "../controllers/adminUsersController";
+import { deleteAdminAi, getAdminAi, postAiModels, putAdminAi } from "../controllers/aiController";
 import { getBackupFile, getBackups, patchBackupSettings, postBackup, postRestoreBackup, removeBackup } from "../controllers/backupsController";
 import { getAdminCategories, patchCategory, postCategory, removeCategory } from "../controllers/categoriesController";
 import { getAdminFoodById, getAdminFoods, getUnmatchedFoodNameCount, getUnmatchedFoodNames, getUsdaFoods, postFood, postFoodSpelling, postIgnoredFoodName, postResetFood, postRestoreFood, putFood, removeFood, removeIgnoredFoodName } from "../controllers/foodsController";
@@ -45,6 +46,7 @@ function communityAdminRoutes(ctx: AppContext) {
 }
 
 export function adminRoutes(ctx: AppContext) {
+  const limitAiSetup = limitPerUser(ctx, "ai-setup", rateLimits.aiSetup);
   const routes = new Hono<AppEnv>()
     .use(requireAdmin)
     .use(logAdminActions(ctx.log))
@@ -52,6 +54,10 @@ export function adminRoutes(ctx: AppContext) {
     .get("/settings", getSettings(ctx))
     .patch("/settings", patchSettings(ctx))
     .post("/settings/test-email", postTestEmail(ctx))
+    .get("/ai", getAdminAi(ctx))
+    .put("/ai", limitAiSetup, putAdminAi(ctx))
+    .post("/ai/models", limitAiSetup, postAiModels(ctx))
+    .delete("/ai", deleteAdminAi(ctx))
     .get("/invites", getInvites(ctx))
     .post("/invites", postInvite(ctx))
     .delete("/invites/:id", deleteInvite(ctx))

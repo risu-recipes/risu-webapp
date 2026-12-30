@@ -32,6 +32,24 @@ export function scriptsOf(html: string): { attributes: string; body: string }[] 
   return scripts;
 }
 
+/** Drops these elements with all inside; the rest after an unclosed one is dropped too */
+export function withoutElements(html: string, names: readonly string[]): string {
+  const opening = new RegExp(`<(${names.join("|")})(?=[\\s/>])`, "gi");
+  let kept = "";
+  let position = 0;
+  for (let match = opening.exec(html); match; match = opening.exec(html)) {
+    kept += `${html.slice(position, match.index)} `;
+    const closing = new RegExp(`</${match[1]}\\s*>`, "gi");
+    closing.lastIndex = opening.lastIndex;
+    if (!closing.test(html)) {
+      return kept;
+    }
+    position = closing.lastIndex;
+    opening.lastIndex = position;
+  }
+  return kept + html.slice(position);
+}
+
 /** `key` in lower case; value as written */
 export function metaContentOf(html: string, key: string): string | undefined {
   for (let tag = nextTag(html, "meta", 0); tag; tag = nextTag(html, "meta", tag.end)) {

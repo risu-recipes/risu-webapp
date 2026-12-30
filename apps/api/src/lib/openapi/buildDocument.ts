@@ -198,7 +198,10 @@ function operationOf(route: RouteDoc, book: SchemaBook): Json {
   if (parameters.length > 0) {
     operation.parameters = parameters;
   }
-  if (route.body === "image" || route.body === "file") {
+  if (route.body === "form") {
+    const files = { type: "array", items: { type: "string", format: "binary" } };
+    operation.requestBody = { required: true, content: { "multipart/form-data": { schema: { type: "object", properties: { text: { type: "string" }, files } } } } };
+  } else if (route.body === "image" || route.body === "file") {
     operation.requestBody = { required: true, content: { [route.body === "image" ? "image/*" : "application/octet-stream"]: { schema: { type: "string", format: "binary" } } } };
   } else if (route.body) {
     operation.requestBody = { required: !route.bodyOptional, content: { "application/json": { schema: book.ref(route.body, `${capitalize(id)}Request`, "input") } } };

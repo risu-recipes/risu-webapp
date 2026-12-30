@@ -400,6 +400,7 @@ const admin = {
       imports: "Imports",
       communities: "Communities",
       sources: "Recipe sources",
+      ai: "AI",
     },
     time: "Time",
     ranges: {

@@ -33,6 +33,29 @@ export interface ImportResult {
   picture?: ImportedPicture;
 }
 
+/** A page as read, for whoever wants more of it than its schema.org recipe */
+export interface ReadPage {
+  /** After redirects */
+  url: string;
+  siteName: string | undefined;
+  html: string;
+  /** Null without a complete one */
+  recipe: ImportedRecipeJson | null;
+  pictureUrl: string | undefined;
+}
+
+/** Same check as on save */
+function isComplete(recipe: ImportedRecipeJson): boolean {
+  const hasContent = recipe.title !== "" && (recipe.ingredientCategories.length > 0 || recipe.stepCategories.length > 0);
+  return hasContent && recipeInputSchema.safeParse({ language: "en", ...recipe, rating: null }).success;
+}
+
+/** The picture a page shows when it is shared */
+function sharePictureOf(html: string, pageUrl: string): string | undefined {
+  const raw = decodeEntities(metaContentOf(html, "og:image") ?? "").trim();
+  return raw && URL.canParse(raw, pageUrl) ? new URL(raw, pageUrl).href : undefined;
+}
+
 /** Header charset, then `<meta>`, else UTF-8 */
 function decodeHtml(bytes: Uint8Array, contentTypeHeader: string): string {
   const head = Buffer.from(bytes.subarray(0, 2048)).toString("latin1");
@@ -54,6 +77,14 @@ export class RecipeImporter {
   }
 
   async import(link: string, options: { withPicture?: boolean } = {}): Promise<ImportResult> {
+    const { recipe, pictureUrl } = await this.read(link);
+    if (!recipe) {
+      throw new RecipeImportError("no_recipe_found", "No complete recipe found on this page");
+    }
+    return { recipe, picture: pictureUrl && options.withPicture !== false ? await this.fetchPicture(pictureUrl) : undefined };
+  }
+
+  async read(link: string): Promise<ReadPage> {
     const url = this.checkLink(link);
     const page = await guardedGet(url, this.guard(), {
       accept: "text/html,application/xhtml+xml",
@@ -61,19 +92,16 @@ export class RecipeImporter {
       maxBytes: this.limits.maxPageBytes,
     });
     const html = decodeHtml(page.bytes, page.contentTypeHeader);
-    const found = findRecipe(html);
-    if (!found) {
-      throw new RecipeImportError("no_recipe_found", "No recipe found on this page");
-    }
     const siteName = decodeEntities(metaContentOf(html, "og:site_name") ?? "").trim() || undefined;
-    const recipe = toRecipeJson(found, { url: page.url, htmlLang: pageLanguageOf(html), siteName }, this.deps.categories());
-    const hasContent = recipe.title !== "" && (recipe.ingredientCategories.length > 0 || recipe.stepCategories.length > 0);
-    // Same check as on save
-    if (!hasContent || !recipeInputSchema.safeParse({ language: "en", ...recipe, rating: null }).success) {
-      throw new RecipeImportError("no_recipe_found", "The recipe on this page is incomplete");
-    }
-    const imageUrl = options.withPicture === false ? undefined : imageUrlOf(found, page.url);
-    return { recipe, picture: imageUrl ? await this.fetchPicture(imageUrl) : undefined };
+    const found = findRecipe(html);
+    const recipe = found && toRecipeJson(found, { url: page.url, htmlLang: pageLanguageOf(html), siteName }, this.deps.categories());
+    return {
+      url: page.url,
+      siteName,
+      html,
+      recipe: recipe && isComplete(recipe) ? recipe : null,
+      pictureUrl: (found && imageUrlOf(found, page.url)) ?? sharePictureOf(html, page.url),
+    };
   }
 
   /** Refuses what it can before fetching */
@@ -95,7 +123,7 @@ export class RecipeImporter {
   }
 
   /** A picture that cannot be had never fails the import */
-  private async fetchPicture(url: string): Promise<ImportedPicture | undefined> {
+  async fetchPicture(url: string): Promise<ImportedPicture | undefined> {
     try {
       const picture = await guardedGet(url, this.guard(), {
         accept: "image/avif,image/webp,image/png,image/jpeg,image/*;q=0.8",

@@ -1,4 +1,5 @@
 import admin from "./admin";
+import ai from "./ai";
 import auth from "./auth";
 import categories from "./categories";
 import common from "./common";
@@ -47,4 +48,5 @@ export const en = {
   foods,
   find,
   selection,
+  ai,
 };
