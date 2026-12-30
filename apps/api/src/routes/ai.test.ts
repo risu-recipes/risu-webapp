@@ -3,8 +3,11 @@ import type { FakeAi } from "../test/fakeAi";
 import { Buffer } from "node:buffer";
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import sharp from "sharp";
+import { z } from "zod";
 import { createApp } from "../app";
 import { aiUsage } from "../db/schema";
+import { askAi } from "../lib/ai/access";
+import { usageMonth } from "../lib/ai/usage";
 import { call } from "../test/apiHelpers";
 import { createTestUser, jsonOf, testOrigin } from "../test/authHelpers";
 import { createTestContext } from "../test/createTestContext";
@@ -147,10 +150,33 @@ describe("POST /api/v1/ai/import", () => {
     expect(await errorOf(await send(user, "Soup"))).toEqual([422, "ai_busy"]);
     ai.willAnswer({ something: "else" });
     expect(await errorOf(await send(user, "Soup"))).toEqual([422, "ai_failed"]);
+    ai.willAnswer({ problem: "", recipe: aiRecipe({ title: " " }), estimated: [] });
+    expect(await errorOf(await send(user, "Soup"))).toEqual([422, "ai_failed"]);
     ai.willRespond(() => Promise.reject(new Error("socket closed")));
     expect(await errorOf(await send(user, "Soup"))).toEqual([422, "ai_unreachable"]);
     expect(await usedBy(user)).toBe(0);
     expect(test.ctx.db.select().from(aiUsage).all()).toEqual([expect.objectContaining({ requests: 0 })]);
+  });
+
+  it("counts a cancelled request only when the provider was asked", async () => {
+    await turnOn();
+    const ask = (signal: AbortSignal) => askAi(test.ctx, user.id, { system: "", messages: [] }, z.object({}), signal);
+    await expect(ask(AbortSignal.abort())).rejects.toMatchObject({ aiCode: "ai_unreachable" });
+    expect(ai.calls).toEqual([]);
+    expect(await usedBy(user)).toBe(0);
+    const request = new AbortController();
+    ai.willRespond(() => {
+      request.abort();
+      throw new Error("aborted");
+    });
+    await expect(ask(request.signal)).rejects.toMatchObject({ aiCode: "ai_unreachable" });
+    expect(await usedBy(user)).toBe(1);
+  });
+
+  it("changes the month in the time zone of the server settings", () => {
+    const config = { ...test.ctx.config, server: { ...test.ctx.config.server, timezone: "Europe/Berlin" } };
+    expect(usageMonth({ config }, new Date("2026-08-31T21:59:00Z"))).toBe("2026-08");
+    expect(usageMonth({ config }, new Date("2026-08-31T22:01:00Z"))).toBe("2026-09");
   });
 
   describe("with a link", () => {

@@ -67,8 +67,8 @@ and for the reasons behind some choices [decisions.md](decisions.md).
 - Admins see how many recipes somebody has, but not the private ones. However, a backup holds everybody's data, and the
   database is not encrypted.
 - Admins can turn on AI with an API key of OpenAI, Anthropic or Google Gemini, or with the address of an own server that
-  speaks the OpenAI format. They choose the model, who can use it and how many requests each person has per month (UTC),
-  and see how many each person used, but not for what.
+  speaks the OpenAI format. They choose the model, who can use it and how many requests each person has per month (in
+  the server's time zone), and see how many each person used, but not for what.
 - The last admin cannot be deleted, demoted or suspended, and admins cannot suspend or delete themselves.
 - If nobody can sign in any more, use the `reset-admin` command in the container (see [self-hosting.md](self-hosting.md#locked-out)).
 

@@ -64,7 +64,7 @@ export function adminAi(ctx: DbConfigCtx): AdminAi {
     .select({ ...ownerColumns, requests: aiUsage.requests })
     .from(aiUsage)
     .innerJoin(userTable, eq(userTable.id, aiUsage.userId))
-    .where(and(eq(aiUsage.month, usageMonth()), ne(aiUsage.requests, 0)))
+    .where(and(eq(aiUsage.month, usageMonth(ctx)), ne(aiUsage.requests, 0)))
     .orderBy(desc(aiUsage.requests), userTable.name)
     .all();
   const people = ctx.db.select(ownerColumns).from(aiUsers).innerJoin(userTable, eq(userTable.id, aiUsers.userId)).orderBy(userTable.name).all();

@@ -25,7 +25,7 @@ const readsPdf = ({ connection, readsImages }: AiSetup) => readsImages && adapte
 export function aiAvailability(ctx: DbConfigCtx, userId: string): AiAvailability {
   const setup = setupFor(ctx, userId);
   return setup
-    ? { available: true, provider: setup.connection.provider, readsImages: setup.readsImages, readsPdf: readsPdf(setup), monthlyLimit: setup.monthlyLimit, used: usedRequests(ctx.db, userId) }
+    ? { available: true, provider: setup.connection.provider, readsImages: setup.readsImages, readsPdf: readsPdf(setup), monthlyLimit: setup.monthlyLimit, used: usedRequests(ctx, userId) }
     : { available: false };
 }
 
@@ -43,6 +43,10 @@ export async function askAi<T extends z.ZodType>(ctx: AppContext, userId: string
   const setup = setupFor(ctx, userId);
   if (!setup) {
     throw new AiError("ai_unavailable");
+  }
+  // Gone before anything was asked, for example while a page was read
+  if (signal?.aborted) {
+    throw new AiError("ai_unreachable");
   }
   const takeBack = countRequest(ctx, userId, setup.monthlyLimit);
   try {

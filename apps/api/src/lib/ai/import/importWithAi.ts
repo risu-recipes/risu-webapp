@@ -3,6 +3,7 @@ import type { AppContext } from "../../../context";
 import type { AuthUser } from "../../auth/types";
 import type { ReadPage, RecipeImporter } from "../../imports/fromLink/recipeImporter";
 import type { AiPart } from "../providers/provider";
+import type { AiRecipe } from "./aiRecipe";
 import { listCategories } from "../../categories/categories";
 import { coverOf } from "../../imports/fromLink/coverOf";
 import { siteOf } from "../../imports/parsing/sourceLink";
@@ -10,7 +11,6 @@ import { pageText } from "../../imports/parsing/text";
 import { appLocaleOf } from "../../instance/appLocale";
 import { readSettings } from "../../instance/settings";
 import { askAi } from "../access";
-import { AiError } from "../aiError";
 import { fromAiRecipe } from "./aiRecipe";
 import { importAnswerSchema, importSystemPrompt } from "./importPrompt";
 import { linkIn } from "./linkIn";
@@ -45,19 +45,18 @@ export async function importWithAi(ctx: AppContext, importer: RecipeImporter, us
     ...(page ? [{ type: "text" as const, text: `<web_page>\n${pageText(page.html, maxPageText)}\n</web_page>` }] : []),
     ...wordsOf(input, link),
   ];
+  const usable = (recipe: AiRecipe) => fromAiRecipe(recipe, categories, page && { url: page.url, siteName: page.siteName ?? siteOf(page.url) });
   const answer = await askAi(
     ctx,
     user.id,
     { system: importSystemPrompt(appLocaleOf(user.locale, readSettings(ctx).defaultLanguage), categories), messages: [{ role: "user", parts }] },
-    importAnswerSchema,
+    // Checked with the answer, so a recipe nobody could save does not count
+    importAnswerSchema.refine(({ recipe }) => recipe === null || usable(recipe) !== null),
     signal
   );
-  if (!answer.recipe) {
-    return { recipe: null, reason: answer.problem.trim().slice(0, 500) };
-  }
-  const recipe = fromAiRecipe(answer.recipe, categories, page && { url: page.url, siteName: page.siteName ?? siteOf(page.url) });
+  const recipe = answer.recipe && usable(answer.recipe);
   if (!recipe) {
-    throw new AiError("ai_failed");
+    return { recipe: null, reason: answer.problem.trim().slice(0, 500) };
   }
   return { recipe: { ...recipe }, cover: await coverOf(importer, page?.pictureUrl), estimated: [...new Set(answer.estimated)] };
 }
