@@ -6,6 +6,8 @@ import { longestUnusedFirst } from "../../mealPlan/planFill";
 export const maxOffered = 250;
 /** Leaves room for others when a wish names a common ingredient */
 const maxWished = 150;
+/** Each is compared with every word of every recipe, and a talk may be very long */
+const maxWishWords = 200;
 
 export interface RecipeText {
   title: string;
@@ -40,7 +42,7 @@ interface OfferArgs {
   /** What may go into each slot or group of slots */
   pools: readonly (readonly Candidate[])[];
   texts: ReadonlyMap<string, RecipeText>;
-  /** What the person wrote */
+  /** What the person wrote, the latest last */
   wishes: string;
   /** Ids to offer in any case, as they are in the suggestion the talk is about */
   current: ReadonlySet<string>;
@@ -54,13 +56,13 @@ interface OfferArgs {
  */
 export function offeredRecipes({ pools, texts, wishes, current, planned, seed }: OfferArgs): Candidate[] {
   const all = [...new Set(pools.flat())];
-  const words = [...new Set(wordsOf(wishes))];
+  const words = [...new Set(wordsOf(wishes).toReversed())].slice(0, maxWishWords);
   const wished = words.length === 0 ? [] : all.filter(({ id }) => matchesWish(words, texts.get(id) ?? { title: "", ingredients: [] }));
   const isWished = new Set(wished);
-  const inTurns = (list: readonly Candidate[]) => {
-    const sorted = longestUnusedFirst(list, planned, seed);
-    return takeTurns([sorted.filter(({ isUnsaved }) => !isUnsaved), sorted.filter(({ isUnsaved }) => isUnsaved)], maxOffered);
-  };
-  const first = [...all.filter(({ id }) => current.has(id)), ...takeTurns(pools.map((pool) => inTurns(pool.filter((candidate) => isWished.has(candidate)))), maxWished)];
-  return [...new Set([...first, ...takeTurns(pools.map(inTurns), maxOffered)])].slice(0, maxOffered);
+  // Sorted once, as there can be a pool for each of a hundred meals
+  const sorted = longestUnusedFirst(all, planned, seed);
+  const sortedPools = pools.map((pool) => new Set(pool)).map((pool) => sorted.filter((candidate) => pool.has(candidate)));
+  const inTurns = (list: readonly Candidate[]) => takeTurns([list.filter(({ isUnsaved }) => !isUnsaved), list.filter(({ isUnsaved }) => isUnsaved)], maxOffered);
+  const first = [...all.filter(({ id }) => current.has(id)), ...takeTurns(sortedPools.map((pool) => inTurns(pool.filter((candidate) => isWished.has(candidate)))), maxWished)];
+  return [...new Set([...first, ...takeTurns(sortedPools.map(inTurns), maxOffered)])].slice(0, maxOffered);
 }

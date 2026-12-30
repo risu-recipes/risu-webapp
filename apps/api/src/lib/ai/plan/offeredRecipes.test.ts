@@ -29,4 +29,11 @@ describe("offeredRecipes", () => {
     expect(offer([own], { texts: texts(named), wishes: "Quick, and use up the spinach and tomatoes", current: new Set(["own300"]) }).slice(0, 3).sort()).toEqual(["own300", "own7", "own9"]);
     expect(offer([own], { texts: texts(named), wishes: "etwas mit ei" })[0]).not.toBe("own8");
   });
+
+  it("heeds the latest words of a very long talk only", () => {
+    const own = many("own", 400);
+    const named = { own7: { title: "Omelette", ingredients: ["Baby spinach"] }, own9: { title: "Tomato soup", ingredients: [] } };
+    const filler = Array.from({ length: 300 }, (_, index) => `x${index}y`).join(" ");
+    expect(offer([own], { texts: texts(named), wishes: `spinach ${filler} tomatoes` })).toEqual(offer([own], { texts: texts(named), wishes: "tomatoes" }));
+  });
 });
