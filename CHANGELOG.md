@@ -24,6 +24,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - AI chat: ask for a new recipe, find one of yours, or change a recipe with "Edit with AI". You see every change before
   you save it.
 - The + asks how to add a recipe: manually, from a link or with AI. So does "Add recipe" on the empty recipe list.
+- The squirrel in the logo at the top left looks up when you hover over it.
 
 ### Changed
 - Cooking mode's last screen no longer repeats the last step.
