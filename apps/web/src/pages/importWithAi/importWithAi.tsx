@@ -5,8 +5,10 @@ import { SubPage } from "@/components/layouts/subPage/subPage";
 import { FormLoading } from "@/components/loading/formLoading";
 import { ErrorState } from "@/components/states/errorState/errorState";
 import { useAsync } from "@/hooks/useAsync";
+import { currentLanguage } from "@/i18n/i18n";
+import { getDefaultRecipe } from "@/models/recipe";
+import { RecipeEditor } from "../addRecipe/recipeEditor/recipeEditor";
 import { AiImport } from "./aiImport";
-import { ImportedRecipe } from "./importedRecipe";
 import { OwnChat } from "./ownChat/ownChat";
 import { useImportedRecipe } from "./useImportedRecipe";
 
@@ -21,7 +23,7 @@ export const ImportWithAi: FC = () => {
   const { data: ai, error, retry, reload } = useAsync(getAi);
   const { imported, open } = useImportedRecipe();
 
-  if (imported) return <ImportedRecipe {...imported} />;
+  if (imported) return <RecipeEditor initialRecipe={getDefaultRecipe(currentLanguage())} draft={imported.recipe} cover={imported.cover} estimated={imported.estimated} />;
   if (error) return <ErrorState onRetry={retry} />;
   if (!ai) {
     return (

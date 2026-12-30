@@ -45,13 +45,6 @@ export interface AiMessage {
   plan?: SuggestedPlan;
 }
 
-/** A recipe that was opened from the chat, which keeps it, so leaving loses nothing */
-export interface ChatOrigin {
-  /** The same for each way to save it, so it is saved once */
-  createId: string;
-  onSaved: (recipeId: string) => Promise<void>;
-}
-
 export type ChatMessage = UserMessage | AiMessage;
 
 /** What an older version of the app stored must not break the page */

@@ -6,5 +6,5 @@ import { formatNumber } from "../numberUtils";
 /** "4 servings" or "12 cookies"; undefined when unknown */
 export function formatMakes({ amount, unit }: RecipeDraft["amountsTo"]): string | undefined {
   if (!(amount > 0)) return undefined;
-  return isServingsUnit(unit) || !unit.trim() ? i18n.t("ai:preview.servings", { count: amount }) : `${formatNumber(amount)} ${unit}`;
+  return isServingsUnit(unit) || !unit.trim() ? i18n.t("ai:chat.servings", { count: amount }) : `${formatNumber(amount)} ${unit}`;
 }

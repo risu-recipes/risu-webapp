@@ -45,6 +45,8 @@ const answer = (extras: object = {}) => ({ recipe: soup, cover: null, estimated:
 const renderPage = () => renderWithProviders(<ImportWithAi />, { route: "/add-recipe/ai", path: "/add-recipe/ai", otherRoutes: { "/recipe/:id": "Recipe page", "/add-recipe": "Editor", "/": "Home" } });
 const textField = () => screen.findByRole<HTMLTextAreaElement>("textbox");
 const submit = () => screen.getByRole<HTMLButtonElement>("button", { name: "Create recipe" });
+const title = () => screen.findByLabelText<HTMLInputElement>("Title");
+const save = () => userEvent.click(screen.getByRole("button", { name: "Save recipe" }));
 const describeDish = async (text = "Lentil soup") => {
   await userEvent.type(await textField(), text);
   await userEvent.click(submit());
@@ -69,21 +71,18 @@ beforeEach(() => {
 });
 
 describe("import with AI", () => {
-  it("turns a text into a recipe to check, and saves it only then", async () => {
+  it("fills the editor with the recipe, and saves it only from there", async () => {
     const { router } = renderPage();
     expect(await screen.findByText("Texts and photos are sent to OpenAI.")).toBeTruthy();
     expect(submit().disabled).toBe(true);
     await describeDish(" Lentil soup ");
-    expect(await screen.findByRole("heading", { name: "Lentil soup" })).toBeTruthy();
+    expect((await title()).value).toBe("Lentil soup");
     expect(mocks.importWithAi).toHaveBeenCalledWith({ text: "Lentil soup", files: [] }, expect.any(AbortSignal));
-    expect(screen.getByText("4 servings")).toBeTruthy();
-    expect(screen.getByText("45 min")).toBeTruthy();
-    expect(screen.getByText("Easy")).toBeTruthy();
-    expect(screen.getByText("250 g")).toBeTruthy();
-    expect(screen.getByText("Simmer.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "250 gLentils" })).toBeTruthy();
+    expect(screen.getByDisplayValue("Simmer.")).toBeTruthy();
     expect(screen.queryByText(/Estimated by AI/)).toBeNull();
     expect(mocks.createRecipe).not.toHaveBeenCalled();
-    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await save();
     expect(await screen.findByText("Recipe page")).toBeTruthy();
     expect(mocks.createRecipe).toHaveBeenCalledWith(expect.objectContaining({ title: "Lentil soup", visibility: "private" }), expect.any(String));
     expect(router.state.location.pathname).toBe("/recipe/new1");
@@ -96,31 +95,21 @@ describe("import with AI", () => {
     expect(await screen.findByText("Estimated by AI, as your source doesn't say: the times and the servings.")).toBeTruthy();
   });
 
-  it("opens the recipe in the editor instead, with the picture of the page", async () => {
+  it("saves the picture of the page with the recipe", async () => {
     mocks.importWithAi.mockResolvedValue(answer({ cover: { contentType: "image/png", data: btoa("pic") } }));
     renderPage();
     await describeDish();
-    await userEvent.click(await screen.findByRole("button", { name: "Edit" }));
-    expect((await screen.findByLabelText<HTMLInputElement>("Title")).value).toBe("Lentil soup");
-    await userEvent.click(screen.getByRole("button", { name: "Save recipe" }));
+    await title();
+    await save();
     await waitFor(() => expect(mocks.putCover).toHaveBeenCalledWith("new1", expect.any(Blob)));
   });
 
   it("asks before an unsaved recipe is left", async () => {
     renderPage();
     await describeDish();
-    await screen.findByRole("heading", { name: "Lentil soup" });
-    await userEvent.click(screen.getByRole("button", { name: "Back" }));
+    await title();
+    await userEvent.click(screen.getByRole("button", { name: "Close without saving" }));
     expect(await screen.findByText("Discard your changes?")).toBeTruthy();
-  });
-
-  it("keeps the recipe shown when saving fails", async () => {
-    mocks.createRecipe.mockRejectedValue(new ApiRequestError(500, "internal", "No"));
-    renderPage();
-    await describeDish();
-    await userEvent.click(await screen.findByRole("button", { name: "Save" }));
-    await waitFor(() => expect(mocks.toast.danger).toHaveBeenCalledWith("Could not save the recipe."));
-    expect(screen.getByRole("heading", { name: "Lentil soup" })).toBeTruthy();
   });
 
   it("sends photos made smaller and a PDF as it is, with what is added to them", async () => {
@@ -200,7 +189,7 @@ describe("import with AI", () => {
   it("reads a link it was opened with right away, once", async () => {
     const { router } = renderWithProviders(<ImportWithAi />, { route: "/", path: "/add-recipe/ai", otherRoutes: { "/": "Home" } });
     await act(() => router.navigate("/add-recipe/ai", { state: { link: "https://example.com/soup" } }));
-    expect(await screen.findByRole("heading", { name: "Lentil soup" })).toBeTruthy();
+    expect((await title()).value).toBe("Lentil soup");
     expect(mocks.importWithAi).toHaveBeenCalledExactlyOnceWith({ text: "https://example.com/soup", files: [] }, expect.any(AbortSignal));
     expect(router.state.location.state).toBeNull();
   });
@@ -238,7 +227,7 @@ describe("import with an own AI chat", () => {
     renderPage();
     await screen.findByText("Use your own AI chat");
     await paste();
-    expect(await screen.findByRole("heading", { name: "Lentil soup" })).toBeTruthy();
+    expect((await title()).value).toBe("Lentil soup");
   });
 
   it("shows an answer it cannot read with what is wrong, to fix it there", async () => {
@@ -253,7 +242,7 @@ describe("import with an own AI chat", () => {
     await userEvent.click(field);
     await userEvent.paste(JSON.stringify(soup));
     await userEvent.click(screen.getByRole("button", { name: "Show recipe" }));
-    expect(await screen.findByRole("heading", { name: "Lentil soup" })).toBeTruthy();
+    expect((await title()).value).toBe("Lentil soup");
   });
 
   it("gives an empty field where the clipboard cannot be read", async () => {
